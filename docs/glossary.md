@@ -1,0 +1,41 @@
+# Glossary – English, Swedish, Dutch
+
+Swedish terms stay in the UI and lists where a buyer needs them in the store or with the builder.
+
+| English | Swedish | Dutch |
+|---|---|---|
+| timber frame | träregelstomme | houtskeletbouw |
+| stud | regel, stående regel | stijl |
+| bottom plate | syll, bottenregel | onderregel |
+| top plate | hammarband, överregel | bovenregel |
+| king stud | (hel) regel vid öppning | hoofdstijl |
+| jack stud | avväxlingsregel, bärregel | kreupelstijl |
+| header | överliggare, avväxling | overligger, latei |
+| cripple stud | kortling (ovan överliggare) | kortling boven |
+| sill (window) | fönsterbröstning, bröstningsregel | borstweringsregel |
+| noggin, blocking | kortling | klos, kortling |
+| rim joist | kantbalk, kantregel | randbalk |
+| floor joist | golvbjälke | vloerbalk |
+| rafter | takstol (truss), sparre (rafter) | spar |
+| tie | hanbjälke (collar), bindbjälke | bindbalk |
+| truss | takstol | spant (vakwerk) |
+| ridge | nock | nok |
+| roof boarding | råspont | dakbeschot |
+| underlay | underlagspapp | onderlaag dakleer |
+| drip edge | droppkantsplåt | druiprand |
+| fascia | takfotsbräda | boeiboord |
+| barge board | vindskiva | windveer |
+| cladding | ytterpanel, fasadpanel | gevelbekleding |
+| battens (cavity) | spikläkt, luftspalt | regelwerk spouw |
+| wind barrier | vindskydd | windscherm |
+| vapour barrier | ångspärr, plastfolie | dampscherm |
+| service cavity | installationsskikt | installatiezone |
+| plasterboard | gipsskiva | gipsplaat |
+| slab on ground | platta på mark | vloer op zand / plaatfundering |
+| crawl space | krypgrund | kruipruimte |
+| pier | plint, plintrör | poer |
+| building permit | bygglov | omgevingsvergunning |
+| notification | anmälan, bygganmälan | melding |
+| start notice | startbesked | startsein |
+| quality controller | kontrollansvarig (KA) | toezichthouder |
+| structural engineer | konstruktör | constructeur |

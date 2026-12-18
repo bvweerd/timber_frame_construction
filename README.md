@@ -8,6 +8,37 @@ Built on the approach and code of [Buildplans](https://github.com/bvweerd/Buildp
 cutting plan, drawings, instructions) and [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans)
 (floor plan editor, import, suggestions you can change).
 
-> **Status:** phase 1 in progress. See [docs/plan.md](docs/plan.md).
+> **Status:** phase 1 done – the core is ported from Buildplans and checked part for part on a garden shed; the
+> house model (phase 2) is next. See [docs/plan.md](docs/plan.md).
+
+## Running locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Run it in the repo root, then open <http://localhost:8000/app/>.
+
+## Checks
+
+```bash
+npm install
+npm run check        # default + 300 random projects, then the layers
+npm run snapshot     # outputs unchanged
+npm run reference    # equal to Buildplans' tuinhuis (needs ../Buildplans)
+npm run ui           # browser smoke test
+```
+
+## Documentation
+
+- [CLAUDE.md](CLAUDE.md): working agreements
+- [docs/plan.md](docs/plan.md): goal, outputs, data model, phases
+- [docs/architecture.md](docs/architecture.md): layers, data flow, tools
+- [docs/provenance.md](docs/provenance.md): what was ported from Buildplans
+- [docs/glossary.md](docs/glossary.md): English, Swedish and Dutch terms
+
+## License
+
+© 2026 bvweerd – all rights reserved; personal, non-commercial use of the published app allowed. See [LICENSE](LICENSE).
 
 > A planning tool, not an approved structural design: the structural engineer and the municipality decide.

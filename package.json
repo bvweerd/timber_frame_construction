@@ -1,0 +1,17 @@
+{
+  "name": "timber-frame-construction",
+  "private": true,
+  "type": "module",
+  "description": "Online design tool for timber frame buildings (Sweden)",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "snapshot": "node tools/snapshot.mjs",
+    "reference": "node tools/reference.mjs",
+    "layers": "node tools/layers.mjs",
+    "ui": "node tools/ui.mjs"
+  },
+  "devDependencies": {
+    "js-yaml": "4.1.0"
+  },
+  "license": "UNLICENSED"
+}

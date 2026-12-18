@@ -1,0 +1,17 @@
+# Limits per building type (Sweden). Every limit has a source; verify: true = not yet checked against the source.
+friggebod:
+  name: "Garden shed (friggebod)"
+  max_area_m2: 15
+  max_ridge_mm: 3000
+  boundary_distance_mm: 4500      # closer only with the neighbours' consent
+  permit: "No building permit (bygglov); check local rules for a notification."
+  source: "PBF 9 kap. 4 a §; Boverket, Friggebod (boverket.se)"
+  verify: true
+attefall:
+  name: "Annex (attefallshus)"
+  max_area_m2: 30
+  max_ridge_mm: 4000
+  boundary_distance_mm: 4500
+  permit: "No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed."
+  source: "PBL 9 kap. 4 a §, PBF 6 kap. 5 §; Boverket, Attefallshus (boverket.se)"
+  verify: true

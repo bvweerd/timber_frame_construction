@@ -1,0 +1,125 @@
+// Lists: parts list, cutting plan (first-fit-decreasing over stock lengths), fixings and items with packs, costs.
+// Ported from Buildplans analyse/lijsten.js (docs/provenance.md); sheets and own stock follow in later phases.
+
+const r1 = (x) => Math.round(x * 10) / 10;
+const rnd = (x) => Math.round(x);
+
+/** Parts grouped by name, group, section, length and angles; every part gets its position number. @param {any[]} parts */
+export function partsList(parts) {
+  const map = new Map();
+  for (const d of parts) {
+    const ang = [Math.abs(d.angleA), Math.abs(d.angleB)].map((h) => h.toFixed(1)).sort().join('/');
+    const key = `${d.group}|${d.section}|${rnd(d.length)}|${ang}|${d.name}|${d.rip ? rnd(d.rip) : ''}`;
+    if (!map.has(key)) map.set(key, { key, name: d.name, group: d.group, section: d.section, t: d.t, w: d.w, length: d.length, angleA: d.angleA, angleB: d.angleB, rip: d.rip, note: d.rip ? [`rip to ${rnd(d.rip)} mm`, d.note].filter(Boolean).join(' · ') : d.note, parts: [] });
+    map.get(key).parts.push(d);
+  }
+  const list = [...map.values()].sort((a, b) => a.group.localeCompare(b.group) || b.t * b.w - a.t * a.w || b.length - a.length || a.name.localeCompare(b.name));
+  list.forEach((r, i) => { r.pos = i + 1; r.count = r.parts.length; for (const d of r.parts) d.pos = r.pos; });
+  return list;
+}
+
+/**
+ * Cutting plan per section: try every stock length as the board size, fill boards first-fit-decreasing, then buy
+ * per board the cheapest length that holds its pieces; the cheapest plan wins. Mitred pieces with the same angle
+ * nest on one board.
+ * @param {any[]} list @param {import('../core/catalog.js').Catalog} cat
+ */
+export function cuttingPlan(list, cat) {
+  const kerf = cat.kerf, trim = cat.endTrim, minRest = cat.usableOffcut, rad = (g) => (g * Math.PI) / 180;
+  const perSection = new Map();
+  for (const r of list) {
+    const k = `${r.group}|${r.section}`;
+    if (!perSection.has(k)) perSection.set(k, { group: r.group, section: r.section, w: r.w, pieces: [] });
+    const par = Math.abs(r.angleA) > 0.05 && Math.abs(Math.abs(r.angleA) - Math.abs(r.angleB)) < 0.05;
+    for (let i = 0; i < r.count; i++) perSection.get(k).pieces.push({ pos: r.pos, length: r.length, name: r.name, angle: par ? Math.abs(r.angleA) : 0, angleA: Math.abs(r.angleA), angleB: Math.abs(r.angleB), w: r.w });
+  }
+  const need = (prev, s) => {
+    if (prev && s.angle > 0 && Math.abs(prev.angle - s.angle) < 0.05) { const t = Math.tan(rad(s.angle)); return { extra: s.length - s.w * t + kerf / Math.cos(rad(s.angle)), nest: s.w * t }; }
+    return { extra: s.length + kerf / Math.cos(rad(Math.max(s.angleA, prev?.angleB ?? 0))), nest: 0 };
+  };
+  const place = (boards, s, cap) => {
+    for (const p of boards) {
+      const n = need(p.pieces[p.pieces.length - 1], s);
+      if (p.used + n.extra - kerf <= p.cap + 1e-6) { p.pieces.push({ ...s, offset: p.used - n.nest }); p.used += n.extra; return; }
+    }
+    const p = { cap, used: trim, pieces: [] }, n = need(null, s);
+    p.pieces.push({ ...s, offset: p.used }); p.used += n.extra; boards.push(p);
+  };
+  const sections = [];
+  for (const sec of perSection.values()) {
+    const pieces = sec.pieces.slice().sort((a, b) => b.length - a.length);
+    const opts = cat.lengthOptions(sec.group, sec.section), maxL = opts[opts.length - 1].length;
+    let best = null;
+    for (const cap of [...new Set(opts.map((o) => o.length))]) {
+      if (pieces[0].length + trim > cap && cap !== maxL) continue;
+      const boards = [];
+      for (const s of pieces) place(boards, s, cap);
+      let cost = 0, total = 0;
+      for (const p of boards) {
+        const o = opts.filter((x) => x.length >= p.used - kerf - 1e-6).sort((a, b) => a.length * a.pricePerM - b.length * b.pricePerM)[0];
+        const pick = o ?? opts[opts.length - 1];
+        Object.assign(p, { length: pick.length, pricePerM: pick.pricePerM, short: pick.short, tooLong: !o });
+        cost += (pick.length / 1000) * pick.pricePerM; total += pick.length;
+      }
+      if (!best || cost < best.cost - 0.01 || (Math.abs(cost - best.cost) < 0.01 && boards.length < best.boards.length)) best = { boards, cost, total };
+    }
+    const buy = new Map();
+    for (const p of best.boards) {
+      p.rest = Math.max(0, p.length - p.used);
+      p.usableRest = p.rest >= minRest;
+      const k = `${p.length}|${p.short ? 1 : 0}`;
+      if (!buy.has(k)) buy.set(k, { length: p.length, short: p.short, pricePerM: p.pricePerM, count: 0 });
+      buy.get(k).count++;
+    }
+    const net = pieces.reduce((t, x) => t + x.length, 0);
+    sections.push({
+      ...sec, pricePerM: cat.pricePerM(sec.group, sec.section), boards: best.boards.sort((a, b) => b.length - a.length),
+      buy: [...buy.values()].sort((a, b) => b.length - a.length),
+      boughtM: best.total / 1000, neededM: net / 1000, price: Math.round(best.cost), yield: best.total ? net / best.total : 1,
+    });
+  }
+  const sum = (f) => sections.reduce((t, x) => t + f(x), 0);
+  return { sections, total: { boughtM: sum((x) => x.boughtM), neededM: sum((x) => x.neededM), price: sum((x) => x.price) } };
+}
+
+/** Smallest pack that holds `count`, else several of the largest. */
+function pack(count, packs) {
+  if (!packs?.length) return { text: `${count} pcs`, pieces: count };
+  const o = [...packs].sort((a, b) => a - b), p = o.find((x) => x >= count);
+  if (p) return { text: `1 × pack of ${p}`, pieces: p };
+  const g = o[o.length - 1], n = Math.ceil(count / g);
+  return { text: `${n} × pack of ${g}`, pieces: n * g };
+}
+
+/** Fixings (screws +10 % reserve, in packs; bolts with washer and nut) and items. @param {any[]} fixings @param {any[]} items @param {import('../core/catalog.js').Catalog} cat */
+export function shoppingList(fixings, items, cat) {
+  const F = cat.fasteners, matName = (m) => F.materials[m]?.name ?? m;
+  const map = new Map();
+  for (const f of fixings) {
+    const key = f.kind === 'bolt' ? `bolt|${f.d}|${f.L}|${f.mat}` : `screw|${f.type}|${f.L}|${f.mat}`;
+    if (!map.has(key)) map.set(key, { ...f, count: 0, labels: new Set() });
+    const e = map.get(key); e.count++; if (f.label) e.labels.add(f.label);
+  }
+  const lines = [];
+  for (const e of map.values()) {
+    if (e.kind === 'bolt') {
+      const price = cat.boltPrice(e.d, e.L, e.mat), B = F.bolts;
+      lines.push({ kind: 'fixing', name: `Carriage bolt M${e.d}×${e.L}`, nameSv: B.carriage_bolt.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: price, price: r1(price * e.count), note: `hole Ø${e.hole} mm – ${[...e.labels].join(', ')}` });
+      lines.push({ kind: 'fixing', name: `Washer M${e.d} (large)`, nameSv: B.washer.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.washer.price_each[e.mat], price: r1(B.washer.price_each[e.mat] * e.count), note: 'under the nut' });
+      lines.push({ kind: 'fixing', name: `Nut M${e.d}`, nameSv: B.nut.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.nut.price_each[e.mat], price: r1(B.nut.price_each[e.mat] * e.count), note: '' });
+    } else {
+      const s = F.screws[e.type], v = pack(Math.ceil(e.count * 1.1), s.packs), priceEach = cat.screwPrice(e.type, e.L, e.mat);
+      lines.push({ kind: 'fixing', name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), note: [...e.labels].join(', ') });
+    }
+  }
+  for (const it of items) if (it.count > 0) lines.push({ kind: it.id in (F.units ?? {}) ? 'unit' : 'item', name: it.name, nameSv: it.nameSv ?? '', mat: '', count: it.count, buy: `${it.count} pcs`, priceEach: it.priceEach, price: r1(it.priceEach * it.count), note: it.note, verify: it.verify });
+  return lines;
+}
+
+/** @param {{ cutting: any, shopping: any[] }} o */
+export function costs({ cutting, shopping }) {
+  const timber = cutting.total.price;
+  const by = (k) => Math.round(shopping.filter((x) => x.kind === k).reduce((s, x) => s + x.price, 0));
+  const fixings = by('fixing'), items = by('item'), units = by('unit');
+  return { timber, fixings, items, units, total: timber + fixings + items + units };
+}

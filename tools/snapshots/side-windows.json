@@ -1,0 +1,207 @@
+{
+ "messages": [
+  "[info] type.info: Garden shed (friggebod): up to 15 m² and 3.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' consent). No building permit (bygglov); check local rules for a notification.",
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+ ],
+ "parts": [
+  "1 Fascia 22x145 3600 ×2",
+  "2 Barge board 22x145 1635.4 ×4",
+  "3 Corner board side 22x120 2288.4 ×4",
+  "4 Cladding board 22x95 3556 ×24",
+  "5 Cladding board 22x95 2456 ×35",
+  "6 Cladding board 22x95 2343.3 ×2",
+  "7 Corner board front 22x95 2288.4 ×4",
+  "8 Cladding board 22x95 1680.7 ×2",
+  "9 Cladding board 22x95 1328 ×26",
+  "10 Cladding board 22x95 1228 ×7",
+  "11 Cladding board 22x95 1018.1 ×2",
+  "12 Cladding board 22x95 778 ×20",
+  "13 Cladding board 22x95 628 ×7",
+  "14 Barge filler 22x95 335 ×4",
+  "15 Cladding board 22x95 314 ×36",
+  "16 Roof boarding (råspont) 20x95 3660 ×32",
+  "17 Roof boarding (råspont) 20x95 3660 ×2 rip 92.5",
+  "18 Cladding board 22x95 355.5 ×2 rip 76",
+  "19 Cladding board 22x95 3556 ×4 rip 55.3",
+  "20 Floor board 28x120 3556 ×19",
+  "21 Floor board 28x120 3556 ×1 rip 100",
+  "22 Tie 45x145 2456 ×7",
+  "23 Rafter 45x145 1654 ×14",
+  "24 Bottom plate 45x95 3556 ×1",
+  "25 Top plate 45x95 3556 ×2",
+  "26 Bottom plate 45x95 2266 ×2",
+  "27 Top plate 45x95 2266 ×2",
+  "28 King stud 45x95 2105 ×2",
+  "29 King stud 45x95 2060 ×8",
+  "30 Stud 45x95 2060 ×16",
+  "31 Jack stud 45x95 2000 ×2",
+  "32 Jack stud 45x95 1855 ×2",
+  "33 Jack stud 45x95 1755 ×4",
+  "34 Jack stud 45x95 1655 ×2",
+  "35 Bottom plate 45x95 1238 ×2",
+  "36 Sill cripple 45x95 1010 ×1",
+  "37 Header 45x95 990 ×4",
+  "38 Sill cripple 45x95 910 ×3",
+  "39 Sill 45x95 900 ×1",
+  "40 Header 45x95 790 ×4",
+  "41 Sill 45x95 700 ×2",
+  "42 Header 45x95 690 ×2",
+  "43 Sill 45x95 600 ×1",
+  "44 Cripple stud 45x95 310 ×2",
+  "45 Gable stud 45x95 283.4 ×4",
+  "46 Cripple stud 45x95 210 ×2",
+  "47 Gable stud 45x95 132.9 ×4",
+  "48 Cripple stud 45x95 110 ×1",
+  "49 Rim joist 45x145 3556 ×2",
+  "50 Floor joist 45x145 2366 ×7"
+ ],
+ "fixings": [
+  [
+   "bolt M10×110",
+   28
+  ],
+  [
+   "deck_screw×55",
+   1071
+  ],
+  [
+   "deck_screw×75",
+   582
+  ],
+  [
+   "structural_screw_5×120",
+   142
+  ],
+  [
+   "structural_screw_5×80",
+   60
+  ],
+  [
+   "structural_screw_5×90",
+   8
+  ],
+  [
+   "structural_screw_6×120",
+   136
+  ],
+  [
+   "structural_screw_6×140",
+   28
+  ],
+  [
+   "structural_screw_6×160",
+   10
+  ],
+  [
+   "structural_screw_8×160",
+   28
+  ],
+  [
+   "structural_screw_8×240",
+   8
+  ]
+ ],
+ "items": [
+  "angle_bracket_70 ×8",
+  "concrete_pier ×8",
+  "expansion_bolt ×8",
+  "nail_plate ×14",
+  "roof_underlay ×2",
+  "shingles ×7",
+  "roofing_nails ×1",
+  "drip_edge ×8",
+  "window_outbuilding ×4",
+  "door_outbuilding ×1"
+ ],
+ "cutting": [
+  "boards 22x145: 1×5100, 2×3900",
+  "boards 22x120: 2×4800",
+  "boards 22x95: 73×3900, 1×3300",
+  "boards 20x95: 34×3900",
+  "decking 28x120: 20×3600",
+  "structural 45x145: 7×5100, 1×4200, 1×2700",
+  "structural 45x95: 13×4800, 4×4500, 8×4200",
+  "treated 45x145: 3×4800, 2×3600, 1×2700"
+ ],
+ "costs": {
+  "timber": 15468,
+  "fixings": 2358,
+  "items": 5745,
+  "units": 12550,
+  "total": 36121
+ },
+ "weight": 1244,
+ "wallMembers": {
+  "front": [
+   "plate -1778..-540 273..318",
+   "plate 540..1778 273..318",
+   "plate -1778..1778 2378..2423",
+   "stud -1778..-1733 318..2378",
+   "stud -607.7..-562.7 318..2378",
+   "stud 562.7..607.7 318..2378",
+   "stud 1733..1778 318..2378",
+   "kingStud -1554..-1509 318..2378",
+   "jackStud -1509..-1464 318..2073",
+   "kingStud -719..-674 318..2378",
+   "jackStud -764..-719 318..2073",
+   "header -1509..-719 2073..2168",
+   "crippleStud -1192.8..-1147.8 2168..2378",
+   "sill -1464..-764 1228..1273",
+   "sillCripple -1192.8..-1147.8 318..1228",
+   "kingStud -540..-495 273..2378",
+   "jackStud -495..-450 273..2273",
+   "kingStud 495..540 273..2378",
+   "jackStud 450..495 273..2273",
+   "header -495..495 2273..2368",
+   "kingStud 674..719 318..2378",
+   "jackStud 719..764 318..2073",
+   "kingStud 1509..1554 318..2378",
+   "jackStud 1464..1509 318..2073",
+   "header 719..1509 2073..2168",
+   "crippleStud 1147.8..1192.8 2168..2378",
+   "sill 764..1464 1228..1273",
+   "sillCripple 1147.8..1192.8 318..1228"
+  ],
+  "back": [
+   "plate -1778..1778 273..318",
+   "plate -1778..1778 2378..2423",
+   "stud -1778..-1733 318..2378",
+   "stud -1192.8..-1147.8 318..2378",
+   "stud -607.7..-562.7 318..2378",
+   "stud -22.5..22.5 318..2378",
+   "stud 562.7..607.7 318..2378",
+   "stud 1147.8..1192.8 318..2378",
+   "stud 1733..1778 318..2378"
+  ],
+  "left": [
+   "plate -1133..1133 273..318",
+   "plate -1133..1133 2378..2423",
+   "stud -1133..-1088 318..2378",
+   "stud 1088..1133 318..2378",
+   "kingStud -540..-495 318..2378",
+   "jackStud -495..-450 318..2173",
+   "kingStud 495..540 318..2378",
+   "jackStud 450..495 318..2173",
+   "header -495..495 2173..2268",
+   "crippleStud -22.5..22.5 2268..2378",
+   "sill -450..450 1228..1273",
+   "sillCripple -22.5..22.5 318..1228"
+  ],
+  "right": [
+   "plate -1133..1133 273..318",
+   "plate -1133..1133 2378..2423",
+   "stud -1133..-1088 318..2378",
+   "stud -577.7..-532.7 318..2378",
+   "stud 1088..1133 318..2378",
+   "kingStud -90..-45 318..2378",
+   "jackStud -45..0 318..1973",
+   "kingStud 645..690 318..2378",
+   "jackStud 600..645 318..1973",
+   "header -45..645 1973..2068",
+   "crippleStud -22.5..22.5 2068..2378",
+   "crippleStud 532.8..577.8 2068..2378",
+   "sill 0..600 1328..1373",
+   "sillCripple 532.8..577.8 318..1328"
+  ]
+ }
+}

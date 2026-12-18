@@ -1,0 +1,87 @@
+# Fasteners, hardware and other items. Prices in SEK incl. VAT. Price per screw = price_per_100mm x length / 100.
+# Ported from Buildplans catalogus/bevestiging_se.yaml (see docs/provenance.md).
+# SOURCES (2026-11-30): Byggmax (trallskruv, träskruv, vagnsbult FAST), Hornbach, Bauhaus. "indicative" = estimated.
+
+materials:
+  hot_dip_galvanised: {name: "Corrosion class C4 / hot-dip galvanised", outdoor: true}
+  stainless_a2:       {name: "Stainless steel A2", outdoor: true}
+  zinc_plated:        {name: "Electro-galvanised (indoor only)", outdoor: false}
+
+screws:
+  deck_screw:
+    name: Deck screw
+    name_sv: Trallskruv
+    diameter: 4.2
+    lengths: [42, 55, 75]
+    head: countersunk, torx
+    predrill_mm: 3.0
+    price_per_100mm: {stainless_a2: 1.9, hot_dip_galvanised: 0.63, zinc_plated: 0.5}
+    packs: [100, 250]
+  structural_screw_5:
+    name: Structural screw 5 mm
+    name_sv: Träskruv / konstruktionsskruv
+    diameter: 5.0
+    lengths: [50, 60, 70, 80, 90, 100, 120]
+    head: countersunk, torx
+    predrill_mm: 3.0
+    price_per_100mm: {stainless_a2: 1.9, hot_dip_galvanised: 0.9, zinc_plated: 0.7}
+    packs: [50, 100, 200, 500]
+  structural_screw_6:
+    name: Structural screw 6 mm
+    name_sv: Träskruv / konstruktionsskruv
+    diameter: 6.0
+    lengths: [80, 100, 120, 140, 160, 180, 200]
+    head: countersunk/washer head, torx
+    predrill_mm: 4.0
+    price_per_100mm: {stainless_a2: 3.5, hot_dip_galvanised: 1.7, zinc_plated: 1.2}
+    packs: [25, 50, 100]
+  structural_screw_8:
+    name: Structural screw 8 mm (washer head)
+    name_sv: Konstruktionsskruv 8 mm, tellerhuvud
+    diameter: 8.0
+    lengths: [160, 200, 240, 280, 300, 350, 400]
+    head: washer head, torx
+    predrill_mm: 5.0
+    price_per_100mm: {stainless_a2: 7.5, hot_dip_galvanised: 3.2, zinc_plated: 2.4}
+    packs: [10, 25, 50]
+    note: "Essve/Würth/SFS; indicative."
+
+bolts:
+  carriage_bolt:
+    name: Carriage bolt
+    name_sv: Slottbult / vagnsbult DIN 603
+    diameters: [8, 10, 12]
+    lengths: [60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 220, 250]
+    hole_clearance_mm: 1
+    price_per_100mm: {stainless_a2: 14.3, hot_dip_galvanised: 10, zinc_plated: 6}   # M10
+    diameter_factor: {8: 0.7, 10: 1.0, 12: 1.5}
+    packs: [25]
+  washer: {name: Washer, name_sv: Bricka, price_each: {stainless_a2: 1.5, hot_dip_galvanised: 0.8, zinc_plated: 0.5}}
+  nut: {name: Nut, name_sv: Mutter, price_each: {stainless_a2: 2.0, hot_dip_galvanised: 1.0, zinc_plated: 0.6}}
+  nut_washer_height_mm: 12
+
+# Items with a fixed position (placed with b.hardware) and loose items (b.item).
+items:
+  angle_bracket_70: {name: "Angle bracket, reinforced 70×70×55", name_sv: "Vinkelbeslag med förstärkning", price_each: 8.95, placed: true, source: "Byggmax 2026-11-30"}
+  nail_plate:       {name: "Nail plate 100 × 160, galvanised, with anchor nails", name_sv: "Spikplåt 100x160 förzinkad", price_each: 25, placed: true, source: "indicative", verify: true}
+  concrete_pier:    {name: "Concrete pier: form tube ø200 × 600 + 2 bags rapid concrete 25 kg", name_sv: "Plintrör 200 mm + snabbetong 2×25 kg", price_each: 239, source: "indicative", verify: true, note: "below the frost depth (Sweden 0.8–1.5 m)"}
+  shingles:         {name: "Roof shingles, rectangular, black, 2 m² per pack", name_sv: "Takshingel Precit rektangulär svart 2 m²/pkt", price_each: 238, source: "Hornbach 2026-12-01", note: "minimum pitch 14°"}
+  roof_underlay:    {name: "Roofing underlay YAP 2200, roll 0.67 × 15 m (approx. 10 m²)", name_sv: "Underlagspapp YAP 2200 0,67×15 m", price_each: 419, source: "Hornbach/Bauhaus 2026-12-01"}
+  roofing_nails:    {name: "Roofing nails, hot-dip galvanised 2.8 × 20 mm, 1 kg", name_sv: "Takpappspik varmförzinkad 2,8×20 mm 1 kg", price_each: 99, source: "indicative", verify: true}
+  drip_edge:        {name: "Drip edge, black steel, 2 m", name_sv: "Droppkantsplåt svart 2 m", price_each: 89, source: "indicative", verify: true}
+  expansion_bolt:   {name: "Expansion anchor M10 × 80 for concrete", name_sv: "Expanderbult M10x80", price_each: 12, source: "indicative", verify: true}
+
+# Windows and doors as bought units (rough opening = unit + 20 mm). Indicative prices for outbuilding products.
+units:
+  door_outbuilding:
+    name: "Outdoor door for an outbuilding, ready-hung with frame"
+    name_sv: "Ytterdörr förråd/friggebod, färdighängd med karm"
+    price_each: 4990
+    source: "indicative (Byggmax/Bauhaus förrådsdörr 2026)"
+    verify: true
+  window_outbuilding:
+    name: "Window for an outbuilding, 2-pane, with frame"
+    name_sv: "Fönster friggebod/förråd 2-glas, med karm"
+    price_each: 1890
+    source: "indicative (Byggmax/Bauhaus förrådsfönster 2026)"
+    verify: true

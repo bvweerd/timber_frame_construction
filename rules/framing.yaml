@@ -1,0 +1,53 @@
+# Framing defaults of the generators. Every value has a source; "practice" = common Swedish practice, not a standard.
+# verify: true = not yet checked against the source.
+# Ported from Buildplans ontwerpen/tuinhuis.js (see docs/provenance.md).
+
+wall:
+  stud_section: 45x95
+  stud_spacing_mm: 600            # c/c; sheet and board joints fall on studs
+  source: "AMA Hus / Svenskt Trä Träguiden (regelstomme c/c 600); practice"
+  plates: single                  # bottom plate + one top plate (outbuilding); heated buildings: double top plate (phase 2)
+
+opening:
+  # header (*överliggare*): 2 × 45 on edge over the jack studs; depth by clear span incl. the jack studs
+  header_depths:
+    - {max_span_mm: 1200, depth: 95}
+    - {max_span_mm: 99999, depth: 145}
+  min_sill_mm: 600                # window sill height above the floor
+  max_sill_mm: 1000
+  door_heights_mm: [2100, 2000]   # the highest one that fits under the header
+  clearance_to_corner_mm: 150     # free wall between an opening's king stud and a corner or another opening
+  source: "practice (Buildplans tuinhuis); header sizes checked by calculation in phase 4"
+  verify: true
+
+floor:
+  joist_spacing_mm: 600
+  # joist depth by span between the rim joists
+  joist_depths:
+    - {max_span_mm: 2500, depth: 145}
+    - {max_span_mm: 3000, depth: 170}
+    - {max_span_mm: 99999, depth: 195}
+  floor_boards: 28x120
+  pier_spacing_max_mm: 1500
+  height_above_ground_mm: 100     # underside of the rim joists
+  source: "practice (Buildplans tuinhuis), 2 kN/m² floor load; checked by calculation in phase 4"
+  verify: true
+
+roof:
+  rafter_spacing_mm: 600
+  # rafter depth by slope length from ridge to wall (horizontal half-depth / cos pitch)
+  rafter_depths:
+    - {max_slope_mm: 1350, depth: 145}
+    - {max_slope_mm: 1700, depth: 170}
+    - {max_slope_mm: 99999, depth: 195}
+  tie_section: 45x145
+  roof_boarding: 20x95            # råspont
+  min_pitch_shingles: 14
+  source: "practice (Buildplans tuinhuis), snow 2.5 kN/m²; per municipality in phase 4"
+  verify: true
+
+cladding:
+  board: 22x95                    # horizontal ytterpanel, tongue up
+  corner_boards: [22x95, 22x120]
+  fascia: 22x145
+  source: "practice"

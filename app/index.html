@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timber Frame Construction</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "js-yaml": "./vendor/js-yaml.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Timber Frame Construction</h1>
+    <span class="tag">planning basis · phase 1</span>
+    <nav>
+      <button id="new">New</button>
+      <label class="file">Open <input id="open" type="file" accept=".json,application/json"></label>
+      <button id="save">Save</button>
+      <button id="share">Share link</button>
+    </nav>
+  </header>
+  <main>
+    <aside id="form"></aside>
+    <section class="right">
+      <div id="view3d"></div>
+      <div class="layers">
+        <label><input type="checkbox" data-layer="framing" checked> framing</label>
+        <label><input type="checkbox" data-layer="cladding" checked> cladding</label>
+        <label><input type="checkbox" data-layer="roof" checked> roof</label>
+        <label><input type="checkbox" data-layer="floor" checked> floor</label>
+        <label><input type="checkbox" data-layer="other" checked> other</label>
+        <span id="status"></span>
+      </div>
+      <div class="tabs">
+        <button data-tab="checks" class="on">Checks</button>
+        <button data-tab="walls">Wall drawings</button>
+        <button data-tab="parts">Parts list</button>
+        <button data-tab="cutting">Cutting plan</button>
+        <button data-tab="shopping">Shopping list</button>
+      </div>
+      <div id="tab-checks" class="tab on"></div>
+      <div id="tab-walls" class="tab"></div>
+      <div id="tab-parts" class="tab"></div>
+      <div id="tab-cutting" class="tab"></div>
+      <div id="tab-shopping" class="tab"></div>
+    </section>
+  </main>
+  <footer>A planning basis, not an approved design: the structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. © 2026 bvweerd – see LICENSE.</footer>
+  <script type="module" src="js/ui/main.js"></script>
+</body>
+</html>

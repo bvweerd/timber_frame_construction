@@ -1,0 +1,47 @@
+// npm run ui: serve the repo, open the app in Chromium, change a setting and add a window; fails on console errors
+// or an empty 3D view. Screenshots in tools/out/.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { ROOT } from './lib.mjs';
+
+// Playwright: the project's own if installed, else the one installed globally (require resolves both)
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+}).listen(0);
+const port = /** @type {any} */ (server.address()).port;
+const out = path.join(ROOT, 'tools/out'); fs.mkdirSync(out, { recursive: true });
+const errors = [];
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`http://localhost:${port}/app/`);
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts'), null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  const status0 = await page.textContent('#status');
+  await page.screenshot({ path: path.join(out, 'app.png') });
+  await page.fill('input[data-path="building.length"]', '4500');
+  await page.dispatchEvent('input[data-path="building.length"]', 'change');
+  await page.click('#add-window');
+  await page.waitForTimeout(300);
+  const status1 = await page.textContent('#status');
+  if (status0 === status1) errors.push('the result did not change after changing the length and adding a window');
+  for (const tab of ['walls', 'parts', 'cutting', 'shopping']) {
+    await page.click(`.tabs button[data-tab="${tab}"]`);
+    if (!(await page.innerHTML(`#tab-${tab}`)).trim()) errors.push(`tab ${tab} is empty`);
+  }
+  await page.click('.tabs button[data-tab="walls"]');
+  await page.screenshot({ path: path.join(out, 'app-walls.png'), fullPage: true });
+  console.log(`ui: ${status0} → ${status1}`);
+} finally { await browser.close(); server.close(); }
+if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
+console.log('ui: ok');

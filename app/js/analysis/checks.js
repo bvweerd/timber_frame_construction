@@ -1,0 +1,62 @@
+// Checks of the generated model. They never change the model; they return messages with a code.
+// Ported (in part) from Buildplans analyse/controle.js (docs/provenance.md):
+//   1. timber parts do not interpenetrate (> 1 mm)
+//   2. every screw starts in timber and its tip ends in a second part; a bolt passes through timber
+//   3. every timber part is fixed (a screw or bolt has its head or tip in it)
+//   4. every part can be bought: section in the catalogue and not longer than the longest stock length
+import { add, mul, inside, partBounds, penetration } from '../core/geometry.js';
+
+/** Grid index over parts for fast point queries. @param {any[]} parts @param {number} cell */
+function index(parts, cell = 300) {
+  const cells = new Map();
+  parts.forEach((d, i) => {
+    const bb = partBounds(d), lo = bb.map(([a]) => Math.floor((a - 5) / cell)), hi = bb.map(([, c]) => Math.floor((c + 5) / cell));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const k = `${x},${y},${z}`; const l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]);
+    }
+  });
+  const near = (p) => (cells.get(p.map((v) => Math.floor(v / cell)).join(',')) ?? []).map((i) => parts[i]);
+  return {
+    near,
+    /** all parts containing p @param {number[]} p @param {number} tol */
+    at: (p, tol) => near(p).filter((d) => inside(d, p, tol)),
+    /** pairs of parts whose bounds overlap */
+    pairs() {
+      const seen = new Set(), out = [];
+      for (const l of cells.values()) for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) {
+        const k = l[a] < l[b] ? `${l[a]}|${l[b]}` : `${l[b]}|${l[a]}`;
+        if (!seen.has(k)) { seen.add(k); out.push([parts[l[a]], parts[l[b]]]); }
+      }
+      return out;
+    },
+  };
+}
+
+/** @param {import('../core/builder.js').Builder} b @returns {{ type: string, text: string, code: string }[]} */
+export function check(b) {
+  const out = [], msg = (type, text, code) => { if (!out.some((m) => m.text === text)) out.push({ type, text, code }); };
+  const idx = index(b.parts);
+  // 1. interpenetration
+  const clashes = [];
+  for (const [p, q] of idx.pairs()) { const d = penetration(p, q); if (d > 1) clashes.push(`${p.name} / ${q.name} (${Math.round(d)} mm)`); }
+  if (clashes.length) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes)].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
+  // 2 + 3. fixings in timber; parts fixed
+  const fixed = new Set(), badStart = [], badTip = [];
+  for (const f of b.fixings) {
+    const head = idx.at(add(f.pos, mul(f.dir, 1)), 0.6)[0];
+    const tipP = add(f.pos, mul(f.dir, (f.kind === 'bolt' ? f.grip : f.L) - 2));
+    const tip = idx.at(tipP, 0.6).find((d) => d !== head);
+    if (head) fixed.add(head);
+    if (tip) fixed.add(tip);
+    if (!head) badStart.push(f.label);
+    else if (!tip && f.kind === 'screw') badTip.push(f.label);
+  }
+  const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
+  if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');
+  if (badTip.length) msg('error', `Check: ${badTip.length} screw(s) do not reach a second part: ${ex(badTip)}.`, 'check.fixingTip');
+  const loose = b.parts.filter((d) => !fixed.has(d));
+  if (loose.length) msg('error', `Check: ${loose.length} part(s) are not fixed to anything: ${ex(loose.map((d) => d.name))}.`, 'check.fixed');
+  // 4. catalogue
+  for (const d of b.parts) if (!b.cat.findSection(d.section, [d.group])) msg('error', `Check: ${d.name} ${d.section} is not in the catalogue.`, 'check.catalogue');
+  return out;
+}

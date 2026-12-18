@@ -1,0 +1,29 @@
+# Provenance of ported code and data
+
+This repo is in English; [Buildplans](https://github.com/bvweerd/Buildplans) is in Dutch. Code and data from there
+are **ported**: rewritten with English names, same behaviour. `npm run reference` proves the port: the framing,
+floor, roof and cladding generated for the friggebod template equal those of Buildplans' `tuinhuis` part for part
+(name, section, length, position to 0.5 mm).
+
+Ported from Buildplans at commit `81a40a9` (2026-12-18):
+
+| Here | Buildplans source | Notes |
+|---|---|---|
+| `app/js/core/geometry.js` | `configurator/js/kern/geo.js` | vectors, `binnen` → `inside`, `knip` → `clip`, `doordringing` → `penetration` |
+| `app/js/core/catalog.js` | `configurator/js/kern/catalogus.js` | timber, screws, bolts; no sheets or finishes yet |
+| `app/js/core/builder.js` | `configurator/js/kern/model.js` (Bouwer) | `blok` → `box`, `deel` → `part`, `schroef` → `screw`, `bout` → `bolt`, `beslag` → `hardware`, `artikel` → `item`, `bekleding` → `shape`, `buiging` → `bending`; `partAt` with a grid index (`onderdeelOp` in `bouwstenen/basis.js`) |
+| `app/js/generate/layout.js` | `ontwerpen/tuinhuis.js` (`indeling`, `hoh`), `bouwstenen/verdeel.js` (`verdeelPlanken`) | openings come from the project instead of parameters |
+| `app/js/generate/foundation.js` | `ontwerpen/tuinhuis.js` (`fundering`) | |
+| `app/js/generate/walls.js` | `ontwerpen/tuinhuis.js` (`wand`, `wanden`), `bouwstenen/balk.js` (`kskr`) | |
+| `app/js/generate/roof.js` | `ontwerpen/tuinhuis.js` (`spanten`, `dak`), `bouwstenen/dak.js` | |
+| `app/js/generate/cladding.js` | `ontwerpen/tuinhuis.js` (`bekleed`, `gevelbekleding`) | **changed**: a gable tip with no framing behind it and inside the barge board band is left out (Buildplans left it unfixed; found by `npm run check`) |
+| `app/js/analysis/lists.js` | `analyse/lijsten.js` | parts list, cutting plan, fixings; no own stock, sheets or finishes yet |
+| `app/js/analysis/checks.js` | `analyse/controle.js` (rules 1–4, 7) | overlap, fixings in timber, every part fixed, catalogue |
+| `catalog/*.yaml` | `catalogus/virke_se.yaml`, `catalogus/bevestiging_se.yaml` | keys in English; only what the generators use; units (windows, doors) new |
+| `rules/framing.yaml` | numbers in `ontwerpen/tuinhuis.js` | now data with source and `verify` |
+
+From [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans): the approach (project JSON with
+`origin`/`pinned`, rules as YAML, layer tool, vendored `app/vendor/js-yaml.mjs`), not yet code. The floor plan
+editor follows in phase 4.
+
+When a ported module changes in Buildplans, port the change here and update this table.

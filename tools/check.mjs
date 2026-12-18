@@ -1,0 +1,50 @@
+// npm run check: the default project and N generated projects with random settings.
+//  - default: no error and no warning (the default must be right without adjustments)
+//  - every project: no exception, no technical error (check.*, material.*, generate.*); errors that reject a
+//    setting (opening.*, roof.pitch) are allowed in the sweep, warnings too
+//  - a project survives save → load unchanged and gives the same model twice (deterministic)
+// Then the layers (tools/layers.mjs).
+import { execFileSync } from 'node:child_process';
+import { cat, rules, project, run, rng, ROOT } from './lib.mjs';
+
+const N = Number(process.argv[2] ?? 300);
+const TECH = /^(check\.|material\.|generate\.)/;
+const fails = [];
+const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
+
+const def = run(project.friggebod(), cat, rules);
+for (const m of def.model.messages) if (m.type !== 'info') fails.push(`default: [${m.type}] ${m.text}`);
+
+/** Random project within the limits; extremes come more often. */
+function random(r) {
+  const p = project.friggebod(), L = project.LIMITS, B = p.building;
+  const pick = (k) => { const q = L[k], x = r(); const v = x < 0.1 ? q.min : x > 0.9 ? q.max : q.min + Math.round((r() * (q.max - q.min)) / q.step) * q.step; return v; };
+  B.length = pick('length'); B.depth = pick('depth'); B.wallHeight = pick('wallHeight');
+  B.roof.pitch = pick('pitch'); B.roof.overhang = pick('overhang');
+  p.settings.buildingType = r() < 0.5 ? 'friggebod' : 'attefall';
+  const door = B.openings[0];
+  door.width = [800, 900, 1000][Math.floor(r() * 3)];
+  door.centre = Math.round((r() - 0.5) * (B.length - door.width - 800) / 2 / 10) * 10;
+  const w = [500, 600, 700, 800, 900, 1000][Math.floor(r() * 6)], h = [500, 600, 700, 800, 900, 1000][Math.floor(r() * 6)];
+  B.openings = [door, ...project.windowsBesideDoor(p, w, h).slice(0, Math.floor(r() * 3))];
+  if (r() < 0.4) B.openings.push({ id: 's1', wall: r() < 0.5 ? 'left' : 'right', kind: 'window', centre: 0, width: w, height: h, sill: null });
+  if (r() < 0.3) B.openings.push({ id: 'b1', wall: 'back', kind: 'window', centre: Math.round((r() - 0.5) * B.length), width: w, height: h, sill: null });   // anywhere: some do not fit and must be rejected
+  return p;
+}
+
+const r = rng(20261218);
+let rejected = 0;
+for (let i = 0; i < N; i++) {
+  const p = random(r);
+  const again = project.normalise(JSON.parse(JSON.stringify(p)));
+  if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`#${i}: save → load changes the project`);
+  const res = run(p, cat, rules);
+  if (res.model.exception) { fails.push(`#${i}: exception ${res.model.exception.stack}`); continue; }
+  for (const m of res.model.messages) if (m.type === 'error' && TECH.test(m.code)) fails.push(`#${i} ${JSON.stringify(p.building)}: ${m.text}`);
+  if (res.model.messages.some((m) => m.type === 'error')) rejected++;
+  if (sig(res) !== sig(run(again, cat, rules))) fails.push(`#${i}: not deterministic`);
+}
+console.log(`check: default + ${N} random projects (${rejected} with a setting the generator rejects)`);
+if (fails.length) { console.log(fails.slice(0, 30).join('\n')); console.log(`check: ${fails.length} failure(s)`); process.exit(1); }
+console.log('check: ok');
+execFileSync('node', ['tools/layers.mjs'], { cwd: ROOT, stdio: 'inherit' });

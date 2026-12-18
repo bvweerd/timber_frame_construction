@@ -1,0 +1,171 @@
+{
+ "messages": [
+  "[info] type.info: Annex (attefallshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' consent). No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed.",
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+ ],
+ "parts": [
+  "1 Fascia 22x145 4800 ×2",
+  "2 Barge board 22x145 2207.5 ×4",
+  "3 Corner board side 22x120 2338.4 ×4",
+  "4 Cladding board 22x95 4756 ×26",
+  "5 Cladding board 22x95 3556 ×54",
+  "6 Cladding board 22x95 3492.2 ×2",
+  "7 Cladding board 22x95 2878 ×22",
+  "8 Cladding board 22x95 2829.6 ×2",
+  "9 Corner board front 22x95 2338.4 ×4",
+  "10 Cladding board 22x95 2167 ×2",
+  "11 Cladding board 22x95 1504.4 ×2",
+  "12 Cladding board 22x95 878 ×22",
+  "13 Barge filler 22x95 335 ×4",
+  "14 Roof boarding (råspont) 20x95 4860 ×44",
+  "15 Roof boarding (råspont) 20x95 4860 ×2 rip 94.6",
+  "16 Cladding board 22x95 841.8 ×2 rip 72.8",
+  "17 Cladding board 22x95 333.7 ×2 rip 72.8",
+  "18 Cladding board 22x95 4756 ×2 rip 65.7",
+  "19 Floor board 28x120 4756 ×28",
+  "20 Floor board 28x120 4756 ×1 rip 84",
+  "21 Rafter 45x195 2240.5 ×18",
+  "22 Tie 45x145 3556 ×9",
+  "23 Bottom plate 45x95 4756 ×1",
+  "24 Top plate 45x95 4756 ×2",
+  "25 Bottom plate 45x95 3366 ×2",
+  "26 Top plate 45x95 3366 ×2",
+  "27 Bottom plate 45x95 2788 ×1",
+  "28 King stud 45x95 2105 ×2",
+  "29 Stud 45x95 2060 ×30",
+  "30 Jack stud 45x95 2000 ×2",
+  "31 Header 45x95 1090 ×2",
+  "32 Bottom plate 45x95 788 ×1",
+  "33 Gable stud 45x95 439.6 ×4",
+  "34 Gable stud 45x95 286.3 ×4",
+  "35 Gable stud 45x95 132.9 ×4",
+  "36 Rim joist 45x195 4756 ×2",
+  "37 Floor joist 45x195 3466 ×9"
+ ],
+ "fixings": [
+  [
+   "bolt M10×110",
+   36
+  ],
+  [
+   "deck_screw×55",
+   1063
+  ],
+  [
+   "deck_screw×75",
+   1012
+  ],
+  [
+   "structural_screw_5×120",
+   124
+  ],
+  [
+   "structural_screw_5×80",
+   12
+  ],
+  [
+   "structural_screw_5×90",
+   8
+  ],
+  [
+   "structural_screw_6×120",
+   110
+  ],
+  [
+   "structural_screw_6×140",
+   36
+  ],
+  [
+   "structural_screw_8×160",
+   36
+  ],
+  [
+   "structural_screw_8×280",
+   12
+  ]
+ ],
+ "items": [
+  "angle_bracket_70 ×10",
+  "concrete_pier ×10",
+  "expansion_bolt ×10",
+  "nail_plate ×18",
+  "roof_underlay ×3",
+  "shingles ×12",
+  "roofing_nails ×2",
+  "drip_edge ×10",
+  "door_outbuilding ×1"
+ ],
+ "cutting": [
+  "boards 22x145: 2×5100, 2×4200",
+  "boards 22x120: 2×4800",
+  "boards 22x95: 4×5100, 36×4800, 18×4500, 30×3600, 22×3000",
+  "boards 20x95: 46×5100",
+  "decking 28x120: 29×4800",
+  "structural 45x195: 9×4800",
+  "structural 45x145: 9×3600",
+  "structural 45x95: 7×4800, 1×4500, 16×4200, 1×3900",
+  "treated 45x195: 2×4800, 9×3600"
+ ],
+ "costs": {
+  "timber": 24507,
+  "fixings": 2756,
+  "items": 8251,
+  "units": 4990,
+  "total": 40504
+ },
+ "weight": 1939,
+ "wallMembers": {
+  "front": [
+   "plate -2378..2378 323..368",
+   "plate -2378..2378 2428..2473",
+   "stud -2378..-2333 368..2428",
+   "stud -1789.1..-1744.1 368..2428",
+   "stud -1200.2..-1155.2 368..2428",
+   "stud -611.4..-566.4 368..2428",
+   "stud -22.5..22.5 368..2428",
+   "stud 566.4..611.4 368..2428",
+   "stud 1155.3..1200.3 368..2428",
+   "stud 1744.1..1789.1 368..2428",
+   "stud 2333..2378 368..2428"
+  ],
+  "back": [
+   "plate -2378..-1590 323..368",
+   "plate -410..2378 323..368",
+   "plate -2378..2378 2428..2473",
+   "stud -2378..-2333 368..2428",
+   "stud -1789.1..-1744.1 368..2428",
+   "stud -22.5..22.5 368..2428",
+   "stud 566.4..611.4 368..2428",
+   "stud 1155.3..1200.3 368..2428",
+   "stud 1744.1..1789.1 368..2428",
+   "stud 2333..2378 368..2428",
+   "kingStud -1590..-1545 323..2428",
+   "jackStud -1545..-1500 323..2323",
+   "kingStud -455..-410 323..2428",
+   "jackStud -500..-455 323..2323",
+   "header -1545..-455 2323..2418"
+  ],
+  "left": [
+   "plate -1683..1683 323..368",
+   "plate -1683..1683 2428..2473",
+   "stud -1683..-1638 368..2428",
+   "stud -1129.5..-1084.5 368..2428",
+   "stud -576..-531 368..2428",
+   "stud -22.5..22.5 368..2428",
+   "stud 531..576 368..2428",
+   "stud 1084.5..1129.5 368..2428",
+   "stud 1638..1683 368..2428"
+  ],
+  "right": [
+   "plate -1683..1683 323..368",
+   "plate -1683..1683 2428..2473",
+   "stud -1683..-1638 368..2428",
+   "stud -1129.5..-1084.5 368..2428",
+   "stud -576..-531 368..2428",
+   "stud -22.5..22.5 368..2428",
+   "stud 531..576 368..2428",
+   "stud 1084.5..1129.5 368..2428",
+   "stud 1638..1683 368..2428"
+  ]
+ }
+}

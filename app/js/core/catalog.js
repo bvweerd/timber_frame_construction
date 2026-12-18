@@ -1,0 +1,97 @@
+// Catalogue: Swedish timber sections, fasteners, items and bought units (windows, doors).
+// Pure logic (no fetch/yaml) so Node can use it too. Ported from Buildplans kern/catalogus.js (docs/provenance.md).
+
+/** "45x95" → { t: 45, w: 95 } @param {string} size */
+export function parseSize(size) {
+  const [t, w] = String(size).split('x').map(Number);
+  return { t, w };
+}
+
+const r1 = (x) => Math.round(x * 10) / 10;
+
+export class Catalog {
+  /** @param {any} timber @param {any} fasteners */
+  constructor(timber, fasteners) {
+    this.timber = timber;
+    this.fasteners = fasteners;
+  }
+
+  get stockLengths() { return [...this.timber.stock_lengths_mm].sort((a, b) => a - b); }
+  get maxLength() { return Math.max(...this.timber.stock_lengths_mm); }
+  get kerf() { return this.timber.kerf_mm ?? 3; }
+  get endTrim() { return this.timber.end_trim_mm ?? 0; }
+  get usableOffcut() { return this.timber.usable_offcut_mm ?? 300; }
+
+  /** @param {string} group */
+  group(group) { return this.timber.groups[group]; }
+
+  /** Find a section in (one of) the groups: { group, item } or null. @param {string} size @param {string[]} groups */
+  findSection(size, groups) {
+    for (const g of groups) {
+      const item = this.timber.groups[g]?.sections.find((d) => d.size === size);
+      if (item) return { group: g, item };
+    }
+    return null;
+  }
+
+  /** All sections that exist in the given groups. @param {string[]} groups */
+  sections(groups) {
+    const s = new Set();
+    for (const g of groups) for (const d of this.timber.groups[g]?.sections ?? []) s.add(d.size);
+    return [...s];
+  }
+
+  /** @param {string} group @param {string} size */
+  pricePerM(group, size) {
+    const item = this.timber.groups[group]?.sections.find((d) => d.size === size);
+    if (item?.price_per_m) return item.price_per_m;
+    const { t, w } = parseSize(size);
+    return r1(t * w * this.timber.price_estimate.sek_per_mm2_per_m);
+  }
+
+  /** Lengths you can buy for a section: [{ length, pricePerM, short }]. @param {string} group @param {string} size */
+  lengthOptions(group, size) {
+    const gr = this.timber.groups[group];
+    const it = gr?.sections.find((d) => d.size === size);
+    const p = this.pricePerM(group, size);
+    const opts = (it?.lengths ?? gr?.lengths ?? this.stockLengths).map((l) => ({ length: l, pricePerM: p, short: false }));
+    if (it?.short) opts.push({ length: it.short.length ?? this.timber.short_length_mm ?? 2500, pricePerM: it.short.price_per_m ?? p, short: true });
+    return opts.sort((a, b) => a.length - b.length);
+  }
+
+  /** @param {string} group */
+  colour(group) { return this.timber.groups[group]?.colour ?? '#e6c88f'; }
+  /** @param {string} group */
+  density(group) { return this.timber.groups[group]?.density_kg_m3 ?? this.timber.density_kg_m3 ?? 480; }
+  /** @param {string} group */
+  groupName(group) { return this.timber.groups[group]?.name ?? group; }
+
+  // ---------- fasteners ----------
+  /** Shortest screw of a type that is at least minLength. @param {string} type @param {number} minLength */
+  chooseScrew(type, minLength) {
+    const s = this.fasteners.screws[type];
+    if (!s) throw new Error(`Unknown screw type ${type}`);
+    const L = s.lengths.find((l) => l >= minLength - 0.5) ?? s.lengths[s.lengths.length - 1];
+    return { type, d: s.diameter, L, tooShort: L < minLength - 0.5 };
+  }
+
+  /** @param {number} d @param {number} grip */
+  chooseBolt(d, grip) {
+    const b = this.fasteners.bolts.carriage_bolt;
+    const need = grip + this.fasteners.bolts.nut_washer_height_mm;
+    const L = b.lengths.find((l) => l >= need) ?? b.lengths[b.lengths.length - 1];
+    return { d, L, tooShort: L < need };
+  }
+
+  /** @param {string} type @param {number} L @param {string} mat */
+  screwPrice(type, L, mat) { return r1((this.fasteners.screws[type].price_per_100mm[mat] ?? 1) * L / 100); }
+
+  /** @param {number} d @param {number} L @param {string} mat */
+  boltPrice(d, L, mat) {
+    const b = this.fasteners.bolts.carriage_bolt;
+    return r1((b.price_per_100mm[mat] ?? 7) * (b.diameter_factor[d] ?? 1) * L / 100);
+  }
+
+  /** An item (hardware, roofing, pier) or a bought unit (window, door). @param {string} id */
+  item(id) { return this.fasteners.items?.[id] ?? this.fasteners.units?.[id]; }
+}

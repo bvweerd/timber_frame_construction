@@ -1,0 +1,22 @@
+// Shared helpers of the tools: load catalogue and rules, run the pipeline in Node, reproducible random numbers.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import yaml from 'js-yaml';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
+const read = (p) => yaml.load(fs.readFileSync(path.join(ROOT, p), 'utf8'));
+
+export const { Catalog } = await imp('app/js/core/catalog.js');
+export const project = await imp('app/js/core/project.js');
+export const { run } = await imp('app/js/analysis/index.js');
+
+export const cat = new Catalog(read('catalog/timber_se.yaml'), read('catalog/fasteners_se.yaml'));
+export const rules = { framing: read('rules/framing.yaml'), buildingTypes: read('rules/building_types.yaml') };
+
+/** Reproducible random generator (mulberry32). @param {number} seed */
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
