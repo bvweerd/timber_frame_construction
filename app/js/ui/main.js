@@ -1,9 +1,10 @@
 // The app: load catalogue and rules, keep the project (autosave in localStorage, share link in the URL hash,
 // save/load as a file), run the pipeline on every change and show 3D, wall drawings and lists.
-// Phase 1: a form for the building and its openings; the floor plan editor follows in phase 4.
+// Two templates: the garden shed (a form for its size) and the house (a floor plan; its walls come from the plan,
+// the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -15,8 +16,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const KEY = 'tfc-project';
 
 const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text());
-const [timber, fasteners, framing, buildingTypes, structure] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml'].map(load));
-const cat = new Catalog(timber, fasteners), rules = { framing, buildingTypes, structure };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps };
 
 /** Project from the share link, else the autosave, else the template. */
 function initial() {
@@ -25,18 +26,21 @@ function initial() {
     const saved = localStorage.getItem(KEY);
     if (saved) return normalise(JSON.parse(saved));
   } catch (e) { console.warn('Could not read the saved project', e); }
-  return friggebod();
+  return referenceHouse();
 }
+const TEMPLATES = { house: referenceHouse, friggebod };
 
 let project = initial(), res = null, firstView = true;
 const viewer = new Viewer($('#view3d'));
 
 function form() {
-  const B = project.building;
+  const B = project.building, house = project.kind === 'house';
   const num = (id, label, value, lim, path) => `<label>${t(label)} <input type="number" data-path="${path}" value="${value}" min="${lim.min}" max="${lim.max}" step="${lim.step}"></label>`;
-  const types = Object.entries(rules.buildingTypes).map(([k, v]) => `<option value="${k}" ${project.settings.buildingType === k ? 'selected' : ''}>${v.name}</option>`).join('');
+  const options = (list, cur) => list.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t(v)}</option>`).join('');
+  const types = options(Object.entries(rules.buildingTypes).filter(([, v]) => (v.kind ?? 'shed') === project.kind).map(([k, v]) => [k, v.name]), project.settings.buildingType);
+  const walls = house ? B.walls.map((w) => w.id) : WALLS;
   const openings = B.openings.map((o, i) => `<tr data-i="${i}"><td>${o.id}</td>
-    <td><select data-o="wall">${WALLS.map((w) => `<option ${o.wall === w ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
+    <td><select data-o="wall">${walls.map((w) => `<option ${o.wall === w ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
     <td><select data-o="kind">${['door', 'window'].map((k) => `<option ${o.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
     <td><input type="number" data-o="centre" value="${Math.round(o.centre)}" step="10"></td>
     <td><input type="number" data-o="width" value="${o.width}" step="100" min="500" max="5000"></td>
@@ -44,13 +48,27 @@ function form() {
     <td><input type="number" data-o="sill" value="${o.sill ?? ''}" step="50" placeholder="auto" ${o.kind === 'door' ? 'disabled' : ''}></td>
     <td><select data-o="header" title="${t('auto: the smallest section that passes the calculation, solid timber before glulam')}">${['auto', 'solid', 'glulam'].map((k) => `<option value="${k}" ${(o.header ?? 'auto') === k ? 'selected' : ''}>${t(k === 'glulam' ? 'limträ' : k)}</option>`).join('')}</select></td>
     <td><button data-del="${i}" title="${t('Remove')}">×</button></td></tr>`).join('');
-  $('#form').innerHTML = `
-    <label>${t('Building type')} <select data-path="settings.buildingType">${types}</select></label>
-    ${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
+  const buildUps = (interior) => options(Object.entries(rules.buildUps).filter(([, v]) => !!v.interior === interior).map(([k, v]) => [k, v.name]), B.buildUps?.[interior ? 'interior' : 'exterior']);
+  const size = house
+    ? `${num('wallHeight', 'Wall height', B.wallHeight, { min: 2300, max: 3000, step: 10 }, 'building.wallHeight')}
+    <label>${t('Exterior walls')} <select data-path="building.buildUps.exterior">${buildUps(false)}</select></label>
+    <label>${t('Interior walls')} <select data-path="building.buildUps.interior">${buildUps(true)}</select></label>`
+    : `${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
     ${num('depth', 'Depth', B.depth, LIMITS.depth, 'building.depth')}
-    ${num('wallHeight', 'Wall height', B.wallHeight, LIMITS.wallHeight, 'building.wallHeight')}
-    ${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
-    ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}
+    ${num('wallHeight', 'Wall height', B.wallHeight, LIMITS.wallHeight, 'building.wallHeight')}`;
+  const roof = house
+    ? `${num('pitch', 'Roof pitch (°)', B.roof.pitch, { min: 14, max: 45, step: 1 }, 'building.roof.pitch')}
+    ${num('overhang', 'Roof overhang', B.roof.overhang, { min: 0, max: 900, step: 10 }, 'building.roof.overhang')}
+    <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.structure.dead_loads.roof).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>`
+    : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
+    ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
+  const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${t(w.exterior ? 'exterior' : 'interior')}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>
+    <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Drawing and importing a floor plan follow (phase 3); until then edit the walls in a saved project file.')}</p>` : '';
+  $('#form').innerHTML = `
+    <label>${t('Template')} <select id="template">${options([['house', 'House (floor plan)'], ['friggebod', 'Garden shed']], house ? 'house' : 'friggebod')}</select></label>
+    <label>${t('Building type')} <select data-path="settings.buildingType">${types}</select></label>
+    ${size}
+    ${roof}
     <h3>${t('Site and loads')}</h3>
     <label title="${t('characteristic snow load on the ground for the municipality (EKS, table C-1)')}">${t('Snow load sk (kN/m²)')} <input type="number" data-path="site.snowLoad" value="${project.site.snowLoad}" min="0.5" max="6" step="0.5"></label>
     <label>${t('Safety class')} <select data-path="settings.safetyClass" data-number>${[1, 2, 3].map((k) => `<option ${project.settings.safetyClass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
@@ -58,7 +76,8 @@ function form() {
     <h3>${t('Doors and windows')}</h3>
     <table class="openings"><thead><tr><th></th><th>${t('Wall')}</th><th>${t('Kind')}</th><th title="${t('offset of the centre from the middle of the wall')}">${t('Centre')}</th><th>${t('Width')}</th><th>${t('Height')}</th><th>${t('Sill')}</th><th title="${t('header over the opening')}">${t('Header')}</th><th></th></tr></thead><tbody>${openings}</tbody></table>
     <button id="add-window">${t('+ window')}</button> <button id="add-door">${t('+ door')}</button>
-    <p class="small">${t('Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>`;
+    <p class="small">${t(house ? 'Sizes in mm (rough opening). Centre: offset from the middle of the wall, along the wall from its start (a) to its end (b).' : 'Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>
+    ${wallList}`;
 }
 
 function set(path, value) {
@@ -76,7 +95,7 @@ function update() {
   $('#tab-checks').innerHTML = messagesTable(res, t);
   $('#tab-plan').innerHTML = planDrawing(res.model, t);
   $('#tab-structure').innerHTML = structureTable(res, t);
-  $('#tab-walls').innerHTML = WALLS.map((w) => wallDrawing(w, res.model, t)).join('');
+  $('#tab-walls').innerHTML = [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
   $('#tab-parts').innerHTML = partsTable(res, t);
   $('#tab-cutting').innerHTML = cuttingTable(res, t);
   $('#tab-shopping').innerHTML = shoppingTable(res, t);
@@ -84,6 +103,10 @@ function update() {
 
 $('#form').addEventListener('change', (e) => {
   const el = /** @type {HTMLInputElement} */ (e.target);
+  if (el.id === 'template') {
+    if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
+    project = TEMPLATES[el.value](); firstView = true; form(); update(); return;
+  }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
@@ -97,9 +120,10 @@ $('#form').addEventListener('change', (e) => {
 $('#form').addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target);
   const nextId = (p) => `${p}${1 + Math.max(0, ...project.building.openings.filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
+  const wall = project.kind === 'house' ? project.building.walls.find((w) => w.exterior)?.id : 'back';
   if (el.dataset.del) project.building.openings.splice(Number(el.dataset.del), 1);
-  else if (el.id === 'add-window') project.building.openings.push({ id: nextId('w'), wall: 'back', kind: 'window', centre: 0, width: 700, height: 800, sill: null, header: 'auto' });
-  else if (el.id === 'add-door') project.building.openings.push({ id: nextId('d'), wall: 'back', kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' });
+  else if (el.id === 'add-window') project.building.openings.push({ id: nextId('w'), wall, kind: 'window', centre: 0, width: 700, height: 800, sill: null, header: 'auto' });
+  else if (el.id === 'add-door') project.building.openings.push({ id: nextId('d'), wall, kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' });
   else return;
   form(); update();
 });
@@ -108,7 +132,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   b.classList.add('on'); $(`#tab-${/** @type {HTMLElement} */ (b).dataset.tab}`).classList.add('on');
 });
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
-$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { project = friggebod(); firstView = true; form(); update(); } });
+$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { project = project.kind === 'house' ? referenceHouse() : friggebod(); firstView = true; form(); update(); } });
 $('#save').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));

@@ -110,6 +110,8 @@ export class Builder {
     /** @type {any[]} */
     this.dimensions = [];
     /** @type {any[]} structural checks (bending) */
+    /** @type {Map<string, { id: string, amount: number, notes: Set<string> }>} materials by quantity */
+    this.quantities = new Map();
     this.strength = [];
     /** @type {{ id: number, name: string, note: string, depth: number }[]} closed assemblies in order of making */
     this.assemblies = [];
@@ -186,6 +188,8 @@ export class Builder {
   shape(o) {
     const d = makePart({ ...o, kind: 'shape', group: 'shape' });
     Object.assign(d, { colour: o.colour ?? '#333333', kg: o.kg ?? 0 });
+    if (o.layer) d.layer = o.layer;
+    if (o.opacity != null) d.opacity = o.opacity;
     if (o.hardware) d.hardware = o.hardware;
     const path = this._path();
     if (path) d.assembly = path;
@@ -253,6 +257,29 @@ export class Builder {
     const found = this.items.find((x) => x.id === id);
     if (found) { found.count += count; return; }
     this.items.push({ id, name: a.name, nameSv: a.name_sv, count, priceEach: a.price_each, note: note || a.note || '', verify: !!a.verify });
+  }
+
+  /**
+   * A material bought by area, volume or length (sheets, insulation, membrane, concrete): the amount in the
+   * catalogue's unit, added up per material; the shopping list rounds up to packs with the waste factor.
+   * @param {string} id @param {number} amount @param {string} [note]
+   */
+  quantity(id, amount, note = '') {
+    const m = this.cat.material(id);
+    if (!m) { this.message('error', `Material ${id} is not in the catalogue.`, 'material.item'); return; }
+    if (!(amount > 0)) return;
+    const q = this.quantities.get(id) ?? { id, amount: 0, notes: new Set() };
+    q.amount += amount; if (note) q.notes.add(note);
+    this.quantities.set(id, q);
+  }
+
+  /** A house window or door as a bought unit of its own size (priced per m²). @param {string} id @param {number} w @param {number} h @param {string} note */
+  unit(id, w, h, note) {
+    const price = this.cat.unitPrice(id, (w * h) / 1e6), u = this.cat.materials.units?.[id];
+    if (price == null) { this.message('error', `Unit ${id} is not in the catalogue.`, 'material.item'); return; }
+    const key = `${id}:${w}x${h}`, found = this.items.find((x) => x.id === key);
+    if (found) { found.count++; found.note = [...new Set([...found.note.split(', '), note])].join(', '); return; }
+    this.items.push({ id: key, unit: true, name: `${u.name} ${w} × ${h}`, nameSv: u.name_sv, count: 1, priceEach: price, note, verify: !!u.verify });
   }
 
   /** Hardware with a position: drawn as a thin plate, counted in the shopping list. */

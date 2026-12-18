@@ -8,8 +8,10 @@ Built on the approach and code of [Buildplans](https://github.com/bvweerd/Buildp
 cutting plan, drawings, instructions) and [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans)
 (floor plan editor, import, suggestions you can change).
 
-> **Status:** phase 1 done – the core is ported from Buildplans and checked part for part on a garden shed; the
-> house model (phase 2) is next. See [docs/plan.md](docs/plan.md).
+> **Status:** phase 2 done – a house from a floor plan: slab on ground, exterior walls with several framed layers
+> (service cavity, double framing), interior walls, headers sized by calculation (solid or limträ), sheets,
+> insulation and a priced shopping list; the [reference house](docs/reference-house.md) is the default template.
+> Next: drawing and importing the floor plan (phase 3). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

@@ -12,8 +12,15 @@ const TECH = /^(check\.|material\.|generate\.)/;
 const fails = [];
 const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
 
-const def = run(project.friggebod(), cat, rules);
-for (const m of def.model.messages) if (m.type !== 'info') fails.push(`default: [${m.type}] ${m.text}`);
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse]]) {
+  const def = run(make(), cat, rules);
+  for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
+}
+// the reference house in every exterior build-up: no error, no warning
+for (const bu of Object.keys(rules.buildUps).filter((k) => !rules.buildUps[k].interior && rules.buildUps[k].heated)) {
+  const p = project.referenceHouse(); p.building.buildUps.exterior = bu;
+  for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fails.push(`reference house, ${bu}: [${m.type}] ${m.text}`);
+}
 
 /** Random project within the limits; extremes come more often. */
 function random(r) {
@@ -49,6 +56,22 @@ for (let i = 0; i < N; i++) {
   if (res.model.messages.some((m) => m.type === "error")) { rejected++; for (const m of res.model.messages.filter((m) => m.type === "error")) reasons.set(m.code, (reasons.get(m.code) ?? 0) + 1); }
   if (sig(res) !== sig(run(again, cat, rules))) fails.push(`#${i}: not deterministic`);
 }
+// houses: generated plans (rectangles and L-shapes) with random build-ups, roofs and snow loads
+const NH = Math.max(20, Math.round(N / 5));
+const { randomHouse } = await import('../app/js/import/generate.js');
+const rh = rng(20261219);
+let hRejected = 0; const hReasons = new Map();
+for (let i = 0; i < NH; i++) {
+  const p = randomHouse(rh);
+  const again = project.normalise(JSON.parse(JSON.stringify(p)));
+  if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`house #${i}: save → load changes the project`);
+  const res = run(p, cat, rules);
+  if (res.model.exception) { fails.push(`house #${i}: exception ${res.model.exception.stack}`); continue; }
+  for (const m of res.model.messages) if (m.type === 'error' && (TECH.test(m.code) || m.code.startsWith('plan.'))) fails.push(`house #${i} (${p.name}, ${p.building.buildUps.exterior}): ${m.text}`);
+  if (res.model.messages.some((m) => m.type === 'error')) { hRejected++; for (const m of res.model.messages.filter((m) => m.type === 'error')) hReasons.set(m.code, (hReasons.get(m.code) ?? 0) + 1); }
+  if (sig(res) !== sig(run(again, cat, rules))) fails.push(`house #${i}: not deterministic`);
+}
+console.log(`check: ${NH} generated houses (${hRejected} with a setting the generator rejects: ${[...hReasons].map(([k, n]) => `${k} ${n}`).join(', ')})`);
 console.log(`check: default + ${N} random projects (${rejected} with a setting the generator rejects: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(", ")})`);
 if (fails.length) { console.log(fails.slice(0, 30).join('\n')); console.log(`check: ${fails.length} failure(s)`); process.exit(1); }
 console.log('check: ok');

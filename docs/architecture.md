@@ -28,8 +28,8 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 |---|---|---|---|
 | core | `app/js/core/` | geometry, catalogue, builder, project model | – |
 | structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks, member sizing – pure functions | core |
-| import | `app/js/import/` | (phase 3) image/PDF, home_electrical_plans | core, structure |
-| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build | core, structure |
+| import | `app/js/import/` | generated house plans (`generate.js`, for the checks); image/PDF and home_electrical_plans in phase 3 | core, structure |
+| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers), `layers` (sheets, insulation, membranes, cavity), `slab` | core, structure |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM), wall drawings and tables as strings | all lower |
 | ui | `app/js/ui/` | the page | everything |
@@ -41,7 +41,7 @@ functions over 150 lines.
 
 | Command | What |
 |---|---|
-| `npm run check` | default project (no errors or warnings) + 300 random projects: no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; then `layers` |
+| `npm run check` | default shed and the reference house in every heated build-up (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; then `layers` |
 | `npm run snapshot` | summaries of four example projects against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |

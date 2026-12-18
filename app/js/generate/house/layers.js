@@ -1,0 +1,98 @@
+// The other layers of a wall: sheets (wind barrier, plasterboard) laid in columns of a sheet width with the joints on
+// studs, insulation between the members of a framed layer (and as a layer of its own), the vapour barrier, the
+// ventilated cavity with its battens (real timber, screwed through the wind barrier into the studs) and the
+// cladding. Sheets, insulation, membrane and cladding are drawn as shapes and counted by area (b.quantity); the
+// openings are cut out.
+import { extent, materialId } from './plan.js';
+import { gridCentres } from './frame.js';
+
+/** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
+export function subtract(rect, holes) {
+  let out = [rect];
+  for (const [a, c, z0, z1] of holes) {
+    out = out.flatMap((r) => {
+      const [u0, u1, w0, w1] = r;
+      if (c <= u0 || a >= u1 || z1 <= w0 || z0 >= w1) return [r];
+      const parts = [];
+      if (a > u0) parts.push([u0, a, w0, w1]);
+      if (c < u1) parts.push([c, u1, w0, w1]);
+      const m0 = Math.max(u0, a), m1 = Math.min(u1, c);
+      if (z0 > w0) parts.push([m0, m1, w0, z0]);
+      if (z1 < w1) parts.push([m0, m1, z1, w1]);
+      return parts;
+    });
+  }
+  return out.filter(([a, c, z0, z1]) => c - a > 1 && z1 - z0 > 1);
+}
+
+const area = (rs) => rs.reduce((s, [a, c, z0, z1]) => s + (c - a) * (z1 - z0), 0) / 1e6;
+
+/** Shape of a layer region: a thin plate in the wall plane. */
+function plate(A, name, r, p, q, m, o = {}) {
+  const [a, c, z0, z1] = r;
+  A.b.shape({ name, poly: [A.p(a, p, z0), A.p(c, p, z0), A.p(c, p, z1), A.p(a, p, z1)], n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o });
+}
+
+/**
+ * @param {any} h @param {any} w wall @param {any} A wall axes @param {any[]} opens @param {Map<any, any[]>} framed members per frame layer
+ */
+export function otherLayers(h, w, A, opens, framed) {
+  const { b, H } = h, cat = b.cat, W = h.rules.framing.house.sheet_width_mm;
+  const holes = opens.map((o) => [o.u0, o.u1, o.z0, o.z1]);
+  const frames = w.layers.filter((l) => l.kind === 'frame');
+  for (const l of w.layers) {
+    const [u0, u1] = extent(w, l), rect = [u0, u1, 0, H];
+    if (l.kind === 'frame') {
+      // insulation between the members: the layer area minus openings and timber
+      if (!l.insulation) continue;
+      const id = materialId(cat, l), m = cat.material(id);
+      if (!m) { b.message('error', `Insulation ${id} (${l.t} mm) is not in the catalogue.`, 'material.item'); continue; }
+      const timber = (framed.get(l) ?? []).reduce((s, x) => s + (x.u1 - x.u0) * (x.z1 - x.z0), 0) / 1e6;
+      const rs = subtract(rect, holes);
+      b.quantity(id, Math.max(0, area(rs) - timber), `${l.role} layer ${l.stud}, between the members`);
+      for (const r of rs) plate(A, `Insulation ${l.t}`, r, l.p + 1, l.q - 1, m, { opacity: 0.25 });
+      continue;
+    }
+    if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? []); continue; }
+    const id = materialId(cat, l), m = cat.material(id);
+    if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
+    const rs = subtract(rect, holes);
+    const what = { sheet: l.material === 'gypsum' ? 'Plasterboard' : 'Wind barrier', membrane: 'Vapour barrier', insulation: `Insulation ${l.t}`, cladding: 'Cladding' }[l.kind] ?? l.kind;
+    b.quantity(id, area(rs), `wall ${w.id}`);
+    if (l.kind === 'membrane') {
+      const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;
+      b.quantity('vapour_barrier_tape', tape, 'laps, openings, connections to slab and ceiling');
+    }
+    // sheets in columns of the sheet width from the start of the wall: joints on the studs at 600 c/c
+    const cols = l.kind === 'sheet' ? gridCentres(u0, u1, W).filter((x) => x > u0 && x < u1) : [];
+    const edges = [u0, ...cols, u1];
+    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], 0, H], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' ? { opacity: 0.5 } : {});
+  }
+}
+
+/** The ventilated cavity: vertical battens on the studs of the outermost frame, screwed through the wind barrier. */
+function cavity(h, w, A, l, opens, frame, behind) {
+  const { b, H } = h, [t, wd] = l.battens.split('x').map(Number), sec = l.battens;
+  const [u0, u1] = extent(w, l), sheet = w.layers.find((x) => x.kind === 'sheet' && x.q <= 0.01 && x.p < 0);
+  const through = t + (sheet ? sheet.t : 0);
+  // battens only where this wall's frame is behind them (not in the corner extension of the outer layers)
+  // nor beyond the cavity's own end (at a reflex corner the frame runs on behind the other wall)
+  const [g0, g1] = extent(w, frame), f0 = Math.max(g0, u0), f1 = Math.min(g1, u1);
+  const centres = [f0 + wd / 2, ...gridCentres(f0 + wd, f1 - wd, frame.spacing, frame.stagger ?? 0), f1 - wd / 2];
+  for (const c of centres) {
+    let pieces = [[0, H]];
+    for (const o of opens) if (c + wd / 2 > o.u0 && c - wd / 2 < o.u1) pieces = pieces.flatMap(([z0, z1]) => (z0 < o.z1 && z1 > o.z0 ? [[z0, o.z0], [o.z1, z1]] : [[z0, z1]]));
+    for (const [z0, z1] of pieces) if (z1 - z0 > 150) {
+      A.box('Cavity batten', sec, [c - wd / 2, l.p, z0], [c + wd / 2, l.q, z1], { groups: ['battens'], origin: 'rule:wall.cavityBatten', element: `wall/${w.id}/cavity/${Math.round(c)}/${Math.round(z0)}` });
+      // screws into every member of the frame behind the batten (studs, plates, cripples), every 600 along it
+      const tipV = l.p + through + 40 - 2;
+      for (const m of behind) {
+        if (m.v0 != null && (m.v0 > tipV || m.v1 < tipV)) continue;
+        const a = Math.max(m.u0, c - wd / 2), e = Math.min(m.u1, c + wd / 2), za = Math.max(m.z0, z0), zb = Math.min(m.z1, z1);
+        if (e - a < 20 || zb - za < 20) continue;
+        const n = Math.max(1, Math.round((zb - za) / 600));
+        for (let k = 0; k < n; k++) A.screw([(a + e) / 2, l.p, za + ((k + 0.5) * (zb - za)) / n], [0, 1, 0], { through, receive: frame.t, penetration: 40, type: 'structural_screw_5', label: 'cavity batten – stud (through the wind barrier)' });
+      }
+    }
+  }
+}

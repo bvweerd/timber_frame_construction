@@ -1,11 +1,14 @@
 // The project: the design the user edits, as a JSON document (save, load, share). The generators derive the framing
 // from it; nothing in here is generated. See docs/plan.md §6.
 //
-// Phase 1: one rectangular building with four walls (front, back, left, right), openings on those walls, a gable
-// roof and a pier foundation. Phase 2 replaces the rectangle with walls drawn in the editor; openings already
-// reference a wall by id and sit at an offset along it, so they keep working.
+// Two kinds:
+// - shed: one rectangular building with four walls (front, back, left, right), a gable roof and piers – the
+//   reference building of the port from Buildplans (phase 1);
+// - house: a floor plan in the floor format of home_electrical_plans (docs/plan.md §4) – walls as lines, openings on
+//   a wall, rooms – with build-ups per wall, a slab on ground and the roof settings (phase 2).
+// Openings have the same form in both: a wall id and an offset of the centre from the middle of the wall.
 
-export const VERSION = 1;
+export const VERSION = 2;
 
 /** Walls of a rectangular building. u runs along the wall (front/back: +x, left/right: +y), seen from outside for the front. */
 export const WALLS = ['front', 'back', 'left', 'right'];
@@ -19,7 +22,22 @@ export const WALLS = ['front', 'back', 'left', 'right'];
  */
 
 /**
- * @typedef {{ version: number, name: string,
+ * A wall of a house plan (mm). Exterior walls: the line is the outside face of the outermost framed layer and the
+ * walls form a closed loop (in either direction); interior walls: the line is the centre line, ending on another wall.
+ * @typedef {{ id: string, a: number[], b: number[], exterior: boolean, buildUp?: string, loadBearing?: boolean }} Wall
+ * @typedef {{ id: string, name: string, type?: string, poly: number[][] }} Room
+ * @typedef {{ version: number, kind: 'house', name: string,
+ *   settings: { buildingType: string, fastenerMaterial: string, safetyClass?: number },
+ *   site: { snowLoad: number }, heated: boolean,
+ *   building: { wallHeight: number, buildUps: { exterior: string, interior: string },
+ *     foundation: { kind: 'slab' },
+ *     roof: { shape: 'gable', pitch: number, overhang: number, covering: string, ridge: 'x'|'y', structure: 'trusses' },
+ *     walls: Wall[], openings: Opening[], rooms: Room[] },
+ *   pins: any[] }} HouseProject
+ */
+
+/**
+ * @typedef {{ version: number, kind?: 'shed', name: string,
  *   settings: { buildingType: string, fastenerMaterial: string, safetyClass?: number },
  *   site: { snowLoad: number },
  *   heated?: boolean,
@@ -47,6 +65,7 @@ export const LIMITS = {
 export function friggebod() {
   const p = {
     version: VERSION,
+    kind: /** @type {'shed'} */ ('shed'),
     name: 'Garden shed (friggebod)',
     settings: { buildingType: 'friggebod', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
     site: { snowLoad: 2.0 },   // sk, kN/m² (EKS 13 tabell C-1 for the municipality)
@@ -81,11 +100,89 @@ export function windowsBesideDoor(p, width, height) {
 }
 
 /**
+ * The reference house (docs/reference-house.md): one storey, 12 × 10 m outside the framing, slab on ground, gable
+ * roof 27° with trusses, ridge along the long side, heated; two bedrooms, hall, bathroom, open living and kitchen.
+ * @returns {HouseProject}
+ */
+export function referenceHouse() {
+  const X = 6000, Y = 5000;
+  const ext = (id, a, b) => ({ id, a, b, exterior: true });
+  const int = (id, a, b) => ({ id, a, b, exterior: false });
+  const o = (id, wall, kind, centre, width, height, extra = {}) => ({ id, wall, kind, centre, width, height, sill: null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}), ...extra });
+  return {
+    version: VERSION,
+    kind: 'house',
+    name: 'Reference house (1 storey, 120 m²)',
+    settings: { buildingType: 'house', fastenerMaterial: 'zinc_plated', safetyClass: 2 },
+    site: { snowLoad: 2.0 },
+    heated: true,
+    building: {
+      wallHeight: 2500,
+      buildUps: { exterior: 'wall_standard_195', interior: 'interior_70' },
+      foundation: { kind: 'slab' },
+      roof: { shape: 'gable', pitch: 27, overhang: 500, covering: 'concrete_tiles', ridge: 'x', structure: 'trusses' },
+      // exterior loop counter-clockwise: south (front), east, north (back), west
+      walls: [
+        ext('south', [-X, -Y], [X, -Y]), ext('east', [X, -Y], [X, Y]), ext('north', [X, Y], [-X, Y]), ext('west', [-X, Y], [-X, -Y]),
+        int('i1', [-X, 0], [X, 0]),            // between the bedrooms/hall and the living area
+        int('i2', [-2000, -Y], [-2000, 0]),    // bedroom 1 | hall
+        int('i3', [0, -Y], [0, 0]),            // hall | bathroom
+        int('i4', [2000, -Y], [2000, 0]),      // bathroom | bedroom 2
+      ],
+      openings: [
+        o('d1', 'south', 'door', -1000, 1000, 2100),                 // front door into the hall
+        o('w1', 'south', 'window', -4000, 1200, 1300),               // bedroom 1
+        o('w2', 'south', 'window', 1000, 600, 600, { sill: 1500 }),  // bathroom
+        o('w3', 'south', 'window', 4000, 1200, 1300),                // bedroom 2
+        o('d2', 'north', 'door', 2000, 2400, 2100),                  // patio door from the living room (x = −2000)
+        o('w4', 'north', 'window', -3500, 1600, 1100),               // kitchen (x = 3500)
+        o('w5', 'east', 'window', -2500, 1000, 1300),                // bedroom 2
+        o('w6', 'east', 'window', 2500, 1600, 1300),                 // living
+        o('w7', 'west', 'window', -2500, 1600, 1300),                // living
+        o('w8', 'west', 'window', 2500, 1000, 1300),                 // bedroom 1
+        o('d3', 'i1', 'door', -1000, 1000, 2100),                    // hall → living
+        o('d4', 'i1', 'door', 4000, 1000, 2100),                     // bedroom 2
+        o('d5', 'i2', 'door', 1500, 1000, 2100),                     // bedroom 1 (y = −1000)
+        o('d6', 'i3', 'door', -1500, 1000, 2100),                    // bathroom (y = −4000 … from the hall)
+      ],
+      rooms: [
+        { id: 'r1', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, -Y], [-2000, -Y], [-2000, 0], [-X, 0]] },
+        { id: 'r2', name: 'Hall', type: 'hall', poly: [[-2000, -Y], [0, -Y], [0, 0], [-2000, 0]] },
+        { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[0, -Y], [2000, -Y], [2000, 0], [0, 0]] },
+        { id: 'r4', name: 'Bedroom 2', type: 'bedroom', poly: [[2000, -Y], [X, -Y], [X, 0], [2000, 0]] },
+        { id: 'r5', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
+      ],
+    },
+    pins: [],
+  };
+}
+
+/**
  * Bring a loaded document to the current version and fill in what is missing. Never drops user data: unknown
  * fields stay where they are.
  * @param {any} doc @returns {Project}
  */
 export function normalise(doc) {
+  if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
+  return normaliseShed(doc);
+}
+
+/** @param {any} doc @returns {HouseProject} */
+function normaliseHouse(doc) {
+  const base = referenceHouse();
+  if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
+  const B = doc.building ?? {}, b = { ...base.building, ...B };
+  b.buildUps = { ...base.building.buildUps, ...(B.buildUps ?? {}) };
+  b.foundation = { ...base.building.foundation, ...(B.foundation ?? {}) };
+  b.roof = { ...base.building.roof, ...(B.roof ?? {}) };
+  b.walls = (B.walls ?? base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
+  b.openings = (B.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
+  b.rooms = (B.rooms ?? []).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
+  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
+}
+
+/** @param {any} doc */
+function normaliseShed(doc) {
   const base = friggebod();
   if (!doc || typeof doc !== 'object') return base;
   if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
@@ -93,5 +190,5 @@ export function normalise(doc) {
   b.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
   b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
-  return { ...doc, version: VERSION, name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
+  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
 }

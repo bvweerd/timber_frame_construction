@@ -10,7 +10,7 @@ const LAYERS = {
   floor: (d) => /^Floor board/.test(d.name),
   other: () => true,
 };
-const layerOf = (d) => Object.keys(LAYERS).find((k) => LAYERS[k](d));
+const layerOf = (d) => d.layer ?? Object.keys(LAYERS).find((k) => LAYERS[k](d));
 
 export class Viewer {
   /** @param {HTMLElement} el */
@@ -42,13 +42,13 @@ export class Viewer {
   show(res, keepView = false) {
     for (const m of this.group.children) { /** @type {any} */ (m).geometry.dispose(); }
     this.group.clear();
-    const mats = new Map(), mat = (c) => { if (!mats.has(c)) mats.set(c, new THREE.MeshLambertMaterial({ color: c })); return mats.get(c); };
+    const mats = new Map(), mat = (c, o = 1) => { const k = `${c}|${o}`; if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 })); return mats.get(k); };
     for (const d of [...res.model.parts, ...res.model.shapes]) {
       const g = new THREE.BufferGeometry(), pos = [];
       for (const f of d.faces) for (let i = 1; i < f.pts.length - 1; i++) pos.push(...f.pts[0], ...f.pts[i], ...f.pts[i + 1]);
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
       const colour = d.kind === 'shape' ? d.colour : res.model.cat.colour(d.group);
-      const m = new THREE.Mesh(g, mat(colour));
+      const m = new THREE.Mesh(g, mat(colour, d.opacity ?? 1));
       m.userData = { layer: layerOf(d), name: d.name };
       m.visible = !this.hidden.has(m.userData.layer);
       const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: '#6b5a3e', transparent: true, opacity: 0.35 }));

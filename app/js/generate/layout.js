@@ -85,7 +85,7 @@ export function layout(project, rules, b) {
 }
 
 /** Record the calculation of a header (b.strength) and report it: info when it passes, an error naming the check when not. */
-function reportHeader(b, o, H) {
+export function reportHeader(b, o, H) {
   const pct = (u) => `${Math.round(u * 100)} %`;
   const name = `${H.kind === 'solid' ? `2 × ${H.section} ${H.cls}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
   b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });

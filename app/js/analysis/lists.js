@@ -92,7 +92,7 @@ function pack(count, packs) {
 }
 
 /** Fixings (screws +10 % reserve, in packs; bolts with washer and nut) and items. @param {any[]} fixings @param {any[]} items @param {import('../core/catalog.js').Catalog} cat */
-export function shoppingList(fixings, items, cat) {
+export function shoppingList(fixings, items, cat, quantities = new Map()) {
   const F = cat.fasteners, matName = (m) => F.materials[m]?.name ?? m;
   const map = new Map();
   for (const f of fixings) {
@@ -112,7 +112,12 @@ export function shoppingList(fixings, items, cat) {
       lines.push({ kind: 'fixing', name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), note: [...e.labels].join(', ') });
     }
   }
-  for (const it of items) if (it.count > 0) lines.push({ kind: it.id in (F.units ?? {}) ? 'unit' : 'item', name: it.name, nameSv: it.nameSv ?? '', mat: '', count: it.count, buy: `${it.count} pcs`, priceEach: it.priceEach, price: r1(it.priceEach * it.count), note: it.note, verify: it.verify });
+  for (const q of quantities.values()) {
+    const m = cat.material(q.id), need = q.amount * (1 + (m.waste ?? 0)), n = Math.ceil(need / m.pack - 1e-9);
+    const u = { m2: 'm²', m3: 'm³', m: 'm' }[m.unit] ?? m.unit;
+    lines.push({ kind: 'material', name: m.name, nameSv: m.name_sv, mat: '', count: n, buy: `${n} × ${m.pack} ${u} (${q.amount.toFixed(1)} ${u} + ${Math.round((m.waste ?? 0) * 100)} %)`, priceEach: m.price_each, price: r1(m.price_each * n), note: [...q.notes].join(', '), verify: !!m.verify });
+  }
+  for (const it of items) if (it.count > 0) lines.push({ kind: it.unit || it.id in (F.units ?? {}) ? 'unit' : 'item', name: it.name, nameSv: it.nameSv ?? '', mat: '', count: it.count, buy: `${it.count} pcs`, priceEach: it.priceEach, price: r1(it.priceEach * it.count), note: it.note, verify: it.verify });
   return lines;
 }
 
@@ -120,6 +125,6 @@ export function shoppingList(fixings, items, cat) {
 export function costs({ cutting, shopping }) {
   const timber = cutting.total.price;
   const by = (k) => Math.round(shopping.filter((x) => x.kind === k).reduce((s, x) => s + x.price, 0));
-  const fixings = by('fixing'), items = by('item'), units = by('unit');
-  return { timber, fixings, items, units, total: timber + fixings + items + units };
+  const fixings = by('fixing'), items = by('item'), units = by('unit'), materials = by('material');
+  return { timber, fixings, items, units, materials, total: timber + fixings + items + units + materials };
 }

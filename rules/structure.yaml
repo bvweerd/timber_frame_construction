@@ -45,6 +45,9 @@ dead_loads:
     shingles: 0.30       # shingles + underlay + råspont 20 + rafters 45 × 145 c/c 600
     concrete_tiles: 0.65 # betongpannor + battens + underlay + råspont + trusses
     sheet_metal: 0.25    # plåt + battens + råspont + trusses
+  # kN/m² of plan, carried by the bottom chords of the trusses: loose-fill insulation 500 mm, battens, plasterboard
+  ceiling:
+    insulated: 0.50
   verify: true
 
 timber:

@@ -27,6 +27,27 @@ try {
   await page.goto(`http://localhost:${port}/app/`);
   await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts'), null, { timeout: 30000 });
   await page.waitForTimeout(500);
+  page.on('dialog', (d) => d.accept());
+  // the house (default template): no errors, a build-up change shows, plan with rooms, a drawing per wall
+  const house0 = await page.textContent('#status');
+  if (!/ 0 errors, 0 warnings/.test(house0 ?? '')) errors.push(`reference house: ${house0}`);
+  await page.screenshot({ path: path.join(out, 'app-house.png') });
+  await page.selectOption('select[data-path="building.buildUps.exterior"]', 'wall_double_crossed');
+  await page.waitForTimeout(300);
+  const house1 = await page.textContent('#status');
+  if (house0 === house1) errors.push('the result did not change after choosing another exterior build-up');
+  await page.click('.tabs button[data-tab="plan"]');
+  if (!(await page.innerHTML('#tab-plan')).includes('Living and kitchen')) errors.push('house plan: no room names');
+  await page.screenshot({ path: path.join(out, 'app-house-plan.png'), fullPage: true });
+  await page.click('.tabs button[data-tab="walls"]');
+  const wallsHtml = await page.innerHTML('#tab-walls');
+  for (const w of ['south', 'north', 'i1', 'i4']) if (!wallsHtml.includes(`Wall ${w} `)) errors.push(`house: no drawing of wall ${w}`);
+  await page.screenshot({ path: path.join(out, 'app-house-walls.png'), fullPage: true });
+  console.log(`ui: house ${house0} → ${house1}`);
+  // the garden shed
+  await page.click('.tabs button[data-tab="checks"]');
+  await page.selectOption('#template', 'friggebod');
+  await page.waitForTimeout(500);
   const status0 = await page.textContent('#status');
   await page.screenshot({ path: path.join(out, 'app.png') });
   await page.fill('input[data-path="building.length"]', '4500');

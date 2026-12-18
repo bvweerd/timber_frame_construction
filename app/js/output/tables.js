@@ -31,7 +31,7 @@ export function shoppingTable(res, t) {
   const c = res.costs;
   const rows = res.shopping.map((l) => `<tr><td>${esc(l.name)}${l.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td><i>${esc(l.nameSv)}</i></td><td>${esc(l.mat)}</td><td>${esc(l.buy)}</td><td class="n">${kr(l.price)}</td><td>${esc(l.note)}</td></tr>`);
   return `<table><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
-    + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
+    + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Sheets, insulation, membranes, slab')}</td><td class="n">${kr(c.materials ?? 0)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
     + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified.')}</p>`;
 }
 

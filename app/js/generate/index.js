@@ -8,6 +8,7 @@ import { walls } from './walls.js';
 import { rafters, roofing } from './roof.js';
 import { cladding } from './cladding.js';
 import { units, summary } from './summary.js';
+import { generateHouse } from './house/index.js';
 
 /** Plan extent [x0, y0, x1, y1] of everything above the top of the walls (the roof with its overhangs). */
 function roofOutline(b, zTop) {
@@ -25,6 +26,16 @@ function roofOutline(b, zTop) {
  */
 export function generate(project, cat, rules) {
   const b = new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial });
+  if (project.kind === 'house') {
+    try {
+      const r = generateHouse(project, rules, b);
+      b.members = r.members; b.loads = r.loads; b.layout = r.layout;
+    } catch (e) {
+      b.message('error', `The building could not be generated: ${e.message}`, 'generate.exception');
+      b.exception = e;
+    }
+    return b;
+  }
   try {
     const c = layout(project, rules, b);
     Object.assign(c, foundation(c));

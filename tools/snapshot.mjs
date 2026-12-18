@@ -2,7 +2,8 @@
 // goes unnoticed. A deliberate change: `npm run snapshot -- --update` in its own commit.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, cat, rules, project, run } from './lib.mjs';
+import { ROOT, cat, rules, project, run, rng } from './lib.mjs';
+import { randomHouse } from '../app/js/import/generate.js';
 
 const dir = path.join(ROOT, 'tools/snapshots'), update = process.argv.includes('--update');
 fs.mkdirSync(dir, { recursive: true });
@@ -12,6 +13,10 @@ const CASES = [
   variant('long-steep', (B) => { Object.assign(B, { length: 5000, depth: 3000, wallHeight: 2400 }); Object.assign(B.roof, { pitch: 30, overhang: 450 }); }),
   variant('side-windows', (B) => { B.openings.push({ id: 's1', wall: 'left', kind: 'window', centre: 0, width: 900, height: 900, sill: null }, { id: 's2', wall: 'right', kind: 'window', centre: 300, width: 600, height: 600, sill: 1100 }); }),
   variant('attefall-small', (B, p) => { p.settings.buildingType = 'attefall'; Object.assign(B, { length: 4800, depth: 3600 }); B.openings = [{ id: 'd1', wall: 'back', kind: 'door', centre: -1000, width: 1000, height: null, hinge: 'right' }]; }),
+  ['reference-house', project.referenceHouse()],
+  (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_crossed'; return ['reference-house-crossed', p]; })(),
+  (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_parallel'; return ['reference-house-parallel', p]; })(),
+  (() => { const r = rng(7); let p; do p = randomHouse(r); while (p.building.walls.filter((w) => w.exterior).length !== 6); return ['generated-l-house', p]; })(),
 ];
 const r1 = (x) => Math.round(x * 10) / 10;
 function summary(p) {

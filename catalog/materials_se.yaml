@@ -1,0 +1,179 @@
+# Materials bought by area, volume or length: sheets, insulation, membranes, cladding, the slab, and the windows and
+# doors of a house. The generators record quantities (b.quantity); the shopping list rounds them up to packs.
+#
+# unit: m2 | m3 | m – what the generators count
+# pack: how much one bought unit covers (m², m³ or m); waste: extra for cutting and overlaps (fraction)
+# price_each: SEK incl. VAT per bought unit, as seen at the source on the date
+# Sizes follow the Swedish standard products (Gyproc, Isover/Paroc, Sundolitt, Byggmax assortment). Prices are
+# indicative estimates unless a source with a date is given: verify: true. Checked 2026-12-18.
+
+materials:
+  # ---- sheets (*skivor*) ----
+  gypsum_13:
+    name: "Plasterboard 13 mm, 1200 × 2700"
+    name_sv: "Gipsskiva normal 13 mm (GN13) 1200×2700"
+    unit: m2
+    pack: 3.24
+    waste: 0.10
+    price_each: 115
+    layer: sheets
+    colour: "#f2f2ee"
+    source: "indicative (Byggmax/Gyproc GN13 2026)"
+    verify: true
+  wind_barrier_gypsum_9:
+    name: "Wind barrier board, exterior gypsum 9 mm, 1200 × 2700"
+    name_sv: "Utegips / vindskyddsskiva 9 mm (GU9) 1200×2700"
+    unit: m2
+    pack: 3.24
+    waste: 0.10
+    price_each: 189
+    layer: sheets
+    colour: "#d9d4c4"
+    source: "indicative (Gyproc GU9 2026)"
+    verify: true
+  osb_12:
+    name: "OSB/3 12 mm, 1220 × 2440"
+    name_sv: "OSB/3 12 mm 1220×2440"
+    unit: m2
+    pack: 2.98
+    waste: 0.10
+    price_each: 249
+    layer: sheets
+    colour: "#c9a96b"
+    source: "indicative (Byggmax 2026)"
+    verify: true
+
+  # ---- insulation (*isolering*), batts 565 wide for studs at 600 c/c ----
+  mineral_wool_45:  {name: "Mineral wool batts 45 mm (565 × 1170)",  name_sv: "Isolerskiva mineralull 45 mm",  unit: m2, pack: 9.25, waste: 0.05, price_each: 349, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+  mineral_wool_70:  {name: "Mineral wool batts 70 mm (565 × 1170)",  name_sv: "Isolerskiva mineralull 70 mm",  unit: m2, pack: 6.61, waste: 0.05, price_each: 369, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+  mineral_wool_95:  {name: "Mineral wool batts 95 mm (565 × 1170)",  name_sv: "Isolerskiva mineralull 95 mm",  unit: m2, pack: 5.29, waste: 0.05, price_each: 379, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+  mineral_wool_120: {name: "Mineral wool batts 120 mm (565 × 1170)", name_sv: "Isolerskiva mineralull 120 mm", unit: m2, pack: 3.97, waste: 0.05, price_each: 369, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+  mineral_wool_145: {name: "Mineral wool batts 145 mm (565 × 1170)", name_sv: "Isolerskiva mineralull 145 mm", unit: m2, pack: 3.30, waste: 0.05, price_each: 379, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+  mineral_wool_170: {name: "Mineral wool batts 170 mm (565 × 1170)", name_sv: "Isolerskiva mineralull 170 mm", unit: m2, pack: 2.64, waste: 0.05, price_each: 359, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+  mineral_wool_195: {name: "Mineral wool batts 195 mm (565 × 1170)", name_sv: "Isolerskiva mineralull 195 mm", unit: m2, pack: 2.64, waste: 0.05, price_each: 409, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
+
+  # ---- membranes ----
+  vapour_barrier_pe:
+    name: "Vapour barrier PE 0.20 mm, roll 2.7 × 25 m"
+    name_sv: "Ångspärr / byggfolie PE 0,20 mm 2,7×25 m"
+    unit: m2
+    pack: 67.5
+    waste: 0.15          # laps of 200 mm over a stud, taped
+    price_each: 649
+    layer: sheets
+    colour: "#9fc3d6"
+    source: "indicative (Byggmax 2026)"
+    verify: true
+  vapour_barrier_tape:
+    name: "Tape for vapour barrier laps, 60 mm × 25 m"
+    name_sv: "Tejp för ångspärr 60 mm × 25 m"
+    unit: m
+    pack: 25
+    waste: 0.10
+    price_each: 189
+    source: "indicative 2026"
+    verify: true
+
+  # ---- cladding (*ytterpanel*) on the cavity battens ----
+  cladding_panel_22x120:
+    name: "Cladding board 22 × 120, primed, vertical (approx. 9.5 m per m²)"
+    name_sv: "Ytterpanel 22×120 grundmålad, stående"
+    unit: m2
+    pack: 0.105          # 1 running metre covers 0.105 m² (lock panel, 105 mm cover width); priced per metre
+    waste: 0.10
+    price_each: 26.95
+    layer: cladding
+    colour: "#c8b48c"
+    source: "indicative (Byggmax ytterpanel 22x120 2026)"
+    verify: true
+
+  # ---- slab on ground (*platta på mark*) ----
+  concrete_c25:
+    name: "Ready-mix concrete C25/30, delivered"
+    name_sv: "Fabriksbetong C25/30 levererad"
+    unit: m3
+    pack: 1
+    waste: 0.05
+    price_each: 1850
+    layer: floor
+    colour: "#b8b8b4"
+    source: "indicative 2026, incl. pump share; ask the local supplier"
+    verify: true
+  eps_s100_100:
+    name: "EPS insulation S100, 100 mm, 1200 × 600"
+    name_sv: "Cellplast EPS S100 100 mm 1200×600 (markskiva)"
+    unit: m2
+    pack: 0.72
+    waste: 0.03
+    price_each: 79
+    layer: floor
+    colour: "#ececec"
+    source: "indicative (Sundolitt/Jackon S100 2026)"
+    verify: true
+  edge_element:
+    name: "Edge element (L-element) EPS for slab edge, 1200 long"
+    name_sv: "Kantelement / L-element cellplast 1200 mm"
+    unit: m
+    pack: 1.2
+    waste: 0.05
+    price_each: 189
+    source: "indicative (Sundolitt/Jackon 2026)"
+    verify: true
+  reinforcement_mesh:
+    name: "Reinforcement mesh Nps500 ø6 c/c 150, 2.35 × 5 m"
+    name_sv: "Armeringsnät Nps500 ø6 s150 2,35×5 m"
+    unit: m2
+    pack: 11.75
+    waste: 0.15          # laps of one mesh square
+    price_each: 499
+    source: "indicative (Byggmax 2026)"
+    verify: true
+  radon_membrane:
+    name: "Moisture/radon membrane under the slab, roll 4 × 25 m"
+    name_sv: "Fuktspärr / radonduk under platta 4×25 m"
+    unit: m2
+    pack: 100
+    waste: 0.15
+    price_each: 1290
+    source: "indicative 2026"
+    verify: true
+  sill_seal:
+    name: "Sill seal (syllisolering) 150 mm, roll 25 m"
+    name_sv: "Syllisolering 150 mm × 25 m"
+    unit: m
+    pack: 25
+    waste: 0.05
+    price_each: 189
+    source: "indicative 2026"
+    verify: true
+
+# Windows and doors of a house: price = base + per m² of the rough opening (indicative; real offers vary a lot).
+units:
+  window_house:
+    name: "Window, triple glazed U ≈ 1.0, with frame (wood/aluminium)"
+    name_sv: "Fönster 3-glas U 1,0 trä/aluminium"
+    price_base: 3500
+    price_per_m2: 5500
+    source: "indicative (Swedish window makers' price lists 2026)"
+    verify: true
+  door_house:
+    name: "Exterior door, insulated U ≈ 1.0, with frame"
+    name_sv: "Ytterdörr isolerad U 1,0 med karm"
+    price_base: 12000
+    price_per_m2: 2000
+    source: "indicative 2026"
+    verify: true
+  patio_door:
+    name: "Patio door (glazed), triple glazed, with frame"
+    name_sv: "Altandörr / parti 3-glas med karm"
+    price_base: 9000
+    price_per_m2: 6000
+    source: "indicative 2026"
+    verify: true
+  door_interior:
+    name: "Interior door with frame and architraves"
+    name_sv: "Innerdörr med karm och foder"
+    price_base: 2500
+    price_per_m2: 0
+    source: "indicative 2026"
+    verify: true

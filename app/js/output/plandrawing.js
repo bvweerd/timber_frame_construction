@@ -41,6 +41,8 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   if (!L?.wallAxes) return '';
   const z = L.zF + CUT;
   const cuts = model.parts.map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
+  // sheets, insulation and membranes (shapes without hardware) are drawn under the timber
+  const layers = (model.shapes ?? []).filter((d) => !d.hardware).map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
   if (!cuts.length) return '';
   // extent: the roof outline (overhang) or the cut parts, whichever is larger
   const xs = cuts.flatMap((x) => x.poly.map((p) => p[0])), ys = cuts.flatMap((x) => x.poly.map((p) => p[1]));
@@ -54,29 +56,43 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   const H = (y1 - y0) * s + 2 * pad + 30;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H.toFixed(0)}" style="max-width:${width}px" class="plan-drawing" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="20" font-size="14" font-weight="bold">${esc(t('Floor plan'))} – ${esc(t('section at'))} ${CUT} mm ${esc(t('above the floor'))}</text>`);
-  if (roof) out.push(`<rect x="${X(roof[0])}" y="${Y(roof[3])}" width="${(roof[2] - roof[0]) * s}" height="${(roof[3] - roof[1]) * s}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
+  if (L.roofPolygon) out.push(`<polygon points="${L.roofPolygon.map(P).join(' ')}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></polygon>`);
+  else if (roof) out.push(`<rect x="${X(roof[0])}" y="${Y(roof[3])}" width="${(roof[2] - roof[0]) * s}" height="${(roof[3] - roof[1]) * s}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
+  for (const { d, poly } of layers) out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${d.colour}" fill-opacity="${d.layer === 'insulation' ? 0.35 : 0.8}" stroke="#8a8a8a" stroke-width="0.3"><title>${esc(t(d.name))}</title></polygon>`);
   // the cut parts, cladding lighter than framing
   for (const { d, poly } of cuts) {
     const clad = /cladding|board|corner/i.test(d.group === 'boards' ? 'board' : d.name);
     out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : model.cat.colour(d.group)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
   }
-  // openings: windows as three thin lines across the wall, doors with leaf and swing (outwards, hinge side from the project)
+  // rooms: name and area of the room polygon (to the wall lines), under the cut parts
+  for (const r of L.rooms ?? []) {
+    if (!r.poly?.length) continue;
+    const a = r.poly.reduce((acc, p, i) => { const q = r.poly[(i + 1) % r.poly.length]; return acc + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+    const c = r.poly.reduce((acc, p) => [acc[0] + p[0] / r.poly.length, acc[1] + p[1] / r.poly.length], [0, 0]);
+    out.push(`<text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" font-size="12" fill="#555">${esc(t(r.name))}</text><text x="${X(c[0])}" y="${Y(c[1]) + 14}" text-anchor="middle" font-size="10" fill="#777">${(Math.abs(a) / 1e6).toFixed(1)} m²</text>`);
+  }
+  // openings: windows as three thin lines across the wall, doors with leaf and swing (exterior doors outwards, interior
+  // doors to the left side of their wall; hinge side from the project)
   for (const [wall, list] of Object.entries(L.openings)) {
     const A = L.wallAxes[wall];
     const w = (u, v) => [A.o[0] + u * A.u[0] + v * A.v[0], A.o[1] + u * A.u[1] + v * A.v[1]];
-    const depth = L.wallDepth;
+    const [lo, hi] = L.spans?.[wall] ?? [0, L.wallDepth], exterior = L.exterior?.[wall] ?? true;
     for (const o of list) {
       if (o.kind === 'window') {
-        for (const v of [0.35, 0.5, 0.65]) out.push(`<line x1="${X(w(o.u0, v * depth)[0])}" y1="${Y(w(o.u0, v * depth)[1])}" x2="${X(w(o.u1, v * depth)[0])}" y2="${Y(w(o.u1, v * depth)[1])}" stroke="#3d6f8f" stroke-width="${v === 0.5 ? 1.2 : 0.6}"/>`);
+        for (const f of [0.35, 0.5, 0.65]) { const v = lo + f * (hi - lo); out.push(`<line x1="${X(w(o.u0, v)[0])}" y1="${Y(w(o.u0, v)[1])}" x2="${X(w(o.u1, v)[0])}" y2="${Y(w(o.u1, v)[1])}" stroke="#3d6f8f" stroke-width="${f === 0.5 ? 1.2 : 0.6}"/>`); }
       } else {
-        const hingeU = o.hinge === 'right' ? o.u1 : o.u0, free = o.hinge === 'right' ? o.u0 : o.u1, r = o.u1 - o.u0;
-        const pivot = w(hingeU, 0), tip = w(hingeU, -r), end = w(free, 0);
-        out.push(`<line x1="${X(pivot[0])}" y1="${Y(pivot[1])}" x2="${X(tip[0])}" y2="${Y(tip[1])}" stroke="#333" stroke-width="1.4"/>`);
-        // SVG arc from the open leaf back to the closed position
-        const sweep = (() => { const a = [tip[0] - pivot[0], tip[1] - pivot[1]], b = [end[0] - pivot[0], end[1] - pivot[1]]; return a[0] * b[1] - a[1] * b[0] > 0 ? 0 : 1; })();
-        out.push(`<path d="M ${P(tip)} A ${r * s} ${r * s} 0 0 ${sweep} ${P(end)}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="3 2"/>`);
+        const face = exterior ? Math.min(0, lo) : hi, dir = exterior ? -1 : 1;
+        // a wide door (patio door) has two leaves, each hinged at its side
+        const leaves = o.u1 - o.u0 >= 1500 ? [[o.u0, (o.u0 + o.u1) / 2], [o.u1, (o.u0 + o.u1) / 2]] : [o.hinge === 'right' ? [o.u1, o.u0] : [o.u0, o.u1]];
+        for (const [hingeU, free] of leaves) {
+          const r = Math.abs(free - hingeU), pivot = w(hingeU, face), tip = w(hingeU, face + dir * r), end = w(free, face);
+          out.push(`<line x1="${X(pivot[0])}" y1="${Y(pivot[1])}" x2="${X(tip[0])}" y2="${Y(tip[1])}" stroke="#333" stroke-width="1.4"/>`);
+          // SVG arc from the open leaf back to the closed position
+          const sweep = (() => { const a = [tip[0] - pivot[0], tip[1] - pivot[1]], b = [end[0] - pivot[0], end[1] - pivot[1]]; return a[0] * b[1] - a[1] * b[0] > 0 ? 0 : 1; })();
+          out.push(`<path d="M ${P(tip)} A ${r * s} ${r * s} 0 0 ${sweep} ${P(end)}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="3 2"/>`);
+        }
       }
-      const m = w((o.u0 + o.u1) / 2, depth + 140);
+      const m = w((o.u0 + o.u1) / 2, exterior ? hi + 140 : lo - 140);
       out.push(`<text x="${X(m[0])}" y="${Y(m[1]) + 4}" text-anchor="middle" font-size="10" fill="#3d6f8f">${esc(o.id)}</text>`);
     }
   }
@@ -93,16 +109,19 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
     }
   };
   for (const [wall, A] of Object.entries(L.wallAxes)) {
-    const [f0, f1] = L.frames[wall];
+    if (L.exterior && !L.exterior[wall]) continue;                    // interior walls: their openings only (phase 8)
+    // a house: the wall line (outside of the framing) end to end; a shed: the frame of the wall
+    const [f0, f1] = L.lengths ? [0, L.lengths[wall]] : L.frames[wall];
     const w = (u) => [A.o[0] + u * A.u[0], A.o[1] + u * A.u[1]];
     // outside = −v; the normal of dim() points left of a→b, so order the ends so that left is outside
     const left = (u0, u1) => (A.u[0] * -A.v[1] - A.u[1] * -A.v[0] > 0 ? [w(u0), w(u1)] : [w(u1), w(u0)]);
     const stops = [f0, ...L.openings[wall].flatMap((o) => [o.u0, o.u1]), f1];
-    const off1 = L.cladding + 380, off2 = L.cladding + 560;
+    // outside the roof outline of a house (its overhang is wider than the space beside a shed)
+    const clad = L.cladding ?? -(L.spans?.[wall]?.[0] ?? 0) + 400, off1 = clad + 380, off2 = clad + (L.lengths ? 700 : 560);
     if (stops.length > 2) for (let i = 0; i < stops.length - 1; i++) dim(...left(stops[i], stops[i + 1]), off1, true);
     dim(...left(f0, f1), off2, true);
   }
-  out.push(`<text x="12" y="${(H - 10).toFixed(0)}" font-size="10">${esc(t('Dimensions in mm: outside of the wall frames and rough openings. Doors open outwards. Dashed: roof outline.'))}</text>`);
+  out.push(`<text x="12" y="${(H - 10).toFixed(0)}" font-size="10">${esc(t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }

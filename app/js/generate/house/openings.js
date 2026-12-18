@@ -1,0 +1,60 @@
+// Openings of a house: per wall in local coordinates (u along the wall, z from the top of the slab), door height
+// and window sill by the rules, the header and its jack studs by calculation (structure/members.js) on the load
+// the wall carries: the eaves walls the half truss span + overhang of roof, snow and ceiling, the gable walls a
+// half truss spacing, interior walls only their own weight (the trusses span the whole house). An opening that does
+// not fit is reported and not framed – never moved.
+import { snow } from '../../structure/loads.js';
+import { sizeHeader } from '../../structure/members.js';
+import { reportHeader } from '../layout.js';
+import { extent } from './plan.js';
+
+/** @param {any} h house context (index.js) */
+export function resolveOpenings(h) {
+  const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
+  const sk = project.site?.snowLoad ?? S.snow.default_sk, sn = snow(S, sk, B.roof.pitch);
+  const ca = Math.cos((B.roof.pitch * Math.PI) / 180);
+  const gRoof = S.dead_loads.roof[B.roof.covering] / ca + (project.heated ? S.dead_loads.ceiling.insulated : 0);
+  const serviceClass = project.heated ? 1 : 2, safetyClass = project.settings.safetyClass ?? S.safety.default_class;
+  // span of the trusses: the size of the plan across the ridge
+  const ys = h.outline.map((p) => p[B.roof.ridge === 'x' ? 1 : 0]), span = Math.max(...ys) - Math.min(...ys);
+  const tributary = (w) => {
+    if (!w.exterior && !w.loadBearing) return 0;
+    const eaves = Math.abs(B.roof.ridge === 'x' ? w.u[0] : w.u[1]) > 0.5;
+    return eaves ? span / 2 + B.roof.overhang : rules.framing.roof.truss_spacing_mm / 2 + B.roof.overhang;
+  };
+  const doorHeights = R.door_heights_mm;
+  const out = new Map(walls.map((w) => [w.id, []]));
+  for (const o of B.openings) {
+    const w = walls.find((x) => x.id === o.wall);
+    if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
+    const frame = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
+    const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
+    const lb = w.exterior || w.loadBearing;
+    const header = lb
+      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w) }, snow: sn, serviceClass, safetyClass })
+      : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
+    if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }
+    const top = H - ts - header.depth;
+    let z0, z1;
+    if (o.kind === 'door') {
+      z0 = 0; z1 = o.height ?? doorHeights.find((x) => x <= top) ?? doorHeights[doorHeights.length - 1];
+      if (z1 > top) { b.message('error', `Door ${o.id}: ${z1} mm high does not fit under the header (max ${Math.round(top)} mm).`, 'opening.height'); continue; }
+    } else {
+      const hgt = o.height ?? 1200;
+      const sill = o.sill ?? Math.max(R.min_sill_mm, Math.min(R.max_sill_mm, Math.min(h.doorHead, top) - hgt));
+      z0 = sill; z1 = sill + hgt;
+      if (z1 > top + 0.5) { b.message('error', `Window ${o.id}: head at ${Math.round(z1)} mm is above the header (max ${Math.round(top)} mm).`, 'opening.height'); continue; }
+    }
+    const [f0, f1] = extent(w, frame), mid = w.len / 2;
+    const u0 = mid + o.centre - o.width / 2, u1 = mid + o.centre + o.width / 2, k = (1 + header.jacks) * ts;
+    if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
+    const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
+    if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
+    const tee = w.backing.find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
+    if (tee) { b.message('error', `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
+    if (lb) reportHeader(b, o, header);
+    out.get(w.id).push({ id: o.id, kind: o.kind, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
+  }
+  for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
+  return { openings: out, loads: { sk, snow: sn, gRoof, serviceClass, safetyClass, span } };
+}

@@ -2,6 +2,18 @@
 # verify: true = not yet checked against the source.
 # Ported from Buildplans ontwerpen/tuinhuis.js (see docs/provenance.md).
 
+house:
+  # wall height of a house: top of the slab to the top of the top plate; ceiling height 2400 after the ceiling battens
+  wall_height_mm: 2500
+  anchor_spacing_mm: 1200         # bottom plate to slab: anchor bolts at most 1200 c/c, at most 300 from a plate end
+  slab:
+    concrete_mm: 100
+    eps_mm: 300                   # 3 × 100 EPS S100 under the slab
+    edge_beam: [200, 300]         # thickened edge: width × depth (mm), in the edge element
+  sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
+  source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus)"
+  verify: true
+
 wall:
   stud_section: 45x95
   stud_spacing_mm: 600            # c/c; sheet and board joints fall on studs
@@ -34,6 +46,7 @@ floor:
 
 roof:
   rafter_spacing_mm: 600
+  truss_spacing_mm: 1200          # house: trusses (*takstolar*) c/c 1200 on the eaves walls (practice, truss makers)
   # rafter depth by slope length from ridge to wall (horizontal half-depth / cos pitch)
   rafter_depths:
     - {max_slope_mm: 1350, depth: 145}

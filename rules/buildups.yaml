@@ -65,3 +65,23 @@ wall_unheated_95:
   layers:
     - {kind: cladding, board: 22x95}
     - {kind: frame, role: loadbearing, stud: 45x95, spacing: 600, direction: vertical}
+
+interior_70:
+  name: "Interior wall 45 × 70 with plasterboard both sides"
+  heated: true
+  interior: true                  # the line of the wall is its centre line
+  layers:
+    - {kind: sheet, material: gypsum, thickness: 13}
+    - {kind: frame, role: partition, stud: 45x70, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: null
+
+interior_95:
+  name: "Interior wall 45 × 95 with plasterboard both sides (sound insulation, installations)"
+  heated: true
+  interior: true
+  layers:
+    - {kind: sheet, material: gypsum, thickness: 13}
+    - {kind: frame, role: partition, stud: 45x95, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: null

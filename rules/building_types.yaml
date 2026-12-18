@@ -15,3 +15,9 @@ attefall:
   permit: "No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed."
   source: "PBL 9 kap. 4 a §, PBF 6 kap. 5 §; Boverket, Attefallshus (boverket.se)"
   verify: true
+house:
+  name: "Detached house (villa)"
+  kind: house                     # for house projects; the types above are for the shed
+  permit: "Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work."
+  source: "PBL 9 kap. 2 §, 10 kap.; Boverket, Bygglov för en- och tvåbostadshus (boverket.se)"
+  verify: true
