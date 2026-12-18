@@ -11,7 +11,6 @@
   "[info] strength.header: Header w7 (west, opening 1600 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 51 % (final deflection; line load 3.93 kN/m ULS).",
   "[info] strength.header: Header w8 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 26 % (final deflection; line load 3.92 kN/m ULS).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
-  "[info] phase.roof: Roof: the trusses (takstolar) follow in phase 4; here they are only the load on the eaves walls.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
  "parts": [
@@ -171,6 +170,10 @@
  ],
  "items": [
   "expansion_bolt ×48",
+  "truss_anchor ×22",
+  "gable_truss:10000x1000 ×2",
+  "roof_truss:10000x1000 ×9",
+  "roof_underlay ×18",
   "window_house:1180x1280 ×2",
   "door_house:980x2080 ×1",
   "window_house:580x580 ×1",
@@ -193,12 +196,12 @@
  "costs": {
   "timber": 40391,
   "fixings": 3160,
-  "items": 576,
-  "units": 156672,
-  "materials": 153879,
-  "total": 354678
+  "items": 8536,
+  "units": 200122,
+  "materials": 271337,
+  "total": 523546
  },
- "weight": 31230,
+ "weight": 41341,
  "wallMembers": {
   "south": [
    "bottomPlate 190..4410 0..45",
