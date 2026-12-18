@@ -12,7 +12,9 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > (service cavity, double framing), interior walls, headers sized by calculation (solid or limträ), sheets,
 > insulation and a priced shopping list; the [reference house](docs/reference-house.md) is the default template.
 > Phase 3 done: draw the plan in the editor, import a plan image or PDF, or a home_electrical_plans project, and
-> export the plan back to it. Next: the roof (phase 4). See [docs/plan.md](docs/plan.md).
+> export the plan back to it. Phase 4 done: the roof on trusses (ordered by span from the truss maker) or on rafters and
+> a limträ ridge beam sized by calculation, with covering, gables, ceiling and attic insulation. Next: editing with
+> pins (phase 5). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

@@ -69,6 +69,7 @@ items:
   roof_underlay:    {name: "Roofing underlay YAP 2200, roll 0.67 × 15 m (approx. 10 m²)", name_sv: "Underlagspapp YAP 2200 0,67×15 m", price_each: 419, source: "Hornbach/Bauhaus 2026-12-01"}
   roofing_nails:    {name: "Roofing nails, hot-dip galvanised 2.8 × 20 mm, 1 kg", name_sv: "Takpappspik varmförzinkad 2,8×20 mm 1 kg", price_each: 99, source: "indicative", verify: true}
   drip_edge:        {name: "Drip edge, black steel, 2 m", name_sv: "Droppkantsplåt svart 2 m", price_each: 89, source: "indicative", verify: true}
+  truss_anchor:     {name: "Truss anchor (takstolsankare) 170, with anchor nails", name_sv: "Takstolsankare 170 mm", price_each: 19, placed: true, source: "indicative 2026", verify: true}
   expansion_bolt:   {name: "Expansion anchor M10 × 80 for concrete", name_sv: "Expanderbult M10x80", price_each: 12, source: "indicative", verify: true}
 
 # Windows and doors as bought units (rough opening = unit + 20 mm). Indicative prices for outbuilding products.

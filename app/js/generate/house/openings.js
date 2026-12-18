@@ -2,26 +2,30 @@
 // and window sill by the rules, the header and its jack studs by calculation (structure/members.js) on the load
 // the wall carries: the eaves walls the half truss span + overhang of roof, snow and ceiling, the gable walls a
 // half truss spacing, interior walls only their own weight (the trusses span the whole house). An opening that does
-// not fit is reported and not framed – never moved.
+// not fit is reported and not framed – never moved. The load widths follow the roof strips (roofplan.js).
 import { snow } from '../../structure/loads.js';
 import { sizeHeader } from '../../structure/members.js';
 import { reportHeader } from '../layout.js';
 import { extent } from './plan.js';
+import { tributary as roofTributary } from './roofplan.js';
+
+/** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
+export function houseLoads(h) {
+  const { project, rules } = h, B = project.building, S = rules.structure;
+  const sk = project.site?.snowLoad ?? S.snow.default_sk, sn = snow(S, sk, B.roof.pitch);
+  const ca = Math.cos((B.roof.pitch * Math.PI) / 180);
+  const gRoof = (S.dead_loads.roof[B.roof.covering] ?? S.dead_loads.roof.concrete_tiles) / ca + (project.heated ? S.dead_loads.ceiling.insulated : 0);
+  const serviceClass = project.heated ? 1 : 2, safetyClass = project.settings.safetyClass ?? S.safety.default_class;
+  // span of the trusses: the depth of each roof strip across the ridge (roofplan.js)
+  const span = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0));
+  return { sk, snow: sn, gRoof, serviceClass, safetyClass, span };
+}
 
 /** @param {any} h house context (index.js) */
 export function resolveOpenings(h) {
   const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
-  const sk = project.site?.snowLoad ?? S.snow.default_sk, sn = snow(S, sk, B.roof.pitch);
-  const ca = Math.cos((B.roof.pitch * Math.PI) / 180);
-  const gRoof = S.dead_loads.roof[B.roof.covering] / ca + (project.heated ? S.dead_loads.ceiling.insulated : 0);
-  const serviceClass = project.heated ? 1 : 2, safetyClass = project.settings.safetyClass ?? S.safety.default_class;
-  // span of the trusses: the size of the plan across the ridge
-  const ys = h.outline.map((p) => p[B.roof.ridge === 'x' ? 1 : 0]), span = Math.max(...ys) - Math.min(...ys);
-  const tributary = (w) => {
-    if (!w.exterior && !w.loadBearing) return 0;
-    const eaves = Math.abs(B.roof.ridge === 'x' ? w.u[0] : w.u[1]) > 0.5;
-    return eaves ? span / 2 + B.roof.overhang : rules.framing.roof.truss_spacing_mm / 2 + B.roof.overhang;
-  };
+  const { snow: sn, gRoof, serviceClass, safetyClass } = h.loads;
+  const tributary = (w) => (!w.exterior && !w.loadBearing ? 0 : roofTributary(w, h.strips, B.roof, rules.framing.roof));
   const doorHeights = R.door_heights_mm;
   const out = new Map(walls.map((w) => [w.id, []]));
   for (const o of B.openings) {
@@ -55,11 +59,11 @@ export function resolveOpenings(h) {
     if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5 || tight) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
     const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
-    const tee = w.backing.find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
+    const tee = [...w.backing, ...(w.posts ?? [])].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
     if (tee) { b.message('error', `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header);
     out.get(w.id).push({ id: o.id, kind: o.kind, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
-  return { openings: out, loads: { sk, snow: sn, gRoof, serviceClass, safetyClass, span } };
+  return { openings: out };
 }

@@ -1,0 +1,71 @@
+// Roof plan of a house: the outline split into strips along the ridge, each strip its own gable roof (docs/plan.md
+// §7.6). Coordinates in the strip frame: a along the ridge, c across it (for ridge 'y' the plan is transposed).
+// A strip ends either on an exterior gable (overhang) or against the strip next to it: there the higher roof shows a
+// part of its gable above the lower one. A plan whose cross-section across the ridge is not one piece (a U or a
+// courtyard) needs valleys or hips: not generated yet, reported.
+
+const EPS = 1;
+
+/** Plan point ↔ strip frame. @param {'x'|'y'} ridge */
+export function frameOf(ridge) {
+  return ridge === 'y'
+    ? { ac: (p) => [p[1], p[0]], xy: (a, c) => [c, a], p3: (a, c, z) => [c, a, z], along: [0, 1, 0], across: [1, 0, 0] }
+    : { ac: (p) => [p[0], p[1]], xy: (a, c) => [a, c], p3: (a, c, z) => [a, c, z], along: [1, 0, 0], across: [0, 1, 0] };
+}
+
+/**
+ * Strips of the outline along the ridge.
+ * @param {number[][]} outline exterior wall line (outside of the framing), orthogonal
+ * @param {'x'|'y'} ridge
+ * @returns {{ strips: { id: number, a0: number, a1: number, c0: number, c1: number, ends: any[] }[], error: string|null }}
+ *   ends[0|1]: null for an exterior gable, else { strip, c0, c1 } – the neighbour and the part of the end they share
+ */
+export function roofStrips(outline, ridge = 'x') {
+  const F = frameOf(ridge), P = outline.map(F.ac), n = P.length;
+  const as = [...new Set(P.map((p) => Math.round(p[0])))].sort((x, y) => x - y);
+  const raw = [];
+  for (let i = 0; i + 1 < as.length; i++) {
+    const am = (as[i] + as[i + 1]) / 2, cs = [];
+    for (let k = 0; k < n; k++) {
+      const p = P[k], q = P[(k + 1) % n];
+      if (Math.abs(p[1] - q[1]) < EPS && Math.min(p[0], q[0]) < am && Math.max(p[0], q[0]) > am) cs.push(p[1]);
+    }
+    cs.sort((x, y) => x - y);
+    if (cs.length !== 2) return { strips: [], error: `the plan is ${cs.length / 2} pieces wide across the ridge at ${ridge === 'x' ? 'x' : 'y'} = ${Math.round(am)} mm (a valley or hip roof is needed)` };
+    raw.push({ a0: as[i], a1: as[i + 1], c0: cs[0], c1: cs[1] });
+  }
+  // merge neighbouring pieces with the same cross-section
+  const strips = [];
+  for (const r of raw) {
+    const last = strips[strips.length - 1];
+    if (last && Math.abs(last.a1 - r.a0) < EPS && Math.abs(last.c0 - r.c0) < EPS && Math.abs(last.c1 - r.c1) < EPS) last.a1 = r.a1;
+    else strips.push({ id: strips.length, ...r, ends: [null, null] });
+  }
+  for (const s of strips) for (const t of strips) {
+    if (s === t) continue;
+    const c0 = Math.max(s.c0, t.c0), c1 = Math.min(s.c1, t.c1);
+    if (c1 - c0 < EPS) continue;
+    if (Math.abs(s.a1 - t.a0) < EPS) s.ends[1] = { strip: t.id, c0, c1 };
+    if (Math.abs(s.a0 - t.a1) < EPS) s.ends[0] = { strip: t.id, c0, c1 };
+  }
+  return { strips, error: null };
+}
+
+/** Underside of the top chords/rafters of a strip: through the outside top edge of the eaves walls. */
+export const underside = (s, H, tan) => (c) => H + ((s.c1 - s.c0) / 2 - Math.abs(c - (s.c0 + s.c1) / 2)) * tan;
+
+/**
+ * Load width on an exterior wall from the roof: an eaves wall carries half the span of its strip (trusses or
+ * rafters on a structural ridge: a quarter) plus the overhang; a gable wall half a truss or rafter spacing plus the
+ * overhang. @param {any} w resolved wall @param {any[]} strips @param {any} roof project roof @param {any} R rules.framing.roof
+ */
+export function tributary(w, strips, roof, R) {
+  const F = frameOf(roof.ridge ?? 'x'), A = F.ac(w.a), B = F.ac(w.b);
+  const eaves = Math.abs(A[1] - B[1]) < EPS;
+  const ridgeBeam = roof.structure === 'ridge_beam';
+  if (!eaves) return (ridgeBeam ? R.rafter_spacing_mm : R.truss_spacing_mm) / 2 + roof.overhang;
+  const lo = Math.min(A[0], B[0]), hi = Math.max(A[0], B[0]);
+  const on = strips.filter((s) => s.a0 < hi - EPS && s.a1 > lo + EPS && (Math.abs(s.c0 - A[1]) < EPS || Math.abs(s.c1 - A[1]) < EPS));
+  const D = Math.max(0, ...on.map((s) => s.c1 - s.c0));
+  return (ridgeBeam ? D / 4 : D / 2) + roof.overhang;
+}

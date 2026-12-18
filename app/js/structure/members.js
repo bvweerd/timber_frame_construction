@@ -36,3 +36,24 @@ export function sizeHeader(o) {
   }
   return last ?? { kind: 'glulam', depth: 0, width: 0, section: '', groups: ['glulam'], cls: '', jacks: 1, L: opening, length: opening, result: null, ok: false, tried, load: null };
 }
+
+/**
+ * Any simply supported member under a uniform load: the first candidate (from small to large) that passes every
+ * check. Used for rafters and ridge beams. load: kN/m² over a width (mm) – already resolved to the member's direction.
+ * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string }[],
+ *   L: number, load: { g: number, q: number, width: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
+ *   limit: number, bearing: number, support?: string }} o
+ */
+export function sizeMember(o) {
+  const { S, cat } = o;
+  let last = null, tried = 0;
+  for (const c of o.candidates) {
+    tried++;
+    const gSelf = (c.width * c.depth * 1e-6 * cat.density(c.groups[0]) * 9.81) / 1000;
+    const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
+    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.snow.psi2, serviceClass: o.serviceClass, duration: S.snow.duration, limit: o.limit, bearing: o.bearing, glulam: c.kind === 'glulam', support: o.support });
+    last = { ...c, L: o.L, result, ok: result.ok, tried, load };
+    if (result.ok) return last;
+  }
+  return last;
+}

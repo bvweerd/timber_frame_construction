@@ -1,0 +1,325 @@
+// The roof of a house (docs/plan.md §7.6): per roof strip (roofplan.js) a gable roof on
+//   - trusses (*takstolar*, default): drawn and ordered by span from the truss maker (W truss c/c 1200, a gable truss
+//     with studs at an exposed gable), a truss anchor at each bearing; the truss maker designs them on the loads given;
+//   - or rafters on a glulam ridge beam (*ås*) on posts: rafters and beam sized by calculation, posts on the gables
+//     (double studs below) or on a wall across the ridge.
+// Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
+// under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
+// under rafters a sloping (vaulted) ceiling insulated between the rafters.
+import { frameOf, underside } from './roofplan.js';
+import { spacedPositions } from '../layout.js';
+import { sizeMember } from '../../structure/members.js';
+import { norm, rad, add, mul } from '../../core/geometry.js';
+import { axes } from '../../core/builder.js';
+
+const TIMBER = '#d8b878';
+
+/** Everything the roof needs before the walls are framed: geometry, checks and, for a ridge beam, its posts. */
+export function prepareRoof(h) {
+  const { project, rules, b, H } = h, roof = project.building.roof, HR = rules.framing.house_roof;
+  const F = frameOf(roof.ridge ?? 'x'), A = axes(b, { u: F.along, v: F.across });
+  const pitch = roof.pitch, tan = Math.tan(rad(pitch)), ca = Math.cos(rad(pitch));
+  const cov = HR.coverings[roof.covering];
+  const R = { F, A, pitch, tan, ca, cov, HR, roof, ov: roof.overhang, ovG: roof.gableOverhang ?? Math.min(roof.overhang, 300), ok: true };
+  if (!cov) { b.message('error', `Roof covering ${roof.covering} is not in rules/framing.yaml (house_roof.coverings).`, 'roof.covering'); R.ok = false; return R; }
+  if (pitch < cov.min_pitch) b.message('error', `Roof: ${roof.covering.replace(/_/g, ' ')} needs a pitch of at least ${cov.min_pitch}° (product data); this roof has ${pitch}°.`, 'roof.pitch');
+  if (h.stripError) { b.message('error', `Roof: ${h.stripError}. Only gable roofs over strips along the ridge are generated so far; change the ridge direction or the plan.`, 'roof.shape'); R.ok = false; return R; }
+  R.ridgeBeam = roof.structure === 'ridge_beam';
+  if (!R.ridgeBeam) {
+    const T = HR.truss;
+    if (pitch < T.min_pitch || pitch > T.max_pitch) b.message('error', `Roof: trusses are made for pitches of ${T.min_pitch}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
+    for (const s of h.strips) if (s.c1 - s.c0 > T.max_span_mm) b.message('error', `Roof: a truss span of ${Math.round(s.c1 - s.c0)} mm is more than the ${T.max_span_mm} mm truss makers deliver; add a load-bearing wall and ask the truss maker.`, 'roof.span');
+    R.hT = Number(T.top_chord.split('x')[1]);
+  } else ridgeSupports(h, R);
+  // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
+  // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
+  const ext = h.walls.find((w) => w.exterior);
+  R.lift = R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
+  R.build = (cov.boarding ? Number(cov.boarding.split('x')[0]) : 0) + cov.counter_batten + cov.batten + cov.tile_mm;
+  return R;
+}
+
+/** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
+function wallAcross(h, F, a, c) {
+  for (const w of h.walls) {
+    const P = F.ac(w.a), Q = F.ac(w.b);
+    if (Math.abs(P[0] - Q[0]) > 1 || Math.abs(P[0] - a) > 1) continue;
+    if (Math.min(P[1], Q[1]) + 300 > c || Math.max(P[1], Q[1]) - 300 < c) continue;
+    return w;
+  }
+  return null;
+}
+
+/** Ridge beam: rafters and beam by calculation, the supports (posts) along each strip. */
+function ridgeSupports(h, R) {
+  const { b, rules, project, loads } = h, S = rules.structure, cat = b.cat, roof = R.roof;
+  const struct = (d) => ({ kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
+  const rafterChoice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths;
+  const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).sort((p, q) => p[0] * p[1] - q[0] * q[1])
+    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const beamChoice = roof.ridgeBeamSection ? glulam.filter((g) => g.section === roof.ridgeBeamSection) : glulam;
+  const common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
+  R.strip = new Map();
+  for (const s of h.strips) {
+    const D = s.c1 - s.c0, cm = (s.c0 + s.c1) / 2, c2 = R.ca * R.ca;
+    // rafter: slope length wall → ridge, the load normal to it per metre of rafter (plan load × cos² α)
+    const rafter = sizeMember({ ...common, candidates: rafterChoice.map(struct), L: D / 2 / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: rules.framing.roof.rafter_spacing_mm }, limit: S.deflection.rafter, bearing: 45, support: 'the top plate' });
+    report(b, `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}`, roof.rafter);
+    // supports of the ridge beam: the walls across the ridge at both ends, more on inner walls when one span fails
+    const ends = [s.a0, s.a1].map((a) => wallAcross(h, R.F, a, cm));
+    if (ends.some((x) => !x)) { b.message('error', `Ridge beam, roof strip ${s.id + 1}: no wall under the ${ends[0] ? 'end' : 'start'} of the ridge beam (${R.F.xy(ends[0] ? s.a1 : s.a0, cm).map(Math.round).join(', ')}); choose trusses or put a wall there.`, 'roof.post'); R.strip.set(s.id, { rafter, beam: null }); continue; }
+    const inner = h.walls.filter((w) => !w.exterior && !ends.includes(w)).map((w) => ({ w, a: R.F.ac(w.a)[0] })).filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, cm) === w);
+    const pick = (sup) => { const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans); return sizeMember({ ...common, candidates: beamChoice, L, load: { g: loads.gRoof, q: loads.snow.s, width: D / 2 }, limit: S.deflection.header, bearing: 90, support: 'the post' }); };
+    let sup = [s.a0, s.a1], beam = pick(sup);
+    const withInner = inner.length ? [s.a0, ...inner.map((x) => x.a).sort((p, q) => p - q), s.a1] : null;
+    if (!beam?.ok && withInner) { sup = withInner; beam = pick(sup); }
+    else if (withInner && !roof.ridgeBeamSection) {
+      const alt = pick(withInner);
+      if (alt?.ok && alt.width * alt.depth < beam.width * beam.depth) b.message('info', `Ridge beam, roof strip ${s.id + 1}: a post on wall ${inner.map((x) => x.w.id).join(', ')} would allow limträ ${alt.section} instead of ${beam.section} (the wall and the slab under it then carry the post).`, 'roof.beamOption');
+    }
+    // stock lengths: a rafter in one piece from the eaves to the ridge, the beam in pieces from post to post
+    const rafterL = ((D / 2 + R.ov) / R.ca) + rafter.depth * R.tan, rMax = cat.maxLengthOf('structural', `45x${rafter.depth}`);
+    if (rafterL > rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm); choose trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null }); continue; }
+    const longest = Math.max(...sup.slice(1).map((a, i) => a - sup[i])), gMax = cat.maxLengthOf('glulam', beam?.section ?? '');
+    if (longest > gMax) { b.message('error', `Ridge beam, roof strip ${s.id + 1}: a span of ${Math.round(longest)} mm is longer than the longest glulam beam (${gMax} mm); put a wall across the ridge or choose trusses.`, 'roof.beamLength'); R.strip.set(s.id, { rafter, beam: null }); continue; }
+    report(b, `Ridge beam, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm`, roof.ridgeBeamSection);
+    // posts on the walls: a glulam section as wide as the beam, no deeper than the wall frame
+    const posts = sup.map((a, i) => {
+      const w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : inner.find((x) => x.a === a).w;
+      const frame = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
+      const post = glulam.filter((g) => g.width <= frame.t && g.depth >= (beam?.width ?? 90)).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
+      if (!post) b.message('error', `Ridge beam, roof strip ${s.id + 1}: no glulam post fits on wall ${w.id}.`, 'roof.post');
+      const pw = post?.width ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
+      const P = R.F.ac(w.a), ua = Math.abs(cm - P[1]);           // along the wall from its start
+      const n = Math.ceil((post?.depth ?? 90) / 45);
+      w.posts = [...(w.posts ?? []), { u: ua, half: (n * 45) / 2, wall: `ridge post ${s.id + 1}` }];
+      w.loadBearing = w.loadBearing || !w.exterior;
+      return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w };
+    });
+    R.strip.set(s.id, { rafter, beam, sup, posts });
+  }
+}
+
+/** b.strength and a message for a member sized by calculation. */
+function report(b, member, r, name, pinned) {
+  if (!r) return;
+  b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result?.utilisation, governs: r.result?.governs, checks: r.result?.checks ?? [] });
+  const pct = `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
+  if (r.ok) b.message('info', `${member}: ${name}, utilisation ${pct} (${r.result.governs}).`, 'strength.roof');
+  else b.message('error', `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.section},`} reaches ${pct} in ${r.result.governs}.`, 'strength.roof');
+}
+
+/** Build the roof after the walls. Returns what the views need. */
+export function buildRoof(h, R, members) {
+  const { b, H } = h;
+  if (!R.ok) return { rects: [], ridgeHeight: H };
+  const out = { rects: [], ridgeHeight: H, area: 0, eaves: 0, ridge: 0, barge: 0, gable: 0 };
+  for (const s of h.strips) {
+    const zU0 = underside(s, H, R.tan), zU = (c) => zU0(c) + R.lift, cm = (s.c0 + s.c1) / 2;
+    const info = R.ridgeBeam ? R.strip.get(s.id) : null;
+    const hT = R.ridgeBeam ? info.rafter.depth : R.hT;
+    const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
+    b.begin(`Roof strip ${s.id + 1}`, R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses (takstolar) c/c 1200');
+    if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else trusses(h, R, geo);
+    covering(h, R, geo, out);
+    b.end();
+    gables(h, R, geo, out);
+    const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - R.ov), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + R.ov);
+    out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)] });
+    out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
+  }
+  ceiling(h, R, out);
+  roofQuantities(h, R, out);
+  return out;
+}
+
+/** Trusses of one strip as drawn shapes; ordered by span; a truss anchor at each bearing. */
+function trusses(h, R, g) {
+  const { b, H, rules } = h, T = R.HR.truss, { s, zU, cm } = g, D = s.c1 - s.c0, A = R.A;
+  const hb = Number(T.bottom_chord.split('x')[1]), tw = Number(T.web.split('x')[1]), cE = R.ov;
+  const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
+  const shape = (name, a, pts) => b.shape({ name, poly: pts.map(([c, z]) => A.p(a, c, z)), n: R.F.along, axis: norm(A.d(0, pts[1][0] - pts[0][0], pts[1][1] - pts[0][1])), t: 45, colour: TIMBER, layer: 'framing', kg: 0 });
+  const bar = (name, a, p, q) => {
+    const d = norm([0, q[0] - p[0], q[1] - p[1]]), n = [-d[2] * tw / 2, d[1] * tw / 2];
+    shape(name, a, [[p[0] + n[0], p[1] + n[1]], [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]], [p[0] - n[0], p[1] - n[1]]]);
+  };
+  const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
+  xs.forEach((a, i) => {
+    const gable = (i === 0 && exposed[0]) || (i === xs.length - 1 && exposed[1]);
+    shape('Truss bottom chord', a, [[s.c0, H], [s.c1, H], [s.c1 - hb / R.tan, H + hb], [s.c0 + hb / R.tan, H + hb]]);
+    for (const sd of [-1, 1]) {
+      const ce = sd < 0 ? s.c0 - cE : s.c1 + cE;
+      shape('Truss top chord', a, [[ce, zU(ce)], [cm, zU(cm)], [cm, zU(cm) + R.hT / R.ca], [ce, zU(ce) + R.hT / R.ca]]);
+    }
+    // W (Fink) webs: from the third points of the bottom chord to the quarter points of the top chords and the ridge
+    const q1 = s.c0 + D / 4, q3 = s.c1 - D / 4, t1 = s.c0 + D / 3, t2 = s.c1 - D / 3;
+    for (const [p, q] of [[[t1, H + hb], [q1, zU(q1)]], [[t1, H + hb], [cm, zU(cm)]], [[t2, H + hb], [cm, zU(cm)]], [[t2, H + hb], [q3, zU(q3)]]]) bar('Truss web', a, p, q);
+    if (gable) for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) if (zU(c) - H - hb > 150) bar('Gable truss stud', a, [c, H + hb], [c, zU(c)]);
+    for (const c of [s.c0 + 60, s.c1 - 60]) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, c, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate, both bearings' });
+    const span = Math.round(D), note = `roof strip ${s.id + 1}: span ${span} mm (outside of the framing), pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}`;
+    b.unit(gable ? 'gable_truss' : 'roof_truss', span, 1000, note, `span ${span} mm, ${R.pitch}°`);
+  });
+  const L = h.loads;
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (W), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
+}
+
+/** Rafters on a ridge beam on posts; studs in the exposed gables. */
+function rafterRoof(h, R, g, info, members) {
+  const { b, H, rules } = h, { s, zU, cm } = g, A = R.A, hr = info.rafter.depth, bw = info.beam.width, bd = info.beam.depth;
+  const zb = zU(cm - bw / 2);                                       // top of the beam: under the rafters at its faces
+  const STRUCT = { groups: ['structural'] };
+  if (zb - bd < H + 200) b.message('error', `Ridge beam, roof strip ${s.id + 1}: limträ ${info.beam.section} does not fit under the ridge (pitch ${R.pitch}°); choose trusses or a steeper roof.`, 'roof.beam');
+  info.sup.slice(1).forEach((a1, i) => {
+    const a0 = info.sup[i];
+    A.box('Ridge beam', info.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
+  });
+  for (const p of info.posts) {
+    A.box('Ridge post', p.section ?? '90x135', [p.a0, cm - p.pd / 2, H], [p.a0 + p.pw, cm + p.pd / 2, zb - bd], { groups: ['glulam'], origin: 'rule:roof.post', element: `roof/${s.id}/post/${Math.round(p.a0)}` });
+    for (const dc of [-p.pd / 4, p.pd / 4]) {
+      A.screw([p.a0 + p.pw / 2, cm + dc, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 40, type: 'structural_screw_6', label: 'ridge post – top plate (toe screws + angle brackets)' });
+      A.screw([p.a0 + p.pw / 2, cm + dc, zb - bd - 40], [0, 0, 1], { through: 40, receive: bd, penetration: 100, type: 'structural_screw_8', label: 'ridge post – ridge beam (toe screws + angle brackets)' });
+    }
+    for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, cm + sd * p.pd / 2, zb - bd), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: 'ridge post – ridge beam' });
+  }
+  const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.rafter_spacing_mm);
+  for (const a of xs) for (const sd of [-1, 1]) {
+    const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca;
+    A.part('Rafter', `45x${hr}`, [[a, ce, lo(ce)], [a, cm, lo(cm)], [a, cm, up(cm)], [a, ce, up(ce)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}`, length: Math.abs(cm - ce) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: 'plumb cuts; seat on the top plate, on the ridge beam at the ridge' });
+    const cw = sd < 0 ? s.c0 + 25 : s.c1 - 25, cr = cm + sd * 20;
+    A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: hr / R.ca + (zU(cw) - H), receive: 45, penetration: 40, type: 'structural_screw_8', label: 'rafter – top plate (+ rafter anchor)' });
+    A.screw([a + 22.5, cr, up(cr)], [0, 0, -1], { through: hr / R.ca + (zU(cr) - zb), receive: bd, penetration: 80, type: 'structural_screw_8', label: 'rafter – ridge beam' });
+    b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? s.c0 + 60 : s.c1 - 60, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each rafter to the top plate' });
+  }
+  // studs in the exterior gables under the end rafters, clear of the post
+  for (const e of [0, 1]) {
+    if (s.ends[e]) continue;
+    const a = e === 0 ? xs[0] : xs[xs.length - 1], post = info.posts[e === 0 ? 0 : info.posts.length - 1];
+    for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
+      const c0 = c - 22.5, c1 = c + 22.5;
+      if (c1 > cm - post.pd / 2 - 10 && c0 < cm + post.pd / 2 + 10) continue;
+      const zt = Math.min(zU(c0), zU(c1));
+      if (zt - H < 150) continue;
+      A.part('Gable stud', '45x95', [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
+      A.screw([a + 22.5, c, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
+      A.screw([a + 22.5, c, zU(c) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
+    }
+  }
+  if (s.ends.some(Boolean) && [0, 1].some((e) => s.ends[e] && exposure(h, R, g, e).length)) b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
+}
+
+/** The roof planes: boarding and covering as shapes, from the ridge to the eaves. */
+function covering(h, R, g, out) {
+  const { b } = h, { s, zT, cm } = g, A = R.A, cov = R.cov;
+  const bt = cov.boarding ? Number(cov.boarding.split('x')[0]) : 0, a0 = s.a0 - g.ext[0], a1 = s.a1 + g.ext[1];
+  for (const sd of [-1, 1]) {
+    const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, n = norm(A.d(0, sd * R.tan * R.ca, R.ca));
+    const quad = (off) => [[a0, cm], [a1, cm], [a1, ce], [a0, ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
+    if (bt) b.shape({ name: 'Roof boarding (råspont)', poly: quad(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
+    const slope = Math.abs(cm - ce) / R.ca, m2 = (slope * (a1 - a0)) / 1e6;
+    b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m2 * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
+    // fascia on the plumb ends of the trusses/rafters
+    const zf = zT(ce) - 145;
+    b.shape({ name: 'Fascia', poly: [[a0, ce, zf], [a1, ce, zf], [a1, ce, zf + 145], [a0, ce, zf + 145]].map((p) => A.p(...p)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+    out.area += m2; out.eaves += (a1 - a0) / 1000;
+    for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000;
+  }
+  out.ridge += (a1 - a0) / 1000;
+}
+
+/** Exposed part of a strip's gable at end e as convex pieces [c, z][] (z from the top plate to under the roof). */
+function exposure(h, R, g, e) {
+  const { H } = h, { s, zU } = g, nb = s.ends[e] ? h.strips[s.ends[e].strip] : null;
+  const hN = nb && R.ridgeBeam ? R.strip.get(nb.id)?.rafter.depth ?? R.hT : R.hT;
+  const zN = nb ? (c) => underside(nb, H, R.tan)(c) + R.lift + (hN + R.build) / R.ca : null;
+  const lowAt = (c, mid) => (nb && mid > s.ends[e].c0 && mid < s.ends[e].c1 ? Math.max(H, zN(c)) : H);
+  const cut = [s.c0, s.c1, (s.c0 + s.c1) / 2, ...(nb ? [s.ends[e].c0, s.ends[e].c1, (nb.c0 + nb.c1) / 2] : [])].filter((c) => c >= s.c0 && c <= s.c1);
+  const pts = [...new Set(cut.map((c) => Math.round(c)))].sort((p, q) => p - q), out = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    let u = pts[i], v = pts[i + 1];
+    const mid = (u + v) / 2, d = (c) => zU(c) - lowAt(c, mid);
+    if (d(u) <= 1 && d(v) <= 1) { if (d(mid) <= 1) continue; }
+    if (d(u) < 0 !== d(v) < 0) { const r = u + ((v - u) * d(u)) / (d(u) - d(v)); if (d(u) < 0) u = r; else v = r; }
+    const q = [[u, lowAt(u, mid)], [v, lowAt(v, mid)], [v, zU(v)], [u, zU(u)]].filter((p, k, arr) => k === 0 || Math.abs(p[1] - arr[k - 1][1]) > 0.5 || Math.abs(p[0] - arr[k - 1][0]) > 0.5);
+    if ((v - u) * (d(u) + d(v)) / 2 > 2e4) out.push(q);
+  }
+  return out;
+}
+
+/** The exposed gables: cladding as shapes, counted with the wind barrier (and gable studs for gable trusses). */
+function gables(h, R, g, out) {
+  const { b } = h, { s } = g, A = R.A, ext = h.walls.find((w) => w.exterior);
+  const lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0;
+  for (const e of [0, 1]) {
+    const a = e === 0 ? s.a0 : s.a1, dir = e === 0 ? -1 : 1;
+    let m2 = 0;
+    for (const q of exposure(h, R, g, e)) {
+      b.shape({ name: 'Gable cladding', poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+      for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
+    }
+    m2 = Math.abs(m2) / 1e6;
+    if (m2 < 0.05) continue;
+    out.gable += m2;
+    const clad = ext?.layers.find((l) => l.kind === 'cladding');
+    if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'gables above the top plate');
+    b.quantity('wind_barrier_gypsum_9', m2, 'gables above the top plate');
+    b.quantity('batten_28x70', (m2 / 0.6) * 1.1, 'cavity battens on the gables c/c 600');
+    if (R.ridgeBeam && s.ends[e]) b.quantity('gable_framing', m2, `stepped gable of roof strip ${s.id + 1} above the lower roof`);
+  }
+}
+
+/** Ceiling under the trusses (cold attic) or a sloping ceiling between the rafters. */
+function ceiling(h, R, out) {
+  const { b, H, project } = h;
+  if (!project.heated) return;
+  const C = R.HR.ceiling, ext = h.walls.filter((w) => w.exterior);
+  const hi = Math.max(0, ...ext.flatMap((w) => w.layers.map((l) => l.q)));
+  const perim = ext.reduce((x, w) => x + w.len, 0);
+  const inside = (h.area - perim * hi + 4 * hi * hi) / 1e6;       // inside of the exterior walls (orthogonal plan)
+  if (!R.ridgeBeam) {
+    for (const s of h.strips) {
+      const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
+      const quad = (z) => [[a0, c0, z], [a1, c0, z], [a1, c1, z], [a0, c1, z]].map((p) => R.A.p(...p));
+      b.shape({ name: 'Ceiling: plasterboard on battens', poly: quad(H - 28 - 13), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+      // the insulation under the roof: at the eaves it stays 50 mm under the top chords (ventilation)
+      const zI = (c) => underside(s, H, R.tan)(c) - 50 / R.ca, top = H + C.insulation_mm, cm = (s.c0 + s.c1) / 2;
+      const e0 = Math.min(cm, s.c0 + (top - zI(s.c0)) / R.tan), e1 = Math.max(cm, s.c1 - (top - zI(s.c1)) / R.tan);
+      const sec = [[c0, H], [c1, H], [c1, Math.min(top, zI(c1))], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [c0, Math.min(top, zI(c0))]]
+        .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
+      b.shape({ name: `Loose-fill insulation ${C.insulation_mm}`, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
+    }
+    b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)`);
+  } else {
+    // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
+    const depth = Math.min(...[...R.strip.values()].map((x) => x.rafter.depth)) - 50;
+    const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth && b.cat.material(`mineral_wool_${t}`));
+    const slopeIn = inside / R.ca;
+    if (th) b.quantity(`mineral_wool_${th}`, slopeIn * 0.92, `between the rafters (${th} mm, 50 mm ventilated gap under the boarding)`);
+    out.vaulted = slopeIn;
+  }
+  const m2 = R.ridgeBeam ? inside / R.ca : inside;
+  b.quantity('gypsum_13', m2, 'ceiling');
+  b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
+  b.quantity('vapour_barrier_tape', m2 / 2.5 + perim / 1000, 'ceiling laps and the joint to the walls');
+  b.quantity('batten_28x70', m2 / (C.batten_spacing_mm / 1000), `ceiling battens (glespanel) c/c ${C.batten_spacing_mm}`);
+  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${R.ridgeBeam ? 'sloping, insulated between the rafters' : `under the trusses, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
+  out.ceiling = m2;
+}
+
+/** Covering, underlay, battens, ridge, fascia and ventilation by quantity. */
+function roofQuantities(h, R, out) {
+  const { b } = h, m2 = out.area, cov = R.cov, c = R.roof.covering, t = m2.toFixed(1);
+  if (cov.boarding) b.quantity('roof_boarding_23', m2, `roof ${t} m²`);
+  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `${t} m² roof + overlap; strips parallel to the eaves, 10 cm overlap`);
+  if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, 'along the slope over each rafter line, c/c 600');
+  if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `c/c ${cov.batten_spacing_mm}`);
+  if (c === 'concrete_tiles') { b.quantity('concrete_tile', m2, `roof ${t} m²`); b.quantity('ridge_tile', out.ridge, 'ridges'); }
+  if (c === 'sheet_metal') { b.quantity('roof_sheet', m2, `roof ${t} m²`); b.quantity('ridge_cap', out.ridge, 'ridges'); }
+  if (c === 'shingles') {
+    b.item('shingles', Math.ceil((m2 * 1.1) / 2), `${t} m² + 10 % cutting waste, starter row and ridge`);
+    b.item('roofing_nails', Math.max(1, Math.ceil(m2 / 15)), 'about 4 nails per shingle strip + underlay');
+    b.item('drip_edge', Math.ceil((out.eaves + out.barge) / 1.9), `eaves and verges (${(out.eaves + out.barge).toFixed(1)} m)`);
+  }
+  b.quantity('fascia_board', out.eaves + out.barge, 'fascia along the eaves, barge boards on the gables');
+  if (h.project.heated && !R.ridgeBeam) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
+  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the slab`);
+}

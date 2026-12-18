@@ -1,20 +1,27 @@
-// The house generators: plan → openings (headers by calculation) → slab → per wall its framed layers and the other
-// layers → junctions (corner and T screws) → windows and doors → summary. The roof follows in phase 4: the trusses
-// are only a load on the walls here. docs/plan.md §7, §11.
+// The house generators: plan → roof strips and loads → roof supports (posts of a ridge beam) → openings (headers by
+// calculation) → slab → per wall its framed layers and the other layers → junctions (corner and T screws) → roof
+// (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent } from './plan.js';
 import { resolveOpenings } from './openings.js';
 import { frameVertical, frameHorizontal, screwCrossings, gridCentres } from './frame.js';
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
+import { roofStrips } from './roofplan.js';
+import { houseLoads } from './openings.js';
+import { prepareRoof, buildRoof } from './roof.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
 export function generateHouse(project, rules, b) {
   const B = project.building, H = B.wallHeight;
   const plan = resolvePlan(project, rules, b);
   const h = { project, rules, b, H, ...plan, doorHead: rules.framing.opening.door_heights_mm[0] };
-  const { openings, loads } = resolveOpenings(h);
-  h.openings = openings;
+  const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
+  h.strips = rs.strips; h.stripError = rs.error;
+  const loads = h.loads = houseLoads(h);
+  const R = prepareRoof(h);                         // before the walls: a ridge beam puts posts on them
+  h.openings = resolveOpenings(h).openings;
+  const openings = h.openings;
   const slabInfo = slab(h);
   const members = new Map(), axesOf = {};
   for (const w of h.walls) {
@@ -23,15 +30,15 @@ export function generateHouse(project, rules, b) {
     members.set(w.id, wall(h, w, A, openings.get(w.id)));
   }
   joints(h, axesOf, members);
+  const roof = buildRoof(h, R, members);
   houseUnits(h);
   const type = rules.buildingTypes[project.settings.buildingType];
   if (type?.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info');
-  b.message('info', 'Roof: the trusses (takstolar) follow in phase 4; here they are only the load on the eaves walls.', 'phase.roof');
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm`);
   return {
     members: new Map([...members].map(([id, m]) => [id, m.ref])), loads,
-    layout: layout(h, axesOf, slabInfo),
+    layout: layout(h, axesOf, slabInfo, roof),
   };
 }
 
@@ -54,7 +61,7 @@ function wall(h, w, A, opens) {
     const inner = frames.filter((x) => x.direction !== 'horizontal').pop();
     const backing = l === inner && !w.layers.some((x) => x.kind === 'frame' && x.direction === 'horizontal' && x.p >= l.q) ? w.backing : [];
     let m;
-    if (vertical) m = frameVertical(h, w, A, l, opens, { ref: l === refLayer, plates: l.role !== 'service', backing });
+    if (vertical) m = frameVertical(h, w, A, l, opens, { ref: l === refLayer, plates: l.role !== 'service', backing, posts: l === refLayer ? (w.posts ?? []) : [] });
     else m = frameHorizontal(h, w, A, l, opens, prev ? jointCentres(prev.m, h.H) : gridCentres(...extent(w, l), 600));
     // a layer that lies against the one before it is screwed to it where they cross
     if (prev && Math.abs(prev.l.q - l.p) < 0.5 && (!vertical || l.role === 'service')) screwCrossings(A, m, l, prev.m, `${l.role} layer – ${prev.l.role} layer`);
@@ -112,7 +119,7 @@ function houseUnits(h) {
 }
 
 /** What the views need: the plane of each wall, the reference frame extents, openings, depths, rooms. */
-function layout(h, axesOf, slabInfo) {
+function layout(h, axesOf, slabInfo, roof) {
   const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, lengths = {};
   for (const w of h.walls) {
     const A = axesOf[w.id];
@@ -125,16 +132,7 @@ function layout(h, axesOf, slabInfo) {
     lengths[w.id] = w.len;
   }
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
-  // until the roof is generated (phase 4): its outline from the wall lines and the overhang
-  const ov = h.project.building.roof.overhang;
-  const roofOutline = [Math.min(...xs) - ov, Math.min(...ys) - ov, Math.max(...xs) + ov, Math.max(...ys) + ov];
-  // the outline moved outwards by the overhang (an orthogonal polygon: each corner along both outward normals)
-  const O = h.outline, sgn = h.ccw ? 1 : -1;
-  const roofPolygon = O.map((p, i) => {
-    const a = O[(i + O.length - 1) % O.length], c = O[(i + 1) % O.length];
-    const n = (d) => { const l = Math.hypot(d[0], d[1]) || 1; return [(sgn * d[1]) / l, (-sgn * d[0]) / l]; };
-    const n1 = n([p[0] - a[0], p[1] - a[1]]), n2 = n([c[0] - p[0], c[1] - p[1]]);
-    return [p[0] + ov * (n1[0] + n2[0]), p[1] + ov * (n1[1] + n2[1])];
-  });
-  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofPolygon };
+  const rects = roof.rects;
+  const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
+  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight };
 }

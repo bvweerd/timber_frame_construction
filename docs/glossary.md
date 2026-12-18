@@ -27,6 +27,15 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | rafter | takstol (truss), sparre (rafter) | spar |
 | tie | hanbjälke (collar), bindbjälke | bindbalk |
 | truss | takstol | spant (vakwerk) |
+| gable truss (with studs for the cladding) | gavelstol (med spröjs) | gevelspant |
+| truss anchor | takstolsankare | spantanker |
+| ridge beam | ås, nockås | nokbalk, nokgording |
+| counter batten | ströläkt | tengellat |
+| tile batten | bärläkt | panlat |
+| concrete roof tile | betongpanna | betonnen dakpan |
+| ceiling battens | glespanel | plafondregels |
+| loose-fill insulation | lösull | losgestorte (inblaas)wol |
+| cold attic | kallvind | koude zolder |
 | ridge | nock | nok |
 | roof boarding | råspont | dakbeschot |
 | underlay | underlagspapp | onderlaag dakleer |

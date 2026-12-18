@@ -11,7 +11,7 @@ would build from a catalogue house supplier, so the output can be compared with 
 | Foundation | slab on ground: 100 mm concrete C25 on 300 mm EPS S100 (3 × 100), edge element, mesh, radon membrane |
 | Exterior walls | `wall_standard_195`: cladding 22 × 120 · ventilated cavity 28 × 70 · wind barrier gypsum 9 · studs 45 × 195 c/c 600 with mineral wool · PE vapour barrier · service cavity 45 × 70 horizontal · gypsum 13 |
 | Interior walls | `interior_70`: gypsum 13 · studs 45 × 70 c/c 600 · gypsum 13 (non-load-bearing: the trusses span 10 m) |
-| Roof | gable, 27°, ridge along x (the 12 m side), overhang 500, concrete tiles, trusses c/c 1200 (phase 4) |
+| Roof | gable, 27°, ridge along x (the 12 m side), overhang 500, concrete tiles, trusses c/c 1200 |
 | Site | sk = 2.0 kN/m² (e.g. Stockholm, Uppsala: EKS 13 tabell C-1), safety class 2, heated (service class 1) |
 
 ## Plan
@@ -38,18 +38,24 @@ sill 1500), w4 1600 × 1100, w5/w8 1000 × 1300, w6/w7 1600 × 1300, interior do
 
 | Build-up of the exterior walls | Parts | Sheets, insulation, membranes | Fixings |
 |---|---|---|---|
-| `wall_standard_195` (default) | 462 | 360 | 2079 |
-| `wall_standard_170` | 462 | 360 | 2080 |
-| `wall_double_crossed` | 602 | 392 | 2958 |
-| `wall_double_parallel` | 612 | 424 | 2657 |
+| `wall_standard_195` (default) | 462 | 501 | 2079 |
+| `wall_standard_170` | 462 | 501 | 2080 |
+| `wall_double_crossed` | 602 | 533 | 2958 |
+| `wall_double_parallel` | 612 | 565 | 2657 |
 
 All four generate without an error or a warning (`npm run check` keeps it so). Headers by calculation
 (docs/plan.md §8): over the 2400 patio door a limträ 190 × 225 GL30c, over the 1600 kitchen window 2 × 45 × 195 C24
 on two jack studs each side, the others 2 × 45 × 95…145 on one; each with its utilisation in the Structure tab.
 
-Indicative cost of what is generated so far (slab, walls, windows and doors; no roof yet): ± 348 000 kr.
+The roof (phase 4): 11 W trusses of 10 000 mm span (2 of them gable trusses with studs for the cladding) to order
+from a truss maker with the loads (sk 2.0, s = 1.6 kN/m², roof 0.65 kN/m², ceiling 0.5 kN/m²), a truss anchor at
+each bearing, råspont 23, underlay, counter battens and tile battens, concrete tiles (155.6 m²), ridge tiles,
+fascia and barge boards, eaves ventilation; the ceiling 108 m² of glespanel, vapour barrier and plasterboard under
+500 mm loose-fill. Ridge 5.34 m above the slab.
+
+Indicative cost of what is generated (slab, walls, roof, ceiling, windows and doors): ± 518 000 kr.
 
 ## Still to come
 
-The roof (phase 4: trusses, battens, tiles, attic insulation), wind and racking (phase 6), U-values and the BBR
+Wind and racking (phase 6), U-values and the BBR
 energy balance (phase 7: the build-up `u_estimate` is a placeholder), the drawing set (phase 8).

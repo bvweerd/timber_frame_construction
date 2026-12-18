@@ -74,7 +74,9 @@ function form() {
   const roof = house
     ? `${num('pitch', 'Roof pitch (°)', B.roof.pitch, { min: 14, max: 45, step: 1 }, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, { min: 0, max: 900, step: 10 }, 'building.roof.overhang')}
-    <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.structure.dead_loads.roof).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>`
+    <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>
+    <label title="${t('trusses are designed by the truss maker; rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)']], B.roof.structure ?? 'trusses')}</select></label>
+    <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
   const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${t(w.exterior ? 'exterior' : 'interior')}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>

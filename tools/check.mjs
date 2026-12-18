@@ -63,6 +63,10 @@ const rh = rng(20261219);
 let hRejected = 0; const hReasons = new Map();
 for (let i = 0; i < NH; i++) {
   const p = randomHouse(rh);
+  // the roof in its other forms: a ridge beam, the ridge along y, shingles (rejections by calculation are allowed)
+  if (i % 3 === 1) p.building.roof.structure = 'ridge_beam';
+  if (i % 4 === 2) p.building.roof.ridge = 'y';
+  if (i % 5 === 3) p.building.roof.covering = 'shingles';
   const again = project.normalise(JSON.parse(JSON.stringify(p)));
   if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`house #${i}: save → load changes the project`);
   const res = run(p, cat, rules);

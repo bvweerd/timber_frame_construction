@@ -56,7 +56,13 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   const H = (y1 - y0) * s + 2 * pad + 30;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H.toFixed(0)}" style="max-width:${width}px" class="plan-drawing" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="20" font-size="14" font-weight="bold">${esc(t('Floor plan'))} – ${esc(t('section at'))} ${CUT} mm ${esc(t('above the floor'))}</text>`);
-  if (L.roofPolygon) out.push(`<polygon points="${L.roofPolygon.map(P).join(' ')}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></polygon>`);
+  if (L.roofRects?.length) {
+    // roof strips: their outline dashed, the ridge dash-dotted
+    for (const r of L.roofRects) {
+      out.push(`<rect x="${X(r.x0).toFixed(1)}" y="${Y(r.y1).toFixed(1)}" width="${((r.x1 - r.x0) * s).toFixed(1)}" height="${((r.y1 - r.y0) * s).toFixed(1)}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
+      out.push(`<line x1="${X(r.ridge[0][0]).toFixed(1)}" y1="${Y(r.ridge[0][1]).toFixed(1)}" x2="${X(r.ridge[1][0]).toFixed(1)}" y2="${Y(r.ridge[1][1]).toFixed(1)}" stroke="#777" stroke-dasharray="14 4 2 4"><title>${esc(t('ridge'))}</title></line>`);
+    }
+  } else if (L.roofPolygon) out.push(`<polygon points="${L.roofPolygon.map(P).join(' ')}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></polygon>`);
   else if (roof) out.push(`<rect x="${X(roof[0])}" y="${Y(roof[3])}" width="${(roof[2] - roof[0]) * s}" height="${(roof[3] - roof[1]) * s}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
   for (const { d, poly } of layers) out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${d.colour}" fill-opacity="${d.layer === 'insulation' ? 0.35 : 0.8}" stroke="#8a8a8a" stroke-width="0.3"><title>${esc(t(d.name))}</title></polygon>`);
   // the cut parts, cladding lighter than framing

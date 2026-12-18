@@ -28,10 +28,11 @@ export function gridCentres(u0, u1, sp, offset = 0) {
 
 /**
  * A vertical framed layer. ref: the layer that carries the openings' headers (load-bearing or partition);
- * plates: false for a service layer of loose studs; backing: studs for the walls that join here.
+ * plates: false for a service layer of loose studs; backing: studs for the walls that join here; posts: studs under a
+ * post that stands on the wall (ridge beam).
  * @returns {any[]} members { role, name, u0, u1, z0, z1 }
  */
-export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing = [] }) {
+export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing = [], posts = [] }) {
   const { b, H } = h, [ts, depth] = l.stud.split('x').map(Number), p = l.p, q = l.q, vm = (p + q) / 2, sec = l.stud;
   const [u0, u1] = extent(w, l), members = [], groups = ['structural'];
   const box = (name, role, s, a, c, z0, z1, section = sec, extra = {}) => {
@@ -62,12 +63,14 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   };
   const stud = (name, role, su, za, zc, o = {}) => { box(name, role, V, su, su + ts, za, zc); screwPlates(su, za, zc, name, o.below, o.above); };
   // what is taken: openings with their studs, backing studs
-  const taken = [...opens.map((o) => [o.u0 - kk(o), o.u1 + kk(o)]), ...backing.map((j) => [j.u - j.half, j.u + j.half])];
+  const taken = [...opens.map((o) => [o.u0 - kk(o), o.u1 + kk(o)]), ...[...backing, ...posts].map((j) => [j.u - j.half, j.u + j.half])];
   const free = (a) => a >= u0 + ts + 40 && a + ts <= u1 - ts - 40 && taken.every(([s, e]) => a + ts <= s - 5 || a >= e + 5);
   stud('End stud', 'endStud', u0, zs0, zs1);
   stud('End stud', 'endStud', u1 - ts, zs0, zs1);
   for (const c of centres) if (free(c - ts / 2)) stud('Stud', 'stud', c - ts / 2, zs0, zs1);
   for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) stud('Backing stud', 'backingStud', a, zs0, zs1);
+  // studs side by side under a post (ridge beam): as many as cover the post
+  for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, jacks: jacks(o), k: kk(o), sec });
   return members;
 }

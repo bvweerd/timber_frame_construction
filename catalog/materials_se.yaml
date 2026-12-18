@@ -147,8 +147,139 @@ materials:
     source: "indicative 2026"
     verify: true
 
+  # ---- roof of a house (*yttertak*) and ceiling (*innertak*) ----
+  roof_boarding_23:
+    name: "Roof boarding (råspont) 23 × 95, approx. 11.5 m per m²"
+    name_sv: "Råspont 23×95 gran"
+    unit: m2
+    pack: 0.087          # 1 running metre covers 0.087 m² (cover width 87 mm); priced per metre
+    waste: 0.08
+    price_each: 15.95
+    layer: roof
+    colour: "#e3c590"
+    source: "indicative (Byggmax råspont 2026)"
+    verify: true
+  counter_batten_25:
+    name: "Counter batten (ströläkt) 25 × 25 along the slope"
+    name_sv: "Ströläkt 25×25"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 5.95
+    source: "indicative (Byggmax läkt 2026)"
+    verify: true
+  tile_batten_38:
+    name: "Tile batten (bärläkt) 25 × 38 / 38 × 45"
+    name_sv: "Bärläkt 25×38"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 7.95
+    source: "indicative (Byggmax läkt 2026)"
+    verify: true
+  concrete_tile:
+    name: "Concrete roof tile, 2-wave (approx. 10 per m²)"
+    name_sv: "Betongpanna 2-kupig (ca 10 st/m²)"
+    unit: m2
+    pack: 0.1            # one tile
+    waste: 0.05
+    price_each: 15.90
+    layer: roof
+    colour: "#5a4b46"
+    source: "indicative (Benders Palema 2026)"
+    verify: true
+  ridge_tile:
+    name: "Ridge tile with ridge batten holder and ventilated ridge strip (approx. 2.5 per m)"
+    name_sv: "Nockpanna inkl. nockläktshållare och nockremsa"
+    unit: m
+    pack: 0.4
+    waste: 0.05
+    price_each: 89
+    source: "indicative (Benders 2026)"
+    verify: true
+  roof_sheet:
+    name: "Profiled roof sheet, coated steel, with screws (per m²)"
+    name_sv: "Takplåt profilerad, belagd, inkl. skruv"
+    unit: m2
+    pack: 1
+    waste: 0.08
+    price_each: 189
+    layer: roof
+    colour: "#3d4247"
+    source: "indicative (Plannja/Lindab 2026)"
+    verify: true
+  ridge_cap:
+    name: "Ridge cap for sheet roof, 2 m"
+    name_sv: "Nockplåt 2 m"
+    unit: m
+    pack: 1.9
+    waste: 0.05
+    price_each: 349
+    source: "indicative 2026"
+    verify: true
+  fascia_board:
+    name: "Fascia and barge board 22 × 145 (vindskiva / takfotsbräda)"
+    name_sv: "Vindskiva / takfotsbräda 22×145 grundmålad"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 33.95
+    source: "Byggmax baspanel 22×145, 2026-11-30 (catalog/timber_se.yaml)"
+  eaves_vent:
+    name: "Eaves ventilation strip with bird and insect mesh"
+    name_sv: "Ventilerad fågelband / takfotsventil med insektsnät"
+    unit: m
+    pack: 1
+    waste: 0.05
+    price_each: 39
+    source: "indicative 2026"
+    verify: true
+  batten_28x70:
+    name: "Battens 28 × 70 (glespanel, spikläkt) for ceilings and gables"
+    name_sv: "Glespanel / spikläkt 28×70"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 12.95
+    source: "indicative (Byggmax läkt 28×70 2026)"
+    verify: true
+  loose_fill_wool:
+    name: "Loose-fill mineral wool, blown in (per m³ settled)"
+    name_sv: "Lösull mineralull, inblåst"
+    unit: m3
+    pack: 1
+    waste: 0.05
+    price_each: 520
+    layer: insulation
+    colour: "#f3d36b"
+    source: "indicative 2026 (installed price of blowing contractors; varies)"
+    verify: true
+  gable_framing:
+    name: "Gable framing above the top plate: studs 45 × 95 c/c 600 (per m² of gable)"
+    name_sv: "Gavelregel 45×95 c/c 600"
+    unit: m2
+    pack: 1
+    waste: 0.15
+    price_each: 62      # about 2 m of 45 × 95 per m² (Byggmax 30.75 kr/m, 2026-11-30)
+    source: "derived from Byggmax 45×95, 2026-11-30"
+    verify: true
+
 # Windows and doors of a house: price = base + per m² of the rough opening (indicative; real offers vary a lot).
 units:
+  roof_truss:
+    name: "Roof truss (takstol), W truss with nail plates, by the truss maker –"
+    name_sv: "Takstol W-stol, spikplåtsförband"
+    price_base: 450
+    price_per_m2: 330    # the app prices w × h with h = 1000: per metre of span
+    source: "indicative (Swedish truss makers' price lists 2026); the truss maker quotes per project"
+    verify: true
+  gable_truss:
+    name: "Gable truss (gavelstol) with studs for the cladding, by the truss maker –"
+    name_sv: "Gavelstol med spröjs"
+    price_base: 650
+    price_per_m2: 420
+    source: "indicative 2026"
+    verify: true
   window_house:
     name: "Window, triple glazed U ≈ 1.0, with frame (wood/aluminium)"
     name_sv: "Fönster 3-glas U 1,0 trä/aluminium"

@@ -58,6 +58,26 @@ roof:
   source: "practice (Buildplans tuinhuis), snow 2.5 kN/m²; per municipality in phase 4"
   verify: true
 
+house_roof:
+  # A house roof (docs/plan.md §7.6). Trusses (*takstolar*) are designed and made by the truss maker: the app gives the
+  # order (span, pitch, overhang, spacing, loads) and draws them; a W (Fink) truss with chords 45 × 145 and webs 45 × 70
+  # is the common shape for one storey. Truss makers in Sweden deliver spans up to about 15 m at c/c 1200.
+  truss: {top_chord: 45x145, bottom_chord: 45x145, web: 45x70, max_span_mm: 15000, min_pitch: 14, max_pitch: 45}
+  # Rafters on a structural ridge beam (*ås*) of glulam, on posts on the gables (or load-bearing inner walls):
+  # rafter depth and beam section by calculation (structure/members.js), rafters c/c rafter_spacing_mm.
+  rafter_depths: [145, 170, 195, 220]
+  # covering: build-up above the trusses/rafters (mm, normal to the roof) and the minimum pitch of the product
+  coverings:
+    concrete_tiles: {min_pitch: 14, boarding: 23x95, counter_batten: 25, batten: 38, batten_spacing_mm: 340, tile_mm: 30, colour: "#5a4b46"}
+    sheet_metal:    {min_pitch: 6,  boarding: 23x95, counter_batten: 25, batten: 38, batten_spacing_mm: 400, tile_mm: 25, colour: "#3d4247"}
+    shingles:       {min_pitch: 14, boarding: 23x95, counter_batten: 0,  batten: 0,  batten_spacing_mm: 0,   tile_mm: 6,  colour: "#2f3033"}
+  # ceiling under the trusses: glespanel (ceiling battens) 28 × 70 c/c 300, vapour barrier above, plasterboard 13;
+  # loose-fill insulation on top (BBR practice 400–500 mm in a cold attic)
+  ceiling: {batten: 28x70, batten_spacing_mm: 300, insulation_mm: 500}
+  # cold attic: ventilated at the eaves (both sides) and the gables
+  source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
+  verify: true
+
 cladding:
   board: 22x95                    # horizontal ytterpanel, tongue up
   corner_boards: [22x95, 22x120]

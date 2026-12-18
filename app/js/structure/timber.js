@@ -9,6 +9,7 @@
  *   L: span (mm, between the centres of the supports) · uls/G/Q: line loads (kN/m) · limit: L/limit
  *   bearing: contact length at each support (mm); the beam ends flush outside and runs on inside (+30 mm one side)
  *   below: the member under the supports (a bottom plate on the floor, continuous support), checked for bearing too
+ *   support: what the beam bears on, for the name of the check (default: the jack studs)
  * @returns {{ ok: boolean, utilisation: number, governs: string, checks: any[] }}
  */
 export function beam(S, o) {
@@ -27,7 +28,7 @@ export function beam(S, o) {
     checks.push(
       { check: `bending (${name})`, ref: 'EN 1995-1-1 6.1.6', value: sm, limit: fmd, u: sm / fmd },
       { check: `shear (${name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fvd, u: tau / fvd },
-      { check: `bearing on the jack studs (${name})`, ref: 'EN 1995-1-1 6.1.5', value: sc90, limit: kc * fc90d, u: sc90 / (kc * fc90d) },
+      { check: `bearing on ${o.support ?? 'the jack studs'} (${name})`, ref: 'EN 1995-1-1 6.1.5', value: sc90, limit: kc * fc90d, u: sc90 / (kc * fc90d) },
     );
     if (o.below) {
       const mb = T[o.below.cls], fb = (k * mb.f_c_90_k) / mb.gamma_M, kb = T.k_c_90.continuous.solid;

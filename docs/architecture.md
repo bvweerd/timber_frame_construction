@@ -29,7 +29,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | core | `app/js/core/` | geometry, catalogue, builder, project model | – |
 | structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks, member sizing – pure functions | core |
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
-| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers), `layers` (sheets, insulation, membranes, cavity), `slab` | core, structure |
+| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers), `layers` (sheets, insulation, membranes, cavity), `slab`, `roofplan` (strips along the ridge, load widths), `roof` (trusses or rafters + ridge beam, covering, gables, ceiling) | core, structure |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM), wall drawings and tables as strings | all lower |
 | ui | `app/js/ui/` | the page | everything |
