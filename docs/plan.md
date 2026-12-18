@@ -1,296 +1,289 @@
-# Plan: online ontwerptool voor houtskeletbouw (Zweden)
+# Plan: online design tool for timber frame construction (Sweden)
 
-Stand: 2026-12-18 · fase 0 (onderzoek en plan). Basis en inspiratie: [Buildplans](https://github.com/bvweerd/Buildplans)
-(parametrisch houtmodel, zaagplan, werktekeningen, handleiding, controles) en
-[home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) (plattegrond-editor, import, voorstel-engine
-met *pinned* bewerkingen, regels als data).
+Status: 2026-12-18 · phase 1 in progress. Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
+(parametric timber model, cutting plan, working drawings, assembly instructions, checks) and
+[home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) (floor plan editor, import, suggestion
+engine with *pinned* edits, rules as data).
 
-## 1. Doel
+## 1. Goal
 
-Een browserapp waarin je een klein gebouw in **houtskeletbouw** (*träregelstomme*) ontwerpt zoals een Zweedse
-timmerman het bouwt: je tekent of importeert de plattegrond, kiest wand-, vloer- en dakopbouw, en de app stelt het
-complete regelwerk voor – stijlen, regels, overliggers, balklagen, spanten – dat je overal kunt aanpassen. Daaruit
-komen tekeningen per wand, een zaaglijst, een geprijsde inkooplijst bij Zweedse bouwmarkten, een bouwvolgorde en een
-controle van sterkte, stabiliteit, isolatie en vochtveiligheid.
+A browser app in which you design a small timber frame building (*träregelstomme*) the way a Swedish carpenter
+builds it: you draw or import the floor plan, choose wall, floor and roof build-ups, and the app suggests the
+complete framing – studs, plates, headers, joists, rafters – which you can change everywhere. From that it produces
+drawings per wall, a cut list, a priced shopping list at Swedish DIY stores, a build sequence and checks of strength,
+stability, insulation and moisture safety.
 
-**Doelgroep en reikwijdte.** Zelfbouwers en kleine aannemers; gebouwen tot één bouwlaag met zolder:
+**Audience and scope.** Self-builders and small contractors; buildings of one storey with an attic:
 
-| Type | Zweeds | Grens (verify) | Prioriteit |
+| Type | Swedish | Limit (verify) | Priority |
 |---|---|---|---|
-| Tuinhuis / berging | *friggebod* | ≤ 15 m², nok ≤ 3,0 m | MVP (bestaat al als ontwerp in Buildplans) |
-| Bijgebouw / gastenhuis | *attefallshus* | ≤ 30 m², nok ≤ 4,0 m, bygganmälan + startbesked | MVP-doel |
-| Garage, carport met berging, werkplaats | *garage, förråd* | bygglov | fase 5 |
-| Aanbouw | *tillbyggnad* | bygglov; aansluiting op bestaande wand | fase 6 |
-| Zomerhuis, kleine woning | *fritidshus, villa* | bygglov, volledige BBR-eisen | later |
+| Garden shed / storage | *friggebod* | ≤ 15 m², ridge ≤ 3.0 m | MVP (already a design in Buildplans) |
+| Annex / guest house | *attefallshus* | ≤ 30 m², ridge ≤ 4.0 m, *bygganmälan* + *startbesked* | MVP target |
+| Garage, carport with storage, workshop | *garage, förråd* | *bygglov* | phase 6 |
+| Extension | *tillbyggnad* | *bygglov*; connection to an existing wall | phase 6 |
+| Summer house, small dwelling | *fritidshus, villa* | *bygglov*, full BBR requirements | later |
 
-Niet in de reikwijdte: meerdere verdiepingen dragend, CLT/massief hout, prefab-elementen van een leverancier,
-fundering op palen of kelder. **De constructeur en de gemeente beslissen**: elke uitvoer is een *ontwerpbasis*,
-"gecontroleerd tegen regel X", nooit "voldoet".
+Out of scope: several load-bearing storeys, CLT/solid timber, a supplier's prefab elements, pile foundations or
+basements. **The structural engineer and the municipality decide**: every output is a *design basis*, "checked
+against rule X", never "complies".
 
-## 2. Uitvoer
+## 2. Outputs
 
-| Uitvoer | Formaat | Waarvoor |
+| Output | Format | Purpose |
 |---|---|---|
-| **3D-model** | viewer (three.js) + GLB | Rondkijken, lagen aan/uit (gevel, isolatie, regelwerk), explosie per wand |
-| **Plattegrond, gevels, doorsnede** | SVG/PDF, A3, 1:50 | Bygganmälan/bygglov (*planritning, fasadritning, sektionsritning*), met maten en peilen |
-| **Situatieschets** | SVG/PDF, 1:200–1:500 | Afstand tot erfgrens en bestaande gebouwen (*situationsplan*) |
-| **Wandtekening per wand** (*väggritning, regelritning*) | SVG/PDF, A3/A4, 1:20 | Stijlposities vanaf één hoek, openingen met hoofd-/kreupelstijl en overligger, regelmaten, plaatindeling |
-| **Balklaag- en spantentekening** | SVG/PDF | Vloerbalken, plafondbalken, spanten/sparren met h.o.h., opleggingen, ankers |
-| **Detailtekeningen** | SVG/PDF | Opbouw wand/vloer/dak met lagen en maten; aansluitingen (voet, dakrand, raam, hoek) |
-| **Zaaglijst + zaagplan** | tabel + CSV | Per wand/element: wat uit welke plank komt (first-fit-decreasing uit Buildplans) |
-| **Plaatindeling** | tekening + tabel | Gips, OSB, windscherm, råspont: platen per wand, naden op stijlen, afval |
-| **Inkooplijst (BOM)** | tabel + CSV, per winkel | Hout, platen, isolatie, folie, bevestiging, beslag, kozijnen; verpakkingen afgerond; prijsindicatie |
-| **Berekeningen** | rapport | Stijlen (knik), overliggers, balken, spanten, sneeuw/wind per gemeente, schijfwerking, ankers, U-waarden |
-| **Bouwvolgorde / handleiding** | tekst + tekeningen | Fundering → vloer → wanden (liggend bouwen, oprichten) → dak → dicht → afwerken (Buildplans-handleiding) |
-| **Controles** | paneel in de app | Elke afwijking met regel en bron; nooit stil terugzetten |
-| **Uitwisseling** | JSON, DXF, IFC (later) | Plattegrond naar home_electrical_plans; DXF voor de constructeur |
+| **3D model** | viewer (three.js) + GLB | Look around, layers on/off (cladding, insulation, framing), exploded view per wall |
+| **Plan, elevations, section** | SVG/PDF, A3, 1:50 | *Bygganmälan*/*bygglov* (*planritning, fasadritning, sektionsritning*), with dimensions and levels |
+| **Site plan** | SVG/PDF, 1:200–1:500 | Distance to the boundary and existing buildings (*situationsplan*) |
+| **Wall drawing per wall** (*väggritning, regelritning*) | SVG/PDF, A3/A4, 1:20 | Stud positions from one corner, openings with king/jack studs and header, plate lengths, sheet layout |
+| **Joist and rafter drawing** | SVG/PDF | Floor joists, ceiling joists, rafters/trusses with spacing, bearings, anchors |
+| **Detail drawings** | SVG/PDF | Build-up of wall/floor/roof with layers and thicknesses; junctions (base, eaves, window, corner) |
+| **Cut list + cutting plan** | table + CSV | Per wall/element: which piece comes out of which board (first-fit-decreasing, from Buildplans) |
+| **Sheet layout** | drawing + table | Plasterboard, OSB, wind barrier, roof boarding: sheets per wall, joints on studs, waste |
+| **Shopping list (BOM)** | table + CSV, per store | Timber, sheets, insulation, membranes, fasteners, hardware, windows and doors; packs rounded up; indicative prices |
+| **Calculations** | report | Studs (buckling), headers, joists, rafters, snow/wind per municipality, racking, anchors, U-values |
+| **Build sequence / instructions** | text + drawings | Foundation → floor → walls (built flat, raised) → roof → weather-tight → finishing (Buildplans instructions) |
+| **Checks** | panel in the app | Every deviation with rule and source; never silently reverted |
+| **Exchange** | JSON, DXF, IFC (later) | Floor plan to home_electrical_plans; DXF for the engineer |
 
-## 3. Gebruikersstroom
+## 3. User flow
 
 ```
-1. Project       → gebouwtype (friggebod / attefall / garage / …), gemeente (→ sneeuwzone, windsnelheid, terreinklasse),
-                   verwarmd of onverwarmd, winkels om te vergelijken
-2. Plattegrond   → tekenen (rechthoek-sjabloon, vrij), of importeren (afbeelding/PDF, uit home_electrical_plans),
-                   kalibreren; buitenwanden, binnenwanden, openingen (deur/raam uit de kozijnencatalogus)
-3. Opbouw        → per soort wand/vloer/dak een opbouw kiezen uit een bibliotheek (onverwarmd 45×95, verwarmd 45×145
-                   + installatieregel, …) of zelf samenstellen laag voor laag; U-waarde direct zichtbaar
-4. Dak           → zadeldak / lessenaarsdak / schilddak (later), helling, overstek; spanten of sparren + nokbalk
-5. Fundering     → poeren, strokenfundering of plaat (*platta på mark*); keuze bepaalt de vloeropbouw
-6. Voorstel      → één klik: regelwerk van alle wanden, balklagen, spanten, ankers, plaatindeling
-7. Bewerken      → stijl verschuiven of toevoegen (bv. achter een keukenkast of wc-reservoir), opening verplaatsen,
-                   ander profiel; een bewerking is *pinned* en overleeft een nieuw voorstel
-8. Controle      → sterkte, stabiliteit, ankers, U-waarde, vochtveiligheid, regels voor het gebouwtype
-9. Uitvoer       → tekeningen, lijsten, handleiding; project opslaan (JSON) of delen (link)
+1. Project       → building type (friggebod / attefall / garage / …), municipality (→ snow zone, wind speed, terrain),
+                   heated or unheated, stores to compare
+2. Floor plan    → draw (rectangle template, free) or import (image/PDF, from home_electrical_plans), calibrate;
+                   outer walls, inner walls, openings (door/window from the window catalogue)
+3. Build-up      → per kind of wall/floor/roof a build-up from a library (unheated 45×95, heated 45×145 + service
+                   cavity, …) or composed layer by layer; U-value shown directly
+4. Roof          → gable / mono-pitch / hip (later), pitch, overhang; rafter pairs with a tie or rafters + ridge beam
+5. Foundation    → piers, strip foundation or slab (*platta på mark*); the choice sets the floor build-up
+6. Suggest       → one click: framing of all walls, joists, rafters, anchors, sheet layout
+7. Edit          → move or add a stud (e.g. behind a kitchen cabinet or WC cistern), move an opening, change a
+                   section; an edit is *pinned* and survives a new suggestion run
+8. Check         → strength, stability, anchors, U-value, moisture safety, rules for the building type
+9. Output        → drawings, lists, instructions; save the project (JSON) or share it (link)
 ```
 
-## 4. Wat we hergebruiken
+## 4. What we reuse
 
-### Uit Buildplans (rekenen en tekenen aan hout)
+### From Buildplans (computing and drawing timber)
 
-| Onderdeel | Wat het al doet | Gebruik hier |
+| Part | What it does already | Use here |
 |---|---|---|
-| `kern/geo.js` | vectoren, convexe veelhoeken, `knip`, `doordringing`, ruimte-index | ongewijzigd |
-| `kern/catalogus.js` + `catalogus/*.yaml` | doorsneden, lengtes, prijzen (Byggmax/Bauhaus/Hornbach), dichtheid | uitbreiden met platen, isolatie, folies, kozijnen, ankers |
-| `kern/model.js` (Bouwer) | onderdelen als geëxtrudeerde veelhoeken, schroeven/bouten, beslag, samenstellingen, meldingen | het *gegenereerde* model: elke stijl en regel is een `b.blok`, elke wand een `b.begin('wand A')` |
-| `ontwerpen/tuinhuis.js` | poeren, balklaag, wanden h.o.h. 600 met hoofd-/kreupelstijl en dubbele overligger, spanten, råspont, shingles, ytterpanel | de logica wordt de eerste versie van de generatoren (`wand`, `balklaag`, `spant`) – generaliseren van rechthoek naar willekeurige plattegrond |
-| `bouwstenen/` deur, raam, `kozijn.js`, dak, `isolatie.js` | kozijnen volgens de praktijk (karm, kilar, bärklossar, foder, waterslag), dakbeschot/-bedekking/druiprand, U-waarde (`uLagen`, `uGewogen`) | kozijnen en dakafwerking direct; `isolatie.js` wordt de basis van de opbouw-rekenmodule |
-| `analyse/lijsten.js` | stuklijst, zaagplan (FFD over handelslengtes), bevestiging per verpakking, afwerking, kosten | ongewijzigd, plus plaatoptimalisatie (2D) |
-| `analyse/controle.js`, `correcties.js` | botsing, schroeven/bouten in hout, samenhang, beslag op hout | ongewijzigd; regels per bouwdeel erbij |
-| `bouwstenen/boog.js`, kas | Eurocode-rekenwerk (sneeuw/wind, γ, kmod, doorbuiging) | uitbreiden tot een rekenlaag `constructie/` |
-| `uitvoer/` tekening2d, aanzicht, handleiding, viewer3d | A3/A4-bladen, aanzichten met verborgen lijnen, maatlijnen, ballonnen, deelstappen, 3D | wandtekening = aanzicht van één samenstelling; handleiding per wand |
-| tools: check, snapshot, lagen, review, handleidingcheck | sweep over instellingen, gedrag bevriezen, laagrichting | zelfde aanpak; de sweep genereert plattegronden i.p.v. schuifjes |
+| `kern/geo.js` | vectors, convex polygons, clipping, interpenetration, spatial index | ported to `core/geometry.js` |
+| `kern/catalogus.js` + `catalogus/*.yaml` | sections, lengths, prices (Byggmax/Bauhaus/Hornbach), density | ported to `core/catalog.js`; extended with sheets, insulation, membranes, windows, anchors |
+| `kern/model.js` (Bouwer) | parts as extruded polygons, screws/bolts, hardware, assemblies, messages | ported to `core/builder.js`: every stud and plate is a part, every wall an assembly |
+| `ontwerpen/tuinhuis.js` | piers, joists, walls at 600 c/c with king/jack studs and a double header, rafter pairs, roof boarding, shingles, cladding | the first version of the generators (`wall`, `floor`, `roof`) – generalised from a rectangle to any plan |
+| `bouwstenen/` door, window, `kozijn.js`, roof, `isolatie.js` | windows and doors as in practice, roof boarding/covering/drip edge, U-value (`uLagen`, `uGewogen`) | ported when needed; `isolatie.js` becomes the start of the build-up module |
+| `analyse/lijsten.js` | parts list, cutting plan (FFD over stock lengths), fasteners per pack, finish, costs | ported to `analysis/lists.js`, plus 2D sheet optimisation |
+| `analyse/controle.js` | collisions, screws/bolts in timber, connectivity, hardware on timber | ported to `analysis/checks.js`; rules per building part added |
+| `bouwstenen/boog.js`, greenhouse | Eurocode work (snow/wind, γ, kmod, deflection) | extended to a calculation layer `structure/` |
+| `uitvoer/` drawings, views, instructions, 3D | A3/A4 sheets, views with hidden lines, dimensions, balloons, steps, 3D | wall drawing = view of one assembly; instructions per wall |
+| tools: check, snapshot, layers, review | sweep over settings, frozen behaviour, layer direction | same approach; the sweep generates floor plans instead of sliders |
 
-### Uit home_electrical_plans (plattegrond en voorstellen)
+### From home_electrical_plans (floor plan and suggestions)
 
-| Onderdeel | Gebruik hier |
+| Part | Use here |
 |---|---|
-| Editor (`ui/canvas.js`, `edit.js`, `store.js`): modi, snappen, linialen, rooster, undo/redo, autosave, deellink | plattegrond-editor met modi **Plattegrond**, **Regelwerk** (per wand), **Dak** |
-| Import (`import/detect.js`, `rooms.js`, `plan.js`): wanddetectie, kalibratie, ruimtes, pdf.js | bestaande schets/makelaarstekening als ondergrond; bij een aanbouw de bestaande woning |
-| Projectmodel met `origin: 'rule:<id>'` en `pinned: true` | precies dezelfde afspraak voor gegenereerde stijlen, balken en spanten |
-| Regels als YAML met bron, datum en `verify: true` | `rules/`: h.o.h., overspanningstabellen, opbouwen, sneeuwzones |
-| `output/dxf.js`, rapport, printbladen, i18n | DXF-export van wanden en balklagen; rapport voor de bygganmälan |
-| `generate.js` (gegenereerde huizen voor CI) | gegenereerde plattegronden voor `npm run check` |
+| Editor (`ui/canvas.js`, `edit.js`, `store.js`): modes, snapping, rulers, grid, undo/redo, autosave, share link | floor plan editor with modes **Plan**, **Framing** (per wall), **Roof** |
+| Import (`import/detect.js`, `rooms.js`, `plan.js`): wall detection, calibration, rooms, pdf.js | an existing sketch or broker drawing as background; for an extension, the existing house |
+| Project model with `origin: 'rule:<id>'` and `pinned: true` | the same agreement for generated studs, joists and rafters |
+| Rules as YAML with source, date and `verify: true` | `rules/`: spacing, span tables, build-ups, snow zones |
+| `output/dxf.js`, report, print sheets, i18n | DXF export of walls and joists; report for the *bygganmälan* |
+| `generate.js` (generated houses for CI) | generated floor plans for `npm run check` |
 
-**Uitwisseling tussen de apps.** Beide werken met dezelfde plattegrond (`walls`, `openings`, `rooms`). Een export
-*naar* home_electrical_plans geeft de elektricien-app de echte wanden; een import *terug* van de leidingroutes laat
-hier zien waar gaten door stijlen of een installatieregel nodig zijn (`trades.js` bestaat daar al). Formaat: de
-`floors[]`-JSON van home_electrical_plans, versie in het bestand.
+**Exchange between the apps.** Both work with the same floor plan (`walls`, `openings`, `rooms`). An export *to*
+home_electrical_plans gives the electrical app the real walls; an import *back* of the conduit runs shows here where
+holes through studs or a service cavity are needed (`trades.js` exists there already). Format: the `floors[]` JSON of
+home_electrical_plans, with a version in the file.
 
-**Hoe we het delen.** Geen build-stap betekent geen npm-pakket in de browser. Voorstel: in fase 1 de benodigde
-modules uit Buildplans **kopiëren** naar `app/js/gedeeld/` met een `HERKOMST.md` (bronrepo + commit per bestand) en
-een tool `tools/gedeeld.mjs` die verschillen met de bron toont. Blijken ze stabiel, dan in een later stadium een
-eigen repo `houtkern` als git-submodule (GitHub Pages ondersteunt publieke submodules) die alle drie de apps
-gebruiken. Liever eerst kopiëren en leren wat echt gedeeld is dan te vroeg abstraheren.
+**How we share code.** No build step means no npm package in the browser, and this repo is in English while
+Buildplans is in Dutch. So we **port** what we need: the module is rewritten with English identifiers, keeps the
+behaviour, and `docs/provenance.md` records the source file and commit. The reference test (§10) proves the port
+gives the same framing as Buildplans. A shared core as a git submodule can come later, once we know what really is
+shared and in which language.
 
-## 5. Zweedse regels en praktijk
+## 5. Swedish rules and practice
 
-Uitgewerkt in `docs/zweedse-regels.md` (fase 0), elke regel met bron, datum en betrouwbaarheid. Kern:
+Worked out in `docs/swedish-rules.md`, every rule with source, date and confidence. Core:
 
-| Onderwerp | Bron | Gebruik |
+| Subject | Source | Use |
 |---|---|---|
-| Wetgeving en vergunning | PBL (2010:900), PBF; Boverket over friggebod/attefall | grenzen per gebouwtype, welke tekeningen de gemeente vraagt |
-| Bouwregels | **BBR** (BFS 2011:6) en Boverkets nieuwe regelgeving (*Boverkets byggregler* 2025, overgangsperiode – **verify** welke versie geldt) | U-waarden, energie, vocht (hfst. 6), brand (afstanden tot erfgrens/gebouwen), toegankelijkheid |
-| Constructie | **EKS** / Eurocode 0, 1, 5 met Zweedse parameters (SS-EN 1990, 1991-1-3 sneeuw, 1991-1-4 wind, 1995-1-1 hout) | lasten per gemeente, sterkteklassen C14/C24, kmod, klimaatklasse |
-| Uitvoering | **AMA Hus**, Svenskt Trä (*Träguiden*, regelstommar), Gyproc-handboek, Isover/Paroc-opbouwen | h.o.h. 600 (450 onder sommige platen), stijlen 45×95/45×120/45×145/45×170, dubbele bovenregel of rachel, installatieregel 45×45, plaatnaden op stijlen |
-| Vocht | BBR 6:5, **ByggaF**, Svenskt Trä | dampscherm (*ångspärr*) aan de warme kant, binnen een derde van de isolatie; geventileerde spouw achter de gevel; vindskydd |
-| Kozijnen | Hus AMA, Nordiska Fönster (al in Buildplans `kozijn.js`) | karm 20 mm kleiner dan het gat, bärklossar, drevremsa |
+| Law and permits | PBL (2010:900), PBF; Boverket on friggebod/attefall | limits per building type, which drawings the municipality asks for |
+| Building rules | **BBR** (BFS 2011:6) and Boverket's new regulations (2025, transition period – **verify** which version applies) | U-values, energy, moisture (ch. 6), fire (distances to boundary/buildings), accessibility |
+| Structure | **EKS** / Eurocode 0, 1, 5 with Swedish parameters (SS-EN 1990, 1991-1-3 snow, 1991-1-4 wind, 1995-1-1 timber) | loads per municipality, strength classes C14/C24, kmod, service class |
+| Workmanship | **AMA Hus**, Svenskt Trä (*Träguiden*, timber frames), Gyproc handbook, Isover/Paroc build-ups | 600 c/c (450 under some boards), studs 45×95/45×120/45×145/45×170, double top plate, service cavity 45×45, sheet joints on studs |
+| Moisture | BBR 6:5, **ByggaF**, Svenskt Trä | vapour barrier (*ångspärr*) on the warm side, within a third of the insulation; ventilated cavity behind the cladding; wind barrier |
+| Windows and doors | Hus AMA, Nordiska Fönster (already in Buildplans `kozijn.js`) | frame 20 mm smaller than the opening, setting blocks, sealing strip |
 
-**Regel uit de praktijk** wordt zo gemarkeerd; een waarde zonder gecontroleerde bron krijgt `verify: true` en
-verschijnt in de UI als "aanname".
+A **rule from practice** is marked as such; a value without a checked source gets `verify: true` and shows in the UI
+as "assumption".
 
-## 6. Datamodel
+## 6. Data model
 
-Twee niveaus, zoals home_electrical_plans: een **ontwerp** dat de gebruiker bewerkt en een **regelwerk** dat de
-generatoren daaruit afleiden, met pins voor elke handmatige wijziging.
+Two levels, as in home_electrical_plans: a **design** the user edits and a **framing** the generators derive from it,
+with pins for every manual change.
 
 ```
-Project (JSON, versie)
-├── instellingen   gebouwtype, gemeente → {sneeuw sk, wind vb, terrein}, verwarmd, gevolgklasse, winkels, regelset-versie
-├── perceel        erfgrens, bestaande gebouwen, noordpijl (situatieschets)
-├── opbouwen[]     id, soort (buitenwand/binnenwand/vloer/plafond/dak), lagen[] {materiaal, dikte, regel h.o.h.?}
-├── gebouw
-│   ├── fundering  soort (poeren / strook / plaat), maten, peil
-│   ├── verdiepingen[]
-│   │   ├── wanden[]     as (lijn), opbouw-id, hoogte, dragend?, aansluitingen (hoek, T), uitlijning (binnen/buiten/as)
-│   │   ├── openingen[]  wand-id, offset, kozijn (catalogus: modulmaat, type), borstwering
-│   │   ├── ruimtes[]    veelhoek, naam (voor tekening en export)
-│   │   └── vloer        opbouw-id, overspanrichting
-│   └── dak        vorm, helling, overstek, opbouw-id, draagwijze (spanten / sparren + nokbalk / vakwerkspanten)
-└── regelwerk      gegenereerd, per element: {id, origin: 'rule:<id>', pinned?, wijziging}
-    ├── wandelementen[]  per wand: stijlen, onderregel, bovenregel(s), overliggers, kreupel-/borstweringsregels,
-    │                    hoekconstructie, aansluitstijlen voor binnenwanden, extra regels (*kortlingar*) voor beslag
-    ├── balklagen[]      vloer/plafond: balken, randbalken, raveelbalken, opleggingen
-    ├── dakconstructie   spanten/sparren, nokbalk, muurplaat, windverbanden, takstolsankare
-    └── platen[]         per laag: plaatindeling met naden
+Project (JSON, version)
+├── settings      building type, municipality → {snow sk, wind vb, terrain}, heated, consequence class, stores, rule set version
+├── site          boundary, existing buildings, north arrow (site plan)
+├── buildUps[]    id, kind (outer wall/inner wall/floor/ceiling/roof), layers[] {material, thickness, studs c/c?}
+├── building
+│   ├── foundation  kind (piers / strip / slab), dimensions, level
+│   ├── storeys[]
+│   │   ├── walls[]     axis (line), build-up id, height, load-bearing?, junctions (corner, T), alignment (inside/outside/axis)
+│   │   ├── openings[]  wall id, offset, window/door (catalogue: module size, type), sill height
+│   │   ├── rooms[]     polygon, name (for drawings and export)
+│   │   └── floor       build-up id, span direction
+│   └── roof        shape, pitch, overhang, build-up id, structure (rafter pairs / rafters + ridge beam / trusses)
+└── framing       generated, per element: {id, origin: 'rule:<id>', pinned?, change}
+    ├── wallFrames[]   per wall: studs, bottom plate, top plate(s), headers, cripple and sill members, corner
+    │                  construction, backing studs for inner walls, noggins (*kortlingar*) for fixings
+    ├── floorFrames[]  floor/ceiling: joists, rim joists, trimmers, bearings
+    ├── roofFrame      rafters/trusses, ridge, wall plate, wind bracing, truss anchors
+    └── sheets[]       per layer: sheet layout with joints
 ```
 
-**Wand = as + opbouw.** Een wand is een lijn met een verwijzing naar een opbouw; de dikte komt uit de lagen. Hoeken
-en T-aansluitingen worden afgeleid (welke wand doorloopt, welke ertegen komt), zodat een plattegrondwijziging het
-regelwerk vanzelf bijwerkt. Een pinned stijl houdt zijn afstand tot het referentiepunt dat de gebruiker koos (begin
-van de wand of hart van een opening).
+**Wall = axis + build-up.** A wall is a line with a reference to a build-up; its thickness comes from the layers.
+Corners and T-junctions are derived (which wall runs through, which one butts against it), so a change in the plan
+updates the framing by itself. A pinned stud keeps its distance to the reference point the user chose (start of the
+wall or centre of an opening).
 
-## 7. Generatoren (de "voorstel-engine")
+## 7. Generators (the suggestion engine)
 
-Elke generator is een pure functie `(ontwerp, regels, pins) → elementen`; daarna bouwt een vertaler de elementen
-met de Bouwer-API van Buildplans tot onderdelen, bevestiging en samenstellingen, zodat alle lijsten, controles en
-tekeningen van Buildplans meteen werken.
+Every generator is a pure function `(design, rules, pins) → elements`; then a translator builds the elements with
+the builder API ported from Buildplans into parts, fasteners and assemblies, so lists, checks and drawings work at
+once.
 
-1. **Aansluitingen.** Hoeken (drie-stijlhoek of California-hoek met ruimte voor isolatie), T-aansluiting
-   (aansluitstijl of klossen), eindstijl tegen een bestaande wand.
-2. **Stijlen.** Modulair h.o.h. 600 (of 450) vanaf de referentiehoek, zodat plaatnaden op stijlen vallen; extra
-   stijlen bij hoeken, aansluitingen en openingen; een stijl die te dicht bij een andere komt vervalt (regel met
-   minimum).
-3. **Openingen.** Hoofdstijl + kreupelstijl(en), overligger op zijn kant (dubbel, maat uit de overspanningstabel of
-   berekening), kortlingen erboven, borstweringsregel en kortlingen eronder; ruwe opening = kozijn + 20 mm.
-4. **Regels.** Onderregel (bij poeren/balklaag op de vloer, bij een plaat met syllisolatie + anker), bovenregel
-   (dubbel of met rachel als dakbalken tussen stijlen kunnen vallen), stoten op een stijl.
-5. **Balklagen.** Balken h.o.h. 600 (of 400), maat uit overspanning × last (tabel of berekening), randbalken,
-   raveling bij een trapgat of schoorsteendoorvoer, oplegging ≥ x mm.
-6. **Dak.** Spanten uit Buildplans (twee sparren + bindbalk) of sparren op muurplaat en nokbalk; vakwerkspanten
-   (*takstolar*) als besteld element met alleen de maten voor de leverancier; takstolsankare op elke spant.
-7. **Schijfwerking en ankers.** Gips/OSB als schijf (Gyproc-tabel of EKS-methode), windverbanden in het dak, ankers
-   tegen opwaaien en verschuiven (hoekankers, ankerbouten in de plaat), aantal uit de berekening.
-8. **Platen.** Indeling per laag: naden op stijlen, verspringend tussen lagen, minimaal restafval; openingen
-   uitgespaard.
-9. **Installaties (koppeling).** Uit home_electrical_plans: dozen en leidingen → gaten in stijlen (Ø ≤ ⅓ breedte,
-   in het midden), voorkeur voor de installatieregel zodat het dampscherm heel blijft.
+1. **Junctions.** Corners (three-stud corner or California corner with room for insulation), T-junction (backing
+   stud or blocking), end stud against an existing wall.
+2. **Studs.** Modular 600 (or 450) c/c from the reference corner, so sheet joints fall on studs; extra studs at
+   corners, junctions and openings; a stud that comes too close to another one is dropped (rule with a minimum).
+3. **Openings.** King stud + jack stud(s), header on edge (double, size from the span table or a calculation), cripple
+   studs above, sill and cripples below; rough opening = window + 20 mm.
+4. **Plates.** Bottom plate (on piers/joists on the floor, on a slab with sill seal + anchor), top plate (double, or
+   with a wall plate if roof members can fall between studs), joints over a stud.
+5. **Joists.** Joists at 600 (or 400) c/c, size from span × load (table or calculation), rim joists, trimming for a
+   stair or chimney, minimum bearing.
+6. **Roof.** Rafter pairs from Buildplans (two rafters + tie) or rafters on a wall plate and ridge beam; trusses
+   (*takstolar*) as an ordered element with only the dimensions for the supplier; a truss anchor on each truss.
+7. **Racking and anchors.** Plasterboard/OSB as a diaphragm (Gyproc table or EKS method), wind bracing in the roof,
+   anchors against uplift and sliding (angle brackets, anchor bolts in the slab), number from the calculation.
+8. **Sheets.** Layout per layer: joints on studs, staggered between layers, minimal waste; openings cut out.
+9. **Services (link).** From home_electrical_plans: boxes and conduits → holes in studs (Ø ≤ ⅓ of the width, in the
+   middle), preferably in the service cavity so the vapour barrier stays intact.
 
-Regels als data in `rules/`: `regelwerk.yaml` (h.o.h., minimale afstanden, hoekvarianten), `overspanning.yaml`
-(tabellen per doorsnede/klasse/last, met bron), `opbouwen.yaml` (standaardopbouwen met lagen en U-waarde),
-`klimaat.yaml` (sneeuw- en windwaarden per gemeente, uit EKS/Boverket), `gebouwtypen.yaml` (friggebod/attefall-grenzen).
+Rules as data in `rules/`: `framing.yaml` (spacing, minimum distances, corner variants), `spans.yaml` (tables per
+section/class/load, with source), `buildups.yaml` (standard build-ups with layers and U-value), `climate.yaml` (snow and
+wind values per municipality, from EKS/Boverket), `building_types.yaml` (friggebod/attefall limits).
 
-## 8. Controles en berekeningen
+## 8. Checks and calculations
 
-| Controle | Wat | Basis |
+| Check | What | Basis |
 |---|---|---|
-| Stijlen | knik + druk bij dak-/sneeuwlast en wind op de wand (gecombineerd), per wand de zwaarste stijl | SS-EN 1995-1-1 § 6.3, EKS |
-| Overliggers en balken | buiging, afschuiving, doorbuiging (L/300 vloer, L/200 dak), trillingen vloer | SS-EN 1995-1-1, EKS |
-| Spanten | sparren, bindbalk, verbinding (spikplåt/bout), spatkracht | Buildplans-spant + EN 1995 |
-| Stabiliteit | horizontale windlast → schijven → ankers; voldoende schijflengte per richting | EKS, Gyproc |
-| Ankers | opwaaien en schuiven per hoek/wand tegen eigen gewicht | SS-EN 1991-1-4 |
-| Oplegging | dwarsdruk op onderregel (kc,90) onder zwaar belaste stijlen | SS-EN 1995-1-1 § 6.1.5 |
-| U-waarde | per opbouw met regelaandeel (`uGewogen`), ramen en deuren; vs. BBR-eisen voor het type | BBR 9 / EN ISO 6946 |
-| Vocht | dampscherm aan de warme kant en binnen ⅓; spouw geventileerd; geen dampdichte laag buiten | BBR 6:5, ByggaF |
-| Brand | afstand tot erfgrens/buren (4,5 m / 8 m-regels), anders brandwerende gevel | BBR 5 (verify) |
-| Gebouwtype | friggebod/attefall: oppervlak, nokhoogte, afstand tot erfgrens; anders "bygglov nodig" | PBL, Boverket |
-| Geometrie | botsing, elk onderdeel vast, schroeven/spijkers in hout, plaatnaad op een stijl | Buildplans `controle.js` |
-| Catalogus | alleen koopbare materialen; ontbrekend artikel = fout | beide repo's |
+| Studs | buckling + compression under roof/snow load and wind on the wall (combined), per wall the worst stud | SS-EN 1995-1-1 § 6.3, EKS |
+| Headers and joists | bending, shear, deflection (L/300 floor, L/200 roof), floor vibration | SS-EN 1995-1-1, EKS |
+| Rafters | rafters, tie, connection (nail plate/bolt), spreading | Buildplans rafter pair + EN 1995 |
+| Stability | horizontal wind load → diaphragms → anchors; enough bracing length per direction | EKS, Gyproc |
+| Anchors | uplift and sliding per corner/wall against self-weight | SS-EN 1991-1-4 |
+| Bearing | compression perpendicular to grain on the bottom plate (kc,90) under heavily loaded studs | SS-EN 1995-1-1 § 6.1.5 |
+| U-value | per build-up with the timber fraction (`uGewogen`), windows and doors; vs. BBR requirements for the type | BBR 9 / EN ISO 6946 |
+| Moisture | vapour barrier on the warm side and within ⅓; cavity ventilated; no vapour-tight layer outside | BBR 6:5, ByggaF |
+| Fire | distance to boundary/neighbours (4.5 m / 8 m rules), otherwise fire-resistant facade | BBR 5 (verify) |
+| Building type | friggebod/attefall: area, ridge height, distance to the boundary; otherwise "bygglov needed" | PBL, Boverket |
+| Geometry | collisions, every part fixed, screws/nails in timber, sheet joint on a stud | Buildplans `controle.js` |
+| Catalogue | only materials you can buy; a missing item is an error | both repos |
 
-**Rekenkern.** Een eigen laag `constructie/` met lasten (`lasten.js`: eigen gewicht uit het model, sneeuw sk·μ·Ce·Ct,
-wind qp(z)), combinaties (`combinaties.js`: EKS-factoren, gevolgklasse) en toetsen (`hout.js`: buiging, knik, dwarsdruk,
-doorbuiging met kdef). Elke toets geeft `{benutting, formule, invoer, bron}`, zodat het rapport de berekening
-uitschrijft en een constructeur hem kan nalopen. Validatie tegen gepubliceerde voorbeelden (Svenskt Trä
-dimensioneringsvoorbeelden, overspanningstabellen) in `tools/rekencheck.mjs`.
+**Calculation core.** A layer `structure/` with loads (`loads.js`: self-weight from the model, snow sk·μ·Ce·Ct, wind
+qp(z)), combinations (`combinations.js`: EKS factors, consequence class) and checks (`timber.js`: bending, buckling,
+compression perpendicular to grain, deflection with kdef). Every check returns `{utilisation, formula, input, source}`,
+so the report writes the calculation out and an engineer can follow it. Validation against published examples
+(Svenskt Trä design examples, span tables) in `tools/calc-check.mjs`.
 
-## 9. Techniek
+## 9. Technology
 
-Zelfde aanpak als beide repo's: **ES-modules, geen build-stap, geen framework**, GitHub Pages, libraries via een
-importmap (three.js, js-yaml; pdf.js lazy voor import). De hele pijplijn draait zonder DOM, zodat Node honderden
-gegenereerde gebouwen kan doorrekenen.
+Same approach as both repos: **ES modules, no build step, no framework**, GitHub Pages, libraries via an import map
+(three.js, js-yaml; pdf.js lazy for import). The whole pipeline runs without the DOM, so Node can compute hundreds of
+generated buildings.
 
 ```
-project JSON ─► generatoren (regelwerk, pins behouden) ─► Bouwer (Buildplans-model) ─► correcties ─► constructie/
-                                                                                    ─► lijsten ─► controle ─► uitvoer
+project JSON ─► generators (framing, pins kept) ─► builder (ported model) ─► structure/ ─► lists ─► checks ─► output
 ```
 
-### Lagen
+### Layers
 
-| Laag | Map | Inhoud |
+| Layer | Folder | Content |
 |---|---|---|
-| 0 kern | `app/js/kern/` | `geo.js` (uit Buildplans), plattegrondgeometrie (uit home_electrical_plans `geom.js`), eenheden |
-| 1 data | `app/js/data/` | catalogus en regels laden, projectmodel (versie, migratie, ids, pins), taal |
-| 2 model | `app/js/gedeeld/` | Bouwer, beslagvorm, bouwstenen (kozijn, deur, raam, dak, isolatie) – gekopieerd uit Buildplans |
-| 3 import | `app/js/import/` | afbeelding/PDF, detectie, kalibratie, import uit home_electrical_plans |
-| 3 genereer | `app/js/genereer/` | aansluitingen, wand, opening, balklaag, dak, ankers, platen; `naarBouwer.js` |
-| 4 constructie | `app/js/constructie/` | lasten, combinaties, toetsen, schijfwerking, bouwfysica (U, damp) |
-| 5 analyse | `app/js/analyse/` | correcties, controle, lijsten (zaagplan, plaatindeling, BOM, kosten) |
-| 6 uitvoer | `app/js/uitvoer/` | plattegrond, gevels, doorsnede, wandtekening, balklaag, details, handleiding, 3D, DXF, rapport |
-| 7 app | `app/js/app/` | editor (modi plattegrond/regelwerk/dak/3D), panelen, opslag, deellink |
+| 0 core | `app/js/core/` | geometry, catalogue, builder (parts, fasteners, assemblies, messages), project model (version, ids, pins) |
+| 1 import | `app/js/import/` | image/PDF, detection, calibration, import from home_electrical_plans |
+| 1 generate | `app/js/generate/` | junctions, wall, opening, floor, roof, anchors, sheets; `index.js` runs them in order |
+| 2 structure | `app/js/structure/` | loads, combinations, timber checks, racking, building physics (U, vapour) |
+| 3 analysis | `app/js/analysis/` | checks, lists (cut list, cutting plan, sheet layout, BOM, costs) |
+| 4 output | `app/js/output/` | plan, elevations, section, wall drawing, joists, details, instructions, 3D, DXF, report |
+| 5 ui | `app/js/ui/` | editor (modes plan/framing/roof/3D), panels, storage, share link, i18n |
 
-`import` en `genereer` importeren elkaar niet. `npm run lagen` bewaakt dit, zoals in beide repo's.
+`import` and `generate` must not import each other. `npm run layers` enforces this, as in both repos.
 
-### Mappen
+### Folders
 
 ```
 timber_frame_construction/
-├── index.html                ← landingspagina, link naar de app
-├── app/                      ← de webapp (index.html, css/, i18n/, js/ zoals hierboven)
-├── catalogus/                ← virke, platen, isolatie, folies, bevestiging, beslag, kozijnen (YAML, bron + datum)
-├── rules/                    ← regelwerk, overspanning, opbouwen, klimaat, gebouwtypen (YAML, bron + verify)
-├── docs/                     ← plan, zweedse-regels, regelwerk-regels, architectuur, woordenlijst NL/SV/EN
-└── tools/                    ← check, snapshot, lagen, rekencheck, gedeeld, review, ui
+├── index.html                ← landing page, link to the app
+├── app/                      ← the web app (index.html, css/, i18n/, js/ as above)
+├── catalog/                  ← timber, sheets, insulation, membranes, fasteners, hardware, windows (YAML, source + date)
+├── rules/                    ← framing, spans, build-ups, climate, building types (YAML, source + verify)
+├── docs/                     ← plan, swedish-rules, provenance, architecture, glossary EN/SV/NL
+└── tools/                    ← check, snapshot, layers, reference, calc-check, i18n, ui
 ```
 
-## 10. Kwaliteitsbewaking
+## 10. Quality control
 
-| Commando | Wat |
+| Command | What |
 |---|---|
-| `npm run check` | gegenereerde plattegronden (rechthoek, L, T, met binnenwanden) × gebouwtypen × opbouwen × daken: geen excepties, standaard geen rode meldingen, alles uit de catalogus, pins blijven staan, een tweede run geeft hetzelfde |
-| `npm run snapshot` | gedrag van vaste voorbeeldgebouwen bevroren (regelwerk, lijsten, meldingen, tekeningen) |
-| `npm run rekencheck` | toetsen tegen gepubliceerde rekenvoorbeelden en tabellen |
-| `npm run lagen` | laagrichting, cycli, functies ≤ 150 regels |
-| `npm run gedeeld` | verschillen tussen `app/js/gedeeld/` en de bron in Buildplans |
-| `npm run vertaling` / `npm run ui` | elke UI-tekst vertaald; Playwright-rooktest zonder consolefouten |
-| `node tools/review.mjs <voorbeeld>` | 3D uit vier hoeken, alle tekeningen, sweep van één voorbeeld; beelden zelf bekijken |
+| `npm run check` | generated floor plans (rectangle, L, T, with inner walls) × building types × build-ups × roofs: no exceptions, no red messages by default, everything from the catalogue, pins kept, a second run gives the same result |
+| `npm run snapshot` | behaviour of fixed example buildings frozen (framing, lists, messages, drawings) |
+| `npm run reference` | the framing of the reference building equals Buildplans' `tuinhuis` |
+| `npm run calc-check` | checks against published calculation examples and tables |
+| `npm run layers` | layer direction, cycles, functions ≤ 150 lines |
+| `npm run i18n` / `npm run ui` | every UI text translated; Playwright smoke test without console errors |
 
-**Referentiegebouw.** Het tuinhuis uit Buildplans (standaardinstelling) is het eerste referentieontwerp: het
-regelwerk dat de generatoren voor dezelfde rechthoek maken, moet gelijk zijn aan dat van `tuinhuis.js` (of de
-afwijking wordt bewust en met uitleg vastgelegd).
+**Reference building.** The garden shed (*friggebod*) from Buildplans at its default settings is the first reference:
+the framing the generators make for the same rectangle must equal that of `tuinhuis.js` (or the difference is
+recorded on purpose, with a reason).
 
-## 11. Fasen
+## 11. Phases
 
-| Fase | Inhoud | Klaar als |
+| Phase | Content | Done when |
 |---|---|---|
-| **0 Onderzoek en plan** | dit plan, `zweedse-regels.md` met bronnen, woordenlijst, eerste `rules/` en catalogusuitbreiding (platen, isolatie, folie, ankers), keuze delen/kopiëren vastleggen | bronnen per regel; open vragen beantwoord |
-| **1 Kern + rechthoek** | gedeelde modules overnemen, projectmodel, generator voor een rechthoekig gebouw op poeren met zadeldak (uit `tuinhuis.js`), 3D, stuklijst, zaagplan, BOM | het friggebod-referentiegebouw is gelijk aan Buildplans; `check` en `snapshot` groen |
-| **2 Plattegrond-editor** | tekenen van wanden en openingen (editor uit home_electrical_plans), binnenwanden, hoeken en T-aansluitingen, opbouwbibliotheek, U-waarde | een L-vormig attefallshus met binnenwanden genereert zonder fouten |
-| **3 Bewerken met pins** | modus Regelwerk: stijl toevoegen/verschuiven/verwijderen, profiel wijzigen, extra regel; pins overleven een nieuw voorstel; meldingen bij een gebroken regel | 300 gegenereerde gebouwen met willekeurige pins: niets verloren |
-| **4 Constructie** | lasten per gemeente, toetsen stijl/overligger/balk/spant, schijfwerking, ankers, rekenrapport | `rekencheck` tegen gepubliceerde voorbeelden; standaardopbouwen halen het in alle sneeuwzones of melden duidelijk wat nodig is |
-| **5 Tekeningen en documenten** | wandtekeningen, balklaag, spanten, details, plattegrond/gevels/doorsnede/situatie voor de bygganmälan, handleiding, plaatindeling, DXF | een attefallshus levert een complete set A3-bladen die op de pagina past |
-| **6 Varianten** | plaat op grond, strokenfundering, lessenaarsdak, vakwerkspanten (bestelmaat), garage/werkplaats met grote overspanning, aanbouw tegen een bestaande wand | elk type als voorbeeld in de galerij |
-| **7 Koppelingen** | export/import met home_electrical_plans (wanden ↔ leidingen, gaten in stijlen), import van een afbeelding/PDF als ondergrond | het voorbeeld uit home_electrical_plans komt heen en terug zonder verlies |
-| **8 Vertalingen en afronding** | UI in Engels, Zweeds en Nederlands; galerij; landingspagina | `vertaling` en `ui` groen in alle drie talen |
+| **0 Research and plan** | this plan, `swedish-rules.md` with sources, glossary, first `rules/` and catalogue | sources per rule; open questions answered |
+| **1 Core + rectangle** | port the core (geometry, catalogue, builder, lists), project model, generators for a rectangular building on piers with a gable roof (from `tuinhuis.js`), 3D, cut list, cutting plan, BOM | the friggebod reference equals Buildplans; `check` and `snapshot` green |
+| **2 Floor plan editor** | draw walls and openings (editor from home_electrical_plans), inner walls, corners and T-junctions, build-up library, U-value | an L-shaped attefallshus with inner walls generates without errors |
+| **3 Editing with pins** | Framing mode: add/move/remove a stud, change a section, add a noggin; pins survive a new run; messages for a broken rule | 300 generated buildings with random pins: nothing lost |
+| **4 Structure** | loads per municipality, checks of stud/header/joist/rafter, racking, anchors, calculation report | `calc-check` against published examples; the standard build-ups pass in all snow zones or say clearly what is needed |
+| **5 Drawings and documents** | wall drawings, joists, rafters, details, plan/elevations/section/site plan for the *bygganmälan*, instructions, sheet layout, DXF | an attefallshus gives a complete set of A3 sheets that fit on the page |
+| **6 Variants** | slab on ground, strip foundation, mono-pitch roof, trusses (order dimensions), garage/workshop with a large span, extension against an existing wall | each type as an example in the gallery |
+| **7 Links** | export/import with home_electrical_plans (walls ↔ conduits, holes in studs), image/PDF import as background | the home_electrical_plans example goes there and back without loss |
+| **8 Translations and finishing** | UI in English, Swedish and Dutch; gallery; landing page | `i18n` and `ui` green in all three languages |
 
-## 12. Risico's
+## 12. Risks
 
-| Risico | Aanpak |
+| Risk | Approach |
 |---|---|
-| Gebruikers zien de uitvoer als goedgekeurd constructief ontwerp | Overal "ontwerpbasis"; rekenrapport met formules en invoer voor de constructeur; geen "voldoet" |
-| Regelgeving verandert (nieuwe Boverket-regels 2025, overgangsperiode) | Regels als data met versie en datum; regelset-versie in het project |
-| Normen zijn betaald (EKS is gratis, SS-EN niet, AMA niet) | Gratis bronnen eerst (EKS, Boverket, Svenskt Trä, fabrikantenhandboeken); onzekere waarden `verify: true` |
-| Willekeurige plattegronden maken de generator ingewikkeld | Eerst rechthoek en orthogonale wanden; schuine wanden pas als de rest stabiel is |
-| Gedeelde code loopt uit elkaar | Herkomst per bestand en `npm run gedeeld`; later een gedeelde kern als submodule |
-| Prijzen en assortiment veranderen | Catalogus met bron en datum per prijs; "indicatief" |
-| Prestaties in de browser bij een heel gebouw (duizenden onderdelen) | Ruimte-index voor botsing, instanced rendering in three.js, controles per wand cachen |
+| Users take the output as an approved structural design | "Design basis" everywhere; calculation report with formulas and input for the engineer; never "complies" |
+| Regulations change (Boverket's new rules 2025, transition period) | Rules as data with version and date; rule set version in the project |
+| Standards are paid (EKS is free, SS-EN and AMA are not) | Free sources first (EKS, Boverket, Svenskt Trä, manufacturers' handbooks); uncertain values `verify: true` |
+| Arbitrary floor plans make the generator complicated | Rectangle and orthogonal walls first; sloping walls only once the rest is stable |
+| Ported code drifts from Buildplans | Provenance per file; the reference test; later a shared core |
+| Prices and assortment change | Catalogue with source and date per price; "indicative" |
+| Browser performance for a whole building (thousands of parts) | Spatial index for collisions, instanced rendering in three.js, checks cached per wall |
 
-## 13. Open beslissingen
+## 13. Decisions
 
-1. **Taal van code en docs.** Voorstel: Nederlands, zoals Buildplans, omdat het grootste deel van de code daaruit
-   komt (identifiers als `doorsnede`, `samenstelling`). UI Engels standaard, Zweeds en Nederlands als vertaling.
-   Alternatief: Engels zoals home_electrical_plans, dan moet de gedeelde code vertaald worden.
-2. **Delen of kopiëren** van de Buildplans-kern (§4): eerst kopiëren met herkomst, later een submodule?
-3. **Eerste doelgebouw.** Voorstel: verwarmd attefallshus 30 m² op poeren of plaat met zadeldak – groot genoeg om
-   alle generatoren nodig te hebben, klein genoeg om af te krijgen.
-4. **Vakwerkspanten**: alleen bestelmaat voor de leverancier, of zelf rekenen? Voorstel: bestelmaat; zelf rekenen
-   alleen voor traditionele spanten en sparren.
-5. **Plaats in het ecosysteem**: blijft Buildplans' `tuinhuis` daar bestaan of verwijst het later naar deze app?
+1. **Language: English** for code, identifiers, docs and commits (decided 2026-12-18). UI English by default, Swedish
+   and Dutch as translations. Swedish trade terms stay Swedish where a buyer needs them, with the English term next
+   to them once (as in home_electrical_plans).
+2. **Sharing with Buildplans**: port and translate, with provenance (§4).
+3. **First target building**: the friggebod reference (phase 1), then a heated attefallshus of 30 m² (phase 2–5).
+4. **Trusses**: order dimensions only for the supplier; own calculation only for traditional rafters.
+5. **Place in the ecosystem**: Buildplans' `tuinhuis` stays there for now; whether it later points to this app is
+   open.

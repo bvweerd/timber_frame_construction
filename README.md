@@ -1,13 +1,13 @@
 # Timber Frame Construction
 
-Online ontwerptool voor **houtskeletbouw** (*träregelstomme*) volgens Zweedse regels en praktijk: plattegrond
-tekenen of importeren → regelwerk, balklagen en spanten voorgesteld → wandtekeningen, zaaglijst, geprijsde
-inkooplijst, bouwvolgorde en controle van sterkte, stabiliteit, isolatie en vocht.
+Online design tool for **timber frame buildings** (*träregelstomme*) following Swedish rules and practice: draw or
+import a floor plan → the app suggests framing, joists and rafters → wall drawings, cut list, priced shopping list,
+build sequence and checks of strength, stability, insulation and moisture.
 
-Gebouwd op de aanpak en code van [Buildplans](https://github.com/bvweerd/Buildplans) (parametrisch houtmodel,
-zaagplan, tekeningen, handleiding) en [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans)
-(plattegrond-editor, import, voorstellen die je kunt aanpassen).
+Built on the approach and code of [Buildplans](https://github.com/bvweerd/Buildplans) (parametric timber model,
+cutting plan, drawings, instructions) and [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans)
+(floor plan editor, import, suggestions you can change).
 
-> **Status:** fase 0 – plan. Zie [docs/plan.md](docs/plan.md).
+> **Status:** phase 1 in progress. See [docs/plan.md](docs/plan.md).
 
-> Een planningshulpmiddel, geen goedgekeurd constructief ontwerp: de constructeur en de gemeente beslissen.
+> A planning tool, not an approved structural design: the structural engineer and the municipality decide.
