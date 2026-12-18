@@ -1,0 +1,67 @@
+# Standard build-ups (outside → inside). A framed layer has its own studs and insulation; see docs/plan.md §6.
+# Used from phase 2. U-values are estimates for orientation; the app computes them (EN ISO 6946). verify: true.
+# Sources: Svenskt Trä, Träguiden "Ytterväggar" and "Regelstommar"; Isover and Paroc wall build-up guides; practice.
+source: "Svenskt Trä Träguiden (ytterväggar, regelstommar); Isover/Paroc väggkonstruktioner; practice"
+verify: true
+
+wall_standard_170:
+  name: "Outer wall 45 × 170 + service cavity 45 × 45"
+  heated: true
+  layers:
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
+    - {kind: frame, role: loadbearing, stud: 45x170, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: membrane, material: vapour_barrier_pe}
+    - {kind: frame, role: service, stud: 45x45, spacing: 600, insulation: mineral_wool, direction: horizontal}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: 0.18
+
+wall_standard_195:
+  name: "Outer wall 45 × 195 + service cavity 45 × 70"
+  heated: true
+  layers:
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
+    - {kind: frame, role: loadbearing, stud: 45x195, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: membrane, material: vapour_barrier_pe}
+    - {kind: frame, role: service, stud: 45x70, spacing: 600, insulation: mineral_wool, direction: horizontal}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: 0.15
+
+wall_double_crossed:
+  name: "Double framing, crossed: 45 × 145 + 45 × 95 horizontal + service cavity"
+  heated: true
+  layers:
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
+    - {kind: frame, role: loadbearing, stud: 45x145, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: frame, role: insulation, stud: 45x95, spacing: 600, insulation: mineral_wool, direction: horizontal}
+    - {kind: membrane, material: vapour_barrier_pe}
+    - {kind: frame, role: service, stud: 45x45, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: 0.13
+
+wall_double_parallel:
+  name: "Double framing, parallel: 45 × 120 outer + 70 gap + 45 × 120 inner (load-bearing) + service cavity"
+  heated: true
+  layers:
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
+    - {kind: frame, role: insulation, stud: 45x120, spacing: 600, insulation: mineral_wool, direction: vertical, stagger: 300}
+    - {kind: insulation, material: mineral_wool, thickness: 70}
+    - {kind: frame, role: loadbearing, stud: 45x120, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: membrane, material: vapour_barrier_pe}
+    - {kind: frame, role: service, stud: 45x45, spacing: 600, insulation: mineral_wool, direction: horizontal}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: 0.10
+
+wall_unheated_95:
+  name: "Unheated wall 45 × 95 (shed, garage)"
+  heated: false
+  layers:
+    - {kind: cladding, board: 22x95}
+    - {kind: frame, role: loadbearing, stud: 45x95, spacing: 600, direction: vertical}

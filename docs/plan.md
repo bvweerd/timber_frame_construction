@@ -1,31 +1,50 @@
 # Plan: online design tool for timber frame construction (Sweden)
 
-Status: 2026-12-18 · phase 1 in progress. Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
+Status: 2026-12-18 · phase 1 done (core ported, reference test equal), phase 2 next (house model). Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
 (parametric timber model, cutting plan, working drawings, assembly instructions, checks) and
 [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) (floor plan editor, import, suggestion
 engine with *pinned* edits, rules as data).
 
 ## 1. Goal
 
-A browser app in which you design a small timber frame building (*träregelstomme*) the way a Swedish carpenter
-builds it: you draw or import the floor plan, choose wall, floor and roof build-ups, and the app suggests the
-complete framing – studs, plates, headers, joists, rafters – which you can change everywhere. From that it produces
-drawings per wall, a cut list, a priced shopping list at Swedish DIY stores, a build sequence and checks of strength,
-stability, insulation and moisture safety.
+A browser app in which you design a **detached house** (*villa, enbostadshus*) in timber frame construction
+(*träregelstomme*) the way a Swedish builder builds it: you draw or import the floor plan with outer and inner walls,
+choose wall, floor and roof build-ups that meet BBR, and the app suggests the complete structure – slab or crawl
+space, wall frames with insulation and vapour barrier, roof trusses or rafters, the attic or upper floor – which you
+can change everywhere. From that it produces the drawings for the building permit (*bygglov*) and for the site,
+drawings per wall, cut lists, a priced shopping list at Swedish builders' merchants and DIY stores, a build sequence,
+and checks of strength, stability, U-values and energy, moisture safety, fire and sound.
 
-**Audience and scope.** Self-builders and small contractors; buildings of one storey with an attic:
+**Audience and scope.** Self-builders (*självbyggare*), small builders and people who want a well-prepared design
+before they hire a structural engineer, a *kontrollansvarig* and a builder.
 
-| Type | Swedish | Limit (verify) | Priority |
+| Type | Swedish | Permit (verify) | Role here |
 |---|---|---|---|
-| Garden shed / storage | *friggebod* | ≤ 15 m², ridge ≤ 3.0 m | MVP (already a design in Buildplans) |
-| Annex / guest house | *attefallshus* | ≤ 30 m², ridge ≤ 4.0 m, *bygganmälan* + *startbesked* | MVP target |
-| Garage, carport with storage, workshop | *garage, förråd* | *bygglov* | phase 6 |
-| Extension | *tillbyggnad* | *bygglov*; connection to an existing wall | phase 6 |
-| Summer house, small dwelling | *fritidshus, villa* | *bygglov*, full BBR requirements | later |
+| **Detached house, 1 storey** | *enplansvilla* | *bygglov*, *startbesked*, KA, *konstruktör* | **main target** (reference house, phases 2–7) |
+| Detached house, 1½ storeys | *1½-plansvilla* | as above | phase 8 |
+| Detached house, 2 storeys | *tvåplansvilla* | as above | phase 8 |
+| Holiday home | *fritidshus* | *bygglov* | the same model with other build-ups |
+| Annex / guest house | *attefallshus* | ≤ 30 m², *anmälan* | the same model, small |
+| Garden shed | *friggebod* | ≤ 15 m² | **test only**: proves the port of Buildplans (reference test, done) |
+| Garage, workshop, extension | *garage, tillbyggnad* | *bygglov* | phase 8 |
 
-Out of scope: several load-bearing storeys, CLT/solid timber, a supplier's prefab elements, pile foundations or
-basements. **The structural engineer and the municipality decide**: every output is a *design basis*, "checked
-against rule X", never "complies".
+Out of scope: buildings over two storeys, CLT/solid timber, steel or concrete frames, basements, a supplier's prefab
+system. **The structural engineer, the *kontrollansvarig* and the municipality decide**: every output is a *planning
+basis*, "checked against rule X", never "complies".
+
+### What makes a house different from the shed
+
+| Subject | Garden shed (done) | House (to build) |
+|---|---|---|
+| Plan | rectangle, 4 walls | any orthogonal plan, outer and inner walls, rooms, load-bearing inner walls |
+| Foundation | piers | **slab on ground** (*platta på mark*, EPS + edge elements, default), crawl space (*krypgrund*) as option |
+| Walls | 45 × 95, cladding only | 45 × 170/195 c/c 600 + **service cavity** 45 × 45/70, mineral wool, **vapour barrier** (*ångspärr*), wind barrier, battens 28 × 70 for a **ventilated cavity**, cladding; inside gypsum (+ OSB) |
+| Openings | bought shed units | windows and doors from the catalogue with U-value, rough opening + 20 mm, sill and head per manufacturer, fire and escape-window rules (*utrymningsfönster*) |
+| Roof | rafter pairs, råspont, shingles | **trusses** (*takstolar*) c/c 1200 with counter-battens/tiles or råspont/sheet metal; ceiling battens (*glespanel*) under the trusses; 400–500 mm loose-fill insulation; eaves ventilation; option: rafters + ridge beam for a vaulted ceiling |
+| Physics | none | U-value per build-up, **energy** (*primärenergital*) by BBR 9, moisture (BBR 6:5, ByggaF), airtightness |
+| Structure | simple bending | EKS/Eurocode 5 per member, racking, anchors, snow and wind per municipality |
+| Drawings | assembly drawings | *bygglov* set (plan, elevations, section, site plan), construction set (wall drawings, truss plan, details), instructions per phase |
+| Lists | timber + fixings | + sheets, insulation, membranes, tapes, windows, doors, roofing, concrete, EPS; quantities per building phase |
 
 ## 2. Outputs
 
@@ -149,6 +168,45 @@ Corners and T-junctions are derived (which wall runs through, which one butts ag
 updates the framing by itself. A pinned stud keeps its distance to the reference point the user chose (start of the
 wall or centre of an opening).
 
+### Build-ups: insulation, double framing and the service cavity
+
+A build-up is a list of **layers from outside to inside**. A layer is a sheet or membrane, a ventilated cavity, or a
+**framed layer** – its own studs (or battens) with insulation between them. A wall can have one, two or three framed
+layers; the generator frames each one separately, so these are all the same model:
+
+| Build-up (outside → inside) | Typical use | Insulation | U (approx., verify) |
+|---|---|---|---|
+| cladding · battens 28 × 70 (ventilated) · wind barrier · **45 × 170** + wool · **vapour barrier** · **45 × 45 service cavity** + wool · gypsum | standard house (Swedish practice) | 170 + 45 | 0.18 |
+| … · **45 × 195** + wool · vapour barrier · **45 × 70 service cavity** + wool · gypsum | better standard | 195 + 70 | 0.15 |
+| … · **45 × 145** + wool · **45 × 95 crossing (horizontal) frame** + wool · vapour barrier · 45 × 45 service cavity · gypsum | **double framing**, crossed: thermal bridges of the studs broken | 145 + 95 + 45 | 0.13 |
+| … · **45 × 120 outer frame** + wool · **gap 50–100** + wool · **45 × 120 inner frame (load-bearing)** + wool · vapour barrier · service cavity · gypsum | **double framing**, two parallel walls (passive/low energy) | 290–340 + 45 | 0.10 |
+| cladding · battens · wind barrier · 45 × 95 · OSB/plywood (no insulation) | unheated: garage, shed | – | – |
+
+Rules the generators and checks follow:
+
+1. **One load-bearing layer** per wall carries the roof and sets the openings' headers; the other framed layers
+   are non-load-bearing (light studs, battens) and are fixed to it. For parallel double walls the inner one bears
+   (inside the vapour barrier the timber stays warm and dry).
+2. **Vapour barrier** (*ångspärr*, PE 0.2 mm) between the service cavity and the insulation, within the **warm third**
+   of the thermal resistance (practice: at most ⅓ of the insulation on its warm side; checked with the R-values per
+   layer – BBR 6:5, ByggaF); laps taped, penetrations sealed. Services run in the **service cavity**
+   (*installationsskikt*) only, so the barrier stays unbroken – this is where boxes and conduits from
+   home_electrical_plans go (phase 10).
+3. **Crossing layers** run perpendicular (horizontal battens over vertical studs) so the thermal bridges do not line up;
+   **parallel layers** stagger their studs by half a spacing.
+4. **Openings** through a thick wall get a **lining** (*fönsterbox, smyg*) from the window to the inside face; the window
+   sits in the insulation plane (position set per window type), the header is in the load-bearing layer only, the other
+   layers frame the opening with their own studs and a sill/head piece.
+5. **Corners and T-junctions per layer**: the load-bearing layer as in §7.1, the other layers run on past the corner
+   (outside) or stop at it (inside), with backing for the gypsum.
+6. **Insulation is bought** as batts in the widths that fit c/c 600/450 (565/415 wide) and the thickness of each
+   layer, or as loose fill (attic); cut pieces around openings are counted, waste 5–10 %.
+7. **U-value** per build-up with the timber fraction of each framed layer (EN ISO 6946, `isolatie.js` in Buildplans as
+   start); the energy check (phase 7) uses the wall, roof, floor and window U-values and areas.
+
+The same structure holds for the roof/ceiling (trusses + loose fill + vapour barrier + ceiling battens as service
+cavity) and the slab (concrete + EPS layers), so one layer engine does walls, ceilings and floors.
+
 ## 7. Generators (the suggestion engine)
 
 Every generator is a pure function `(design, rules, pins) → elements`; then a translator builds the elements with
@@ -255,15 +313,18 @@ recorded on purpose, with a reason).
 
 | Phase | Content | Done when |
 |---|---|---|
-| **0 Research and plan** | this plan, `swedish-rules.md` with sources, glossary, first `rules/` and catalogue | sources per rule; open questions answered |
-| **1 Core + rectangle** | port the core (geometry, catalogue, builder, lists), project model, generators for a rectangular building on piers with a gable roof (from `tuinhuis.js`), 3D, cut list, cutting plan, BOM | the friggebod reference equals Buildplans; `check` and `snapshot` green |
-| **2 Floor plan editor** | draw walls and openings (editor from home_electrical_plans), inner walls, corners and T-junctions, build-up library, U-value | an L-shaped attefallshus with inner walls generates without errors |
-| **3 Editing with pins** | Framing mode: add/move/remove a stud, change a section, add a noggin; pins survive a new run; messages for a broken rule | 300 generated buildings with random pins: nothing lost |
-| **4 Structure** | loads per municipality, checks of stud/header/joist/rafter, racking, anchors, calculation report | `calc-check` against published examples; the standard build-ups pass in all snow zones or say clearly what is needed |
-| **5 Drawings and documents** | wall drawings, joists, rafters, details, plan/elevations/section/site plan for the *bygganmälan*, instructions, sheet layout, DXF | an attefallshus gives a complete set of A3 sheets that fit on the page |
-| **6 Variants** | slab on ground, strip foundation, mono-pitch roof, trusses (order dimensions), garage/workshop with a large span, extension against an existing wall | each type as an example in the gallery |
-| **7 Links** | export/import with home_electrical_plans (walls ↔ conduits, holes in studs), image/PDF import as background | the home_electrical_plans example goes there and back without loss |
-| **8 Translations and finishing** | UI in English, Swedish and Dutch; gallery; landing page | `i18n` and `ui` green in all three languages |
+| **0 Research and plan** | this plan, `swedish-rules.md` with sources, glossary, first `rules/` and catalogue | ✅ plan; rules file in progress |
+| **1 Core (port)** | geometry, catalogue, builder, lists and checks ported from Buildplans; project model; generators for the shed | ✅ the friggebod reference equals Buildplans' `tuinhuis` part for part; `check` green |
+| **2 House model** | project model with outer and inner walls (orthogonal), corners and T-junctions, rooms; **build-ups with several framed layers** (main frame + service cavity, double framing crossed or parallel, §6) with insulation, vapour barrier and window linings; **joints in long members** (plates spliced over a stud, rim beams over a support, staggered board and sheet joints on studs/rafters – a house wall is 10–15 m, stock timber ≤ 5.4 m); **intermediate supports** (a joist span over ± 4 m needs a beam on piers or a load-bearing inner wall; on a slab the floor needs none); build-up library (heated walls, floors, ceilings); slab on ground; openings from a window/door catalogue; the **reference house** (1 storey, ± 120 m²) as a template | the reference house generates its slab, all wall frames with service cavity and sheet layout without errors, in the standard build-up and in a double-framed one |
+| **3 Roof** | trusses c/c 1200 (order dimensions for the supplier), gable and hip ends later, ceiling battens, attic insulation and ventilation; rafters + ridge beam as option | the reference house has a complete roof with BOM |
+| **4 Editor** | floor plan editor (from home_electrical_plans): draw and drag walls and openings, inner walls, rooms; 3D next to it | the reference house can be drawn from scratch in the browser |
+| **5 Editing with pins** | Framing mode: add/move/remove a stud, change a section, add a noggin; pins survive a new run; messages for a broken rule | 300 generated houses with random pins: nothing lost |
+| **6 Structure** | loads per municipality, checks of stud/header/joist/truss bearing, racking, anchors, calculation report | `calc-check` against published examples; the standard build-ups pass in all snow zones or say what is needed |
+| **7 Building physics and energy** | U-values with timber fraction, thermal bridges (ψ), energy balance and *primärenergital* by BBR 9 (simple monthly method), moisture and airtightness checks | the reference house meets BBR 9 with the default build-ups, or says how far off it is |
+| **8 Drawings and documents** | *bygglov* set (plan, elevations, section, site plan 1:400), construction set (wall drawings, truss plan, slab plan, details), instructions per building phase, DXF | the reference house gives a complete A3 set that fits on the page |
+| **9 Variants** | 1½ and 2 storeys (floor joists, stairs opening), crawl space, garage, extension against an existing wall, attefallshus | each type as an example in the gallery |
+| **10 Links** | export/import with home_electrical_plans (walls ↔ conduits, holes in studs and the service cavity), image/PDF import | the house goes there and back without loss |
+| **11 Translations and finishing** | UI in English, Swedish and Dutch; gallery; landing page | `i18n` and `ui` green in all three languages |
 
 ## 12. Risks
 
@@ -279,11 +340,13 @@ recorded on purpose, with a reason).
 
 ## 13. Decisions
 
-1. **Language: English** for code, identifiers, docs and commits (decided 2026-12-18). UI English by default, Swedish
-   and Dutch as translations. Swedish trade terms stay Swedish where a buyer needs them, with the English term next
-   to them once (as in home_electrical_plans).
-2. **Sharing with Buildplans**: port and translate, with provenance (§4).
-3. **First target building**: the friggebod reference (phase 1), then a heated attefallshus of 30 m² (phase 2–5).
-4. **Trusses**: order dimensions only for the supplier; own calculation only for traditional rafters.
-5. **Place in the ecosystem**: Buildplans' `tuinhuis` stays there for now; whether it later points to this app is
-   open.
+1. **Language: English** for code, identifiers, docs and commits (2026-12-18). UI English by default, Swedish and
+   Dutch as translations. Swedish trade terms stay Swedish where a buyer needs them, with the English term next to
+   them once (as in home_electrical_plans).
+2. **Target: a real house** (2026-12-18). The detached house is the product; the garden shed only proves the port.
+3. **Sharing with Buildplans**: port and translate, with provenance (§4).
+4. **Reference house**: one storey, ± 12 × 10 m, slab on ground, trusses, gable roof 27°, heated – details in
+   `docs/reference-house.md` (phase 2).
+5. **Trusses**: order dimensions for the supplier; own calculation only for traditional rafters.
+6. **License**: all rights reserved, personal non-commercial use of the published app allowed (`LICENSE`, as the
+   other two repos).
