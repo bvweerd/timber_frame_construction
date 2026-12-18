@@ -9,6 +9,14 @@ import { rafters, roofing } from './roof.js';
 import { cladding } from './cladding.js';
 import { units, summary } from './summary.js';
 
+/** Plan extent [x0, y0, x1, y1] of everything above the top of the walls (the roof with its overhangs). */
+function roofOutline(b, zTop) {
+  const pts = [...b.parts, ...b.shapes].filter((d) => Math.min(...d.bottom.map((p) => p[2]), ...d.top.map((p) => p[2])) > zTop - 5).flatMap((d) => [...d.bottom, ...d.top]);
+  if (!pts.length) return null;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 /**
  * @param {import('../core/project.js').Project} project
  * @param {import('../core/catalog.js').Catalog} cat
@@ -29,7 +37,12 @@ export function generate(project, cat, rules) {
     b.members = c.members;              // per wall: members in local coordinates (wall drawing)
     b.gableMembers = c.gableMembers;
     b.loads = c.loads;                  // snow, dead load, service and safety class (structure tab)
-    b.layout = { length: c.L, depth: c.D, zF: c.zF, zTop: c.zTop, zRidge: c.zRidge, frames: c.frames, openings: c.openings };
+    b.layout = {
+      length: c.L, depth: c.D, zF: c.zF, zTop: c.zTop, zRidge: c.zRidge, frames: c.frames, openings: c.openings,
+      // per wall its plane: origin on the outside of the framing, u along the wall, v inwards (floor plan)
+      wallAxes: Object.fromEntries(Object.entries(c.axes).map(([k, a]) => [k, { o: a.p(0, 0, 0), u: a.d(1, 0, 0), v: a.d(0, 1, 0) }])),
+      wallDepth: c.ws, cladding: c.tP, roofOutline: roofOutline(b, c.zTop),
+    };
   } catch (e) {
     b.message('error', `The building could not be generated: ${e.message}`, 'generate.exception');
     b.exception = e;

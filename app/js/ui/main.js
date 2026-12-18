@@ -7,6 +7,7 @@ import { friggebod, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
+import { planDrawing } from '../output/plandrawing.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable } from '../output/tables.js';
 
 const t = (s) => s;                                   // translations follow in phase 11 (English is the key)
@@ -73,6 +74,7 @@ function update() {
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
   $('#tab-checks').innerHTML = messagesTable(res, t);
+  $('#tab-plan').innerHTML = planDrawing(res.model, t);
   $('#tab-structure').innerHTML = structureTable(res, t);
   $('#tab-walls').innerHTML = WALLS.map((w) => wallDrawing(w, res.model, t)).join('');
   $('#tab-parts').innerHTML = partsTable(res, t);

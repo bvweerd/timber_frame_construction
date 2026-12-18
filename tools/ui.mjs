@@ -48,10 +48,12 @@ try {
   await page.selectOption('tr[data-i="3"] select[data-o="header"]', 'solid');
   await page.waitForTimeout(300);
   if (!(await page.textContent('#tab-checks')).includes('choose a glulam (limträ) header')) errors.push('a solid header that fails is not reported');
-  for (const tab of ['structure', 'walls', 'parts', 'cutting', 'shopping']) {
+  for (const tab of ['plan', 'structure', 'walls', 'parts', 'cutting', 'shopping']) {
     await page.click(`.tabs button[data-tab="${tab}"]`);
     if (!(await page.innerHTML(`#tab-${tab}`)).trim()) errors.push(`tab ${tab} is empty`);
   }
+  await page.click('.tabs button[data-tab="plan"]');
+  await page.screenshot({ path: path.join(out, 'app-plan.png'), fullPage: true });
   await page.click('.tabs button[data-tab="walls"]');
   await page.screenshot({ path: path.join(out, 'app-walls.png'), fullPage: true });
   console.log(`ui: ${status0} → ${status1}`);
