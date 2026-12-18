@@ -1,0 +1,38 @@
+// Sizing of members by calculation: try the candidate sections from small to large and take the first one that
+// passes all checks of timber.js. The generators call this; the results go to b.strength (with every check) so
+// the user can see why a section was chosen.
+
+import { beam } from './timber.js';
+import { lineLoad } from './loads.js';
+
+/**
+ * Header over an opening. choice: auto (solid if a solid header passes, otherwise glulam) · solid · glulam.
+ * For each section from small to large, 1 to max_jacks jack studs under each end are tried: the result is the smallest
+ * section and, for it, the fewest jack studs that pass.
+ * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number },
+ *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string } }} o
+ *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm) · plate: the bottom plate under the jack studs
+ * @returns {{ kind: 'solid'|'glulam', depth: number, width: number, section: string, groups: string[], cls: string,
+ *   jacks: number, L: number, length: number, result: any, ok: boolean, tried: number, load: any }}
+ */
+export function sizeHeader(o) {
+  const { S, cat, choice, opening, wallDepth, ts } = o, H = S.header;
+  const solid = H.solid_depths.filter((h) => cat.findSection(`${ts}x${h}`, ['structural'])).map((h) => ({ kind: 'solid', width: 2 * ts, depth: h, section: `${ts}x${h}`, groups: ['structural'], cls: 'C24' }));
+  const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w]) => w <= wallDepth);
+  const best = Math.max(0, ...glulam.map(([w]) => w));
+  const gl = glulam.filter(([w]) => w === best).sort((a, b) => a[1] - b[1]).map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const candidates = choice === 'solid' ? solid : choice === 'glulam' ? gl : [...solid, ...gl];
+  let last = null, tried = 0;
+  for (const c of candidates) for (let jacks = 1; jacks <= H.max_jacks; jacks++) {
+    tried++;
+    const L = opening + jacks * ts, length = opening + 2 * jacks * ts;     // span between the centres of the jack groups
+    const density = cat.density(c.groups[0]), gSelf = (c.width * c.depth * 1e-6 * density * 9.81) / 1000;   // kN/m
+    const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
+    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.snow.psi2, serviceClass: o.serviceClass, duration: S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate });
+    last = { ...c, jacks, L, length, result, ok: result.ok, tried, load };
+    if (result.ok) return last;
+    // more jack studs only help the bearing: stop adding them when something else fails
+    if (!result.checks.every((x) => x.u <= 1 || x.check.startsWith('bearing'))) break;
+  }
+  return last ?? { kind: 'glulam', depth: 0, width: 0, section: '', groups: ['glulam'], cls: '', jacks: 1, L: opening, length: opening, result: null, ok: false, tried, load: null };
+}

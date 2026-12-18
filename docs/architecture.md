@@ -27,10 +27,10 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | Layer | Folder | Does | May import |
 |---|---|---|---|
 | core | `app/js/core/` | geometry, catalogue, builder, project model | – |
-| import | `app/js/import/` | (phase 10) image/PDF, home_electrical_plans | core |
-| generate | `app/js/generate/` | the generators | core |
-| structure | `app/js/structure/` | (phase 6) loads, Eurocode checks | core, generate |
-| analysis | `app/js/analysis/` | checks, lists, the pipeline | core, generate, structure |
+| structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks, member sizing – pure functions | core |
+| import | `app/js/import/` | (phase 3) image/PDF, home_electrical_plans | core, structure |
+| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build | core, structure |
+| analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM), wall drawings and tables as strings | all lower |
 | ui | `app/js/ui/` | the page | everything |
 

@@ -35,7 +35,20 @@ try {
   await page.waitForTimeout(300);
   const status1 = await page.textContent('#status');
   if (status0 === status1) errors.push('the result did not change after changing the length and adding a window');
-  for (const tab of ['walls', 'parts', 'cutting', 'shopping']) {
+  // loads and headers: a wide window at the back and a high snow load give a glulam (limträ) header by calculation
+  await page.fill('input[data-path="site.snowLoad"]', '3.5');
+  await page.dispatchEvent('input[data-path="site.snowLoad"]', 'change');
+  await page.fill('tr[data-i="3"] input[data-o="width"]', '3600');
+  await page.dispatchEvent('tr[data-i="3"] input[data-o="width"]', 'change');
+  await page.waitForTimeout(300);
+  await page.click('.tabs button[data-tab="structure"]');
+  const calc = await page.innerHTML('#tab-structure');
+  if (!calc.includes('Header w3') || !calc.includes('limträ')) errors.push('structure tab: no calculation of the wide header w3 with limträ');
+  await page.screenshot({ path: path.join(out, 'app-structure.png'), fullPage: true });
+  await page.selectOption('tr[data-i="3"] select[data-o="header"]', 'solid');
+  await page.waitForTimeout(300);
+  if (!(await page.textContent('#tab-checks')).includes('choose a glulam (limträ) header')) errors.push('a solid header that fails is not reported');
+  for (const tab of ['structure', 'walls', 'parts', 'cutting', 'shopping']) {
     await page.click(`.tabs button[data-tab="${tab}"]`);
     if (!(await page.innerHTML(`#tab-${tab}`)).trim()) errors.push(`tab ${tab} is empty`);
   }

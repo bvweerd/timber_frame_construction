@@ -9,10 +9,9 @@ wall:
   plates: single                  # bottom plate + one top plate (outbuilding); heated buildings: double top plate (phase 2)
 
 opening:
-  # header (*överliggare*): 2 × 45 on edge over the jack studs; depth by clear span incl. the jack studs
-  header_depths:
-    - {max_span_mm: 1200, depth: 95}
-    - {max_span_mm: 99999, depth: 145}
+  # header (*överliggare*): chosen per opening by calculation (rules/structure.yaml, app/js/structure/members.js):
+  # auto = the smallest solid 2 × 45 on edge that passes, otherwise the smallest glulam (*limträ*) beam that fits in
+  # the wall; solid or glulam when the user chose it (then an error if no section passes).
   min_sill_mm: 600                # window sill height above the floor
   max_sill_mm: 1000
   door_heights_mm: [2100, 2000]   # the highest one that fits under the header

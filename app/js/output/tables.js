@@ -1,4 +1,5 @@
-// Tables as HTML strings: messages, parts list, cutting plan, shopping list and costs. No DOM access.
+// Tables as HTML strings: messages, structural calculations, parts list, cutting plan, shopping list and costs.
+// No DOM access.
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
@@ -32,4 +33,22 @@ export function shoppingTable(res, t) {
   return `<table><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
     + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified.')}</p>`;
+}
+
+/**
+ * The structural calculations: the loads, then per member the chosen section and every check (value, limit,
+ * utilisation, clause of the standard). @param {any} res @param {(s: string) => string} t
+ */
+export function structureTable(res, t) {
+  const L = res.model.loads, f = (x, d = 2) => (x == null ? '' : Number(x).toFixed(d));
+  const head = L ? `<dl class="info">
+    <dt>${t('Snow load on the ground')} s<sub>k</sub></dt><dd>${f(L.sk, 1)} kN/m²</dd>
+    <dt>${t('Shape coefficient')} μ<sub>1</sub></dt><dd>${f(L.snow.mu1)}</dd>
+    <dt>${t('Snow on the roof')} s</dt><dd>${f(L.snow.s)} kN/m²</dd>
+    <dt>${t('Roof dead load (plan)')} g</dt><dd>${f(L.gRoof)} kN/m²</dd>
+    <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
+    <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
+  const members = (res.model.strength ?? []).filter((s) => s.kind === 'beam').map((s) => `<h4 class="${s.ok ? '' : 'fail'}">${esc(s.member)}: ${esc(s.section)} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %</h4>
+    <table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(t(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`);
+  return head + members.join('') + `<p class="small">${t('Loads per SS-EN 1991-1-3 and SS-EN 1990 with EKS, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }

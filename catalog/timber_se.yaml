@@ -88,3 +88,42 @@ groups:
     sections:
       - {size: 28x45, confidence: medium, price_per_m: 8.95}
       - {size: 28x70, confidence: medium, price_per_m: 12.95}
+
+  glulam:
+    name: Glulam beam (Limträ), GL30c
+    name_sv: Limträbalk GL30c (gran)
+    # Swedish glulam (*limträ*): strength class GL30c (EN 14080), lamellas of 45 mm, so heights in steps of 45.
+    # Standard widths 42, 56, 66, 90, 115, 140, 165, 190, 215 (Svenskt Trä, Limträhandboken; limtra.se).
+    # The width that fits a wall frame: 90 in a 95 wall, 140 in 145, 165 in 170, 190 in 195.
+    # Used for headers over wide openings, ridge and floor beams, posts (docs/plan.md §6, Limträ).
+    source: "sizes: Svenskt Trä Limträhandboken del 2 (standard dimensions), 2026-12-18; prices: estimate, not checked in a store"
+    verify: true
+    strength_class: GL30c
+    f_m_k: 30          # N/mm², bending (EN 14080)
+    E_0_mean: 13000    # N/mm²
+    E_0_05: 10800      # N/mm², characteristic stiffness (EN 14080)
+    gamma_M: 1.25      # EKS 12: glulam
+    density_kg_m3: 430
+    colour: "#d9b779"
+    lengths: [3000, 3600, 4200, 4800, 5400, 6000, 7200, 8400, 9600, 12000]
+    sections:
+      - {size: 42x180,  confidence: medium, price_per_m: 129}
+      - {size: 56x225,  confidence: medium, price_per_m: 209}
+      - {size: 90x135,  confidence: medium, price_per_m: 199}
+      - {size: 90x180,  confidence: medium, price_per_m: 265}
+      - {size: 90x225,  confidence: medium, price_per_m: 329}
+      - {size: 90x270,  confidence: medium, price_per_m: 395}
+      - {size: 90x315,  confidence: medium, price_per_m: 459}
+      - {size: 115x225, confidence: medium, price_per_m: 419}
+      - {size: 115x315, confidence: medium, price_per_m: 589}
+      - {size: 140x180, confidence: medium, price_per_m: 409}
+      - {size: 140x225, confidence: medium, price_per_m: 509}
+      - {size: 140x270, confidence: medium, price_per_m: 609}
+      - {size: 140x315, confidence: medium, price_per_m: 709}
+      - {size: 165x225, confidence: medium, price_per_m: 599}
+      - {size: 165x270, confidence: medium, price_per_m: 719}
+      - {size: 165x315, confidence: medium, price_per_m: 839}
+      - {size: 190x225, confidence: medium, price_per_m: 689}
+      - {size: 190x270, confidence: medium, price_per_m: 829}
+      - {size: 190x315, confidence: medium, price_per_m: 969}
+      - {size: 190x405, confidence: medium, price_per_m: 1249}

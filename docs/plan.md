@@ -51,6 +51,7 @@ basis*, "checked against rule X", never "complies".
 | Output | Format | Purpose |
 |---|---|---|
 | **3D model** | viewer (three.js) + GLB | Look around, layers on/off (cladding, insulation, framing), exploded view per wall |
+| **Floor plan view** (*planritning*) | in the app + SVG | The plan at ± 1 m: walls with their layers, studs, openings with door swings, rooms with name and area, dimension chains; the view the user draws in (§3) |
 | **Plan, elevations, section** | SVG/PDF, A3, 1:50 | *Bygganmälan*/*bygglov* (*planritning, fasadritning, sektionsritning*), with dimensions and levels |
 | **Site plan** | SVG/PDF, 1:200–1:500 | Distance to the boundary and existing buildings (*situationsplan*) |
 | **Wall drawing per wall** (*väggritning, regelritning*) | SVG/PDF, A3/A4, 1:20 | Stud positions from one corner, openings with king/jack studs and header, plate lengths, sheet layout |
@@ -59,7 +60,7 @@ basis*, "checked against rule X", never "complies".
 | **Cut list + cutting plan** | table + CSV | Per wall/element: which piece comes out of which board (first-fit-decreasing, from Buildplans) |
 | **Sheet layout** | drawing + table | Plasterboard, OSB, wind barrier, roof boarding: sheets per wall, joints on studs, waste |
 | **Shopping list (BOM)** | table + CSV, per store | Timber, sheets, insulation, membranes, fasteners, hardware, windows and doors; packs rounded up; indicative prices |
-| **Calculations** | report | Studs (buckling), headers, joists, rafters, snow/wind per municipality, racking, anchors, U-values |
+| **Calculations** | Structure tab + report | Loads (snow and wind per municipality, dead loads from the build-ups, imposed loads), then every load-bearing member with its section and each check (value, limit, utilisation, clause); racking, anchors, U-values |
 | **Build sequence / instructions** | text + drawings | Foundation → floor → walls (built flat, raised) → roof → weather-tight → finishing (Buildplans instructions) |
 | **Checks** | panel in the app | Every deviation with rule and source; never silently reverted |
 | **Exchange** | JSON, DXF, IFC (later) | Floor plan to home_electrical_plans; DXF for the engineer |
@@ -69,8 +70,10 @@ basis*, "checked against rule X", never "complies".
 ```
 1. Project       → building type (friggebod / attefall / garage / …), municipality (→ snow zone, wind speed, terrain),
                    heated or unheated, stores to compare
-2. Floor plan    → draw (rectangle template, free) or import (image/PDF, from home_electrical_plans), calibrate;
-                   outer walls, inner walls, openings (door/window from the window catalogue)
+2. Floor plan    → draw (rectangle template, free) or import: an image or PDF (wall recognition from
+                   home_electrical_plans, calibrate the scale), or a project file of home_electrical_plans itself
+                   (same floor format); outer walls, inner walls, openings (door/window from the window catalogue),
+                   rooms with name and area – in a plan view with dimensions
 3. Build-up      → per kind of wall/floor/roof a build-up from a library (unheated 45×95, heated 45×145 + service
                    cavity, …) or composed layer by layer; U-value shown directly
 4. Roof          → gable / mono-pitch / hip (later), pitch, overhang; rafter pairs with a tie or rafters + ridge beam
@@ -103,8 +106,10 @@ basis*, "checked against rule X", never "complies".
 
 | Part | Use here |
 |---|---|
-| Editor (`ui/canvas.js`, `edit.js`, `store.js`): modes, snapping, rulers, grid, undo/redo, autosave, share link | floor plan editor with modes **Plan**, **Framing** (per wall), **Roof** |
-| Import (`import/detect.js`, `rooms.js`, `plan.js`): wall detection, calibration, rooms, pdf.js | an existing sketch or broker drawing as background; for an extension, the existing house |
+| Editor (`ui/canvas.js`, `edit.js`, `store.js`): modes, snapping, rulers, grid, undo/redo, autosave, share link; wall and corner moves with rooms following (`edit.js`, without DOM) | floor plan editor with modes **Plan**, **Framing** (per wall), **Roof** – ported, not rewritten |
+| Import (`import/detect.js`, `rooms.js`, `plan.js`, `ui/importer.js`): an image → walls (with thickness, exterior or not), openings, rooms and scale; PDF via pdf.js and labels via Tesseract (lazy-loaded); click-to-room | **import a floor plan** from a broker drawing, a sketch or a scan, then calibrate and correct it in the editor; for an extension, the existing house |
+| Floor format: `floors[] { walls[] {id, a, b, thickness, exterior}, openings[] {wallId, kind, t, width, sill}, rooms[] {poly, type, name} }` (metres) | **the same format** for the plan here, so a plan drawn or imported in one app opens in the other |
+| `tools/detect-check.mjs`, `import-example.mjs` | the same recognition test on generated plans, and the example plan |
 | Project model with `origin: 'rule:<id>'` and `pinned: true` | the same agreement for generated studs, joists and rafters |
 | Rules as YAML with source, date and `verify: true` | `rules/`: spacing, span tables, build-ups, snow zones |
 | `output/dxf.js`, report, print sheets, i18n | DXF export of walls and joists; report for the *bygganmälan* |
@@ -144,14 +149,15 @@ with pins for every manual change.
 
 ```
 Project (JSON, version)
-├── settings      building type, municipality → {snow sk, wind vb, terrain}, heated, consequence class, stores, rule set version
+├── settings      building type, municipality → {snow sk, wind vb, terrain}, heated (→ service class), safety class, stores, rule set version
 ├── site          boundary, existing buildings, north arrow (site plan)
 ├── buildUps[]    id, kind (outer wall/inner wall/floor/ceiling/roof), layers[] {material, thickness, studs c/c?}
 ├── building
 │   ├── foundation  kind (piers / strip / slab), dimensions, level
 │   ├── storeys[]
 │   │   ├── walls[]     axis (line), build-up id, height, load-bearing?, junctions (corner, T), alignment (inside/outside/axis)
-│   │   ├── openings[]  wall id, offset, window/door (catalogue: module size, type), sill height
+│   │   ├── openings[]  wall id, offset, window/door (catalogue: module size, type), sill height,
+│   │   │               header: auto | solid | glulam (sized by calculation, §8)
 │   │   ├── rooms[]     polygon, name (for drawings and export)
 │   │   └── floor       build-up id, span direction
 │   └── roof        shape, pitch, overhang, build-up id, structure (rafter pairs / rafters + ridge beam / trusses)
@@ -207,6 +213,23 @@ Rules the generators and checks follow:
 The same structure holds for the roof/ceiling (trusses + loose fill + vapour barrier + ceiling battens as service
 cavity) and the slab (concrete + EPS layers), so one layer engine does walls, ceilings and floors.
 
+### Glulam (*limträ*) and other engineered members
+
+Solid C24 is the default; **glulam GL30c (*limträ*)** is an option wherever a member carries more than solid timber
+can, and the calculation chooses between them (§8) – never a fixed span limit:
+
+| Where | Glulam use | Choice |
+|---|---|---|
+| Headers over openings | one beam as wide as the stud (90 in a 95 wall, 165 in 170, 190 in 195) instead of 2 × 45 on edge | per opening: auto · solid · glulam ✅ (phase 2) |
+| Ridge beam | rafters + ridge beam for a vaulted ceiling (no ties), the beam on posts down to the foundation | roof structure option (phase 4) |
+| Floor beams (*bärlina*) | intermediate support under joists instead of a load-bearing inner wall; open plans | per support (phase 2/9) |
+| Posts and columns | under a ridge beam or a beam end; with a post base on the slab | with the beam |
+| Beams in open plans | replace a load-bearing inner wall; trimmers around a stair opening | per wall (phase 9) |
+
+Glulam sections and lengths are in `catalog/timber_se.yaml` (group `glulam`: standard widths 42–215 mm, heights in
+45 mm steps, lengths up to 12 m; strength from EN 14080). Later: I-joists (*lättbalk*) for floors and rafters, LVL
+(*fanerträ*, Kerto) for heavily loaded headers – the same rule: a candidate the calculation can choose.
+
 ## 7. Generators (the suggestion engine)
 
 Every generator is a pure function `(design, rules, pins) → elements`; then a translator builds the elements with
@@ -217,12 +240,14 @@ once.
    stud or blocking), end stud against an existing wall.
 2. **Studs.** Modular 600 (or 450) c/c from the reference corner, so sheet joints fall on studs; extra studs at
    corners, junctions and openings; a stud that comes too close to another one is dropped (rule with a minimum).
-3. **Openings.** King stud + jack stud(s), header on edge (double, size from the span table or a calculation), cripple
-   studs above, sill and cripples below; rough opening = window + 20 mm.
+3. **Openings.** King stud + jack studs, header, cripple studs above, sill and cripples below; rough opening =
+   window + 20 mm. The header and the number of jack studs come from the calculation (§8): the smallest section
+   that passes (solid 2 × 45 on edge before glulam, unless the user chose), with 1–3 jack studs for the bearing.
+   ✅ phase 2.
 4. **Plates.** Bottom plate (on piers/joists on the floor, on a slab with sill seal + anchor), top plate (double, or
    with a wall plate if roof members can fall between studs), joints over a stud.
-5. **Joists.** Joists at 600 (or 400) c/c, size from span × load (table or calculation), rim joists, trimming for a
-   stair or chimney, minimum bearing.
+5. **Joists.** Joists at 600 (or 400) c/c, size by calculation from span × load, rim joists, trimming for a
+   stair or chimney, minimum bearing; a support (beam or wall) when no joist passes.
 6. **Roof.** Rafter pairs from Buildplans (two rafters + tie) or rafters on a wall plate and ridge beam; trusses
    (*takstolar*) as an ordered element with only the dimensions for the supplier; a truss anchor on each truss.
 7. **Racking and anchors.** Plasterboard/OSB as a diaphragm (Gyproc table or EKS method), wind bracing in the roof,
@@ -231,11 +256,28 @@ once.
 9. **Services (link).** From home_electrical_plans: boxes and conduits → holes in studs (Ø ≤ ⅓ of the width, in the
    middle), preferably in the service cavity so the vapour barrier stays intact.
 
-Rules as data in `rules/`: `framing.yaml` (spacing, minimum distances, corner variants), `spans.yaml` (tables per
-section/class/load, with source), `buildups.yaml` (standard build-ups with layers and U-value), `climate.yaml` (snow and
+Rules as data in `rules/`: `framing.yaml` (spacing, minimum distances, corner variants), `structure.yaml` (loads,
+combinations, timber strength classes, kmod/kdef, deflection limits, candidate sections – no span tables),
+`buildups.yaml` (standard build-ups with layers and U-value), `climate.yaml` (snow and
 wind values per municipality, from EKS/Boverket), `building_types.yaml` (friggebod/attefall limits).
 
 ## 8. Checks and calculations
+
+**Calculate before choosing.** Every member that carries load is sized by calculation, not by a fixed size or a
+span table: the generator tries candidate sections from small to large (solid, then glulam) and takes the first
+that passes all checks; when none passes it is an error that names the check, and the user's own choice is never
+replaced (it gets the error). The loads follow the load path down: roof (snow + dead load) → trusses/rafters →
+headers and studs of the load-bearing walls → bottom plate → floor or slab → foundation. Each result shows the
+loads, the section and every check in the **Structure** tab.
+
+| Load | Value | Basis |
+|---|---|---|
+| Snow | s = μ1 · Ce · Ct · sk; sk per municipality, μ1 by roof pitch (0.8 up to 30°) | SS-EN 1991-1-3, EKS tabell C-1 (`rules/climate.yaml`, phase 2) |
+| Wind | qp(z) from vb per municipality and terrain type; on walls (studs) and for racking and uplift | SS-EN 1991-1-4, EKS |
+| Dead load | from the build-ups (roof covering, insulation, sheets, framing), per m² | product data, `rules/structure.yaml` |
+| Imposed load | floors category A 1.5 kN/m² + partitions, attic | SS-EN 1991-1-1, EKS |
+| Combinations | 6.10a/6.10b with γd for the safety class; ψ for snow by sk | SS-EN 1990, EKS |
+| Timber | kmod by service class (heated: 1, unheated: 2) and load duration, kdef, γM, kh | SS-EN 1995-1-1, EKS |
 
 | Check | What | Basis |
 |---|---|---|
@@ -252,9 +294,10 @@ wind values per municipality, from EKS/Boverket), `building_types.yaml` (friggeb
 | Geometry | collisions, every part fixed, screws/nails in timber, sheet joint on a stud | Buildplans `controle.js` |
 | Catalogue | only materials you can buy; a missing item is an error | both repos |
 
-**Calculation core.** A layer `structure/` with loads (`loads.js`: self-weight from the model, snow sk·μ·Ce·Ct, wind
-qp(z)), combinations (`combinations.js`: EKS factors, consequence class) and checks (`timber.js`: bending, buckling,
-compression perpendicular to grain, deflection with kdef). Every check returns `{utilisation, formula, input, source}`,
+**Calculation core.** A layer `structure/` below the generators (they size members while they build), with loads
+(`loads.js`: snow sk·μ1·Ce·Ct ✅, combinations with γd ✅, wind qp(z), self-weight from the model), checks
+(`timber.js`: bending, shear, bearing on supports and plates, final deflection with kdef ✅; buckling of studs,
+lateral torsional buckling) and sizing (`members.js`: headers ✅, then rafters, joists, studs, beams, posts). Every check returns `{utilisation, formula, input, source}`,
 so the report writes the calculation out and an engineer can follow it. Validation against published examples
 (Svenskt Trä design examples, span tables) in `tools/calc-check.mjs`.
 
@@ -273,9 +316,9 @@ project JSON ─► generators (framing, pins kept) ─► builder (ported model
 | Layer | Folder | Content |
 |---|---|---|
 | 0 core | `app/js/core/` | geometry, catalogue, builder (parts, fasteners, assemblies, messages), project model (version, ids, pins) |
-| 1 import | `app/js/import/` | image/PDF, detection, calibration, import from home_electrical_plans |
-| 1 generate | `app/js/generate/` | junctions, wall, opening, floor, roof, anchors, sheets; `index.js` runs them in order |
-| 2 structure | `app/js/structure/` | loads, combinations, timber checks, racking, building physics (U, vapour) |
+| 1 structure | `app/js/structure/` | loads, combinations, timber checks, member sizing, racking, building physics (U, vapour) – below the generators, which size members while they build |
+| 2 import | `app/js/import/` | image/PDF, detection, calibration, import from home_electrical_plans |
+| 2 generate | `app/js/generate/` | junctions, wall, opening, floor, roof, anchors, sheets; `index.js` runs them in order |
 | 3 analysis | `app/js/analysis/` | checks, lists (cut list, cutting plan, sheet layout, BOM, costs) |
 | 4 output | `app/js/output/` | plan, elevations, section, wall drawing, joists, details, instructions, 3D, DXF, report |
 | 5 ui | `app/js/ui/` | editor (modes plan/framing/roof/3D), panels, storage, share link, i18n |
@@ -315,15 +358,15 @@ recorded on purpose, with a reason).
 |---|---|---|
 | **0 Research and plan** | this plan, `swedish-rules.md` with sources, glossary, first `rules/` and catalogue | ✅ plan; rules file in progress |
 | **1 Core (port)** | geometry, catalogue, builder, lists and checks ported from Buildplans; project model; generators for the shed | ✅ the friggebod reference equals Buildplans' `tuinhuis` part for part; `check` green |
-| **2 House model** | project model with outer and inner walls (orthogonal), corners and T-junctions, rooms; **build-ups with several framed layers** (main frame + service cavity, double framing crossed or parallel, §6) with insulation, vapour barrier and window linings; **joints in long members** (plates spliced over a stud, rim beams over a support, staggered board and sheet joints on studs/rafters – a house wall is 10–15 m, stock timber ≤ 5.4 m); **intermediate supports** (a joist span over ± 4 m needs a beam on piers or a load-bearing inner wall; on a slab the floor needs none); build-up library (heated walls, floors, ceilings); slab on ground; openings from a window/door catalogue; the **reference house** (1 storey, ± 120 m²) as a template | the reference house generates its slab, all wall frames with service cavity and sheet layout without errors, in the standard build-up and in a double-framed one |
-| **3 Roof** | trusses c/c 1200 (order dimensions for the supplier), gable and hip ends later, ceiling battens, attic insulation and ventilation; rafters + ridge beam as option | the reference house has a complete roof with BOM |
-| **4 Editor** | floor plan editor (from home_electrical_plans): draw and drag walls and openings, inner walls, rooms; 3D next to it | the reference house can be drawn from scratch in the browser |
-| **5 Editing with pins** | Framing mode: add/move/remove a stud, change a section, add a noggin; pins survive a new run; messages for a broken rule | 300 generated houses with random pins: nothing lost |
-| **6 Structure** | loads per municipality, checks of stud/header/joist/truss bearing, racking, anchors, calculation report | `calc-check` against published examples; the standard build-ups pass in all snow zones or say what is needed |
+| **2 House model** | project model with outer and inner walls (orthogonal), corners and T-junctions, rooms, in the **floor format of home_electrical_plans** (§4); a **floor plan view** in the app (walls with their layers, studs, openings, door swings, rooms, dimensions); **loads and member sizing by calculation** (§8: snow per municipality, dead loads from the build-ups; headers ✅ with glulam ✅, then rafters, joists, studs, beams); **build-ups with several framed layers** (main frame + service cavity, double framing crossed or parallel, §6) with insulation, vapour barrier and window linings; **joints in long members** (plates spliced over a stud, rim beams over a support, staggered board and sheet joints on studs/rafters – a house wall is 10–15 m, stock timber ≤ 5.4 m); **intermediate supports** (a joist span over ± 4 m needs a beam – solid or glulam by calculation – or a load-bearing inner wall; on a slab the floor needs none); build-up library (heated walls, floors, ceilings); slab on ground; openings from a window/door catalogue; the **reference house** (1 storey, ± 120 m²) as a template | the reference house generates its slab, all wall frames with service cavity and sheet layout without errors, in the standard build-up and in a double-framed one; every load-bearing member shows its calculation |
+| **3 Floor plan: draw and import** | the editor of home_electrical_plans ported (canvas, `edit.js`, store with undo, snapping, rulers): draw and drag walls and openings, inner walls, rooms; **import** an image or PDF (`detect.js`: walls, openings, rooms, scale; calibrate and correct) and a home_electrical_plans project; 3D next to it | the reference house can be drawn from scratch and imported from an image of its plan; `detect` finds the generated plans back |
+| **4 Roof** | trusses c/c 1200 (order dimensions for the supplier), gable and hip ends later, ceiling battens, attic insulation and ventilation; rafters + ridge beam (glulam, on posts) as option, sized by calculation | the reference house has a complete roof with BOM |
+| **5 Editing with pins** | Framing mode: add/move/remove a stud, change a section, add a noggin; pins survive a new run; messages for a broken rule (a pinned section that fails the calculation is an error, never replaced) | 300 generated houses with random pins: nothing lost |
+| **6 Structure** | wind per municipality, buckling of studs under roof + wind, racking (diaphragms), anchors against uplift and sliding, the calculation report for the engineer (member sizing itself is in phase 2) | `calc-check` against published examples; the standard build-ups pass in all snow zones or say what is needed |
 | **7 Building physics and energy** | U-values with timber fraction, thermal bridges (ψ), energy balance and *primärenergital* by BBR 9 (simple monthly method), moisture and airtightness checks | the reference house meets BBR 9 with the default build-ups, or says how far off it is |
 | **8 Drawings and documents** | *bygglov* set (plan, elevations, section, site plan 1:400), construction set (wall drawings, truss plan, slab plan, details), instructions per building phase, DXF | the reference house gives a complete A3 set that fits on the page |
 | **9 Variants** | 1½ and 2 storeys (floor joists, stairs opening), crawl space, garage, extension against an existing wall, attefallshus | each type as an example in the gallery |
-| **10 Links** | export/import with home_electrical_plans (walls ↔ conduits, holes in studs and the service cavity), image/PDF import | the house goes there and back without loss |
+| **10 Links** | export/import with home_electrical_plans beyond the floor plan (walls ↔ conduits, holes in studs and the service cavity) | the house goes there and back without loss |
 | **11 Translations and finishing** | UI in English, Swedish and Dutch; gallery; landing page | `i18n` and `ui` green in all three languages |
 
 ## 12. Risks
@@ -350,3 +393,8 @@ recorded on purpose, with a reason).
 5. **Trusses**: order dimensions for the supplier; own calculation only for traditional rafters.
 6. **License**: all rights reserved, personal non-commercial use of the published app allowed (`LICENSE`, as the
    other two repos).
+7. **Glulam and calculation** (2026-12-18): glulam (*limträ*) is an option for every heavily loaded member; whether a
+   member is solid or glulam, and how big, follows from the loads (snow per municipality, dead loads, the load
+   path) and the Eurocode checks – no fixed span limits.
+8. **Floor plan like home_electrical_plans** (2026-12-18): the same floor format, editor and image/PDF import,
+   ported; the floor plan editor moves forward to phase 3 (before the roof).

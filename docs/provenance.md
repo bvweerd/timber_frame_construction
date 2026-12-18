@@ -14,7 +14,8 @@ Ported from Buildplans at commit `81a40a9` (2026-12-18):
 | `app/js/core/builder.js` | `configurator/js/kern/model.js` (Bouwer) | `blok` → `box`, `deel` → `part`, `schroef` → `screw`, `bout` → `bolt`, `beslag` → `hardware`, `artikel` → `item`, `bekleding` → `shape`, `buiging` → `bending`; `partAt` with a grid index (`onderdeelOp` in `bouwstenen/basis.js`) |
 | `app/js/generate/layout.js` | `ontwerpen/tuinhuis.js` (`indeling`, `hoh`), `bouwstenen/verdeel.js` (`verdeelPlanken`) | openings come from the project instead of parameters |
 | `app/js/generate/foundation.js` | `ontwerpen/tuinhuis.js` (`fundering`) | |
-| `app/js/generate/walls.js` | `ontwerpen/tuinhuis.js` (`wand`, `wanden`), `bouwstenen/balk.js` (`kskr`) | |
+| `app/js/generate/walls.js` | `ontwerpen/tuinhuis.js` (`wand`, `wanden`), `bouwstenen/balk.js` (`kskr`) | **changed**: the header (solid or glulam) and the number of jack studs come from the calculation in `structure/members.js` instead of a span table (same result for the reference); screws through the floor move onto a board; short bottom plates keep their screws inside |
+| `app/js/generate/summary.js` | `ontwerpen/tuinhuis.js` (sterkte) | **changed**: the header check of Buildplans (point load, `b.buiging`) is replaced by the Eurocode 5 calculation of every header; rafter and joist checks follow in phase 2 |
 | `app/js/generate/roof.js` | `ontwerpen/tuinhuis.js` (`spanten`, `dak`), `bouwstenen/dak.js` | |
 | `app/js/generate/cladding.js` | `ontwerpen/tuinhuis.js` (`bekleed`, `gevelbekleding`) | **changed**: a gable tip with no framing behind it and inside the barge board band is left out (Buildplans left it unfixed; found by `npm run check`) |
 | `app/js/analysis/lists.js` | `analyse/lijsten.js` | parts list, cutting plan, fixings; no own stock, sheets or finishes yet |
@@ -24,6 +25,6 @@ Ported from Buildplans at commit `81a40a9` (2026-12-18):
 
 From [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans): the approach (project JSON with
 `origin`/`pinned`, rules as YAML, layer tool, vendored `app/vendor/js-yaml.mjs`), not yet code. The floor plan
-editor follows in phase 4.
+editor, its image/PDF import and the floor format follow in phase 3 (docs/plan.md §4).
 
 When a ported module changes in Buildplans, port the change here and update this table.

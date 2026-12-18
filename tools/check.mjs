@@ -27,13 +27,18 @@ function random(r) {
   door.centre = Math.round((r() - 0.5) * (B.length - door.width - 800) / 2 / 10) * 10;
   const w = [500, 600, 700, 800, 900, 1000][Math.floor(r() * 6)], h = [500, 600, 700, 800, 900, 1000][Math.floor(r() * 6)];
   B.openings = [door, ...project.windowsBesideDoor(p, w, h).slice(0, Math.floor(r() * 3))];
-  if (r() < 0.4) B.openings.push({ id: 's1', wall: r() < 0.5 ? 'left' : 'right', kind: 'window', centre: 0, width: w, height: h, sill: null });
-  if (r() < 0.3) B.openings.push({ id: 'b1', wall: 'back', kind: 'window', centre: Math.round((r() - 0.5) * B.length), width: w, height: h, sill: null });   // anywhere: some do not fit and must be rejected
+  if (r() < 0.4) B.openings.push({ id: 's1', wall: r() < 0.5 ? 'left' : 'right', kind: 'window', centre: 0, width: w, height: h, sill: null, header: 'auto' });
+  // the header is sized by calculation: random snow load, heating and choice; sometimes a wide door at the back
+  p.site.snowLoad = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.5][Math.floor(r() * 7)];
+  p.heated = r() < 0.5;
+  for (const o of B.openings) o.header = ['auto', 'auto', 'solid', 'glulam'][Math.floor(r() * 4)];
+  if (r() < 0.3) B.openings.push({ id: 'b2', wall: 'back', kind: 'door', centre: 0, width: [1800, 2400, 3000].filter((x) => x <= B.length - 1000)[Math.floor(r() * 3)] ?? 1200, height: 1900, hinge: 'left', header: r() < 0.5 ? 'auto' : 'glulam' });
+  if (r() < 0.3) B.openings.push({ id: 'b1', wall: 'back', kind: 'window', centre: Math.round((r() - 0.5) * B.length), width: w, height: h, sill: null, header: 'auto' });   // anywhere: some do not fit and must be rejected
   return p;
 }
 
 const r = rng(20261218);
-let rejected = 0;
+let rejected = 0; const reasons = new Map();
 for (let i = 0; i < N; i++) {
   const p = random(r);
   const again = project.normalise(JSON.parse(JSON.stringify(p)));
@@ -41,10 +46,10 @@ for (let i = 0; i < N; i++) {
   const res = run(p, cat, rules);
   if (res.model.exception) { fails.push(`#${i}: exception ${res.model.exception.stack}`); continue; }
   for (const m of res.model.messages) if (m.type === 'error' && TECH.test(m.code)) fails.push(`#${i} ${JSON.stringify(p.building)}: ${m.text}`);
-  if (res.model.messages.some((m) => m.type === 'error')) rejected++;
+  if (res.model.messages.some((m) => m.type === "error")) { rejected++; for (const m of res.model.messages.filter((m) => m.type === "error")) reasons.set(m.code, (reasons.get(m.code) ?? 0) + 1); }
   if (sig(res) !== sig(run(again, cat, rules))) fails.push(`#${i}: not deterministic`);
 }
-console.log(`check: default + ${N} random projects (${rejected} with a setting the generator rejects)`);
+console.log(`check: default + ${N} random projects (${rejected} with a setting the generator rejects: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(", ")})`);
 if (fails.length) { console.log(fails.slice(0, 30).join('\n')); console.log(`check: ${fails.length} failure(s)`); process.exit(1); }
 console.log('check: ok');
 execFileSync('node', ['tools/layers.mjs'], { cwd: ROOT, stdio: 'inherit' });

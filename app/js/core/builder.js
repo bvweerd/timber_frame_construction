@@ -151,7 +151,8 @@ export class Builder {
     if (o.rip) { d.rip = o.rip; d.w = o.rip; }
     if (o.works) d.works = true;          // tongue-and-groove cladding or boarding: one fixing per crossing on purpose
     this.parts.push(d);
-    if (d.length > this.cat.maxLength + EPS) this.message('error', `${d.name} is ${Math.round(d.length)} mm – longer than the longest stock length (${this.cat.maxLength} mm).`, 'material.length');
+    const maxL = d.group ? this.cat.maxLengthOf(d.group, d.section) : this.cat.maxLength;
+    if (d.length > maxL + EPS) this.message('error', `${d.name} is ${Math.round(d.length)} mm – longer than the longest stock length (${maxL} mm).`, 'material.length');
     return d;
   }
 

@@ -18,6 +18,8 @@ export class Catalog {
 
   get stockLengths() { return [...this.timber.stock_lengths_mm].sort((a, b) => a - b); }
   get maxLength() { return Math.max(...this.timber.stock_lengths_mm); }
+  /** Longest length you can buy of a section (a group can have its own lengths, e.g. glulam). */
+  maxLengthOf(group, size) { const o = this.lengthOptions(group, size); return o.length ? o[o.length - 1].length : this.maxLength; }
   get kerf() { return this.timber.kerf_mm ?? 3; }
   get endTrim() { return this.timber.end_trim_mm ?? 0; }
   get usableOffcut() { return this.timber.usable_offcut_mm ?? 300; }

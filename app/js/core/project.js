@@ -13,14 +13,16 @@ export const WALLS = ['front', 'back', 'left', 'right'];
 /**
  * Opening on a wall.
  * @typedef {{ id: string, wall: string, kind: 'door'|'window', centre: number, width: number, height?: number|null,
- *   sill?: number|null, hinge?: 'left'|'right' }} Opening
+ *   sill?: number|null, hinge?: 'left'|'right', header?: 'auto'|'solid'|'glulam' }} Opening
  *   centre: offset of the centre from the middle of the wall (mm, along u); width/height: rough opening (mm);
  *   height null: the highest standard height that fits (door) · sill null: aligned with the door head (window).
  */
 
 /**
  * @typedef {{ version: number, name: string,
- *   settings: { buildingType: string, fastenerMaterial: string },
+ *   settings: { buildingType: string, fastenerMaterial: string, safetyClass?: number },
+ *   site: { snowLoad: number },
+ *   heated?: boolean,
  *   building: { length: number, depth: number, wallHeight: number,
  *     foundation: { kind: 'piers' },
  *     roof: { shape: 'gable', pitch: number, overhang: number, covering: 'shingles' },
@@ -46,12 +48,14 @@ export function friggebod() {
   const p = {
     version: VERSION,
     name: 'Garden shed (friggebod)',
-    settings: { buildingType: 'friggebod', fastenerMaterial: 'hot_dip_galvanised' },
+    settings: { buildingType: 'friggebod', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
+    site: { snowLoad: 2.0 },   // sk, kN/m² (EKS 13 tabell C-1 for the municipality)
+    heated: false,
     building: {
       length: 3600, depth: 2500, wallHeight: 2150,
       foundation: /** @type {{kind: 'piers'}} */ ({ kind: 'piers' }),
       roof: /** @type {{shape: 'gable', pitch: number, overhang: number, covering: 'shingles'}} */ ({ shape: 'gable', pitch: 16, overhang: 300, covering: 'shingles' }),
-      openings: /** @type {Opening[]} */ ([{ id: 'd1', wall: 'front', kind: 'door', centre: 0, width: 900, height: null, hinge: 'left' }]),
+      openings: /** @type {Opening[]} */ ([{ id: 'd1', wall: 'front', kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' }]),
     },
     pins: [],
   };
@@ -73,7 +77,7 @@ export function windowsBesideDoor(p, width, height) {
   const right = [door.centre + door.width / 2 + 2 * stud + free, X - cladding - 2 * stud - free];
   return [left, right]
     .filter(([a, b]) => b - a >= width + 2 * stud)
-    .map(([a, b], i) => ({ id: `w${i + 1}`, wall: 'front', kind: /** @type {'window'} */ ('window'), centre: (a + b) / 2, width, height, sill: null }));
+    .map(([a, b], i) => ({ id: `w${i + 1}`, wall: 'front', kind: /** @type {'window'} */ ('window'), centre: (a + b) / 2, width, height, sill: null, header: /** @type {'auto'} */ ('auto') }));
 }
 
 /**
@@ -88,6 +92,6 @@ export function normalise(doc) {
   const b = { ...base.building, ...(doc.building ?? {}) };
   b.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
-  b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o }));
-  return { ...doc, version: VERSION, name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, building: b, pins: doc.pins ?? [] };
+  b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
+  return { ...doc, version: VERSION, name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
 }

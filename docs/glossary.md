@@ -11,6 +11,14 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | king stud | (hel) regel vid öppning | hoofdstijl |
 | jack stud | avväxlingsregel, bärregel | kreupelstijl |
 | header | överliggare, avväxling | overligger, latei |
+| glulam (GL30c) | limträ | gelamineerd hout |
+| ridge beam | nockbalk | nokbalk |
+| beam (supporting joists) | bärlina | draagbalk, moerbalk |
+| post, column | pelare, stolpe | kolom, paal |
+| snow load on the ground (sk) | snölast på mark | sneeuwbelasting op de grond |
+| safety class | säkerhetsklass | gevolgklasse (benadering) |
+| service class | klimatklass | klimaatklasse |
+| load path | lastväg | krachtsafdracht |
 | cripple stud | kortling (ovan överliggare) | kortling boven |
 | sill (window) | fönsterbröstning, bröstningsregel | borstweringsregel |
 | noggin, blocking | kortling | klos, kortling |

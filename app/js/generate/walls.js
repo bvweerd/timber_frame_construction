@@ -13,7 +13,7 @@ export const structuralScrew = (L) => (L <= 120 ? 'structural_screw_5' : L <= 20
  * @param {any} c @param {string} id @param {any} A local axes @param {number} u0 @param {number} u1 @param {any[]} open
  */
 function wallFrame(c, id, A, u0, u1, open) {
-  const { b, ts, ws, hJ, zF, zTop, headerDepth, boardMids, STRUCT, rules } = c;
+  const { b, ts, ws, hJ, zF, zTop, boardMids, STRUCT, rules } = c;
   const sec = rules.framing.wall.stud_section, el = (kind, u) => `wall/${id}/${kind}/${Math.round(u)}`;
   const members = []; c.members.set(id, members);
   b.begin(`Wall ${id}`, 'bottom plate, studs at 600 c/c, top plate; trimming around the openings');
@@ -22,14 +22,23 @@ function wallFrame(c, id, A, u0, u1, open) {
   const plates = [[u0, u1]];
   for (const d of open.filter((o) => o.kind === 'door')) {
     const i = plates.findIndex(([s0, s1]) => s0 < d.u0 && s1 > d.u1);
-    if (i >= 0) { const [s0, s1] = plates[i]; plates.splice(i, 1, [s0, d.u0 - 2 * ts], [d.u1 + 2 * ts, s1]); }
+    if (i >= 0) { const [s0, s1] = plates[i]; plates.splice(i, 1, [s0, d.u0 - d.k], [d.u1 + d.k, s1]); }
   }
+  // a screw into or through the floor lands on a floor board: along the front and back walls the boards run with the
+  // wall, so shift the screw across the plate past a 4 mm gap between two boards
+  const onFloor = (u, v) => {
+    for (const dv of [0, 5, -5, 10, -10, 15, -15]) {
+      const w = v + dv;
+      if (w >= 10 && w <= ws - 10 && b.partAt(A.p(u, w, zF - 14), (d) => d.name === 'Floor board')) return w;
+    }
+    return v;
+  };
   const onBoard = (u) => (A.d(1, 0, 0)[1] ? boardMids.reduce((m, q) => (Math.abs(q - u) < Math.abs(m - u) ? q : m)) : u);
   for (const [s0, s1] of plates) {
     A.box('Bottom plate', sec, [s0, 0, zs0], [s1, ws, zs1], { ...STRUCT, origin: 'rule:wall.bottomPlate', element: el('bottom', s0) });
     members.push({ role: 'plate', u0: s0, u1: s1, z0: zs0, z1: zs1 });
     const n = Math.max(2, Math.ceil((s1 - s0) / 600));
-    for (let i = 0; i < n; i++) A.screw([onBoard(s0 + 150 + (i * (s1 - s0 - 300)) / Math.max(1, n - 1)), 22.5, zs1], [0, 0, -1], { through: ts, receive: 28 + hJ, penetration: 70, type: 'structural_screw_6', label: 'bottom plate – floor/joist', pair: true });
+    for (let i = 0; i < n; i++) { const e = Math.min(150, (s1 - s0) / 4), su = onBoard(s0 + e + (i * (s1 - s0 - 2 * e)) / Math.max(1, n - 1)); A.screw([su, onFloor(su, 22.5), zs1], [0, 0, -1], { through: ts, receive: 28 + hJ, penetration: 70, type: 'structural_screw_6', label: 'bottom plate – floor/joist', pair: true }); }
   }
   A.box('Top plate', sec, [u0, 0, zb0], [u1, ws, zTop], { ...STRUCT, origin: 'rule:wall.topPlate', element: el('top', u0) });
   members.push({ role: 'plate', u0, u1, z0: zb0, z1: zTop });
@@ -38,30 +47,42 @@ function wallFrame(c, id, A, u0, u1, open) {
     A.box(name, sec, [su, 0, za], [su + ts, ws, zc], { ...STRUCT, origin: `rule:wall.${role}`, element: el(role, su) });
     members.push({ role, u0: su, u1: su + ts, z0: za, z1: zc });
     const below = o.belowThrough ?? ts, above = o.aboveThrough ?? ts;
-    if (o.below !== false) for (const dv of [-25, 25]) A.screw([su + 22.5, 47.5 + dv, za - below], [0, 0, 1], { through: below, receive: zc - za, penetration: 60, type: structuralScrew(below + 60), label: `${name.toLowerCase()} – ${o.belowName ?? 'bottom plate'} (from below)` });
+    if (o.below !== false) for (const dv of [-25, 25]) A.screw([su + 22.5, o.belowName === 'floor' ? onFloor(su + 22.5, 47.5 + dv) : 47.5 + dv, za - below], [0, 0, 1], { through: below, receive: zc - za, penetration: 60, type: structuralScrew(below + 60), label: `${name.toLowerCase()} – ${o.belowName ?? 'bottom plate'} (from below)` });
     if (o.above !== false) for (const dv of [-25, 25]) A.screw([su + 22.5, 47.5 + dv, zc + above], [0, 0, -1], { through: above, receive: zc - za, penetration: 60, type: structuralScrew(above + 60), label: `${o.aboveName ?? 'top plate'} – ${name.toLowerCase()}` });
   };
-  const free = (su) => open.every((o) => su + ts <= o.u0 - 2 * ts - 5 || su >= o.u1 + 2 * ts + 5);
+  const free = (su) => open.every((o) => su + ts <= o.u0 - o.k - 5 || su >= o.u1 + o.k + 5);
   const grid = spacedPositions(u0, u1, ts, rules.framing.wall.stud_spacing_mm);
   for (const su of grid) if (free(su)) stud('Stud', 'stud', su, zs1, zb0);
   for (const o of open) {
-    const hO = headerDepth(o.u1 - o.u0), zo0 = zF + o.z0, zo1 = zF + o.z1, zh1 = zo1 + hO, door = o.kind === 'door';
+    const H = o.header, hO = H.depth, zo0 = zF + o.z0, zo1 = zF + o.z1, zh1 = zo1 + hO, door = o.kind === 'door';
     const onFloor = door ? { belowThrough: 28, belowName: 'floor' } : {};
-    // king studs (full height) and jack studs (up to the header)
-    for (const [su, sk] of [[o.u0 - 2 * ts, o.u0 - ts], [o.u1 + ts, o.u1]]) {
-      stud('King stud', 'kingStud', su, door ? zF : zs1, zb0, onFloor);
-      stud('Jack stud', 'jackStud', sk, door ? zF : zs1, zo1, { above: false, ...onFloor });
-      const left = su === o.u0 - 2 * ts;
-      for (const dz of [-400, 0, 400]) A.screw([left ? su : su + ts, 47.5, (zs1 + zo1) / 2 + dz], [left ? 1 : -1, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'king stud – jack stud', pair: true });
+    // king studs (full height) and the jack studs the calculation asks for (up to the header), each side; every
+    // stud screwed to the one outside it
+    const j = H.jacks, e0 = o.u0 - j * ts, e1 = o.u1 + j * ts;     // ends of the header
+    for (const [side, ko] of [[-1, o.u0 - o.k], [1, o.u1 + j * ts]]) {
+      stud('King stud', 'kingStud', ko, door ? zF : zs1, zb0, onFloor);
+      for (let i = 0; i < j; i++) {
+        const sk = side < 0 ? o.u0 - (i + 1) * ts : o.u1 + i * ts;
+        stud('Jack stud', 'jackStud', sk, door ? zF : zs1, zo1, { above: false, ...onFloor });
+        const outer = side < 0 ? sk - ts : sk + ts;               // the stud outside this one (king or jack)
+        for (const dz of [-400, 0, 400]) A.screw([side < 0 ? outer : outer + ts, 47.5, (zs1 + zo1) / 2 + dz], [-side, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: i === j - 1 ? 'king stud – jack stud' : 'jack stud – jack stud', pair: true });
+      }
     }
-    // double header on edge over the jack studs (2 × 45 = 90 wide in a 95 wall)
-    for (const [v0, v1] of [[2.5, 2.5 + ts], [2.5 + ts, 2.5 + 2 * ts]]) {
-      A.box('Header', `45x${hO}`, [o.u0 - ts, v0, zo1], [o.u1 + ts, v1, zh1], { ...STRUCT, origin: 'rule:opening.header', element: `opening/${o.id}/header/${v0}` });
-      for (const [ue, d] of [[o.u0 - 2 * ts, 1], [o.u1 + 2 * ts, -1]]) for (const dz of [-hO / 4, hO / 4]) A.screw([ue, (v0 + v1) / 2, zo1 + hO / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header' });
+    if (H.kind === 'glulam') {
+      // one glulam (*limträ*) beam, as wide as fits in the wall, centred in it
+      const v0 = (ws - H.width) / 2, v1 = v0 + H.width;
+      A.box('Header (limträ)', H.section, [e0, v0, zo1], [e1, v1, zh1], { groups: H.groups, origin: 'rule:opening.header.glulam', element: `opening/${o.id}/header` });
+      for (const [ue, d] of [[o.u0 - o.k, 1], [o.u1 + o.k, -1]]) for (const dv of [-H.width / 4, H.width / 4]) for (const dz of [-hO / 4, hO / 4]) A.screw([ue, ws / 2 + dv, zo1 + hO / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header' });
+    } else {
+      // double header on edge over the jack studs (2 × 45 = 90 wide in a 95 wall)
+      for (const [v0, v1] of [[2.5, 2.5 + ts], [2.5 + ts, 2.5 + 2 * ts]]) {
+        A.box('Header', `45x${hO}`, [e0, v0, zo1], [e1, v1, zh1], { ...STRUCT, origin: 'rule:opening.header', element: `opening/${o.id}/header/${v0}` });
+        for (const [ue, d] of [[o.u0 - o.k, 1], [o.u1 + o.k, -1]]) for (const dz of [-hO / 4, hO / 4]) A.screw([ue, (v0 + v1) / 2, zo1 + hO / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header' });
+      }
     }
-    members.push({ role: 'header', u0: o.u0 - ts, u1: o.u1 + ts, z0: zo1, z1: zh1 });
+    members.push({ role: 'header', u0: e0, u1: e1, z0: zo1, z1: zh1 });
     // cripple studs above the header up to the top plate
-    for (const su of grid) if (su > o.u0 - ts + 5 && su + ts < o.u1 + ts - 5 && zb0 - zh1 > 60) stud('Cripple stud', 'crippleStud', su, zh1, zb0, { belowThrough: hO, belowName: 'header' });
+    for (const su of grid) if (su > e0 + 5 && su + ts < e1 - 5 && zb0 - zh1 > 60) stud('Cripple stud', 'crippleStud', su, zh1, zb0, { belowThrough: hO, belowName: 'header' });
     if (!door) {
       // sill under the window and cripple studs below it
       A.box('Sill', sec, [o.u0, 0, zo0 - ts], [o.u1, ws, zo0], { ...STRUCT, origin: 'rule:opening.sill', element: `opening/${o.id}/sill` });

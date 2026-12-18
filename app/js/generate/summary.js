@@ -20,8 +20,7 @@ export function summary(c) {
   const qS = 2.5e-3 * 600;
   b.bending({ name: 'Rafter (snow 2.5 kN/m²)', L: Y / ca, t: hR, w: ts, n: 1, P: 0.625 * qS * ca * (Y / ca) });
   b.bending({ name: 'Floor joist (2 kN/m²)', L: joistSpan, t: hJ, w: ts, n: 1, P: 0.625 * 2e-3 * 600 * (D - 2 * tP - 2 * ts) });
-  const widest = Math.max(0, ...Object.values(openings).flat().map((o) => o.u1 - o.u0));
-  if (widest) b.bending({ name: 'Widest header (roof + snow)', L: widest + 2 * ts, t: 145, w: 2 * ts, n: 1, P: 0.625 * 2.5e-3 * (Y + ov) * (widest + 2 * ts) });
+  // headers are sized by calculation in layout.js (structure/members.js)
   // building type
   const m2 = (L * D) / 1e6;
   if (type) {

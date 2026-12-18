@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './lib.mjs';
 
-const LAYER = { core: 0, import: 1, generate: 1, structure: 2, analysis: 3, output: 4, ui: 5 };
+const LAYER = { core: 0, structure: 1, import: 2, generate: 2, analysis: 3, output: 4, ui: 5 };
 const SIBLINGS_APART = [['import', 'generate']];
 const dir = path.join(ROOT, 'app/js');
 const files = [];

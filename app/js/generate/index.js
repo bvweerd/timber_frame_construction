@@ -12,11 +12,11 @@ import { units, summary } from './summary.js';
 /**
  * @param {import('../core/project.js').Project} project
  * @param {import('../core/catalog.js').Catalog} cat
- * @param {{ framing: any, buildingTypes: any }} rules
+ * @param {{ framing: any, buildingTypes: any, structure: any }} rules
  * @returns {Builder}
  */
 export function generate(project, cat, rules) {
-  const b = new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens'], fastenerMaterial: project.settings.fastenerMaterial });
+  const b = new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial });
   try {
     const c = layout(project, rules, b);
     Object.assign(c, foundation(c));
@@ -28,6 +28,7 @@ export function generate(project, cat, rules) {
     summary(c);
     b.members = c.members;              // per wall: members in local coordinates (wall drawing)
     b.gableMembers = c.gableMembers;
+    b.loads = c.loads;                  // snow, dead load, service and safety class (structure tab)
     b.layout = { length: c.L, depth: c.D, zF: c.zF, zTop: c.zTop, zRidge: c.zRidge, frames: c.frames, openings: c.openings };
   } catch (e) {
     b.message('error', `The building could not be generated: ${e.message}`, 'generate.exception');
