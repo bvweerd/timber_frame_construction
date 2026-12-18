@@ -4,20 +4,13 @@
 // the layer runs at each end (`ext`), so double framing and the service cavity close at the corners without overlap.
 // docs/plan.md §6 (build-ups) and §7.1 (junctions).
 
+import { layerDepth, resolveLayers } from '../../core/buildups.js';
+
 const EPS = 1;
 const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const dot2 = (a, b) => a[0] * b[0] + a[1] * b[1];
 const len2 = (a) => Math.hypot(a[0], a[1]);
 const same = (a, b) => Math.abs(a[0] - b[0]) < EPS && Math.abs(a[1] - b[1]) < EPS;
-
-/** Depth of a layer across the wall (mm). @param {any} l */
-function layerDepth(l) {
-  if (l.kind === 'cladding') return Number(String(l.board).split('x')[0]);
-  if (l.kind === 'cavity') return Number(String(l.battens).split('x')[0]);
-  if (l.kind === 'frame') return Number(String(l.stud).split('x')[1]);
-  if (l.kind === 'membrane') return 0.2;
-  return Number(l.thickness ?? 0);
-}
 
 /** Material id in the catalogue for a sheet, insulation or membrane layer. */
 export function materialId(cat, l, depth = layerDepth(l)) {
@@ -26,23 +19,6 @@ export function materialId(cat, l, depth = layerDepth(l)) {
   const m = l.kind === 'frame' ? l.insulation : l.material;
   if (!m) return null;
   return cat.material(`${m}_${Math.round(depth)}`) ? `${m}_${Math.round(depth)}` : cat.material(m) ? m : `${m}_${Math.round(depth)}`;
-}
-
-/** Layers of a build-up with their depths: exterior walls from the outside of the outermost frame, interior walls centred. */
-function resolveLayers(bu) {
-  const L = bu.layers.map((l) => ({ ...l, t: layerDepth(l) }));
-  const out = [];
-  if (bu.interior) {
-    let v = -L.reduce((s, l) => s + l.t, 0) / 2;
-    for (const l of L) { out.push({ ...l, p: v, q: v + l.t }); v += l.t; }
-    return out;
-  }
-  const f = L.findIndex((l) => l.kind === 'frame');
-  let v = 0;
-  for (let i = f - 1; i >= 0; i--) { out.unshift({ ...L[i], p: v - L[i].t, q: v }); v -= L[i].t; }
-  v = 0;
-  for (let i = f; i < L.length; i++) { out.push({ ...L[i], p: v, q: v + L[i].t }); v += L[i].t; }
-  return out;
 }
 
 /**

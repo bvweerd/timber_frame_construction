@@ -20,10 +20,14 @@
     <h1>Timber Frame Construction</h1>
     <span class="tag">planning basis · in development</span>
     <nav>
+      <button id="undo" title="Ctrl+Z">Undo</button>
+      <button id="redo" title="Ctrl+Y">Redo</button>
       <button id="new">New</button>
-      <label class="file">Open <input id="open" type="file" accept=".json,application/json"></label>
+      <label class="file">Open <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans"></label>
       <button id="save">Save</button>
       <button id="share">Share link</button>
+      <label class="file house-only" title="An image or PDF of a floor plan">Import plan <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
+      <button id="export-el" class="house-only" title="The floor plan as a home_electrical_plans project">Export for electrical plans</button>
     </nav>
   </header>
   <main>
@@ -42,6 +46,7 @@
       </div>
       <div class="tabs">
         <button data-tab="checks" class="on">Checks</button>
+        <button data-tab="edit" class="house-only">Edit plan</button>
         <button data-tab="plan">Floor plan</button>
         <button data-tab="structure">Structure</button>
         <button data-tab="walls">Wall drawings</button>
@@ -50,6 +55,7 @@
         <button data-tab="shopping">Shopping list</button>
       </div>
       <div id="tab-checks" class="tab on"></div>
+      <div id="tab-edit" class="tab"></div>
       <div id="tab-plan" class="tab"></div>
       <div id="tab-structure" class="tab"></div>
       <div id="tab-walls" class="tab"></div>

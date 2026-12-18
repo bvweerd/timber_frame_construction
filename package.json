@@ -8,7 +8,8 @@
     "snapshot": "node tools/snapshot.mjs",
     "reference": "node tools/reference.mjs",
     "layers": "node tools/layers.mjs",
-    "ui": "node tools/ui.mjs"
+    "ui": "node tools/ui.mjs",
+    "detect": "node tools/detect.mjs"
   },
   "devDependencies": {
     "js-yaml": "4.1.0"

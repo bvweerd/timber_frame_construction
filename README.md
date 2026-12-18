@@ -11,7 +11,8 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > **Status:** phase 2 done – a house from a floor plan: slab on ground, exterior walls with several framed layers
 > (service cavity, double framing), interior walls, headers sized by calculation (solid or limträ), sheets,
 > insulation and a priced shopping list; the [reference house](docs/reference-house.md) is the default template.
-> Next: drawing and importing the floor plan (phase 3). See [docs/plan.md](docs/plan.md).
+> Phase 3 done: draw the plan in the editor, import a plan image or PDF, or a home_electrical_plans project, and
+> export the plan back to it. Next: the roof (phase 4). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

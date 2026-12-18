@@ -1,0 +1,253 @@
+// The floor format of home_electrical_plans (docs/plan.md §4) ⇄ the house project. There a floor has walls as
+// centre lines with a drawn thickness, in metres with y down (as in the image); here a house has exterior walls on
+// the outside of the framing and interior walls on their centre line, in mm with y up. The conversion keeps the
+// rooms: the inside face of a drawn exterior wall stays where it is, and the wall line moves out by the depth of
+// the chosen build-up (its framing, service cavity and plasterboard). Pure functions, no DOM.
+import { span } from '../core/buildups.js';
+import { referenceHouse } from '../core/project.js';
+
+const MM = 1000;
+const toMM = (p) => [Math.round(p.x * MM), Math.round(-p.y * MM)];
+const toM = (p) => ({ x: Math.round(p[0]) / MM, y: Math.round(-p[1]) / MM });
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const len = (a) => Math.hypot(a[0], a[1]);
+const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
+const near = (a, b, tol = 2) => Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol;
+const signedArea = (P) => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+
+/**
+ * Move an orthogonal loop outwards, edge i by off[i] (negative: inwards). Each corner moves along the outward
+ * normals of both its edges. @param {number[][]} P @param {number[]} off
+ */
+export function offsetLoop(P, off) {
+  const s = signedArea(P) > 0 ? 1 : -1, n = P.length;
+  const normal = (i) => { const d = unit(sub(P[(i + 1) % n], P[i])); return [s * d[1], -s * d[0]]; };
+  return P.map((p, i) => {
+    const j = (i + n - 1) % n, a = normal(j), b = normal(i);
+    return [Math.round(p[0] + off[j] * a[0] + off[i] * b[0]), Math.round(p[1] + off[j] * a[1] + off[i] * b[1])];
+  });
+}
+
+/** Exterior centre lines → corners at the crossings of their lines, joined collinear pieces, one closed loop. */
+function exteriorLoop(E) {
+  // ends near a perpendicular wall move to the crossing of the two lines (imported corners overlap)
+  for (const s of E) for (const k of ['a', 'b']) {
+    const P = s[k], hor = Math.abs(s.a[1] - s.b[1]) < 1;
+    let best = null;
+    for (const v of E) {
+      if (v === s || (Math.abs(v.a[1] - v.b[1]) < 1) === hor) continue;
+      const X = hor ? [v.a[0], s.a[1]] : [s.a[0], v.a[1]], tol = Math.max(s.t, v.t) + 20;
+      const lo = hor ? Math.min(v.a[1], v.b[1]) : Math.min(v.a[0], v.b[0]), hi = hor ? Math.max(v.a[1], v.b[1]) : Math.max(v.a[0], v.b[0]);
+      const along = hor ? X[1] : X[0], d = len(sub(X, P));
+      if (d <= tol && along >= lo - tol && along <= hi + tol && (!best || d < best.d)) best = { d, X };
+    }
+    if (best) s[k] = best.X;
+  }
+  // chain the pieces by their ends; a run of collinear pieces becomes one edge
+  const used = new Set(), pts = [], src = [];
+  let cur = E[0], at = cur?.a;
+  while (cur && !used.has(cur)) {
+    used.add(cur);
+    const far = near(cur.a, at) ? cur.b : cur.a;
+    pts.push(at); src.push(cur);
+    at = far;
+    cur = E.find((w) => !used.has(w) && (near(w.a, at) || near(w.b, at)));
+  }
+  if (!E.length || used.size !== E.length || !near(at, pts[0])) return null;
+  const N = pts.length, straight = (i) => {
+    const p = pts[(i + N - 1) % N], q = pts[i], r = pts[(i + 1) % N];
+    return Math.abs((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])) < 1;
+  };
+  const i0 = [...pts.keys()].find((i) => !straight(i));
+  if (i0 == null) return null;
+  const loop = [], edges = [];
+  for (let k = 0; k < N; k++) {
+    const i = (i0 + k) % N;
+    if (straight(i)) { edges[edges.length - 1].push(src[i]); continue; }
+    loop.push(pts[i]); edges.push([src[i]]);
+  }
+  return { loop, edges };
+}
+
+/**
+ * Exterior pieces on one line with a gap of at most 3.6 m between them are one wall with a door in the gap (the
+ * detection leaves a wide patio door as a gap between two walls). Adds the door to `ops`.
+ */
+function joinCollinear(E, ops) {
+  const pair = () => {
+    for (const s of E) for (const v of E) {
+      if (s === v) continue;
+      const hor = Math.abs(s.a[1] - s.b[1]) < 1;
+      if (hor !== (Math.abs(v.a[1] - v.b[1]) < 1)) continue;
+      const c = hor ? 1 : 0, o = 1 - c;
+      if (Math.abs(s.a[c] - v.a[c]) > Math.max(s.t, v.t) / 2) continue;
+      const s0 = Math.min(s.a[o], s.b[o]), s1 = Math.max(s.a[o], s.b[o]), v0 = Math.min(v.a[o], v.b[o]), v1 = Math.max(v.a[o], v.b[o]);
+      if (v0 >= s1 && v0 - s1 <= 3600) return { s, v, hor, s0, s1, v0, v1 };
+    }
+    return null;
+  };
+  for (let m = pair(); m; m = pair()) {
+    const { s, v, hor, s0, s1, v0, v1 } = m, at = (x) => (hor ? [x, s.a[1]] : [s.a[0], x]);
+    if (v0 - s1 >= 500) ops.push({ o: { id: `${s.id}+`, kind: 'door', width: (v0 - s1) / MM }, from: s, C: at((s1 + v0) / 2) });
+    for (const op of ops) if (op.from === v) op.from = s;
+    s.a = at(s0); s.b = at(v1); s.t = Math.max(s.t, v.t);
+    E.splice(E.indexOf(v), 1);
+  }
+  return E;
+}
+
+/** Snap an end of an interior wall onto the line of a perpendicular wall it reaches. */
+function snapEnd(P, hor, targets, tol) {
+  let best = null;
+  for (const t of targets) {
+    const tHor = Math.abs(t.a[1] - t.b[1]) < 1;
+    if (tHor === hor) continue;
+    const X = hor ? [t.a[0], P[1]] : [P[0], t.a[1]];
+    const lo = tHor ? Math.min(t.a[0], t.b[0]) : Math.min(t.a[1], t.b[1]), hi = tHor ? Math.max(t.a[0], t.b[0]) : Math.max(t.a[1], t.b[1]);
+    const along = tHor ? X[0] : X[1], d = len(sub(X, P));
+    if (d <= tol && along >= lo - 5 && along <= hi + 5 && (!best || d < best.d)) best = { d, X };
+  }
+  return best?.X ?? P;
+}
+
+/**
+ * A floor of home_electrical_plans → a house project. Openings keep their place in the world; rooms keep their
+ * polygon. Walls that are not horizontal or vertical are left out with a message.
+ * @param {any} floor { walls: [{ id, a, b, thickness, exterior }], openings: [{ wallId, kind, t, width, height?, sill? }], rooms }
+ * @param {{ buildUps: any, exterior?: string, interior?: string, name?: string }} o
+ * @returns {{ project: any|null, messages: string[] }}
+ */
+export function fromFloor(floor, { buildUps, exterior = 'wall_standard_195', interior = 'interior_70', name = 'Imported house' }) {
+  const messages = [];
+  const [, hi] = span(buildUps[exterior]);
+  const all = (floor.walls ?? []).map((w) => ({ id: String(w.id), a: toMM(w.a), b: toMM(w.b), t: Math.round((w.thickness ?? 0.12) * MM), exterior: !!w.exterior }));
+  const walls = all.filter((w) => {
+    const d = sub(w.b, w.a);
+    if (len(d) < 100) return false;
+    if (Math.abs(d[0]) > 10 && Math.abs(d[1]) > 10) { messages.push(`Wall ${w.id} is not horizontal or vertical and was left out (orthogonal plans only for now).`); return false; }
+    if (Math.abs(d[0]) <= 10) w.b[0] = w.a[0]; else w.b[1] = w.a[1];
+    return true;
+  });
+  // openings in the world before any wall end moves
+  const centreOf = (o) => {
+    const w = all.find((x) => x.id === String(o.wallId));
+    if (!w) return null;
+    const u = unit(sub(w.b, w.a));
+    return { o, from: w, C: [w.a[0] + u[0] * o.t * MM, w.a[1] + u[1] * o.t * MM] };
+  };
+  const ops = (floor.openings ?? []).map(centreOf).filter(Boolean);
+  const E = joinCollinear(walls.filter((w) => w.exterior), ops), I = walls.filter((w) => !w.exterior);
+  const res = exteriorLoop(E);
+  if (!res) { messages.push('The exterior walls do not form one closed loop: draw or correct them, then import again.'); return { project: null, messages }; }
+  // the wall line: the inside face of the drawn wall moved out by the inner depth of the build-up
+  const off = res.edges.map((g) => hi - Math.max(...g.map((w) => w.t)) / 2);
+  const line = offsetLoop(res.loop, off);
+  const ext = line.map((p, i) => ({ id: res.edges[i][0].id, a: p, b: line[(i + 1) % line.length], exterior: true, from: res.edges[i] }));
+  // interior walls: ends onto the exterior lines or the centre line of another interior wall
+  for (const w of I) {
+    const hor = Math.abs(w.a[1] - w.b[1]) < 1;
+    for (const k of ['a', 'b']) w[k] = snapEnd(w[k], hor, [...ext, ...I.filter((x) => x !== w)], 2 * hi + w.t);
+  }
+  const int = I.filter((w) => len(sub(w.b, w.a)) >= 300).map((w) => ({ id: w.id, a: w.a, b: w.b, exterior: false, from: [w] }));
+  const ids = new Set();
+  for (const w of [...ext, ...int]) { let id = w.id, k = 1; while (ids.has(id)) id = `${w.id}_${++k}`; ids.add(id); w.id = id; }
+  // openings onto the wall made from their drawn wall, at the same place
+  const n = { door: 0, window: 0 }, openings = [];
+  for (const { o, from, C } of ops) {
+    const w = [...ext, ...int].find((x) => x.from.some((f) => f.id === from.id || f === from));
+    if (!w) { messages.push(`Opening ${o.id ?? ''} lies on a wall that was left out.`); continue; }
+    const d = sub(w.b, w.a), L = len(d), u = [d[0] / L, d[1] / L], along = dot(sub(C, w.a), u);
+    // widths to the Swedish module of 100 mm (M10 = 1000): a detected width is a few pixels off
+    const kind = o.kind === 'window' ? 'window' : 'door', width = Math.round((o.width * MM) / 100) * 100;
+    const height = o.height != null ? Math.round(o.height * MM) : kind === 'door' ? 2100 : 1200;
+    openings.push({ id: `${kind === 'door' ? 'd' : 'w'}${++n[kind]}`, wall: w.id, kind, centre: Math.round(along - L / 2), width, height, sill: kind === 'window' && o.height != null && o.sill != null ? Math.round(o.sill * MM) : null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}) });
+  }
+  const rooms = (floor.rooms ?? []).filter((r) => r.poly?.length >= 3).map((r, i) => ({ id: `r${i + 1}`, name: r.name ?? r.type ?? `Room ${i + 1}`, ...(r.type ? { type: r.type } : {}), poly: r.poly.map(toMM) }));
+  const project = referenceHouse();
+  Object.assign(project, { name });
+  Object.assign(project.building, {
+    buildUps: { exterior, interior },
+    walls: [...ext, ...int].map(({ id, a, b, exterior: e }) => ({ id, a, b, exterior: e })),
+    openings, rooms,
+  });
+  return { project, messages };
+}
+
+/**
+ * A house project → a floor of home_electrical_plans (walls as centre lines with the thickness of their build-up).
+ * @param {any} project house project @param {any} buildUps rules/buildups.yaml @param {{ doorHead?: number }} [o]
+ */
+export function toFloor(project, buildUps, { doorHead = 2100 } = {}) {
+  const B = project.building, depth = (w) => span(buildUps[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)]);
+  const ext = B.walls.filter((w) => w.exterior), lines = new Map();
+  // exterior: the loop moved inwards to the centre of the drawn wall
+  const loop = [], order = [];
+  let cur = ext[0], at = cur?.a;
+  const used = new Set();
+  while (cur && !used.has(cur)) { used.add(cur); loop.push(at); order.push(cur); at = near(cur.a, at) ? cur.b : cur.a; cur = ext.find((w) => !used.has(w) && (near(w.a, at) || near(w.b, at))); }
+  if (order.length === ext.length && ext.length >= 4) {
+    const c = offsetLoop(loop, order.map((w) => { const [lo, hi] = depth(w); return -(hi + lo) / 2; }));
+    order.forEach((w, i) => {
+      const fwd = near(w.a, loop[i]);
+      const [p, q] = [c[i], c[(i + 1) % c.length]];
+      lines.set(w.id, { a: fwd ? p : q, b: fwd ? q : p, t: depth(w)[1] - depth(w)[0] });
+    });
+  }
+  // interior walls: an end on an exterior wall moves to the centre of the drawn exterior wall (walls meet there)
+  const onExt = (P) => ext.find((e) => { const d = sub(e.b, e.a), L = len(d), r = sub(P, e.a), u = dot(r, d) / L; return Math.abs(r[0] * d[1] - r[1] * d[0]) / L < 2 && u > -2 && u < L + 2; });
+  for (const w of B.walls) if (!lines.has(w.id)) {
+    const ends = [w.a, w.b].map((P, k) => {
+      const e = onExt(P);
+      if (!e) return P;
+      const [lo, hi] = depth(e), into = unit(sub(k ? w.a : w.b, P));
+      return [P[0] + into[0] * (hi + lo) / 2, P[1] + into[1] * (hi + lo) / 2];
+    });
+    lines.set(w.id, { a: ends[0], b: ends[1], t: depth(w)[1] - depth(w)[0] });
+  }
+  const walls = B.walls.map((w) => { const l = lines.get(w.id); return { id: w.id, a: toM(l.a), b: toM(l.b), thickness: Math.round(l.t) / MM, exterior: !!w.exterior }; });
+  const openings = B.openings.filter((o) => lines.has(o.wall)).map((o) => {
+    const w = B.walls.find((x) => x.id === o.wall), l = lines.get(o.wall);
+    const d = sub(w.b, w.a), L = len(d), u = [d[0] / L, d[1] / L], C = [w.a[0] + u[0] * (L / 2 + o.centre), w.a[1] + u[1] * (L / 2 + o.centre)];
+    const t = dot(sub(C, l.a), unit(sub(l.b, l.a)));
+    const height = o.height ?? (o.kind === 'door' ? doorHead : 1200), sill = o.kind === 'door' ? 0 : o.sill ?? Math.max(0, doorHead - height);
+    return { id: o.id, wallId: o.wall, kind: o.kind, t: Math.round(t) / MM, width: o.width / MM, height: height / MM, sill: sill / MM, exterior: !!w.exterior };
+  });
+  const rooms = (B.rooms ?? []).map((r) => ({ id: r.id, name: r.name ?? null, type: r.type ?? null, poly: r.poly.map(toM) }));
+  return { id: 'f1', name: 'Ground floor', level: 0, ceiling: null, background: null, walls, openings, rooms, fixtures: [], points: [], panels: [] };
+}
+
+/** A whole home_electrical_plans project around one floor (its own normalise fills in the settings). */
+export function toElectricalProject(project, buildUps) {
+  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4 }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors: [toFloor(project, buildUps)] }], overrides: {} };
+}
+
+/** The first floor of a home_electrical_plans project, or the floor itself. */
+export function floorOf(doc) {
+  if (doc?.walls) return doc;
+  return doc?.buildings?.find((b) => (b.kind ?? 'main') === 'main')?.floors?.[0] ?? doc?.buildings?.[0]?.floors?.[0] ?? null;
+}
+
+/** Scale a floor (walls, openings, rooms) by k about the origin: calibration of an imported image. */
+export function scaleFloor(floor, k) {
+  const P = (p) => ({ x: p.x * k, y: p.y * k });
+  return {
+    ...floor,
+    walls: floor.walls.map((w) => ({ ...w, a: P(w.a), b: P(w.b), thickness: w.thickness * k })),
+    openings: floor.openings.map((o) => ({ ...o, t: o.t * k, width: o.width * k })),
+    rooms: floor.rooms.map((r) => ({ ...r, poly: r.poly.map(P) })),
+  };
+}
+
+/**
+ * Outside size of the exterior walls of a floor (metres): [width, depth]. A wall counts with its faces across it and
+ * with its end points along it (detected walls run to the outer corner, drawn ones to the centre of the corner).
+ */
+export function outsideSize(floor) {
+  const E = floor.walls.filter((w) => w.exterior), xs = [], ys = [];
+  for (const w of E) {
+    const h = w.thickness / 2, hor = Math.abs(w.a.y - w.b.y) < Math.abs(w.a.x - w.b.x);
+    if (hor) { xs.push(w.a.x, w.b.x); ys.push(w.a.y - h, w.a.y + h); } else { ys.push(w.a.y, w.b.y); xs.push(w.a.x - h, w.a.x + h); }
+  }
+  return E.length ? [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] : [0, 0];
+}

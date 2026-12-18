@@ -47,7 +47,12 @@ export function resolveOpenings(h) {
     }
     const [f0, f1] = extent(w, frame), mid = w.len / 2;
     const u0 = mid + o.centre - o.width / 2, u1 = mid + o.centre + o.width / 2, k = (1 + header.jacks) * ts;
-    if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
+    // clear of the end studs of every framed layer (inner layers end earlier at a corner)
+    const tight = w.layers.filter((l) => l.kind === 'frame').some((l) => {
+      const [g0, g1] = extent(w, l), tl = Number(l.stud.split('x')[0]), kl = l === frame ? k : tl;
+      return u0 - kl < g0 + tl + 5 || u1 + kl > g1 - tl - 5;
+    });
+    if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5 || tight) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
     const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
     const tee = w.backing.find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);

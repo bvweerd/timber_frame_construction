@@ -71,6 +71,32 @@ for (let i = 0; i < NH; i++) {
   if (res.model.messages.some((m) => m.type === 'error')) { hRejected++; for (const m of res.model.messages.filter((m) => m.type === 'error')) hReasons.set(m.code, (hReasons.get(m.code) ?? 0) + 1); }
   if (sig(res) !== sig(run(again, cat, rules))) fails.push(`house #${i}: not deterministic`);
 }
+// the floor format of home_electrical_plans: a house goes there and back with the same walls and openings
+const { toFloor, fromFloor } = await import('../app/js/import/electrical.js');
+const rt = rng(20261220);
+for (let i = 0; i < 20; i++) {
+  const p = i === 0 ? project.referenceHouse() : randomHouse(rt);
+  const { project: q, messages } = fromFloor(toFloor(p, rules.buildUps), { buildUps: rules.buildUps, exterior: p.building.buildUps.exterior, interior: p.building.buildUps.interior });
+  if (!q) { fails.push(`round trip #${i}: ${messages.join(' ')}`); continue; }
+  const key = (B) => JSON.stringify([B.walls.map((w) => [w.exterior, ...w.a, ...w.b].join(',')).sort(), B.openings.map((o) => [o.kind, o.width, Math.round(o.centre / 10)].join(',')).sort()]);
+  if (key(q.building) !== key(p.building)) fails.push(`round trip #${i} (${p.name}): walls or openings changed`);
+}
+// editing: random edits of the plan (move walls and corners, add and remove openings) never break the generator
+const E = await import('../app/js/core/planedit.js');
+const re = rng(20261221);
+for (let i = 0; i < 20; i++) {
+  const p = randomHouse(re), B = p.building, pick = (l) => l[Math.floor(re() * l.length)];
+  for (let k = 0; k < 4; k++) {
+    const a = re();
+    if (a < 0.3) E.moveWall(B, pick(B.walls), [Math.round((re() - 0.5) * 12) * 100, Math.round((re() - 0.5) * 12) * 100]);
+    else if (a < 0.5) { const w = pick(B.walls.filter((x) => x.exterior)); E.moveJoint(B, [...w.a], [w.a[0] + 300, w.a[1] - 300]); }
+    else if (a < 0.8) E.addOpening(B, re() < 0.5 ? 'door' : 'window', pick(B.walls).a.map((v, j) => v + 1500 * (j ? 0 : 1)));
+    else if (B.openings.length) E.deleteIds(B, [pick(B.openings).id]);
+  }
+  const res = run(p, cat, rules);
+  if (res.model.exception) fails.push(`edited house #${i}: exception ${res.model.exception.stack}`);
+  for (const m of res.model.messages) if (m.type === 'error' && TECH.test(m.code)) fails.push(`edited house #${i}: ${m.text}`);
+}
 console.log(`check: ${NH} generated houses (${hRejected} with a setting the generator rejects: ${[...hReasons].map(([k, n]) => `${k} ${n}`).join(', ')})`);
 console.log(`check: default + ${N} random projects (${rejected} with a setting the generator rejects: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(", ")})`);
 if (fails.length) { console.log(fails.slice(0, 30).join('\n')); console.log(`check: ${fails.length} failure(s)`); process.exit(1); }

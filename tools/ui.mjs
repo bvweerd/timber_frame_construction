@@ -4,7 +4,34 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT } from './lib.mjs';
+import { ROOT, rules, project } from './lib.mjs';
+import { toFloor } from '../app/js/import/electrical.js';
+
+/** A floor plan as a 24-bit BMP (white paper, black walls with gaps for the openings): the image to import. */
+function planBmp(floor, s = 50) {
+  const xs = floor.walls.flatMap((w) => [w.a.x, w.b.x]), ys = floor.walls.flatMap((w) => [w.a.y, w.b.y]);
+  const x0 = Math.min(...xs) - 1.5, y0 = Math.min(...ys) - 1.5, W = Math.ceil((Math.max(...xs) + 1.5 - x0) * s), H = Math.ceil((Math.max(...ys) + 1.5 - y0) * s);
+  const g = new Uint8Array(W * H).fill(255);
+  const rect = (ax, ay, bx, by, v) => {
+    for (let y = Math.max(0, Math.round((Math.min(ay, by) - y0) * s)); y < Math.min(H, Math.round((Math.max(ay, by) - y0) * s)); y++) {
+      for (let x = Math.max(0, Math.round((Math.min(ax, bx) - x0) * s)); x < Math.min(W, Math.round((Math.max(ax, bx) - x0) * s)); x++) g[y * W + x] = v;
+    }
+  };
+  for (const w of floor.walls) { const h = w.thickness / 2; rect(Math.min(w.a.x, w.b.x) - h, Math.min(w.a.y, w.b.y) - h, Math.max(w.a.x, w.b.x) + h, Math.max(w.a.y, w.b.y) + h, 0); }
+  for (const o of floor.openings) {
+    const w = floor.walls.find((q) => q.id === o.wallId), L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y), ux = (w.b.x - w.a.x) / L, uy = (w.b.y - w.a.y) / L;
+    const cx = w.a.x + ux * o.t, cy = w.a.y + uy * o.t, hw = o.width / 2, h = w.thickness / 2 + 0.02, hor = Math.abs(uy) < 0.5;
+    if (hor) rect(cx - hw, cy - h, cx + hw, cy + h, 255); else rect(cx - h, cy - hw, cx + h, cy + hw, 255);
+    if (o.kind === 'window') for (const f of [-0.5, 0, 0.5]) {
+      if (hor) rect(cx - hw, cy + f * h - 0.5 / s, cx + hw, cy + f * h + 1.5 / s, 0); else rect(cx + f * h - 0.5 / s, cy - hw, cx + f * h + 1.5 / s, cy + hw, 0);
+    }
+  }
+  const row = Math.ceil((W * 3) / 4) * 4, buf = Buffer.alloc(54 + row * H);
+  buf.write('BM'); buf.writeUInt32LE(buf.length, 2); buf.writeUInt32LE(54, 10); buf.writeUInt32LE(40, 14);
+  buf.writeInt32LE(W, 18); buf.writeInt32LE(-H, 22); buf.writeUInt16LE(1, 26); buf.writeUInt16LE(24, 28); buf.writeUInt32LE(row * H, 34);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = g[y * W + x], i = 54 + y * row + x * 3; buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; }
+  return buf;
+}
 
 // Playwright: the project's own if installed, else the one installed globally (require resolves both)
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -44,6 +71,43 @@ try {
   for (const w of ['south', 'north', 'i1', 'i4']) if (!wallsHtml.includes(`Wall ${w} `)) errors.push(`house: no drawing of wall ${w}`);
   await page.screenshot({ path: path.join(out, 'app-house-walls.png'), fullPage: true });
   console.log(`ui: house ${house0} → ${house1}`);
+  // draw a house from an empty plan in the editor: outline 10 x 8 m, one interior wall, a door and a window
+  await page.selectOption('#template', 'blank');
+  await page.waitForTimeout(300);
+  await page.click('.tabs button[data-tab="edit"]');
+  await page.evaluate(() => document.querySelector('.ed-svg').scrollIntoView({ block: 'end' }));
+  const clickAt = async (x, y) => {
+    const p = await page.evaluate(([x, y]) => { const svg = document.querySelector('.ed-svg'), q = svg.createSVGPoint(); q.x = x; q.y = -y; const r = q.matrixTransform(svg.getScreenCTM()); return [r.x, r.y]; }, [x, y]);
+    await page.mouse.click(p[0], p[1]);
+    await page.waitForTimeout(150);
+  };
+  await page.click('[data-mode="exterior"]');
+  for (const [x, y] of [[-5000, -4000], [5000, -4000], [5000, 4000], [-5000, 4000], [-5000, -4000]]) await clickAt(x, y);
+  await page.click('[data-mode="interior"]');
+  await clickAt(0, -4000); await clickAt(0, 4000);
+  await page.click('[data-mode="door"]'); await clickAt(-2500, -4000);
+  await page.click('[data-mode="window"]'); await clickAt(2500, 4000);
+  const drawn = await page.textContent('#status');
+  const nWalls = await page.$$eval('#form tr', (rows) => rows.filter((r) => /exterior|interior/.test(r.textContent)).length);
+  if (!/ 0 errors/.test(drawn ?? '') || nWalls !== 5) errors.push(`drawn house: ${nWalls} walls, ${drawn}`);
+  await page.screenshot({ path: path.join(out, 'app-editor.png') });
+  await page.click('#undo'); await page.waitForTimeout(300);
+  if ((await page.textContent('#status')) === drawn) errors.push('undo did not change the result');
+  // import a plan image of the reference house; the calibration asks for the outside width
+  page.removeAllListeners('dialog');
+  page.on('dialog', (d) => d.accept(d.type() === 'prompt' && d.message().startsWith('Width') ? '12118' : undefined));
+  const bmp = path.join(out, 'plan-import.bmp');
+  fs.writeFileSync(bmp, planBmp(toFloor(project.referenceHouse(), rules.buildUps)));
+  await page.setInputFiles('#import', bmp);
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts') && document.querySelector('#tab-edit.on'), null, { timeout: 30000 });
+  await page.waitForTimeout(300);
+  const imported = await page.textContent('#status');
+  const ext = await page.$$eval('#form tr', (rows) => rows.filter((r) => r.textContent.includes('exterior')).length);
+  if (ext !== 4) errors.push(`imported plan: ${ext} exterior walls instead of 4 (${imported})`);
+  await page.screenshot({ path: path.join(out, 'app-import.png') });
+  console.log(`ui: drawn ${drawn}; imported ${imported}`);
+  page.removeAllListeners('dialog');
+  page.on('dialog', (d) => d.accept());
   // the garden shed
   await page.click('.tabs button[data-tab="checks"]');
   await page.selectOption('#template', 'friggebod');

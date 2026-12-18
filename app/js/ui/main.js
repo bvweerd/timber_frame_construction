@@ -9,6 +9,9 @@ import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
 import { planDrawing } from '../output/plandrawing.js';
+import { PlanEditor } from './planeditor.js';
+import { importImage } from './importer.js';
+import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable } from '../output/tables.js';
 
 const t = (s) => s;                                   // translations follow in phase 11 (English is the key)
@@ -28,10 +31,22 @@ function initial() {
   } catch (e) { console.warn('Could not read the saved project', e); }
   return referenceHouse();
 }
-const TEMPLATES = { house: referenceHouse, friggebod };
+/** A house with an empty plan, to draw from scratch. */
+function blankHouse() {
+  const p = referenceHouse();
+  Object.assign(p.building, { walls: [], openings: [], rooms: [] });
+  p.name = 'New house';
+  return p;
+}
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, friggebod };
 
-let project = initial(), res = null, firstView = true;
+let project = initial(), res = null, firstView = true, lastParts = 0;
 const viewer = new Viewer($('#view3d'));
+// undo/redo: whole-project snapshots (a project is a few kB)
+const undo = [], redo = [];
+const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
+const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); form(); update(); };
+const editor = new PlanEditor($('#tab-edit'), { project: () => project, rules, t, change, commit: () => { form(); update(); } });
 
 function form() {
   const B = project.building, house = project.kind === 'house';
@@ -63,9 +78,9 @@ function form() {
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
   const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${t(w.exterior ? 'exterior' : 'interior')}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>
-    <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Drawing and importing a floor plan follow (phase 3); until then edit the walls in a saved project file.')}</p>` : '';
+    <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Draw and change them in the tab Edit plan, or import a plan image or a home_electrical_plans project.')}</p>` : '';
   $('#form').innerHTML = `
-    <label>${t('Template')} <select id="template">${options([['house', 'House (floor plan)'], ['friggebod', 'Garden shed']], house ? 'house' : 'friggebod')}</select></label>
+    <label>${t('Template')} <select id="template">${options([['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['friggebod', 'Garden shed']], house ? (B.walls.length ? 'house' : 'blank') : 'friggebod')}</select></label>
     <label>${t('Building type')} <select data-path="settings.buildingType">${types}</select></label>
     ${size}
     ${roof}
@@ -89,11 +104,13 @@ function set(path, value) {
 function update() {
   localStorage.setItem(KEY, JSON.stringify(project));
   res = run(project, cat, rules);
-  viewer.show(res, !firstView); firstView = false;
+  viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
   $('#tab-checks').innerHTML = messagesTable(res, t);
   $('#tab-plan').innerHTML = planDrawing(res.model, t);
+  for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
+  if (project.kind === 'house') editor.render();
   $('#tab-structure').innerHTML = structureTable(res, t);
   $('#tab-walls').innerHTML = [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
   $('#tab-parts').innerHTML = partsTable(res, t);
@@ -105,8 +122,9 @@ $('#form').addEventListener('change', (e) => {
   const el = /** @type {HTMLInputElement} */ (e.target);
   if (el.id === 'template') {
     if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
-    project = TEMPLATES[el.value](); firstView = true; form(); update(); return;
+    change(); project = TEMPLATES[el.value](); firstView = true; form(); update(); return;
   }
+  change();
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
@@ -121,6 +139,7 @@ $('#form').addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target);
   const nextId = (p) => `${p}${1 + Math.max(0, ...project.building.openings.filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
   const wall = project.kind === 'house' ? project.building.walls.find((w) => w.exterior)?.id : 'back';
+  if (el.dataset.del || el.id === 'add-window' || el.id === 'add-door') change();
   if (el.dataset.del) project.building.openings.splice(Number(el.dataset.del), 1);
   else if (el.id === 'add-window') project.building.openings.push({ id: nextId('w'), wall, kind: 'window', centre: 0, width: 700, height: 800, sill: null, header: 'auto' });
   else if (el.id === 'add-door') project.building.openings.push({ id: nextId('d'), wall, kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' });
@@ -132,7 +151,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   b.classList.add('on'); $(`#tab-${/** @type {HTMLElement} */ (b).dataset.tab}`).classList.add('on');
 });
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
-$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { project = project.kind === 'house' ? referenceHouse() : friggebod(); firstView = true; form(); update(); } });
+$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); project = project.kind === 'house' ? referenceHouse() : friggebod(); firstView = true; form(); update(); } });
 $('#save').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));
@@ -141,7 +160,47 @@ $('#save').addEventListener('click', () => {
 $('#open').addEventListener('change', async (e) => {
   const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
   if (!f) return;
-  try { project = normalise(JSON.parse(await f.text())); firstView = true; form(); update(); } catch (err) { alert(`${t('Could not open the project')}: ${err.message}`); }
+  try {
+    const doc = JSON.parse(await f.text());
+    change();
+    if (doc.buildings) {
+      // a home_electrical_plans project: its first floor becomes the plan of a house
+      const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
+      const r = fromFloor(floorOf(doc), { buildUps: rules.buildUps, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
+      if (!r.project) throw new Error(r.messages.join(' '));
+      project = r.project;
+      if (r.messages.length) alert(r.messages.join('\n'));
+    } else project = normalise(doc);
+    firstView = true; form(); update();
+  } catch (err) { undo.pop(); alert(`${t('Could not open the project')}: ${err.message}`); }
+});
+$('#import').addEventListener('change', async (e) => {
+  const input = /** @type {HTMLInputElement} */ (e.target), f = input.files?.[0];
+  if (!f) return;
+  $('#status').textContent = t('Reading the plan …');
+  try {
+    const bu = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
+    const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d) });
+    if (!r.project) throw new Error(r.messages.join(' '));
+    change(); project = r.project; editor.background = r.background; firstView = true; form(); update();
+    for (const b of document.querySelectorAll('.tabs button')) /** @type {HTMLElement} */ (b).classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === 'edit');
+    for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x.id === 'tab-edit');
+    if (r.messages.length) alert(r.messages.join('\n'));
+  } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
+  input.value = '';
+});
+$('#export-el').addEventListener('click', () => {
+  if (project.kind !== 'house') return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps), null, 2)], { type: 'application/json' }));
+  a.download = `${project.name.replace(/[^\w-]+/g, '_')}-electrical.json`; a.click();
+});
+$('#undo').addEventListener('click', () => restore(undo, redo));
+$('#redo').addEventListener('click', () => restore(redo, undo));
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || /INPUT|SELECT|TEXTAREA/.test(/** @type {HTMLElement} */ (e.target).tagName)) return;
+  if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); restore(undo, redo); }
+  if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
 $('#share').addEventListener('click', async () => {
   const url = `${location.origin}${location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;

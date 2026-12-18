@@ -23,8 +23,20 @@ Ported from Buildplans at commit `81a40a9` (2026-12-18):
 | `catalog/*.yaml` | `catalogus/virke_se.yaml`, `catalogus/bevestiging_se.yaml` | keys in English; only what the generators use; units (windows, doors) new |
 | `rules/framing.yaml` | numbers in `ontwerpen/tuinhuis.js` | now data with source and `verify` |
 
-From [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans): the approach (project JSON with
-`origin`/`pinned`, rules as YAML, layer tool, vendored `app/vendor/js-yaml.mjs`), not yet code. The floor plan
-editor, its image/PDF import and the floor format follow in phase 3 (docs/plan.md §4).
+From [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) at commit `33aac30` (2026-12-18): the
+approach (project JSON with `origin`/`pinned`, rules as YAML, layer tool, vendored `app/vendor/js-yaml.mjs`) and:
+
+| Here | home_electrical_plans source | Notes |
+|---|---|---|
+| `app/js/import/detect.js` | `app/js/import/detect.js` | same behaviour; `detectPlan` split into `extendEnds` and `classify` (functions ≤ 150 lines) |
+| `app/js/import/rooms.js` | `app/js/import/rooms.js` | unchanged (`roomAt`) |
+| `app/js/import/geom2d.js` | `app/js/core/geom.js` | only the helpers the import and editor use |
+| `app/js/ui/importer.js` | `app/js/ui/importer.js` | `fileToCanvas`, `canvasToDataUrl`; **changed**: calibration by the outside width instead of OCR of room names (OCR later) |
+| `app/js/core/planedit.js` | `app/js/ui/edit.js` | `jointAt`, `moveWall` (corners and T-junctions follow), openings keep their place; **changed**: mm with `[x, y]` points, and a dragged corner keeps the plan orthogonal |
+| `app/js/ui/planeditor.js` | `app/js/ui/canvas.js` (modes) | rewritten as a small SVG editor: select/drag, exterior and interior walls, door, window, room |
+| `tools/detect.mjs` | `tools/detect-check.mjs` | the drawing of test plans; **changed**: our generated houses, no pngjs (RGBA in memory), the house is generated from the result |
+
+`app/js/import/electrical.js` (the floor format ⇄ house project) is new: the electrical app draws walls as centre
+lines with a thickness in metres (y down), this app keeps the outside of the framing in mm (y up).
 
 When a ported module changes in Buildplans, port the change here and update this table.

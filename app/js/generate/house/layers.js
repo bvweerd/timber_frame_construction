@@ -78,7 +78,7 @@ function cavity(h, w, A, l, opens, frame, behind) {
   // battens only where this wall's frame is behind them (not in the corner extension of the outer layers)
   // nor beyond the cavity's own end (at a reflex corner the frame runs on behind the other wall)
   const [g0, g1] = extent(w, frame), f0 = Math.max(g0, u0), f1 = Math.min(g1, u1);
-  const centres = [f0 + wd / 2, ...gridCentres(f0 + wd, f1 - wd, frame.spacing, frame.stagger ?? 0), f1 - wd / 2];
+  const centres = [f0 + wd / 2, ...gridCentres(f0 + 1.5 * wd, f1 - 1.5 * wd, frame.spacing, frame.stagger ?? 0), f1 - wd / 2];
   for (const c of centres) {
     let pieces = [[0, H]];
     for (const o of opens) if (c + wd / 2 > o.u0 && c - wd / 2 < o.u1) pieces = pieces.flatMap(([z0, z1]) => (z0 < o.z1 && z1 > o.z0 ? [[z0, o.z0], [o.z1, z1]] : [[z0, z1]]));
