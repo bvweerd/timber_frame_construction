@@ -16,6 +16,8 @@ const CASES = [
   ['reference-house', project.referenceHouse()],
   (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_crossed'; return ['reference-house-crossed', p]; })(),
   (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_parallel'; return ['reference-house-parallel', p]; })(),
+  ['two-storeys', project.twoStorey()],
+  ['storey-and-a-half', project.storeyAndHalf()],
   (() => { const r = rng(7); let p; do p = randomHouse(r); while (p.building.walls.filter((w) => w.exterior).length !== 6); return ['generated-l-house', p]; })(),
 ];
 const r1 = (x) => Math.round(x * 10) / 10;
