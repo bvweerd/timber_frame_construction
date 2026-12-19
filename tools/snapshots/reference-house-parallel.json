@@ -17,6 +17,8 @@
   "[info] strength.racking: Racking, wind along x: wind 28.1 kN (design) on 39.2 m²; sheathed walls along x, utilisation 51 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.racking: Racking, wind along y: wind 34.8 kN (design) on 64.1 m²; sheathed walls along y, utilisation 70 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.43 kN/m², net -0.52 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] energy.um: Energy: Um 0.181 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
+  "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 95 (BBR 9:2 (BFS 2020:4), Atemp 104 m²), monthly method in the reference climate (Stockholm).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
