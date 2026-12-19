@@ -251,6 +251,103 @@ export function extension() {
 }
 
 /**
+ * A two-storey house (2-plan) of 9.6 × 7.2 m: on the ground storey the living room and kitchen across the back, a
+ * bedroom, the hall with the stair and a bathroom at the front; upstairs three bedrooms, a bathroom and a landing. The
+ * intermediate floor spans from the front and back walls to the load-bearing interior wall i1 (interior 95) in the
+ * middle; the stairs opening lies in the front half of the floor (docs/variants.md).
+ * @returns {HouseProject}
+ */
+export function twoStorey() {
+  const p = referenceHouse(), X = 4800, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  const up = (id) => `${id}2`;
+  p.name = 'Two-storey house (2 × 69 m²)';
+  Object.assign(p.building, {
+    wallHeight: 2500,
+    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [-1800, -Y], [-1800, 0]), int('i3', [2400, -Y], [2400, 0])],
+    openings: [
+      opening('d1', 'south', 'door', -500, 1000, 2100),                        // front door into the hall
+      opening('w1', 'south', 'window', -3300, 1200, 1300),                     // bedroom 1
+      opening('w2', 'south', 'window', 3600, 600, 600, { sill: 1500 }),        // bathroom
+      opening('d2', 'north', 'door', 2400, 2400, 2100),                        // patio door (x = −2400)
+      opening('w3', 'north', 'window', -3000, 1600, 1100),                     // kitchen (x = 3000)
+      opening('w4', 'east', 'window', 1800, 1200, 1300),                       // kitchen
+      opening('w5', 'west', 'window', -1800, 1200, 1300),                      // living (y = 1800)
+      opening('d3', 'i1', 'door', -1100, 900, 2100),                           // hall → living
+      opening('d4', 'i2', 'door', -800, 900, 2100),                            // bedroom 1
+      opening('d5', 'i3', 'door', -800, 900, 2100),                            // bathroom
+    ],
+    rooms: [
+      { id: 'r1', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, 0], [-X, 0]] },
+      { id: 'r2', name: 'Hall', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, 0], [-1800, 0]] },
+      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
+      { id: 'r4', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
+    ],
+    storeys: [{
+      id: 'upper', wallHeight: 2400,
+      walls: [...box(X, Y).map((w) => ({ ...w, id: up(w.id) })), int('j1', [-1800, -Y], [-1800, Y]), int('j2', [-X, 0], [-1800, 0]), int('j3', [2400, -Y], [2400, Y]), int('j4', [2400, 0], [X, 0])],
+      openings: [
+        opening('w11', 'south2', 'window', -3300, 1200, 1300),                 // bedroom 2
+        opening('w12', 'south2', 'window', 300, 1000, 1200),                   // landing
+        opening('w13', 'south2', 'window', 3600, 600, 600, { sill: 1500 }),    // bathroom
+        opening('w14', 'north2', 'window', 3300, 1200, 1300),                  // bedroom 3 (x = −3300)
+        opening('w15', 'north2', 'window', -300, 1000, 1200),                  // landing
+        opening('w16', 'north2', 'window', -3600, 1200, 1300),                 // bedroom 4 (x = 3600)
+        opening('w17', 'east2', 'window', 1800, 1000, 1300),                   // bedroom 4
+        opening('w18', 'west2', 'window', -1800, 1000, 1300),                  // bedroom 3 (y = 1800)
+        opening('w19', 'west2', 'window', 1800, 1000, 1300),                   // bedroom 2 (y = −1800)
+        opening('d11', 'j1', 'door', -2600, 900, 2100),                        // bedroom 2
+        opening('d12', 'j1', 'door', 2600, 900, 2100),                         // bedroom 3
+        opening('d13', 'j3', 'door', -2600, 900, 2100),                        // bathroom
+        opening('d14', 'j3', 'door', 2600, 900, 2100),                         // bedroom 4
+      ],
+      rooms: [
+        { id: 'r11', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, 0], [-X, 0]] },
+        { id: 'r12', name: 'Bedroom 3', type: 'bedroom', poly: [[-X, 0], [-1800, 0], [-1800, Y], [-X, Y]] },
+        { id: 'r13', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },
+        { id: 'r14', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
+        { id: 'r15', name: 'Bedroom 4', type: 'bedroom', poly: [[2400, 0], [X, 0], [X, Y], [2400, Y]] },
+      ],
+      // a straight stair along x, arriving at the west end of the opening (x = −1000)
+      stairs: { x0: -1000, y0: -1400, x1: 2200, y1: -400 },
+    }],
+  });
+  return p;
+}
+
+/**
+ * A storey and a half (1½-plan) of 9.6 × 7.2 m: the ground storey of the two-storey house, upstairs knee walls of
+ * 1200 mm under a 38° roof of rafters on a glulam ridge beam (a sloping ceiling); two bedrooms at the gables with
+ * windows in the gables, a bathroom and the landing. The interior walls upstairs run up to the sloping ceiling.
+ * @returns {HouseProject}
+ */
+export function storeyAndHalf() {
+  const p = twoStorey(), X = 4800, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  p.name = 'Storey and a half (1½-plan, 69 + 69 m²)';
+  p.building.roof = { ...p.building.roof, pitch: 38, overhang: 400, structure: 'ridge_beam' };
+  p.building.storeys = [{
+    id: 'upper', wallHeight: 1200,
+    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [-1800, -Y], [-1800, Y], { buildUp: 'interior_95' }), int('j3', [2400, -Y], [2400, Y], { buildUp: 'interior_95' }), int('j4', [2400, 0], [X, 0])],
+    openings: [
+      opening('w21', 'west2', 'window', -1400, 900, 1100, { gable: true }),    // bedroom 2 (y = 1400)
+      opening('w22', 'west2', 'window', 1400, 900, 1100, { gable: true }),     // bedroom 2 (y = −1400)
+      opening('w23', 'east2', 'window', 1300, 900, 1000, { gable: true }),     // bedroom 3 (y = 1300)
+      opening('w24', 'east2', 'window', -1300, 600, 600, { gable: true }),     // bathroom (y = −1300)
+      opening('d21', 'j1', 'door', 1500, 900, 2000),                           // bedroom 2
+      opening('d22', 'j3', 'door', 1500, 900, 2000),                           // bedroom 3
+      opening('d23', 'j3', 'door', -1500, 900, 2000),                          // bathroom
+    ],
+    rooms: [
+      { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, Y], [-X, Y]] },
+      { id: 'r22', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },
+      { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
+      { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[2400, 0], [X, 0], [X, Y], [2400, Y]] },
+    ],
+    stairs: { x0: -1100, y0: -1400, x1: 2100, y1: -400 },
+  }];
+  return p;
+}
+
+/**
  * The reference house on a crawl space (krypgrund) instead of a slab: a timber floor 800 mm above the ground.
  * @returns {HouseProject}
  */
@@ -282,6 +379,7 @@ function normaliseHouse(doc) {
   b.walls = (B.walls ?? base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
   b.openings = (B.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
   b.rooms = (B.rooms ?? []).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
+  if (Array.isArray(B.storeys)) b.storeys = B.storeys.map((S, k) => ({ ...S, id: S.id ?? `storey${k + 2}`, walls: (S.walls ?? []).map((w, i) => ({ id: w.id ?? `s${k + 2}wall${i + 1}`, ...w, exterior: !!w.exterior })), openings: (S.openings ?? []).map((o, i) => ({ id: o.id ?? `s${k + 2}o${i + 1}`, ...o, header: o.header ?? 'auto' })), rooms: (S.rooms ?? []).map((r, i) => ({ id: r.id ?? `s${k + 2}r${i + 1}`, ...r })) }));
   return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: (doc.pins ?? []).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
 }
 

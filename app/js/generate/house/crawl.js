@@ -21,7 +21,7 @@ export function crawlFrame(outline) {
 }
 
 /** Pieces of the plan between the a-coordinates of its corners, each with its c-interval: { a0, a1, c0, c1 }. */
-function bands(P) {
+export function bands(P) {
   const as = [...new Set(P.map((p) => Math.round(p[0])))].sort((x, y) => x - y), out = [];
   for (let i = 0; i + 1 < as.length; i++) {
     const am = (as[i] + as[i + 1]) / 2, cs = [];
@@ -42,7 +42,7 @@ function bands(P) {
 const wallAt = (P, a, c) => P.some((p, k) => { const q = P[(k + 1) % P.length]; return Math.abs(p[0] - a) < 1 && Math.abs(q[0] - a) < 1 && Math.min(p[1], q[1]) - 1 < c && Math.max(p[1], q[1]) + 1 > c; });
 
 /** Does an edge of the outline at a overlap c0..c1? */
-const wallAlong = (P, a, c0, c1) => P.some((p, k) => { const q = P[(k + 1) % P.length]; return Math.abs(p[0] - a) < 1 && Math.abs(q[0] - a) < 1 && Math.min(p[1], q[1]) < c1 - 1 && Math.max(p[1], q[1]) > c0 + 1; });
+export const wallAlong = (P, a, c0, c1) => P.some((p, k) => { const q = P[(k + 1) % P.length]; return Math.abs(p[0] - a) < 1 && Math.abs(q[0] - a) < 1 && Math.min(p[1], q[1]) < c1 - 1 && Math.max(p[1], q[1]) > c0 + 1; });
 
 /** Joists and beams of one band by calculation: the fewest bays whose joists pass (and fit in a stock length). */
 function sizeBand(h, g) {
@@ -75,11 +75,11 @@ function sizeBand(h, g) {
 
 /**
  * Fundamental frequency of a floor of simply supported joists (EN 1995-1-1 eq. 7.5): f1 = π / (2 L²) · √(EI / m),
- * EI per metre of width, m the mass of the permanent load per m² (the joists included).
+ * EI per metre of width, m the mass of the permanent load g (kN/m²) per m² (the joists included).
  */
-export function frequency(S, depth, L, spacing, density) {
+export function frequency(S, depth, L, spacing, density, g = S.dead_loads.floor) {
   const E = S.timber.C24.E_0_mean * 1e6, I = (0.045 * (depth / 1000) ** 3) / 12 / (spacing / 1000);
-  const m = (S.dead_loads.floor * 1000) / 9.81 + (0.045 * depth / 1000 * density) / (spacing / 1000);
+  const m = (g * 1000) / 9.81 + (0.045 * depth / 1000 * density) / (spacing / 1000);
   return (Math.PI / (2 * (L / 1000) ** 2)) * Math.sqrt((E * I) / m);
 }
 

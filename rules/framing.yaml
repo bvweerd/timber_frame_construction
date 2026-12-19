@@ -29,6 +29,27 @@ house:
     wind_barrier: 12                # porous wood-fibre board (asfaboard) under the joists
     ground_eps_mm: 100              # EPS on the moisture barrier on the ground
     vent_spacing_mm: 4000           # one foundation vent (grundventil) at least every 4 m of foundation wall
+  # a second storey (2-plan) or a storey and a half (1½-plan): an intermediate floor (*mellanbjälklag*) on the top
+  # plates of the ground storey – rim joists on the outside edge of the load-bearing frame, floor joists across the
+  # short side of the plan by calculation (bending, shear, bearing, deflection, 8 Hz), on interior walls where one
+  # span is too long; chipboard on top, 95 mm sound insulation between, ceiling battens and plasterboard under.
+  # The stairs opening (*trapphål*) gets doubled trimmers and headers by calculation in joist hangers.
+  storey:
+    joist_depths: [170, 195, 220]   # 45 × … C24, flush: trimmers and headers are 2–3 of the same section
+    joist_spacings_mm: [600, 400, 300]
+    floor_board: 22                 # golvspånskiva 22 mm, glued and screwed
+    sound_insulation_mm: 95         # mineral wool between the joists (practice, Svenskt Trä bjälklag)
+    ceiling_battens: 28x70          # glespanel under the joists, c/c 300, for the plasterboard of the ceiling below
+    ceiling_batten_spacing_mm: 300
+    plate_screw_spacing_mm: 300     # bottom plates of the upper exterior walls into the rim joist (racking: sliding)
+    knee_wall_max_mm: 1600          # an upper storey with walls up to this height is a storey and a half (knee walls)
+    stairs:
+      min_width_mm: 900             # free width of a stair in a dwelling (BBR 8:232, practice 900)
+      headroom_mm: 2000             # free height above the stair (BBR 8:232)
+      rise_mm: 180                  # a comfortable straight stair in a house: 2 · rise + going ≈ 610 (practice)
+      going_mm: 250
+    source: "Svenskt Trä Träguiden (bjälklag, trapphål – växlar), BBR 8:232 (trappor), practice; verify per project"
+    verify: true
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
   source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus); crawl space: Weber/Leca grundläggningsanvisning, Svenskt Trä Träguiden (bjälklag), Fuktcentrum LTH (krypgrund)"
   verify: true

@@ -39,6 +39,32 @@ export function prepareRoof(h) {
   return R;
 }
 
+/**
+ * The top of an interior wall under a sloping ceiling (a storey and a half): along the wall from u = −500 to its
+ * length + 500, the underside of the ceiling (rafters − battens − plasterboard) and under the ridge beam its
+ * underside; local z above zBase. A polyline [[u, z]] (a vertical step where the beam begins), or null.
+ */
+export function ceilingLine(h, R, w, zBase) {
+  if (!R.ok || !R.ridgeBeam) return null;
+  const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  const s = h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
+  if (!s || !info?.beam) return null;
+  const cm = (s.c0 + s.c1) / 2, bw = info.beam.width, zU = (c) => underside(s, h.H, R.tan)(c) + R.lift, zb = zU(cm - bw / 2) - info.beam.depth;
+  const z = (c) => (Math.abs(c - cm) < bw / 2 - 0.5 ? zb : zU(c) - 41) - zBase;
+  if (Math.abs(A[1] - B[1]) < 1) return [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg;
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, cm, cm - bw / 2, cm + bw / 2].map(uOf).sort((p, q) => p - q);
+  const out = [];
+  let edges = 0;
+  for (const u of cs) {
+    const c = A[1] + sg * u, edge = Math.abs(Math.abs(c - cm) - bw / 2) < 0.5;
+    if (!edge) { out.push([u, z(c)]); continue; }
+    const outside = zU(c) - 41 - zBase, low = zb - zBase;     // under the ceiling, under the beam
+    out.push(...(edges++ === 0 ? [[u, outside], [u, low]] : [[u, low], [u, outside]]));
+  }
+  return out;
+}
+
 /** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
 function wallAcross(h, F, a, c) {
   for (const w of h.walls) {
@@ -130,6 +156,7 @@ export function buildRoof(h, R, members) {
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
+  for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} is not in an exposed gable of a roof with rafters on a ridge beam (wall ${o.wall}); a gable window needs a gable wall across the ridge and the ridge-beam roof.`, 'opening.gable');
   ceiling(h, R, out);
   roofQuantities(h, R, out);
   return out;
@@ -176,6 +203,11 @@ function rafterRoof(h, R, g, info, members) {
     A.box('Ridge beam', info.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
   });
   for (const p of info.posts) {
+    // an interior wall that runs up to the sloping ceiling carries the beam on its post studs and top plate
+    if (p.w.top) {
+      for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, cm + sd * bw / 2, zb - bd), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `wall ${p.w.id} – ridge beam` });
+      continue;
+    }
     A.box('Ridge post', p.section ?? '90x135', [p.a0, cm - p.pd / 2, H], [p.a0 + p.pw, cm + p.pd / 2, zb - bd], { groups: ['glulam'], origin: 'rule:roof.post', element: `roof/${s.id}/post/${Math.round(p.a0)}` });
     for (const dc of [-p.pd / 4, p.pd / 4]) {
       A.screw([p.a0 + p.pw / 2, cm + dc, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 40, type: 'structural_screw_6', label: 'ridge post – top plate (toe screws + angle brackets)' });
@@ -196,9 +228,12 @@ function rafterRoof(h, R, g, info, members) {
   for (const e of [0, 1]) {
     if (s.ends[e]) continue;
     const a = e === 0 ? xs[0] : xs[xs.length - 1], post = info.posts[e === 0 ? 0 : info.posts.length - 1];
+    const wins = gableWindows(h, R, g, e);
+    for (const o of wins) gableWindow(h, R, g, a, o, hr);
     for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
       const c0 = c - 22.5, c1 = c + 22.5;
       if (c1 > cm - post.pd / 2 - 10 && c0 < cm + post.pd / 2 + 10) continue;
+      if (wins.some((o) => c1 > o.c0 - 55 && c0 < o.c1 + 55)) continue;
       const zt = Math.min(zU(c0), zU(c1));
       if (zt - H < 150) continue;
       A.part('Gable stud', '45x95', [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
@@ -207,6 +242,61 @@ function rafterRoof(h, R, g, info, members) {
     }
   }
   if (s.ends.some(Boolean) && [0, 1].some((e) => s.ends[e] && exposure(h, R, g, e).length)) b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
+}
+
+/**
+ * Windows in the gable of a storey and a half (`gable: true` on an opening of a gable wall of the top storey): above
+ * the top plate of the wall, under the sloping ceiling. In the frame of the strip: { o, c0, c1, z0, z1 }.
+ */
+function gableWindows(h, R, g, e) {
+  const { b, H } = h, { s, zU } = g, a = e === 0 ? s.a0 : s.a1, out = [];
+  for (const o of h.gableList ?? []) {
+    const w = h.walls.find((x) => x.id === o.wall);
+    if (!w) continue;
+    const P = [w.a[0] + w.u[0] * (w.len / 2 + o.centre), w.a[1] + w.u[1] * (w.len / 2 + o.centre)], [aw, c] = R.F.ac(P);
+    if (Math.abs(aw - a) > 1) continue;
+    o.placed = true;
+    const c0 = c - o.width / 2, c1 = c + o.width / 2, z0 = H, z1 = H + (o.height ?? 1200);
+    const post = R.strip.get(s.id)?.posts?.[e === 0 ? 0 : R.strip.get(s.id).posts.length - 1], cm = (s.c0 + s.c1) / 2;
+    if (Math.min(zU(c0 - 45), zU(c1 + 45)) < z1 + 95 + 50) { b.message('error', `Gable window ${o.id}: its head at ${Math.round(z1 - H)} mm above the wall plate does not fit under the sloping roof there; make it lower or move it to the middle of the gable.`, 'opening.gable'); continue; }
+    if (post && c1 + 45 > cm - post.pd / 2 - 10 && c0 - 45 < cm + post.pd / 2 + 10) { b.message('error', `Gable window ${o.id} is where the post of the ridge beam stands; move it to one side of the middle.`, 'opening.gable'); continue; }
+    if (c0 - 45 < s.c0 + 200 || c1 + 45 > s.c1 - 200) { b.message('error', `Gable window ${o.id} does not fit in the gable of wall ${o.wall}.`, 'opening.gable'); continue; }
+    out.push({ o, w, c0, c1, z0, z1 });
+  }
+  return out;
+}
+
+/** A window in the gable framing: trimmer studs to the end rafter, a header, cripple studs above it. */
+function gableWindow(h, R, g, a, win, hr) {
+  const { s, zU } = g, A = R.A, { c0, c1, z1 } = win, H = h.H, STRUCT = { groups: ['structural'] };
+  const stud = (name, role, x0, x1, za, zb, key) => A.part(name, '45x95', [[a, x0, za], [a, x1, za], [a, x1, zb(x1)], [a, x0, zb(x0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: `rule:roof.${role}`, element: `roof/${s.id}/gable/${win.o.id}/${key}`, length: Math.max(zb(x0), zb(x1)) - za, note: role === 'gableTrimmer' ? 'top cut sloping under the rafter' : undefined });
+  for (const [i, x0] of [[0, c0 - 45], [1, c1]]) {
+    stud('Gable trimmer stud', 'gableTrimmer', x0, x0 + 45, H, zU, `trimmer${i}`);
+    A.screw([a + 22.5, x0 + 22.5, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
+    A.screw([a + 22.5, x0 + 22.5, zU(x0 + 22.5) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
+  }
+  // the end rafter spans over the window: the header only closes the frame for the window and the cladding
+  A.part('Gable window header', '45x95', [[a, c0, z1], [a, c1, z1], [a, c1, z1 + 95], [a, c0, z1 + 95]], [1, 0, 0], [0, 1, 0], { ...STRUCT, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header`, note: 'not load-bearing: the end rafter spans over the window' });
+  for (const [x, d] of [[c0 - 45, 1], [c1 + 45, -1]]) A.screw([a + 22.5, x, z1 + 47], [0, d, 0], { through: 45, receive: 95, penetration: 50, type: 'structural_screw_5', label: 'gable trimmer – header', pair: true });
+  for (let c = c0 + 300; c < c1 - 100; c += 600) {
+    if (zU(c - 22.5) - (z1 + 95) < 150) continue;
+    stud('Gable cripple stud', 'gableCripple', c - 22.5, c + 22.5, z1 + 95, zU, `cripple${Math.round(c)}`);
+    A.screw([a + 22.5, c, z1 + 95 + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'cripple stud – header (toe screws)' });
+  }
+}
+
+/** A convex polygon in (c, z) clipped to lo ≤ c ≤ hi and z ≥ zmin (Sutherland–Hodgman). */
+function clip(poly, lo, hi, zmin = -Infinity) {
+  const by = (pts, inside, cross) => pts.flatMap((p, i) => {
+    const q = pts[(i + 1) % pts.length], a = inside(p), c = inside(q);
+    return a ? (c ? [q] : [cross(p, q)]) : (c ? [cross(p, q), q] : []);
+  });
+  const atC = (x) => (p, q) => [x, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])];
+  const atZ = (z) => (p, q) => [p[0] + ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]), z];
+  let out = by(poly, (p) => p[0] >= lo, atC(lo));
+  if (out.length) out = by(out, (p) => p[0] <= hi, atC(hi));
+  if (out.length && zmin > -Infinity) out = by(out, (p) => p[1] >= zmin, atZ(zmin));
+  return out.length >= 3 ? out : [];
 }
 
 /** The roof planes: boarding and covering as shapes, from the ridge to the eaves. */
@@ -255,9 +345,15 @@ function gables(h, R, g, out) {
   for (const e of [0, 1]) {
     const a = e === 0 ? s.a0 : s.a1, dir = e === 0 ? -1 : 1;
     let m2 = 0;
-    for (const q of exposure(h, R, g, e)) {
-      b.shape({ name: 'Gable cladding', poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
-      for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
+    const wins = R.ridgeBeam ? gableWindows({ ...h, b: { message() {} } }, R, g, e) : [];
+    for (const q0 of exposure(h, R, g, e)) {
+      // around the gable windows: strips beside them and the piece above each
+      const cs = [...new Set([Math.min(...q0.map((p) => p[0])), ...wins.flatMap((x) => [x.c0, x.c1]), Math.max(...q0.map((p) => p[0]))])].sort((x, y) => x - y);
+      const pieces = cs.slice(1).map((c1, i) => { const win = wins.find((x) => Math.abs(x.c0 - cs[i]) < 1); return clip(q0, cs[i], c1, win ? win.z1 : -Infinity); }).filter((q) => q.length);
+      for (const q of pieces) {
+        b.shape({ name: 'Gable cladding', poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+        for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
+      }
     }
     m2 = Math.abs(m2) / 1e6;
     if (m2 < 0.05) continue;

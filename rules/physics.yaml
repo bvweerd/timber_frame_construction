@@ -42,6 +42,7 @@ thermal_bridges:
   crawl_edge: 0.06          # timber floor on the sill of a crawl-space wall
   outer_corner: 0.03        # per metre of height
   wall_ceiling: 0.04        # top of the wall under a cold attic or the rafters
+  intermediate_floor: 0.02  # rim joist of an intermediate floor, insulated on its inside, in the wall line
   opening: 0.03             # perimeter of a window/door set in the insulation plane
   source: "practice: Isover 'Köldbryggor i småhus' and Sveriges Byggindustrier 'Energieffektiva byggnader', typical values 2026"
   verify: true

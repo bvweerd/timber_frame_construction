@@ -18,7 +18,7 @@ function openingQuads(model, F) {
     const outward = [-A.v[0], -A.v[1], 0];
     if (outward[0] * F.n[0] + outward[1] * F.n[1] < 0.7) continue;
     const off = -(L.spans?.[wall]?.[0] ?? 0) + 2;
-    const at = (u, z) => [A.o[0] + A.u[0] * u + outward[0] * off, A.o[1] + A.u[1] * u + outward[1] * off, L.zF + z];
+    const at = (u, z) => [A.o[0] + A.u[0] * u + outward[0] * off, A.o[1] + A.u[1] * u + outward[1] * off, (A.o[2] ?? L.zF) + z];
     for (const o of L.openings[wall] ?? []) out.push({ o, corners: [at(o.u0, o.z0), at(o.u1, o.z0), at(o.u1, o.z1), at(o.u0, o.z1)] });
   }
   return out;
@@ -55,6 +55,8 @@ function levels(out, marks, X, Z, xr) {
   }
 }
 const lv = (z) => (Math.round(z) === 0 ? '±0' : `+${Math.round(z).toLocaleString('sv-SE')}`);
+/** Level marks of the upper storeys: the top of each intermediate floor. */
+const storeyMarks = (L, t) => (L.storeys ?? []).slice(1).map((st) => [L.zF + st.z, `${lv(st.z)} ${t('floor')}`]);
 
 /**
  * @param {any} model @param {string} dir N, E, S or W: the side the building is seen from
@@ -79,7 +81,7 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   // ground: what lies under it is not seen
   out.push(`<rect x="0" y="${Z(zg)}" width="${W}" height="${Math.max(0, Hh - Z(zg))}" fill="#fff"/>`);
   out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
-  levels(out, [[L.zF, lv(0)], [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
+  levels(out, [[L.zF, lv(0)], ...storeyMarks(L, t), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   // overall width under the ground line
   const yd = Z(zg) + 22, own = items.filter((x) => x.d.layer !== 'existing'), [w0, , w1] = own.length ? bbox(own.map((x) => x.poly)) : [x0, 0, x1];
   out.push(`<line x1="${X(w0)}" y1="${yd}" x2="${X(w1)}" y2="${yd}" stroke="#333" stroke-width="0.6"/>${[w0, w1].map((x) => `<line x1="${X(x)}" y1="${yd - 5}" x2="${X(x)}" y2="${yd + 5}" stroke="#333"/>`).join('')}<text x="${X((w0 + w1) / 2)}" y="${yd - 4}" text-anchor="middle" font-size="10">${Math.round(w1 - w0)}</text>`);
@@ -134,7 +136,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
   out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
   const ceiling = L.zTop - 41;
-  levels(out, [[L.zF, lv(0)], [ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`], [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
+  levels(out, [[L.zF, lv(0)], ...storeyMarks(L, t), ...(L.storeys?.at(-1)?.knee ? [] : [[ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`]]), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
   out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}; ${esc(t('beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');

@@ -4,53 +4,102 @@
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent } from './plan.js';
 import { resolveOpenings } from './openings.js';
-import { frameVertical, frameHorizontal, screwCrossings, gridCentres } from './frame.js';
+import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } from './frame.js';
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
 import { roofStrips, frameOf } from './roofplan.js';
 import { houseLoads } from './openings.js';
-import { prepareRoof, buildRoof } from './roof.js';
+import { prepareRoof, buildRoof, ceilingLine } from './roof.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
 import { checkType } from '../summary.js';
+import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
 export function generateHouse(project, rules, b) {
   const B = project.building, H = B.wallHeight;
   const plan = resolvePlan(project, rules, b);
   const pins = (project.pins ?? []).filter((p) => p && typeof p === 'object');
-  const h = { project, rules, b, H, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
+  const h = { project, rules, b, H, z: 0, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
   const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
   h.strips = rs.strips; h.stripError = rs.error;
-  againstExisting(h);
+  const up = upperStoreys(project, b);
+  if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
+  if (!up.length) againstExisting(h);
   const loads = h.loads = houseLoads(h);
-  const R = prepareRoof(h);                         // before the walls: a ridge beam puts posts on them
-  h.openings = resolveOpenings(h).openings;
-  const openings = h.openings;
+  const hU = up.length ? upperContext(h, up[0]) : null;
+  const levels = h.levels = hU ? [h, hU] : [h];
+  if (hU) hU.levels = levels;
+  // the floor between the storeys first: its depth sets the height of the upper storey and the roof
+  const fl = h.floor = hU ? sizeFloor(h, hU) : null;
+  if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
+  const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.z + hU.H } : h;
+  const R = prepareRoof(hRoof);                     // before the walls: a ridge beam puts posts on them
+  if (hU) postsDown(h, hU);
+  // a storey and a half: its interior walls run up to the sloping ceiling (raked tops)
+  if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior)) w.top = ceilingLine(hRoof, R, w, hU.z) ?? undefined;
+  for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
   const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
+  if (hU) hU.foundation = slabInfo;
   const members = new Map(), axesOf = {};
-  for (const w of h.walls) {
-    const A = axes(b, { o: [w.a[0], w.a[1], 0], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
-    axesOf[w.id] = A;
-    members.set(w.id, wall(h, w, A, openings.get(w.id)));
+  for (const lv of levels) {
+    for (const w of lv.walls) {
+      if (lv === h && hU && w.exterior) w.topExtra = fl.zTop - H;     // the outer layers run on over the floor zone
+      const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
+      axesOf[w.id] = A;
+      members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
+    }
+    joints(lv, axesOf, members);
+    if (lv === h && fl) buildFloor(h, fl, hU);
   }
-  joints(h, axesOf, members);
-  const roof = buildRoof(h, R, members);
+  const roof = buildRoof(hRoof, R, members);
   stability(h, roof, members);
   physics(h, roof, members);
-  houseUnits(h);
+  for (const lv of levels) houseUnits(lv);
   buildSteps(h);
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
   footprint(h, roof);
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
-  b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm`);
+  b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
   return {
     members: new Map([...members].map(([id, m]) => [id, m.ref])), loads,
-    layout: layout(h, axesOf, slabInfo, roof),
+    layout: layout(h, axesOf, slabInfo, roof, top),
   };
+}
+
+/** The context of the upper storey: its own plan, walls and openings on the outline of the ground storey. */
+function upperContext(h, S) {
+  const { b, project, rules } = h;
+  const plan = resolvePlan({ ...project, building: { ...project.building, walls: S.walls } }, rules, b);
+  if (!sameOutline(h.outline, plan.outline)) b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a smaller upper storey is not generated yet).', 'storey.outline');
+  const ids = new Set(h.walls.map((w) => w.id));
+  for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
+  const H = S.wallHeight ?? project.building.wallHeight, knee = H <= rules.framing.house.storey.knee_wall_max_mm;
+  if (knee && project.building.roof.structure !== 'ridge_beam') b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam".`, 'storey.knee');
+  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, src: S, openingList: S.openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
+  h.otherWalls = new Set(plan.walls.map((w) => w.id));
+  return hU;
+}
+
+/**
+ * A post of the ridge beam on an upper wall stands on studs in the wall below it too, down to the foundation: the wall
+ * of the ground storey under the post (on the same line, or across it), clear of its ends. The floor gets squash
+ * blocks between them (storey.js).
+ */
+function postsDown(h, hU) {
+  const S = h.rules.structure, dw = S.safety.gamma_d[h.loads.safetyClass] * S.combination.g_610b * S.dead_loads.wall * hU.H / 1000;
+  for (const w of hU.walls.filter((x) => x.posts?.length)) for (const p of w.posts) {
+    const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u];
+    const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < 1 && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };
+    const cands = h.walls.filter((x) => at(x) != null), below = cands.find((x) => Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99) ?? cands[0];
+    if (!below) { h.b.message('error', `Ridge beam: the post on wall ${w.id} of the upper storey has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall there or choose trusses.`, 'storey.post'); continue; }
+    const q = { ...p, u: at(below), N: (p.N ?? 0) + dw * (2 * p.half) / 1000, wall: `${p.wall} (from the upper storey)`, fromAbove: w.id };
+    below.posts = [...(below.posts ?? []), q];
+    below.loadBearing = below.loadBearing || !below.exterior;
+  }
 }
 
 /** A roof strip whose gable end lies on an existing wall ends there: no overhang, no gable, a flashing. */
@@ -118,9 +167,12 @@ function wall(h, w, A, opens) {
 
 /** Screws at the junctions: exterior corners (end stud to end stud) and walls that join another wall (T). */
 function joints(h, axesOf, members) {
-  const { b, H, walls } = h;
-  const zs = [300, H / 2, H - 300];
+  const { b, walls } = h;
   for (const w of walls) {
+    // a raked wall: screws up to its lower end, and no higher than the wall it joins
+    const tgt = w.ends.map((J) => walls.find((x) => x.id === J.other));
+    const Hw = Math.min(...[w, ...tgt].filter(Boolean).map((x) => (x.top ? Math.min(topAt(x, 0), topAt(x, x.len)) - 100 : h.H)));
+    const H = Hw, zs = [300, H / 2, H - 300];
     const A = axesOf[w.id], ref = members.get(w.id).refLayer, ts = Number(ref.stud.split('x')[0]);
     const [u0, u1] = extent(w, ref);
     for (const e of [0, 1]) {
@@ -157,6 +209,7 @@ function buildSteps(h) {
   const { b, project } = h, B = project.building, ext = h.walls.find((w) => w.exterior)?.bu, rb = B.roof.structure === 'ridge_beam';
   const service = ext?.layers.some((l) => l.kind === 'frame' && l.role === 'service');
   b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals), sheath the outside with the wind barrier (joints on studs), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
+  if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nail plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
   b.step(rb
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
@@ -176,20 +229,23 @@ function houseUnits(h) {
     const id = o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house');
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
   }
+  for (const o of (h.gableList ?? []).filter((x) => x.placed)) b.unit(h.project.heated ? 'window_house' : 'window_unheated', o.width - 20, (o.height ?? 1200) - 20, `${o.id} in the gable of wall ${o.wall}`);
 }
 
 const rules0 = (h) => h.rules.framing.house;
 
 /** What the views need: the plane of each wall, the reference frame extents, openings, depths, rooms. */
-function layout(h, axesOf, slabInfo, roof) {
-  const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, lengths = {}, refLayer = {};
-  for (const w of h.walls) {
+function layout(h, axesOf, slabInfo, roof, top = h) {
+  const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, lengths = {}, refLayer = {}, storeyOf = {};
+  const levels = h.levels ?? [h];
+  for (const [k, lv] of levels.entries()) for (const w of lv.walls) {
     const A = axesOf[w.id];
+    storeyOf[w.id] = k;
     wallAxes[w.id] = { o: A.p(0, 0, 0), u: A.d(1, 0, 0), v: A.d(0, 1, 0) };
     const ref = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
     frames[w.id] = extent(w, ref);
     refLayer[w.id] = ref.role;
-    openings[w.id] = h.openings.get(w.id) ?? [];
+    openings[w.id] = [...(lv.openings.get(w.id) ?? []), ...(lv.gableList ?? []).filter((o) => o.placed && o.wall === w.id).map((o) => ({ id: o.id, kind: 'window', gable: true, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2, z0: lv.H, z1: lv.H + (o.height ?? 1200), width: o.width, height: o.height ?? 1200 }))];
     spans[w.id] = [Math.min(...w.layers.map((l) => l.p)), Math.max(...w.layers.map((l) => l.q))];
     exterior[w.id] = w.exterior;
     lengths[w.id] = w.len;
@@ -197,5 +253,7 @@ function layout(h, axesOf, slabInfo, roof) {
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
   const rects = roof.rects;
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
-  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
+  // the storeys: base, wall height, walls and rooms (the plan of each storey is drawn on its own)
+  const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee }));
+  return { kind: 'house', storeys, storeyOf, floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
 }

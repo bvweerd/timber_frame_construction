@@ -23,11 +23,14 @@ export function wallDrawing(wall, model, t = (s) => s) {
   // data-*: the scale, so the framing mode of the UI can turn a click into a place on the wall
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + 135}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
   out.push(`<text x="${pad}" y="20" font-size="14" font-weight="bold">${esc(t('Wall'))} ${esc(t(wall))} – ${Math.round(W)} × ${Math.round(H)} mm</text>`);
-  for (const o of openings[wall]) out.push(`<rect x="${X(o.u0)}" y="${Z(zF + o.z1)}" width="${(o.u1 - o.u0) * s}" height="${(o.z1 - o.z0) * s}" fill="${o.kind === 'door' ? '#f3e6d8' : '#e3f0f7'}" stroke="#7a9bb0" stroke-dasharray="4 3"/>`
+  // gable windows (1½) lie above the wall, in the gable framed with the roof
+  for (const o of openings[wall].filter((x) => !x.gable)) out.push(`<rect x="${X(o.u0)}" y="${Z(zF + o.z1)}" width="${(o.u1 - o.u0) * s}" height="${(o.z1 - o.z0) * s}" fill="${o.kind === 'door' ? '#f3e6d8' : '#e3f0f7'}" stroke="#7a9bb0" stroke-dasharray="4 3"/>`
     + `<text x="${X((o.u0 + o.u1) / 2)}" y="${Z(zF + (o.z0 + o.z1) / 2)}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(o.id)} ${Math.round(o.u1 - o.u0)} × ${Math.round(o.z1 - o.z0)}${o.kind === 'window' ? ` · ${esc(t('sill'))} ${Math.round(o.z0)}` : ''}</text>`);
   for (const m of members) {
     const pinned = /pinned/.test(m.name ?? '');
-    out.push(`<rect x="${X(m.u0)}" y="${Z(m.z1)}" width="${(m.u1 - m.u0) * s}" height="${(m.z1 - m.z0) * s}" fill="${FILL[m.role] ?? '#e6c88f'}" stroke="${pinned ? '#c0392b' : '#5b4a2e'}" stroke-width="${pinned ? 1.6 : 0.7}" data-role="${m.role}" data-u0="${m.u0}"><title>${esc(t(m.name ?? m.role))} ${Math.round(m.u1 - m.u0)} × ${Math.round(m.z1 - m.z0)} · u ${Math.round(m.u0 - f0)}</title></rect>`);
+    // a sloping member (a raked wall under the ceiling of a storey and a half) has its outline; the rest are rectangles
+    const shape = m.poly ? `<polygon points="${m.poly.map(([u, z]) => `${X(u).toFixed(1)},${Z(z).toFixed(1)}`).join(' ')}"` : `<rect x="${X(m.u0)}" y="${Z(m.z1)}" width="${(m.u1 - m.u0) * s}" height="${(m.z1 - m.z0) * s}"`;
+    out.push(`${shape} fill="${FILL[m.role] ?? '#e6c88f'}" stroke="${pinned ? '#c0392b' : '#5b4a2e'}" stroke-width="${pinned ? 1.6 : 0.7}" data-role="${m.role}" data-u0="${m.u0}"><title>${esc(t(m.name ?? m.role))} ${Math.round(m.u1 - m.u0)} × ${Math.round(m.z1 - m.z0)} · u ${Math.round(m.u0 - f0)}</title>${m.poly ? '</polygon>' : '</rect>'}`);
   }
   // stud positions from the start of the wall (left edge of each vertical member)
   const verticals = [...new Set(members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0).map((m) => Math.round(m.u0 - f0)))].sort((a, b) => a - b);

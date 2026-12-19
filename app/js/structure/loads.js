@@ -18,12 +18,13 @@ export function snow(S, sk, pitch) {
 /**
  * Line load on a member from a load per m² of plan over a tributary width.
  * ULS: max(6.10a, 6.10b) × gamma_d; SLS: characteristic G and Q separately (for creep).
- * @param {any} S rules.structure @param {{ g: number, q: number, width: number, gSelf?: number, safetyClass?: number }} o
- *   g, q: kN/m² of plan · width: mm · gSelf: kN/m (self weight of the member)
+ * @param {any} S rules.structure @param {{ g: number, q: number, width: number, gSelf?: number, gLine?: number, qLine?: number, safetyClass?: number }} o
+ *   g, q: kN/m² of plan · width: mm · gSelf: kN/m (self weight of the member) · gLine, qLine: kN/m from above (a floor
+ *   and the walls of the storey above); every variable load counts with γQ, without ψ0 (on the safe side)
  */
-export function lineLoad(S, { g, q, width, gSelf = 0, safetyClass }) {
+export function lineLoad(S, { g, q, width, gSelf = 0, gLine = 0, qLine = 0, safetyClass }) {
   const gd = S.safety.gamma_d[safetyClass ?? S.safety.default_class], C = S.combination, w = width / 1000;
-  const G = g * w + gSelf, Q = q * w;
+  const G = g * w + gSelf + gLine, Q = q * w + qLine;
   const a = gd * C.g_610a * G, bq = gd * (C.g_610b * G + C.q * Q);
   return { G, Q, uls: Math.max(a, bq), ulsPermanent: a, governs: bq >= a ? '6.10b' : '6.10a', gammaD: gd };
 }

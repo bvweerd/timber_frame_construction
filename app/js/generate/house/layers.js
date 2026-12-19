@@ -4,7 +4,7 @@
 // cladding. Sheets, insulation, membrane and cladding are drawn as shapes and counted by area (b.quantity); the
 // openings are cut out.
 import { extent, materialId } from './plan.js';
-import { gridCentres } from './frame.js';
+import { gridCentres, topSegments } from './frame.js';
 
 /** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
 export function subtract(rect, holes) {
@@ -25,12 +25,19 @@ export function subtract(rect, holes) {
   return out.filter(([a, c, z0, z1]) => c - a > 1 && z1 - z0 > 1);
 }
 
-const area = (rs) => rs.reduce((s, [a, c, z0, z1]) => s + (c - a) * (z1 - z0), 0) / 1e6;
-
-/** Shape of a layer region: a thin plate in the wall plane. */
-function plate(A, name, r, p, q, m, o = {}) {
+/** A rectangle [u0, u1, z0, z1] as polygons [[u, z]] under the top of a raked wall (the rectangle itself otherwise). */
+function under(w, r) {
   const [a, c, z0, z1] = r;
-  A.b.shape({ name, poly: [A.p(a, p, z0), A.p(c, p, z0), A.p(c, p, z1), A.p(a, p, z1)], n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o });
+  if (!w.top) return [[[a, z0], [c, z0], [c, z1], [a, z1]]];
+  return topSegments(w, a, c).map(([x, zx, y, zy]) => [[x, z0], [y, z0], [y, Math.max(z0, Math.min(z1, zy))], [x, Math.max(z0, Math.min(z1, zx))]]).filter((q) => q[2][1] - z0 > 1 || q[3][1] - z0 > 1);
+}
+
+const polyArea = (q) => Math.abs(q.reduce((s, p, i) => { const r = q[(i + 1) % q.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2;
+const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polyArea(q), 0), 0) / 1e6;
+
+/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall). */
+function plate(A, name, r, p, q, m, o = {}, w = {}) {
+  for (const poly of under(w, r)) A.b.shape({ name, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o });
 }
 
 /**
@@ -40,8 +47,11 @@ export function otherLayers(h, w, A, opens, framed) {
   const { b, H } = h, cat = b.cat, W = h.rules.framing.house.sheet_width_mm;
   const holes = opens.map((o) => [o.u0, o.u1, o.z0, o.z1]);
   const frames = w.layers.filter((l) => l.kind === 'frame');
+  // under an upper storey the layers outside the frame run on over the floor zone (rim joist) to the storey above
+  const refP = frames.find((l) => l.role === 'loadbearing' || l.role === 'partition')?.p ?? 0;
+  const top = (l) => (w.top ? Math.max(...w.top.map(([, z]) => z)) : H) + (w.topExtra && l.q <= refP + 0.5 ? w.topExtra : 0);
   for (const l of w.layers) {
-    const [u0, u1] = extent(w, l), rect = [u0, u1, 0, H];
+    const [u0, u1] = extent(w, l), rect = [u0, u1, 0, top(l)];
     if (l.kind === 'frame') {
       // insulation between the members: the layer area minus openings and timber
       if (!l.insulation) continue;
@@ -49,16 +59,16 @@ export function otherLayers(h, w, A, opens, framed) {
       if (!m) { b.message('error', `Insulation ${id} (${l.t} mm) is not in the catalogue.`, 'material.item'); continue; }
       const timber = (framed.get(l) ?? []).reduce((s, x) => s + (x.u1 - x.u0) * (x.z1 - x.z0), 0) / 1e6;
       const rs = subtract(rect, holes);
-      b.quantity(id, Math.max(0, area(rs) - timber), `${l.role} layer ${l.stud}, between the members`);
-      for (const r of rs) plate(A, `Insulation ${l.t}`, r, l.p + 1, l.q - 1, m, { opacity: 0.25 });
+      b.quantity(id, Math.max(0, area(rs, w) - timber), `${l.role} layer ${l.stud}, between the members`);
+      for (const r of rs) plate(A, `Insulation ${l.t}`, r, l.p + 1, l.q - 1, m, { opacity: 0.25 }, w);
       continue;
     }
-    if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? []); continue; }
+    if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l)); continue; }
     const id = materialId(cat, l), m = cat.material(id);
     if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
     const rs = subtract(rect, holes);
     const what = { sheet: l.material === 'gypsum' ? 'Plasterboard' : 'Wind barrier', membrane: 'Vapour barrier', insulation: `Insulation ${l.t}`, cladding: 'Cladding' }[l.kind] ?? l.kind;
-    b.quantity(id, area(rs), `wall ${w.id}`);
+    b.quantity(id, area(rs, w), `wall ${w.id}`);
     if (l.kind === 'membrane') {
       const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;
       b.quantity('vapour_barrier_tape', tape, 'laps, openings, connections to slab and ceiling');
@@ -66,13 +76,13 @@ export function otherLayers(h, w, A, opens, framed) {
     // sheets in columns of the sheet width from the start of the wall: joints on the studs at 600 c/c
     const cols = l.kind === 'sheet' ? gridCentres(u0, u1, W).filter((x) => x > u0 && x < u1) : [];
     const edges = [u0, ...cols, u1];
-    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], 0, H], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' ? { opacity: 0.5 } : {});
+    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], 0, top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' ? { opacity: 0.5 } : {}, w);
   }
 }
 
 /** The ventilated cavity: vertical battens on the studs of the outermost frame, screwed through the wind barrier. */
-function cavity(h, w, A, l, opens, frame, behind) {
-  const { b, H } = h, [t, wd] = l.battens.split('x').map(Number), sec = l.battens;
+function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
+  const { b } = h, [t, wd] = l.battens.split('x').map(Number), sec = l.battens;
   const [u0, u1] = extent(w, l), sheet = w.layers.find((x) => x.kind === 'sheet' && x.q <= 0.01 && x.p < 0);
   const through = t + (sheet ? sheet.t : 0);
   // battens only where this wall's frame is behind them (not in the corner extension of the outer layers)

@@ -13,12 +13,18 @@ const section = (d, c) => cut(d, TOP, c);
 /**
  * @param {any} model the builder after generation
  * @param {(s: string) => string} [t] translation
- * @param {{ width?: number }} [o] width of the drawing in px
+ * @param {{ width?: number, storey?: number }} [o] width of the drawing in px; storey: 0 ground, 1 the upper storey
  */
-export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
+export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {}) {
   const L = model.layout;
   if (!L?.wallAxes) return '';
-  const z = L.zF + CUT;
+  const st = L.storeys?.[storey] ?? { z: 0 }, multi = (L.storeys?.length ?? 1) > 1;
+  const z = L.zF + st.z + CUT;
+  // the walls of this storey only (a house of one storey: all of them)
+  const mine = (wall) => (L.storeyOf?.[wall] ?? 0) === storey;
+  const wallAxes = Object.fromEntries(Object.entries(L.wallAxes).filter(([k]) => mine(k)));
+  const openingsOf = Object.fromEntries(Object.entries(L.openings).filter(([k]) => mine(k)).map(([k, list]) => [k, list.filter((o) => !o.gable)]));  // gable windows lie above the cut
+  const rooms = storey ? st.rooms : L.rooms;
   const cuts = model.parts.map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
   // sheets, insulation and membranes (shapes without hardware) are drawn under the timber
   const layers = (model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing').map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
@@ -36,7 +42,22 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   const P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const H = (y1 - y0) * s + 2 * pad + 30;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H.toFixed(0)}" style="max-width:${width}px" class="plan-drawing" data-s="${s}" font-family="sans-serif" font-size="11">`];
-  out.push(`<text x="12" y="20" font-size="14" font-weight="bold">${esc(t('Floor plan'))} – ${esc(t('section at'))} ${CUT} mm ${esc(t('above the floor'))}</text>`);
+  const title = multi ? `${t(storey ? 'Upper floor plan' : 'Ground floor plan')}` : t('Floor plan');
+  out.push(`<text x="12" y="20" font-size="14" font-weight="bold">${esc(title)} – ${esc(t('section at'))} ${CUT} mm ${esc(t('above the floor'))}</text>`);
+  // the stairs: drawn in both plans (the opening in the floor above, the flight below), treads at the going
+  const stairs = L.storeys?.[1]?.stairs;
+  if (stairs) {
+    const [a, b] = [Math.min(stairs.x0, stairs.x1), Math.max(stairs.x0, stairs.x1)], [c, d] = [Math.min(stairs.y0, stairs.y1), Math.max(stairs.y0, stairs.y1)];
+    const along = b - a >= d - c, n = Math.max(2, Math.round((along ? b - a : d - c) / 250));
+    out.push(`<rect x="${X(a).toFixed(1)}" y="${Y(d).toFixed(1)}" width="${((b - a) * s).toFixed(1)}" height="${((d - c) * s).toFixed(1)}" fill="none" stroke="#333" stroke-width="0.8"${storey ? ' stroke-dasharray="6 3"' : ''}><title>${esc(t(storey ? 'opening in the floor for the stairs' : 'stairs'))}</title></rect>`);
+    for (let k = 1; k < n; k++) {
+      const f = k / n;
+      out.push(along ? `<line x1="${X(a + f * (b - a)).toFixed(1)}" y1="${Y(c).toFixed(1)}" x2="${X(a + f * (b - a)).toFixed(1)}" y2="${Y(d).toFixed(1)}" stroke="#777" stroke-width="0.4"/>`
+        : `<line x1="${X(a).toFixed(1)}" y1="${Y(c + f * (d - c)).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y(c + f * (d - c)).toFixed(1)}" stroke="#777" stroke-width="0.4"/>`);
+    }
+    const m = [(a + b) / 2, (c + d) / 2];
+    out.push(`<text x="${X(m[0]).toFixed(1)}" y="${(Y(m[1]) + 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(t(storey ? 'down' : 'up'))}</text>`);
+  }
   if (L.roofRects?.length) {
     // roof strips: their outline dashed, the ridge dash-dotted
     for (const r of L.roofRects) {
@@ -57,7 +78,7 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
     out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : model.cat.colour(d.group)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
   }
   // rooms: name and area of the room polygon (to the wall lines), under the cut parts
-  for (const r of L.rooms ?? []) {
+  for (const r of rooms ?? []) {
     if (!r.poly?.length) continue;
     const a = r.poly.reduce((acc, p, i) => { const q = r.poly[(i + 1) % r.poly.length]; return acc + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
     const c = r.poly.reduce((acc, p) => [acc[0] + p[0] / r.poly.length, acc[1] + p[1] / r.poly.length], [0, 0]);
@@ -65,8 +86,8 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   }
   // openings: windows as three thin lines across the wall, doors with leaf and swing (exterior doors outwards, interior
   // doors to the left side of their wall; hinge side from the project)
-  for (const [wall, list] of Object.entries(L.openings)) {
-    const A = L.wallAxes[wall];
+  for (const [wall, list] of Object.entries(openingsOf)) {
+    const A = wallAxes[wall];
     const w = (u, v) => [A.o[0] + u * A.u[0] + v * A.v[0], A.o[1] + u * A.u[1] + v * A.v[1]];
     const [lo, hi] = L.spans?.[wall] ?? [0, L.wallDepth], exterior = L.exterior?.[wall] ?? true;
     for (const o of list) {
@@ -105,14 +126,14 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
       out.push(`<text transform="translate(${X(m[0]).toFixed(1)},${Y(m[1]).toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))}</text>`);
     }
   };
-  for (const [wall, A] of Object.entries(L.wallAxes)) {
+  for (const [wall, A] of Object.entries(wallAxes)) {
     if (L.exterior && !L.exterior[wall]) continue;                    // interior walls: their openings only (phase 8)
     // a house: the wall line (outside of the framing) end to end; a shed: the frame of the wall
     const [f0, f1] = L.lengths ? [0, L.lengths[wall]] : L.frames[wall];
     const w = (u) => [A.o[0] + u * A.u[0], A.o[1] + u * A.u[1]];
     // outside = −v; the normal of dim() points left of a→b, so order the ends so that left is outside
     const left = (u0, u1) => (A.u[0] * -A.v[1] - A.u[1] * -A.v[0] > 0 ? [w(u0), w(u1)] : [w(u1), w(u0)]);
-    const stops = [f0, ...L.openings[wall].flatMap((o) => [o.u0, o.u1]), f1];
+    const stops = [f0, ...openingsOf[wall].flatMap((o) => [o.u0, o.u1]), f1];
     // outside the roof outline of a house (its overhang is wider than the space beside a shed)
     const clad = L.cladding ?? -(L.spans?.[wall]?.[0] ?? 0) + 400, off1 = clad + 380, off2 = clad + (L.lengths ? 700 : 560);
     if (stops.length > 2) for (let i = 0; i < stops.length - 1; i++) dim(...left(stops[i], stops[i + 1]), off1, true);

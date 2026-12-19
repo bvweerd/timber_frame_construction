@@ -89,6 +89,20 @@ warm third, a vapour-open outside, Glaser in January, a ventilated cavity behind
 shown in the Energy tab and the calculation report; messages `energy.*`, `moisture.*`. Heating system, ventilation,
 q50 and the direction of north are in `project.site`.
 
+## Storeys (phase 9)
+
+An upper storey is `building.storeys[0]` (walls, openings, rooms, stairs, wallHeight); the ground storey stays in
+`building.walls/openings/rooms`. `generate/house/index.js` resolves both plans and runs every generator per level on its
+own context: `h` (ground) and `hU = { ...h, ...plan, z, H, storey: 1, knee }` (upper); `h.levels = [h, hU]`, the roof
+gets `hRoof` (base at the top of the upper walls). Order: plans → loads → `storey.js sizeFloor` (joists by calculation
+over the bands of `crawl.js`, the carrying walls become load-bearing, the stairs opening checked) → posts of the ridge
+beam carried down (`postsDown`) → openings and walls per level (upper walls with their axes at z = the top of the
+floor; raked interior walls of a 1½ storey get `w.top` from `roof.js ceilingLine`) → `storey.js buildFloor` → roof →
+stability and physics per level. The layout carries `storeys`, `storeyOf` and `floor` for the drawings
+(`planDrawing(..., { storey })`, level marks, sheet A-01-2, the floor framing plan). Editing: `core/planedit.js
+storeyView` gives the editor the plan of one storey with the ids of the others, `addStorey` puts an upper storey on the
+outline. Details and limits: [variants.md](variants.md).
+
 ## Drawings (phase 8)
 
 `output/project2d.js` projects or cuts the model's convex prisms in a view frame (top, or a compass direction with

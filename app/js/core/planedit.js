@@ -96,12 +96,14 @@ export function setWallLength(B, w, L) {
   for (const { wall } of others) moveWall(B, wall, delta);
 }
 
+/** Ids in use: this storey's and (in a storey view) the other storeys', so an id is unique in the whole house. */
+const used = (B, k) => [...B[k], ...(B.others?.[k] ?? [])];
 const nextId = (list, p) => `${p}${1 + Math.max(0, ...list.filter((x) => x.id.startsWith(p)).map((x) => Number(x.id.slice(p.length)) || 0))}`;
 
 /** A new wall from a to b (snapped horizontal or vertical). Returns the wall. */
 export function addWall(B, a, b, { exterior = false } = {}) {
   const q = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? [b[0], a[1]] : [a[0], b[1]];
-  const w = { id: nextId(B.walls, exterior ? 'e' : 'i'), a: [r1(a[0]), r1(a[1])], b: [r1(q[0]), r1(q[1])], exterior, pinned: true };
+  const w = { id: nextId(used(B, 'walls'), exterior ? 'e' : 'i'), a: [r1(a[0]), r1(a[1])], b: [r1(q[0]), r1(q[1])], exterior, pinned: true };
   B.walls.push(w);
   return w;
 }
@@ -110,7 +112,7 @@ export function addWall(B, a, b, { exterior = false } = {}) {
 export function addRectangle(B, x0, y0, x1, y1) {
   const P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   return ['south', 'east', 'north', 'west'].map((id, i) => {
-    const w = { id: B.walls.some((x) => x.id === id) ? nextId(B.walls, 'e') : id, a: P[i], b: P[(i + 1) % 4], exterior: true, pinned: true };
+    const w = { id: used(B, 'walls').some((x) => x.id === id) ? nextId(used(B, 'walls'), 'e') : id, a: P[i], b: P[(i + 1) % 4], exterior: true, pinned: true };
     B.walls.push(w);
     return w;
   });
@@ -120,7 +122,7 @@ export function addRectangle(B, x0, y0, x1, y1) {
 export function addOpening(B, kind, p, { width = kind === 'door' ? 1000 : 1200, height = kind === 'door' ? 2100 : 1200 } = {}) {
   const hit = wallNear(B, p, 400);
   if (!hit) return null;
-  const o = { id: nextId(B.openings, kind === 'door' ? 'd' : 'w'), wall: hit.w.id, kind, centre: r1(hit.u - hit.L / 2), width, height, sill: null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}), pinned: true };
+  const o = { id: nextId(used(B, 'openings'), kind === 'door' ? 'd' : 'w'), wall: hit.w.id, kind, centre: r1(hit.u - hit.L / 2), width, height, sill: null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}), pinned: true };
   B.openings.push(o);
   return o;
 }
@@ -135,7 +137,7 @@ export function moveOpening(B, o, p) {
 
 /** A room from a polygon (mm). */
 export function addRoom(B, poly, name = null) {
-  const r = { id: nextId(B.rooms, 'r'), name: name ?? `Room ${B.rooms.length + 1}`, poly: poly.map((p) => [r1(p[0]), r1(p[1])]), pinned: true };
+  const r = { id: nextId(used(B, 'rooms'), 'r'), name: name ?? `Room ${B.rooms.length + 1}`, poly: poly.map((p) => [r1(p[0]), r1(p[1])]), pinned: true };
   B.rooms.push(r);
   return r;
 }
@@ -163,4 +165,36 @@ export function snapDraw(B, p, prev = null, { grid = 50, tol = 250 } = {}) {
     if (!hor && q[1] === prev[1]) return [hit.w.a[0], q[1]];
   }
   return q;
+}
+
+/**
+ * The plan of one storey as the editor edits it: storey 0 is the building itself; an upper storey a view whose walls,
+ * openings, rooms and stairs are those of building.storeys[k − 1], with the ids of the other storeys in `others`.
+ */
+export function storeyView(building, k) {
+  const S = building.storeys?.[k - 1];
+  if (!k || !S) return building;
+  const all = [building, ...building.storeys].filter((x) => x !== S);
+  const others = Object.fromEntries(['walls', 'openings', 'rooms'].map((key) => [key, all.flatMap((x) => x[key] ?? [])]));
+  const view = { buildUps: building.buildUps, others, below: building.walls };
+  for (const key of ['walls', 'openings', 'rooms', 'stairs']) Object.defineProperty(view, key, { get: () => S[key] ?? (key === 'stairs' ? null : (S[key] = [])), set: (v) => { S[key] = v; }, enumerable: true });
+  return view;
+}
+
+/**
+ * Add an upper storey on the exterior walls of the ground storey: full walls (2 storeys) or knee walls (1½). The
+ * walls get their own ids; openings, interior walls, rooms and the stairs opening are the user's to draw.
+ */
+export function addStorey(building, { knee = false, wallHeight = knee ? 1200 : 2400 } = {}) {
+  const ids = new Set([...building.walls, ...(building.storeys ?? []).flatMap((x) => x.walls)].map((w) => w.id));
+  const id = (w) => { let s = `${w.id}2`; while (ids.has(s)) s += '2'; ids.add(s); return s; };
+  const S = { id: `storey${(building.storeys?.length ?? 0) + 2}`, wallHeight, walls: building.walls.filter((w) => w.exterior).map((w) => ({ id: id(w), a: [...w.a], b: [...w.b], exterior: true, pinned: true })), openings: [], rooms: [], stairs: null };
+  building.storeys = [...(building.storeys ?? []), S];
+  return S;
+}
+
+/** A stairs opening (rectangle, mm) in an upper storey. */
+export function setStairs(view, a, b) {
+  view.stairs = { x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]), pinned: true };
+  return view.stairs;
 }

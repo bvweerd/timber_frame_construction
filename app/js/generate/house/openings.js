@@ -7,6 +7,7 @@ import { snow } from '../../structure/loads.js';
 import { sizeHeader } from '../../structure/members.js';
 import { reportHeader } from '../layout.js';
 import { extent } from './plan.js';
+import { topMin } from './frame.js';
 import { tributary as roofTributary } from './roofplan.js';
 
 /** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
@@ -25,22 +26,29 @@ export function houseLoads(h) {
 export function resolveOpenings(h) {
   const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
   const { snow: sn, gRoof, serviceClass, safetyClass } = h.loads;
-  const tributary = (w) => (!w.exterior && !w.loadBearing ? 0 : roofTributary(w, h.strips, B.roof, rules.framing.roof));
+  // under an upper storey the roof, the floor and the walls above come as line loads (storey.js lineLoads)
+  const tributary = (w) => (h.lineLoads || (!w.exterior && !w.loadBearing) ? 0 : roofTributary(w, h.strips, B.roof, rules.framing.roof));
   const doorHeights = R.door_heights_mm;
   const out = new Map(walls.map((w) => [w.id, []]));
-  for (const o of B.openings) {
+  for (const o of h.openingList ?? B.openings) {
     const w = walls.find((x) => x.id === o.wall);
     if (!w && h.existing?.some((x) => x.id === o.wall)) continue;   // reported by index.js
+    if (!w && h.otherWalls?.has(o.wall)) { b.message('error', `Opening ${o.id} is on wall ${o.wall} of the other storey; an opening belongs to the storey of its wall.`, 'opening.wall'); continue; }
     if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
+    // a window in the gable above the knee wall of a storey and a half is framed with the roof (roof.js)
+    if (o.gable) { if (h.gableList && w.exterior && o.kind === 'window') h.gableList.push({ ...o }); else b.message('error', `Opening ${o.id}: only a window in an exterior wall of the upper storey can sit in the gable.`, 'opening.gable'); continue; }
     const frame = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
     const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
     const lb = w.exterior || w.loadBearing;
+    const line = h.lineLoads?.(w) ?? { G: 0, Q: 0, floor: false }, I = S.imposed.floor;
     const header = lb
-      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w) }, snow: sn, serviceClass, safetyClass })
+      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q }, snow: sn, serviceClass, safetyClass, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) })
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
     if (!header.depth && !['auto', 'solid', 'glulam'].includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }
-    const top = H - ts - header.depth;
+    // a raked wall (under a sloping ceiling): the lowest top over the opening and its studs, under the sloping plate
+    const ua = w.len / 2 + o.centre - o.width / 2 - (1 + header.jacks) * ts, ub = w.len / 2 + o.centre + o.width / 2 + (1 + header.jacks) * ts;
+    const top = (w.top ? topMin(w, ua, ub) - 1.6 * ts : H - ts) - header.depth;
     let z0, z1;
     if (o.kind === 'door') {
       z0 = 0; z1 = o.height ?? doorHeights.find((x) => x <= top) ?? doorHeights[doorHeights.length - 1];

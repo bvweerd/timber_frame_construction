@@ -24,6 +24,12 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | noggin, blocking | kortling | klos, kortling |
 | rim joist | kantbalk, kantregel | randbalk |
 | floor joist | golvbjälke | vloerbalk |
+| intermediate floor | mellanbjälklag | verdiepingsvloer |
+| trimmer, header (around an opening in a floor) | växel, växelbjälke | raveelbalk |
+| joist hanger | balkskor | balkdrager |
+| squash block | (lastöverförande kloss) | drukblok |
+| knee wall | knävägg, sidovägg | knieschot |
+| storey and a half | 1½-plan | anderhalve bouwlaag |
 | rafter | takstol (truss), sparre (rafter) | spar |
 | tie | hanbjälke (collar), bindbjälke | bindbalk |
 | truss | takstol | spant (vakwerk) |

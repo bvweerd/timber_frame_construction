@@ -53,6 +53,9 @@ dead_loads:
   # kN/m² of plan: a timber floor (bjälklag) – boards 22, insulation, wind barrier board under the joists; the joists
   # themselves are added by their own weight
   floor: 0.35
+  # kN/m² of plan: an intermediate floor – chipboard 22, 95 mm sound insulation, ceiling battens and plasterboard 13
+  # under the joists (the joists by their own weight)
+  floor_intermediate: 0.50
   verify: true
 
 imposed:
@@ -146,5 +149,6 @@ anchors:
   expansion_bolt_shear: 2.5      # M10 through a 45 bottom plate into the slab: bearing in the plate governs
   expansion_bolt_tension: 4.0
   truss_anchor_uplift: 2.0       # takstolsankare 170 with 4 + 4 anchor nails 4 × 40
+  floor_screw_shear: 1.0         # a 6 mm structural screw through a 45 bottom plate and the floor into a rim joist
   source: "indicative from product data (Simpson Strong-Tie, Essve, Hilti), 2026-12-19"
   verify: true

@@ -55,19 +55,21 @@ export function sitePlan(model, project, t = (x) => x, { s = 0.02 } = {}) {
  */
 export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false } = {}) {
   const L = model.layout, F = viewFrame('top');
-  const roofish = floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || /^concrete pier|^foundation wall/i.test(d.name)) : (d) => /truss|rafter|ridge beam|post|tie/i.test(d.name) && !d.hardware;
+  // floor: true the crawl space, 'storey' the intermediate floor under an upper storey
+  const roofish = floor === 'storey' ? (d) => !d.hardware && String(d.origin ?? '').startsWith('rule:storey') : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || /^concrete pier|^foundation wall/i.test(d.name)) : (d) => /truss|rafter|ridge beam|post|tie/i.test(d.name) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
   const pad = 80, W = (x1 - x0) * s + 2 * pad, H = (y1 - y0) * s + 2 * pad + 30;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
-  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor === 'storey' ? 'Floor framing plan (upper storey)' : floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
   out.push(`<polygon points="${L.outline.map(P).join(' ')}" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>`);
   for (const x of items) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#5b4a2e" stroke-width="0.4"/>`);
   // spacing: positions of the bottom chords / rafters along the ridge from the first one
   const chords = items.filter((x) => (floor ? /floor joist/i : /bottom chord|^rafter/i).test(x.d.name));
-  const along = floor ? (L.slab?.frame === 'y' ? 0 : 1) : (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
+  const span = (x) => { const [a, b, c, d] = bbox([x.poly]); return c - a > d - b ? 1 : 0; };   // the joists run along their longer side
+  const along = floor === 'storey' ? (chords.length ? span(chords[0]) : 0) : floor ? (L.slab?.frame === 'y' ? 0 : 1) : (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
   const pos = [...new Set(chords.map((x) => Math.round(x.poly.reduce((a, p) => a + p[along], 0) / x.poly.length)))].sort((a, b) => a - b);
   if (pos.length > 1) {
     const yy = along === 0 ? Y(y0) + 26 : null, xx = along === 1 ? X(x1) + 26 : null;
@@ -79,7 +81,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     if (along === 0) out.push(`<line x1="${X(pos[0])}" y1="${yy}" x2="${X(pos[pos.length - 1])}" y2="${yy}" stroke="#333" stroke-width="0.6"/>`);
     else out.push(`<line x1="${xx}" y1="${Y(pos[0])}" x2="${xx}" y2="${Y(pos[pos.length - 1])}" stroke="#333" stroke-width="0.6"/>`);
   }
-  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t(floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : 'Seen from above; spacing in mm between the trusses or rafters. Trusses are designed and delivered by the truss maker.'))}</text>`);
+  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t(floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : 'Seen from above; spacing in mm between the trusses or rafters. Trusses are designed and delivered by the truss maker.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }

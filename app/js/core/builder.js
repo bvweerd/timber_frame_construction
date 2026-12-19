@@ -160,7 +160,9 @@ export class Builder {
 
   /** A timber part from a polygon. o: { name, section, poly, n, axis, length?, angleA?, angleB?, groups?, rip? } */
   part(o) {
-    const { t, w } = parseSize(o.section);
+    // across: the polygon is the side of the member (thickness × length) and it is extruded over its width – a
+    // sloping top plate or a stud with a sloping top cut, drawn in the plane of its wall
+    const s = parseSize(o.section), [t, w] = o.across ? [s.w, s.t] : [s.t, s.w];
     const group = o.group ?? this._group(o.section, o.groups);
     return this._add(makePart({ ...o, t, w: o.rip ?? w, group }), o);
   }

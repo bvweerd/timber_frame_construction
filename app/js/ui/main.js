@@ -4,7 +4,7 @@
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, crawlHouse, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -12,6 +12,7 @@ import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
+import { addStorey } from '../core/planedit.js';
 import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
@@ -44,8 +45,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, attefallshus, garage, extension, friggebod };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, attefallshus, garage, extension, friggebod };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
@@ -61,8 +62,9 @@ function form() {
   const num = (id, label, value, lim, path) => `<label>${t(label)} <input type="number" data-path="${path}" value="${value}" min="${lim.min}" max="${lim.max}" step="${lim.step}"></label>`;
   const options = (list, cur) => list.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t(v)}</option>`).join('');
   const types = options(Object.entries(rules.buildingTypes).filter(([, v]) => (v.kinds ?? ['shed']).includes(project.kind)).map(([k, v]) => [k, v.name]), project.settings.buildingType);
-  const walls = house ? B.walls.map((w) => w.id) : WALLS;
-  const openings = B.openings.map((o, i) => `<tr data-i="${i}"><td>${o.id}</td>
+  // the openings of every storey; an upper window can sit in the gable above the knee walls (1½)
+  const levels = [B, ...(house ? B.storeys ?? [] : [])];
+  const openings = levels.flatMap((S, k) => S.openings.map((o, i) => [o, i, k, house ? S.walls.map((w) => w.id) : WALLS])).map(([o, i, k, walls]) => `<tr data-i="${i}" data-s="${k}"><td>${o.id}${k ? `<br><label class="small" title="${t('a window of the upper storey in the gable, above the knee walls; framed with the roof')}"><input type="checkbox" data-o="gable" ${o.gable ? 'checked' : ''} ${o.kind === 'window' ? '' : 'disabled'}>${t('gable')}</label>` : ''}</td>
     <td><select data-o="wall">${walls.map((w) => `<option ${o.wall === w ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
     <td><select data-o="kind">${['door', 'window'].map((k) => `<option ${o.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
     <td><input type="number" data-o="centre" value="${Math.round(o.centre)}" step="10"></td>
@@ -76,6 +78,8 @@ function form() {
     ? `${num('wallHeight', 'Wall height', B.wallHeight, { min: 2300, max: 3000, step: 10 }, 'building.wallHeight')}
     <label>${t('Exterior walls')} <select data-path="building.buildUps.exterior">${buildUps(false)}</select></label>
     <label>${t('Interior walls')} <select data-path="building.buildUps.interior">${buildUps(true)}</select></label>
+    <label title="${t('an upper storey on the outline of the ground storey: full walls, or knee walls under a sloping ceiling (1½)')}">${t('Storeys')} <select id="storeys">${options([['one', 'one storey'], ['two', 'two storeys'], ['half', 'storey and a half (1½)']], storeyKind(B))}</select></label>
+    ${B.storeys?.length ? num('upperHeight', 'Upper wall height', B.storeys[0].wallHeight ?? B.wallHeight, { min: 600, max: 3000, step: 10 }, 'building.storeys.0.wallHeight') : ''}
     <label title="${t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents')}">${t('Foundation')} <select data-path="building.foundation.kind">${options([['slab', 'slab on ground (platta på mark)'], ['crawl', 'crawl space (krypgrund)']], B.foundation?.kind ?? 'slab')}</select></label>`
     : `${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
     ${num('depth', 'Depth', B.depth, LIMITS.depth, 'building.depth')}
@@ -139,6 +143,29 @@ function set(path, value) {
   o[keys[keys.length - 1]] = value;
 }
 
+/** The openings list of the storey of a row in the openings table. */
+const openingsOf = (row) => { const k = Number(row?.dataset.s ?? 0); return k ? project.building.storeys[k - 1].openings : project.building.openings; };
+
+/** one, two or half: the storeys of a house (knee walls up to rules/framing.yaml house.storey.knee_wall_max_mm). */
+function storeyKind(B) {
+  const S = B.storeys?.[0];
+  return !S ? 'one' : (S.wallHeight ?? B.wallHeight) <= rules.framing.house.storey.knee_wall_max_mm ? 'half' : 'two';
+}
+
+/** Change the number of storeys: add an upper storey on the outline, change its walls, or remove it (after asking). */
+function setStoreys(kind) {
+  const B = project.building;
+  if (kind === 'one') {
+    if (!B.storeys?.length || !confirm(t('Remove the upper storey with its walls, openings and rooms?'))) return;
+    change(); B.storeys = []; return;
+  }
+  change();
+  if (!B.storeys?.length) addStorey(B, { knee: kind === 'half' });
+  else B.storeys[0].wallHeight = kind === 'half' ? 1200 : 2400;
+  // knee walls need a sloping ceiling: the user's choice of storeys sets the roof structure (shown in the form)
+  if (kind === 'half' && B.roof.structure !== 'ridge_beam') { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
+}
+
 function update() {
   localStorage.setItem(KEY, JSON.stringify(project));
   res = run(project, cat, rules);
@@ -146,7 +173,7 @@ function update() {
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
   $('#tab-checks').innerHTML = messagesTable(res, t);
-  $('#tab-plan').innerHTML = planDrawing(res.model, t);
+  $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join('');
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   if (project.kind === 'house') editor.render();
   $('#tab-structure').innerHTML = structureTable(res, t);
@@ -166,6 +193,7 @@ $('#form').addEventListener('change', (e) => {
     change(); project = { ...TEMPLATES[el.value](), template: el.value }; firstView = true; form(); update(); return;
   }
   change();
+  if (el.id === 'storeys') { setStoreys(el.value); form(); update(); return; }
   if (el.id === 'municipality') {
     const m = rules.climate.municipalities.find((x) => x.name === el.value);
     project.site.municipality = m?.name ?? null;
@@ -175,8 +203,8 @@ $('#form').addEventListener('change', (e) => {
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
-    const o = project.building.openings[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;
-    o[k] = el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
+    const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;
+    o[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
     if (k === 'kind' && o.kind === 'door') o.sill = null;
     form();
   }
@@ -184,10 +212,10 @@ $('#form').addEventListener('change', (e) => {
 });
 $('#form').addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target);
-  const nextId = (p) => `${p}${1 + Math.max(0, ...project.building.openings.filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
+  const nextId = (p) => `${p}${1 + Math.max(0, ...[project.building, ...(project.building.storeys ?? [])].flatMap((S) => S.openings).filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
   const wall = project.kind === 'house' ? project.building.walls.find((w) => w.exterior)?.id : 'back';
   if (el.dataset.del || el.id === 'add-window' || el.id === 'add-door') change();
-  if (el.dataset.del) project.building.openings.splice(Number(el.dataset.del), 1);
+  if (el.dataset.del) openingsOf(el.closest('tr[data-i]')).splice(Number(el.dataset.del), 1);
   else if (el.id === 'add-window') project.building.openings.push({ id: nextId('w'), wall, kind: 'window', centre: 0, width: 700, height: 800, sill: null, header: 'auto' });
   else if (el.id === 'add-door') project.building.openings.push({ id: nextId('d'), wall, kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' });
   else return;

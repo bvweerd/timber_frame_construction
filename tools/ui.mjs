@@ -158,6 +158,29 @@ try {
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
     console.log(`ui: template ${tpl}: ${st}`);
   }
+  // storeys (phase 9): the plan of the upper storey in the editor, and an upper storey added to a one-storey house
+  if (await page.$('#template option[value="storeyhalf"]')) {
+    await page.selectOption('#template', 'storeyhalf');
+    await page.waitForTimeout(500);
+    await page.click('.tabs button[data-tab="edit"]');
+    await page.click('.ed-storeys button[data-storey="1"]');
+    await page.waitForTimeout(200);
+    const upper = await page.$$eval('.ed-svg [data-k="wall"]', (x) => x.length);
+    if (upper < 6) errors.push(`editor, upper storey: ${upper} walls`);
+    await page.screenshot({ path: path.join(out, 'app-edit-upper.png') });
+    await page.click('.tabs button[data-tab="plan"]');
+    const plans = await page.$$eval('#tab-plan svg', (x) => x.length);
+    if (plans !== 2) errors.push(`plan tab of a storey and a half: ${plans} plans instead of 2`);
+    await page.selectOption('#template', 'crawl');
+    await page.waitForTimeout(500);
+    const before = await page.textContent('#status');
+    await page.selectOption('#storeys', 'two');
+    await page.waitForTimeout(500);
+    const after = await page.textContent('#status');
+    if (before === after || !(await page.$('input[data-path="building.storeys.0.wallHeight"]'))) errors.push(`adding a storey did not change the house (${after})`);
+    console.log(`ui: editor upper storey ${upper} walls; storey added: ${after}`);
+    await page.click('.tabs button[data-tab="checks"]');
+  }
   // the garden shed
   await page.selectOption('#template', 'friggebod');
   await page.waitForTimeout(500);

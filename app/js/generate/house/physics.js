@@ -61,25 +61,28 @@ function compass(w, north) {
 
 /** @param {any} h @param {any} roof the result of buildRoof @param {Map<string, any>} members per wall */
 export function physics(h, roof, members) {
-  const { b, project, rules, H } = h, PH = rules.physics;
+  const { b, project, rules } = h, PH = rules.physics;
   if (!project.heated || !PH) return;
   const site = project.site ?? {}, S = PH.surface;
   const ext = h.walls.filter((w) => w.exterior);
   const hi = Math.max(0, ...ext.flatMap((w) => w.layers.map((l) => l.q)));
   const lo = Math.min(0, ...ext.flatMap((w) => w.layers.map((l) => l.p)));
-  const G = insideGeometry(h, hi), Hin = H - 28 - 13;              // inside height: under the ceiling battens and board
+  const G = insideGeometry(h, hi);
   const perimIn = [...G.len.values()].reduce((s, x) => s + x, 0), perim = ext.reduce((s, w) => s + w.len, 0);
-  const Atemp = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6;
+  // every storey has the same outline: Atemp per storey times the storeys (stairs openings count, BBR 1:6)
+  const levels = h.levels ?? [h], Afloor = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6, Atemp = Afloor * levels.length;
   const elements = [], bridges = [], buildUps = new Map(), windows = [];
-  // exterior walls: per wall its U with the timber fraction of its own framing, minus the openings
-  for (const w of ext) {
-    const opens = (h.openings.get(w.id) ?? []);
+  // exterior walls of every storey: per wall its U with the timber fraction of its own framing, minus the openings;
+  // the inside height of a lower storey runs to the floor above (the rim joist is in the wall line)
+  const walls = levels.flatMap((lv, i) => lv.walls.filter((w) => w.exterior).map((w) => ({ w, lv, Hin: i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13, len: insideGeometry(lv, hi).len.get(w.id) })));
+  for (const { w, lv, Hin, len } of walls) {
+    const H = lv.H, opens = (lv.openings.get(w.id) ?? []);
     const openArea = opens.reduce((s, o) => s + o.width * o.height, 0);
     const framed = members.get(w.id)?.framed;
     const fr = (l) => { const m = framed && [...framed].find(([x]) => x.p === l.p && x.q === l.q)?.[1]; return fraction(w, l, m, openArea, H) ?? Number(String(l.stud).split('x')[0]) / l.spacing; };
     const { layers } = calcLayers(PH, w.layers, fr);
     const u = uValue(layers, { Rsi: S.Rsi.wall, Rse: S.Rsi.wall });
-    const A = Math.max(0, (G.len.get(w.id) * Hin - openArea) / 1e6), dir = compass(w, site.north ?? 0);
+    const A = Math.max(0, (len * Hin - openArea) / 1e6), dir = compass(w, site.north ?? 0);
     elements.push({ name: `Wall ${w.id} (${dir})`, kind: 'wall', A, U: u.U, detail: `${w.bu.name}; timber ${layers.filter((l) => l.frac).map((l) => `${Math.round(l.frac * 100)} %`).join(' + ')}` });
     if (!buildUps.has(w.buId)) buildUps.set(w.buId, { name: w.bu.name, wall: w.id, element: 'wall', layers: calcLayers(PH, w.layers).layers, u, ventilated: w.layers.some((l) => l.kind === 'cavity' && l.ventilated), cladding: w.layers.some((l) => l.kind === 'cladding') });
     for (const o of opens) {
@@ -90,11 +93,20 @@ export function physics(h, roof, members) {
       bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + o.height)) / 1000, psi: PH.thermal_bridges.opening });
     }
   }
-  ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps });
-  const T = PH.thermal_bridges;
+  // windows in the gables of a storey and a half (framed with the roof)
+  for (const lv of levels) for (const o of (lv.gableList ?? []).filter((x) => x.placed)) {
+    const w = lv.walls.find((x) => x.id === o.wall), dir = compass(w, site.north ?? 0), P = PH.openings.window_house;
+    const A0 = ((o.width - 20) * ((o.height ?? 1200) - 20)) / 1e6;
+    windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g, gable: true });
+    elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', A: A0, U: P.U, detail: 'window house' });
+    bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + (o.height ?? 1200))) / 1000, psi: PH.thermal_bridges.opening });
+  }
+  ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
+  const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
     h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: T.slab_edge },
-    { name: 'Outer corners', l: (G.convex * Hin) / 1000, psi: T.outer_corner },
+    { name: 'Outer corners', l: (G.convex * Hall) / 1000, psi: T.outer_corner },
+    ...levels.slice(1).map((lv, i) => ({ name: `Intermediate floor${levels.length > 2 ? ` ${i + 1}` : ''} (rim joist)`, l: perimIn / 1000, psi: T.intermediate_floor })),
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
   );
   const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
@@ -141,7 +153,7 @@ function extensionCheck(h, X, elements) {
 }
 
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
-function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }) {
+function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps, gableWindows = 0 }) {
   const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing, C = F.house_roof.ceiling;
   const vaulted = !!roof?.vaulted;
   const batten = Number(C.batten.split('x')[0]);
@@ -163,7 +175,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps 
     area = roof.vaulted;
     // the gables above the wall plate are heated envelope too (outside area, on the safe side), as the walls
     const walls = elements.filter((e) => e.kind === 'wall'), Aw = walls.reduce((x, e) => x + e.A, 0);
-    if (roof.gable > 0 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: roof.gable, U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
+    if (roof.gable > 0 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: Math.max(0, roof.gable - gableWindows), U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
   }
   const u = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up });
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });

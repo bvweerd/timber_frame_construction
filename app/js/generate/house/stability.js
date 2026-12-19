@@ -11,15 +11,19 @@ const r2 = (x) => Math.round(x * 100) / 100;
 
 /** @param {any} h house context @param {any} roof result of buildRoof @param {Map<string, any>} members per wall */
 export function stability(h, roof, members) {
-  const { b, project, rules, H, loads } = h, S = rules.structure, W = S.wind;
+  const { b, project, rules, loads } = h, S = rules.structure, W = S.wind;
+  const levels = h.levels ?? [h], top = levels.at(-1), zTop = (top.z ?? 0) + top.H;
   const vb = project.site?.windSpeed ?? W.default_vb, terrain = project.site?.terrain ?? W.default_terrain;
-  const zr = Math.max(H, roof.ridgeHeight ?? H) / 1000;
+  const zr = Math.max(zTop, roof.ridgeHeight ?? zTop) / 1000;
   const q = peakPressure(S, vb, terrain, zr);
   loads.wind = q;
   const gd = S.safety.gamma_d[loads.safetyClass];
-  studs(h, q, gd, members);
-  racking(h, q, gd, zr);
-  uplift(h, q, gd);
+  for (const [i, lv] of levels.entries()) {
+    studs(lv, q, gd, members);
+    // wind on the walls from the base of this storey up, and on the roof
+    racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
+  }
+  uplift(top, q, gd);
   b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${zr.toFixed(1)} m) = ${q.qp.toFixed(2)} kN/m² (SS-EN 1991-1-4, EKS)`);
 }
 
@@ -39,17 +43,19 @@ function studs(h, q, gd, members) {
   const w = q.qp * (Math.abs(W.cpe.A) + W.cpi.pressure);          // net pressure on a stud near a corner, kN/m²
   for (const wall of h.walls.filter((x) => x.exterior || x.loadBearing)) {
     const m = members.get(wall.id), l = m.refLayer, [ts, depth] = l.stud.split('x').map(Number);
-    const trib = tributary(wall, h.strips, project.building.roof, rules.framing.roof) / 1000;
-    const s = l.spacing / 1000, G = loads.gRoof * trib * s, Q = loads.snow.s * trib * s;
+    // under an upper storey the roof, the floor and the walls above come as line loads (storey.js)
+    const trib = h.lineLoads ? 0 : tributary(wall, h.strips, project.building.roof, rules.framing.roof) / 1000;
+    const line = h.lineLoads?.(wall) ?? { G: 0, Q: 0 };
+    const s = l.spacing / 1000, G = (loads.gRoof * trib + line.G) * s, Q = (loads.snow.s * trib + line.Q) * s;
     const qw = wall.exterior ? w * s : 0, L = h.H - 2 * ts;
     const combos = [
       { name: 'snow leading, wind', N: gd * (C.g_610b * G + C.q * Q), q: gd * C.q * W.psi0 * qw, duration: W.duration },
       { name: 'wind leading, snow', N: gd * (C.g_610b * G + C.q * loads.snow.psi0 * Q), q: gd * C.q * qw, duration: W.duration },
-      { name: 'snow', N: gd * Math.max(C.g_610a * G, C.g_610b * G + C.q * Q), q: 0, duration: S.snow.duration },
+      { name: line.floor ? 'snow and floor' : 'snow', N: gd * Math.max(C.g_610a * G, C.g_610b * G + C.q * Q), q: 0, duration: line.floor ? S.imposed.floor.duration : S.snow.duration },
     ];
     const cls = b.cat.findSection(l.stud, ['structural'])?.item?.class ?? 'C24';
     const r = stud(S, { cls, b: ts, h: depth, L, serviceClass: loads.serviceClass, combos, plate: { cls } });
-    result(b, 'stud', `Studs, wall ${wall.id}`, `${l.stud.replace('x', ' × ')} ${cls} c/c ${l.spacing}, ${L} mm between the plates`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
+    result(b, 'stud', `Studs, wall ${wall.id}`, `${l.stud.replace('x', ' × ')} ${cls} c/c ${l.spacing}, ${L} mm between the plates${line.G ? ', with the storey above' : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
   }
   // studs under the posts of a ridge beam: the beam reaction on as many studs as stand under the post
   for (const wall of h.walls.filter((x) => x.posts?.length)) {
@@ -73,18 +79,18 @@ function panels(h, wall, min) {
 }
 
 /** Racking per direction: wind on the building against the sheathed walls along it; sliding against the anchors. */
-function racking(h, q, gd, zr) {
-  const { b, rules, H } = h, S = rules.structure, W = S.wind, RK = S.racking;
+function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) {
+  const { b, rules, H } = h, S = rules.structure, W = S.wind, RK = S.racking, upper = !!h.onFloor;
   const kmod = S.timber.kmod[h.loads.serviceClass][W.duration];
   const perM = (mat) => { const x = RK.sheets[mat]; return x ? (kmod * x.F_f_Rk) / x.gamma_M / (x.s / 1000) : 0; };   // kN/m
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
   const Lx = (Math.max(...xs) - Math.min(...xs)) / 1000, Ly = (Math.max(...ys) - Math.min(...ys)) / 1000;
-  const ridgeX = (h.project.building.roof.ridge ?? 'x') === 'x', hr = zr - H / 1000;
+  const ridgeX = (h.project.building.roof.ridge ?? 'x') === 'x', hr = zr - zTop / 1000;
   for (const dir of ['x', 'y']) {
     // wind blowing along dir: the face across it is as wide as the plan across dir; walls along dir resist
     // walls: windward + leeward with the lack of correlation; the roof across the ridge its own net coefficient,
     // along the ridge the gable triangles like the walls
-    const face = dir === 'x' ? Ly : Lx, across = (dir === 'x') !== ridgeX, wallArea = face * H / 1000;
+    const face = dir === 'x' ? Ly : Lx, across = (dir === 'x') !== ridgeX, wallArea = face * Hf / 1000;
     const roofArea = across ? face * hr : (face * hr) / 2;
     const cw = (W.cpe.D - W.cpe.E) * W.correlation, F = q.qp * (cw * wallArea + (across ? W.cpe_roof_horizontal : cw) * roofArea);
     const Fd = gd * S.combination.q * F, roofFace = roofArea;
@@ -99,19 +105,21 @@ function racking(h, q, gd, zr) {
       const faces = (fs[0] ?? 0) + fs.slice(1).reduce((a, c) => a + RK.other_face * c, 0);
       const ps = panels(h, wall, S.racking.min_panel_mm);
       for (const p of ps) R += (p / 1000) * Math.min(1, p / b0) * faces;
-      if (wall.exterior) bolts += Math.max(2, Math.ceil(wall.len / rules.framing.house.anchor_spacing_mm) + 1);
+      // the ground storey slides on its anchor bolts, an upper storey on the screws through its bottom plates into the rim
+      if (wall.exterior) bolts += upper ? Math.floor((wall.len - 250) / (h.onFloor.spacing ?? 600)) + 1 : Math.max(2, Math.ceil(wall.len / rules.framing.house.anchor_spacing_mm) + 1);
       room += Math.floor(ps.reduce((a, c) => a + c, 0) / 300);          // at most one bolt per 300 mm of closed wall
     }
     // the anchor bolts the racking needs: more than the 1200 c/c of practice when the wind asks for it
-    const need = Math.ceil(Fd / A.expansion_bolt_shear);
-    if (need > bolts && need <= room) {
+    const perBolt = upper ? A.floor_screw_shear : A.expansion_bolt_shear;
+    const need = Math.ceil(Fd / perBolt);
+    if (!upper && need > bolts && need <= room) {
       b.item('expansion_bolt', need - bolts, `extra anchor bolts in the bottom plates of the walls along ${dir} (also interior walls), from the racking calculation`);
       b.message('info', `Anchors: the wind along ${dir} needs ${need} anchor bolts in the walls along ${dir} instead of ${bolts} at ${rules.framing.house.anchor_spacing_mm} c/c; the extra ${need - bolts} are on the shopping list.`, 'strength.anchors');
       bolts = need;
     }
-    result(b, 'racking', `Racking, wind along ${dir}`, `wind ${Fd.toFixed(1)} kN (design) on ${(face * H / 1000 + roofFace).toFixed(1)} m²; sheathed walls along ${dir}`,
+    result(b, 'racking', `Racking, wind along ${dir}${label}`, `wind ${Fd.toFixed(1)} kN (design) on ${(face * Hf / 1000 + roofFace).toFixed(1)} m²; sheathed walls along ${dir}`,
       [{ check: 'racking: sheathed wall panels', ref: 'EN 1995-1-1 9.2.4.2, Gyproc', value: r2(Fd), limit: r2(R), u: R > 0 ? Fd / R : 9, unit: 'kN' },
-        { check: 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(bolts * A.expansion_bolt_shear), u: Fd / (bolts * A.expansion_bolt_shear), unit: 'kN' }],
+        { check: upper ? 'sliding: screws of the bottom plates into the rim joist' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(bolts * perBolt), u: Fd / (bolts * perBolt), unit: 'kN' }],
       'more closed wall along that direction, OSB behind the plasterboard, or more anchor bolts – ask the engineer.', 'strength.racking');
   }
 }

@@ -79,7 +79,9 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const north = P.site?.north ?? 0, full = [AREA], quad = grid(2, 2), two = grid(1, 2);
   const list = [];
   const add = (id, title, views) => list.push([id, title, views.filter(([svg]) => svg)]);
-  add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
+  const storeys = M.layout?.storeys?.length ?? 1;
+  add('A-01', storeys > 1 ? 'Ground floor plan' : 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
+  for (let k = 1; k < storeys; k++) add(`A-01-${k + 1}`, 'Upper floor plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
   // no elevation of a side that is the existing building (an extension)
   const against = (d) => (M.layout?.existing ?? []).some((w) => { const n = viewFrame(d, north).n; return -(n[0] * w.v[0] + n[1] * w.v[1]) > 0.9; });
   add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [d, i]).filter(([d]) => !against(d)).map(([d, i]) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
@@ -89,6 +91,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     add('A-03', 'Section A–A', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
+    if (M.layout?.floor) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan, upper storey', [[roofFramingPlan(M, t, { floor: 'storey' }), [50, 100, 200], full[0]]]);
     if (crawl) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     add('D-01', 'Build-ups', [
       [buildUpDrawing(`${t('Exterior wall')}: ${ext?.name ?? ''}`, ext), [5, 10, 20], quad[0]],

@@ -26,6 +26,8 @@ const CASES = [
   ['garage', project.garage()],
   ['extension', project.extension()],
   ['crawl space', project.crawlHouse()],
+  ['two storeys', project.twoStorey()],
+  ['storey and a half', project.storeyAndHalf()],
   ['shed', project.friggebod()],
 ];
 

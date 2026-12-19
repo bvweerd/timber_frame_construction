@@ -1,6 +1,6 @@
 # Plan: online design tool for timber frame construction (Sweden)
 
-Status: 2026-12-19 · phases 1–8 done (core ported, reference test equal; house model; floor plan editor and import; roof; pins; structure with wind, studs, racking, anchors and the calculation report; U-values, energy and moisture; the A3 drawing set and DXF), phase 9 next (variants). Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
+Status: 2026-12-19 · phases 1–9 done (core ported, reference test equal; house model; floor plan editor and import; roof; pins; structure with wind, studs, racking, anchors and the calculation report; U-values, energy and moisture; the A3 drawing set and DXF; variants with 2 and 1½ storeys), phase 10 next (links with home_electrical_plans). Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
 (parametric timber model, cutting plan, working drawings, assembly instructions, checks) and
 [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) (floor plan editor, import, suggestion
 engine with *pinned* edits, rules as data).
@@ -21,8 +21,8 @@ before they hire a structural engineer, a *kontrollansvarig* and a builder.
 | Type | Swedish | Permit (verify) | Role here |
 |---|---|---|---|
 | **Detached house, 1 storey** | *enplansvilla* | *bygglov*, *startbesked*, KA, *konstruktör* | **main target** (reference house, phases 2–7) |
-| Detached house, 1½ storeys | *1½-plansvilla* | as above | phase 8 |
-| Detached house, 2 storeys | *tvåplansvilla* | as above | phase 8 |
+| Detached house, 1½ storeys | *1½-plansvilla* | as above | ✅ phase 9 |
+| Detached house, 2 storeys | *tvåplansvilla* | as above | ✅ phase 9 |
 | Holiday home | *fritidshus* | *bygglov* | the same model with other build-ups |
 | Annex / guest house | *attefallshus* | ≤ 30 m², *anmälan* | the same model, small |
 | Garden shed | *friggebod* | ≤ 15 m² | **test only**: proves the port of Buildplans (reference test, done) |
@@ -367,7 +367,7 @@ recorded on purpose, with a reason).
 | **6 Structure** | wind per municipality, buckling of studs under roof + wind, racking (diaphragms), anchors against uplift and sliding, the calculation report for the engineer (member sizing itself is in phase 2) | ✅ `npm run calc-check`: snow (EN 1991-1-3 table 5.2), qp(z) against figure 4.2 of EN 1991-1-4, combinations, a beam and a stud by hand (published worked examples still to add); the reference house passes in all 26 municipalities of `rules/climate.yaml` × terrain 0–IV in every heated build-up; generated houses that fail are rejected with the remedy (more studs under a post, OSB or more bracing walls) |
 | **7 Building physics and energy** | U-values with timber fraction, thermal bridges (ψ), energy balance and *primärenergital* by BBR 9 (simple monthly method), moisture and airtightness checks | ✅ `physics/` (EN ISO 6946 combined method with the timber fraction of the generated framing, EN ISO 13370, EN ISO 13788 Glaser, EN ISO 13790 monthly method), `rules/physics.yaml`; the reference house meets BBR 9:2 in all four heated build-ups (EP 82–87 kWh/m² ≤ 95, Um 0.18–0.20 ≤ 0.30, exhaust air heat pump); a house that misses it gets a warning with how far off it is; `calc-check` covers U, slab, psat, Glaser and the monthly method by hand |
 | **8 Drawings and documents** | *bygglov* set (plan, elevations, section, site plan 1:400), construction set (wall drawings, truss plan, slab plan, details), instructions per building phase, DXF | ✅ `output/sheets.js`: A-01 plan 1:100, A-02 four elevations, A-03 section 1:50 (cut through the windows, levels, build-up notes), A-04 site plan 1:200–1:500 with the distances to the boundary, K-01 roof framing plan, D-01 build-ups 1:5/1:10, K-xx wall drawings 1:50, G-01 build sequence; print to PDF from one HTML (A3 landscape, true scale); DXF R12 of the plan; `npm run sheets` checks every house variant in Chromium (nothing outside its view or the border). Not yet: a slab plan with the edge elements and the anchor bolts, junction details (base, eaves, window), a plot editor |
-| **9 Variants** | 1½ and 2 storeys (floor joists, stairs opening), crawl space, garage, extension against an existing wall, attefallshus | each type as an example in the gallery |
+| **9 Variants** | 1½ and 2 storeys (floor joists, stairs opening), crawl space, garage, extension against an existing wall, attefallshus | ✅ ([variants.md](variants.md)) every type is a template without errors or warnings and a case in `check`, `sheets` and `ui`: crawl space (block wall, glulam beams on piers, joists by calculation, EN ISO 13370 9.3), attefallshus, garage (unheated, sectional door), extension (`existing` wall); two storeys and 1½ (intermediate floor sized by calculation, carrying walls made load-bearing, stairs opening with växlar in joist hangers by BBR 8:232, posts of the ridge beam carried down on squash blocks, raked interior walls and gable windows under a sloping ceiling, racking and energy per storey, plans per storey). Not yet: a smaller or overhanging upper storey, dormers, a beam in the floor instead of a wall, sound by calculation; the gallery is phase 11 |
 | **10 Links** | export/import with home_electrical_plans beyond the floor plan (walls ↔ conduits, holes in studs and the service cavity) | the house goes there and back without loss |
 | **11 Translations and finishing** | UI in English, Swedish and Dutch; gallery; landing page | `i18n` and `ui` green in all three languages |
 

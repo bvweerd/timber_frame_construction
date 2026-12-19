@@ -18,7 +18,9 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > municipality, stud buckling, racking, sliding and uplift, and a printable calculation report. Phase 7 done: U-values with the real timber
 > fraction, thermal bridges, Um and the primary energy number of BBR 9:2 by the monthly method, moisture checks.
 > Phase 8 done: the A3 drawing set – plan, elevations, section, site plan, roof framing, build-ups, wall drawings,
-> build sequence – printable as PDF at true scale, and the plan as DXF. Next: variants (phase 9). See [docs/plan.md](docs/plan.md).
+> build sequence – printable as PDF at true scale, and the plan as DXF. Phase 9 done: variants – crawl space,
+> attefallshus, garage, extension, two storeys and a storey and a half with an intermediate floor and a stairs opening
+> by calculation ([docs/variants.md](docs/variants.md)). Next: links with home_electrical_plans (phase 10). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

@@ -26,6 +26,43 @@ export function gridCentres(u0, u1, sp, offset = 0) {
   return out;
 }
 
+/** The top of a raked wall (w.top, a polyline [[u, z]]) at u: the lower side where it steps; null for a flat wall. */
+export function topAt(w, u) {
+  const T = w.top;
+  if (!T) return null;
+  let z = Infinity;
+  for (let i = 0; i + 1 < T.length; i++) {
+    const [a, za] = T[i], [c, zc] = T[i + 1];
+    if (u >= a - 1e-6 && u <= c + 1e-6) z = Math.min(z, c - a < 1e-6 ? Math.min(za, zc) : za + ((zc - za) * (u - a)) / (c - a));
+  }
+  return z === Infinity ? (u < T[0][0] ? T[0][1] : T.at(-1)[1]) : z;
+}
+
+/** The lowest top of a raked wall over [a, c] (vertices included). */
+export function topMin(w, a, c) {
+  return Math.min(topAt(w, a), topAt(w, c), ...w.top.filter(([u]) => u > a && u < c).map(([u]) => topAt(w, u)));
+}
+
+/** The sloping pieces of the top over [u0, u1]: [a, za, c, zc] between the vertices (steps left out). */
+export function topSegments(w, u0, u1) {
+  const xs = [u0, ...w.top.map(([u]) => u).filter((u) => u > u0 + 1 && u < u1 - 1), u1];
+  const out = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = xs[i], c = xs[i + 1];
+    if (c - a < 1) continue;
+    const m = (a + c) / 2, T = w.top, k = T.findIndex(([u], j) => j + 1 < T.length && u <= m && T[j + 1][0] >= m);
+    const [ua, za] = T[k], [uc, zc] = T[k + 1], at = (u) => za + ((zc - za) * (u - ua)) / (uc - ua);
+    out.push([a, at(a), c, at(c)]);
+  }
+  return out;
+}
+
+/** The timber floor a wall stands on (crawl space or the floor of an upper storey): { board, rim } or null (a slab). */
+export function timberFloor(h) {
+  if (h.onFloor) return h.onFloor;
+  return h.foundation?.kind === 'crawl' ? { board: h.rules.framing.house.crawl.floor_board, rim: 145 } : null;
+}
+
 /**
  * A vertical framed layer. ref: the layer that carries the openings' headers (load-bearing or partition);
  * plates: false for a service layer of loose studs; backing: studs for the walls that join here; posts: studs under a
@@ -39,7 +76,10 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     A.box(name, section, [a, s[0], z0], [c, s[1], z1], { groups, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(a)}/${Math.round(z0)}`, ...extra });
     members.push({ role, name, u0: a, u1: c, z0, z1, v0: s[0], v1: s[1] });
   };
-  const V = [p, q], zs0 = plates ? ts : 0, zs1 = plates ? H - ts : H;
+  // a raked wall (under a sloping ceiling): the top plates follow its top, the studs end under them (zs1 = Infinity
+  // stands for "up to the top plate")
+  const raked = !!w.top && plates;
+  const V = [p, q], zs0 = plates ? ts : 0, zs1 = raked ? Infinity : plates ? H - ts : H;
   const grid = gridCentres(u0, u1, l.spacing, l.stagger ?? 0);
   // the user's pins on this layer (docs/plan.md §7, phase 5): studs removed, moved or added, noggins
   const pins = (h.pins ?? []).filter((x) => x.wall === w.id && x.layer === l.role);
@@ -57,10 +97,12 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
       box('Bottom plate', 'bottomPlate', V, a, c, 0, ts);
       joints.bottom.push(a, c);
       // on a timber floor: the bottom plate screwed through the floor board into the rim joist under the wall line
-      if (Math.abs(p) < 1 && w.exterior && h.foundation?.kind === 'crawl') for (let u = a + 150; u < c - 100; u += 600) A.screw([u, p + 22.5, ts], [0, 0, -1], { through: ts + h.rules.framing.house.crawl.floor_board, receive: 145, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
-      if (ref && w.exterior && h.foundation?.kind !== 'crawl') { b.item('expansion_bolt', Math.max(2, Math.ceil((c - a) / h.rules.framing.house.anchor_spacing_mm) + 1), 'bottom plate to slab, at most 1200 c/c and 300 from the ends'); b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls'); }
+      const floor = timberFloor(h);
+      if (Math.abs(p) < 1 && w.exterior && floor) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([u, p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
+      if (ref && w.exterior && !floor) { b.item('expansion_bolt', Math.max(2, Math.ceil((c - a) / h.rules.framing.house.anchor_spacing_mm) + 1), 'bottom plate to slab, at most 1200 c/c and 300 from the ends'); b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls'); }
     }
-    for (const [a, c] of splitAt(u0, u1, maxL, centres)) { box('Top plate', 'topPlate', V, a, c, H - ts, H); joints.top.push(a, c); }
+    if (raked) rakedPlates(h, w, A, l, { u0, u1, ts, depth, sec, groups, members, maxL });
+    else for (const [a, c] of splitAt(u0, u1, maxL, centres)) { box('Top plate', 'topPlate', V, a, c, H - ts, H); joints.top.push(a, c); }
   }
   // a stud over a plate joint is screwed into both plate ends
   const at = (list, su) => (list.some((x) => Math.abs(x - (su + ts / 2)) < 1) ? [su + ts / 4, su + (3 * ts) / 4] : [su + ts / 2]);
@@ -68,20 +110,52 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (plates && below && za === zs0) for (const x of at(joints.bottom, su)) A.screw([x, vm, 0], [0, 0, 1], { through: ts, receive: zc - za, penetration: 60, type: 'structural_screw_5', label: `${name.toLowerCase()} – bottom plate (from below)`, pair: true });
     if (plates && above && zc === zs1) for (const x of at(joints.top, su)) A.screw([x, vm, H], [0, 0, -1], { through: ts, receive: zc - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}`, pair: true });
   };
-  const stud = (name, role, su, za, zc, o = {}) => { box(name, role, V, su, su + ts, za, zc); screwPlates(su, za, zc, name, o.below, o.above); };
+  const stud = (name, role, su, za, zc, o = {}) => {
+    if (zc !== Infinity) { box(name, role, V, su, su + ts, za, zc); screwPlates(su, za, zc, name, o.below, o.above); return; }
+    // up to the sloping top plate: the top cut follows the slope (a flat cut where the stud stands under a vertex)
+    const under = (u) => topAt(w, u) - plateDepth(w, u, ts), z0 = under(su), z1 = under(su + ts);
+    const flat = w.top.some(([u]) => u > su && u < su + ts), za0 = flat ? Math.min(z0, z1) : z0, zc0 = flat ? Math.min(z0, z1) : z1;
+    if (Math.min(za0, zc0) - za < 60) return false;
+    A.part(name, sec, [[su, p, za], [su + ts, p, za], [su + ts, p, zc0], [su, p, za0]], [0, 1, 0], [0, 0, 1], { groups, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(su)}/${Math.round(za)}`, across: true, length: Math.max(za0, zc0) - za, note: flat ? undefined : 'top cut sloping under the top plate' });
+    members.push({ role, name, u0: su, u1: su + ts, z0: za, z1: Math.max(za0, zc0), v0: p, v1: q, poly: [[su, za], [su + ts, za], [su + ts, zc0], [su, za0]] });
+    screwPlates(su, za, Math.min(za0, zc0), name, o.below, false);
+    // from the top plate where it lies lowest over the stud (a stud under a step of the top: on the low side)
+    const xs = [su + ts / 2, su + 8, su + ts - 8].sort((x, y) => topAt(w, x) - topAt(w, y) || Math.abs(x - su - ts / 2) - Math.abs(y - su - ts / 2)), x = xs[0];
+    if (o.above !== false) A.screw([x, vm, topAt(w, x)], [0, 0, -1], { through: topAt(w, x) - Math.min(za0, zc0), receive: Math.min(za0, zc0) - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}` });
+  };
   // what is taken: openings with their studs, backing studs
   const taken = [...opens.map((o) => [o.u0 - kk(o), o.u1 + kk(o)]), ...[...backing, ...posts].map((j) => [j.u - j.half, j.u + j.half])];
   const free = (a) => a >= u0 + ts + 40 && a + ts <= u1 - ts - 40 && taken.every(([s, e]) => a + ts <= s - 5 || a >= e + 5);
   stud('End stud', 'endStud', u0, zs0, zs1);
   stud('End stud', 'endStud', u1 - ts, zs0, zs1);
   pinnedStuds(h, w, l, { grid, pins, pinAt, free, ts, stud, zs0, zs1 });
-  for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) stud('Backing stud', 'backingStud', a, zs0, zs1);
+  // backing studs where a post stands at the junction: the post studs back the joining wall
+  const underPost = (a) => posts.some((j) => a + ts > j.u - j.half + 1 && a < j.u + j.half - 1);
+  for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) if (!underPost(a)) stud('Backing stud', 'backingStud', a, zs0, zs1);
   // studs side by side under a post (ridge beam): as many as cover the post
   for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, jacks: jacks(o), k: kk(o), sec });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
   removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 });
   return members;
+}
+
+/** Vertical depth of a sloping top plate of thickness ts at u. */
+function plateDepth(w, u, ts) {
+  const seg = w.top.findIndex(([a], i) => i + 1 < w.top.length && a <= u && w.top[i + 1][0] >= u && w.top[i + 1][0] - a > 1);
+  if (seg < 0) return ts;
+  const [a, za] = w.top[seg], [c, zc] = w.top[seg + 1];
+  return ts * Math.hypot(1, (zc - za) / (c - a));
+}
+
+/** The top plates of a raked wall: a sloping piece per stretch of its top, cut plumb where they meet. */
+function rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL }) {
+  for (const [i, [a, za, c, zc]] of topSegments(w, u0, u1).entries()) {
+    const tv = ts * Math.hypot(1, (zc - za) / (c - a)), L = Math.hypot(c - a, zc - za);
+    if (L > maxL) h.b.message('error', `Wall ${w.id}: a sloping top plate of ${Math.round(L)} mm is longer than a stock length.`, 'material.length');
+    A.part('Top plate', sec, [[a, l.p, za - tv], [c, l.p, zc - tv], [c, l.p, zc], [a, l.p, za]], [0, 1, 0], [c - a, 0, zc - za], { groups, origin: 'rule:wall.topPlate', element: `wall/${w.id}/${l.role}/topPlate/${i}`, across: true, length: L, note: 'sloping under the ceiling; plumb cuts; screwed to noggins between the rafters' });
+    members.push({ role: 'topPlate', name: 'Top plate', u0: a, u1: c, z0: Math.min(za, zc) - tv, z1: Math.max(za, zc), v0: l.p, v1: l.q, poly: [[a, za - tv], [c, zc - tv], [c, zc], [a, za]] });
+  }
 }
 
 /** Record what became of a pin: applied, or rejected with the rule (the pin stays in the project either way). */
@@ -172,8 +246,8 @@ function openingInLayer(h, A, o, c) {
   const hv = Hd.kind === 'solid' ? [q - 1.5 * ts, q - 0.5 * ts] : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
   for (const [ue, d] of [[o.u0 - k, 1], [o.u1 + k, -1]]) for (const v of hv) for (const dz of [-Hd.depth / 4, Hd.depth / 4]) A.screw([ue, v, zo1 + Hd.depth / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header', pair: Hd.kind === 'flat' });
   for (const cu of centres) if (cu - ts / 2 > e0 + 5 && cu + ts / 2 < e1 - 5 && zs1 - zh1 > 60) {
-    stud('Cripple stud', 'crippleStud', cu - ts / 2, zh1, zs1, { below: false });
-    A.screw([cu, hv[hv.length - 1], zh1 - Hd.depth], [0, 0, 1], { through: Hd.depth, receive: zs1 - zh1, penetration: 60, type: Hd.depth > 100 ? 'structural_screw_8' : 'structural_screw_6', label: 'header – cripple stud (from below)', pair: true });
+    if (stud('Cripple stud', 'crippleStud', cu - ts / 2, zh1, zs1, { below: false }) === false) continue;
+    A.screw([cu, hv[hv.length - 1], zh1 - Hd.depth], [0, 0, 1], { through: Hd.depth, receive: Math.min(400, zs1 - zh1), penetration: 60, type: Hd.depth > 100 ? 'structural_screw_8' : 'structural_screw_6', label: 'header – cripple stud (from below)', pair: true });
   }
   if (!door) {
     box('Sill', 'sill', V, o.u0, o.u1, zo0 - ts, zo0);

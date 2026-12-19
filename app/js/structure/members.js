@@ -11,8 +11,9 @@ import { lineLoad } from './loads.js';
  * For each section from small to large, 1 to max_jacks jack studs under each end are tried: the result is the smallest
  * section and, for it, the fewest jack studs that pass.
  * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number },
- *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string } }} o
- *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm) · plate: the bottom plate under the jack studs
+ *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string }, duration?: string, psi2?: number }} o
+ *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm), plus gLine/qLine kN/m from a storey
+ *   above · plate: the bottom plate under the jack studs · duration, psi2: when an imposed floor load is on it
  * @returns {{ kind: 'solid'|'glulam', depth: number, width: number, section: string, groups: string[], cls: string,
  *   jacks: number, L: number, length: number, result: any, ok: boolean, tried: number, load: any }}
  */
@@ -32,7 +33,7 @@ export function sizeHeader(o) {
     const L = opening + jacks * ts, length = opening + 2 * jacks * ts;     // span between the centres of the jack groups
     const density = cat.density(c.groups[0]), gSelf = (c.width * c.depth * 1e-6 * density * 9.81) / 1000;   // kN/m
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
-    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.snow.psi2, serviceClass: o.serviceClass, duration: S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate });
+    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate });
     last = { ...c, jacks, L, length, result, ok: result.ok, tried, load };
     if (result.ok) return last;
     // more jack studs only help the bearing: stop adding them when something else fails

@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { cat, rules, project, run, rng, ROOT } from './lib.mjs';
 import { calcReport } from '../app/js/output/report.js';
+import { addStorey } from '../app/js/core/planedit.js';
 
 const N = Number(process.argv[2] ?? 300);
 const TECH = /^(check\.|material\.|generate\.)/;
@@ -14,7 +15,7 @@ const fails = [];
 const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
 
 // every template (the variants of phase 9 too) must be right without adjustments
-for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse]]) {
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf]]) {
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
 }
@@ -78,6 +79,10 @@ for (let i = 0; i < NH; i++) {
   if (i % 6 === 5) p.building.foundation = { kind: 'crawl' };
   if (i % 7 === 4) { p.heated = false; p.building.buildUps.exterior = 'wall_unheated_95'; }
   if (i % 8 === 6) p.building.walls.find((w) => w.exterior).existing = true;
+  // an upper storey on the outline: full walls or knee walls (rejections by calculation are allowed: a house without a
+  // load-bearing line under the floor gets 'strength.floor')
+  if (i % 9 === 7 && !p.building.walls.some((w) => w.existing)) addStorey(p.building, { knee: i % 2 === 1, wallHeight: i % 2 === 1 ? 1200 : 2400 });
+  if (i % 9 === 7 && i % 2 === 1) p.building.roof.structure = 'ridge_beam';
   const again = project.normalise(JSON.parse(JSON.stringify(p)));
   if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`house #${i}: save → load changes the project`);
   const res = run(p, cat, rules);
