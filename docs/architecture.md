@@ -103,6 +103,14 @@ stability and physics per level. The layout carries `storeys`, `storeyOf` and `f
 storeyView` gives the editor the plan of one storey with the ids of the others, `addStorey` puts an upper storey on the
 outline. Details and limits: [variants.md](variants.md).
 
+## Electrical points (phase 10)
+
+`import/electrical.js` converts both ways between a house and the floor format of home_electrical_plans, now with
+its points (`pointsOf`, `building.electrical.points`: wall, u, n, z, face, data). `generate/house/electrical.js` runs
+after the roof, when every part of the walls exists: a box per wall point in the innermost frame on its side, tested
+against the wall's parts (`inside`) and openings, and a vertical drop that collects the members it crosses as holes or
+notches. Result `model.electrical`, drawn by `walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
+
 ## Drawings (phase 8)
 
 `output/project2d.js` projects or cuts the model's convex prisms in a view frame (top, or a compass direction with

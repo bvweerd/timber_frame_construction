@@ -164,14 +164,56 @@ export function fromFloor(floor, { buildUps, exterior = 'wall_standard_195', int
     openings.push({ id: `${kind === 'door' ? 'd' : 'w'}${++n[kind]}`, wall: w.id, kind, centre: Math.round(along - L / 2), width, height, sill: kind === 'window' && o.height != null && o.sill != null ? Math.round(o.sill * MM) : null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}) });
   }
   const rooms = (floor.rooms ?? []).filter((r) => r.poly?.length >= 3).map((r, i) => ({ id: `r${i + 1}`, name: r.name ?? r.type ?? `Room ${i + 1}`, ...(r.type ? { type: r.type } : {}), poly: r.poly.map(toMM) }));
+  const electrical = pointsOf(floor, [...ext, ...int], (id) => [...ext, ...int].find((x) => x.from.some((f) => f.id === String(id))), messages);
   const project = referenceHouse();
   Object.assign(project, { name });
   Object.assign(project.building, {
     buildUps: { exterior, interior },
     walls: [...ext, ...int].map(({ id, a, b, exterior: e }) => ({ id, a, b, exterior: e })),
     openings, rooms,
+    ...(electrical.points.length ? { electrical } : {}),
   });
   return { project, messages };
+}
+
+/** Point types of home_electrical_plans that hang from the ceiling (app/js/core/types.js, mount: ceiling). */
+const CEILING = new Set(['ceiling', 'ap', 'smoke']);
+const KEEP = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => !['x', 'y', 'h', 'angle', 'wallId', 'edge', 's'].includes(k)));
+
+/**
+ * The points of an electrical floor (outlets, switches, ceiling points, …) on the walls of a house plan: a wall
+ * point gets its wall, its place along it (u, mm from a), the height of the centre of its box (z, mm above the
+ * floor), its distance from the wall line (n, + to the left of a → b, as drawn) and the side it faces (face +1:
+ * the left of a → b, −1: the right); a ceiling point keeps x, y (mm). The
+ * other fields of the point are kept as they are (data), so it goes back unchanged. Pure.
+ * @param {any} floor @param {{ id: string, a: number[], b: number[] }[]} walls the house walls
+ * @param {(id: string) => any} wallOf the house wall made from an electrical wall id
+ * @param {string[]} [messages]
+ */
+export function pointsOf(floor, walls, wallOf = (id) => walls.find((w) => w.id === String(id)), messages = []) {
+  const points = [];
+  for (const p of floor.points ?? []) {
+    const P = toMM(p), data = KEEP(p);
+    if (CEILING.has(p.type) || p.h == null) { points.push({ id: String(p.id), type: p.type, wall: null, x: P[0], y: P[1], data }); continue; }
+    // the wall it was drawn on, or the nearest one (within 400 mm of the wall line)
+    const dist = (w) => { const d = sub(w.b, w.a), L = len(d), r = sub(P, w.a), u = dot(r, d) / L; return u < -50 || u > L + 50 ? Infinity : Math.abs(r[0] * d[1] - r[1] * d[0]) / L; };
+    const w = (p.wallId != null && wallOf(p.wallId)) || [...walls].sort((x, y) => dist(x) - dist(y)).find((x) => dist(x) < 400);
+    if (!w) { messages.push(`Point ${p.id} (${p.type}) is not on a wall of the plan and was left out.`); continue; }
+    const d = unit(sub(w.b, w.a)), left = [-d[1], d[0]], a = ((p.angle ?? 0) * Math.PI) / 180, f = [Math.cos(a), -Math.sin(a)];
+    points.push({ id: String(p.id), type: p.type, wall: w.id, u: Math.round(dot(sub(P, w.a), d)), n: Math.round(dot(sub(P, w.a), left)), z: Math.round(p.h * MM), face: dot(f, left) >= 0 ? 1 : -1, ...(p.wallId == null ? { loose: true } : {}), data });
+  }
+  return { points };
+}
+
+/** The electrical points of a house back where they were drawn (metres, y down), for home_electrical_plans. */
+function pointsBack(B) {
+  return (B.electrical?.points ?? []).map((p) => {
+    if (!p.wall) return { ...p.data, id: p.id, type: p.type, x: p.x / MM, y: -p.y / MM, h: p.data?.h ?? null };
+    const w = B.walls.find((x) => x.id === p.wall);
+    if (!w) return null;
+    const d = unit(sub(w.b, w.a)), n = p.n ?? 0, Q = [w.a[0] + d[0] * p.u - d[1] * n, w.a[1] + d[1] * p.u + d[0] * n], f = [-d[1] * p.face, d[0] * p.face];
+    return { ...p.data, id: p.id, type: p.type, x: Math.round(Q[0]) / MM, y: -Math.round(Q[1]) / MM, h: p.z / MM, angle: Math.round((Math.atan2(-f[1], f[0]) * 180) / Math.PI), ...(p.loose ? {} : { wallId: p.wall }) };
+  }).filter(Boolean);
 }
 
 /**
@@ -214,7 +256,7 @@ export function toFloor(project, buildUps, { doorHead = 2100 } = {}) {
     return { id: o.id, wallId: o.wall, kind: o.kind, t: Math.round(t) / MM, width: o.width / MM, height: height / MM, sill: sill / MM, exterior: !!w.exterior };
   });
   const rooms = (B.rooms ?? []).map((r) => ({ id: r.id, name: r.name ?? null, type: r.type ?? null, poly: r.poly.map(toM) }));
-  return { id: 'f1', name: 'Ground floor', level: 0, ceiling: null, background: null, walls, openings, rooms, fixtures: [], points: [], panels: [] };
+  return { id: 'f1', name: 'Ground floor', level: 0, ceiling: null, background: null, walls, openings, rooms, fixtures: [], points: pointsBack(B), panels: [] };
 }
 
 /** A whole home_electrical_plans project around one floor (its own normalise fills in the settings). */

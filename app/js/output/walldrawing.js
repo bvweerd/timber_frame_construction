@@ -32,6 +32,17 @@ export function wallDrawing(wall, model, t = (s) => s) {
     const shape = m.poly ? `<polygon points="${m.poly.map(([u, z]) => `${X(u).toFixed(1)},${Z(z).toFixed(1)}`).join(' ')}"` : `<rect x="${X(m.u0)}" y="${Z(m.z1)}" width="${(m.u1 - m.u0) * s}" height="${(m.z1 - m.z0) * s}"`;
     out.push(`${shape} fill="${FILL[m.role] ?? '#e6c88f'}" stroke="${pinned ? '#c0392b' : '#5b4a2e'}" stroke-width="${pinned ? 1.6 : 0.7}" data-role="${m.role}" data-u0="${m.u0}"><title>${esc(t(m.name ?? m.role))} ${Math.round(m.u1 - m.u0)} × ${Math.round(m.z1 - m.z0)} · u ${Math.round(m.u0 - f0)}</title>${m.poly ? '</polygon>' : '</rect>'}`);
   }
+  // electrical boxes (home_electrical_plans) and the holes and notches for their conduits (phase 10)
+  const E = model.electrical;
+  for (const x of (E?.boxes ?? []).filter((x) => x.wall === wall)) {
+    const r = 34;
+    out.push(`<rect x="${X(x.u - r)}" y="${Z(zF + x.z + r)}" width="${2 * r * s}" height="${2 * r * s}" fill="${x.ok ? '#fff' : '#e74c3c'}" stroke="#c0392b" stroke-width="0.9" data-box="${esc(x.id)}"><title>${esc(t('box'))} ${esc(x.id)} (${esc(t(x.type))}) · u ${Math.round(x.u - f0)} · ${Math.round(x.z)}${x.hit ? ` · ${esc(t('hits'))} ${esc(t(x.hit.toLowerCase()))}` : ''}</title></rect>`);
+  }
+  for (const x of (E?.holes ?? []).filter((x) => x.wall === wall)) {
+    const cz = (x.z0 + x.z1) / 2, rr = Math.max(1.8, (x.d / 2) * s);
+    out.push(x.kind === 'hole' ? `<circle cx="${X(x.u)}" cy="${Z(zF + cz)}" r="${rr}" fill="#fff" stroke="#c0392b" stroke-width="0.8"><title>${esc(t('hole'))} Ø ${x.d} ${esc(t('in the'))} ${esc(t(x.member.toLowerCase()))}</title></circle>`
+      : `<rect x="${X(x.u) - rr}" y="${Z(zF + cz) - rr}" width="${2 * rr}" height="${2 * rr}" fill="#c0392b"><title>${esc(t('notch'))} ${x.d} ${esc(t('in the'))} ${esc(t(x.member.toLowerCase()))}</title></rect>`);
+  }
   // stud positions from the start of the wall (left edge of each vertical member)
   const verticals = [...new Set(members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0).map((m) => Math.round(m.u0 - f0)))].sort((a, b) => a - b);
   const yDim = Z(zF) + 22;
@@ -47,6 +58,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
     out.push(`<text transform="translate(${(x + 3).toFixed(1)},${y + 2}) rotate(90)" font-size="9">${u}</text>`);
   });
   out.push(`<text x="${pad}" y="${yDim + 104}" font-size="10">${esc(t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.'))}</text>`);
+  if (E?.boxes?.some((x) => x.wall === wall)) out.push(`<text x="${pad}" y="${yDim + 118}" font-size="10" fill="#c0392b">${esc(t('Red: electrical boxes from the electrical plan (filled: hits the framing; in an exterior wall in the service cavity, in front of this frame), holes ○ and notches ■ for the conduits from above.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }

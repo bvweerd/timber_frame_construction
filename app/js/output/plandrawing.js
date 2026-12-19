@@ -114,6 +114,11 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
       out.push(`<text x="${X(m[0])}" y="${Y(m[1]) + 4}" text-anchor="middle" font-size="10" fill="#3d6f8f">${esc(o.id)}</text>`);
     }
   }
+  // electrical boxes of this storey (home_electrical_plans): a small square on the face of the wall
+  for (const x of (model.electrical?.boxes ?? []).filter((x) => (x.storey ?? 0) === storey && wallAxes[x.wall])) {
+    const A = wallAxes[x.wall], vm = (x.v[0] + x.v[1]) / 2, c = [A.o[0] + x.u * A.u[0] + vm * A.v[0], A.o[1] + x.u * A.u[1] + vm * A.v[1]];
+    out.push(`<rect x="${(X(c[0]) - 2.5).toFixed(1)}" y="${(Y(c[1]) - 2.5).toFixed(1)}" width="5" height="5" fill="${x.ok ? '#fff' : '#e74c3c'}" stroke="#c0392b" stroke-width="0.8"><title>${esc(x.id)} ${esc(t(x.type))} · ${Math.round(x.z)}</title></rect>`);
+  }
   // dimension chains outside each wall: openings (first line) and the overall frame (second line)
   const dim = (a, b, off, labels) => {
     const n = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(...n) || 1, k = [(n[0] / l) * off, (n[1] / l) * off];

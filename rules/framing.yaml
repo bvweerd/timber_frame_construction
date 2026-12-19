@@ -50,6 +50,14 @@ house:
       going_mm: 250
     source: "Svenskt Trä Träguiden (bjälklag, trapphål – växlar), BBR 8:232 (trappor), practice; verify per project"
     verify: true
+  electrical:                       # boxes and conduits of home_electrical_plans in the framing (phase 10)
+    box_mm: 68                      # apparatdosa: Ø 68 hole saw, practice for Swedish wall boxes (ELKO/Schneider)
+    box_depth_mm: 45                # a wall box needs 40–50 mm behind the board: fits a 45 service cavity
+    clearance_mm: 5                 # between the box and a stud or batten
+    conduit_hole_mm: 20             # förtrådat rör 16 mm (1.5 mm², the usual) through a hole Ø 20; a 20 mm conduit needs Ø 25
+    max_hole_ratio: 0.33            # a hole up to a third of the width it is drilled across, else a notch (practice)
+    source: "practice (Elsäkerhetsverket / Svensk Byggtjänst handbooks, Svenskt Trä: håltagning i reglar); verify"
+    verify: true
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
   source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus); crawl space: Weber/Leca grundläggningsanvisning, Svenskt Trä Träguiden (bjälklag), Fuktcentrum LTH (krypgrund)"
   verify: true

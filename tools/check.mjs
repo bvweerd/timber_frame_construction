@@ -102,6 +102,25 @@ for (let i = 0; i < 20; i++) {
   const key = (B) => JSON.stringify([B.walls.map((w) => [w.exterior, ...w.a, ...w.b].join(',')).sort(), B.openings.map((o) => [o.kind, o.width, Math.round(o.centre / 10)].join(',')).sort()]);
   if (key(q.building) !== key(p.building)) fails.push(`round trip #${i} (${p.name}): walls or openings changed`);
 }
+// the points of an electrical plan (a project made by home_electrical_plans for the reference house): they come in
+// on their walls, are checked against the framing without errors, and go back unchanged
+{
+  const fs = await import('node:fs');
+  const doc = JSON.parse(fs.readFileSync(new URL('./fixtures/reference-house-electrical.json', import.meta.url), 'utf8'));
+  const floor = doc.buildings[0].floors[0];
+  for (const exterior of Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].layers && !rules.buildUps[k].interior && rules.buildUps[k].heated)) {
+    const { project: q, messages } = fromFloor(floor, { buildUps: rules.buildUps, exterior, interior: 'interior_70' });
+    if (!q) { fails.push(`electrical plan, ${exterior}: ${messages.join(' ')}`); continue; }
+    if ((q.building.electrical?.points.length ?? 0) !== floor.points.length) fails.push(`electrical plan, ${exterior}: ${q.building.electrical?.points.length ?? 0} of ${floor.points.length} points imported`);
+    const res = run(q, cat, rules);
+    if (res.model.exception) { fails.push(`electrical plan, ${exterior}: exception ${res.model.exception.stack}`); continue; }
+    for (const m of res.model.messages) if (m.type === 'error') fails.push(`electrical plan, ${exterior}: ${m.text}`);
+    if (!res.model.electrical?.boxes.length) fails.push(`electrical plan, ${exterior}: no boxes in the framing`);
+    const back = toFloor(q, rules.buildUps).points, mm = (x) => (x == null ? '' : Math.round(x * 1000)), key = (p) => [p.id, p.type, mm(p.x), mm(p.y), mm(p.h), p.wallId, p.roomId].join(',');
+    const lost = floor.points.filter((p) => !back.some((x) => key(x) === key(p) && Math.abs((((p.angle ?? 0) - (x.angle ?? 0)) % 360 + 360) % 360 % 359) < 1));
+    if (lost.length) fails.push(`electrical plan, ${exterior}: ${lost.length} points changed on the way back (${lost.slice(0, 3).map((p) => p.id).join(', ')})`);
+  }
+}
 // editing: random edits of the plan (move walls and corners, add and remove openings) never break the generator
 const E = await import('../app/js/core/planedit.js');
 const re = rng(20261221);

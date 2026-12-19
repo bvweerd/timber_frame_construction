@@ -13,6 +13,7 @@ import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof, ceilingLine } from './roof.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
+import { electrical } from './electrical.js';
 import { checkType } from '../summary.js';
 import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
 
@@ -57,6 +58,7 @@ export function generateHouse(project, rules, b) {
   stability(h, roof, members);
   physics(h, roof, members);
   for (const lv of levels) houseUnits(lv);
+  electrical(h, axesOf);
   buildSteps(h);
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
@@ -217,6 +219,7 @@ function buildSteps(h) {
   b.step('Cladding: cavity battens on the wind barrier, cladding from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
   b.step(`Insulation and vapour barrier: mineral wool in the walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, lapped onto the ceiling barrier${service ? ', then the service cavity (installationsskikt) battens with insulation – cables and boxes go here, not through the barrier' : ''}.`);
   b.step(rb ? 'Sloping ceiling: insulation between the rafters with the ventilated gap above, vapour barrier, battens, plasterboard.' : 'Ceiling: vapour barrier under the trusses, ceiling battens (glespanel), plasterboard; loose-fill insulation in the attic by the installer, eaves vents kept open.');
+  if (h.electricalStep) b.step(h.electricalStep);
   b.step('Finishing: plasterboard on the walls (joints on studs, two layers where fire or wet rooms ask for it), interior doors, wet rooms by a certified installer (Säker Vatten / BKR), the electrical installation by an authorised electrician (see home_electrical_plans).');
 }
 

@@ -20,7 +20,9 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > Phase 8 done: the A3 drawing set – plan, elevations, section, site plan, roof framing, build-ups, wall drawings,
 > build sequence – printable as PDF at true scale, and the plan as DXF. Phase 9 done: variants – crawl space,
 > attefallshus, garage, extension, two storeys and a storey and a half with an intermediate floor and a stairs opening
-> by calculation ([docs/variants.md](docs/variants.md)). Next: links with home_electrical_plans (phase 10). See [docs/plan.md](docs/plan.md).
+> by calculation ([docs/variants.md](docs/variants.md)). Phase 10 done: the points of a home_electrical_plans project come in on their walls
+> and go back unchanged; their boxes are checked against the framing and their conduits get holes in the wall drawings
+> ([docs/electrical.md](docs/electrical.md)). Next: translations and finishing (phase 11). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

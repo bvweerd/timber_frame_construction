@@ -181,6 +181,15 @@ try {
     console.log(`ui: editor upper storey ${upper} walls; storey added: ${after}`);
     await page.click('.tabs button[data-tab="checks"]');
   }
+  // phase 10: open a home_electrical_plans project – its points become boxes in the wall drawings
+  await page.setInputFiles('#open', path.join(ROOT, 'tools/fixtures/reference-house-electrical.json'));
+  await page.waitForTimeout(800);
+  await page.click('.tabs button[data-tab="walls"]');
+  const nBoxes = await page.$$eval('#tab-walls [data-box]', (x) => x.length);
+  if (nBoxes < 40) errors.push(`electrical plan opened: ${nBoxes} boxes in the wall drawings`);
+  await page.screenshot({ path: path.join(out, 'app-electrical.png') });
+  console.log(`ui: electrical plan opened: ${nBoxes} boxes; ${await page.textContent('#status')}`);
+  await page.click('.tabs button[data-tab="checks"]');
   // the garden shed
   await page.selectOption('#template', 'friggebod');
   await page.waitForTimeout(500);

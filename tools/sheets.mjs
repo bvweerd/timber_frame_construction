@@ -9,13 +9,14 @@ import { ROOT, cat, rules, project, run, rng } from './lib.mjs';
 import { randomHouse } from '../app/js/import/generate.js';
 import { drawingSet, printableSet } from '../app/js/output/sheets.js';
 import { planDxf, readDxf } from '../app/js/output/dxf.js';
+import { fromFloor } from '../app/js/import/electrical.js';
 
 const { chromium } = createRequire(path.join(ROOT, 'package.json'))('playwright');
 const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half'];
+const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -29,6 +30,8 @@ const CASES = [
   ['two storeys', project.twoStorey()],
   ['storey and a half', project.storeyAndHalf()],
   ['shed', project.friggebod()],
+  // phase 10: the reference house with the points of its electrical plan (boxes and holes in the wall drawings)
+  ['electrical', fromFloor(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/reference-house-electrical.json'), 'utf8')).buildings[0].floors[0], { buildUps: rules.buildUps }).project],
 ];
 
 const browser = await chromium.launch();
