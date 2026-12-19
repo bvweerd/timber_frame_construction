@@ -37,6 +37,7 @@ export function generateHouse(project, rules, b) {
   stability(h, roof, members);
   physics(h, roof, members);
   houseUnits(h);
+  buildSteps(h);
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
@@ -114,6 +115,21 @@ function joints(h, axesOf, members) {
       }
     }
   }
+}
+
+/** The build sequence of a house, phase by phase (practice: AMA Hus, Svenskt Trä; the order a builder follows). */
+function buildSteps(h) {
+  const { b, project } = h, B = project.building, ext = h.walls.find((w) => w.exterior)?.bu, rb = B.roof.structure === 'ridge_beam';
+  const service = ext?.layers.some((l) => l.kind === 'frame' && l.role === 'service');
+  b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals), sheath the outside with the wind barrier (joints on studs), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
+  b.step(rb
+    ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
+    : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
+  b.step(`Weather-tight: råspont on the ${rb ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
+  b.step('Cladding: cavity battens on the wind barrier, cladding from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
+  b.step(`Insulation and vapour barrier: mineral wool in the walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, lapped onto the ceiling barrier${service ? ', then the service cavity (installationsskikt) battens with insulation – cables and boxes go here, not through the barrier' : ''}.`);
+  b.step(rb ? 'Sloping ceiling: insulation between the rafters with the ventilated gap above, vapour barrier, battens, plasterboard.' : 'Ceiling: vapour barrier under the trusses, ceiling battens (glespanel), plasterboard; loose-fill insulation in the attic by the installer, eaves vents kept open.');
+  b.step('Finishing: plasterboard on the walls (joints on studs, two layers where fire or wet rooms ask for it), interior doors, wet rooms by a certified installer (Säker Vatten / BKR), the electrical installation by an authorised electrician (see home_electrical_plans).');
 }
 
 /** Windows and doors of the house as bought units, priced by size. */

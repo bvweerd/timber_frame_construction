@@ -45,6 +45,7 @@ functions over 150 lines.
 | `npm run check` | default shed and the reference house in every heated build-up and in every municipality of `rules/climate.yaml` × terrain 0–IV (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans and 20 randomly edited plans; then `layers` |
 | `npm run pins [n]` | 300 generated houses with random pins (studs removed, moved, added; noggins; pinned header sections): no technical error, every pin reported (applied / rejected with the rule / unused), kept through save → load and a change of build-up, applied pins visible in the model, deterministic |
 | `npm run calc-check` | the calculation cores (`structure/`, `physics/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b, psat) and hand calculations (beam, stud, U by the combined method, slab on ground, Glaser, the monthly method, EP_pet); also run by `check` |
+| `npm run sheets` | the A3 drawing set of the reference house (every heated build-up, ridge beam, ridge along y), three generated houses and the shed: every view at one of its scales, and in Chromium nothing outside its view or the sheet border; the DXF has timber, openings and text; screenshots in `tools/out/sheets/` |
 | `npm run snapshot` | summaries of eight example projects (sheds and houses) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
@@ -87,3 +88,14 @@ and fans by Sveby, EP_pet against the limit for Atemp, and the moisture checks o
 warm third, a vapour-open outside, Glaser in January, a ventilated cavity behind cladding). Result: `model.physics`,
 shown in the Energy tab and the calculation report; messages `energy.*`, `moisture.*`. Heating system, ventilation,
 q50 and the direction of north are in `project.site`.
+
+## Drawings (phase 8)
+
+`output/project2d.js` projects or cuts the model's convex prisms in a view frame (top, or a compass direction with
+`site.north`); the floor plan, the elevations and the section (`output/elevation.js`) and the DXF (`output/dxf.js`)
+use it, so every drawing shows exactly what the generators built. Windows and doors are bought units, not parts: the
+elevations draw them from the layout. `output/siteplan.js` holds the site plan (plot from `site.plot`, else an
+assumed 25 × 32 m one, said on the sheet), the roof framing plan and the build-up details. Every view is an SVG
+string with `data-s` (px per mm); `output/sheets.js` places it on an A3 sheet at the first of its scales that fits its
+cell and reports a view that fits at none (`problems`, shown in the Drawing set tab), never clipping it. The sheets
+print to PDF from one HTML page (A3 landscape, true scale).

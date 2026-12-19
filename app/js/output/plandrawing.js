@@ -4,32 +4,11 @@
 // and dimension chains per wall: openings and the overall size. Generic: it cuts the parts, so it shows any wall
 // build-up and any plan the generators make. Returns SVG as a string.
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { cut, viewFrame, esc } from './project2d.js';
+
 const CUT = 1100;   // mm above the top of the floor
-
-/** Points where the edges of a part (convex prism) cross the plane z = c, as [x, y]. */
-function section(part, c) {
-  const B = part.bottom, T = part.top, n = B.length, pts = [];
-  const edge = (p, q) => {
-    if ((p[2] - c) * (q[2] - c) > 0 || p[2] === q[2]) return;
-    const k = (c - p[2]) / (q[2] - p[2]);
-    pts.push([p[0] + k * (q[0] - p[0]), p[1] + k * (q[1] - p[1])]);
-  };
-  for (let i = 0; i < n; i++) { edge(B[i], B[(i + 1) % n]); edge(T[i], T[(i + 1) % n]); edge(B[i], T[i]); }
-  return hull(pts);
-}
-
-/** Convex hull (monotone chain) of 2D points. */
-function hull(pts) {
-  if (pts.length < 3) return [];
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  const h = [...lo.slice(0, -1), ...up.slice(0, -1)];
-  return h.length >= 3 ? h : [];
-}
+const TOP = viewFrame('top');
+const section = (d, c) => cut(d, TOP, c);
 
 /**
  * @param {any} model the builder after generation
@@ -54,7 +33,7 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + (y1 - y) * s;
   const P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const H = (y1 - y0) * s + 2 * pad + 30;
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H.toFixed(0)}" style="max-width:${width}px" class="plan-drawing" font-family="sans-serif" font-size="11">`];
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H.toFixed(0)}" style="max-width:${width}px" class="plan-drawing" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="20" font-size="14" font-weight="bold">${esc(t('Floor plan'))} – ${esc(t('section at'))} ${CUT} mm ${esc(t('above the floor'))}</text>`);
   if (L.roofRects?.length) {
     // roof strips: their outline dashed, the ridge dash-dotted

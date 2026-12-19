@@ -1,5 +1,5 @@
 // npm run calc-check: the calculation core against values from the standards and hand calculations
-// (docs/calc-check.md). Each case: what, the expected value with its source, the tolerance.
+// (each case names its source; see docs/architecture.md, Tools). Each case: what, the expected value with its source, the tolerance.
 import { rules } from './lib.mjs';
 import { mu1, snow, lineLoad, peakPressure } from '../app/js/structure/loads.js';
 import { beam, stud } from '../app/js/structure/timber.js';

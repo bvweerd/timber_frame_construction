@@ -79,6 +79,13 @@ try {
   await page.selectOption('select[data-path="site.heating"]', 'exhaust_air_heat_pump');
   await page.selectOption('select[data-path="site.ventilation"]', 'exhaust');
   await page.waitForTimeout(300);
+  // the drawing set: the A3 sheets appear in their tab, the DXF downloads
+  await page.click('.tabs button[data-tab="drawings"]');
+  const nSheets = await page.$$eval('#tab-drawings svg.sheet', (x) => x.length);
+  if (nSheets < 6) errors.push(`drawing set: ${nSheets} sheets`);
+  await page.screenshot({ path: path.join(out, 'app-drawings.png') });
+  const [dxf] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#dxf')]);
+  if (!fs.readFileSync(await dxf.path(), 'utf8').includes('POLYLINE')) errors.push('DXF: no polylines');
   await page.click('.tabs button[data-tab="plan"]');
   if (!(await page.innerHTML('#tab-plan')).includes('Living and kitchen')) errors.push('house plan: no room names');
   await page.screenshot({ path: path.join(out, 'app-house-plan.png'), fullPage: true });

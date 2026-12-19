@@ -1,0 +1,136 @@
+// Elevations (*fasadritning*) and a section (*sektionsritning*) of a house, from the model itself: every part and shape
+// projected in a view frame and painted far to near; windows and doors from the layout (they are bought units, not
+// parts); levels (±0 top of the slab, top of the wall, ridge) and the overall width. The section cuts the model with a
+// vertical plane across the ridge, through as many openings as it can find, and shows what lies beyond it in grey.
+// SVG strings with data-s (px per mm) so the sheets can place them at a true scale.
+import { viewFrame, project, cut, bbox, esc } from './project2d.js';
+
+const GROUND = 200;
+const BOARD = 95;     // cover width of a horizontal cladding board, for the hatch   // finished ground under the top of the slab (practice: ≥ 150–200)
+const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
+const SKIP = (d) => d.hardware || d.layer === 'insulation' || /vapour barrier/i.test(d.name);
+
+/** Openings of the exterior walls that face the view, as 3D quads on the outside face of the cladding. */
+function openingQuads(model, F) {
+  const L = model.layout, out = [];
+  for (const [wall, A] of Object.entries(L.wallAxes ?? {})) {
+    if (L.exterior && !L.exterior[wall]) continue;
+    const outward = [-A.v[0], -A.v[1], 0];
+    if (outward[0] * F.n[0] + outward[1] * F.n[1] < 0.7) continue;
+    const off = -(L.spans?.[wall]?.[0] ?? 0) + 2;
+    const at = (u, z) => [A.o[0] + A.u[0] * u + outward[0] * off, A.o[1] + A.u[1] * u + outward[1] * off, L.zF + z];
+    for (const o of L.openings[wall] ?? []) out.push({ o, corners: [at(o.u0, o.z0), at(o.u1, o.z0), at(o.u1, o.z1), at(o.u0, o.z1)] });
+  }
+  return out;
+}
+
+/** SVG of one opening: frame, glass or door leaf. */
+function openingSvg(q, F, P) {
+  const v = q.corners.map((p) => [p[0] * F.r[0] + p[1] * F.r[1], p[2]]);
+  const x0 = Math.min(...v.map((p) => p[0])), x1 = Math.max(...v.map((p) => p[0])), z0 = v[0][1], z1 = v[2][1];
+  const rect = (a, b, c, d, fill, sw = 0.8) => `<polygon points="${[[a, b], [c, b], [c, d], [a, d]].map(P).join(' ')}" fill="${fill}" stroke="#333" stroke-width="${sw}"/>`;
+  const fr = 70, out = [rect(x0, z0, x1, z1, '#fafafa', 1)];
+  const wide = x1 - x0 >= 1500;
+  if (q.o.kind === 'window' || wide) {
+    const leaves = wide ? 2 : 1, w = (x1 - x0) / leaves;
+    for (let k = 0; k < leaves; k++) out.push(rect(x0 + k * w + fr, z0 + fr, x0 + (k + 1) * w - fr, z1 - fr, '#bcd6e6', 0.5));
+  } else out.push(rect(x0 + fr, z0, x1 - fr, z1 - fr, '#8b6b4a', 0.5));
+  return out.join('');
+}
+
+/** Level marks at the right of a drawing. */
+function levels(out, marks, X, Z, xr) {
+  let last = Infinity;
+  for (const [z, label] of [...marks].sort((a, b) => a[0] - b[0])) {
+    const y = Z(z), x = X(xr) + 14 + (last - y < 14 ? 100 : 0);
+    last = y;
+    out.push(`<line x1="${X(xr) + 4}" y1="${y}" x2="${x + 46}" y2="${y}" stroke="#333" stroke-width="0.5"/>`
+      + `<polygon points="${x},${y} ${x - 5},${y - 7} ${x + 5},${y - 7}" fill="#333"/>`
+      + `<text x="${x + 8}" y="${y - 3}" font-size="10">${label}</text>`);
+  }
+}
+const lv = (z) => (Math.round(z) === 0 ? '±0' : `+${Math.round(z).toLocaleString('sv-SE')}`);
+
+/**
+ * @param {any} model @param {string} dir N, E, S or W: the side the building is seen from
+ * @param {(s: string) => string} [t] @param {{ s?: number, north?: number }} [o] s: px per mm
+ */
+export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0 } = {}) {
+  const L = model.layout;
+  if (!L?.wallAxes) return '';
+  const F = viewFrame(dir, north);
+  const items = [...model.parts, ...(model.shapes ?? []).filter((d) => !SKIP(d))].map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length);
+  const opens = openingQuads(model, F).map((q) => ({ q, mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40 }));
+  if (!items.length) return '';
+  const [x0, z0, x1, z1] = bbox(items.map((x) => x.poly));
+  const pad = 70, zg = L.zF - GROUND, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
+  const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
+  out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
+  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${/cladding/i.test(x.d.name) && x.d.layer === 'cladding' ? `url(#clad-${dir})` : x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#4d4d4d" stroke-width="0.35"/>` })),
+    ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
+  for (const a of all) out.push(a.svg);
+  // ground: what lies under it is not seen
+  out.push(`<rect x="0" y="${Z(zg)}" width="${W}" height="${Math.max(0, Hh - Z(zg))}" fill="#fff"/>`);
+  out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
+  levels(out, [[L.zF, lv(0)], [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
+  // overall width under the ground line
+  const yd = Z(zg) + 22;
+  out.push(`<line x1="${X(x0)}" y1="${yd}" x2="${X(x1)}" y2="${yd}" stroke="#333" stroke-width="0.6"/>${[x0, x1].map((x) => `<line x1="${X(x)}" y1="${yd - 5}" x2="${X(x)}" y2="${yd + 5}" stroke="#333"/>`).join('')}<text x="${X((x0 + x1) / 2)}" y="${yd - 4}" text-anchor="middle" font-size="10">${Math.round(x1 - x0)}</text>`);
+  out.push('</svg>');
+  return out.join('');
+}
+
+/** Where to cut: across the ridge, through as many openings as possible, clear of walls running across. */
+function cutPlace(model, F) {
+  const L = model.layout, ranges = [], across = [];
+  for (const [wall, A] of Object.entries(L.wallAxes)) {
+    const along = Math.abs(A.u[0] * F.n[0] + A.u[1] * F.n[1]);
+    const c0 = A.o[0] * F.n[0] + A.o[1] * F.n[1];
+    if (along > 0.7) for (const o of L.openings[wall] ?? []) ranges.push([o.kind === 'window' ? 10 : -5, ...[c0 + Math.min(o.u0, o.u1) * (A.u[0] * F.n[0] + A.u[1] * F.n[1]), c0 + Math.max(o.u0, o.u1) * (A.u[0] * F.n[0] + A.u[1] * F.n[1])].sort((a, b) => a - b)]);
+    else across.push(c0);
+  }
+  const ds = model.parts.map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
+  const lo = Math.min(...ds) + 800, hi = Math.max(...ds) - 800;
+  let best = (lo + hi) / 2, score = -Infinity;
+  for (let c = lo; c <= hi; c += 50) {
+    const sc = ranges.filter(([, a, b]) => c > a - 100 && c < b + 100).reduce((x, [w, a, b]) => x + (c > a + 100 && c < b - 100 ? w : -20), 0) - (across.some((x) => Math.abs(x - c) < 250) ? 100 : 0) - Math.abs(c - (lo + hi) / 2) / 1e4;
+    if (sc > score) { score = sc; best = c; }
+  }
+  return best;
+}
+
+/**
+ * Section across the ridge. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number, ridge?: string, notes?: string[] }} [o]
+ */
+export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', notes = [] } = {}) {
+  const L = model.layout;
+  if (!L?.wallAxes) return '';
+  const F = viewFrame(ridge === 'x' ? 'E' : 'N');
+  const c = cutPlace(model, F);
+  const things = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware)];
+  const cuts = things.map((d) => ({ d, poly: cut(d, F, c) })).filter((x) => x.poly.length);
+  const beyond = things.filter((d) => !SKIP(d)).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length && x.near < c).sort((a, b) => a.mid - b.mid);
+  if (!cuts.length) return '';
+  const [x0, z0, x1, z1] = bbox([...cuts, ...beyond].map((x) => x.poly));
+  const pad = 70, zg = L.zF - GROUND, noteW = 0;
+  const W = (x1 - x0) * s + 2 * pad + 90 + noteW, Hh = (z1 - zg) * s + 2 * pad + 40 + notes.length * 14;
+  const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="section" data-s="${s}" font-family="sans-serif" font-size="11">`];
+  out.push('<defs><pattern id="ground" patternUnits="userSpaceOnUse" width="8" height="8"><line x1="0" y1="8" x2="8" y2="0" stroke="#555" stroke-width="0.6"/></pattern></defs>');
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Section A–A'))} (${esc(t(ridge === 'x' ? 'seen from the east' : 'seen from the north'))})</text>`);
+  for (const x of beyond) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#f1f1f1" stroke="#b5b5b5" stroke-width="0.3"/>`);
+  for (const x of cuts) {
+    const ins = x.d.layer === 'insulation';
+    out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" fill-opacity="${ins ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.3 : 0.7}"/>`);
+  }
+  out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
+  out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
+  const ceiling = L.zTop - 41;
+  levels(out, [[L.zF, lv(0)], [ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`], [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
+  notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zg) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
+  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}; ${esc(t('beyond the cut in grey. Levels in mm above the top of the slab.'))}</text>`);
+  out.push('</svg>');
+  return out.join('');
+}

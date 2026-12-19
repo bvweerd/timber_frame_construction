@@ -17,7 +17,8 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > mode – remove, move or add studs, add noggins, pin a header section; pins survive every new run. Phase 6 done: wind per
 > municipality, stud buckling, racking, sliding and uplift, and a printable calculation report. Phase 7 done: U-values with the real timber
 > fraction, thermal bridges, Um and the primary energy number of BBR 9:2 by the monthly method, moisture checks.
-> Next: the drawing set (phase 8). See [docs/plan.md](docs/plan.md).
+> Phase 8 done: the A3 drawing set – plan, elevations, section, site plan, roof framing, build-ups, wall drawings,
+> build sequence – printable as PDF at true scale, and the plan as DXF. Next: variants (phase 9). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

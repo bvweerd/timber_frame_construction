@@ -14,6 +14,8 @@ import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
 import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
+import { drawingSet, printableSet } from '../output/sheets.js';
+import { planDxf } from '../output/dxf.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
 const t = (s) => s;                                   // translations follow in phase 11 (English is the key)
@@ -117,6 +119,18 @@ function energyForm() {
     <label title="${t('direction of north in the plan, degrees clockwise from up')}">${t('North (°)')} <input type="number" data-path="site.north" value="${s.north ?? 0}" min="-180" max="180" step="15"></label>`;
 }
 
+/** The drawing set on A3 sheets (built when its tab is open: it is the heaviest output). */
+let sheets = [];
+function drawings() {
+  if (!res) return;
+  sheets = drawingSet(res, rules, t);
+  const problems = sheets.flatMap((s) => s.problems);
+  $('#tab-drawings').innerHTML = `<p><button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button></p>`
+    + (problems.length ? `<ul class="messages">${problems.map((p) => `<li class="msg warning">${p}</li>`).join('')}</ul>` : '')
+    + `<p class="small">${t('A3 landscape sheets at true scale. Print with the printer set to A3 and "actual size" (no fitting to the page).')}</p>`
+    + sheets.map((s) => `<div class="sheet-box"><h4>${s.id} ${t(s.title)} · ${s.scales}</h4>${s.svg.replace(/width="420mm" height="297mm"/, 'width="100%"')}</div>`).join('');
+}
+
 function set(path, value) {
   const keys = path.split('.'); let o = project;
   for (const k of keys.slice(0, -1)) o = o[k];
@@ -135,6 +149,7 @@ function update() {
   if (project.kind === 'house') editor.render();
   $('#tab-structure').innerHTML = structureTable(res, t);
   $('#tab-energy').innerHTML = physicsTable(res, t);
+  if ($('#tab-drawings').classList.contains('on')) drawings(); else $('#tab-drawings').innerHTML = '';
   $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
   framingMode?.render();
   $('#tab-parts').innerHTML = partsTable(res, t);
@@ -181,6 +196,7 @@ framingMode.render();
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   for (const x of document.querySelectorAll('.tabs button, .tab')) x.classList.remove('on');
   b.classList.add('on'); $(`#tab-${/** @type {HTMLElement} */ (b).dataset.tab}`).classList.add('on');
+  if (/** @type {HTMLElement} */ (b).dataset.tab === 'drawings') drawings();
 });
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
 $('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); project = project.kind === 'house' ? referenceHouse() : friggebod(); firstView = true; form(); update(); } });
@@ -232,6 +248,12 @@ $('#export-calc').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([calcReport(res, t)], { type: 'text/html' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-calculations.html`; a.click();
+});
+$('#tab-drawings').addEventListener('click', (e) => {
+  const id = /** @type {HTMLElement} */ (e.target).id, name = project.name.replace(/[^\w-]+/g, '_');
+  const save = (text, type, file) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = file; a.click(); };
+  if (id === 'print-set') { const w = window.open(URL.createObjectURL(new Blob([printableSet(sheets, project.name)], { type: 'text/html' }))); if (!w) save(printableSet(sheets, project.name), 'text/html', `${name}-drawings.html`); }
+  if (id === 'dxf' && res) save(planDxf(res.model), 'application/dxf', `${name}-plan.dxf`);
 });
 $('#undo').addEventListener('click', () => restore(undo, redo));
 $('#redo').addEventListener('click', () => restore(redo, undo));

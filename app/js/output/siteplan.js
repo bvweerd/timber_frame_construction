@@ -1,0 +1,159 @@
+// Site plan (*situationsplan*), the roof framing plan seen from above, and the build-up details (layers with their
+// thicknesses). SVG strings with data-s (px per mm) for the sheets.
+import { viewFrame, project, bbox, esc } from './project2d.js';
+import { resolveLayers } from '../core/buildups.js';
+
+const DEFAULT_PLOT = { width: 25000, depth: 32000, x: 0, y: 0 };
+
+/** A dimension line between two plan points with its length, offset to the left of a→b. */
+function dim(out, a, b, P, label) {
+  const [x1, y1] = P(a), [x2, y2] = P(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, up = ang > 90 || ang < -90 ? ang + 180 : ang;
+  out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="0.6"/>${[[x1, y1], [x2, y2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#333"/>`).join('')}`
+    + `<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${label}</text>`);
+}
+
+/**
+ * Site plan: the plot (from project.site.plot, else an assumed one), the house outline, the roof dashed, the distances
+ * from the walls to the boundaries and a north arrow. @param {any} model @param {any} project
+ * @param {(s: string) => string} [t] @param {{ s?: number }} [o]
+ */
+export function sitePlan(model, project, t = (x) => x, { s = 0.02 } = {}) {
+  const L = model.layout;
+  if (!L?.outline?.length) return '';
+  const plot = { ...DEFAULT_PLOT, ...(project.site?.plot ?? {}) }, assumed = !project.site?.plot;
+  const [hx0, hy0, hx1, hy1] = bbox([L.outline]);
+  const cx = (hx0 + hx1) / 2 + plot.x, cy = (hy0 + hy1) / 2 + plot.y;
+  const px0 = cx - plot.width / 2, px1 = cx + plot.width / 2, py0 = cy - plot.depth / 2, py1 = cy + plot.depth / 2;
+  const pad = 90, W = plot.width * s + 2 * pad + 60, H = plot.depth * s + 2 * pad + 40;
+  const X = (x) => pad + (x - px0) * s, Y = (y) => pad + 20 + (py1 - y) * s, P = (p) => [Number(X(p[0]).toFixed(1)), Number(Y(p[1]).toFixed(1))];
+  const pts = (poly) => poly.map((p) => P(p).join(',')).join(' ');
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="site-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Site plan'))}</text>`);
+  out.push(`<polygon points="${pts([[px0, py0], [px1, py0], [px1, py1], [px0, py1]])}" fill="#f4f8ef" stroke="#2e6b2e" stroke-width="1.6" stroke-dasharray="16 4 3 4"/>`);
+  for (const r of L.roofRects ?? []) out.push(`<polygon points="${pts([[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]])}" fill="none" stroke="#777" stroke-dasharray="6 4"/>`);
+  out.push(`<polygon points="${pts(L.outline)}" fill="#bdbdbd" stroke="#222" stroke-width="1.2"/>`);
+  for (const r of L.roofRects ?? []) out.push(`<line x1="${P(r.ridge[0])[0]}" y1="${P(r.ridge[0])[1]}" x2="${P(r.ridge[1])[0]}" y2="${P(r.ridge[1])[1]}" stroke="#555" stroke-dasharray="10 3 2 3"/>`);
+  // distances from the outside of the walls to the boundary, in the middle of each side
+  const mx = (hx0 + hx1) / 2, my = (hy0 + hy1) / 2, m = (x) => `${(x / 1000).toFixed(1)} m`;
+  dim(out, [mx, hy0], [mx, py0], P, m(hy0 - py0)); dim(out, [mx, py1], [mx, hy1], P, m(py1 - hy1));
+  const yd = my - (hy1 - hy0) / 4;
+  dim(out, [px0, yd], [hx0, yd], P, m(hx0 - px0)); dim(out, [hx1, yd], [px1, yd], P, m(px1 - hx1));
+  dim(out, [px0, py0 - 1500], [px1, py0 - 1500], P, m(plot.width)); dim(out, [px1 + 1500, py0], [px1 + 1500, py1], P, m(plot.depth));
+  // north arrow
+  const a = ((project.site?.north ?? 0) * Math.PI) / 180, nx = W - 50, ny = 60;
+  out.push(`<g transform="translate(${nx},${ny}) rotate(${(a * 180) / Math.PI})"><circle r="18" fill="none" stroke="#333"/><polygon points="0,-16 6,8 0,3 -6,8" fill="#333"/><text y="-22" text-anchor="middle" font-size="11" font-weight="bold">N</text></g>`);
+  const note = assumed ? t('Plot boundary assumed (25 × 32 m around the house) – enter the real plot before applying for a permit.') : t('Plot boundary from the site settings.');
+  out.push(`<text x="12" y="${H - 22}" font-size="10">${esc(note)}</text><text x="12" y="${H - 8}" font-size="10">${esc(t('Distances from the outside of the wall frames to the boundary. 4.5 m is common in a detailed plan (detaljplan) – check the plan for the plot.'))}</text>`);
+  out.push('</svg>');
+  return out.join('');
+}
+
+/**
+ * Roof framing plan: the trusses or rafters, ridge beam and posts seen from above over the outline of the walls.
+ * @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
+ */
+export function roofFramingPlan(model, t = (x) => x, { s = 0.05 } = {}) {
+  const L = model.layout, F = viewFrame('top');
+  const roofish = (d) => /truss|rafter|ridge beam|post|tie/i.test(d.name) && !d.hardware;
+  const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
+  if (!items.length || !L?.outline) return '';
+  const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
+  const pad = 80, W = (x1 - x0) * s + 2 * pad, H = (y1 - y0) * s + 2 * pad + 30;
+  const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Roof framing plan'))}</text>`);
+  out.push(`<polygon points="${L.outline.map(P).join(' ')}" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>`);
+  for (const x of items) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#5b4a2e" stroke-width="0.4"/>`);
+  // spacing: positions of the bottom chords / rafters along the ridge from the first one
+  const chords = items.filter((x) => /bottom chord|^rafter/i.test(x.d.name));
+  const along = (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
+  const pos = [...new Set(chords.map((x) => Math.round(x.poly.reduce((a, p) => a + p[along], 0) / x.poly.length)))].sort((a, b) => a - b);
+  if (pos.length > 1) {
+    const yy = along === 0 ? Y(y0) + 26 : null, xx = along === 1 ? X(x1) + 26 : null;
+    pos.forEach((p, i) => {
+      const label = i ? p - pos[i - 1] : '';
+      if (along === 0) out.push(`<line x1="${X(p)}" y1="${yy - 4}" x2="${X(p)}" y2="${yy + 4}" stroke="#333"/>${label ? `<text x="${(X(p) + X(pos[i - 1])) / 2}" y="${yy - 4}" text-anchor="middle" font-size="9">${label}</text>` : ''}`);
+      else out.push(`<line x1="${xx - 4}" y1="${Y(p)}" x2="${xx + 4}" y2="${Y(p)}" stroke="#333"/>${label ? `<text x="${xx + 6}" y="${(Y(p) + Y(pos[i - 1])) / 2 + 3}" font-size="9">${label}</text>` : ''}`);
+    });
+    if (along === 0) out.push(`<line x1="${X(pos[0])}" y1="${yy}" x2="${X(pos[pos.length - 1])}" y2="${yy}" stroke="#333" stroke-width="0.6"/>`);
+    else out.push(`<line x1="${xx}" y1="${Y(pos[0])}" x2="${xx}" y2="${Y(pos[pos.length - 1])}" stroke="#333" stroke-width="0.6"/>`);
+  }
+  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t('Seen from above; spacing in mm between the trusses or rafters. Trusses are designed and delivered by the truss maker.'))}</text>`);
+  out.push('</svg>');
+  return out.join('');
+}
+
+const LAYER_FILL = { cladding: '#c8b48c', cavity: '#ffffff', sheet: '#e9e4da', frame: '#f3d36b', membrane: '#3a6fb0', insulation: '#f3d36b', concrete: '#c9c9c9', eps: '#eef3fa', stone: '#d8d0c4', loose: '#f3d36b' };
+
+/** Name of a build-up layer as a builder says it. */
+function layerName(l) {
+  if (l.kind === 'cladding') return `cladding ${l.board.replace('x', ' × ')}`;
+  if (l.kind === 'cavity') return `battens ${l.battens.replace('x', ' × ')}${l.ventilated ? ', ventilated cavity' : ''}`;
+  if (l.kind === 'frame') return `studs ${l.stud.replace('x', ' × ')} c/c ${l.spacing}${l.insulation ? ` + ${l.insulation.replace(/_/g, ' ')}` : ''} (${l.role})`;
+  if (l.kind === 'membrane') return `${l.material.replace(/_/g, ' ')} (ångspärr)`;
+  return `${(l.material ?? l.kind).replace(/_/g, ' ')}`;
+}
+
+/** Layers of the ceiling and the slab, as lists [{ name, t, fill }] from the rules. @param {any} rules */
+export function horizontalBuildUps(rules) {
+  const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, ch = rules.framing.house_roof.truss.bottom_chord;
+  return {
+    ceiling: [
+      { name: `loose-fill mineral wool (trusses ${ch.replace('x', ' × ')} c/c ${rules.framing.roof.truss_spacing_mm})`, t: C.insulation_mm, fill: LAYER_FILL.loose },
+      { name: 'vapour barrier PE (ångspärr)', t: 0.2, fill: LAYER_FILL.membrane },
+      { name: `ceiling battens ${C.batten.replace('x', ' × ')} c/c ${C.batten_spacing_mm} (glespanel)`, t: Number(C.batten.split('x')[0]), fill: LAYER_FILL.cavity },
+      { name: 'plasterboard', t: 13, fill: LAYER_FILL.sheet },
+    ],
+    slab: [
+      { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
+      { name: 'concrete, reinforced', t: S.concrete_mm, fill: LAYER_FILL.concrete },
+      { name: 'EPS S100', t: S.eps_mm, fill: LAYER_FILL.eps },
+      { name: 'crushed stone (makadam), compacted', t: 150, fill: LAYER_FILL.stone },
+    ],
+  };
+}
+
+/**
+ * A build-up detail: the layers drawn to scale with their thickness and name. Walls are drawn as a horizontal section
+ * (outside left), ceilings and floors as a vertical one (top first). @param {string} title
+ * @param {{ name: string, t: number, fill: string }[] | any} layers a list, or a build-up from rules/buildups.yaml
+ * @param {{ s?: number, vertical?: boolean }} [o]
+ */
+export function buildUpDrawing(title, layers, { vertical = false } = {}) {
+  // 1 px = 0.2 mm on paper at the intended scale (walls 1:5, ceilings and floors 1:10): 11 px text is 2.2 mm high
+  const s = vertical ? 0.5 : 1;
+  const list = Array.isArray(layers) ? layers : resolveLayers(layers).map((l) => ({ name: layerName(l), t: l.t, fill: LAYER_FILL[l.kind] ?? '#eee' }));
+  const T = list.reduce((a, l) => a + Math.max(l.t, 0), 0), lineH = 16, pad = 20;
+  const label = (l) => `${l.t < 1 ? l.t : Math.round(l.t)} ${l.name}`;
+  const textW = Math.max(...list.map((l) => label(l).length)) * 6.2;
+  const out = [];
+  if (!vertical) {
+    const band = 160, strip = T * s, xt = pad + strip + 14;
+    const W = xt + textW + pad, H = 46 + band + list.length * lineH + 20;
+    out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H}" class="buildup" data-s="${s}" font-family="sans-serif" font-size="11">`);
+    out.push(`<text x="4" y="16" font-size="13" font-weight="bold">${esc(title)}</text><text x="4" y="32">outside ← → inside · ${Math.round(T)} mm</text>`);
+    let x = pad;
+    // leaders: the outermost layer gets the lowest row, so no leader crosses another
+    list.forEach((l, i) => {
+      const w = Math.max(l.t * s, 1), cx = x + w / 2, ly = 46 + band + 14 + (list.length - 1 - i) * lineH;
+      out.push(`<rect x="${x}" y="46" width="${w}" height="${band}" fill="${l.fill}" stroke="#333" stroke-width="0.5"/>`
+        + `<polyline points="${cx},${46 + band} ${cx},${ly - 4} ${xt - 4},${ly - 4}" fill="none" stroke="#777" stroke-width="0.5"/><text x="${xt}" y="${ly}">${esc(label(l))}</text>`);
+      x += w;
+    });
+    out.push('</svg>');
+    return out.join('');
+  }
+  const W = pad + 160 + 14 + textW + pad, H = Math.max(T * s, list.length * lineH) + 2 * pad + 40;
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="buildup" data-s="${s}" font-family="sans-serif" font-size="11">`);
+  out.push(`<text x="4" y="16" font-size="13" font-weight="bold">${esc(title)}</text>`);
+  let y = 36, last = 0;
+  for (const l of list) {
+    const h = Math.max(l.t * s, 1), ly = Math.max(last + lineH, y + h / 2 + 4);
+    last = ly;
+    out.push(`<rect x="${pad}" y="${y}" width="160" height="${h}" fill="${l.fill}" stroke="#333" stroke-width="0.5"/><polyline points="${pad + 160},${y + h / 2} ${pad + 168},${ly - 4} ${pad + 172},${ly - 4}" fill="none" stroke="#777" stroke-width="0.5"/><text x="${pad + 174}" y="${ly}">${esc(label(l))}</text>`);
+    y += h;
+  }
+  out.push('</svg>');
+  return out.join('');
+}

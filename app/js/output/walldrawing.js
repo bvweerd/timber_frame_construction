@@ -17,14 +17,14 @@ export function wallDrawing(wall, model, t = (s) => s) {
   const zTop = Math.max(...members.map((m) => m.z1));
   // one scale for all walls of the building: the longest wall is 900 px wide
   const longest = Math.max(...Object.values(frames).map(([a, c]) => c - a));
-  const W = f1 - f0, H = zTop - zF, pad = 60, s = 900 / longest;
+  const W = f1 - f0, H = zTop - zF, pad = 45, s = 900 / longest;
   const X = (u) => pad + (u - f0) * s, Z = (z) => pad + (zTop - z) * s;
   const out = [];
   // data-*: the scale, so the framing mode of the UI can turn a click into a place on the wall
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + 70}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + 135}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
   out.push(`<text x="${pad}" y="20" font-size="14" font-weight="bold">${esc(t('Wall'))} ${esc(t(wall))} – ${Math.round(W)} × ${Math.round(H)} mm</text>`);
   for (const o of openings[wall]) out.push(`<rect x="${X(o.u0)}" y="${Z(zF + o.z1)}" width="${(o.u1 - o.u0) * s}" height="${(o.z1 - o.z0) * s}" fill="${o.kind === 'door' ? '#f3e6d8' : '#e3f0f7'}" stroke="#7a9bb0" stroke-dasharray="4 3"/>`
-    + `<text x="${X((o.u0 + o.u1) / 2)}" y="${Z(zF + (o.z0 + o.z1) / 2)}" text-anchor="middle">${esc(o.id)} ${Math.round(o.u1 - o.u0)} × ${Math.round(o.z1 - o.z0)}${o.kind === 'window' ? ` · ${esc(t('sill'))} ${Math.round(o.z0)}` : ''}</text>`);
+    + `<text x="${X((o.u0 + o.u1) / 2)}" y="${Z(zF + (o.z0 + o.z1) / 2)}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(o.id)} ${Math.round(o.u1 - o.u0)} × ${Math.round(o.z1 - o.z0)}${o.kind === 'window' ? ` · ${esc(t('sill'))} ${Math.round(o.z0)}` : ''}</text>`);
   for (const m of members) {
     const pinned = /pinned/.test(m.name ?? '');
     out.push(`<rect x="${X(m.u0)}" y="${Z(m.z1)}" width="${(m.u1 - m.u0) * s}" height="${(m.z1 - m.z0) * s}" fill="${FILL[m.role] ?? '#e6c88f'}" stroke="${pinned ? '#c0392b' : '#5b4a2e'}" stroke-width="${pinned ? 1.6 : 0.7}" data-role="${m.role}" data-u0="${m.u0}"><title>${esc(t(m.name ?? m.role))} ${Math.round(m.u1 - m.u0)} × ${Math.round(m.z1 - m.z0)} · u ${Math.round(m.u0 - f0)}</title></rect>`);
@@ -33,11 +33,17 @@ export function wallDrawing(wall, model, t = (s) => s) {
   const verticals = [...new Set(members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0).map((m) => Math.round(m.u0 - f0)))].sort((a, b) => a - b);
   const yDim = Z(zF) + 22;
   out.push(`<line x1="${X(f0)}" y1="${yDim}" x2="${X(f1)}" y2="${yDim}" stroke="#333"/>`);
-  verticals.forEach((u, i) => {
-    out.push(`<line x1="${X(f0 + u)}" y1="${yDim - 4}" x2="${X(f0 + u)}" y2="${yDim + 4}" stroke="#333"/>`);
-    out.push(`<text x="${X(f0 + u) + 2}" y="${yDim + 16 + (i % 2) * 11}" font-size="9">${u}</text>`);
+  // labels turned upright; a label too close to the one before steps down a level (three levels), so none overlap
+  let prevX = -Infinity, level = 0;
+  verticals.forEach((u) => {
+    const x = X(f0 + u);
+    level = x - prevX < 11 ? (level + 1) % 3 : 0;
+    prevX = x;
+    const y = yDim + 8 + level * 26;
+    out.push(`<line x1="${x}" y1="${yDim - 4}" x2="${x}" y2="${y}" stroke="#333" stroke-width="${level ? 0.3 : 0.8}"/>`);
+    out.push(`<text transform="translate(${(x + 3).toFixed(1)},${y + 2}) rotate(90)" font-size="9">${u}</text>`);
   });
-  out.push(`<text x="${pad}" y="${yDim + 45}" font-size="10">${esc(t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.'))}</text>`);
+  out.push(`<text x="${pad}" y="${yDim + 104}" font-size="10">${esc(t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }

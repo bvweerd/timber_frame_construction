@@ -1,0 +1,64 @@
+// npm run sheets: the drawing set of the reference house (every heated build-up, a ridge beam, the ridge along y),
+// generated houses and the shed on A3. Every view at one of its scales (no `problems`), and in Chromium: no element of
+// a view outside its own frame, nothing outside the sheet border; the DXF of the plan has timber, openings and text.
+// Screenshots of the reference set in tools/out/sheets/.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { ROOT, cat, rules, project, run, rng } from './lib.mjs';
+import { randomHouse } from '../app/js/import/generate.js';
+import { drawingSet, printableSet } from '../app/js/output/sheets.js';
+import { planDxf, readDxf } from '../app/js/output/dxf.js';
+
+const { chromium } = createRequire(path.join(ROOT, 'package.json'))('playwright');
+const out = path.join(ROOT, 'tools/out/sheets');
+fs.mkdirSync(out, { recursive: true });
+const fails = [];
+const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
+const CASES = [
+  house('reference'),
+  ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
+  house('ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }),
+  house('ridge along y', (p) => { p.building.roof.ridge = 'y'; }),
+  ...[3, 7, 11].map((seed) => { const r = rng(seed); return [`generated ${seed}`, randomHouse(r)]; }),
+  ['shed', project.friggebod()],
+];
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1700, height: 1200 } });
+for (const [name, p] of CASES) {
+  const res = run(p, cat, rules);
+  if (res.model.exception) { fails.push(`${name}: exception`); continue; }
+  const set = drawingSet(res, rules, (x) => x, { date: '2026-01-01' });
+  for (const s of set) fails.push(...s.problems.map((x) => `${name}: ${x}`));
+  const need = p.kind === 'house' ? ['A-01', 'A-02', 'A-03', 'A-04', 'D-01'] : ['A-01', 'A-02'];
+  for (const id of need) if (!set.some((s) => s.id === id)) fails.push(`${name}: sheet ${id} missing`);
+  const counts = readDxf(planDxf(res.model));
+  if (!counts['POLYLINE:TIMBER'] || !counts['POLYLINE:OPENINGS']) fails.push(`${name}: DXF without timber or openings (${JSON.stringify(counts)})`);
+  await page.setContent(printableSet(set, name));
+  const bad = await page.evaluate(() => {
+    const issues = [];
+    for (const sh of document.querySelectorAll('svg.sheet')) {
+      const id = sh.dataset.sheet, border = sh.querySelector(':scope > rect:nth-of-type(2)').getBoundingClientRect();
+      for (const v of sh.querySelectorAll(':scope > svg.view')) {
+        const box = v.getBoundingClientRect();
+        for (const el of v.querySelectorAll('text, polygon, line, rect, path, circle, polyline')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width && !r.height) continue;
+          if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1) { issues.push(`${id}: ${el.tagName} "${(el.textContent || '').slice(0, 30)}" outside its view`); break; }
+        }
+        if (box.left < border.left - 0.5 || box.right > border.right + 0.5 || box.top < border.top - 0.5 || box.bottom > border.bottom + 0.5) issues.push(`${id}: a view outside the border`);
+      }
+    }
+    return issues;
+  });
+  fails.push(...bad.map((x) => `${name}: ${x}`));
+  if (name === 'reference') {
+    const pages = await page.$$('.page');
+    for (let i = 0; i < pages.length; i++) await pages[i].screenshot({ path: path.join(out, `${set[i].id}.png`) });
+  }
+  console.log(`sheets: ${name} – ${set.map((s) => `${s.id} ${s.scales}`).join(' · ')}`);
+}
+await browser.close();
+if (fails.length) { console.log([...new Set(fails)].slice(0, 40).join('\n')); console.log(`sheets: ${fails.length} failure(s)`); process.exit(1); }
+console.log('sheets: ok');
