@@ -114,7 +114,7 @@ export function referenceHouse() {
     kind: 'house',
     name: 'Reference house (1 storey, 120 m²)',
     settings: { buildingType: 'house', fastenerMaterial: 'zinc_plated', safetyClass: 2 },
-    site: { snowLoad: 2.0, windSpeed: 24, terrain: 'III' },
+    site: { snowLoad: 2.0, windSpeed: 24, terrain: 'III', heating: 'exhaust_air_heat_pump', ventilation: 'exhaust', q50: 0.6, north: 0 },
     heated: true,
     building: {
       wallHeight: 2500,

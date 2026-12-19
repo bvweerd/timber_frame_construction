@@ -1,0 +1,188 @@
+// Building physics of a heated house (phase 7, docs/plan.md §8): U-values of the exterior walls (timber fraction from
+// the generated framing), the ceiling and the slab; thermal bridges; the average Um and the primary energy number
+// EP_pet of BBR 9:2 by the monthly method; moisture checks of every build-up (vapour barrier in the warm third, a
+// vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
+// energy.* and moisture.*.
+import { uValue, uSlab, glaser, warmSide } from '../../physics/thermal.js';
+import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
+
+const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
+
+/** The layers of a build-up for the calculation, from the inside of a ventilated cavity (or the outside) inwards. */
+export function calcLayers(PH, layers, fracOf = (l) => Number(String(l.stud).split('x')[0]) / l.spacing) {
+  const M = PH.materials, k = layers.findIndex((l) => l.kind === 'cavity' && l.ventilated);
+  const out = [];
+  for (const l of layers.slice(k + 1)) {
+    if (l.kind === 'cladding' || l.kind === 'cavity') continue;
+    if (l.kind === 'frame') {
+      const ins = M[l.insulation];
+      const [w, d] = String(l.stud).split('x').map(Number);
+      const air = { lambda: (d / 1000) / Math.min(M.air_unventilated.R_max, d * M.air_unventilated.R_per_mm), mu: 1 };
+      out.push({ name: `${l.role} frame ${w} × ${d}${ins ? ` + ${l.insulation.replace(/_/g, ' ')}` : ''}`, d, lambda: (ins ?? air).lambda, mu: (ins ?? air).mu, frac: Math.min(0.6, fracOf(l)), lambdaFrame: M.timber.lambda, role: l.role });
+    } else {
+      const m = M[l.material];
+      if (!m) throw new Error(`No thermal properties for ${l.material} in rules/physics.yaml`);
+      out.push({ name: l.material.replace(/_/g, ' '), d: l.t, lambda: m.lambda, mu: m.mu, sd: m.sd, membrane: l.kind === 'membrane' });
+    }
+  }
+  return { layers: out, ventilated: k >= 0 };
+}
+
+/** Timber fraction of a framed layer of a wall from its generated members (volume share of the layer). */
+function fraction(w, l, members, openArea, H) {
+  const net = w.len * H - openArea;
+  if (!members || net <= 0) return null;
+  const v = members.reduce((s, m) => s + (m.u1 - m.u0) * (m.z1 - m.z0) * Math.min(1, (m.v1 - m.v0) / (l.q - l.p)), 0);
+  return v / net;
+}
+
+/** Inside length of each exterior wall and the convex/concave corners of the outline (orthogonal plan). */
+function insideGeometry(h, hi) {
+  const O = h.outline, n = O.length, sgn = h.ccw ? 1 : -1;
+  const convexAt = O.map((p, i) => {
+    const a = O[(i + n - 1) % n], c = O[(i + 1) % n];
+    return sgn * ((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0])) > 0;
+  });
+  const near = (p, q) => Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1;
+  const len = new Map();
+  for (const w of h.walls.filter((x) => x.exterior)) {
+    let L = w.len;
+    for (const e of [w.a, w.b]) { const i = O.findIndex((p) => near(p, e)); if (i >= 0) L += convexAt[i] ? -hi : hi; }
+    len.set(w.id, L);
+  }
+  return { len, convex: convexAt.filter(Boolean).length, concave: convexAt.filter((x) => !x).length };
+}
+
+/** Compass direction of the outward normal of a wall (site.north: degrees from +y to north, clockwise). */
+function compass(w, north) {
+  const out = [-w.v[0], -w.v[1]], a = (Math.atan2(out[0], out[1]) * 180) / Math.PI - north;
+  return ['N', 'E', 'S', 'W'][Math.round((((a % 360) + 360) % 360) / 90) % 4];
+}
+
+/** @param {any} h @param {any} roof the result of buildRoof @param {Map<string, any>} members per wall */
+export function physics(h, roof, members) {
+  const { b, project, rules, H } = h, PH = rules.physics;
+  if (!project.heated || !PH) return;
+  const site = project.site ?? {}, S = PH.surface;
+  const ext = h.walls.filter((w) => w.exterior);
+  const hi = Math.max(0, ...ext.flatMap((w) => w.layers.map((l) => l.q)));
+  const lo = Math.min(0, ...ext.flatMap((w) => w.layers.map((l) => l.p)));
+  const G = insideGeometry(h, hi), Hin = H - 28 - 13;              // inside height: under the ceiling battens and board
+  const perimIn = [...G.len.values()].reduce((s, x) => s + x, 0), perim = ext.reduce((s, w) => s + w.len, 0);
+  const Atemp = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6;
+  const elements = [], bridges = [], buildUps = new Map(), windows = [];
+  // exterior walls: per wall its U with the timber fraction of its own framing, minus the openings
+  for (const w of ext) {
+    const opens = (h.openings.get(w.id) ?? []);
+    const openArea = opens.reduce((s, o) => s + o.width * o.height, 0);
+    const framed = members.get(w.id)?.framed;
+    const fr = (l) => { const m = framed && [...framed].find(([x]) => x.p === l.p && x.q === l.q)?.[1]; return fraction(w, l, m, openArea, H) ?? Number(String(l.stud).split('x')[0]) / l.spacing; };
+    const { layers } = calcLayers(PH, w.layers, fr);
+    const u = uValue(layers, { Rsi: S.Rsi.wall, Rse: S.Rsi.wall });
+    const A = Math.max(0, (G.len.get(w.id) * Hin - openArea) / 1e6), dir = compass(w, site.north ?? 0);
+    elements.push({ name: `Wall ${w.id} (${dir})`, kind: 'wall', A, U: u.U, detail: `${w.bu.name}; timber ${layers.filter((l) => l.frac).map((l) => `${Math.round(l.frac * 100)} %`).join(' + ')}` });
+    if (!buildUps.has(w.buId)) buildUps.set(w.buId, { name: w.bu.name, wall: w.id, element: 'wall', layers: calcLayers(PH, w.layers).layers, u, ventilated: w.layers.some((l) => l.kind === 'cavity' && l.ventilated), cladding: w.layers.some((l) => l.kind === 'cladding') });
+    for (const o of opens) {
+      const id = o.kind === 'window' ? 'window_house' : o.width >= 1500 ? 'patio_door' : 'door_house', P = PH.openings[id];
+      const A0 = ((o.width - 20) * (o.height - 20)) / 1e6;
+      windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g });
+      elements.push({ name: `${o.kind === 'window' ? 'Window' : 'Door'} ${o.id} (${dir})`, kind: 'opening', A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
+      bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + o.height)) / 1000, psi: PH.thermal_bridges.opening });
+    }
+  }
+  ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps });
+  const T = PH.thermal_bridges;
+  bridges.unshift(
+    { name: 'Slab edge', l: perimIn / 1000, psi: T.slab_edge },
+    { name: 'Outer corners', l: (G.convex * Hin) / 1000, psi: T.outer_corner },
+    { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
+  );
+  const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
+  moisture(h, PH, buildUps);
+  b.physics = { ...result, elements, bridges, buildUps: [...buildUps.values()] };
+}
+
+/** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
+function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }) {
+  const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing, C = F.house_roof.ceiling;
+  const vaulted = !!roof?.vaulted;
+  const batten = Number(C.batten.split('x')[0]);
+  const base = [
+    { name: `loose-fill above the bottom chords`, d: 0, lambda: M.loose_fill_wool.lambda, mu: 1 },
+    { name: 'vapour barrier pe', d: 0.2, lambda: M.vapour_barrier_pe.lambda, sd: M.vapour_barrier_pe.sd, membrane: true },
+    { name: `ceiling battens ${C.batten} (air)`, d: batten, R: Math.min(M.air_unventilated.R_max, batten * M.air_unventilated.R_per_mm), lambda: M.timber.lambda, mu: 1 },
+    { name: 'gypsum', d: 13, lambda: M.gypsum.lambda, mu: M.gypsum.mu },
+  ];
+  let layers, area;
+  if (!vaulted) {
+    const chord = Number(F.house_roof.truss.bottom_chord.split('x')[1]);
+    layers = [{ ...base[0], d: C.insulation_mm - chord }, { name: `bottom chords ${F.house_roof.truss.bottom_chord} + loose-fill`, d: chord, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / F.roof.truss_spacing_mm, lambdaFrame: M.timber.lambda }, ...base.slice(1)];
+    area = roof.ceiling ?? Atemp;
+  } else {
+    const depth = Math.min(...[...roof.rafterDepths ?? [195]]) - 50;
+    const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth) ?? 70;
+    layers = [{ name: `rafters + mineral wool ${th}`, d: th, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / F.roof.rafter_spacing_mm, lambdaFrame: M.timber.lambda }, ...base.slice(1)];
+    area = roof.vaulted;
+    // the gables above the wall plate are heated envelope too (outside area, on the safe side), as the walls
+    const walls = elements.filter((e) => e.kind === 'wall'), Aw = walls.reduce((x, e) => x + e.A, 0);
+    if (roof.gable > 0 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: roof.gable, U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
+  }
+  const u = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up });
+  elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });
+  buildUps.set('ceiling', { name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', element: 'roof', layers, u, ventilated: true, cladding: false, up: true });
+  // the slab: EPS under the concrete (EN ISO 13370), floor area inside the walls
+  const Sl = F.house.slab, Rf = Sl.eps_mm / 1000 / M.eps_s100.lambda + Sl.concrete_mm / 1000 / M.concrete.lambda;
+  const s = uSlab({ A: Atemp, P: perim / 1000, w: (hi - lo) / 1000, Rf, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse });
+  elements.push({ name: 'Slab on ground', kind: 'floor', A: Atemp, U: s.U, detail: `${Sl.eps_mm} mm EPS, B′ ${s.B.toFixed(1)} m (EN ISO 13370)` });
+}
+
+/** Um, the monthly heating need in the reference climate and EP_pet against BBR 9:2. */
+function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
+  const { b } = h, U = PH.usage, V = PH.ventilation, Bb = PH.bbr, Cl = PH.climate;
+  const Aom = elements.reduce((s, e) => s + e.A, 0);
+  const HT = elements.reduce((s, e) => s + e.A * e.U, 0) + bridges.reduce((s, x) => s + x.l * x.psi, 0);
+  const Um = HT / Aom;
+  const heatId = site.heating ?? PH.heating.default, hs = PH.heating.systems[heatId] ?? PH.heating.systems[PH.heating.default];
+  const ventId = site.ventilation ?? hs.ventilation ?? 'exhaust', vs = V.systems[ventId] ?? V.systems.exhaust;
+  if (hs.ventilation && hs.ventilation !== ventId) b.message('warning', `Energy: ${hs.name} works on the exhaust air; with ${vs.name.toLowerCase()} it has no heat source – choose another heating system or exhaust ventilation.`, 'energy.system');
+  const q = V.min_flow * Atemp, q50 = site.q50 ?? PH.airtightness.q50_default, qInf = q50 * Aom * PH.airtightness.shield;
+  const HV = RHO_C * (q * (1 - vs.recovery) + qInf);
+  const internal = (U.household_electricity * U.household_heat_share * Atemp * 1000) / 8760 + U.persons_per_m2 * Atemp * U.person_W * (U.presence_h / 24);
+  const solar = Cl.days.map((_, m) => windows.reduce((s, w) => s + w.glass * w.g * PH.openings.shading * Cl.solar[w.dir][m], 0));
+  const need = heatingNeed({ H: HT + HV, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp });
+  const muni = (h.rules.climate?.municipalities ?? []).find((m) => m.name === site.municipality), fgeo = muni?.fgeo ?? 1;
+  const dhw = U.hot_water * Atemp, fan = (vs.sfp * (q / 1000) * 8760);
+  const pe = primaryEnergy({ heatRef: need.total, dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
+  const limit = epLimit(Bb.ep_limits, Atemp);
+  b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp (BBR ≤ ${limit}), Um ${Um.toFixed(3)} W/m²K (≤ ${Bb.um_max}); ${hs.name}, ${vs.name}`);
+  const ref = 'BBR 9:2 (BFS 2020:4)';
+  if (Um > Bb.um_max) b.message('warning', `Energy: Um ${Um.toFixed(3)} W/m²K is above ${Bb.um_max} (${ref}) – more insulation, better windows or fewer thermal bridges.`, 'energy.um');
+  else b.message('info', `Energy: Um ${Um.toFixed(3)} W/m²K, checked against ≤ ${Bb.um_max} (${ref}).`, 'energy.um');
+  if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year is above ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(0)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
+  else b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year, checked against ≤ ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²), monthly method in the reference climate (${Cl.name}).`, 'energy.ep');
+  return { Atemp, Aom, HT, HV, Um, umMax: Bb.um_max, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, limit, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+}
+
+/** Moisture checks of every exterior build-up and the ceiling. */
+function moisture(h, PH, buildUps) {
+  const { b } = h, Mo = PH.moisture, Cl = PH.climate, U = PH.usage, S = PH.surface;
+  const Te = Cl.temperature[Cl.design_month];
+  for (const bu of buildUps.values()) {
+    const L = bu.layers, k = L.findIndex((l) => l.membrane);
+    const Rsi = bu.up ? S.Rsi.up : S.Rsi.wall;
+    if (bu.element === 'wall' && bu.cladding && !bu.ventilated) b.message('warning', `Moisture: ${bu.name} has cladding without a ventilated cavity behind it (Svenskt Trä, AMA Hus) – add battens.`, 'moisture.cavity');
+    if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BBR 6:5).`, 'moisture.barrier'); continue; }
+    const warm = warmSide(L, k);
+    bu.warm = warm;
+    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${Math.round(warm * 100)} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
+    // the outside of the insulation must be far more vapour open than the inside
+    const ins = L.findIndex((l) => l.frac > 0 || /wool|eps|loose-fill/.test(l.name));
+    const sdOf = (xs) => xs.reduce((s, l) => s + (l.sd ?? ((l.mu ?? 1) * l.d) / 1000), 0);
+    const sdOut = sdOf(L.slice(0, Math.max(0, ins))), sdIn = sdOf(L.slice(k));
+    bu.sd = { out: sdOut, in: sdIn };
+    if (sdOut > 0 && sdIn < Mo.outside_open * sdOut) b.message('warning', `Moisture: in ${bu.name} the outside (sd ${sdOut.toFixed(2)} m) is not open enough against the inside (sd ${sdIn.toFixed(1)} m): at least ${Mo.outside_open} × (practice, Svenskt Trä).`, 'moisture.outside');
+    const g = glaser(L, { Ti: U.indoor_temperature, Te, RHe: Cl.outdoor_rh, supplement: U.moisture_supplement, Rsi, Rse: Rsi });
+    bu.glaser = g;
+    if (g.condensation) b.message('warning', `Moisture: in ${bu.name} vapour condenses at the ${g.worst.at} in January (Glaser, SS-EN ISO 13788; ${U.moisture_supplement} g/m³ moisture supplement).`, 'moisture.condensation');
+  }
+}

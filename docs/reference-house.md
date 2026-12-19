@@ -59,9 +59,15 @@ and 70 % along y, governed by sliding on the anchor bolts of the bottom plates; 
 weight (net uplift none). The house passes in all 26 municipalities of `rules/climate.yaml` and in terrain 0–IV.
 All checks, with inputs and references, are in the calculation report.
 
+Energy (phase 7, exhaust air heat pump, exhaust ventilation, q50 0.6): Atemp 108 m², Aom 318 m²; walls U 0.17–0.18
+(timber fraction from the framing 16–19 % in the main frame, 13–14 % in the service cavity – more than the nominal
+7.5 % of the studs alone), ceiling 0.081, slab 0.101, windows and doors 1.0; Um 0.193 W/m²K (BBR ≤ 0.30); heating
+need 9 100 kWh per year in the Stockholm climate, EP_pet 85 kWh/m² (BBR ≤ 95 for 90 < Atemp ≤ 130). The double
+framed build-ups reach EP 82–84 and Um 0.18–0.19. Moisture: the vapour barrier has 27 % of the thermal resistance on
+its warm side (≤ ⅓), the outside is 700 × more vapour open than the inside, no condensation in January (Glaser).
+
 Indicative cost of what is generated (slab, walls, roof, ceiling, windows and doors): ± 518 000 kr.
 
 ## Still to come
 
-U-values and the BBR
-energy balance (phase 7: the build-up `u_estimate` is a placeholder), the drawing set (phase 8).
+The drawing set (phase 8).

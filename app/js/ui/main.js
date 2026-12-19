@@ -14,15 +14,15 @@ import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
 import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
-import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable } from '../output/tables.js';
+import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
 const t = (s) => s;                                   // translations follow in phase 11 (English is the key)
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const KEY = 'tfc-project';
 
 const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text());
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = ['auto', 'solid', 'glulam', ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -98,11 +98,23 @@ function form() {
     <label title="${t('terrain category, SS-EN 1991-1-4 table 4.1')}">${t('Terrain')} <select data-path="site.terrain">${options(Object.entries(rules.structure.wind.terrain).map(([k, v]) => [k, `${k}: ${v.name}`]), project.site.terrain ?? rules.structure.wind.default_terrain)}</select></label>` : ''}
     <label>${t('Safety class')} <select data-path="settings.safetyClass" data-number>${[1, 2, 3].map((k) => `<option ${project.settings.safetyClass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" data-path="heated" ${project.heated ? 'checked' : ''}> ${t('Heated (service class 1)')}</label>
+    ${house && project.heated ? energyForm() : ''}
     <h3>${t('Doors and windows')}</h3>
     <table class="openings"><thead><tr><th></th><th>${t('Wall')}</th><th>${t('Kind')}</th><th title="${t('offset of the centre from the middle of the wall')}">${t('Centre')}</th><th>${t('Width')}</th><th>${t('Height')}</th><th>${t('Sill')}</th><th title="${t('header over the opening')}">${t('Header')}</th><th></th></tr></thead><tbody>${openings}</tbody></table>
     <button id="add-window">${t('+ window')}</button> <button id="add-door">${t('+ door')}</button>
     <p class="small">${t(house ? 'Sizes in mm (rough opening). Centre: offset from the middle of the wall, along the wall from its start (a) to its end (b).' : 'Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>
     ${wallList}`;
+}
+
+/** Heating, ventilation, airtightness and orientation of a heated house (rules/physics.yaml). */
+function energyForm() {
+  const P = rules.physics, s = project.site;
+  const options = (list, cur) => list.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t(v)}</option>`).join('');
+  return `<h3>${t('Energy')}</h3>
+    <label>${t('Heating')} <select data-path="site.heating">${options(Object.entries(P.heating.systems).map(([k, v]) => [k, v.name]), s.heating ?? P.heating.default)}</select></label>
+    <label>${t('Ventilation')} <select data-path="site.ventilation">${options(Object.entries(P.ventilation.systems).map(([k, v]) => [k, v.name]), s.ventilation ?? 'exhaust')}</select></label>
+    <label title="${t('air leakage at 50 Pa per m² of envelope; a careful timber frame house reaches 0.3–0.6')}">${t('Airtightness q50 (l/s·m²)')} <input type="number" data-path="site.q50" value="${s.q50 ?? P.airtightness.q50_default}" min="0.1" max="3" step="0.1"></label>
+    <label title="${t('direction of north in the plan, degrees clockwise from up')}">${t('North (°)')} <input type="number" data-path="site.north" value="${s.north ?? 0}" min="-180" max="180" step="15"></label>`;
 }
 
 function set(path, value) {
@@ -122,6 +134,7 @@ function update() {
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   if (project.kind === 'house') editor.render();
   $('#tab-structure').innerHTML = structureTable(res, t);
+  $('#tab-energy').innerHTML = physicsTable(res, t);
   $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
   framingMode?.render();
   $('#tab-parts').innerHTML = partsTable(res, t);

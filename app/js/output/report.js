@@ -1,6 +1,6 @@
 // The calculation report: one standalone HTML document with the project, the loads, every strength check with its
 // inputs and reference, and the messages about the structure. A planning basis for the structural engineer.
-import { structureTable } from './tables.js';
+import { structureTable, physicsTable } from './tables.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -13,7 +13,7 @@ export function calcReport(res, t, o = {}) {
   const date = o.date ?? new Date().toISOString().slice(0, 10);
   const strength = (M.strength ?? []).filter((s) => s.kind && s.checks);
   const failing = strength.filter((s) => !s.ok);
-  const structural = M.messages.filter((m) => /^(strength|roof|opening|stability)\b/.test(m.code ?? '') && (m.type !== 'info' || m.code === 'strength.anchors' || m.code === 'roof.beamOption'));
+  const structural = M.messages.filter((m) => /^(strength|roof|opening|stability|energy|moisture)\b/.test(m.code ?? '') && (m.type !== 'info' || m.code === 'strength.anchors' || m.code === 'roof.beamOption'));
   const facts = [
     [t('Project'), P.name],
     [t('Date'), date],
@@ -46,6 +46,8 @@ ${summary}
 ${structural.length ? `<ul>${structural.map((m) => `<li class="${m.type}">${esc(m.text)}</li>`).join('')}</ul>` : ''}
 <h2>${esc(t('Loads and checks'))}</h2>
 ${structureTable(res, t)}
+${M.physics ? `<h2>${esc(t('Energy and moisture'))}</h2>
+${physicsTable(res, t)}` : ''}
 <h2>${esc(t('Basis'))}</h2>
 <ul class="small">
 <li>SS-EN 1990 with EKS 13 (Boverket): load combinations 6.10a/b, γ<sub>d</sub> by safety class.</li>

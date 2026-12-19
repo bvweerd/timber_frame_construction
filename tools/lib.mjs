@@ -13,7 +13,7 @@ export const project = await imp('app/js/core/project.js');
 export const { run } = await imp('app/js/analysis/index.js');
 
 export const cat = new Catalog(read('catalog/timber_se.yaml'), read('catalog/fasteners_se.yaml'), read('catalog/materials_se.yaml'));
-export const rules = { framing: read('rules/framing.yaml'), buildingTypes: read('rules/building_types.yaml'), structure: read('rules/structure.yaml'), buildUps: read('rules/buildups.yaml'), climate: read('rules/climate.yaml') };
+export const rules = { framing: read('rules/framing.yaml'), buildingTypes: read('rules/building_types.yaml'), structure: read('rules/structure.yaml'), buildUps: read('rules/buildups.yaml'), climate: read('rules/climate.yaml'), physics: read('rules/physics.yaml') };
 
 /** Reproducible random generator (mulberry32). @param {number} seed */
 export function rng(seed) {

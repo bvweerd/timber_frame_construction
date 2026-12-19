@@ -11,6 +11,7 @@ import { roofStrips } from './roofplan.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { stability } from './stability.js';
+import { physics } from './physics.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
 export function generateHouse(project, rules, b) {
@@ -34,6 +35,7 @@ export function generateHouse(project, rules, b) {
   joints(h, axesOf, members);
   const roof = buildRoof(h, R, members);
   stability(h, roof, members);
+  physics(h, roof, members);
   houseUnits(h);
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }

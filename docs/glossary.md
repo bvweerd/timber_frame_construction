@@ -56,3 +56,14 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | start notice | startbesked | startsein |
 | quality controller | kontrollansvarig (KA) | toezichthouder |
 | structural engineer | konstruktör | constructeur |
+| heated floor area | Atemp (tempererad area) | verwarmde vloeroppervlakte |
+| primary energy number | primärenergital (EP_pet) | primaire-energiegetal |
+| geographic adjustment factor | geografisk justeringsfaktor (Fgeo) | klimaatcorrectiefactor |
+| average heat transfer coefficient | genomsnittlig värmegenomgångskoefficient (Um) | gemiddelde U-waarde |
+| exhaust air heat pump | frånluftsvärmepump | ventilatiewarmtepomp |
+| balanced ventilation with heat recovery | FTX (från- och tilluft med återvinning) | balansventilatie met WTW |
+| ground source heat pump | bergvärme | bodemwarmtepomp |
+| district heating | fjärrvärme | stadsverwarming |
+| airtightness | lufttäthet (q50) | luchtdichtheid |
+| thermal bridge | köldbrygga | koudebrug |
+| moisture safety | fuktsäkerhet (ByggaF) | vochtveiligheid |

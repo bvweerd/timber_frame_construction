@@ -1,0 +1,121 @@
+# Building physics: thermal properties, surface resistances, thermal bridges, climate, usage data, ventilation and
+# heating systems, and the BBR requirements. docs/plan.md §8 (U-value, energy, moisture), phase 7.
+# Every block has a source; values not yet checked against it carry verify: true.
+
+materials:
+  # lambda: design thermal conductivity W/(m·K); mu: water vapour diffusion resistance factor (–), or sd (m) for a
+  # thin membrane
+  timber:              {lambda: 0.13,  mu: 50}     # softwood 500 kg/m³
+  mineral_wool:        {lambda: 0.037, mu: 1}      # batts λD 0.035–0.037 (Isover, Paroc); 0.037 on the safe side
+  loose_fill_wool:     {lambda: 0.041, mu: 1}      # blown mineral wool in a cold attic
+  eps_s100:            {lambda: 0.036, mu: 60}
+  gypsum:              {lambda: 0.25,  mu: 10}
+  wind_barrier_gypsum: {lambda: 0.25,  mu: 8}      # exterior gypsum (vindskydd), vapour open
+  osb:                 {lambda: 0.13,  mu: 50}
+  plywood:             {lambda: 0.13,  mu: 70}
+  concrete:            {lambda: 1.7,   mu: 130}
+  vapour_barrier_pe:   {lambda: 0.4,   sd: 50}     # PE 0.2 mm, sd ≥ 50 m (SP-certified ångspärr: often more)
+  air_unventilated:    {R_per_mm: 0.0057, R_max: 0.18, mu: 1}   # small unventilated cavity (EN ISO 6946 table 8, horizontal flow)
+  source: "SS-EN ISO 10456:2007 tables 3 and 4 (timber, gypsum, concrete, OSB, plywood); product data Isover/Paroc/Sundolitt 2026 (insulation); practice (PE ångspärr sd)"
+  verify: true
+
+surface:
+  # EN ISO 6946 table 7: heat flow horizontal (walls), upwards (ceiling, roof), downwards (floor)
+  Rsi: {wall: 0.13, up: 0.10, down: 0.17}
+  Rse: 0.04
+  # a well ventilated cavity (EN ISO 6946 6.9.4): the layers outside it are ignored and Rse = Rsi of the element
+  source: "SS-EN ISO 6946:2017 6.8 and 6.9, table 7"
+
+ground:
+  lambda: 2.0               # sand and gravel; clay/silt 1.5 (EN ISO 13370 table 7)
+  source: "SS-EN ISO 13370:2017 8.1, table 7"
+
+thermal_bridges:
+  # linear thermal transmittance psi (W/(m·K)) with internal dimensions; values for a well detailed timber frame house
+  slab_edge: 0.12           # slab on ground with insulated edge element, wall on the slab
+  outer_corner: 0.03        # per metre of height
+  wall_ceiling: 0.04        # top of the wall under a cold attic or the rafters
+  opening: 0.03             # perimeter of a window/door set in the insulation plane
+  source: "practice: Isover 'Köldbryggor i småhus' and Sveriges Byggindustrier 'Energieffektiva byggnader', typical values 2026"
+  verify: true
+
+openings:
+  # U (W/(m²K)), g (total solar energy transmittance of the glazing), frame fraction of the rough opening
+  window_house: {U: 1.0, g: 0.50, frame: 0.25}
+  patio_door:   {U: 1.0, g: 0.50, frame: 0.20}
+  door_house:   {U: 1.0, g: 0,    frame: 1.0}
+  shading: 0.7              # dirt, curtains, surroundings (practice for a monthly method)
+  source: "catalog/materials_se.yaml units (triple glazed, U ≈ 1.0); g of triple glazing 0.45–0.55 (window makers' data)"
+  verify: true
+
+climate:
+  # reference climate: Stockholm. The heating energy is computed here and the requirement is normalised with the
+  # geographic adjustment factor fgeo of the municipality (rules/climate.yaml, BBR 9:2)
+  name: Stockholm
+  days: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  temperature: [-1.0, -1.2, 1.4, 6.2, 11.3, 15.6, 18.6, 17.4, 12.9, 7.4, 3.3, 0.4]     # monthly mean, °C
+  # solar irradiation on a vertical surface, kWh/m² per month, by orientation of the outward normal
+  solar:
+    S: [25, 50, 85, 95, 105, 100, 105, 100, 80, 55, 25, 15]
+    E: [10, 25, 50, 75, 100, 105, 105, 85, 55, 30, 12, 6]
+    W: [10, 25, 50, 75, 100, 105, 105, 85, 55, 30, 12, 6]
+    N: [5, 12, 22, 35, 50, 60, 58, 42, 27, 14, 6, 3]
+  design_month: 0           # January for the moisture check
+  outdoor_rh: 0.90
+  source: "SMHI normal values 1991–2020 Stockholm (temperature, rounded); vertical irradiation estimated from PVGIS (SARAH) for 59.3° N"
+  verify: true
+
+usage:
+  indoor_temperature: 21    # °C (Sveby)
+  household_electricity: 30 # kWh/m² Atemp per year
+  household_heat_share: 0.7 # share of household electricity that heats the house
+  persons_per_m2: 0.025
+  person_W: 80
+  presence_h: 14            # hours at home per day
+  hot_water: 20             # kWh/m² Atemp per year (småhus)
+  heat_capacity: 110        # kJ/(m²K) of Atemp: light timber frame (EN ISO 13790 12.3.1: light 110)
+  moisture_supplement: 4    # g/m³ indoors over outdoors in winter (design value for dwellings)
+  source: "Sveby Brukarindata bostäder (2012) for temperature, household electricity, persons and hot water; SS-EN ISO 13790 for the heat capacity; ByggaF / Sandin 'Praktisk byggnadsfysik' for the moisture supplement"
+  verify: true
+
+airtightness:
+  q50_default: 0.6          # l/(s·m²) of envelope at 50 Pa: a careful timber frame house (practice; passive house 0.3)
+  shield: 0.05              # infiltration at normal pressure ≈ q50 × shield (EN ISO 13789 / 13790 annex G, moderate)
+  source: "practice (FEBY, Sveriges Byggindustrier); SS-EN ISO 13790 annex G for the shielding coefficient"
+  verify: true
+
+ventilation:
+  min_flow: 0.35            # l/(s·m²) of floor (BBR 6:251)
+  systems:
+    ftx:     {name: "Balanced with heat recovery (FTX)", recovery: 0.80, sfp: 1.5}
+    exhaust: {name: "Exhaust air (F)", recovery: 0, sfp: 0.6}
+  source: "BBR 6:251 (minimum flow); practice for the recovery (0.75–0.85) and SFP (kW per m³/s)"
+  verify: true
+
+heating:
+  # scop: delivered heat per unit of bought energy for space heating and hot water; carrier: el, district, bio
+  systems:
+    exhaust_air_heat_pump:   {name: "Exhaust air heat pump (frånluftsvärmepump)", scop: 2.3, carrier: el, ventilation: exhaust}
+    ground_source_heat_pump: {name: "Ground source heat pump (bergvärme)",        scop: 3.3, carrier: el}
+    air_water_heat_pump:     {name: "Air/water heat pump (luft/vatten)",          scop: 2.7, carrier: el}
+    district_heating:        {name: "District heating (fjärrvärme)",              scop: 1.0, carrier: district}
+    pellets:                 {name: "Pellet boiler",                              scop: 0.85, carrier: bio}
+    direct_electric:         {name: "Direct electric heating",                    scop: 1.0, carrier: el}
+  default: exhaust_air_heat_pump
+  source: "practice (Energimyndigheten heat pump tests, seasonal factors for heating and hot water combined)"
+  verify: true
+
+bbr:
+  # BBR 9:2 småhus (BFS 2011:6 as amended by BFS 2020:4): primary energy number EP_pet (kWh/m² Atemp per year) by
+  # Atemp, the average heat transfer coefficient Um, weighting factors of the energy carriers
+  ep_limits: [{max_atemp: 90, ep: 100}, {max_atemp: 130, ep: 95}, {max_atemp: null, ep: 90}]
+  um_max: 0.30
+  weights: {el: 1.8, district: 0.7, bio: 0.6}
+  source: "Boverket BBR 9:2 table 9:2a (BFS 2020:4); Boverket's new regulations (2025) apply after the transition period – check which one applies to the permit"
+  verify: true
+
+moisture:
+  warm_third: 0.333          # thermal resistance on the warm side of the vapour barrier ≤ 1/3 of the total (practice)
+  outside_open: 10           # sd inside the insulation ≥ 10 × sd outside it (practice: 'five to ten times')
+  source: "Svenskt Trä Träguiden 'Fukt' and ByggaF; BBR 6:5 (moisture safety)"
+  verify: true

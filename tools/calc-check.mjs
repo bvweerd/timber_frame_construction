@@ -3,6 +3,8 @@
 import { rules } from './lib.mjs';
 import { mu1, snow, lineLoad, peakPressure } from '../app/js/structure/loads.js';
 import { beam, stud } from '../app/js/structure/timber.js';
+import { uValue, uSlab, psat, glaser } from '../app/js/physics/thermal.js';
+import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
 
 const S = rules.structure, fails = [], rows = [];
 const near = (name, got, want, tol, source) => {
@@ -38,6 +40,45 @@ const st = stud(S, { cls: 'C24', b: 45, h: 195, L: 2410, serviceClass: 1, combos
 const lam = 2410 / (195 / Math.sqrt(12)), lr = (lam / Math.PI) * Math.sqrt(21 / 7400), k = 0.5 * (1 + 0.2 * (lr - 0.3) + lr * lr), kc = 1 / (k + Math.sqrt(k * k - lr * lr));
 near('λrel of the stud', st.lamRel, lr, 1e-9, `hand calculation: λ = ${lam.toFixed(1)}, λrel = λ/π · √(fc0k/E0.05)`);
 near('kc of the stud', st.kc, kc, 1e-9, `hand calculation (βc 0.2): ${kc.toFixed(3)}`);
+
+// U-value by the combined method: 170 mm wool λ 0.037 between 45 mm studs c/c 600 (f = 0.075), gypsum 13 inside,
+// a ventilated cavity outside (Rse = Rsi = 0.13). Hand calculation of the upper and lower limit (EN ISO 6946 6.7.2)
+{
+  const L = [{ name: 'frame', d: 170, lambda: 0.037, frac: 0.075, lambdaFrame: 0.13 }, { name: 'gypsum', d: 13, lambda: 0.25 }];
+  const u = uValue(L, { Rsi: 0.13, Rse: 0.13 });
+  const Rg = 0.013 / 0.25, Ra = 0.26 + Rg + 0.17 / 0.13, Rb = 0.26 + Rg + 0.17 / 0.037;
+  const Rup = 1 / (0.075 / Ra + 0.925 / Rb), Rlo = 0.26 + Rg + 0.17 / (0.075 * 0.13 + 0.925 * 0.037);
+  near('U, 170 wool between studs + gypsum', u.U, 2 / (Rup + Rlo), 1e-9, `hand calculation: R' ${Rup.toFixed(3)}, R'' ${Rlo.toFixed(3)}`);
+  near('U of a homogeneous layer 100 mm λ 0.04', uValue([{ name: 'x', d: 100, lambda: 0.04 }], { Rsi: 0.13, Rse: 0.04 }).U, 1 / 2.67, 1e-9, 'EN ISO 6946 (6.7.1): 1 / (0.13 + 2.5 + 0.04)');
+}
+// slab on ground: 10 × 12 m, w 0.3, Rf 8.0, λ 2.0 (EN ISO 13370 9.1, well insulated: eq. 9.2)
+{
+  const B = 120 / 22, dt = 0.3 + 2 * (0.17 + 8 + 0.04), U = 2 / (0.457 * B + dt);   // dt > B': well insulated (9.2)
+  near('U of a slab on ground', uSlab({ A: 120, P: 44, w: 0.3, Rf: 8, lambda: 2, Rsi: 0.17, Rse: 0.04 }).U, U, 1e-9, `EN ISO 13370 (9.2) by hand: B' ${B.toFixed(2)}, dt ${dt.toFixed(2)}, U ${U.toFixed(3)}`);
+}
+// vapour: saturation pressure (EN ISO 13788 annex E; tables give 2339 Pa at 20 °C, 611 Pa at 0 °C, 260 Pa at −10 °C)
+near('psat(20 °C)', psat(20), 2339, 3, 'EN ISO 13788 annex E / steam tables');
+near('psat(0 °C)', psat(0), 610.5, 1, 'EN ISO 13788 annex E');
+near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / steam tables');
+// a wall with the vapour barrier on the cold side condenses; with it on the warm side it does not
+{
+  const wool = { name: 'wool', d: 195, lambda: 0.037, mu: 1 }, pe = { name: 'PE', d: 0.2, lambda: 0.4, sd: 50 }, gyp = { name: 'gypsum', d: 13, lambda: 0.25, mu: 10 };
+  const o = { Ti: 21, Te: -1, RHe: 0.9, supplement: 4, Rsi: 0.13, Rse: 0.13 };
+  near('Glaser: PE on the warm side', glaser([gyp, wool, pe, gyp], o).condensation ? 1 : 0, 0, 0, 'no condensation expected');
+  near('Glaser: PE on the cold side', glaser([pe, wool, gyp], o).condensation ? 1 : 0, 1, 0, 'condensation expected under the PE');
+}
+// slab, poorly insulated (dt < B'): eq. 9.1
+{
+  const B = 120 / 22, dt = 0.3 + 2 * (0.17 + 0.5 + 0.04), U = (2 * 2) / (Math.PI * B + dt) * Math.log((Math.PI * B) / dt + 1);
+  near('U of a slab, little insulation', uSlab({ A: 120, P: 44, w: 0.3, Rf: 0.5, lambda: 2, Rsi: 0.17, Rse: 0.04 }).U, U, 1e-9, `EN ISO 13370 (9.1) by hand: dt ${dt.toFixed(2)} < B', U ${U.toFixed(3)}`);
+}
+// monthly method: no gains → the heating need is H · ΔT · hours; EP with a heat pump
+{
+  const n = heatingNeed({ H: 100, Ti: 21, Te: [1], days: [31], internal: 0, solar: [0], C: 1e7 });
+  near('monthly heating need without gains', n.total, (100 * 20 * 744) / 1000, 1e-9, 'EN ISO 13790 (37): Q = H (θi − θe) t');
+  const pe = primaryEnergy({ heatRef: 9000, dhw: 2000, fan: 200, scop: 2.5, carrier: 'el', weights: { el: 1.8 }, Atemp: 100 });
+  near('EP_pet with a heat pump', pe.EP, ((9000 + 2000) / 2.5 + 200) * 1.8 / 100, 1e-9, 'BBR 9:2: (E/SCOP + fans) × 1.8 / Atemp');
+}
 
 console.log(rows.join('\n'));
 

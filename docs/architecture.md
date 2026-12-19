@@ -44,7 +44,7 @@ functions over 150 lines.
 | `npm run detect` | 30 generated houses drawn as images in varied styles, detected, imported and generated: ≥ 80 % must pass (outline within 100 mm, most openings, no technical error) |
 | `npm run check` | default shed and the reference house in every heated build-up and in every municipality of `rules/climate.yaml` × terrain 0–IV (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans and 20 randomly edited plans; then `layers` |
 | `npm run pins [n]` | 300 generated houses with random pins (studs removed, moved, added; noggins; pinned header sections): no technical error, every pin reported (applied / rejected with the rule / unused), kept through save → load and a change of build-up, applied pins visible in the model, deterministic |
-| `npm run calc-check` | the calculation core (`structure/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b) and hand calculations of a beam and a stud; also run by `check` |
+| `npm run calc-check` | the calculation cores (`structure/`, `physics/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b, psat) and hand calculations (beam, stud, U by the combined method, slab on ground, Glaser, the monthly method, EP_pet); also run by `check` |
 | `npm run snapshot` | summaries of eight example projects (sheds and houses) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
@@ -73,3 +73,17 @@ bolts, extra bolts proposed by calculation) and the uplift of the roof against t
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into
 the standalone calculation report (button *Calculation report*). Snow and wind per municipality come from
 `rules/climate.yaml` (EKS 13, `verify: true`); the project can override both.
+
+## Building physics (phase 7)
+
+`physics/thermal.js` (U-value by the combined method of SS-EN ISO 6946 over every path through the framed layers,
+slab on ground by SS-EN ISO 13370, Glaser by SS-EN ISO 13788) and `physics/energy.js` (monthly method of SS-EN ISO
+13790, EP_pet of BBR 9:2) are pure, layer 1 like `structure/`. `generate/house/physics.js` runs after the stability:
+per exterior wall the timber fraction of each framed layer from the generated members (studs, plates, headers,
+noggins), inside dimensions for Aom and Atemp, thermal bridges by length (`rules/physics.yaml` ψ), the ceiling (cold
+attic or sloping, with the gables above the wall plate) and the slab; then Um, the heating need in the reference
+climate (Stockholm; the BBR requirement is normalised by Fgeo, so the local need is shown as need × Fgeo), hot water
+and fans by Sveby, EP_pet against the limit for Atemp, and the moisture checks of each build-up (vapour barrier in the
+warm third, a vapour-open outside, Glaser in January, a ventilated cavity behind cladding). Result: `model.physics`,
+shown in the Energy tab and the calculation report; messages `energy.*`, `moisture.*`. Heating system, ventilation,
+q50 and the direction of north are in `project.site`.

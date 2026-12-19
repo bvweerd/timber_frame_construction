@@ -15,8 +15,9 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > export the plan back to it. Phase 4 done: the roof on trusses (ordered by span from the truss maker) or on rafters and
 > a limträ ridge beam sized by calculation, with covering, gables, ceiling and attic insulation. Phase 5 done: framing
 > mode – remove, move or add studs, add noggins, pin a header section; pins survive every new run. Phase 6 done: wind per
-> municipality, stud buckling, racking, sliding and uplift, and a printable calculation report. Next: U-values, energy
-> and moisture (phase 7). See [docs/plan.md](docs/plan.md).
+> municipality, stud buckling, racking, sliding and uplift, and a printable calculation report. Phase 7 done: U-values with the real timber
+> fraction, thermal bridges, Um and the primary energy number of BBR 9:2 by the monthly method, moisture checks.
+> Next: the drawing set (phase 8). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

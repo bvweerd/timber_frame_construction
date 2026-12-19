@@ -63,6 +63,22 @@ try {
   await page.waitForTimeout(300);
   const house1 = await page.textContent('#status');
   if (house0 === house1) errors.push('the result did not change after choosing another exterior build-up');
+  // energy: the tab shows EP and Um; FTX with a ground source heat pump lowers EP, the exhaust air heat pump with FTX warns
+  await page.click('.tabs button[data-tab="energy"]');
+  const ep = async () => Number((await page.textContent('#tab-energy')).match(/EPpet\s*(\d+)/)?.[1]);
+  const ep0 = await ep();
+  if (!(ep0 > 0)) errors.push('energy tab: no primary energy number');
+  await page.screenshot({ path: path.join(out, 'app-energy.png'), fullPage: true });
+  await page.selectOption('select[data-path="site.ventilation"]', 'ftx');
+  await page.waitForTimeout(300);
+  if (!(await page.textContent('#tab-checks')).includes('works on the exhaust air')) errors.push('energy: exhaust air heat pump with FTX gives no warning');
+  await page.selectOption('select[data-path="site.heating"]', 'ground_source_heat_pump');
+  await page.waitForTimeout(300);
+  const ep1 = await ep();
+  if (!(ep1 < ep0)) errors.push(`energy: FTX + ground source heat pump does not lower EP (${ep0} → ${ep1})`);
+  await page.selectOption('select[data-path="site.heating"]', 'exhaust_air_heat_pump');
+  await page.selectOption('select[data-path="site.ventilation"]', 'exhaust');
+  await page.waitForTimeout(300);
   await page.click('.tabs button[data-tab="plan"]');
   if (!(await page.innerHTML('#tab-plan')).includes('Living and kitchen')) errors.push('house plan: no room names');
   await page.screenshot({ path: path.join(out, 'app-house-plan.png'), fullPage: true });
