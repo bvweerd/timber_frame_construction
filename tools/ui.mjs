@@ -147,8 +147,18 @@ try {
   console.log(`ui: drawn ${drawn}; imported ${imported}`);
   page.removeAllListeners('dialog');
   page.on('dialog', (d) => d.accept());
-  // the garden shed
+  // the variant templates (phase 9): each loads without errors or warnings and shows in 3D
   await page.click('.tabs button[data-tab="checks"]');
+  for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf']) {
+    if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
+    await page.selectOption('#template', tpl);
+    await page.waitForTimeout(500);
+    const st = await page.textContent('#status');
+    if (!/0 error/.test(st) || !/0 warning/.test(st)) errors.push(`template ${tpl}: ${st}`);
+    await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
+    console.log(`ui: template ${tpl}: ${st}`);
+  }
+  // the garden shed
   await page.selectOption('#template', 'friggebod');
   await page.waitForTimeout(500);
   const status0 = await page.textContent('#status');

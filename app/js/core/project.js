@@ -157,6 +157,99 @@ export function referenceHouse() {
   };
 }
 
+/** A rectangle of four exterior walls, counter-clockwise from the south-west corner: south, east, north, west. */
+function box(X, Y) {
+  const ext = (id, a, b) => ({ id, a, b, exterior: true });
+  return [ext('south', [-X, -Y], [X, -Y]), ext('east', [X, -Y], [X, Y]), ext('north', [X, Y], [-X, Y]), ext('west', [-X, Y], [-X, -Y])];
+}
+const opening = (id, wall, kind, centre, width, height, extra = {}) => ({ id, wall, kind, centre, width, height, sill: null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}), ...extra });
+
+/**
+ * An attefallshus to live in (docs/variants.md): 5.9 × 4.8 m outside the framing, 29.6 m² outside the walls
+ * (byggnadsarea ≤ 30 m²), ridge ≤ 4.0 m above the ground; living and kitchen, a bedroom and a bathroom; heated.
+ * @returns {HouseProject}
+ */
+export function attefallshus() {
+  const p = referenceHouse(), X = 2950, Y = 2400, int = (id, a, b) => ({ id, a, b, exterior: false });
+  p.name = 'Attefallshus (30 m², to live in)';
+  p.settings.buildingType = 'attefall';
+  Object.assign(p.building, {
+    buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
+    roof: { ...p.building.roof, pitch: 20, overhang: 400 },
+    walls: [...box(X, Y), int('i1', [850, -Y], [850, Y]), int('i2', [850, 0], [X, 0])],
+    openings: [
+      opening('d1', 'south', 'door', -1500, 1000, 2100),
+      opening('w1', 'south', 'window', -150, 1200, 1300),
+      opening('w2', 'south', 'window', 1900, 600, 600, { sill: 1500 }),       // bathroom
+      opening('w3', 'west', 'window', 0, 1600, 1300),
+      opening('w4', 'north', 'window', 1500, 1200, 1100),                    // kitchen (x = −1500)
+      opening('w5', 'north', 'window', -1900, 1000, 1300),                   // bedroom (x = 1900)
+      opening('d2', 'i1', 'door', -1100, 1000, 2100),                        // bathroom
+      opening('d3', 'i1', 'door', 1100, 1000, 2100),                         // bedroom
+    ],
+    rooms: [
+      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [850, -Y], [850, Y], [-X, Y]] },
+      { id: 'r2', name: 'Bathroom', type: 'bathroom', poly: [[850, -Y], [X, -Y], [X, 0], [850, 0]] },
+      { id: 'r3', name: 'Bedroom', type: 'bedroom', poly: [[850, 0], [X, 0], [X, Y], [850, Y]] },
+    ],
+  });
+  return p;
+}
+
+/**
+ * A garage as an attefall outbuilding (komplementbyggnad): 5.8 × 4.9 m outside the framing, 29.7 m² outside the walls,
+ * unheated (service class 2), one-layer walls 45 × 95, sheet-metal roof; a sectional door 2500 wide under a header by
+ * calculation in the eaves wall, a side door and a window.
+ * @returns {HouseProject}
+ */
+export function garage() {
+  const p = referenceHouse(), X = 2900, Y = 2450;
+  p.name = 'Garage (attefall, 30 m², unheated)';
+  p.settings.buildingType = 'attefall';
+  p.settings.fastenerMaterial = 'hot_dip_galvanised';
+  p.heated = false;
+  Object.assign(p.building, {
+    wallHeight: 2400,
+    buildUps: { exterior: 'wall_unheated_95', interior: 'interior_70' },
+    roof: { ...p.building.roof, pitch: 18, overhang: 400, covering: 'sheet_metal' },
+    walls: box(X, Y),
+    openings: [
+      opening('g1', 'south', 'door', 0, 2500, 2100, { product: 'garage_door' }),
+      opening('d1', 'east', 'door', 1000, 900, 2000),
+      opening('w1', 'west', 'window', 0, 1000, 600, { sill: 1200 }),
+    ],
+    rooms: [{ id: 'r1', name: 'Garage', type: 'garage', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }],
+  });
+  return p;
+}
+
+/**
+ * An extension against an existing house (attefallstillbyggnad ≤ 15 m²): 4.2 × 3.2 m outside the framing; the north
+ * wall is the existing house wall (`existing: true`), not built – the new walls and the roof end on its face, the
+ * ridge runs across it (the roof ends against the wall with a flashing). Heated; energy by the element U-values of
+ * BBR 9:92 instead of the primary energy number.
+ * @returns {HouseProject}
+ */
+export function extension() {
+  const p = referenceHouse(), X = 2100, Y = 1600;
+  p.name = 'Extension against an existing house (15 m²)';
+  p.settings.buildingType = 'attefall_extension';
+  const walls = box(X, Y);
+  walls[2].existing = true;
+  Object.assign(p.building, {
+    roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
+    walls,
+    openings: [
+      opening('d1', 'south', 'door', 0, 1800, 2100),                           // patio door to the garden
+      opening('w1', 'east', 'window', -300, 1000, 1300),
+      opening('w2', 'west', 'window', 300, 1000, 1300),
+      opening('d2', 'north', 'door', 0, 1000, 2100),                           // through the existing wall (engineer)
+    ],
+    rooms: [{ id: 'r1', name: 'Garden room', type: 'living', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }],
+  });
+  return p;
+}
+
 /**
  * Bring a loaded document to the current version and fill in what is missing. Never drops user data: unknown
  * fields stay where they are.

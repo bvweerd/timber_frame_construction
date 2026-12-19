@@ -5,13 +5,32 @@
 house:
   # wall height of a house: top of the slab to the top of the top plate; ceiling height 2400 after the ceiling battens
   wall_height_mm: 2500
+  floor_above_ground_mm: 200      # top of the slab above the finished ground (practice: ≥ 150–200, AMA Hus / BBR 6:5)
   anchor_spacing_mm: 1200         # bottom plate to slab: anchor bolts at most 1200 c/c, at most 300 from a plate end
   slab:
     concrete_mm: 100
     eps_mm: 300                   # 3 × 100 EPS S100 under the slab
     edge_beam: [200, 300]         # thickened edge: width × depth (mm), in the edge element
+  # crawl space (krypgrund): a ventilated crawl space under a timber floor – a foundation wall of lightweight
+  # concrete blocks on a strip footing, a sill on sill seal, floor joists by calculation on the sill and, where the
+  # span asks for it, on glulam beams on concrete piers; the ground covered with a moisture barrier and EPS
+  crawl:
+    floor_above_ground_mm: 800      # top of the floor above the ground outside
+    min_clear_mm: 400               # from the ground insulation to the underside of the joists, to inspect it
+    block: {width: 290, height: 190, length: 590}    # lättklinkerblock (Leca/Weber grundblock 290)
+    footing: [500, 200]             # strip footing width × depth (mm), its top this far below the ground:
+    footing_below_ground_mm: 300    # with frost insulation outside (practice; deeper without)
+    sill: 45x145
+    joist_depths: [170, 195, 220]   # 45 × … C24 by calculation (structure/members.js), c/c joist_spacing_mm
+    joist_spacing_mm: 600
+    beam_widths_max: 115            # glulam beams (bärlinor) on piers, as wide as they fit on a pier
+    pier_spacings_mm: [2400, 2100, 1800, 1500, 1200]   # the widest that lets a glulam beam pass
+    floor_board: 22                 # golvspånskiva 22 mm, tongue and groove, glued
+    wind_barrier: 12                # porous wood-fibre board (asfaboard) under the joists
+    ground_eps_mm: 100              # EPS on the moisture barrier on the ground
+    vent_spacing_mm: 4000           # one foundation vent (grundventil) at least every 4 m of foundation wall
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
-  source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus)"
+  source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus); crawl space: Weber/Leca grundläggningsanvisning, Svenskt Trä Träguiden (bjälklag), Fuktcentrum LTH (krypgrund)"
   verify: true
 
 wall:

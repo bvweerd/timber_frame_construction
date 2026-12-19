@@ -64,8 +64,8 @@ export function physicsTable(res, t) {
   const f = (x, d = 2) => Number(x).toFixed(d), kwh = (x) => Math.round(x).toLocaleString('sv-SE');
   const ok = (v, lim) => `<span class="${v <= lim ? 'ok' : 'fail'}">`;
   const head = `<dl class="info">
-    <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit)}${f(P.EP, 0)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (BBR 9:2 ≤ ${P.limit})</dd>
-    <dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax)}${f(P.Um, 3)}</span> W/m²K (≤ ${P.umMax})</dd>
+    <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, 0)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `BBR 9:2 ≤ ${P.limit}`})</dd>
+    ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax)}${f(P.Um, 3)}</span> W/m²K (≤ ${P.umMax}, ${esc(P.ref ?? 'BBR 9:2')})</dd>`}
     <dt>A<sub>temp</sub> · A<sub>om</sub></dt><dd>${f(P.Atemp, 1)} m² · ${f(P.Aom, 1)} m²</dd>
     <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${P.scop}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${P.q50}</dd>
     <dt>${t('Heat transfer')} H<sub>T</sub> · H<sub>V</sub></dt><dd>${f(P.HT, 1)} · ${f(P.HV, 1)} W/K</dd>
@@ -76,7 +76,7 @@ export function physicsTable(res, t) {
     <tr><td>${t('Losses')}</td>${P.need.months.map((x) => `<td class="n">${kwh(x.loss)}</td>`).join('')}</tr>
     <tr><td>${t('Gains')}</td>${P.need.months.map((x) => `<td class="n">${kwh(x.gain)}</td>`).join('')}</tr>
     <tr><td>${t('Heating need')}</td>${P.need.months.map((x) => `<td class="n">${kwh(x.need)}</td>`).join('')}</tr></tbody></table>`;
-  const el = `<table class="calc"><thead><tr><th>${t('Element')}</th><th>${t('Area')}</th><th>U</th><th>U·A</th><th>${t('Note')}</th></tr></thead><tbody>${P.elements.map((e) => `<tr><td>${esc(t(e.name))}</td><td class="n">${f(e.A, 1)} m²</td><td class="n">${f(e.U, 3)}</td><td class="n">${f(e.A * e.U, 1)} W/K</td><td>${esc(e.detail)}</td></tr>`).join('')}
+  const el = `<table class="calc"><thead><tr><th>${t('Element')}</th><th>${t('Area')}</th><th>U</th><th>U·A</th><th>${t('Note')}</th></tr></thead><tbody>${P.elements.map((e) => `<tr><td>${esc(t(e.name))}</td><td class="n">${f(e.A, 1)} m²</td><td class="n">${e.limit != null ? `${ok(e.U, e.limit)}${f(e.U, 3)}</span> ≤ ${e.limit}` : f(e.U, 3)}</td><td class="n">${f(e.A * e.U, 1)} W/K</td><td>${esc(e.detail)}</td></tr>`).join('')}
     ${P.bridges.map((x) => `<tr><td>${esc(t(x.name))}</td><td class="n">${f(x.l, 1)} m</td><td class="n">ψ ${f(x.psi, 2)}</td><td class="n">${f(x.l * x.psi, 1)} W/K</td><td>${t('thermal bridge')}</td></tr>`).join('')}</tbody></table>`;
   const bus = P.buildUps.map((b) => `<h4>${esc(t(b.name))}: U ${f(b.u.U, 3)} W/m²K${b.wall ? ` (${t('timber fraction of wall')} ${esc(b.wall)})` : ''}</h4>
     <table class="calc"><thead><tr><th>${t('Layer (outside → inside)')}</th><th>d</th><th>λ</th><th>${t('Timber')}</th><th>R</th></tr></thead><tbody>

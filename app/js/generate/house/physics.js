@@ -102,6 +102,22 @@ export function physics(h, roof, members) {
   b.physics = { ...result, elements, bridges, buildUps: [...buildUps.values()] };
 }
 
+/** An extension: every element against its U-value of BBR 9:92 (the house keeps its own energy balance). */
+function extensionCheck(h, X, elements) {
+  const { b } = h;
+  const kindOf = (e) => (e.kind === 'opening' ? (e.name.startsWith('Window') ? 'window' : 'door') : e.kind);
+  let worst = 0;
+  for (const e of elements) {
+    const lim = X[kindOf(e)];
+    if (lim == null) continue;
+    e.limit = lim; worst = Math.max(worst, e.U / lim);
+    if (e.U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${e.U.toFixed(2)} W/m²K, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
+  }
+  b.message('info', `Energy: an extension is checked by its elements (${X.ref}): roof ≤ ${X.roof}, wall ≤ ${X.wall}, floor ≤ ${X.floor}, windows and doors ≤ ${X.window} W/m²K; the existing wall is not envelope. Highest: ${Math.round(worst * 100)} % of the limit.`, 'energy.ep');
+  b.infoLine('Energy', `extension: element U-values against ${X.ref}, highest ${Math.round(worst * 100)} % of the limit`);
+  return { ref: X.ref, extension: true, umMax: null };
+}
+
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
 function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }) {
   const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing, C = F.house_roof.ceiling;
@@ -153,14 +169,18 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   const muni = (h.rules.climate?.municipalities ?? []).find((m) => m.name === site.municipality), fgeo = muni?.fgeo ?? 1;
   const dhw = U.hot_water * Atemp, fan = (vs.sfp * (q / 1000) * 8760);
   const pe = primaryEnergy({ heatRef: need.total, dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
-  const limit = epLimit(Bb.ep_limits, Atemp);
-  b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp (BBR ≤ ${limit}), Um ${Um.toFixed(3)} W/m²K (≤ ${Bb.um_max}); ${hs.name}, ${vs.name}`);
-  const ref = 'BBR 9:2 (BFS 2020:4)';
-  if (Um > Bb.um_max) b.message('warning', `Energy: Um ${Um.toFixed(3)} W/m²K is above ${Bb.um_max} (${ref}) – more insulation, better windows or fewer thermal bridges.`, 'energy.um');
-  else b.message('info', `Energy: Um ${Um.toFixed(3)} W/m²K, checked against ≤ ${Bb.um_max} (${ref}).`, 'energy.um');
-  if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year is above ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(0)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
+  if (h.existing?.length && Bb.extension) return { ...extensionCheck(h, Bb.extension, elements), Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, limit: null, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+  // a small dwelling (BBR 9:4) has no EP requirement, only a slightly higher Um
+  const small = Bb.small && Atemp <= Bb.small.max_atemp;
+  const limit = small ? null : epLimit(Bb.ep_limits, Atemp), umMax = small ? Bb.small.um_max : Bb.um_max;
+  const ref = small ? Bb.small.ref : 'BBR 9:2 (BFS 2020:4)';
+  b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp (${limit == null ? `no limit, Atemp ≤ ${Bb.small.max_atemp} m²` : `BBR ≤ ${limit}`}), Um ${Um.toFixed(3)} W/m²K (≤ ${umMax}); ${hs.name}, ${vs.name}`);
+  if (Um > umMax) b.message('warning', `Energy: Um ${Um.toFixed(3)} W/m²K is above ${umMax} (${ref}) – more insulation, better windows or fewer thermal bridges.`, 'energy.um');
+  else b.message('info', `Energy: Um ${Um.toFixed(3)} W/m²K, checked against ≤ ${umMax} (${ref}).`, 'energy.um');
+  if (limit == null) b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year; a dwelling of at most ${Bb.small.max_atemp} m² Atemp has no EP requirement, only Um (${ref}).`, 'energy.ep');
+  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year is above ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(0)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
   else b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year, checked against ≤ ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²), monthly method in the reference climate (${Cl.name}).`, 'energy.ep');
-  return { Atemp, Aom, HT, HV, Um, umMax: Bb.um_max, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, limit, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+  return { Atemp, Aom, HT, HV, Um, umMax, ref, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, limit, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
 }
 
 /** Moisture checks of every exterior build-up and the ceiling. */

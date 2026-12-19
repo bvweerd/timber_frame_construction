@@ -59,7 +59,10 @@ export function resolvePlan(project, rules, b) {
     w.v = inward;
   }
   junctions(walls, B.roof.ridge ?? 'x', b);
-  return { walls, outline, ccw, area: Math.abs(area) };
+  // an existing wall (an extension against a house) closes the loop but is not built: the new walls end on its face
+  const existing = walls.filter((w) => w.exterior && w.existing);
+  if (existing.length && existing.length === ext.length) b.message('error', 'Every exterior wall is marked existing: nothing to build.', 'plan.existing');
+  return { walls: walls.filter((w) => !existing.includes(w)), existing, outline, ccw, area: Math.abs(area) };
 }
 
 /** Is point p on wall w (between its ends, on its line)? Returns the u along the wall or null. */
@@ -73,9 +76,15 @@ function junctions(walls, ridge, b) {
   const alongRidge = (w) => Math.abs(ridge === 'x' ? w.u[0] : w.u[1]) > 0.5;
   const depthOf = (w) => ({ lo: Math.min(...w.layers.map((l) => l.p)), hi: Math.max(...w.layers.map((l) => l.q)) });
   for (const w of walls) {
+    if (w.existing && w.exterior) { w.ends = [{ type: 'free', ext: () => 0 }, { type: 'free', ext: () => 0 }]; continue; }
     for (const e of [0, 1]) {
       const P = e === 0 ? w.a : w.b, away = e === 0 ? w.u : [-w.u[0], -w.u[1]];   // into the wall from this end
       const other = walls.find((o) => o !== w && (same(o.a, P) || same(o.b, P)) && Math.abs(dot2(o.u, w.u)) < 0.01);
+      if (other && w.exterior && other.exterior && other.existing) {
+        // against the existing building: every layer ends on its face (the line), sealed and flashed there
+        w.ends[e] = { type: 'existing', other: other.id, ext: () => 0 };
+        continue;
+      }
       if (other && w.exterior && other.exterior) {
         // the other wall leaves P in direction d; convex when it goes to the inside of this wall
         const d = same(other.a, P) ? other.u : [-other.u[0], -other.u[1]];
@@ -93,7 +102,7 @@ function junctions(walls, ridge, b) {
       const target = walls.find((o) => o !== w && Math.abs(dot2(o.u, w.u)) < 0.01 && onWall(o, P) != null);
       if (target) {
         const t = depthOf(target), side = dot2(away, target.v) >= 0 ? 1 : -1;     // which side of the target this wall is on
-        const face = target.exterior ? t.hi : side > 0 ? t.hi : -t.lo;            // finished face of the target
+        const face = target.existing ? 0 : target.exterior ? t.hi : side > 0 ? t.hi : -t.lo;   // finished face of the target
         w.ends[e] = { type: 'T', other: target.id, ext: () => -face };
         target.backing.push({ u: onWall(target, P), half: depthOf(w).hi, side, wall: w.id });
         continue;

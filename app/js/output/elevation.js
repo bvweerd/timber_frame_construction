@@ -31,7 +31,12 @@ function openingSvg(q, F, P) {
   const rect = (a, b, c, d, fill, sw = 0.8) => `<polygon points="${[[a, b], [c, b], [c, d], [a, d]].map(P).join(' ')}" fill="${fill}" stroke="#333" stroke-width="${sw}"/>`;
   const fr = 70, out = [rect(x0, z0, x1, z1, '#fafafa', 1)];
   const wide = x1 - x0 >= 1500;
-  if (q.o.kind === 'window' || wide) {
+  if (q.o.product === 'garage_door') {
+    // sectional door: horizontal panels of about 500 mm
+    out.push(rect(x0 + fr / 2, z0, x1 - fr / 2, z1 - fr / 2, '#d7d9db', 0.5));
+    const n = Math.max(3, Math.round((z1 - z0) / 500));
+    for (let k = 1; k < n; k++) { const z = z0 + (k * (z1 - fr / 2 - z0)) / n; out.push(`<polyline points="${[[x0 + fr / 2, z], [x1 - fr / 2, z]].map(P).join(' ')}" stroke="#777" stroke-width="0.5" fill="none"/>`); }
+  } else if (q.o.kind === 'window' || wide) {
     const leaves = wide ? 2 : 1, w = (x1 - x0) / leaves;
     for (let k = 0; k < leaves; k++) out.push(rect(x0 + k * w + fr, z0 + fr, x0 + (k + 1) * w - fr, z1 - fr, '#bcd6e6', 0.5));
   } else out.push(rect(x0 + fr, z0, x1 - fr, z1 - fr, '#8b6b4a', 0.5));
@@ -68,7 +73,7 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
-  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${/cladding/i.test(x.d.name) && x.d.layer === 'cladding' ? `url(#clad-${dir})` : x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#4d4d4d" stroke-width="0.35"/>` })),
+  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${/cladding/i.test(x.d.name) && x.d.layer === 'cladding' ? `url(#clad-${dir})` : x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
     ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
   for (const a of all) out.push(a.svg);
   // ground: what lies under it is not seen
@@ -76,8 +81,8 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
   levels(out, [[L.zF, lv(0)], [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   // overall width under the ground line
-  const yd = Z(zg) + 22;
-  out.push(`<line x1="${X(x0)}" y1="${yd}" x2="${X(x1)}" y2="${yd}" stroke="#333" stroke-width="0.6"/>${[x0, x1].map((x) => `<line x1="${X(x)}" y1="${yd - 5}" x2="${X(x)}" y2="${yd + 5}" stroke="#333"/>`).join('')}<text x="${X((x0 + x1) / 2)}" y="${yd - 4}" text-anchor="middle" font-size="10">${Math.round(x1 - x0)}</text>`);
+  const yd = Z(zg) + 22, own = items.filter((x) => x.d.layer !== 'existing'), [w0, , w1] = own.length ? bbox(own.map((x) => x.poly)) : [x0, 0, x1];
+  out.push(`<line x1="${X(w0)}" y1="${yd}" x2="${X(w1)}" y2="${yd}" stroke="#333" stroke-width="0.6"/>${[w0, w1].map((x) => `<line x1="${X(x)}" y1="${yd - 5}" x2="${X(x)}" y2="${yd + 5}" stroke="#333"/>`).join('')}<text x="${X((w0 + w1) / 2)}" y="${yd - 4}" text-anchor="middle" font-size="10">${Math.round(w1 - w0)}</text>`);
   out.push('</svg>');
   return out.join('');
 }

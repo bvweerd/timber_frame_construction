@@ -52,6 +52,29 @@ materials:
   mineral_wool_170: {name: "Mineral wool batts 170 mm (565 × 1170)", name_sv: "Isolerskiva mineralull 170 mm", unit: m2, pack: 2.64, waste: 0.05, price_each: 359, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
   mineral_wool_195: {name: "Mineral wool batts 195 mm (565 × 1170)", name_sv: "Isolerskiva mineralull 195 mm", unit: m2, pack: 2.64, waste: 0.05, price_each: 409, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}
 
+  floor_chipboard_22:
+    name: "Floor chipboard 22 mm, tongue and groove, 600 × 2400"
+    name_sv: "Golvspånskiva 22 mm med not och fjäder 600×2400"
+    unit: m2
+    pack: 1.44
+    waste: 0.08
+    price_each: 189
+    layer: sheets
+    colour: "#d8c29a"
+    source: "indicative (Byggmax/Bauhaus 2026)"
+    verify: true
+  wind_barrier_board_12:
+    name: "Wind barrier board, porous wood fibre 12 mm (asfaboard), 1200 × 2700"
+    name_sv: "Vindskyddsboard / asfaboard 12 mm 1200×2700"
+    unit: m2
+    pack: 3.24
+    waste: 0.08
+    price_each: 179
+    layer: sheets
+    colour: "#5a4630"
+    source: "indicative (Hunton/Byggmax 2026)"
+    verify: true
+
   # ---- membranes ----
   vapour_barrier_pe:
     name: "Vapour barrier PE 0.20 mm, roll 2.7 × 25 m"
@@ -109,6 +132,17 @@ materials:
     layer: floor
     colour: "#ececec"
     source: "indicative (Sundolitt/Jackon S100 2026)"
+    verify: true
+  lightweight_block_290:
+    name: "Lightweight concrete block 290 (lättklinkerblock grundblock), 590 × 190, per m² of wall incl. mortar"
+    name_sv: "Lättklinkerblock grundblock 290 mm 590×190, per m² med bruk"
+    unit: m2
+    pack: 1
+    waste: 0.05
+    price_each: 420
+    layer: floor
+    colour: "#9d9a92"
+    source: "indicative (Weber Leca grundblock 290, about 9 blocks per m², 2026)"
     verify: true
   edge_element:
     name: "Edge element (L-element) EPS for slab edge, 1200 long"
@@ -225,6 +259,15 @@ materials:
     waste: 0.10
     price_each: 33.95
     source: "Byggmax baspanel 22×145, 2026-11-30 (catalog/timber_se.yaml)"
+  abutment_flashing:
+    name: "Wall abutment flashing, painted steel (vägganslutningsplåt), 2 m"
+    name_sv: "Vägganslutningsplåt / anslutningsplåt lackerad"
+    unit: m
+    pack: 2
+    waste: 0.10
+    price_each: 89
+    source: "indicative (Plannja/Lindab anslutningsplåt via Byggmax/Bauhaus 2026)"
+    verify: true
   eaves_vent:
     name: "Eaves ventilation strip with bird and insect mesh"
     name_sv: "Ventilerad fågelband / takfotsventil med insektsnät"
@@ -300,6 +343,27 @@ units:
     price_base: 9000
     price_per_m2: 6000
     source: "indicative 2026"
+    verify: true
+  garage_door:
+    name: "Sectional garage door (takskjutport), insulated panels, with tracks and opener"
+    name_sv: "Takskjutport / sektionsport med skenor och öppnare"
+    price_base: 9000
+    price_per_m2: 1500
+    source: "indicative (Swedish garage door suppliers 2026)"
+    verify: true
+  window_unheated:
+    name: "Window for an unheated building, 2-pane, with frame"
+    name_sv: "Fönster 2-glas för garage/förråd, med karm"
+    price_base: 1200
+    price_per_m2: 1500
+    source: "indicative (Byggmax/Bauhaus förrådsfönster 2026)"
+    verify: true
+  door_unheated:
+    name: "Exterior door for an unheated building, with frame"
+    name_sv: "Ytterdörr garage/förråd med karm"
+    price_base: 4000
+    price_per_m2: 500
+    source: "indicative (Byggmax/Bauhaus förrådsdörr 2026)"
     verify: true
   door_interior:
     name: "Interior door with frame and architraves"

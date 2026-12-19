@@ -88,6 +88,9 @@ function racking(h, q, gd, zr) {
     const roofArea = across ? face * hr : (face * hr) / 2;
     const cw = (W.cpe.D - W.cpe.E) * W.correlation, F = q.qp * (cw * wallArea + (across ? W.cpe_roof_horizontal : cw) * roofArea);
     const Fd = gd * S.combination.q * F, roofFace = roofArea;
+    // an extension: along an existing wall the house takes the wind through the connection (ceiling and wall plate)
+    const along = (h.existing ?? []).find((w) => Math.abs(dir === 'x' ? w.u[0] : w.u[1]) > 0.5);
+    if (along) { b.message('info', `Racking, wind along ${dir}: ${Fd.toFixed(1)} kN (design) goes into the existing building along wall ${along.id}; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.`, 'strength.racking'); continue; }
     let R = 0, bolts = 0, room = 0;
     const b0 = H / 2, A = S.anchors;
     for (const wall of h.walls) {

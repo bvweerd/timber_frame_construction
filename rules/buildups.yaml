@@ -60,11 +60,16 @@ wall_double_parallel:
   u_estimate: 0.10
 
 wall_unheated_95:
-  name: "Unheated wall 45 × 95 (shed, garage)"
+  name: "Unheated wall 45 × 95 with OSB inside (garage, outbuilding)"
   heated: false
+  # no insulation; the wind barrier keeps the rain that passes the cladding out, the OSB inside takes the racking
+  # and the knocks of a garage (practice: Svenskt Trä, garage och förråd)
   layers:
-    - {kind: cladding, board: 22x95}
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
     - {kind: frame, role: loadbearing, stud: 45x95, spacing: 600, direction: vertical}
+    - {kind: sheet, material: osb, thickness: 12}
 
 interior_70:
   name: "Interior wall 45 × 70 with plasterboard both sides"

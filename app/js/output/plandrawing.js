@@ -21,10 +21,12 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
   const z = L.zF + CUT;
   const cuts = model.parts.map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
   // sheets, insulation and membranes (shapes without hardware) are drawn under the timber
-  const layers = (model.shapes ?? []).filter((d) => !d.hardware).map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
+  const layers = (model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing').map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
   if (!cuts.length) return '';
   // extent: the roof outline (overhang) or the cut parts, whichever is larger
-  const xs = cuts.flatMap((x) => x.poly.map((p) => p[0])), ys = cuts.flatMap((x) => x.poly.map((p) => p[1]));
+  // existing walls (an extension): a hatched band of 300 mm on their outside
+  const old = (L.existing ?? []).map((w) => [w.a, w.b, [w.b[0] - w.v[0] * 300, w.b[1] - w.v[1] * 300], [w.a[0] - w.v[0] * 300, w.a[1] - w.v[1] * 300]]);
+  const xs = [...cuts, ...old.map((poly) => ({ poly }))].flatMap((x) => x.poly.map((p) => p[0])), ys = [...cuts, ...old.map((poly) => ({ poly }))].flatMap((x) => x.poly.map((p) => p[1]));
   const roof = L.roofOutline;
   const x0 = Math.min(...xs, roof?.[0] ?? Infinity), x1 = Math.max(...xs, roof?.[2] ?? -Infinity);
   const y0 = Math.min(...ys, roof?.[1] ?? Infinity), y1 = Math.max(...ys, roof?.[3] ?? -Infinity);
@@ -43,6 +45,11 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
     }
   } else if (L.roofPolygon) out.push(`<polygon points="${L.roofPolygon.map(P).join(' ')}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></polygon>`);
   else if (roof) out.push(`<rect x="${X(roof[0])}" y="${Y(roof[3])}" width="${(roof[2] - roof[0]) * s}" height="${(roof[3] - roof[1]) * s}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
+  if (old.length) out.push('<defs><pattern id="existing-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#888" stroke-width="1"/></pattern></defs>');
+  for (const [i, poly] of old.entries()) {
+    const c = poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+    out.push(`<polygon points="${poly.map(P).join(' ')}" fill="url(#existing-hatch)" stroke="#666" stroke-width="0.8"><title>${esc(t('existing wall'))} ${esc(L.existing[i].id)}</title></polygon><text x="${X(c[0]).toFixed(1)}" y="${(Y(c[1]) + 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#444" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(t('existing building'))}</text>`);
+  }
   for (const { d, poly } of layers) out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${d.colour}" fill-opacity="${d.layer === 'insulation' ? 0.35 : 0.8}" stroke="#8a8a8a" stroke-width="0.3"><title>${esc(t(d.name))}</title></polygon>`);
   // the cut parts, cladding lighter than framing
   for (const { d, poly } of cuts) {
@@ -65,6 +72,11 @@ export function planDrawing(model, t = (s) => s, { width = 900 } = {}) {
     for (const o of list) {
       if (o.kind === 'window') {
         for (const f of [0.35, 0.5, 0.65]) { const v = lo + f * (hi - lo); out.push(`<line x1="${X(w(o.u0, v)[0])}" y1="${Y(w(o.u0, v)[1])}" x2="${X(w(o.u1, v)[0])}" y2="${Y(w(o.u1, v)[1])}" stroke="#3d6f8f" stroke-width="${f === 0.5 ? 1.2 : 0.6}"/>`); }
+      } else if (o.product === 'garage_door') {
+        // sectional door: the door line and the tracks under the ceiling, dashed (overhead)
+        const a = w(o.u0, hi), c = w(o.u1, hi), a2 = w(o.u0, hi + 2400), c2 = w(o.u1, hi + 2400);
+        out.push(`<line x1="${X(w(o.u0, (lo + hi) / 2)[0])}" y1="${Y(w(o.u0, (lo + hi) / 2)[1])}" x2="${X(w(o.u1, (lo + hi) / 2)[0])}" y2="${Y(w(o.u1, (lo + hi) / 2)[1])}" stroke="#333" stroke-width="1.4"/>`);
+        out.push(`<polyline points="${[a2, a, c, c2].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="6 3"><title>${esc(t('sectional door, tracks under the ceiling'))}</title></polyline>`);
       } else {
         const face = exterior ? Math.min(0, lo) : hi, dir = exterior ? -1 : 1;
         // a wide door (patio door) has two leaves, each hinged at its side

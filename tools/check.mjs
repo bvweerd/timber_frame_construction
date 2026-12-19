@@ -13,7 +13,8 @@ const TECH = /^(check\.|material\.|generate\.)/;
 const fails = [];
 const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
 
-for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse]]) {
+// every template (the variants of phase 9 too) must be right without adjustments
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension]]) {
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
 }

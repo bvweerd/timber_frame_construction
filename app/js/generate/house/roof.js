@@ -223,13 +223,14 @@ function covering(h, R, g, out) {
     const zf = zT(ce) - 145;
     b.shape({ name: 'Fascia', poly: [[a0, ce, zf], [a1, ce, zf], [a1, ce, zf + 145], [a0, ce, zf + 145]].map((p) => A.p(...p)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
     out.area += m2; out.eaves += (a1 - a0) / 1000;
-    for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000;
+    for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000; else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
   out.ridge += (a1 - a0) / 1000;
 }
 
 /** Exposed part of a strip's gable at end e as convex pieces [c, z][] (z from the top plate to under the roof). */
 function exposure(h, R, g, e) {
+  if (g.s.ends[e]?.existing) return [];            // against the existing building: no gable of its own
   const { H } = h, { s, zU } = g, nb = s.ends[e] ? h.strips[s.ends[e].strip] : null;
   const hN = nb && R.ridgeBeam ? R.strip.get(nb.id)?.rafter.depth ?? R.hT : R.hT;
   const zN = nb ? (c) => underside(nb, H, R.tan)(c) + R.lift + (hN + R.build) / R.ca : null;
@@ -322,6 +323,7 @@ function roofQuantities(h, R, out) {
     b.item('drip_edge', Math.ceil((out.eaves + out.barge) / 1.9), `eaves and verges (${(out.eaves + out.barge).toFixed(1)} m)`);
   }
   b.quantity('fascia_board', out.eaves + out.barge, 'fascia along the eaves, barge boards on the gables');
+  if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
   if (h.project.heated && !R.ridgeBeam) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
   b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the slab`);
 }

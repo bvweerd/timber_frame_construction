@@ -7,11 +7,12 @@ import { resolveOpenings } from './openings.js';
 import { frameVertical, frameHorizontal, screwCrossings, gridCentres } from './frame.js';
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
-import { roofStrips } from './roofplan.js';
+import { roofStrips, frameOf } from './roofplan.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
+import { checkType } from '../summary.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
 export function generateHouse(project, rules, b) {
@@ -21,6 +22,7 @@ export function generateHouse(project, rules, b) {
   const h = { project, rules, b, H, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
   const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
   h.strips = rs.strips; h.stripError = rs.error;
+  againstExisting(h);
   const loads = h.loads = houseLoads(h);
   const R = prepareRoof(h);                         // before the walls: a ridge beam puts posts on them
   h.openings = resolveOpenings(h).openings;
@@ -41,14 +43,45 @@ export function generateHouse(project, rules, b) {
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
-  const type = rules.buildingTypes[project.settings.buildingType];
-  if (type?.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info');
+  footprint(h, roof);
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm`);
   return {
     members: new Map([...members].map(([id, m]) => [id, m.ref])), loads,
     layout: layout(h, axesOf, slabInfo, roof),
   };
+}
+
+/** A roof strip whose gable end lies on an existing wall ends there: no overhang, no gable, a flashing. */
+function againstExisting(h) {
+  const F = frameOf(h.project.building.roof.ridge ?? 'x');
+  for (const w of h.existing) {
+    const P = F.ac(w.a), Q = F.ac(w.b);
+    if (Math.abs(P[0] - Q[0]) > 1) { h.b.message('error', `Existing wall ${w.id} runs along the ridge: a roof against the eaves side of an existing building (a lean-to roof) is not generated yet; turn the ridge across that wall.`, 'roof.existing'); continue; }
+    const c0 = Math.min(P[1], Q[1]), c1 = Math.max(P[1], Q[1]);
+    for (const s of h.strips) for (const [e, a] of [[0, s.a0], [1, s.a1]]) if (!s.ends[e] && Math.abs(a - P[0]) < 1 && s.c0 > c0 - 1 && s.c1 < c1 + 1) s.ends[e] = { existing: w.id, c0: s.c0, c1: s.c1 };
+  }
+  // the existing building as a see-through block for orientation (not built, not counted)
+  for (const w of h.existing) {
+    const o = [-w.v[0], -w.v[1]], P = (u, d, z) => [w.a[0] + w.u[0] * u + o[0] * d, w.a[1] + w.u[1] * u + o[1] * d, z];
+    h.b.shape({ name: `Existing building (wall ${w.id}, not part of the work)`, poly: [P(-1000, 0, 0), P(w.len + 1000, 0, 0), P(w.len + 1000, 0, h.H + 1500), P(-1000, 0, h.H + 1500)], n: [o[0], o[1], 0], axis: [w.u[0], w.u[1], 0], t: 300, colour: '#b9b9b9', opacity: 0.35, layer: 'existing' });
+  }
+  for (const o of h.project.building.openings) if (h.existing.some((w) => w.id === o.wall)) h.b.message('info', `Opening ${o.id} is in the existing wall ${o.wall}: it is not framed here – an opening in a load-bearing existing wall needs its own header, designed by the structural engineer.`, 'opening.existing');
+}
+
+/**
+ * Byggnadsarea (outside of the exterior walls, cladding included) and the ridge above the ground, checked against the
+ * building type. The outline of an orthogonal plan grown by d: A + P·d + 4·d² (four more convex than reflex corners).
+ */
+function footprint(h, roof) {
+  const { b, rules, project, walls } = h;
+  const ext = walls.filter((w) => w.exterior);
+  const d = ext.length ? Math.max(0, ...ext.map((w) => -Math.min(...w.layers.map((l) => l.p)))) : 0;
+  const P = h.outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => h.outline[(i + 1) % h.outline.length][k] - p[k])), 0);
+  const m2 = (h.area + P * d + 4 * d * d) / 1e6;
+  const ridge = roof.ridgeHeight + (h.zFloor ?? 0) + rules.framing.house.floor_above_ground_mm;
+  checkType(b, rules.buildingTypes[project.settings.buildingType], m2, ridge);
+  b.infoLine('Footprint', `${m2.toFixed(1)} m² outside of the walls (byggnadsarea), ridge ${Math.round(ridge)} mm above the ground`);
 }
 
 /** Where battens of the next layer may join: the centres of the full-height studs of the layer behind. */
@@ -137,7 +170,8 @@ function houseUnits(h) {
   const { b } = h;
   for (const [wid, list] of h.openings) for (const o of list) {
     const w = o.width - 20, ht = Math.round(o.height) - 20;     // unit = rough opening − 20 mm
-    const id = o.kind === 'window' ? 'window_house' : !o.exterior ? 'door_interior' : o.width >= 1500 ? 'patio_door' : 'door_house';
+    const heated = h.project.heated;
+    const id = o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house');
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
   }
 }
@@ -159,5 +193,5 @@ function layout(h, axesOf, slabInfo, roof) {
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
   const rects = roof.rects;
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
-  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer };
+  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
 }

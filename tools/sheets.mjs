@@ -15,12 +15,16 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
+const VARIANTS = ['attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
   house('ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }),
   house('ridge along y', (p) => { p.building.roof.ridge = 'y'; }),
   ...[3, 7, 11].map((seed) => { const r = rng(seed); return [`generated ${seed}`, randomHouse(r)]; }),
+  ['attefallshus', project.attefallshus()],
+  ['garage', project.garage()],
+  ['extension', project.extension()],
   ['shed', project.friggebod()],
 ];
 
@@ -53,9 +57,12 @@ for (const [name, p] of CASES) {
     return issues;
   });
   fails.push(...bad.map((x) => `${name}: ${x}`));
-  if (name === 'reference') {
+  // screenshots: the reference house in the folder itself, each variant template in its own folder
+  const shots = name === 'reference' ? out : VARIANTS.includes(name) ? path.join(out, name) : null;
+  if (shots) {
+    fs.mkdirSync(shots, { recursive: true });
     const pages = await page.$$('.page');
-    for (let i = 0; i < pages.length; i++) await pages[i].screenshot({ path: path.join(out, `${set[i].id}.png`) });
+    for (let i = 0; i < pages.length; i++) await pages[i].screenshot({ path: path.join(shots, `${set[i].id}.png`) });
   }
   console.log(`sheets: ${name} – ${set.map((s) => `${s.id} ${s.scales}`).join(' · ')}`);
 }

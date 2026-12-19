@@ -3,9 +3,9 @@
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
+import { viewFrame, esc } from './project2d.js';
 import { sitePlan, roofFramingPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
 import { wallDrawing } from './walldrawing.js';
-import { esc } from './project2d.js';
 
 export const A3 = { w: 420, h: 297 };
 const AREA = { x: 22, y: 12, w: 386, h: 238 };            // drawing area inside the frame, above the title block
@@ -80,7 +80,9 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const list = [];
   const add = (id, title, views) => list.push([id, title, views.filter(([svg]) => svg)]);
   add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
-  add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
+  // no elevation of a side that is the existing building (an extension)
+  const against = (d) => (M.layout?.existing ?? []).some((w) => { const n = viewFrame(d, north).n; return -(n[0] * w.v[0] + n[1] * w.v[1]) > 0.9; });
+  add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [d, i]).filter(([d]) => !against(d)).map(([d, i]) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
   if (house) {
     const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(rules);
     const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : 'trusses (takstolar)')}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, `${t('Ceiling')}: ${H.ceiling[0].t} ${H.ceiling[0].name}`, `${t('Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name}`).join(' · ')}`];

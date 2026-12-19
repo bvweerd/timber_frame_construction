@@ -4,7 +4,7 @@
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -44,7 +44,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, friggebod };
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, attefallshus, garage, extension, friggebod };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
@@ -59,7 +60,7 @@ function form() {
   const B = project.building, house = project.kind === 'house';
   const num = (id, label, value, lim, path) => `<label>${t(label)} <input type="number" data-path="${path}" value="${value}" min="${lim.min}" max="${lim.max}" step="${lim.step}"></label>`;
   const options = (list, cur) => list.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t(v)}</option>`).join('');
-  const types = options(Object.entries(rules.buildingTypes).filter(([, v]) => (v.kind ?? 'shed') === project.kind).map(([k, v]) => [k, v.name]), project.settings.buildingType);
+  const types = options(Object.entries(rules.buildingTypes).filter(([, v]) => (v.kinds ?? ['shed']).includes(project.kind)).map(([k, v]) => [k, v.name]), project.settings.buildingType);
   const walls = house ? B.walls.map((w) => w.id) : WALLS;
   const openings = B.openings.map((o, i) => `<tr data-i="${i}"><td>${o.id}</td>
     <td><select data-o="wall">${walls.map((w) => `<option ${o.wall === w ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
@@ -89,7 +90,7 @@ function form() {
   const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${t(w.exterior ? 'exterior' : 'interior')}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>
     <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Draw and change them in the tab Edit plan, or import a plan image or a home_electrical_plans project.')}</p>` : '';
   $('#form').innerHTML = `
-    <label>${t('Template')} <select id="template">${options([['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['friggebod', 'Garden shed']], house ? (B.walls.length ? 'house' : 'blank') : 'friggebod')}</select></label>
+    <label>${t('Template')} <select id="template">${options(TEMPLATE_NAMES, project.template ?? (house ? (B.walls.length ? 'house' : 'blank') : 'friggebod'))}</select></label>
     <label>${t('Building type')} <select data-path="settings.buildingType">${types}</select></label>
     ${size}
     ${roof}
@@ -161,7 +162,7 @@ $('#form').addEventListener('change', (e) => {
   const el = /** @type {HTMLInputElement} */ (e.target);
   if (el.id === 'template') {
     if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
-    change(); project = TEMPLATES[el.value](); firstView = true; form(); update(); return;
+    change(); project = { ...TEMPLATES[el.value](), template: el.value }; firstView = true; form(); update(); return;
   }
   change();
   if (el.id === 'municipality') {

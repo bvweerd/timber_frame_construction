@@ -110,6 +110,10 @@ bbr:
   # Atemp, the average heat transfer coefficient Um, weighting factors of the energy carriers
   ep_limits: [{max_atemp: 90, ep: 100}, {max_atemp: 130, ep: 95}, {max_atemp: null, ep: 90}]
   um_max: 0.30
+  # small dwellings (BBR 9:4): Atemp ≤ 50 m² – no primary energy requirement, only Um (an attefallshus to live in)
+  small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:4 (BFS 2020:4)"}
+  # an extension (tillbyggnad) is checked by the U-value of each element instead of EP and Um
+  extension: {roof: 0.13, wall: 0.18, floor: 0.15, window: 1.2, door: 1.2, ref: "BBR 9:92 (BFS 2020:4)"}
   weights: {el: 1.8, district: 0.7, bio: 0.6}
   source: "Boverket BBR 9:2 table 9:2a (BFS 2020:4); Boverket's new regulations (2025) apply after the transition period – check which one applies to the permit"
   verify: true

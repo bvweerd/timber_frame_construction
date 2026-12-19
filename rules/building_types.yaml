@@ -1,6 +1,7 @@
 # Limits per building type (Sweden). Every limit has a source; verify: true = not yet checked against the source.
 friggebod:
   name: "Garden shed (friggebod)"
+  kinds: [shed]
   max_area_m2: 15
   max_ridge_mm: 3000
   boundary_distance_mm: 4500      # closer only with the neighbours' consent
@@ -9,15 +10,25 @@ friggebod:
   verify: true
 attefall:
   name: "Annex (attefallshus)"
-  max_area_m2: 30
-  max_ridge_mm: 4000
+  kinds: [shed, house]            # an annex to live in, or a garage/outbuilding (komplementbyggnad)
+  max_area_m2: 30                 # byggnadsarea: outside of the exterior walls, cladding included
+  max_ridge_mm: 4000              # above the mean ground level next to the building
   boundary_distance_mm: 4500
   permit: "No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed."
   source: "PBL 9 kap. 4 a §, PBF 6 kap. 5 §; Boverket, Attefallshus (boverket.se)"
   verify: true
+attefall_extension:
+  name: "Extension (attefallstillbyggnad)"
+  kinds: [house]
+  max_area_m2: 15                 # bruttoarea of the extension
+  max_ridge_mm: null              # the ridge may not be higher than the ridge of the main building (checked on site)
+  boundary_distance_mm: 4500
+  permit: "No bygglov, but a notification (bygganmälan) and a start notice (startbesked); the ridge may not be higher than that of the house. A larger extension needs bygglov."
+  source: "PBL 9 kap. 4 c §; Boverket, Attefallstillbyggnad (boverket.se)"
+  verify: true
 house:
   name: "Detached house (villa)"
-  kind: house                     # for house projects; the types above are for the shed
+  kinds: [house]
   permit: "Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work."
   source: "PBL 9 kap. 2 §, 10 kap.; Boverket, Bygglov för en- och tvåbostadshus (boverket.se)"
   verify: true

@@ -30,6 +30,7 @@ export function resolveOpenings(h) {
   const out = new Map(walls.map((w) => [w.id, []]));
   for (const o of B.openings) {
     const w = walls.find((x) => x.id === o.wall);
+    if (!w && h.existing?.some((x) => x.id === o.wall)) continue;   // reported by index.js
     if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
     const frame = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
     const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
@@ -63,7 +64,7 @@ export function resolveOpenings(h) {
     const tee = [...w.backing, ...(w.posts ?? [])].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
     if (tee) { b.message('error', `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header);
-    out.get(w.id).push({ id: o.id, kind: o.kind, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
+    out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
   return { openings: out };
