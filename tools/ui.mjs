@@ -69,8 +69,24 @@ try {
   await page.click('.tabs button[data-tab="walls"]');
   const wallsHtml = await page.innerHTML('#tab-walls');
   for (const w of ['south', 'north', 'i1', 'i4']) if (!wallsHtml.includes(`Wall ${w} `)) errors.push(`house: no drawing of wall ${w}`);
+  // framing mode: remove a stud of the south wall, move another, add a noggin; the pins show as applied
+  const stud = async (i) => { const r = await page.$$('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]'); await r[i].scrollIntoViewIfNeeded(); await r[i].click(); await page.waitForTimeout(150); };
+  const n0 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
+  await stud(2); await page.click('[data-frame="remove"]'); await page.waitForTimeout(300);
+  await stud(4); await page.fill('#frame-move', '-150'); await page.click('[data-frame="move"]'); await page.waitForTimeout(300);
+  const box = await (await page.$('svg.wall-drawing[data-wall="south"]')).boundingBox();
+  const first = await (await page.$$('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]'))[0].boundingBox();
+  await page.mouse.click(first.x + first.width + 25, box.y + box.height * 0.45); await page.waitForTimeout(150);
+  await page.click('[data-frame="noggin"]'); await page.waitForTimeout(300);
+  const n1 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
+  const pinRows = await page.$$eval('table.pins tbody tr', (rows) => rows.map((r) => r.textContent));
+  if (n1 !== n0 - 1 || pinRows.length !== 3 || !pinRows.every((r) => r.includes('applied'))) errors.push(`framing mode: studs ${n0} → ${n1}, pins ${JSON.stringify(pinRows)}`);
+  if (!(await page.$('svg.wall-drawing[data-wall="south"] rect[data-role="noggin"]'))) errors.push('framing mode: no noggin drawn');
   await page.screenshot({ path: path.join(out, 'app-house-walls.png'), fullPage: true });
-  console.log(`ui: house ${house0} → ${house1}`);
+  const pinned = await page.textContent('#status');
+  await page.click('#undo'); await page.click('#undo'); await page.click('#undo'); await page.waitForTimeout(300);
+  if ((await page.$$('table.pins tbody tr')).length) errors.push('framing mode: undo did not take the pins away');
+  console.log(`ui: house ${house0} → ${house1}; pinned ${pinned}`);
   // draw a house from an empty plan in the editor: outline 10 x 8 m, one interior wall, a door and a window
   await page.selectOption('#template', 'blank');
   await page.waitForTimeout(300);

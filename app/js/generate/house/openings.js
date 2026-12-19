@@ -37,6 +37,7 @@ export function resolveOpenings(h) {
     const header = lb
       ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w) }, snow: sn, serviceClass, safetyClass })
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
+    if (!header.depth && !['auto', 'solid', 'glulam'].includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }
     const top = H - ts - header.depth;
     let z0, z1;

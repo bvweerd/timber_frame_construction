@@ -91,6 +91,7 @@ export function reportHeader(b, o, H) {
   b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });
   if (!H.result) return;
   if (H.ok) b.message('info', `Header ${o.id} (${o.wall}, opening ${o.width} mm): ${name}, utilisation ${pct(H.result.utilisation)} (${H.result.governs}; line load ${H.load.uls.toFixed(2)} kN/m ULS).`, 'strength.header');
+  else if (!['auto', 'solid', 'glulam', undefined].includes(o.header)) b.message('error', `Strength: header ${o.id} – the chosen section, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}; it is not replaced – choose another section or auto.`, 'strength.header');
   else b.message('error', `Strength: header ${o.id} – no ${o.header === 'solid' ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${o.header === 'solid' ? ' – choose a glulam (limträ) header' : ''}.`, 'strength.header');
 }
 

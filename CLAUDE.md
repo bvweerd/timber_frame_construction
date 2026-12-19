@@ -38,6 +38,7 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 
 ## Before every commit
 
-`npm run check`, `npm run snapshot`, `npm run reference`; after changes to the import `npm run detect`; after UI changes `npm run ui` (and look at the
+`npm run check`, `npm run snapshot`, `npm run reference`; after changes to the import `npm run detect`; after
+changes to the framing or the pins `npm run pins`; after UI changes `npm run ui` (and look at the
 screenshots in `tools/out/`). A deliberate change of output gets its own snapshot commit
 (`npm run snapshot -- --update`).

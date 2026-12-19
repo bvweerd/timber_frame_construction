@@ -8,6 +8,7 @@ import { friggebod, referenceHouse, normalise, LIMITS, WALLS } from '../core/pro
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
+import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
@@ -21,6 +22,8 @@ const KEY = 'tfc-project';
 const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text());
 const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml'].map(load));
 const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps };
+// header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
+const headerChoices = ['auto', 'solid', 'glulam', ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
 /** Project from the share link, else the autosave, else the template. */
 function initial() {
@@ -41,6 +44,7 @@ function blankHouse() {
 const TEMPLATES = { house: referenceHouse, blank: blankHouse, friggebod };
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
+/** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d'));
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
@@ -61,7 +65,7 @@ function form() {
     <td><input type="number" data-o="width" value="${o.width}" step="100" min="500" max="5000"></td>
     <td><input type="number" data-o="height" value="${o.height ?? ''}" step="100" placeholder="auto"></td>
     <td><input type="number" data-o="sill" value="${o.sill ?? ''}" step="50" placeholder="auto" ${o.kind === 'door' ? 'disabled' : ''}></td>
-    <td><select data-o="header" title="${t('auto: the smallest section that passes the calculation, solid timber before glulam')}">${['auto', 'solid', 'glulam'].map((k) => `<option value="${k}" ${(o.header ?? 'auto') === k ? 'selected' : ''}>${t(k === 'glulam' ? 'limträ' : k)}</option>`).join('')}</select></td>
+    <td><select data-o="header" title="${t('auto: the smallest section that passes the calculation, solid timber before glulam')}">${headerChoices.map((k) => `<option value="${k}" ${(o.header ?? 'auto') === k ? 'selected' : ''}>${t(k === 'glulam' ? 'limträ' : k === 'auto' || k === 'solid' ? k : `${k.startsWith('45x') ? '2 × ' : 'limträ '}${k.replace('x', '×')}`)}</option>`).join('')}</select></td>
     <td><button data-del="${i}" title="${t('Remove')}">×</button></td></tr>`).join('');
   const buildUps = (interior) => options(Object.entries(rules.buildUps).filter(([, v]) => !!v.interior === interior).map(([k, v]) => [k, v.name]), B.buildUps?.[interior ? 'interior' : 'exterior']);
   const size = house
@@ -114,7 +118,8 @@ function update() {
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   if (project.kind === 'house') editor.render();
   $('#tab-structure').innerHTML = structureTable(res, t);
-  $('#tab-walls').innerHTML = [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
+  $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
+  framingMode?.render();
   $('#tab-parts').innerHTML = partsTable(res, t);
   $('#tab-cutting').innerHTML = cuttingTable(res, t);
   $('#tab-shopping').innerHTML = shoppingTable(res, t);
@@ -148,6 +153,8 @@ $('#form').addEventListener('click', (e) => {
   else return;
   form(); update();
 });
+framingMode = attachFraming($('#tab-walls'), { project: () => project, res: () => res, change: () => change(), update: () => update(), t });
+framingMode.render();
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   for (const x of document.querySelectorAll('.tabs button, .tab')) x.classList.remove('on');
   b.classList.add('on'); $(`#tab-${/** @type {HTMLElement} */ (b).dataset.tab}`).classList.add('on');

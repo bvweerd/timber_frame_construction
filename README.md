@@ -13,8 +13,9 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > insulation and a priced shopping list; the [reference house](docs/reference-house.md) is the default template.
 > Phase 3 done: draw the plan in the editor, import a plan image or PDF, or a home_electrical_plans project, and
 > export the plan back to it. Phase 4 done: the roof on trusses (ordered by span from the truss maker) or on rafters and
-> a limträ ridge beam sized by calculation, with covering, gables, ceiling and attic insulation. Next: editing with
-> pins (phase 5). See [docs/plan.md](docs/plan.md).
+> a limträ ridge beam sized by calculation, with covering, gables, ceiling and attic insulation. Phase 5 done: framing
+> mode – remove, move or add studs, add noggins, pin a header section; pins survive every new run. Next: wind,
+> stud buckling, racking and anchors (phase 6). See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 

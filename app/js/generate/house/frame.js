@@ -40,7 +40,12 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     members.push({ role, name, u0: a, u1: c, z0, z1, v0: s[0], v1: s[1] });
   };
   const V = [p, q], zs0 = plates ? ts : 0, zs1 = plates ? H - ts : H;
-  const centres = gridCentres(u0, u1, l.spacing, l.stagger ?? 0);
+  const grid = gridCentres(u0, u1, l.spacing, l.stagger ?? 0);
+  // the user's pins on this layer (docs/plan.md §7, phase 5): studs removed, moved or added, noggins
+  const pins = (h.pins ?? []).filter((x) => x.wall === w.id && x.layer === l.role);
+  const pinAt = (kind, su) => pins.find((x) => x.kind === kind && Math.abs(x.u - su) < 1);
+  // plates join over a stud that stays where the grid put it
+  const centres = grid.filter((c) => !pinAt('stud.remove', c - ts / 2) && !pinAt('stud.move', c - ts / 2));
   const maxL = b.cat.maxLengthOf('structural', sec) - 20;
   const jacks = (o) => (ref ? o.header.jacks : 0), kk = (o) => (1 + jacks(o)) * ts;
   // plates: the bottom plate stops at the king studs of a door; both join over a stud
@@ -67,12 +72,76 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   const free = (a) => a >= u0 + ts + 40 && a + ts <= u1 - ts - 40 && taken.every(([s, e]) => a + ts <= s - 5 || a >= e + 5);
   stud('End stud', 'endStud', u0, zs0, zs1);
   stud('End stud', 'endStud', u1 - ts, zs0, zs1);
-  for (const c of centres) if (free(c - ts / 2)) stud('Stud', 'stud', c - ts / 2, zs0, zs1);
+  pinnedStuds(h, w, l, { grid, pins, pinAt, free, ts, stud, zs0, zs1 });
   for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) stud('Backing stud', 'backingStud', a, zs0, zs1);
   // studs side by side under a post (ridge beam): as many as cover the post
   for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, jacks: jacks(o), k: kk(o), sec });
+  for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
+  removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 });
   return members;
+}
+
+/** Record what became of a pin: applied, or rejected with the rule (the pin stays in the project either way). */
+export function pinResult(h, pin, ok, text) {
+  h.pinReport.set(pin.id, ok ? 'applied' : 'rejected');
+  if (!ok) h.b.message('error', `Pin ${pin.id} (wall ${pin.wall}): ${text} The pin is kept; change or remove it.`, 'pin.rejected');
+}
+
+/**
+ * The studs of the grid with the pins applied: a removed stud is left out (a warning when the gap breaks the spacing
+ * or a sheet joint has nothing behind it), a moved one goes where the user put it if the place is free, an added one
+ * likewise. Never moved back silently: a pin that cannot be applied is an error and the stud stays on the grid.
+ */
+function pinnedStuds(h, w, l, c) {
+  const { grid, pins, pinAt, free, ts, stud, zs0, zs1 } = c;
+  const placed = [];
+  const clear = (a) => free(a) && placed.every((x) => a + ts <= x - 5 || a >= x + ts + 5);
+  for (const g of grid) {
+    const su = g - ts / 2;
+    if (!free(su)) continue;
+    const rm = pinAt('stud.remove', su), mv = pinAt('stud.move', su);
+    if (rm) { h.pinReport.set(rm.id, 'applied'); continue; }
+    if (mv) {
+      const others = grid.map((x) => x - ts / 2).filter((x) => x !== su && free(x) && !pinAt('stud.remove', x) && !pinAt('stud.move', x));
+      if (clear(mv.to) && others.every((x) => mv.to + ts <= x - 5 || mv.to >= x + ts + 5)) { placed.push(mv.to); h.pinReport.set(mv.id, 'applied'); continue; }
+      pinResult(h, mv, false, `the stud at ${Math.round(su)} cannot move to ${Math.round(mv.to)}: that place is taken (opening, end, other stud) or outside the wall.`);
+    }
+    placed.push(su);
+  }
+  for (const x of pins.filter((y) => y.kind === 'stud.add')) {
+    if (clear(x.u)) { placed.push(x.u); h.pinReport.set(x.id, 'applied'); } else pinResult(h, x, false, `no room for a stud at ${Math.round(x.u)} (opening, end or another stud there).`);
+  }
+  for (const su of placed) stud(pins.some((x) => (x.kind === 'stud.add' && x.u === su) || (x.kind === 'stud.move' && x.to === su)) ? 'Stud (pinned)' : 'Stud', 'stud', su, zs0, zs1);
+}
+
+/** The rules a removed stud can break: the spacing of the build-up and sheet joints on studs (after all members). */
+function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 }) {
+  const W = h.rules.framing.house.sheet_width_mm;
+  const verticals = members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0 && m.z0 <= zs0 + 1).map((m) => [m.u0, m.u1]);
+  for (const x of pins.filter((y) => y.kind === 'stud.remove' && h.pinReport.get(y.id) === 'applied')) {
+    const left = Math.max(u0, ...verticals.filter(([, b]) => b <= x.u + 1).map(([, b]) => b)), right = Math.min(u1, ...verticals.filter(([a]) => a >= x.u + ts - 1).map(([a]) => a));
+    if (right - left + ts > l.spacing + 50) h.b.message('warning', `Wall ${w.id}: without the stud at ${Math.round(x.u)} the studs are ${Math.round(right - left + ts)} mm apart (rule: c/c ≤ ${l.spacing} for the build-up, rules/buildups.yaml).`, 'pin.spacing');
+    const centre = x.u + ts / 2 - u0;
+    if (centre > W / 2 && Math.abs(centre / W - Math.round(centre / W)) * W < 2) h.b.message('warning', `Wall ${w.id}: a sheet joint falls at ${Math.round(x.u + ts / 2)} where the stud was removed (rule: sheet joints on studs, Gyproc / AMA Hus).`, 'pin.sheetJoint');
+  }
+}
+
+/** A noggin (*kortling*) between the vertical members either side of a point, flat at height z. */
+function noggin(h, w, A, l, x, c) {
+  const { members, taken, ts, vm, V, zs0, zs1, box } = c;
+  const z = x.z;
+  if (!(z > zs0 + 100 && z + ts < zs1 - 100)) { pinResult(h, x, false, `a noggin at ${Math.round(z)} mm is not between the plates.`); return; }
+  const vert = members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0 && m.z0 <= z && m.z1 >= z + ts);
+  const left = vert.filter((m) => m.u1 <= x.u + 1).sort((p, q) => q.u1 - p.u1)[0], right = vert.filter((m) => m.u0 >= x.u - 1).sort((p, q) => p.u0 - q.u0)[0];
+  if (!left || !right || right.u0 - left.u1 < 100) { pinResult(h, x, false, `no two studs with room between them at ${Math.round(x.u)}.`); return; }
+  const a = left.u1, b = right.u0;
+  if (vert.some((m) => m.u0 < b - 1 && m.u1 > a + 1)) { pinResult(h, x, false, `a stud stands at ${Math.round(x.u)}; put the noggin between two studs.`); return; }
+  if (taken.some(([s, e]) => a < e && b > s)) { pinResult(h, x, false, `a noggin at ${Math.round(x.u)} would cross an opening or a junction.`); return; }
+  if (members.some((m) => m.z1 - m.z0 <= m.u1 - m.u0 && m.u0 < b && m.u1 > a && m.z0 < z + ts && m.z1 > z)) { pinResult(h, x, false, `a noggin at ${Math.round(z)} mm would hit another member.`); return; }
+  box('Noggin (pinned)', 'noggin', V, a, b, z, z + ts);
+  for (const [u, d] of [[left.u0, 1], [right.u1, -1]]) A.screw([u, vm, z + ts / 2], [d, 0, 0], { through: ts, receive: b - a, penetration: 50, type: 'structural_screw_5', label: 'stud – noggin (through the stud)', pair: true });
+  h.pinReport.set(x.id, 'applied');
 }
 
 /** King and jack studs, header, cripples, sill of one opening in a vertical layer. */
@@ -91,13 +160,14 @@ function openingInLayer(h, A, o, c) {
     }
   }
   if (Hd.kind === 'glulam') {
-    const v0 = vm - Hd.width / 2;
+    // flush with the inner face, like the solid header: the linings of the inner layers are screwed into it
+    const v0 = q - Hd.width;
     box('Header (limträ)', 'header', [v0, v0 + Hd.width], e0, e1, zo1, zh1, Hd.section, { groups: Hd.groups });
   } else if (Hd.kind === 'solid') {
     // 2 × 45 on edge, flush with the inner face of the layer: the inner layers are fixed to it, insulation outside
     for (const v0 of [q - 2 * ts, q - ts]) box('Header', 'header', [v0, v0 + ts], e0, e1, zo1, zh1, Hd.section);
   } else box('Head', 'head', V, e0, e1, zo1, zh1);
-  const hv = Hd.kind === 'solid' ? [q - 1.5 * ts, q - 0.5 * ts] : [vm];
+  const hv = Hd.kind === 'solid' ? [q - 1.5 * ts, q - 0.5 * ts] : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
   for (const [ue, d] of [[o.u0 - k, 1], [o.u1 + k, -1]]) for (const v of hv) for (const dz of [-Hd.depth / 4, Hd.depth / 4]) A.screw([ue, v, zo1 + Hd.depth / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header', pair: Hd.kind === 'flat' });
   for (const cu of centres) if (cu - ts / 2 > e0 + 5 && cu + ts / 2 < e1 - 5 && zs1 - zh1 > 60) {
     stud('Cripple stud', 'crippleStud', cu - ts / 2, zh1, zs1, { below: false });

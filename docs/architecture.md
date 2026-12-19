@@ -32,7 +32,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers), `layers` (sheets, insulation, membranes, cavity), `slab`, `roofplan` (strips along the ridge, load widths), `roof` (trusses or rafters + ridge beam, covering, gables, ceiling) | core, structure |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM), wall drawings and tables as strings | all lower |
-| ui | `app/js/ui/` | the page | everything |
+| ui | `app/js/ui/` | the page (`main.js`), the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
 functions over 150 lines.
@@ -43,8 +43,20 @@ functions over 150 lines.
 |---|---|
 | `npm run detect` | 30 generated houses drawn as images in varied styles, detected, imported and generated: ≥ 80 % must pass (outline within 100 mm, most openings, no technical error) |
 | `npm run check` | default shed and the reference house in every heated build-up (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans and 20 randomly edited plans; then `layers` |
+| `npm run pins [n]` | 300 generated houses with random pins (studs removed, moved, added; noggins; pinned header sections): no technical error, every pin reported (applied / rejected with the rule / unused), kept through save → load and a change of build-up, applied pins visible in the model, deterministic |
 | `npm run snapshot` | summaries of eight example projects (sheds and houses) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; screenshots in `tools/out/` |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
+
+## Pins (phase 5)
+
+A user edit of the framing is a pin in `project.pins`, never a change of the generated model: `{ id, kind, wall,
+layer, u, … }` with `kind` `stud.remove` · `stud.move` (`to`) · `stud.add` · `noggin` (`z`); `u` is the left edge of
+the stud as the grid placed it (mm along the wall from its start). A header section is pinned on the opening
+(`header: '45x195'` or `'90x270'`). `generate/house/frame.js` applies the pins on every run and records each one in
+`model.pinReport`: `applied`, `rejected` (an error naming the rule; the stud stays where the grid put it) or
+`unused` (the plan changed and nothing matches; a warning). A removed stud that breaks the spacing or leaves a
+sheet joint without a stud gives a warning with the rule. A pinned header that fails the calculation is an error,
+never replaced. The pin always stays in the project until the user removes it.

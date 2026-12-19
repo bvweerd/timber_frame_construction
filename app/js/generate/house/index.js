@@ -15,7 +15,8 @@ import { prepareRoof, buildRoof } from './roof.js';
 export function generateHouse(project, rules, b) {
   const B = project.building, H = B.wallHeight;
   const plan = resolvePlan(project, rules, b);
-  const h = { project, rules, b, H, ...plan, doorHead: rules.framing.opening.door_heights_mm[0] };
+  const pins = (project.pins ?? []).filter((p) => p && typeof p === 'object');
+  const h = { project, rules, b, H, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
   const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
   h.strips = rs.strips; h.stripError = rs.error;
   const loads = h.loads = houseLoads(h);
@@ -32,6 +33,9 @@ export function generateHouse(project, rules, b) {
   joints(h, axesOf, members);
   const roof = buildRoof(h, R, members);
   houseUnits(h);
+  // a pin that matched nothing this run (the plan changed) is kept in the project and reported
+  for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
+  b.pinReport = Object.fromEntries(h.pinReport);
   const type = rules.buildingTypes[project.settings.buildingType];
   if (type?.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info');
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
@@ -120,12 +124,13 @@ function houseUnits(h) {
 
 /** What the views need: the plane of each wall, the reference frame extents, openings, depths, rooms. */
 function layout(h, axesOf, slabInfo, roof) {
-  const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, lengths = {};
+  const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, lengths = {}, refLayer = {};
   for (const w of h.walls) {
     const A = axesOf[w.id];
     wallAxes[w.id] = { o: A.p(0, 0, 0), u: A.d(1, 0, 0), v: A.d(0, 1, 0) };
     const ref = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
     frames[w.id] = extent(w, ref);
+    refLayer[w.id] = ref.role;
     openings[w.id] = h.openings.get(w.id) ?? [];
     spans[w.id] = [Math.min(...w.layers.map((l) => l.p)), Math.max(...w.layers.map((l) => l.q))];
     exterior[w.id] = w.exterior;
@@ -134,5 +139,5 @@ function layout(h, axesOf, slabInfo, roof) {
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
   const rects = roof.rects;
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
-  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight };
+  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer };
 }

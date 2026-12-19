@@ -9,7 +9,8 @@
     "reference": "node tools/reference.mjs",
     "layers": "node tools/layers.mjs",
     "ui": "node tools/ui.mjs",
-    "detect": "node tools/detect.mjs"
+    "detect": "node tools/detect.mjs",
+    "pins": "node tools/pins.mjs"
   },
   "devDependencies": {
     "js-yaml": "4.1.0"
