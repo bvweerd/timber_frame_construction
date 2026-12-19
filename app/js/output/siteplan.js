@@ -53,21 +53,21 @@ export function sitePlan(model, project, t = (x) => x, { s = 0.02 } = {}) {
  * Roof framing plan: the trusses or rafters, ridge beam and posts seen from above over the outline of the walls.
  * @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
  */
-export function roofFramingPlan(model, t = (x) => x, { s = 0.05 } = {}) {
+export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false } = {}) {
   const L = model.layout, F = viewFrame('top');
-  const roofish = (d) => /truss|rafter|ridge beam|post|tie/i.test(d.name) && !d.hardware;
+  const roofish = floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || /^concrete pier|^foundation wall/i.test(d.name)) : (d) => /truss|rafter|ridge beam|post|tie/i.test(d.name) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
   const pad = 80, W = (x1 - x0) * s + 2 * pad, H = (y1 - y0) * s + 2 * pad + 30;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
-  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Roof framing plan'))}</text>`);
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
   out.push(`<polygon points="${L.outline.map(P).join(' ')}" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>`);
   for (const x of items) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#5b4a2e" stroke-width="0.4"/>`);
   // spacing: positions of the bottom chords / rafters along the ridge from the first one
-  const chords = items.filter((x) => /bottom chord|^rafter/i.test(x.d.name));
-  const along = (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
+  const chords = items.filter((x) => (floor ? /floor joist/i : /bottom chord|^rafter/i).test(x.d.name));
+  const along = floor ? (L.slab?.frame === 'y' ? 0 : 1) : (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
   const pos = [...new Set(chords.map((x) => Math.round(x.poly.reduce((a, p) => a + p[along], 0) / x.poly.length)))].sort((a, b) => a - b);
   if (pos.length > 1) {
     const yy = along === 0 ? Y(y0) + 26 : null, xx = along === 1 ? X(x1) + 26 : null;
@@ -79,7 +79,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     if (along === 0) out.push(`<line x1="${X(pos[0])}" y1="${yy}" x2="${X(pos[pos.length - 1])}" y2="${yy}" stroke="#333" stroke-width="0.6"/>`);
     else out.push(`<line x1="${xx}" y1="${Y(pos[0])}" x2="${xx}" y2="${Y(pos[pos.length - 1])}" stroke="#333" stroke-width="0.6"/>`);
   }
-  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t('Seen from above; spacing in mm between the trusses or rafters. Trusses are designed and delivered by the truss maker.'))}</text>`);
+  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t(floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : 'Seen from above; spacing in mm between the trusses or rafters. Trusses are designed and delivered by the truss maker.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }
@@ -95,8 +95,11 @@ function layerName(l) {
   return `${(l.material ?? l.kind).replace(/_/g, ' ')}`;
 }
 
-/** Layers of the ceiling and the slab, as lists [{ name, t, fill }] from the rules. @param {any} rules */
-export function horizontalBuildUps(rules) {
+/**
+ * Layers of the ceiling and the floor to the ground (a slab, or a timber floor over a crawl space), as lists
+ * [{ name, t, fill }] from the rules. @param {any} rules @param {any} [foundation] layout.slab of the model
+ */
+export function horizontalBuildUps(rules, foundation) {
   const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, ch = rules.framing.house_roof.truss.bottom_chord;
   return {
     ceiling: [
@@ -105,13 +108,26 @@ export function horizontalBuildUps(rules) {
       { name: `ceiling battens ${C.batten.replace('x', ' × ')} c/c ${C.batten_spacing_mm} (glespanel)`, t: Number(C.batten.split('x')[0]), fill: LAYER_FILL.cavity },
       { name: 'plasterboard', t: 13, fill: LAYER_FILL.sheet },
     ],
-    slab: [
+    slab: foundation?.kind === 'crawl' ? crawlFloor(rules.framing.house.crawl, foundation) : [
       { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
       { name: 'concrete, reinforced', t: S.concrete_mm, fill: LAYER_FILL.concrete },
       { name: 'EPS S100', t: S.eps_mm, fill: LAYER_FILL.eps },
       { name: 'crushed stone (makadam), compacted', t: 150, fill: LAYER_FILL.stone },
     ],
   };
+}
+
+/** Floor over a crawl space, top down to the ground. */
+function crawlFloor(C, f) {
+  const clear = C.floor_above_ground_mm - C.floor_board - f.joistDepth - C.wind_barrier - C.ground_eps_mm;
+  return [
+    { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
+    { name: 'floor chipboard, glued and screwed', t: C.floor_board, fill: LAYER_FILL.sheet },
+    { name: `joists 45 × ${f.joistDepth} c/c ${C.joist_spacing_mm} + mineral wool`, t: f.joistDepth, fill: LAYER_FILL.insulation },
+    { name: 'wind barrier board (asfaboard)', t: C.wind_barrier, fill: '#8a7356' },
+    { name: 'ventilated crawl space', t: Math.round(clear), fill: LAYER_FILL.cavity },
+    { name: 'EPS on a moisture barrier, on the ground', t: C.ground_eps_mm, fill: LAYER_FILL.eps },
+  ];
 }
 
 /**

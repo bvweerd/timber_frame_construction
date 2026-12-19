@@ -49,6 +49,18 @@ export function uSlab({ A, P, w, Rf, lambda, Rsi, Rse }) {
   return { U, B, dt };
 }
 
+/**
+ * Floor over a ventilated crawl space (EN ISO 13370 9.3): 1/U = 1/Uf + 1/(Ug + Ux), Ug of the ground with its
+ * insulation (as a slab, eq. 9.1/9.2), Ux = 2·h·Uw/B' + 1450·ε·v·fw/B' (walls above the ground and the ventilation).
+ * @param {{ A: number, P: number, w: number, Uf: number, Rg: number, lambda: number, Rsi: number, Rse: number,
+ *   h: number, Uw: number, eps: number, v: number, fw: number }} o m, m², W/m²K; eps: vent area per m of wall (m²/m)
+ */
+export function uCrawl({ A, P, w, Uf, Rg, lambda, Rsi, Rse, h, Uw, eps, v, fw }) {
+  const g = uSlab({ A, P, w, Rf: Rg, lambda, Rsi, Rse });
+  const Ux = (2 * h * Uw) / g.B + (1450 * eps * v * fw) / g.B;
+  return { U: 1 / (1 / Uf + 1 / (g.U + Ux)), Ug: g.U, Ux, B: g.B };
+}
+
 /** Saturation vapour pressure (Pa) over water/ice (EN ISO 13788 annex E). @param {number} T °C */
 export function psat(T) {
   return T >= 0 ? 610.5 * Math.exp((17.269 * T) / (237.3 + T)) : 610.5 * Math.exp((21.875 * T) / (265.5 + T));

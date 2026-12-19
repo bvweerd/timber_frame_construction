@@ -14,7 +14,7 @@ const fails = [];
 const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
 
 // every template (the variants of phase 9 too) must be right without adjustments
-for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension]]) {
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse]]) {
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
 }
@@ -74,6 +74,10 @@ for (let i = 0; i < NH; i++) {
   if (i % 3 === 1) p.building.roof.structure = 'ridge_beam';
   if (i % 4 === 2) p.building.roof.ridge = 'y';
   if (i % 5 === 3) p.building.roof.covering = 'shingles';
+  // the variants of phase 9: a crawl space, an unheated building, an extension against an existing wall
+  if (i % 6 === 5) p.building.foundation = { kind: 'crawl' };
+  if (i % 7 === 4) { p.heated = false; p.building.buildUps.exterior = 'wall_unheated_95'; }
+  if (i % 8 === 6) p.building.walls.find((w) => w.exterior).existing = true;
   const again = project.normalise(JSON.parse(JSON.stringify(p)));
   if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`house #${i}: save → load changes the project`);
   const res = run(p, cat, rules);

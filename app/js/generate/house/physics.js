@@ -3,7 +3,7 @@
 // EP_pet of BBR 9:2 by the monthly method; moisture checks of every build-up (vapour barrier in the warm third, a
 // vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
 // energy.* and moisture.*.
-import { uValue, uSlab, glaser, warmSide } from '../../physics/thermal.js';
+import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
@@ -93,13 +93,35 @@ export function physics(h, roof, members) {
   ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps });
   const T = PH.thermal_bridges;
   bridges.unshift(
-    { name: 'Slab edge', l: perimIn / 1000, psi: T.slab_edge },
+    h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: T.slab_edge },
     { name: 'Outer corners', l: (G.convex * Hin) / 1000, psi: T.outer_corner },
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
   );
   const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
   moisture(h, PH, buildUps);
   b.physics = { ...result, elements, bridges, buildUps: [...buildUps.values()] };
+}
+
+/** The floor to the ground: a slab on ground or a timber floor over a ventilated crawl space (EN ISO 13370). */
+function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
+  const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing;
+  if (h.foundation?.kind !== 'crawl') {
+    const Sl = F.house.slab, Rf = Sl.eps_mm / 1000 / M.eps_s100.lambda + Sl.concrete_mm / 1000 / M.concrete.lambda;
+    const s = uSlab({ A: Atemp, P: perim / 1000, w: (hi - lo) / 1000, Rf, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse });
+    return { name: 'Slab on ground', kind: 'floor', A: Atemp, U: s.U, detail: `${Sl.eps_mm} mm EPS, B′ ${s.B.toFixed(1)} m (EN ISO 13370)` };
+  }
+  const C = F.house.crawl, f = h.foundation, hj = f.joistDepth, G = PH.ground.crawl;
+  const layers = [
+    { name: 'wind barrier board 12', d: C.wind_barrier, lambda: M.wood_fibre_board.lambda, mu: M.wood_fibre_board.mu },
+    { name: `joists 45 × ${hj} + mineral wool`, d: hj, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / C.joist_spacing_mm, lambdaFrame: M.timber.lambda },
+    // the glued chipboard is the vapour-retarding layer of a crawl-space floor (practice: no PE in the floor)
+    { name: 'floor chipboard 22, glued joints (vapour retarder)', d: C.floor_board, lambda: M.chipboard.lambda, mu: M.chipboard.mu, membrane: true },
+  ];
+  const uf = uValue(layers, { Rsi: S.Rsi.down, Rse: S.Rsi.down });
+  const Uw = 1 / (S.Rsi.wall + C.block.width / 1000 / M.lightweight_block.lambda + S.Rse);
+  const c = uCrawl({ A: Atemp, P: perim / 1000, w: C.block.width / 1000, Uf: uf.U, Rg: C.ground_eps_mm / 1000 / M.eps_s100.lambda, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse, h: C.floor_above_ground_mm / 1000, Uw, eps: G.vent_area_m2 / (C.vent_spacing_mm / 1000), v: G.v, fw: G.fw });
+  buildUps.set('floor', { name: 'Floor over the crawl space', element: 'floor', layers, u: uf, ventilated: true, cladding: false, down: true });
+  return { name: 'Floor over the crawl space', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, ground Ug ${c.Ug.toFixed(3)} + Ux ${c.Ux.toFixed(3)} (EN ISO 13370 9.3)` };
 }
 
 /** An extension: every element against its U-value of BBR 9:92 (the house keeps its own energy balance). */
@@ -146,10 +168,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps 
   const u = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up });
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });
   buildUps.set('ceiling', { name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', element: 'roof', layers, u, ventilated: true, cladding: false, up: true });
-  // the slab: EPS under the concrete (EN ISO 13370), floor area inside the walls
-  const Sl = F.house.slab, Rf = Sl.eps_mm / 1000 / M.eps_s100.lambda + Sl.concrete_mm / 1000 / M.concrete.lambda;
-  const s = uSlab({ A: Atemp, P: perim / 1000, w: (hi - lo) / 1000, Rf, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse });
-  elements.push({ name: 'Slab on ground', kind: 'floor', A: Atemp, U: s.U, detail: `${Sl.eps_mm} mm EPS, B′ ${s.B.toFixed(1)} m (EN ISO 13370)` });
+  elements.push(groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }));
 }
 
 /** Um, the monthly heating need in the reference climate and EP_pet against BBR 9:2. */
@@ -189,7 +208,7 @@ function moisture(h, PH, buildUps) {
   const Te = Cl.temperature[Cl.design_month];
   for (const bu of buildUps.values()) {
     const L = bu.layers, k = L.findIndex((l) => l.membrane);
-    const Rsi = bu.up ? S.Rsi.up : S.Rsi.wall;
+    const Rsi = bu.up ? S.Rsi.up : bu.down ? S.Rsi.down : S.Rsi.wall;
     if (bu.element === 'wall' && bu.cladding && !bu.ventilated) b.message('warning', `Moisture: ${bu.name} has cladding without a ventilated cavity behind it (Svenskt Trä, AMA Hus) – add battens.`, 'moisture.cavity');
     if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BBR 6:5).`, 'moisture.barrier'); continue; }
     const warm = warmSide(L, k);

@@ -7,6 +7,7 @@ import { resolveOpenings } from './openings.js';
 import { frameVertical, frameHorizontal, screwCrossings, gridCentres } from './frame.js';
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
+import { crawlSpace } from './crawl.js';
 import { roofStrips, frameOf } from './roofplan.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
@@ -27,7 +28,7 @@ export function generateHouse(project, rules, b) {
   const R = prepareRoof(h);                         // before the walls: a ridge beam puts posts on them
   h.openings = resolveOpenings(h).openings;
   const openings = h.openings;
-  const slabInfo = slab(h);
+  const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
   const members = new Map(), axesOf = {};
   for (const w of h.walls) {
     const A = axes(b, { o: [w.a[0], w.a[1], 0], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
@@ -79,7 +80,7 @@ function footprint(h, roof) {
   const d = ext.length ? Math.max(0, ...ext.map((w) => -Math.min(...w.layers.map((l) => l.p)))) : 0;
   const P = h.outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => h.outline[(i + 1) % h.outline.length][k] - p[k])), 0);
   const m2 = (h.area + P * d + 4 * d * d) / 1e6;
-  const ridge = roof.ridgeHeight + (h.zFloor ?? 0) + rules.framing.house.floor_above_ground_mm;
+  const ridge = roof.ridgeHeight - (h.foundation?.zGround ?? -rules.framing.house.floor_above_ground_mm);
   checkType(b, rules.buildingTypes[project.settings.buildingType], m2, ridge);
   b.infoLine('Footprint', `${m2.toFixed(1)} m² outside of the walls (byggnadsarea), ridge ${Math.round(ridge)} mm above the ground`);
 }
@@ -138,7 +139,8 @@ function joints(h, axesOf, members) {
       if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, 0, z], dir, { through: ts, receive: ref.t, penetration: 60, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
       if (J.type === 'T') {
         // through the plasterboard of the other wall into its backing studs or service battens
-        const target = walls.find((x) => x.id === J.other), tm = members.get(target.id);
+        const target = walls.find((x) => x.id === J.other), tm = target && members.get(target.id);
+        if (!tm) continue;                                // against an existing wall: fixed into it on site
         const innermost = [...tm.framed.keys()].reduce((x, l) => (l.q > x.q ? l : x));
         const behind = tm.framed.get(innermost);
         const gyp = -J.ext() - Math.max(...[...tm.framed.keys()].map((l) => l.q));   // finished face − face of the framing
@@ -176,6 +178,8 @@ function houseUnits(h) {
   }
 }
 
+const rules0 = (h) => h.rules.framing.house;
+
 /** What the views need: the plane of each wall, the reference frame extents, openings, depths, rooms. */
 function layout(h, axesOf, slabInfo, roof) {
   const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, lengths = {}, refLayer = {};
@@ -193,5 +197,5 @@ function layout(h, axesOf, slabInfo, roof) {
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
   const rects = roof.rects;
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
-  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
+  return { kind: 'house', length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: h.H, frames, openings, wallAxes, spans, exterior, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
 }

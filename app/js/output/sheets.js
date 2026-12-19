@@ -84,16 +84,17 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const against = (d) => (M.layout?.existing ?? []).some((w) => { const n = viewFrame(d, north).n; return -(n[0] * w.v[0] + n[1] * w.v[1]) > 0.9; });
   add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [d, i]).filter(([d]) => !against(d)).map(([d, i]) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
   if (house) {
-    const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(rules);
-    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : 'trusses (takstolar)')}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, `${t('Ceiling')}: ${H.ceiling[0].t} ${H.ceiling[0].name}`, `${t('Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name}`).join(' · ')}`];
+    const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(rules, M.layout?.slab), crawl = M.layout?.slab?.kind === 'crawl';
+    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : 'trusses (takstolar)')}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, `${t('Ceiling')}: ${H.ceiling[0].t} ${H.ceiling[0].name}`, `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
     add('A-03', 'Section A–A', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
+    if (crawl) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     add('D-01', 'Build-ups', [
       [buildUpDrawing(`${t('Exterior wall')}: ${ext?.name ?? ''}`, ext), [5, 10, 20], quad[0]],
       [buildUpDrawing(`${t('Interior wall')}: ${int?.name ?? ''}`, int), [5, 10, 20], quad[1]],
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true }), [10, 20], quad[2]],
-      [buildUpDrawing(t('Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
+      [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
     ]);
   }
   const walls = [...(M.members?.keys() ?? [])], k0 = list.filter(([id, , v]) => id.startsWith('K') && v.length).length;

@@ -56,7 +56,9 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     for (const [s0, s1] of pieces) for (const [a, c] of splitAt(s0, s1, maxL, centres)) {
       box('Bottom plate', 'bottomPlate', V, a, c, 0, ts);
       joints.bottom.push(a, c);
-      if (ref && w.exterior) { b.item('expansion_bolt', Math.max(2, Math.ceil((c - a) / h.rules.framing.house.anchor_spacing_mm) + 1), 'bottom plate to slab, at most 1200 c/c and 300 from the ends'); b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls'); }
+      // on a timber floor: the bottom plate screwed through the floor board into the rim joist under the wall line
+      if (Math.abs(p) < 1 && w.exterior && h.foundation?.kind === 'crawl') for (let u = a + 150; u < c - 100; u += 600) A.screw([u, p + 22.5, ts], [0, 0, -1], { through: ts + h.rules.framing.house.crawl.floor_board, receive: 145, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
+      if (ref && w.exterior && h.foundation?.kind !== 'crawl') { b.item('expansion_bolt', Math.max(2, Math.ceil((c - a) / h.rules.framing.house.anchor_spacing_mm) + 1), 'bottom plate to slab, at most 1200 c/c and 300 from the ends'); b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls'); }
     }
     for (const [a, c] of splitAt(u0, u1, maxL, centres)) { box('Top plate', 'topPlate', V, a, c, H - ts, H); joints.top.push(a, c); }
   }

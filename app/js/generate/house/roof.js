@@ -325,5 +325,5 @@ function roofQuantities(h, R, out) {
   b.quantity('fascia_board', out.eaves + out.barge, 'fascia along the eaves, barge boards on the gables');
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
   if (h.project.heated && !R.ridgeBeam) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
-  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the slab`);
+  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

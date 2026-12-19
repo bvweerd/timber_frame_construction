@@ -251,6 +251,17 @@ export function extension() {
 }
 
 /**
+ * The reference house on a crawl space (krypgrund) instead of a slab: a timber floor 800 mm above the ground.
+ * @returns {HouseProject}
+ */
+export function crawlHouse() {
+  const p = referenceHouse();
+  p.name = 'House on a crawl space (krypgrund)';
+  p.building.foundation = { kind: 'crawl' };
+  return p;
+}
+
+/**
  * Bring a loaded document to the current version and fill in what is missing. Never drops user data: unknown
  * fields stay where they are.
  * @param {any} doc @returns {Project}

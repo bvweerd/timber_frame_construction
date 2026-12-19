@@ -4,7 +4,7 @@
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, crawlHouse, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -44,8 +44,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, attefallshus, garage, extension, friggebod };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, attefallshus, garage, extension, friggebod };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
@@ -75,7 +75,8 @@ function form() {
   const size = house
     ? `${num('wallHeight', 'Wall height', B.wallHeight, { min: 2300, max: 3000, step: 10 }, 'building.wallHeight')}
     <label>${t('Exterior walls')} <select data-path="building.buildUps.exterior">${buildUps(false)}</select></label>
-    <label>${t('Interior walls')} <select data-path="building.buildUps.interior">${buildUps(true)}</select></label>`
+    <label>${t('Interior walls')} <select data-path="building.buildUps.interior">${buildUps(true)}</select></label>
+    <label title="${t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents')}">${t('Foundation')} <select data-path="building.foundation.kind">${options([['slab', 'slab on ground (platta på mark)'], ['crawl', 'crawl space (krypgrund)']], B.foundation?.kind ?? 'slab')}</select></label>`
     : `${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
     ${num('depth', 'Depth', B.depth, LIMITS.depth, 'building.depth')}
     ${num('wallHeight', 'Wall height', B.wallHeight, LIMITS.wallHeight, 'building.wallHeight')}`;

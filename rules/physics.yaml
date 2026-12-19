@@ -14,6 +14,9 @@ materials:
   osb:                 {lambda: 0.13,  mu: 50}
   plywood:             {lambda: 0.13,  mu: 70}
   concrete:            {lambda: 1.7,   mu: 130}
+  wood_fibre_board:    {lambda: 0.055, mu: 5}      # porous wind barrier board (asfaboard)
+  chipboard:           {lambda: 0.13,  mu: 50}
+  lightweight_block:   {lambda: 0.18,  mu: 5}      # lättklinkerblock grundblock 290 (Weber Leca)
   vapour_barrier_pe:   {lambda: 0.4,   sd: 50}     # PE 0.2 mm, sd ≥ 50 m (SP-certified ångspärr: often more)
   air_unventilated:    {R_per_mm: 0.0057, R_max: 0.18, mu: 1}   # small unventilated cavity (EN ISO 6946 table 8, horizontal flow)
   source: "SS-EN ISO 10456:2007 tables 3 and 4 (timber, gypsum, concrete, OSB, plywood); product data Isover/Paroc/Sundolitt 2026 (insulation); practice (PE ångspärr sd)"
@@ -28,11 +31,15 @@ surface:
 
 ground:
   lambda: 2.0               # sand and gravel; clay/silt 1.5 (EN ISO 13370 table 7)
+  # ventilated crawl space (EN ISO 13370 9.3): vent area per m of foundation wall, wind speed at 10 m, wind shield
+  # factor fw (0.02 sheltered, 0.05 average, 0.10 exposed)
+  crawl: {vent_area_m2: 0.015, v: 4, fw: 0.05}
   source: "SS-EN ISO 13370:2017 8.1, table 7"
 
 thermal_bridges:
   # linear thermal transmittance psi (W/(m·K)) with internal dimensions; values for a well detailed timber frame house
   slab_edge: 0.12           # slab on ground with insulated edge element, wall on the slab
+  crawl_edge: 0.06          # timber floor on the sill of a crawl-space wall
   outer_corner: 0.03        # per metre of height
   wall_ceiling: 0.04        # top of the wall under a cold attic or the rafters
   opening: 0.03             # perimeter of a window/door set in the insulation plane

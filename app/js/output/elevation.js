@@ -68,7 +68,7 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const opens = openingQuads(model, F).map((q) => ({ q, mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40 }));
   if (!items.length) return '';
   const [x0, z0, x1, z1] = bbox(items.map((x) => x.poly));
-  const pad = 70, zg = L.zF - GROUND, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
+  const pad = 70, zg = L.groundZ ?? L.zF - GROUND, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
@@ -119,8 +119,9 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   const beyond = things.filter((d) => !SKIP(d)).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length && x.near < c).sort((a, b) => a.mid - b.mid);
   if (!cuts.length) return '';
   const [x0, z0, x1, z1] = bbox([...cuts, ...beyond].map((x) => x.poly));
-  const pad = 70, zg = L.zF - GROUND, noteW = 0;
-  const W = (x1 - x0) * s + 2 * pad + 90 + noteW, Hh = (z1 - zg) * s + 2 * pad + 40 + notes.length * 14;
+  // below the drawing: the ground or the lowest part (a footing under the ground), then the notes
+  const pad = 70, zg = L.groundZ ?? L.zF - GROUND, zb = Math.min(zg, z0), noteW = 0;
+  const W = (x1 - x0) * s + 2 * pad + 90 + noteW, Hh = (z1 - zb) * s + 2 * pad + 40 + notes.length * 14;
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="section" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push('<defs><pattern id="ground" patternUnits="userSpaceOnUse" width="8" height="8"><line x1="0" y1="8" x2="8" y2="0" stroke="#555" stroke-width="0.6"/></pattern></defs>');
@@ -134,8 +135,8 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
   const ceiling = L.zTop - 41;
   levels(out, [[L.zF, lv(0)], [ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`], [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
-  notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zg) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
-  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}; ${esc(t('beyond the cut in grey. Levels in mm above the top of the slab.'))}</text>`);
+  notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
+  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}; ${esc(t('beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }

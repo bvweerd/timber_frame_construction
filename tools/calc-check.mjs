@@ -3,7 +3,8 @@
 import { rules } from './lib.mjs';
 import { mu1, snow, lineLoad, peakPressure } from '../app/js/structure/loads.js';
 import { beam, stud } from '../app/js/structure/timber.js';
-import { uValue, uSlab, psat, glaser } from '../app/js/physics/thermal.js';
+import { uValue, uSlab, uCrawl, psat, glaser } from '../app/js/physics/thermal.js';
+import { frequency } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
 
 const S = rules.structure, fails = [], rows = [];
@@ -78,6 +79,13 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
   near('monthly heating need without gains', n.total, (100 * 20 * 744) / 1000, 1e-9, 'EN ISO 13790 (37): Q = H (θi − θe) t');
   const pe = primaryEnergy({ heatRef: 9000, dhw: 2000, fan: 200, scop: 2.5, carrier: 'el', weights: { el: 1.8 }, Atemp: 100 });
   near('EP_pet with a heat pump', pe.EP, ((9000 + 2000) / 2.5 + 200) * 1.8 / 100, 1e-9, 'BBR 9:2: (E/SCOP + fans) × 1.8 / Atemp');
+}
+
+// crawl space (phase 9): the floor over a ventilated crawl space and the fundamental frequency of a joist floor
+{
+  const c = uCrawl({ A: 100, P: 40, w: 0.3, Uf: 0.2, Rg: 0.1 / 0.036, lambda: 2, Rsi: 0.17, Rse: 0.04, h: 0.8, Uw: 0.5, eps: 0.015 / 4, v: 4, fw: 0.05 });
+  near('U of a floor over a ventilated crawl space', c.U, 0.15069, 5e-5, 'EN ISO 13370 9.3 by hand: B′ 5, dg 6.276 ≥ B′ → Ug 0.2336, Ux 0.16 + 0.2175, U = 1/(1/0.2 + 1/0.6111)');
+  near('fundamental frequency, joists 45 × 220 c/c 600 over 3.333 m', frequency(S, 220, 3333, 600, 450), 18.42, 0.02, 'EN 1995-1-1 (7.5) by hand: EI 7.32e5 Nm²/m, m 43.1 kg/m², f1 = π/(2L²)·√(EI/m)');
 }
 
 console.log(rows.join('\n'));
