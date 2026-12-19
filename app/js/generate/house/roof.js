@@ -92,7 +92,8 @@ function ridgeSupports(h, R) {
       const pw = post?.width ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
       const P = R.F.ac(w.a), ua = Math.abs(cm - P[1]);           // along the wall from its start
       const n = Math.ceil((post?.depth ?? 90) / 45);
-      w.posts = [...(w.posts ?? []), { u: ua, half: (n * 45) / 2, wall: `ridge post ${s.id + 1}` }];
+      const share = ((i > 0 ? a - sup[i - 1] : 0) + (i < sup.length - 1 ? sup[i + 1] - a : 0)) / 2;   // mm of beam on this post
+      w.posts = [...(w.posts ?? []), { u: ua, half: (n * 45) / 2, wall: `ridge post ${s.id + 1}`, N: beam?.load ? (beam.load.uls * share) / 1000 : 0 }];
       w.loadBearing = w.loadBearing || !w.exterior;
       return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w };
     });

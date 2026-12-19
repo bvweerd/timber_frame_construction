@@ -48,13 +48,15 @@ dead_loads:
   # kN/m² of plan, carried by the bottom chords of the trusses: loose-fill insulation 500 mm, battens, plasterboard
   ceiling:
     insulated: 0.50
+  # kN/m² of wall: a framed outer wall with insulation, sheets and cladding (product data; for uplift and racking)
+  wall: 0.50
   verify: true
 
 timber:
   # characteristic values, N/mm² (EN 338 for C, EN 14080 for GL); gamma_M from EKS 13 (avdelning D)
-  C24:   {f_m_k: 24, f_v_k: 4.0, f_c_90_k: 2.5, E_0_mean: 11000, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3}
-  C14:   {f_m_k: 14, f_v_k: 3.0, f_c_90_k: 2.0, E_0_mean: 7000,  gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3}
-  GL30c: {f_m_k: 30, f_v_k: 3.5, f_c_90_k: 2.5, E_0_mean: 13000, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1}
+  C24:   {f_m_k: 24, f_v_k: 4.0, f_c_90_k: 2.5, f_c_0_k: 21,   E_0_mean: 11000, E_0_05: 7400,  gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
+  C14:   {f_m_k: 14, f_v_k: 3.0, f_c_90_k: 2.0, f_c_0_k: 16,   E_0_mean: 7000,  E_0_05: 4700,  gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
+  GL30c: {f_m_k: 30, f_v_k: 3.5, f_c_90_k: 2.5, f_c_0_k: 24.5, E_0_mean: 13000, E_0_05: 10800, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1, beta_c: 0.1}
   k_cr: 0.67               # EN 1995-1-1 6.1.7 (cracks) for shear
   # bearing (compression perpendicular to the grain, EN 1995-1-1 6.1.5): effective length = contact length + 30 mm on
   # each side where the member runs past the support; k_c_90 by kind of support
@@ -83,3 +85,54 @@ header:
   solid_depths: [95, 120, 145, 170, 195, 220]
   # jack studs (*hjälpreglar*) under each end: 1 to max_jacks side by side; more jack studs give more bearing
   max_jacks: 3
+
+wind:
+  # qp(z) = [1 + 7 Iv(z)] · ½ ρ vm(z)², vm = cr(z) · co · vb, cr = kr ln(z/z0), kr = 0.19 (z0/0.05)^0.07,
+  # Iv = 1 / (co ln(z/z0)), z ≥ zmin (SS-EN 1991-1-4 4.3–4.5, EKS 13: vb per municipality, co = 1, cdir = cseason = 1)
+  rho: 1.25              # kg/m³
+  terrain:
+    "0":  {z0: 0.003, zmin: 1,  name: "sea or coastal area exposed to the open sea"}
+    "I":  {z0: 0.01,  zmin: 1,  name: "lakes or flat land without obstacles"}
+    "II": {z0: 0.05,  zmin: 2,  name: "low vegetation, isolated obstacles (farmland)"}
+    "III": {z0: 0.3,  zmin: 5,  name: "villages, suburbs, forest"}
+    "IV": {z0: 1.0,   zmin: 10, name: "urban area, at least 15 % built over, buildings over 15 m"}
+  default_terrain: "III"
+  default_vb: 24         # m/s, common in central Sweden; the project sets its own (EKS 13, karta C-6)
+  # external pressure coefficients on walls (EN 1991-1-4 table 7.1, h/d ≤ 1, cpe,10): windward D, leeward E;
+  # corner zone A for the studs near a corner; internal pressure +0.2 / −0.3 (7.2.9 (6))
+  cpe: {D: 0.8, E: -0.5, A: -1.2}
+  cpi: {pressure: 0.2, suction: -0.3}
+  # lack of correlation between windward and leeward walls (7.2.2 (3)) for h/d ≤ 1
+  correlation: 0.85
+  # roof uplift: mean external coefficient over the roof for the anchors (EN 1991-1-4 7.2.5, pitched roof 15–30°,
+  # wind across the ridge, zones F/G/H/I/J averaged; a planning value, the engineer checks the zones)
+  cpe_roof_uplift: -0.7
+  # horizontal force on the roof (wind across the ridge), net coefficient on its vertical projection: windward
+  # slope + leeward slope for 15–30° (EN 1991-1-4 table 7.4a, zones F/G/H and J/I); a planning value
+  cpe_roof_horizontal: 0.6
+  psi0: 0.3              # EKS 13, tabell B-1 (wind)
+  duration: short        # load-duration class of wind (EKS 13)
+  verify: true
+
+racking:
+  # Racking capacity of a full-height wall panel by SS-EN 1995-1-1 9.2.4.2 (method A, simplified):
+  #   F_v,Rd = F_f,Rd · b · c / s per sheathed face, F_f,Rd = kmod · F_f,Rk / gamma_M, c = b / b0 for b < b0 = h/2;
+  #   sheets of a different kind on the two faces: the stronger + 75 % of the weaker (9.2.4.2 (5)).
+  # F_f,Rk: lateral capacity of one fastener at the sheet edge (kN), s: spacing at the edges (mm). Indicative
+  # values from product data (Gyproc screws in GN13 / GU9, ring-shank nails in OSB) – the engineer checks.
+  sheets:
+    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3}
+    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3}
+    osb:                 {F_f_Rk: 0.90, s: 150, gamma_M: 1.3}
+  other_face: 0.75
+  min_panel_mm: 600      # narrower pieces between openings do not count
+  source: "SS-EN 1995-1-1 9.2.4.2; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19"
+  verify: true
+
+anchors:
+  # design capacities (kN) of the anchors the generators place; product values vary – verify against the product
+  expansion_bolt_shear: 2.5      # M10 through a 45 bottom plate into the slab: bearing in the plate governs
+  expansion_bolt_tension: 4.0
+  truss_anchor_uplift: 2.0       # takstolsankare 170 with 4 + 4 anchor nails 4 × 40
+  source: "indicative from product data (Simpson Strong-Tie, Essve, Hilti), 2026-12-19"
+  verify: true

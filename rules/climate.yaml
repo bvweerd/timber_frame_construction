@@ -1,0 +1,35 @@
+# Snow and wind per municipality (kommun): sk = characteristic snow load on the ground (kN/m², EKS 13 tabell C-1
+# with the snow zone map), vb = reference wind speed (m/s, EKS 13 karta C-6 / tabell C-7). The values below are
+# for the central town of each municipality as read from the EKS maps; at height and inland they can be higher.
+# Every value is to be checked against the current EKS for the actual site: verify: true. The project can always
+# override sk and vb by hand.
+source: "Boverket EKS 13 (BFS 2019:1), avdelning B: snölast tabell C-1 / zonkarta, vindhastighet karta C-6; read from the maps 2026-12-19"
+verify: true
+
+municipalities:
+  - {name: Malmö,        sk: 1.0, vb: 26}
+  - {name: Lund,         sk: 1.0, vb: 26}
+  - {name: Helsingborg,  sk: 1.0, vb: 26}
+  - {name: Halmstad,     sk: 1.5, vb: 26}
+  - {name: Kalmar,       sk: 1.5, vb: 25}
+  - {name: Visby,        sk: 1.5, vb: 26}
+  - {name: Växjö,        sk: 2.0, vb: 24}
+  - {name: Göteborg,     sk: 1.5, vb: 25}
+  - {name: Borås,        sk: 2.0, vb: 25}
+  - {name: Jönköping,    sk: 2.0, vb: 24}
+  - {name: Linköping,    sk: 1.5, vb: 24}
+  - {name: Norrköping,   sk: 1.5, vb: 24}
+  - {name: Örebro,       sk: 2.0, vb: 24}
+  - {name: Karlstad,     sk: 2.5, vb: 24}
+  - {name: Eskilstuna,   sk: 2.0, vb: 24}
+  - {name: Västerås,     sk: 2.0, vb: 24}
+  - {name: Stockholm,    sk: 2.0, vb: 24}
+  - {name: Uppsala,      sk: 2.0, vb: 24}
+  - {name: Falun,        sk: 2.5, vb: 24}
+  - {name: Gävle,        sk: 2.5, vb: 24}
+  - {name: Sundsvall,    sk: 3.0, vb: 24}
+  - {name: Östersund,    sk: 2.5, vb: 23}
+  - {name: Umeå,         sk: 3.0, vb: 24}
+  - {name: Skellefteå,   sk: 3.5, vb: 24}
+  - {name: Luleå,        sk: 3.5, vb: 24}
+  - {name: Kiruna,       sk: 3.5, vb: 22}

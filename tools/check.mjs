@@ -6,6 +6,7 @@
 // Then the layers (tools/layers.mjs).
 import { execFileSync } from 'node:child_process';
 import { cat, rules, project, run, rng, ROOT } from './lib.mjs';
+import { calcReport } from '../app/js/output/report.js';
 
 const N = Number(process.argv[2] ?? 300);
 const TECH = /^(check\.|material\.|generate\.)/;
@@ -20,6 +21,11 @@ for (const [name, make] of [['default (shed)', project.friggebod], ['reference h
 for (const bu of Object.keys(rules.buildUps).filter((k) => !rules.buildUps[k].interior && rules.buildUps[k].heated)) {
   const p = project.referenceHouse(); p.building.buildUps.exterior = bu;
   for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fails.push(`reference house, ${bu}: [${m.type}] ${m.text}`);
+}
+// the reference house in every municipality of rules/climate.yaml (snow and wind of the site) and every terrain
+for (const { name, ...c } of rules.climate.municipalities) for (const terrain of ['0', 'II', 'III', 'IV']) {
+  const p = project.referenceHouse(); Object.assign(p.site, { municipality: name, snowLoad: c.sk, windSpeed: c.vb, terrain });
+  for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fails.push(`reference house in ${name}, terrain ${terrain}: [${m.type}] ${m.text}`);
 }
 
 /** Random project within the limits; extremes come more often. */
@@ -71,6 +77,7 @@ for (let i = 0; i < NH; i++) {
   if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`house #${i}: save → load changes the project`);
   const res = run(p, cat, rules);
   if (res.model.exception) { fails.push(`house #${i}: exception ${res.model.exception.stack}`); continue; }
+  try { calcReport(res, (x) => x, { date: '2026-01-01' }); } catch (err) { fails.push(`house #${i}: calculation report ${err.stack}`); }
   for (const m of res.model.messages) if (m.type === 'error' && (TECH.test(m.code) || m.code.startsWith('plan.'))) fails.push(`house #${i} (${p.name}, ${p.building.buildUps.exterior}): ${m.text}`);
   if (res.model.messages.some((m) => m.type === 'error')) { hRejected++; for (const m of res.model.messages.filter((m) => m.type === 'error')) hReasons.set(m.code, (hReasons.get(m.code) ?? 0) + 1); }
   if (sig(res) !== sig(run(again, cat, rules))) fails.push(`house #${i}: not deterministic`);
@@ -105,4 +112,5 @@ console.log(`check: ${NH} generated houses (${hRejected} with a setting the gene
 console.log(`check: default + ${N} random projects (${rejected} with a setting the generator rejects: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(", ")})`);
 if (fails.length) { console.log(fails.slice(0, 30).join('\n')); console.log(`check: ${fails.length} failure(s)`); process.exit(1); }
 console.log('check: ok');
+execFileSync('node', ['tools/calc-check.mjs'], { cwd: ROOT, stdio: 'inherit' });
 execFileSync('node', ['tools/layers.mjs'], { cwd: ROOT, stdio: 'inherit' });

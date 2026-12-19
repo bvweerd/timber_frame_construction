@@ -50,7 +50,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(e.stack));
   await page.goto(`http://localhost:${port}/app/`);
   await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts'), null, { timeout: 30000 });
   await page.waitForTimeout(500);
@@ -146,6 +146,11 @@ try {
   const calc = await page.innerHTML('#tab-structure');
   if (!calc.includes('Header w3') || !calc.includes('limträ')) errors.push('structure tab: no calculation of the wide header w3 with limträ');
   await page.screenshot({ path: path.join(out, 'app-structure.png'), fullPage: true });
+  // the calculation report downloads as a standalone HTML file with the racking and stud checks
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#export-calc')]).catch((e) => { console.log(errors); throw e; });
+  const report = fs.readFileSync(await dl.path(), 'utf8');
+  if (!['Calculation report', 'Header w3', 'limträ'].every((k) => report.includes(k))) errors.push(`calculation report: missing sections (${['Calculation report', 'Header w3', 'limträ'].filter((k) => !report.includes(k)).join(', ')})`);
+  else { const rp = await browser.newPage(); await rp.setContent(report); await rp.screenshot({ path: path.join(out, 'app-report.png'), fullPage: true }); await rp.close(); }
   await page.selectOption('tr[data-i="3"] select[data-o="header"]', 'solid');
   await page.waitForTimeout(300);
   if (!(await page.textContent('#tab-checks')).includes('choose a glulam (limträ) header')) errors.push('a solid header that fails is not reported');

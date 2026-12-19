@@ -10,7 +10,8 @@
     "layers": "node tools/layers.mjs",
     "ui": "node tools/ui.mjs",
     "detect": "node tools/detect.mjs",
-    "pins": "node tools/pins.mjs"
+    "pins": "node tools/pins.mjs",
+    "calc-check": "node tools/calc-check.mjs"
   },
   "devDependencies": {
     "js-yaml": "4.1.0"

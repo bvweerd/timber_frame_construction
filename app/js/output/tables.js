@@ -46,9 +46,13 @@ export function structureTable(res, t) {
     <dt>${t('Shape coefficient')} μ<sub>1</sub></dt><dd>${f(L.snow.mu1)}</dd>
     <dt>${t('Snow on the roof')} s</dt><dd>${f(L.snow.s)} kN/m²</dd>
     <dt>${t('Roof dead load (plan)')} g</dt><dd>${f(L.gRoof)} kN/m²</dd>
+    ${L.wind ? `<dt>${t('Wind')} v<sub>b</sub>, ${t('terrain')}</dt><dd>${L.wind.vb} m/s, ${esc(L.wind.terrain)}</dd><dt>${t('Peak velocity pressure')} q<sub>p</sub>(${f(L.wind.z, 1)} m)</dt><dd>${f(L.wind.qp)} kN/m²</dd>` : ''}
     <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
     <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
-  const members = (res.model.strength ?? []).filter((s) => s.kind === 'beam').map((s) => `<h4 class="${s.ok ? '' : 'fail'}">${esc(s.member)}: ${esc(s.section)} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %</h4>
+  const title = (s) => (s.kind === 'beam'
+    ? `${esc(s.member)}: ${esc(s.section)} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %`
+    : `${esc(s.member)}: ${esc(s.section)} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
+  const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>
     <table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(t(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`);
-  return head + members.join('') + `<p class="small">${t('Loads per SS-EN 1991-1-3 and SS-EN 1990 with EKS, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
+  return head + members.join('') + `<p class="small">${t('Loads per SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990 with EKS, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }

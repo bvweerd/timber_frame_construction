@@ -43,3 +43,31 @@ export function beam(S, o) {
   const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
   return { ok: top.u <= 1, utilisation: top.u, governs: top.check, checks, kmod, kh, kdef };
 }
+
+/**
+ * A stud: compression with buckling about the strong axis (out of the wall plane; the sheathing holds the weak axis)
+ * and bending from wind on the wall (SS-EN 1995-1-1 6.3.2, eq. 6.23), and bearing on the bottom plate (6.1.5).
+ * Each combination: { name, N (kN), q (kN/m wind across the stud), duration }.
+ * @param {any} S rules.structure @param {{ cls: string, b: number, h: number, L: number, serviceClass: number,
+ *   combos: { name: string, N: number, q: number, duration: string }[], plate?: { cls: string } }} o
+ *   b: width in the wall plane, h: depth across the wall (mm), L: buckling length (mm)
+ */
+export function stud(S, o) {
+  const T = S.timber, m = T[o.cls];
+  const A = o.b * o.h, W = (o.b * o.h ** 2) / 6, i = o.h / Math.sqrt(12);
+  const lam = o.L / i, lamRel = (lam / Math.PI) * Math.sqrt(m.f_c_0_k / m.E_0_05);
+  const k = 0.5 * (1 + m.beta_c * (lamRel - 0.3) + lamRel ** 2), kc = Math.min(1, 1 / (k + Math.sqrt(k * k - lamRel * lamRel)));
+  const kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / o.h) ** m.kh_exp));
+  const checks = [];
+  for (const c of o.combos) {
+    const kmod = T.kmod[o.serviceClass][c.duration];
+    const fc = (kmod * m.f_c_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M;
+    const sc = (c.N * 1000) / A, sm = ((c.q * o.L ** 2) / 8) / W;
+    const u = sc / (kc * fc) + sm / fm;
+    checks.push({ check: `stud: compression with buckling + wind bending (${c.name})`, ref: 'EN 1995-1-1 6.3.2 (6.23)', value: u, limit: 1, u, unit: '', input: { N: c.N, q: c.q, kc, lamRel, kmod } });
+    const pc = o.plate ? T[o.plate.cls] : m, fp = (kmod * pc.f_c_90_k) / pc.gamma_M, sb = (c.N * 1000) / (o.h * (o.b + 2 * T.bearing_extra_mm));
+    checks.push({ check: `stud: bearing on the bottom plate (${c.name})`, ref: 'EN 1995-1-1 6.1.5', value: sb, limit: T.k_c_90.continuous.solid * fp, u: sb / (T.k_c_90.continuous.solid * fp) });
+  }
+  const worst = checks.reduce((a, c) => (c.u > a.u ? c : a), checks[0]);
+  return { ok: worst.u <= 1, utilisation: worst.u, governs: worst.check, checks, kc, lamRel };
+}

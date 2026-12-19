@@ -13,6 +13,7 @@ import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
 import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js';
+import { calcReport } from '../output/report.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable } from '../output/tables.js';
 
 const t = (s) => s;                                   // translations follow in phase 11 (English is the key)
@@ -20,8 +21,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const KEY = 'tfc-project';
 
 const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text());
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = ['auto', 'solid', 'glulam', ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -91,7 +92,10 @@ function form() {
     ${size}
     ${roof}
     <h3>${t('Site and loads')}</h3>
+    <label title="${t('sets the snow load and the wind speed from rules/climate.yaml (EKS maps; check them for the site)')}">${t('Municipality')} <select id="municipality">${options([['', '–'], ...rules.climate.municipalities.map((m) => [m.name, `${m.name} (sk ${m.sk}, vb ${m.vb})`])], project.site.municipality ?? '')}</select></label>
     <label title="${t('characteristic snow load on the ground for the municipality (EKS, table C-1)')}">${t('Snow load sk (kN/m²)')} <input type="number" data-path="site.snowLoad" value="${project.site.snowLoad}" min="0.5" max="6" step="0.5"></label>
+    ${house ? `<label title="${t('reference wind speed for the municipality (EKS, map C-6)')}">${t('Wind speed vb (m/s)')} <input type="number" data-path="site.windSpeed" value="${project.site.windSpeed ?? rules.structure.wind.default_vb}" min="20" max="30" step="1"></label>
+    <label title="${t('terrain category, SS-EN 1991-1-4 table 4.1')}">${t('Terrain')} <select data-path="site.terrain">${options(Object.entries(rules.structure.wind.terrain).map(([k, v]) => [k, `${k}: ${v.name}`]), project.site.terrain ?? rules.structure.wind.default_terrain)}</select></label>` : ''}
     <label>${t('Safety class')} <select data-path="settings.safetyClass" data-number>${[1, 2, 3].map((k) => `<option ${project.settings.safetyClass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" data-path="heated" ${project.heated ? 'checked' : ''}> ${t('Heated (service class 1)')}</label>
     <h3>${t('Doors and windows')}</h3>
@@ -132,6 +136,12 @@ $('#form').addEventListener('change', (e) => {
     change(); project = TEMPLATES[el.value](); firstView = true; form(); update(); return;
   }
   change();
+  if (el.id === 'municipality') {
+    const m = rules.climate.municipalities.find((x) => x.name === el.value);
+    project.site.municipality = m?.name ?? null;
+    if (m) { project.site.snowLoad = m.sk; if (project.kind === 'house') project.site.windSpeed = m.vb; }
+    form(); update(); return;
+  }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
@@ -203,6 +213,12 @@ $('#export-el').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps), null, 2)], { type: 'application/json' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-electrical.json`; a.click();
+});
+$('#export-calc').addEventListener('click', () => {
+  if (!res) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([calcReport(res, t)], { type: 'text/html' }));
+  a.download = `${project.name.replace(/[^\w-]+/g, '_')}-calculations.html`; a.click();
 });
 $('#undo').addEventListener('click', () => restore(undo, redo));
 $('#redo').addEventListener('click', () => restore(redo, undo));

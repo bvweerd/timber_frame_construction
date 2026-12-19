@@ -27,3 +27,15 @@ export function lineLoad(S, { g, q, width, gSelf = 0, safetyClass }) {
   const a = gd * C.g_610a * G, bq = gd * (C.g_610b * G + C.q * Q);
   return { G, Q, uls: Math.max(a, bq), ulsPermanent: a, governs: bq >= a ? '6.10b' : '6.10a', gammaD: gd };
 }
+
+/**
+ * Peak velocity pressure qp(z) in kN/m² (SS-EN 1991-1-4 4.3–4.5, co = 1).
+ * @param {any} S rules.structure @param {number} vb m/s @param {string} terrain 0, I, II, III, IV @param {number} z m
+ */
+export function peakPressure(S, vb, terrain, z) {
+  const T = S.wind.terrain[terrain] ?? S.wind.terrain[S.wind.default_terrain];
+  const ze = Math.max(z, T.zmin), kr = 0.19 * (T.z0 / 0.05) ** 0.07, ln = Math.log(ze / T.z0);
+  const vm = kr * ln * vb, Iv = 1 / ln;
+  const qp = ((1 + 7 * Iv) * 0.5 * S.wind.rho * vm * vm) / 1000;
+  return { qp, vm, Iv, kr, z0: T.z0, zmin: T.zmin, z: ze, vb, terrain };
+}

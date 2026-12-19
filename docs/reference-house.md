@@ -53,9 +53,15 @@ each bearing, råspont 23, underlay, counter battens and tile battens, concrete 
 fascia and barge boards, eaves ventilation; the ceiling 108 m² of glespanel, vapour barrier and plasterboard under
 500 mm loose-fill. Ridge 5.34 m above the slab.
 
+Structure (phase 6, sk 2.0, vb 24 m/s, terrain III, qp(5.3 m) = 0.48 kN/m²): studs 45 × 195 at c/c 600 reach
+30 % (bearing on the bottom plate under the trusses) on the long walls and 10 % on the gables; racking 51 % along x
+and 70 % along y, governed by sliding on the anchor bolts of the bottom plates; the roof is held down by its dead
+weight (net uplift none). The house passes in all 26 municipalities of `rules/climate.yaml` and in terrain 0–IV.
+All checks, with inputs and references, are in the calculation report.
+
 Indicative cost of what is generated (slab, walls, roof, ceiling, windows and doors): ± 518 000 kr.
 
 ## Still to come
 
-Wind and racking (phase 6), U-values and the BBR
+U-values and the BBR
 energy balance (phase 7: the build-up `u_estimate` is a placeholder), the drawing set (phase 8).

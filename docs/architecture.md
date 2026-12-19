@@ -42,8 +42,9 @@ functions over 150 lines.
 | Command | What |
 |---|---|
 | `npm run detect` | 30 generated houses drawn as images in varied styles, detected, imported and generated: ≥ 80 % must pass (outline within 100 mm, most openings, no technical error) |
-| `npm run check` | default shed and the reference house in every heated build-up (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans and 20 randomly edited plans; then `layers` |
+| `npm run check` | default shed and the reference house in every heated build-up and in every municipality of `rules/climate.yaml` × terrain 0–IV (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans and 20 randomly edited plans; then `layers` |
 | `npm run pins [n]` | 300 generated houses with random pins (studs removed, moved, added; noggins; pinned header sections): no technical error, every pin reported (applied / rejected with the rule / unused), kept through save → load and a change of build-up, applied pins visible in the model, deterministic |
+| `npm run calc-check` | the calculation core (`structure/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b) and hand calculations of a beam and a stud; also run by `check` |
 | `npm run snapshot` | summaries of eight example projects (sheds and houses) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
@@ -60,3 +61,15 @@ the stud as the grid placed it (mm along the wall from its start). A header sect
 `unused` (the plan changed and nothing matches; a warning). A removed stud that breaks the spacing or leaves a
 sheet joint without a stud gives a warning with the rule. A pinned header that fails the calculation is an error,
 never replaced. The pin always stays in the project until the user removes it.
+
+## Structure (phase 6)
+
+`generate/house/stability.js` runs after the roof: wind per SS-EN 1991-1-4 (`structure/loads.js` `peakPressure`,
+vb and terrain from the project site, defaults and coefficients in `rules/structure.yaml` `wind`), then per
+load-bearing wall the worst stud (`structure/timber.js` `stud`: buckling about the strong axis with wind bending,
+eq. 6.23, and bearing on the bottom plate) and the post studs under a ridge beam, the racking of the house in both
+directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheathing, `racking`; sliding on the anchor
+bolts, extra bolts proposed by calculation) and the uplift of the roof against the truss/rafter anchors (`anchors`).
+Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into
+the standalone calculation report (button *Calculation report*). Snow and wind per municipality come from
+`rules/climate.yaml` (EKS 13, `verify: true`); the project can override both.
