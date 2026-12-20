@@ -26,21 +26,46 @@ Missing:
 3. **Trusses on an intermediate support** (*mellanstöd*) as a choice: the trusses are still designed by the truss
    maker; the app carries the support down. Today a span over the truss limit is only an error.
 
-## 2. Structure and variants
+## 2. Roof on a ridge beam (storey and a half, no trusses)
+
+Status (2026-12-20), the 1½ template (rafters on a limträ ridge beam, knee walls 1200): rafters 45 × 220 C24 c/c
+600 from the knee wall to the ridge beam 140 × 315 GL30c (spans 3000 + 4200 + 2400, joints over the posts), posts in
+the gables and in the interior walls j1 and j3, squash blocks in the floor, post studs below, down to the slab. At the
+template's 2.0 kN/m² everything passes; at **sk 2.5 kN/m²** the post studs under the inner post fail: 4 × 45 × 95 in
+the 95 interior walls j1 (upper) and i1 (ground), 45 kN, 104 % in compression perpendicular to the grain of the
+bottom plate.
+
+Missing:
+
+1. **Size the post studs by calculation.** The pack under a post is fixed at 4 studs (`ceil(post depth / 45)`); it
+   should grow with the load like the headers: more studs, a wider bottom plate or a glulam post down to the slab,
+   as a suggestion (a pinned choice stays and gets a message). Then the 1½ template passes at 2.5 kN/m² too.
+2. **Roof framing plan (K-01) labelled.** Rafters, ridge beam and posts are drawn but carry no text: add the rafter
+   section and spacing, the beam section, class, spans and joints, the post sections and positions. The note says
+   "Trusses are designed and delivered by the truss maker" also for a ridge-beam roof: give it its own note.
+3. **Section (A-03) labelled.** Name the ridge beam, the post line and the rafters in the cut. The ceiling note says
+   "500 loose-fill mineral wool (trusses 45 × 145 c/c 1200)" for a roof with a sloping ceiling under the rafters:
+   wrong, take the build-up of the roof that is there.
+4. **Number the posts.** Every post is called "ridge post 1" (the strip number) in the messages and the stud
+   labels; number them per position (post 1–4, or by the wall they stand on).
+
+These change the output and the drawings: a snapshot commit of their own and a look at `npm run sheets`.
+
+## 3. Structure and variants
 
 - A smaller or overhanging upper storey, dormers, hip and valley roofs, a lean-to roof against an existing building.
 - A beam in the intermediate floor instead of a wall; sound insulation by calculation.
 
-## 3. Drawings
+## 4. Drawings
 
 - A slab plan with the edge elements, thickenings and anchor bolts; junction details (base, eaves, window); a plot
   editor for the site plan.
 
-## 4. Electrical points
+## 5. Electrical points
 
 - Points of an upper storey; horizontal conduit runs through studs.
 
-## 5. Translations
+## 6. Translations
 
 - The messages of the checks, the catalogue names and the drawings are English in every language
   ([architecture.md](architecture.md#translations-phase-11)).
