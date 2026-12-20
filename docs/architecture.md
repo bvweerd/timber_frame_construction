@@ -50,6 +50,7 @@ functions over 150 lines.
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; screenshots in `tools/out/` |
+| `npm run i18n` | the texts of the UI (literal `t('…')`, `data-t` in `index.html`, choice labels, the names in `rules/` and the part and member names of every template) against `app/i18n/sv.json` and `nl.json`: none missing, none unused, no lost `{placeholder}` |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 
 ## Pins (phase 5)
@@ -110,6 +111,15 @@ its points (`pointsOf`, `building.electrical.points`: wall, u, n, z, face, data)
 after the roof, when every part of the walls exists: a box per wall point in the innermost frame on its side, tested
 against the wall's parts (`inside`) and openings, and a vertical drop that collects the members it crosses as holes or
 notches. Result `model.electrical`, drawn by `walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
+
+## Translations (phase 11)
+
+`ui/i18n.js` (from home_electrical_plans): the English text is the key, `t(text, vars)` looks it up in
+`app/i18n/<lang>.json`, `translateDom` fills the elements marked `data-t`. The language comes from `?lang=`, the
+saved choice or the browser; the select in the header saves it and reloads. Pass a literal to `t()` (not
+`t(a ? 'x' : 'y')`), so `npm run i18n` finds it. What stays English for now: the messages of the checks (they carry
+their numbers and rule references), the catalogue names (the shopping list has a Swedish name column) and the
+drawings.
 
 ## Drawings (phase 8)
 

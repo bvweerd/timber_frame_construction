@@ -228,6 +228,20 @@ try {
   await page.click('.tabs button[data-tab="walls"]');
   await page.screenshot({ path: path.join(out, 'app-walls.png'), fullPage: true });
   console.log(`ui: ${status0} → ${status1}`);
+  // phase 11: the Swedish and Dutch translations load without errors and translate the menu, tabs and status
+  for (const [lang, word, tab] of [['sv', 'delar', 'Inköpslista'], ['nl', 'onderdelen', 'Boodschappenlijst']]) {
+    const lp = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    lp.on('console', (m) => { if (m.type() === 'error') errors.push(`${lang}: ${m.text()}`); });
+    lp.on('pageerror', (e) => errors.push(`${lang}: ${e.stack}`));
+    await lp.goto(`http://localhost:${port}/app/?lang=${lang}`);
+    await lp.waitForFunction(() => /\d/.test(document.querySelector('#status')?.textContent ?? ''), null, { timeout: 15000 });
+    const st = await lp.textContent('#status');
+    if (!st.includes(word)) errors.push(`${lang}: status not translated (${st})`);
+    if (!(await lp.textContent('.tabs')).includes(tab)) errors.push(`${lang}: tabs not translated`);
+    await lp.screenshot({ path: path.join(out, `app-${lang}.png`) });
+    console.log(`ui: ${lang}: ${st}`);
+    await lp.close();
+  }
 } finally { await browser.close(); server.close(); }
 if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
 console.log('ui: ok');

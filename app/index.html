@@ -18,17 +18,18 @@
 <body>
   <header>
     <h1>Timber Frame Construction</h1>
-    <span class="tag">planning basis · in development</span>
+    <span class="tag" data-t>planning basis · in development</span>
     <nav>
-      <button id="undo" title="Ctrl+Z">Undo</button>
-      <button id="redo" title="Ctrl+Y">Redo</button>
-      <button id="new">New</button>
-      <label class="file">Open <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans"></label>
-      <button id="save">Save</button>
-      <button id="share">Share link</button>
-      <label class="file house-only" title="An image or PDF of a floor plan">Import plan <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
-      <button id="export-calc" title="Loads and every strength check as a printable report">Calculation report</button>
-      <button id="export-el" class="house-only" title="The floor plan as a home_electrical_plans project">Export for electrical plans</button>
+      <button id="undo" title="Ctrl+Z" data-t>Undo</button>
+      <button id="redo" title="Ctrl+Y" data-t>Redo</button>
+      <button id="new" data-t>New</button>
+      <label class="file"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
+      <button id="save" data-t>Save</button>
+      <button id="share" data-t>Share link</button>
+      <label class="file house-only" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
+      <button id="export-calc" title="Loads and every strength check as a printable report" data-t-title><span data-t>Calculation report</span></button>
+      <button id="export-el" class="house-only" title="The floor plan as a home_electrical_plans project" data-t-title><span data-t>Export for electrical plans</span></button>
+      <label class="lang"><select id="lang" aria-label="Language"></select></label>
     </nav>
   </header>
   <main>
@@ -36,26 +37,26 @@
     <section class="right">
       <div id="view3d"></div>
       <div class="layers">
-        <label><input type="checkbox" data-layer="framing" checked> framing</label>
-        <label><input type="checkbox" data-layer="cladding" checked> cladding</label>
-        <label><input type="checkbox" data-layer="roof" checked> roof</label>
-        <label><input type="checkbox" data-layer="floor" checked> floor</label>
-        <label><input type="checkbox" data-layer="sheets" checked> sheets</label>
-        <label><input type="checkbox" data-layer="insulation" checked> insulation</label>
-        <label><input type="checkbox" data-layer="other" checked> other</label>
+        <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
+        <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>
+        <label><input type="checkbox" data-layer="roof" checked> <span data-t>roof</span></label>
+        <label><input type="checkbox" data-layer="floor" checked> <span data-t>floor</span></label>
+        <label><input type="checkbox" data-layer="sheets" checked> <span data-t>sheets</span></label>
+        <label><input type="checkbox" data-layer="insulation" checked> <span data-t>insulation</span></label>
+        <label><input type="checkbox" data-layer="other" checked> <span data-t>other</span></label>
         <span id="status"></span>
       </div>
       <div class="tabs">
-        <button data-tab="checks" class="on">Checks</button>
-        <button data-tab="edit" class="house-only">Edit plan</button>
-        <button data-tab="plan">Floor plan</button>
-        <button data-tab="structure">Structure</button>
-        <button data-tab="energy" class="house-only">Energy</button>
-        <button data-tab="walls">Wall drawings</button>
-        <button data-tab="drawings">Drawing set</button>
-        <button data-tab="parts">Parts list</button>
-        <button data-tab="cutting">Cutting plan</button>
-        <button data-tab="shopping">Shopping list</button>
+        <button data-tab="checks" class="on" data-t>Checks</button>
+        <button data-tab="edit" class="house-only" data-t>Edit plan</button>
+        <button data-tab="plan" data-t>Floor plan</button>
+        <button data-tab="structure" data-t>Structure</button>
+        <button data-tab="energy" class="house-only" data-t>Energy</button>
+        <button data-tab="walls" data-t>Wall drawings</button>
+        <button data-tab="drawings" data-t>Drawing set</button>
+        <button data-tab="parts" data-t>Parts list</button>
+        <button data-tab="cutting" data-t>Cutting plan</button>
+        <button data-tab="shopping" data-t>Shopping list</button>
       </div>
       <div id="tab-checks" class="tab on"></div>
       <div id="tab-edit" class="tab"></div>
@@ -69,7 +70,7 @@
       <div id="tab-shopping" class="tab"></div>
     </section>
   </main>
-  <footer>A planning basis, not an approved design: the structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. © 2026 bvweerd – see LICENSE.</footer>
+  <footer data-t>A planning basis, not an approved design: the structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. © 2026 bvweerd – see LICENSE.</footer>
   <script type="module" src="js/ui/main.js"></script>
 </body>
 </html>

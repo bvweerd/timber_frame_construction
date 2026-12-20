@@ -34,6 +34,8 @@ approach (project JSON with `origin`/`pinned`, rules as YAML, layer tool, vendor
 | `app/js/ui/importer.js` | `app/js/ui/importer.js` | `fileToCanvas`, `canvasToDataUrl`; **changed**: calibration by the outside width instead of OCR of room names (OCR later) |
 | `app/js/core/planedit.js` | `app/js/ui/edit.js` | `jointAt`, `moveWall` (corners and T-junctions follow), openings keep their place; **changed**: mm with `[x, y]` points, and a dragged corner keeps the plan orthogonal |
 | `app/js/ui/planeditor.js` | `app/js/ui/canvas.js` (modes) | rewritten as a small SVG editor: select/drag, exterior and interior walls, door, window, room |
+| `app/js/ui/i18n.js` | `app/js/ui/i18n.js` | unchanged: `t(text, vars)` with the English text as key, `translateDom` for `data-t`, `data-t-title`, `data-t-placeholder` |
+| `tools/i18n.mjs` | `tools/i18n.mjs` | same checks (missing, unused, lost `{placeholders}`); **changed**: the keys also come from the part and member names of the generated templates and the names in `rules/` |
 | `tools/detect.mjs` | `tools/detect-check.mjs` | the drawing of test plans; **changed**: our generated houses, no pngjs (RGBA in memory), the house is generated from the result |
 
 `app/js/import/electrical.js` (the floor format ⇄ house project) is new: the electrical app draws walls as centre

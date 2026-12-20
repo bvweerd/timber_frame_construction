@@ -1,0 +1,60 @@
+// npm run i18n: collect the texts of the UI and report what app/i18n/sv.json and nl.json lack, no longer need, or
+// lose (a {placeholder} of the key missing in the translation). After tools/i18n.mjs of home_electrical_plans
+// (docs/provenance.md). The texts:
+//  - t('…') with a literal in app/js (not a template with ${…}), data-t / data-t-title in app/index.html
+//  - labels that are translated where they are shown: [key, 'Label'] pairs (options, modes, templates)
+//  - the names of the parts and the tab names the tables pass through t(): every part, shape and member name of the
+//    templates, as the generators make them
+//   node tools/i18n.mjs --list   all keys as JSON (to start a translation)   --all   every missing key   -v   unused keys
+// The messages of the checks stay English for now: they are made with their numbers in them (docs/plan.md phase 11).
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, cat, rules, project, run } from './lib.mjs';
+
+const keys = new Set();
+// not a text: an identifier (kingStud, wall_standard_195) or a name with a project id in it (Door d1)
+const ident = (s) => /^[a-z]+[A-Z]\w*$|^\w+_\w+$/.test(s) || /\b[dws]\d+$/.test(s);
+const add = (s) => { if (s && /\p{L}{2}/u.test(s) && !ident(s)) keys.add(s); };
+const files = [];
+(function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } })(path.join(ROOT, 'app/js'));
+const lit = /\bt\(\s*(['"])((?:\\.|(?!\1).)*?)\1\s*[,)]/g;
+for (const f of files) {
+  const src = fs.readFileSync(f, 'utf8');
+  for (const m of src.matchAll(lit)) add(m[2].replace(/\\'/g, "'"));
+  // [key, 'Label'] pairs of choices (options(), MODES, TEMPLATE_NAMES)
+  for (const m of src.matchAll(/\[\s*'[\w-]+',\s*'((?:\\'|[^'])+)'\s*\]/g)) if (/^[A-Za-z]/.test(m[1]) && /[a-z]{2}/.test(m[1])) add(m[1].replace(/\\'/g, "'"));
+  // the help of the plan editor: { mode: 'Text', … }
+  // number fields: num(id, 'Label', …)
+  for (const m of src.matchAll(/\bnum\(\s*'\w+',\s*'((?:\\'|[^'])+)'/g)) add(m[1]);
+  for (const m of src.matchAll(/\b(?:select|exterior|interior|door|window|room|stairs): '((?:\\'|[^'])+)'/g)) add(m[1]);
+}
+const html = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
+for (const m of html.matchAll(/<(\w+)[^>]*\sdata-t(?:\s[^>]*)?>([^<]+)</g)) add(m[2].trim());
+for (const m of html.matchAll(/title="([^"]+)"[^>]*data-t-title/g)) add(m[1]);
+// the names of the choices that come from rules/ (building types, build-ups, coverings, terrain, heating, ventilation)
+for (const v of [...Object.values(rules.buildingTypes), ...Object.values(rules.buildUps), ...Object.values(rules.structure.wind.terrain),
+  ...Object.values(rules.physics.heating.systems), ...Object.values(rules.physics.ventilation.systems)]) add(v.name);
+for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
+for (const k of ['door', 'window', 'auto', 'solid']) add(k);
+// the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
+for (const make of [project.friggebod, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.attefallshus, project.garage, project.extension]) {
+  const m = run(make(), cat, rules).model;
+  for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
+  for (const list of m.members?.values() ?? []) for (const x of list) add(x.name ?? x.role);
+}
+const all = [...keys].sort((a, b) => a.localeCompare(b));
+if (process.argv.includes('--list')) { console.log(JSON.stringify(Object.fromEntries(all.map((k) => [k, ''])), null, 1)); process.exit(0); }
+let bad = 0;
+for (const lang of ['sv', 'nl']) {
+  const f = path.join(ROOT, `app/i18n/${lang}.json`);
+  const dict = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+  const miss = all.filter((k) => !dict[k]);
+  const extra = Object.keys(dict).filter((k) => !k.startsWith('//') && !keys.has(k));
+  const ph = Object.entries(dict).filter(([k, v]) => !k.startsWith('//') && v && [...k.matchAll(/\{\w+\}/g)].some((m) => !v.includes(m[0])));
+  console.log(`${lang}: ${all.length} texts · ${miss.length} missing · ${extra.length} unused · ${ph.length} with lost placeholders`);
+  for (const m of miss.slice(0, process.argv.includes('--all') ? 1e9 : 15)) console.log(`  missing: ${m}`);
+  for (const [k] of ph) console.log(`  placeholder: ${k}`);
+  if (process.argv.includes('-v')) for (const e of extra) console.log(`  unused: ${e}`);
+  bad += miss.length + ph.length;
+}
+process.exit(bad ? 1 : 0);

@@ -17,9 +17,15 @@ import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
 import { planDxf } from '../output/dxf.js';
+import { t, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
-const t = (s) => s;                                   // translations follow in phase 11 (English is the key)
+// the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
+const params = new URLSearchParams(location.search);
+const lang = chooseLanguage(params.get('lang'), localStorage.getItem('tfc-lang'), navigator.languages ?? []);
+setLanguage(lang, lang === 'en' ? {} : await fetch(new URL(`../../i18n/${lang}.json`, import.meta.url)).then((r) => r.json()).catch(() => ({})));
+document.documentElement.lang = lang;
+translateDom();
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const KEY = 'tfc-project';
 
@@ -66,7 +72,7 @@ function form() {
   const levels = [B, ...(house ? B.storeys ?? [] : [])];
   const openings = levels.flatMap((S, k) => S.openings.map((o, i) => [o, i, k, house ? S.walls.map((w) => w.id) : WALLS])).map(([o, i, k, walls]) => `<tr data-i="${i}" data-s="${k}"><td>${o.id}${k ? `<br><label class="small" title="${t('a window of the upper storey in the gable, above the knee walls; framed with the roof')}"><input type="checkbox" data-o="gable" ${o.gable ? 'checked' : ''} ${o.kind === 'window' ? '' : 'disabled'}>${t('gable')}</label>` : ''}</td>
     <td><select data-o="wall">${walls.map((w) => `<option ${o.wall === w ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
-    <td><select data-o="kind">${['door', 'window'].map((k) => `<option ${o.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
+    <td><select data-o="kind">${['door', 'window'].map((k) => `<option value="${k}" ${o.kind === k ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></td>
     <td><input type="number" data-o="centre" value="${Math.round(o.centre)}" step="10"></td>
     <td><input type="number" data-o="width" value="${o.width}" step="100" min="500" max="5000"></td>
     <td><input type="number" data-o="height" value="${o.height ?? ''}" step="100" placeholder="auto"></td>
@@ -92,7 +98,7 @@ function form() {
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
-  const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${t(w.exterior ? 'exterior' : 'interior')}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>
+  const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${(w.exterior ? t('exterior') : t('interior'))}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>
     <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Draw and change them in the tab Edit plan, or import a plan image or a home_electrical_plans project.')}</p>` : '';
   $('#form').innerHTML = `
     <label>${t('Template')} <select id="template">${options(TEMPLATE_NAMES, project.template ?? (house ? (B.walls.length ? 'house' : 'blank') : 'friggebod'))}</select></label>
@@ -103,14 +109,14 @@ function form() {
     <label title="${t('sets the snow load and the wind speed from rules/climate.yaml (EKS maps; check them for the site)')}">${t('Municipality')} <select id="municipality">${options([['', '–'], ...rules.climate.municipalities.map((m) => [m.name, `${m.name} (sk ${m.sk}, vb ${m.vb})`])], project.site.municipality ?? '')}</select></label>
     <label title="${t('characteristic snow load on the ground for the municipality (EKS, table C-1)')}">${t('Snow load sk (kN/m²)')} <input type="number" data-path="site.snowLoad" value="${project.site.snowLoad}" min="0.5" max="6" step="0.5"></label>
     ${house ? `<label title="${t('reference wind speed for the municipality (EKS, map C-6)')}">${t('Wind speed vb (m/s)')} <input type="number" data-path="site.windSpeed" value="${project.site.windSpeed ?? rules.structure.wind.default_vb}" min="20" max="30" step="1"></label>
-    <label title="${t('terrain category, SS-EN 1991-1-4 table 4.1')}">${t('Terrain')} <select data-path="site.terrain">${options(Object.entries(rules.structure.wind.terrain).map(([k, v]) => [k, `${k}: ${v.name}`]), project.site.terrain ?? rules.structure.wind.default_terrain)}</select></label>` : ''}
+    <label title="${t('terrain category, SS-EN 1991-1-4 table 4.1')}">${t('Terrain')} <select data-path="site.terrain">${options(Object.entries(rules.structure.wind.terrain).map(([k, v]) => [k, `${k}: ${t(v.name)}`]), project.site.terrain ?? rules.structure.wind.default_terrain)}</select></label>` : ''}
     <label>${t('Safety class')} <select data-path="settings.safetyClass" data-number>${[1, 2, 3].map((k) => `<option ${project.settings.safetyClass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" data-path="heated" ${project.heated ? 'checked' : ''}> ${t('Heated (service class 1)')}</label>
     ${house && project.heated ? energyForm() : ''}
     <h3>${t('Doors and windows')}</h3>
     <table class="openings"><thead><tr><th></th><th>${t('Wall')}</th><th>${t('Kind')}</th><th title="${t('offset of the centre from the middle of the wall')}">${t('Centre')}</th><th>${t('Width')}</th><th>${t('Height')}</th><th>${t('Sill')}</th><th title="${t('header over the opening')}">${t('Header')}</th><th></th></tr></thead><tbody>${openings}</tbody></table>
     <button id="add-window">${t('+ window')}</button> <button id="add-door">${t('+ door')}</button>
-    <p class="small">${t(house ? 'Sizes in mm (rough opening). Centre: offset from the middle of the wall, along the wall from its start (a) to its end (b).' : 'Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>
+    <p class="small">${house ? t('Sizes in mm (rough opening). Centre: offset from the middle of the wall, along the wall from its start (a) to its end (b).') : t('Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>
     ${wallList}`;
 }
 
@@ -297,6 +303,11 @@ $('#share').addEventListener('click', async () => {
   history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); $('#status').textContent = t('Link copied to the clipboard.'); } catch { prompt(t('Copy this link'), url); }
 });
+
+// the language choice: saved, then the page reloads in it (every text is drawn again)
+const langSel = /** @type {HTMLSelectElement} */ ($('#lang'));
+langSel.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${v}</option>`).join('');
+langSel.addEventListener('change', () => { localStorage.setItem('tfc-lang', langSel.value); const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.href; });
 
 form();
 update();

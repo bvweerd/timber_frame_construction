@@ -12,7 +12,8 @@
     "detect": "node tools/detect.mjs",
     "pins": "node tools/pins.mjs",
     "calc-check": "node tools/calc-check.mjs",
-    "sheets": "node tools/sheets.mjs"
+    "sheets": "node tools/sheets.mjs",
+    "i18n": "node tools/i18n.mjs"
   },
   "devDependencies": {
     "js-yaml": "4.1.0"
