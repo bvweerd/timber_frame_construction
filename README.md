@@ -22,7 +22,8 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 > attefallshus, garage, extension, two storeys and a storey and a half with an intermediate floor and a stairs opening
 > by calculation ([docs/variants.md](docs/variants.md)). Phase 10 done: the points of a home_electrical_plans project come in on their walls
 > and go back unchanged; their boxes are checked against the framing and their conduits get holes in the wall drawings
-> ([docs/electrical.md](docs/electrical.md)). Next: translations and finishing (phase 11). See [docs/plan.md](docs/plan.md).
+> ([docs/electrical.md](docs/electrical.md)). Phase 11 done: the UI in English, Swedish and Dutch, room names read by OCR on
+> import, and a [landing page](index.html) with a gallery of the templates. See [docs/plan.md](docs/plan.md).
 
 ## Running locally
 
@@ -30,7 +31,8 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 python3 -m http.server 8000
 ```
 
-Run it in the repo root, then open <http://localhost:8000/app/>.
+Run it in the repo root, then open <http://localhost:8000/> (the landing page) or <http://localhost:8000/app/>.
+Add `?lang=sv` or `?lang=nl` for Swedish or Dutch, `?template=garage` (or another template) to start from one.
 
 ## Checks
 
@@ -39,7 +41,9 @@ npm install
 npm run check        # default + 300 random projects, then the layers
 npm run snapshot     # outputs unchanged
 npm run reference    # equal to Buildplans' tuinhuis (needs ../Buildplans)
-npm run ui           # browser smoke test
+npm run ui           # browser smoke test (also in sv and nl, the OCR import and the landing page)
+npm run i18n         # translations complete
+npm run gallery      # the pictures of the landing page
 ```
 
 ## Documentation

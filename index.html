@@ -4,9 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Timber Frame Construction</title>
-  <meta http-equiv="refresh" content="0; url=app/">
+  <meta name="description" content="Design a timber frame house the Swedish way: floor plan in, framing, drawings, cut list, shopping list and checks out.">
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; background: #fafafa; }
+    header { background: #3b2f22; color: #fff; padding: 2.5rem 1.5rem 2rem; }
+    header > div, main, footer { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0 0 .4rem; font-size: 2rem; font-weight: 600; }
+    header p { margin: 0 0 1.2rem; max-width: 46rem; color: #eadfcf; }
+    a.button { display: inline-block; padding: .55rem 1.1rem; border-radius: 4px; background: #f3e6d0; color: #3b2f22; text-decoration: none; font-weight: 600; margin: 0 .5rem .5rem 0; }
+    a.button.ghost { background: transparent; color: #fff; border: 1px solid #a8987f; font-weight: 400; }
+    main { padding: 1.5rem; }
+    h2 { font-size: 1.25rem; font-weight: 600; margin: 2rem 0 .8rem; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+    .gallery a { display: block; background: #fff; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; color: inherit; text-decoration: none; }
+    .gallery a:hover { border-color: #3b2f22; }
+    .gallery img { display: block; width: 100%; aspect-ratio: 16 / 10; background: #eef1f4; }
+    .gallery strong { display: block; padding: .6rem .8rem 0; font-weight: 600; }
+    .gallery span { display: block; padding: 0 .8rem .7rem; font-size: .9rem; color: #555; }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+    .steps li { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: .8rem 1rem; }
+    .steps b { display: block; margin-bottom: .2rem; }
+    .note { border-left: 3px solid #c08a3e; padding: .4rem .9rem; background: #fff; color: #444; }
+    footer { padding: 1rem 1.5rem 2rem; font-size: .85rem; color: #666; }
+    footer a, main a { color: #6b4a1f; }
+  </style>
 </head>
 <body>
-  <p>Design a timber frame house the Swedish way: <a href="app/">open the app</a>.</p>
+  <header>
+    <div>
+      <h1>Timber Frame Construction</h1>
+      <p>Design a timber frame house (<i>träregelstomme</i>) the Swedish way: draw or import a floor plan, and get the
+        framing, joists and roof, wall drawings, an A3 drawing set, a cut list, a priced shopping list and checks of
+        strength, energy and moisture.</p>
+      <a class="button" href="app/">Open the app</a>
+      <a class="button ghost" href="app/?template=blank">Start from an empty plan</a>
+      <a class="button ghost" href="https://github.com/bvweerd/timber_frame_construction">Source and documentation</a>
+    </div>
+  </header>
+  <main>
+    <h2>Start from an example</h2>
+    <div class="gallery">
+      <a href="app/?template=house"><img src="gallery/house.jpg" alt="One-storey house with a gable roof" loading="lazy"><strong>House, one storey</strong><span>120 m² on a slab, trusses, service cavity</span></a>
+      <a href="app/?template=twostorey"><img src="gallery/twostorey.jpg" alt="Two-storey house" loading="lazy"><strong>House, two storeys</strong><span>intermediate floor and stairs opening by calculation</span></a>
+      <a href="app/?template=storeyhalf"><img src="gallery/storeyhalf.jpg" alt="Storey and a half with gable windows" loading="lazy"><strong>Storey and a half (1½)</strong><span>knee walls, sloping ceiling, limträ ridge beam</span></a>
+      <a href="app/?template=crawl"><img src="gallery/crawl.jpg" alt="House on a crawl space" loading="lazy"><strong>House on a crawl space</strong><span>timber floor on joists, block foundation wall</span></a>
+      <a href="app/?template=attefallshus"><img src="gallery/attefallshus.jpg" alt="Attefallshus" loading="lazy"><strong>Attefallshus</strong><span>30 m², heated; an anmälan instead of a bygglov</span></a>
+      <a href="app/?template=garage"><img src="gallery/garage.jpg" alt="Garage with a sectional door" loading="lazy"><strong>Garage</strong><span>unheated, sectional door, sheet metal roof</span></a>
+      <a href="app/?template=extension"><img src="gallery/extension.jpg" alt="Extension against an existing house" loading="lazy"><strong>Extension</strong><span>against an existing wall (attefallstillbyggnad)</span></a>
+      <a href="app/?template=friggebod"><img src="gallery/friggebod.jpg" alt="Garden shed" loading="lazy"><strong>Garden shed (friggebod)</strong><span>3.6 × 2.5 m, the shed of Buildplans</span></a>
+    </div>
+
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>1 · The plan</b>Draw the walls, doors, windows and rooms, or import a plan image or PDF (walls, openings and room names are read) or a project of the electrical planner.</li>
+      <li><b>2 · The suggestion</b>The app frames every wall, floor and roof by Swedish practice and sizes headers, studs, joists and beams by calculation for the snow and wind of your municipality.</li>
+      <li><b>3 · Your choices</b>Change the build-ups, roof and foundation, or move a stud by hand: your edits are pinned and stay through every new run.</li>
+      <li><b>4 · The documents</b>Wall drawings, the A3 drawing set (PDF and DXF), calculation report, energy and moisture checks, cut list and shopping list with prices.</li>
+    </ol>
+
+    <h2>Before you build</h2>
+    <p class="note">A planning basis, not an approved design: every value is checked against the rule it names, and the
+      structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. The app is in
+      English, Swedish and Dutch (choose in its header).</p>
+  </main>
+  <footer>
+    © 2026 bvweerd – personal, non-commercial use allowed, see <a href="LICENSE">LICENSE</a>. Built on
+    <a href="https://github.com/bvweerd/Buildplans">Buildplans</a> and
+    <a href="https://github.com/bvweerd/home_electrical_plans">home_electrical_plans</a>.
+  </footer>
 </body>
 </html>

@@ -52,7 +52,7 @@ async function planPng(page, floor, s = 50) {
 // Playwright: the project's own if installed, else the one installed globally (require resolves both)
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json', '.jpg': 'image/jpeg' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
@@ -260,6 +260,21 @@ try {
   await page.click('.tabs button[data-tab="walls"]');
   await page.screenshot({ path: path.join(out, 'app-walls.png'), fullPage: true });
   console.log(`ui: ${status0} → ${status1}`);
+  // phase 11: the landing page shows the gallery, and a picture opens its template in the app
+  {
+    const lp = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    lp.on('pageerror', (e) => errors.push(`landing page: ${e.stack}`));
+    await lp.goto(`http://localhost:${port}/`);
+    await lp.waitForLoadState('networkidle');
+    const pics = await lp.$$eval('.gallery img', (l) => l.map((i) => /** @type {HTMLImageElement} */ (i).naturalWidth));
+    if (pics.length !== 8 || pics.some((w) => !w)) errors.push(`landing page: ${pics.filter((w) => w).length} of ${pics.length} pictures`);
+    await lp.screenshot({ path: path.join(out, 'landing.png'), fullPage: true });
+    await lp.click('a[href="app/?template=garage"]');
+    await lp.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? ''), null, { timeout: 20000 });
+    if ((await lp.$eval('#template', (x) => /** @type {HTMLSelectElement} */ (x).value)) !== 'garage' || lp.url().includes('template=')) errors.push(`landing page: the garage link opened ${lp.url()}`);
+    console.log(`ui: landing page with ${pics.length} pictures; garage: ${await lp.textContent('#status')}`);
+    await lp.close();
+  }
   // phase 11: the Swedish and Dutch translations load without errors and translate the menu, tabs and status
   for (const [lang, word, tab] of [['sv', 'delar', 'Inköpslista'], ['nl', 'onderdelen', 'Boodschappenlijst']]) {
     const lp = await browser.newPage({ viewport: { width: 1400, height: 900 } });

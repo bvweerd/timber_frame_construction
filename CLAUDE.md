@@ -40,5 +40,6 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 
 `npm run check`, `npm run snapshot`, `npm run reference`; after changes to the import `npm run detect`; after
 changes to the framing or the pins `npm run pins`; after changes to the drawings `npm run sheets` (look at `tools/out/sheets/`); after UI changes `npm run ui` (and look at the
-screenshots in `tools/out/`). A deliberate change of output gets its own snapshot commit
+screenshots in `tools/out/`) and `npm run i18n` (a new text gets its Swedish and Dutch translation at once); after a
+change that shows in 3D `npm run gallery` (look at `gallery/`). A deliberate change of output gets its own snapshot commit
 (`npm run snapshot -- --update`).

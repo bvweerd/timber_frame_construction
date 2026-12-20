@@ -49,8 +49,9 @@ functions over 150 lines.
 | `npm run snapshot` | summaries of eight example projects (sheds and houses) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
-| `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; screenshots in `tools/out/` |
+| `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
 | `npm run i18n` | the texts of the UI (literal `t('…')`, `data-t` in `index.html`, choice labels, the names in `rules/` and the part and member names of every template) against `app/i18n/sv.json` and `nl.json`: none missing, none unused, no lost `{placeholder}` |
+| `npm run gallery` | every template opened in the app by `?template=`, its 3D view cropped to the model and saved as `gallery/<template>.jpg` for the landing page (no errors in any) |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 
 ## Pins (phase 5)
