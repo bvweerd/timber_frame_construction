@@ -22,7 +22,7 @@ for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(lit)) add(m[2].replace(/\\'/g, "'"));
   // [key, 'Label'] pairs of choices (options(), MODES, TEMPLATE_NAMES)
-  for (const m of src.matchAll(/\[\s*'[\w-]+',\s*'((?:\\'|[^'])+)'\s*\]/g)) if (/^[A-Za-z]/.test(m[1]) && /[a-z]{2}/.test(m[1])) add(m[1].replace(/\\'/g, "'"));
+  for (const m of src.matchAll(/\[\s*'[\w-]+',\s*'((?:\\'|[^'])+)'\s*\]/g)) if (/^[A-Za-z]/.test(m[1]) && /[a-z]{2}/.test(m[1]) && m[1].length > 3) add(m[1].replace(/\\'/g, "'"));
   // the help of the plan editor: { mode: 'Text', … }
   // number fields: num(id, 'Label', …)
   for (const m of src.matchAll(/\bnum\(\s*'\w+',\s*'((?:\\'|[^'])+)'/g)) add(m[1]);

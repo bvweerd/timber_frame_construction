@@ -33,6 +33,22 @@ function planBmp(floor, s = 50) {
   return buf;
 }
 
+/** The same plan as a PNG with the room names and an area under each, written by the browser: the image for OCR. */
+async function planPng(page, floor, s = 50) {
+  const xs = floor.walls.flatMap((w) => [w.a.x, w.b.x]), ys = floor.walls.flatMap((w) => [w.a.y, w.b.y]);
+  const x0 = Math.min(...xs) - 1.5, y0 = Math.min(...ys) - 1.5;
+  const mid = (r, k) => r.poly.reduce((a, q) => a + q[k], 0) / r.poly.length;
+  const names = floor.rooms.map((r) => ({ text: r.name, x: (mid(r, 'x') - x0) * s, y: (mid(r, 'y') - y0) * s }));
+  const png = await page.evaluate(async ({ b64, names }) => {
+    const img = new Image(); img.src = `data:image/bmp;base64,${b64}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.fillStyle = '#000'; g.textAlign = 'center';
+    for (const n of names) { g.font = '17px sans-serif'; g.fillText(n.text, n.x, n.y); g.font = '13px sans-serif'; g.fillText('12,5 m²', n.x, n.y + 20); }
+    return c.toDataURL('image/png').split(',')[1];
+  }, { b64: planBmp(floor, s).toString('base64'), names });
+  return Buffer.from(png, 'base64');
+}
+
 // Playwright: the project's own if installed, else the one installed globally (require resolves both)
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -134,7 +150,7 @@ try {
   if ((await page.textContent('#status')) === drawn) errors.push('undo did not change the result');
   // import a plan image of the reference house; the calibration asks for the outside width
   page.removeAllListeners('dialog');
-  page.on('dialog', (d) => d.accept(d.type() === 'prompt' && d.message().startsWith('Width') ? '12118' : undefined));
+  page.on('dialog', (d) => (d.type() === 'confirm' && d.message().startsWith('Read the room names') ? d.dismiss() : d.accept(d.type() === 'prompt' && d.message().startsWith('Width') ? '12118' : undefined)));
   const bmp = path.join(out, 'plan-import.bmp');
   fs.writeFileSync(bmp, planBmp(toFloor(project.referenceHouse(), rules.buildUps)));
   await page.setInputFiles('#import', bmp);
@@ -145,6 +161,22 @@ try {
   if (ext !== 4) errors.push(`imported plan: ${ext} exterior walls instead of 4 (${imported})`);
   await page.screenshot({ path: path.join(out, 'app-import.png') });
   console.log(`ui: drawn ${drawn}; imported ${imported}`);
+  // the same plan with room names: OCR (Tesseract from the CDN) names the rooms; skipped without a network
+  if (!process.env.NO_OCR) {
+    page.removeAllListeners('dialog');
+    page.on('dialog', (d) => d.accept(d.type() === 'prompt' && d.message().startsWith('Width') ? '12118' : undefined));
+    const floor = toFloor(project.referenceHouse(), rules.buildUps), png = path.join(out, 'plan-import-names.png');
+    fs.writeFileSync(png, await planPng(page, floor));
+    await page.setInputFiles('#import', png);
+    await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts') && document.querySelector('#tab-edit.on'), null, { timeout: 180000 });
+    await page.click('.tabs button[data-tab="plan"]');
+    const planHtml = await page.innerHTML('#tab-plan');
+    const named = floor.rooms.filter((r) => planHtml.includes(`>${r.name}<`)).map((r) => r.name);
+    if (named.length < floor.rooms.length - 1) errors.push(`OCR of room names: ${named.length} of ${floor.rooms.length} rooms named (${named.join(', ')})`);
+    await page.screenshot({ path: path.join(out, 'app-import-ocr.png'), fullPage: true });
+    console.log(`ui: OCR named ${named.length} of ${floor.rooms.length} rooms: ${named.join(', ')}`);
+    await page.click('.tabs button[data-tab="checks"]');
+  }
   page.removeAllListeners('dialog');
   page.on('dialog', (d) => d.accept());
   // the variant templates (phase 9): each loads without errors or warnings and shows in 3D

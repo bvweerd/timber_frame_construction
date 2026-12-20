@@ -2,7 +2,7 @@
 // Walls are rasterised on a 5 cm grid, openings count as closed, the click cell is flood-filled; a fill that
 // reaches the border means the walls are not closed.
 import { traceRegion } from './detect.js';
-import { bbox, simplify, area } from './geom2d.js';
+import { bbox, simplify, area, pointInPoly } from './geom2d.js';
 
 const CELL = 0.05;
 
@@ -54,4 +54,30 @@ export function roomAt(floor, p, { cell = CELL } = {}) {
   const snap = (v, list) => list.reduce((best, f) => (Math.abs(f - v) <= cell && (best == null || Math.abs(f - v) < Math.abs(best - v)) ? f : best), null) ?? v;
   for (const q of poly) { q.x = Math.round(snap(q.x, faces.x) * 1000) / 1000; q.y = Math.round(snap(q.y, faces.y) * 1000) / 1000; }
   return area(poly) > 0.5 ? poly : null;
+}
+
+/** A word of a room name: two letters or more and not a unit (Sovrum, Kök), or a number of one or two digits (the 2
+ * of Sovrum 2); not an area, a size or a level (12,5 m², 125m, 3600, +0, ca). */
+const NAME_WORD = (w) => (/\p{L}{2}/u.test(w) && !/\d/.test(w) && !/^(?:m[²2]|mm|cm|ca|c:a|kvm|rok|bta|boa)$/i.test(w)) || /^\d{1,2}$/.test(w);
+
+/**
+ * Room names from text read in the plan (OCR): the words whose centre lies in a room, in reading order (lines of
+ * about one word height, top to bottom, left to right), without areas and sizes; at most the first two lines.
+ * A room that has a name keeps it. rooms: [{ poly: [{x, y}], name? }]; labels: [{ text, x, y, h? }] in the same
+ * units as the polygons (y down, as in the image). Returns the number of rooms named.
+ */
+export function nameRooms(rooms, labels) {
+  let n = 0;
+  for (const r of rooms) {
+    if (r.name) continue;
+    const words = labels.filter((l) => pointInPoly(l, r.poly) && NAME_WORD(l.text.trim()));
+    if (!words.some((w) => /\p{L}{2}/u.test(w.text))) continue;
+    const h = Math.max(...words.map((w) => w.h ?? 0)) || 0.25;
+    words.sort((a, b) => a.y - b.y);
+    const lines = [];
+    for (const w of words) { const L = lines.find((l) => Math.abs(l.y - w.y) < h * 0.6); if (L) L.words.push(w); else lines.push({ y: w.y, words: [w] }); }
+    const name = lines.slice(0, 2).map((l) => l.words.sort((a, b) => a.x - b.x).map((w) => w.text.trim()).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
+    if (name) { r.name = name.charAt(0).toUpperCase() + name.slice(1); n++; }
+  }
+  return n;
 }

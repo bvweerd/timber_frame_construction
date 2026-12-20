@@ -1,8 +1,9 @@
 // Floor plan import in the browser: an image or PDF → pixels → detection (import/detect.js) → a house
 // (import/electrical.js). fileToCanvas and canvasToDataUrl are ported from home_electrical_plans
-// app/js/ui/importer.js (docs/provenance.md); pdf.js is loaded from a CDN only when a PDF is opened. Reading room
-// names with OCR (Tesseract) as there follows later; imported rooms are named "Room n".
+// app/js/ui/importer.js (docs/provenance.md), and so is ocrLabels; pdf.js and Tesseract.js are loaded from a CDN only
+// when needed. The words read inside a room name it (import/rooms.js nameRooms); without OCR it is "Room n".
 import { detectPlan } from '../import/detect.js';
+import { nameRooms } from '../import/rooms.js';
 import { fromFloor, scaleFloor, outsideSize } from '../import/electrical.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
@@ -37,6 +38,20 @@ export async function fileToCanvas(file, { page = 1 } = {}) {
   return c;
 }
 
+/** OCR words with their centre and height in pixels. Returns [] if Tesseract cannot be loaded. */
+export async function ocrLabels(canvas, onProgress = () => {}) {
+  let T;
+  try { T = (await import(TESSERACT)).default; } catch { return []; }
+  const worker = await T.createWorker(['swe', 'eng'], 1, { logger: (m) => m.progress != null && onProgress(m.status, m.progress) });
+  try {
+    const { data } = await worker.recognize(canvas);
+    const words = (data.words ?? []).filter((w) => w.confidence > 55 && /[\p{L}\d]/u.test(w.text));
+    return words.map((w) => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }));
+  } catch { return []; } finally {
+    await worker.terminate();
+  }
+}
+
 /** Background image as a compact data URL (JPEG). */
 export function canvasToDataUrl(canvas, maxSide = 2000) {
   const k = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
@@ -50,13 +65,18 @@ export function canvasToDataUrl(canvas, maxSide = 2000) {
 
 /**
  * Import a plan image: detect, ask for one known size (calibration), make the house.
- * @param {File} file @param {any} rules @param {{ exterior: string, interior: string, ask: (q: string, def: string) => string|null }} o
+ * @param {File} file @param {any} rules @param {{ exterior: string, interior: string, ask: (q: string, def: string) => string|null, ocr?: boolean, onProgress?: (s: string, p: number) => void }} o
  */
-export async function importImage(file, rules, { exterior, interior, ask }) {
+export async function importImage(file, rules, { exterior, interior, ask, ocr = true, onProgress = () => {} }) {
   const canvas = await fileToCanvas(file);
   const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
   let det = detectPlan(img);
   if (!det.walls.length) return { project: null, messages: ['No walls were found in the image.'] };
+  // room names: the text read in the image, in metres like the rooms (before the calibration scales both)
+  if (ocr && det.rooms.length) {
+    const labels = await ocrLabels(canvas, onProgress);
+    nameRooms(det.rooms, labels.map((l) => ({ text: l.text, x: l.x / det.scale, y: l.y / det.scale, h: l.h / det.scale })));
+  }
   // calibration: the detected scale assumes 0.85 m doors; the user gives the real width of the building
   const [W] = outsideSize(det);
   const given = Number(ask('Width of the building from outside to outside (mm), as written on the plan:', String(Math.round(W * 100) * 10)));

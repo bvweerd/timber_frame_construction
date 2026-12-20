@@ -59,6 +59,12 @@ let project = initial(), res = null, firstView = true, lastParts = 0;
 const viewer = new Viewer($('#view3d'));
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
+// ?template=… (the gallery): start from that template; the project there was before stays one Undo away
+if (TEMPLATES[params.get('template') ?? '']) {
+  const key = /** @type {string} */ (params.get('template'));
+  undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key };
+  const u = new URL(location.href); u.searchParams.delete('template'); history.replaceState(null, '', u.href);
+}
 const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); form(); update(); };
 const editor = new PlanEditor($('#tab-edit'), { project: () => project, rules, t, change, commit: () => { form(); update(); } });
@@ -264,7 +270,8 @@ $('#import').addEventListener('change', async (e) => {
   $('#status').textContent = t('Reading the plan …');
   try {
     const bu = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
-    const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d) });
+    const ocr = confirm(t('Read the room names in the image (OCR)? The first time this downloads about 20 MB.'));
+    const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
     if (!r.project) throw new Error(r.messages.join(' '));
     change(); project = r.project; editor.background = r.background; firstView = true; form(); update();
     for (const b of document.querySelectorAll('.tabs button')) /** @type {HTMLElement} */ (b).classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === 'edit');
