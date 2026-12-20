@@ -1,6 +1,6 @@
 # Plan: online design tool for timber frame construction (Sweden)
 
-Status: 2026-12-20 · phases 1–11 done (core ported, reference test equal; house model; floor plan editor and import; roof; pins; structure with wind, studs, racking, anchors and the calculation report; U-values, energy and moisture; the A3 drawing set and DXF; variants with 2 and 1½ storeys; the points of home_electrical_plans in the framing), phase 11 done (the UI in Swedish and Dutch, room names by OCR, landing page with a gallery). Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
+Status: 2026-12-20 · phases 1–11 done (core ported, reference test equal; house model; floor plan editor and import; roof; pins; structure with wind, studs, racking, anchors and the calculation report; U-values, energy and moisture; the A3 drawing set and DXF; variants with 2 and 1½ storeys; the points of home_electrical_plans in the framing), phase 11 done (the UI in Swedish and Dutch, room names by OCR, landing page with a gallery); what is missing or next: [open-work.md](open-work.md). Basis and inspiration: [Buildplans](https://github.com/bvweerd/Buildplans)
 (parametric timber model, cutting plan, working drawings, assembly instructions, checks) and
 [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) (floor plan editor, import, suggestion
 engine with *pinned* edits, rules as data).

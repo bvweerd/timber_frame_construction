@@ -1,7 +1,7 @@
 # Working agreements
 
 A browser app that designs Swedish timber frame houses: floor plan in → slab, wall frames, roof, build-ups out →
-drawings, cut lists, a priced shopping list and checks. See README.md and `docs/`: `plan.md` (goal, phases),
+drawings, cut lists, a priced shopping list and checks. See README.md and `docs/`: `plan.md` (goal, phases), `open-work.md` (what is missing or next),
 `architecture.md` (layers, tools), `provenance.md` (what was ported from Buildplans), `glossary.md`.
 
 ## Language

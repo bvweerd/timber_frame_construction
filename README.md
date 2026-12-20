@@ -50,6 +50,7 @@ npm run gallery      # the pictures of the landing page
 
 - [CLAUDE.md](CLAUDE.md): working agreements
 - [docs/plan.md](docs/plan.md): goal, outputs, data model, phases
+- [docs/open-work.md](docs/open-work.md): what is missing or next
 - [docs/architecture.md](docs/architecture.md): layers, data flow, tools
 - [docs/provenance.md](docs/provenance.md): what was ported from Buildplans
 - [docs/glossary.md](docs/glossary.md): English, Swedish and Dutch terms
