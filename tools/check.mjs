@@ -93,6 +93,12 @@ for (const sk of [1.0, 2.0]) {
   const g = project.twoStorey(); g.building.stairs = 'cut';
   const rg = run(g, cat, rules).model;
   if (rg.layout.stairs?.stringer.kind !== 'solid' || !rg.parts.some((d) => d.name === 'Stair wall stud') || rg.messages.some((m) => m.type === 'error')) fails.push('stairs: the cut stringers on stud walls are not built cleanly');
+  for (const turn of ['auto', 'left', 'right']) {   // the quarter landing: a frame, two flights, the risers add up, no errors
+    const q = project.twoStorey(); Object.assign(q.building.storeys[0].stairs, { shape: 'quarter', turn });
+    const rq = run(q, cat, rules).model, Q = rq.layout.stairs;
+    if (Q?.shape !== 'quarter' || Q.n1 + Q.n2 !== Q.n || !rq.parts.some((d) => d.name === 'Stair landing joist') || rq.messages.some((m) => m.type === 'error')) fails.push(`stairs: the quarter landing (${turn}) is not built cleanly`);
+    if (turn === 'auto' && (Q.headroom < 2000 || rq.messages.some((m) => m.type === 'warning' && m.code === 'storey.stairs'))) fails.push('stairs: the automatic quarter landing does not find headroom and room in front of the bottom step');
+  }
   const p = project.twoStorey(); p.building.stairs = 'bought';
   const rb = run(p, cat, rules).model;
   if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fails.push('stairs: a bought stair is not an item only');

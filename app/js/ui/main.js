@@ -88,7 +88,11 @@ function form() {
   // the end of the opening where the stair arrives upstairs: auto (the one with room at both ends) or one of the short sides
   const stairTop = (st) => {
     const along = Math.abs(st.x1 - st.x0) >= Math.abs(st.y1 - st.y0);
-    return `<label title="${t('the end of the stairs opening where the stair arrives upstairs; the flight runs down from there along the opening')}">${t('Stair arrives at')} <select data-path="building.storeys.0.stairs.top">${options([['auto', 'auto'], ...(along ? [['x0', 'left end (x0)'], ['x1', 'right end (x1)']] : [['y0', 'front end (y0)'], ['y1', 'back end (y1)']])], st.top ?? 'auto')}</select></label>`;
+    const top = `<label title="${t('the end of the stairs opening where the stair arrives upstairs; the flight runs down from there along the opening')}">${t('Stair arrives at')} <select data-path="building.storeys.0.stairs.top">${options([['auto', 'auto'], ...(along ? [['x0', 'left end (x0)'], ['x1', 'right end (x1)']] : [['y0', 'front end (y0)'], ['y1', 'back end (y1)']])], st.top ?? 'auto')}</select></label>`;
+    if ((B.stairs ?? rules.framing.house.storey.stairs.kind) !== 'site') return top;   // the quarter landing comes with housed treads
+    const shape = `<label title="${t('straight: one flight along the opening; quarter landing: a square landing (vilplan) low down and a short flight turning 90°, for a hall too short for a straight stair')}">${t('Stair shape')} <select data-path="building.storeys.0.stairs.shape">${options([['straight', 'straight'], ['quarter', 'quarter landing (kvartsvilplan)']], st.shape ?? 'straight')}</select></label>`;
+    if (st.shape !== 'quarter') return top + shape;
+    return `${top}${shape}<label title="${t('auto: the turn with room in front of the bottom step and headroom over the landing')}">${t('Turn')} <select data-path="building.storeys.0.stairs.turn">${options([['auto', 'auto'], ['left', 'left'], ['right', 'right']], st.turn ?? 'auto')}</select></label><label title="${t('the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step')}">${t('Risers below the landing')} <select data-path="building.storeys.0.stairs.landing">${options([['auto', 'auto'], ...[1, 2, 3, 4, 5, 6].map((k) => [String(k), String(k)])], String(st.landing ?? 'auto'))}</select></label>`;
   };
   const buildUps = (interior) => options(Object.entries(rules.buildUps).filter(([, v]) => !!v.interior === interior).map(([k, v]) => [k, v.name]), B.buildUps?.[interior ? 'interior' : 'exterior']);
   const size = house
@@ -231,7 +235,7 @@ $('#form').addEventListener('change', (e) => {
   }
   if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
-  if (el.dataset.path === 'building.roof.structure') form();      // the truss support shows with trusses only
+  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
     const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;

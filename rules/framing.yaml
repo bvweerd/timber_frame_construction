@@ -74,6 +74,11 @@ house:
       tread: 40x625                 # limfog furu shelf board 40 × 625, ripped to going + nosing (plansteg)
       housing_mm: 12                # routed housing (spår) for each tread end in the stringer, 10–15 mm (practice: joiner's stair)
       housing_below_mm: 15          # wood left under the back corner of a tread (perpendicular to the stringer), practice
+      # quarter landing (kvartsvarvstrappa, stairs.shape: quarter): a square landing as wide as the stair (BBR 8:232),
+      # a frame of rims and a middle joist on four posts, decked with limfog; risers below it and the turn chosen
+      # for headroom and walls unless the user sets stairs.landing / stairs.turn
+      landing_joist: 45x220         # C24 rims and joist (ripped when the landing is low), checked by calculation
+      landing_post: 45x145          # C24 post beside the rim at each corner, on the floor with an angle bracket
       strip: 45x70                  # child-safety strip (barnsäkerhetslist) under the nosing, ripped to the height needed
       open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (Boverket, BBR 8:232 vägledning: child safety)
       dead_load_kn_m2: 0.5          # treads, cleats and strips per m² of the stair plan (40 mm pine ≈ 0.2 + cleats; on the safe side)

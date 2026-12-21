@@ -80,6 +80,15 @@ default, limträ stringers with housed treads; `cut`, cut stringers of konstrukt
   and for Qk 2.0 kN at midspan (local, 6.2.1 (4)); a child-safety strip under every nosing so the open rise is under
   100 mm (Boverket, barnsäkerhet). Angle brackets to the header and the floor; a railing along the open sides, a
   handrail where a side is against a wall. The cutting plan rips two treads side by side from one board (`rip_lanes`).
+- **Quarter landing** (*kvartsvilplan*, `stairs.shape: 'quarter'`, with `site` only; `stairs.turn` left/right/auto,
+  `stairs.landing` the risers below it or auto; `stairquarter.js`): the upper flight arrives as before, a square
+  landing as wide as the stair (BBR 8:232) sits at its foot and a short lower flight turns 90° off it. Auto takes the
+  highest landing (fewest risers) with no wall in the way, ≥ 2000 mm headroom along the walking line outside the
+  opening and ≥ 700 mm in front of the bottom step; otherwise a warning, and a chosen turn or landing is kept. The
+  landing is a frame of 45 × 220 rims and a middle joist (ripped when it stands lower; checked as a joist), posts
+  45 × 145 at the free corners when it stands above the floor, angle brackets to the floor, a deck of limfog strips
+  screwed from above (plugged). The upper stringers stand on the landing rim; the lower ones run from the floor to it.
+  Two-storey template: 2 risers below the landing at 366 mm, 13 above, turning right, headroom 2093 mm.
 - **Drawing** K-0n *Stair*: a side view (rises and goings, the floor edge with the headroom, the stringer cuts), a
   section across a tread with the free width, the cut list and notes; the plans show every tread and the walking
   line with the arrow up.
@@ -100,8 +109,7 @@ thermal bridge at the rim joist (ψ 0.02 W/mK, `physics.yaml`, `verify`).
 opening), levels of the floor in the elevations and the section, K-02 the floor framing plan of the upper storey,
 the wall drawings of both storeys (raked walls with their sloping members).
 
-**Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding or quarter-landing stair
-(the flight is straight), risers (*sättsteg*: closed stair), a beam in the
+**Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding stair, risers (*sättsteg*: closed stair), a beam in the
 floor instead of a load-bearing wall (glulam by calculation), sound insulation by calculation (R'w, L'n,w).
 
 ## Rafters with the floor as tie (sparrtak)

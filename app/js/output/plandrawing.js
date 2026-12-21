@@ -51,16 +51,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     const along = b - a >= d - c, n = Math.max(2, Math.round((along ? b - a : d - c) / 250));
     out.push(`<rect x="${X(a).toFixed(1)}" y="${Y(d).toFixed(1)}" width="${((b - a) * s).toFixed(1)}" height="${((d - c) * s).toFixed(1)}" fill="none" stroke="#333" stroke-width="0.8"${storey ? ' stroke-dasharray="6 3"' : ''}><title>${esc(t(storey ? 'opening in the floor for the stairs' : 'stairs'))}</title></rect>`);
     const F = L.stairs;
-    if (F) {
-      // the flight built on site: every tread (above the cut dashed in the ground plan), the walking line with an arrow up
-      // the upper plan shows the flight only where it is seen through the opening (below the floor it is hidden)
-      const from = storey ? Math.max(0, F.aEdge) : 0;
-      F.treads.forEach((q, j) => (storey && j * F.going - F.nosing < from - 1) || out.push(`<polygon points="${q.map(P).join(' ')}" fill="none" stroke="#555" stroke-width="0.5"${!storey && (j + 1) * F.rise > CUT ? ' stroke-dasharray="4 3"' : ''}/>`));
-      const m0 = [F.o[0] + F.v[0] * F.width / 2 + F.e[0] * from, F.o[1] + F.v[1] * F.width / 2 + F.e[1] * from], m1 = [m0[0] + F.e[0] * (F.run - from), m0[1] + F.e[1] * (F.run - from)];
-      const ah = [m1[0] - F.e[0] * 180 + F.v[0] * 90, m1[1] - F.e[1] * 180 + F.v[1] * 90], ah2 = [m1[0] - F.e[0] * 180 - F.v[0] * 90, m1[1] - F.e[1] * 180 - F.v[1] * 90];
-      out.push(`<polyline points="${[m0, m1].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><polyline points="${[ah, m1, ah2].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><circle cx="${X(m0[0]).toFixed(1)}" cy="${Y(m0[1]).toFixed(1)}" r="3" fill="#333"/>`);
-      out.push(`<text x="${X(m0[0] + F.e[0] * 400).toFixed(1)}" y="${(Y(m0[1] + F.e[1] * 400) - 6).toFixed(1)}" text-anchor="middle" font-size="9" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(`${F.n} × ${F.rise.toFixed(0)} / ${F.going}`)}</text>`);
-    }
+    if (F) out.push(...flightPlan(F, { a, b, c, d, storey, P, X, Y }));
     for (let k = 1; k < (F ? 0 : n); k++) {
       const f = k / n;
       out.push(along ? `<line x1="${X(a + f * (b - a)).toFixed(1)}" y1="${Y(c).toFixed(1)}" x2="${X(a + f * (b - a)).toFixed(1)}" y2="${Y(d).toFixed(1)}" stroke="#777" stroke-width="0.4"/>`
@@ -158,4 +149,33 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   out.push(`<text x="12" y="${(H - 10).toFixed(0)}" font-size="10">${esc(t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'))}</text>`);
   out.push('</svg>');
   return out.join('');
+}
+
+/** The flight built on site in a plan: every tread (above the cut dashed in the ground plan), the walking line with an
+ *  arrow up; upstairs only what is seen through the opening. A quarter landing adds the landing and the lower flight. */
+function flightPlan(F, { a, b, c, d, storey, P, X, Y }) {
+  const o = [];
+  if (F?.shape === 'quarter') {
+    // a quarter-landing stair: the treads of both flights and the landing; upstairs only what lies in the opening
+    const inOpen = (q) => { const m = [q.reduce((t, p) => t + p[0], 0) / q.length, q.reduce((t, p) => t + p[1], 0) / q.length]; return m[0] > a && m[0] < b && m[1] > c && m[1] < d; };
+    for (const [j, q] of [...F.treads.map((q, j) => [j, q]), [-1, F.landing.poly]]) {
+      const z = j < 0 ? F.zL : F.treadZ[j];
+      if (storey && !inOpen(q)) continue;
+      o.push(`<polygon points="${q.map(P).join(' ')}" fill="none" stroke="#555" stroke-width="${j < 0 ? 0.7 : 0.5}"${!storey && z > CUT ? ' stroke-dasharray="4 3"' : ''}/>`);
+    }
+    const w = F.walk, m1 = w[w.length - 1], m0 = w[w.length - 2], L0 = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]), u = [(m1[0] - m0[0]) / L0, (m1[1] - m0[1]) / L0];
+    const ah = [m1[0] - u[0] * 180 - u[1] * 90, m1[1] - u[1] * 180 + u[0] * 90], ah2 = [m1[0] - u[0] * 180 + u[1] * 90, m1[1] - u[1] * 180 - u[0] * 90];
+    o.push(`<polyline points="${w.map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><polyline points="${[ah, m1, ah2].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><circle cx="${X(w[0][0]).toFixed(1)}" cy="${Y(w[0][1]).toFixed(1)}" r="3" fill="#333"/>`);
+    o.push(`<text x="${X((m0[0] + m1[0]) / 2).toFixed(1)}" y="${(Y((m0[1] + m1[1]) / 2) - 6).toFixed(1)}" text-anchor="middle" font-size="9" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(`${F.n} × ${F.rise.toFixed(0)} / ${F.going}`)}</text>`);
+  } else {
+    // the flight built on site: every tread (above the cut dashed in the ground plan), the walking line with an arrow up
+    // the upper plan shows the flight only where it is seen through the opening (below the floor it is hidden)
+    const from = storey ? Math.max(0, F.aEdge) : 0;
+    F.treads.forEach((q, j) => (storey && j * F.going - F.nosing < from - 1) || o.push(`<polygon points="${q.map(P).join(' ')}" fill="none" stroke="#555" stroke-width="0.5"${!storey && (j + 1) * F.rise > CUT ? ' stroke-dasharray="4 3"' : ''}/>`));
+    const m0 = [F.o[0] + F.v[0] * F.width / 2 + F.e[0] * from, F.o[1] + F.v[1] * F.width / 2 + F.e[1] * from], m1 = [m0[0] + F.e[0] * (F.run - from), m0[1] + F.e[1] * (F.run - from)];
+    const ah = [m1[0] - F.e[0] * 180 + F.v[0] * 90, m1[1] - F.e[1] * 180 + F.v[1] * 90], ah2 = [m1[0] - F.e[0] * 180 - F.v[0] * 90, m1[1] - F.e[1] * 180 - F.v[1] * 90];
+    o.push(`<polyline points="${[m0, m1].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><polyline points="${[ah, m1, ah2].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><circle cx="${X(m0[0]).toFixed(1)}" cy="${Y(m0[1]).toFixed(1)}" r="3" fill="#333"/>`);
+    o.push(`<text x="${X(m0[0] + F.e[0] * 400).toFixed(1)}" y="${(Y(m0[1] + F.e[1] * 400) - 6).toFixed(1)}" text-anchor="middle" font-size="9" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(`${F.n} × ${F.rise.toFixed(0)} / ${F.going}`)}</text>`);
+  }
+  return o;
 }

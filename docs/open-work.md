@@ -33,9 +33,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 3. Drawings
 
-- **Stairs**: the straight stair is built on site (docs/variants.md, Stairs). Not yet: a quarter-landing or winding
-  stair, risers (a closed stair), a stair along the joists that changes the trimming, the headroom under a sloping
-  ceiling upstairs, checking a door swing against the flight.
+- **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
+  stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
+  changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
 - Junction details (base, eaves, window); a plot editor for the site plan; a section through a thickening of the
   slab.
 

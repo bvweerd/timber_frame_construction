@@ -205,6 +205,22 @@ try {
       console.log(`ui: purlins on the storey and a half: ${before} → ${st}`);
     }
   }
+  // the quarter-landing stair: the shape shows with a stair built on site, the turn and landing with a quarter landing
+  if (await page.$('#template option[value="twostorey"]')) {
+    await page.selectOption('#template', 'twostorey');
+    await page.waitForTimeout(500);
+    const before = await page.textContent('#status');
+    if (!(await page.$('select[data-path="building.storeys.0.stairs.shape"]'))) errors.push('stairs: no choice of the shape');
+    else {
+      await page.selectOption('select[data-path="building.storeys.0.stairs.shape"]', 'quarter');
+      await page.waitForTimeout(800);
+      const st = await page.textContent('#status');
+      if (st === before || !/0 error/.test(st) || !/0 warning/.test(st)) errors.push(`stairs: the quarter landing did not change the model cleanly (${before} → ${st})`);
+      if (!(await page.$('select[data-path="building.storeys.0.stairs.turn"]')) || !(await page.$('select[data-path="building.storeys.0.stairs.landing"]'))) errors.push('stairs: no choice of the turn and the landing');
+      await page.screenshot({ path: path.join(out, 'app-stairs-quarter.png') });
+      console.log(`ui: quarter landing on the two-storey house: ${before} → ${st}`);
+    }
+  }
   // storeys (phase 9): the plan of the upper storey in the editor, and an upper storey added to a one-storey house
   if (await page.$('#template option[value="storeyhalf"]')) {
     await page.selectOption('#template', 'storeyhalf');
