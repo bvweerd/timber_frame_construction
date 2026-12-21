@@ -34,6 +34,14 @@ for (const sk of [2.0, 2.5, 3.0]) {
     if (r.layout.exterior.south2 || r.layout.loadBearing.south2) fails.push('storey and a half, rafters on the floor: the eaves wall south2 is still exterior or load-bearing');
     if (!r.parts.some((d) => d.name === 'Eaves blocking')) fails.push('storey and a half, rafters on the floor: no eaves blocking between the joists');
     if (!r.strength.some((s) => s.member === 'Floor joists as tie, rafter foot and ridge')) fails.push('storey and a half, rafters on the floor: the joists are not checked as ties');
+    // collar ties (hanbjälkar): parts with their bolts, checked by the frame analysis, and the rafters less used
+    const col = r.strength.find((s) => s.member === 'Collar tie (hanbjälke)'), raf = (m) => m.strength.find((s) => s.member === 'Rafters with the floor as tie');
+    if (!col || !r.parts.some((d) => d.name === 'Collar tie (hanbjälke)') || !r.fixings.some((f) => f.label === 'collar tie – rafter')) fails.push('storey and a half, rafters on the floor: no collar ties with their bolts and check');
+    const q = project.storeyAndHalfTie(); q.building.roof.collar = false;
+    const rq = run(q, cat, rules).model;
+    if (rq.messages.some((m) => m.type === 'error') || rq.parts.some((d) => d.name === 'Collar tie (hanbjälke)') || !(raf(rq).utilisation > raf(r).utilisation)) fails.push('storey and a half, rafters on the floor: without collars the roof is not built cleanly, or the collars do not relieve the rafters');
+    const lo = project.storeyAndHalfTie(); lo.building.roof.collarCeiling = 2250;
+    if (!run(lo, cat, rules).model.messages.some((m) => m.type === 'warning' && m.code === 'roof.collar')) fails.push('collar ties: a ceiling under 2400 mm gives no warning (BBR 3:311)');
   }
 }
 {

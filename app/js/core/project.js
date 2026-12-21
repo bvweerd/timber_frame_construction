@@ -377,7 +377,7 @@ export function storeyAndHalfPurlins() {
 export function storeyAndHalfTie() {
   const p = storeyAndHalf(), X = 4800, Y = 3600, U = p.building.storeys[0];
   p.name = 'Storey and a half, rafters on the floor (sparrtak, 1½-plan)';
-  p.building.roof = { ...p.building.roof, pitch: 40, overhang: 350, structure: 'rafter_tie' };
+  p.building.roof = { ...p.building.roof, pitch: 40, overhang: 350, structure: 'rafter_tie', collar: true };   // collar ties under a flat ceiling (hanbjälkar)
   U.walls = U.walls.filter((w) => w.id !== 'j4').map((w) => (w.buildUp === 'interior_95' ? (({ buildUp: _b, ...rest }) => rest)(w) : w));
   U.openings = [
     opening('w21', 'west2', 'window', -800, 900, 1100),      // bedroom 2, gable windows

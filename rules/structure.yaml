@@ -48,6 +48,7 @@ dead_loads:
   # kN/m² of plan, carried by the bottom chords of the trusses: loose-fill insulation 500 mm, battens, plasterboard
   ceiling:
     insulated: 0.50
+    collar: 0.15         # under collar ties: battens 28 × 70, vapour barrier, plasterboard 13 (no insulation on it)
   # kN/m² of wall: a framed outer wall with insulation, sheets and cladding (product data; for uplift and racking)
   wall: 0.50
   # kN/m² of plan: a timber floor (bjälklag) – boards 22, insulation, wind barrier board under the joists; the joists
@@ -72,9 +73,9 @@ imposed:
 
 timber:
   # characteristic values, N/mm² (EN 338 for C, EN 14080 for GL); gamma_M from EKS 13 (avdelning D)
-  C24:   {f_m_k: 24, f_t_0_k: 14.5, f_v_k: 4.0, f_c_90_k: 2.5, f_c_0_k: 21,   E_0_mean: 11000, E_0_05: 7400,  gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
-  C14:   {f_m_k: 14, f_t_0_k: 7.2, f_v_k: 3.0, f_c_90_k: 2.0, f_c_0_k: 16,   E_0_mean: 7000,  E_0_05: 4700,  gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
-  GL30c: {f_m_k: 30, f_t_0_k: 19.5, f_v_k: 3.5, f_c_90_k: 2.5, f_c_0_k: 24.5, E_0_mean: 13000, E_0_05: 10800, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1, beta_c: 0.1}
+  C24:   {f_m_k: 24, f_t_0_k: 14.5, f_v_k: 4.0, f_c_90_k: 2.5, f_c_0_k: 21,   E_0_mean: 11000, E_0_05: 7400,  rho_k: 350, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
+  C14:   {f_m_k: 14, f_t_0_k: 7.2, f_v_k: 3.0, f_c_90_k: 2.0, f_c_0_k: 16,   E_0_mean: 7000,  E_0_05: 4700,  rho_k: 290, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
+  GL30c: {f_m_k: 30, f_t_0_k: 19.5, f_v_k: 3.5, f_c_90_k: 2.5, f_c_0_k: 24.5, E_0_mean: 13000, E_0_05: 10800, rho_k: 390, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1, beta_c: 0.1}
   k_cr: 0.67               # EN 1995-1-1 6.1.7 (cracks) for shear
   # bearing (compression perpendicular to the grain, EN 1995-1-1 6.1.5): effective length = contact length + 30 mm on
   # each side where the member runs past the support; k_c_90 by kind of support
@@ -182,6 +183,10 @@ foundation:
 # nails) at the heel (rafter foot – joist end), at the butt joints of a joist that is a tie and at the ridge of a
 # rafter pair; indicative design values per plate from product data – the engineer checks the plate and its nails.
 connections:
+  # bolts (EN 1995-1-1 8.5, 8.6 single shear timber–timber, no rope effect): carriage bolts DIN 603 class 4.6,
+  # gamma_M 1.3 for connections (EKS 13); spacing along the grain 7 d for n_ef (8.34)
+  bolt_f_u_k: 400           # N/mm², property class 4.6 (EN ISO 898-1)
+  bolt_gamma_M: 1.3
   nail_plate_tension: 6.0   # kN per plate across a joint loaded in tension along the joist (indicative)
   nail_plate_shear: 3.0     # kN per plate across the ridge joint of a rafter pair (indicative)
   source: "SS-EN 1995-1-1 8.8 (punched metal plate fasteners) with EKS 13; Simpson Strong-Tie / Essve product data, indicative"

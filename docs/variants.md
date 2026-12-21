@@ -139,6 +139,20 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
   rafters stand on tail joists: the headers are checked sideways for their thrust and get a third or fourth ply when
   they need it; the trimmers tie the eaves. The eaves walls of the ground storey carry the roof (half the span plus
   the overhang) with the floor.
+- **Collar ties** (*hanbjälkar*, `roof.collar`, on in the template; `roof.collarCeiling` the ceiling under them,
+  default 2400 – BBR 3:311 room height, a lower one is a warning; `collar.js`): a board 45 × 145…220 beside each
+  rafter pair towards the middle of the house, its ends cut along the top of the rafters, bolted to each rafter
+  (M12, 2–4, 7 d apart, by calculation); a flat ceiling under them (battens, vapour barrier, plasterboard), the
+  insulation stays between the rafters up to the ridge, so the space above is warm. The pairs over a gable wall need
+  none. With the collar the pair is statically indeterminate: a plane frame (`structure/frame.js`, stiffness method,
+  the joist as an axial tie, hinges at the ridge and the collar bolts) for full snow, snow on one side and permanent
+  load; the rafter segments in compression and bending over their own length, shear and final deflection; the collar
+  in compression with buckling in the frame plane (held sideways by the ceiling battens) and bending from the
+  ceiling; the bolts in single shear (EN 1995-1-1 8.6, Johansen). In the template the rafters drop from 77 % to 34 %
+  and the bolts govern (91 %); the thrust in the joists grows (3.8 → 5.2 kN), because the collar pushes the rafters
+  outwards. The rafter stays 45 × 220 anyway: the sloping ceiling needs 170 mm of wool and a 50 mm gap between the
+  rafters (`vault_rafter_min_depth`, BBR 9:2), so the collar buys reserve – heavy snow, a wider house – rather than
+  a shallower rafter. Interior walls across the ridge run up to the flat ceiling.
 - **Limits.** One rectangular roof strip; the floor joists must span across the ridge; the overhang at least the
   joist end + 50; a rafter in one stock length from the eaves to the ridge (the template is 40°: at 45° a 7.2 m
   house needs a rafter over 5.4 m); doors only where the ceiling is high enough (near the middle). Racking of the

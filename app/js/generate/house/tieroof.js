@@ -14,6 +14,7 @@ import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
 import { positions } from './storey.js';
 import { rad } from '../../core/geometry.js';
+import { collarFrame } from './collar.js';
 
 const TIE = 'rafter_tie';
 
@@ -84,21 +85,35 @@ export function prepareTie(h, R, fl) {
   const full = lineLoad(S, { g: loads.gRoof, q: loads.snow.s, width: sp, safetyClass: loads.safetyClass });
   const half = lineLoad(S, { g: loads.gRoof, q: loads.snow.s / 2, width: sp, safetyClass: loads.safetyClass });
   const W = (q) => (q * D) / 2 / 1000;                             // kN on one half of the span
-  const Hd = threeHinged({ W1: W(full.uls), W2: W(full.uls), D, r }).H;   // thrust, balanced snow (governs)
-  const V = W(full.uls) + (full.uls * R.ov) / 1000;                // at the foot, with the overhang
-  const N = Hd * R.ca + V * sa;                                    // compression at the rafter foot
-  const Vr = Math.abs(threeHinged({ W1: W(full.uls), W2: W(half.uls), D, r }).Vc);   // at the ridge, unbalanced snow
+  let Hd = threeHinged({ W1: W(full.uls), W2: W(full.uls), D, r }).H;     // thrust, balanced snow (governs)
+  let V = W(full.uls) + (full.uls * R.ov) / 1000;                  // at the foot, with the overhang
+  let N = Hd * R.ca + V * sa;                                      // compression at the rafter foot
+  let Vr = Math.abs(threeHinged({ W1: W(full.uls), W2: W(half.uls), D, r }).Vc);   // at the ridge, unbalanced snow
   const T = S.timber, m = T.C24, kmod = T.kmod[loads.serviceClass][S.snow.duration];
-  const choice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths;
+  // the rafter holds the insulation of the sloping ceiling too: never shallower than that needs (unless chosen)
+  const choice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths.filter((d) => d >= (R.HR.vault_rafter_min_depth ?? 0));
   let rafter = null;
-  for (const d of choice) {
-    const cand = { kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' };
-    const r1 = sizeMember({ ...common, candidates: [cand], L: D / 2 / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: sp }, limit: S.deflection.rafter, bearing: 45, support: 'the joist end (heel)' });
-    const r2 = stud(S, { cls: 'C24', b: 45, h: d, L: D / 2 / R.ca, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: full.uls * c2, duration: S.snow.duration }] });
-    const checks = [...r1.result.checks.filter((c) => !c.check.startsWith('bearing')), ...r2.checks.filter((c) => c.check.startsWith('stud: compression')).map((c) => ({ ...c, check: 'rafter: compression with buckling + bending (snow)' }))];
-    const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
-    rafter = { depth: d, checks, ok: top.u <= 1, utilisation: top.u, governs: top.check, L: D / 2 / R.ca };
-    if (rafter.ok) break;
+  if (roof.collar) {
+    // a collar tie: the pair as a plane frame (collar.js); its thrust, foot force and ridge shear replace the above
+    const HC = R.HR.collar, board = rules.framing.house.storey.floor_board, ceil = roof.collarCeiling ?? HC.ceiling_mm;
+    if (ceil < HC.min_ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than ${HC.min_ceiling_mm} mm, the least BBR 3:311 allows even under a horizontal part of a ceiling.`, 'roof.collar');
+    else if (ceil < HC.ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than the room height of ${HC.ceiling_mm} mm in dwellings (BBR 3:311); lower parts are allowed only where nobody needs to stand.`, 'roof.collar');
+    const cf = collarFrame({ S, loads, D, tan: R.tan, ca: R.ca, sp, ov: R.ov, zu: board + ceil + 41, rafterDepths: choice, collarDepths: roof.collarSection ? [Number(String(roof.collarSection).split('x')[1])] : HC.depths, joistDepth: fl.depth, boltD: HC.bolt_d, bolts: HC.bolts, minHalf: HC.min_length_mm / 2 });
+    if (!cf) { b.message('error', `Collar tie: no room for a collar with the ceiling at ${ceil} mm under a ${R.pitch}° roof over ${Math.round(D)} mm – a lower ceiling, a steeper roof, or no collar.`, 'roof.collar'); R.ok = false; return; }
+    rafter = cf.rafter;
+    ({ H: Hd, V, N, Vr } = cf);
+    R.collar = { ...cf.collar, zu: board + ceil + 41, ceil };
+    push(b, 'Collar tie (hanbjälke)', `45 × ${cf.collar.depth} C24, ${Math.round(cf.collar.L)} mm, ${cf.collar.bolts} bolts M${HC.bolt_d} to each rafter, ceiling at ${ceil} mm; N = ${cf.collar.N.toFixed(1)} kN`, round2(cf.collar.checks), roof.collarSection ? `the chosen collar ${roof.collarSection} does not pass` : 'a deeper rafter or collar, a closer spacing – ask the engineer');
+  } else {
+    for (const d of choice) {
+      const cand = { kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' };
+      const r1 = sizeMember({ ...common, candidates: [cand], L: D / 2 / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: sp }, limit: S.deflection.rafter, bearing: 45, support: 'the joist end (heel)' });
+      const r2 = stud(S, { cls: 'C24', b: 45, h: d, L: D / 2 / R.ca, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: full.uls * c2, duration: S.snow.duration }] });
+      const checks = [...r1.result.checks.filter((c) => !c.check.startsWith('bearing')), ...r2.checks.filter((c) => c.check.startsWith('stud: compression')).map((c) => ({ ...c, check: 'rafter: compression with buckling + bending (snow)' }))];
+      const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
+      rafter = { depth: d, checks, ok: top.u <= 1, utilisation: top.u, governs: top.check, L: D / 2 / R.ca };
+      if (rafter.ok) break;
+    }
   }
   // a rafter in one piece from the eaves to the ridge
   const rL = (D / 2 + R.ov) / R.ca + rafter.depth * R.tan, rMax = b.cat.maxLengthOf('structural', `45x${rafter.depth}`);
@@ -126,13 +141,15 @@ export function prepareTie(h, R, fl) {
     tie.push({ check: `stairs opening: headers (${st.nh} × 45 × ${d}) bent sideways by the thrust of ${nT} rafter pairs on the tail joists`, ref: 'EN 1995-1-1 6.1.6', value: u(st.nh), limit: 1, u: u(st.nh), unit: '' });
   }
   if (g.sup.length > 2) tie.push({ check: 'nail plates at the butt joints of the joists (one each side), tension', ref: 'EN 1995-1-1 8.8, product data', value: Hd, limit: 2 * NP.nail_plate_tension, u: Hd / (2 * NP.nail_plate_tension), unit: 'kN' });
-  const r2 = (x) => Math.round(x * 100) / 100, round = (cs) => cs.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) }));
-  push(b, 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${sp} on the joist ends, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
+  const round = round2;
+  push(b, 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${sp} on the joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
   push(b, 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${sp}`, round(tie), 'a deeper joist, a closer spacing or larger nail plates – ask the engineer');
   R.tieInfo = { e, rafter, H: Hd, V, N, Vr, spacing: sp, group: g, fl };
   b.message('info', `Rafters with the floor as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the floor joists take it as ties, so the floor must be complete before the roof is loaded, and a joist may not be cut later. The structural engineer checks the rafter foot.`, 'roof.tie');
   if (st) b.message('info', `Rafters with the floor as tie: the rafters over the stairs opening stand on tail joists; their thrust goes through the headers (${st.nh} × 45, checked for it sideways) into the trimmers, which tie the eaves together. Glue and screw the floor boards to the headers and trimmers too.`, 'roof.tie');
 }
+
+const round2 = (cs) => cs.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 }));
 
 /** b.strength and a message. */
 function push(b, member, section, checks, help) {
@@ -166,5 +183,40 @@ export function tieRafters(h, R, geo) {
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });
     if (sd > 0) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, cm, zU(cm) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nail plate', note: 'ridge joint of the rafter pair' });
   }
+  if (R.collar) collars(h, R, geo, xs);
   b.infoLine(`Rafters, roof strip ${s.id + 1}`, `45 × ${hr} C24 c/c ${info.spacing} with the floor joists as ties (sparrtak), ${xs.length} pairs + gable rafters; thrust ${info.H.toFixed(1)} kN per pair (design)`);
+}
+
+/**
+ * The collar ties: a board on the side of each rafter pair towards the middle of the roof, its ends cut along the top
+ * of the rafters, bolted to each rafter (a row along the collar, 7 d apart, two rows when one does not fit); the
+ * flat ceiling under them.
+ */
+function collars(h, R, geo, xs) {
+  const { b } = h, { s, zU } = geo, A = R.A, C = R.collar, hr = R.tieInfo.rafter.depth, dc = C.depth, HC = R.HR.collar;
+  const zb = zU(s.c0) + C.zu, zt = zb + dc, am = (s.a0 + s.a1) / 2, d = HC.bolt_d;
+  // where the top and the underside of the rafters are at a height z (left side; the right one mirrored)
+  const cTop = (z) => s.c0 + (z - zU(s.c0) - hr / R.ca) / R.tan, cUnder = (z) => s.c0 + (z - zU(s.c0)) / R.tan;
+  const L0 = cTop(zb), L1 = cTop(zt), r0 = s.c0 + s.c1 - L0, r1 = s.c0 + s.c1 - L1;
+  // the gable walls run up to the rafters: a pair over a gable wall has its frame and needs no collar
+  const tw = Math.max(0, ...h.walls.filter((w) => w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
+  const g0 = s.a0 + (s.ends[0] ? 0 : tw), g1 = s.a1 - (s.ends[1] ? 0 : tw);
+  for (const a of xs) {
+    const x0 = a < am ? a + 45 : a - 45;
+    if (x0 < g0 || x0 + 45 > g1) continue;
+    A.part('Collar tie (hanbjälke)', `45x${dc}`, [[x0, L0, zb], [x0, r0, zb], [x0, r1, zt], [x0, L1, zt]], [1, 0, 0], [0, 1, 0], { groups: ['structural'], origin: 'rule:roof.collar', element: `roof/${s.id}/collar/${Math.round(a)}`, length: r0 - L0, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `beside the rafter pair (towards the middle of the house), ends cut along the top of the rafters; ${C.bolts} bolts M${d} to each rafter` });
+    // the bolts: in the overlap of collar and rafter, along the collar axis (or two rows), through collar and rafter
+    const rows = C.bolts > 2 ? 2 : 1, per = Math.ceil(C.bolts / rows);
+    for (let row = 0; row < rows; row++) {
+      const z = rows === 1 ? zb + dc / 2 : zb + (dc * (row + 1)) / 3, mid = (cTop(z) + cUnder(z)) / 2;
+      for (let k = 0; k < per && row * per + k < C.bolts; k++) {
+        const c = mid + (k - (per - 1) / 2) * 7 * d;
+        for (const cc of [c, s.c0 + s.c1 - c]) b.bolt({ pos: A.p(a < am ? x0 + 45 : x0, cc, z), dir: A.d(a < am ? -1 : 1, 0, 0), grip: 90, d, label: 'collar tie – rafter' });
+      }
+    }
+  }
+  // the flat ceiling under the collars (battens, vapour barrier, plasterboard): its width between the sloping parts
+  const zc = zb - 28 - 13, c0 = cUnder(zb) + 1, c1 = s.c0 + s.c1 - c0, a0 = g0, a1 = g1;
+  b.shape({ name: 'Ceiling under the collar ties: plasterboard on battens', poly: [[a0, c0, zc], [a1, c0, zc], [a1, c1, zc], [a0, c1, zc]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+  C.flat = { width: c1 - c0, length: a1 - a0, z: zc };
 }

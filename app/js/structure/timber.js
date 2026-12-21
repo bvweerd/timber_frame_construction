@@ -97,3 +97,40 @@ export function studPack(S, o) {
   }
   return { n: o.nMax ?? 8, r };
 }
+
+/**
+ * A row of n bolts in single shear between two timber members (EN 1995-1-1 8.5.1, 8.6 (8.6) without the rope effect):
+ * t1, t2 the thicknesses (mm), a1, a2 the angles of the force to the grain of each member (degrees), d the bolt (mm),
+ * spacing along the grain 7 d for n_ef (8.34). Returns the design capacity of the row (kN) and its parts.
+ * @param {any} S rules.structure @param {{ cls1: string, cls2: string, t1: number, t2: number, a1: number, a2: number,
+ *   d: number, n: number, serviceClass: number, duration: string }} o
+ */
+export function boltRow(S, o) {
+  const T = S.timber, C = S.connections, d = o.d;
+  const fh = (cls, a) => { const f0 = 0.082 * (1 - 0.01 * d) * T[cls].rho_k, k90 = 1.35 + 0.015 * d, r = (a * Math.PI) / 180; return f0 / (k90 * Math.sin(r) ** 2 + Math.cos(r) ** 2); };
+  const f1 = fh(o.cls1, o.a1), f2 = fh(o.cls2, o.a2), b = f2 / f1, t1 = o.t1, t2 = o.t2, My = 0.3 * C.bolt_f_u_k * d ** 2.6;
+  const modes = [
+    f1 * t1 * d, f2 * t2 * d,
+    ((f1 * t1 * d) / (1 + b)) * (Math.sqrt(b + 2 * b * b * (1 + t2 / t1 + (t2 / t1) ** 2) + b ** 3 * (t2 / t1) ** 2) - b * (1 + t2 / t1)),
+    ((1.05 * f1 * t1 * d) / (2 + b)) * (Math.sqrt(2 * b * (1 + b) + (4 * b * (2 + b) * My) / (f1 * d * t1 * t1)) - b),
+    ((1.05 * f1 * t2 * d) / (1 + 2 * b)) * (Math.sqrt(2 * b * b * (1 + b) + (4 * b * (1 + 2 * b) * My) / (f1 * d * t2 * t2)) - b),
+    1.15 * Math.sqrt((2 * b) / (1 + b)) * Math.sqrt(2 * My * f1 * d),
+  ];
+  const Fk = Math.min(...modes), nef = Math.min(o.n, o.n ** 0.9 * (7 / 13) ** 0.25), kmod = T.kmod[o.serviceClass][o.duration];
+  return { Rd: (kmod * Fk * nef) / C.bolt_gamma_M / 1000, Fk: Fk / 1000, nef, mode: modes.indexOf(Fk) };
+}
+
+/**
+ * A member in compression (or tension) and bending about its depth (EN 1995-1-1 6.3.2 (6.23) with kc over L, or
+ * 6.2.3 (6.17) in tension), held sideways (a rafter under the boarding, a collar under the ceiling battens).
+ * N kN, compression positive · M kNm.
+ */
+export function beamColumn(S, { cls, b, h, L, N, M, serviceClass, duration }) {
+  const T = S.timber, m = T[cls], kmod = T.kmod[serviceClass][duration];
+  const A = b * h, W = (b * h * h) / 6, kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / h) ** m.kh_exp));
+  const lamRel = ((L / (h / Math.sqrt(12))) / Math.PI) * Math.sqrt(m.f_c_0_k / m.E_0_05);
+  const k = 0.5 * (1 + m.beta_c * (lamRel - 0.3) + lamRel ** 2), kc = Math.min(1, 1 / (k + Math.sqrt(k * k - lamRel * lamRel)));
+  const fm = (kmod * kh * m.f_m_k) / m.gamma_M, sm = (Math.abs(M) * 1e6) / W;
+  if (N >= 0) return { u: (N * 1000) / A / (kc * (kmod * m.f_c_0_k) / m.gamma_M) + sm / fm, kc, lamRel, ref: 'EN 1995-1-1 6.3.2 (6.23)' };
+  return { u: (-N * 1000) / A / ((kmod * kh * m.f_t_0_k) / m.gamma_M) + sm / fm, kc: 1, lamRel, ref: 'EN 1995-1-1 6.2.3 (6.17)' };
+}

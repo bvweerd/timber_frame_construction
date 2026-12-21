@@ -516,5 +516,12 @@
  "straight": "rak",
  "Turn": "Sväng",
  "straight: one flight along the opening; quarter landing: a square landing (vilplan) low down and a short flight turning 90°, for a hall too short for a straight stair": "rak: ett trapplopp längs öppningen; kvartsvilplan: ett kvadratiskt vilplan långt ner och ett kort lopp som svänger 90°, för en hall som är för kort för en rak trappa",
- "the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step": "antal steg under vilplanet; auto: det högsta vilplanet med fri höjd och plats framför nedersta steget"
+ "the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step": "antal steg under vilplanet; auto: det högsta vilplanet med fri höjd och plats framför nedersta steget",
+ "Ceiling under the collars (mm)": "Tak under hanbjälkarna (mm)",
+ "Collar ties (hanbjälkar)": "Hanbjälkar",
+ "a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation": "en hanbjälke på varje sparrpar med ett plant tak under: sparrarna spänner från foten till hanbjälken och från hanbjälken till nocken; hanbjälke och bultar dimensioneras med beräkning",
+ "Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie); a collar tie (hanbjälke) beside each pair under the ridge.": "Sett ovanifrån; avstånd i mm mellan sparrarna. Varje sparrpar står på en golvbjälke (dess dragband); en hanbjälke bredvid varje par under nocken.",
+ "Collar tie (hanbjälke)": "Hanbjälke",
+ "Ceiling under the collar ties: plasterboard on battens": "Tak under hanbjälkarna: gips på glespanel",
+ "flat ceiling under collar ties {s} at {c} mm": "plant tak under hanbjälkar {s} på {c} mm"
 }

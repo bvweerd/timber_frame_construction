@@ -516,5 +516,12 @@
  "straight": "recht",
  "Turn": "Draairichting",
  "straight: one flight along the opening; quarter landing: a square landing (vilplan) low down and a short flight turning 90°, for a hall too short for a straight stair": "recht: één trapdeel langs het trapgat; kwartbordes: een vierkant bordes laag bij de grond en een kort trapdeel dat 90° draait, voor een hal die te kort is voor een rechte trap",
- "the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step": "het aantal optreden onder het bordes; auto: het hoogste bordes met vrije hoogte en ruimte vóór de onderste trede"
+ "the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step": "het aantal optreden onder het bordes; auto: het hoogste bordes met vrije hoogte en ruimte vóór de onderste trede",
+ "Ceiling under the collars (mm)": "Plafond onder de hanenbalken (mm)",
+ "Collar ties (hanbjälkar)": "Hanenbalken (hanbjälkar)",
+ "a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation": "een hanenbalk op elk sporenpaar met een vlak plafond eronder: de sporen overspannen van de voet tot de hanenbalk en van de hanenbalk tot de nok; hanenbalk en bouten volgens berekening",
+ "Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie); a collar tie (hanbjälke) beside each pair under the ridge.": "Van boven gezien; afstand in mm tussen de sporen. Elk sporenpaar staat op een vloerbalk (de trekband); een hanenbalk naast elk paar onder de nok.",
+ "Collar tie (hanbjälke)": "Hanenbalk (hanbjälke)",
+ "Ceiling under the collar ties: plasterboard on battens": "Plafond onder de hanenbalken: gips op regels",
+ "flat ceiling under collar ties {s} at {c} mm": "vlak plafond onder hanenbalken {s} op {c} mm"
 }

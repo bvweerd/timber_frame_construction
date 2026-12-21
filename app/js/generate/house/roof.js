@@ -123,12 +123,14 @@ export function ceilingLine(h, R, w, zBase, off = 41) {
  * a short stud where the roof comes down to the floor).
  */
 function tieLine(h, R, w, zBase, off) {
-  const s = h.strips[0], zU = underside(s, h.H, R.tan), min = off ? 150 : 0, z = (c) => Math.max(min, zU(c) - off - zBase);
+  // under collar ties an interior wall runs up to the flat ceiling under them (a gable wall on to the rafters)
+  const s = h.strips[0], zR = underside(s, h.H, R.tan), cap = off && R.collar ? h.H + R.collar.zu : Infinity;
+  const zU = (c) => Math.min(zR(c), cap), min = off ? 150 : 0, z = (c) => Math.max(min, zU(c) - off - zBase);
   const A = R.F.ac(w.a), B = R.F.ac(w.b);
   // along the ridge: flat; a knee wall (as high as the storey) is an ordinary wall with its plates in stock lengths
   if (Math.abs(A[1] - B[1]) < 1) return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, z(A[1])], [w.len + 500, z(A[1])]];
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, dc = (min + off + zBase - h.H) / R.tan;
-  const cs = [A[1] - sg * 500, B[1] + sg * 500, (s.c0 + s.c1) / 2, s.c0 + dc, s.c1 - dc].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...(cap < Infinity ? [s.c0 + (cap - h.H) / R.tan, s.c1 - (cap - h.H) / R.tan] : [(s.c0 + s.c1) / 2]), s.c0 + dc, s.c1 - dc].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
   return [...new Set(cs.map((c) => Math.round(uOf(c))))].sort((p, q) => p - q).map((u) => [u, z(A[1] + sg * u)]);
 }
 
@@ -398,7 +400,7 @@ function report(b, member, r, name, pinned, advice = '') {
  */
 function frameSummary(h, R, s) {
   const rules = h.rules;
-  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.spacing, beam: null, posts: [] };
+  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.spacing, beam: null, posts: [], ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord };
   const info = R.strip.get(s.id);
@@ -745,12 +747,14 @@ function ceiling(h, R, out) {
     if (th) b.quantity(`mineral_wool_${th}`, slopeIn * 0.92, `between the rafters (${th} mm, 50 mm ventilated gap under the boarding)`);
     out.vaulted = slopeIn;
   }
-  const m2 = vault ? inside / R.ca : inside;
+  // under collar ties a flat strip replaces the top of the sloping ceiling (the insulation stays between the rafters)
+  const flat = R.collar?.flat ? (R.collar.flat.width * R.collar.flat.length) / 1e6 : 0;
+  const m2 = vault ? (inside - flat) / R.ca + flat : inside;
   b.quantity('gypsum_13', m2, 'ceiling');
   b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
   b.quantity('vapour_barrier_tape', m2 / 2.5 + perim / 1000, 'ceiling laps and the joint to the walls');
   b.quantity('batten_28x70', m2 / (C.batten_spacing_mm / 1000), `ceiling battens (glespanel) c/c ${C.batten_spacing_mm}`);
-  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${vault ? 'sloping, insulated between the rafters' : `under the trusses, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
+  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the trusses, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
   out.ceiling = m2;
 }
 

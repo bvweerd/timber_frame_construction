@@ -12,8 +12,8 @@ trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-t
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
-1. **Rafters with a tie – what is left**: a collar tie (*hanbjälke*) at about 2.3–2.4 m (carries a ceiling, shortens
-   the rafter under unbalanced snow); the ceiling joists of a full upper storey or of a one-storey house as the tie;
+1. **Rafters with a tie – what is left** (collar ties are done): the ceiling joists of a full upper storey or of a
+   one-storey house as the tie; a collar tie on the ridge-beam roof;
    plans with more than one roof strip; a dormer or a roof window in the knee wall.
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, a raised heel for
    more insulation at the eaves, spans that need more panels (a double W), a truss on an interior support.

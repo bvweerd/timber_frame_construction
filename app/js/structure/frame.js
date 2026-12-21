@@ -1,0 +1,84 @@
+// A linear plane frame by the direct stiffness method: beam elements (axial, shear-rigid bending) between nodes,
+// each end rigid or hinged (a hinged end gets its own rotation, so no moment passes), supports on any degree of
+// freedom, nodal loads and a vertical load per horizontal length on an element (snow and dead load of a roof, which
+// act per m² of plan). Used for a rafter pair with a collar tie (hanbjälke) on a floor as tie: statically
+// indeterminate, so the three-hinged formulas no longer hold. Units: N, mm.
+
+/**
+ * @param {{ nodes: number[][], elements: { i: number, j: number, E: number, A: number, I: number, hingeI?: boolean,
+ *   hingeJ?: boolean, qz?: number }[], supports: { node: number, x?: boolean, z?: boolean, r?: boolean }[],
+ *   loads?: { node: number, fx?: number, fz?: number }[] }} o
+ *   nodes [x, z] (z up) · qz: load per mm of horizontal projection, downwards positive (N/mm)
+ * @returns {{ u: number[][], el: { N: number, Vi: number, Vj: number, Mi: number, Mj: number, L: number, M: (s: number) => number,
+ *   w: (s: number) => number, Fi: number[], Fj: number[] }[], R: number[][] }}
+ *   el: per element the axial force N (tension positive), the end moments (sagging positive) and M(s), w(s) along it
+ *   (s from i, w across the element relative to its chord, positive to the left of i → j), Fi, Fj the forces of the
+ *   nodes on its ends in global x, z; R the support reactions
+ */
+export function solveFrame(o) {
+  const nN = o.nodes.length;
+  let nd = 3 * nN;
+  // rotation DOF of each element end: the node's own, or a fresh one for a hinge
+  const ends = o.elements.map((e) => [e.hingeI ? nd++ : 3 * e.i + 2, e.hingeJ ? nd++ : 3 * e.j + 2]);
+  const K = Array.from({ length: nd }, () => new Float64Array(nd)), F = new Float64Array(nd);
+  const geo = o.elements.map((e, k) => {
+    const [xi, zi] = o.nodes[e.i], [xj, zj] = o.nodes[e.j], L = Math.hypot(xj - xi, zj - zi), c = (xj - xi) / L, s = (zj - zi) / L;
+    const dofs = [3 * e.i, 3 * e.i + 1, ends[k][0], 3 * e.j, 3 * e.j + 1, ends[k][1]];
+    // local stiffness [u1 v1 θ1 u2 v2 θ2]
+    const a = (e.E * e.A) / L, b = (12 * e.E * e.I) / L ** 3, d = (6 * e.E * e.I) / L ** 2, f = (4 * e.E * e.I) / L, g = (2 * e.E * e.I) / L;
+    const kl = [[a, 0, 0, -a, 0, 0], [0, b, d, 0, -b, d], [0, d, f, 0, -d, g], [-a, 0, 0, a, 0, 0], [0, -b, -d, 0, b, -d], [0, d, g, 0, -d, f]];
+    const T = [[c, s, 0, 0, 0, 0], [-s, c, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, c, s, 0], [0, 0, 0, -s, c, 0], [0, 0, 0, 0, 0, 1]];
+    // the vertical load per horizontal length: per element length qz |c|, across (local v) −qz |c| c, along −qz |c| s
+    const q = e.qz ?? 0, qv = -q * Math.abs(c) * c, qa = -q * Math.abs(c) * s;
+    const fef = [qa * L / 2, qv * L / 2, qv * L * L / 12, qa * L / 2, qv * L / 2, -qv * L * L / 12];   // equivalent nodal loads (local)
+    const kg = mul(tr(T), mul(kl, T)), fg = mulv(tr(T), fef);
+    for (let p = 0; p < 6; p++) { F[dofs[p]] += fg[p]; for (let r = 0; r < 6; r++) K[dofs[p]][dofs[r]] += kg[p][r]; }
+    return { L, c, s, dofs, kl, T, fef, qv, qa, E: e.E, I: e.I };
+  });
+  for (const l of o.loads ?? []) { F[3 * l.node] += l.fx ?? 0; F[3 * l.node + 1] += l.fz ?? 0; }
+  const fixed = new Set();
+  for (const sp of o.supports) { if (sp.x) fixed.add(3 * sp.node); if (sp.z) fixed.add(3 * sp.node + 1); if (sp.r) fixed.add(3 * sp.node + 2); }
+  // a node rotation no rigid end uses (all its ends hinged) has no stiffness: hold it
+  const used = new Set(ends.flat());
+  for (let n = 0; n < nN; n++) if (!used.has(3 * n + 2)) fixed.add(3 * n + 2);
+  const free = [...Array(nd).keys()].filter((x) => !fixed.has(x));
+  const U = new Float64Array(nd), sol = solve(free.map((p) => free.map((r) => K[p][r])), free.map((p) => F[p]));
+  free.forEach((p, k) => { U[p] = sol[k]; });
+  const R = o.supports.map((sp) => {
+    const row = (p) => K[p].reduce((t, kpr, r) => t + kpr * U[r], 0) - F[p];
+    return [sp.x ? row(3 * sp.node) : 0, sp.z ? row(3 * sp.node + 1) : 0];
+  });
+  const el = geo.map((g) => {
+    const ul = mulv(g.T, g.dofs.map((p) => U[p]));
+    const f = g.kl.map((row, p) => row.reduce((t, x, r) => t + x * ul[r], 0) - g.fef[p]);
+    // end forces on the element: f[0], f[3] axial; f[1], f[4] shear; f[2], f[5] moments (anticlockwise positive)
+    const N = f[3], Vi = f[1], Mi = -f[2];   // sagging positive: M(s) = Mi + Vi s + qv s² / 2
+    const M = (s) => Mi + Vi * s + (g.qv * s * s) / 2;
+    // across the chord: the Hermite shape of the end rotations relative to the chord, plus the load between the ends
+    const th1 = ul[2] - (ul[4] - ul[1]) / g.L, th2 = ul[5] - (ul[4] - ul[1]) / g.L;
+    const w = (s) => { const x = s / g.L; return g.L * (th1 * x * (1 - x) ** 2 - th2 * x * x * (1 - x)) + (g.qv * s * s * (g.L - s) ** 2) / (24 * g.E * g.I); };
+    const fg = mulv(tr(g.T), f);
+    return { N, Vi, Vj: Vi + g.qv * g.L, Mi, Mj: M(g.L), L: g.L, M, w, Fi: [fg[0], fg[1]], Fj: [fg[3], fg[4]] };
+  });
+  const u = o.nodes.map((_, n) => [U[3 * n], U[3 * n + 1], U[3 * n + 2]]);
+  return { u, el, R };
+}
+
+const tr = (A) => A[0].map((_, j) => A.map((r) => r[j]));
+const mul = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((t, x, k) => t + x * B[k][j], 0)));
+const mulv = (A, v) => A.map((r) => r.reduce((t, x, k) => t + x * v[k], 0));
+
+/** Gaussian elimination with partial pivoting. */
+function solve(A, b) {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let k = 0; k < n; k++) {
+    let p = k;
+    for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i;
+    [M[k], M[p]] = [M[p], M[k]];
+    if (Math.abs(M[k][k]) < 1e-12) throw new Error('solveFrame: the frame is a mechanism');
+    for (let i = k + 1; i < n; i++) { const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) x[i] = (M[i][n] - M[i].slice(i + 1, n).reduce((t, a, j) => t + a * x[i + 1 + j], 0)) / M[i][i];
+  return x;
+}

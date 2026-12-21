@@ -1,0 +1,103 @@
+// A collar tie (*hanbjälke*) on each rafter pair of a roof with the floor as tie (tieroof.js): one board on the side
+// of the pair, bolted to each rafter, carrying a flat ceiling. With the collar the pair is no longer three-hinged, so
+// it is solved as a plane frame (structure/frame.js): the feet on the joist (the tie, its axial stiffness counted),
+// the rafters continuous past the collar, hinged at the ridge (nail plates), the collar pinned at its bolts. Under
+// snow the rafters sag inwards and the collar takes them in compression – the rafter spans from the foot to the
+// collar and from the collar to the ridge instead of the whole slope; under snow on one side it ties or props the
+// pair. Checks: rafter segments in compression (or tension) and bending with buckling over the segment (6.3.2), shear
+// (6.1.7), final deflection of each segment; the collar in compression with buckling in the frame plane (held sideways
+// by the ceiling battens) and bending from the ceiling; the bolts in single shear (8.5, 8.6). EN 1991-1-3 5.3.3: full
+// snow, and full on one side with half on the other.
+import { solveFrame } from '../../structure/frame.js';
+import { lineLoad } from '../../structure/loads.js';
+import { beamColumn, boltRow } from '../../structure/timber.js';
+
+/**
+ * @param {{ S: any, loads: any, D: number, tan: number, ca: number, sp: number, ov: number, zu: number,
+ *   rafterDepths: number[], collarDepths: number[], joistDepth: number, boltD: number, bolts: number[] }} o
+ *   D the span between the feet (mm, along the joist) · zu the underside of the collar above the top of the joists ·
+ *   sp the spacing of the pairs · ov the eaves overhang in plan
+ * @returns {any} { ok, rafter, collar, H, N, V, Vr } for the first rafter depth (with the first collar that passes)
+ */
+export function collarFrame(o) {
+  const { S, loads, D, tan, ca, sp } = o, T = S.timber, m = T.C24, sc = loads.serviceClass, dur = S.snow.duration;
+  const kdef = T.kdef[sc], psi2 = loads.snow.psi2;
+  const ll = (g, q) => lineLoad(S, { g, q, width: sp, safetyClass: loads.safetyClass });
+  const full = ll(loads.gRoof, loads.snow.s), half = ll(loads.gRoof, loads.snow.s / 2), ceil = ll(S.dead_loads.ceiling.collar, 0);
+  // the cases: N/mm (= kN/m) per horizontal length on the two sides and on the collar, the duration for kmod
+  const cases = [
+    { name: 'snow', qL: full.uls, qR: full.uls, qc: ceil.uls, dur },
+    { name: 'snow on one side', qL: full.uls, qR: half.uls, qc: ceil.uls, dur },
+    { name: 'permanent', qL: full.ulsPermanent, qR: full.ulsPermanent, qc: ceil.ulsPermanent, dur: 'permanent' },
+  ];
+  let best = null;
+  for (const d of o.rafterDepths) {
+    for (const dc of o.collarDepths) {
+      const off = d / 2 / ca, zA = o.zu + dc / 2 - off, xc = zA / tan, r = (D / 2) * tan;
+      if (xc < 300 || D / 2 - xc < o.minHalf) continue;
+      const run = (qL, qR, qc, foot = 0) => solveFrame({
+        nodes: [[0, 0], [xc, zA], [D / 2, r], [D - xc, zA], [D, 0]],
+        elements: [
+          { i: 0, j: 1, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qL },
+          { i: 1, j: 2, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qL, hingeJ: true },
+          { i: 2, j: 3, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qR, hingeI: true },
+          { i: 3, j: 4, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qR },
+          { i: 1, j: 3, E: m.E_0_mean, A: 45 * dc, I: (45 * dc ** 3) / 12, qz: qc, hingeI: true, hingeJ: true },
+          { i: 0, j: 4, E: m.E_0_mean, A: 45 * o.joistDepth, I: 1, hingeI: true, hingeJ: true },   // the joist as tie
+        ],
+        supports: [{ node: 0, x: true, z: true }, { node: 4, z: true }],
+        loads: [{ node: 0, fz: -qL * o.ov * foot }, { node: 4, fz: -qR * o.ov * foot }],
+      });
+      const rc = [], cc = [];
+      let H = 0, Nf = 0, V = 0, Vr = 0, Nc = 0;
+      for (const c of cases) {
+        const f = run(c.qL, c.qR, c.qc, 1);
+        H = Math.max(H, f.el[5].N / 1000);
+        V = Math.max(V, f.R[0][1] / 1000, f.R[1][1] / 1000);
+        Nf = Math.max(Nf, -f.el[0].N / 1000, -f.el[3].N / 1000);
+        Vr = Math.max(Vr, Math.abs(f.el[1].Fj[1]) / 1000);
+        Nc = Math.max(Nc, Math.abs(f.el[4].N) / 1000);
+        for (const [k, seg] of [[0, 'foot to collar'], [1, 'collar to ridge'], [2, 'collar to ridge'], [3, 'foot to collar']]) {
+          const e = f.el[k], Mmax = Math.max(...Array.from({ length: 21 }, (_, j) => Math.abs(e.M((e.L * j) / 20))));
+          const bc = beamColumn(S, { cls: 'C24', b: 45, h: d, L: e.L, N: -e.N / 1000, M: Mmax / 1e6, serviceClass: sc, duration: c.dur });
+          rc.push({ check: `rafter ${seg}: ${-e.N >= 0 ? 'compression with buckling' : 'tension'} + bending (${c.name})`, ref: bc.ref, value: bc.u, limit: 1, u: bc.u, unit: '' });
+          const Vm = Math.max(Math.abs(e.Vi), Math.abs(e.Vj));
+          const fv = (T.kmod[sc][c.dur] * m.f_v_k) / m.gamma_M, tau = (1.5 * Vm) / (T.k_cr * 45 * d);
+          rc.push({ check: `rafter ${seg}: shear (${c.name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fv, u: tau / fv, unit: 'N/mm²' });
+        }
+        const e = f.el[4], Mc = Math.max(...Array.from({ length: 21 }, (_, j) => Math.abs(e.M((e.L * j) / 20))));
+        const bc = beamColumn(S, { cls: 'C24', b: 45, h: dc, L: e.L, N: -e.N / 1000, M: Mc / 1e6, serviceClass: sc, duration: c.dur });
+        cc.push({ check: `collar: ${-e.N >= 0 ? 'compression with buckling in the frame plane' : 'tension'} + bending from the ceiling (${c.name})`, ref: bc.ref, value: bc.u, limit: 1, u: bc.u, unit: '' });
+      }
+      // SLS: the final deflection of each rafter segment and of the collar, w_G (1 + kdef) + w_Q (1 + ψ2 kdef)
+      const fG = run(full.G, full.G, ceil.G), fQ = run(full.Q, full.Q, 0);
+      const wMax = (f, k) => Math.max(...Array.from({ length: 21 }, (_, j) => Math.abs(f.el[k].w((f.el[k].L * j) / 20))));
+      for (const [k, seg, lim] of [[0, 'rafter foot to collar', S.deflection.rafter], [1, 'rafter collar to ridge', S.deflection.rafter], [4, 'collar', S.deflection.joist]]) {
+        const w = wMax(fG, k) * (1 + kdef) + wMax(fQ, k) * (1 + psi2 * kdef), lim2 = fG.el[k].L / lim;
+        (k === 4 ? cc : rc).push({ check: `${seg}: final deflection`, ref: 'EN 1995-1-1 7.2', value: w, limit: lim2, u: w / lim2, unit: 'mm' });
+      }
+      // the bolts of the collar to each rafter: the force along the collar, at the pitch to the grain of the rafter
+      const pitch = (Math.atan(tan) * 180) / Math.PI;
+      let nb = o.bolts[o.bolts.length - 1], row = null;
+      for (const n of o.bolts) {
+        row = boltRow(S, { cls1: 'C24', cls2: 'C24', t1: 45, t2: 45, a1: 0, a2: pitch, d: o.boltD, n, serviceClass: sc, duration: dur });
+        nb = n;
+        if (Nc <= row.Rd) break;
+      }
+      cc.push({ check: `collar: ${nb} bolts M${o.boltD} to each rafter, single shear`, ref: 'EN 1995-1-1 8.5, 8.6', value: Nc, limit: row.Rd, u: Nc / row.Rd, unit: 'kN' });
+      const top = (cs) => cs.reduce((a, c) => (c.u > a.u ? c : a));
+      const R = top(rc), C = top(cc);
+      const res = {
+        ok: R.u <= 1 && C.u <= 1,
+        rafter: { depth: d, checks: rc, ok: R.u <= 1, utilisation: R.u, governs: R.check, L: Math.hypot(xc, zA) },
+        collar: { depth: dc, checks: cc, ok: C.u <= 1, utilisation: C.u, governs: C.check, L: D - 2 * xc, xc, zA, bolts: nb, N: Nc },
+        H, N: Nf, V, Vr,
+      };
+      if (!best || (res.ok && !best.ok)) best = res;
+      if (res.ok) return res;
+      if (R.u > 1) break;   // a deeper collar will not help this rafter
+    }
+    if (best?.ok) return best;
+  }
+  return best;
+}

@@ -2,7 +2,8 @@
 // (each case names its source; see docs/architecture.md, Tools). Each case: what, the expected value with its source, the tolerance.
 import { rules } from './lib.mjs';
 import { mu1, snow, lineLoad, peakPressure } from '../app/js/structure/loads.js';
-import { beam, stud } from '../app/js/structure/timber.js';
+import { beam, stud, boltRow } from '../app/js/structure/timber.js';
+import { solveFrame } from '../app/js/structure/frame.js';
 import { uValue, uSlab, uCrawl, psat, glaser } from '../app/js/physics/thermal.js';
 import { frequency } from '../app/js/generate/house/crawl.js';
 import { tributary } from '../app/js/generate/house/roofplan.js';
@@ -156,6 +157,24 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const G = flight(2900, rules.framing.house.storey.stairs);
   near('stair 2900: risers', G.n, 16, 0, 'hand calculation: 15 × 193.3 gives 2h + 250 = 636.7 > 630, so 16 × 181.25 with going 250 (2h + d 612.5)');
   near('stair 2900: run', G.run, 3750, 0, '15 treads × 250');
+}
+// the plane frame (collar ties): a simply supported beam by hand, and a three-hinged rafter pair against its formula
+{
+  const E = 11000, A = 45 * 220, I = (45 * 220 ** 3) / 12;
+  const f = solveFrame({ nodes: [[0, 0], [4000, 0]], elements: [{ i: 0, j: 1, E, A, I, qz: 2 }], supports: [{ node: 0, x: true, z: true }, { node: 1, z: true }] });
+  near('frame: simply supported, midspan moment (Nmm)', f.el[0].M(2000), 2 * 4000 ** 2 / 8, 1e-6, 'q L² / 8');
+  near('frame: simply supported, midspan deflection (mm)', -f.el[0].w(2000), (5 * 2 * 4000 ** 4) / (384 * E * I), 1e-9, '5 q L⁴ / 384 E I');
+  const r = 3500 * Math.tan((40 * Math.PI) / 180);
+  const g = solveFrame({ nodes: [[0, 0], [3500, r], [7000, 0]], elements: [{ i: 0, j: 1, E, A, I, qz: 3, hingeJ: true }, { i: 1, j: 2, E, A, I, qz: 1.5, hingeI: true }], supports: [{ node: 0, x: true, z: true }, { node: 2, x: true, z: true }] });
+  const th = threeHinged({ W1: 3 * 3500, W2: 1.5 * 3500, D: 7000, r });
+  near('frame: three-hinged pair, thrust (N)', g.R[0][0], th.H, 1e-6, 'H = (W1 + W2) D / 8 r (tieroof.js threeHinged)');
+  near('frame: three-hinged pair, foot reaction (N)', g.R[0][1], th.VA, 1e-6, 'VA = (3 W1 + W2) / 4');
+  near('frame: three-hinged pair, moment at the ridge hinge', g.el[0].Mj, 0, 1e-3, 'a hinge carries no moment');
+}
+// a bolt M12 in single shear, 45 + 45 C24, the force along the grain of one member and at 40° to the other
+{
+  const b = boltRow(rules.structure, { cls1: 'C24', cls2: 'C24', t1: 45, t2: 45, a1: 0, a2: 40, d: 12, n: 1, serviceClass: 1, duration: 'medium' });
+  near('bolt M12, 45/45 C24 at 0°/40°: Fv,Rk (kN)', b.Fk, 5.134, 0.002, 'EN 1995-1-1 (8.6c) by hand: fh,0 25.26, fh,40 20.72, β 0.820 → 5.134 kN');
 }
 console.log(rows.join('\n'));
 
