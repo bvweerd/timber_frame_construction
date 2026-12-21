@@ -38,8 +38,8 @@ trusses). Choosing 1½ in the form sets the ridge beam (unless the tie roof is c
 - The interior walls that carry the floor become load-bearing (an info message names them); their studs and headers
   take the line load from above (floor, upper wall, roof) in the combination *snow and floor*.
 - Rim joists on the top plates of the exterior walls; joists butt over interior walls with nail plates.
-- The **stairs opening** is checked against BBR 8:232 (free width ≥ 900, length for a straight stair with rise 180,
-  going 250 and 2000 headroom): warnings. Trimmers and headers (*växlar*) are sized by calculation (2 or 3 × 45),
+- The **stairs opening** is checked against BBR 8:232 (free width ≥ 900, length for the straight stair below with
+  2000 headroom): warnings. Trimmers and headers (*växlar*) are sized by calculation (2 or 3 × 45),
   in joist hangers; tail joists to the supports; a railing around the free edges (BBR 8:2321).
 - A post of the ridge beam on an upper wall goes down through the floor on squash blocks to a wall of the ground
   storey and on to the foundation; without a wall under it: an error. The studs under a post are sized by calculation
@@ -51,6 +51,30 @@ trusses). Choosing 1½ in the form sets the ridge beam (unless the tie roof is c
   storey templates at sk 2.5 and 3.0 without errors.
 - Layers: 22 mm floor chipboard, 95 mm mineral wool for sound, the ceiling of the room below (battens 28 × 70 c/c 300,
   13 mm gypsum); insulation and the vapour barrier strip at the rim joist.
+
+**Stairs** (`generate/house/stairs.js`, rules `framing.house.storey.stairs`; `building.stairs`: `site`, the
+default, or `bought`, a ready stair as an item). A straight stair built on site in the opening:
+- **Rise and going** from the floor-to-floor height (top of the slab to the top of the floor boards): the shortest
+  flight with a rise of 170–200 (Boverket, Handledning trappor 2011: 0.17–0.21 in one-family houses), a going of at
+  least 250 (BBR 8:232 allmänt råd) and 2 · rise + going 600–630 (practice). 2742 mm gives 15 × 182.8 / 250 (615.6).
+- **Where it runs**: from the end of the opening where it arrives upstairs (`stairs.top`: `x0`, `x1`, `y0`, `y1` or
+  auto) along the long side of the opening and down beyond it. Auto takes the end with the most free floor at both
+  the top and the bottom (to a wall, ≥ `landing_min_mm` 700, practice); a flight that runs into a wall of the ground
+  storey, too little room at an end, a free width under 900 or less than 2000 mm headroom under the floor edge is a
+  warning – a chosen end is kept, never swapped.
+- **Parts**: two limträ stringers (*vangstycken*) 56 × 225/270/315 GL30c, the first that is deep enough to house the
+  treads and passes EN 1995-1-1 as an inclined beam (cat. A stairs, qk 2.0 kN/m², EN 1991-1-1 table 6.2 with EKS);
+  treads (*plansteg*) 40 mm ripped from limfog furu 40 × 625 × 3010 (Bauhaus), taken as C14 and checked for qk and for
+  Qk 2.0 kN at midspan (local, 6.2.1 (4)); a 45 × 45 cleat under each tread end, glued and screwed to the stringer,
+  the tread screwed from below; a child-safety strip under every nosing so the open rise is under 100 mm (Boverket,
+  barnsäkerhet). Angle brackets to the header and the floor; a railing along the open sides of the flight, a handrail
+  where a side is against a wall. The cutting plan rips two treads side by side from one board (`rip_lanes`).
+- **Drawing** K-0n *Stair*: a side view (rises and goings, the floor edge with the headroom, the stringer cuts), a
+  section across a tread with the free width, the cut list and notes; the plans show every tread and the walking
+  line with the arrow up.
+- **Templates**: the two-storey house and the 1½ houses have the opening in the living room along the middle wall
+  (x −1030…2140, y 400…1500): the stair arrives upstairs at the west end and runs down eastwards; the hall door opens
+  under the top of the flight.
 
 **Upper walls** stand on the floor (bottom plate screwed through the boards into the rim joist or a joist every
 300 mm). In a 1½ storey the interior walls run up to the sloping ceiling: their top plates follow the underside of
@@ -65,7 +89,8 @@ thermal bridge at the rim joist (ψ 0.02 W/mK, `physics.yaml`, `verify`).
 opening), levels of the floor in the elevations and the section, K-02 the floor framing plan of the upper storey,
 the wall drawings of both storeys (raked walls with their sloping members).
 
-**Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding stair, a beam in the
+**Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding or quarter-landing stair
+(the flight is straight), risers (*sättsteg*: closed stair), a beam in the
 floor instead of a load-bearing wall (glulam by calculation), sound insulation by calculation (R'w, L'n,w).
 
 ## Rafters with the floor as tie (sparrtak)

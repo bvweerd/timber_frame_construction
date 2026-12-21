@@ -50,7 +50,18 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     const [a, b] = [Math.min(stairs.x0, stairs.x1), Math.max(stairs.x0, stairs.x1)], [c, d] = [Math.min(stairs.y0, stairs.y1), Math.max(stairs.y0, stairs.y1)];
     const along = b - a >= d - c, n = Math.max(2, Math.round((along ? b - a : d - c) / 250));
     out.push(`<rect x="${X(a).toFixed(1)}" y="${Y(d).toFixed(1)}" width="${((b - a) * s).toFixed(1)}" height="${((d - c) * s).toFixed(1)}" fill="none" stroke="#333" stroke-width="0.8"${storey ? ' stroke-dasharray="6 3"' : ''}><title>${esc(t(storey ? 'opening in the floor for the stairs' : 'stairs'))}</title></rect>`);
-    for (let k = 1; k < n; k++) {
+    const F = L.stairs;
+    if (F) {
+      // the flight built on site: every tread (above the cut dashed in the ground plan), the walking line with an arrow up
+      // the upper plan shows the flight only where it is seen through the opening (below the floor it is hidden)
+      const from = storey ? Math.max(0, F.aEdge) : 0;
+      F.treads.forEach((q, j) => (storey && j * F.going - F.nosing < from - 1) || out.push(`<polygon points="${q.map(P).join(' ')}" fill="none" stroke="#555" stroke-width="0.5"${!storey && (j + 1) * F.rise > CUT ? ' stroke-dasharray="4 3"' : ''}/>`));
+      const m0 = [F.o[0] + F.v[0] * F.width / 2 + F.e[0] * from, F.o[1] + F.v[1] * F.width / 2 + F.e[1] * from], m1 = [m0[0] + F.e[0] * (F.run - from), m0[1] + F.e[1] * (F.run - from)];
+      const ah = [m1[0] - F.e[0] * 180 + F.v[0] * 90, m1[1] - F.e[1] * 180 + F.v[1] * 90], ah2 = [m1[0] - F.e[0] * 180 - F.v[0] * 90, m1[1] - F.e[1] * 180 - F.v[1] * 90];
+      out.push(`<polyline points="${[m0, m1].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><polyline points="${[ah, m1, ah2].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.8"/><circle cx="${X(m0[0]).toFixed(1)}" cy="${Y(m0[1]).toFixed(1)}" r="3" fill="#333"/>`);
+      out.push(`<text x="${X(m0[0] + F.e[0] * 400).toFixed(1)}" y="${(Y(m0[1] + F.e[1] * 400) - 6).toFixed(1)}" text-anchor="middle" font-size="9" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(`${F.n} × ${F.rise.toFixed(0)} / ${F.going}`)}</text>`);
+    }
+    for (let k = 1; k < (F ? 0 : n); k++) {
       const f = k / n;
       out.push(along ? `<line x1="${X(a + f * (b - a)).toFixed(1)}" y1="${Y(c).toFixed(1)}" x2="${X(a + f * (b - a)).toFixed(1)}" y2="${Y(d).toFixed(1)}" stroke="#777" stroke-width="0.4"/>`
         : `<line x1="${X(a).toFixed(1)}" y1="${Y(c + f * (d - c)).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y(c + f * (d - c)).toFixed(1)}" stroke="#777" stroke-width="0.4"/>`);

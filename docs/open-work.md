@@ -33,11 +33,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 3. Drawings
 
-- **The stairs themselves** (*trappa*): today only the stairs opening is framed (växlar in joist hangers, BBR 8:232)
-  and drawn. Missing: a straight stair of two stringers (*vangstycken*) with treads (and risers), rise and going by
-  BBR 8:232 / SS 4040 (2·rise + going ≈ 600–630 mm) from the storey height, the handrail and the guard around the
-  opening, as a cut list and a drawing (side view with rises and goings, a section); the stair counted in the shopping
-  list (or a bought stair as an item).
+- **Stairs**: the straight stair is built on site (docs/variants.md, Stairs). Not yet: a quarter-landing or winding
+  stair, risers (a closed stair), a stair along the joists that changes the trimming, the headroom under a sloping
+  ceiling upstairs, checking a door swing against the flight.
 - Junction details (base, eaves, window); a plot editor for the site plan; a section through a thickening of the
   slab.
 

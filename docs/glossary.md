@@ -30,6 +30,12 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | intermediate floor | mellanbjälklag | verdiepingsvloer |
 | trimmer, header (around an opening in a floor) | växel, växelbjälke | raveelbalk |
 | joist hanger | balkskor | balkdrager |
+| stair, straight flight | trappa, rak trappa | trap, rechte steektrap |
+| stringer (of a stair) | vangstycke | trapboom |
+| tread / riser | plansteg / sättsteg | trede / stootbord |
+| rise / going | steghöjd / stegdjup | optrede / aantrede |
+| glued pine panel | limfog (furu) | gelijmd paneel (meubelpaneel) |
+| handrail / railing | ledstång / räcke | leuning / balustrade |
 | squash block | (lastöverförande kloss) | drukblok |
 | knee wall | knävägg, sidovägg | knieschot |
 | storey and a half | 1½-plan | anderhalve bouwlaag |

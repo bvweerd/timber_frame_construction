@@ -11,6 +11,7 @@ import { solveTruss } from '../app/js/structure/truss.js';
 import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
+import { flight } from '../app/js/generate/house/stairs.js';
 
 const S = rules.structure, fails = [], rows = [];
 const near = (name, got, want, tol, source) => {
@@ -144,6 +145,17 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const r = solveTruss({ nodes: g.nodes, members: g.members.map((m) => ({ ...m, EA: 1e8 })), supports: [{ node: 0, x: true, z: true }, { node: 4, x: false, z: true }], loads: [[1, 0, -P], [2, 0, -2 * P], [3, 0, -P]] });
   const [cr, zr] = g.nodes[2], want = (2 * P * (cr - g.nodes[0][0]) - P * (cr - g.nodes[1][0])) / (zr - g.nodes[5][1]);
   near('W truss 9 m, 30°: middle panel of the bottom chord', r.N[5], want, 1e-6, 'method of sections: (VA (xr − xA) − P (xr − x1)) / (zr − zb), VA = 2P');
+}
+// the straight stair: 2742 mm floor to floor; 14 risers (195.9) need a going of 250 and give 2h + d = 641.8 > 630,
+// so 15 risers of 182.8 with the shortest going 250 (2h + d = 615.6) – hand calculation with the rules of stairs.js
+{
+  const F = flight(2742, rules.framing.house.storey.stairs);
+  near('stair 2742: risers', F.n, 15, 0, 'hand calculation: 2742 / 15 = 182.8 (14 risers break 2h + d ≤ 630)');
+  near('stair 2742: going', F.d, 250, 0, 'BBR 8:232 allmänt råd: going ≥ 250; 600 − 2 · 182.8 = 234 < 250');
+  near('stair 2742: step length', F.step, 2 * 2742 / 15 + 250, 1e-9, '2 · rise + going (practice 600–630)');
+  const G = flight(2900, rules.framing.house.storey.stairs);
+  near('stair 2900: risers', G.n, 16, 0, 'hand calculation: 15 × 193.3 gives 2h + 250 = 636.7 > 630, so 16 × 181.25 with going 250 (2h + d 612.5)');
+  near('stair 2900: run', G.run, 3750, 0, '15 treads × 250');
 }
 console.log(rows.join('\n'));
 

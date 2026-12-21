@@ -85,6 +85,11 @@ function form() {
     <td><input type="number" data-o="sill" value="${o.sill ?? ''}" step="50" placeholder="auto" ${o.kind === 'door' ? 'disabled' : ''}></td>
     <td><select data-o="header" title="${t('auto: the smallest section that passes the calculation, solid timber before glulam')}">${headerChoices.map((k) => `<option value="${k}" ${(o.header ?? 'auto') === k ? 'selected' : ''}>${t(k === 'glulam' ? 'limträ' : k === 'auto' || k === 'solid' ? k : `${k.startsWith('45x') ? '2 × ' : 'limträ '}${k.replace('x', '×')}`)}</option>`).join('')}</select></td>
     <td><button data-del="${i}" title="${t('Remove')}">×</button></td></tr>`).join('');
+  // the end of the opening where the stair arrives upstairs: auto (the one with room at both ends) or one of the short sides
+  const stairTop = (st) => {
+    const along = Math.abs(st.x1 - st.x0) >= Math.abs(st.y1 - st.y0);
+    return `<label title="${t('the end of the stairs opening where the stair arrives upstairs; the flight runs down from there along the opening')}">${t('Stair arrives at')} <select data-path="building.storeys.0.stairs.top">${options([['auto', 'auto'], ...(along ? [['x0', 'left end (x0)'], ['x1', 'right end (x1)']] : [['y0', 'front end (y0)'], ['y1', 'back end (y1)']])], st.top ?? 'auto')}</select></label>`;
+  };
   const buildUps = (interior) => options(Object.entries(rules.buildUps).filter(([, v]) => !!v.interior === interior).map(([k, v]) => [k, v.name]), B.buildUps?.[interior ? 'interior' : 'exterior']);
   const size = house
     ? `${num('wallHeight', 'Wall height', B.wallHeight, { min: 2300, max: 3000, step: 10 }, 'building.wallHeight')}
@@ -92,6 +97,8 @@ function form() {
     <label>${t('Interior walls')} <select data-path="building.buildUps.interior">${buildUps(true)}</select></label>
     <label title="${t('an upper storey on the outline of the ground storey: full walls, or knee walls under a sloping ceiling (1½)')}">${t('Storeys')} <select id="storeys">${options([['one', 'one storey'], ['two', 'two storeys'], ['half', 'storey and a half (1½)']], storeyKind(B))}</select></label>
     ${B.storeys?.length ? num('upperHeight', 'Upper wall height', B.storeys[0].wallHeight ?? B.wallHeight, { min: 600, max: 3000, step: 10 }, 'building.storeys.0.wallHeight') : ''}
+    ${B.storeys?.length ? `<label title="${t('built on site: two limträ stringers with treads of limfog on cleats, rise and going from the storey height; bought: a ready-made stair as an item')}">${t('Stairs')} <select data-path="building.stairs">${options([['site', 'built on site (vangstycken)'], ['bought', 'bought, ready to fit']], B.stairs ?? rules.framing.house.storey.stairs.kind)}</select></label>` : ''}
+    ${B.storeys?.[0]?.stairs && (B.stairs ?? rules.framing.house.storey.stairs.kind) === 'site' ? stairTop(B.storeys[0].stairs) : ''}
     <label title="${t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents')}">${t('Foundation')} <select data-path="building.foundation.kind">${options([['slab', 'slab on ground (platta på mark)'], ['crawl', 'crawl space (krypgrund)']], B.foundation?.kind ?? 'slab')}</select></label>`
     : `${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
     ${num('depth', 'Depth', B.depth, LIMITS.depth, 'building.depth')}

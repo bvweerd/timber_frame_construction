@@ -77,6 +77,26 @@ for (const sk of [1.0, 2.0]) {
   const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
   if (!m || !/in line with walls j1 under \(-1800, \d+\) and j3 under \(2400, \d+\)/.test(m.text)) fails.push(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
 }
+// the stair built on site (stairs.js): rise, going and step rule within the rules, headroom, the parts, no bought
+// stair; a bought stair is an item and no parts; a top end chosen by the user is kept and warned about, never moved
+{
+  const T = rules.framing.house.storey.stairs, r = run(project.twoStorey(), cat, rules).model, S = r.layout.stairs;
+  if (!S) fails.push('stairs: the two-storey house has no stair built on site');
+  else {
+    if (S.rise < T.rise_mm[0] - 1e-6 || S.rise > T.rise_mm[1] + 1e-6 || S.going < T.going_min_mm || S.step < T.step_length_mm[0] - 1e-6 || S.step > T.step_length_mm[1] + 1e-6) fails.push(`stairs: rise ${S.rise} / going ${S.going} / step ${S.step} outside the rules`);
+    if (Math.abs(S.n * S.rise - S.Htot) > 0.5) fails.push('stairs: the risers do not add up to the floor height');
+    if (S.headroom < T.headroom_mm) fails.push(`stairs: headroom ${Math.round(S.headroom)} mm`);
+    const n = (name) => r.parts.filter((d) => d.name === name).length;
+    if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || n('Stair cleat') !== 2 * (S.n - 1)) fails.push('stairs: not 2 stringers, n − 1 treads and 2 cleats a tread');
+    if (r.items.some((x) => x.id === 'stair_straight')) fails.push('stairs: a bought stair next to the one built on site');
+  }
+  const p = project.twoStorey(); p.building.stairs = 'bought';
+  const rb = run(p, cat, rules).model;
+  if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fails.push('stairs: a bought stair is not an item only');
+  const q = project.twoStorey(); q.building.storeys[0].stairs.top = 'x1';
+  const rq = run(q, cat, rules).model;
+  if (rq.layout.stairs?.top !== 'x1' || !rq.messages.some((m) => m.code === 'storey.stairs' && m.type === 'warning')) fails.push('stairs: the top end chosen by the user is not kept with a warning');
+}
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
 {

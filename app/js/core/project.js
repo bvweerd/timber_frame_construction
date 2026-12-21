@@ -307,8 +307,10 @@ export function twoStorey() {
         { id: 'r14', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
         { id: 'r15', name: 'Bedroom 4', type: 'bedroom', poly: [[2400, 0], [X, 0], [X, Y], [2400, Y]] },
       ],
-      // a straight stair along x, arriving at the west end of the opening (x = −1000)
-      stairs: { x0: -1000, y0: -1400, x1: 2200, y1: -400 },
+      // a straight stair along x in the living room, along the middle wall: it arrives upstairs at the west end of the
+      // opening (x = −1030, 700 mm before wall j1) and runs down eastwards to x = 2470; the door d3 from the hall opens
+      // under the top of the flight (about 2.4 m clear there) – stairs.js
+      stairs: { x0: -1030, y0: 400, x1: 2140, y1: 1500 },
     }],
   });
   return p;
@@ -326,15 +328,15 @@ export function storeyAndHalf() {
   p.building.roof = { ...p.building.roof, pitch: 38, overhang: 400, structure: 'ridge_beam' };
   p.building.storeys = [{
     id: 'upper', wallHeight: 1200,
-    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [-1800, -Y], [-1800, Y], { buildUp: 'interior_95' }), int('j3', [2400, -Y], [2400, Y], { buildUp: 'interior_95' }), int('j4', [2400, 0], [X, 0])],
+    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [-1800, -Y], [-1800, Y], { buildUp: 'interior_95' }), int('j3', [2400, Y], [2400, -Y], { buildUp: 'interior_95' }), int('j4', [2400, 0], [X, 0])],   // j3 from the back: its doors open into the rooms, clear of the stairs opening
     openings: [
       opening('w21', 'west2', 'window', -1400, 900, 1100, { gable: true }),    // bedroom 2 (y = 1400)
       opening('w22', 'west2', 'window', 1400, 900, 1100, { gable: true }),     // bedroom 2 (y = −1400)
       opening('w23', 'east2', 'window', 1300, 900, 1000, { gable: true }),     // bedroom 3 (y = 1300)
       opening('w24', 'east2', 'window', -1300, 600, 600, { gable: true }),     // bathroom (y = −1300)
       opening('d21', 'j1', 'door', 1500, 900, 2000),                           // bedroom 2
-      opening('d22', 'j3', 'door', 1500, 900, 2000),                           // bedroom 3
-      opening('d23', 'j3', 'door', -1500, 900, 2000),                          // bathroom
+      opening('d22', 'j3', 'door', -1500, 900, 2000),                          // bedroom 3 (y = 1500; j3 runs from the back)
+      opening('d23', 'j3', 'door', 1500, 900, 2000),                           // bathroom (y = −1500)
     ],
     rooms: [
       { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, Y], [-X, Y]] },
@@ -342,7 +344,7 @@ export function storeyAndHalf() {
       { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
       { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[2400, 0], [X, 0], [X, Y], [2400, Y]] },
     ],
-    stairs: { x0: -1100, y0: -1400, x1: 2100, y1: -400 },
+    stairs: { x0: -1030, y0: 400, x1: 2140, y1: 1500 },
   }];
   return p;
 }
@@ -359,8 +361,8 @@ export function storeyAndHalfPurlins() {
   p.name = 'Storey and a half with purlins (åsar, 1½-plan)';
   p.building.roof = { ...p.building.roof, purlins: 1 };
   p.building.walls.push(
-    { id: 'i4', a: [-1800, 3000], b: [-1800, 1200], exterior: false },     // under wall j1 upstairs
-    { id: 'i5', a: [2400, 3000], b: [2400, 1200], exterior: false },       // under wall j3 upstairs
+    { id: 'i4', a: [-1800, 3000], b: [-1800, 1700], exterior: false },     // under wall j1 upstairs
+    { id: 'i5', a: [2400, 3000], b: [2400, 1700], exterior: false },       // under wall j3 upstairs
   );
   return p;
 }

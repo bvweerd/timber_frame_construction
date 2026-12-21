@@ -13,6 +13,7 @@ import { subtract } from './layers.js';
 import { norm } from '../../core/geometry.js';
 import { crawlFrame, bands, wallAlong, frequency } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
+import { flight, buildStairs } from './stairs.js';
 
 const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 const key = (p) => `${Math.round(p[0])},${Math.round(p[1])}`;
@@ -106,9 +107,9 @@ function stairsOf(h, hU, fl) {
   if (L0 < 300 || L1 < 300) { b.message('error', `Stairs opening: ${Math.round(Math.min(L0, L1))} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists, or move it.`, 'storey.stairs'); return null; }
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
   const W = Math.min(sa1 - sa0, sc1 - sc0), Lg = Math.max(sa1 - sa0, sc1 - sc0);
-  const t = fl.depth + fl.board + 28 + 13, need = (T.headroom_mm + t) / (T.rise_mm / T.going_mm);
+  const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
   if (W < T.min_width_mm) b.message('warning', `Stairs opening ${Math.round(W)} mm wide: a stair in a dwelling needs a free width of at least ${T.min_width_mm} mm (BBR 8:232).`, 'storey.stairs');
-  if (Lg < need) b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${T.rise_mm}, going ${T.going_mm}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BBR 8:232); lengthen it or plan a winding stair.`, 'storey.stairs');
+  if (Lg < need) b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${F.h.toFixed(0)}, going ${F.d}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BBR 8:232); lengthen it or plan a winding stair.`, 'storey.stairs');
   // headers (*växlar*) across the opening carry the tail joists; trimmers along it carry the headers (two point
   // loads, replaced by the uniform load with the same mid-span moment: on the safe side)
   const S = rules.structure, I = S.imposed.floor, common = { S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
@@ -177,6 +178,7 @@ export function buildFloor(h, fl, hU) {
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
   if (fl.stairs) opening(h, fl, fl.stairs);
+  if (fl.stairs) fl.flight = buildStairs(h, fl, hU);
   surfaces(h, fl);
   b.end();
   for (const [i, g] of fl.groups.entries()) report(b, `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`);
@@ -288,6 +290,14 @@ export function positions(fl, g) {
     for (const a of [k.a0 - 45, k.a1]) if (out.every((x) => Math.abs(x - a) >= 45)) out.push(a);
     out.sort((x, y) => x - y);
   }
+  // under a tie roof a rafter stands on every joist end: a joist that would run into the trimmers of the stairs opening
+  // moves onto the nearest ply of the trimmer, so its rafter has a joist end (or the trimmer) under it at both eaves
+  const st = fl.tie && fl.stairs?.g === g ? fl.stairs : null;
+  if (st) {
+    const plies = [...Array.from({ length: st.nt }, (_, j) => st.sa0 - (st.nt - j) * 45), ...Array.from({ length: st.nt }, (_, j) => st.sa1 + j * 45)];
+    out = out.map((a) => (a + 45 > st.sa0 - st.nt * 45 - 5 && a < st.sa1 + st.nt * 45 + 5 && !(a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5) ? plies.reduce((p, q) => (Math.abs(q - a) < Math.abs(p - a) ? q : p)) : a));
+    out = [...new Set(out)].sort((x, y) => x - y);
+  }
   return out;
 }
 
@@ -316,7 +326,7 @@ function eavesBlocking(h, fl, g) {
   const { b } = h, { F } = fl, z0 = fl.z0, hj = fl.depth;
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
   for (const [side, c] of [[0, g.c0], [1, g.c1 - 45]]) {
-    const xs = eavesMembers(fl, g, side), st = fl.stairs?.g === g ? fl.stairs : null;
+    const xs = eavesMembers(fl, g, side), st = fl.stairs?.g === g && fl.stairs.k === (side ? g.sup.length - 2 : 0) ? fl.stairs : null;
     const occ = [[g.a0 - 1, g.a0 + (e0 ? 45 : 0)], ...xs.map((a) => [a, a + 45 * (st && (Math.abs(a - (st.sa0 - st.nt * 45)) < 1 || Math.abs(a - st.sa1) < 1) ? st.nt : 1)]), [g.a1 - (e1 ? 45 : 0), g.a1 + 1]].sort((p, q) => p[0] - q[0]);
     for (let i = 0; i + 1 < occ.length; i++) {
       const a0 = occ[i][1], a1 = occ[i + 1][0];
@@ -339,7 +349,7 @@ function piece(h, fl, g, a, c0, c1, { first, last, name, element, n = 1, section
     const note = [n > 1 ? `${n} × 45 screwed together every 300` : '', heel.some(Boolean) ? 'end past the wall cut along the rafter foot (heel), a nail plate each side' : ''].filter(Boolean).join('; ') || undefined;
     if (heel.some(Boolean)) b.part({ name, section: section ?? `45x${hj}`, poly: [[c0, zU], [c1, zU], [heel[1] ? g.c1 : c1, zJ], [heel[0] ? g.c0 : c0, zJ]].map(([c, z]) => F.xy(a + 45 * i, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
     else b.box({ name, section: section ?? `45x${hj}`, min: l2.map((x, j) => Math.min(x, h2[j])), max: l2.map((x, j) => Math.max(x, h2[j])), groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
-    if (i > 0) for (let c = c0 + 150; c < c1 - 100; c += 300) b.screw({ pos: F.xy(a + 45 * (i + 1), c, zU + hj / 2), dir: F.xy(-1, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: `${name.toLowerCase()} – ${n} × 45 together` });
+    if (i > 0) for (let c = (heel[0] ? g.c0 : c0) + 150; c < (heel[1] ? g.c1 : c1) - 100; c += 300) b.screw({ pos: F.xy(a + 45 * (i + 1), c, zU + hj / 2), dir: F.xy(-1, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: `${name.toLowerCase()} – ${n} × 45 together` });
   }
   void lo; void hi;
   for (const [end, cc, dir] of [[first, g.c0, 1], [last, g.c1, -1]]) if (end && !fl.tie) for (let i = 0; i < n; i++) b.screw({ pos: F.xy(a + 45 * i + 22.5, cc, zU + hj / 2), dir: F.xy(0, dir, 0), through: 45, receive: 300, penetration: 80, type: 'structural_screw_6', label: 'rim joist – floor joist', pair: true });
@@ -382,7 +392,6 @@ function opening(h, fl, st) {
     }
   }
   const free = 2 * (st.sa1 - st.sa0) + (st.sc1 - st.sc0);   // three sides open, the stair at the fourth
-  b.item('stair_straight', 1, `straight stair in the opening ${Math.round(st.sa1 - st.sa0)} × ${Math.round(st.sc1 - st.sc0)}; the stair maker measures on site`);
   b.item('railing_indoor', Math.ceil(free / 1000), 'm around the stairs opening, 900 high (BBR 8:2321 protection against falling)');
 }
 

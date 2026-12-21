@@ -52,8 +52,19 @@ export function cuttingPlan(list, cat) {
     let best = null;
     for (const cap of [...new Set(opts.map((o) => o.length))]) {
       if (pieces[0].length + trim > cap && cap !== maxL) continue;
-      const boards = [];
+      let boards = [];
       for (const s of pieces) place(boards, s, cap);
+      // a wide panel (limfog): narrow pieces ripped side by side – every `lanes` packed strips are one board
+      if (cat.group(sec.group)?.rip_lanes) {
+        const W = Number(String(sec.section).split('x')[1]), w = Math.max(...pieces.map((x) => x.w));
+        const lanes = Math.max(1, Math.floor((W + kerf) / (w + kerf)));
+        const merged = [];
+        for (let i = 0; i < boards.length; i += lanes) {
+          const g = boards.slice(i, i + lanes);
+          merged.push({ cap, used: Math.max(...g.map((x) => x.used)), lanes: g.length, pieces: g.flatMap((x, k) => x.pieces.map((q) => ({ ...q, lane: k }))) });
+        }
+        boards = merged;
+      }
       let cost = 0, total = 0;
       for (const p of boards) {
         const o = opts.filter((x) => x.length >= p.used - kerf - 1e-6).sort((a, b) => a.length * a.pricePerM - b.length * b.pricePerM)[0];

@@ -109,6 +109,8 @@ groups:
     sections:
       - {size: 42x180,  confidence: medium, price_per_m: 129}
       - {size: 56x225,  confidence: medium, price_per_m: 209}
+      - {size: 56x270,  confidence: medium, price_per_m: 251}   # stair stringer (vangstycke), estimate
+      - {size: 56x315,  confidence: medium, price_per_m: 293}   # stair stringer (vangstycke), estimate
       - {size: 90x135,  confidence: medium, price_per_m: 199}
       - {size: 90x180,  confidence: medium, price_per_m: 265}
       - {size: 90x225,  confidence: medium, price_per_m: 329}
@@ -127,3 +129,19 @@ groups:
       - {size: 190x270, confidence: medium, price_per_m: 829}
       - {size: 190x315, confidence: medium, price_per_m: 969}
       - {size: 190x405, confidence: medium, price_per_m: 1249}
+
+  panels:
+    name: Glued pine panel (limfog), shelf board
+    name_sv: Hyllplan / limfog furu
+    # edge-glued pine lamellas, sold as wide boards; used for the treads of a stair (plansteg), ripped to the depth.
+    # rip_lanes: several narrow pieces are ripped side by side from one board (the cutting plan packs them so).
+    # Strength: not strength graded; the stair calculation takes C14 (on the safe side).
+    source: "Bauhaus, hyllplan limfog furu 40x625x3010 mm, art. 1391359, 2495 kr (2026-12-21)"
+    verify: true
+    rip_lanes: true
+    outdoor: false
+    colour: "#e8c98e"
+    lengths: [3010]
+    sections:
+      - {size: 40x625, confidence: medium, class: C14, price_per_m: 829}
+
