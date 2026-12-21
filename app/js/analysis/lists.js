@@ -8,6 +8,7 @@ const rnd = (x) => Math.round(x);
 export function partsList(parts) {
   const map = new Map();
   for (const d of parts) {
+    if (d.of) continue;                 // a tooth of a cut stringer: part of its board
     const ang = [Math.abs(d.angleA), Math.abs(d.angleB)].map((h) => h.toFixed(1)).sort().join('/');
     const key = `${d.group}|${d.section}|${rnd(d.length)}|${ang}|${d.name}|${d.rip ? rnd(d.rip) : ''}`;
     if (!map.has(key)) map.set(key, { key, name: d.name, group: d.group, section: d.section, t: d.t, w: d.w, length: d.length, angleA: d.angleA, angleB: d.angleB, rip: d.rip, note: d.rip ? [`rip to ${rnd(d.rip)} mm`, d.note].filter(Boolean).join(' · ') : d.note, parts: [] });

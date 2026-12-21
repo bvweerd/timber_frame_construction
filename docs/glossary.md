@@ -32,7 +32,7 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | joist hanger | balkskor | balkdrager |
 | stair, straight flight | trappa, rak trappa | trap, rechte steektrap |
 | stringer (of a stair) | vangstycke | trapboom |
-| tread block (on the stringer) | trappkloss | trapklos |
+| cut stringer / stud wall under a stair | sågat vangstycke / trappvägg | opgezaagde trapboom / trapwand |
 | tread / riser | plansteg / sättsteg | trede / stootbord |
 | rise / going | steghöjd / stegdjup | optrede / aantrede |
 | glued pine panel | limfog (furu) | gelijmd paneel (meubelpaneel) |

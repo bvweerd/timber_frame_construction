@@ -46,15 +46,14 @@ export function check(b) {
     const head = idx.at(add(f.pos, mul(f.dir, 1)), 0.6)[0];
     const tipP = add(f.pos, mul(f.dir, (f.kind === 'bolt' ? f.grip : f.L) - 2));
     const tip = idx.at(tipP, 0.6).find((d) => d !== head);
-    if (head) fixed.add(head);
-    if (tip) fixed.add(tip);
+    for (const d of [head, tip]) if (d) { fixed.add(d); if (d.of) fixed.add(d.of); }
     if (!head) badStart.push(f.label);
     else if (!tip && f.kind === 'screw') badTip.push(f.label);
   }
   const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
   if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');
   if (badTip.length) msg('error', `Check: ${badTip.length} screw(s) do not reach a second part: ${ex(badTip)}.`, 'check.fixingTip');
-  const loose = b.parts.filter((d) => !fixed.has(d));
+  const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
   if (loose.length) msg('error', `Check: ${loose.length} part(s) are not fixed to anything: ${ex(loose.map((d) => d.name))}.`, 'check.fixed');
   // 4. catalogue
   for (const d of b.parts) if (!b.cat.findSection(d.section, [d.group])) msg('error', `Check: ${d.name} ${d.section} is not in the catalogue.`, 'check.catalogue');

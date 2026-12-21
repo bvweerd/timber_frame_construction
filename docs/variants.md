@@ -53,7 +53,7 @@ trusses). Choosing 1½ in the form sets the ridge beam (unless the tie roof is c
   13 mm gypsum); insulation and the vapour barrier strip at the rim joist.
 
 **Stairs** (`generate/house/stairs.js`, rules `framing.house.storey.stairs`; `building.stairs`: `site`, the
-default, stringers of konstruktionsvirke; `glulam`, limträ stringers; or `bought`, a ready stair as an item). A straight stair built on site in the opening:
+default, cut stringers of konstruktionsvirke on stud walls; `glulam`, limträ stringers; or `bought`, a ready stair as an item). A straight stair built on site in the opening:
 - **Rise and going** from the floor-to-floor height (top of the slab to the top of the floor boards): the shortest
   flight with a rise of 170–200 (Boverket, Handledning trappor 2011: 0.17–0.21 in one-family houses), a going of at
   least 250 (BBR 8:232 allmänt råd) and 2 · rise + going 600–630 (practice). 2742 mm gives 15 × 182.8 / 250 (615.6).
@@ -64,11 +64,12 @@ default, stringers of konstruktionsvirke; `glulam`, limträ stringers; or `bough
   warning – a chosen end is kept, never swapped.
 - **Stringers** (*vangstycken*), checked by EN 1995-1-1 as inclined beams (cat. A stairs, qk 2.0 kN/m², EN 1991-1-1
   table 6.2 with EKS):
-  - `site`: konstruktionsvirke 45 × 220 C24 (Svenskt Trä: C14 or better for load-bearing parts; 45 × 220 common in
-    practice), top edge through the back of the treads. Each tread end rests on a block (*trappkloss*) cut from a
-    45 × 220 offcut, its bottom edge 100 mm below the stringer top, glued and screwed to the inside of the stringer;
-    the tread is glued and screwed from above into the block, the holes plugged (Svenskt Trä / Hornbach, *Trappor*:
-    steps on supports on the inside of the stringers). 2742 mm floor to floor: utilisation 88 % (deflection).
+  - `site`: cut stringers (*sågade vangstycken*) of konstruktionsvirke 45 × 220 C24: seats and risers sawn out, the
+    treads glued and screwed from above onto the seats (holes plugged). The cut leaves a throat of ± 72 mm; a
+    free-spanning cut stringer needs ≥ 127 mm and spans ≤ 1.8 m (AWC DCA 6, practice), so each stringer stands on a
+    stud wall (*trappvägg*: bottom plate 45 × 95 anchored to the floor, studs c/c 600, a sloping top plate screwed up
+    into the stringer) – the usual way, and a closet under the stair once clad. One angle bracket to the header. In
+    the model a cut stringer is its throat plus a tooth per tread (`of` the throat: one board in the lists).
   - `glulam`: limträ 56 × 225/270/315 GL30c, the first deep enough to house the treads (top edge 50 above the
     nosing line); a 45 × 45 cleat under each tread end, the tread screwed from below (no screw heads on the treads).
 - **Treads** (*plansteg*) 40 mm ripped from limfog furu 40 × 625 × 3010 (Bauhaus), taken as C14 and checked for qk
