@@ -42,6 +42,17 @@ materials:
     colour: "#c9a96b"
     source: "indicative (Byggmax 2026)"
     verify: true
+  plywood_15:
+    name: "Structural plywood (konstruktionsplywood) P30 15 mm, spruce, 1220 × 2440 – truss gussets"
+    name_sv: "Konstruktionsplywood P30 15 mm gran 1220×2440"
+    unit: m2
+    pack: 2.98
+    waste: 0.25          # gussets are cut from whole sheets
+    price_each: 449
+    layer: sheets
+    colour: "#d9b87a"
+    source: "indicative (Byggmax / Bauhaus 2026)"
+    verify: true
 
   # ---- insulation (*isolering*), batts 565 wide for studs at 600 c/c ----
   mineral_wool_45:  {name: "Mineral wool batts 45 mm (565 × 1170)",  name_sv: "Isolerskiva mineralull 45 mm",  unit: m2, pack: 9.25, waste: 0.05, price_each: 349, layer: insulation, colour: "#f3d36b", source: "indicative (Isover/Paroc 2026)", verify: true}

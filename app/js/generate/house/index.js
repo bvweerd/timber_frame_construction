@@ -8,7 +8,7 @@ import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } fr
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
-import { roofStrips, frameOf } from './roofplan.js';
+import { roofStrips, frameOf, underside } from './roofplan.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof, ceilingLine, postStuds } from './roof.js';
 import { stability } from './stability.js';
@@ -53,6 +53,8 @@ export function generateHouse(project, rules, b) {
     for (const w of lv.walls) {
       // the outer layers run on over the floor zone (under a tie roof not at the eaves: the rafter feet are there)
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
+      // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down
+      if (lv === top && R.siteBuilt && R.ok && w.exterior) { const f = roofUnder(hRoof, R), z0 = lv.z ?? 0; w.roofUnder = (x, y) => f(x, y) - z0; }
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
       axesOf[w.id] = A;
       members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
@@ -116,6 +118,20 @@ function postsDown(h, hU) {
 }
 
 /** Does wall w run along the ridge (an eaves wall)? */
+/** The underside of the roof structure at a plan point (Infinity outside the roof): the eaves come down over the walls. */
+function roofUnder(h, R) {
+  return (x, y) => {
+    let z = Infinity;
+    for (const s of h.strips) {
+      const [a, c] = R.F.ac([x, y]);
+      // a little past the eaves too: a batten that reaches beyond the end of the top chord stops under that end
+      if (a < s.a0 - R.ovG - 1 || a > s.a1 + R.ovG + 1 || c < s.c0 - R.ov - 100 || c > s.c1 + R.ov + 100) continue;
+      z = Math.min(z, underside(s, h.H, R.tan)(Math.min(s.c1 + R.ov, Math.max(s.c0 - R.ov, c))));
+    }
+    return z;
+  };
+}
+
 function eavesLine(h, w) {
   const F = frameOf(h.project.building.roof.ridge ?? 'x'), A = F.ac(w.a), C = F.ac(w.b);
   return Math.abs(A[1] - C[1]) < 1;
@@ -235,6 +251,8 @@ function buildSteps(h) {
     ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with a nail plate each side, the pair joined at the ridge with a nail plate each side, temporary bracing until the boarding is on; the knee walls after the roof.'
     : rb
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
+    : B.roof.structure === 'site_truss'
+    ? 'Roof: the truss drawing checked by the structural engineer first; build a jig on a flat floor (blocks on the outline of the truss drawing), cut all members to the cut list, lay each truss in the jig, glue and nail the plywood gussets on one face, turn it and do the other face (nails staggered, the number per member end as drawn); stack the trusses flat and dry. Lift them on, set them at c/c 600, plumb and brace them (temporary bracing, then diagonal bracing under the råspont), a truss anchor at every bearing; the gable trusses on the gable walls.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
   b.step(`Weather-tight: råspont on the ${rb ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
   b.step('Cladding: cavity battens on the wind barrier, cladding from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
@@ -280,5 +298,5 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
   // the storeys: base, wall height, walls and rooms (the plan of each storey is drawn on its own)
   const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee }));
-  return { kind: 'house', storeys, storeyOf, floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
+  return { kind: 'house', storeys, storeyOf, floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], trusses: roof.trussDrawings ?? [], zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
 }

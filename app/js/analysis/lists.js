@@ -98,7 +98,7 @@ export function shoppingList(fixings, items, cat, quantities = new Map()) {
   for (const f of fixings) {
     const key = f.kind === 'bolt' ? `bolt|${f.d}|${f.L}|${f.mat}` : `screw|${f.type}|${f.L}|${f.mat}`;
     if (!map.has(key)) map.set(key, { ...f, count: 0, labels: new Set() });
-    const e = map.get(key); e.count++; if (f.label) e.labels.add(f.label);
+    const e = map.get(key); e.count += f.count ?? 1; if (f.label) e.labels.add(f.label);
   }
   const lines = [];
   for (const e of map.values()) {

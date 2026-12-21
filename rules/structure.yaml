@@ -183,3 +183,38 @@ connections:
   nail_plate_shear: 3.0     # kN per plate across the ridge joint of a rafter pair (indicative)
   source: "SS-EN 1995-1-1 8.8 (punched metal plate fasteners) with EKS 13; Simpson Strong-Tie / Essve product data, indicative"
   verify: true
+
+# Site-built W (Fink) trusses with nailed and glued plywood gussets (*egenbyggda takstolar med plywoodskivor*): the
+# members sized by a plane truss analysis (structure/truss.js) with the joint slip of the nails, the top chord in
+# compression and bending between its panel points (6.3.2), the bottom chord in tension and bending from the ceiling
+# (6.2.3), the webs in compression with buckling out of the truss plane (the 45 side) or in tension; full snow and
+# snow on one side only (EN 1991-1-3 5.3.3). The nails carry the joint alone (the glue is not counted).
+site_truss:
+  plywood: plywood_15            # catalogue item: konstruktionsplywood P30 15 mm (EN 636-2), gussets on both sides
+  gusset_t: 15
+  gusset_f_t_k: 9.0              # MPa, tension/compression of the gusset across a member end (spruce plywood, face
+                                 # grain along; EN 12369-2 / manufacturer data, indicative)
+  gusset_gamma_M: 1.2            # wood-based panels (EN 1995-1-1 table 2.3)
+  nail: ring_nail                # catalogue screw type: kamspik 2.8 × 50, staggered from the two sides
+  nail_d: 2.8
+  nail_penetration: 35           # into the 45 member (≥ 8 d, EN 1995-1-1 8.3.1.2)
+  # characteristic lateral capacity per nail and shear plane, plywood 15 – C24, EN 1995-1-1 (8.6) by hand
+  # (fu 600, My,Rk = 0.3 fu d^2.6 = 2.6 Nm, fh plywood 0.11 ρk d^-0.3 with ρk 410, fh timber 0.082 ρk d^-0.3 with
+  # ρk 350): mode (d) governs, 0.59 kN, without rope effect
+  nail_F_v_Rk: 0.59
+  nail_gamma_M: 1.3
+  rho_mean: 435                  # kg/m³ for Kser = ρm^1.5 d^0.8 / 30 (EN 1995-1-1 table 7.1, √(420 · 450))
+  min_nails: 6                   # per member end and side
+  # nail spacing in the gusset, mm (EN 1995-1-1 table 8.2 for d 2.8 without pre-drilling, × 0.85 in plywood
+  # 8.3.1.3, rounded up): along the grain a1 10 d, across a2 5 d, from the loaded end of the member a3,t 15 d,
+  # from its edges a4 5 d … 7 d
+  a1: 30
+  a2: 20
+  end: 45
+  edge: 20
+  max_gusset_mm: 700             # longest leg of a gusset along a member (practice: a 1220 sheet gives two)
+  chord_depths: [145, 170, 195, 220]
+  web_depths: [95, 120, 145]
+  deflection: 300                # L/300 for the bottom chord under the ceiling (practice, as for beams under a ceiling)
+  source: "SS-EN 1995-1-1 6.2.3, 6.3.2, 7.1, 8.2–8.3 with EKS 13; Svenskt Trä Träguiden (takstolar); calculation by hand 2026-12-21"
+  verify: true

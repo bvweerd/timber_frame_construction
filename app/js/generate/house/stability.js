@@ -4,7 +4,7 @@
 // error that says what would help. Planning values: the structural engineer decides.
 import { peakPressure } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
-import { tributary } from './roofplan.js';
+import { tributary, trussSpacing } from './roofplan.js';
 import { extent } from './plan.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -133,7 +133,7 @@ function uplift(h, q, gd) {
   const { b, rules, project, loads } = h, S = rules.structure, W = S.wind, A = S.anchors;
   const up = q.qp * (Math.abs(W.cpe_roof_uplift) + W.cpi.pressure);
   const net = gd * S.combination.q * up - 0.9 * loads.gRoof;            // kN/m² of plan, upwards when positive
-  const tie = !!h.tie, sp = (tie ? h.levels[0].floor.spacing : project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : rules.framing.roof.truss_spacing_mm) / 1000;
+  const tie = !!h.tie, sp = (tie ? h.levels[0].floor.spacing : project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : trussSpacing(rules.framing.roof, project.building.roof)) / 1000;
   const D = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 1000, ov = project.building.roof.overhang / 1000;
   const half = project.building.roof.structure === 'ridge_beam' ? D / 4 + ov : D / 2 + ov;
   const F = Math.max(0, net) * sp * half;                                 // per anchor

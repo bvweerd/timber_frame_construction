@@ -90,7 +90,8 @@ function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
   const [g0, g1] = extent(w, frame), f0 = Math.max(g0, u0), f1 = Math.min(g1, u1);
   const centres = [f0 + wd / 2, ...gridCentres(f0 + 1.5 * wd, f1 - 1.5 * wd, frame.spacing, frame.stagger ?? 0), f1 - wd / 2];
   for (const c of centres) {
-    let pieces = [[0, w.top ? Math.min(H, topMin(w, c - wd / 2, c + wd / 2)) : H]];   // under the top of a raked wall
+    const zMax = w.roofUnder ? Math.min(H, ...[c - wd / 2, c + wd / 2].flatMap((u) => [l.p, l.q].map((v) => w.roofUnder(...A.p(u, v, 0).slice(0, 2))))) : H;   // under the sloping top chords
+    let pieces = [[0, w.top ? Math.min(zMax, topMin(w, c - wd / 2, c + wd / 2)) : zMax]];   // under the top of a raked wall
     for (const o of opens) if (c + wd / 2 > o.u0 && c - wd / 2 < o.u1) pieces = pieces.flatMap(([z0, z1]) => (z0 < o.z1 && z1 > o.z0 ? [[z0, o.z0], [o.z1, z1]] : [[z0, z1]]));
     for (const [z0, z1] of pieces) if (z1 - z0 > 150) {
       A.box('Cavity batten', sec, [c - wd / 2, l.p, z0], [c + wd / 2, l.q, z1], { groups: ['battens'], origin: 'rule:wall.cavityBatten', element: `wall/${w.id}/cavity/${Math.round(c)}/${Math.round(z0)}` });

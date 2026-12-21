@@ -101,6 +101,7 @@ floor:
 roof:
   rafter_spacing_mm: 600
   truss_spacing_mm: 1200          # house: trusses (*takstolar*) c/c 1200 on the eaves walls (practice, truss makers)
+  site_truss_spacing_mm: 600      # site-built trusses: c/c 600 keeps the members and the gussets small (practice, Svenskt Trä)
   # rafter depth by slope length from ridge to wall (horizontal half-depth / cos pitch)
   rafter_depths:
     - {max_slope_mm: 1350, depth: 145}

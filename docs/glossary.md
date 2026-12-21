@@ -35,6 +35,10 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | truss | takstol | spant (vakwerk) |
 | gable truss (with studs for the cladding) | gavelstol (med spröjs) | gevelspant |
 | truss anchor | takstolsankare | spantanker |
+| site-built truss | egenbyggd takstol | zelfgebouwd spant |
+| gusset (plywood) | knutplåt (plywood) | knoopplaat (triplex) |
+| ring-shank nail | kamspik | ringnagel |
+| gable truss | gavelstol | gevelspant |
 | ridge beam | ås, nockås | nokbalk, nokgording |
 | rafters with the floor as tie (rafter roof) | sparrtak med bjälklaget som dragband | sporenkap met de vloer als trekband |
 | tie, collar tie | dragband, hanbjälke | trekband, hanenbalk |

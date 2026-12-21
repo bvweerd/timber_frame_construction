@@ -244,6 +244,12 @@ export class Builder {
     this._fixing({ kind: 'screw', type, d: s.d, L: s.L, pos, dir: norm(dir), mat: this.fastenerMaterial, label, predrill: s0.predrill_mm });
   }
 
+  /** Nails through a sheet into the member under it (a gusset): pos on the face of the member, dir into it; one fixing stands for `count` nails. */
+  nail({ pos, dir, type, count = 1, label }) {
+    const s0 = this.cat.fasteners.screws[type];
+    this._fixing({ kind: 'nail', type, d: s0.diameter, L: s0.lengths[0], pos, dir: norm(dir), mat: this.fastenerMaterial, label, count });
+  }
+
   _fixing(f) {
     const path = this._path();
     if (path) f.assembly = path;

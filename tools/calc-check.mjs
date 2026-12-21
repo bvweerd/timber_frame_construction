@@ -7,6 +7,8 @@ import { uValue, uSlab, uCrawl, psat, glaser } from '../app/js/physics/thermal.j
 import { frequency } from '../app/js/generate/house/crawl.js';
 import { tributary } from '../app/js/generate/house/roofplan.js';
 import { threeHinged } from '../app/js/generate/house/tieroof.js';
+import { solveTruss } from '../app/js/structure/truss.js';
+import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
 
 const S = rules.structure, fails = [], rows = [];
@@ -100,6 +102,22 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
 near('rafter pair: thrust H, W1 = W2 = 10 kN, D 8 m, r 4 m', threeHinged({ W1: 10, W2: 10, D: 8, r: 4 }).H, 5, 1e-9, 'statics: moment about the ridge, H = (W1 + W2) D / 8r = 20 · 8 / 32');
 near('rafter pair: foot reaction, W1 10, W2 6 kN', threeHinged({ W1: 10, W2: 6, D: 8, r: 4 }).VA, 9, 1e-9, 'statics: VA = (3 W1 + W2) / 4');
 near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2: 6, D: 8, r: 4 }).Vc, -1, 1e-9, 'statics: Vc = VA − W1 = (W2 − W1) / 4');
+// site-built trusses: the plane truss solver on a triangle (two rafters 5 m and a tie 8 m, 10 kN at the apex)
+{
+  const tri = (slip) => solveTruss({ nodes: [[0, 0], [4000, 3000], [8000, 0]], members: [{ i: 0, j: 1, EA: 1e6, slip }, { i: 1, j: 2, EA: 1e6, slip }, { i: 0, j: 2, EA: 1e6, slip }], supports: [{ node: 0, x: true, z: true }, { node: 2, x: false, z: true }], loads: [[1, 0, -10000]] });
+  const r = tri(0);
+  near('triangle truss: force in the tie', r.N[2] / 1000, 6.667, 0.001, 'statics: H = P L / 4r = 10 · 8 / 12');
+  near('triangle truss: force in a rafter', r.N[0] / 1000, -8.333, 0.001, 'statics: N = −P / (2 sin θ), sin θ = 0.6');
+  near('triangle truss: deflection of the apex', -r.u[1][1], 105, 0.01, 'virtual work: P Σ n² L / EA = 10⁴ (2 · 0.694 · 5000 + 0.444 · 8000) / 10⁶');
+  near('triangle truss: deflection with joint slip 0.001 mm/N per member', -tri(0.001).u[1][1], 123.33, 0.01, 'virtual work: + P Σ n² s = 10⁴ · 1.833 · 0.001');
+}
+// the W (Fink) truss: the middle panel of the bottom chord by the method of sections (moment about the ridge node)
+{
+  const g = finkGeometry({ D: 9000, tan: Math.tan(Math.PI / 6), ca: Math.cos(Math.PI / 6), ht: 170, hb: 170 }), P = 1000;
+  const r = solveTruss({ nodes: g.nodes, members: g.members.map((m) => ({ ...m, EA: 1e8 })), supports: [{ node: 0, x: true, z: true }, { node: 4, x: false, z: true }], loads: [[1, 0, -P], [2, 0, -2 * P], [3, 0, -P]] });
+  const [cr, zr] = g.nodes[2], want = (2 * P * (cr - g.nodes[0][0]) - P * (cr - g.nodes[1][0])) / (zr - g.nodes[5][1]);
+  near('W truss 9 m, 30°: middle panel of the bottom chord', r.N[5], want, 1e-6, 'method of sections: (VA (xr − xA) − P (xr − x1)) / (zr − zb), VA = 2P');
+}
 console.log(rows.join('\n'));
 
 if (fails.length) { console.log(`calc-check: ${fails.length} failure(s)`); process.exit(1); }

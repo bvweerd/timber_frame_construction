@@ -106,6 +106,38 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
 **Not yet.** A collar tie (*hanbjälke*), the ceiling joists of a full storey or of a one-storey house as ties, plans
 with more than one roof strip.
 
+## Site-built trusses (egenbyggda takstolar)
+
+Roof structure `site_truss` (`generate/house/sitetruss.js`, solver `structure/truss.js`). The truss maker's W (Fink)
+truss built on site: the same triangle, with plywood gussets nailed and glued on both faces instead of nail plates. As
+strong when designed, more labour (a jig, many nails); factory trusses are usually cheaper and faster in Sweden, and a
+structural engineer (*konstruktör*) designs or checks site-built trusses – a warning says so on every project that
+chooses them.
+
+- **Geometry.** Nodes on the centre lines: the heels (where the centre lines of the chords meet), the quarter points
+  of the top chords, the ridge, the third points of the bottom chord; four webs. c/c 600 (`site_truss_spacing_mm`:
+  smaller members and gussets than at 1200). A top chord longer than the stock is spliced square at its quarter
+  point, a bottom chord at its third points – each splice under a gusset. A web longer than the stock is an error (a
+  span that needs more panels). At an exposed gable a gable truss: the chords on the gable wall, studs c/c 600
+  instead of webs, gussets on the inside face only.
+- **Calculation** (`analyse`). The W truss with pinned joints is statically determinate: the forces follow from the
+  node loads (roof and snow on the top chord by tributary length, the overhang at the heel, the ceiling on the
+  bottom chord) for full snow, snow on one side and on the other (EN 1991-1-3 5.3.3), and the permanent load alone
+  (kmod permanent). Checks: top chord in compression with buckling over the panel in the truss plane (the boarding
+  holds it out of plane) with the bending of the panel or the eaves cantilever (EN 1995-1-1 6.3.2); bottom chord in
+  tension with the bending from the ceiling (6.2.3); webs in compression with buckling out of the truss plane (the
+  45 side) or in tension; nails per member end and face from the force over 2 · F_v,Rd (the glue not counted); the
+  gusset across a member end; the nails fit in a gusset leg (spacing EN 1995-1-1 table 8.2 × 0.85 in plywood);
+  final deflection of the bottom chord with creep and the slip of the nails (Kser, table 7.1; k_def doubled in the
+  joints) ≤ span/300. The smallest chords (45 × 145 … 220), then webs (45 × 95 … 145), that pass. Values in
+  `site_truss` of rules/structure.yaml (the nail capacity by hand from (8.6), plywood values indicative, `verify`).
+- **Building it.** Members as timber parts in the cut list; gussets as plywood (*konstruktionsplywood P30* 15 mm,
+  bought in whole sheets), ring-shank nails 2.8 × 50 (*kamspik*) and PU glue in the shopping list. The truss drawing
+  (sheet K-02) shows one truss: members with section and cut length, the gussets dashed with the nails per member end
+  and face, the node positions and the cut list. The cavity battens of the walls stop under the top chords.
+- **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
+  pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
+
 ## Load-bearing interior walls
 
 **Who decides.** The walls table (tab Model) has a choice per interior wall: *auto*, *load-bearing* or *not

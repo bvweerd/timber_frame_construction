@@ -67,7 +67,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const lw = legend.length ? Math.max(...legend.map((l) => l.length)) * 5.6 + 30 : 0;
   const pad = 80, W = (x1 - x0) * s + 2 * pad + lw, wrapAt = Math.floor((W - 24) / 5.4);
   const ridgeBeam = frame.some((f) => f.kind === 'ridge_beam'), tie = frame.some((f) => f.kind === 'rafter_tie');
-  const noteText = t(floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : tie ? 'Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie).' : ridgeBeam ? 'Seen from above; spacing in mm between the rafters; spans of the ridge beam in mm, joints over the posts. Sized by calculation (Structure tab).' : 'Seen from above; spacing in mm between the trusses. Trusses are designed and delivered by the truss maker.');
+  const noteText = t(floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : tie ? 'Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie).' : frame.some((f) => f.site) ? 'Seen from above; spacing in mm between the trusses. Site-built trusses: members, gussets and nails on the truss drawing.' : ridgeBeam ? 'Seen from above; spacing in mm between the rafters; spans of the ridge beam in mm, joints over the posts. Sized by calculation (Structure tab).' : 'Seen from above; spacing in mm between the trusses. Trusses are designed and delivered by the truss maker.');
   const note = noteText.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrapAt) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']);
   const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
@@ -92,7 +92,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   }
   const tag = (x, y, text, anchor = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`;
   for (const f of frame) {
-    const rect = L.roofRects?.[f.strip - 1], members = f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: f.spacing }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing });
+    const rect = L.roofRects?.[f.strip - 1], members = f.site ? tv('Site-built trusses c/c {s}, chords {sec}, webs {web}', { s: f.spacing, sec: sec(f.chord), web: sec(f.web) }) : f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: f.spacing }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing });
     if (rect) { const [[ax, ay], [bx, by]] = rect.ridge, along = Math.abs(bx - ax) > Math.abs(by - ay); out.push(tag(X((ax + bx) / 2) + (along ? 0 : -14), Y((ay + by) / 2) + (along ? -((rect.y1 - rect.y0) / 4) * s : 0), members)); }
     if (!f.beam) continue;
     const [[ax, ay], [bx, by]] = f.beam.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
@@ -185,11 +185,12 @@ function layerName(l) {
  * Layers of the ceiling and the floor to the ground (a slab, or a timber floor over a crawl space), as lists
  * [{ name, t, fill }] from the rules. @param {any} rules @param {any} [foundation] layout.slab of the model
  */
-export function horizontalBuildUps(rules, foundation) {
-  const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, ch = rules.framing.house_roof.truss.bottom_chord;
+export function horizontalBuildUps(rules, foundation, frame) {
+  const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, site = frame?.find((f) => f.site);
+  const ch = site?.chord ?? rules.framing.house_roof.truss.bottom_chord, sp = site?.spacing ?? rules.framing.roof.truss_spacing_mm;
   return {
     ceiling: [
-      { name: `loose-fill mineral wool (trusses ${ch.replace('x', ' × ')} c/c ${rules.framing.roof.truss_spacing_mm})`, t: C.insulation_mm, fill: LAYER_FILL.loose },
+      { name: `loose-fill mineral wool (${site ? 'site-built trusses' : 'trusses'} ${ch.replace('x', ' × ')} c/c ${sp})`, t: C.insulation_mm, fill: LAYER_FILL.loose },
       { name: 'vapour barrier PE (ångspärr)', t: 0.2, fill: LAYER_FILL.membrane },
       { name: `ceiling battens ${C.batten.replace('x', ' × ')} c/c ${C.batten_spacing_mm} (glespanel)`, t: Number(C.batten.split('x')[0]), fill: LAYER_FILL.cavity },
       { name: 'plasterboard', t: 13, fill: LAYER_FILL.sheet },

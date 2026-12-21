@@ -6,7 +6,7 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { frameOf, underside, tributary } from './roofplan.js';
+import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
 import { spacedPositions } from '../layout.js';
 import { sizeMember } from '../../structure/members.js';
 import { studPack } from '../../structure/timber.js';
@@ -14,6 +14,7 @@ import { wallAbove } from './storey.js';
 import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
+import { SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
 
 const TIMBER = '#d8b878';
 
@@ -29,6 +30,7 @@ export function prepareRoof(h) {
   if (h.stripError) { b.message('error', `Roof: ${h.stripError}. Only gable roofs over strips along the ridge are generated so far; change the ridge direction or the plan.`, 'roof.shape'); R.ok = false; return R; }
   R.ridgeBeam = roof.structure === 'ridge_beam';
   R.tie = roof.structure === 'rafter_tie';
+  R.siteBuilt = roof.structure === SITE;
   if (R.tie && !h.tie) { b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for a storey and a half on a rectangular plan so far (the ceiling joists of a full storey as ties are not yet); choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
@@ -38,9 +40,14 @@ export function prepareRoof(h) {
   else if (!R.ridgeBeam) {
     const T = HR.truss;
     if (pitch < T.min_pitch || pitch > T.max_pitch) b.message('error', `Roof: trusses are made for pitches of ${T.min_pitch}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
-    if (roof.trussSupport === 'interior') trussSupports(h, R);
-    for (const s of h.strips) if (s.c1 - s.c0 > T.max_span_mm) b.message('error', `Roof: a truss span of ${Math.round(s.c1 - s.c0)} mm is more than the ${T.max_span_mm} mm truss makers deliver; add a load-bearing wall and ask the truss maker.`, 'roof.span');
     R.hT = Number(T.top_chord.split('x')[1]);
+    if (R.siteBuilt) {
+      if (roof.trussSupport === 'interior') b.message('error', 'Site-built trusses are designed for a free span from eaves to eaves so far; set the truss support to "eaves to eaves" or choose factory trusses for a support on an interior wall.', 'roof.siteTruss');
+      prepareSiteTruss(h, R);
+    } else {
+      if (roof.trussSupport === 'interior') trussSupports(h, R);
+      for (const s of h.strips) if (s.c1 - s.c0 > T.max_span_mm) b.message('error', `Roof: a truss span of ${Math.round(s.c1 - s.c0)} mm is more than the ${T.max_span_mm} mm truss makers deliver; add a load-bearing wall and ask the truss maker.`, 'roof.span');
+    }
   } else ridgeSupports(h, R);
   R.build = (cov.boarding ? Number(cov.boarding.split('x')[0]) : 0) + cov.counter_batten + cov.batten + cov.tile_mm;
   return R;
@@ -213,6 +220,7 @@ function report(b, member, r, name, pinned) {
 function frameSummary(h, R, s) {
   const rules = h.rules, cm = (s.c0 + s.c1) / 2;
   if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.spacing, beam: null, posts: [] };
+  if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord };
   const info = R.strip.get(s.id);
   if (!info?.beam) return { strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info?.rafter?.depth}`, spacing: rules.framing.roof.rafter_spacing_mm, beam: null, posts: [] };
@@ -236,10 +244,11 @@ export function buildRoof(h, R, members) {
   for (const s of h.strips) {
     const zU0 = underside(s, H, R.tan), zU = (c) => zU0(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;
-    const hT = R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? info.rafter.depth : R.hT;
+    const hT = R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? info.rafter.depth : R.siteBuilt ? R.site.get(s.id).ht : R.hT;
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
-    b.begin(`Roof strip ${s.id + 1}`, R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses (takstolar) c/c 1200');
+    b.begin(`Roof strip ${s.id + 1}`, R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? 'rafters on a glulam ridge beam' : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
+    else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else trusses(h, R, geo);
     covering(h, R, geo, out);
     b.end();
@@ -250,6 +259,7 @@ export function buildRoof(h, R, members) {
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
   if (R.tie) out.rafterDepths = [R.tieInfo.rafter.depth];
+  if (R.siteBuilt) Object.assign(out, { trussDrawings: R.siteDrawings ?? [], chord: Math.max(...[...R.site.values()].map((d) => d.hb)), trussSpacing: trussSpacing(h.rules.framing.roof, R.roof) });
   out.frame = h.strips.map((s) => frameSummary(h, R, s));
   for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} is not in an exposed gable of a roof with rafters on a ridge beam (wall ${o.wall}); a gable window needs a gable wall across the ridge and the ridge-beam roof.`, 'opening.gable');
   ceiling(h, R, out);
@@ -519,5 +529,5 @@ function roofQuantities(h, R, out) {
   b.quantity('fascia_board', out.eaves + out.barge, 'fascia along the eaves, barge boards on the gables');
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
   if (h.project.heated && !R.ridgeBeam && !R.tie) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
-  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
+  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? 'rafters on a glulam ridge beam' : R.siteBuilt ? 'site-built trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

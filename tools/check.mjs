@@ -40,6 +40,19 @@ for (const sk of [2.0, 2.5, 3.0]) {
   const p = project.twoStorey(); p.building.roof.structure = 'rafter_tie';
   if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.tie' && m.type === 'error')) fails.push('two storeys with rafters on the floor: not reported (generated for a storey and a half only)');
 }
+// site-built trusses (docs/variants.md): from light to heavy snow without an error; only the message that the
+// structural engineer checks them; timber members, gussets, nails and the truss drawing
+for (const [name, make] of [['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey]]) for (const sk of [1.0, 2.0, 3.0]) {
+  const p = make(); p.building.roof.structure = 'site_truss'; p.site.snowLoad = sk;
+  const r = run(p, cat, rules).model;
+  for (const m of r.messages) if (m.type !== 'info' && m.code !== 'roof.siteTruss') fails.push(`${name}, site-built trusses, sk ${sk}: [${m.type}] ${m.text}`);
+  if (!r.messages.some((m) => m.code === 'roof.siteTruss' && m.type === 'warning')) fails.push(`${name}, site-built trusses: no message that the engineer checks them`);
+  if (!r.parts.some((d) => d.name === 'Truss web') || !r.fixings.some((f) => f.kind === 'nail') || !r.layout.trusses?.length) fails.push(`${name}, site-built trusses: no webs, gusset nails or truss drawing`);
+}
+{
+  const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; p.building.roof.trussSupport = 'interior';
+  if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.siteTruss' && m.type === 'error')) fails.push('site-built trusses on an interior support: not reported');
+}
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
 {
@@ -112,6 +125,7 @@ for (let i = 0; i < NH; i++) {
   const p = randomHouse(rh);
   // the roof in its other forms: a ridge beam, the ridge along y, shingles (rejections by calculation are allowed)
   if (i % 3 === 1) p.building.roof.structure = 'ridge_beam';
+  if (i % 10 === 8) p.building.roof.structure = 'site_truss';
   if (i % 4 === 2) p.building.roof.ridge = 'y';
   if (i % 5 === 3) p.building.roof.covering = 'shingles';
   // the variants of phase 9: a crawl space, an unheated building, an extension against an existing wall

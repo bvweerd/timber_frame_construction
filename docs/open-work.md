@@ -5,19 +5,17 @@ takes over from the "Not yet" notes there. Move an item to the plan or the docs 
 
 ## 1. Self-built roof structures as strong as trusses
 
-Status (2026-12-21): trusses, rafters on a limträ ridge beam, and **rafters with the floor as tie** for a 1½ house on a
-rectangular plan (option 1, [variants.md](variants.md#rafters-with-the-floor-as-tie-sparrtak)). A truss is strong
+Status (2026-12-21): trusses, rafters on a limträ ridge beam, **rafters with the floor as tie** for a 1½ house on a
+rectangular plan (option 1, [variants.md](variants.md#rafters-with-the-floor-as-tie-sparrtak)) and **site-built W
+trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-trusses-egenbyggda-takstolar)). A truss is strong
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
 1. **Rafters with a tie – what is left**: a collar tie (*hanbjälke*) at about 2.3–2.4 m (carries a ceiling, shortens
    the rafter under unbalanced snow); the ceiling joists of a full upper storey or of a one-storey house as the tie;
    plans with more than one roof strip; a dormer or a roof window in the knee wall.
-2. **Site-built trusses with plywood gussets** (*egenbyggda takstolar*) – the same W or attic truss as the
-   factory's, with nailed and glued plywood gussets instead of nail plates; as strong when designed, more labour
-   (a jig, many nails). Offered as a choice with the message that a structural engineer (*konstruktör*) designs or
-   checks them, as the truss maker does for factory trusses; the app gives the geometry, the timber and the gusset
-   plywood for the shopping list. Note that factory trusses are usually cheaper and faster in Sweden.
+2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, a raised heel for
+   more insulation at the eaves, spans that need more panels (a double W), a truss on an interior support.
 3. **Purlins** (*åsar*) – one or two per roof side, from gable to gable or on interior walls, shorten the rafter
    span. Like the ridge beam they need supports carried down to the foundation (load-bearing walls,
    [variants.md](variants.md#load-bearing-interior-walls)), so they do not remove
