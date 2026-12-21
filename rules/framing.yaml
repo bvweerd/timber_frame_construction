@@ -52,7 +52,7 @@ house:
     stairs:
       min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (Boverket, BBR 8:232 vägledning)
       headroom_mm: 2000             # free height above the stair (BBR 8:232)
-      kind: site                    # site: built on site (stringers + treads, stairs.js); bought: a ready stair as an item
+      kind: site                    # site: stringers of konstruktionsvirke with blocks; glulam: limträ stringers with cleats; bought: a ready stair (item)
       # a straight stair built on site (*rak trappa med vangstycken*): the rise from the storey height, the going from
       # the step rule 2 · rise + going (practice); the shortest flight that meets all three is chosen
       rise_mm: [170, 200]           # stegHöjd in a one-family house 0.17–0.21 m (Boverket, Handledning trappor 2011); practice ≤ 200
@@ -62,6 +62,9 @@ house:
       landing_min_mm: 700           # free floor in front of the top and the bottom step, to a wall: room to step off and turn (practice)
       clearance_mm: 10              # stringer to the side of the opening, each side
       stringers: [56x225, 56x270, 56x315]   # limträ GL30c vangstycken, the first that passes the calculation
+      solid_stringers: [45x220]     # konstruktionsvirke C24 vangstycken (Svenskt Trä: C14 or better for load-bearing parts; 45 × 220 common, practice)
+      block: 45x220                 # trappkloss under each tread end, cut from an offcut, on the inside of the stringer (Svenskt Trä / Hornbach, Trappor)
+      block_below_mm: 100           # the block reaches this far below the top edge of the stringer: room for 2–3 screws
       stringer_above_nosing_mm: 50  # top edge of the stringer above the nosing line (practice: the tread ends are housed)
       tread: 40x625                 # limfog furu shelf board 40 × 625, ripped to going + nosing (plansteg)
       cleat: 45x45                  # C14 cleat under each tread end, glued and screwed to the stringer

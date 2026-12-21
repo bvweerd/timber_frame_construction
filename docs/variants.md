@@ -53,7 +53,7 @@ trusses). Choosing 1½ in the form sets the ridge beam (unless the tie roof is c
   13 mm gypsum); insulation and the vapour barrier strip at the rim joist.
 
 **Stairs** (`generate/house/stairs.js`, rules `framing.house.storey.stairs`; `building.stairs`: `site`, the
-default, or `bought`, a ready stair as an item). A straight stair built on site in the opening:
+default, stringers of konstruktionsvirke; `glulam`, limträ stringers; or `bought`, a ready stair as an item). A straight stair built on site in the opening:
 - **Rise and going** from the floor-to-floor height (top of the slab to the top of the floor boards): the shortest
   flight with a rise of 170–200 (Boverket, Handledning trappor 2011: 0.17–0.21 in one-family houses), a going of at
   least 250 (BBR 8:232 allmänt råd) and 2 · rise + going 600–630 (practice). 2742 mm gives 15 × 182.8 / 250 (615.6).
@@ -62,13 +62,19 @@ default, or `bought`, a ready stair as an item). A straight stair built on site 
   the top and the bottom (to a wall, ≥ `landing_min_mm` 700, practice); a flight that runs into a wall of the ground
   storey, too little room at an end, a free width under 900 or less than 2000 mm headroom under the floor edge is a
   warning – a chosen end is kept, never swapped.
-- **Parts**: two limträ stringers (*vangstycken*) 56 × 225/270/315 GL30c, the first that is deep enough to house the
-  treads and passes EN 1995-1-1 as an inclined beam (cat. A stairs, qk 2.0 kN/m², EN 1991-1-1 table 6.2 with EKS);
-  treads (*plansteg*) 40 mm ripped from limfog furu 40 × 625 × 3010 (Bauhaus), taken as C14 and checked for qk and for
-  Qk 2.0 kN at midspan (local, 6.2.1 (4)); a 45 × 45 cleat under each tread end, glued and screwed to the stringer,
-  the tread screwed from below; a child-safety strip under every nosing so the open rise is under 100 mm (Boverket,
-  barnsäkerhet). Angle brackets to the header and the floor; a railing along the open sides of the flight, a handrail
-  where a side is against a wall. The cutting plan rips two treads side by side from one board (`rip_lanes`).
+- **Stringers** (*vangstycken*), checked by EN 1995-1-1 as inclined beams (cat. A stairs, qk 2.0 kN/m², EN 1991-1-1
+  table 6.2 with EKS):
+  - `site`: konstruktionsvirke 45 × 220 C24 (Svenskt Trä: C14 or better for load-bearing parts; 45 × 220 common in
+    practice), top edge through the back of the treads. Each tread end rests on a block (*trappkloss*) cut from a
+    45 × 220 offcut, its bottom edge 100 mm below the stringer top, glued and screwed to the inside of the stringer;
+    the tread is glued and screwed from above into the block, the holes plugged (Svenskt Trä / Hornbach, *Trappor*:
+    steps on supports on the inside of the stringers). 2742 mm floor to floor: utilisation 88 % (deflection).
+  - `glulam`: limträ 56 × 225/270/315 GL30c, the first deep enough to house the treads (top edge 50 above the
+    nosing line); a 45 × 45 cleat under each tread end, the tread screwed from below (no screw heads on the treads).
+- **Treads** (*plansteg*) 40 mm ripped from limfog furu 40 × 625 × 3010 (Bauhaus), taken as C14 and checked for qk
+  and for Qk 2.0 kN at midspan (local, 6.2.1 (4)); a child-safety strip under every nosing so the open rise is under
+  100 mm (Boverket, barnsäkerhet). Angle brackets to the header and the floor; a railing along the open sides, a
+  handrail where a side is against a wall. The cutting plan rips two treads side by side from one board (`rip_lanes`).
 - **Drawing** K-0n *Stair*: a side view (rises and goings, the floor edge with the headroom, the stringer cuts), a
   section across a tread with the free width, the cut list and notes; the plans show every tread and the walking
   line with the arrow up.

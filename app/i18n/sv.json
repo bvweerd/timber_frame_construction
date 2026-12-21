@@ -460,8 +460,6 @@
  "{w} overall": "{w} totalt",
  "back end (y1)": "bakre änden (y1)",
  "bought, ready to fit": "köpt, färdig att montera",
- "built on site (vangstycken)": "byggd på plats (vangstycken)",
- "built on site: two limträ stringers with treads of limfog on cleats, rise and going from the storey height; bought: a ready-made stair as an item": "byggd på plats: två vangstycken av limträ med plansteg av limfog på klossar, steghöjd och stegdjup från våningshöjden; köpt: en färdig trappa som artikel",
  "Cut list of the stair": "Kapplista för trappan",
  "Fix each stringer with angle brackets to the header of the opening and to the floor; railing along the open sides.": "Fäst varje vangstycke med vinkelbeslag i trapphålets växel och i golvet; räcke längs de öppna sidorna.",
  "floor beyond the opening": "bjälklag utanför trapphålet",
@@ -486,5 +484,13 @@
  "Stairs": "Trappa",
  "Stringer (vangstycke) limträ {sec}, {L} mm long: level cut on the floor {f} mm, plumb cut at the top {p} mm against the header, front plumb cut at the first nosing; angle {a}°.": "Vangstycke limträ {sec}, {L} mm långt: vågrätt snitt mot golvet {f} mm, lodrätt snitt upptill {p} mm mot växeln, lodrätt snitt framtill vid första framkanten; vinkel {a}°.",
  "the end of the stairs opening where the stair arrives upstairs; the flight runs down from there along the opening": "den ände av trapphålet där trappan kommer upp; trappan går ner därifrån längs hålet",
- "Treads {t} mm at {r} mm rise: nosing {n} mm; cleats {c} glued and screwed to the stringers; child-safety strips under the nosings leave {g} mm open.": "Plansteg {t} mm vid {r} mm steghöjd: framkant {n} mm; klossar {c} limmade och skruvade i vangstyckena; barnsäkerhetslister under framkanterna lämnar {g} mm öppet."
+ "Treads {t} mm at {r} mm rise: nosing {n} mm; cleats {c} glued and screwed to the stringers; child-safety strips under the nosings leave {g} mm open.": "Plansteg {t} mm vid {r} mm steghöjd: framkant {n} mm; klossar {c} limmade och skruvade i vangstyckena; barnsäkerhetslister under framkanterna lämnar {g} mm öppet.",
+ "Blocks screwed to the stringers, treads screwed from above into the blocks (holes plugged), strips from below; everything glued (PU, D4).": "Klossar skruvade i vangstyckena, plansteg skruvade uppifrån i klossarna (hålen pluggade), lister underifrån; allt limmat (PU, D4).",
+ "Stair block (trappkloss)": "Trappkloss",
+ "Stringer (vangstycke) konstruktionsvirke {sec} {c}, {L} mm long: top edge through the back of the treads, level cut on the floor {f} mm, plumb cut at the top {p} mm against the header; angle {a}°.": "Vangstycke konstruktionsvirke {sec} {c}, {L} mm långt: överkant genom stegens bakkant, vågrätt snitt mot golvet {f} mm, lodrätt snitt upptill {p} mm mot växeln; vinkel {a}°.",
+ "Treads {t} mm at {r} mm rise: nosing {n} mm; each end on a block (trappkloss) glued and screwed to the stringer; child-safety strips under the nosings leave {g} mm open.": "Plansteg {t} mm vid {r} mm steghöjd: framkant {n} mm; varje ände på en trappkloss limmad och skruvad i vangstycket; barnsäkerhetslister under framkanterna lämnar {g} mm öppet.",
+ "built on site, konstruktionsvirke": "platsbyggd, konstruktionsvirke",
+ "built on site, limträ": "platsbyggd, limträ",
+ "built on site: two stringers with treads of limfog, rise and going from the storey height; of konstruktionsvirke 45 × 220 with blocks under the treads, or of limträ with the treads on cleats; bought: a ready-made stair as an item": "platsbyggd: två vangstycken med plansteg av limfog, steghöjd och stegdjup från våningshöjden; av konstruktionsvirke 45 × 220 med klossar under stegen, eller av limträ med stegen på reglar; köpt: en färdig trappa som artikel",
+ "cut from {s} offcuts": "sågade ur spill av {s}"
 }

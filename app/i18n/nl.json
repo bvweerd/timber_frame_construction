@@ -460,8 +460,6 @@
  "{w} overall": "{w} totaal",
  "back end (y1)": "achterkant (y1)",
  "bought, ready to fit": "gekocht, kant-en-klaar",
- "built on site (vangstycken)": "zelf gebouwd (trapbomen, vangstycken)",
- "built on site: two limträ stringers with treads of limfog on cleats, rise and going from the storey height; bought: a ready-made stair as an item": "zelf gebouwd: twee trapbomen van limträ met treden van limfog op klampen, optrede en aantrede uit de verdiepingshoogte; gekocht: een kant-en-klare trap als artikel",
  "Cut list of the stair": "Zaaglijst van de trap",
  "Fix each stringer with angle brackets to the header of the opening and to the floor; railing along the open sides.": "Zet elke trapboom met hoekijzers vast aan de raveelbalk van het trapgat en aan de vloer; leuning langs de open zijden.",
  "floor beyond the opening": "vloer voorbij het trapgat",
@@ -486,5 +484,13 @@
  "Stairs": "Trap",
  "Stringer (vangstycke) limträ {sec}, {L} mm long: level cut on the floor {f} mm, plumb cut at the top {p} mm against the header, front plumb cut at the first nosing; angle {a}°.": "Trapboom limträ {sec}, {L} mm lang: horizontale zaagsnede op de vloer {f} mm, verticale snede boven {p} mm tegen de raveelbalk, verticale snede voor bij de eerste neus; hoek {a}°.",
  "the end of the stairs opening where the stair arrives upstairs; the flight runs down from there along the opening": "de kant van het trapgat waar de trap boven aankomt; de trap loopt vandaar langs het gat naar beneden",
- "Treads {t} mm at {r} mm rise: nosing {n} mm; cleats {c} glued and screwed to the stringers; child-safety strips under the nosings leave {g} mm open.": "Treden {t} mm bij {r} mm optrede: neus {n} mm; klampen {c} gelijmd en geschroefd aan de trapbomen; kinderveiligheidslatten onder de neuzen laten {g} mm open."
+ "Treads {t} mm at {r} mm rise: nosing {n} mm; cleats {c} glued and screwed to the stringers; child-safety strips under the nosings leave {g} mm open.": "Treden {t} mm bij {r} mm optrede: neus {n} mm; klampen {c} gelijmd en geschroefd aan de trapbomen; kinderveiligheidslatten onder de neuzen laten {g} mm open.",
+ "Blocks screwed to the stringers, treads screwed from above into the blocks (holes plugged), strips from below; everything glued (PU, D4).": "Klossen in de trapbomen geschroefd, treden van boven in de klossen geschroefd (gaten geplugd), latten van onderaf; alles verlijmd (PU, D4).",
+ "Stair block (trappkloss)": "Trapklos (trappkloss)",
+ "Stringer (vangstycke) konstruktionsvirke {sec} {c}, {L} mm long: top edge through the back of the treads, level cut on the floor {f} mm, plumb cut at the top {p} mm against the header; angle {a}°.": "Trapboom (vangstycke) konstruktiehout {sec} {c}, {L} mm lang: bovenkant door de achterkant van de treden, horizontale zaagsnede op de vloer {f} mm, verticale zaagsnede boven {p} mm tegen de raveelbalk; hoek {a}°.",
+ "Treads {t} mm at {r} mm rise: nosing {n} mm; each end on a block (trappkloss) glued and screwed to the stringer; child-safety strips under the nosings leave {g} mm open.": "Treden {t} mm bij {r} mm optrede: neus {n} mm; elk eind op een klos (trappkloss) gelijmd en geschroefd aan de trapboom; kinderveiligheidslatten onder de neuzen laten {g} mm open.",
+ "built on site, konstruktionsvirke": "ter plaatse gebouwd, konstructiehout",
+ "built on site, limträ": "ter plaatse gebouwd, gelamineerd hout (limträ)",
+ "built on site: two stringers with treads of limfog, rise and going from the storey height; of konstruktionsvirke 45 × 220 with blocks under the treads, or of limträ with the treads on cleats; bought: a ready-made stair as an item": "ter plaatse gebouwd: twee trapbomen met treden van limfog, optrede en aantrede uit de verdiepingshoogte; van konstructiehout 45 × 220 met klossen onder de treden, of van limträ met de treden op klampen; gekocht: een kant-en-klare trap als artikel",
+ "cut from {s} offcuts": "gezaagd uit restanten {s}"
 }
