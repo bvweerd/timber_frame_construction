@@ -17,12 +17,14 @@ const ident = (s) => /^[a-z]+[A-Z]\w*$|^\w+_\w+$/.test(s) || /\b[dws]\d+$/.test(
 const add = (s) => { if (s && /\p{L}{2}/u.test(s) && !ident(s)) keys.add(s); };
 const files = [];
 (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } })(path.join(ROOT, 'app/js'));
-const lit = /\bt\(\s*(['"])((?:\\.|(?!\1).)*?)\1\s*[,)]/g;
+const lit = /\btv?\(\s*(['"])((?:\\.|(?!\1).)*?)\1\s*[,)]/g;
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(lit)) add(m[2].replace(/\\'/g, "'"));
   // [key, 'Label'] pairs of choices (options(), MODES, TEMPLATE_NAMES)
   for (const m of src.matchAll(/\[\s*'[\w-]+',\s*'((?:\\'|[^'])+)'\s*\]/g)) if (/^[A-Za-z]/.test(m[1]) && /[a-z]{2}/.test(m[1]) && m[1].length > 3) add(m[1].replace(/\\'/g, "'"));
+  // sheet titles: add('K-01', 'Title', …) in output/sheets.js
+  for (const m of src.matchAll(/\badd\(.*?,\s*'((?:\\'|[^'])+)',\s*\[/g)) add(m[1]);
   // the help of the plan editor: { mode: 'Text', … }
   // number fields: num(id, 'Label', …)
   for (const m of src.matchAll(/\bnum\(\s*'\w+',\s*'((?:\\'|[^'])+)'/g)) add(m[1]);

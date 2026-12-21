@@ -11,6 +11,12 @@ house:
     concrete_mm: 100
     eps_mm: 300                   # 3 × 100 EPS S100 under the slab
     edge_beam: [200, 300]         # thickened edge: width × depth (mm), in the edge element
+    # under a load-bearing interior wall a thickened strip (*förstärkning under bärande innervägg*), under a post a
+    # square pad: the concrete runs this much deeper into the EPS, as wide as the checks of the EPS and the concrete
+    # ask (the first that passes; rules/structure.yaml foundation). Practice (Sundolitt/Jackon slab guides).
+    strip_depth_mm: 200
+    strip_widths_mm: [300, 400, 500, 600, 800, 1000, 1200]
+    pad_sizes_mm: [600, 800, 1000, 1200, 1500]
   # crawl space (krypgrund): a ventilated crawl space under a timber floor – a foundation wall of lightweight
   # concrete blocks on a strip footing, a sill on sill seal, floor joists by calculation on the sill and, where the
   # span asks for it, on glulam beams on concrete piers; the ground covered with a moisture barrier and EPS

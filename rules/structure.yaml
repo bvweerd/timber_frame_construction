@@ -158,3 +158,20 @@ anchors:
   floor_screw_shear: 1.0         # a 6 mm structural screw through a 45 bottom plate and the floor into a rim joist
   source: "indicative from product data (Simpson Strong-Tie, Essve, Hilti), 2026-12-19"
   verify: true
+
+# foundation of a slab on ground: the pressure of a thickened strip or pad on the EPS, and the concrete of the strip
+# as an unreinforced footing (EN 1992-1-1 12.9.3: 0.85 · h_F / a ≥ √(3 σ_gd / f_ctd,pl)).
+foundation:
+  eps:
+    S100:
+      sigma10_kpa: 100       # compressive stress at 10 % deformation, EN 13163 CS(10)100
+      long_term_kpa: 30      # permanent + quasi-permanent load: ≈ 0.3 σ10 keeps the creep under 2 % in 50 years
+                             # (EN 13163 annex, CC(2/1,5/50)); Sundolitt/Jackon design guides
+      gamma_M: 1.2           # σ10 / γ_M in the ultimate limit state (manufacturer guides; verify)
+  concrete:
+    C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1
+    alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS 13 keeps 0.8)
+    gamma_c: 1.5             # EKS 13, avdelning C
+  source: "SS-EN 1992-1-1 12.9.3 with EKS 13; EPS: SS-EN 13163 and manufacturer design guides (Sundolitt, Jackon)"
+  verify: true
+

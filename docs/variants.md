@@ -68,6 +68,47 @@ the wall drawings of both storeys (raked walls with their sloping members).
 **Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding stair, a beam in the
 floor instead of a load-bearing wall (glulam by calculation), sound insulation by calculation (R'w, L'n,w).
 
+## Load-bearing interior walls
+
+**Who decides.** The walls table (tab Model) has a choice per interior wall: *auto*, *load-bearing* or *not
+load-bearing*; auto shows what the generators decided. The choice is stored as `loadBearing` on the wall and kept
+apart from what the generators add (`userLoadBearing` in `plan.js`). On auto a wall becomes load-bearing when the
+floor of an upper storey needs it (`storey.js`), when a post of the ridge beam stands on it (`roof.js`), when a post
+comes down from the upper storey (`index.js`) or when it carries the trusses (below); an info message says so. A
+wall marked *not load-bearing* is left out as a support of the floor, the ridge beam and the trusses; if a post or the
+end of the ridge beam still lands on it, it is checked as load-bearing with a warning (`storey.notBearing`,
+`roof.notBearing`) – never quietly.
+
+**Slab on ground** (`slab.js` `thickenings`). Under every load-bearing interior wall of the ground storey a thickened
+strip, under every post (ridge beam, from the upper storey) a square pad, both `strip_depth_mm` (200) deeper than the
+slab, the narrowest of `strip_widths_mm` / `pad_sizes_mm` (`rules/framing.yaml`) that passes:
+
+- the EPS S100 under it: long-term pressure (G + ψ2·Q) ≤ 30 kPa (≈ 0.3 σ10, creep < 2 % in 50 years,
+  SS-EN 13163) and the pressure in the ultimate limit state ≤ σ10 / γM;
+- the concrete as an unreinforced footing, SS-EN 1992-1-1 12.9.3: 0.85·hF/a ≥ √(3σgd/fctd,pl), fctd,pl =
+  0.8 · 1.8 / 1.5 for C25/30.
+
+The loads: the line load from above (`lineLoads`, two storeys) or the roof over the wall's tributary width (one
+storey), the wall itself, and for a pad the post load (G and Q of the beam over its share). Values in
+`rules/structure.yaml` `foundation`, `verify: true`. Each strip and pad is a strength entry (tab Structure, the
+calculation report), concrete and EPS in the shopping list, and drawn in 3D and on the **foundation plan** (sheet
+K, after the floor framing plans): the outline with the thickened edge, the strips hatched with their width, the pads
+numbered P1… with a legend, the anchor bolts (≤ 1200 c/c, 300 from the plate ends) and the main dimensions. The
+engineer decides the reinforcement.
+
+**Crawl space** (`crawl.js` `sizeBand`). A load-bearing wall across the joists is a fixed beam line: the pieces of
+floor between it and the foundation walls get their own bays, and the glulam beam under it carries the floor and the
+wall's line load (sized like the other beams, pier spacing from `pier_spacings_mm`); a post on the wall gets a pier
+right under it. A wall along the joists gives a warning (a doubled joist, by the engineer).
+
+**Trusses on an interior support** (*mellanstöd*, Roof → Truss support). Per roof strip the interior wall of the top
+storey that runs along the whole ridge in the middle half of the span, nearest the middle, carries the trusses too: it
+becomes load-bearing with the reaction of a two-span continuous beam (`roofplan.js` `tributary`: (L1 + L2)/2 + M/L1 +
+M/L2 with M = q(L1³ + L2³)/8(L1 + L2); 0.625 D in the middle, the eaves walls 0.1875 D), a truss anchor on it, and
+the truss order says where the support is. The truss maker designs the two-span trusses. On an upper storey the wall
+needs a wall under it in the ground storey. The interior wall must be a build-up that carries it (45 × 95: the
+45 × 70 partition fails in the stud check).
+
 ## Crawl space, attefallshus, garage, extension
 
 See the doc comments of the templates in `app/js/core/project.js` and the commits of phase 9. In short: the crawl

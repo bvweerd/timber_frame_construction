@@ -61,7 +61,7 @@ export function sizeFloor(h, hU) {
     return { ok: j.ok && f >= S.imposed.min_frequency_hz && fits, joist: j, L, fits };
   };
   const groups = bands(P).map((g) => {
-    const across = lines.filter((l) => l.c > g.c0 + 600 && l.c < g.c1 - 600 && l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1);
+    const across = lines.filter((l) => l.w.userLoadBearing !== false && l.c > g.c0 + 600 && l.c < g.c1 - 600 && l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1);
     const marked = across.filter((l) => l.w.loadBearing);
     const sets = [marked, across].filter((x, i, arr) => i === 0 || x.length > arr[0].length);
     return { ...g, sets: sets.map((ls) => [g.c0, ...[...new Set(ls.map((l) => l.c))].sort((x, y) => x - y), g.c1]), across };

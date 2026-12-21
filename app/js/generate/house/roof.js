@@ -6,10 +6,11 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { frameOf, underside } from './roofplan.js';
+import { frameOf, underside, tributary } from './roofplan.js';
 import { spacedPositions } from '../layout.js';
 import { sizeMember } from '../../structure/members.js';
 import { studPack } from '../../structure/timber.js';
+import { wallAbove } from './storey.js';
 import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 
@@ -33,11 +34,36 @@ export function prepareRoof(h) {
   if (!R.ridgeBeam) {
     const T = HR.truss;
     if (pitch < T.min_pitch || pitch > T.max_pitch) b.message('error', `Roof: trusses are made for pitches of ${T.min_pitch}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
+    if (roof.trussSupport === 'interior') trussSupports(h, R);
     for (const s of h.strips) if (s.c1 - s.c0 > T.max_span_mm) b.message('error', `Roof: a truss span of ${Math.round(s.c1 - s.c0)} mm is more than the ${T.max_span_mm} mm truss makers deliver; add a load-bearing wall and ask the truss maker.`, 'roof.span');
     R.hT = Number(T.top_chord.split('x')[1]);
   } else ridgeSupports(h, R);
   R.build = (cov.boarding ? Number(cov.boarding.split('x')[0]) : 0) + cov.counter_batten + cov.batten + cov.tile_mm;
   return R;
+}
+
+/**
+ * Trusses on an interior support (*mellanstöd*): per strip the interior wall of the top storey along the ridge that
+ * runs the whole strip, nearest the middle (in its middle half); it becomes load-bearing and carries the reaction of
+ * a two-span truss (roofplan.js tributary). The truss maker designs the trusses for it. A strip without such a wall
+ * is reported. @param {any} h top storey (with the absolute roof height) @param {any} R
+ */
+function trussSupports(h, R) {
+  const { b } = h;
+  for (const s of h.strips) {
+    const D = s.c1 - s.c0, cm = (s.c0 + s.c1) / 2;
+    const cands = h.walls.filter((w) => !w.exterior && w.userLoadBearing !== false).map((w) => ({ w, A: R.F.ac(w.a), B: R.F.ac(w.b) }))
+      .filter(({ A, B }) => Math.abs(A[1] - B[1]) < 1 && A[1] > s.c0 + D / 4 && A[1] < s.c1 - D / 4 && Math.min(A[0], B[0]) < s.a0 + 1 && Math.max(A[0], B[0]) > s.a1 - 1)
+      .sort((p, q) => Math.abs(p.A[1] - cm) - Math.abs(q.A[1] - cm));
+    if (!cands.length) { b.message('warning', `Roof strip ${s.id + 1}: trusses on an interior support asked for, but no interior wall runs along the whole ridge in the middle half of the span – the trusses span free from eaves to eaves.`, 'roof.trussSupport'); continue; }
+    const { w, A } = cands[0];
+    s.mid = A[1]; s.midWall = w.id;
+    if (!w.loadBearing) b.message('info', `Interior wall ${w.id} carries the trusses of roof strip ${s.id + 1} (mellanstöd): it is load-bearing – its headers and studs are checked with the roof load.`, 'roof.trussSupport');
+    w.loadBearing = true;
+    // an upper storey: the wall needs a wall under it in the ground storey (the floor is not sized for a line load)
+    const lower = h.levels?.[0];
+    if (lower && lower !== h && !lower.walls.some((x) => wallAbove(h, x) === w)) b.message('error', `Roof strip ${s.id + 1}: the support wall ${w.id} of the trusses has no wall under it in the ground storey – the floor is not sized for its line load; put a wall under it or let the trusses span free.`, 'roof.trussSupport');
+  }
 }
 
 /**
@@ -112,7 +138,7 @@ function ridgeSupports(h, R) {
     // supports of the ridge beam: the walls across the ridge at both ends, more on inner walls when one span fails
     const ends = [s.a0, s.a1].map((a) => wallAcross(h, R.F, a, cm));
     if (ends.some((x) => !x)) { b.message('error', `Ridge beam, roof strip ${s.id + 1}: no wall under the ${ends[0] ? 'end' : 'start'} of the ridge beam (${R.F.xy(ends[0] ? s.a1 : s.a0, cm).map(Math.round).join(', ')}); choose trusses or put a wall there.`, 'roof.post'); R.strip.set(s.id, { rafter, beam: null }); continue; }
-    const inner = h.walls.filter((w) => !w.exterior && !ends.includes(w)).map((w) => ({ w, a: R.F.ac(w.a)[0] })).filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, cm) === w);
+    const inner = h.walls.filter((w) => !w.exterior && !ends.includes(w) && w.userLoadBearing !== false).map((w) => ({ w, a: R.F.ac(w.a)[0] })).filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, cm) === w);
     const pick = (sup) => { const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans); return sizeMember({ ...common, candidates: beamChoice, L, load: { g: loads.gRoof, q: loads.snow.s, width: D / 2 }, limit: S.deflection.header, bearing: 90, support: 'the post' }); };
     let sup = [s.a0, s.a1], beam = pick(sup);
     const withInner = inner.length ? [s.a0, ...inner.map((x) => x.a).sort((p, q) => p - q), s.a1] : null;
@@ -139,9 +165,10 @@ function ridgeSupports(h, R) {
       // the studs: as high as the storey, or – an interior wall up to the sloping ceiling of a storey and a half – up
       // to the underside of the beam
       const N = beam?.load ? (beam.load.uls * share) / 1000 : 0, ts = 45;
+      if (w.userLoadBearing === false) b.message('warning', `Wall ${w.id} is marked not load-bearing, but it carries the end of the ridge beam (roof strip ${s.id + 1}): it is checked as load-bearing – mark it load-bearing, or choose trusses.`, 'roof.notBearing');
       const L = h.knee && !w.exterior && beam ? underside(s, h.H, R.tan)(cm - beam.width / 2) + R.lift - beam.depth - (h.z ?? 0) - 2 * ts : undefined;
       const n = postStuds(h, w, N, Math.ceil((post?.depth ?? 90) / 45), L);
-      w.posts = [...(w.posts ?? []), { u: ua, half: (n * 45) / 2, wall: postName(s, i, sup.length, w, h.strips.length), N, ...(L ? { L } : {}) }];
+      w.posts = [...(w.posts ?? []), { u: ua, half: (n * 45) / 2, wall: postName(s, i, sup.length, w, h.strips.length), N, G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }];
       w.loadBearing = w.loadBearing || !w.exterior;
       return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w };
     });
@@ -229,12 +256,14 @@ function trusses(h, R, g) {
     const q1 = s.c0 + D / 4, q3 = s.c1 - D / 4, t1 = s.c0 + D / 3, t2 = s.c1 - D / 3;
     for (const [p, q] of [[[t1, H + hb], [q1, zU(q1)]], [[t1, H + hb], [cm, zU(cm)]], [[t2, H + hb], [cm, zU(cm)]], [[t2, H + hb], [q3, zU(q3)]]]) bar('Truss web', a, p, q);
     if (gable) for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) if (zU(c) - H - hb > 150) bar('Gable truss stud', a, [c, H + hb], [c, zU(c)]);
-    for (const c of [s.c0 + 60, s.c1 - 60]) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, c, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate, both bearings' });
-    const span = Math.round(D), note = `roof strip ${s.id + 1}: span ${span} mm (outside of the framing), pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}`;
+    for (const c of [s.c0 + 60, s.c1 - 60, ...(s.mid != null ? [s.mid] : [])]) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, c, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate, both bearings' });
+    const mid = s.mid != null ? `, on an interior support (mellanstöd) ${Math.round(s.mid - s.c0)} mm from the eaves` : '';
+    const span = Math.round(D), note = `roof strip ${s.id + 1}: span ${span} mm (outside of the framing)${mid}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}`;
     b.unit(gable ? 'gable_truss' : 'roof_truss', span, 1000, note, `span ${span} mm, ${R.pitch}°`);
   });
   const L = h.loads;
-  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (W), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
+  const midNote = s.mid != null ? `, on an interior support (mellanstöd): wall ${s.midWall}, ${Math.round(s.mid - s.c0)} mm from the eaves (two spans; the support carries ${(tributary(h.walls.find((w) => w.id === s.midWall), h.strips, R.roof, rules.framing.roof) / 1000).toFixed(2)} m of roof)` : '';
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (W), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
 }
 
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */

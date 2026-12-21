@@ -5,6 +5,7 @@ import { mu1, snow, lineLoad, peakPressure } from '../app/js/structure/loads.js'
 import { beam, stud } from '../app/js/structure/timber.js';
 import { uValue, uSlab, uCrawl, psat, glaser } from '../app/js/physics/thermal.js';
 import { frequency } from '../app/js/generate/house/crawl.js';
+import { tributary } from '../app/js/generate/house/roofplan.js';
 import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
 
 const S = rules.structure, fails = [], rows = [];
@@ -88,6 +89,12 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
   near('fundamental frequency, joists 45 × 220 c/c 600 over 3.333 m', frequency(S, 220, 3333, 600, 450), 18.42, 0.02, 'EN 1995-1-1 (7.5) by hand: EI 7.32e5 Nm²/m, m 43.1 kg/m², f1 = π/(2L²)·√(EI/m)');
 }
 
+// trusses on an interior support in the middle: a two-span continuous beam, uniform load (any beam table)
+{
+  const strips = [{ a0: 0, a1: 10000, c0: 0, c1: 10000, mid: 5000 }], roof = { ridge: 'x', overhang: 0, structure: 'trusses' }, R = rules.framing.roof;
+  near('mellanstöd: reaction of the middle support / span', tributary({ exterior: false, a: [0, 5000], b: [10000, 5000] }, strips, roof, R) / 10000, 0.625, 1e-9, 'two equal spans: 10/8 · q · L/2 = 0.625 q D');
+  near('mellanstöd: reaction of an eaves wall / span', tributary({ exterior: true, a: [0, 0], b: [10000, 0] }, strips, roof, R) / 10000, 0.1875, 1e-9, 'two equal spans: 3/8 · q · L/2 = 0.1875 q D');
+}
 console.log(rows.join('\n'));
 
 if (fails.length) { console.log(`calc-check: ${fails.length} failure(s)`); process.exit(1); }

@@ -32,7 +32,7 @@ export function resolvePlan(project, rules, b) {
     if (!bu) throw new Error(`Build-up ${buId} of wall ${w.id} is not in rules/buildups.yaml`);
     const d = sub2(w.b, w.a), L = len2(d), u = [d[0] / L, d[1] / L];
     const layers = resolveLayers(bu);
-    return { ...w, buId, bu, len: L, u, layers, ends: [null, null], backing: [] };
+    return { ...w, buId, bu, len: L, u, layers, ends: [null, null], backing: [], userLoadBearing: w.loadBearing };   // the user's choice, kept apart from what the generators add
   });
   // exterior loop: chain the walls by their end points, orientation from the signed area
   const ext = walls.filter((w) => w.exterior);

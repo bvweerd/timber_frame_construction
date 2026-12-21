@@ -101,10 +101,17 @@ function form() {
     ${num('overhang', 'Roof overhang', B.roof.overhang, { min: 0, max: 900, step: 10 }, 'building.roof.overhang')}
     <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>
     <label title="${t('trusses are designed by the truss maker; rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)']], B.roof.structure ?? 'trusses')}</select></label>
+    ${(B.roof.structure ?? 'trusses') === 'trusses' ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
-  const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Kind')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${B.walls.map((w) => `<tr><td>${w.id}</td><td>${(w.exterior ? t('exterior') : t('interior'))}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('')}</tbody></table>
+  // interior walls: load-bearing chosen by the user, or left to the generators (shown with what they decided)
+  const lbSel = (w, path) => {
+    const cur = w.loadBearing === true ? 'yes' : w.loadBearing === false ? 'no' : '';
+    return w.exterior ? t('yes') : `<select data-lb="${path}" data-wall="${w.id}" style="width:auto">${options([['', 'auto'], ['yes', 'yes'], ['no', 'no']], cur)}</select>`;
+  };
+  const wallRows = (S, k) => S.walls.map((w, i) => `<tr><td>${w.id}</td><td>${k ? t('upper') : t('ground')}</td><td>${(w.exterior ? t('exterior') : t('interior'))}</td><td>${lbSel(w, k ? `building.storeys.${k - 1}.walls.${i}.loadBearing` : `building.walls.${i}.loadBearing`)}</td><td>${w.a.join(', ')}</td><td>${w.b.join(', ')}</td><td>${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))}</td></tr>`).join('');
+  const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Storey')}</th><th>${t('Kind')}</th><th title="${t('auto: the generators decide (a wall that carries the floor or a post becomes load-bearing); your choice is kept')}">${t('Load-bearing')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${[B, ...(B.storeys ?? []).slice(0, 1)].map(wallRows).join('')}</tbody></table>
     <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Draw and change them in the tab Edit plan, or import a plan image or a home_electrical_plans project.')}</p>` : '';
   $('#form').innerHTML = `
     <label>${t('Template')} <select id="template">${options(TEMPLATE_NAMES, project.template ?? (house ? (B.walls.length ? 'house' : 'blank') : 'friggebod'))}</select></label>
@@ -184,6 +191,8 @@ function update() {
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
+  // what the generators decided for the walls left on auto
+  for (const sel of document.querySelectorAll('select[data-lb]')) { const now = res.model.layout?.loadBearing?.[/** @type {HTMLElement} */ (sel).dataset.wall]; /** @type {HTMLSelectElement} */ (sel).options[0].text = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`; }
   $('#tab-checks').innerHTML = messagesTable(res, t);
   $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join('');
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
@@ -212,7 +221,9 @@ $('#form').addEventListener('change', (e) => {
     if (m) { project.site.snowLoad = m.sk; if (project.kind === 'house') project.site.windSpeed = m.vb; }
     form(); update(); return;
   }
+  if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
+  if (el.dataset.path === 'building.roof.structure') form();      // the truss support shows with trusses only
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
     const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;

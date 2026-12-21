@@ -4,7 +4,7 @@
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { viewFrame, esc } from './project2d.js';
-import { sitePlan, roofFramingPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
+import { sitePlan, roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
 import { wallDrawing } from './walldrawing.js';
 
 export const A3 = { w: 420, h: 297 };
@@ -92,6 +92,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
     if (M.layout?.floor) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan, upper storey', [[roofFramingPlan(M, t, { floor: 'storey' }), [50, 100, 200], full[0]]]);
+    if (!crawl) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Foundation plan', [[slabPlan(M, t), [50, 100, 200], full[0]]]);
     if (crawl) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     add('D-01', 'Build-ups', [
       [buildUpDrawing(`${t('Exterior wall')}: ${ext?.name ?? ''}`, ext), [5, 10, 20], quad[0]],

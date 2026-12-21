@@ -63,9 +63,24 @@ export function tributary(w, strips, roof, R) {
   const F = frameOf(roof.ridge ?? 'x'), A = F.ac(w.a), B = F.ac(w.b);
   const eaves = Math.abs(A[1] - B[1]) < EPS;
   const ridgeBeam = roof.structure === 'ridge_beam';
-  if (!eaves) return (ridgeBeam ? R.rafter_spacing_mm : R.truss_spacing_mm) / 2 + roof.overhang;
   const lo = Math.min(A[0], B[0]), hi = Math.max(A[0], B[0]);
+  // trusses on an interior support (mellanstöd, strip.mid): a two-span continuous beam under a uniform load, the
+  // moment over the support M = q (L1³ + L2³) / 8 (L1 + L2); the support carries (L1 + L2)/2 + M/L1 + M/L2, the eaves
+  // L/2 − M/L of its side
+  const moment = (s) => { const L1 = s.mid - s.c0, L2 = s.c1 - s.mid; return { L1, L2, M: (L1 ** 3 + L2 ** 3) / (8 * (L1 + L2)) }; };
+  if (!w.exterior) {
+    if (!eaves || ridgeBeam) return 0;              // posts of a ridge beam are point loads (roof.js)
+    const s = strips.find((x) => x.mid != null && Math.abs(x.mid - A[1]) < EPS && x.a0 < hi - EPS && x.a1 > lo + EPS);
+    if (!s) return 0;
+    const { L1, L2, M } = moment(s);
+    return (L1 + L2) / 2 + M / L1 + M / L2;
+  }
+  if (!eaves) return (ridgeBeam ? R.rafter_spacing_mm : R.truss_spacing_mm) / 2 + roof.overhang;
   const on = strips.filter((s) => s.a0 < hi - EPS && s.a1 > lo + EPS && (Math.abs(s.c0 - A[1]) < EPS || Math.abs(s.c1 - A[1]) < EPS));
-  const D = Math.max(0, ...on.map((s) => s.c1 - s.c0));
-  return (ridgeBeam ? D / 4 : D / 2) + roof.overhang;
+  const width = (s) => {
+    if (s.mid == null || ridgeBeam) return (ridgeBeam ? (s.c1 - s.c0) / 4 : (s.c1 - s.c0) / 2);
+    const { L1, L2, M } = moment(s), L = Math.abs(s.c0 - A[1]) < EPS ? L1 : L2;
+    return L / 2 - M / L;
+  };
+  return Math.max(0, ...on.map(width)) + roof.overhang;
 }
