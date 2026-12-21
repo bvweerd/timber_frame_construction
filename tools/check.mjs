@@ -19,6 +19,11 @@ for (const [name, make] of [['default (shed)', project.friggebod], ['reference h
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
 }
+// the ridge-beam roof under a heavy snow load: the studs under the posts are sized for it (docs/open-work.md §2)
+for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['two storeys', project.twoStorey]]) for (const sk of [2.5, 3.0]) {
+  const p = make(); p.site.snowLoad = sk;
+  for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fails.push(`${name}, sk ${sk}: [${m.type}] ${m.text}`);
+}
 // the reference house in every exterior build-up: no error, no warning
 for (const bu of Object.keys(rules.buildUps).filter((k) => !rules.buildUps[k].interior && rules.buildUps[k].heated)) {
   const p = project.referenceHouse(); p.building.buildUps.exterior = bu;

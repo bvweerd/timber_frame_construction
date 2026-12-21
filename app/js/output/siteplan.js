@@ -60,7 +60,16 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
-  const pad = 80, W = (x1 - x0) * s + 2 * pad, H = (y1 - y0) * s + 2 * pad + 30;
+  // the roof: what the members are (labels; the posts as a legend right of the plan)
+  const frame = floor ? [] : (L.roofFrame ?? []);
+  const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
+  const lw = legend.length ? Math.max(...legend.map((l) => l.length)) * 5.6 + 30 : 0;
+  const pad = 80, W = (x1 - x0) * s + 2 * pad + lw, wrapAt = Math.floor((W - 24) / 5.4);
+  const ridgeBeam = frame.some((f) => f.kind === 'ridge_beam');
+  const noteText = t(floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : ridgeBeam ? 'Seen from above; spacing in mm between the rafters; spans of the ridge beam in mm, joints over the posts. Sized by calculation (Structure tab).' : 'Seen from above; spacing in mm between the trusses. Trusses are designed and delivered by the truss maker.');
+  const note = noteText.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrapAt) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']);
+  const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor === 'storey' ? 'Floor framing plan (upper storey)' : floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
@@ -81,7 +90,31 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     if (along === 0) out.push(`<line x1="${X(pos[0])}" y1="${yy}" x2="${X(pos[pos.length - 1])}" y2="${yy}" stroke="#333" stroke-width="0.6"/>`);
     else out.push(`<line x1="${xx}" y1="${Y(pos[0])}" x2="${xx}" y2="${Y(pos[pos.length - 1])}" stroke="#333" stroke-width="0.6"/>`);
   }
-  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t(floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : 'Seen from above; spacing in mm between the trusses or rafters. Trusses are designed and delivered by the truss maker.'))}</text>`);
+  const tag = (x, y, text, anchor = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`;
+  for (const f of frame) {
+    const rect = L.roofRects?.[f.strip - 1], members = f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: f.spacing }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing });
+    if (rect) { const [[ax, ay], [bx, by]] = rect.ridge, along = Math.abs(bx - ax) > Math.abs(by - ay); out.push(tag(X((ax + bx) / 2) + (along ? 0 : -14), Y((ay + by) / 2) + (along ? -((rect.y1 - rect.y0) / 4) * s : 0), members)); }
+    if (!f.beam) continue;
+    const [[ax, ay], [bx, by]] = f.beam.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
+    out.push(tag(X((ax + bx) / 2), Y((ay + by) / 2) - 9, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })));
+    // spans along the beam, ticks at the supports (the joints of the beam lie over the inner posts)
+    const off = 12;
+    f.beam.sup.forEach(([x, y], i) => {
+      out.push(along ? `<line x1="${X(x)}" y1="${Y(y) + off - 3}" x2="${X(x)}" y2="${Y(y) + off + 3}" stroke="#333"/>` : `<line x1="${X(x) + off - 3}" y1="${Y(y)}" x2="${X(x) + off + 3}" y2="${Y(y)}" stroke="#333"/>`);
+      if (i) { const [px, py] = f.beam.sup[i - 1]; out.push(tag(along ? (X(x) + X(px)) / 2 : X(x) + off + 4, along ? Y(y) + off + 11 : (Y(y) + Y(py)) / 2 + 3, `${f.beam.spans[i - 1]}`, along ? 'middle' : 'start')); }
+    });
+    out.push(along ? `<line x1="${X(f.beam.sup[0][0])}" y1="${Y(f.beam.sup[0][1]) + off}" x2="${X(f.beam.sup.at(-1)[0])}" y2="${Y(f.beam.sup.at(-1)[1]) + off}" stroke="#333" stroke-width="0.6"/>` : `<line x1="${X(f.beam.sup[0][0]) + off}" y1="${Y(f.beam.sup[0][1])}" x2="${X(f.beam.sup.at(-1)[0]) + off}" y2="${Y(f.beam.sup.at(-1)[1])}" stroke="#333" stroke-width="0.6"/>`);
+    for (const p of f.posts) {
+      const cx = X(p.at[0]) + (along ? 0 : -16), cy = Y(p.at[1]) + (along ? -22 : 0);
+      out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#fff" stroke="#333"/><text x="${cx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9">${esc(p.no)}</text>`);
+    }
+  }
+  if (legend.length) {
+    const lx = X(x1) + 40, ly = Y(y1) + 10;
+    out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="bold">${esc(t('Posts of the ridge beam'))}</text>`);
+    legend.forEach((l, i) => out.push(`<text x="${lx.toFixed(1)}" y="${(ly + 13 * (i + 1)).toFixed(1)}" font-size="10">${esc(l)}</text>`));
+  }
+  note.forEach((l, i) => out.push(`<text x="12" y="${H - 8 - 13 * (note.length - 1 - i)}" font-size="10">${esc(l)}</text>`));
   out.push('</svg>');
   return out.join('');
 }

@@ -101,6 +101,12 @@ header:
   # jack studs (*hjälpreglar*) under each end: 1 to max_jacks side by side; more jack studs give more bearing
   max_jacks: 3
 
+# studs under a post (ridge beam, a post from the upper storey): at least as many as the post is deep / 45, more until
+# the pack carries the post (stud() in structure/timber.js); more than max_studs side by side is a glulam post down to
+# the foundation – the structural engineer's call. Practice (a pack of up to 8 studs = 360 mm), not a standard.
+post:
+  max_studs: 8
+
 wind:
   # qp(z) = [1 + 7 Iv(z)] · ½ ρ vm(z)², vm = cr(z) · co · vb, cr = kr ln(z/z0), kr = 0.19 (z0/0.05)^0.07,
   # Iv = 1 / (co ln(z/z0)), z ≥ zmin (SS-EN 1991-1-4 4.3–4.5, EKS 13: vb per municipality, co = 1, cdir = cseason = 1)

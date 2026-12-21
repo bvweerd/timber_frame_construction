@@ -71,3 +71,18 @@ export function stud(S, o) {
   const worst = checks.reduce((a, c) => (c.u > a.u ? c : a), checks[0]);
   return { ok: worst.u <= 1, utilisation: worst.u, governs: worst.check, checks, kc, lamRel };
 }
+
+/**
+ * The studs under a post (EN 1995-1-1 6.3.2, 6.1.5 by stud()): the smallest pack of nMin…nMax studs side by side that
+ * carries the post load N (design, kN) over L, with the bearing on the bottom plate. Returns { n, r } – r the check of
+ * that pack; with nMax studs still failing, n = nMax and r.ok false (the caller reports it).
+ * @param {any} S rules.structure @param {{ cls: string, ts: number, depth: number, L: number, N: number, serviceClass: number, duration: string, nMin: number, nMax?: number }} o
+ */
+export function studPack(S, o) {
+  let r = null, n = o.nMin;
+  for (; n <= (o.nMax ?? 8); n++) {
+    r = stud(S, { cls: o.cls, b: n * o.ts, h: o.depth, L: o.L, serviceClass: o.serviceClass, combos: [{ name: 'snow', N: o.N, q: 0, duration: o.duration }], plate: { cls: o.cls } });
+    if (r.ok) return { n, r };
+  }
+  return { n: o.nMax ?? 8, r };
+}

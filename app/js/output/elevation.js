@@ -111,6 +111,27 @@ function cutPlace(model, F) {
 /**
  * Section across the ridge. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number, ridge?: string, notes?: string[] }} [o]
  */
+/**
+ * Names of the roof members in the section (a ridge-beam roof): the ridge beam, a rafter and the studs that carry the
+ * beam, each with a leader; sizes from layout.roofFrame (as on the roof framing plan).
+ */
+function roofLabels(out, L, items, X, Z, t) {
+  const f = (L.roofFrame ?? []).find((x) => x.kind === 'ridge_beam' && x.beam);
+  if (!f) return;
+  const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const box = (x) => bbox([x.poly]);
+  const label = (px, pz, tx, tz, text, anchor) => out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
+  const beam = items.find((x) => x.d.name === 'Ridge beam');
+  if (beam) { const [a, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Z(d) - 24, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
+  // a rafter of the left slope: from its middle up and out over the roof
+  const rafters = items.filter((x) => x.d.name === 'Rafter').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
+  const r = rafters[0];
+  if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} C24 c/c {s}', { sec: sec(f.rafter), s: f.spacing }), 'end'); }
+  // the studs or post under the beam
+  const post = items.filter((x) => /^(Post stud|Ridge post)$/.test(x.d.name)).map((x) => ({ x, b: box(x) })).sort((p, q) => q.b[3] - p.b[3])[0];
+  if (post) { const mz = post.b[1] + (post.b[3] - post.b[1]) * 0.2; label(X(post.b[2]), Z(mz), X(post.b[2]) + 40, Z(mz) + 4, t('Studs under the ridge beam (K-01)'), 'start'); }
+}
+
 export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', notes = [] } = {}) {
   const L = model.layout;
   if (!L?.wallAxes) return '';
@@ -137,6 +158,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
   const ceiling = L.zTop - 41;
   levels(out, [[L.zF, lv(0)], ...storeyMarks(L, t), ...(L.storeys?.at(-1)?.knee ? [] : [[ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`]]), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
+  roofLabels(out, L, [...cuts, ...beyond], X, Z, t);
   notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
   out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}; ${esc(t('beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');

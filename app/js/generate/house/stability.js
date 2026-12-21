@@ -63,7 +63,7 @@ function studs(h, q, gd, members) {
     for (const p of wall.posts) {
       const n = Math.round((2 * p.half) / ts), N = p.N ?? 0, cls = 'C24';
       if (!N) continue;
-      const r = stud(S, { cls, b: n * ts, h: depth, L: h.H - 2 * ts, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }], plate: { cls } });
+      const r = stud(S, { cls, b: n * ts, h: depth, L: p.L ?? h.H - 2 * ts, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }], plate: { cls } });
       result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'more studs under the post or a glulam post down to the slab.', 'strength.stud');
     }
   }

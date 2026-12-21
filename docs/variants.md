@@ -42,7 +42,13 @@ that roof structure and says so.
   going 250 and 2000 headroom): warnings. Trimmers and headers (*växlar*) are sized by calculation (2 or 3 × 45),
   in joist hangers; tail joists to the supports; a railing around the free edges (BBR 8:2321).
 - A post of the ridge beam on an upper wall goes down through the floor on squash blocks to a wall of the ground
-  storey and on to the foundation; without a wall under it: an error.
+  storey and on to the foundation; without a wall under it: an error. The studs under a post are sized by calculation
+  in each storey (`studPack` in `structure/timber.js`: compression with buckling over their real length – up to the
+  beam in an interior wall under the sloping ceiling – and bearing on the bottom plate), from as many as the post is
+  deep up to `post.max_studs` (rules/structure.yaml, practice); the top plate under the beam runs over the whole
+  pack. The posts are numbered along the beam (ridge post 2 on wall j1) in the messages, on the roof framing plan
+  (K-01: rafters, beam with its spans and joints, a legend of the posts) and in the section (A-03). `check` runs both
+  storey templates at sk 2.5 and 3.0 without errors.
 - Layers: 22 mm floor chipboard, 95 mm mineral wool for sound, the ceiling of the room below (battens 28 × 70 c/c 300,
   13 mm gypsum); insulation and the vapour barrier strip at the rim joist.
 
