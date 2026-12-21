@@ -52,7 +52,7 @@ house:
     stairs:
       min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (Boverket, BBR 8:232 vägledning)
       headroom_mm: 2000             # free height above the stair (BBR 8:232)
-      kind: site                    # site: cut stringers of konstruktionsvirke on stud walls; glulam: limträ stringers with cleats; bought: a ready stair (item)
+      kind: site                    # site: limträ stringers with housed treads; cut: cut stringers of konstruktionsvirke on stud walls; bought: a ready stair (item)
       # a straight stair built on site (*rak trappa med vangstycken*): the rise from the storey height, the going from
       # the step rule 2 · rise + going (practice); the shortest flight that meets all three is chosen
       rise_mm: [170, 200]           # stegHöjd in a one-family house 0.17–0.21 m (Boverket, Handledning trappor 2011); practice ≤ 200
@@ -61,7 +61,7 @@ house:
       nosing_mm: 30                 # tread over the line of the riser below (practice)
       landing_min_mm: 700           # free floor in front of the top and the bottom step, to a wall: room to step off and turn (practice)
       clearance_mm: 10              # stringer to the side of the opening, each side
-      stringers: [56x225, 56x270, 56x315]   # limträ GL30c vangstycken, the first that passes the calculation
+      stringers: [56x225, 56x270, 56x315]   # limträ GL30c vangstycken, the first deep enough for the housings that passes the calculation
       solid_stringers: [45x220]     # konstruktionsvirke C24 vangstycken (Svenskt Trä: C14 or better for load-bearing parts; 45 × 220 common, practice)
       # cut (sågade) stringers keep only the throat under the notches: free-spanning they need a throat ≥ 127 mm (5 in)
       # and span ≤ 1.8 m horizontally (AWC DCA 6, Prescriptive Residential Wood Deck Construction Guide, practice) –
@@ -70,9 +70,10 @@ house:
       span_free_mm: 1800
       wall: 45x95                   # trappvägg: bottom plate, studs and a sloping top plate under each cut stringer
       wall_spacing_mm: 600          # studs c/c (AMA Hus / Svenskt Trä regelstomme)
-      stringer_above_nosing_mm: 50  # top edge of the stringer above the nosing line (practice: the tread ends are housed)
+      stringer_above_nosing_mm: 50  # top edge of the housed stringer above the nosing line (practice)
       tread: 40x625                 # limfog furu shelf board 40 × 625, ripped to going + nosing (plansteg)
-      cleat: 45x45                  # C14 cleat under each tread end, glued and screwed to the stringer
+      housing_mm: 12                # routed housing (spår) for each tread end in the stringer, 10–15 mm (practice: joiner's stair)
+      housing_below_mm: 15          # wood left under the back corner of a tread (perpendicular to the stringer), practice
       strip: 45x70                  # child-safety strip (barnsäkerhetslist) under the nosing, ripped to the height needed
       open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (Boverket, BBR 8:232 vägledning: child safety)
       dead_load_kn_m2: 0.5          # treads, cleats and strips per m² of the stair plan (40 mm pine ≈ 0.2 + cleats; on the safe side)

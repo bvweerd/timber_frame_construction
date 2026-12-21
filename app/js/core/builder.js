@@ -184,7 +184,7 @@ export class Builder {
     const e = (i) => { const v = [0, 0, 0]; v[i] = 1; return v; };
     const lo = o.min.map((x, i) => Math.min(x, o.max[i])), hi = o.min.map((x, i) => Math.max(x, o.max[i]));
     const P = (a, b) => { const p = [...lo]; p[iL] = a ? hi[iL] : lo[iL]; p[iW] = b ? hi[iW] : lo[iW]; return p; };
-    return this.part({ ...o, poly: [P(0, 0), P(1, 0), P(1, 1), P(0, 1)], n: e(iT), axis: e(iL), length: m[iL] });
+    return this.part({ ...o, poly: [P(0, 0), P(1, 0), P(1, 1), P(0, 1)], n: e(iT), axis: e(iL), length: o.length ?? m[iL] });
   }
 
   /** A shape that is not cut from timber: pier, roofing, flashing. o: { name, poly, n, axis, t, colour, kg } */

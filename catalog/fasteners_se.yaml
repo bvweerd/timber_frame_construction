@@ -80,6 +80,7 @@ items:
   roof_underlay:    {name: "Roofing underlay YAP 2200, roll 0.67 × 15 m (approx. 10 m²)", name_sv: "Underlagspapp YAP 2200 0,67×15 m", price_each: 419, source: "Hornbach/Bauhaus 2026-12-01"}
   roofing_nails:    {name: "Roofing nails, hot-dip galvanised 2.8 × 20 mm, 1 kg", name_sv: "Takpappspik varmförzinkad 2,8×20 mm 1 kg", price_each: 99, source: "indicative", verify: true}
   drip_edge:        {name: "Drip edge, black steel, 2 m", name_sv: "Droppkantsplåt svart 2 m", price_each: 89, source: "indicative", verify: true}
+  threaded_rod_m10: {name: "Threaded rod M10 × 1 m, zinc plated, with 2 nuts and 2 large washers (stair tie rod)", name_sv: "Gängstång M10×1 m förzinkad med muttrar och brickor", price_each: 45, source: "indicative (Essve/Biltema 2026)", verify: true}
   wood_glue_pu:     {name: "Wood glue PU, D4, 750 ml (truss gussets, about 4 m² of gusset)", name_sv: "PU-lim D4 750 ml", price_each: 219, source: "indicative (Casco / Bostik 2026)", verify: true}
   truss_anchor:     {name: "Truss anchor (takstolsankare) 170, with anchor nails", name_sv: "Takstolsankare 170 mm", price_each: 19, placed: true, source: "indicative 2026", verify: true}
   foundation_vent:  {name: "Foundation vent (grundventil) 150 × 240 with insect mesh, for block walls", name_sv: "Grundventil 150×240 med insektsnät", price_each: 129, source: "indicative (Byggmax/Bauhaus 2026)", verify: true}

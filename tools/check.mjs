@@ -87,12 +87,12 @@ for (const sk of [1.0, 2.0]) {
     if (Math.abs(S.n * S.rise - S.Htot) > 0.5) fails.push('stairs: the risers do not add up to the floor height');
     if (S.headroom < T.headroom_mm) fails.push(`stairs: headroom ${Math.round(S.headroom)} mm`);
     const n = (name) => r.parts.filter((d) => d.name === name && !d.of).length;
-    if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || !n('Stair wall stud') || S.stringer.kind !== 'solid') fails.push('stairs: not 2 cut stringers on stud walls with n − 1 treads');
+    if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || S.stringer.kind !== 'glulam' || !S.housing || r.items.every((x) => x.id !== 'threaded_rod_m10')) fails.push('stairs: not 2 housed limträ stringers with n − 1 treads and tie rods');
     if (r.items.some((x) => x.id === 'stair_straight')) fails.push('stairs: a bought stair next to the one built on site');
   }
-  const g = project.twoStorey(); g.building.stairs = 'glulam';
+  const g = project.twoStorey(); g.building.stairs = 'cut';
   const rg = run(g, cat, rules).model;
-  if (rg.layout.stairs?.stringer.kind !== 'glulam' || rg.parts.filter((d) => d.name === 'Stair cleat').length !== 2 * (rg.layout.stairs.n - 1) || rg.messages.some((m) => m.type === 'error')) fails.push('stairs: the limträ stair with cleats is not built cleanly');
+  if (rg.layout.stairs?.stringer.kind !== 'solid' || !rg.parts.some((d) => d.name === 'Stair wall stud') || rg.messages.some((m) => m.type === 'error')) fails.push('stairs: the cut stringers on stud walls are not built cleanly');
   const p = project.twoStorey(); p.building.stairs = 'bought';
   const rb = run(p, cat, rules).model;
   if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fails.push('stairs: a bought stair is not an item only');

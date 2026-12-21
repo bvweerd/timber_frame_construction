@@ -33,6 +33,7 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | stair, straight flight | trappa, rak trappa | trap, rechte steektrap |
 | stringer (of a stair) | vangstycke | trapboom |
 | cut stringer / stud wall under a stair | sågat vangstycke / trappvägg | opgezaagde trapboom / trapwand |
+| housed tread / housing | inspårat plansteg / spår | ingefreesde trede / sparing |
 | tread / riser | plansteg / sättsteg | trede / stootbord |
 | rise / going | steghöjd / stegdjup | optrede / aantrede |
 | glued pine panel | limfog (furu) | gelijmd paneel (meubelpaneel) |
