@@ -205,7 +205,7 @@
   ],
   [
    "structural_screw_5×120",
-   929
+   957
   ],
   [
    "structural_screw_5×80",
@@ -262,7 +262,6 @@
   "joist_hanger ×14",
   "railing_indoor ×17",
   "angle_bracket_70 ×14",
-  "threaded_rod_m10 ×3",
   "wood_glue_pu ×1",
   "truss_anchor ×34",
   "roof_underlay ×12",
@@ -293,10 +292,10 @@
  "costs": {
   "timber": 96501,
   "fixings": 5531,
-  "items": 30189,
+  "items": 30054,
   "units": 154482,
   "materials": 220574,
-  "total": 507277
+  "total": 507142
  },
  "weight": 28401,
  "wallMembers": {
