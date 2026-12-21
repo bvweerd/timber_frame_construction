@@ -1,7 +1,7 @@
 # Open work
 
-What is known to be missing or next, most important first. Phases 1–11 of [plan.md](plan.md) are done; this list
-takes over from the "Not yet" notes there. Move an item to the plan or the docs of its area when it is done.
+What is missing or next, most important first: the one list of it (the docs of each area link here). Phases 1–11
+of [plan.md](plan.md) are done. When an item is done, remove it here and describe it in the docs of its area.
 
 ## 1. Self-built roof structures as strong as trusses
 
@@ -26,8 +26,10 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 2. Structure and variants
 
-- A smaller or overhanging upper storey, dormers, hip and valley roofs, a lean-to roof against an existing building.
-- A beam in the intermediate floor instead of a wall; sound insulation by calculation.
+- A smaller or overhanging upper storey, dormers, a third storey, hip and valley roofs, a lean-to roof against an
+  existing building.
+- A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
+  (R'w, L'n,w).
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
   beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
 
@@ -41,7 +43,8 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 4. Electrical points
 
-- Points of an upper storey; horizontal conduit runs through studs.
+- Points of an upper storey (only the first floor of an electrical project is read); horizontal conduit runs
+  through studs; ceiling boxes against the ceiling battens.
 
 ## 5. Translations
 

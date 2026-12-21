@@ -1,4 +1,4 @@
-# Variants (phase 9)
+# Variants
 
 Every variant is a template in the app (*Template*) and a case in `npm run check` (no error, no warning at its
 defaults), `npm run sheets` (the A3 set) and `npm run ui`. The generators are the same as for the reference house;
@@ -109,8 +109,7 @@ thermal bridge at the rim joist (ψ 0.02 W/mK, `physics.yaml`, `verify`).
 opening), levels of the floor in the elevations and the section, K-02 the floor framing plan of the upper storey,
 the wall drawings of both storeys (raked walls with their sloping members).
 
-**Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding stair, risers (*sättsteg*: closed stair), a beam in the
-floor instead of a load-bearing wall (glulam by calculation), sound insulation by calculation (R'w, L'n,w).
+What is still missing: [open-work.md](open-work.md).
 
 ## Rafters with the floor as tie (sparrtak)
 
@@ -147,8 +146,7 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
 - **Drawings.** K-01 roof framing plan (rafters on the joists), K-02 the floor framing plan with the joist ends and
   the blocking, the section with the sloping ceiling down to the floor, wall drawings of the raked gables.
 
-**Not yet.** A collar tie (*hanbjälke*), the ceiling joists of a full storey or of a one-storey house as ties, plans
-with more than one roof strip.
+What is still missing: [open-work.md](open-work.md#1-self-built-roof-structures-as-strong-as-trusses).
 
 ## Site-built trusses (egenbyggda takstolar)
 

@@ -44,10 +44,5 @@ The result is `model.electrical = { boxes, holes }`: red squares (boxes) and cir
 the wall drawings and the floor plan, and a step *Electrical rough-in* in the build sequence. The boxes and the
 conduits are the electrician's, in the shopping list of home_electrical_plans, not in this one.
 
-## Not yet
-
-- Points of an upper storey (only the first floor of an electrical project is read; `storey` on a point is used
-  when it is set).
-- Horizontal runs through the studs (the runs of home_electrical_plans are computed there, not stored); ceiling
-  boxes against the ceiling battens.
-- Changing the points here: the electrical plan is where they are edited.
+What is still missing (points of an upper storey, horizontal runs through studs, ceiling boxes against the battens):
+[open-work.md](open-work.md#4-electrical-points). The points are edited in the electrical plan, not here.

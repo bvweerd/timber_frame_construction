@@ -16,7 +16,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   loaded and shared as JSON; `normalise` brings an old or partial document to the current version.
 - The **generators** (`generate/`) derive everything else. Each step takes the shared context `c` and returns what
   later steps need (`layout → foundation → walls → rafters → roofing → cladding → units → summary`). Every part
-  carries `origin: 'rule:<id>'` and, where it will be pinnable, a stable `element` id (phase 5).
+  carries `origin: 'rule:<id>'` and, where it can be pinned, a stable `element` id.
 - **Checks** never change the model; messages carry a `code` (`check.*`, `material.*`, `opening.*`, `strength.*`,
   `type.*`, `adjusted`). A generator never silently changes the user's choice: it rejects with an error or adjusts
   with a warning.
@@ -28,10 +28,11 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 |---|---|---|---|
 | core | `app/js/core/` | geometry, catalogue, builder, project model | – |
 | structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks, member sizing – pure functions | core |
+| physics | `app/js/physics/` | U-values (EN ISO 6946, 13370), Glaser, the monthly energy method – pure functions | core |
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
-| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers), `layers` (sheets, insulation, membranes, cavity), `slab`, `roofplan` (strips along the ridge, load widths), `roof` (trusses or rafters + ridge beam, covering, gables, ceiling) | core, structure |
+| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `storey` (intermediate floor, stairs opening), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (trusses, ridge beam, purlins, covering, gables, ceiling), `tieroof`, `sitetruss`, `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
-| output | `app/js/output/` | 3D viewer (DOM), wall drawings and tables as strings | all lower |
+| output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, site plan, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
 | ui | `app/js/ui/` | the page (`main.js`), the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
@@ -46,7 +47,7 @@ functions over 150 lines.
 | `npm run pins [n]` | 300 generated houses with random pins (studs removed, moved, added; noggins; pinned header sections): no technical error, every pin reported (applied / rejected with the rule / unused), kept through save → load and a change of build-up, applied pins visible in the model, deterministic |
 | `npm run calc-check` | the calculation cores (`structure/`, `physics/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b, psat) and hand calculations (beam, stud, U by the combined method, slab on ground, Glaser, the monthly method, EP_pet); also run by `check` |
 | `npm run sheets` | the A3 drawing set of the reference house (every heated build-up, ridge beam, ridge along y), three generated houses and the shed: every view at one of its scales, and in Chromium nothing outside its view or the sheet border; the DXF has timber, openings and text; screenshots in `tools/out/sheets/` |
-| `npm run snapshot` | summaries of eight example projects (sheds and houses) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
+| `npm run snapshot` | summaries of the example projects (sheds, houses and every template; 14 cases) against `tools/snapshots/` (`-- --update` for a deliberate change, own commit) |
 | `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | layer direction, cycles, function length |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |

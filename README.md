@@ -8,22 +8,21 @@ Built on the approach and code of [Buildplans](https://github.com/bvweerd/Buildp
 cutting plan, drawings, instructions) and [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans)
 (floor plan editor, import, suggestions you can change).
 
-> **Status:** phase 2 done – a house from a floor plan: slab on ground, exterior walls with several framed layers
-> (service cavity, double framing), interior walls, headers sized by calculation (solid or limträ), sheets,
-> insulation and a priced shopping list; the [reference house](docs/reference-house.md) is the default template.
-> Phase 3 done: draw the plan in the editor, import a plan image or PDF, or a home_electrical_plans project, and
-> export the plan back to it. Phase 4 done: the roof on trusses (ordered by span from the truss maker) or on rafters and
-> a limträ ridge beam sized by calculation, with covering, gables, ceiling and attic insulation. Phase 5 done: framing
-> mode – remove, move or add studs, add noggins, pin a header section; pins survive every new run. Phase 6 done: wind per
-> municipality, stud buckling, racking, sliding and uplift, and a printable calculation report. Phase 7 done: U-values with the real timber
-> fraction, thermal bridges, Um and the primary energy number of BBR 9:2 by the monthly method, moisture checks.
-> Phase 8 done: the A3 drawing set – plan, elevations, section, site plan, roof framing, build-ups, wall drawings,
-> build sequence – printable as PDF at true scale, and the plan as DXF. Phase 9 done: variants – crawl space,
-> attefallshus, garage, extension, two storeys and a storey and a half with an intermediate floor and a stairs opening
-> by calculation ([docs/variants.md](docs/variants.md)). Phase 10 done: the points of a home_electrical_plans project come in on their walls
-> and go back unchanged; their boxes are checked against the framing and their conduits get holes in the wall drawings
-> ([docs/electrical.md](docs/electrical.md)). Phase 11 done: the UI in English, Swedish and Dutch, room names read by OCR on
-> import, and a [landing page](index.html) with a gallery of the templates. See [docs/plan.md](docs/plan.md).
+**What it does** (phases 1–11 of [docs/plan.md](docs/plan.md) done; next: [docs/open-work.md](docs/open-work.md)):
+
+- **Plan**: draw it in the editor, or import an image, a PDF or a home_electrical_plans project; one or two storeys.
+- **Structure**, every load-bearing member by calculation (EKS/Eurocode 5): slab on ground or crawl space; wall
+  frames with a service cavity or double framing; headers of solid timber or limträ; load-bearing interior walls;
+  an intermediate floor; a roof on trusses, rafters on a limträ ridge beam (with purlins), rafters with the floor as
+  tie or site-built trusses; wind, racking, anchors.
+- **Stairs**: built on site – housed treads in limträ stringers or cut stringers on stud walls, straight or with a
+  quarter landing – or bought.
+- **Physics**: U-values with the real timber fraction, thermal bridges, BBR 9:2 energy, moisture.
+- **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
+  stair, build sequence) as PDF at true scale, DXF, cut list and cutting plan, a priced shopping list, a calculation
+  report; electrical points checked against the framing ([docs/electrical.md](docs/electrical.md)).
+- **Edit** everything: pinned studs, noggins and sections survive every run. UI in English, Swedish and Dutch;
+  templates on the [landing page](index.html) ([docs/variants.md](docs/variants.md)).
 
 ## Running locally
 
@@ -49,7 +48,9 @@ npm run gallery      # the pictures of the landing page
 ## Documentation
 
 - [CLAUDE.md](CLAUDE.md): working agreements
-- [docs/plan.md](docs/plan.md): goal, outputs, data model, phases
+- [docs/plan.md](docs/plan.md): goal, outputs, rules, data model, phases, decisions
+- [docs/variants.md](docs/variants.md): the templates, storeys, stairs and roofs beyond the reference house
+- [docs/reference-house.md](docs/reference-house.md), [docs/electrical.md](docs/electrical.md)
 - [docs/open-work.md](docs/open-work.md): what is missing or next
 - [docs/architecture.md](docs/architecture.md): layers, data flow, tools
 - [docs/provenance.md](docs/provenance.md): what was ported from Buildplans
