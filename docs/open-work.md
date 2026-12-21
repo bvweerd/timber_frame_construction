@@ -6,8 +6,9 @@ takes over from the "Not yet" notes there. Move an item to the plan or the docs 
 ## 1. Self-built roof structures as strong as trusses
 
 Status (2026-12-21): trusses, rafters on a limträ ridge beam, **rafters with the floor as tie** for a 1½ house on a
-rectangular plan (option 1, [variants.md](variants.md#rafters-with-the-floor-as-tie-sparrtak)) and **site-built W
-trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-trusses-egenbyggda-takstolar)). A truss is strong
+rectangular plan (option 1, [variants.md](variants.md#rafters-with-the-floor-as-tie-sparrtak)), **site-built W
+trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-trusses-egenbyggda-takstolar)) and
+**purlins** under a ridge-beam roof (option 3, [variants.md](variants.md#purlins-åsar)). A truss is strong
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
@@ -16,10 +17,9 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    plans with more than one roof strip; a dormer or a roof window in the knee wall.
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, a raised heel for
    more insulation at the eaves, spans that need more panels (a double W), a truss on an interior support.
-3. **Purlins** (*åsar*) – one or two per roof side, from gable to gable or on interior walls, shorten the rafter
-   span. Like the ridge beam they need supports carried down to the foundation (load-bearing walls,
-   [variants.md](variants.md#load-bearing-interior-walls)), so they do not remove
-   posts; size them by calculation like the ridge beam (glulam or solid), with their joints over a support.
+3. **Purlins – what is left**: a purlin post over a door or window (a header that carries the point load); purlins
+   of solid timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
+   carried by a wall along it (*mellanvägg* under the purlin).
 4. **I-joists as rafters** (*lättbalk*) – long spans and light to lift; a material for options 1 and 3 and for the
    ridge-beam roof, not a structure of its own. Needs I-joists in the catalogue with their design values (from the
    manufacturer's data, `verify: true` until checked) and the web stiffeners and hangers they need.

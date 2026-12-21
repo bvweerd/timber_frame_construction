@@ -20,3 +20,15 @@ export function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+
+/**
+ * The reference house with rafters on a ridge beam and purlins (åsar): the ridge along y, so the wall between the
+ * bedrooms and the living area runs across the ridge and carries the beams in the middle; the patio door moved clear
+ * of a purlin post (a house planned for purlins). @param {number} [n] purlins per roof side
+ */
+export function purlinHouse(n = 1) {
+  const p = project.referenceHouse(), B = p.building;
+  Object.assign(B.roof, { structure: 'ridge_beam', purlins: n, ridge: 'y' });
+  B.openings.find((o) => o.id === 'd2').centre = 1600;
+  return p;
+}

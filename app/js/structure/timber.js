@@ -21,10 +21,12 @@ export function beam(S, o) {
   const checks = [];
   // ULS: both the combination with snow (kmod of its duration) and the permanent one (kmod permanent)
   for (const [q, k, name] of [[o.uls, kmod, o.duration], [o.ulsPermanent, kmodP, 'permanent']]) {
-    const M = (q * o.L ** 2) / 8, V = (q * o.L) / 2;
+    // a continuous member (a rafter over purlins, structure/continuous.js): L its longest span, the largest moment
+    // o.moment · q L² (never taken below q L² / 8), shear o.shear · q L and support reaction o.reaction · q L
+    const M = Math.max(0.125, o.moment ?? 0.125) * q * o.L ** 2, V = (o.shear ?? 0.5) * q * o.L, Rb = (o.reaction ?? 0.5) * q * o.L;
     const fmd = (k * kh * m.f_m_k) / m.gamma_M, fvd = (k * m.f_v_k) / m.gamma_M, fc90d = (k * m.f_c_90_k) / m.gamma_M;
     const sm = M / W, tau = (1.5 * V) / (T.k_cr * A);
-    const kc = T.k_c_90.discrete[o.glulam ? 'glulam' : 'solid'], sc90 = V / (o.b * (o.bearing + T.bearing_extra_mm));
+    const kc = T.k_c_90.discrete[o.glulam ? 'glulam' : 'solid'], sc90 = Rb / (o.b * (o.bearing + T.bearing_extra_mm));
     checks.push(
       { check: `bending (${name})`, ref: 'EN 1995-1-1 6.1.6', value: sm, limit: fmd, u: sm / fmd },
       { check: `shear (${name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fvd, u: tau / fvd },
@@ -32,7 +34,7 @@ export function beam(S, o) {
     );
     if (o.below) {
       const mb = T[o.below.cls], fb = (k * mb.f_c_90_k) / mb.gamma_M, kb = T.k_c_90.continuous.solid;
-      const sb = V / (o.below.b * (o.bearing + 2 * T.bearing_extra_mm));
+      const sb = Rb / (o.below.b * (o.bearing + 2 * T.bearing_extra_mm));
       checks.push({ check: `bearing on the bottom plate (${name})`, ref: 'EN 1995-1-1 6.1.5', value: sb, limit: kb * fb, u: sb / (kb * fb) });
     }
   }

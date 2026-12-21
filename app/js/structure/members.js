@@ -47,7 +47,7 @@ export function sizeHeader(o) {
  * check. Used for rafters and ridge beams. load: kN/m² over a width (mm) – already resolved to the member's direction.
  * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string }[],
  *   L: number, load: { g: number, q: number, width: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
- *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number }} o
+ *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number }} o
  *   duration, psi2: of the leading variable load when it is not snow (an imposed floor load)
  */
 export function sizeMember(o) {
@@ -57,7 +57,7 @@ export function sizeMember(o) {
     tried++;
     const gSelf = (c.width * c.depth * 1e-6 * cat.density(c.groups[0]) * 9.81) / 1000;
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
-    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, glulam: c.kind === 'glulam', support: o.support });
+    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, glulam: c.kind === 'glulam', support: o.support });
     last = { ...c, L: o.L, result, ok: result.ok, tried, load };
     if (result.ok) return last;
   }

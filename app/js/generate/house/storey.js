@@ -215,6 +215,13 @@ function around(cuts, a, w, c0, c1) {
   return out;
 }
 
+/** Pieces of [a0, a1] at c..c+w outside the cut-outs (a rim across c). */
+function aroundA(cuts, c, w, a0, a1) {
+  let out = [[a0, a1]];
+  for (const k of cuts.filter((x) => !x.inner)) if (c + w > k.c0 + 0.5 && c < k.c1 - 0.5) out = out.flatMap(([x, y]) => (k.a1 <= x || k.a0 >= y ? [[x, y]] : [[x, k.a0], [k.a1, y]].filter(([p, q]) => q - p > 1)));
+  return out;
+}
+
 /** Rim joists on the top plates along the outline, joined anywhere (they lie on the plate); toe-screwed to it. */
 function rims(h, fl) {
   const { b } = h, { F, P } = fl, n = P.length, z0 = fl.z0, hj = fl.depth, maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;   // a piece with its end trims fits the stock length
@@ -230,7 +237,12 @@ function rims(h, fl) {
     const spans = [];
     for (let k = 0; k < pieces; k++) {
       const u0 = s0 + (k * len) / pieces, u1 = s0 + ((k + 1) * len) / pieces;
-      if (across) { spans.push([u0, u1]); continue; }
+      if (across) {
+        // across c (the joists end on it): around the squash blocks too (a runs with u or against it)
+        const ca = at(u0, 0)[0], cb = at(u1, 0)[0], cc = Math.min(at(u0, 0)[1], at(u0, 45)[1]);
+        for (const [x, y] of aroundA(fl.cuts ?? [], cc, 45, Math.min(ca, cb), Math.max(ca, cb))) spans.push(ca < cb ? [u0 + (x - ca), u0 + (y - ca)] : [u0 + (ca - y), u0 + (ca - x)]);
+        continue;
+      }
       // along c: around the squash blocks (c runs with u or against it)
       const ca = at(u0, 0)[1], cb = at(u1, 0)[1], aa = Math.min(at(u0, 0)[0], at(u0, 45)[0]);
       for (const [x, y] of around(fl.cuts ?? [], aa, 45, Math.min(ca, cb), Math.max(ca, cb))) spans.push(ca < cb ? [u0 + (x - ca), u0 + (y - ca)] : [u0 + (ca - y), u0 + (ca - x)]);

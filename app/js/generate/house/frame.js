@@ -143,7 +143,12 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   pinnedStuds(h, w, l, { grid, pins, pinAt, free, ts, stud, zs0, zs1 });
   // backing studs where a post stands at the junction: the post studs back the joining wall
   const underPost = (a) => posts.some((j) => a + ts > j.u - j.half + 1 && a < j.u + j.half - 1);
-  for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) if (!underPost(a)) stud('Backing stud', 'backingStud', a, zs0, zs1);
+  // two walls that join from both sides at the same place share their backing studs
+  const backed = [];
+  for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) {
+    if (underPost(a) || backed.some((x) => a + ts > x + 1 && a < x + ts - 1)) continue;
+    backed.push(a); stud('Backing stud', 'backingStud', a, zs0, zs1);
+  }
   // studs side by side under a post (ridge beam): as many as cover the post
   for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, jacks: jacks(o), k: kk(o), sec });

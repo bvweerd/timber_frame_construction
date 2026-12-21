@@ -70,7 +70,7 @@ export function resolveOpenings(h) {
     const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
     const tee = [...w.backing, ...(w.posts ?? [])].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
-    if (tee) { b.message('error', `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
+    if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header);
     out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }

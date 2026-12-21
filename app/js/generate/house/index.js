@@ -54,7 +54,7 @@ export function generateHouse(project, rules, b) {
       // the outer layers run on over the floor zone (under a tie roof not at the eaves: the rafter feet are there)
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
       // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down
-      if (lv === top && R.siteBuilt && R.ok && w.exterior) { const f = roofUnder(hRoof, R), z0 = lv.z ?? 0; w.roofUnder = (x, y) => f(x, y) - z0; }
+      if (lv === top && (R.siteBuilt || R.ridgeBeam) && R.ok && w.exterior) { const f = roofUnder(hRoof, R), z0 = lv.z ?? 0; w.roofUnder = (x, y) => f(x, y) - z0; }
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
       axesOf[w.id] = A;
       members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
@@ -107,7 +107,7 @@ function postsDown(h, hU) {
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u];
     const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < 1 && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };
     const cands = h.walls.filter((x) => at(x) != null), below = cands.find((x) => Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99) ?? cands[0];
-    if (!below) { h.b.message('error', `Ridge beam: the post on wall ${w.id} of the upper storey has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall there or choose trusses.`, 'storey.post'); continue; }
+    if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall there or choose trusses.`, 'storey.post'); continue; }
     if (below.userLoadBearing === false) h.b.message('warning', `Wall ${below.id} is marked not load-bearing, but the post on wall ${w.id} of the upper storey stands on it: it is checked as load-bearing – mark it load-bearing, or move the wall above.`, 'storey.notBearing');
     const N = (p.N ?? 0) + dw * (2 * p.half) / 1000, n = postStuds(h, below, N, Math.round((2 * p.half) / 45), h.H - 90);
     const { L: _L, ...rest } = p;
@@ -126,7 +126,7 @@ function roofUnder(h, R) {
       const [a, c] = R.F.ac([x, y]);
       // a little past the eaves too: a batten that reaches beyond the end of the top chord stops under that end
       if (a < s.a0 - R.ovG - 1 || a > s.a1 + R.ovG + 1 || c < s.c0 - R.ov - 100 || c > s.c1 + R.ov + 100) continue;
-      z = Math.min(z, underside(s, h.H, R.tan)(Math.min(s.c1 + R.ov, Math.max(s.c0 - R.ov, c))));
+      z = Math.min(z, underside(s, h.H, R.tan)(Math.min(s.c1 + R.ov, Math.max(s.c0 - R.ov, c))) + (R.lift ?? 0));
     }
     return z;
   };
@@ -249,6 +249,8 @@ function buildSteps(h) {
   if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nail plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
   b.step(tie
     ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with a nail plate each side, the pair joined at the ridge with a nail plate each side, temporary bracing until the boarding is on; the knee walls after the roof.'
+    : rb && B.roof.purlins > 0
+    ? 'Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), rafters on the wall plate, the purlins and the ridge beam – a shallow notch or a wedge over each purlin, butt joints over a purlin with a nail plate each side – screwed as drawn; gable framing.'
     : rb
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
     : B.roof.structure === 'site_truss'

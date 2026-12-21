@@ -5,7 +5,7 @@
 //  - a project survives save → load unchanged and gives the same model twice (deterministic)
 // Then the layers (tools/layers.mjs).
 import { execFileSync } from 'node:child_process';
-import { cat, rules, project, run, rng, ROOT } from './lib.mjs';
+import { cat, rules, project, run, rng, ROOT, purlinHouse } from './lib.mjs';
 import { calcReport } from '../app/js/output/report.js';
 import { addStorey } from '../app/js/core/planedit.js';
 
@@ -52,6 +52,16 @@ for (const [name, make] of [['reference house', project.referenceHouse], ['attef
 {
   const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; p.building.roof.trussSupport = 'interior';
   if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.siteTruss' && m.type === 'error')) fails.push('site-built trusses on an interior support: not reported');
+}
+// purlins (docs/variants.md): a house planned for them from light to heavy snow without an error (the energy
+// warning of a sloping ceiling aside); purlins, their posts, rafters jointed over a purlin with nail plates
+for (const sk of [1.0, 2.0]) {
+  const p = purlinHouse(1); p.site.snowLoad = sk;
+  const r = run(p, cat, rules).model;
+  for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fails.push(`purlins, sk ${sk}: [${m.type}] ${m.text}`);
+  if (!r.parts.some((d) => d.name === 'Purlin') || !r.parts.some((d) => d.name === 'Purlin post')) fails.push(`purlins, sk ${sk}: no purlins or purlin posts`);
+  if (!r.items.some((x) => x.id === 'nail_plate')) fails.push(`purlins, sk ${sk}: the rafters longer than the stock have no butt joint with nail plates`);
+  if (!r.layout.roofFrame?.[0]?.purlins?.length) fails.push(`purlins, sk ${sk}: not on the roof framing plan`);
 }
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
@@ -136,6 +146,8 @@ for (let i = 0; i < NH; i++) {
   // load-bearing line under the floor gets 'strength.floor')
   if (i % 9 === 7 && !p.building.walls.some((w) => w.existing)) addStorey(p.building, { knee: i % 2 === 1, wallHeight: i % 2 === 1 ? 1200 : 2400 });
   if (i % 9 === 7 && i % 2 === 1) p.building.roof.structure = 'ridge_beam';
+  // purlins (åsar) under the rafters of a ridge-beam roof: one or two per side, a storey and a half among them
+  if (i % 11 === 10 || (i % 9 === 7 && i % 4 === 3)) { p.building.roof.structure = 'ridge_beam'; p.building.roof.purlins = 1 + (i % 2); }
   const again = project.normalise(JSON.parse(JSON.stringify(p)));
   if (JSON.stringify(again) !== JSON.stringify(p)) fails.push(`house #${i}: save → load changes the project`);
   const res = run(p, cat, rules);

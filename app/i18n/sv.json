@@ -442,5 +442,14 @@
  "{no} · wall {wall} · {what}": "{no} · vägg {wall} · {what}",
  "{no}: pad {w} × {w}, {post}": "{no}: förstärkning {w} × {w}, {post}",
  "{n} points": "{n} punkter",
- "{n} × {stud} under the beam": "{n} × {stud} under balken"
+ "{n} × {stud} under the beam": "{n} × {stud} under balken",
+ "none": "inga",
+ "one per roof side": "en per takfall",
+ "two per roof side": "två per takfall",
+ "Purlins": "Åsar",
+ "Purlin {letter} limträ {sec} {cls}": "Ås {letter} limträ {sec} {cls}",
+ "Purlin limträ {sec} {cls}": "Ås limträ {sec} {cls}",
+ "purlins (åsar) of limträ on posts shorten the span of the rafters: shallower rafters, the ridge beam and the eaves walls carry less; sized by calculation": "åsar av limträ på stolpar kortar sparrarnas spännvidd: lägre sparrar, nockbalken och takfotsväggarna bär mindre; dimensionerade genom beräkning",
+ "Posts of the ridge beam and the purlins": "Nockbalkens och åsarnas stolpar",
+ "Seen from above; spacing in mm between the rafters; spans of the ridge beam and the purlins in mm, joints over the posts. Sized by calculation (Structure tab).": "Sett ovanifrån; avstånd i mm mellan sparrarna; spännvidder för nockbalken och åsarna i mm, skarvar över stolparna. Dimensionerade genom beräkning (fliken Konstruktion)."
 }

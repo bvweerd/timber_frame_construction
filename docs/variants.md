@@ -138,6 +138,37 @@ chooses them.
 - **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
   pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
 
+## Purlins (åsar)
+
+Roof structure `ridge_beam` with `roof.purlins` 1 or 2 (Roof → Purlins; `generate/house/roof.js`, continuous beam in
+`structure/continuous.js`). Under the rafters of a ridge-beam roof one or two limträ purlins per roof side, from
+gable to gable on posts, shorten the span of the rafters: shallower rafters, and the ridge beam and the eaves walls
+carry less. The purlins need supports carried down to the foundation like the ridge beam – posts on the gable walls
+and on the interior walls across the ridge, studs under them, a pad in the slab – so they add posts rather than
+remove them.
+
+- **Where.** At equal spans of the rafter in plan. A purlin post that would stand in a door or window of a gable
+  wall (or of the wall under it in the storey below) moves the purlin by up to a quarter of a span, in steps of
+  100 mm (`purlin` in rules/structure.yaml); when no place is free, the opening is reported (move it). An interior
+  wall across the ridge carries a purlin only where it has no opening under the post and, on an upper storey, a wall
+  under it in the storey below; otherwise the purlin passes over it (the wall stops 20 mm under the beam, a backing
+  stud under each end of that low part).
+- **Calculation.** The rafter runs from the eaves wall over the purlins to the ridge beam as a continuous beam on
+  rigid supports (three-moment equation, unequal spans included): its largest moment (never taken below q L² / 8 of
+  its longest span), its largest shear and its largest reaction over a purlin size it (EN 1995-1-1 6.1.5–6.1.7,
+  deflection as a single span, on the safe side). Its reactions are the line loads of the eaves walls
+  (`s.eavesShare`, roofplan.js tributary), of each purlin and of the ridge beam (both sides). Each purlin is sized as
+  a glulam beam from post to post (≥ 90 wide, no deeper than the room between the rafters and the wall plate, more
+  posts on interior walls when one span does not pass), joints over the posts; its posts and their studs as the
+  ridge posts. In a room under the sloping ceiling a purlin lower than 2.0 m above the floor gets a warning.
+- **Building it.** A rafter longer than the stock gets a butt joint over a purlin with a nail plate each side, from
+  the eaves up as long as the stock allows; it is then continuous only between its joints (the calculation splits
+  it there). Over each purlin a shallow notch (*hak*) or a wedge gives the rafter a full bearing; screws rafter –
+  purlin and post – purlin with angle brackets as at the ridge. The roof framing plan (K-01) names the purlins
+  (A, B on one side, C, D on the other), their spans and posts; the section labels a purlin.
+- **Limits.** Purlins parallel to the ridge on a rectangular strip; purlin posts over an opening (a header carrying a
+  point load) are not generated – the opening is reported. A purlin as solid timber is not offered yet.
+
 ## Load-bearing interior walls
 
 **Who decides.** The walls table (tab Model) has a choice per interior wall: *auto*, *load-bearing* or *not

@@ -135,7 +135,7 @@ function uplift(h, q, gd) {
   const net = gd * S.combination.q * up - 0.9 * loads.gRoof;            // kN/m² of plan, upwards when positive
   const tie = !!h.tie, sp = (tie ? h.levels[0].floor.spacing : project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : trussSpacing(rules.framing.roof, project.building.roof)) / 1000;
   const D = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 1000, ov = project.building.roof.overhang / 1000;
-  const half = project.building.roof.structure === 'ridge_beam' ? D / 4 + ov : D / 2 + ov;
+  const half = project.building.roof.structure === 'ridge_beam' ? Math.max(0, ...h.strips.flatMap((s) => s.eavesShare ?? [(s.c1 - s.c0) / 4])) / 1000 + ov : D / 2 + ov;
   const F = Math.max(0, net) * sp * half;                                 // per anchor
   const wallLine = Math.max(0, net * half - 0.9 * S.dead_loads.wall * h.H / 1000);
   const perBolt = wallLine * rules.framing.house.anchor_spacing_mm / 1000;

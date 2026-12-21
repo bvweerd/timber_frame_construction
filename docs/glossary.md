@@ -13,6 +13,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | header | överliggare, avväxling | overligger, latei |
 | glulam (GL30c) | limträ | gelamineerd hout |
 | ridge beam | nockbalk | nokbalk |
+| purlin | ås, mellanås | gording |
+| notch over a purlin | hak | keep (inkeping) |
+| nail plate | spikplåt | nagelplaat |
 | beam (supporting joists) | bärlina | draagbalk, moerbalk |
 | post, column | pelare, stolpe | kolom, paal |
 | snow load on the ground (sk) | snölast på mark | sneeuwbelasting op de grond |

@@ -8,6 +8,7 @@ import { frequency } from '../app/js/generate/house/crawl.js';
 import { tributary } from '../app/js/generate/house/roofplan.js';
 import { threeHinged } from '../app/js/generate/house/tieroof.js';
 import { solveTruss } from '../app/js/structure/truss.js';
+import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
 
@@ -97,6 +98,20 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
   const strips = [{ a0: 0, a1: 10000, c0: 0, c1: 10000, mid: 5000 }], roof = { ridge: 'x', overhang: 0, structure: 'trusses' }, R = rules.framing.roof;
   near('mellanstöd: reaction of the middle support / span', tributary({ exterior: false, a: [0, 5000], b: [10000, 5000] }, strips, roof, R) / 10000, 0.625, 1e-9, 'two equal spans: 10/8 · q · L/2 = 0.625 q D');
   near('mellanstöd: reaction of an eaves wall / span', tributary({ exterior: true, a: [0, 0], b: [10000, 0] }, strips, roof, R) / 10000, 0.1875, 1e-9, 'two equal spans: 3/8 · q · L/2 = 0.1875 q D');
+}
+// rafters over purlins: continuous beams under a uniform load q = 1 (three-moment equation against beam tables)
+{
+  const two = continuousBeam([1, 1]), three = continuousBeam([1, 1, 1]), un = continuousBeam([2, 3]);
+  near('continuous beam, 2 equal spans: moment over the support', two.M[1], -0.125, 1e-12, 'beam tables: −q L² / 8');
+  near('continuous beam, 2 equal spans: inner reaction', two.R[1], 1.25, 1e-12, 'beam tables: 10/8 q L');
+  near('continuous beam, 3 equal spans: end reaction', three.R[0], 0.4, 1e-12, 'beam tables: 0.4 q L');
+  near('continuous beam, 3 equal spans: inner reaction', three.R[1], 1.1, 1e-12, 'beam tables: 1.1 q L');
+  near('continuous beam, 3 equal spans: largest shear', three.Vmax, 0.6, 1e-12, 'beam tables: 0.6 q L');
+  near('continuous beam, spans 2 + 3: moment over the support', un.M[1], -(8 + 27) / 40, 1e-12, 'three-moment equation: M = −q (L1³ + L2³) / 8 (L1 + L2)');
+  near('continuous beam, spans 2 + 3: sum of the reactions', un.R.reduce((a, b) => a + b, 0), 5, 1e-12, 'statics: Σ R = q Σ L');
+  // the eaves wall under rafters over one purlin per side, equal spans of D/4: 3/8 of a span (roof.js s.eavesShare)
+  const strips = [{ a0: 0, a1: 10000, c0: 0, c1: 10000, eavesShare: [0.375 * 2500, 0.375 * 2500] }], roof = { ridge: 'x', overhang: 0, structure: 'ridge_beam' };
+  near('purlins: load width of an eaves wall / span', tributary({ exterior: true, a: [0, 0], b: [10000, 0] }, strips, roof, rules.framing.roof) / 10000, 0.09375, 1e-9, 'two equal spans of D/4: 3/8 · D/4 = 0.09375 D');
 }
 // rafters with the floor as tie: a rafter pair as a three-hinged frame
 near('rafter pair: thrust H, W1 = W2 = 10 kN, D 8 m, r 4 m', threeHinged({ W1: 10, W2: 10, D: 8, r: 4 }).H, 5, 1e-9, 'statics: moment about the ridge, H = (W1 + W2) D / 8r = 20 · 8 / 32');

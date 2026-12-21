@@ -218,3 +218,16 @@ site_truss:
   deflection: 300                # L/300 for the bottom chord under the ceiling (practice, as for beams under a ceiling)
   source: "SS-EN 1995-1-1 6.2.3, 6.3.2, 7.1, 8.2–8.3 with EKS 13; Svenskt Trä Träguiden (takstolar); calculation by hand 2026-12-21"
   verify: true
+
+# Purlins (*åsar*): one or two per roof side under rafters on a ridge beam. The rafter runs from the eaves wall over
+# the purlins to the ridge beam, continuous over them (structure/continuous.js: three-moment equation, rigid
+# supports); a rafter longer than the stock gets a butt joint over a purlin and is continuous between its joints.
+# The purlins start at equal spans of the rafter in plan; the generator moves one by up to max_shift of a span (in
+# steps of shift_step_mm) when its post would stand in a door or window of a wall under it, clear by clearance_mm.
+purlin:
+  max_shift: 0.25
+  shift_step_mm: 100
+  clearance_mm: 300              # from the post to the opening: the studs under the post, a stud and the king and jack studs
+  min_headroom_mm: 2000          # under a purlin in a room under the sloping ceiling (practice; BBR 3:311 asks 2.40 m for the room as a whole)
+  source: "three-moment equation (Clapeyron) for continuous beams, as in Limträhandbok del 2 (balktabeller); Svenskt Trä Träguiden (åsar); practice; read 2026-12-21"
+  verify: true

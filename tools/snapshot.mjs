@@ -2,7 +2,7 @@
 // goes unnoticed. A deliberate change: `npm run snapshot -- --update` in its own commit.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, cat, rules, project, run, rng } from './lib.mjs';
+import { ROOT, cat, rules, project, run, rng, purlinHouse } from './lib.mjs';
 import { randomHouse } from '../app/js/import/generate.js';
 
 const dir = path.join(ROOT, 'tools/snapshots'), update = process.argv.includes('--update');
@@ -20,6 +20,7 @@ const CASES = [
   ['storey-and-a-half', project.storeyAndHalf()],
   ['storey-and-a-half-tie', project.storeyAndHalfTie()],
   (() => { const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; return ['reference-house-site-truss', p]; })(),
+  ['reference-house-purlins', purlinHouse(1)],
   (() => { const r = rng(7); let p; do p = randomHouse(r); while (p.building.walls.filter((w) => w.exterior).length !== 6); return ['generated-l-house', p]; })(),
 ];
 const r1 = (x) => Math.round(x * 10) / 10;

@@ -190,6 +190,21 @@ try {
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
     console.log(`ui: template ${tpl}: ${st}`);
   }
+  // purlins under the ridge-beam roof (docs/variants.md): the choice shows with the ridge beam and changes the model
+  if (await page.$('#template option[value="storeyhalf"]')) {
+    await page.selectOption('#template', 'storeyhalf');
+    await page.waitForTimeout(500);
+    const before = await page.textContent('#status');
+    if (!(await page.$('select[data-path="building.roof.purlins"]'))) errors.push('purlins: no choice under the ridge-beam roof');
+    else {
+      await page.selectOption('select[data-path="building.roof.purlins"]', '1');
+      await page.waitForTimeout(800);
+      const st = await page.textContent('#status');
+      if (st === before) errors.push(`purlins: the model did not change (${st})`);
+      await page.screenshot({ path: path.join(out, 'app-purlins.png') });
+      console.log(`ui: purlins on the storey and a half: ${before} → ${st}`);
+    }
+  }
   // storeys (phase 9): the plan of the upper storey in the editor, and an upper storey added to a one-storey house
   if (await page.$('#template option[value="storeyhalf"]')) {
     await page.selectOption('#template', 'storeyhalf');

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, cat, rules, project, run, rng } from './lib.mjs';
+import { ROOT, cat, rules, project, run, rng, purlinHouse } from './lib.mjs';
 import { randomHouse } from '../app/js/import/generate.js';
 import { drawingSet, printableSet } from '../app/js/output/sheets.js';
 import { planDxf, readDxf } from '../app/js/output/dxf.js';
@@ -16,12 +16,13 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half, rafters on the floor', 'site-built trusses'];
+const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half, rafters on the floor', 'site-built trusses', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
   house('ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }),
   house('site-built trusses', (p) => { p.building.roof.structure = 'site_truss'; }),
+  ['purlins', purlinHouse(1)],
   house('ridge along y', (p) => { p.building.roof.ridge = 'y'; }),
   ...[3, 7, 11].map((seed) => { const r = rng(seed); return [`generated ${seed}`, randomHouse(r)]; }),
   ['attefallshus', project.attefallshus()],
