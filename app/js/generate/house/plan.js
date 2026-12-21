@@ -25,7 +25,7 @@ export function materialId(cat, l, depth = layerDepth(l)) {
  * @param {any} project house project @param {any} rules @param {any} b builder
  * @returns {{ walls: any[], outline: number[][], ccw: boolean }}
  */
-export function resolvePlan(project, rules, b) {
+export function resolvePlan(project, rules, b, { outline: given } = {}) {
   const B = project.building;
   const walls = B.walls.map((w) => {
     const buId = w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior), bu = rules.buildUps[buId];
@@ -45,7 +45,8 @@ export function resolvePlan(project, rules, b) {
     at = far;
     cur = ext.find((w) => !used.has(w) && (same(w.a, at) || same(w.b, at)));
   }
-  if (ext.length && (used.size !== ext.length || !same(at, outline[0]))) b.message('error', 'The exterior walls do not form one closed loop.', 'plan.loop');
+  if (given) outline.splice(0, outline.length, ...given);     // an open storey (gables only, under a tie roof): the outline below
+  else if (ext.length && (used.size !== ext.length || !same(at, outline[0]))) b.message('error', 'The exterior walls do not form one closed loop.', 'plan.loop');
   const area = outline.reduce((s, p, i) => { const q = outline[(i + 1) % outline.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
   const ccw = area > 0;
   for (const w of walls) {
@@ -58,7 +59,7 @@ export function resolvePlan(project, rules, b) {
     }
     w.v = inward;
   }
-  junctions(walls, B.roof.ridge ?? 'x', b);
+  junctions(walls, B.roof.ridge ?? 'x', b, !!given);
   // an existing wall (an extension against a house) closes the loop but is not built: the new walls end on its face
   const existing = walls.filter((w) => w.exterior && w.existing);
   if (existing.length && existing.length === ext.length) b.message('error', 'Every exterior wall is marked existing: nothing to build.', 'plan.existing');
@@ -72,7 +73,7 @@ function onWall(w, p) {
 }
 
 /** Junctions at every wall end and the extension of each layer there. */
-function junctions(walls, ridge, b) {
+function junctions(walls, ridge, b, open = false) {
   const alongRidge = (w) => Math.abs(ridge === 'x' ? w.u[0] : w.u[1]) > 0.5;
   const depthOf = (w) => ({ lo: Math.min(...w.layers.map((l) => l.p)), hi: Math.max(...w.layers.map((l) => l.q)) });
   for (const w of walls) {
@@ -107,8 +108,9 @@ function junctions(walls, ridge, b) {
         target.backing.push({ u: onWall(target, P), half: depthOf(w).hi, side, wall: w.id });
         continue;
       }
-      w.ends[e] = { type: 'free', ext: () => 0 };
-      if (w.exterior) b.message('error', `Wall ${w.id}: its ${e ? 'end' : 'start'} is not connected to another exterior wall.`, 'plan.open');
+      // trim: the frame of a gable wall under a tie roof stops short of the eaves, its outer layers run on to the corner
+      w.ends[e] = { type: 'free', ext: (l) => (w.trim && l.q > 0.5 ? -w.trim : 0) };
+      if (w.exterior && !open) b.message('error', `Wall ${w.id}: its ${e ? 'end' : 'start'} is not connected to another exterior wall.`, 'plan.open');
     }
   }
 }

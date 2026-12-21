@@ -348,6 +348,34 @@ export function storeyAndHalf() {
 }
 
 /**
+ * A storey and a half with rafters on the floor (*sparrtak med bjälklaget som dragband*, docs/variants.md): the
+ * rafter feet stand on the floor joists of the upper storey, which take their thrust as ties – no ridge beam, no
+ * posts. Knee walls 1200 inside the eaves, 40° (the rafters from the eaves to the ridge in one stock length), two
+ * bedrooms in the gables and the landing between them; the doors near the middle, where the ceiling is high enough.
+ * @returns {HouseProject}
+ */
+export function storeyAndHalfTie() {
+  const p = storeyAndHalf(), X = 4800, Y = 3600, U = p.building.storeys[0];
+  p.name = 'Storey and a half, rafters on the floor (sparrtak, 1½-plan)';
+  p.building.roof = { ...p.building.roof, pitch: 40, overhang: 350, structure: 'rafter_tie' };
+  U.walls = U.walls.filter((w) => w.id !== 'j4').map((w) => (w.buildUp === 'interior_95' ? (({ buildUp: _b, ...rest }) => rest)(w) : w));
+  U.openings = [
+    opening('w21', 'west2', 'window', -800, 900, 1100),      // bedroom 2, gable windows
+    opening('w22', 'west2', 'window', 800, 900, 1100),
+    opening('w23', 'east2', 'window', -800, 900, 1100),      // bedroom 3
+    opening('w24', 'east2', 'window', 800, 900, 1100),
+    opening('d21', 'j1', 'door', 300, 900, 2000),             // bedroom 2
+    opening('d22', 'j3', 'door', 300, 900, 2000),             // bedroom 3
+  ];
+  U.rooms = [
+    { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, Y], [-X, Y]] },
+    { id: 'r22', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },
+    { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[2400, -Y], [X, -Y], [X, Y], [2400, Y]] },
+  ];
+  return p;
+}
+
+/**
  * The reference house on a crawl space (krypgrund) instead of a slab: a timber floor 800 mm above the ground.
  * @returns {HouseProject}
  */

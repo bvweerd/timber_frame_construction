@@ -15,7 +15,7 @@ const fails = [];
 const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
 
 // every template (the variants of phase 9 too) must be right without adjustments
-for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf]]) {
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half, rafters on the floor', project.storeyAndHalfTie]]) {
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
 }
@@ -23,6 +23,22 @@ for (const [name, make] of [['default (shed)', project.friggebod], ['reference h
 for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['two storeys', project.twoStorey]]) for (const sk of [2.5, 3.0]) {
   const p = make(); p.site.snowLoad = sk;
   for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fails.push(`${name}, sk ${sk}: [${m.type}] ${m.text}`);
+}
+// rafters with the floor as tie (docs/variants.md): from light to heavy snow without an error; the joists run past
+// the walls under the rafter feet, the eaves walls of the upper storey are knee walls inside, not load-bearing
+for (const sk of [2.0, 2.5, 3.0]) {
+  const p = project.storeyAndHalfTie(); p.site.snowLoad = sk;
+  const r = run(p, cat, rules).model;
+  for (const m of r.messages) if (m.type === 'error') fails.push(`storey and a half, rafters on the floor, sk ${sk}: [${m.type}] ${m.text}`);
+  if (sk === 2.0) {
+    if (r.layout.exterior.south2 || r.layout.loadBearing.south2) fails.push('storey and a half, rafters on the floor: the eaves wall south2 is still exterior or load-bearing');
+    if (!r.parts.some((d) => d.name === 'Eaves blocking')) fails.push('storey and a half, rafters on the floor: no eaves blocking between the joists');
+    if (!r.strength.some((s) => s.member === 'Floor joists as tie, rafter foot and ridge')) fails.push('storey and a half, rafters on the floor: the joists are not checked as ties');
+  }
+}
+{
+  const p = project.twoStorey(); p.building.roof.structure = 'rafter_tie';
+  if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.tie' && m.type === 'error')) fails.push('two storeys with rafters on the floor: not reported (generated for a storey and a half only)');
 }
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept

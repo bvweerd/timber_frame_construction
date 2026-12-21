@@ -4,7 +4,7 @@
 // cladding. Sheets, insulation, membrane and cladding are drawn as shapes and counted by area (b.quantity); the
 // openings are cut out.
 import { extent, materialId } from './plan.js';
-import { gridCentres, topSegments } from './frame.js';
+import { gridCentres, topSegments, topMin } from './frame.js';
 
 /** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
 export function subtract(rect, holes) {
@@ -90,7 +90,7 @@ function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
   const [g0, g1] = extent(w, frame), f0 = Math.max(g0, u0), f1 = Math.min(g1, u1);
   const centres = [f0 + wd / 2, ...gridCentres(f0 + 1.5 * wd, f1 - 1.5 * wd, frame.spacing, frame.stagger ?? 0), f1 - wd / 2];
   for (const c of centres) {
-    let pieces = [[0, H]];
+    let pieces = [[0, w.top ? Math.min(H, topMin(w, c - wd / 2, c + wd / 2)) : H]];   // under the top of a raked wall
     for (const o of opens) if (c + wd / 2 > o.u0 && c - wd / 2 < o.u1) pieces = pieces.flatMap(([z0, z1]) => (z0 < o.z1 && z1 > o.z0 ? [[z0, o.z0], [o.z1, z1]] : [[z0, z1]]));
     for (const [z0, z1] of pieces) if (z1 - z0 > 150) {
       A.box('Cavity batten', sec, [c - wd / 2, l.p, z0], [c + wd / 2, l.q, z1], { groups: ['battens'], origin: 'rule:wall.cavityBatten', element: `wall/${w.id}/cavity/${Math.round(c)}/${Math.round(z0)}` });
@@ -98,7 +98,10 @@ function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
       const tipV = l.p + through + 40 - 2;
       for (const m of behind) {
         if (m.v0 != null && (m.v0 > tipV || m.v1 < tipV)) continue;
-        const a = Math.max(m.u0, c - wd / 2), e = Math.min(m.u1, c + wd / 2), za = Math.max(m.z0, z0), zb = Math.min(m.z1, z1);
+        const a = Math.max(m.u0, c - wd / 2), e = Math.min(m.u1, c + wd / 2);
+        // a sloping top plate: its band at the batten, not its bounding box
+        const band = m.poly ? ((f) => [m.poly[0][1] + (m.poly[1][1] - m.poly[0][1]) * f, m.poly[3][1] + (m.poly[2][1] - m.poly[3][1]) * f])(((a + e) / 2 - m.poly[0][0]) / (m.poly[1][0] - m.poly[0][0])) : [m.z0, m.z1];
+        const za = Math.max(band[0], z0), zb = Math.min(band[1], z1);
         if (e - a < 20 || zb - za < 20) continue;
         const n = Math.max(1, Math.round((zb - za) / 600));
         for (let k = 0; k < n; k++) A.screw([(a + e) / 2, l.p, za + ((k + 0.5) * (zb - za)) / n], [0, 1, 0], { through, receive: frame.t, penetration: 40, type: 'structural_screw_5', label: 'cavity batten – stud (through the wind barrier)' });

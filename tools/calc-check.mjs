@@ -6,6 +6,7 @@ import { beam, stud } from '../app/js/structure/timber.js';
 import { uValue, uSlab, uCrawl, psat, glaser } from '../app/js/physics/thermal.js';
 import { frequency } from '../app/js/generate/house/crawl.js';
 import { tributary } from '../app/js/generate/house/roofplan.js';
+import { threeHinged } from '../app/js/generate/house/tieroof.js';
 import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
 
 const S = rules.structure, fails = [], rows = [];
@@ -95,6 +96,10 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
   near('mellanstöd: reaction of the middle support / span', tributary({ exterior: false, a: [0, 5000], b: [10000, 5000] }, strips, roof, R) / 10000, 0.625, 1e-9, 'two equal spans: 10/8 · q · L/2 = 0.625 q D');
   near('mellanstöd: reaction of an eaves wall / span', tributary({ exterior: true, a: [0, 0], b: [10000, 0] }, strips, roof, R) / 10000, 0.1875, 1e-9, 'two equal spans: 3/8 · q · L/2 = 0.1875 q D');
 }
+// rafters with the floor as tie: a rafter pair as a three-hinged frame
+near('rafter pair: thrust H, W1 = W2 = 10 kN, D 8 m, r 4 m', threeHinged({ W1: 10, W2: 10, D: 8, r: 4 }).H, 5, 1e-9, 'statics: moment about the ridge, H = (W1 + W2) D / 8r = 20 · 8 / 32');
+near('rafter pair: foot reaction, W1 10, W2 6 kN', threeHinged({ W1: 10, W2: 6, D: 8, r: 4 }).VA, 9, 1e-9, 'statics: VA = (3 W1 + W2) / 4');
+near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2: 6, D: 8, r: 4 }).Vc, -1, 1e-9, 'statics: Vc = VA − W1 = (W2 − W1) / 4');
 console.log(rows.join('\n'));
 
 if (fails.length) { console.log(`calc-check: ${fails.length} failure(s)`); process.exit(1); }

@@ -20,6 +20,9 @@ export function stability(h, roof, members) {
   const gd = S.safety.gamma_d[loads.safetyClass];
   for (const [i, lv] of levels.entries()) {
     studs(lv, q, gd, members);
+    // under a tie roof the upper storey has walls only across the ridge (the gables): the wind along the ridge goes
+    // through the roof boarding and the gables into the floor – a diaphragm the engineer designs
+    if (lv.tie) { b.message('info', 'Racking of the upper storey under the tie roof: the wind on it goes through the roof boarding (råspont, a diaphragm) and the gable walls into the floor; the structural engineer designs the bracing (wind braces in the roof plane, the nailing of the boarding). The ground storey is checked with the whole wind.', 'strength.racking'); continue; }
     // wind on the walls from the base of this storey up, and on the roof
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
@@ -47,7 +50,8 @@ function studs(h, q, gd, members) {
     const trib = h.lineLoads ? 0 : tributary(wall, h.strips, project.building.roof, rules.framing.roof) / 1000;
     const line = h.lineLoads?.(wall) ?? { G: 0, Q: 0 };
     const s = l.spacing / 1000, G = (loads.gRoof * trib + line.G) * s, Q = (loads.snow.s * trib + line.Q) * s;
-    const qw = wall.exterior ? w * s : 0, L = h.H - 2 * ts;
+    // a raked wall (up to a sloping ceiling or the rafters): its longest stud
+    const qw = wall.exterior ? w * s : 0, L = (wall.top ? Math.max(...wall.top.map(([, z]) => z)) : h.H) - 2 * ts;
     const combos = [
       { name: 'snow leading, wind', N: gd * (C.g_610b * G + C.q * Q), q: gd * C.q * W.psi0 * qw, duration: W.duration },
       { name: 'wind leading, snow', N: gd * (C.g_610b * G + C.q * loads.snow.psi0 * Q), q: gd * C.q * qw, duration: W.duration },
@@ -55,7 +59,7 @@ function studs(h, q, gd, members) {
     ];
     const cls = b.cat.findSection(l.stud, ['structural'])?.item?.class ?? 'C24';
     const r = stud(S, { cls, b: ts, h: depth, L, serviceClass: loads.serviceClass, combos, plate: { cls } });
-    result(b, 'stud', `Studs, wall ${wall.id}`, `${l.stud.replace('x', ' × ')} ${cls} c/c ${l.spacing}, ${L} mm between the plates${line.G ? ', with the storey above' : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
+    result(b, 'stud', `Studs, wall ${wall.id}`, `${l.stud.replace('x', ' × ')} ${cls} c/c ${l.spacing}, ${Math.round(L)} mm between the plates${line.G ? ', with the storey above' : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
   }
   // studs under the posts of a ridge beam: the beam reaction on as many studs as stand under the post
   for (const wall of h.walls.filter((x) => x.posts?.length)) {
@@ -129,7 +133,7 @@ function uplift(h, q, gd) {
   const { b, rules, project, loads } = h, S = rules.structure, W = S.wind, A = S.anchors;
   const up = q.qp * (Math.abs(W.cpe_roof_uplift) + W.cpi.pressure);
   const net = gd * S.combination.q * up - 0.9 * loads.gRoof;            // kN/m² of plan, upwards when positive
-  const sp = (project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : rules.framing.roof.truss_spacing_mm) / 1000;
+  const tie = !!h.tie, sp = (tie ? h.levels[0].floor.spacing : project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : rules.framing.roof.truss_spacing_mm) / 1000;
   const D = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 1000, ov = project.building.roof.overhang / 1000;
   const half = project.building.roof.structure === 'ridge_beam' ? D / 4 + ov : D / 2 + ov;
   const F = Math.max(0, net) * sp * half;                                 // per anchor

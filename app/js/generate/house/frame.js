@@ -38,6 +38,18 @@ export function topAt(w, u) {
   return z === Infinity ? (u < T[0][0] ? T[0][1] : T.at(-1)[1]) : z;
 }
 
+/** The pieces of [u0, u1] where the top of a raked wall is at least z: [[a, c], …]. */
+export function under(w, z, u0, u1) {
+  const xs = [u0, ...w.top.map(([u]) => u).filter((u) => u > u0 && u < u1), u1], out = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = xs[i], c = xs[i + 1], za = topAt(w, a + 1e-3) - z, zc = topAt(w, c - 1e-3) - z;
+    if (za < 0 && zc < 0) continue;
+    const x = za < 0 ? a + ((c - a) * -za) / (zc - za) : a, y = zc < 0 ? a + ((c - a) * za) / (za - zc) : c;
+    if (out.length && Math.abs(out.at(-1)[1] - x) < 1e-3) out.at(-1)[1] = y; else out.push([x, y]);
+  }
+  return out;
+}
+
 /** The lowest top of a raked wall over [a, c] (vertices included). */
 export function topMin(w, a, c) {
   return Math.min(topAt(w, a), topAt(w, c), ...w.top.filter(([u]) => u > a && u < c).map(([u]) => topAt(w, u)));
@@ -270,12 +282,14 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
     members.push({ role, name, u0: a, u1: c, z0, z1, v0: V[0], v1: V[1] });
   };
   const lin = opens.map((o) => ({ o, a: o.u0 - ts, c: o.u1 + ts, z0: o.kind === 'door' ? 0 : o.z0 - ts, z1: o.z1 + ts }));
+  // a raked wall: rows up to its highest point, each only where the top is above it (no top row)
+  const Hr = w.top ? Math.max(...w.top.map(([, z]) => z)) : H;
   const rows = [[0, ts]];
-  for (let c = l.spacing; c < H - ts - ts / 2; c += l.spacing) rows.push([c - ts / 2, c + ts / 2]);
-  rows.push([H - ts, H]);
+  for (let c = l.spacing; c < Hr - ts - ts / 2; c += l.spacing) rows.push([c - ts / 2, c + ts / 2]);
+  if (!w.top) rows.push([H - ts, H]);
   const maxL = b.cat.maxLengthOf('structural', sec) - 20;
   for (const [z0, z1] of rows) {
-    let pieces = [[u0, u1]];
+    let pieces = w.top ? under(w, z1 + 20, u0, u1) : [[u0, u1]];
     for (const x of lin) if (z0 < x.z1 && z1 > x.z0) pieces = pieces.flatMap(([s, e]) => (s < x.c && e > x.a ? [[s, x.a], [x.c, e]] : [[s, e]]));
     for (const [s, e] of pieces) if (e - s > 50) for (const [a, c] of splitAt(s, e, maxL, centresBehind)) box('Batten', 'batten', a, c, z0, z1);
   }
@@ -294,6 +308,13 @@ export function screwCrossings(A, inner, innerLayer, outer, label) {
     if (n.v0 != null && (tipV < n.v0 + 1 || tipV > n.v1 - 1)) continue;   // the member behind does not reach the tip
     const a = Math.max(m.u0, n.u0), c = Math.min(m.u1, n.u1), z0 = Math.max(m.z0, n.z0), z1 = Math.min(m.z1, n.z1);
     if (c - a < 20 || z1 - z0 < 20) continue;                                // half a stud under a joint still takes a screw
+    if (n.poly) {
+      // a sloping top plate: where the member crosses its band, one screw in the middle of the crossing
+      const [[pa, pl], [pc, ql], [, qh], [, ph]] = n.poly, u = (a + c) / 2, f = (u - pa) / (pc - pa);
+      const lo = Math.max(m.z0, pl + (ql - pl) * f), hi = Math.min(m.z1, ph + (qh - ph) * f);
+      if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: 45, penetration: pen, type: 'structural_screw_5', label });
+      continue;
+    }
     // long overlaps (a lining over a jack stud): a screw every 600
     const nU = Math.max(1, Math.round((c - a) / 600)), nZ = Math.max(1, Math.round((z1 - z0) / 600));
     for (let i = 0; i < nU; i++) for (let k = 0; k < nZ; k++) {

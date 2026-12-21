@@ -27,8 +27,8 @@ the walls below are shown dashed, and *Stairs opening* draws the opening as a re
 marked *gable*.
 
 Upper walls of at most `house.storey.knee_wall_max_mm` (1600) are **knee walls**: the storey has a sloping ceiling
-under the rafters, so the roof must be *rafters on a ridge beam* (an error with trusses). Choosing 1½ in the form sets
-that roof structure and says so.
+under the rafters, so the roof must be *rafters on a ridge beam* or *rafters with the floor as tie* (an error with
+trusses). Choosing 1½ in the form sets the ridge beam (unless the tie roof is chosen) and says so.
 
 **Intermediate floor** (`generate/house/storey.js`, rules `framing.house.storey`):
 - Joists span between the exterior walls and the load-bearing interior walls of the ground storey (the bands of the
@@ -67,6 +67,44 @@ the wall drawings of both storeys (raked walls with their sloping members).
 
 **Not yet.** An upper storey that is smaller or overhangs, dormers, a third storey, a winding stair, a beam in the
 floor instead of a load-bearing wall (glulam by calculation), sound insulation by calculation (R'w, L'n,w).
+
+## Rafters with the floor as tie (sparrtak)
+
+Template *House, 1½ with rafters on the floor* (`storeyAndHalfTie`), roof structure `rafter_tie`
+(`generate/house/tieroof.js`). The usual self-built roof of a 1½ house, as strong as a truss because it closes the
+triangle: the rafter foot stands on the end of a floor joist of the upper storey, which takes the thrust like the
+bottom chord of a truss. No ridge beam and no posts, so the interior walls carry no roof and the slab needs no pads.
+
+- **Geometry.** The roof starts at the top of the joists: the underside of the rafters passes through the outside of
+  the wall frame at the top of the joists. The joists run past the eaves walls by depth / tan(pitch) and are cut along
+  the underside of the rafter (the heel); the rafter sits on that cut in the plane of the joist, a nail plate on each
+  side and a screw from above; the pair is joined at the ridge with a nail plate on each side. Instead of the rim joist
+  along the eaves: blocking between the joists on the top plate. A joist anchor (takstolsankare) at each joist end.
+  The rafters stand on every joist (and trimmer); the gable rafters lie on the sloping top plates of the gable walls.
+- **Upper storey** (`tieStorey`). The eaves walls of the plan move in to where the sloping ceiling is at their height
+  (the knee height, 1200 in the template): they become knee walls – partitions, not load-bearing, the interior
+  build-up; a window in them is an error (a dormer or a roof window is not generated). Interior walls across the
+  ridge end on them; a wall along the ridge behind them is an error. The gable walls run up to the rafters (raked
+  top plates, `w.top`); their frame stops where the rafters come within 200 mm of the floor, their outer layers run
+  on to the corner. Gable windows are ordinary windows of the gable walls.
+- **Calculation.** A rafter pair is a three-hinged frame (`threeHinged`): thrust H = (W1 + W2) D / 8r, the foot
+  reaction, the shear at the ridge (W2 − W1)/4. The rafter is a strut with bending (EN 1995-1-1 6.3.2, buckling over
+  its length) plus shear and deflection; the joist is checked in tension with the bending of the floor and with the
+  bending from the rafter foot over the wall plate (6.2.3); the nail plates at the heel and at butt joints of the
+  joists in tension, at the ridge in shear under unbalanced snow (EN 1991-1-3 5.3.3: half the snow on one side).
+  Values of the plates: `connections` in rules/structure.yaml (indicative, `verify`). Over the stairs opening the
+  rafters stand on tail joists: the headers are checked sideways for their thrust and get a third or fourth ply when
+  they need it; the trimmers tie the eaves. The eaves walls of the ground storey carry the roof (half the span plus
+  the overhang) with the floor.
+- **Limits.** One rectangular roof strip; the floor joists must span across the ridge; the overhang at least the
+  joist end + 50; a rafter in one stock length from the eaves to the ridge (the template is 40°: at 45° a 7.2 m
+  house needs a rafter over 5.4 m); doors only where the ceiling is high enough (near the middle). Racking of the
+  upper storey goes through the roof boarding and the gables into the floor: an info message, the engineer designs it.
+- **Drawings.** K-01 roof framing plan (rafters on the joists), K-02 the floor framing plan with the joist ends and
+  the blocking, the section with the sloping ceiling down to the floor, wall drawings of the raked gables.
+
+**Not yet.** A collar tie (*hanbjälke*), the ceiling joists of a full storey or of a one-storey house as ties, plans
+with more than one roof strip.
 
 ## Load-bearing interior walls
 

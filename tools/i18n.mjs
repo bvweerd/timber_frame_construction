@@ -39,7 +39,7 @@ for (const v of [...Object.values(rules.buildingTypes), ...Object.values(rules.b
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
 for (const k of ['door', 'window', 'auto', 'solid']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
-for (const make of [project.friggebod, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.attefallshus, project.garage, project.extension]) {
+for (const make of [project.friggebod, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfTie, project.attefallshus, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
   for (const list of m.members?.values() ?? []) for (const x of list) add(x.name ?? x.role);

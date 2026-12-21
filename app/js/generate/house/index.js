@@ -16,6 +16,8 @@ import { physics } from './physics.js';
 import { electrical } from './electrical.js';
 import { checkType } from '../summary.js';
 import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
+import { tieStorey } from './tieroof.js';
+import { rad } from '../../core/geometry.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
 export function generateHouse(project, rules, b) {
@@ -34,19 +36,23 @@ export function generateHouse(project, rules, b) {
   if (hU) hU.levels = levels;
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
   const fl = h.floor = hU ? sizeFloor(h, hU) : null;
+  if (hU?.tie) fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) };
   if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
-  const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.z + hU.H } : h;
+  // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
+  const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.tie ? fl.z0 + fl.depth : hU.z + hU.H } : h;
   const R = prepareRoof(hRoof);                     // before the walls: a ridge beam puts posts on them
   if (hU) postsDown(h, hU);
-  // a storey and a half: its interior walls run up to the sloping ceiling (raked tops)
-  if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior)) w.top = ceilingLine(hRoof, R, w, hU.z) ?? undefined;
+  // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
+  // walls up to the rafters too
+  if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior || hU.tie)) w.top = ceilingLine(hRoof, R, w, hU.z, w.exterior ? 0 : 41) ?? undefined;
   for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
   const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
   if (hU) hU.foundation = slabInfo;
   const members = new Map(), axesOf = {};
   for (const lv of levels) {
     for (const w of lv.walls) {
-      if (lv === h && hU && w.exterior) w.topExtra = fl.zTop - H;     // the outer layers run on over the floor zone
+      // the outer layers run on over the floor zone (under a tie roof not at the eaves: the rafter feet are there)
+      if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
       axesOf[w.id] = A;
       members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
@@ -74,14 +80,16 @@ export function generateHouse(project, rules, b) {
 
 /** The context of the upper storey: its own plan, walls and openings on the outline of the ground storey. */
 function upperContext(h, S) {
-  const { b, project, rules } = h;
-  const plan = resolvePlan({ ...project, building: { ...project.building, walls: S.walls } }, rules, b);
-  if (!sameOutline(h.outline, plan.outline)) b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a smaller upper storey is not generated yet).', 'storey.outline');
+  const { b, project, rules } = h, structure = project.building.roof.structure;
+  const H = S.wallHeight ?? project.building.wallHeight, knee = H <= rules.framing.house.storey.knee_wall_max_mm;
+  if (knee && !['ridge_beam', 'rafter_tie'].includes(structure)) b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam" or "rafters with the floor as tie".`, 'storey.knee');
+  // under a tie roof the eaves walls move in as knee walls and the gables run up to the rafters (tieroof.js)
+  const T = knee && structure === 'rafter_tie' ? tieStorey(S, h, H) : null;
+  const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: h.outline } : {});
+  if (!T && !sameOutline(h.outline, plan.outline)) b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a smaller upper storey is not generated yet).', 'storey.outline');
   const ids = new Set(h.walls.map((w) => w.id));
   for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
-  const H = S.wallHeight ?? project.building.wallHeight, knee = H <= rules.framing.house.storey.knee_wall_max_mm;
-  if (knee && project.building.roof.structure !== 'ridge_beam') b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam".`, 'storey.knee');
-  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, src: S, openingList: S.openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
+  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
   h.otherWalls = new Set(plan.walls.map((w) => w.id));
   return hU;
 }
@@ -105,6 +113,12 @@ function postsDown(h, hU) {
     below.posts = [...(below.posts ?? []), q];
     below.loadBearing = below.loadBearing || !below.exterior;
   }
+}
+
+/** Does wall w run along the ridge (an eaves wall)? */
+function eavesLine(h, w) {
+  const F = frameOf(h.project.building.roof.ridge ?? 'x'), A = F.ac(w.a), C = F.ac(w.b);
+  return Math.abs(A[1] - C[1]) < 1;
 }
 
 /** A roof strip whose gable end lies on an existing wall ends there: no overhang, no gable, a flashing. */
@@ -176,7 +190,9 @@ function joints(h, axesOf, members) {
   for (const w of walls) {
     // a raked wall: screws up to its lower end, and no higher than the wall it joins
     const tgt = w.ends.map((J) => walls.find((x) => x.id === J.other));
-    const Hw = Math.min(...[w, ...tgt].filter(Boolean).map((x) => (x.top ? Math.min(topAt(x, 0), topAt(x, x.len)) - 100 : h.H)));
+    // the other wall where this one meets it (a gable up to the rafters is low near the eaves, high in the middle)
+    const at = (x, P) => (P[0] - x.a[0]) * x.u[0] + (P[1] - x.a[1]) * x.u[1];
+    const Hw = Math.min(...[w, ...tgt].map((x, i) => (!x ? Infinity : !x.top ? h.H : i === 0 ? Math.min(topAt(x, 0), topAt(x, x.len)) - 100 : topAt(x, at(x, i === 1 ? w.a : w.b)) - 100)));
     const H = Hw, zs = [300, H / 2, H - 300];
     const A = axesOf[w.id], ref = members.get(w.id).refLayer, ts = Number(ref.stud.split('x')[0]);
     const [u0, u1] = extent(w, ref);
@@ -211,11 +227,13 @@ function joints(h, axesOf, members) {
 
 /** The build sequence of a house, phase by phase (practice: AMA Hus, Svenskt Trä; the order a builder follows). */
 function buildSteps(h) {
-  const { b, project } = h, B = project.building, ext = h.walls.find((w) => w.exterior)?.bu, rb = B.roof.structure === 'ridge_beam';
+  const { b, project } = h, B = project.building, ext = h.walls.find((w) => w.exterior)?.bu, tie = !!h.levels?.[1]?.tie, rb = B.roof.structure === 'ridge_beam' || tie;
   const service = ext?.layers.some((l) => l.kind === 'frame' && l.role === 'service');
   b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals), sheath the outside with the wind barrier (joints on studs), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
   if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nail plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
-  b.step(rb
+  b.step(tie
+    ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with a nail plate each side, the pair joined at the ridge with a nail plate each side, temporary bracing until the boarding is on; the knee walls after the roof.'
+    : rb
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
   b.step(`Weather-tight: råspont on the ${rb ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);

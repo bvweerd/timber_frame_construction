@@ -181,7 +181,7 @@ try {
   page.on('dialog', (d) => d.accept());
   // the variant templates (phase 9): each loads without errors or warnings and shows in 3D
   await page.click('.tabs button[data-tab="checks"]');
-  for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf']) {
+  for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf', 'storeyhalftie']) {
     if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
     await page.selectOption('#template', tpl);
     await page.waitForTimeout(500);

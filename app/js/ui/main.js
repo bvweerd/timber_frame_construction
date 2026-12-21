@@ -4,7 +4,7 @@
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfTie, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -51,8 +51,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, attefallshus, garage, extension, friggebod };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalftie: storeyAndHalfTie, attefallshus, garage, extension, friggebod };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
@@ -100,7 +100,7 @@ function form() {
     ? `${num('pitch', 'Roof pitch (°)', B.roof.pitch, { min: 14, max: 45, step: 1 }, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, { min: 0, max: 900, step: 10 }, 'building.roof.overhang')}
     <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>
-    <label title="${t('trusses are designed by the truss maker; rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)']], B.roof.structure ?? 'trusses')}</select></label>
+    <label title="${t('trusses are designed by the truss maker; rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)'], ['rafter_tie', 'rafters with the floor as tie (sparrtak, 1½)']], B.roof.structure ?? 'trusses')}</select></label>
     ${(B.roof.structure ?? 'trusses') === 'trusses' ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
@@ -182,7 +182,7 @@ function setStoreys(kind) {
   if (!B.storeys?.length) addStorey(B, { knee: kind === 'half' });
   else B.storeys[0].wallHeight = kind === 'half' ? 1200 : 2400;
   // knee walls need a sloping ceiling: the user's choice of storeys sets the roof structure (shown in the form)
-  if (kind === 'half' && B.roof.structure !== 'ridge_beam') { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
+  if (kind === 'half' && !['ridge_beam', 'rafter_tie'].includes(B.roof.structure)) { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
 }
 
 function update() {

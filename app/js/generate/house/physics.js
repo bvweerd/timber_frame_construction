@@ -4,6 +4,7 @@
 // vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
 // energy.* and moisture.*.
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
+import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
@@ -53,6 +54,12 @@ function insideGeometry(h, hi) {
   return { len, convex: convexAt.filter(Boolean).length, concave: convexAt.filter((x) => !x).length };
 }
 
+/** The area under the top of a raked wall between u0 and u1 (mm²). */
+function under(w, u0, u1) {
+  const xs = [u0, ...w.top.map(([u]) => u).filter((u) => u > u0 && u < u1), u1];
+  return xs.slice(1).reduce((s, u, i) => s + ((u - xs[i]) * (Math.max(0, topAt(w, u - 0.01)) + Math.max(0, topAt(w, xs[i] + 0.01)))) / 2, 0);
+}
+
 /** Compass direction of the outward normal of a wall (site.north: degrees from +y to north, clockwise). */
 function compass(w, north) {
   const out = [-w.v[0], -w.v[1]], a = (Math.atan2(out[0], out[1]) * 180) / Math.PI - north;
@@ -82,7 +89,8 @@ export function physics(h, roof, members) {
     const fr = (l) => { const m = framed && [...framed].find(([x]) => x.p === l.p && x.q === l.q)?.[1]; return fraction(w, l, m, openArea, H) ?? Number(String(l.stud).split('x')[0]) / l.spacing; };
     const { layers } = calcLayers(PH, w.layers, fr);
     const u = uValue(layers, { Rsi: S.Rsi.wall, Rse: S.Rsi.wall });
-    const A = Math.max(0, (len * Hin - openArea) / 1e6), dir = compass(w, site.north ?? 0);
+    // a raked wall (a gable up to the rafters under a tie roof): the area under its top over the inside length
+    const A = Math.max(0, ((w.top && w.exterior ? under(w, (w.len - len) / 2, (w.len + len) / 2) : len * Hin) - openArea) / 1e6), dir = compass(w, site.north ?? 0);
     elements.push({ name: `Wall ${w.id} (${dir})`, kind: 'wall', A, U: u.U, detail: `${w.bu.name}; timber ${layers.filter((l) => l.frac).map((l) => `${Math.round(l.frac * 100)} %`).join(' + ')}` });
     if (!buildUps.has(w.buId)) buildUps.set(w.buId, { name: w.bu.name, wall: w.id, element: 'wall', layers: calcLayers(PH, w.layers).layers, u, ventilated: w.layers.some((l) => l.kind === 'cavity' && l.ventilated), cladding: w.layers.some((l) => l.kind === 'cladding') });
     for (const o of opens) {

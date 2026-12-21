@@ -13,6 +13,7 @@ import { studPack } from '../../structure/timber.js';
 import { wallAbove } from './storey.js';
 import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
+import { prepareTie, tieRafters } from './tieroof.js';
 
 const TIMBER = '#d8b878';
 
@@ -27,11 +28,14 @@ export function prepareRoof(h) {
   if (pitch < cov.min_pitch) b.message('error', `Roof: ${roof.covering.replace(/_/g, ' ')} needs a pitch of at least ${cov.min_pitch}° (product data); this roof has ${pitch}°.`, 'roof.pitch');
   if (h.stripError) { b.message('error', `Roof: ${h.stripError}. Only gable roofs over strips along the ridge are generated so far; change the ridge direction or the plan.`, 'roof.shape'); R.ok = false; return R; }
   R.ridgeBeam = roof.structure === 'ridge_beam';
+  R.tie = roof.structure === 'rafter_tie';
+  if (R.tie && !h.tie) { b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for a storey and a half on a rectangular plan so far (the ceiling joists of a full storey as ties are not yet); choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
   const ext = h.walls.find((w) => w.exterior);
   R.lift = R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
-  if (!R.ridgeBeam) {
+  if (R.tie) prepareTie(h, R, h.levels?.[0]?.floor);
+  else if (!R.ridgeBeam) {
     const T = HR.truss;
     if (pitch < T.min_pitch || pitch > T.max_pitch) b.message('error', `Roof: trusses are made for pitches of ${T.min_pitch}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
     if (roof.trussSupport === 'interior') trussSupports(h, R);
@@ -71,7 +75,8 @@ function trussSupports(h, R) {
  * length + 500, the underside of the ceiling (rafters − battens − plasterboard) and under the ridge beam its
  * underside; local z above zBase. A polyline [[u, z]] (a vertical step where the beam begins), or null.
  */
-export function ceilingLine(h, R, w, zBase) {
+export function ceilingLine(h, R, w, zBase, off = 41) {
+  if (R.ok && R.tie) return tieLine(h, R, w, zBase, off);
   if (!R.ok || !R.ridgeBeam) return null;
   const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
   const s = h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
@@ -93,6 +98,21 @@ export function ceilingLine(h, R, w, zBase) {
     out.push(...(edges++ === 0 ? [[u, outside], [u, low]] : [[u, low], [u, outside]]));
   }
   return out;
+}
+
+/**
+ * Under a tie roof: the top of a wall of the upper storey along the underside of the rafters less off (the ceiling,
+ * for an interior wall; 0 for a gable wall, which carries the gable rafter); an interior wall never lower than 150 mm (two plates and
+ * a short stud where the roof comes down to the floor).
+ */
+function tieLine(h, R, w, zBase, off) {
+  const s = h.strips[0], zU = underside(s, h.H, R.tan), min = off ? 150 : 0, z = (c) => Math.max(min, zU(c) - off - zBase);
+  const A = R.F.ac(w.a), B = R.F.ac(w.b);
+  // along the ridge: flat; a knee wall (as high as the storey) is an ordinary wall with its plates in stock lengths
+  if (Math.abs(A[1] - B[1]) < 1) return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, dc = (min + off + zBase - h.H) / R.tan;
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, (s.c0 + s.c1) / 2, s.c0 + dc, s.c1 - dc].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
+  return [...new Set(cs.map((c) => Math.round(uOf(c))))].sort((p, q) => p - q).map((u) => [u, z(A[1] + sg * u)]);
 }
 
 /** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
@@ -192,6 +212,7 @@ function report(b, member, r, name, pinned) {
  */
 function frameSummary(h, R, s) {
   const rules = h.rules, cm = (s.c0 + s.c1) / 2;
+  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.spacing, beam: null, posts: [] };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord };
   const info = R.strip.get(s.id);
   if (!info?.beam) return { strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info?.rafter?.depth}`, spacing: rules.framing.roof.rafter_spacing_mm, beam: null, posts: [] };
@@ -215,18 +236,20 @@ export function buildRoof(h, R, members) {
   for (const s of h.strips) {
     const zU0 = underside(s, H, R.tan), zU = (c) => zU0(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;
-    const hT = R.ridgeBeam ? info.rafter.depth : R.hT;
+    const hT = R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? info.rafter.depth : R.hT;
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
-    b.begin(`Roof strip ${s.id + 1}`, R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses (takstolar) c/c 1200');
-    if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else trusses(h, R, geo);
+    b.begin(`Roof strip ${s.id + 1}`, R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses (takstolar) c/c 1200');
+    if (R.tie) tieRafters(h, R, geo);
+    else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else trusses(h, R, geo);
     covering(h, R, geo, out);
     b.end();
-    gables(h, R, geo, out);
+    if (!R.tie) gables(h, R, geo, out);           // under a tie roof the gable walls run up to the rafters
     const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - R.ov), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + R.ov);
     out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)] });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
+  if (R.tie) out.rafterDepths = [R.tieInfo.rafter.depth];
   out.frame = h.strips.map((s) => frameSummary(h, R, s));
   for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} is not in an exposed gable of a roof with rafters on a ridge beam (wall ${o.wall}); a gable window needs a gable wall across the ridge and the ridge-beam roof.`, 'opening.gable');
   ceiling(h, R, out);
@@ -448,7 +471,8 @@ function ceiling(h, R, out) {
   const hi = Math.max(0, ...ext.flatMap((w) => w.layers.map((l) => l.q)));
   const perim = ext.reduce((x, w) => x + w.len, 0);
   const inside = (h.area - perim * hi + 4 * hi * hi) / 1e6;       // inside of the exterior walls (orthogonal plan)
-  if (!R.ridgeBeam) {
+  const vault = R.ridgeBeam || R.tie;
+  if (!vault) {
     for (const s of h.strips) {
       const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
       const quad = (z) => [[a0, c0, z], [a1, c0, z], [a1, c1, z], [a0, c1, z]].map((p) => R.A.p(...p));
@@ -463,18 +487,18 @@ function ceiling(h, R, out) {
     b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)`);
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
-    const depth = Math.min(...[...R.strip.values()].map((x) => x.rafter.depth)) - 50;
+    const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;
     const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth && b.cat.material(`mineral_wool_${t}`));
     const slopeIn = inside / R.ca;
     if (th) b.quantity(`mineral_wool_${th}`, slopeIn * 0.92, `between the rafters (${th} mm, 50 mm ventilated gap under the boarding)`);
     out.vaulted = slopeIn;
   }
-  const m2 = R.ridgeBeam ? inside / R.ca : inside;
+  const m2 = vault ? inside / R.ca : inside;
   b.quantity('gypsum_13', m2, 'ceiling');
   b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
   b.quantity('vapour_barrier_tape', m2 / 2.5 + perim / 1000, 'ceiling laps and the joint to the walls');
   b.quantity('batten_28x70', m2 / (C.batten_spacing_mm / 1000), `ceiling battens (glespanel) c/c ${C.batten_spacing_mm}`);
-  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${R.ridgeBeam ? 'sloping, insulated between the rafters' : `under the trusses, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
+  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${vault ? 'sloping, insulated between the rafters' : `under the trusses, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
   out.ceiling = m2;
 }
 
@@ -494,6 +518,6 @@ function roofQuantities(h, R, out) {
   }
   b.quantity('fascia_board', out.eaves + out.barge, 'fascia along the eaves, barge boards on the gables');
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
-  if (h.project.heated && !R.ridgeBeam) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
-  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
+  if (h.project.heated && !R.ridgeBeam && !R.tie) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
+  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? 'rafters on a glulam ridge beam' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

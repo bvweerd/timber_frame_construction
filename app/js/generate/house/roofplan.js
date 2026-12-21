@@ -75,7 +75,7 @@ export function tributary(w, strips, roof, R) {
     const { L1, L2, M } = moment(s);
     return (L1 + L2) / 2 + M / L1 + M / L2;
   }
-  if (!eaves) return (ridgeBeam ? R.rafter_spacing_mm : R.truss_spacing_mm) / 2 + roof.overhang;
+  if (!eaves) return (ridgeBeam || roof.structure === 'rafter_tie' ? R.rafter_spacing_mm : R.truss_spacing_mm) / 2 + roof.overhang;
   const on = strips.filter((s) => s.a0 < hi - EPS && s.a1 > lo + EPS && (Math.abs(s.c0 - A[1]) < EPS || Math.abs(s.c1 - A[1]) < EPS));
   const width = (s) => {
     if (s.mid == null || ridgeBeam) return (ridgeBeam ? (s.c1 - s.c0) / 4 : (s.c1 - s.c0) / 2);

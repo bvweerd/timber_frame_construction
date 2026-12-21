@@ -36,6 +36,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | gable truss (with studs for the cladding) | gavelstol (med spröjs) | gevelspant |
 | truss anchor | takstolsankare | spantanker |
 | ridge beam | ås, nockås | nokbalk, nokgording |
+| rafters with the floor as tie (rafter roof) | sparrtak med bjälklaget som dragband | sporenkap met de vloer als trekband |
+| tie, collar tie | dragband, hanbjälke | trekband, hanenbalk |
+| heel (rafter foot on the joist) | sparrfot | spoorvoet |
 | counter batten | ströläkt | tengellat |
 | tile batten | bärläkt | panlat |
 | concrete roof tile | betongpanna | betonnen dakpan |
