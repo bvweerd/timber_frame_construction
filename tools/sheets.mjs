@@ -16,7 +16,7 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half, rafters on the floor', 'site-built trusses', 'purlins'];
+const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'site-built trusses', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -31,6 +31,7 @@ const CASES = [
   ['crawl space', project.crawlHouse()],
   ['two storeys', project.twoStorey()],
   ['storey and a half', project.storeyAndHalf()],
+  ['storey and a half with purlins', project.storeyAndHalfPurlins()],
   ['storey and a half, rafters on the floor', project.storeyAndHalfTie()],
   ['shed', project.friggebod()],
   // phase 10: the reference house with the points of its electrical plan (boxes and holes in the wall drawings)

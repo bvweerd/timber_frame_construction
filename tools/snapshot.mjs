@@ -18,6 +18,7 @@ const CASES = [
   (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_parallel'; return ['reference-house-parallel', p]; })(),
   ['two-storeys', project.twoStorey()],
   ['storey-and-a-half', project.storeyAndHalf()],
+  ['storey-and-a-half-purlins', project.storeyAndHalfPurlins()],
   ['storey-and-a-half-tie', project.storeyAndHalfTie()],
   (() => { const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; return ['reference-house-site-truss', p]; })(),
   ['reference-house-purlins', purlinHouse(1)],

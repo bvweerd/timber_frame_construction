@@ -228,6 +228,7 @@ purlin:
   max_shift: 0.25
   shift_step_mm: 100
   clearance_mm: 300              # from the post to the opening: the studs under the post, a stud and the king and jack studs
+  min_wall_below_mm: 1200        # a short wall under a post of an upper storey: the post studs, end studs and sheathing either side (practice)
   min_headroom_mm: 2000          # under a purlin in a room under the sloping ceiling (practice; BBR 3:311 asks 2.40 m for the room as a whole)
   source: "three-moment equation (Clapeyron) for continuous beams, as in Limträhandbok del 2 (balktabeller); Svenskt Trä Träguiden (åsar); practice; read 2026-12-21"
   verify: true

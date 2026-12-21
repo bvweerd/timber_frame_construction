@@ -318,13 +318,20 @@ function lineBeam(h, R, s, line, common) {
   if (ends.some((x) => !x)) { b.message('error', `${title}, roof strip ${s.id + 1}: no wall under the ${ends[0] ? 'end' : 'start'} of the ${line.kind === 'ridge' ? 'ridge beam' : 'purlin'} (${R.F.xy(ends[0] ? s.a1 : s.a0, c).map(Math.round).join(', ')}); choose trusses or put a wall there.`, 'roof.post'); return null; }
   // inner supports: a wall across the ridge under the beam (over a door: on its header), on an upper storey with a
   // wall under the post in the storey below
-  const inner = h.walls.filter((w) => !w.exterior && !ends.includes(w) && w.userLoadBearing !== false).map((w) => ({ w, a: R.F.ac(w.a)[0] }))
-    .filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, c) === w && carried(h, R, a, c));
+  const across = h.walls.filter((w) => !w.exterior && !ends.includes(w) && w.userLoadBearing !== false).map((w) => ({ w, a: R.F.ac(w.a)[0] }))
+    .filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, c) === w);
+  const inner = across.filter(({ a }) => carried(h, R, a, c)), below = across.filter(({ a }) => !carried(h, R, a, c));
   // the beam fits between the rafters and the wall plate: no deeper than the room under the rafters there
   const room = beamTop(s, h, R, c, 90) - h.H - 100;
   if (line.kind === 'purlin') line = { ...line, choice: line.choice.filter((g) => g.depth <= beamTop(s, h, R, c, g.width) - h.H - 100) };
   if (!line.choice.length) { b.message('error', `${title}, roof strip ${s.id + 1}: no limträ section fits between the rafters and the wall plate there (${Math.round(room)} mm; pitch ${R.pitch}°); choose fewer purlins or a steeper roof.`, 'roof.beam'); return null; }
-  const pick = (sup) => { const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans); return sizeMember({ ...common, candidates: line.choice, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, limit: S.deflection.header, bearing: 90, support: 'the post' }); };
+  // a purlin in a room: first the sections that leave the headroom under it (a wider, shallower one), then any
+  const roomy = line.kind === 'purlin' && h.project.heated && !line.pinned ? line.choice.filter((g) => beamTop(s, h, R, c, g.width) - g.depth - (h.z ?? 0) >= S.purlin.min_headroom_mm) : [];
+  const pick = (sup) => {
+    const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans), size = (candidates) => sizeMember({ ...common, candidates, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, limit: S.deflection.header, bearing: 90, support: 'the post' });
+    const r = roomy.length ? size(roomy) : null;
+    return r?.ok ? r : size(line.choice);
+  };
   let sup = [s.a0, s.a1], beam = pick(sup);
   const withInner = inner.length ? [s.a0, ...inner.map((x) => x.a).sort((p, q) => p - q), s.a1] : null;
   if (!beam?.ok && withInner) { sup = withInner; beam = pick(sup); }
@@ -334,7 +341,13 @@ function lineBeam(h, R, s, line, common) {
   }
   const longest = Math.max(...sup.slice(1).map((a, i) => a - sup[i])), gMax = cat.maxLengthOf('glulam', beam?.section ?? '') - 2 * cat.endTrim - cat.kerf;   // a piece with its end trims fits the stock
   if (longest > gMax) { b.message('error', `${title}, roof strip ${s.id + 1}: a span of ${Math.round(longest)} mm is longer than the longest glulam beam (${gMax} mm); put a wall across the ridge or choose trusses.`, 'roof.beamLength'); return null; }
-  report(b, `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm`, line.pinned);
+  // when it fails for want of a wall under a post on an upper storey: where a wall of the storey below would carry it
+  let advice = '';
+  if (beam && !beam.ok && below.length) {
+    const all = [s.a0, ...[...inner, ...below].map((x) => x.a).sort((p, q) => p - q), s.a1], alt = pick(all), at = (x) => R.F.xy(x.a, c).map(Math.round).join(', ');
+    advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then limträ ${alt.section} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}`;
+  }
+  report(b, `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm`, line.pinned, advice);
   // a purlin in a room under the sloping ceiling: the headroom under it
   if (line.kind === 'purlin' && beam && h.project.heated) {
     const clear = beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0), min = S.purlin.min_headroom_mm;
@@ -370,12 +383,12 @@ function linePosts(h, R, s, l, glulam) {
 }
 
 /** b.strength and a message for a member sized by calculation. */
-function report(b, member, r, name, pinned) {
+function report(b, member, r, name, pinned, advice = '') {
   if (!r) return;
   b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result?.utilisation, governs: r.result?.governs, checks: r.result?.checks ?? [] });
   const pct = `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
   if (r.ok) b.message('info', `${member}: ${name}, utilisation ${pct} (${r.result.governs}).`, 'strength.roof');
-  else b.message('error', `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.section},`} reaches ${pct} in ${r.result.governs}.`, 'strength.roof');
+  else b.message('error', `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.section},`} reaches ${pct} in ${r.result.governs}${advice}.`, 'strength.roof');
 }
 
 /**

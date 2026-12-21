@@ -348,6 +348,24 @@ export function storeyAndHalf() {
 }
 
 /**
+ * The storey and a half with a purlin (*ås*) per roof side under the rafters (docs/variants.md, Purlins): shallower
+ * rafters (45 × 145) and a lighter ridge beam. The bedroom walls upstairs carry a post of each purlin, so the open
+ * living and kitchen below gets a short wall under each of them, in line with the walls above (a pantry wall and the
+ * end of the kitchen): stacked walls carry the posts down to the slab.
+ * @returns {HouseProject}
+ */
+export function storeyAndHalfPurlins() {
+  const p = storeyAndHalf();
+  p.name = 'Storey and a half with purlins (åsar, 1½-plan)';
+  p.building.roof = { ...p.building.roof, purlins: 1 };
+  p.building.walls.push(
+    { id: 'i4', a: [-1800, 3000], b: [-1800, 1200], exterior: false },     // under wall j1 upstairs
+    { id: 'i5', a: [2400, 3000], b: [2400, 1200], exterior: false },       // under wall j3 upstairs
+  );
+  return p;
+}
+
+/**
  * A storey and a half with rafters on the floor (*sparrtak med bjälklaget som dragband*, docs/variants.md): the
  * rafter feet stand on the floor joists of the upper storey, which take their thrust as ties – no ridge beam, no
  * posts. Knee walls 1200 inside the eaves, 40° (the rafters from the eaves to the ridge in one stock length), two

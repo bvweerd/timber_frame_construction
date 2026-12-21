@@ -4,7 +4,7 @@
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfTie, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -51,8 +51,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalftie: storeyAndHalfTie, attefallshus, garage, extension, friggebod };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, attefallshus, garage, extension, friggebod };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;

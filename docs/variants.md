@@ -140,6 +140,9 @@ chooses them.
 
 ## Purlins (åsar)
 
+Template *House, 1½ with purlins (åsar)* (`storeyAndHalfPurlins`): the storey and a half with one purlin per roof
+side – rafters 45 × 145 instead of a deep rafter, a lighter ridge beam – and two short walls in the open living and
+kitchen (i4, i5, 1.8 m), in line with the bedroom walls upstairs, which carry the purlin posts down to the slab.
 Roof structure `ridge_beam` with `roof.purlins` 1 or 2 (Roof → Purlins; `generate/house/roof.js`, continuous beam in
 `structure/continuous.js`). Under the rafters of a ridge-beam roof one or two limträ purlins per roof side, from
 gable to gable on posts, shorten the span of the rafters: shallower rafters, and the ridge beam and the eaves walls
@@ -152,7 +155,10 @@ remove them.
   in the gable itself (storey and a half) is avoided first, as the purlin would run through its head. An interior
   wall across the ridge carries a purlin where, on an upper storey, a wall of the storey below runs under the post;
   otherwise the purlin passes over it (the wall stops 20 mm under the beam, a backing stud under each end of that
-  low part).
+  low part). When the purlin then fails, the error says where a wall of the storey below (at least
+  `min_wall_below_mm`, 1200, in line with the wall above) would carry a post, and what the purlin would then be –
+  stacked walls are the builder's answer before a column or a beam in the floor. In a room the purlin is the
+  smallest section that leaves the headroom (a wider, shallower one) when one passes.
 - **A post over a door or window** (also of the ridge beam) stands on the header of the opening, which is sized for
   the point load as well (P a b / L, its reaction and its deflection at midspan added to the line load; on the safe
   side), with as many jack studs each side as the post load needs (`openings.js postOverOpening`). The load goes down
@@ -175,8 +181,7 @@ remove them.
   purlin and post – purlin with angle brackets as at the ridge. The roof framing plan (K-01) names the purlins
   (A, B on one side, C, D on the other), their spans and posts; the section labels a purlin.
 - **Limits.** Purlins parallel to the ridge on a rectangular strip. A post on an upper storey needs a wall under it
-  in the storey below: without one the purlin spans from gable to gable (in a storey and a half with an open ground
-  floor under the bedrooms that is too long – an error). A purlin as solid timber is not offered yet.
+  in the storey below (no column or floor beam yet). A purlin as solid timber is not offered yet.
 
 ## Load-bearing interior walls
 

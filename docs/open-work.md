@@ -17,8 +17,9 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    plans with more than one roof strip; a dormer or a roof window in the knee wall.
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, a raised heel for
    more insulation at the eaves, spans that need more panels (a double W), a truss on an interior support.
-3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it (a column to the slab
-   or a beam in the floor); purlins of solid timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
+3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
+   column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins of solid
+   timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
    carried by a wall along it (*mellanvägg* under the purlin).
 
 I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
@@ -32,6 +33,11 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 3. Drawings
 
+- **The stairs themselves** (*trappa*): today only the stairs opening is framed (växlar in joist hangers, BBR 8:232)
+  and drawn. Missing: a straight stair of two stringers (*vangstycken*) with treads (and risers), rise and going by
+  BBR 8:232 / SS 4040 (2·rise + going ≈ 600–630 mm) from the storey height, the handrail and the guard around the
+  opening, as a cut list and a drawing (side view with rises and goings, a section); the stair counted in the shopping
+  list (or a bought stair as an item).
 - Junction details (base, eaves, window); a plot editor for the site plan; a section through a thickening of the
   slab.
 

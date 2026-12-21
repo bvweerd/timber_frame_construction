@@ -39,8 +39,13 @@ export function postOverOpening(w, p, list, studs, reach = 0) {
   // each side a king stud and jack studs (n studs in all, at least 2), the header between the centres of the groups
   const u0 = w.len / 2 + o.centre - o.width / 2, u1 = u0 + o.width;
   const split = (n0, n1) => { const ua = u0 - (n0 * ts) / 2, ub = u1 + (n1 * ts) / 2, L = ub - ua, f = (ub - Math.max(ua, Math.min(ub, p.u))) / L; return { ua, ub, f }; };
+  // more studs move the centres of the groups out and the shares with them: grow until both groups carry their share
   let n = [2, 2], x = split(2, 2);
-  for (let i = 0; i < 2; i++) { n = [Math.max(2, studs((p.N ?? 0) * x.f)), Math.max(2, studs((p.N ?? 0) * (1 - x.f)))]; x = split(...n); }
+  for (let i = 0; i < 6; i++) {
+    const m = [Math.max(n[0], studs((p.N ?? 0) * x.f)), Math.max(n[1], studs((p.N ?? 0) * (1 - x.f)))];
+    if (m[0] === n[0] && m[1] === n[1]) break;
+    n = m; x = split(...n);
+  }
   const part = (f, u, k) => ({ u, half: (k * ts) / 2, wall: `${p.wall} (beside ${o.gable ? 'gable window' : 'opening'} ${o.id}, ${u < u0 ? 'start' : 'end'} side)`, N: (p.N ?? 0) * f, G: (p.G ?? 0) * f, Q: (p.Q ?? 0) * f, ...(o.gable ? {} : { jack: o.id }), ...(p.L ? { L: p.L } : {}), ...(p.fromAbove && o.gable ? { fromAbove: p.fromAbove } : {}) });
   return [{ ...p, header: o.id, ...(o.gable ? { gable: true } : {}) }, part(x.f, x.ua, n[0]), part(1 - x.f, x.ub, n[1])];
 }

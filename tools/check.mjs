@@ -15,12 +15,12 @@ const fails = [];
 const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|${d.mid.map(Math.round)}`).join(';');
 
 // every template (the variants of phase 9 too) must be right without adjustments
-for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half, rafters on the floor', project.storeyAndHalfTie]]) {
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie]]) {
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info') fails.push(`${name}: [${m.type}] ${m.text}`);
 }
 // the ridge-beam roof under a heavy snow load: the studs under the posts are sized for it (docs/open-work.md §2)
-for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['two storeys', project.twoStorey]]) for (const sk of [2.5, 3.0]) {
+for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['two storeys', project.twoStorey]]) for (const sk of [2.5, 3.0]) {
   const p = make(); p.site.snowLoad = sk;
   for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fails.push(`${name}, sk ${sk}: [${m.type}] ${m.text}`);
 }
@@ -70,6 +70,12 @@ for (const sk of [1.0, 2.0]) {
   for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fails.push(`two purlins a side: [${m.type}] ${m.text}`);
   if (!r.messages.some((m) => m.code === 'strength.header' && /with (a post|\d posts) on it/.test(m.text))) fails.push('two purlins a side: no header carries a post');
   if ((r.layout.slab.pads ?? []).some((x) => /purlin post \S+ on wall \S+$/.test(x.post) && r.messages.some((m) => m.code === 'strength.header' && m.text.includes(x.post.replace(/ on wall \S+$/, ''))))) fails.push('two purlins a side: a pad under a post that stands on a header');
+}
+// purlins on the storey and a half without the short walls below: the error says where a wall would carry the posts
+{
+  const p = project.storeyAndHalf(); p.building.roof.purlins = 1;
+  const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
+  if (!m || !/in line with walls j1 under \(-1800, \d+\) and j3 under \(2400, \d+\)/.test(m.text)) fails.push(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
 }
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
