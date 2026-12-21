@@ -126,7 +126,7 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
   The rafters stand on every joist (and trimmer); the gable rafters lie on the sloping top plates of the gable walls.
 - **Upper storey** (`tieStorey`). The eaves walls of the plan move in to where the sloping ceiling is at their height
   (the knee height, 1200 in the template): they become knee walls – partitions, not load-bearing, the interior
-  build-up; a window in them is an error (a dormer or a roof window is not generated). Interior walls across the
+  build-up; a window in them is an error (it needs a dormer; a roof window is not generated). Interior walls across the
   ridge end on them; a wall along the ridge behind them is an error. The gable walls run up to the rafters (raked
   top plates, `w.top`); their frame stops where the rafters come within 200 mm of the floor, their outer layers run
   on to the corner. Gable windows are ordinary windows of the gable walls.
@@ -153,6 +153,21 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
   outwards. The rafter stays 45 × 220 anyway: the sloping ceiling needs 170 mm of wool and a 50 mm gap between the
   rafters (`vault_rafter_min_depth`, BBR 9:2), so the collar buys reserve – heavy snow, a wider house – rather than
   a shallower rafter. Interior walls across the ridge run up to the flat ceiling.
+- **Dormers** (*takkupor*, `storeys[1].dormers`, one in the template; `dormer.js`, rule `house_roof.dormer`): a
+  front dormer (*frontkupa*) with a shed roof in an eaves wall of the upper storey – its front wall stands in the
+  facade on the floor edge, the window in it; the cheeks stand on doubled rafters (*växelsparrar*, bolted M12
+  c/c 800) that land on doubled floor joists. The dormer roof is sheet metal at 7° (a low pitch keeps the dormer
+  rafter top below the ridge: at 10° it met the main roof 163 mm from the ridge); its rafters run from the front top
+  plate to an upper header (*övre växel*, 2–4 plies by calculation) in the rafter plane, where the short rafters to
+  the ridge start. Under the dormer the floor joists stop at a floor header (*växel*) between the doubled joists, so
+  the doubled joist pair is the tie of the trimmer rafters and takes the header loads. Calculation: the dormer rafters
+  (snow at the dormer pitch), the short rafter pairs (three-hinged, propped by the header), the upper header (down and
+  sideways, shear, deflection) and the trimmer pairs as a frame with the point loads of the header; the heel plates
+  on the outer faces of the trimmer plies, the floor header sideways. Errors (the dormer is not built): too narrow for
+  the window, closer than 600 mm to a gable or 1200 mm to another dormer, a wall across the ridge inside it, a dormer
+  roof that meets the main roof within 400 mm of the ridge, trimmer joists in the stairs opening. Cladding and
+  covering of the main roof stop at the dormer; the ceiling follows the dormer rafters. Not yet: a gable dormer
+  (*sadelkupa*), a dormer set back from the facade, roof windows.
 - **Limits.** One rectangular roof strip; the floor joists must span across the ridge; the overhang at least the
   joist end + 50; a rafter in one stock length from the eaves to the ridge (the template is 40°: at 45° a 7.2 m
   house needs a rafter over 5.4 m); doors only where the ceiling is high enough (near the middle). Racking of the

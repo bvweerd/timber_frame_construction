@@ -167,6 +167,14 @@ house_roof:
   # ceiling at ceiling_mm above the floor: BBR 3:311 room height 2.40 m in dwellings (2.10 under horizontal parts of a
   # ceiling, only for parts of a room). Collar and bolts by calculation (structure/frame.js, timber.js boltRow).
   collar: {ceiling_mm: 2400, min_ceiling_mm: 2100, depths: [145, 170, 195, 220], bolt_d: 12, bolts: [2, 3, 4], min_length_mm: 900, source: "BBR 3:311 (Boverket PBL kunskapsbanken, rumshöjd, 2026-12-21); Svenskt Trä Träguiden (sparrtak med hanbjälke), practice", verify: true}
+  # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
+  # its front wall in the facade on the floor, cheeks on doubled rafters (*växelsparrar*) on doubled joists, an upper
+  # header (*växel*) between them where the dormer roof meets the roof, and a floor header at the facade between the
+  # trimmer joists (it ties the joists under the dormer to the trimmers). The front wall is as high as the window + 360
+  # (a header 45 × 220 and two top plates); the dormer roof low-pitched sheet metal (plåt, at least 6°, product data)
+  # with an overhang at the front; width = centre to centre of the cheeks. Practice: Svenskt Trä Träguiden (takkupor),
+  # AMA Hus; the engineer checks the trimmers and headers.
+  dormer: {pitch: 7, covering: sheet_metal, width_mm: 2400, front_above_window_mm: 360, overhang_mm: 300, min_to_gable_mm: 600, min_between_mm: 1200, min_short_rafter_mm: 400, bolt_d: 12, bolt_spacing_mm: 800, source: "Svenskt Trä Träguiden (takkupa, växling av sparrar), AMA Hus 21, practice; sheet metal min pitch from product data", verify: true}
   # cold attic: ventilated at the eaves (both sides) and the gables
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true

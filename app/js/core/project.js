@@ -387,6 +387,8 @@ export function storeyAndHalfTie() {
     opening('d21', 'j1', 'door', 300, 900, 2000),             // bedroom 2
     opening('d22', 'j3', 'door', 300, 900, 2000),             // bedroom 3
   ];
+  // a front dormer with a shed roof over bedroom 2 (takkupa): width centre to centre of the cheeks, the window in its front
+  U.dormers = [{ id: 'k1', wall: 'south2', centre: -2850, width: 1800, window: { width: 1200, height: 1000, sill: 800 } }];
   U.rooms = [
     { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, Y], [-X, Y]] },
     { id: 'r22', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },

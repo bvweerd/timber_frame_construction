@@ -53,7 +53,8 @@ export function resolvePlan(project, rules, b, { outline: given } = {}) {
     const left = [-w.u[1], w.u[0]];
     // inward normal: exterior walls towards the inside of the loop; interior walls their left side
     let inward = left;
-    if (w.exterior) {
+    if (w.exterior && w.inward) inward = w.inward;                // a wall that is not an edge of the outline (a dormer front)
+    else if (w.exterior) {
       const forward = outline.some((p, i) => same(p, w.a) && same(outline[(i + 1) % outline.length], w.b));
       inward = (forward === ccw) ? left : [-left[0], -left[1]];
     }

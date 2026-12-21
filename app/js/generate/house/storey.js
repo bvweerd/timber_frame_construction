@@ -298,7 +298,19 @@ export function positions(fl, g) {
     out = out.map((a) => (a + 45 > st.sa0 - st.nt * 45 - 5 && a < st.sa1 + st.nt * 45 + 5 && !(a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5) ? plies.reduce((p, q) => (Math.abs(q - a) < Math.abs(p - a) ? q : p)) : a));
     out = [...new Set(out)].sort((x, y) => x - y);
   }
+  // a dormer (dormer.js): a doubled joist under each trimmer rafter, the two plies centred on the cheek line
+  for (const d of fl.tie ? fl.dormers ?? [] : []) for (const ac of [d.aL, d.aR]) {
+    if (ac < g.a0 || ac > g.a1) continue;
+    out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
+    out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
+  }
   return out;
+}
+
+/** The dormer whose opening joist a (between its trimmers) reaches the eaves on side 0 or 1 of band g, or null. */
+export function dormerAt(fl, g, a, side) {
+  const bay = side ? g.sup.length - 2 : 0;
+  return (fl.tie ? fl.dormers ?? [] : []).find((d) => (d.sd < 0 ? 0 : 1) === side && bay >= 0 && a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5) ?? null;
 }
 
 /** Joists of one band: a piece per span, butt joint over a carrying wall with a nail plate each side. */
@@ -308,14 +320,39 @@ function joists(h, fl, g) {
   for (const a of positions(fl, g)) for (let k = 0; k < n; k++) {
     // in the bay of the stairs opening the trimmers and tail joists replace the joists that would cross it
     if (st && k === st.k && a + 45 > st.sa0 - st.nt * 45 - 5 && a < st.sa1 + st.nt * 45 + 5) continue;
-    const c0 = k === 0 ? ends(fl, g)[0] : g.sup[k], c1 = k === n - 1 ? ends(fl, g)[1] : g.sup[k + 1];
+    // under a dormer the joist stops at the floor header in the facade (its rafter is cut at the upper header)
+    const d0 = k === 0 && dormerAt(fl, g, a, 0), d1 = k === n - 1 && dormerAt(fl, g, a, 1);
+    const c0 = d0 ? g.c0 + 90 : k === 0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - 90 : k === n - 1 ? ends(fl, g)[1] : g.sup[k + 1];
     // an edge joist on the top plate of a wall below stops at the squash blocks under a post
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
-    for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: k === 0 && x === c0, last: k === n - 1 && y === c1, name: 'Floor joist', element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate });
+    for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: k === 0 && x === c0 && !d0, last: k === n - 1 && y === c1 && !d1, name: 'Floor joist', element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
     if (k > 0) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: F.xy(a + side * 45, g.sup[k], zU + hj / 2), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
   }
   if (fl.tie) eavesBlocking(h, fl, g);
+  for (const d of fl.tie ? fl.dormers ?? [] : []) if (d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);
+}
+
+/**
+ * Under a dormer: the floor header in the facade between the trimmer joists, 2 × 45 on the top plate of the wall
+ * below; the joists under the dormer end on it in joist hangers, a nail plate over and under each joint (the joist
+ * pulls on it: the rafter on its other end pushes it out), into the trimmer joists in hangers (dormer.js checks it).
+ */
+function floorHeader(h, fl, g, d) {
+  const { b } = h, { F } = fl, z0 = fl.z0, hj = fl.depth, side = d.sd < 0 ? 0 : 1, a0 = d.aL + 45, a1 = d.aR - 45;
+  const cIn = side ? g.c1 - 90 : g.c0 + 90, cOf = (x) => (side ? g.c1 - x : g.c0 + x);
+  for (let j = 0; j < 2; j++) {
+    const lo = F.xy(a0, cOf(45 * j), z0), hi = F.xy(a1, cOf(45 * (j + 1)), z0 + hj);
+    b.box({ name: 'Floor header (dormer)', section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `2 × 45 screwed together, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
+    for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) b.screw({ pos: F.xy(a, cOf(45 * j + 22.5), z0 + hj / 2), dir: F.xy(dir, 0, 0), through: 90, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer joist – floor header (through the trimmer)' });
+  }
+  for (let a = a0 + 300; a < a1 - 100; a += 600) b.screw({ pos: F.xy(a, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'floor header – 2 × 45 together' });
+  for (const a of [a0, a1]) b.hardware({ id: 'joist_hanger', pos: F.xy(a, cOf(45), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [110, hj - 20, 2], label: 'joist hanger', note: 'floor header in the trimmer joist' });
+  for (const a of positions(fl, g).filter((x) => dormerAt(fl, g, x, side) === d)) {
+    b.hardware({ id: 'joist_hanger', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], label: 'joist hanger', note: 'joist under the dormer in the floor header' });
+    for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) b.hardware({ id: 'nail_plate', pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
+    b.screw({ pos: F.xy(a + 22.5, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 90, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'floor header – joist (through the header)' });
+  }
 }
 
 /**
@@ -327,9 +364,11 @@ function eavesBlocking(h, fl, g) {
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
   for (const [side, c] of [[0, g.c0], [1, g.c1 - 45]]) {
     const xs = eavesMembers(fl, g, side), st = fl.stairs?.g === g && fl.stairs.k === (side ? g.sup.length - 2 : 0) ? fl.stairs : null;
-    const occ = [[g.a0 - 1, g.a0 + (e0 ? 45 : 0)], ...xs.map((a) => [a, a + 45 * (st && (Math.abs(a - (st.sa0 - st.nt * 45)) < 1 || Math.abs(a - st.sa1) < 1) ? st.nt : 1)]), [g.a1 - (e1 ? 45 : 0), g.a1 + 1]].sort((p, q) => p[0] - q[0]);
-    for (let i = 0; i + 1 < occ.length; i++) {
-      const a0 = occ[i][1], a1 = occ[i + 1][0];
+    const dm = (fl.dormers ?? []).filter((d) => (d.sd < 0 ? 0 : 1) === side).map((d) => [d.aL - 45, d.aR + 45]);
+    const occ = [[g.a0 - 1, g.a0 + (e0 ? 45 : 0)], ...dm, ...xs.map((a) => [a, a + 45 * (st && (Math.abs(a - (st.sa0 - st.nt * 45)) < 1 || Math.abs(a - st.sa1) < 1) ? st.nt : 1)]), [g.a1 - (e1 ? 45 : 0), g.a1 + 1]].sort((p, q) => p[0] - q[0]);
+    for (let i = 0, top = -Infinity; i + 1 < occ.length; i++) {
+      top = Math.max(top, occ[i][1]);
+      const a0 = top, a1 = occ[i + 1][0];
       if (a1 - a0 < 50) continue;
       const lo = F.xy(a0, c, z0), hi = F.xy(a1, c + 45, z0 + hj);
       b.box({ name: 'Eaves blocking', section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.eavesBlocking', element: `storey/blocking/${side}/${Math.round(a0)}`, note: 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)' });

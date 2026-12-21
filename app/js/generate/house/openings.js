@@ -55,7 +55,7 @@ export function resolveOpenings(h) {
   const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
   const { snow: sn, gRoof, serviceClass, safetyClass } = h.loads;
   // under an upper storey the roof, the floor and the walls above come as line loads (storey.js lineLoads)
-  const tributary = (w) => (h.lineLoads || (!w.exterior && !w.loadBearing) ? 0 : roofTributary(w, h.strips, B.roof, rules.framing.roof));
+  const tributary = (w) => w.tributary ?? (h.lineLoads || (!w.exterior && !w.loadBearing) ? 0 : roofTributary(w, h.strips, B.roof, rules.framing.roof));
   const doorHeights = R.door_heights_mm;
   const out = new Map(walls.map((w) => [w.id, []]));
   for (const o of h.openingList ?? B.openings) {

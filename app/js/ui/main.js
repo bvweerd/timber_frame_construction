@@ -94,6 +94,21 @@ function form() {
     if (st.shape !== 'quarter') return top + shape;
     return `${top}${shape}<label title="${t('auto: the turn with room in front of the bottom step and headroom over the landing')}">${t('Turn')} <select data-path="building.storeys.0.stairs.turn">${options([['auto', 'auto'], ['left', 'left'], ['right', 'right']], st.turn ?? 'auto')}</select></label><label title="${t('the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step')}">${t('Risers below the landing')} <select data-path="building.storeys.0.stairs.landing">${options([['auto', 'auto'], ...[1, 2, 3, 4, 5, 6].map((k) => [String(k), String(k)])], String(st.landing ?? 'auto'))}</select></label>`;
   };
+  // dormers in the eaves walls of the upper storey under a tie roof (dormer.js): a front dormer with a shed roof
+  const U = house ? B.storeys?.[0] : null, D = rules.framing.house_roof.dormer;
+  const eaves = U ? U.walls.filter((w) => w.exterior && ((B.roof.ridge ?? 'x') === 'x' ? w.a[1] === w.b[1] : w.a[0] === w.b[0])).map((w) => w.id) : [];
+  const dormerRows = (U?.dormers ?? []).map((d, i) => `<tr data-dm="${i}"><td>${d.id}</td>
+    <td><select data-dk="wall">${eaves.map((w) => `<option ${d.wall === w ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
+    <td><input type="number" data-dk="centre" value="${Math.round(d.centre ?? 0)}" step="10"></td>
+    <td><input type="number" data-dk="width" value="${d.width ?? D.width_mm}" step="100" min="1200" max="6000"></td>
+    <td><input type="number" data-dk="window.width" value="${d.window?.width ?? 1200}" step="100" min="400" max="3000"></td>
+    <td><input type="number" data-dk="window.height" value="${d.window?.height ?? 1100}" step="100" min="400" max="2000"></td>
+    <td><input type="number" data-dk="window.sill" value="${d.window?.sill ?? 800}" step="50" min="0" max="1500"></td>
+    <td><input type="number" data-dk="pitch" value="${d.pitch ?? D.pitch}" step="1" min="${rules.framing.house_roof.coverings[D.covering].min_pitch}" max="25"></td>
+    <td><button data-deldm="${i}" title="${t('Remove')}">×</button></td></tr>`).join('');
+  const dormerForm = U && B.roof.structure === 'rafter_tie' ? `<h3>${t('Dormers')}</h3>
+    <table class="openings"><thead><tr><th></th><th>${t('Wall')}</th><th title="${t('offset of the centre from the middle of the wall')}">${t('Centre')}</th><th title="${t('centre to centre of the cheeks')}">${t('Width')}</th><th>${t('Window width')}</th><th>${t('Window height')}</th><th>${t('Sill')}</th><th>${t('Pitch (°)')}</th><th></th></tr></thead><tbody>${dormerRows}</tbody></table>
+    <button id="add-dormer" title="${t('a front dormer with a shed roof (takkupa) in an eaves wall of the upper storey: its front wall in the facade, cheeks on doubled rafters, headers by calculation')}">${t('+ dormer')}</button>` : '';
   const buildUps = (interior) => options(Object.entries(rules.buildUps).filter(([, v]) => !!v.interior === interior).map(([k, v]) => [k, v.name]), B.buildUps?.[interior ? 'interior' : 'exterior']);
   const size = house
     ? `${num('wallHeight', 'Wall height', B.wallHeight, { min: 2300, max: 3000, step: 10 }, 'building.wallHeight')}
@@ -143,6 +158,7 @@ function form() {
     <h3>${t('Doors and windows')}</h3>
     <table class="openings"><thead><tr><th></th><th>${t('Wall')}</th><th>${t('Kind')}</th><th title="${t('offset of the centre from the middle of the wall')}">${t('Centre')}</th><th>${t('Width')}</th><th>${t('Height')}</th><th>${t('Sill')}</th><th title="${t('header over the opening')}">${t('Header')}</th><th></th></tr></thead><tbody>${openings}</tbody></table>
     <button id="add-window">${t('+ window')}</button> <button id="add-door">${t('+ door')}</button>
+    ${dormerForm}
     <p class="small">${house ? t('Sizes in mm (rough opening). Centre: offset from the middle of the wall, along the wall from its start (a) to its end (b).') : t('Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>
     ${wallList}`;
 }
@@ -238,6 +254,13 @@ $('#form').addEventListener('change', (e) => {
   if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
   if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
+  const drow = el.closest('tr[data-dm]');
+  if (drow && el.dataset.dk) {
+    const d = project.building.storeys[0].dormers[Number(/** @type {HTMLElement} */ (drow).dataset.dm)], keys = el.dataset.dk.split('.');
+    const o = keys.length > 1 ? (d[keys[0]] = { ...(d[keys[0]] ?? {}) }) : d;
+    o[keys.at(-1)] = el.type === 'number' ? Number(el.value) : el.value;
+    form();
+  }
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
     const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;
@@ -251,8 +274,14 @@ $('#form').addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target);
   const nextId = (p) => `${p}${1 + Math.max(0, ...[project.building, ...(project.building.storeys ?? [])].flatMap((S) => S.openings).filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
   const wall = project.kind === 'house' ? project.building.walls.find((w) => w.exterior)?.id : 'back';
-  if (el.dataset.del || el.id === 'add-window' || el.id === 'add-door') change();
-  if (el.dataset.del) openingsOf(el.closest('tr[data-i]')).splice(Number(el.dataset.del), 1);
+  if (el.dataset.del || el.dataset.deldm || el.id === 'add-window' || el.id === 'add-door' || el.id === 'add-dormer') change();
+  const U = project.building.storeys?.[0];
+  if (el.dataset.deldm) U.dormers.splice(Number(el.dataset.deldm), 1);
+  else if (el.id === 'add-dormer') {
+    const n = 1 + Math.max(0, ...(U.dormers ?? []).map((d) => Number(String(d.id).slice(1)) || 0));
+    const eaves = U.walls.find((w) => w.exterior && ((project.building.roof.ridge ?? 'x') === 'x' ? w.a[1] === w.b[1] : w.a[0] === w.b[0]));
+    U.dormers = [...(U.dormers ?? []), { id: `k${n}`, wall: eaves?.id, centre: 0, width: rules.framing.house_roof.dormer.width_mm, window: { width: 1200, height: 1000, sill: 800 } }];
+  } else if (el.dataset.del) openingsOf(el.closest('tr[data-i]')).splice(Number(el.dataset.del), 1);
   else if (el.id === 'add-window') project.building.openings.push({ id: nextId('w'), wall, kind: 'window', centre: 0, width: 700, height: 800, sill: null, header: 'auto' });
   else if (el.id === 'add-door') project.building.openings.push({ id: nextId('d'), wall, kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' });
   else return;

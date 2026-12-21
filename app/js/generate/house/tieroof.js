@@ -14,7 +14,9 @@ import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
 import { positions } from './storey.js';
 import { rad } from '../../core/geometry.js';
+import { resolveLayers } from '../../core/buildups.js';
 import { collarFrame } from './collar.js';
+import { dormerWalls, prepareDormers, dormerOver, trimmerPly, shortRafter, buildDormer } from './dormer.js';
 
 const TIE = 'rafter_tie';
 
@@ -42,13 +44,22 @@ export function tieStorey(S, h, k) {
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
   const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
   const lo = s.c0 + inset, hi = s.c1 - inset, xy = (a, c) => F.xy(a, c);
-  const walls = [], knee = new Set();
+  const walls = [], knee = new Set(), dormers = [], extra = [];
+  // the walls across the ridge (a dormer may not stand on one) and the depth of the gable walls
+  const cross = S.walls.filter((w) => !w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) >= 1).map((w) => F.ac(w.a)[0]);
+  const gableDepths = S.walls.filter((w) => w.exterior && Math.abs(F.ac(w.a)[0] - F.ac(w.b)[0]) < 1).map((w) => Math.max(...resolveLayers(rules.buildUps[w.buildUp ?? B.buildUps.exterior]).map((l) => l.q)));
+  for (const d of S.dormers ?? []) if (!S.walls.some((w) => w.id === d.wall && w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) < 1)) b.message('error', `Dormer ${d.id}: wall ${d.wall} is not an eaves wall of the upper storey (a dormer stands in an eaves wall, along the ridge).`, 'roof.dormer');
   for (const w of S.walls) {
     const A = F.ac(w.a), C = F.ac(w.b), along = Math.abs(A[1] - C[1]) < 1;
     if (w.exterior && along) {
       const c = Math.abs(A[1] - s.c0) < 1 ? lo : hi;
-      walls.push({ ...w, exterior: false, knee: true, loadBearing: false, buildUp: w.kneeBuildUp ?? B.buildUps.interior, a: xy(A[0], c), b: xy(C[0], c) });
+      const kw = { ...w, exterior: false, knee: true, loadBearing: false, buildUp: w.kneeBuildUp ?? B.buildUps.interior, a: xy(A[0], c), b: xy(C[0], c) };
       knee.add(w.id);
+      const ds = (S.dormers ?? []).filter((d) => d.wall === w.id);
+      if (!ds.length) { walls.push(kw); continue; }
+      const r = dormerWalls(h, w, kw, ds, { F, s, A, C, tan, inset, cross, gableDepths });
+      walls.push(...r.walls); extra.push(...r.openings); dormers.push(...r.dormers);
+      for (const x of r.walls.filter((y) => y.knee)) knee.add(x.id);
       continue;
     }
     // a gable wall runs up to the rafters; it stops where they come down to 200 mm above the floor
@@ -62,11 +73,11 @@ export function tieStorey(S, h, k) {
   }
   const openings = [];
   for (const o of S.openings ?? []) {
-    if (knee.has(o.wall) && o.kind === 'window') { b.message('error', `Window ${o.id}: wall ${o.wall} is a knee wall under the tie roof; a window there needs a dormer or a roof window (not generated yet) – put it in a gable.`, 'roof.tie'); continue; }
+    if (knee.has(o.wall) && o.kind === 'window') { b.message('error', `Window ${o.id}: wall ${o.wall} is a knee wall under the tie roof; a window there needs a dormer (add one in Dormers) or a roof window (not generated yet) – or put it in a gable.`, 'roof.tie'); continue; }
     const { gable: _g, ...rest } = o;
     openings.push(rest);
   }
-  return { ...S, walls, openings, inset };
+  return { ...S, walls, openings: [...openings, ...extra], inset, dormers };
 }
 
 /**
@@ -145,6 +156,7 @@ export function prepareTie(h, R, fl) {
   push(b, 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${sp} on the joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
   push(b, 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${sp}`, round(tie), 'a deeper joist, a closer spacing or larger nail plates – ask the engineer');
   R.tieInfo = { e, rafter, H: Hd, V, N, Vr, spacing: sp, group: g, fl };
+  if (h.dormers?.length) prepareDormers(h, R, push);
   b.message('info', `Rafters with the floor as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the floor joists take it as ties, so the floor must be complete before the roof is loaded, and a joist may not be cut later. The structural engineer checks the rafter foot.`, 'roof.tie');
   if (st) b.message('info', `Rafters with the floor as tie: the rafters over the stairs opening stand on tail joists; their thrust goes through the headers (${st.nh} × 45, checked for it sideways) into the trimmers, which tie the eaves together. Glue and screw the floor boards to the headers and trimmers too.`, 'roof.tie');
 }
@@ -166,6 +178,9 @@ export function tieRafters(h, R, geo) {
   const xs = positions(fl, info.group).map((a) => R.F.ac(fl.F.xy(a, 0))[0]);
   const gable = [s.ends[0] ? null : s.a0, s.ends[1] ? null : s.a1 - 45].filter((x) => x != null);
   for (const a of [...gable, ...xs]) for (const sd of [-1, 1]) {
+    // in the opening of a dormer: a short rafter from the upper header to the ridge (its joist ends at the facade)
+    const dm = dormerOver(h, a, sd);
+    if (dm) { shortRafter(h, R, geo, dm, a); ridgeJoint(h, R, geo, a, sd, hr); continue; }
     const ce = sd < 0 ? c0 - R.ov : c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca, onGable = gable.includes(a);
     A.part('Rafter', `45x${hr}`, [[a, ce, lo(ce)], [a, cm, lo(cm)], [a, cm, up(cm)], [a, ce, up(ce)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, origin: 'rule:roof.tieRafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}`, length: Math.abs(cm - ce) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: onGable ? 'on the sloping top plate of the gable wall; plumb cut at the ridge' : 'foot on the bevelled joist end (heel), plumb cut at the ridge' });
     if (onGable) {
@@ -176,15 +191,23 @@ export function tieRafters(h, R, geo) {
       continue;
     }
     // the heel: a nail plate on each side over the joist end and the rafter foot, a screw from above holds it in place
-    const ch = sd < 0 ? c0 - e / 2 : c1 + e / 2, zh = zU(ch) + 20;
+    // (a ply of a trimmer pair: two plates on its outer face only, the plies are bolted together)
+    const ch = sd < 0 ? c0 - e / 2 : c1 + e / 2, zh = zU(ch) + 20, tp = trimmerPly(h, a), faces = tp ? [tp.outer] : [0, 1];
     A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nail plates)' });
-    if (sd < 0) A.screw([a + 22.5, cm - 80, zU(cm - 80) + hr / R.ca / 2], [0, 1, 0], { through: 80, receive: 150, penetration: 60, type: 'structural_screw_8', label: 'rafter – rafter at the ridge (with the nail plates)' });
-    for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, ch, zh), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), size: [160, 100, 1.5], label: 'nail plate', note: 'heel: rafter foot – joist end (the joist is the tie)' });
+    for (const side of faces) for (const k of tp ? [-1, 1] : [0]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, ch + k * sd * 60, zh + k * 30), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), size: [160, 100, 1.5], label: 'nail plate', note: tp ? `heel of the trimmer pair of dormer ${tp.d.id}: two plates on the outer face` : 'heel: rafter foot – joist end (the joist is the tie)' });
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });
-    if (sd > 0) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, cm, zU(cm) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nail plate', note: 'ridge joint of the rafter pair' });
+    ridgeJoint(h, R, geo, a, sd, hr);
   }
+  for (const d of h.dormers ?? []) if (d.calc) R.dormerOut = [...(R.dormerOut ?? []).filter((x) => x.id !== d.id), { id: d.id, ...buildDormer(h, R, geo, d) }];
   if (R.collar) collars(h, R, geo, xs);
   b.infoLine(`Rafters, roof strip ${s.id + 1}`, `45 × ${hr} C24 c/c ${info.spacing} with the floor joists as ties (sparrtak), ${xs.length} pairs + gable rafters; thrust ${info.H.toFixed(1)} kN per pair (design)`);
+}
+
+/** The ridge joint of a rafter pair: a screw through the rafters, a nail plate on each outer face (one per pair side). */
+function ridgeJoint(h, R, geo, a, sd, hr) {
+  const { b } = h, A = R.A, { zU, cm } = geo, tp = trimmerPly(h, a);
+  if (sd < 0) A.screw([a + 22.5, cm - 80, zU(cm - 80) + hr / R.ca / 2], [0, 1, 0], { through: 80, receive: 150, penetration: 60, type: 'structural_screw_8', label: 'rafter – rafter at the ridge (with the nail plates)' });
+  if (sd > 0) for (const side of tp ? [tp.outer] : [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, cm, zU(cm) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nail plate', note: 'ridge joint of the rafter pair' });
 }
 
 /**
@@ -201,9 +224,16 @@ function collars(h, R, geo, xs) {
   // the gable walls run up to the rafters: a pair over a gable wall has its frame and needs no collar
   const tw = Math.max(0, ...h.walls.filter((w) => w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
   const g0 = s.a0 + (s.ends[0] ? 0 : tw), g1 = s.a1 - (s.ends[1] ? 0 : tw);
+  // beside a dormer: no collar on the pairs in its opening (their rafters are cut at the upper header); a trimmer pair
+  // gets its collar on the outer face of the pair, where the place is free
+  const skip = (h.dormers ?? []).filter((d) => d.calc).map((d) => [d.aL - 45, d.aR + 45]);
+  const side = (a) => { const tp = trimmerPly(h, a); return tp ? (tp.outer ? 1 : -1) : a < am ? 1 : -1; };
   for (const a of xs) {
-    const x0 = a < am ? a + 45 : a - 45;
+    const tp = trimmerPly(h, a), x0 = side(a) > 0 ? a + 45 : a - 45;
     if (x0 < g0 || x0 + 45 > g1) continue;
+    if (skip.some(([p, q]) => a + 45 > p + 0.5 && a < q - 0.5) && !tp) continue;
+    if (tp && xs.some((y) => y !== a && y + 45 > x0 + 0.5 && y < x0 + 45 - 0.5)) continue;
+    if (tp && skip.some(([p, q]) => x0 + 45 > p + 0.5 && x0 < q - 0.5)) continue;
     A.part('Collar tie (hanbjälke)', `45x${dc}`, [[x0, L0, zb], [x0, r0, zb], [x0, r1, zt], [x0, L1, zt]], [1, 0, 0], [0, 1, 0], { groups: ['structural'], origin: 'rule:roof.collar', element: `roof/${s.id}/collar/${Math.round(a)}`, length: r0 - L0, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `beside the rafter pair (towards the middle of the house), ends cut along the top of the rafters; ${C.bolts} bolts M${d} to each rafter` });
     // the bolts: in the overlap of collar and rafter, along the collar axis (or two rows), through collar and rafter
     const rows = C.bolts > 2 ? 2 : 1, per = Math.ceil(C.bolts / rows);
@@ -211,12 +241,19 @@ function collars(h, R, geo, xs) {
       const z = rows === 1 ? zb + dc / 2 : zb + (dc * (row + 1)) / 3, mid = (cTop(z) + cUnder(z)) / 2;
       for (let k = 0; k < per && row * per + k < C.bolts; k++) {
         const c = mid + (k - (per - 1) / 2) * 7 * d;
-        for (const cc of [c, s.c0 + s.c1 - c]) b.bolt({ pos: A.p(a < am ? x0 + 45 : x0, cc, z), dir: A.d(a < am ? -1 : 1, 0, 0), grip: 90, d, label: 'collar tie – rafter' });
+        for (const cc of [c, s.c0 + s.c1 - c]) b.bolt({ pos: A.p(side(a) > 0 ? x0 + 45 : x0, cc, z), dir: A.d(side(a) > 0 ? -1 : 1, 0, 0), grip: 90, d, label: 'collar tie – rafter' });
       }
     }
   }
   // the flat ceiling under the collars (battens, vapour barrier, plasterboard): its width between the sloping parts
   const zc = zb - 28 - 13, c0 = cUnder(zb) + 1, c1 = s.c0 + s.c1 - c0, a0 = g0, a1 = g1;
-  b.shape({ name: 'Ceiling under the collar ties: plasterboard on battens', poly: [[a0, c0, zc], [a1, c0, zc], [a1, c1, zc], [a0, c1, zc]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
-  C.flat = { width: c1 - c0, length: a1 - a0, z: zc };
+  // not over a dormer: its pairs have no collars, the ceiling follows the dormer rafters and the rafters up to the ridge
+  const pieces = [[a0, a1]];
+  for (const [p, q] of skip) for (let i = pieces.length - 1; i >= 0; i--) {
+    const [u, v] = pieces[i];
+    if (q <= u || p >= v) continue;
+    pieces.splice(i, 1, ...[[u, Math.max(u, p)], [Math.min(v, q), v]].filter(([x, y]) => y - x > 50));
+  }
+  for (const [u, v] of pieces) b.shape({ name: 'Ceiling under the collar ties: plasterboard on battens', poly: [[u, c0, zc], [v, c0, zc], [v, c1, zc], [u, c1, zc]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+  C.flat = { width: c1 - c0, length: pieces.reduce((x, [u, v]) => x + v - u, 0), z: zc };
 }

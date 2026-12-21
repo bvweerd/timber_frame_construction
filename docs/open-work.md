@@ -14,7 +14,8 @@ choice under Roof structure, sized by calculation, with its connections, drawing
 
 1. **Rafters with a tie – what is left** (collar ties are done): the ceiling joists of a full upper storey or of a
    one-storey house as the tie; a collar tie on the ridge-beam roof;
-   plans with more than one roof strip; a dormer or a roof window in the knee wall.
+   plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
+   facade (the front dormer is done).
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, a raised heel for
    more insulation at the eaves, spans that need more panels (a double W), a truss on an interior support.
 3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
@@ -26,7 +27,7 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 2. Structure and variants
 
-- A smaller or overhanging upper storey, dormers, a third storey, hip and valley roofs, a lean-to roof against an
+- A smaller or overhanging upper storey, a third storey, hip and valley roofs, a lean-to roof against an
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).

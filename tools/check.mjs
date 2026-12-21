@@ -42,6 +42,21 @@ for (const sk of [2.0, 2.5, 3.0]) {
     if (rq.messages.some((m) => m.type === 'error') || rq.parts.some((d) => d.name === 'Collar tie (hanbjälke)') || !(raf(rq).utilisation > raf(r).utilisation)) fails.push('storey and a half, rafters on the floor: without collars the roof is not built cleanly, or the collars do not relieve the rafters');
     const lo = project.storeyAndHalfTie(); lo.building.roof.collarCeiling = 2250;
     if (!run(lo, cat, rules).model.messages.some((m) => m.type === 'warning' && m.code === 'roof.collar')) fails.push('collar ties: a ceiling under 2400 mm gives no warning (BBR 3:311)');
+    // the dormer (takkupa): its front wall with the window, cheeks, trimmers, headers and dormer rafters, all checked
+    for (const n of ['Upper header (växel)', 'Dormer rafter', 'Short rafter (dormer)', 'Cheek stud (dormer)', 'Floor header (dormer)']) if (!r.parts.some((d) => d.name === n)) fails.push(`dormer: no ${n}`);
+    if (!r.layout.exterior['k1-front'] || !r.layout.openings['k1-front']?.some((o) => o.id === 'k1-w')) fails.push('dormer: no front wall with its window');
+    for (const m of ['upper header', 'trimmer pairs', 'dormer rafters', 'short rafters']) if (!r.strength.some((s) => s.member.startsWith('Dormer k1') && s.member.includes(m))) fails.push(`dormer: ${m} not checked`);
+    const dormer = (f) => { const x = project.storeyAndHalfTie(); f(x, x.building.storeys[0]); return run(x, cat, rules).model; };
+    for (const [name, f] of [
+      ['without the dormer', (x, U) => { U.dormers = []; }],
+      ['without collars', (x) => { x.building.roof.collar = false; }],
+      ['on the other eaves', (x, U) => { U.dormers[0] = { ...U.dormers[0], wall: 'north2', centre: 2850 }; }],
+    ]) for (const m of dormer(f).messages) if (m.type === 'error') fails.push(`dormer ${name}: [${m.type}] ${m.text}`);
+    for (const [name, f] of [
+      ['too high for the roof', (x, U) => { U.dormers[0].window.height = 1500; }],
+      ['through the stairs opening', (x, U) => { U.dormers[0] = { ...U.dormers[0], centre: 300 }; }],
+      ['against a gable', (x, U) => { U.dormers[0] = { ...U.dormers[0], centre: -3900 }; }],
+    ]) if (!dormer(f).messages.some((m) => m.type === 'error' && m.code === 'roof.dormer')) fails.push(`dormer ${name}: not reported`);
   }
 }
 {

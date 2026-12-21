@@ -123,6 +123,9 @@ export function ceilingLine(h, R, w, zBase, off = 41) {
  * a short stud where the roof comes down to the floor).
  */
 function tieLine(h, R, w, zBase, off) {
+  // a dormer: its front wall flat at its height, its cheeks up to the trimmer (as a gable wall up to the rafter)
+  if (w.dormerFront) return [[-500, w.frontHeight], [w.len + 500, w.frontHeight]];
+  if (w.cheek) off = 0;
   // under collar ties an interior wall runs up to the flat ceiling under them (a gable wall on to the rafters)
   const s = h.strips[0], zR = underside(s, h.H, R.tan), cap = off && R.collar ? h.H + R.collar.zu : Infinity;
   const zU = (c) => Math.min(zR(c), cap), min = off ? 150 : 0, z = (c) => Math.max(min, zU(c) - off - zBase);
@@ -656,14 +659,23 @@ function covering(h, R, g, out) {
   const bt = cov.boarding ? Number(cov.boarding.split('x')[0]) : 0, a0 = s.a0 - g.ext[0], a1 = s.a1 + g.ext[1];
   for (const sd of [-1, 1]) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, n = norm(A.d(0, sd * R.tan * R.ca, R.ca));
-    const quad = (off) => [[a0, cm], [a1, cm], [a1, ce], [a0, ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
-    if (bt) b.shape({ name: 'Roof boarding (råspont)', poly: quad(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
-    const slope = Math.abs(cm - ce) / R.ca, m2 = (slope * (a1 - a0)) / 1e6;
-    b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m2 * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
-    // fascia on the plumb ends of the trusses/rafters
+    // a dormer on this side: the roof plane in pieces around it, above it only from where the dormer roof meets it
+    const holes = (R.dormerOut ?? []).filter((x) => x.sd === sd).sort((p, q) => p.a0 - q.a0);
+    const cut = [a0, ...holes.flatMap((x) => [x.a0, x.a1]), a1], pieces = [];
+    for (let i = 0; i + 1 < cut.length; i++) pieces.push({ u: cut[i], v: cut[i + 1], ce: i % 2 ? (sd < 0 ? s.c0 + holes[(i - 1) / 2].x1 : s.c1 - holes[(i - 1) / 2].x1) : ce });
+    let m2 = 0;
+    for (const p of pieces) {
+      const quad = (off) => [[p.u, cm], [p.v, cm], [p.v, p.ce], [p.u, p.ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
+      const m = ((Math.abs(cm - p.ce) / R.ca) * (p.v - p.u)) / 1e6;
+      if (bt) b.shape({ name: 'Roof boarding (råspont)', poly: quad(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
+      b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
+      m2 += m;
+    }
+    const slope = Math.abs(cm - ce) / R.ca;
+    // fascia on the plumb ends of the trusses/rafters (not in front of a dormer: it has its own)
     const zf = zT(ce) - 145;
-    b.shape({ name: 'Fascia', poly: [[a0, ce, zf], [a1, ce, zf], [a1, ce, zf + 145], [a0, ce, zf + 145]].map((p) => A.p(...p)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
-    out.area += m2; out.eaves += (a1 - a0) / 1000;
+    for (const p of pieces.filter((x) => x.ce === ce)) b.shape({ name: 'Fascia', poly: [[p.u, ce, zf], [p.v, ce, zf], [p.v, ce, zf + 145], [p.u, ce, zf + 145]].map((q) => A.p(...q)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+    out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
     for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000; else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
   out.ridge += (a1 - a0) / 1000;
@@ -743,13 +755,16 @@ function ceiling(h, R, out) {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
     const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;
     const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth && b.cat.material(`mineral_wool_${t}`));
-    const slopeIn = inside / R.ca;
-    if (th) b.quantity(`mineral_wool_${th}`, slopeIn * 0.92, `between the rafters (${th} mm, 50 mm ventilated gap under the boarding)`);
+    // a dormer: its ceiling under the dormer rafters replaces the sloping ceiling over its opening
+    const dorm = (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0);
+    const slopeIn = inside / R.ca + dorm;
+    if (th) b.quantity(`mineral_wool_${th}`, slopeIn * 0.92, `between the rafters (${th} mm, 50 mm ventilated gap under the boarding)${dorm ? ', the dormer rafters included' : ''}`);
     out.vaulted = slopeIn;
+    out.gable += (R.dormerOut ?? []).reduce((x, d) => x + d.cheek, 0);     // the cheeks of the dormers: walls above the roof
   }
   // under collar ties a flat strip replaces the top of the sloping ceiling (the insulation stays between the rafters)
-  const flat = R.collar?.flat ? (R.collar.flat.width * R.collar.flat.length) / 1e6 : 0;
-  const m2 = vault ? (inside - flat) / R.ca + flat : inside;
+  const flat = R.collar?.flat ? (R.collar.flat.width * R.collar.flat.length) / 1e6 : 0, dormer = vault ? (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0) : 0;
+  const m2 = vault ? (inside - flat) / R.ca + flat + dormer : inside;
   b.quantity('gypsum_13', m2, 'ceiling');
   b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
   b.quantity('vapour_barrier_tape', m2 / 2.5 + perim / 1000, 'ceiling laps and the joint to the walls');

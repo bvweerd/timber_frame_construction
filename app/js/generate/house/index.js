@@ -17,6 +17,7 @@ import { electrical } from './electrical.js';
 import { checkType } from '../summary.js';
 import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
 import { tieStorey } from './tieroof.js';
+import { dormerFloorCheck } from './dormer.js';
 import { rad } from '../../core/geometry.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
@@ -36,7 +37,7 @@ export function generateHouse(project, rules, b) {
   if (hU) hU.levels = levels;
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
   const fl = h.floor = hU ? sizeFloor(h, hU) : null;
-  if (hU?.tie) fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) };
+  if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.dormers = hU.dormers; dormerFloorCheck(b, fl); }
   if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
   // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
   const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.tie ? fl.z0 + fl.depth : hU.z + hU.H } : h;
@@ -55,6 +56,9 @@ export function generateHouse(project, rules, b) {
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
       // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down
       if (lv === top && (R.siteBuilt || R.ridgeBeam) && R.ok && w.exterior) { const f = roofUnder(hRoof, R), z0 = lv.z ?? 0; w.roofUnder = (x, y) => f(x, y) - z0; }
+      // the front wall of a dormer: its outer layers stop under the dormer rafters
+      const dm = w.dormerFront && (lv.dormers ?? []).find((d) => d.front === w.id && d.calc);
+      if (dm) { const s = hRoof.strips[0], z0 = lv.z ?? 0; w.roofUnder = (x, y) => { const c = R.F.ac([x, y])[1]; return dm.calc.G.zd(dm.sd < 0 ? c - s.c0 : s.c1 - c) - z0; }; }
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
       axesOf[w.id] = A;
       members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
@@ -91,7 +95,7 @@ function upperContext(h, S) {
   if (!T && !sameOutline(h.outline, plan.outline)) b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a smaller upper storey is not generated yet).', 'storey.outline');
   const ids = new Set(h.walls.map((w) => w.id));
   for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
-  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
+  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
   h.otherWalls = new Set(plan.walls.map((w) => w.id));
   return hU;
 }
@@ -208,11 +212,13 @@ function joints(h, axesOf, members) {
     const tgt = w.ends.map((J) => walls.find((x) => x.id === J.other));
     // the other wall where this one meets it (a gable up to the rafters is low near the eaves, high in the middle)
     const at = (x, P) => (P[0] - x.a[0]) * x.u[0] + (P[1] - x.a[1]) * x.u[1];
-    const Hw = Math.min(...[w, ...tgt].map((x, i) => (!x ? Infinity : !x.top ? h.H : i === 0 ? Math.min(topAt(x, 0), topAt(x, x.len)) - 100 : topAt(x, at(x, i === 1 ? w.a : w.b)) - 100)));
-    const H = Hw, zs = [300, H / 2, H - 300];
+    // (a dormer cheek rises from the facade to the knee wall: the height at the end that joins)
+    const own = (x, e) => (x.cheek ? topAt(x, e ? x.len : 0) : Math.min(topAt(x, 0), topAt(x, x.len)));
+    const Hw = (e) => Math.min(...[w, ...tgt].map((x, i) => (!x ? Infinity : !x.top ? h.H : i === 0 ? own(x, e) - 100 : topAt(x, at(x, i === 1 ? w.a : w.b)) - 100)));
     const A = axesOf[w.id], ref = members.get(w.id).refLayer, ts = Number(ref.stud.split('x')[0]);
     const [u0, u1] = extent(w, ref);
     for (const e of [0, 1]) {
+      const H = Hw(e), zs = [300, H / 2, H - 300];
       const J = w.ends[e], dir = e === 0 ? [-1, 0, 0] : [1, 0, 0], uFace = e === 0 ? u0 + ts : u1 - ts;
       if (J.type === 'corner' && !J.through && w.exterior) {
         const v = ref.p + (J.convex ? ts / 2 : ref.t - ts / 2);
@@ -225,7 +231,15 @@ function joints(h, axesOf, members) {
           for (const z of zs) A.screw([uf, (l.p + l.q) / 2, z], dir, { through: t, receive: t, penetration: 30, type: 'structural_screw_5', label: `corner: service layer ${w.id} – ${J.other}` });
         }
       }
-      if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, 0, z], dir, { through: ts, receive: ref.t, penetration: 60, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
+      // two interior walls: into the end stud of the through wall, which lies past this wall's centre line on the side
+      // away from the body of the through wall (its frame runs on to the far face of this wall)
+      let vt = 0;
+      if (J.type === 'corner' && !J.through && !w.exterior && tgt[e]) {
+        const x = tgt[e], P = e === 0 ? w.a : w.b, near = Math.hypot(x.a[0] - P[0], x.a[1] - P[1]) < 1, away = near ? x.u : [-x.u[0], -x.u[1]];
+        const sb = Math.sign(away[0] * w.v[0] + away[1] * w.v[1]) || 1, hiW = Math.max(...w.layers.map((l) => l.q));
+        vt = -sb * ((hiW - ts) + (ref.q - ref.p) / 2) / 2;
+      }
+      if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, vt, z], dir, { through: ts, receive: ref.t, penetration: 60, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
       if (J.type === 'T') {
         // through the plasterboard of the other wall into its backing studs or service battens
         const target = walls.find((x) => x.id === J.other), tm = target && members.get(target.id);
