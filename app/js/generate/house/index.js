@@ -3,7 +3,7 @@
 // (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent } from './plan.js';
-import { resolveOpenings } from './openings.js';
+import { resolveOpenings, postOverOpening } from './openings.js';
 import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } from './frame.js';
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
@@ -103,7 +103,7 @@ function upperContext(h, S) {
  */
 function postsDown(h, hU) {
   const S = h.rules.structure, dw = S.safety.gamma_d[h.loads.safetyClass] * S.combination.g_610b * S.dead_loads.wall * hU.H / 1000;
-  for (const w of hU.walls.filter((x) => x.posts?.length)) for (const p of w.posts) {
+  for (const w of hU.walls.filter((x) => x.posts?.length)) for (const p of w.posts.filter((x) => !x.header)) {
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u];
     const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < 1 && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };
     const cands = h.walls.filter((x) => at(x) != null), below = cands.find((x) => Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99) ?? cands[0];
@@ -112,7 +112,7 @@ function postsDown(h, hU) {
     const N = (p.N ?? 0) + dw * (2 * p.half) / 1000, n = postStuds(h, below, N, Math.round((2 * p.half) / 45), h.H - 90);
     const { L: _L, ...rest } = p;
     const q = { ...rest, u: at(below), half: (n * 45) / 2, N, G: (p.G ?? 0) + (S.dead_loads.wall * hU.H / 1000) * (2 * p.half) / 1000, wall: `${p.wall} (from the upper storey)`, fromAbove: w.id };
-    below.posts = [...(below.posts ?? []), q];
+    below.posts = [...(below.posts ?? []), ...postOverOpening(below, q, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, below, x, 2, h.H - 90))];
     below.loadBearing = below.loadBearing || !below.exterior;
   }
 }

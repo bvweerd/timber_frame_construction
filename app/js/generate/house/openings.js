@@ -22,6 +22,29 @@ export function houseLoads(h) {
   return { sk, snow: sn, gRoof, serviceClass, safetyClass, span };
 }
 
+/**
+ * A post that stands over a door or window of its wall (or over a window in the gable above it): practice is a header
+ * that carries the point load (*avväxling med punktlast*). The post keeps its entry, marked header (and gable for a
+ * gable window); its load goes down beside the opening, at the jack and king studs of each side (u0 − 45, u1 + 45),
+ * as two entries with the reactions of a simply supported header. Beside a door or window in the wall those are its
+ * jack studs (jack); under a gable window they are studs of their own in the wall below. Returns the entries.
+ * @param {any} w wall @param {any} p post entry (u, half, wall, N, G, Q) @param {any[]} list openings of the storey
+ * @param {(N: number) => number} studs how many studs side by side carry N (kN) in this wall (roof.js postStuds)
+ * @param {number} [reach] how far from the post a gable window still counts (half its glulam post)
+ */
+export function postOverOpening(w, p, list, studs, reach = 0) {
+  const ts = 45;
+  const o = list.find((x) => x.wall === w.id && Math.abs(w.len / 2 + x.centre - p.u) < x.width / 2 + (x.gable ? Math.max(p.half, reach) + ts + 10 : p.half + 3 * ts));
+  if (!o) return [p];
+  // each side a king stud and jack studs (n studs in all, at least 2), the header between the centres of the groups
+  const u0 = w.len / 2 + o.centre - o.width / 2, u1 = u0 + o.width;
+  const split = (n0, n1) => { const ua = u0 - (n0 * ts) / 2, ub = u1 + (n1 * ts) / 2, L = ub - ua, f = (ub - Math.max(ua, Math.min(ub, p.u))) / L; return { ua, ub, f }; };
+  let n = [2, 2], x = split(2, 2);
+  for (let i = 0; i < 2; i++) { n = [Math.max(2, studs((p.N ?? 0) * x.f)), Math.max(2, studs((p.N ?? 0) * (1 - x.f)))]; x = split(...n); }
+  const part = (f, u, k) => ({ u, half: (k * ts) / 2, wall: `${p.wall} (beside ${o.gable ? 'gable window' : 'opening'} ${o.id}, ${u < u0 ? 'start' : 'end'} side)`, N: (p.N ?? 0) * f, G: (p.G ?? 0) * f, Q: (p.Q ?? 0) * f, ...(o.gable ? {} : { jack: o.id }), ...(p.L ? { L: p.L } : {}), ...(p.fromAbove && o.gable ? { fromAbove: p.fromAbove } : {}) });
+  return [{ ...p, header: o.id, ...(o.gable ? { gable: true } : {}) }, part(x.f, x.ua, n[0]), part(1 - x.f, x.ub, n[1])];
+}
+
 /** @param {any} h house context (index.js) */
 export function resolveOpenings(h) {
   const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
@@ -41,8 +64,12 @@ export function resolveOpenings(h) {
     const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
     const lb = w.exterior || w.loadBearing;
     const line = h.lineLoads?.(w) ?? { G: 0, Q: 0, floor: false }, I = S.imposed.floor;
+    // posts that stand on this header (postOverOpening): point loads from the left edge of the opening
+    const uL = w.len / 2 + o.centre - o.width / 2, points = (w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => ({ u: p.u - uL, G: p.G ?? 0, Q: p.Q ?? 0 }));
+    // beside it: a king stud and as many jack studs as the posts need (postOverOpening)
+    const minJacks = Math.max(1, ...(w.posts ?? []).filter((p) => p.jack === o.id).map((p) => Math.round((2 * p.half) / ts) - 1));
     const header = lb
-      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q }, snow: sn, serviceClass, safetyClass, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) })
+      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q }, snow: sn, serviceClass, safetyClass, points, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) })
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
     if (!header.depth && !['auto', 'solid', 'glulam'].includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }
@@ -69,9 +96,9 @@ export function resolveOpenings(h) {
     if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5 || tight) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
     const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
-    const tee = [...w.backing, ...(w.posts ?? [])].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
+    const tee = [...w.backing, ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable)].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
     if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
-    if (lb) reportHeader(b, o, header);
+    if (lb) reportHeader(b, o, header, points.length ? `, with ${points.length > 1 ? `${points.length} posts` : 'a post'} on it (${(w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => p.wall.replace(/ on wall \S+/, '')).join(', ')})` : '');
     out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);

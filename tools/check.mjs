@@ -63,6 +63,14 @@ for (const sk of [1.0, 2.0]) {
   if (!r.items.some((x) => x.id === 'nail_plate')) fails.push(`purlins, sk ${sk}: the rafters longer than the stock have no butt joint with nail plates`);
   if (!r.layout.roofFrame?.[0]?.purlins?.length) fails.push(`purlins, sk ${sk}: not on the roof framing plan`);
 }
+// two purlins a side on the same house: their posts stand over doors and windows, on headers that carry them
+// (openings.js postOverOpening) – no error, a header with a post on it, the post studs on it, no pad under the post
+{
+  const r = run(purlinHouse(2), cat, rules).model;
+  for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fails.push(`two purlins a side: [${m.type}] ${m.text}`);
+  if (!r.messages.some((m) => m.code === 'strength.header' && /with (a post|\d posts) on it/.test(m.text))) fails.push('two purlins a side: no header carries a post');
+  if ((r.layout.slab.pads ?? []).some((x) => /purlin post \S+ on wall \S+$/.test(x.post) && r.messages.some((m) => m.code === 'strength.header' && m.text.includes(x.post.replace(/ on wall \S+$/, ''))))) fails.push('two purlins a side: a pad under a post that stands on a header');
+}
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
 {

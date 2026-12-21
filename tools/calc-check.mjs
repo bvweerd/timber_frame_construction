@@ -109,6 +109,18 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
   near('continuous beam, 3 equal spans: largest shear', three.Vmax, 0.6, 1e-12, 'beam tables: 0.6 q L');
   near('continuous beam, spans 2 + 3: moment over the support', un.M[1], -(8 + 27) / 40, 1e-12, 'three-moment equation: M = −q (L1³ + L2³) / 8 (L1 + L2)');
   near('continuous beam, spans 2 + 3: sum of the reactions', un.R.reduce((a, b) => a + b, 0), 5, 1e-12, 'statics: Σ R = q Σ L');
+  // a post on a header (openings.js postOverOpening): a point load P at a on a simply supported beam, no line load
+  {
+    const S = rules.structure, L = 2000, I = (90 * 170 ** 3) / 12, E = S.timber.C24.E_0_mean, base = { cls: 'C24', b: 90, h: 170, L, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45 };
+    const mid = beam(S, { ...base, points: [{ a: 1000, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] }), side = beam(S, { ...base, points: [{ a: 500, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] });
+    const sm = (r) => r.checks.find((c) => c.check.startsWith('bending')).value, wf = (r) => r.checks.find((c) => c.check === 'final deflection').value;
+    near('header with a post at midspan: bending stress', sm(mid), (10000 * L / 4) / ((90 * 170 ** 2) / 6), 1e-9, 'M = P L / 4');
+    near('header with a post at L/4: bending stress', sm(side), (10000 * 500 * 1500 / L) / ((90 * 170 ** 2) / 6), 1e-9, 'M = P a b / L');
+    const sh = (r) => r.checks.find((c) => c.check.startsWith('shear')).value, near0 = beam(S, { ...base, points: [{ a: 100, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] });
+    near('header with a post at L/4: shear stress', sh(side), (1.5 * 7500) / (S.timber.k_cr * 90 * 170), 1e-9, 'V = P b / L, τ = 1.5 V / (kcr b h)');
+    near('header with a post within h of the support: shear stress', sh(near0), 0, 1e-12, 'EN 1995-1-1 6.1.7(3): F within h of the support edge disregarded');
+    near('header with a post at midspan: final deflection', wf(mid), (10000 * L ** 3) / (48 * E * I) * (1 + S.timber.kdef[1]), 1e-9, 'w = P L³ / 48 E I · (1 + kdef)');
+  }
   // the eaves wall under rafters over one purlin per side, equal spans of D/4: 3/8 of a span (roof.js s.eavesShare)
   const strips = [{ a0: 0, a1: 10000, c0: 0, c1: 10000, eavesShare: [0.375 * 2500, 0.375 * 2500] }], roof = { ridge: 'x', overhang: 0, structure: 'ridge_beam' };
   near('purlins: load width of an eaves wall / span', tributary({ exterior: true, a: [0, 0], b: [10000, 0] }, strips, roof, rules.framing.roof) / 10000, 0.09375, 1e-9, 'two equal spans of D/4: 3/8 · D/4 = 0.09375 D');

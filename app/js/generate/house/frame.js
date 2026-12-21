@@ -136,6 +136,9 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (o.above !== false) A.screw([x, vm, topAt(w, x)], [0, 0, -1], { through: topAt(w, x) - Math.min(za0, zc0), receive: Math.min(za0, zc0) - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}` });
   };
   // what is taken: openings with their studs, backing studs
+  // a post on a header (openings.js postOverOpening) stands over its opening, its load beside it on the jack studs
+  const onHeader = posts.filter((j) => j.header && !j.gable);
+  posts = posts.filter((j) => !j.header && !j.jack);
   const taken = [...opens.map((o) => [o.u0 - kk(o), o.u1 + kk(o)]), ...[...backing, ...posts].map((j) => [j.u - j.half, j.u + j.half])];
   const free = (a) => a >= u0 + ts + 40 && a + ts <= u1 - ts - 40 && taken.every(([s, e]) => a + ts <= s - 5 || a >= e + 5);
   stud('End stud', 'endStud', u0, zs0, zs1);
@@ -151,7 +154,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   }
   // studs side by side under a post (ridge beam): as many as cover the post
   for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
-  for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, jacks: jacks(o), k: kk(o), sec });
+  for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
   removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 });
   return members;
@@ -262,7 +265,13 @@ function openingInLayer(h, A, o, c) {
   } else box('Head', 'head', V, e0, e1, zo1, zh1);
   const hv = Hd.kind === 'solid' ? [q - 1.5 * ts, q - 0.5 * ts] : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
   for (const [ue, d] of [[o.u0 - k, 1], [o.u1 + k, -1]]) for (const v of hv) for (const dz of [-Hd.depth / 4, Hd.depth / 4]) A.screw([ue, v, zo1 + Hd.depth / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header', pair: Hd.kind === 'flat' });
-  for (const cu of centres) if (cu - ts / 2 > e0 + 5 && cu + ts / 2 < e1 - 5 && zs1 - zh1 > 60) {
+  // studs side by side between the header and the top plate under a post that stands on the header
+  const over = (c.posts ?? []).map((j) => [Math.max(e0, j.u - j.half), Math.min(e1, j.u + j.half)]).filter(([x0, x1]) => x1 - x0 >= ts - 1);
+  for (const [x0, x1] of over) for (let a = x0; a + ts <= x1 + 1; a += ts) {
+    if (zs1 - zh1 <= 60 || stud('Post stud', 'postStud', a, zh1, zs1, { below: false }) === false) continue;
+    A.screw([a + ts / 2, hv[hv.length - 1], zh1 - Hd.depth], [0, 0, 1], { through: Hd.depth, receive: Math.min(400, zs1 - zh1), penetration: 60, type: Hd.depth > 100 ? 'structural_screw_8' : 'structural_screw_6', label: 'header – post stud (from below)' });
+  }
+  for (const cu of centres) if (cu - ts / 2 > e0 + 5 && cu + ts / 2 < e1 - 5 && zs1 - zh1 > 60 && over.every(([x0, x1]) => cu + ts / 2 <= x0 + 1 || cu - ts / 2 >= x1 - 1)) {
     if (stud('Cripple stud', 'crippleStud', cu - ts / 2, zh1, zs1, { below: false }) === false) continue;
     A.screw([cu, hv[hv.length - 1], zh1 - Hd.depth], [0, 0, 1], { through: Hd.depth, receive: Math.min(400, zs1 - zh1), penetration: 60, type: Hd.depth > 100 ? 'structural_screw_8' : 'structural_screw_6', label: 'header – cripple stud (from below)', pair: true });
   }

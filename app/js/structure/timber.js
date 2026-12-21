@@ -5,11 +5,12 @@
  * @param {any} S rules.structure
  * @param {{ cls: string, b: number, h: number, L: number, uls: number, ulsPermanent: number, G: number, Q: number,
  *   psi2: number, serviceClass: number, duration: string, limit: number, bearing: number, glulam?: boolean,
- *   below?: { b: number, cls: string } }} o
+ *   below?: { b: number, cls: string }, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[] }} o
  *   L: span (mm, between the centres of the supports) · uls/G/Q: line loads (kN/m) · limit: L/limit
  *   bearing: contact length at each support (mm); the beam ends flush outside and runs on inside (+30 mm one side)
  *   below: the member under the supports (a bottom plate on the floor, continuous support), checked for bearing too
  *   support: what the beam bears on, for the name of the check (default: the jack studs)
+ *   points: point loads (kN) at a (mm from the left support), e.g. a post standing on a header
  * @returns {{ ok: boolean, utilisation: number, governs: string, checks: any[] }}
  */
 export function beam(S, o) {
@@ -23,7 +24,13 @@ export function beam(S, o) {
   for (const [q, k, name] of [[o.uls, kmod, o.duration], [o.ulsPermanent, kmodP, 'permanent']]) {
     // a continuous member (a rafter over purlins, structure/continuous.js): L its longest span, the largest moment
     // o.moment · q L² (never taken below q L² / 8), shear o.shear · q L and support reaction o.reaction · q L
-    const M = Math.max(0.125, o.moment ?? 0.125) * q * o.L ** 2, V = (o.shear ?? 0.5) * q * o.L, Rb = (o.reaction ?? 0.5) * q * o.L;
+    // point loads (a post on a header): o.points [{ a (mm from the left support), uls, ulsPermanent (kN), G, Q }]
+    // add their largest moment P a b / L and their largest reaction P max(a, b) / L (summed: on the safe side)
+    const pts = (o.points ?? []).map((x) => ({ P: 1000 * (name === 'permanent' ? x.ulsPermanent : x.uls), a: Math.max(0, Math.min(o.L, x.a)) }));   // kN → N
+    // for the shear a point load within h of the edge of the support is disregarded (EN 1995-1-1 6.1.7(3), fig. 6.6)
+    const Mp = pts.reduce((t, x) => t + (x.P * x.a * (o.L - x.a)) / o.L, 0), Rp = pts.reduce((t, x) => t + (x.P * Math.max(x.a, o.L - x.a)) / o.L, 0);
+    const Vp = pts.filter((x) => Math.min(x.a, o.L - x.a) - o.bearing / 2 >= o.h).reduce((t, x) => t + (x.P * Math.max(x.a, o.L - x.a)) / o.L, 0);
+    const M = Math.max(0.125, o.moment ?? 0.125) * q * o.L ** 2 + Mp, V = (o.shear ?? 0.5) * q * o.L + Vp, Rb = (o.reaction ?? 0.5) * q * o.L + Rp;
     const fmd = (k * kh * m.f_m_k) / m.gamma_M, fvd = (k * m.f_v_k) / m.gamma_M, fc90d = (k * m.f_c_90_k) / m.gamma_M;
     const sm = M / W, tau = (1.5 * V) / (T.k_cr * A);
     const kc = T.k_c_90.discrete[o.glulam ? 'glulam' : 'solid'], sc90 = Rb / (o.b * (o.bearing + T.bearing_extra_mm));
@@ -39,8 +46,10 @@ export function beam(S, o) {
     }
   }
   // SLS: final deflection (EN 1995-1-1 2.2.3): w_G (1 + kdef) + w_Q (1 + psi2 · kdef)
-  const w = (q) => (5 * q * o.L ** 4) / (384 * m.E_0_mean * I);
-  const wFin = w(o.G) * (1 + kdef) + w(o.Q) * (1 + o.psi2 * kdef), wMax = o.L / o.limit;
+  // at midspan: a point load P at a (a ≤ L / 2) gives P a (3 L² − 4 a²) / (48 E I)
+  const wp = (P, a) => { const x = Math.min(a, o.L - a); return (P * 1000 * x * (3 * o.L ** 2 - 4 * x * x)) / (48 * m.E_0_mean * I); };
+  const w = (q, key) => (5 * q * o.L ** 4) / (384 * m.E_0_mean * I) + (o.points ?? []).reduce((t, x) => t + wp(x[key] ?? 0, Math.max(0, Math.min(o.L, x.a))), 0);
+  const wFin = w(o.G, 'G') * (1 + kdef) + w(o.Q, 'Q') * (1 + o.psi2 * kdef), wMax = o.L / o.limit;
   checks.push({ check: 'final deflection', ref: 'EN 1995-1-1 7.2', value: wFin, limit: wMax, u: wFin / wMax, unit: 'mm' });
   const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
   return { ok: top.u <= 1, utilisation: top.u, governs: top.check, checks, kmod, kh, kdef };

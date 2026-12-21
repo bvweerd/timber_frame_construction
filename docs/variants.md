@@ -147,12 +147,20 @@ carry less. The purlins need supports carried down to the foundation like the ri
 and on the interior walls across the ridge, studs under them, a pad in the slab – so they add posts rather than
 remove them.
 
-- **Where.** At equal spans of the rafter in plan. A purlin post that would stand in a door or window of a gable
-  wall (or of the wall under it in the storey below) moves the purlin by up to a quarter of a span, in steps of
-  100 mm (`purlin` in rules/structure.yaml); when no place is free, the opening is reported (move it). An interior
-  wall across the ridge carries a purlin only where it has no opening under the post and, on an upper storey, a wall
-  under it in the storey below; otherwise the purlin passes over it (the wall stops 20 mm under the beam, a backing
-  stud under each end of that low part).
+- **Where.** At equal spans of the rafter in plan, moved by up to a quarter of a span (steps of 100 mm, `purlin` in
+  rules/structure.yaml) to keep the posts clear of the doors and windows of the gable walls in every storey; a window
+  in the gable itself (storey and a half) is avoided first, as the purlin would run through its head. An interior
+  wall across the ridge carries a purlin where, on an upper storey, a wall of the storey below runs under the post;
+  otherwise the purlin passes over it (the wall stops 20 mm under the beam, a backing stud under each end of that
+  low part).
+- **A post over a door or window** (also of the ridge beam) stands on the header of the opening, which is sized for
+  the point load as well (P a b / L, its reaction and its deflection at midspan added to the line load; on the safe
+  side), with as many jack studs each side as the post load needs (`openings.js postOverOpening`). The load goes down
+  beside the opening: the king and jack studs, the studs under them in the storey below (or a header there in turn)
+  and a pad in the slab under each side – not under the post. Between the header and the top plate post studs stand
+  under the post. A post over a window in the gable stands on a header in the gable framing (2 × 45 or limträ in its
+  depth) on jack studs, with studs under them in the wall; when the header does not fit under the purlin, the window
+  is reported (make it lower or move it).
 - **Calculation.** The rafter runs from the eaves wall over the purlins to the ridge beam as a continuous beam on
   rigid supports (three-moment equation, unequal spans included): its largest moment (never taken below q L² / 8 of
   its longest span), its largest shear and its largest reaction over a purlin size it (EN 1995-1-1 6.1.5–6.1.7,
@@ -166,8 +174,9 @@ remove them.
   it there). Over each purlin a shallow notch (*hak*) or a wedge gives the rafter a full bearing; screws rafter –
   purlin and post – purlin with angle brackets as at the ridge. The roof framing plan (K-01) names the purlins
   (A, B on one side, C, D on the other), their spans and posts; the section labels a purlin.
-- **Limits.** Purlins parallel to the ridge on a rectangular strip; purlin posts over an opening (a header carrying a
-  point load) are not generated – the opening is reported. A purlin as solid timber is not offered yet.
+- **Limits.** Purlins parallel to the ridge on a rectangular strip. A post on an upper storey needs a wall under it
+  in the storey below: without one the purlin spans from gable to gable (in a storey and a half with an open ground
+  floor under the bedrooms that is too long – an error). A purlin as solid timber is not offered yet.
 
 ## Load-bearing interior walls
 

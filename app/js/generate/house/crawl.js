@@ -111,7 +111,7 @@ export function crawlSpace(h) {
   const S = rules.structure, walls = h.walls.filter((w) => !w.exterior && w.loadBearing).map((w) => {
     const A = F.ac(w.a), B = F.ac(w.b), line = h.lineLoads?.(w) ?? roofLine(h, w);
     if (Math.abs(A[1] - B[1]) > 1) { b.message('warning', `Crawl space: load-bearing wall ${w.id} runs along the joists – put a doubled joist under it (the engineer checks it); beam lines on piers are generated only under walls across the joists.`, 'crawl.wallAlong'); return null; }
-    const posts = (w.posts ?? []).map((p) => F.ac([w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u])[0]);
+    const posts = (w.posts ?? []).filter((p) => !p.header).map((p) => F.ac([w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u])[0]);
     return { id: w.id, c: A[1], a0: Math.min(A[0], B[0]), a1: Math.max(A[0], B[0]), G: line.G + (S.dead_loads.wall * h.H) / 1000, Q: line.Q, posts };
   }).filter(Boolean);
   const groups = bands(P).map((g) => ({ ...g, ...sizeBand(h, g, walls.filter((l) => l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1)) }));

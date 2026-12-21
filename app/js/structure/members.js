@@ -11,9 +11,12 @@ import { lineLoad } from './loads.js';
  * For each section from small to large, 1 to max_jacks jack studs under each end are tried: the result is the smallest
  * section and, for it, the fewest jack studs that pass.
  * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number },
- *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string }, duration?: string, psi2?: number }} o
+ *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string }, duration?: string, psi2?: number,
+ *   points?: { u: number, G: number, Q: number }[], minJacks?: number }} o
  *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm), plus gLine/qLine kN/m from a storey
- *   above · plate: the bottom plate under the jack studs · duration, psi2: when an imposed floor load is on it
+ *   above · plate: the bottom plate under the jack studs · duration, psi2: when an imposed floor load is on it ·
+ *   points: posts standing on the header, u from the left edge of the opening (mm), G and Q (kN, characteristic) ·
+ *   minJacks: at least this many jack studs (under a post the studs beside the opening carry it down)
  * @returns {{ kind: 'solid'|'glulam', depth: number, width: number, section: string, groups: string[], cls: string,
  *   jacks: number, L: number, length: number, result: any, ok: boolean, tried: number, load: any }}
  */
@@ -28,12 +31,14 @@ export function sizeHeader(o) {
   const anyGl = glulam.map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
   const candidates = choice === 'solid' ? solid : choice === 'glulam' ? gl : fixed ? [...solid, ...anyGl].filter((c) => c.section === choice) : [...solid, ...gl];
   let last = null, tried = 0;
-  for (const c of candidates) for (let jacks = 1; jacks <= H.max_jacks; jacks++) {
+  for (const c of candidates) for (let jacks = o.minJacks ?? 1; jacks <= Math.max(H.max_jacks, o.minJacks ?? 1); jacks++) {
     tried++;
     const L = opening + jacks * ts, length = opening + 2 * jacks * ts;     // span between the centres of the jack groups
     const density = cat.density(c.groups[0]), gSelf = (c.width * c.depth * 1e-6 * density * 9.81) / 1000;   // kN/m
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
-    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate });
+    // a post on the header (o.points: u from the left edge of the opening, G and Q in kN): at u + half a jack group
+    const points = (o.points ?? []).map((x) => { const p = lineLoad(S, { g: 0, q: 0, width: 0, gLine: x.G, qLine: x.Q, safetyClass: o.safetyClass }); return { a: x.u + (jacks * ts) / 2, uls: p.uls, ulsPermanent: p.ulsPermanent, G: x.G, Q: x.Q }; });
+    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate, points });
     last = { ...c, jacks, L, length, result, ok: result.ok, tried, load };
     if (result.ok) return last;
     // more jack studs only help the bearing: stop adding them when something else fails

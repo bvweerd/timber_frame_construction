@@ -98,7 +98,8 @@ export function thickenings(h) {
     out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok });
     report(b, `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`);
   }
-  for (const w of h.walls) for (const p of w.posts ?? []) {
+  // a post on a header carries down beside the opening (its jack entries): no pad under the post itself
+  for (const w of h.walls) for (const p of (w.posts ?? []).filter((x) => !x.header)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), lg = line.G + (St.dead_loads.wall * h.H) / 1000;
     const G0 = p.G ?? p.N / (gd * 1.35), Q0 = p.Q ?? 0, t = frameT(w);
     const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; return { B, G, Q, checks: checks(G, Q, (B / 1000) ** 2, w.exterior ? B - t : (B - t) / 2) }; });

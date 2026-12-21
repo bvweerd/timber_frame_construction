@@ -7,8 +7,9 @@
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
 import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
-import { spacedPositions } from '../layout.js';
-import { sizeMember } from '../../structure/members.js';
+import { spacedPositions, reportHeader } from '../layout.js';
+import { sizeMember, sizeHeader } from '../../structure/members.js';
+import { postOverOpening } from './openings.js';
 import { continuousBeam } from '../../structure/continuous.js';
 import { studPack } from '../../structure/timber.js';
 import { wallAbove } from './storey.js';
@@ -249,32 +250,47 @@ function rafterSpans(sup, joints = []) {
 /**
  * Where the purlins of a strip go: per side n purlins at equal spans of the rafter in plan, each moved by up to
  * max_shift of a span (steps of shift_step_mm) when its post on a gable wall (or the wall under it in the storey
- * below) would stand in a door or window (clearance_mm); an inner wall only carries a purlin where it has no opening. Plan distances from the wall line, from the eaves up: { [-1]: [...], [1]: [...] }.
+ * below) would stand in a door or window (clearance_mm); where none is clear, the post stands on a header over the opening (openings.js postOverOpening). Plan distances from the wall line, from the eaves up: { [-1]: [...], [1]: [...] }.
  */
 function purlinPlaces(h, R, s, n) {
   const P = h.rules.structure.purlin, D = s.c1 - s.c0, Lp = D / 2 / (n + 1), out = {};
   const steps = [0];
   for (let x = P.shift_step_mm; x <= P.max_shift * Lp + 0.5; x += P.shift_step_mm) steps.push(x, -x);
+  // a window in the gable under the end of the purlin is in its way (the purlin would run through its head); a
+  // door or window in a wall under a post is not (a header carries the post) but is avoided where it can be
+  // the walls across the ridge, gable walls and interior walls, in every storey
+  const across = [...new Set([s.a0, s.a1, ...(h.levels ?? [h]).flatMap((lv) => lv.walls).map((w) => [R.F.ac(w.a), R.F.ac(w.b)]).filter(([A, B]) => Math.abs(A[0] - B[0]) < 1 && A[0] > s.a0 + 600 && A[0] < s.a1 - 600).map(([A]) => Math.round(A[0]))])];
   for (const sd of [-1, 1]) out[sd] = [...Array(n)].map((_, j) => {
-    const d0 = (j + 1) * Lp, clash = (c) => [s.a0, s.a1].some((a) => postClash(h, R, { ...s, a0: a, a1: a }, c, P.clearance_mm));
-    const d = steps.map((x) => d0 + x).find((d) => !clash(sd < 0 ? s.c0 + d : s.c1 - d));
-    return d ?? d0;
+    const d0 = (j + 1) * Lp, cost = (x) => {
+      const c = sd < 0 ? s.c0 + d0 + x : s.c1 - d0 - x, k = across.map((a) => postClash(h, R, { ...s, a0: a, a1: a }, c, P.clearance_mm));
+      return k.reduce((t, y) => t + 100 * y.gable + y.wall, 0) + Math.abs(x) / 1e5;
+    };
+    return d0 + steps.reduce((best, x) => (cost(x) < cost(best) ? x : best), 0);
   });
   return out;
 }
 
-/** Would a post at c on a wall across the ridge of strip s (in any storey) stand in a door or window of that wall? */
+/**
+ * The doors and windows of the walls across the ridge of strip s (in any storey) that a post at c would stand in or
+ * over: { gable: windows in the gable above the wall, wall: doors and windows in the walls, each 1 under its middle
+ * and less towards its sides }.
+ */
 function postClash(h, R, s, c, clear) {
+  const out = { gable: 0, wall: 0 };
   for (const lv of h.levels ?? [h]) {
     const list = lv.openingList ?? h.project.building.openings ?? [];
     for (const w of lv.walls) {
       const A = R.F.ac(w.a), B = R.F.ac(w.b);
       if (Math.abs(A[0] - B[0]) > 1 || A[0] < s.a0 - 1 || A[0] > s.a1 + 1 || c < Math.min(A[1], B[1]) || c > Math.max(A[1], B[1])) continue;
       const u = Math.abs(c - A[1]);
-      if (list.some((o) => o.wall === w.id && Math.abs(w.len / 2 + o.centre - u) < o.width / 2 + clear)) return true;
+      // a door or window: the nearer the post to its middle, the heavier the header (1 in the middle, 0 at the clearance)
+      for (const o of list) {
+        const x = Math.abs(w.len / 2 + o.centre - u), r = o.width / 2 + clear;
+        if (o.wall === w.id && x < r) { if (o.gable) out.gable++; else out.wall += 1 - x / r; }
+      }
     }
   }
-  return false;
+  return out;
 }
 
 /**
@@ -300,10 +316,10 @@ function lineBeam(h, R, s, line, common) {
   const { b, loads } = h, S = h.rules.structure, cat = b.cat, { c, title } = line;
   const ends = [s.a0, s.a1].map((a) => wallAcross(h, R.F, a, c));
   if (ends.some((x) => !x)) { b.message('error', `${title}, roof strip ${s.id + 1}: no wall under the ${ends[0] ? 'end' : 'start'} of the ${line.kind === 'ridge' ? 'ridge beam' : 'purlin'} (${R.F.xy(ends[0] ? s.a1 : s.a0, c).map(Math.round).join(', ')}); choose trusses or put a wall there.`, 'roof.post'); return null; }
-  // inner supports: a wall across the ridge under the beam, with no door or window where the post stands (a purlin),
-  // on an upper storey with a wall under the post in the storey below
+  // inner supports: a wall across the ridge under the beam (over a door: on its header), on an upper storey with a
+  // wall under the post in the storey below
   const inner = h.walls.filter((w) => !w.exterior && !ends.includes(w) && w.userLoadBearing !== false).map((w) => ({ w, a: R.F.ac(w.a)[0] }))
-    .filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, c) === w && carried(h, R, a, c) && (line.kind === 'ridge' || !postClash(h, R, { ...s, a0: a, a1: a }, c, S.purlin.clearance_mm)));
+    .filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, c) === w && carried(h, R, a, c));
   // the beam fits between the rafters and the wall plate: no deeper than the room under the rafters there
   const room = beamTop(s, h, R, c, 90) - h.H - 100;
   if (line.kind === 'purlin') line = { ...line, choice: line.choice.filter((g) => g.depth <= beamTop(s, h, R, c, g.width) - h.H - 100) };
@@ -345,9 +361,11 @@ function linePosts(h, R, s, l, glulam) {
     const L = h.knee && !w.exterior && beam ? beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0) - 2 * ts : undefined;
     const nS = postStuds(h, w, N, Math.ceil((post?.depth ?? 90) / 45), L);
     const name = postName(s, i, sup.length, w, h.strips.length, l.letter);
-    w.posts = [...(w.posts ?? []), { u: ua, half: (nS * 45) / 2, wall: name, N, G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }];
+    // over a door or window of the wall, or a window in the gable above it: on a header (openings.js)
+    const entries = postOverOpening(w, { u: ua, half: (nS * 45) / 2, wall: name, N, G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, w, x, 2, L), (post?.depth ?? 90) / 2);
+    w.posts = [...(w.posts ?? []), ...entries];
     w.loadBearing = w.loadBearing || !w.exterior;
-    return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w, name };
+    return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w, name, ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
   });
 }
 
@@ -456,6 +474,8 @@ function rafterRoof(h, R, g, info, members) {
   const zb = zU(cm - bw / 2);                                       // top of the beam: under the rafters at its faces
   const STRUCT = { groups: ['structural'] };
   if (zb - bd < H + 200) b.message('error', `Ridge beam, roof strip ${s.id + 1}: limträ ${info.beam.section} does not fit under the ridge (pitch ${R.pitch}°); choose trusses or a steeper roof.`, 'roof.beam');
+  // the windows in the exposed gables first: a post over one stands on its header (p.zFoot)
+  const winsAt = [0, 1].map((e) => (s.ends[e] ? [] : gableWindows(h, R, g, e)));
   // the ridge beam and the purlins (åsar) on their posts: each beam under the lower edge of the rafters over it
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
   for (const l of info.lines) {
@@ -472,9 +492,10 @@ function rafterRoof(h, R, g, info, members) {
         for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * lw / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `wall ${p.w.id} – ${what}` });
         continue;
       }
-      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section ?? '90x135', [p.a0, c - p.pd / 2, H], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
+      const zf = p.zFoot ?? H;
+      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section ?? '90x135', [p.a0, c - p.pd / 2, zf], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
       for (const dc of [-1, 1].map((k) => (k * Math.min(p.pd, lw)) / 4)) {
-        A.screw([p.a0 + p.pw / 2, c + dc, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 40, type: 'structural_screw_6', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – top plate (toe screws + angle brackets)` });
+        A.screw([p.a0 + p.pw / 2, c + dc, zf + 40], [0, 0, -1], { through: 40, receive: p.zFoot ? 90 : 45, penetration: 40, type: 'structural_screw_6', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'} (toe screws + angle brackets)` });
         A.screw([p.a0 + p.pw / 2, c + dc, zt - ld - 40], [0, 0, 1], { through: 40, receive: ld, penetration: 100, type: 'structural_screw_8', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what} (toe screws + angle brackets)` });
       }
       for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what}` });
@@ -504,12 +525,12 @@ function rafterRoof(h, R, g, info, members) {
   for (const e of [0, 1]) {
     if (s.ends[e]) continue;
     const a = e === 0 ? xs[0] : xs[xs.length - 1], posts = info.lines.map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1] }));
-    const wins = gableWindows(h, R, g, e);
-    for (const o of wins) gableWindow(h, R, g, a, o, hr);
+    const wins = winsAt[e];
+    for (const o of wins) gableWindow(h, R, g, a, o, hr, e);
     for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
       const c0 = c - 22.5, c1 = c + 22.5;
       if (posts.some(({ c: pc, p }) => c1 > pc - p.pd / 2 - 10 && c0 < pc + p.pd / 2 + 10)) continue;
-      if (wins.some((o) => c1 > o.c0 - 55 && c0 < o.c1 + 55)) continue;
+      if (wins.some((o) => c1 > o.c0 - 45 * o.jacks - 55 && c0 < o.c1 + 45 * o.jacks + 55)) continue;
       const zt = Math.min(zU(c0), zU(c1));
       if (zt - H < 150) continue;
       A.part('Gable stud', '45x95', [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
@@ -533,32 +554,70 @@ function gableWindows(h, R, g, e) {
     if (Math.abs(aw - a) > 1) continue;
     o.placed = true;
     const c0 = c - o.width / 2, c1 = c + o.width / 2, z0 = H, z1 = H + (o.height ?? 1200);
-    const posts = (R.strip.get(s.id)?.lines ?? []).map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1], ridge: l.kind === 'ridge' }));
-    if (Math.min(zU(c0 - 45), zU(c1 + 45)) < z1 + 95 + 50) { b.message('error', `Gable window ${o.id}: its head at ${Math.round(z1 - H)} mm above the wall plate does not fit under the sloping roof there; make it lower or move it to the middle of the gable.`, 'opening.gable'); continue; }
-    const hit = posts.find(({ c: pc, p }) => c1 + 45 > pc - p.pd / 2 - 10 && c0 - 45 < pc + p.pd / 2 + 10);
+    const posts = (R.strip.get(s.id)?.lines ?? []).map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1], ridge: l.kind === 'ridge', title: l.title, under: Math.min(zU(l.c - l.beam.width / 2), zU(l.c + l.beam.width / 2)) - l.beam.depth }));
+    // a post over the window (linePosts → openings.js postOverOpening) stands on a header that carries it, with a
+    // king (trimmer) stud and jack studs each side, as many as the studs under them in the wall below
+    const on = posts.filter(({ p }) => p.gable === o.id), S = h.rules.structure;
+    // the header runs under the whole post: jack studs out to its faces
+    const minJacks = Math.max(1, ...(w.posts ?? []).filter((x) => x.wall.includes(`(beside gable window ${o.id},`)).map((x) => Math.round((2 * x.half) / 45) - 1),
+      ...on.map(({ c: pc, p }) => Math.ceil(Math.max(c0 - (pc - p.pd / 2), pc + p.pd / 2 - c1, 0) / 45)));
+    const hd = on.length ? sizeHeader({ S, cat: b.cat ?? h.b.cat, choice: 'auto', opening: o.width, wallDepth: 95, ts: 45, minJacks, load: { g: 0, q: 0, width: 0 }, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, points: on.map(({ c: pc, p }) => ({ u: pc - c0, G: p.G ?? 0, Q: p.Q ?? 0 })) }) : null;
+    const j = hd ? hd.jacks : 0, depth = hd?.depth || 95;
+    if (Math.min(zU(c0 - 45 * (j + 1)), zU(c1 + 45 * (j + 1))) < z1 + depth + 50) { b.message('error', `Gable window ${o.id}: its head at ${Math.round(z1 - H)} mm above the wall plate does not fit under the sloping roof there${hd ? ` with the header that carries the ${on.map((x) => x.title.replace(/^./, (ch) => ch.toLowerCase())).join(' and the ')}` : ''}; make it lower or move it to the middle of the gable.`, 'opening.gable'); continue; }
+    const low = on.find((x) => x.under - (z1 + depth) < 100);
+    if (low) { b.message('error', `Gable window ${o.id}: the ${low.title.replace(/^./, (ch) => ch.toLowerCase())} ends over it, and its head with a header ${hd.section} under the post does not fit below the ${low.ridge ? 'ridge beam' : 'purlin'} (${Math.round(low.under - z1)} mm from the head to its underside); make the window lower or move it clear of the post.`, 'opening.gable'); continue; }
+    const hit = posts.find(({ c: pc, p }) => p.gable !== o.id && c1 + 45 * (j + 1) > pc - p.pd / 2 - 10 && c0 - 45 * (j + 1) < pc + p.pd / 2 + 10);
     if (hit) { b.message('error', hit.ridge ? `Gable window ${o.id} is where the post of the ridge beam stands; move it to one side of the middle.` : `Gable window ${o.id} is where the post of a purlin stands; move it clear of the post.`, 'opening.gable'); continue; }
-    if (c0 - 45 < s.c0 + 200 || c1 + 45 > s.c1 - 200) { b.message('error', `Gable window ${o.id} does not fit in the gable of wall ${o.wall}.`, 'opening.gable'); continue; }
-    out.push({ o, w, c0, c1, z0, z1 });
+    if (c0 - 45 * (j + 1) < s.c0 + 200 || c1 + 45 * (j + 1) > s.c1 - 200) { b.message('error', `Gable window ${o.id} does not fit in the gable of wall ${o.wall}.`, 'opening.gable'); continue; }
+    for (const { p } of on) p.zFoot = z1 + depth;
+    out.push({ o, w, c0, c1, z0, z1, header: hd, jacks: j, on });
   }
   return out;
 }
 
-/** A window in the gable framing: trimmer studs to the end rafter, a header, cripple studs above it. */
-function gableWindow(h, R, g, a, win, hr) {
-  const { s, zU } = g, A = R.A, { c0, c1, z1 } = win, H = h.H, STRUCT = { groups: ['structural'] };
+/**
+ * A window in the gable framing: trimmer studs to the end rafter, a header, cripple studs above it. Under a post (a
+ * purlin over the window): a header sized for its point load on jack studs, the post on the header.
+ */
+function gableWindow(h, R, g, a, win, hr, e) {
+  const { s, zU } = g, A = R.A, { c0: w0, c1: w1, z1, jacks: j, header: hd } = win, H = h.H, STRUCT = { groups: ['structural'] };
+  const c0 = w0 - 45 * j, c1 = w1 + 45 * j;                 // the header runs over the jack studs
   const stud = (name, role, x0, x1, za, zb, key) => A.part(name, '45x95', [[a, x0, za], [a, x1, za], [a, x1, zb(x1)], [a, x0, zb(x0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: `rule:roof.${role}`, element: `roof/${s.id}/gable/${win.o.id}/${key}`, length: Math.max(zb(x0), zb(x1)) - za, note: role === 'gableTrimmer' ? 'top cut sloping under the rafter' : undefined });
+  if (hd) {
+    reportHeader(h.b, { id: win.o.id, wall: win.o.wall, width: win.o.width, header: 'auto' }, hd, `, with the ${win.on.map((x) => x.title.replace(/^./, (ch) => ch.toLowerCase())).join(' and the ')} on it`);
+    for (let i = 0; i < j; i++) for (const [x0, d] of [[w0 - 45 * (i + 1), -1], [w1 + 45 * i, 1]]) {
+      stud('Gable jack stud', 'gableJack', x0, x0 + 45, H, () => z1, `jack${d}${i}`);
+      A.screw([a + 22.5, x0 + 22.5, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
+      // through the stud outside it (the next jack or the trimmer) into the jack
+      for (const dz of [-300, 0, 300]) A.screw([a + 22.5, d < 0 ? x0 - 45 : x0 + 90, (H + z1) / 2 + dz], [0, -d, 0], { through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'gable stud – jack stud', pair: true });
+    }
+    // 2 × 45 on edge or limträ, in the depth of the gable framing (inward from the end rafter)
+    const plies = hd.kind === 'solid' ? 2 : 1, t = hd.kind === 'solid' ? 45 : hd.width;
+    for (let k = 0; k < plies; k++) {
+      const a0 = e === 0 ? a + k * t : a + 45 - (k + 1) * t;
+      if (k) for (let x = c0 + 150; x < c1 - 100; x += 300) for (const dz of [-hd.depth / 4, hd.depth / 4]) A.screw([e === 0 ? a0 + t : a0, x, z1 + hd.depth / 2 + dz], [e === 0 ? -1 : 1, 0, 0], { through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'gable window header – ply (nailed together)' });
+      A.part(hd.kind === 'solid' ? 'Gable window header' : 'Gable window header (limträ)', hd.section, [[a0, c0, z1], [a0, c1, z1], [a0, c1, z1 + hd.depth], [a0, c0, z1 + hd.depth]], [1, 0, 0], [0, 1, 0], { groups: hd.groups, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header/${k}`, note: `carries the ${win.on.map((x) => x.title.replace(/^./, (ch) => ch.toLowerCase())).join(' and the ')} (point load)` });
+    }
+  }
+  // a trimmer under the end of a purlin (or the ridge beam) stops under it, flat
+  const beams = (R.strip.get(s.id)?.lines ?? []).map((l) => ({ lo: l.c - l.beam.width / 2, hi: l.c + l.beam.width / 2, z: Math.min(zU(l.c - l.beam.width / 2), zU(l.c + l.beam.width / 2)) - l.beam.depth }));
   for (const [i, x0] of [[0, c0 - 45], [1, c1]]) {
-    stud('Gable trimmer stud', 'gableTrimmer', x0, x0 + 45, H, zU, `trimmer${i}`);
+    const under = beams.find((m) => x0 + 45 > m.lo - 1 && x0 < m.hi + 1);
+    stud('Gable trimmer stud', 'gableTrimmer', x0, x0 + 45, H, under ? () => under.z : zU, `trimmer${i}`);
     A.screw([a + 22.5, x0 + 22.5, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
-    A.screw([a + 22.5, x0 + 22.5, zU(x0 + 22.5) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
+    if (under) A.screw([a + 22.5, x0 + 22.5, under.z - 40], [0, 0, 1], { through: 40, receive: 90, penetration: 40, type: 'structural_screw_6', label: 'gable stud – beam (toe screws)' });
+    else A.screw([a + 22.5, x0 + 22.5, zU(x0 + 22.5) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
   }
   // the end rafter spans over the window: the header only closes the frame for the window and the cladding
-  A.part('Gable window header', '45x95', [[a, c0, z1], [a, c1, z1], [a, c1, z1 + 95], [a, c0, z1 + 95]], [1, 0, 0], [0, 1, 0], { ...STRUCT, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header`, note: 'not load-bearing: the end rafter spans over the window' });
-  for (const [x, d] of [[c0 - 45, 1], [c1 + 45, -1]]) A.screw([a + 22.5, x, z1 + 47], [0, d, 0], { through: 45, receive: 95, penetration: 50, type: 'structural_screw_5', label: 'gable trimmer – header', pair: true });
+  if (!hd) A.part('Gable window header', '45x95', [[a, c0, z1], [a, c1, z1], [a, c1, z1 + 95], [a, c0, z1 + 95]], [1, 0, 0], [0, 1, 0], { ...STRUCT, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header`, note: 'not load-bearing: the end rafter spans over the window' });
+  const zh = z1 + (hd?.depth || 95);
+  for (const [x, d] of [[c0 - 45, 1], [c1 + 45, -1]]) for (const dz of hd ? [-hd.depth / 4, hd.depth / 4] : [0]) A.screw([a + 22.5, x, (z1 + zh) / 2 + dz], [0, d, 0], { through: 45, receive: hd ? c1 - c0 : 95, penetration: 50, type: hd ? 'structural_screw_6' : 'structural_screw_5', label: 'gable trimmer – header', pair: !hd });
+  // cripple studs above the header, clear of the posts that stand on it
+  const feet = (win.on ?? []).map(({ c: pc, p }) => [pc - p.pd / 2 - 5, pc + p.pd / 2 + 5]);
   for (let c = c0 + 300; c < c1 - 100; c += 600) {
-    if (zU(c - 22.5) - (z1 + 95) < 150) continue;
-    stud('Gable cripple stud', 'gableCripple', c - 22.5, c + 22.5, z1 + 95, zU, `cripple${Math.round(c)}`);
-    A.screw([a + 22.5, c, z1 + 95 + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'cripple stud – header (toe screws)' });
+    if (zU(c - 22.5) - zh < 150 || feet.some(([x0, x1]) => c + 22.5 > x0 && c - 22.5 < x1)) continue;
+    stud('Gable cripple stud', 'gableCripple', c - 22.5, c + 22.5, zh, zU, `cripple${Math.round(c)}`);
+    A.screw([a + 22.5, c, zh + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'cripple stud – header (toe screws)' });
   }
 }
 
@@ -622,7 +681,7 @@ function gables(h, R, g, out) {
   for (const e of [0, 1]) {
     const a = e === 0 ? s.a0 : s.a1, dir = e === 0 ? -1 : 1;
     let m2 = 0;
-    const wins = R.ridgeBeam ? gableWindows({ ...h, b: { message() {} } }, R, g, e) : [];
+    const wins = R.ridgeBeam ? gableWindows({ ...h, b: { message() {}, cat: h.b.cat } }, R, g, e) : [];
     for (const q0 of exposure(h, R, g, e)) {
       // around the gable windows: strips beside them and the piece above each
       const cs = [...new Set([Math.min(...q0.map((p) => p[0])), ...wins.flatMap((x) => [x.c0, x.c1]), Math.max(...q0.map((p) => p[0]))])].sort((x, y) => x - y);

@@ -64,7 +64,7 @@ function studs(h, q, gd, members) {
   // studs under the posts of a ridge beam: the beam reaction on as many studs as stand under the post
   for (const wall of h.walls.filter((x) => x.posts?.length)) {
     const l = members.get(wall.id).refLayer, [ts, depth] = l.stud.split('x').map(Number);
-    for (const p of wall.posts) {
+    for (const p of wall.posts.filter((x) => !x.header)) {
       const n = Math.round((2 * p.half) / ts), N = p.N ?? 0, cls = 'C24';
       if (!N) continue;
       const r = stud(S, { cls, b: n * ts, h: depth, L: p.L ?? h.H - 2 * ts, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }], plate: { cls } });
