@@ -3,7 +3,8 @@
 // strip under every nosing so the open rise stays under 100 mm. Two ways to carry the treads:
 // - 'site' (default): housed treads (*inspårade plansteg*), the joiner's way: limträ stringers with a routed housing
 //   of `housing_mm` for each tread, the tread glued in and screwed through the stringer into its ends, the stringers
-//   pulled together by M10 tie rods under a few treads. The stringer must be deep enough to hold the housing with
+//   held together by the glued treads and the child-safety strips, both screwed through the stringers into their ends
+//   (no tie rods in sight). The stringer must be deep enough to hold the housing with
 //   wood above the nosing and below the back of the tread: ± 233 mm at 36°, so limträ 56 × 270 (45 × 220 is too shallow).
 // - 'cut': cut stringers (*sågade vangstycken*) of konstruktionsvirke 45 × 220 C24, the treads on the
 //   seats, glued and screwed from above (holes plugged). A cut 45 × 220 keeps a throat of only ± 72 mm under the
@@ -166,6 +167,8 @@ export function buildStairs(h, fl, hU) {
     if (sh > 0) {
       A.box('Stair child-safety strip', T.strip, [a0, ts, zt - tt - sh], [a0 + strip[0], W - ts, zt - tt], { groups: ['structural'], rip: sh, origin: 'rule:storey.stairs', element: `stairs/strip/${i}`, note: `under the nosing: the open rise ${Math.round(rise - tt - sh)} mm (≤ 100)` });
       for (const c of along(ts, W - ts)) scr([a0 + strip[0] / 2, c, zt - tt - sh], [0, 0, 1], { through: sh, receive: tt, penetration: 30, type: 'structural_screw_5', label: 'stair strip – tread, from below (+ glue)' });
+      // housed: the strip ties the stringers too, a screw through each stringer into its end (hole plugged)
+      if (!solid) for (const [c, d] of [[0, 1], [W, -1]]) scr([a0 + strip[0] / 2, c, zt - tt - sh / 2], [0, d, 0], { through: ts, receive: inner, penetration: 70, type: 'structural_screw_5', label: 'stair stringer – strip end (+ glue), hole plugged' });
     }
   }
   // the stringers: angle brackets to the header at the top and to the floor at the bottom
@@ -176,7 +179,6 @@ export function buildStairs(h, fl, hU) {
     b.angleBracket({ c: A.p(60, c, 0), nA: A.d(0, 0, 1), nB: A.d(0, s, 0), note: `stair stringer to the floor${slab ? ' (2 expansion anchors)' : ' (screws into the floor joists)'}` });
   }
   if (slab) b.item('expansion_bolt', solid ? cut.anchors : 4, solid ? 'bottom plates of the stair walls to the slab' : 'stair stringers to the slab');
-  if (!solid) b.item('threaded_rod_m10', Math.max(3, Math.ceil((n - 1) / 5)), 'tie rods under the treads (top, middle, bottom) through both stringers, cut to the width, nuts let in and plugged');
   b.item('wood_glue_pu', 1, `stair: treads${solid ? '' : ' in the housings'} and strips glued`);
   // guarding: a railing along every open side of the flight, a handrail on the wall where a side is against one
   const slope = Math.hypot(run + nos, Htot) / 1000;

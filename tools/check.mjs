@@ -87,7 +87,7 @@ for (const sk of [1.0, 2.0]) {
     if (Math.abs(S.n * S.rise - S.Htot) > 0.5) fails.push('stairs: the risers do not add up to the floor height');
     if (S.headroom < T.headroom_mm) fails.push(`stairs: headroom ${Math.round(S.headroom)} mm`);
     const n = (name) => r.parts.filter((d) => d.name === name && !d.of).length;
-    if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || S.stringer.kind !== 'glulam' || !S.housing || r.items.every((x) => x.id !== 'threaded_rod_m10')) fails.push('stairs: not 2 housed limträ stringers with n − 1 treads and tie rods');
+    if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || S.stringer.kind !== 'glulam' || !S.housing || r.items.some((x) => x.id === 'threaded_rod_m10')) fails.push('stairs: not 2 housed limträ stringers with n − 1 treads and tie rods');
     if (r.items.some((x) => x.id === 'stair_straight')) fails.push('stairs: a bought stair next to the one built on site');
   }
   const g = project.twoStorey(); g.building.stairs = 'cut';

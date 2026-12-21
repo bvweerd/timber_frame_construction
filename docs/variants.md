@@ -72,7 +72,7 @@ default, limträ stringers with housed treads; `cut`, cut stringers of konstrukt
     the model a cut stringer is its throat plus a tooth per tread (`of` the throat: one board in the lists).
   - `site` (default): housed treads (*inspårade plansteg*), as a joiner makes them: limträ GL30c stringers, a routed
     housing of 12 mm for each tread end, the tread glued in and screwed through the stringer into its ends (plugged),
-    M10 tie rods under the top, middle and bottom treads. Across the stringer a tread takes depth · sin α + thickness ·
+    the treads and child-safety strips tie the stringers (no tie rods). Across the stringer a tread takes depth · sin α + thickness ·
     cos α; with 20–50 mm of wood above the nosing and 15 below the tread that is ± 233–253 mm at 36° and a 280 deep
     tread (BBR: going ≥ 250), so 56 × 270 (45 × 220 is too shallow). A steeper stair with shallower treads (a Dutch
     stair: 220 × 40 at ± 45° takes ± 184 mm) does fit a 225 board.

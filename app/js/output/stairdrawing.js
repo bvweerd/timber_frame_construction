@@ -106,7 +106,7 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
   const ny = tableY + 15 + rows.length * 13 + 8;
   const notes = [
     solid ? t('Mark the seats and risers with a framing square, saw them out and copy the first stringer; treads glued and screwed from above into the seats (holes plugged), strips from below.') : t('Route the housings with a template (plunge router); treads glued in and screwed through the stringers into their ends (holes plugged); strips from below.'),
-    solid ? t('Each stringer on its stud wall, screwed up through the top plate; bottom plates anchored to the floor; an angle bracket to the header; railing along the open sides. The walls can be clad as a closet.') : t('M10 tie rods under the top, middle and bottom treads pull the stringers together; angle brackets to the header and the floor; railing along the open sides.'),
+    solid ? t('Each stringer on its stud wall, screwed up through the top plate; bottom plates anchored to the floor; an angle bracket to the header; railing along the open sides. The walls can be clad as a closet.') : t('Treads and child-safety strips tie the stringers together: glued, screwed through the stringers into their ends; angle brackets to the header and the floor; railing along the open sides.'),
     t('Planning basis: the joiner checks the rise on site from the finished floors (flooring adds to both).'),
   ];
   const per = Math.max(40, Math.floor((Wd - 2 * pad) / 4.6)), lines = notes.flatMap((n) => n.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > per) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']));
