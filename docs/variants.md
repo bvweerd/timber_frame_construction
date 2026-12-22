@@ -386,7 +386,7 @@ insulation outside the edge (*markisolering*) is the engineer's (open work).
 | Hall with corridor | 2.15 × 3.28 and a corridor 1.30 wide | ± 15 | front door north, the loft ladder in its ceiling |
 | Storage | 1.18 × 1.30 | 1.5 | at the end of the corridor |
 
-Interior doors 10M (1000 rough opening: a free passage over 0.8 m, BBR 3:143 for accessibility), storage 800. The
+Interior doors 10M (1000 rough opening: a free passage over 0.8 m; checked against BFS 2024:12 1 kap. 6 §, 0.76 m), storage 800. The
 main glazing faces south; north only the kitchen, the front door and two small windows. Every room check passes
 (bedrooms ≥ 7 m² and ≥ 2.4 m wide, daylight, doors, a room for the heat pump).
 

@@ -32,13 +32,13 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
-- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): a raised heel (*förhöjd fot*)
-  on the trusses – the 600 mm of loose-fill thins out towards the eaves under the top chords, while the U-value counts
-  it full over the whole ceiling; thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
+- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): factory trusses with a raised
+  heel (*förhöjd fot*; the raised heel exists for site-built trusses only, and the loft does not go over those yet) –
+  the 600 mm of loose-fill thins out towards the eaves, while the U-value counts it full over the whole ceiling; thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
   heating power and the frost depth with the ground insulation outside the slab edge (*markisolering*, SS-EN ISO
-  13793); the ducts and units of FTX and the outdoor unit of the heat pump; the accessibility rules of BBR 3:1 checked
-  (free circle 1.5 m in the bathroom, door widths) rather than drawn by hand; a wall with U ≈ 0.10 – the generated
+  13793); the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
+  turning circle, door passages and the bathroom size are checked, BFS 2024:12); a wall with U ≈ 0.10 – the generated
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
 - **Storage loft – what is left**: over site-built trusses, on a plan with more than one roof strip, a floor over
