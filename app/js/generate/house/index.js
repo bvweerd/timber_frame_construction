@@ -18,7 +18,7 @@ import { roofSafety } from './roofsafety.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
 import { electrical } from './electrical.js';
-import { checkType, windowHeight } from '../common.js';
+import { checkType, windowHeight, siteClimate } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
@@ -85,6 +85,7 @@ export function generateHouse(project, rules0, b) {
   }
   const roof = buildRoof(hRoof, R, members);
   if (R.ok) { drainage(h, hRoof, R, roof); roofSafety(h, hRoof, R, roof); }
+  siteClimate(b, h.rules, h.project.site ?? {}, true);
   stability(h, roof, members);
   physics(h, roof, members);
   for (const lv of levels) houseUnits(lv);

@@ -11,9 +11,14 @@ import { threeHinged } from '../app/js/generate/house/tieroof.js';
 import { solveTruss } from '../app/js/structure/truss.js';
 import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
-import { heatingNeed, primaryEnergy } from '../app/js/physics/energy.js';
+import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
+{
+  // the limits of BFS 2026:9 bilaga 2 tabell 1 by hand (Atemp bound exclusive): 89.9 m², Fgeo 1.1: 20 + 88; 90 m²: 19 + 83.6; 130 m²: 18 + 79.2
+  const E = rules.physics.energy_rules.bfs2026.ep_limits;
+  for (const [A, want] of [[89.9, 108], [90, 102.6], [130, 97.2]]) if (Math.abs(epLimit(E, A, 1.1) - want) > 1e-9) throw new Error(`Etal limit for ${A} m²: ${epLimit(E, A, 1.1)}, expected ${want}`);
+}
 const S = rules.structure, fails = [], rows = [];
 const near = (name, got, want, tol, source) => {
   const ok = Math.abs(got - want) <= tol;
@@ -24,18 +29,22 @@ const near = (name, got, want, tol, source) => {
 // snow: shape coefficient of a pitched roof (EN 1991-1-3 table 5.2) and s = mu1 · Ce · Ct · sk
 for (const [a, m] of [[15, 0.8], [27, 0.8], [30, 0.8], [45, 0.4], [60, 0]]) near(`mu1(${a}°)`, mu1(a), m, 1e-9, 'EN 1991-1-3 table 5.2');
 near('s for sk 2.0 at 27°', snow(S, 2.0, 27).s, 1.6, 1e-9, 'EN 1991-1-3 5.2: 0.8 · 1 · 1 · 2.0');
-near('psi0 of snow for sk 2.0', snow(S, 2.0, 27).psi0, 0.7, 1e-9, 'EKS 13 tabell B-1');
+near('psi0 of snow for sk 2.0', snow(S, 2.0, 27).psi0, 0.7, 1e-9, 'BFS 2024:6 tabell 3:6');
 
 // wind: exposure factor ce(z) = qp / qb read from EN 1991-1-4 figure 4.2 (co = 1, kI = 1)
 const qb = (vb) => (0.5 * S.wind.rho * vb * vb) / 1000;
 for (const [terrain, z, ce] of [['II', 5, 1.9], ['II', 10, 2.35], ['III', 10, 1.7], ['IV', 20, 1.7], ['0', 10, 2.95]]) {
-  near(`ce(${z} m, terrain ${terrain})`, peakPressure(S, 24, terrain, z).qp / qb(24), ce, 0.08, 'EN 1991-1-4 figure 4.2 (read from the graph)');
+  near(`ce(${z} m, terrain ${terrain})`, peakPressure({ ...S, wind: { ...S.wind, peak_factor: 3.5 } }, 24, terrain, z).qp / qb(24), ce, 0.08, 'EN 1991-1-4 figure 4.2 (read from the graph)');
 }
+// BFS 2024:6 4 kap. 38 § by hand, terrain II, z 10 m, vb 24: kr 0.19, ln(10 / 0.05) = 5.2983, Iv 0.18874,
+// qp = (1 + 6 · 0.18874) · (0.19 · 5.2983)² · 0.36 = 2.13244 · 1.01343 · 0.36 = 0.7780 kN/m²
+near('qp(10 m), terrain II, vb 24', peakPressure(S, 24, 'II', 10).qp, 0.778, 0.0005, 'BFS 2024:6 4 kap. 38 §, by hand');
+near('mu1 of a 45° roof with snow guards', snow(S, 2.0, 45, true).mu1, 0.8, 1e-9, 'EN 1991-1-3 5.3.3');
 near('qb for vb 24 m/s', qb(24), 0.36, 1e-9, 'EN 1991-1-4 (4.10): ½ · 1.25 · 24² = 360 N/m²');
 
-// load combination (EN 1990 6.10a/b with EKS, safety class 2): G 1, Q 1 kN/m² over 1 m
+// load combination (BFS 2024:6 tabell 3:1, safety class 2): G 1, Q 1 kN/m² over 1 m
 const L = lineLoad(S, { g: 1, q: 1, width: 1000, safetyClass: 2 });
-near('ULS line load, G = Q = 1 kN/m', L.uls, 0.91 * (1.2 + 1.5), 1e-9, 'EN 1990 6.10b, EKS: γd (1.2 G + 1.5 Q)');
+near('ULS line load, G = Q = 1 kN/m', L.uls, 0.91 * (1.2 + 1.5), 1e-9, 'BFS 2024:6 tabell 3:1: γd (1.2 G + 1.5 Q)');
 
 // a beam: 45 × 195 C24, L = 4000, q = 5 kN/m ULS (medium, service class 1): σm = qL²/8 / W (hand calculation)
 const bm = beam(S, { cls: 'C24', b: 45, h: 195, L: 4000, uls: 5, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45 });
@@ -84,7 +93,7 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
 {
   const n = heatingNeed({ H: 100, Ti: 21, Te: [1], days: [31], internal: 0, solar: [0], C: 1e7 });
   near('monthly heating need without gains', n.total, (100 * 20 * 744) / 1000, 1e-9, 'EN ISO 13790 (37): Q = H (θi − θe) t');
-  const pe = primaryEnergy({ heatRef: 9000, dhw: 2000, fan: 200, scop: 2.5, carrier: 'el', weights: { el: 1.8 }, Atemp: 100 });
+  const pe = primaryEnergy({ heat: 9000, dhw: 2000, fan: 200, scop: 2.5, carrier: 'el', weights: { el: 1.8 }, Atemp: 100 });
   near('EP_pet with a heat pump', pe.EP, ((9000 + 2000) / 2.5 + 200) * 1.8 / 100, 1e-9, 'BBR 9:2: (E/SCOP + fans) × 1.8 / Atemp');
 }
 
@@ -113,7 +122,12 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
   near('continuous beam, spans 2 + 3: sum of the reactions', un.R.reduce((a, b) => a + b, 0), 5, 1e-12, 'statics: Σ R = q Σ L');
   // a post on a header (openings.js postOverOpening): a point load P at a on a simply supported beam, no line load
   {
-    const S = rules.structure, L = 2000, I = (90 * 170 ** 3) / 12, E = S.timber.C24.E_0_mean, base = { cls: 'C24', b: 90, h: 170, L, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45 };
+    {
+  // the limits of BFS 2026:9 bilaga 2 tabell 1 by hand (Atemp bound exclusive): 89.9 m², Fgeo 1.1: 20 + 88; 90 m²: 19 + 83.6; 130 m²: 18 + 79.2
+  const E = rules.physics.energy_rules.bfs2026.ep_limits;
+  for (const [A, want] of [[89.9, 108], [90, 102.6], [130, 97.2]]) if (Math.abs(epLimit(E, A, 1.1) - want) > 1e-9) throw new Error(`Etal limit for ${A} m²: ${epLimit(E, A, 1.1)}, expected ${want}`);
+}
+const S = rules.structure, L = 2000, I = (90 * 170 ** 3) / 12, E = S.timber.C24.E_0_mean, base = { cls: 'C24', b: 90, h: 170, L, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45 };
     const mid = beam(S, { ...base, points: [{ a: 1000, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] }), side = beam(S, { ...base, points: [{ a: 500, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] });
     const sm = (r) => r.checks.find((c) => c.check.startsWith('bending')).value, wf = (r) => r.checks.find((c) => c.check === 'final deflection').value;
     near('header with a post at midspan: bending stress', sm(mid), (10000 * L / 4) / ((90 * 170 ** 2) / 6), 1e-9, 'M = P L / 4');

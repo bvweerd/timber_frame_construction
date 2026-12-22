@@ -19,7 +19,7 @@ export interface Roof {
 }
 export interface Site {
   snowLoad: number; windSpeed?: number; terrain?: string; municipality?: string; north?: number;
-  heating?: string; ventilation?: string; q50?: number;
+  heating?: string; ventilation?: string; q50?: number; energyRules?: string;
   /** what the building permit asks (docs/architecture.md, Building permit) */
   property?: string; address?: string; builder?: string; designer?: string; revision?: string; road?: string;
   colours?: { facade?: string; roof?: string; trim?: string }; floorLevel?: number;

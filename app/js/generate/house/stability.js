@@ -27,7 +27,7 @@ export function stability(h, roof, members) {
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
   uplift(top, q, gd);
-  b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${zr.toFixed(1)} m) = ${q.qp.toFixed(2)} kN/m² (SS-EN 1991-1-4, EKS)`);
+  b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${zr.toFixed(1)} m) = ${q.qp.toFixed(2)} kN/m² (BFS 2024:6 4 kap. 38 §)`);
 }
 
 /** Push a result and report it. */

@@ -42,7 +42,7 @@ of each floor come along (`pointsOf`) with their storey (`storey: 1` upstairs):
 | Box (*apparatdosa*) Ø 68, 45 deep | in the innermost framed layer on its side of the wall: the service cavity (*installationsskikt*) of an exterior wall, the frame of an interior wall |
 | Box against the framing | it may not hit a stud, batten, noggin or plate (5 mm clear): a **warning** with the nearest free place along the wall – the point is not moved; move it in the electrical plan or pin the stud |
 | Box in an opening | an **error** |
-| Exterior wall without a service cavity (heated) | the box goes through the vapour barrier: a **warning** – airtight boxes (*lufttäta apparatdosor*) and sealed conduits (BBR 6:255) |
+| Exterior wall without a service cavity (heated) | the box goes through the vapour barrier: a **warning** – airtight boxes (*lufttäta apparatdosor*) and sealed conduits |
 | Point on the outside of an exterior wall | on a mounting block in the cladding, conduit sealed through the wall (info) |
 | Storey | a point is checked in the walls of its own storey (`storey`), the conduit drops from the floor above or the attic |
 | Conduit | from above, the usual way in a Swedish timber house (*förtrådat rör* 16 mm from the attic or the floor above): a hole Ø 20 in every member it crosses, **in the middle of the depth of the member**, a notch where the hole would take more than a third of that depth (TräGuiden allows h/2 in a joist; a stud in compression: h/3, practice) |

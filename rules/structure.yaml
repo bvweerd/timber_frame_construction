@@ -3,38 +3,42 @@
 # passes; nothing is chosen from a fixed span table.
 #
 # Standards: SS-EN 1990, SS-EN 1991-1-1 (imposed loads), SS-EN 1991-1-3 (snow), SS-EN 1995-1-1 (timber),
-# with the Swedish choices of EKS (Boverkets konstruktionsregler, BFS 2011:10 with amendments up to EKS 13,
-# BFS 2019:1). Values marked verify: true are to be checked against the current EKS by the user or the engineer.
+# with the Swedish choices of BFS 2024:6 (Boverkets föreskrifter om bärförmåga, stadga och beständighet; it repealed EKS,
+# BFS 2011:10, on 2025-07-01, and EKS may not be used for applications from 2026-07-01). What BFS 2024:6 leaves to the
+# national annexes and handbooks keeps the value of EKS. verify: true: to be checked by the user or the engineer.
 # The outputs are a planning basis: the structural engineer (konstruktör) decides.
 
-source: "SS-EN 1990/1991/1995 with EKS 13 (BFS 2019:1); read 2026-12-18"
+source: "BFS 2024:6 (https://rinfo.boverket.se/BFS2024-6/pdf/BFS2024-6.pdf), read 2026-12-22; SS-EN 1990/1991/1995 through secondary sources"
 
 safety:
-  # partial factor for the safety class (säkerhetsklass), applied to the loads (EKS 13, avdelning A, 2 kap. 3 §)
+  # partial factor for the safety class (säkerhetsklass), applied to the loads (BFS 2024:6 3 kap. 2 §)
   gamma_d: {1: 0.83, 2: 0.91, 3: 1.0}
   default_class: 2       # beams and headers in a small house; the engineer may choose class 3 for main members
   verify: true
 
 combination:
-  # ULS, set B (EKS 13 for EN 1990 eq. 6.10a and 6.10b): max of
-  #   6.10a: gamma_d · 1.35 · G
+  # ULS (BFS 2024:6 3 kap. 6 §, tabell 3:1; EN 1990 eq. 6.10a and 6.10b): max of
+  #   6.10a: gamma_d · 1.35 · G   (lastkombination 2: permanent load alone)
   #   6.10b: gamma_d · 1.2 · G + gamma_d · 1.5 · Q   (Q: the leading variable load, here snow or imposed)
   g_610a: 1.35
   g_610b: 1.2
   q: 1.5
 
 snow:
-  # s = mu1 · Ce · Ct · sk (EN 1991-1-3 5.2); sk from the site (EKS 13, tabell C-1 per municipality, kN/m²).
+  # s = mu1 · Ce · Ct · sk (EN 1991-1-3 5.2); sk from the site (BFS 2024:6 figur 4:2, kN/m²).
   # mu1 for a gable roof: 0.8 up to 30°, 0.8 · (60 − α) / 30 from 30° to 60°, 0 from 60° (EN 1991-1-3 table 5.2).
-  Ce: 1.0
+  # where snow cannot slide off (snow guards, a dormer below) mu1 is not taken below 0.8 (EN 1991-1-3 5.3.3, as cited in
+  # "Steel Buildings in Europe" part 3 and by Dlubal KB 001611, read 2026-12-22)
+  mu1_held: 0.8
+  Ce: 1.0                # the lowest allowed (BFS 2024:6 4 kap. 29 §)
   Ct: 1.0
-  # psi factors for snow (EKS 13, tabell B-1): by sk
+  # psi factors for snow (psi0, psi1: BFS 2024:6 tabell 3:6; psi2: EKS 11 tabell B-1): by sk
   psi:
     - {min_sk: 3.0, psi0: 0.8, psi1: 0.6, psi2: 0.2}
     - {min_sk: 2.0, psi0: 0.7, psi1: 0.4, psi2: 0.2}
     - {min_sk: 1.0, psi0: 0.6, psi1: 0.3, psi2: 0.1}
     - {min_sk: 0.0, psi0: 0.6, psi1: 0.2, psi2: 0.0}
-  duration: medium       # load-duration class of snow in Sweden for kmod (EKS 13, avdelning D)
+  duration: medium       # load-duration class of snow in Sweden for kmod (practice since EKS, avdelning D)
   default_sk: 2.0        # kN/m²: a common value in southern and central Sweden; the project sets its own
   verify: true
 
@@ -60,24 +64,24 @@ dead_loads:
   verify: true
 
 imposed:
-  # imposed load on floors of dwellings, category A (EN 1991-1-1 table 6.2 with EKS 13: qk 2.0 kN/m²), plus 0.5 kN/m²
-  # for movable partitions of up to 1 kN/m (EN 1991-1-1 6.3.1.2 (8)); psi for category A (EKS 13 table B-1)
+  # imposed load on floors of dwellings, category A (BFS 2024:6 tabell 4:1: qk 2.0 kN/m²), plus 0.5 kN/m²
+  # for movable partitions of up to 1 kN/m (EN 1991-1-1 6.3.1.2 (8)); psi for category A (BFS 2024:6 tabell 3:5)
   floor: {q: 2.0, partitions: 0.5, psi0: 0.7, psi1: 0.5, psi2: 0.3, duration: medium}
-  # stairs in a dwelling: category A (EN 1991-1-1 table 6.2 with EKS 13: qk 2.0 kN/m², Qk 2.0 kN on 50 × 50 mm for
+  # stairs in a dwelling: category A (BFS 2024:6 tabell 4:1: qk 2.0 kN/m², Qk 2.0 kN on 50 × 50 mm for
   # local effects, not together with qk – 6.2.1 (4))
   stairs: {q: 2.0, Q: 2.0, psi2: 0.3, duration: medium}
   # a storage loft in a cold attic (vindsutrymme with at least 0.6 m free height): category A, qk 1.0 kN/m², Qk 1.5 kN
   # (Boverket PBL kunskapsbanken "Nyttiga laster", tabell for category A, read 2026-12-22,
   # https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/barformaga-stadga-bestandighet/laster/nyttiga-laster/);
   # g: the floor chipboard 22 and the joists (0.15 kN/m², practice)
-  loft: {q: 1.0, Q: 1.5, g: 0.15, psi0: 0.7, psi2: 0.3, duration: medium}   # psi: category A (EKS 13 table B-1)
-  # floor vibration (EN 1995-1-1 7.3.3, EKS 13): fundamental frequency at least 8 Hz (otherwise a special study)
+  loft: {q: 1.0, Q: 1.5, g: 0.15, psi0: 0.7, psi2: 0.3, duration: medium}   # psi: category A (BFS 2024:6 tabell 3:5)
+  # floor vibration (EN 1995-1-1 7.3.3): fundamental frequency at least 8 Hz (otherwise a special study)
   min_frequency_hz: 8
-  source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); EKS 13 (BFS 2019:1) avdelning B; SS-EN 1995-1-1 7.3"
+  source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); BFS 2024:6 tabell 3:5 and 4:1; SS-EN 1995-1-1 7.3"
   verify: true
 
 timber:
-  # characteristic values, N/mm² (EN 338 for C, EN 14080 for GL); gamma_M from EKS 13 (avdelning D)
+  # characteristic values, N/mm² (EN 338 for C, EN 14080 for GL); gamma_M from BFS 2024:6 tabell 3:14
   C24:   {f_m_k: 24, f_t_0_k: 14.5, f_v_k: 4.0, f_c_90_k: 2.5, f_c_0_k: 21,   E_0_mean: 11000, E_0_05: 7400,  rho_k: 350, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
   C14:   {f_m_k: 14, f_t_0_k: 7.2, f_v_k: 3.0, f_c_90_k: 2.0, f_c_0_k: 16,   E_0_mean: 7000,  E_0_05: 4700,  rho_k: 290, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
   GL30c: {f_m_k: 30, f_t_0_k: 19.5, f_v_k: 3.5, f_c_90_k: 2.5, f_c_0_k: 24.5, E_0_mean: 13000, E_0_05: 10800, rho_k: 390, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1, beta_c: 0.1}
@@ -123,8 +127,10 @@ post:
   max_studs: 8
 
 wind:
-  # qp(z) = [1 + 7 Iv(z)] · ½ ρ vm(z)², vm = cr(z) · co · vb, cr = kr ln(z/z0), kr = 0.19 (z0/0.05)^0.07,
-  # Iv = 1 / (co ln(z/z0)), z ≥ zmin (SS-EN 1991-1-4 4.3–4.5, EKS 13: vb per municipality, co = 1, cdir = cseason = 1)
+  # qp(z) = [1 + 2 kp Iv(z)] · ½ ρ vm(z)², vm = cr(z) · co · vb, cr = kr ln(z/z0), kr = 0.19 (z0/0.05)^0.07,
+  # Iv = 1 / (co ln(z/z0)), z ≥ zmin (BFS 2024:6 4 kap. 38 §: kp 3.0,
+  # co = 1; EN 1991-1-4 itself uses 1 + 7 Iv, that is kp 3.5)
+  peak_factor: 3.0
   rho: 1.25              # kg/m³
   terrain:
     "0":  {z0: 0.003, zmin: 1,  name: "sea or coastal area exposed to the open sea"}
@@ -133,7 +139,7 @@ wind:
     "III": {z0: 0.3,  zmin: 5,  name: "villages, suburbs, forest"}
     "IV": {z0: 1.0,   zmin: 10, name: "urban area, at least 15 % built over, buildings over 15 m"}
   default_terrain: "III"
-  default_vb: 24         # m/s, common in central Sweden; the project sets its own (EKS 13, karta C-6)
+  default_vb: 24         # m/s, common in central Sweden; the project sets its own (BFS 2024:6 figur 4:3)
   # external pressure coefficients on walls (EN 1991-1-4 table 7.1, h/d ≤ 1, cpe,10): windward D, leeward E;
   # corner zone A for the studs near a corner; internal pressure +0.2 / −0.3 (7.2.9 (6))
   cpe: {D: 0.8, E: -0.5, A: -1.2}
@@ -146,8 +152,8 @@ wind:
   # horizontal force on the roof (wind across the ridge), net coefficient on its vertical projection: windward
   # slope + leeward slope for 15–30° (EN 1991-1-4 table 7.4a, zones F/G/H and J/I); a planning value
   cpe_roof_horizontal: 0.6
-  psi0: 0.3              # EKS 13, tabell B-1 (wind)
-  duration: short        # load-duration class of wind (EKS 13)
+  psi0: 0.3              # BFS 2024:6 tabell 3:6 (wind)
+  duration: short        # load-duration class of wind (practice since EKS)
   verify: true
 
 racking:
@@ -185,9 +191,9 @@ foundation:
       gamma_M: 1.2           # σ10 / γ_M in the ultimate limit state (manufacturer guides; verify)
   concrete:
     C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1
-    alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS 13 keeps 0.8)
-    gamma_c: 1.5             # EKS 13, avdelning C
-  source: "SS-EN 1992-1-1 12.9.3 with EKS 13; EPS: SS-EN 13163 and manufacturer design guides (Sundolitt, Jackon)"
+    alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS kept 0.8)
+    gamma_c: 1.5             # BFS 2024:6 tabell 3:7
+  source: "SS-EN 1992-1-1 12.9.3; EPS: SS-EN 13163 and manufacturer design guides (Sundolitt, Jackon)"
   verify: true
 
 # connections of a rafter roof with the floor as tie (tieroof.js): nail plates (spikplåt 100 × 160 with anchor
@@ -195,12 +201,12 @@ foundation:
 # rafter pair; indicative design values per plate from product data – the engineer checks the plate and its nails.
 connections:
   # bolts (EN 1995-1-1 8.5, 8.6 single shear timber–timber, no rope effect): carriage bolts DIN 603 class 4.6,
-  # gamma_M 1.3 for connections (EKS 13); spacing along the grain 7 d for n_ef (8.34)
+  # gamma_M 1.3 for connections (BFS 2024:6 tabell 3:14); spacing along the grain 7 d for n_ef (8.34)
   bolt_f_u_k: 400           # N/mm², property class 4.6 (EN ISO 898-1)
   bolt_gamma_M: 1.3
   nail_plate_tension: 6.0   # kN per plate across a joint loaded in tension along the joist (indicative)
   nail_plate_shear: 3.0     # kN per plate across the ridge joint of a rafter pair (indicative)
-  source: "SS-EN 1995-1-1 8.8 (punched metal plate fasteners) with EKS 13; Simpson Strong-Tie / Essve product data, indicative"
+  source: "SS-EN 1995-1-1 8.8 (punched metal plate fasteners); Simpson Strong-Tie / Essve product data, indicative"
   verify: true
 
 # Site-built W (Fink) trusses with nailed and glued plywood gussets (*egenbyggda takstolar med plywoodskivor*): the
@@ -250,7 +256,7 @@ site_truss:
     diagonal_min_run_mm: 800
     source: "practice: byggahus.se forum (raised truss foot needs a diagonal brace, sträva), Rockwool Sverige cold-attic details (insulation over the wall plate); statics of the pin-jointed truss; 2026-12-22"
     verify: true
-  source: "SS-EN 1995-1-1 6.2.3, 6.3.2, 7.1, 8.2–8.3 with EKS 13; Svenskt Trä Träguiden (takstolar); calculation by hand 2026-12-21"
+  source: "SS-EN 1995-1-1 6.2.3, 6.3.2, 7.1, 8.2–8.3; Svenskt Trä Träguiden (takstolar); calculation by hand 2026-12-21"
   verify: true
 
 # Purlins (*åsar*): one or two per roof side under rafters on a ridge beam. The rafter runs from the eaves wall over
@@ -263,6 +269,6 @@ purlin:
   shift_step_mm: 100
   clearance_mm: 300              # from the post to the opening: the studs under the post, a stud and the king and jack studs
   min_wall_below_mm: 1200        # a short wall under a post of an upper storey: the post studs, end studs and sheathing either side (practice)
-  min_headroom_mm: 2000          # under a purlin in a room under the sloping ceiling (practice; BBR 3:311 asks 2.40 m for the room as a whole)
+  min_headroom_mm: 2000          # under a purlin in a room under the sloping ceiling (practice; the former BBR asked 2.40 m for the room as a whole)
   source: "three-moment equation (Clapeyron) for continuous beams, as in Limträhandbok del 2 (balktabeller); Svenskt Trä Träguiden (åsar); practice; read 2026-12-21"
   verify: true

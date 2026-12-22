@@ -115,7 +115,7 @@ groups:
     f_m_k: 30          # N/mm², bending (EN 14080)
     E_0_mean: 13000    # N/mm²
     E_0_05: 10800      # N/mm², characteristic stiffness (EN 14080)
-    gamma_M: 1.25      # EKS 12: glulam
+    gamma_M: 1.25      # BFS 2024:6 tabell 3:14: glulam
     density_kg_m3: 430
     colour: "#d9b779"
     lengths: [3000, 3600, 4200, 4800, 5400, 6000, 7200, 8400, 9600, 12000]

@@ -24,7 +24,7 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 
 ## Rules for the domain
 
-1. **Swedish practice first**: BBR, EKS/Eurocode 5, AMA Hus, Svenskt Trä. A rule from practice rather than a
+1. **Swedish practice first**: Boverket's rules in force (BFS 2024:6 structure, 2024:8–12, 2026:9 energy; they replaced EKS and BBR), Eurocode 5, AMA Hus, Svenskt Trä. A rule from practice rather than a
    standard says so.
 2. **Every suggestion can be changed.** The generators propose, the user decides; a pinned edit is never
    overwritten by a new run.

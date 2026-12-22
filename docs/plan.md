@@ -45,10 +45,10 @@ run) → checks → drawings and lists; save or share.
 | Subject | Source | Use |
 |---|---|---|
 | Law and permits | PBL (2010:900), PBF, Boverket | limits per building type (`rules/building_types.yaml`) |
-| Building rules | **BBR** (BFS 2011:6; Boverket's new rules from 2025 in transition – verify which applies) | U-values, energy (BBR 9), moisture (6:5), stairs (8:232), railings, fire distances |
-| Structure | **EKS** / Eurocode 0, 1, 5 with Swedish parameters | loads per municipality, C14/C24/GL30c, kmod, service class |
+| Building rules | **BFS 2024:7–12 and 2026:9** (they replaced BBR; BBR 9 can still be chosen for applications before 2027-10-01) | U-values, energy (2026:9), moisture (2024:8), stairs (2024:9), railings, fire distances |
+| Structure | **BFS 2024:6** (replaced EKS) / Eurocode 0, 1, 5 with Swedish parameters | loads per municipality, C14/C24/GL30c, kmod, service class |
 | Workmanship | **AMA Hus**, Svenskt Trä, Gyproc, Isover/Paroc | c/c 600, sections, service cavity, sheet joints on studs |
-| Moisture | BBR 6:5, **ByggaF** | vapour barrier in the warm third, ventilated cavity, wind barrier |
+| Moisture | BFS 2024:8, **ByggaF** | vapour barrier in the warm third, ventilated cavity, wind barrier |
 | Windows and doors | Hus AMA, Nordiska Fönster | frame 20 mm smaller than the opening, blocks, sealing |
 
 Every value in `rules/` and `catalog/` has a source and a date; a rule from practice says so; an unchecked value is
@@ -99,7 +99,7 @@ Rules the generators and checks follow:
    (inside the vapour barrier the timber stays warm and dry).
 2. **Vapour barrier** (*ångspärr*, PE 0.2 mm) between the service cavity and the insulation, within the **warm third**
    of the thermal resistance (practice: at most ⅓ of the insulation on its warm side; checked with the R-values per
-   layer – BBR 6:5, ByggaF); laps taped, penetrations sealed. Services run in the **service cavity**
+   layer – BFS 2024:8, ByggaF); laps taped, penetrations sealed. Services run in the **service cavity**
    (*installationsskikt*) only, so the barrier stays unbroken – this is where boxes and conduits from
    home_electrical_plans go ([electrical.md](electrical.md)).
 3. **Crossing layers** run perpendicular (horizontal battens over vertical studs) so the thermal bridges do not line up;
@@ -147,27 +147,27 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 
 | Load | Value | Basis |
 |---|---|---|
-| Snow | s = μ1 · Ce · Ct · sk; sk per municipality, μ1 by roof pitch (0.8 up to 30°) | SS-EN 1991-1-3, EKS tabell C-1 (`rules/climate.yaml`) |
-| Wind | qp(z) from vb per municipality and terrain type; on walls (studs) and for racking and uplift | SS-EN 1991-1-4, EKS |
+| Snow | s = μ1 · Ce · Ct · sk; sk per municipality, μ1 by roof pitch (0.8 up to 30°) | SS-EN 1991-1-3, BFS 2024:6 figur 4:2 (`rules/climate.yaml`) |
+| Wind | qp(z) from vb per municipality and terrain type; on walls (studs) and for racking and uplift | SS-EN 1991-1-4, BFS 2024:6 |
 | Dead load | from the build-ups (roof covering, insulation, sheets, framing), per m² | product data, `rules/structure.yaml` |
-| Imposed load | floors category A 1.5 kN/m² + partitions, attic | SS-EN 1991-1-1, EKS |
-| Combinations | 6.10a/6.10b with γd for the safety class; ψ for snow by sk | SS-EN 1990, EKS |
-| Timber | kmod by service class (heated: 1, unheated: 2) and load duration, kdef, γM, kh | SS-EN 1995-1-1, EKS |
+| Imposed load | floors category A 1.5 kN/m² + partitions, attic | SS-EN 1991-1-1, BFS 2024:6 |
+| Combinations | 6.10a/6.10b with γd for the safety class; ψ for snow by sk | SS-EN 1990, BFS 2024:6 |
+| Timber | kmod by service class (heated: 1, unheated: 2) and load duration, kdef, γM, kh | SS-EN 1995-1-1, BFS 2024:6 |
 
 | Check | What | Basis |
 |---|---|---|
-| Studs | buckling + compression under roof/snow load and wind on the wall (combined), per wall the worst stud | SS-EN 1995-1-1 § 6.3, EKS |
-| Headers, joists, beams | bending, shear, bearing, deflection (L/300 floor, L/200 roof), floor vibration (8 Hz) | SS-EN 1995-1-1, EKS |
+| Studs | buckling + compression under roof/snow load and wind on the wall (combined), per wall the worst stud | SS-EN 1995-1-1 § 6.3, BFS 2024:6 |
+| Headers, joists, beams | bending, shear, bearing, deflection (L/300 floor, L/200 roof), floor vibration (8 Hz) | SS-EN 1995-1-1, BFS 2024:6 |
 | Roof | rafters, ridge beam and posts, tie and its connection, purlins, site trusses (members and gussets) | EN 1995-1-1 |
-| Stability | horizontal wind load → diaphragms → anchors; enough bracing length per direction | EKS, Gyproc |
+| Stability | horizontal wind load → diaphragms → anchors; enough bracing length per direction | BFS 2024:6, Gyproc |
 | Anchors | uplift and sliding per corner/wall against self-weight | SS-EN 1991-1-4 |
 | Bearing | compression perpendicular to grain on the bottom plate (kc,90) under heavily loaded studs | SS-EN 1995-1-1 § 6.1.5 |
-| U-value | per build-up with the timber fraction of the generated framing, windows and doors; vs. BBR requirements for the type | BBR 9 / EN ISO 6946 |
-| Moisture | vapour barrier on the warm side and within ⅓; cavity ventilated; no vapour-tight layer outside | BBR 6:5, ByggaF |
-| Fire | distance to boundary/neighbours (4.5 m / 8 m rules), otherwise fire-resistant facade | BBR 5 (verify) |
+| U-value | per build-up with the timber fraction of the generated framing, windows and doors; vs. the energy rules for the type | BFS 2026:9 / EN ISO 6946 |
+| Moisture | vapour barrier on the warm side and within ⅓; cavity ventilated; no vapour-tight layer outside | BFS 2024:8, ByggaF |
+| Fire | distance to boundary/neighbours (4.5 m / 8 m rules), otherwise fire-resistant facade | BFS 2024:7 (verify) |
 | Building type | outbuilding, annex, extension without a permit (rules since 1 December 2025): area, ridge height, distance to the boundary; otherwise "bygglov needed" | PBL, Boverket |
 | Geometry | collisions, every part fixed, screws/nails in timber, sheet joint on a stud | Buildplans `controle.js` |
-| Stairs | rise, going, step rule, free width, headroom, landing; stringers, treads and landing joists by EN 1995 | BBR 8:232, Boverket, EN 1991-1-1 |
+| Stairs | rise, going, step rule, free width, headroom, landing; stringers, treads and landing joists by EN 1995 | BFS 2024:9, Boverket, EN 1991-1-1 |
 | Catalogue | only materials you can buy; a missing item is an error | both repos |
 
 `npm run calc-check` holds the calculation cores against the standards and hand calculations.
@@ -183,7 +183,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 | 4 Roof | strips along the ridge; trusses or rafters on a limträ ridge beam, by calculation |
 | 5 Pins | framing mode: studs, noggins, header sections pinned; `npm run pins` |
 | 6 Structure | wind, studs, racking, anchors, the calculation report |
-| 7 Physics | U with the real timber fraction, thermal bridges, BBR 9 energy, moisture |
+| 7 Physics | U with the real timber fraction, thermal bridges, energy, moisture |
 | 8 Drawings | the A3 set, DXF ([architecture.md](architecture.md#drawings-phase-8)) |
 | 9 Variants | crawl space, annex, garage, extension, 1½ and two storeys, stairs ([variants.md](variants.md)) |
 | 10 Links | electrical points on their walls, holes in the framing ([electrical.md](electrical.md)) |
@@ -196,7 +196,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 |---|---|
 | Users take the output as an approved structural design | "Design basis" everywhere; calculation report with formulas and input for the engineer; never "complies" |
 | Regulations change (Boverket's new rules 2025, transition period) | Rules as data with version and date; rule set version in the project |
-| Standards are paid (EKS is free, SS-EN and AMA are not) | Free sources first (EKS, Boverket, Svenskt Trä, manufacturers' handbooks); uncertain values `verify: true` |
+| Standards are paid (Boverket's rules are free, SS-EN and AMA are not) | Free sources first (Boverket, Svenskt Trä, manufacturers' handbooks); uncertain values `verify: true` |
 | Arbitrary floor plans make the generator complicated | Rectangle and orthogonal walls first; sloping walls only once the rest is stable |
 | Ported code drifts from Buildplans | Provenance per file; the reference test; later a shared core |
 | Prices and assortment change | Catalogue with source and date per price; "indicative" |
@@ -213,5 +213,5 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 6. **License**: all rights reserved, personal non-commercial use of the app allowed (`LICENSE`).
 7. **Glulam by calculation**, never by a fixed span (2026-12-18).
 8. **Floor plan like home_electrical_plans**: same format, editor and import (2026-12-18).
-9. **Stairs as BBR asks** (2026-12-21): going ≥ 250, rise 170–200; no steeper stair as an option. Built on site with
+9. **Stairs as the former BBR asked** (2026-12-21): going ≥ 250, rise 170–200; no steeper stair as an option. Built on site with
    housed treads in limträ stringers by default, cut stringers on stud walls as a choice; no tie rods.

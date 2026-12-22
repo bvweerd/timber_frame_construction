@@ -16,7 +16,7 @@
 // stringers and the treads are sized by calculation (EN 1995-1-1 with the imposed load of a stair in a dwelling,
 // EN 1991-1-1 cat. A). The flight runs from the edge of the opening where it arrives, along the long side of the
 // opening, and down beyond it: it is checked against the walls of the ground storey and for headroom under the floor
-// edge (BBR 8:232). With building.stairs 'bought' a ready-made stair is an item instead. docs/variants.md (Stairs).
+// edge (BFS 2024:9 2 kap. 25 §). With building.stairs 'bought' a ready-made stair is an item instead. docs/variants.md (Stairs).
 import { sizeMember } from '../../structure/members.js';
 import { beam } from '../../structure/timber.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -77,7 +77,7 @@ export function buildStairs(h, fl, hU) {
   }
   const Htot = fl.zTop, F = flight(Htot, T);
   if (!F) {
-    b.message('error', `Stairs: no straight stair from ${Math.round(Htot)} mm floor to floor meets rise ${T.rise_mm.join('–')} mm, going ≥ ${T.going_min_mm} mm and 2 · rise + going ${T.step_length_mm.join('–')} mm (BBR 8:232, practice); choose a bought stair or change the storey height.`, 'storey.stairs');
+    b.message('error', `Stairs: no straight stair from ${Math.round(Htot)} mm floor to floor meets rise ${T.rise_mm.join('–')} mm, going ≥ ${T.going_min_mm} mm and 2 · rise + going ${T.step_length_mm.join('–')} mm (practice, former BBR 8:232); choose a bought stair or change the storey height.`, 'storey.stairs');
     return null;
   }
   const cands = candidates(h, hU, st, F, T);
@@ -91,13 +91,13 @@ export function buildStairs(h, fl, hU) {
   if (straight && K.clash.length) b.message('warning', `Stairs: the flight (run ${Math.round(run)} mm from the ${K.id} end of the opening) runs into wall${K.clash.length > 1 ? 's' : ''} ${K.clash.map((w) => w.id).join(', ')} of the ground storey; ${want ? 'arrive at the other end, ' : ''}move or lengthen the opening, or move the wall.`, 'storey.stairs');
   const tread = String(T.tread).split('x').map(Number), strip = String(T.strip).split('x').map(Number);
   const tt = tread[0], depth = going + nos, ts = solid ? Number(String(T.solid_stringers[0]).split('x')[0]) : 56, inner = solid ? W : W - 2 * ts;
-  if (inner < T.min_width_mm) b.message('warning', `Stairs: free width between the stringers ${Math.round(inner)} mm; a stair in a dwelling usually has at least ${T.min_width_mm} mm (BBR 8:232 vägledning) – widen the opening to ${Math.round(T.min_width_mm + 2 * ts + 2 * T.clearance_mm)} mm.`, 'storey.stairs');
+  if (inner < T.min_width_mm) b.message('warning', `Stairs: free width between the stringers ${Math.round(inner)} mm; a stair in a dwelling usually has at least ${T.min_width_mm} mm (practice) – widen the opening to ${Math.round(T.min_width_mm + 2 * ts + 2 * T.clearance_mm)} mm.`, 'storey.stairs');
   if (depth > tread[1]) b.message('error', `Stairs: a tread of ${Math.round(depth)} mm does not come out of a ${T.tread} board.`, 'storey.stairs');
   const k = rise / going, cosA = going / Math.hypot(rise, going), angle = (Math.atan(k) * 180) / Math.PI;
   // headroom under the edge of the floor at the bottom end of the opening (ceiling battens and plasterboard below)
   const zUnder = fl.z0 - Number(String(C.ceiling_battens).split('x')[0]) - 13;
   const aEdge = run - Lg, headroom = aEdge > -nos ? zUnder - (rise + (aEdge + nos) * k) : Infinity;
-  if (straight && headroom < T.headroom_mm) b.message('warning', `Stairs: ${Math.round(headroom)} mm headroom under the floor edge at the bottom end of the opening; BBR 8:232 asks ${T.headroom_mm} mm – lengthen the opening by ${Math.round((T.headroom_mm - headroom) / k)} mm.`, 'storey.stairs');
+  if (straight && headroom < T.headroom_mm) b.message('warning', `Stairs: ${Math.round(headroom)} mm headroom under the floor edge at the bottom end of the opening; BFS 2024:9 2 kap. 25 § asks ${T.headroom_mm} mm – lengthen the opening by ${Math.round((T.headroom_mm - headroom) / k)} mm.`, 'storey.stairs');
   // --- strength: the stringers (inclined beams: the load per horizontal m, cos² α across the member) and a tread
   const S = rules.structure, I = S.imposed.stairs, L = h.loads;
   const common = { S, cat: b.cat, snow: L.snow, serviceClass: L.serviceClass, safetyClass: L.safetyClass, duration: I.duration, psi2: I.psi2 };
@@ -159,10 +159,10 @@ export function buildStairs(h, fl, hU) {
   const slope = Math.hypot(run + nos, Htot) / 1000;
   const sides = [[-120, 0], [W, W + 120]].map(([c0, c1]) => h.walls.some((w) => overlap([K.at(-nos, c0), K.at(run, c0), K.at(run, c1), K.at(-nos, c1)], wallPoly(w))));
   const open = sides.filter((x) => !x).length;
-  if (open) b.item('railing_indoor', Math.ceil(open * slope), `m along the open side${open > 1 ? 's' : ''} of the flight, with the handrail (BBR 8:232, 8:2321)`);
+  if (open) b.item('railing_indoor', Math.ceil(open * slope), `m along the open side${open > 1 ? 's' : ''} of the flight, with the handrail (BFS 2024:9 2 kap. 10–13 §§)`);
   if (open < 2) b.item('stair_handrail', Math.ceil((2 - open) * slope), 'm on the wall beside the flight, with brackets');
   b.end();
-  b.message('info', `Stairs: built on site (stringers ${mat} ${str.section}), ${n} risers of ${rise.toFixed(1)} mm and ${n - 1} treads, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°, run ${Math.round(run)} mm, free width ${Math.round(inner)} mm, arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(headroom) ? `${Math.round(headroom)} mm` : 'open above'}. Checked against BBR 8:232 (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}) and the step rule (practice).`, 'storey.stairs');
+  b.message('info', `Stairs: built on site (stringers ${mat} ${str.section}), ${n} risers of ${rise.toFixed(1)} mm and ${n - 1} treads, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°, run ${Math.round(run)} mm, free width ${Math.round(inner)} mm, arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(headroom) ? `${Math.round(headroom)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}) and the step rule (practice).`, 'storey.stairs');
   const world = (a, c) => K.at(a, c);
   // the section across at the middle of a tread: heights relative to the tread top
   return {

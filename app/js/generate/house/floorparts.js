@@ -210,7 +210,7 @@ export function opening(h, fl, st) {
   }
   // the sides open to fall from: three (the stair at the fourth), less a long side along a wall
   const free = 2 * (st.sa1 - st.sa0) + (st.sc1 - st.sc0) - wall.filter(Boolean).length * (st.sa1 - st.sa0);
-  b.item('railing_indoor', Math.ceil(free / 1000), 'm around the stairs opening, 900 high (BBR 8:2321 protection against falling)');
+  b.item('railing_indoor', Math.ceil(free / 1000), 'm around the stairs opening, 900 high (protection against falling, BFS 2024:9 2 kap. 10–11 §§; the height is practice)');
 }
 
 /** Boards, sound insulation and the ceiling of the room below, as layers per rectangle minus the stairs opening. */

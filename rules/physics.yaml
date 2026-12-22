@@ -1,5 +1,5 @@
 # Building physics: thermal properties, surface resistances, thermal bridges, climate, usage data, ventilation and
-# heating systems, and the BBR requirements. docs/plan.md §8 (U-value, energy, moisture), phase 7.
+# heating systems, and the energy requirements. docs/plan.md §8 (U-value, energy, moisture), phase 7.
 # Every block has a source; values not yet checked against it carry verify: true.
 
 materials:
@@ -64,7 +64,7 @@ openings:
 
 climate:
   # reference climate: Stockholm. The heating energy is computed here and the requirement is normalised with the
-  # geographic adjustment factor fgeo of the municipality (rules/climate.yaml, BBR 9:2)
+  # geographic adjustment factor fgeo of the municipality (rules/climate.yaml, BFS 2026:9 bilaga 3)
   name: Stockholm
   days: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
   temperature: [-1.0, -1.2, 1.4, 6.2, 11.3, 15.6, 18.6, 17.4, 12.9, 7.4, 3.3, 0.4]     # monthly mean, °C
@@ -99,11 +99,11 @@ airtightness:
   verify: true
 
 ventilation:
-  min_flow: 0.35            # l/(s·m²) of floor (BBR 6:251)
+  min_flow: 0.35            # l/(s·m²) of floor (BFS 2024:8 3 kap. 5 §)
   systems:
     ftx:     {name: "Balanced with heat recovery (FTX)", recovery: 0.80, sfp: 1.5}
     exhaust: {name: "Exhaust air (F)", recovery: 0, sfp: 0.6}
-  source: "BBR 6:251 (minimum flow); practice for the recovery (0.75–0.85) and SFP (kW per m³/s)"
+  source: "BFS 2024:8 3 kap. 5 § (minimum flow); practice for the recovery (0.75–0.85) and SFP (kW per m³/s)"
   verify: true
 
 heating:
@@ -119,21 +119,40 @@ heating:
   source: "practice (Energimyndigheten heat pump tests, seasonal factors for heating and hot water combined)"
   verify: true
 
-bbr:
-  # BBR 9:2 småhus (BFS 2011:6 as amended by BFS 2020:4): primary energy number EP_pet (kWh/m² Atemp per year) by
-  # Atemp, the average heat transfer coefficient Um, weighting factors of the energy carriers
-  ep_limits: [{max_atemp: 90, ep: 100}, {max_atemp: 130, ep: 95}, {max_atemp: null, ep: 90}]
-  um_max: 0.30
-  # small dwellings (BBR 9:4): Atemp ≤ 50 m² – no primary energy requirement, only Um (an annex to live in)
-  small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:4 (BFS 2020:4)"}
-  # an extension (tillbyggnad) is checked by the U-value of each element instead of EP and Um
-  extension: {roof: 0.13, wall: 0.18, floor: 0.15, window: 1.2, door: 1.2, ref: "BBR 9:92 (BFS 2020:4)"}
-  weights: {el: 1.8, district: 0.7, bio: 0.6}
-  source: "Boverket BBR 9:2 table 9:2a (BFS 2020:4); Boverket's new regulations (2025) apply after the transition period – check which one applies to the permit"
-  verify: true
+# The energy requirement: two sets of rules side by side. BFS 2026:9 is in force since 2026-10-01; BBR chapter 9 may still
+# be used for work whose application or notification reaches the municipality before 2027-10-01 – then all the older
+# rules, not a mix (BFS 2026:9, transition 3 and 4). The project chooses (site.energyRules).
+energy_rules:
+  default: bfs2026
+  bfs2026:
+    name: "BFS 2026:9"
+    ref: "BFS 2026:9"
+    # tabell 1 bilaga 2: Etal ≤ base + geo · Fgeo (kWh/m² Atemp per year), Atemp below the bound; the energy use is that
+    # of the site in a normal year (9 §)
+    ep_limits: [{below_atemp: 90, base: 20, geo: 80}, {below_atemp: 130, base: 19, geo: 76}, {below_atemp: null, base: 18, geo: 72}]
+    um_max: {one: 0.30, more: 0.40}        # tabell 4 bilaga 2: one storey, more than one
+    exempt_below: 50                       # m² Atemp: the regulation does not apply (1 kap. 3 § 2)
+    internal: 3.7                          # W/m² Atemp (tabell 2 bilaga 1)
+    # tabell 5 bilaga 2: Pel ≤ base + geo · Fgeo · (130 / Atemp below 130 m²), W/m² Atemp. The app does not compute it (the
+    # power of the heat pump at the design winter temperature of the site is product data); it names the limit.
+    power: {base: 11, geo: 18, atemp: 130}
+    # tabell 6 bilaga 2, for the changed part of an existing building (3 kap. 1 §)
+    extension: {roof: 0.13, wall: 0.18, floor: 0.15, window: 1.1, door: 1.1, ref: "BFS 2026:9 tabell 6"}
+    weights: {el: 1.8, district: 0.7, bio: 0.6}
+    source: "https://rinfo.boverket.se/BFS2026-9/pdf/BFS2026-9.pdf, read 2026-12-22"
+  bbr:
+    name: "BBR 9 (application before 1 October 2027)"
+    ref: "BBR 9:2 (BFS 2020:4)"
+    ep_limits: [{max_atemp: 90, ep: 100}, {max_atemp: 130, ep: 95}, {max_atemp: null, ep: 90}]
+    um_max: {one: 0.30, more: 0.30}
+    small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:4 (BFS 2020:4)"}   # only Um (an annex to live in)
+    extension: {roof: 0.13, wall: 0.18, floor: 0.15, window: 1.2, door: 1.2, ref: "BBR 9:92 (BFS 2020:4)"}
+    weights: {el: 1.8, district: 0.7, bio: 0.6}
+    source: "Boverket BBR 9:2 table 9:2a (BFS 2020:4)"
+    verify: true
 
 moisture:
   warm_third: 0.333          # thermal resistance on the warm side of the vapour barrier ≤ 1/3 of the total (practice)
   outside_open: 10           # sd inside the insulation ≥ 10 × sd outside it (practice: 'five to ten times')
-  source: "Svenskt Trä Träguiden 'Fukt' and ByggaF; BBR 6:5 (moisture safety)"
+  source: "Svenskt Trä Träguiden 'Fukt' and ByggaF; BFS 2024:8 7 kap. (moisture safety)"
   verify: true

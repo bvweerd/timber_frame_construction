@@ -54,7 +54,7 @@ export function structureTable(res, t) {
     : `${esc(s.member)}: ${esc(s.section)} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
   const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>
     <table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(t(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`);
-  return head + members.join('') + `<p class="small">${t('Loads per SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990 with EKS, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
+  return head + members.join('') + `<p class="small">${t('Loads per BFS 2024:6 with SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }
 
 /** Building physics of a heated house: elements, thermal bridges, energy and moisture (model.physics). @param {any} res @param {(s: string) => string} t */
@@ -64,8 +64,8 @@ export function physicsTable(res, t) {
   const f = (x, d = 2) => Number(x).toFixed(d), kwh = (x) => Math.round(x).toLocaleString('sv-SE');
   const ok = (v, lim) => `<span class="${v <= lim ? 'ok' : 'fail'}">`;
   const head = `<dl class="info">
-    <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, 0)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `BBR 9:2 ≤ ${P.limit}`})</dd>
-    ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax)}${f(P.Um, 3)}</span> W/m²K (≤ ${P.umMax}, ${esc(P.ref ?? 'BBR 9:2')})</dd>`}
+    <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, 0)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `${esc(P.ref)}: ≤ ${f(P.limit, 0)}`})</dd>
+    ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax ?? Infinity)}${f(P.Um, 3)}</span> W/m²K (${P.umMax == null ? '' : `≤ ${P.umMax}, `}${esc(P.ref)})</dd>`}
     <dt>A<sub>temp</sub> · A<sub>om</sub></dt><dd>${f(P.Atemp, 1)} m² · ${f(P.Aom, 1)} m²</dd>
     <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${P.scop}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${P.q50}</dd>
     <dt>${t('Heat transfer')} H<sub>T</sub> · H<sub>V</sub></dt><dd>${f(P.HT, 1)} · ${f(P.HV, 1)} W/K</dd>
@@ -86,5 +86,5 @@ export function physicsTable(res, t) {
     <tr><td>${t('Upper / lower limit (EN ISO 6946 6.7.2)')}</td><td></td><td></td><td></td><td class="n">${f(b.u.Rupper)} / ${f(b.u.Rlower)}</td></tr></tbody></table>
     <p class="small">${b.warm != null ? `${t('Vapour barrier')}: ${Math.round(b.warm * 100)} % ${t('of the thermal resistance on the warm side')} (≤ 33 %)` : ''}${b.sd && b.sd.out > 0 ? ` · sd ${t('outside')} ${f(b.sd.out)} m, ${t('inside')} ${f(b.sd.in, 1)} m` : ''}${b.glaser ? ` · ${t('January (Glaser)')}: ${t('highest relative humidity')} ${Math.round(b.glaser.worst.rh * 100)} % (${esc(b.glaser.worst.at)})` : ''}</p>`);
   return head + `<h4>${t('Heating need per month (kWh)')}</h4>` + months + `<h4>${t('Envelope')}</h4>` + el + bus.join('')
-    + `<p class="small">${t('U-values by SS-EN ISO 6946 (combined method, timber fraction from the generated framing) and SS-EN ISO 13370; energy by the monthly method of SS-EN ISO 13790 with Sveby usage data in the reference climate, primary energy and Um against BBR 9:2; moisture by BBR 6:5, ByggaF practice and SS-EN ISO 13788 (rules/physics.yaml). A planning basis: the energy calculation for the permit is made by the energy expert.')}</p>`;
+    + `<p class="small">${t('U-values by SS-EN ISO 6946 (combined method, timber fraction from the generated framing) and SS-EN ISO 13370; energy by the monthly method of SS-EN ISO 13790 with Sveby usage data in the reference climate, primary energy and Um against the chosen energy rules; moisture by BFS 2024:8, ByggaF practice and SS-EN ISO 13788 (rules/physics.yaml). A planning basis: the energy calculation for the permit is made by the energy expert.')}</p>`;
 }

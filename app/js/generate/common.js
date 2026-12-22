@@ -59,3 +59,21 @@ export function checkType(b, type, m2, ridge) {
   if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: without a building permit (bygglov) it may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m.`, 'type.ridge');
   b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' written consent). ${type.permit}`, 'type.info');
 }
+
+/** The entry of rules/climate.yaml for the municipality of the site (older projects may use a town name). @param {any} rules @param {any} site */
+export function municipalityOf(rules, site) {
+  const C = rules.climate, name = C?.aliases?.[site?.municipality] ?? site?.municipality;
+  return name ? C?.municipalities.find((m) => m.name === name) : undefined;
+}
+
+/** Snow and wind of the project against the zones of its municipality (BFS 2024:6): too low is a warning. @param {any} b @param {any} rules @param {any} site @param {boolean} wind */
+export function siteClimate(b, rules, site, wind) {
+  const m = municipalityOf(rules, site);
+  if (!m) return;
+  for (const [what, value, [lo, hi], town, unit] of [['Snow load', site.snowLoad, m.sk_zones, m.sk_town, 'kN/m²'], ...(wind ? [['Wind speed', site.windSpeed, m.vb_zones, m.vb_town, 'm/s']] : [])]) {
+    if (value == null) continue;
+    const zones = lo === hi ? `is one zone, ${lo} ${unit}` : `has zones from ${lo} to ${hi} ${unit}, the town of ${m.name} ${town}`;
+    if (value < lo) b.message('warning', `${what}: ${value} ${unit} is lower than any zone of ${m.name}, which ${zones} (BFS 2024:6; the maps changed in 2025). Choose the municipality again or enter the value of the plot.`, 'site.climate');
+    else if (lo !== hi) b.message('info', `${what}: ${value} ${unit}. ${m.name} ${zones}; look up the plot on Boverket's map (rules/climate.yaml).`, 'site.climate');
+  }
+}

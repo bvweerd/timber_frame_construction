@@ -23,7 +23,7 @@
   "[info] strength.stairs: Stair stringers (vangstycken): 2 × limträ 56 × 270 GL30c, 3530 mm horizontal at 36.2°, utilisation 32 % (final deflection).",
   "[info] strength.stairs: Stair treads (plansteg): limfog furu 40 × 280 (taken as C14), span 930 mm, 2 kN at midspan, utilisation 77 % (bending (medium)).",
   "[info] strength.stairs: Stair landing joist (vilplan): 45 × 220 C24, span 985 mm, utilisation 11 % (bearing on the rims (medium)).",
-  "[info] storey.stairs: Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers limträ 56x270): 15 risers of 182.8 mm, going 250 mm (2 · rise + going = 616 mm), 36.2°; 2 risers to the landing 1030 × 1030 at 366 mm, turning right, 13 to the floor; arriving at the x1 end of the opening; headroom 2093 mm. Checked against BBR 8:232 (going ≥ 250, headroom 2000, landing as wide as the stair) and the step rule (practice).",
+  "[info] storey.stairs: Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers limträ 56x270): 15 risers of 182.8 mm, going 250 mm (2 · rise + going = 616 mm), 36.2°; 2 risers to the landing 1030 × 1030 at 366 mm, turning right, 13 to the floor; arriving at the x1 end of the opening; headroom 2093 mm. Checked against BFS 2024:9 and practice (going ≥ 250, headroom 2000, landing as wide as the stair) and the step rule (practice).",
   "[info] strength.floor: Floor joists of the upper storey, band 1: 45 × 220 C24 c/c 600, spans 3600 + 3600 mm, utilisation 96 % (final deflection).",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 248 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] roof.safety: Roof safety: a roof ladder of 3.6 m to the ridge. The eaves are 5.2 m above the ground, too high for a loose ladder (maker's limit 5 m): a fixed wall ladder (väggstege) with fall protection is needed. It is not in the shopping list (no public price found), so the total is too low by it: ask the roofer (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
@@ -33,18 +33,19 @@
   "[info] strength.stud: Studs, wall north: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 35 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: Studs, wall west: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 12 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall i1: 45 × 95 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 45 % (stud: bearing on the bottom plate (snow and floor)).",
-  "[info] strength.racking: Racking, wind along x, ground storey: wind 36.6 kN (design) on 44.7 m²; sheathed walls along x, utilisation 66 % (sliding: anchor bolts of the bottom plates).",
-  "[info] strength.anchors: Anchors: the wind along y needs 24 anchor bolts in the walls along y instead of 14 at 1200 c/c; the extra 10 are on the shopping list.",
-  "[info] strength.racking: Racking, wind along y, ground storey: wind 58.7 kN (design) on 82.9 m²; sheathed walls along y, utilisation 100 % (racking: sheathed wall panels).",
+  "[info] strength.racking: Racking, wind along x, ground storey: wind 33.0 kN (design) on 44.7 m²; sheathed walls along x, utilisation 60 % (sliding: anchor bolts of the bottom plates).",
+  "[info] strength.anchors: Anchors: the wind along y needs 22 anchor bolts in the walls along y instead of 14 at 1200 c/c; the extra 8 are on the shopping list.",
+  "[info] strength.racking: Racking, wind along y, ground storey: wind 53.0 kN (design) on 82.9 m²; sheathed walls along y, utilisation 96 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.stud: Studs, wall south2: 45 × 195 C24 c/c 600, 2310 mm between the plates, utilisation 22 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east2: 45 × 195 C24 c/c 600, 2310 mm between the plates, utilisation 10 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north2: 45 × 195 C24 c/c 600, 2310 mm between the plates, utilisation 22 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall west2: 45 × 195 C24 c/c 600, 2310 mm between the plates, utilisation 10 % (stud: compression with buckling + wind bending (wind leading, snow)).",
-  "[info] strength.racking: Racking, wind along x, upper storey: wind 20.4 kN (design) on 24.9 m²; sheathed walls along x, utilisation 27 % (sliding: screws of the bottom plates into the rim joist).",
-  "[info] strength.racking: Racking, wind along y, upper storey: wind 33.2 kN (design) on 51.6 m²; sheathed walls along y, utilisation 69 % (sliding: screws of the bottom plates into the rim joist).",
-  "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.49 kN/m², net -0.44 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
-  "[info] energy.um: Energy: Um 0.225 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
-  "[info] energy.ep: Energy: primary energy number 78 kWh/m² Atemp per year, checked against ≤ 90 (BBR 9:2 (BFS 2020:4), Atemp 144 m²), monthly method in the reference climate (Stockholm).",
+  "[info] strength.racking: Racking, wind along x, upper storey: wind 18.4 kN (design) on 24.9 m²; sheathed walls along x, utilisation 24 % (sliding: screws of the bottom plates into the rim joist).",
+  "[info] strength.racking: Racking, wind along y, upper storey: wind 29.9 kN (design) on 51.6 m²; sheathed walls along y, utilisation 62 % (sliding: screws of the bottom plates into the rim joist).",
+  "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.51 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] energy.um: Energy: Um 0.225 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
+  "[info] energy.ep: Energy: primary energy number 77 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 144 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
+  "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 29.0 W/m² Atemp (4.2 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -250,7 +251,7 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×60",
+  "expansion_bolt ×58",
   "nail_plate ×40",
   "joist_hanger ×9",
   "railing_indoor ×10",
@@ -297,10 +298,10 @@
  "costs": {
   "timber": 98945,
   "fixings": 4656,
-  "items": 38442,
+  "items": 38418,
   "units": 248584,
   "materials": 287538,
-  "total": 678165
+  "total": 678141
  },
  "weight": 32093,
  "geometry": {

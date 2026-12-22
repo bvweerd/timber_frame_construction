@@ -50,9 +50,9 @@ ${M.physics ? `<h2>${esc(t('Energy and moisture'))}</h2>
 ${physicsTable(res, t)}` : ''}
 <h2>${esc(t('Basis'))}</h2>
 <ul class="small">
-<li>SS-EN 1990 with EKS 13 (Boverket): load combinations 6.10a/b, γ<sub>d</sub> by safety class.</li>
-<li>SS-EN 1991-1-3: snow s = μ<sub>1</sub> · C<sub>e</sub> · C<sub>t</sub> · s<sub>k</sub>; s<sub>k</sub> per municipality from EKS 13 (rules/climate.yaml, to be verified for the site).</li>
-<li>SS-EN 1991-1-4: peak velocity pressure q<sub>p</sub>(z) with c<sub>o</sub> = 1; pressure coefficients in rules/structure.yaml.</li>
+<li>BFS 2024:6 (Boverket) with SS-EN 1990: load combinations 6.10a/b, γ<sub>d</sub> by safety class. EKS may not be used for applications from 1 July 2026.</li>
+<li>SS-EN 1991-1-3: snow s = μ<sub>1</sub> · C<sub>e</sub> · C<sub>t</sub> · s<sub>k</sub>; s<sub>k</sub> per municipality from BFS 2024:6 figur 4:2 (rules/climate.yaml; look up the plot on the map).</li>
+<li>SS-EN 1991-1-4: peak velocity pressure q<sub>p</sub>(z) by BFS 2024:6 4 kap. 38 § (peak factor 3.0) with c<sub>o</sub> = 1; pressure coefficients in rules/structure.yaml.</li>
 <li>SS-EN 1995-1-1: members (6.1, 6.3.2), racking by method A from the fastener capacity of the sheathing (9.2.4.2).</li>
 <li>Values marked <i>verify</i> in rules/*.yaml are not yet checked against the source.</li>
 </ul>

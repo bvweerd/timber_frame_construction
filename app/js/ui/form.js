@@ -21,9 +21,9 @@ export function formHtml(c) {
     ${sizeFields(c)}
     ${roofFields(c)}
     <h3>${t('Site and loads')}</h3>
-    <label title="${t('sets the snow load and the wind speed from rules/climate.yaml (EKS maps; check them for the site)')}">${t('Municipality')} <select id="municipality">${options([['', '–'], ...rules.climate.municipalities.map((m) => [m.name, `${m.name} (sk ${m.sk}, vb ${m.vb})`])], project.site.municipality ?? '')}</select></label>
-    <label title="${t('characteristic snow load on the ground for the municipality (EKS, table C-1)')}">${t('Snow load sk (kN/m²)')} <input type="number" data-path="site.snowLoad" value="${project.site.snowLoad}" min="0.5" max="6" step="0.5"></label>
-    ${house ? `<label title="${t('reference wind speed for the municipality (EKS, map C-6)')}">${t('Wind speed vb (m/s)')} <input type="number" data-path="site.windSpeed" value="${project.site.windSpeed ?? rules.structure.wind.default_vb}" min="20" max="30" step="1"></label>
+    <label title="${t('sets the snow load and the wind speed to the highest zone of the municipality (Boverket\'s maps, BFS 2024:6); look up the plot')}">${t('Municipality')} <select id="municipality">${options([['', '–'], ...rules.climate.municipalities.map((m) => [m.name, `${m.name} (sk ${m.sk}, vb ${m.vb})`])], rules.climate.aliases?.[project.site.municipality] ?? project.site.municipality ?? '')}</select></label>
+    <label title="${t('characteristic snow load on the ground (BFS 2024:6, figure 4:2)')}">${t('Snow load sk (kN/m²)')} <input type="number" data-path="site.snowLoad" value="${project.site.snowLoad}" min="0.5" max="6" step="0.5"></label>
+    ${house ? `<label title="${t('reference wind speed (BFS 2024:6, figure 4:3)')}">${t('Wind speed vb (m/s)')} <input type="number" data-path="site.windSpeed" value="${project.site.windSpeed ?? rules.structure.wind.default_vb}" min="20" max="30" step="1"></label>
     <label title="${t('terrain category, SS-EN 1991-1-4 table 4.1')}">${t('Terrain')} <select data-path="site.terrain">${options(Object.entries(rules.structure.wind.terrain).map(([k, v]) => [k, `${k}: ${t(v.name)}`]), project.site.terrain ?? rules.structure.wind.default_terrain)}</select></label>` : ''}
     <label>${t('Safety class')} <select data-path="settings.safetyClass" data-number>${[1, 2, 3].map((k) => `<option ${project.settings.safetyClass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" data-path="heated" ${project.heated ? 'checked' : ''}> ${t('Heated (service class 1)')}</label>
@@ -193,6 +193,7 @@ function permitFields(s, open) {
 function energyFields(rules, s) {
   const P = rules.physics;
   return `<h3>${t('Energy')}</h3>
+    <label title="${t('BFS 2026:9 is in force since 1 October 2026; the older BBR may be used when the municipality has the application before 1 October 2027, together with all other older rules')}">${t('Energy rules')} <select data-path="site.energyRules">${options(Object.entries(P.energy_rules).filter(([, v]) => v.name).map(([k, v]) => [k, v.name]), s.energyRules ?? P.energy_rules.default)}</select></label>
     <label>${t('Heating')} <select data-path="site.heating">${options(Object.entries(P.heating.systems).map(([k, v]) => [k, v.name]), s.heating ?? P.heating.default)}</select></label>
     <label>${t('Ventilation')} <select data-path="site.ventilation">${options(Object.entries(P.ventilation.systems).map(([k, v]) => [k, v.name]), s.ventilation ?? 'exhaust')}</select></label>
     <label title="${t('air leakage at 50 Pa per m² of envelope; a careful timber frame house reaches 0.3–0.6')}">${t('Airtightness q50 (l/s·m²)')} <input type="number" data-path="site.q50" value="${s.q50 ?? P.airtightness.q50_default}" min="0.1" max="3" step="0.1"></label>
