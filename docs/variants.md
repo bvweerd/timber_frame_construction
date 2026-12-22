@@ -17,6 +17,29 @@ practice or still to check).
 | Extension | 4.2 × 3.2 m | *attefallstillbyggnad* ≤ 15 m² against an existing wall (`existing: true`); energy by element U-values |
 | Garden shed | 3.6 × 2.5 m | the *friggebod* of phase 1, equal to Buildplans' `tuinhuis` |
 
+### What you can build yourself
+
+What each template buys as a ready structural part, and the choice that replaces it (settings, 2026-12-22; run with
+zero errors at the default site). Site-built trusses always come with the message that a structural engineer checks
+them.
+
+| Template | Bought ready by default | Built on site instead |
+|---|---|---|
+| Reference house | factory trusses | `site_truss` |
+| House on a crawl space | factory trusses, limträ floor beams 56 × 315 | `site_truss`; the floor beams stay limträ |
+| Two storeys | factory trusses, limträ stair stringers | `site_truss`; the stringers stay limträ (below) |
+| Storey and a half | limträ ridge beam and posts, stair stringers | rafters with the floor as tie (its own template); the stringers stay limträ |
+| Storey and a half with purlins | as above, and limträ purlins | as above |
+| Storey and a half, rafters on the floor | limträ stair stringers | – |
+| Attefallshus, garage, extension | factory trusses | `site_truss` |
+| Bungalow, Torsby | nothing | the default |
+
+The quarter-landing stair is made on site, but of limträ stringers with housed treads. Cut stringers (`stairs: cut`) of
+sawn timber only make a straight stair, and that does not fit these openings (1933 mm headroom, 590 mm in front of
+the bottom step). Headers are made on site in every template at its default site (auto: 2–4 × 45). A **storage loft** fits over the
+trusses of the reference and crawl-space house (12.8 m², 2.04 m under the ridge) and, low, of the two-storey house
+(7.8 m², 1.33 m); the roofs of the attefallshus, the garage and the extension are too low or unheated for one.
+
 ## Rooms: the plan as a home
 
 `rooms.js` checks every storey as a home, with warnings that name the rule (values in `house.rooms`, `verify: true`):
