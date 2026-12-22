@@ -330,7 +330,7 @@ try {
   else { const rp = await browser.newPage(); await rp.setContent(report); await rp.screenshot({ path: path.join(out, 'app-report.png'), fullPage: true }); await rp.close(); }
   await page.selectOption('tr[data-i="3"] select[data-o="header"]', 'solid');
   await settle(300);
-  if (!(await page.textContent('#tab-checks')).includes('choose a glulam (limträ) header')) errors.push('a solid header that fails is not reported');
+  if (!(await page.textContent('#tab-checks')).includes('or a glulam (limträ) header')) errors.push('a solid header that fails is not reported');
   for (const tab of ['plan', 'structure', 'walls', 'parts', 'cutting', 'shopping']) {
     await page.click(`.tabs button[data-tab="${tab}"]`);
     if (!(await page.innerHTML(`#tab-${tab}`)).trim()) errors.push(`tab ${tab} is empty`);
