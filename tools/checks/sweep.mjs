@@ -16,11 +16,11 @@ export const housesFor = (N) => Math.max(20, Math.round(N / 5));
 
 /** Random project within the limits; extremes come more often. */
 function random(r) {
-  const p = project.friggebod(), L = project.LIMITS, B = p.building;
+  const p = project.gardenShed(), L = project.LIMITS, B = p.building;
   const pick = (k) => { const q = L[k], x = r(); const v = x < 0.1 ? q.min : x > 0.9 ? q.max : q.min + Math.round((r() * (q.max - q.min)) / q.step) * q.step; return v; };
   B.length = pick('length'); B.depth = pick('depth'); B.wallHeight = pick('wallHeight');
   B.roof.pitch = pick('pitch'); B.roof.overhang = pick('overhang');
-  p.settings.buildingType = r() < 0.5 ? 'friggebod' : 'attefall';
+  p.settings.buildingType = r() < 0.5 ? 'complement' : 'complement_rural';
   const door = B.openings[0];
   door.width = [800, 900, 1000][Math.floor(r() * 3)];
   door.centre = Math.round((r() - 0.5) * (B.length - door.width - 800) / 2 / 10) * 10;

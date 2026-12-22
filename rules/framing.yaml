@@ -126,6 +126,10 @@ house:
     bedroom_min_width_mm: 2400
     # the main bedroom: a bed of 1.8 × 2.1 m to walk round on both sides (0.6 m beside it, 0.7 m at the foot; practice,
     # the wish of the first user); at least one bedroom of a house larger than main_bed_from_m2 (byggnadsarea) has it
+    # living rooms, bedrooms, kitchens and offices no longer than this many times their width: a long narrow room is hard
+    # to furnish (practice, the wish of the first user)
+    max_aspect: 2.0
+    aspect_types: [bedroom, living, kitchen, dining, office]
     main_bed_mm: [1800, 2100]
     main_bed_side_mm: 600
     main_bed_foot_mm: 700
@@ -263,7 +267,29 @@ house_roof:
   # insulation stays between the rafters up to the ridge, so the space above the ceiling is warm. The underside of the
   # ceiling at ceiling_mm above the floor: BBR 3:311 room height 2.40 m in dwellings (2.10 under horizontal parts of a
   # ceiling, only for parts of a room). Collar and bolts by calculation (structure/frame.js, timber.js boltRow).
-  collar: {ceiling_mm: 2400, min_ceiling_mm: 2100, depths: [145, 170, 195, 220], bolt_d: 12, bolts: [2, 3, 4], min_length_mm: 900, source: "BBR 3:311 (Boverket PBL kunskapsbanken, rumshöjd, 2026-12-21); Svenskt Trä Träguiden (sparrtak med hanbjälke), practice", verify: true}
+  collar: {attic_clear_mm: 1200, ceiling_mm: 2400, min_ceiling_mm: 2100, depths: [145, 170, 195, 220], bolt_d: 12, bolt_ds: [12, 16], bolts: [2, 3, 4], min_length_mm: 900, source: "BBR 3:311 (Boverket PBL kunskapsbanken, rumshöjd, 2026-12-21); Svenskt Trä Träguiden (sparrtak med hanbjälke), practice", verify: true}
+  # One storey with rafters on the ceiling joists (*sparrtak med bindbjälkar*, generate/house/ceilingtie.js): the
+  # ceiling joists of the storey are the ties, on the eaves walls and on interior walls along the ridge (butt joints
+  # over a wall, a nail plate each side), c/c joist_spacing_mm (a rafter on every joist); the attic above is cold and
+  # ventilated, the loose-fill lies on the ceiling. Under a collar tie in the cold attic a clear height of
+  # collar.attic_clear_mm above the loft floor (or the top of the insulation): room to move and store (practice).
+  # Raised foot (*förhöjd sparrfot*): a heel block (*fotklack*) 45 × one of foot_blocks on the end of each joist, in
+  # its plane, so the rafter underside stands that much higher over the wall and the loose-fill keeps its depth at the
+  # eaves; it runs block_inside_mm in past the outside of the framing, nail plates on both faces to the joist (the
+  # thrust goes from the block into the joist through them). Practice: Svenskt Trä Träguiden (sparrtak, takfot), AMA
+  # Hus; the engineer checks the heel.
+  # Insulated storage attic (isolerat förråd, varm vind; roof.loft.kind 'warm') under a one-storey tie roof with collar
+  # ties: the roof space up to the collars is inside the envelope. The builder's usual detail (Svenskt Trä Träguiden,
+  # isolering av snedtak; Isover/Paroc snedtak details): mineral wool between the rafters (rafter depth − 50 mm
+  # ventilated gap under the råspont), a cross-battened layer under the rafters (korsregling 45 × d c/c 600, wool
+  # between) deep enough for target_u, the vapour barrier (ångspärr) inside it, plasterboard 13; down to the wall plate
+  # (no knee walls: the eaves triangle is inside, the floor runs to the eaves). Over the collars a flat ceiling
+  # (battens, vapour barrier, plasterboard) with collar_fill_mm loose-fill on it and a cold ventilated space above. The
+  # gables up to the collars: wool between the gable studs (45 × 95) and the same cross-battened layer. The floor lies on the ceiling joists, no
+  # insulation between the attic and the rooms. A storage attic, not a habitable room: no daylight or room height;
+  # floor with usable_height_mm or more reported. collar_clear_mm: the clear height under the collar ceiling.
+  warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, BBR 9:2 (U of the envelope), practice", verify: true}
+  ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
   # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
   # its front wall in the facade on the floor, cheeks on doubled rafters (*växelsparrar*) on doubled joists, an upper
   # header (*växel*) between them where the dormer roof meets the roof, and a floor header at the facade between the

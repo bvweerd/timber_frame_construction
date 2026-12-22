@@ -30,7 +30,7 @@ export const checks = [
         for (const [name, f] of [
           ['without the dormer', (x, U) => { U.dormers = []; }],
           ['without collars', (x) => { x.building.roof.collar = false; }],
-          ['on the other eaves', (x, U) => { U.dormers[0] = { ...U.dormers[0], wall: 'north2', centre: 3850 }; }],
+          ['on the other eaves', (x, U) => { U.dormers[1] = { ...U.dormers[1], wall: 'north2', centre: -3890 }; }],
         ]) for (const m of dormer(f).messages) if (m.type === 'error') fail(`dormer ${name}: [${m.type}] ${m.text}`);
         for (const [name, f] of [
           ['too high for the roof', (x, U) => { U.dormers[0].window.height = 1500; }],
@@ -46,6 +46,27 @@ export const checks = [
       const r = run(p, cat, rules).model;
       for (const m of r.messages) if (m.type === 'error') fail(`storey and a half, rafters on the floor, sk ${sk}: [${m.type}] ${m.text}`);
     }
+  }],
+  ['one storey: rafter pairs on the ceiling joists (bungalow)', (fail, ctx) => {
+    // rafters with the ceiling as tie on a one-storey house (ceilingtie.js, docs/variants.md, Bungalow): the ceiling
+    // joists across the house with butt joints over the walls along the ridge, heel blocks for the full loose-fill over
+    // the eaves walls, collars bolted to the rafters with a brace, the cold attic in the energy balance; nothing made of
+    // plywood or bought as a truss; a plan that is not a rectangle and a missing wall along the ridge are reported
+    const r = run(project.bungalowTorsby(), cat, rules).model;
+    for (const n of ['Ceiling joist (tie)', 'Heel block (fotklack)', 'Collar tie (hanbjälke)', 'Collar brace (hanbjälkssträva)', 'Rafter', 'Edge joist (gable wall)']) if (!r.parts.some((d) => d.name === n)) fail(`bungalow: no ${n}`);
+    if (!r.strength.some((s) => s.member === 'Ceiling joists as tie, rafter foot and ridge') || !r.strength.some((s) => s.member === 'Ceiling joists (ties)')) fail('bungalow: the ceiling joists are not checked as ties');
+    if (!r.fixings.some((f) => /^collar ties? – rafter/.test(f.label ?? '')) || !r.hardware?.some?.((x) => /heel block/.test(x.note ?? '')) && !JSON.stringify(r.items).includes('nail_plate')) fail('bungalow: no collar bolts or nail plates');
+    if (r.parts.some((d) => /plywood|truss|limträ/i.test(d.name)) || r.items.some((x) => /plywood|truss(?!_anchor)/i.test(x.id))) fail('bungalow: a plywood part or a bought truss');   // truss_anchor: the takstolsankare that hold the joists down
+    if (!r.physics.elements.some((e) => e.name === 'Ceiling under the cold attic')) fail('bungalow: the cold attic is not in the energy balance');
+    if (r.messages.some((m) => m.type === 'warning' && m.code === 'roof.eaves')) fail('bungalow: the loose-fill is thinner over the eaves walls');
+    const run2 = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
+    const ext = (id, a, b) => ({ id, a, b, exterior: true });
+    for (const [name, f, type, code] of [
+      ['an L-shaped plan', (p) => { p.building.walls = [ext('s', [-6000, -4000], [6000, -4000]), ext('e', [6000, -4000], [6000, 4000]), ext('n', [6000, 4000], [0, 4000]), ext('m', [0, 4000], [0, 0]), ext('n2', [0, 0], [-6000, 0]), ext('w', [-6000, 0], [-6000, -4000])]; p.building.openings = []; p.building.rooms = []; p.building.roof.loft = null; }, 'error', 'roof.tie'],
+      ['no wall along the ridge under the kitchen', (p) => { p.building.walls.find((w) => w.id === 'i2').loadBearing = false; }, 'error', 'roof.ceilingTie'],
+      ['no raised foot', (p) => { p.building.roof.raisedFoot = 0; p.building.roof.overhang = 400; }, 'warning', 'roof.eaves'],
+      ['a heel block longer than the overhang allows', (p) => { p.building.roof.raisedFoot = 220; }, 'error', 'roof.foot'],
+    ]) if (!run2(f).some((m) => m.type === type && m.code === code)) fail(`bungalow with ${name}: not reported (${code})`);
   }],
   ['two storeys with rafters on the floor is reported', (fail, ctx) => {
     {

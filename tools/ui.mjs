@@ -102,10 +102,20 @@ try {
   const nSheets = await page.$$eval('#tab-drawings svg.sheet', (x) => x.length);
   if (nSheets < 6) errors.push(`drawing set: ${nSheets} sheets`);
   await page.screenshot({ path: path.join(out, 'app-drawings.png') });
+  // the permit set and its document: Swedish whatever the language, with what the user fills in under Building permit
+  await page.click('#permit-form summary');
+  for (const [k, v] of [['site.property', 'Exempel 1:23'], ['site.builder', 'N.N.'], ['site.colours.facade', 'röd'], ['site.colours.roof', 'svart'], ['site.colours.trim', 'vit'], ['site.plot.width', '30'], ['site.plot.depth', '40'], ['site.floorLevel', '131.2'], ...['sw', 'se', 'ne', 'nw'].map((c) => [`site.plot.levels.${c}`, '131'])]) { await page.fill(`[data-path="${k}"]`, v); await page.dispatchEvent(`[data-path="${k}"]`, 'change'); }
+  await settle(400);
+  for (const [id, words] of [['permit-set', ['Bygglovshandling', 'Exempel 1:23', 'Planritning', 'Situationsplan', '30,00']], ['permit-doc', ['Förslag till kontrollplan', 'Byggnadsarea', 'Exempel 1:23']]]) {
+    const [pop] = await Promise.all([page.waitForEvent('popup', { timeout: 8000 }), page.click(`#${id}`)]);
+    await pop.waitForLoadState(); const text = await pop.content(); await pop.close();
+    for (const w of words) if (!text.includes(w)) errors.push(`${id}: no "${w}"`);
+  }
+  await page.screenshot({ path: path.join(out, 'app-permit.png'), fullPage: true });
   const [dxf] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#dxf')]);
   if (!fs.readFileSync(await dxf.path(), 'utf8').includes('POLYLINE')) errors.push('DXF: no polylines');
   await page.click('.tabs button[data-tab="plan"]');
-  if (!(await page.innerHTML('#tab-plan')).includes('Living and kitchen')) errors.push('house plan: no room names');
+  if (!(await page.innerHTML('#tab-plan')).includes('Living room')) errors.push('house plan: no room names');
   await page.screenshot({ path: path.join(out, 'app-house-plan.png'), fullPage: true });
   await page.click('.tabs button[data-tab="walls"]');
   const wallsHtml = await page.innerHTML('#tab-walls');
@@ -183,7 +193,7 @@ try {
   page.on('dialog', (d) => d.accept());
   // the variant templates (phase 9): each loads without errors or warnings and shows in 3D
   await page.click('.tabs button[data-tab="checks"]');
-  for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'bungalow']) {
+  for (const tpl of ['annex', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'bungalow']) {
     if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
     await page.selectOption('#template', tpl);
     await settle(500);
@@ -303,7 +313,7 @@ try {
   console.log(`ui: two-storey electrical plan opened: ${upBoxes} boxes; ${await page.textContent('#status')}`);
   await page.click('.tabs button[data-tab="checks"]');
   // the garden shed
-  await page.selectOption('#template', 'friggebod');
+  await page.selectOption('#template', 'shed');
   await settle(500);
   const status0 = await page.textContent('#status');
   await page.screenshot({ path: path.join(out, 'app.png') });

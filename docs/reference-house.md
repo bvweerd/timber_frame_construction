@@ -70,10 +70,6 @@ Indicative cost of what is generated (slab, walls, roof, ceiling, windows and do
 
 ## Drawing set
 
-Eleven A3 sheets: A-01 plan 1:100 (1:50 where it fits, as on the two-storey house), A-02 elevations 1:100, A-03 section 1:50, A-04 site plan 1:200, K-01 roof
-framing 1:100, D-01 build-ups 1:5 / 1:10, K-02…K-05 wall drawings 1:50, G-01 build sequence (`npm run sheets`,
-screenshots in `tools/out/sheets/`).
-
-## Still to come
-
-Variants (phase 9).
+The permit set A-01…A-06 (plan and elevations 1:100, section 1:50, site plan 1:200, roof plan, ground section), then for
+the builder K-01 roof framing, wall framing plan, section, foundation plan, D sheets (build-ups and junction details),
+wall drawings 1:50 and G-01 build sequence (`npm run sheets`, screenshots in `tools/out/sheets/`).

@@ -20,9 +20,9 @@ export function units(c) {
 export function checkType(b, type, m2, ridge) {
   if (!type) return;
   if (type.max_area_m2 == null) { if (type.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info'); return; }
-  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m² is no ${type.name.toLowerCase()} – a building permit (bygglov) is needed.`, 'type.area');
-  if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: a ${type.name.toLowerCase()} may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m high.`, 'type.ridge');
-  b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' consent). ${type.permit}`, 'type.info');
+  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m², the limit without a permit – a building permit (bygglov) is needed.`, 'type.area');
+  if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: without a building permit (bygglov) it may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m.`, 'type.ridge');
+  b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' written consent). ${type.permit}`, 'type.info');
 }
 
 /** @param {any} c */

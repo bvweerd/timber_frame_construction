@@ -24,8 +24,15 @@ export function wallDrawing(wall, model, t = (s) => s) {
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + 135}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
   out.push(`<text x="${pad}" y="20" font-size="14" font-weight="bold">${esc(t('Wall'))} ${esc(t(wall))} – ${Math.round(W)} × ${Math.round(H)} mm</text>`);
   // gable windows (1½) lie above the wall, in the gable framed with the roof
+  // id, size and sill on one line when the opening is wide enough, else on lines of their own
+  const openingLabel = (o, w) => {
+    const parts = [o.id, `${Math.round(o.u1 - o.u0)} × ${Math.round(o.z1 - o.z0)}`, ...(o.kind === 'window' ? [`${t('sill')} ${Math.round(o.z0)}`] : [])], lines = [];
+    for (const x of parts) if (lines.length && `${lines.at(-1)} · ${x}`.length * 6 < w - 6) lines[lines.length - 1] += ` · ${x}`; else lines.push(x);
+    const size = Math.min(11, Math.max(6.5, (w - 4) / (Math.max(...lines.map((l) => l.length)) * 0.56))), y = Z(zF + (o.z0 + o.z1) / 2) - ((lines.length - 1) * size * 1.15) / 2 + size * 0.35;
+    return lines.map((l, i) => `<text x="${X((o.u0 + o.u1) / 2)}" y="${(y + i * size * 1.15).toFixed(1)}" text-anchor="middle" font-size="${size.toFixed(1)}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(l)}</text>`).join('');
+  };
   for (const o of openings[wall].filter((x) => !x.gable)) out.push(`<rect x="${X(o.u0)}" y="${Z(zF + o.z1)}" width="${(o.u1 - o.u0) * s}" height="${(o.z1 - o.z0) * s}" fill="${o.kind === 'door' ? '#f3e6d8' : '#e3f0f7'}" stroke="#7a9bb0" stroke-dasharray="4 3"/>`
-    + `<text x="${X((o.u0 + o.u1) / 2)}" y="${Z(zF + (o.z0 + o.z1) / 2)}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(o.id)} ${Math.round(o.u1 - o.u0)} × ${Math.round(o.z1 - o.z0)}${o.kind === 'window' ? ` · ${esc(t('sill'))} ${Math.round(o.z0)}` : ''}</text>`);
+    + openingLabel(o, (o.u1 - o.u0) * s));
   for (const m of members) {
     const pinned = /pinned/.test(m.name ?? '');
     // a sloping member (a raked wall under the ceiling of a storey and a half) has its outline; the rest are rectangles

@@ -41,7 +41,7 @@ export const checks = [
 ];
 // site-built trusses (docs/variants.md): from light to heavy snow without an error; only the message that the
 // structural engineer checks them; timber members, gussets, nails and the truss drawing. One check per template.
-const TEMPLATES = [['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey]];
+const TEMPLATES = [['reference house', project.referenceHouse], ['annex', project.annex], ['garage', project.garage], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey]];
 for (const [name, make] of TEMPLATES) checks.push([`site-built trusses, ${name}`, (fail) => {
   for (const sk of [1.0, 2.0, 3.0]) {
     const p = make(); p.building.roof.structure = 'site_truss'; p.site.snowLoad = sk;

@@ -3,7 +3,7 @@ import { cat, rules, project, run } from './shared.mjs';
 import { detailDrawings } from '../../app/js/output/details.js';
 import { bbox, cut } from '../../app/js/output/project2d.js';
 
-const ALL = ['referenceHouse', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'attefallshus', 'extension', 'bungalowTorsby'];
+const ALL = ['referenceHouse', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'annex', 'extension', 'bungalowTorsby'];
 
 export const checks = [
   ['the insulation runs out over the wall plates', (fail) => {

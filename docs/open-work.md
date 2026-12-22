@@ -12,8 +12,10 @@ trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-t
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
-1. **Rafters with a tie – what is left** (collar ties are done): the ceiling joists of a full upper storey or of a
-   one-storey house as the tie; a collar tie on the ridge-beam roof;
+1. **Rafters with a tie – what is left** (collar ties and the ceiling joists of a one-storey house are done): the
+   ceiling joists of a full upper storey as the tie; a collar tie on the ridge-beam roof; a stub post (*kortling*) on
+   the wall plate instead of the heel block; the eaves wedge of the loose-fill in the energy balance when the raised
+   foot does not give the full depth (today only a warning and an info line);
    plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, spans that need
@@ -33,7 +35,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
-- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
+- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the 6 m rafters need the
+  overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %
+  (sliding on the anchor bolts); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
   heating power and the frost depth with the ground insulation outside the slab edge (*markisolering*, SS-EN ISO
   13793); the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
@@ -43,11 +47,19 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
   the whole attic, attic trusses (*vindsstol*) with a room in the roof, the loft on the roof framing plan (K-01) with
   its floor and hatch, a railing at the open edge by the hatch.
+- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
+  eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
+  windows in the gables, and the attic counted in Atemp when it is heated.
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
   beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
 
 ## 3. Drawings
 
+- **Building permit**: the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
+  from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
+  the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
+  list follows Södertälje and Alingsås); gutters, downpipes, the roof ladder and other roof safety are drawn but not
+  in the catalogue or the shopping list; no separate sheets for ventilation, water and sewage.
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.

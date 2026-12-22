@@ -76,6 +76,14 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | crawl space | krypgrund | kruipruimte |
 | pier | plint, plintrör | poer |
 | building permit | bygglov | omgevingsvergunning |
+| property name in the land register | fastighetsbeteckning | kadastrale aanduiding |
+| the municipality's map of the plot | nybyggnadskarta | kaart van het perceel |
+| site plan | situationsplan | situatietekening |
+| ground section | marksektion | terreindoorsnede |
+| certified inspection manager, inspection plan | kontrollansvarig (KA), kontrollplan | kwaliteitsbewaker, controleplan |
+| technical consultation, start notice | tekniskt samråd, startbesked | technisch overleg, startbericht |
+| footprint, gross floor area | byggnadsarea (BYA), bruttoarea (BTA) | bebouwd oppervlak, bruto vloeroppervlak |
+| building height | byggnadshöjd | bouwhoogte |
 | notification | anmälan, bygganmälan | melding |
 | start notice | startbesked | startsein |
 | quality controller | kontrollansvarig (KA) | toezichthouder |

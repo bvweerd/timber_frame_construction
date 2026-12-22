@@ -11,7 +11,7 @@ import { randomHouse } from '../app/js/import/generate.js';
 
 const dir = path.join(ROOT, 'tools/snapshots'), update = process.argv.includes('--update');
 fs.mkdirSync(dir, { recursive: true });
-const variant = (name, f) => { const p = project.friggebod(); f(p.building, p); return [name, p]; };
+const variant = (name, f) => { const p = project.gardenShed(); f(p.building, p); return [name, p]; };
 // a template is every function of core/project.js without arguments that returns a project; the names of the
 // snapshot files of the first templates are kept
 const NAMES = { referenceHouse: 'reference-house', twoStorey: 'two-storeys', storeyAndHalf: 'storey-and-a-half', storeyAndHalfPurlins: 'storey-and-a-half-purlins', storeyAndHalfTie: 'storey-and-a-half-tie', bungalowTorsby: 'bungalow-torsby' };
@@ -21,7 +21,7 @@ const CASES = [
   ...TEMPLATES,
   variant('long-steep', (B) => { Object.assign(B, { length: 5000, depth: 3000, wallHeight: 2400 }); Object.assign(B.roof, { pitch: 30, overhang: 450 }); }),
   variant('side-windows', (B) => { B.openings.push({ id: 's1', wall: 'left', kind: 'window', centre: 0, width: 900, height: 900, sill: null }, { id: 's2', wall: 'right', kind: 'window', centre: 300, width: 600, height: 600, sill: 1100 }); }),
-  variant('attefall-small', (B, p) => { p.settings.buildingType = 'attefall'; Object.assign(B, { length: 4800, depth: 3600 }); B.openings = [{ id: 'd1', wall: 'back', kind: 'door', centre: -1000, width: 1000, height: null, hinge: 'right' }]; }),
+  variant('shed-small', (B, p) => { p.settings.buildingType = 'complement'; Object.assign(B, { length: 4800, depth: 3600 }); B.openings = [{ id: 'd1', wall: 'back', kind: 'door', centre: -1000, width: 1000, height: null, hinge: 'right' }]; }),
   (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_crossed'; return ['reference-house-crossed', p]; })(),
   (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_parallel'; return ['reference-house-parallel', p]; })(),
   (() => { const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; return ['reference-house-site-truss', p]; })(),

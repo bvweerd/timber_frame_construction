@@ -28,7 +28,7 @@ extension:
   max_area_m2: 30                 # bruttoarea and open area of all permit-free extensions of the building together
   max_ridge_mm: null              # not above the ridge of the building (checked on site)
   boundary_distance_mm: 4500
-  permit: "No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; changes to the structure, ventilation, water or sewage need a notification (anmälan). Protected areas can ask a permit."
+  permit: "No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit."
   source: "PBL 9 kap., tillbyggnad (lag 2025:974), as quoted by Boverket: PBL kunskapsbanken, Frågor och svar om nytt regelverk för bygglov (read 2026-12-22)"
 house:
   name: "Detached house (villa)"

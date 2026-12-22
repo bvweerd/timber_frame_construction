@@ -17,7 +17,9 @@ import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
 import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
-import { buildLoft } from './loft.js';
+import { buildLoft, loftKind } from './loft.js';
+import { warmAttic } from './warmattic.js';
+import { coldCeiling } from './ceilingtie.js';
 
 const TIMBER = '#d8b878';
 
@@ -34,7 +36,12 @@ export function prepareRoof(h) {
   R.ridgeBeam = roof.structure === 'ridge_beam';
   R.tie = roof.structure === 'rafter_tie';
   R.siteBuilt = roof.structure === SITE;
-  if (R.tie && !h.tie) { b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for a storey and a half on a rectangular plan so far (the ceiling joists of a full storey as ties are not yet); choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
+  // one storey: the ceiling joists are the ties (ceilingtie.js), the attic above cold
+  R.coldTie = R.tie && !h.tie && !!h.ceilingTie;
+  // an insulated storage attic (warmattic.js): only under a one-storey tie roof with collar ties
+  R.warm = loftKind(roof.loft) === 'warm' && project.heated;
+  if (R.warm && !(R.coldTie && roof.collar)) { b.message('error', 'Roof: an insulated storage attic (isolerat förråd) is built under rafter pairs with collar ties on a one-storey house (Roof structure: rafter pairs, collar ties); choose that, or the cold storage loft.', 'roof.loft'); R.warm = false; }
+  if (R.tie && !h.tie && !R.coldTie) { if (!h.ceilingTieTried) b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for one storey (the ceiling joists as ties) or a storey and a half (knee walls) on a rectangular plan so far; choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
   const ext = h.walls.find((w) => w.exterior);
@@ -45,10 +52,11 @@ export function prepareRoof(h) {
   const trussed = R.siteBuilt || (!R.ridgeBeam && !R.tie);
   R.heel = trussed ? roof.heel ?? 0 : 0;
   if (R.heel > 0) R.lift = R.heel;
+  if (R.coldTie) R.lift = h.ceilingTie.foot;     // a raised foot: the heel blocks lift the rafters over the wall
   else if ((roof.heel ?? 0) > 0) b.message('info', `Roof: a raised heel of ${roof.heel} mm is for trusses only; this roof is drawn without it.`, 'roof.heel');
   const HF = rules.structure.site_truss.heel;
   if (trussed && !R.siteBuilt && R.heel > 0 && (R.heel < HF.min_mm || R.heel > HF.max_mm)) { b.message('error', `Trusses: a raised heel of ${R.heel} mm – choose 0 (none) or ${HF.min_mm}–${HF.max_mm} mm (practice, rules site_truss.heel; higher heels need bracing out of the truss plane).`, 'roof.heel'); R.ok = false; }
-  if (R.tie) prepareTie(h, R, h.levels?.[0]?.floor);
+  if (R.tie) prepareTie(h, R, h.ceilingTie ?? h.levels?.[0]?.floor);
   else if (!R.ridgeBeam) {
     const T = HR.truss;
     if (pitch < T.min_pitch || pitch > T.max_pitch) b.message('error', `Roof: trusses are made for pitches of ${T.min_pitch}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
@@ -413,7 +421,7 @@ function report(b, member, r, name, pinned, advice = '') {
  */
 function frameSummary(h, R, s) {
   const rules = h.rules;
-  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.spacing, beam: null, posts: [], ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts } } : {}) };
+  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord };
   const info = R.strip.get(s.id);
@@ -443,13 +451,13 @@ export function buildRoof(h, R, members) {
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;
     const hT = chordDepth(R, s);
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
-    b.begin(`Roof strip ${s.id + 1}`, R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
+    b.begin(`Roof strip ${s.id + 1}`, R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else trusses(h, R, geo);
     covering(h, R, geo, out);
     b.end();
-    if (!R.tie) gables(h, R, geo, out);           // under a tie roof the gable walls run up to the rafters
+    if (!R.tie || R.coldTie) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
     const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - R.ov), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + R.ov);
     out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)] });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
@@ -756,10 +764,12 @@ const chordDepth = (R, s) => (R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? R.s
  * the wind barrier and up between the top chords to the ventilation gap; the wind deflector (vindavledare) between the
  * trusses folds down to the wind barrier. Adds its volume to out.looseFill and the geometry for the detail drawings
  * (output/details.js) to out.eavesDetail. @param {number} hi inside of the exterior walls from the outside of the framing
+ * @param {{ H?: number, lift?: number }} [o] the underside of the loose-fill (default h.H) and the height of the rafters
+ *   over it at the wall line (default R.lift) – over ceiling joists as ties (ceilingtie.js) the fill lies between them
  */
-function eavesInsulation(h, R, s, hi, out) {
-  const { b, H, rules } = h, C = R.HR.ceiling, E = R.HR.eaves, hT = chordDepth(R, s), cm = (s.c0 + s.c1) / 2, top = H + C.insulation_mm;
-  const zI = (c) => underside(s, H, R.tan)(c) + R.lift + (hT - E.gap_mm) / R.ca;       // under the deflector
+function eavesInsulation(h, R, s, hi, out, o = {}) {
+  const { b, rules } = h, H = o.H ?? h.H, lift = o.lift ?? R.lift, C = R.HR.ceiling, E = R.HR.eaves, hT = chordDepth(R, s), cm = (s.c0 + s.c1) / 2, top = H + C.insulation_mm;
+  const zI = (c) => underside(s, H, R.tan)(c) + lift + (hT - E.gap_mm) / R.ca;       // under the deflector
   const e0 = Math.min(cm, Math.max(s.c0, s.c0 + (top - zI(s.c0)) / R.tan)), e1 = s.c0 + s.c1 - e0, zE = Math.min(top, zI(s.c0));
   const sec = [[s.c0, H], [s.c1, H], [s.c1, zE], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [s.c0, zE]]
     .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
@@ -769,7 +779,7 @@ function eavesInsulation(h, R, s, hi, out) {
   out.looseFill = (out.looseFill ?? 0) + Math.abs(area) * (s.a1 - s.a0);
   // the deflector: a leg down to the wind barrier (the top plate, or the underside of the chord over a raised heel)
   // and the slope up to min_above_mm over the loose-fill, at most to the ridge
-  const zF = H + R.lift, cT = Math.min(cm - 100, e0 + E.min_above_mm / R.tan), leg = Math.max(0, zI(s.c0) - zF), t = 4;
+  const zF = H + lift, cT = Math.min(cm - 100, e0 + E.min_above_mm / R.tan), leg = Math.max(0, zI(s.c0) - zF), t = 4;
   for (const m of [(c) => c, (c) => s.c0 + s.c1 - c]) {
     const P = (list) => list.map(([c, z]) => [m(c), z]);
     solid('Wind deflector (vindavledare)', P([[s.c0, zI(s.c0)], [cT, zI(cT)], [cT, zI(cT) + t], [s.c0, zI(s.c0) + t]]), '#8fa3b8');
@@ -778,7 +788,7 @@ function eavesInsulation(h, R, s, hi, out) {
   const F = rules.framing.roof, sp = R.siteBuilt ? F.site_truss_spacing_mm : F.truss_spacing_mm, len = leg + (cT - s.c0) / R.ca;
   const rows = Math.ceil(len / E.deflector.length_mm), bays = Math.ceil((s.a1 - s.a0) / sp), across = Math.max(1, Math.floor(E.deflector.width_mm / sp));
   b.quantity(E.deflector.id, 2 * rows * Math.ceil(bays / across), `both eaves, roof strip ${s.id + 1}: ${bays} bays, ${Math.round(len)} mm long from the wind barrier to ${E.min_above_mm} mm over the loose-fill`);
-  out.eavesDetail ??= { along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, ins: C.insulation_mm, lift: R.lift, heel: R.heel, tan: R.tan, ca: R.ca, hT, ov: R.ov, gap: E.gap_mm, above: E.min_above_mm, atWall: Math.round(zE - H), sp, tie: !!R.tie };
+  out.eavesDetail ??= { along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, ins: C.insulation_mm, lift, heel: R.coldTie ? lift : R.heel, tan: R.tan, ca: R.ca, hT, ov: R.ov, gap: E.gap_mm, above: E.min_above_mm, atWall: Math.round(zE - H), sp, tie: !!R.tie };
 }
 
 /** The insulation between the rafters of a sloping ceiling (thickness th), over the wall plates up to the ridge; left out beside a dormer. */
@@ -810,8 +820,16 @@ function ceiling(h, R, out) {
   const hi = Math.max(0, ...ext.flatMap((w) => w.layers.map((l) => l.q)));
   const perim = ext.reduce((x, w) => x + w.len, 0);
   const inside = (h.area - perim * hi + 4 * hi * hi) / 1e6;       // inside of the exterior walls (orthogonal plan)
-  const vault = R.ridgeBeam || R.tie;
-  if (!vault) {
+  const vault = R.ridgeBeam || (R.tie && !R.coldTie);
+  if (R.coldTie && R.warm) warmAttic(h, R, out);
+  else if (R.coldTie) {
+    // the loose-fill lies between the ceiling joists on the top plates, out over the wall plates (the joists and heel
+    // blocks lift the rafters by joist depth + foot over it)
+    const d = R.tieInfo.fl.depth;
+    for (const s of h.strips) eavesInsulation(h, R, s, hi, out, { H: H - d, lift: d + R.lift });
+    coldCeiling(h, R, out, inside);
+  }
+  else if (!vault) {
     for (const s of h.strips) {
       const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
       const quad = (z) => [[a0, c0, z], [a1, c0, z], [a1, c1, z], [a0, c1, z]].map((p) => R.A.p(...p));
@@ -850,10 +868,12 @@ function ceiling(h, R, out) {
   const flat = R.collar?.flat ? (R.collar.flat.width * R.collar.flat.length) / 1e6 : 0, dormer = vault ? (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0) : 0;
   const m2 = vault ? (inside - flat) / R.ca + flat + dormer : inside;
   b.quantity('gypsum_13', m2, 'ceiling');
-  b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
-  b.quantity('vapour_barrier_tape', m2 / 2.5 + perim / 1000, 'ceiling laps and the joint to the walls');
+  // under an insulated storage attic the room ceiling is inside the envelope: its vapour barrier is in the slope
+  // (warmattic.js), joined to that of the walls at the eaves
+  if (!R.warm) b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
+  b.quantity('vapour_barrier_tape', (R.warm ? 0 : m2 / 2.5) + perim / 1000, R.warm ? 'the joint of the walls to the sloping ceiling of the storage attic' : 'ceiling laps and the joint to the walls');
   b.quantity('batten_28x70', m2 / (C.batten_spacing_mm / 1000), `ceiling battens (glespanel) c/c ${C.batten_spacing_mm}`);
-  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the trusses, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
+  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${R.warm ? 'under the ceiling joists, plasterboard on battens, no insulation (the storage attic above is inside the envelope)' : vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the ${R.coldTie ? 'ceiling joists' : 'trusses'}, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
   out.ceiling = m2;
 }
 
@@ -873,6 +893,6 @@ function roofQuantities(h, R, out) {
   }
   b.quantity('fascia_board', out.eaves + out.barge, 'fascia along the eaves, barge boards on the gables');
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
-  if (h.project.heated && !R.ridgeBeam && !R.tie) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
-  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}` : R.siteBuilt ? 'site-built trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
+  if (h.project.heated && !R.ridgeBeam && (!R.tie || R.coldTie)) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
+  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.coldTie ? 'rafters with the ceiling joists as tie' : R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}` : R.siteBuilt ? 'site-built trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

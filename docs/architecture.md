@@ -30,7 +30,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks and bolts, member sizing, a plane truss, a continuous beam and a plane frame (`frame.js`) – pure functions | core |
 | physics | `app/js/physics/` | U-values (EN ISO 6946, 13370), Glaser, the monthly energy method – pure functions | core |
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
-| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `storey` (intermediate floor, stairs opening), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (trusses, ridge beam, purlins, covering, gables, ceiling), `tieroof` with `collar` and `dormer`, `sitetruss`, `loft` (a storage floor and loft ladder over trusses), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
+| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `storey` (intermediate floor, stairs opening), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (trusses, ridge beam, purlins, covering, gables, ceiling), `tieroof` with `collar`, `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, site plan, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
 | ui | `app/js/ui/` | the page (`main.js`), the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
@@ -48,7 +48,7 @@ functions over 150 lines.
 | `npm run calc-check` | the calculation cores (`structure/`, `physics/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b, psat) and hand calculations (beam, stud, U by the combined method, slab on ground, Glaser, the monthly method, EP_pet); also run by `check` |
 | `npm run sheets` | the A3 drawing set of the reference house (every heated build-up, ridge beam, ridge along y), three generated houses and the shed: every view at one of its scales, and in Chromium nothing outside its view or the sheet border; the DXF has timber, openings and text; screenshots in `tools/out/sheets/` |
 | `npm run snapshot` | summaries of every template of `core/project.js` (found by itself: every function without arguments that returns a project) and variants of the shed and the houses (19 cases) against `tools/snapshots/`: messages, parts, fixings, items, cutting, costs, wall members and per group (a part's `origin`, a shape's name) a hash of the rounded geometry, so a part that moves is caught (`-- --update` for a deliberate change, own commit; a file without a case is reported, and removed by `--update`) |
-| `npm run reference` | the friggebod equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
+| `npm run reference` | the garden shed equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | the "may import" column of the table above for static `import`, `export … from` and `import()` (a computed `import()` only in `ui`), cycles, and the size of every function: at most 150 lines and 18 000 characters; the 10 largest are printed as a warning list, so the limits can come down as the code is split |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
 | `npm run i18n` | the texts of the UI (literal `t('…')`, `data-t` in `index.html`, choice labels, the names in `rules/` and the part and member names of every template) against `app/i18n/sv.json` and `nl.json`: none missing, none unused, no lost `{placeholder}` |
@@ -135,8 +135,17 @@ drawings.
 `output/project2d.js` projects or cuts the model's convex prisms in a view frame (top, or a compass direction with
 `site.north`); the floor plan, the elevations and the section (`output/elevation.js`) and the DXF (`output/dxf.js`)
 use it, so every drawing shows exactly what the generators built. Windows and doors are bought units, not parts: the
-elevations draw them from the layout. `output/siteplan.js` holds the site plan (plot from `site.plot`, else an
-assumed 25 × 32 m one, said on the sheet), the roof framing plan and the build-up details. Every view is an SVG
+elevations draw them from the layout. `output/siteplan.js` holds the roof framing plan and the build-up details. Every view is an SVG
 string with `data-s` (px per mm); `output/sheets.js` places it on an A3 sheet at the first of its scales that fits its
 cell and reports a view that fits at none (`problems`, shown in the Drawing set tab), never clipping it. The sheets
 print to PDF from one HTML page (A3 landscape, true scale).
+
+**Building permit** (*bygglov*, `rules/permit.yaml`). The A sheets are line drawings for the municipality, apart from the
+framing drawings (K, D): `permitplan.js` (black walls, furnishing from `furnish.js`, dimensions, net areas), `permitviews.js`
+(elevations with material, colour and ground; section with room, building and ridge height; roof plan), `permitsite.js`
+(site plan, ground section) and `permitset.js` (the list of sheets, what is still missing). The furnishing is a proposal
+and no part of the model. What only the user knows is in `project.site`: `property`, `address`, `builder`, `designer`,
+`revision`, `colours {facade, roof, trim}`, `floorLevel` (m above the sea), `road` and `plot {width, depth, x, y, levels
+{sw, se, ne, nw}}`. The title block says *draft* and names what is missing until all of it is filled in and the model has
+no error. `permitdoc.js` makes the document beside them: checklists, areas (BYA, BTA, rooms), technical description,
+draft *kontrollplan* and waste plan. The Drawing set tab prints both in Swedish in every language of the app.

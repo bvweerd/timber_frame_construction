@@ -29,7 +29,7 @@ export const checks = [
     {
       const p = project.storeyAndHalf(); p.building.roof.purlins = 1;
       const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
-      if (!m || !/in line with wall j1 under \(-2450, \d+\)/.test(m.text)) fail(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
+      if (!m || !/in line with walls? j1 under \(-2450, \d+\)/.test(m.text)) fail(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
     }
   }],
 ];

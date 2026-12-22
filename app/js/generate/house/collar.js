@@ -20,10 +20,20 @@ import { beamColumn, boltRow } from '../../structure/timber.js';
  * @returns {any} { ok, rafter, collar, H, N, V, Vr } for the first rafter depth (with the first collar that passes)
  */
 export function collarFrame(o) {
+  // a single collar beside the pair first; where its bolts (or the collar) do not carry it, a pair of collars, one on
+  // each face of the rafters, the bolts in double shear (o.pair: allowed)
+  const one = collarFrameOf(o, false);
+  if (one?.ok || !o.pair) return one;
+  const two = collarFrameOf(o, true);
+  return two?.ok ? two : one;
+}
+
+/** @param {any} o as collarFrame @param {boolean} pair two collars, one on each face of the rafter pair */
+function collarFrameOf(o, pair) {
   const { S, loads, D, tan, ca, sp } = o, T = S.timber, m = T.C24, sc = loads.serviceClass, dur = S.snow.duration;
   const kdef = T.kdef[sc], psi2 = loads.snow.psi2;
   const ll = (g, q) => lineLoad(S, { g, q, width: sp, safetyClass: loads.safetyClass });
-  const full = ll(loads.gRoof, loads.snow.s), half = ll(loads.gRoof, loads.snow.s / 2), ceil = ll(S.dead_loads.ceiling.collar, 0);
+  const full = ll(loads.gRoof, loads.snow.s), half = ll(loads.gRoof, loads.snow.s / 2), ceil = ll(o.qCollar ?? S.dead_loads.ceiling.collar, 0);   // over a cold attic no ceiling hangs on the collar
   // the cases: N/mm (= kN/m) per horizontal length on the two sides and on the collar, the duration for kmod
   const cases = [
     { name: 'snow', qL: full.uls, qR: full.uls, qc: ceil.uls, dur },
@@ -42,7 +52,7 @@ export function collarFrame(o) {
           { i: 1, j: 2, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qL, hingeJ: true },
           { i: 2, j: 3, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qR, hingeI: true },
           { i: 3, j: 4, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qR },
-          { i: 1, j: 3, E: m.E_0_mean, A: 45 * dc, I: (45 * dc ** 3) / 12, qz: qc, hingeI: true, hingeJ: true },
+          { i: 1, j: 3, E: m.E_0_mean, A: (pair ? 2 : 1) * 45 * dc, I: ((pair ? 2 : 1) * 45 * dc ** 3) / 12, qz: qc, hingeI: true, hingeJ: true },
           { i: 0, j: 4, E: m.E_0_mean, A: 45 * o.joistDepth, I: 1, hingeI: true, hingeJ: true },   // the joist as tie
         ],
         supports: [{ node: 0, x: true, z: true }, { node: 4, z: true }],
@@ -66,8 +76,8 @@ export function collarFrame(o) {
           rc.push({ check: `rafter ${seg}: shear (${c.name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fv, u: tau / fv, unit: 'N/mm²' });
         }
         const e = f.el[4], Mc = Math.max(...Array.from({ length: 21 }, (_, j) => Math.abs(e.M((e.L * j) / 20))));
-        const bc = beamColumn(S, { cls: 'C24', b: 45, h: dc, L: e.L, N: -e.N / 1000, M: Mc / 1e6, serviceClass: sc, duration: c.dur });
-        cc.push({ check: `collar: ${-e.N >= 0 ? 'compression with buckling in the frame plane' : 'tension'} + bending from the ceiling (${c.name})`, ref: bc.ref, value: bc.u, limit: 1, u: bc.u, unit: '' });
+        const bc = beamColumn(S, { cls: 'C24', b: 45, h: dc, L: e.L, N: -e.N / 1000 / (pair ? 2 : 1), M: Mc / 1e6 / (pair ? 2 : 1), serviceClass: sc, duration: c.dur });
+        cc.push({ check: `collar${pair ? ' (each of the pair)' : ''}: ${-e.N >= 0 ? 'compression with buckling in the frame plane' : 'tension'} + bending from the ceiling (${c.name})`, ref: bc.ref, value: bc.u, limit: 1, u: bc.u, unit: '' });
       }
       // SLS: the final deflection of each rafter segment and of the collar, w_G (1 + kdef) + w_Q (1 + ψ2 kdef)
       const fG = run(full.G, full.G, ceil.G), fQ = run(full.Q, full.Q, 0);
@@ -78,19 +88,20 @@ export function collarFrame(o) {
       }
       // the bolts of the collar to each rafter: the force along the collar, at the pitch to the grain of the rafter
       const pitch = (Math.atan(tan) * 180) / Math.PI;
-      let nb = o.bolts[o.bolts.length - 1], row = null;
-      for (const n of o.bolts) {
-        row = boltRow(S, { cls1: 'C24', cls2: 'C24', t1: 45, t2: 45, a1: 0, a2: pitch, d: o.boltD, n, serviceClass: sc, duration: dur });
-        nb = n;
-        if (Nc <= row.Rd) break;
+      // the fewest bolts of the smallest diameter that carry it (M12 first; M16 where o.boltDs offers it)
+      let nb = o.bolts[o.bolts.length - 1], row = null, bd = o.boltD;
+      search: for (const dd of o.boltDs ?? [o.boltD]) for (const n of o.bolts) {
+        row = boltRow(S, { cls1: 'C24', cls2: 'C24', t1: 45, t2: 45, a1: 0, a2: pitch, d: dd, n, serviceClass: sc, duration: dur, planes: pair ? 2 : 1 });
+        nb = n; bd = dd;
+        if (Nc <= row.Rd) break search;
       }
-      cc.push({ check: `collar: ${nb} bolts M${o.boltD} to each rafter, single shear`, ref: 'EN 1995-1-1 8.5, 8.6', value: Nc, limit: row.Rd, u: Nc / row.Rd, unit: 'kN' });
+      cc.push({ check: `collar: ${nb} bolts M${bd} to each rafter, ${pair ? 'double shear (a collar on each face)' : 'single shear'}`, ref: 'EN 1995-1-1 8.5, 8.6', value: Nc, limit: row.Rd, u: Nc / row.Rd, unit: 'kN' });
       const top = (cs) => cs.reduce((a, c) => (c.u > a.u ? c : a));
       const R = top(rc), C = top(cc);
       const res = {
         ok: R.u <= 1 && C.u <= 1,
         rafter: { depth: d, checks: rc, ok: R.u <= 1, utilisation: R.u, governs: R.check, L: Math.hypot(xc, zA) },
-        collar: { depth: dc, checks: cc, ok: C.u <= 1, utilisation: C.u, governs: C.check, L: D - 2 * xc, xc, zA, bolts: nb, N: Nc },
+        collar: { depth: dc, checks: cc, ok: C.u <= 1, utilisation: C.u, governs: C.check, L: D - 2 * xc, xc, zA, bolts: nb, boltD: bd, N: Nc, pair },
         H, N: Nf, V, Vr,
       };
       if (!best || (res.ok && !best.ok)) best = res;

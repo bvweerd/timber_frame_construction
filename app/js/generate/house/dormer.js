@@ -292,7 +292,7 @@ export function shortRafter(h, R, geo, d, a) {
   const up = (x) => zU(x) + hr / R.ca;
   A.part('Short rafter (dormer)', `45x${hr}`, [[a, c, zU(c)], [a, cm, zU(cm)], [a, cm, up(cm)], [a, c, up(c)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { groups: ['structural'], origin: 'rule:roof.dormer', element: `roof/dormer/${d.id}/short/${Math.round(a)}`, length: Math.abs(cm - c) / R.ca, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `in a joist hanger on the upper header of dormer ${d.id}, plumb cuts at both ends` });
   b.hardware({ id: 'joist_hanger', pos: A.p(a + 22.5, c, zU(c) + hr / R.ca / 2), n: A.d(0, sd, 0), axis: A.d(1, 0, 0), size: [65, hr - 20, 2], label: 'joist hanger', note: `short rafter on the upper header of dormer ${d.id}` });
-  A.screw([a + 22.5, G.cOf(G.xh0), G.zTop - hr / 2], [0, -sd, 0], { through: 45 * nh, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – short rafter (through the header)' });
+  A.screw([a + 22.5, G.cOf(G.xh0), Math.max(G.zTop - hr / 2, zU(G.cOf(xs + 110)) + 30)], [0, -sd, 0], { through: 45 * nh, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – short rafter (through the header)' });
 }
 
 /**

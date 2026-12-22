@@ -17,7 +17,7 @@ const PIECE = {
 };
 const SETS = {
   bedroom: (a) => [a >= 8e6 ? 'bed2' : 'bed1', 'wardrobe'], bathroom: () => ['shower', 'wc', 'basin'], bathroom_laundry: () => ['shower', 'wc', 'basin', 'washer', 'dryer', 'pump'],
-  laundry: () => ['washer', 'dryer', 'pump'], wc: () => ['wc', 'basin'], kitchen: () => ['kitchen', 'fridge'], living: (a, r) => (/kitchen|kök|keuken/i.test(r.name ?? '') ? ['kitchen', 'fridge', 'sofa'] : ['sofa']),
+  laundry: () => ['washer', 'dryer', 'pump'], wc: () => ['wc', 'basin'], kitchen: () => ['kitchen', 'fridge'], living: (a, r) => (/kitchen|kök|keuken/i.test(r.name ?? '') ? ['kitchen', 'fridge', 'sofa'] : /dining|mat(sal|rum|plats)|eet/i.test(r.name ?? '') ? [] : ['sofa']),
   hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'],
 };
 
@@ -55,11 +55,22 @@ export function netRoom(poly, walls) {
  * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any }[]} dir: from the wall into the room
  */
 export function furnish(room, poly, zones) {
-  const list = SETS[room.type]?.(areaOf(poly), room) ?? [], all = place(list, poly, zones, room);
+  const list = SETS[room.type]?.(areaOf(poly), room) ?? [], all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
   // a double bed that leaves no place for a wardrobe: a single bed and a wardrobe instead
   if (!list.includes('bed2') || all.some((x) => x.kind === 'wardrobe')) return all;
   const single = place(list.map((k) => (k === 'bed2' ? 'bed1' : k)), poly, zones, room);
   return single.some((x) => x.kind === 'wardrobe') ? single : all;
+}
+
+/** A bathroom is small: the order of shower, WC and basin that places the most, then one with the turning circle. */
+function bathroom(list, poly, zones, room) {
+  let best = null;
+  for (const [a, b, c] of [[0, 1, 2], [0, 2, 1], [2, 0, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0]]) {
+    const out = place([list[a], list[b], list[c], ...list.slice(3)], poly, zones, room);
+    if (!best || out.length > best.length) best = out;
+    if (out.length > list.length) break;      // all of it and the circle
+  }
+  return best;
 }
 
 /** The pieces of a list, one after the other. A wardrobe that is not tall is a low one built in under the slope. */
@@ -104,7 +115,7 @@ function place(list, poly, zones, room) {
     }
     return best?.b;
   };
-  if (list.includes('kitchen')) { const b = table(1800, 900) ?? table(900, 1800) ?? table(1200, 800); if (b) out.push({ kind: 'table', name: 'table', mark: 'table', box: b, dir: [0, 1] }); }
+  if (list.includes('kitchen') ? areaOf(poly) > 12e6 : room.type === 'living' && areaOf(poly) > (list.length ? 14e6 : 7e6) && (!zones.dining || !list.length)) { const b = table(1800, 900) ?? table(900, 1800) ?? table(1200, 800); if (b) out.push({ kind: 'table', name: 'table', mark: 'table', box: b, dir: [0, 1] }); }
   if (/^bathroom/.test(room.type)) {
     const r = 650;
     let c = null;
