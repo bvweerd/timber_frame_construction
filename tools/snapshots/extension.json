@@ -4,15 +4,16 @@
   "[info] strength.header: Header d1 (south, opening 1800 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 66 % (final deflection; line load 3.58 kN/m ULS).",
   "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
   "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
-  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 248 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
+  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 254 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] roof.safety: Roof safety: a roof ladder of 2.4 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 9 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall west: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.racking: Racking, wind along x: 6.5 kN (design) goes into the existing building along wall north; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.",
-  "[info] strength.racking: Racking, wind along y: wind 8.3 kN (design) on 13.4 m²; sheathed walls along y, utilisation 72 % (racking: sheathed wall panels).",
+  "[info] strength.racking: Racking, wind along x: 7.1 kN (design) goes into the existing building along wall north; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.",
+  "[info] strength.racking: Racking, wind along y: wind 8.3 kN (design) on 13.4 m²; sheathed walls along y, utilisation 45 % (racking: sheathed wall panels).",
+  "[info] strength.racking: Racking: each sheathed panel also has to be held down at its ends (EN 1995-1-1 9.2.4.2 (method A) assumes it): the weight of the roof, floor and walls does part of it, hold-down straps the rest. The app does not calculate the hold-down; the structural engineer does.",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
-  "[info] energy.ep: Energy: an extension is checked by its elements (BFS 2026:9 tabell 6): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.1 W/m²K; the existing wall is not envelope. Highest: 100 % of the limit.",
+  "[info] energy.ep: Energy: an extension is checked by its elements (BFS 2026:9 tabell 6): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.1 W/m²K; the existing wall is not envelope. Highest: 98 % of the limit.",
   "[info] type.info: Extension (tillbyggnad): up to 30 m²; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -38,24 +39,20 @@
   "19 Head closer 45x95 1890 ×1",
   "20 Head closer 45x95 1090 ×2",
   "21 Header 45x95 1090 ×4",
-  "22 Batten 45x70 3669.6 ×2",
-  "23 Batten 45x70 3004.8 ×8",
+  "22 Batten 45x70 3645.6 ×2",
+  "23 Batten 45x70 2992.8 ×8",
   "24 Lining 45x70 2100 ×2",
   "25 Lining 45x70 1890 ×1",
   "26 Batten 45x70 1355 ×4",
   "27 Lining 45x70 1300 ×4",
   "28 Lining 45x70 1090 ×4",
-  "29 Batten 45x70 889.8 ×8",
-  "30 Batten 45x70 559.8 ×4"
+  "29 Batten 45x70 877.8 ×8",
+  "30 Batten 45x70 547.8 ×4"
  ],
  "fixings": [
   [
-   "structural_screw_5×100",
-   139
-  ],
-  [
    "structural_screw_5×120",
-   108
+   243
   ],
   [
    "structural_screw_5×80",
@@ -103,19 +100,19 @@
   "structural 45x195: 9×5400, 7×5100, 1×3300",
   "structural 45x120: 1×3900",
   "structural 45x95: 1×4500, 1×4200",
-  "structural 45x70: 4×4800, 9×4500, 1×3900"
+  "structural 45x70: 7×5400, 5×5100"
  ],
  "costs": {
-  "timber": 8405,
-  "fixings": 628,
+  "timber": 8397,
+  "fixings": 728,
   "items": 8316,
   "units": 59934,
-  "materials": 45611,
-  "total": 122894
+  "materials": 47354,
+  "total": 124729
  },
  "weight": 5049,
  "geometry": {
-  "rule:wall.batten": "26 e4868c826d4d",
+  "rule:wall.batten": "26 eecef978e315",
   "rule:wall.bottomPlate": "4 228e1294c344",
   "rule:wall.cavityBatten": "26 61f8b4821487",
   "rule:wall.crippleStud": "8 5cf92ab46ffe",
@@ -124,12 +121,12 @@
   "rule:wall.header": "6 ab1644903c25",
   "rule:wall.jackStud": "6 8473741bca89",
   "rule:wall.kingStud": "6 87a87e818c29",
-  "rule:wall.lining": "11 a33190ead05c",
+  "rule:wall.lining": "11 75c937683431",
   "rule:wall.sill": "2 33270e64f9c9",
   "rule:wall.sillCripple": "2 d05dfb007957",
   "rule:wall.stud": "8 e5d862dd0bbb",
   "rule:wall.topPlate": "3 d63810f5a174",
-  "shape: Ceiling: plasterboard on battens": "1 714c5a707a86",
+  "shape: Ceiling: plasterboard on battens": "1 770d4bfa3259",
   "shape: Cladding": "11 cc121111e8a9",
   "shape: Concrete slab": "1 85a37cff6c13",
   "shape: Downpipe 75 mm": "6 83e211382320",
@@ -140,9 +137,10 @@
   "shape: Gable truss stud": "6 c9acd1b915d5",
   "shape: Gutter 100 mm": "8 0627f412f9f9",
   "shape: Insulation 195": "11 358511058fa0",
-  "shape: Insulation 70": "11 5eff5ef5dbec",
+  "shape: Insulation 70": "11 be56fa564397",
   "shape: Loose-fill insulation 500": "1 16baa353ea4c",
-  "shape: Plasterboard": "17 6102fca0e48b",
+  "shape: OSB sheathing": "17 a599b79424f2",
+  "shape: Plasterboard": "17 dfa0e6214bf8",
   "shape: Roof boarding (råspont)": "2 24a84fb882ca",
   "shape: Roof covering: concrete tiles": "2 5fcfa4b69b0b",
   "shape: Roof ladder (takstege)": "2 c063888c5330",
@@ -150,7 +148,7 @@
   "shape: Truss bottom chord": "4 553eba71e1db",
   "shape: Truss top chord": "8 89468ccd2e1b",
   "shape: Truss web": "16 3ed54db5c053",
-  "shape: Vapour barrier": "11 8f277ad8fc3c",
+  "shape: Vapour barrier": "11 2beebcc76544",
   "shape: Wind barrier": "18 76065881d843",
   "shape: Wind deflector (vindavledare)": "2 18818b038145",
   "shape: Wind deflector (vindavledare), folded down": "2 4ae993bea37f",
