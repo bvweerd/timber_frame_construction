@@ -14,7 +14,8 @@ import { tributary as roofTributary } from './roofplan.js';
 /** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
 export function houseLoads(h) {
   const { project, rules } = h, B = project.building, S = rules.structure;
-  const sk = project.site?.snowLoad ?? S.snow.default_sk, sn = snow(S, sk, B.roof.pitch);
+  const sk = project.site?.snowLoad ?? S.snow.default_sk, held = (project.heated && B.roof.snowGuard !== false) || B.storeys?.some((s) => s.dormers?.length),
+    sn = snow(S, sk, B.roof.pitch, !!held);
   const ca = Math.cos((B.roof.pitch * Math.PI) / 180);
   const gRoof = (S.dead_loads.roof[B.roof.covering] ?? S.dead_loads.roof.concrete_tiles) / ca + (project.heated ? S.dead_loads.ceiling.insulated : 0);
   const serviceClass = project.heated ? 1 : 2, safetyClass = project.settings.safetyClass ?? S.safety.default_class;

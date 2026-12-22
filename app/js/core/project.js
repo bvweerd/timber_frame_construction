@@ -45,7 +45,7 @@ export function gardenShed() {
     kind: /** @type {'shed'} */ ('shed'),
     name: 'Garden shed',
     settings: { buildingType: 'complement', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
-    site: { snowLoad: 2.0 },   // sk, kN/m² (EKS 13 tabell C-1 for the municipality)
+    site: { snowLoad: 2.0 },   // sk, kN/m² (BFS 2024:6 figur 4:2, rules/climate.yaml)
     heated: false,
     building: {
       length: 3600, depth: 2500, wallHeight: 2150,
@@ -211,7 +211,7 @@ export function garage() {
  * An extension against an existing house (*tillbyggnad*, permit-free up to 30 m²): 4.2 × 3.2 m outside the framing; the north
  * wall is the existing house wall (`existing: true`), not built – the new walls and the roof end on its face, the
  * ridge runs across it (the roof ends against the wall with a flashing). Heated; energy by the element U-values of
- * BBR 9:92 instead of the primary energy number.
+ * the energy rules instead of the primary energy number.
  * @returns {HouseProject}
  */
 export function extension() {
@@ -362,7 +362,7 @@ export function storeyAndHalfPurlins() {
   const p = storeyAndHalf();
   p.name = 'Storey and a half with purlins (åsar, 1½-plan)';
   p.building.roof = { ...p.building.roof, purlins: 1 };
-  p.building.roof = { ...p.building.roof, pitch: 40, rafter: '45x170' };   // headroom under the purlins; 170 rafters keep the sloping ceiling insulated enough for 11.4 m (BBR 9:2)
+  p.building.roof = { ...p.building.roof, pitch: 40, rafter: '45x170' };   // headroom under the purlins; 170 rafters keep the sloping ceiling insulated enough for 11.4 m
   // walls under j1 and j3 upstairs carry the purlin posts: three rooms along the back with open passages between them
   const X = 5700, Y = 3600, W = -2450, E = 2950;
   p.building.walls = [...p.building.walls.filter((w) => w.id !== 'i5'), { id: 'i5', a: [E, Y], b: [E, 0], exterior: false }, { id: 'i6', a: [W, Y], b: [W, 0], exterior: false }];
@@ -481,7 +481,7 @@ function normaliseShed(doc) {
  * 45 × 195 + 45 × 95 crossed + service cavity 45 × 70 (360 mm of mineral wool), 600 mm loose-fill on the ceiling,
  * 400 mm EPS under the slab, windows and doors U 0.8, q50 0.3, FTX and an air/water heat pump. Snow and wind of
  * Torsby (rules/climate.yaml, verify), the main windows to the south. Interior doors 10M (a free passage over
- * 0.8 m for accessibility, BBR 3:143); the loft hatch in the ceiling of the hall (y −200 … 1000).
+ * 0.8 m for accessibility, BFS 2024:12); the loft hatch in the ceiling of the hall (y −200 … 1000).
  * @returns {HouseProject}
  */
 export function bungalowTorsby() {

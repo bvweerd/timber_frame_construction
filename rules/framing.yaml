@@ -5,7 +5,7 @@
 house:
   # wall height of a house: top of the slab to the top of the top plate; ceiling height 2400 after the ceiling battens
   wall_height_mm: 2500
-  floor_above_ground_mm: 200      # top of the slab above the finished ground (practice: ≥ 150–200, AMA Hus / BBR 6:5)
+  floor_above_ground_mm: 200      # top of the slab above the finished ground (practice: ≥ 150–200, AMA Hus)
   anchor_spacing_mm: 1200         # bottom plate to slab: anchor bolts at most 1200 c/c, at most 300 from a plate end
   slab:
     concrete_mm: 100
@@ -54,17 +54,17 @@ house:
     ceiling_batten_spacing_mm: 300
     plate_screw_spacing_mm: 300     # bottom plates of the upper exterior walls into the rim joist (racking: sliding)
     knee_wall_max_mm: 1600          # an upper storey with walls up to this height is a storey and a half (knee walls)
-    # walls of a new upper storey (the plan editor): full walls for a ceiling of 2400 (BBR 3:311 asks 2400 in a
+    # walls of a new upper storey (the plan editor): full walls for a ceiling of 2400 (practice, former BBR 3:311: 2400 in a
     # dwelling), knee walls of 1200 under a sloping ceiling (practice for a 1½-plan). 2026-12-22.
     wall_heights_mm: {full: 2400, knee: 1200}
     stairs:
-      min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (Boverket, BBR 8:232 vägledning)
-      headroom_mm: 2000             # free height above the stair (BBR 8:232)
+      min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (practice, former BBR 8:232)
+      headroom_mm: 2000             # free height above the stair (BFS 2024:9 2 kap. 25 §)
       kind: site                    # site: limträ stringers with housed treads; cut: cut stringers of konstruktionsvirke on stud walls; bought: a ready stair (item)
       # a straight stair built on site (*rak trappa med vangstycken*): the rise from the storey height, the going from
       # the step rule 2 · rise + going (practice); the shortest flight that meets all three is chosen
       rise_mm: [170, 200]           # stegHöjd in a one-family house 0.17–0.21 m (Boverket, Handledning trappor 2011); practice ≤ 200
-      going_min_mm: 250             # stegdjup at least 0.25 m indoors (BBR 8:232 allmänt råd)
+      going_min_mm: 250             # stegdjup at least 0.25 m indoors (practice, former BBR 8:232)
       step_length_mm: [600, 630]    # 2 · rise + going (steglängd), practice (Nacka riktlinjer tillgänglighet 2010)
       nosing_mm: 30                 # tread over the line of the riser below (practice)
       landing_min_mm: 700           # free floor in front of the top and the bottom step, to a wall: room to step off and turn (practice)
@@ -82,15 +82,15 @@ house:
       tread: 40x625                 # limfog furu shelf board 40 × 625, ripped to going + nosing (plansteg)
       housing_mm: 12                # routed housing (spår) for each tread end in the stringer, 10–15 mm (practice: joiner's stair)
       housing_below_mm: 15          # wood left under the back corner of a tread (perpendicular to the stringer), practice
-      # quarter landing (kvartsvarvstrappa, stairs.shape: quarter): a square landing as wide as the stair (BBR 8:232),
+      # quarter landing (kvartsvarvstrappa, stairs.shape: quarter): a square landing as wide as the stair (practice, former BBR 8:232),
       # a frame of rims and a middle joist on four posts, decked with limfog; risers below it and the turn chosen
       # for headroom and walls unless the user sets stairs.landing / stairs.turn
       landing_joist: 45x220         # C24 rims and joist (ripped when the landing is low), checked by calculation
       landing_post: 45x145          # C24 post beside the rim at each corner, on the floor with an angle bracket
       strip: 45x70                  # child-safety strip (barnsäkerhetslist) under the nosing, ripped to the height needed
-      open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (Boverket, BBR 8:232 vägledning: child safety)
+      open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (BFS 2024:9 2 kap. 6 §: child safety)
       dead_load_kn_m2: 0.5          # treads, cleats and strips per m² of the stair plan (40 mm pine ≈ 0.2 + cleats; on the safe side)
-    source: "Svenskt Trä Träguiden (bjälklag, trapphål – växlar), BBR 8:232 (trappor), practice; verify per project"
+    source: "Svenskt Trä Träguiden (bjälklag, trapphål – växlar), BFS 2024:9 2 kap. 5–13 §§ (trappor), practice; verify per project"
     verify: true
   electrical:                       # boxes and conduits of home_electrical_plans in the framing (phase 10)
     box_mm: 68                      # apparatdosa: Ø 68 hole saw, practice for Swedish wall boxes (ELKO/Schneider)
@@ -122,7 +122,7 @@ house:
   # after the furnishing dimensions of SS 91 42 21:2006, which BBR 3:22 points to for möblerbarhet; Boverket sets no
   # minimum area per room). Under a sloping ceiling only the floor with at least 1.9 m to the ceiling counts, as a
   # room is measured under a roof (SS 21054, area and volume of buildings). Daylight in rooms where people stay more than
-  # for a moment: BBR 6:322 (a glazed door of at least 1.2 m counts as a window). The stair in the hall or on a
+  # for a moment: practice from the former BBR 6:322; BFS 2024:8 4 kap. asks a daylight factor of 1 % over half the area, which the app does not compute (a glazed door of at least 1.2 m counts as a window). The stair in the hall or on a
   # landing, a heat pump in a laundry or technical room: practice.
   rooms:
     bedroom_min_m2: 7
@@ -248,7 +248,7 @@ house_roof:
   # rafter depth and beam section by calculation (structure/members.js), rafters c/c rafter_spacing_mm.
   rafter_depths: [145, 170, 195, 220]
   # under a roof with the floor as tie the sloping ceiling is insulated between the rafters only: 170 mm mineral wool
-  # and a 50 mm ventilated gap under the boarding need a rafter of 220, or the house misses Um 0.30 (BBR 9:2); a
+  # and a 50 mm ventilated gap under the boarding need a rafter of 220, or the house misses Um 0.30; a
   # deeper calculation result stands, a chosen rafter is kept (the energy check reports it)
   vault_rafter_min_depth: 220
   # covering: build-up above the trusses/rafters (mm, normal to the roof) and the minimum pitch of the product
@@ -257,7 +257,7 @@ house_roof:
     sheet_metal:    {min_pitch: 6,  boarding: 23x95, counter_batten: 25, batten: 38, batten_spacing_mm: 400, tile_mm: 25, colour: "#3d4247"}
     shingles:       {min_pitch: 14, boarding: 23x95, counter_batten: 0,  batten: 0,  batten_spacing_mm: 0,   tile_mm: 6,  colour: "#2f3033"}
   # ceiling under the trusses: glespanel (ceiling battens) 28 × 70 c/c 300, vapour barrier above, plasterboard 13;
-  # loose-fill insulation on top (BBR practice 400–500 mm in a cold attic)
+  # loose-fill insulation on top (practice 400–500 mm in a cold attic)
   ceiling: {batten: 28x70, batten_spacing_mm: 300, insulation_mm: 500}
   # The eaves of a cold attic: the loose-fill runs out over the wall plate to the wind barrier, held by a wind
   # deflector (*vindavledare*) between the trusses, folded down to the wind barrier, with the ventilation gap between it
@@ -300,9 +300,9 @@ house_roof:
   # Collar tie (*hanbjälke*) on each rafter pair of a roof with the floor as tie: one board on the side of the pair,
   # bolted to each rafter, a flat ceiling under it (battens 28 × 70 c/c 300, vapour barrier, plasterboard 13); the
   # insulation stays between the rafters up to the ridge, so the space above the ceiling is warm. The underside of the
-  # ceiling at ceiling_mm above the floor: BBR 3:311 room height 2.40 m in dwellings (2.10 under horizontal parts of a
+  # ceiling at ceiling_mm above the floor: practice, former BBR 3:311: room height 2.40 m in dwellings (2.10 under horizontal parts of a
   # ceiling, only for parts of a room). Collar and bolts by calculation (structure/frame.js, timber.js boltRow).
-  collar: {attic_clear_mm: 1200, ceiling_mm: 2400, min_ceiling_mm: 2100, depths: [145, 170, 195, 220], bolt_d: 12, bolt_ds: [12, 16], bolts: [2, 3, 4], min_length_mm: 900, source: "BBR 3:311 (Boverket PBL kunskapsbanken, rumshöjd, 2026-12-21); Svenskt Trä Träguiden (sparrtak med hanbjälke), practice", verify: true}
+  collar: {attic_clear_mm: 1200, ceiling_mm: 2400, min_ceiling_mm: 2100, depths: [145, 170, 195, 220], bolt_d: 12, bolt_ds: [12, 16], bolts: [2, 3, 4], min_length_mm: 900, source: "former BBR 3:311 (Boverket PBL kunskapsbanken, rumshöjd, 2026-12-21); Svenskt Trä Träguiden (sparrtak med hanbjälke), practice", verify: true}
   # One storey with rafters on the ceiling joists (*sparrtak med bindbjälkar*, generate/house/ceilingtie.js): the
   # ceiling joists of the storey are the ties, on the eaves walls and on interior walls along the ridge (butt joints
   # over a wall, a nail plate each side), c/c joist_spacing_mm (a rafter on every joist); the attic above is cold and
@@ -323,7 +323,7 @@ house_roof:
   # gables up to the collars: wool between the gable studs (45 × 95) and the same cross-battened layer. The floor lies on the ceiling joists, no
   # insulation between the attic and the rooms. A storage attic, not a habitable room: no daylight or room height;
   # floor with usable_height_mm or more reported. collar_clear_mm: the clear height under the collar ceiling.
-  warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, BBR 9:2 (U of the envelope), practice", verify: true}
+  warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, practice", verify: true}
   ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
   # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
   # its front wall in the facade on the floor, cheeks on doubled rafters (*växelsparrar*) on doubled joists, an upper

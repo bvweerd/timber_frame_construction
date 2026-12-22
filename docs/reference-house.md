@@ -12,7 +12,7 @@ would build from a catalogue house supplier, so the output can be compared with 
 | Exterior walls | `wall_standard_195`: cladding 22 × 120 · ventilated cavity 28 × 70 · wind barrier gypsum 9 · studs 45 × 195 c/c 600 with mineral wool · PE vapour barrier · service cavity 45 × 70 horizontal · gypsum 13 |
 | Interior walls | `interior_70`: gypsum 13 · studs 45 × 70 c/c 600 · gypsum 13 (non-load-bearing: the trusses span 10 m) |
 | Roof | gable, 27°, ridge along x (the 12 m side), overhang 500, concrete tiles, trusses c/c 1200 |
-| Site | sk = 2.0 kN/m² (e.g. Stockholm, Uppsala: EKS 13 tabell C-1), safety class 2, heated (service class 1) |
+| Site | sk = 2.0 kN/m² (e.g. Stockholm, Uppsala: BFS 2024:6 figur 4:2), safety class 2, heated (service class 1) |
 
 ## Plan
 

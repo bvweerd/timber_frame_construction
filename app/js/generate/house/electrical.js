@@ -72,7 +72,7 @@ export function electrical(h, axesOf) {
   }
   const ceiling = ceilingBoxes(h, ceilingPts);
   if (lost.length) b.message('warning', `Electrical points on walls that are not in this plan any more: ${lost.join(', ')} – import the electrical plan again or remove them.`, 'electrical.wall');
-  if (airtight.length) b.message('warning', `${airtight.length} electrical boxes in exterior walls without a service cavity go through the vapour barrier (${airtight.join(', ')}): use airtight boxes (lufttäta apparatdosor) and seal every conduit, or choose a build-up with a service cavity (BBR 6:255, airtightness; practice).`, 'electrical.airtight');
+  if (airtight.length) b.message('warning', `${airtight.length} electrical boxes in exterior walls without a service cavity go through the vapour barrier (${airtight.join(', ')}): use airtight boxes (lufttäta apparatdosor) and seal every conduit, or choose a build-up with a service cavity (airtightness, practice).`, 'electrical.airtight');
   if (outside.length) b.message('info', `${outside.length} points on the outside of the exterior walls (${outside.join(', ')}): their boxes sit on a mounting block in the cladding; the conduit through the wall is sealed in the wind barrier and the vapour barrier.`, 'electrical.outside');
   if (side.length) b.message('info', `${side.length} points under an opening with no stud bay beside it within ${E.side_run_max_mm} mm (${side.join(', ')}): fed along the wall from the side by the electrician, through the studs beside the opening (holes in the middle of the stud).`, 'electrical.side');
   const inService = boxes.filter((x) => x.layer === 'service').length, fedSide = boxes.filter((x) => x.run).length, levelsUsed = new Set(boxes.map((x) => x.storey)).size;
@@ -178,7 +178,7 @@ function ceilingBoxes(h, pts) {
   if (outside.length) b.message('warning', `Ceiling points outside the plan of their storey: ${outside.join(', ')} – move them in the electrical plan.`, 'electrical.ceilingOutside');
   if (inStairs.length) b.message('warning', `Ceiling points in the stairs opening: ${inStairs.join(', ')} – there is no ceiling there; move them in the electrical plan (a pendant over the stairs hangs from the ceiling of the upper storey).`, 'electrical.ceilingStairs');
   if (sloping.length) b.message('info', `${sloping.length} ceiling points in the sloping ceiling (${sloping.join(', ')}): the ceiling box on the battens under the rafters, or on a bridge between them.`, 'electrical.ceilingSloping');
-  if (out.length) b.message('info', `${out.length} ceiling boxes (takdosor, Ø ${E.ceiling_box_mm}, ${E.ceiling_box_depth_mm} deep) between the ceiling battens: ${out.filter((x) => x.fix === 'batten').length} screwed to the side of a batten, ${bridges} on a bridge of batten between two${airtight.length ? `; ${airtight.length} pass the vapour barrier of the ceiling (${airtight.join(', ')}): airtight ceiling boxes (lufttäta takdosor), conduits sealed (BBR 6:255)` : ''}.`, 'electrical.ceiling');
+  if (out.length) b.message('info', `${out.length} ceiling boxes (takdosor, Ø ${E.ceiling_box_mm}, ${E.ceiling_box_depth_mm} deep) between the ceiling battens: ${out.filter((x) => x.fix === 'batten').length} screwed to the side of a batten, ${bridges} on a bridge of batten between two${airtight.length ? `; ${airtight.length} pass the vapour barrier of the ceiling (${airtight.join(', ')}): airtight ceiling boxes (lufttäta takdosor), conduits sealed` : ''}.`, 'electrical.ceiling');
   return out;
 }
 

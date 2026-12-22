@@ -1,7 +1,7 @@
 // Windows and doors as bought units, checks of the building type, strength (simple), info, dimensions and steps.
 // The joinery itself (Buildplans kozijn.js) is not ported yet: phase 1 buys ready-made units. docs/plan.md §11.
 import { ROLE } from '../core/roles.js';
-import { checkType } from './common.js';
+import { checkType, siteClimate } from './common.js';
 
 /** Windows and doors: a unit per opening, drawn as a panel in the rough opening. @param {any} c */
 export function units(c) {
@@ -26,6 +26,7 @@ export function summary(c) {
   // building type
   const m2 = (L * D) / 1e6;
   checkType(b, type, m2, zRidge);
+  siteClimate(b, rules, project.site ?? {}, false);
   if (B.roof.pitch < rules.framing.roof.min_pitch_shingles) b.message('error', `Roof pitch ${B.roof.pitch}° is below the minimum for shingles (${rules.framing.roof.min_pitch_shingles}°).`, 'roof.pitch');
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   const nW = Object.values(openings).flat().filter((o) => o.kind === 'window').length, nD = Object.values(openings).flat().length - nW;

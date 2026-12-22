@@ -26,3 +26,16 @@ export const pending = (ctx, t, m) => {
   ctx.pendingSeen.push(`${t}|${m.code}`); ctx.notes.push(`${t}: [${m.type}] ${m.text}`);
   return true;
 };
+
+/**
+ * Snow cases for a steep roof: with snow guards (mu1 0.8, the default of a heated house) up to `max`, and without them
+ * up to the heaviest snow `bare`, where the pitch lets the snow slide off. The municipality is taken out: the values
+ * are not those of the site. Yields [label, project].
+ */
+export function* snowCases(make, guarded, bare) {
+  for (const [list, guard] of [[guarded, true], [bare, false]]) for (const sk of list) {
+    const p = make(); p.site.snowLoad = sk; delete p.site.municipality;
+    if (!guard) p.building.roof.snowGuard = false;
+    yield [`sk ${sk}${guard ? '' : ' without snow guards'}`, p];
+  }
+}
