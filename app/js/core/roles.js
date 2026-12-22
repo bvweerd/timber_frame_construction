@@ -31,7 +31,7 @@ const DEF = {
   collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing,
   purlinPost: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
-  roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, fascia: L.cladding, bargeBoard: L.cladding,
+  roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
   // cladding
   claddingBoard: L.cladding, cornerBoard: L.cladding, cladding: L.cladding,

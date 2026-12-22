@@ -60,8 +60,13 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Building permit**: the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
   from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
-  list follows Södertälje and Alingsås); gutters, downpipes, the roof ladder and other roof safety are drawn but not
-  in the catalogue or the shopping list; no separate sheets for ventilation, water and sewage.
+  list follows Södertälje and Alingsås); no separate sheets for ventilation, water and sewage.
+- **Gutters and roof safety** (`drainage.js`, `roofsafety.js`): a fixed wall ladder (*väggstege*) is named but has no
+  price (none found in public), so the total of a house with eaves over 5 m is too low by it; no gutter hooks in 3D, no
+  hoods or chimney steps, no leaf guards or drains in the ground; the shed has no gutters (it stays equal to Buildplans).
+  The kit prices for shingles are those for tiles (`verify`).
+- **Coloured elevation with a dormer**: the trimmers beside the dormer show through the roof (parts are sorted by their
+  nearest point); the permit elevations A-02 are right.
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.

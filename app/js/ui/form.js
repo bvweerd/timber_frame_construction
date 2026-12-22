@@ -83,9 +83,17 @@ function roofFields({ project, rules }) {
     <label title="${t('factory trusses are designed by the truss maker; site-built trusses, rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)'], ['rafter_tie', 'rafter pairs with the floor or ceiling as tie (sparrtak)'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)']], B.roof.structure ?? 'trusses')}</select></label>
     ${B.roof.structure === 'ridge_beam' ? `<label title="${t('purlins (åsar) of limträ on posts shorten the span of the rafters: shallower rafters, the ridge beam and the eaves walls carry less; sized by calculation')}">${t('Purlins')} <select data-path="building.roof.purlins" data-number>${options([['0', 'none'], ['1', 'one per roof side'], ['2', 'two per roof side']], String(B.roof.purlins ?? 0))}</select></label>` : ''}
     ${roofStructureFields(rules, B, U)}
+    ${roofGearFields(project)}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
+}
+
+/** Gutters, the roof ladder and the snow guard of a house. @param {any} project */
+function roofGearFields(project) {
+  const B = project.building, r = B.roof, check = (key, text, title) => `<label class="check" title="${t(title)}"><input type="checkbox" data-path="building.roof.${key}" ${r[key] === false ? '' : 'checked'}> ${t(text)}</label>`;
+  return `<label title="${t('auto: the size follows the roof area that drains into one gutter')}">${t('Gutters and downpipes')} <select data-path="building.roof.gutters">${options([['auto', 'auto'], ['none', 'none'], ['100', '100 / 75 mm'], ['125', '125 / 90 mm'], ['150', '150 / 100 mm']], String(r.gutters ?? 'auto'))}</select></label>
+    ${project.heated ? `${check('ladder', 'Roof ladder (takstege)', 'a fixed way up the roof to the ventilation hood, and a stop for a loose ladder at the eaves')}${check('snowGuard', 'Snow guard over the entrance (snörasskydd)', 'where the entrance is under the eaves of a steep roof')}` : ''}`;
 }
 
 /**

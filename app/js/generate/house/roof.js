@@ -127,7 +127,7 @@ function frameSummary(h, R, s) {
 export function buildRoof(h, R, members) {
   const { b, H } = h;
   if (!R.ok) return { rects: [], ridgeHeight: H };
-  const out = { rects: [], ridgeHeight: H, area: 0, eaves: 0, ridge: 0, barge: 0, gable: 0 };
+  const out = { rects: [], ridgeHeight: H, area: 0, eaves: 0, ridge: 0, barge: 0, gable: 0, eavesRuns: [] };
   for (const s of h.strips) {
     const zU0 = underside(s, H, R.tan), zU = (c) => zU0(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;

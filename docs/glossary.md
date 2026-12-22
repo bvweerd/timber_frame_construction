@@ -99,3 +99,7 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | airtightness | lufttäthet (q50) | luchtdichtheid |
 | thermal bridge | köldbrygga | koudebrug |
 | moisture safety | fuktsäkerhet (ByggaF) | vochtveiligheid |
+| gutter, bracket | hängränna, rännkrok | dakgoot, beugel |
+| downpipe, shoe | stuprör, utkastare | regenpijp, uitloop |
+| roof ladder, ladder stop | takstege, glidskydd | dakladder, ladderstop |
+| snow guard | snörasskydd | sneeuwvanger |

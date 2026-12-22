@@ -28,6 +28,8 @@ export function covering(h, R, g, out) {
     // fascia on the plumb ends of the trusses/rafters (not in front of a dormer: it has its own)
     const zf = zT(ce) - 145;
     for (const p of pieces.filter((x) => x.ce === ce)) b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[p.u, ce, zf], [p.v, ce, zf], [p.v, ce, zf + 145], [p.u, ce, zf + 145]].map((q) => A.p(...q)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+    // the lines the water leaves the roof over, for the gutters and the roof safety (drainage.js, roofsafety.js)
+    for (const p of pieces.filter((x) => x.ce === ce)) out.eavesRuns.push({ sd, u: p.u, v: p.v, c: ce, z: zT(ce), tan: R.tan, build: R.build, reach: Math.abs(cm - ce), covering: R.roof.covering });
     out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
     for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000; else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }

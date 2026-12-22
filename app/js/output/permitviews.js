@@ -5,7 +5,7 @@
 import { viewFrame, project, cut, bbox } from './project2d.js';
 import { esc } from './svgkit.js';
 import { ROLE } from '../core/roles.js';
-import { openingQuads, sectionPlace } from './elevation.js';
+import { depthOf, openingQuads, sectionPlace } from './elevation.js';
 import { footprintOf, northArrow, wallsOf, insidePoly } from './permitplan.js';
 
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
@@ -35,6 +35,8 @@ const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pie
 
 /** The parts of a building that are seen from outside; of a shed every board. */
 const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && d.role !== ROLE.groundInsulation && d.role !== ROLE.roofBoarding) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
+/** What hangs on the house: not part of its width or height. */
+const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard]);
 const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : null);
 
 /**
@@ -74,7 +76,7 @@ function lineWork(model, F, P, id, { opens = [], from = -Infinity } = {}) {
   // panels beside each other share a joint; one behind the other (a slope seen from the gable) does not hide an edge
   const mid = (p) => p.reduce((t, q) => [t[0] + q[0] / p.length, t[1] + q[1] / p.length], [0, 0]), beside = (p, q) => !insidePoly(mid(p), q) && !insidePoly(mid(q), p);
   const same = (x) => items.filter((y) => y !== x && y.fam === x.fam && beside(x.poly, y.poly) && (x.fam === 'roof' ? coplanar(x.d, y.d) : Math.abs(y.near - x.near) < 60)).map((y) => y.poly);
-  const draw = items.map((x) => ({ mid: x.near, svg: x.fam
+  const draw = items.map((x) => ({ mid: depthOf(x, F), svg: x.fam
     ? `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.fam === 'clad' ? `url(#${id}-clad)` : `url(#${id}-roof)`}"/>${openEdges(x.poly, same(x)).map(([a, b]) => { const [p, q] = [P(a).split(','), P(b).split(',')]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#000" stroke-width="0.8"/>`; }).join('')}`
     : `<polygon points="${x.poly.map(P).join(' ')}" fill="#fff" stroke="#000" stroke-width="0.6"/>` }));
   return { items, svg: [...draw, ...opens].sort((a, b) => a.mid - b.mid).map((x) => x.svg).join('') };
@@ -117,7 +119,7 @@ export function permitElevation(model, prj, dir, t = (x) => x, { s = 0.05, finis
   const F = viewFrame(dir, prj.site?.north ?? 0), zg = groundZ(L), id = `pe-${dir}`;
   const all = outer(model).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length && Math.max(...x.poly.map((p) => p[1])) > zg);
   if (!all.length) return '';
-  const [x0, , x1, z1] = bbox(all.map((x) => x.poly)), own = all.filter((x) => x.d.layer !== 'existing');
+  const [x0, , x1, z1] = bbox(all.map((x) => x.poly)), own = all.filter((x) => x.d.layer !== 'existing' && !ROOF_GEAR.has(x.d.role));
   const quads = openingQuads(model, F), near = Math.max(...quads.map((q) => q.corners[0][0] * F.n[0] + q.corners[0][1] * F.n[1]), ...own.map((x) => x.mid));
   // the existing ground in front of the facade
   const old = existingGround(model, prj), xs = Array.from({ length: 9 }, (_, i) => x0 - 1200 + (i * (x1 - x0 + 1400)) / 8), line = old ? xs.map((x) => [x, old([x * F.r[0] + near * F.n[0], x * F.r[1] + near * F.n[1]])]) : [];
@@ -225,6 +227,19 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08 } = {}) {
   return out.join('');
 }
 
+/** The gutters with their downpipes, the roof ladder with the ventilation hood and the snow guards, as in the shopping list. */
+function roofGear(L, X, Y, line) {
+  const out = [], dot = (p, r, fill) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${r}" fill="${fill}" stroke="#000"/>`;
+  for (const r of L.drainage?.runs ?? []) out.push(line(...r.line, 0.8), ...r.pipes.map((p) => dot(p, r.dormer ? 2.5 : 4, '#000')));
+  const S = L.roofSafety, l = S?.ladder;
+  if (l) {
+    const [p, q] = l.rails, n = Math.max(1, Math.round(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) / 350)), at = ([a, b], i) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i) / n);
+    out.push(line(...p, 0.6), line(...q, 0.6), ...Array.from({ length: n + 1 }, (_, i) => line(at(p, i), at(q, i), 0.4)), dot(l.hood, 6, '#fff'), dot(l.hood, 2.5, '#000'));
+  }
+  for (const g of S?.guards ?? []) out.push(line(...g.line, 2.2, 'stroke-dasharray="7 2"'));
+  return out;
+}
+
 /** The roof plan. @param {any} model @param {any} prj @param {(s: string, v?: any) => string} t @param {{ s?: number, finishes?: any }} [o] */
 export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = {} } = {}) {
   const L = model.layout;
@@ -237,22 +252,20 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   const cover = (model.shapes ?? []).filter((d) => family(d) === 'roof').map((d) => ({ d, ...project(d, F) })).sort((a, b) => a.mid - b.mid);
   for (const x of cover) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#fff"/>`, ...openEdges(x.poly, cover.filter((y) => y !== x && Math.abs(y.mid - x.mid) < 50).map((y) => y.poly)).map(([a, b]) => line(a, b, 1.1)));
   for (const w of wallsOf(L, 0).filter((q) => q.exterior)) out.push(line([w.o[0] + w.v[0] * w.lo, w.o[1] + w.v[1] * w.lo], [w.o[0] + w.v[0] * w.lo + w.u[0] * w.len, w.o[1] + w.v[1] * w.lo + w.u[1] * w.len], 0.5, 'stroke-dasharray="6 4"'));
-  const dorm = cover.filter((x) => x.d.role === ROLE.dormerCovering).map((x) => bbox([x.poly]));   // the ladder and the hood keep clear of the dormers
   for (const r of L.roofRects) {
     const [a, b] = r.ridge, k = Math.abs(b[0] - a[0]) > 1 ? 0 : 1, m = 1 - k, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ends = k ? [r.x0, r.x1] : [r.y0, r.y1];
     out.push(line(a, b, 1.6));
     for (const e of ends) {
       const at = (al, ac) => (k ? [ac, al] : [al, ac]), sg = Math.sign(e - mid[m]), al = mid[k] + (r === L.roofRects[0] ? 1500 : 0), p = at(al, mid[m] + sg * 900), q = at(al, e - sg * 700);
       out.push(line(p, q, 0.7), `<polygon points="${[q, at(al - 110, q[m] - sg * 260), at(al + 110, q[m] - sg * 260)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X(at(al, (p[m] + q[m]) / 2)[0]) + 8).toFixed(1)}" y="${(Y(at(al, (p[m] + q[m]) / 2)[1]) + (k ? -6 : 4)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
-      // the gutter outside the eaves with a downpipe at both ends
-      const g = e + sg * 110; out.push(line(at(k ? r.y0 : r.x0, g), at(k ? r.y1 : r.x1, g), 0.8));
-      for (const c of [k ? r.y0 + 250 : r.x0 + 250, k ? r.y1 - 250 : r.x1 - 250]) { const d = at(c, g); out.push(`<circle cx="${X(d[0]).toFixed(1)}" cy="${Y(d[1]).toFixed(1)}" r="4" fill="#000"/>`); }
     }
-    // ladder from the eaves to the ridge near one end
-    if (prj.heated !== false && r === L.roofRects[0]) { const lo = k ? r.y0 : r.x0, al = lo + ([2200, 3400, 4600, 5800, 7000, 8200].find((u) => !dorm.some((q) => q[m] < mid[m] && q[k] < lo + u + 1900 && q[k + 2] > lo + u - 500)) ?? 2200), at = (d, ac) => (k ? [ac, al + d] : [al + d, ac]); for (const d of [-200, 200]) out.push(line(at(d, ends[0] + 200), at(d, mid[m] - 150), 0.6)); for (let c = ends[0] + 400; c < mid[m] - 150; c += 350) out.push(line(at(-200, c), at(200, c), 0.4)); const v = k ? [mid[0] + 900, al + 1800] : [al + 1800, mid[1] + 900]; out.push(`<circle cx="${X(v[0]).toFixed(1)}" cy="${Y(v[1]).toFixed(1)}" r="6" fill="#fff" stroke="#000"/><circle cx="${X(v[0]).toFixed(1)}" cy="${Y(v[1]).toFixed(1)}" r="2.5" fill="#000"/>`); }
   }
+  out.push(...roofGear(L, X, Y, line));
   out.push(dimH(X(x0), X(x1), Y(y0) + 34, Math.round(x1 - x0)), dimV(X(x0) - 34, Y(y0), Y(y1), Math.round(y1 - y0)), northArrow(W - 40, 60, prj.site?.north, t));
-  const notes = [`${t('Roof')}: ${finishes.roof ?? ''}`, t('Line outside the eaves: gutter (hängränna), black dots: downpipes (stuprör). Dashed: the walls below.'), ...(prj.heated === false ? [] : [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')])];
+  const D = L.drainage, S = L.roofSafety;
+  const notes = [`${t('Roof')}: ${finishes.roof ?? ''}`, `${D ? `${fill(t('Line outside the eaves: gutter (hängränna) {g} mm, black dots: downpipes (stuprör) {p} mm.'), { g: D.gutter, p: D.pipe })} ` : ''}${t('Dashed: the walls below.')}`,
+    ...(S?.guards.length ? [t('Thick dashed line above an entrance: snow guard (snörasskydd).')] : []),
+    ...(S?.ladder ? [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')] : [])];
   notes.forEach((n, i) => out.push(`<text x="12" y="${(Hh - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');

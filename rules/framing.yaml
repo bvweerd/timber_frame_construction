@@ -269,6 +269,34 @@ house_roof:
     deflector: {id: wind_deflector, width_mm: 1240, length_mm: 1242}
     source: "search summaries of the makers' sheets, 2026-12-22: Paroc vindavledare (between the trusses against the underlay), jemogfix.dk 4210_9063277 (at least 150 mm over the loose-fill), Tecca AirGap Eaves C1200 with 30 or 50 mm spacer and size (hornbach.se, bauhaus.se)"
     verify: true
+  # Gutters and downpipes (*hängrännor, stuprör*), generate/house/drainage.js. The size follows the largest roof part that
+  # drains into one gutter; the same size all round. A gutter falls at least 2.5 mm/m to its downpipe; one downpipe for
+  # at most 10 m of gutter, a longer gutter has one at both ends. Brackets c/c 600, the outer ones 100 from the end.
+  drainage:
+    sizes:                        # up to this roof area per gutter (m², length × slope): gutter and pipe diameter (mm)
+      - {max_m2: 50, gutter: 100, pipe: 75}
+      - {max_m2: 100, gutter: 125, pipe: 90}
+      - {max_m2: null, gutter: 150, pipe: 100}
+    lengths: {100: [2000, 3000, 4000], 125: [2500, 3000, 4000], 150: [2000, 3000, 4000]}   # catalog: gutter_<d>_<length>
+    pipe_lengths: {75: [3000], 90: [2500, 4000], 100: [2500, 3000]}
+    bracket_spacing_mm: 600
+    bracket_end_mm: 100
+    max_per_pipe_mm: 10000
+    fall_mm_per_m: 2.5
+    clip_spacing_mm: 2000         # practice
+    shoe_above_ground_mm: 200     # practice
+    source: "Lindab, monteringsanvisning takavvattning (search summary 2026-12-22); fall and pipe sizes also Derome/Lindab teknisk information, SS 824031"
+    verify: true
+  # Roof safety (*taksäkerhet*), generate/house/roofsafety.js, BFS 2024:9 15-24 §§: a fixed way over the roof where it has to
+  # be walked on (a heated house has a ventilation hood); a loose ladder only where the climb is low and with a stop
+  # against sliding, else a fixed wall ladder; protection against falling snow at the entrances with a special risk.
+  roof_safety:
+    ladder: {sections_mm: [1200, 2400], from_eaves_mm: 300, below_ridge_mm: 150}
+    loose_ladder_max_eaves_mm: 5000   # the maker's limit for the stop (K-Bygg / CW Lundberg: facade height at most 5 m)
+    snow_guard: {min_pitch: 18, kit_mm: 2400, beyond_door_mm: 500, up_slope_mm: 500}   # 1:3: the former BBR 8:2434, kept as practice
+    kits: {concrete_tiles: tiles, sheet_metal: sheet, shingles: shingles}
+    source: "BFS 2024:9 15-24 §§ (rinfo.boverket.se, read 2026-12-22); Boverket, PBL kunskapsbanken: Taksäkerhet (search summary 2026-12-22)"
+    verify: true
   # Collar tie (*hanbjälke*) on each rafter pair of a roof with the floor as tie: one board on the side of the pair,
   # bolted to each rafter, a flat ceiling under it (battens 28 × 70 c/c 300, vapour barrier, plasterboard 13); the
   # insulation stays between the rafters up to the ridge, so the space above the ceiling is warm. The underside of the

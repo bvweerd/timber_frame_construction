@@ -65,6 +65,9 @@ const lv = (z) => (Math.round(z) === 0 ? '±0' : `+${Math.round(z).toLocaleStrin
 /** Level marks of the upper storeys: the top of each intermediate floor. */
 const storeyMarks = (L, t) => (L.storeys ?? []).slice(1).map((st) => [L.zF + st.z, `${lv(st.z)} ${t('floor')}`]);
 
+/** The depth to sort a part by: what lies on a roof slope that faces the view comes in front of the whole slope. */
+export const depthOf = (x, F) => x.near + ([ROLE.roofLadder, ROLE.snowGuard].includes(x.d.role) && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05 ? 1e5 : 0);
+
 /**
  * @param {any} model @param {string} dir N, E, S or W: the side the building is seen from
  * @param {(s: string) => string} [t] @param {{ s?: number, north?: number }} [o] s: px per mm
@@ -82,7 +85,7 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
-  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.role === ROLE.cladding && x.d.layer === 'cladding' ? `url(#clad-${dir})` : colourOf(model, x.d)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
+  const all = [...items.map((x) => ({ mid: depthOf(x, F), svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.role === ROLE.cladding && x.d.layer === 'cladding' ? `url(#clad-${dir})` : colourOf(model, x.d)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
     ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
   for (const a of all) out.push(a.svg);
   // ground: what lies under it is not seen
@@ -90,7 +93,7 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
   levels(out, [[L.zF, lv(0)], ...storeyMarks(L, t), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   // overall width under the ground line
-  const yd = Z(zg) + 22, own = items.filter((x) => x.d.layer !== 'existing'), [w0, , w1] = own.length ? bbox(own.map((x) => x.poly)) : [x0, 0, x1];
+  const yd = Z(zg) + 22, own = items.filter((x) => x.d.layer !== 'existing' && ![ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard].includes(x.d.role)), [w0, , w1] = own.length ? bbox(own.map((x) => x.poly)) : [x0, 0, x1];
   out.push(`<line x1="${X(w0)}" y1="${yd}" x2="${X(w1)}" y2="${yd}" stroke="#333" stroke-width="0.6"/>${[w0, w1].map((x) => `<line x1="${X(x)}" y1="${yd - 5}" x2="${X(x)}" y2="${yd + 5}" stroke="#333"/>`).join('')}<text x="${X((w0 + w1) / 2)}" y="${yd - 4}" text-anchor="middle" font-size="10">${Math.round(w1 - w0)}</text>`);
   out.push('</svg>');
   return out.join('');

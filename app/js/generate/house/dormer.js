@@ -392,5 +392,6 @@ function dormerShapes(h, R, geo, d, studs) {
   if (b.cat.material('mineral_wool_95')) b.quantity('mineral_wool_95', cheek * 0.9, `dormer ${d.id}: between the cheek studs`);
   b.quantity('gypsum_13', cheek, `dormer ${d.id}: inside of the cheeks`);
   b.infoLine(`Dormer ${d.id}`, `front dormer with a shed roof, ${HD.covering.replace(/_/g, ' ')} ${d.pitch}°, ${Math.round(d.aR - d.aL)} mm between the cheeks, window ${d.win.width} × ${d.win.height}; dormer rafters 45 × ${C.hD} c/c ${Math.round(C.spD)}, upper header ${C.hdr.n} × 45 × ${C.hdr.depth}, trimmers 2 × 45 × ${R.tieInfo.rafter.depth} on doubled joists, floor header 2 × 45 at the facade`);
-  return { sd, a0: d.aL - 47.5, a1: d.aR + 47.5, x1: G.xh0, area: m2, ceiling: ceil, removed: ((d.aR - d.aL) * (G.xh0 - x0)) / R.ca / 1e6, cheek, width: e1 - e0 };
+  return { sd, a0: d.aL - 47.5, a1: d.aR + 47.5, x1: G.xh0, area: m2, ceiling: ceil, removed: ((d.aR - d.aL) * (G.xh0 - x0)) / R.ca / 1e6, cheek, width: e1 - e0,
+    eaves: { sd, u: e0, v: e1, c: x(-ov), z: G.zd(-ov) + G.hd, tan: G.tD, build, reach: G.xh0 + ov, covering: HD.covering, dormer: d.id } };
 }

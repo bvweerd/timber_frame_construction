@@ -619,3 +619,20 @@ space gets a block foundation wall on a strip footing, a sill on sill seal ancho
 piers where a span needs them, joists by the same calculation as the intermediate floor, vents and the floor
 U-value by EN ISO 13370 9.3. The annex and the garage are checked against the limits of the building type
 (`rules/building_types.yaml`); the extension leaves the existing wall unbuilt and ends its walls and roof on it.
+
+## Gutters, downpipes and roof safety
+
+Every house gets them; the roof plan A-05, the 3D view and the shopping list use the same data (`layout.drainage`,
+`layout.roofSafety`). Rules and sources: `rules/framing.yaml`, `house_roof.drainage` and `roof_safety`.
+
+- **Gutters** (*hängrännor*) along every eaves line, also of a dormer. The size follows the largest roof part that drains
+  into one gutter: up to 50 m² 100 mm with a 75 mm downpipe, up to 100 m² 125/90, over that 150/100 (Lindab). Brackets
+  c/c 600, stock lengths chosen at the lowest price, joints and end caps counted.
+- **Downpipes** (*stuprör*): one for at most 10 m of gutter, a longer gutter at both ends; moved along the wall until no
+  window or door is behind the pipe. A dormer drains into the gutter beside it, whose size counts that water.
+- **Roof ladder** (*takstege*) on a heated house, to the ridge and the ventilation hood, clear of dormers, openings and
+  downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
+- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
+
+Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.ladder`, `roof.snowGuard`. A gutter that is too small
+is kept, with a warning. A dormer or window that leaves no free wall for a downpipe gives a warning too.
