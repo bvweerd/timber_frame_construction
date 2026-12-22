@@ -1118,5 +1118,18 @@
  "header {n} × {s} {c} on edge as a sandwich, tight under the top plate: a plank flush with the outside, {w} mm mineral wool, {i} flush with the inside": "latei {n} × {s} {c} op zijn kant als sandwich, strak onder de bovenregel: een plank gelijk met de buitenkant, {w} mm minerale wol, {i} gelijk met de binnenkant",
  "short studs c/c 600 between the head and the header: they hold the sheets and carry no load": "korte stijlen h.o.h. 600 tussen de bovendorpel en de latei: ze houden de platen en dragen geen last",
  "head on the flat between the jack studs: closes the opening and takes the frame, it carries no load": "liggende bovendorpel tussen de steunstijlen: sluit de opening af en draagt het kozijn, geen last van boven",
- "inside airtight: sealant (purple) on a backing strip (bottningslist)": "binnen luchtdicht: kit (paars) op een rugvulling (bottningslist)"
+ "inside airtight: sealant (purple) on a backing strip (bottningslist)": "binnen luchtdicht: kit (paars) op een rugvulling (bottningslist)",
+ "Rafters on the wall": "Daksporen op de muur",
+ "bevelled seat block (no notch)": "schuin oplegblok (zonder inkeping)",
+ "notched (hak)": "met inkeping (hak)",
+ "notched (hak): sawn 35 mm deep on the top plate and over the purlins, the usual way on site; the block keeps the whole depth of the rafter. Both by calculation": "met inkeping (hak): 35 mm diep ingezaagd op de bovenregel en over de gordingen, de gebruikelijke manier op de bouw; het blok behoudt de hele hoogte van de spoor. Beide met berekening",
+ "Existing building higher than this roof by (mm)": "Bestaand gebouw hoger dan dit dak met (mm)",
+ "at the wall the roof ends against, measured from this roof; snow drifts against a higher building (EN 1991-1-3 5.3.6)": "bij de muur waar het dak tegenaan loopt, gemeten vanaf dit dak; sneeuw waait op tegen een hoger gebouw (EN 1991-1-3 5.3.6)",
+ "Rafter on the wall: the notch (hak)": "Spoor op de muur: de inkeping (hak)",
+ "notch (hak): a level seat of {l} mm and a plumb cut of {v} mm, {d} mm deep square to the rafter; saw no further than the corner": "inkeping (hak): een horizontaal vlak van {l} mm en een verticale snede van {v} mm, {d} mm diep haaks op de spoor; zaag niet verder dan de hoek",
+ "; the notch itself {u} %": "; de inkeping zelf {u} %",
+ "against the uplift of the wind: a screw from above through the rafter into the top plate, and the rafter anchor on its side": "tegen het opwaaien: een schroef van boven door de spoor in de bovenregel, en het spanthanker aan de zijkant",
+ "top plate; the cladding fitted round the rafters, which lie lower than on a seat block": "bovenregel; de gevelbekleding uitgezaagd rond de sporen, die lager liggen dan op een oplegblok",
+ "rafter {s} c/c {c}": "spoor {s} h.o.h. {c}",
+ "top plate; every rafter notched (hak) on it, with a rafter anchor (drawn on its own under Construction details); the cladding fitted round the rafters": "bovenregel; elke spoor met een inkeping (hak) erop en een spanthanker (apart getekend bij Constructiedetails); de gevelbekleding uitgezaagd rond de sporen"
 }

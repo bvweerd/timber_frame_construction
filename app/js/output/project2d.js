@@ -55,3 +55,24 @@ export function bbox(polys) {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/** The stretches where the outlines of two polygons run along each other, short of their ends. @returns {number[][][]} */
+function shared(p, q) {
+  const out = [], sides = (a) => a.map((x, i) => [x, a[(i + 1) % a.length]]);
+  for (const [a, b] of sides(p)) for (const [c, d] of sides(q)) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], off = (x) => Math.abs((x[0] - a[0]) * u[1] - (x[1] - a[1]) * u[0]), at = (x) => (x[0] - a[0]) * u[0] + (x[1] - a[1]) * u[1];
+    if (!(L > 1) || off(c) > 0.5 || off(d) > 0.5) continue;
+    const s = Math.max(0, Math.min(at(c), at(d))) + 2, e = Math.min(L, Math.max(at(c), at(d))) - 2;
+    if (e > s) out.push([[a[0] + u[0] * s, a[1] + u[1] * s], [a[0] + u[0] * e, a[1] + u[1] * e]]);
+  }
+  return out;
+}
+
+/**
+ * A board drawn in pieces (a notched rafter: convex pieces with `of`): the outlines where its pieces meet painted over.
+ * @param {{ d: any, poly: number[][] }[]} cuts @param {(p: number[]) => string} P @param {(d: any) => string} colour
+ */
+export function seams(cuts, P, colour, box = [-Infinity, -Infinity, Infinity, Infinity]) {
+  const inside = (p) => p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] && p[1] <= box[3];
+  return cuts.filter((x) => x.d.of).flatMap((q) => cuts.filter((x) => x !== q && (x.d === q.d.of || (x.d.of === q.d.of && cuts.indexOf(x) > cuts.indexOf(q)))).flatMap((o) => shared(q.poly, o.poly)).filter((e) => e.every(inside))
+    .map((e) => `<line x1="${P(e[0]).split(',')[0]}" y1="${P(e[0]).split(',')[1]}" x2="${P(e[1]).split(',')[0]}" y2="${P(e[1]).split(',')[1]}" stroke="${colour(q.d)}" stroke-width="1.8"/>`)).join('');
+}

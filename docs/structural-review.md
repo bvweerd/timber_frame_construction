@@ -58,13 +58,20 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R31 | B | Raked interior walls: one screw in a joint with a low wall | two in every batten where there are fewer than three battens |
 | R32 | B | Wind uplift stopped at the rafter anchor; the posts of ridge beam and purlins had brackets at the top only | checked down to the foundation (edge nails with the racking, plate screws, brackets); brackets at the foot too |
 | R33 | B | Nails and screws of cladding, råspont, battens, chipboard, ceilings, tiles, membranes, brackets, windows and doors not on the shopping list | `rules/framing.yaml` `fixings` by Svenskt Trä's nail table; a check asks an entry for every material and item |
-| R34 | C | A notch (*hak*) of up to 1/4 over a purlin was allowed in the notes; the rafter was calculated with its full depth | a bevelled wedge, no notch |
+| R34 | C | A notch (*hak*) of up to 1/4 over a purlin was allowed in the notes; the rafter was calculated with its full depth | a bevelled wedge, no notch; R35 adds the notch as a choice |
+| R35 | B | A notch is what builders usually saw | `roof.seat: notch`: 35 mm deep on the plate and over the purlins; shear at the notch (6.5.2), bending of what is left, the bearing on the seat (6.2.2); the ridge beam keeps its wedge (`rafternotch.js`) |
+| R36 | A | A header of 2 × 45 had no screws between its planks, though it was calculated as one beam | ø6 in two or three rows, c/c 300 to 100 by calculation (`planks.js`); the planks of trimmers and headers at a joist hanger the same |
+| R37 | A | Nails 75 in the counter battens: enough inland, up to 375 % too little at the edge of a roof on the open coast | screws 5 × 90 where the suction asks for them, and always under sheet metal (`suction.js`); boards, battens and råspont checked too |
+| R38 | B | The tops of the interior walls had no fasteners on the list | screws 6 × 120 into the trusses, joists or noggins, for a bracing wall as many as its wind needs (`joints.js`) |
+| R39 | B | Not checked: lateral buckling of deep headers and beams (6.3.3), wind across a header (6.1.6), wind pressing on rafters and top chords, the screws at the ends of the studs, splitting at the collar bolts (8.1.4), shear and bearing of site-built trusses | checked; none of them decides a size in the sample houses |
+| R40 | B | Snow drifting against a higher roof or an existing building | EN 1991-1-3 5.3.6 on the whole roof, on the safe side; for an extension the user enters how much higher the building is |
+| R41 | C | The shear of an anchor in lättklinker was assumed (1.5 kN) | product data: 1.6 kN (Hilti HIT-HY 270, "Sweden Leca typ 3"); 1.5 kept |
 
 ## Construction drawings
 
 The last D sheets ("Construction details", `output/structuredetails.js`), each only where the house has it, at 1:5–1:50,
 drawn from the generated model with its fasteners in red: the most loaded header with its king, jack and cripple studs;
-a truss or joist that lands between two studs; the rafter on its seat; the load line under a ridge or purlin post down
+a truss or joist that lands between two studs; the rafter on its seat or with its notch; the load line under a ridge or purlin post down
 through the floor; the stairs opening from above; the thickened slab under a load-bearing wall; the foot over the crawl
 space; the pier and its pad; the hold-down at the end of a braced panel, with the list of places. The loads and the
 percentages on them are those of the calculation; type and capacity of steel parts are the maker's.
@@ -75,6 +82,4 @@ wall height in the racking wind, k_cr 0.67, wind and snow both counted on the st
 
 ## What the engineer still has to do
 
-See [open-work.md](open-work.md#2-structure-and-variants): snow drift against a higher roof, lateral torsional buckling of deep
-headers, splitting at the bolts of collar ties, headers under wind across them,
-the ground itself, the reinforcement of the slab edge.
+See [open-work.md](open-work.md#2-structure-and-variants): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.

@@ -15,6 +15,9 @@ import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
 import { holdDown } from '../app/js/generate/house/stability.js';
 import { panels } from '../app/js/generate/house/bracing.js';
+import { notchFactor, splitting, lateral, compressionAt } from '../app/js/structure/notch.js';
+import { shearOf, pullOf } from '../app/js/structure/screws.js';
+import { drift, roofWind } from '../app/js/structure/loads.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
 {
@@ -230,6 +233,19 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
 {
   const h = (len) => ({ H: 2500, rules, openings: new Map(), walls: [], len }), wall = (len) => ({ id: 'a', a: [0, 0], b: [len, 0], u: [1, 0], len, ends: [{ ext: () => 0 }, { ext: () => 0 }], layers: [{ kind: 'frame', role: 'loadbearing', stud: '45x195', p: 0, q: 195 }] });
   for (const [len, want] of [[2000, 1664], [1700, 1152]]) near(`racking length of a piece of ${len} mm`, panels(h(len), wall(len), 600)[0]?.eff ?? 0, want, 1e-6, 'EN 1995-1-1 9.2.4.2 (2), (4), per sheet, by hand');
+}
+{
+  // notches, splitting, lateral buckling, nails and screws, snow drift (docs/structural-review.md, R35 and on)
+  near('kv of a notch 115 in 315 glulam', notchFactor({ h: 315, hef: 200, x: 150, kn: 6.5 }), 0.41, 0.005, 'Svenskt Trä, Dimensionering av träkonstruktioner del 3, exempel 3.3');
+  near('kv of a notch 35 in 220, x 30', notchFactor({ h: 220, hef: 185, x: 30 }), 5 / (Math.sqrt(220) * (Math.sqrt(0.840909 * 0.159091) + (0.8 * 30 / 220) * Math.sqrt(1 / 0.840909 - 0.840909 ** 2))), 1e-4, 'EN 1995-1-1 (6.62)');
+  near('compression at 50° to the grain, kc90 1.5 (N/mm²)', compressionAt(21, 2.5, 1.5, 50), 5.677, 0.001, 'EN 1995-1-1 (6.16) by hand');
+  near('splitting of 45 × 220 at its middle, medium (kN)', splitting(S, { b: 45, h: 220, he: 110, serviceClass: 1, duration: 'medium' }), 5.750, 0.001, 'EN 1995-1-1 (8.4) by hand: 14 · 45 √(110 / 0.5) · 0.8 / 1.3');
+  near('kcrit 45 × 220 held every 3000', lateral(S.timber.C24, { b: 45, h: 220, held: 3000 }), 0.6668, 0.001, 'EN 1995-1-1 (6.32), (6.34) by hand: σcrit 16.92, λ 1.191');
+  near('screw ø6 through 45 into 35, medium (kN)', shearOf(S, { ...S.fasteners.structural_screw_6, t1: 45, t2: 35, serviceClass: 1, duration: 'medium' }), (1307.2 * 0.8) / 1.3 / 1000, 0.001, 'EN 1995-1-1 (8.6e) by hand: 1307 N; no rope effect with the thread under 6 d deep, 8.7.2 (3)');
+  near('plain nail 2.8 pulled out of 27 mm (kN, characteristic × kmod / γ)', pullOf(S, { d: 2.8, dh: 6, pen: 27, serviceClass: 2, duration: 'medium' }), (76.07 * 0.8) / 1.3 / 1000, 1e-4, 'EN 1995-1-1 (8.24), (8.26), 8.3.2 (7) by hand');
+  const d = drift(S, { sk: 2.5, h: 2.5, b1: 10, b2: 6 });
+  near('snow drift: μ2 beside a building 2.5 m higher', d.mu, 2.0, 1e-9, 'EN 1991-1-3 (5.8): (10 + 6) / 5 = 3.2, at most 2 · 2.5 / 2.5');
+  near('wind and snow on a slope of 30° against snow alone', roofWind(S, { g: 0.5, s: 2, psi0: 0.7, pitch: 30, qp: 0.6, serviceClass: 1 }).k, 0.9511, 0.001, 'EN 1990 (6.10b) by hand: snow 2.70, with the wind 2.889 kN/m², kmod 0.8 / 0.9');
 }
 console.log(rows.join('\n'));
 

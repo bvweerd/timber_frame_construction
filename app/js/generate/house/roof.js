@@ -18,7 +18,9 @@ import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.j
 import { buildLoft, loftKind } from './loft.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { ridgeSupports } from './ridgebeam.js';
+import { beamTop, ridgeSupports } from './ridgebeam.js';
+import { prepareNotch, rafterBoard, screwAt, seatOf } from './rafternotch.js';
+import { peakPressure, roofWind } from '../../structure/loads.js';
 import { gableWindows, gableWindow, exposure, gables } from './roofgable.js';
 import { covering, chordDepth, ceiling, roofQuantities } from './rooflayers.js';
 import { HOLD, nailing, placePlate } from './nailplates.js';
@@ -47,7 +49,11 @@ export function prepareRoof(h) {
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
   const ext = h.walls.find((w) => w.exterior);
-  R.lift = R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
+  // – or, notched (rafternotch.js), as deep as the notch under the top of the plate, the cladding fitted round it
+  if (R.ridgeBeam) prepareNotch(h, R);
+  R.lift = R.notch ? -seatOf(R, R.notch.t).dv : R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
+  const site = project.site ?? {}, W = rules.structure.wind, zr = h.H + (Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 2) * tan + 600;
+  R.windK = roofWind(rules.structure, { g: h.loads.gRoof, s: h.loads.snow.s, psi0: h.loads.snow.psi0, pitch, qp: peakPressure(rules.structure, site.windSpeed ?? W.default_vb, site.terrain ?? W.default_terrain, zr / 1000).qp, serviceClass: h.loads.serviceClass }).k;
   // site-built trusses with a raised heel (sitetruss.js): the whole roof is lifted by the heel at the wall line
   // a raised heel: site-built trusses (sitetruss.js) or factory trusses ordered with it (the truss maker designs the
   // heel; drawn as a heel post at each end) – the whole roof is lifted by the heel at the wall line
@@ -248,7 +254,7 @@ function rafterRoof(h, R, g, info, members) {
   s.beamLines = info.lines.map(({ kind, width, sup }) => ({ kind, width, sup }));   // for the wind uplift (connections.js)
   /** @type {{ p: any, L: number }[]} */ const tall = [];
   for (const l of info.lines) {
-    const ridge = l.kind === 'ridge', c = l.c, lw = l.beam.width, ld = l.beam.depth, zt = ridge ? zb : Math.min(zU(c - lw / 2), zU(c + lw / 2));
+    const ridge = l.kind === 'ridge', c = l.c, lw = l.beam.width, ld = l.beam.depth, zt = ridge ? zb : beamTop(s, h, R, c, lw);
     l.sup.slice(1).forEach((a1, i) => {
       const a0 = l.sup[i];
       if (ridge) A.box('Ridge beam', l.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], role: ROLE.ridgeBeam, origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
@@ -280,21 +286,21 @@ function rafterRoof(h, R, g, info, members) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca;
     // the rafter from the eaves to the ridge, in pieces with a butt joint over a purlin when it is longer than the stock
     const cuts = [ce, ...(info.joints?.[sd] ?? []).map((d) => (sd < 0 ? s.c0 + d : s.c1 - d)), cm];
-    const hak = purlins.length ? '; over each purlin a bevelled wedge for a full bearing, no notch (hak): the calculation counts the full depth' : '';
+    const N = seatOf(R, R.notch?.t ?? 0), hak = R.notch ? `; notched (hak) ${Math.round(N.deep)} mm deep square to the rafter, ${Math.round(N.dv)} mm plumb, the seat ${Math.round(N.len)} mm on the top plate${purlins.length ? ' and over each purlin' : ''}: a level and a plumb cut, sawn no further than the corner` : purlins.length ? '; over each purlin a bevelled wedge for a full bearing, no notch (hak): the calculation counts the full depth' : '';
+    const seats = R.notch ? [{ c: sd < 0 ? s.c0 : s.c1, len: N.len, z: H }, ...purlins.filter((x) => Math.sign(x.c - cm) === sd).map((l) => ({ c: l.c + (sd * l.beam.width) / 2, len: seatOf(R, l.beam.width).len, z: beamTop(s, h, R, l.c, l.beam.width) }))] : [];
     cuts.slice(1).forEach((c1, k) => {
       const c0 = cuts[k], first = k === 0, last = k === cuts.length - 2;
-      A.part('Rafter', `45x${hr}`, [[a, c0, lo(c0)], [a, c1, lo(c1)], [a, c1, up(c1)], [a, c0, up(c0)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` });
+      rafterBoard(A, { a, c0, c1, sd, lo, up, seats, section: `45x${hr}`, opt: { axis: [0, -sd * R.ca, R.tan * R.ca], part: { ...STRUCT, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` } } });
     });
     for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) placePlate(b, { pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), nails: HOLD, note: 'butt joint of the rafter over the purlin' });
-    const cw = sd < 0 ? s.c0 + 60 : s.c1 - 60, hs = zU(cw) - H, cr = cm + sd * 20;
-    A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: hr / R.ca, receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: 'rafter – seat (from above, + rafter anchor)' });
+    const on = R.notch ? screwAt(b, N.len, (x) => up(sd < 0 ? s.c0 + x : s.c1 - x) - H) : 60, cw = sd < 0 ? s.c0 + on : s.c1 - on, hs = Math.max(0, zU(cw) - H), cr = cm + sd * 20;
+    A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: up(cw) - H - hs, receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: R.notch ? 'rafter – top plate (from above, + rafter anchor)' : 'rafter – seat (from above, + rafter anchor)' });
     A.screw([a + 22.5, cr, up(cr)], [0, 0, -1], { through: hr / R.ca + (zU(cr) - zb), receive: bd, penetration: 80, type: 'structural_screw_8', label: 'rafter – ridge beam' });
     for (const l of purlins.filter((x) => Math.sign(x.c - cm) === sd)) {
-      const zt = Math.min(zU(l.c - l.beam.width / 2), zU(l.c + l.beam.width / 2)), jointed = cuts.slice(1, -1).some((c) => Math.abs(c - l.c) < 1);
-      for (const c of jointed ? [l.c - 22, l.c + 22] : [l.c]) A.screw([a + 22.5, c, up(c)], [0, 0, -1], { through: hr / R.ca + (zU(c) - zt), receive: l.beam.depth, penetration: 80, type: 'structural_screw_8', label: 'rafter – purlin' });
+      const zt = beamTop(s, h, R, l.c, l.beam.width), jointed = cuts.slice(1, -1).some((c) => Math.abs(c - l.c) < 1);
+      for (const c of jointed ? [l.c - 22, l.c + 22] : [R.notch ? l.c + sd * (l.beam.width / 2 - seatOf(R, l.beam.width).len / 2) : l.c]) A.screw([a + 22.5, c, up(c)], [0, 0, -1], { through: up(c) - zt, receive: l.beam.depth, penetration: 80, type: 'structural_screw_8', label: 'rafter – purlin' });
     }
-    seat(h, R, g, a, sd);
-    seatPlates(h, R, g, a, sd);
+    if (!R.notch) { seat(h, R, g, a, sd); seatPlates(h, R, g, a, sd); }
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? s.c0 + 60 : s.c1 - 60, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each rafter to the top plate' });
   }
   // studs in the exterior gables under the end rafters, clear of the post

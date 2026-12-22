@@ -12,6 +12,8 @@
 import { solveTruss } from '../../structure/truss.js';
 import { stud } from '../../structure/timber.js';
 import { trussSpacing } from './roofplan.js';
+import { refOf } from './plan.js';
+import { withWind } from '../../structure/loads.js';
 import { loftSection, trussPositions } from './loft.js';
 import { clip, polygonArea, rad } from '../../core/geometry.js';
 import { carryUp } from './eavescladding.js';
@@ -163,7 +165,7 @@ export function analyse(h, R, D, ht, hb, hw) {
       }
     }
   }
-  checks.push(worst(top), worst(bot), worst(web), ...(hl.length ? [worst(hl)] : []));
+  checks.push(worst(top), worst(bot), worst(web), ...(hl.length ? [worst(hl)] : []), ...withWind(top, R.windK), ...chordShear(h, { cases, D, ov, ht, lp: D / 4 }));
   // nails: per member end and face, for the largest force over the cases (the design value of a nail with the kmod
   // of the case); at a chord that runs through a joint the gusset takes the forces of the webs only
   const ends = (heel ? heelJoints : joints)(g, topSplice, botSplice), Rd = (dur) => (T.kmod[sc][dur] * ST.nail_F_v_Rk) / ST.nail_gamma_M;
@@ -214,6 +216,20 @@ export function analyse(h, R, D, ht, hb, hw) {
     { name: 'Truss web', section: `45x${hw}`, length: Math.max(...[7, 8].map((k) => Lm[k])) },
   ];
   return { D, ht, hb, hw, g, heel: heel?.e ?? 0, ends, checks, topSplice, botSplice, forces, pieces, nails: ends.reduce((s, e) => s + 2 * e.n, 0) };
+}
+
+/**
+ * The top chord in shear beside a panel point (a continuous beam: 5/8 of a panel; at the heel the cantilever of the eaves),
+ * and the truss on the top plate of the wall: the grain of both across the force.
+ */
+function chordShear(h, { cases, D, ov, ht, lp }) {
+  const S = h.rules.structure, T = S.timber, m = T.C24, sc = h.loads.serviceClass, t = refOf(h.walls.find((w) => w.exterior)).t, rows = [[], []];
+  for (const c of cases) {
+    const k = T.kmod[sc][c.dur] / m.gamma_M, q = Math.max(c.L, c.R), V = Math.max(0.625 * q * lp, q * ov), tau = (1.5 * V) / (T.k_cr * 45 * ht), N = q * (D / 2 + ov) + (c.B * D + c.F) / 2, s = N / (45 * (t + T.bearing_extra_mm)), f = T.k_c_90.discrete.solid * k * m.f_c_90_k;
+    rows[0].push({ check: `top chord: shear (${c.name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: k * m.f_v_k, u: tau / (k * m.f_v_k) });
+    rows[1].push({ check: `bearing of the truss on the top plate (${c.name})`, ref: 'EN 1995-1-1 6.1.5', value: s, limit: f, u: s / f });
+  }
+  return rows.map((r) => r.reduce((a, x) => (x.u > a.u ? x : a)));
 }
 
 /**

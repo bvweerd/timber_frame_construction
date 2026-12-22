@@ -8,7 +8,7 @@
 // move in as knee walls (partitions, not load-bearing) where the sloping ceiling is at the knee height; the gables
 // of the upper storey are walls up to the rafters. Generated for a rectangular plan (one roof strip). Practice:
 // Svenskt Trä (Träguiden, sparrtak), AMA Hus; the structural engineer checks the rafter foot and the floor as tie.
-import { lineLoad } from '../../structure/loads.js';
+import { lineLoad, withWind } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
@@ -132,7 +132,7 @@ export function prepareTie(h, R, fl) {
     if (cold) { /* no room under the collars */ }
     else if (ceil < HC.min_ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than ${HC.min_ceiling_mm} mm, the least the former BBR 3:311 allowed even under a horizontal part of a ceiling.`, 'roof.collar');
     else if (ceil < HC.ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than the room height of ${HC.ceiling_mm} mm in dwellings (practice, former BBR 3:311; BFS 2024:8 5 kap. asks a sufficient height); lower parts are allowed only where nobody needs to stand.`, 'roof.collar');
-    const cf = collarFrame({ S, loads, D, tan: R.tan, ca: R.ca, sp, ov: R.ov, zu, qCollar: R.warm ? S.dead_loads.ceiling.insulated : cold ? 0 : undefined, rafterDepths: choice, collarDepths: roof.collarSection ? [Number(String(roof.collarSection).split('x')[1])] : HC.depths, joistDepth: fl.depth, boltD: HC.bolt_d, boltDs: cold ? HC.bolt_ds ?? [HC.bolt_d] : [HC.bolt_d], pair: cold, bolts: HC.bolts, minHalf: HC.min_length_mm / 2 });
+    const cf = collarFrame({ S, loads, windK: R.windK, D, tan: R.tan, ca: R.ca, sp, ov: R.ov, zu, qCollar: R.warm ? S.dead_loads.ceiling.insulated : cold ? 0 : undefined, rafterDepths: choice, collarDepths: roof.collarSection ? [Number(String(roof.collarSection).split('x')[1])] : HC.depths, joistDepth: fl.depth, boltD: HC.bolt_d, boltDs: cold ? HC.bolt_ds ?? [HC.bolt_d] : [HC.bolt_d], pair: cold, bolts: HC.bolts, minHalf: HC.min_length_mm / 2 });
     if (!cf && cold) { b.message('error', `Collar tie: no room for a collar ${clear} mm above the ${att.riser || att.warm ? 'loft floor' : 'insulation'} under a ${R.pitch}° roof over ${Math.round(D)} mm – a steeper roof, or no collar.`, 'roof.collar'); R.ok = false; return; }
     if (!cf) { b.message('error', `Collar tie: no room for a collar with the ceiling at ${ceil} mm under a ${R.pitch}° roof over ${Math.round(D)} mm – a lower ceiling, a steeper roof, or no collar.`, 'roof.collar'); R.ok = false; return; }
     rafter = cf.rafter;
@@ -145,6 +145,7 @@ export function prepareTie(h, R, fl) {
       const r1 = sizeMember({ ...common, candidates: [cand], L: D / 2 / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: sp }, limit: S.deflection.rafter, bearing: 45, support: 'the joist end (heel)' });
       const r2 = stud(S, { cls: 'C24', b: 45, h: d, L: D / 2 / R.ca, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: full.uls * c2, duration: S.snow.duration }] });
       const checks = [...r1.result.checks.filter((c) => !c.check.startsWith('bearing')), ...r2.checks.filter((c) => c.check.startsWith('stud: compression')).map((c) => ({ ...c, check: 'rafter: compression with buckling + bending (snow)' }))];
+      checks.push(...withWind(checks, R.windK));
       const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
       rafter = { depth: d, checks, ok: top.u <= 1, utilisation: top.u, governs: top.check, L: D / 2 / R.ca };
       if (rafter.ok) break;

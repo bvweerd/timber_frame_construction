@@ -79,7 +79,7 @@ function slopingEaves(model, t) {
       { at: [vb + 130, zU(vb + 130)], to: [vb + 210, Hw - 170], text: E.tie ? t('vapour barrier (ångspärr, blue) under the rafters, strips between the joists at the end of the floor, inside the insulation there, taped to the joists, the wall and the roof') : t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the sloping ceiling and taped, unbroken behind the service cavity') },
       { at: [cl, (zU(cl) + zT(cl)) / 2], to: [cl - 190, Hw - 60], text: t('eaves ventilation strip with insect mesh between the rafters (red: the air to the ridge)') },
       ...(E.tie ? [] : [{ at: [x1 - 130, zU(x1 - 130) - 35 / ca], to: [x1 - 90, zU(x1 - 90) - 190], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') }]),
-      { at: [c0 + 60, Hw - 22], to: [c0 - 190, Hw - 230], text: E.tie ? t('top plate; a joist anchor at every joist (dashed: the joist and the rafter foot on its end, behind the cut); the cladding fitted round the joist ends up to the rafters') : t('top plate; at every rafter a bevelled seat and a rafter anchor (dashed: behind the cut; drawn on its own under Construction details)') },
+      { at: [c0 + 60, Hw - 22], to: [c0 - 190, Hw - 230], text: E.tie ? t('top plate; a joist anchor at every joist (dashed: the joist and the rafter foot on its end, behind the cut); the cladding fitted round the joist ends up to the rafters') : E.notch ? t('top plate; every rafter notched (hak) on it, with a rafter anchor (drawn on its own under Construction details); the cladding fitted round the rafters') : t('top plate; at every rafter a bevelled seat and a rafter anchor (dashed: behind the cut; drawn on its own under Construction details)') },
     ] };
 }
 

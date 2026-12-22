@@ -1,5 +1,6 @@
 // The layers of a roof: outside the boarding (*råspont*), underlay, battens and covering; inside the insulation with its
 // eaves ventilation, the vapour barrier and the ceiling under trusses or between rafters; and their quantities.
+import { seatOf } from './rafternotch.js';
 import { underside } from './roofplan.js';
 import { norm, add, mul } from '../../core/geometry.js';
 import { warmAttic } from './warmattic.js';
@@ -83,12 +84,12 @@ function slopeInsulation(h, R, th, hi, out) {
         const wool = (poly) => b.shape({ name: `Insulation ${th} between the rafters`, role: ROLE.insulation, poly: poly.map(([c, z]) => R.A.p(from, m(c), z)), n: R.F.along, axis: R.F.across, t: d.a0 - from, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
         if (d.a0 - from > 1) {
           wool([[s.c0, zU(s.c0)], [cm, zU(cm)], [cm, zU(cm) + th / R.ca], [s.c0, zU(s.c0) + th / R.ca]]);
-          if (R.ridgeBeam) wool([[s.c0, H], [s.c0 + hi, H], [s.c0 + hi, zU(s.c0 + hi)], [s.c0, zU(s.c0)]]);     // the wedge between the wall plate and the rafters
+          if (R.ridgeBeam) { const c = s.c0 + Math.max(0, H - zU(s.c0)) / R.tan; if (c < s.c0 + hi - 1) wool([[c, H], [s.c0 + hi, H], [s.c0 + hi, zU(s.c0 + hi)], ...(zU(c) > H + 1 ? [[c, zU(c)]] : [])]); }     // the wedge between the wall plate and the rafters
         }
         from = Math.max(from, d.a1);
       }
     }
-    out.eavesDetail ??= { sloping: th, along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: !!R.tie };
+    out.eavesDetail ??= { sloping: th, along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: !!R.tie, notch: R.notch ? seatOf(R, R.notch.t) : null };
   }
 }
 

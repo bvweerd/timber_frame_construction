@@ -9,7 +9,8 @@
 // by the ceiling battens) and bending from the ceiling; the bolts in single shear (8.5, 8.6). EN 1991-1-3 5.3.3: full
 // snow, and full on one side with half on the other.
 import { solveFrame } from '../../structure/frame.js';
-import { lineLoad } from '../../structure/loads.js';
+import { lineLoad, withWind } from '../../structure/loads.js';
+import { splitting } from '../../structure/notch.js';
 import { beamColumn, boltRow } from '../../structure/timber.js';
 
 /**
@@ -59,7 +60,7 @@ function collarFrameOf(o, pair) {
         loads: [{ node: 0, fz: -qL * o.ov * foot }, { node: 4, fz: -qR * o.ov * foot }],
       });
       const rc = [], cc = [];
-      let H = 0, Nf = 0, V = 0, Vr = 0, Nc = 0;
+      let H = 0, Nf = 0, V = 0, Vr = 0, Nc = 0, split = { F: 0, R: 1, u: 0 };
       for (const c of cases) {
         const f = run(c.qL, c.qR, c.qc, 1);
         H = Math.max(H, f.el[5].N / 1000);
@@ -75,6 +76,10 @@ function collarFrameOf(o, pair) {
           const fv = (T.kmod[sc][c.dur] * m.f_v_k) / m.gamma_M, tau = (1.5 * Vm) / (T.k_cr * 45 * d);
           rc.push({ check: `rafter ${seg}: shear (${c.name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fv, u: tau / fv, unit: 'N/mm²' });
         }
+        // the collar pulls or pushes the rafter across its grain at the bolts, which lie in the middle of its depth: the
+        // larger shear force beside them
+        const Fv = Math.max(Math.abs(f.el[0].Vj), Math.abs(f.el[1].Vi), Math.abs(f.el[2].Vj), Math.abs(f.el[3].Vi)) / 1000, F90 = splitting(S, { b: 45, h: d, he: d / 2, serviceClass: sc, duration: c.dur });
+        if (Fv / F90 > split.u) split = { F: Fv, R: F90, u: Fv / F90 };
         const e = f.el[4], Mc = Math.max(...Array.from({ length: 21 }, (_, j) => Math.abs(e.M((e.L * j) / 20))));
         const bc = beamColumn(S, { cls: 'C24', b: 45, h: dc, L: e.L, N: -e.N / 1000 / (pair ? 2 : 1), M: Mc / 1e6 / (pair ? 2 : 1), serviceClass: sc, duration: c.dur });
         cc.push({ check: `collar${pair ? ' (each of the pair)' : ''}: ${-e.N >= 0 ? 'compression with buckling in the frame plane' : 'tension'} + bending from the ceiling (${c.name})`, ref: bc.ref, value: bc.u, limit: 1, u: bc.u, unit: '' });
@@ -96,6 +101,8 @@ function collarFrameOf(o, pair) {
         if (Nc <= row.Rd) break search;
       }
       cc.push({ check: `collar: ${nb} bolts M${bd} to each rafter, ${pair ? 'double shear (a collar on each face)' : 'single shear'}`, ref: 'EN 1995-1-1 8.5, 8.6', value: Nc, limit: row.Rd, u: Nc / row.Rd, unit: 'kN' });
+      rc.push({ check: 'rafter: splitting at the bolts of the collar', ref: 'EN 1995-1-1 8.1.4', value: split.F, limit: split.R, u: split.u, unit: 'kN' });
+      rc.push(...withWind(rc, o.windK ?? 0));
       const top = (cs) => cs.reduce((a, c) => (c.u > a.u ? c : a));
       const R = top(rc), C = top(cc);
       const res = {

@@ -15,7 +15,7 @@ export interface Storey {
 }
 export interface Roof {
   shape: string; pitch: number; overhang: number; covering: string; ridge?: string;
-  structure?: string; purlins?: number; heel?: number; rafter?: string; loft?: any; [k: string]: any;
+  structure?: string; purlins?: number; seat?: 'block' | 'notch'; existingAbove?: number; heel?: number; rafter?: string; loft?: any; [k: string]: any;
 }
 export interface Site {
   snowLoad: number; windSpeed?: number; terrain?: string; municipality?: string; north?: number;

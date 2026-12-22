@@ -124,7 +124,7 @@ function floorHeader(h, fl, g, d) {
     b.box({ name: 'Floor header (dormer)', role: ROLE.dormerFloorHeader, section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `2 × 45 screwed together, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
     for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) b.screw({ pos: F.xy(a, cOf(45 * j + 22.5), z0 + hj / 2), dir: F.xy(dir, 0, 0), through: 90, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer joist – floor header (through the trimmer)' });
   }
-  for (let a = a0 + 300; a < a1 - 100; a += 600) b.screw({ pos: F.xy(a, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'floor header – 2 × 45 together' });
+  for (let a = a0 + 150; a < a1 - 100; a += 300) b.screw({ pos: F.xy(a, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'floor header – 2 × 45 together', pair: true });
   for (const a of [a0, a1]) hanger(h, { plies: 2, depth: hj, F: 0, H: (d.calc?.hdr.Ph ?? 0) / 1000, duration: h.rules.structure.snow.duration, what: 'floor header in the facade under a dormer', pos: F.xy(a, cOf(45), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [110, hj - 20, 2], note: 'floor header in the trimmer joist' });
   for (const a of positions(fl, g).filter((x) => dormerAt(fl, g, x, side) === d)) {
     hanger(h, { plies: 1, depth: hj, F: joistEnd(g, g.L), duration: h.rules.structure.imposed.floor.duration, what: 'joist on the floor header under a dormer', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'joist under the dormer in the floor header' });
@@ -200,7 +200,7 @@ export function opening(h, fl, st) {
       // into the trimmers through their side (the hanger carries; the screws hold it in place)
       for (const [a, dir] of [[st.sa0 - st.nt * 45, 1], [st.sa1 + st.nt * 45, -1]]) b.screw({ pos: F.xy(a, c + 45 * j + 22.5, zU + hj / 2), dir: F.xy(dir, 0, 0), through: 45 * st.nt, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer – header (through the trimmer)' });
     }
-    for (const a of [st.sa0, st.sa1]) hanger(h, { plies: nOf(i), depth: hj, F: st.header.result?.reaction ?? 0, duration: h.rules.structure.imposed.floor.duration, what: 'header of the stairs opening on the trimmers', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], note: 'header in the trimmer' });
+    for (const a of [st.sa0, st.sa1]) hanger(h, { plies: nOf(i), depth: hj, F: st.header.result?.reaction ?? 0, duration: h.rules.structure.imposed.floor.duration, what: 'header of the stairs opening on the trimmers', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], note: 'header in the trimmer', ...(st.nt > 1 ? { second: { along: F.xy(0, i ? -1 : 1, 0) } } : {}) });
   }
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
   const tails = positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5);
@@ -208,7 +208,7 @@ export function opening(h, fl, st) {
     if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
     if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
     for (const c of [hc[0], hc[1] + 45 * st.nh].filter((x, i) => !wall[i])) {
-      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header' });
+      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header', ...(st.nh > 1 ? { second: {} } : {}) });
       const dir = c === hc[0] ? 1 : -1;
       b.screw({ pos: F.xy(a + 22.5, c + dir * (45 * st.nh), zU + hj / 2), dir: F.xy(0, -dir, 0), through: 45 * st.nh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
     }

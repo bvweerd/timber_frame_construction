@@ -2,7 +2,7 @@
 // permit: line drawings without grey, projected from the model. The elevations name the material and the colour and
 // show the existing ground dashed and the new ground solid; the section has the ground line, the levels, the room
 // heights, the roof pitch, the ridge height and the building height. SVG strings with data-s for the sheets. Pure.
-import { viewFrame, project, cut, bbox } from './project2d.js';
+import { viewFrame, project, cut, bbox, seams } from './project2d.js';
 import { esc } from './svgkit.js';
 import { ROLE } from '../core/roles.js';
 import { depthOf, openingQuads, sectionPlace } from './elevation.js';
@@ -161,13 +161,15 @@ export function heights(model, prj) {
 
 /** What the section cuts, as line work: concrete dense, insulation light, timber and boards white. */
 export function sectionCut(model, F, c, P, id) {
-  const out = [];
+  const out = [], cuts = [];
   for (const d of [...(model.shapes ?? []).filter((x) => !x.hardware && x.layer !== 'existing'), ...model.parts]) {
     if (BARRIERS.has(d.role)) continue;
     const poly = cut(d, F, c); if (!poly.length) continue;
+    cuts.push({ d, poly });
     const kind = CONCRETE.has(d.role) ? 'c' : d.layer === 'insulation' || d.role === ROLE.groundInsulation ? 'i' : null;
     out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${kind ? `url(#${id}-${kind})` : '#fff'}" stroke="#000" stroke-width="${kind === 'i' ? 0.25 : 0.6}"/>`);
   }
+  out.push(seams(cuts, P, () => '#fff'));
   return `<defs><pattern id="${id}-c" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><line x1="0" y1="0" x2="0" y2="4" stroke="#000" stroke-width="1.4"/></pattern><pattern id="${id}-i" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="0.3"/></pattern></defs>${out.join('')}`;
 }
 

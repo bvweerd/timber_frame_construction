@@ -85,6 +85,10 @@ never replaced. The pin always stays in the project until the user removes it.
 
 ## Structure (phase 6)
 
+`rafternotch.js` cuts and checks a notched rafter, `planks.js` the screws between planks, `joints.js` headers (screws,
+wind), stud ends and the tops of interior walls after the framing, `suction.js` the wind suction on the fasteners outside;
+the formulas are in `structure/notch.js`, `structure/screws.js` and `structure/loads.js` (`drift`, `roofWind`).
+
 `generate/house/stability.js` runs after the roof: wind per SS-EN 1991-1-4 (`structure/loads.js` `peakPressure`,
 vb and terrain from the project site, defaults and coefficients in `rules/structure.yaml` `wind`), then per
 load-bearing wall the worst stud (`structure/timber.js` `stud`: buckling about the strong axis with wind bending,

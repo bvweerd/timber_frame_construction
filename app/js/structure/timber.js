@@ -1,12 +1,16 @@
 // Member checks per SS-EN 1995-1-1 for a simply supported beam under a uniform line load: bending, shear, bearing at
 // the supports and the final deflection with creep. Units: N, mm (line loads in kN/m = N/mm).
 
+import { lateral } from './notch.js';
+
 /**
  * @param {any} S rules.structure
  * @param {{ cls: string, b: number, h: number, L: number, uls: number, ulsPermanent: number, G: number, Q: number,
  *   psi2: number, serviceClass: number, duration: string, limit: number, bearing: number, glulam?: boolean,
  *   below?: { b: number, cls: string }, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[],
- *   support?: string, moment?: number, shear?: number, reaction?: number }} o
+ *   support?: string, moment?: number, shear?: number, reaction?: number, held?: number, ply?: number }} o
+ *   held: what lands on the beam holds its top edge sideways every held mm (lateral buckling, 6.3.3); ply: the width of
+ *   one plank of a beam of planks, which buckles on its own (on the safe side)
  *   moment, shear, reaction: governing effects (kNm, kN) of a continuous beam, in place of the simple span
  *   L: span (mm, between the centres of the supports) · uls/G/Q: line loads (kN/m) · limit: L/limit
  *   bearing: contact length at each support (mm); the beam ends flush outside and runs on inside (+30 mm one side)
@@ -44,6 +48,10 @@ export function beam(S, o) {
       { check: `shear (${name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fvd, u: tau / fvd },
       { check: `bearing on ${o.support ?? 'the jack studs'} (${name})`, ref: 'EN 1995-1-1 6.1.5', value: sc90, limit: kc * fc90d, u: sc90 / (kc * fc90d) },
     );
+    if (o.held) {
+      const k = lateral(m, { b: o.ply ?? o.b, h: o.h, held: Math.min(o.held, o.L) });
+      if (k < 1) checks.push({ check: `bending with lateral buckling, held every ${Math.round(Math.min(o.held, o.L))} mm (${name})`, ref: 'EN 1995-1-1 6.3.3', value: sm, limit: k * fmd, u: sm / (k * fmd) });
+    }
     if (o.below) {
       const mb = T[o.below.cls], fb = (k * mb.f_c_90_k) / mb.gamma_M, kb = T.k_c_90.continuous.solid;
       const sb = Rb / (o.below.b * (o.bearing + 2 * T.bearing_extra_mm));

@@ -1,6 +1,6 @@
 // The kit of the detail drawings (details.js, structuredetails.js): a crop of the model cut at a plane, with numbered notes,
 // hardware, fasteners, dimensions and extra lines. Pure; SVG strings with data-s for the sheets.
-import { cut, project, bbox } from './project2d.js';
+import { cut, project, bbox, seams } from './project2d.js';
 import { esc } from './svgkit.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
@@ -32,7 +32,7 @@ export const dot = (p, v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
 /**
  * Crop of the model (geometry cut to the box) in a view frame F at depth c, to box [x0, z0, x1, z1]; marks (extra lines) and numbered notes.
  * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, beyondFill?: string, under?: (g: any) => string,
- *   hide?: (d: any) => boolean, hard?: (d: any) => boolean, fix?: (f: any) => boolean, marks?: (g: any) => string, notes: { at: number[], to: number[], text: string }[] }} D
+ *   front?: (d: any) => boolean, hide?: (d: any) => boolean, hard?: (d: any) => boolean, fix?: (f: any) => boolean, marks?: (g: any) => string, notes: { at: number[], to: number[], text: string }[] }} D
  */
 export function crop(model, D, s) {
   const [x0, z0, x1, z1] = D.box, pad = 34, top = 44, W = (x1 - x0) * s + 2 * pad, Hd = (z1 - z0) * s;
@@ -50,6 +50,9 @@ export function crop(model, D, s) {
   for (const q of cuts.filter((x) => WOOL(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
   if (D.beyond) for (const d of things.filter(D.beyond)) { const q = project(d, D.F); out.push(`<polygon points="${inBox(q.poly, D.box).map(P).join(' ')}" fill="${D.beyondFill ?? '#fff'}" fill-opacity="${D.beyondFill ? 0.9 : 0.35}" stroke="#777" stroke-width="0.6" stroke-dasharray="5 3"/>`); }
   for (const q of cuts.filter((x) => !WOOL(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
+  // what lies in front, over the sheets; no line where the drawn pieces of one board meet (a notched rafter)
+  if (D.front) for (const q of cuts.filter((x) => D.front?.(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
+  out.push(seams(cuts, P, (d) => colourOf(model, d), D.box));
   // the hardware and the fasteners near the cut, projected
   if (D.hard) for (const d of model.shapes.filter((x) => x.hardware && D.hard?.(x))) out.push(plate(project(d, D.F).poly.length ? project(d, D.F).poly : edgeOf(d, D.F), D.box, P));
   if (D.fix) for (const f of model.fixings.filter(D.fix)) { const e = f.pos.map((v, i) => v + f.dir[i] * f.L), q = segIn([dot(f.pos, D.F.r), dot(f.pos, D.F.up)], [dot(e, D.F.r), dot(e, D.F.up)], /** @type {any} */ (D.box)); if (q) out.push(`<polyline points="${q.map(P).join(' ')}" fill="none" stroke="${RED}" stroke-width="1"/><circle cx="${X(q[0][0]).toFixed(1)}" cy="${Z(q[0][1]).toFixed(1)}" r="1.6" fill="${RED}"/>`); }

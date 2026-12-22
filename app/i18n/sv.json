@@ -1118,5 +1118,18 @@
  "header {n} × {s} {c} on edge as a sandwich, tight under the top plate: a plank flush with the outside, {w} mm mineral wool, {i} flush with the inside": "avväxling {n} × {s} {c} på högkant som sandwich, tätt under hammarbandet: en planka i liv med utsidan, {w} mm mineralull, {i} i liv med insidan",
  "short studs c/c 600 between the head and the header: they hold the sheets and carry no load": "kortreglar c/c 600 mellan överstycket och avväxlingen: de håller skivorna och bär ingen last",
  "head on the flat between the jack studs: closes the opening and takes the frame, it carries no load": "liggande överstycke mellan bärreglarna: stänger öppningen och tar emot karmen, bär ingen last",
- "inside airtight: sealant (purple) on a backing strip (bottningslist)": "lufttätt på insidan: fogmassa (lila) på bottningslist"
+ "inside airtight: sealant (purple) on a backing strip (bottningslist)": "lufttätt på insidan: fogmassa (lila) på bottningslist",
+ "Rafters on the wall": "Takbjälkarna på väggen",
+ "bevelled seat block (no notch)": "snedsågad upplagskloss (utan hak)",
+ "notched (hak)": "med hak",
+ "notched (hak): sawn 35 mm deep on the top plate and over the purlins, the usual way on site; the block keeps the whole depth of the rafter. Both by calculation": "med hak: 35 mm djupt sågat på hammarbandet och över åsarna, det vanliga på bygget; klossen behåller bjälkens hela höjd. Båda beräknas",
+ "Existing building higher than this roof by (mm)": "Befintlig byggnad högre än detta tak med (mm)",
+ "at the wall the roof ends against, measured from this roof; snow drifts against a higher building (EN 1991-1-3 5.3.6)": "vid väggen där taket slutar, mätt från detta tak; snö driver mot en högre byggnad (EN 1991-1-3 5.3.6)",
+ "Rafter on the wall: the notch (hak)": "Takbjälke på väggen: haket",
+ "notch (hak): a level seat of {l} mm and a plumb cut of {v} mm, {d} mm deep square to the rafter; saw no further than the corner": "hak: ett vågrätt upplag på {l} mm och ett lodrätt snitt på {v} mm, {d} mm djupt vinkelrätt mot bjälken; såga inte längre än till hörnet",
+ "; the notch itself {u} %": "; själva haket {u} %",
+ "against the uplift of the wind: a screw from above through the rafter into the top plate, and the rafter anchor on its side": "mot vindens lyftkraft: en skruv uppifrån genom bjälken i hammarbandet, och takstolsankaret på dess sida",
+ "top plate; the cladding fitted round the rafters, which lie lower than on a seat block": "hammarband; panelen passas in runt bjälkarna, som ligger lägre än på en kloss",
+ "rafter {s} c/c {c}": "takbjälke {s} c/c {c}",
+ "top plate; every rafter notched (hak) on it, with a rafter anchor (drawn on its own under Construction details); the cladding fitted round the rafters": "hammarband; varje takbjälke med hak på det och ett takstolsankare (ritat för sig under Konstruktionsdetaljer); panelen passas in runt bjälkarna"
 }

@@ -315,8 +315,8 @@ function openingInLayer(h, A, o, c) {
     // flush with the inside; the inner layers are fixed to the innermost one
     const n = (Hd.plies ?? 2) - (Hd.sandwich ? 1 : 0);
     for (const v of plyPositions(Hd, p, q, ts)) box('Header', 'header', v, e0, e1, zh0, zh1, Hd.section);
-    // a header of 3 or 4 plies made on site: screwed together from the outside, two rows c/c 300, staggered
-    if (n > (Hd.sandwich ? 1 : 2)) for (let u = e0 + 150, r = 0; u < e1 - 100; u += 300, r++) for (const f of [0.25, 0.75]) A.screw([u + (r % 2 ? 50 : 0), q - n * ts + 1, zh0 + Hd.depth * f], [0, 1, 0], { through: ts, receive: (n - 1) * ts, penetration: (n - 2) * ts + 30, type: 'structural_screw_6', label: `header plies together (${n} × 45)` });
+    // the planks of a header made on site: screwed together from the outside, two or three rows, c/c by calculation (planks.js), staggered
+    if (n > 1) for (let u = e0 + (Hd.screws?.step ?? 300) / 2, r = 0; u < e1 - 100; u += Hd.screws?.step ?? 300, r++) for (const f of Hd.screws?.rows === 3 ? [0.2, 0.5, 0.8] : [0.25, 0.75]) A.screw([u + (r % 2 ? 50 : 0), q - n * ts + 1, zh0 + Hd.depth * f], [0, 1, 0], { through: ts, receive: (n - 1) * ts, penetration: (n - 2) * ts + (n === 2 ? 35 : 30), type: 'structural_screw_6', label: `header plies together (${n} × 45), c/c ${Hd.screws?.step ?? 300}` });
   } else box('Head', 'head', V, e0, e1, zo1, zh1);
   // the header is thinner than the wall: outside it a member on the flat closes the head of the opening, on the jack
   // studs like the header. It carries the insulation over the window and takes the edge of the wind barrier, the head

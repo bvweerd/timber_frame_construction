@@ -19,8 +19,8 @@ export function frameScrews(U, w, h) {
 /**
  * Adds the fasteners to the shopping list.
  * @param {any} b builder @param {any} rules rules.framing
- * @param {{ support?: number, eaves?: number, barge?: number }} [o] support: c/c of the rafters or trusses (mm); eaves,
- *   barge: m of eaves and verges of a tiled roof
+ * @param {{ support?: number, eaves?: number, barge?: number, closed?: boolean }} [o] support: c/c of the rafters or trusses (mm); eaves,
+ *   barge: m of eaves and verges of a tiled roof; closed: battens on screws (sheet metal, or a windy site)
  */
 export function addFixings(b, rules, o = {}) {
   const F = rules.fixings, need = new Map();
@@ -28,7 +28,7 @@ export function addFixings(b, rules, o = {}) {
   for (const q of b.quantities.values()) {
     const e = entryOf(F.materials, q.id), name = b.cat.material(q.id).name.split(/[,(]/)[0].trim();
     if (!e) { b.message('error', `Check: no fasteners known for ${q.id} (rules/framing.yaml, fixings).`, 'check.fixings'); continue; }
-    if (e.item) add(e.item, q.amount * (e.per ?? (1000 * 1000 * e.per_support) / (e.cover_mm * (o.support ?? 600))), name);
+    if (e.item) add(o.closed && ['counter_batten_25', 'tile_batten_38'].includes(q.id) ? F.closed_covering.batten : e.item, q.amount * (e.per ?? (1000 * 1000 * e.per_support) / (e.cover_mm * (o.support ?? 600))), name);
   }
   for (const x of b.items) {
     if (x.unit) {

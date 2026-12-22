@@ -44,3 +44,36 @@ export function peakPressure(S, vb, terrain, z) {
   const qp = ((1 + 2 * S.wind.peak_factor * Iv) * 0.5 * S.wind.rho * vm * vm) / 1000;
   return { qp, vm, Iv, kr, z0: T.z0, zmin: T.zmin, z: ze, vb, terrain };
 }
+
+/** A value from a table [[x, y], …], linear between its points. */
+export const between = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (x - T[i - 1][0])) / (T[i][0] - T[i - 1][0]); return T.at(-1)[1]; };
+
+/**
+ * Wind pressing on a roof slope together with the snow, against the snow alone: the factor on the use of a rafter or top
+ * chord under snow. Wind leading with ψ0 of the snow, or snow leading with ψ0 of the wind, both with the kmod of the wind
+ * (EN 1990 6.10b, EN 1991-1-4 7.2.5 zone H, the suction inside with it). Both slopes are taken under it: on the safe side.
+ * @param {any} S rules.structure @param {{ g: number, s: number, psi0: number, pitch: number, qp: number, serviceClass: number }} o kN/m² of plan
+ */
+export function roofWind(S, { g, s, psi0, pitch, qp, serviceClass }) {
+  const C = S.combination, W = S.wind, c2 = Math.cos((pitch * Math.PI) / 180) ** 2, w = qp * (between(W.cpe_roof_pressure, pitch) + Math.abs(W.cpi.suction)), k = S.timber.kmod[serviceClass];
+  const snow = Math.max(C.g_610a * g, C.g_610b * g + C.q * s) * c2, both = Math.max((C.g_610b * g + C.q * psi0 * s) * c2 + C.q * w, (C.g_610b * g + C.q * s) * c2 + C.q * W.psi0 * w);
+  return { w, k: ((both / snow) * k[S.snow.duration]) / k[W.duration] };
+}
+
+/** The check of a member under snow with the wind on it (roofWind): its most used check under snow, times the factor. */
+export function withWind(checks, k) {
+  const on = checks.filter((c) => !/permanent|deflection|bearing|gusset|nails|bolts|fit|with wind/.test(c.check)), top = on.reduce((a, c) => (!a || c.u > a.u ? c : a), null);
+  return top ? [{ check: `with wind pressing on the roof: ${top.check}`, ref: 'EN 1990 6.10b, EN 1991-1-4 7.2.5', value: top.u * k, limit: 1, u: top.u * k, unit: '' }] : [];
+}
+
+/**
+ * Snow drifted against a higher wall or roof (EN 1991-1-3 5.3.6): μ2 = μs + μw, μw = (b1 + b2) / 2h ≤ γ h / sk, between
+ * its limits, over ls = 2h (5 … 15 m). A step so low that γ h / sk is under the lower limit counts as no drift.
+ * @param {any} S rules.structure @param {{ sk: number, h: number, b1: number, b2: number, slides?: boolean }} o m
+ */
+export function drift(S, { sk, h, b1, b2, slides = false }) {
+  const D = S.snow.drift, cap = (D.gamma * h) / sk;
+  if (h <= 0 || cap <= D.min) return null;
+  const muW = Math.min(D.max, cap, Math.max(D.min, (b1 + b2) / (2 * h))), mu = muW + (slides ? D.slide : 0);
+  return { mu, muW, s: mu * sk, ls: Math.min(D.ls[1], Math.max(D.ls[0], 2 * h)), h };
+}

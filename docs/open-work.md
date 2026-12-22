@@ -54,17 +54,12 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   OSB); a choice of OSB per wall; the place of each hold-down on the wall
   drawings and in 3D (the construction details list the places); a hold-down in the 100 mm slab under an inner wall needs
   a short anchor or a thickening, which the app does not choose.
-- **Left over from the structural review** ([structural-review.md](structural-review.md)), not checked by the app: snow
-  drifting against a higher roof or an existing building (EN 1991-1-3 5.3.6); lateral torsional buckling of deep narrow
-  headers and beams (EN 1995-1-1 6.3.3); splitting at the bolts of the collar ties (8.1.4); wind pressure on rafters; wind
-  across a header (6.1.6);
-  the screws between the plies of a header, the toe screws and the wind suction on cladding, battens and tiles (all by
-  practice or Svenskt Trä's table); the shear of a sill anchor in lättklinker (assumed, no product value found); the tops
-  of interior walls under trusses; shear and
-  support bearing of site-built trusses; the ground (an assumed 100 kPa) and the prices and capacities of hold-downs
-  and bearing plates (`verify`).
-- **A notch (*hak*) as a choice** for rafters on the wall plate and over purlins, instead of the bevelled seat and the
-  wedge: usual on site; needs the reduced section over the support and the notch (EN 1995-1-1 6.5) in the calculation.
+- **Left over from the structural review** ([structural-review.md](structural-review.md)): the ground (an assumed
+  100 kPa); the prices and capacities of hold-downs and bearing plates, the core and head of the screws, the limits of
+  the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
+  not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
+- **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
+  purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
 - **Around windows and doors**: casings (*foder*), strip insulation (*drevremsa*), sealant, packers and window sills are
   drawn in the details but not on the shopping list (the frame screws are).
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground

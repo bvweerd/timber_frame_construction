@@ -32,6 +32,9 @@ snow:
   mu1_held: 0.8
   Ce: 1.0                # the lowest allowed (BFS 2024:6 4 kap. 29 §)
   Ct: 1.0
+  # drift against a higher roof or wall (EN 1991-1-3 5.3.6, recommended values: snow γ 2 kN/m³, 0.8 ≤ μw ≤ 4, ls 5–15 m);
+  # slide: half of the 0.8 of a higher roof that slopes to it (5.3.6 (1)). From memory of the standard, no source read
+  drift: {gamma: 2.0, min: 0.8, max: 4.0, ls: [5, 15], slide: 0.4, existing_width_m: 10}
   # psi factors for snow (psi0, psi1: BFS 2024:6 tabell 3:6; psi2: EKS 11 tabell B-1): by sk
   psi:
     - {min_sk: 3.0, psi0: 0.8, psi1: 0.6, psi2: 0.2}
@@ -90,6 +93,7 @@ timber:
   C24:   {f_m_k: 24, f_t_0_k: 14.5, f_v_k: 4.0, f_c_90_k: 2.5, f_c_0_k: 21,   E_0_mean: 11000, E_0_05: 7400,  rho_k: 350, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
   C14:   {f_m_k: 14, f_t_0_k: 7.2, f_v_k: 3.0, f_c_90_k: 2.0, f_c_0_k: 16,   E_0_mean: 7000,  E_0_05: 4700,  rho_k: 290, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
   GL30c: {f_m_k: 30, f_t_0_k: 19.5, f_v_k: 3.5, f_c_90_k: 2.5, f_c_0_k: 24.5, E_0_mean: 13000, E_0_05: 10800, rho_k: 390, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1, beta_c: 0.1}
+  k_m: 0.7                # bending about both axes of a rectangular section (EN 1995-1-1 6.1.6 (2))
   k_cr: 0.67               # EN 1995-1-1 6.1.7 (cracks) for shear
   # bearing (compression perpendicular to the grain, EN 1995-1-1 6.1.5): effective length = contact length + 30 mm on
   # each side where the member runs past the support; k_c_90 by kind of support
@@ -171,6 +175,13 @@ wind:
   # linear between them. 15°: 0.2 + 0.4; 30°: 0.7/0.4 windward + 0.5/0.4 leeward (structuralbasics.com, worked example at
   # 30°, read 2026-12-22); 45° about the same (0.7/0.6 + 0.3/0.2). Planning values
   cpe_roof_horizontal: [[15, 0.6], [30, 0.9]]
+  # pressure on the windward slope, zone H (EN 1991-1-4 table 7.4a): 15° 0.2, 30° 0.4, 45° 0.6
+  cpe_roof_pressure: [[15, 0.2], [30, 0.4], [45, 0.6]]
+  # suction on small parts and their fasteners, cpe,1: walls zone A (table 7.1), roofs zones F and G (tables 7.4a and
+  # 7.4b, 15–45°). A skin that lets air through (cladding boards, tiles) takes a third of it (7.2.10 (3) note 2, a first
+  # approximation); the skin behind it the whole difference with the inside
+  cpe_1: {wall: -1.4, roof: -2.0}
+  open_skin: 0.333
   psi0: 0.3              # BFS 2024:6 tabell 3:6 (wind)
   duration: short        # load-duration class of wind (practice since EKS)
   verify: true
@@ -178,6 +189,21 @@ wind:
 # a steel plate between a ridge beam or purlin and its post, where the bearing perpendicular to the grain decides: length
 # along the beam; thickness by hand: 30–40 mm past the post, 2.5 N/mm² → 8 mm of S235 (docs/structural-review.md)
 bearing_plate: {length_mm: 150, thickness_mm: 10}
+
+# nails and screws in the checks of structure/screws.js: d (a screw: 1.1 × its core, EN 1995-1-1 8.7.1 (3)), thread,
+# head and length in mm, fu in N/mm² (a nail 600, EN 14592; a hardened screw 900, product data, indicative)
+fasteners:
+  panel_nail:          {d: 2.8, dh: 6.0, L: 55, fu: 600}
+  wire_nail_75:        {d: 2.8, dh: 6.0, L: 75, fu: 600}
+  batten_screw:        {d: 3.5, thread: 5, dh: 9.5, L: 90, fu: 900, screw: true}
+  structural_screw_5:  {d: 3.6, thread: 5, dh: 9.5, L: 100, fu: 900, screw: true}
+  structural_screw_6:  {d: 4.3, thread: 6, dh: 11.5, L: 80, fu: 900, screw: true}
+  verify: true
+
+# a notch (*hak*) in the underside of a rafter on the top plate and over a purlin (building.roof.seat: notch) instead of
+# the bevelled block: a level seat and a plumb cut. The same depth for every rafter; at most max_fraction of it; the seat
+# at least min_seat_mm. Practice (35 mm, a quarter), not looked up in a standard; what is left is calculated
+rafter_notch: {depth_mm: 35, max_fraction: 0.25, min_seat_mm: 45, verify: true}
 
 racking:
   # Racking capacity of a full-height wall panel by SS-EN 1995-1-1 9.2.4.2 (method A, simplified):
@@ -200,7 +226,9 @@ anchors:
   # design capacities (kN) of the anchors the generators place; product values vary – verify against the product
   expansion_bolt_shear: 2.5      # M10 × 120 through a 45 bottom plate into the slab: bearing in the plate governs
   expansion_bolt_tension: 4.0
-  # M12 with resin in the lättklinker block wall of a crawl space: no product value found for this block, taken low
+  # M12 with injection mortar in the lättklinker block wall of a crawl space, ≥ 80 deep and ≥ 115 from the edge: Hilti
+  # HIT-HY 270 in "Sweden Leca typ 3", fb 3 N/mm², wet: V_Rd,b 1.6, N_Rd 1.8 kN (Technical Datasheet Jun-19, p. 17,
+  # files-ask.hilti.com, read 2026-12-22); taken a little lower for another make
   chemical_anchor_shear: 1.5
   chemical_anchor_tension: 1.5
   # a bracket 70 with 4 + 4 anchor nails under a beam: the nails in the beam in withdrawal, EN 1995-1-1 (8.23) f_ax,k

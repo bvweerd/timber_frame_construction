@@ -386,6 +386,7 @@ fixings:
     roof_boarding_23:      {item: wire_nail_75, per_support: 2, cover_mm: 87}   # råspont 95: two in every crossing
     counter_batten_25:     {item: wire_nail_75, per: 4}       # c/c 250; 75 long (the table has 40) to reach the rafter
     tile_batten_38:        {item: wire_nail_75, per: 2}       # one in every counter batten c/c 600, two at the joints
+    # under sheet metal the counter battens and tile battens are screwed: it takes the whole suction (suction.js)
     fascia_board:          {item: wire_nail_75, per: 8}
     ridge_tile:            {item: tile_screw, per: 3}
     ridge_cap:             {item: sheet_screw, per: 4}
@@ -437,7 +438,7 @@ fixings:
     stair_handrail:        {none: "sold with its brackets"}
     loft_ladder:           {none: "sold with its fixings"}
     wood_glue_pu:          {none: "glue"}
-    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, panel_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
@@ -447,5 +448,9 @@ fixings:
   # interior walls: a wall that braces the house is bolted like the outer walls; another one gets hammer plugs in the
   # slab or screws in the timber floor
   interior_plate: {spacing_mm: 600, slab: hammer_plug, floor: plate_screw}
+  # the top plate of an interior wall into what is above it, practice; a bracing or load-bearing wall closer
+  interior_top: {item: top_screw, spacing_mm: 1200, bracing_mm: 600}
+  # under a closed covering (sheet metal) the counter battens and the battens are screwed
+  closed_covering: {batten: batten_screw}
   source: "Svenskt Trä, Lathunden 2021 (Spikåtgång, p. 88–92); Benders branschstandard tak (tiles); Essve and Ahlsell (frame screws: at least 2 per side, more in larger units); spacing of the frame screws, plugs and brackets is practice; read 2026-12-22"
   verify: true

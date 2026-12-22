@@ -138,7 +138,7 @@ items:
   truss_anchor:     {name: "Truss anchor (takstolsankare) 170, with anchor nails", name_sv: "Takstolsankare 170 mm", price_each: 19, placed: true, source: "indicative 2026", verify: true}
   foundation_vent:  {name: "Foundation vent (grundventil) 150 × 240 with insect mesh, for block walls", name_sv: "Grundventil 150×240 med insektsnät", price_each: 129, source: "indicative (Byggmax/Bauhaus 2026)", verify: true}
   pier_bracket:     {name: "Post base / beam bracket, adjustable, for a glulam beam on a pier", name_sv: "Stolpsko / balkfäste justerbart för plint", price_each: 149, placed: true, source: "indicative (Essve/Simpson 2026)", verify: true}
-  chemical_anchor:  {name: "Anchor bolt M12 × 160 with resin capsule, sill to block wall", name_sv: "Grundbult M12×160 med kemankare för lättklinker", price_each: 39, source: "indicative (Hilti/Essve 2026)", verify: true}
+  chemical_anchor:  {name: "Anchor rod M12 × 160 with injection mortar, sill to block wall", name_sv: "Gängstång M12×160 med injekteringsmassa för lättklinker", price_each: 39, source: "indicative (Hilti/Essve 2026)", verify: true}
   gypsum_screw:     {name: "Drywall / wind barrier board screw 3.9 × 30–41", name_sv: "Gipsskruv 3,9×30–41", price_each: 0.25, source: "indicative (boxes of 1000, 2026)", verify: true}
   osb_nail:         {name: "Ring-shank nail 2.8 × 65 or screw 4.2 × 55 for OSB", name_sv: "Kamspik 2,8×65 / skruv 4,2×55 för OSB", price_each: 0.35, source: "indicative (2026)", verify: true}
   bearing_plate:    {name: "Steel bearing plate 10 × 150 × beam width, S235, on a post under a glulam beam", name_sv: "Upplagsplåt stål 10×150 mm, S235", price_each: 179, placed: true, source: "assumed (cut to size at a steel dealer), 2026-12-22", verify: true}
@@ -153,6 +153,8 @@ items:
   plate_screw:      {name: "Wood screw 6 × 120, bottom plate to a timber floor", name_sv: "Träskruv 6×120, syll till bjälklag", price_each: 2.5, source: "indicative (2026)", verify: true}
   wire_nail_75:     {name: "Wire nail, grooved, 2.8 × 75, hot-dip galvanised", name_sv: "Trådspik räfflad 2,8×75 varmförzinkad", price_each: 0.46, source: "Hornbach (Gunnebo, 250 for 115 kr) 2026-12-22"}
   panel_nail:       {name: "Cladding nail (panelspik) 2.8 × 55, hot-dip galvanised", name_sv: "Panelspik 2,8×55 varmförzinkad", price_each: 0.6, source: "indicative (2026)", verify: true}
+  batten_screw:     {name: "Wood screw 5 × 90, battens under sheet metal", name_sv: "Träskruv 5×90, läkt under plåt", price_each: 1.2, source: "indicative (2026)", verify: true}
+  top_screw:        {name: "Wood screw 6 × 120, top plate of an interior wall to the trusses, joists or noggins", name_sv: "Träskruv 6×120, hammarband till takstol, bjälke eller kortling", price_each: 2.5, source: "indicative (2026)", verify: true}
   floor_screw:      {name: "Floor chipboard screw 4.2 × 55", name_sv: "Golvspånskruv 4,2×55", price_each: 0.4, source: "indicative (2026)", verify: true}
   tile_screw:       {name: "Tile screw, stainless, for concrete tiles and ridge tiles", name_sv: "Pannskruv / nockskruv rostfri", price_each: 2.5, source: "indicative (Benders 2026)", verify: true}
   sheet_screw:      {name: "Roofing screw with sealing washer 4.8 × 35", name_sv: "Plåtskruv med tätbricka 4,8×35", price_each: 1.2, source: "indicative (2026)", verify: true}

@@ -27,7 +27,7 @@ export function plyPositions(H, p, q, ts) {
  * section and, for it, the fewest jack studs that pass.
  * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number },
  *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string }, duration?: string, psi2?: number,
- *   points?: { u: number, G: number, Q: number }[], minJacks?: number, insulated?: boolean }} o
+ *   points?: { u: number, G: number, Q: number }[], minJacks?: number, insulated?: boolean, held?: number }} o
  *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm), plus gLine/qLine kN/m from a storey
  *   above · plate: the bottom plate under the jack studs · duration, psi2: when an imposed floor load is on it ·
  *   points: posts standing on the header, u from the left edge of the opening (mm), G and Q (kN, characteristic) ·
@@ -60,7 +60,7 @@ export function sizeHeader(o) {
     // a post on the header (o.points: u from the left edge of the opening, G and Q in kN): at u + half a jack group
     const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u + (jacks * ts) / 2, o.safetyClass));
     // one plank with its share of the load = the whole load on a width of ts / share
-    const result = beam(S, { cls: c.cls, b: c.sandwich ? ts / c.sandwich.share : c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate, points });
+    const result = beam(S, { held: o.held, ...(c.kind === 'solid' ? { ply: ts } : {}), cls: c.cls, b: c.sandwich ? ts / c.sandwich.share : c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate, points });
     last = { ...c, jacks, L, length, result, ok: result.ok, tried, load };
     if (result.ok) return last;
     // more jack studs only help the bearing: stop adding them when something else fails
@@ -75,7 +75,8 @@ export function sizeHeader(o) {
  * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string }[],
  *   L: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
  *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number,
- *   points?: { u: number, G: number, Q: number }[] }} o
+ *   points?: { u: number, G: number, Q: number }[], held?: number, extra?: (c: any, load: any, result: any) => any[] }} o
+ *   held: see beam() · extra: more checks of a candidate (a notch, wind on the roof), counted with the others
  *   load may add gLine/qLine (kN/m) · duration, psi2: of the leading variable load when it is not snow (an imposed
  *   floor load) · points: point loads (kN, characteristic) at u from the left support
  */
@@ -87,7 +88,12 @@ export function sizeMember(o) {
     const gSelf = (c.width * c.depth * 1e-6 * cat.density(c.groups[0]) * 9.81) / 1000;
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
     const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u, o.safetyClass));
-    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, glulam: c.kind === 'glulam', support: o.support });
+    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, held: o.held, glulam: c.kind === 'glulam', support: o.support });
+    if (o.extra) {
+      result.checks.push(...o.extra(c, load, result));
+      const top = result.checks.reduce((a, x) => (x.u > a.u ? x : a));
+      Object.assign(result, { ok: top.u <= 1, utilisation: top.u, governs: top.check });
+    }
     last = { ...c, L: o.L, result, ok: result.ok, tried, load };
     if (result.ok) return last;
   }

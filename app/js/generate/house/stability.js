@@ -10,6 +10,7 @@ import { landingUls } from './landings.js';
 import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
 import { rackingSheets, panels, result } from './bracing.js';
+import { headerJoints, interiorTops, studEnds } from './joints.js';
 import { hangerChecks, interiorPlates, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
@@ -70,6 +71,7 @@ export function stability(h, roof, members) {
     // wind on the walls from the base of this storey up, and on the roof
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
+  for (const lv of levels) { headerJoints(lv); studEnds(lv); interiorTops(lv); }
   holdDowns(h);
   hangerChecks(h);
   uplift(top, q, gd);
@@ -200,6 +202,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
       const p = plateAnchors(h, l.wall), F = R > 0 ? (Fd * uneven(l) * l.r) / R : 0, room = l.ps.reduce((a, c) => a + Math.floor(c.p / p.min), 0);
       return { ...p, wall: l.wall, F, own: p.n, n: p.each ? Math.max(p.n, Math.min(room, Math.ceil(F / p.each - 1e-9))) : 0 };
     });
+    h.feet = [...(h.feet ?? []), ...feet];
     const more = feet.filter((x) => x.each && x.n > x.own), hold = feet.reduce((a, x) => a + x.n * x.each, 0), weak = feet.filter((x) => x.F > 0 && x.each).reduce((a, x) => (!a || x.F / x.n > a.F / a.n ? x : a), null);
     for (const x of more) b.item(x.item, x.n - x.own, `extra in the bottom plate of wall ${x.wall.id}, from the racking calculation`);
     if (more.length) b.message('info', `Anchors: the wind along ${dir}${label} needs more fasteners in the bottom plates than at their usual spacing: ${more.map((x) => `wall ${x.wall.id} ${x.n} instead of ${x.own}`).join(', ')}; they are on the shopping list.`, 'strength.anchors');

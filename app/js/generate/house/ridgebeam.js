@@ -7,6 +7,8 @@ import { postOverOpening } from './openings.js';
 import { continuousBeam } from '../../structure/continuous.js';
 import { studPack } from '../../structure/timber.js';
 import { refOf } from './plan.js';
+import { notchChecks, seatOf } from './rafternotch.js';
+import { withWind } from '../../structure/loads.js';
 
 /** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
 function wallAcross(h, F, a, c) {
@@ -36,8 +38,8 @@ export function postStuds(h, w, N, nMin, L) {
  */
 const postName = (s, i, n, w, strips, letter = '') => `${letter ? 'purlin' : 'ridge'} post ${strips > 1 ? `${s.id + 1}.` : ''}${letter}${i + 1} on wall ${w.id}`;
 
-/** The top of a beam of width bw under the rafters at c: under the lower of its two edges (absolute z). */
-export const beamTop = (s, h, R, c, bw) => Math.min(underside(s, h.H, R.tan)(c - bw / 2), underside(s, h.H, R.tan)(c + bw / 2)) + R.lift;
+/** The top of a beam of width bw under the rafters at c: under the lower of its two edges (absolute z), a purlin up in the notch. */
+export const beamTop = (s, h, R, c, bw) => Math.min(underside(s, h.H, R.tan)(c - bw / 2), underside(s, h.H, R.tan)(c + bw / 2)) + R.lift + (Math.abs(c - (s.c0 + s.c1) / 2) > 1 ? seatOf(R, bw).dv : 0);
 
 /**
  * Ridge beam (and purlins, *åsar*): rafters, beam and purlins by calculation, the supports (posts) along each strip.
@@ -63,7 +65,7 @@ export function ridgeSupports(h, R) {
       const sides = [-1, 1].map((sd) => rafterSpans([0, ...ds[sd], D / 2], joints[sd]));
       const Lmax = Math.max(...sides.map((x) => x.Lmax));
       const over = n ? { moment: Math.max(...sides.map((x) => x.Mmax)) / Lmax ** 2, shear: Math.max(...sides.map((x) => x.Vmax)) / Lmax, reaction: Math.max(...sides.flatMap((x) => x.R.slice(1, -1))) / Lmax, bearing: Math.min(...purlinChoice.map((g) => g.width)), support: 'the purlin' } : { bearing: 45, support: 'the top plate' };
-      const r = sizeMember({ ...common, candidates: rafterChoice.map((d) => struct(d)), L: Lmax / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: rules.framing.roof.rafter_spacing_mm }, limit: S.deflection.rafter, ...over });
+      const r = sizeMember({ ...common, candidates: rafterChoice.map((d) => struct(d)), L: Lmax / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: rules.framing.roof.rafter_spacing_mm }, limit: S.deflection.rafter, ...over, extra: (c, load, res) => [...withWind(res.checks, R.windK), ...notchChecks(h, R, { d: c.depth, load, sides, purlin: n ? Math.min(...purlinChoice.map((g) => g.width)) : 0 })] });
       return { r, sides, Lmax };
     };
     let joints = { [-1]: [], [1]: [] }, sized = size(joints);
@@ -87,6 +89,8 @@ export function ridgeSupports(h, R) {
     b.strengthResult('beam', `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}${spansText}`, roofSay(roof.rafter));
     const longest = Math.max(...[-1, 1].map((sd) => Math.max(...[-R.ov, ...joints[sd]].map((d0, i, arr) => len(d0, arr[i + 1] ?? D / 2)))));
     if (longest > rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm)${n ? ', also with butt joints over the purlins' : ''}; choose trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null }); continue; }
+    // a butt joint over a purlin: the seat of a notch lies on the eaves side only, the upper rafter would not rest on it
+    if (R.notch && joints && Object.values(joints).some((x) => x.length)) b.message('error', `Rafters, roof strip ${s.id + 1}: notched (hak) and with butt joints over the purlins (${Math.round(rafterL)} mm, stock ${rMax} mm) – the upper piece has no bearing on the purlin; choose the bevelled seat block, or a smaller overhang so that the rafters come in one piece.`, 'roof.notch');
     const nj = joints[-1].length + joints[1].length;
     if (nj) b.message('info', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the stock (${rMax} mm): in pieces with a butt joint over the purlin${nj > 2 ? 's' : ''} and a nailing plate each side.`, 'roof.rafterJoint');
     // the reactions of the rafters (mm of plan per mm along the ridge): the eaves walls, the purlins, the ridge beam
@@ -207,7 +211,7 @@ function lineBeam(h, R, s, line, common) {
   const BP = S.bearing_plate, wallAt = (a) => (a === s.a0 ? ends[0] : a === s.a1 ? ends[1] : across.find((x) => x.a === a).w);
   const contact = (sup, plate) => Math.min(...sup.map((a, i) => { const t = Math.min(90, refOf(wallAt(a)).t), inner = i > 0 && i < sup.length - 1; return plate ? (inner ? BP.length_mm / 2 : t + (BP.length_mm - 90) / 2) : inner ? t / 2 : t; }));
   const pick = (sup) => {
-    const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans), size = (candidates, plate) => { const x = sizeMember({ ...common, candidates, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, limit: S.deflection.header, bearing: contact(sup, plate), support: plate ? 'the steel plate on the post' : 'the post' }); return x && plate ? { ...x, plate: true } : x; };
+    const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans), size = (candidates, plate) => { const x = sizeMember({ ...common, candidates, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, held: h.rules.framing.roof.rafter_spacing_mm, limit: S.deflection.header, bearing: contact(sup, plate), support: plate ? 'the steel plate on the post' : 'the post' }); return x && plate ? { ...x, plate: true } : x; };
     const best = (candidates) => { const [p, q] = [false, true].map((x) => size(candidates, x)); return p?.ok && !(q?.ok && q.width * q.depth < p.width * p.depth) ? p : q; };
     const r = roomy.length ? best(roomy) : null;
     return r?.ok ? r : best(line.choice);

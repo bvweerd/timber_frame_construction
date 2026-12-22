@@ -3,10 +3,11 @@
 // the wall carries: the eaves walls the half truss span + overhang of roof, snow and ceiling, the gable walls a
 // half truss spacing, interior walls only their own weight (the trusses span the whole house). An opening that does
 // not fit is reported and not framed – never moved. The load widths follow the roof strips (roofplan.js).
-import { snow } from '../../structure/loads.js';
+import { drift, snow } from '../../structure/loads.js';
 import { HEADER_KINDS, sizeHeader } from '../../structure/members.js';
 import { reportHeader, windowHeight } from '../common.js';
 import { extent, refOf } from './plan.js';
+import { plyScrews } from './planks.js';
 import { parseSize } from '../../core/catalog.js';
 import { topMin } from './frame.js';
 import { tributary as roofTributary } from './roofplan.js';
@@ -17,12 +18,34 @@ export function houseLoads(h) {
   const { project, rules } = h, B = project.building, S = rules.structure;
   const sk = project.site?.snowLoad ?? S.snow.default_sk, held = (project.heated && B.roof.snowGuard !== false) || B.storeys?.some((s) => s.dormers?.length),
     sn = snow(S, sk, B.roof.pitch, !!held);
+  roofDrift(h, sn);
   const ca = Math.cos((B.roof.pitch * Math.PI) / 180);
   const gRoof = (S.dead_loads.roof[B.roof.covering] ?? S.dead_loads.roof.concrete_tiles) / ca + (project.heated ? S.dead_loads.ceiling.insulated : 0);
   const serviceClass = project.heated ? 1 : 2, safetyClass = project.settings.safetyClass ?? S.safety.default_class;
   // span of the trusses: the depth of each roof strip across the ridge (roofplan.js)
   const span = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0));
   return { sk, snow: sn, gRoof, serviceClass, safetyClass, span };
+}
+
+/**
+ * Snow drifted against a higher roof strip or an existing building: raises the snow load sn.s (kN/m² of plan). It lies in
+ * a zone along the step; the app counts it on the whole roof, on the safe side, and says so.
+ */
+function roofDrift(h, sn) {
+  const { b, project, rules } = h, S = rules.structure, roof = project.building.roof, tan = Math.tan((roof.pitch * Math.PI) / 180), all = [];
+  for (const s of h.strips) for (const e of s.ends) {
+    if (e?.existing) {
+      if (roof.existingAbove == null) { b.message('info', `Snow: the roof ends against the existing building (wall ${e.existing}); when that is higher, snow drifts against it (EN 1991-1-3 5.3.6). Enter how much higher it is (Roof) and the app counts it.`, 'roof.drift'); continue; }
+      all.push({ d: drift(S, { sk: sn.sk, h: roof.existingAbove / 1000, b1: S.snow.drift.existing_width_m, b2: (s.a1 - s.a0) / 1000, slides: true }), what: `the existing building, ${roof.existingAbove} mm higher` });
+    } else if (e) {
+      const t = h.strips[e.strip], top = (x, c) => ((x.c1 - x.c0) / 2 - Math.abs(c - (x.c0 + x.c1) / 2)) * tan, step = Array.from({ length: 21 }, (_, i) => e.c0 + ((e.c1 - e.c0) * i) / 20).reduce((a, c) => a + Math.max(0, top(t, c) - top(s, c)), 0) / 21;
+      all.push({ d: drift(S, { sk: sn.sk, h: step / 1000, b1: (t.a1 - t.a0) / 1000, b2: (s.a1 - s.a0) / 1000 }), what: `roof strip ${t.id + 1}, on average ${Math.round(step)} mm higher` });
+    }
+  }
+  const w = all.filter((x) => x.d && x.d.s > sn.s).sort((x, y) => y.d.s - x.d.s)[0];
+  if (!w) return;
+  b.message('info', `Snow drifts against ${w.what}: μ2 = ${w.d.mu.toFixed(2)}, ${w.d.s.toFixed(2)} kN/m² instead of ${sn.s.toFixed(2)} at the step, less over ${w.d.ls.toFixed(1)} m (EN 1991-1-3 5.3.6); counted on the whole roof, on the safe side.`, 'roof.drift');
+  sn.s = w.d.s; sn.drift = w.d;
 }
 
 /**
@@ -82,9 +105,10 @@ export function resolveOpenings(h) {
     const lands = (w.landings ?? []).filter((x) => x.u > uL - ts && x.u < uL + o.width + ts).map((x) => ({ u: x.u - uL, G: x.G, Q: x.Q }));
     const load = w.landings ? { g: 0, q: 0, width: 0, gLine: w.rest.G, qLine: w.rest.Q } : { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q };
     const size = (jacks) => {
-      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
+      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
       const m = (x.L ?? 0) / 1000, t = (k) => (x.load?.[k] ?? 0) * m + all.reduce((a, y) => a + y[k], 0);
-      return Object.assign(x, { sums: { G: t('G'), Q: t('Q') } });   // everything on the header (kN), for the studs beside it
+      Object.assign(x, { sums: { G: t('G'), Q: t('Q') } });   // everything on the header (kN), for the studs beside it
+      return Object.assign(x, { screws: plyScrews(h, x, o.width, ts) });
     };
     // more jack studs where the king and jack studs do not carry the header and the wind on the opening
     const enough = (x) => !x.result || w.top || sideStuds(h, w, o, x, H - 2 * ts).ok;

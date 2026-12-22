@@ -170,6 +170,22 @@ function ridgePost(model, t) {
     ] };
 }
 
+/** The foot of a notched rafter (hak) on the top plate, cut through the rafter. */
+function rafterNotch(model, t) {
+  const L = model.layout, E = L.eavesDetail, tv = mapped(t); if (!E?.notch) return null;
+  const F = { r: E.across, up: [0, 0, 1], n: E.along }, N = E.notch, all = model.parts.filter((d) => d.role === ROLE.rafter).map((d) => project(d, F).mid).sort((a, b) => a - b), c = all[Math.floor(all.length / 2)] + 1;
+  const c0 = E.c0, z = E.H, end = c0 + N.len, zr = (v) => z - N.dv + (v - c0) * E.tan, R = model.strength.find((y) => y.member.startsWith('Rafters, roof strip')), cut1 = R?.checks.filter((x) => /notch/.test(x.check)).sort((x, y) => y.u - x.u)[0];
+  return { structure: true, s: 0.4, scales: [10], title: t('Rafter on the wall: the notch (hak)'), F, c, box: [c0 - 330, z - 330, c0 + 620, zr(c0 + 420) + E.hT / E.ca + 60], hide: (d) => d.layer === 'insulation' || [ROLE.roofLadder, ROLE.snowGuard, ROLE.windDeflector, ROLE.plasterboard, ROLE.vapourBarrier, ROLE.gutter, ROLE.downpipe].includes(d.role),
+    front: (d) => d.role === ROLE.rafter, hard: hardNear(F, c, 60, /rafter anchor/), fix: fixNear(F, c, 40, /rafter – top plate/),
+    marks: (g) => `${dim(g, [c0, z - 75], [end, z - 75])}${dim(g, [c0 - 60, z - N.dv], [c0 - 60, z], `${Math.round(N.dv)}`)}${pl(g, [[c0, z - N.dv], [c0, z], [end, z]], RED, 1.6)}`,
+    notes: [
+      { at: [c0 + N.len / 2, z], to: [c0 + 420, z - 60], text: tv('notch (hak): a level seat of {l} mm and a plumb cut of {v} mm, {d} mm deep square to the rafter; saw no further than the corner', { l: Math.round(N.len), v: Math.round(N.dv), d: Math.round(N.deep) }) },
+      { at: [c0 + 330, zr(c0 + 330) + E.hT / E.ca / 2], to: [c0 + 470, zr(c0 + 330) - 130], text: `${tv('rafter {s} c/c {c}', { s: sec(L.roofFrame?.[0]?.rafter ?? ''), c: L.roofFrame?.[0]?.spacing ?? 600 })}${reaches(R, tv)}${cut1 ? tv('; the notch itself {u} %', { u: pct(cut1.u) }) : ''}` },
+      { at: [c0 + 60, zr(c0 + 60) + E.hT / E.ca * 0.8], to: [c0 - 40, zr(c0) + E.hT / E.ca + 170], text: t('against the uplift of the wind: a screw from above through the rafter into the top plate, and the rafter anchor on its side') },
+      { at: [c0 + 40, z - 22], to: [c0 - 200, z - 170], text: t('top plate; the cladding fitted round the rafters, which lie lower than on a seat block') },
+    ] };
+}
+
 /** The foot of a rafter of a ridge-beam roof on its bevelled seat, cut through the rafter. */
 function rafterSeat(model, t) {
   const L = model.layout, E = L.eavesDetail, tv = mapped(t); if (!E) return null;
@@ -247,4 +263,4 @@ function crawlFoot(model, t) {
 }
 
 /** id and builder of every construction detail. @type {[string, (model: any, t: (s: string) => string) => any][]} */
-export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['innerStrip', innerStrip], ['holdDown', holdDownDetail]];
+export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['innerStrip', innerStrip], ['holdDown', holdDownDetail]];

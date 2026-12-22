@@ -3,7 +3,7 @@
 // parts); levels (±0 top of the slab, top of the wall, ridge) and the overall width. The section cuts the model with a
 // vertical plane across the ridge, through as many openings as it can find, and shows what lies beyond it in grey.
 // SVG strings with data-s (px per mm) so the sheets can place them at a true scale.
-import { viewFrame, project, cut, bbox } from './project2d.js';
+import { viewFrame, project, cut, bbox, seams } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
@@ -189,6 +189,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
     const ins = x.d.layer === 'insulation', hw = x.d.hardware;
     out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${hw ? '#9aa3ad' : colourOf(model, x.d)}" fill-opacity="${ins ? 0.55 : 1}" stroke="#222" stroke-width="${ins || hw ? 0.3 : 0.7}"/>`);
   }
+  out.push(seams(cuts, P, (d) => colourOf(model, d)));
   if (detail) {
     boltsAt(out, model, F, c, X, Z);
     out.push(`<line x1="${X(x0) - 20}" y1="${Z(zFrom)}" x2="${X(x1) + 20}" y2="${Z(zFrom)}" stroke="#222" stroke-width="0.6" stroke-dasharray="10 3 2 3"/>`);

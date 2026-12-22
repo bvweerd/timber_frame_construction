@@ -29,6 +29,7 @@ import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
 import { dormerFloorCheck } from './dormer.js';
 import { addFixings } from '../fixings.js';
+import { suctionChecks } from './suction.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { ROLE } from '../../core/roles.js';
@@ -94,11 +95,12 @@ export function generateHouse(project, rules0, b) {
   if (R.ok) { drainage(h, hRoof, R, roof); roofSafety(h, hRoof, R, roof); }
   siteClimate(b, h.rules, h.project.site ?? {}, true);
   stability(h, roof, members);
+  if (R.ok) suctionChecks(h, R);
   physics(h, roof, members);
   for (const lv of levels) houseUnits(lv);
   electrical(h, axesOf);
   buildSteps(h);
-  addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge });
+  addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge, closed: !!R.battenScrews });
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
@@ -283,9 +285,9 @@ function buildSteps(h) {
     : tie
     ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns, temporary bracing until the boarding is on; the knee walls after the roof.'
     : rb && B.roof.purlins > 0
-    ? 'Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a bevelled wedge over each purlin (no notch), butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.'
+    ? `Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), ${B.roof.seat === 'notch' ? 'rafters notched (hak) on the top plate and over the purlins, on the ridge beam without a notch' : 'rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a bevelled wedge over each purlin (no notch)'}, butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.`
     : rb
-    ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
+    ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters ' + (B.roof.seat === 'notch' ? 'notched (hak) on the wall plate and' : 'on their bevelled seats on the wall plate and') + ' on the beam, with the anchors and screws as drawn; gable framing.'
     : B.roof.structure === 'site_truss'
     ? 'Roof: the truss drawing checked by the structural engineer first; build a jig on a flat floor (blocks on the outline of the truss drawing), cut all members to the cut list, lay each truss in the jig, glue and nail the plywood gussets on one face, turn it and do the other face (nails staggered, the number per member end as drawn); stack the trusses flat and dry. Lift them on, set them at c/c 600, plumb and brace them (temporary bracing, then diagonal bracing under the råspont), a truss anchor at every bearing; the gable trusses on the gable walls.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
