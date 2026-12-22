@@ -53,8 +53,8 @@ each bearing, råspont 23, underlay, counter battens and tile battens, concrete 
 fascia and barge boards, eaves ventilation; the ceiling 108 m² of glespanel, vapour barrier and plasterboard under
 500 mm loose-fill. Ridge 5.34 m above the slab.
 
-Structure (sk 2.0, vb 24 m/s, terrain III): studs 45 × 195 at c/c 600 reach 30 % on the long walls and 9 % on the
-gables; racking 46 % along x and 72 % along y, governed by sliding on the anchor bolts; no net uplift. All checks, with
+Structure (sk 2.0, vb 24 m/s, terrain III): studs 45 × 195 at c/c 600 reach 59 % on the long walls (under a truss) and 9 % on the
+gables; racking 46 % along x and 73 % along y with the twist; the slab edge 500 × 300 on EPS S100; hold-downs at 7 panels; no net uplift. All checks, with
 inputs and references, are in the calculation report.
 
 Energy (BFS 2026:9; exhaust air heat pump, exhaust ventilation, q50 0.6): Um 0.194 W/m²K (≤ 0.30), primary energy number

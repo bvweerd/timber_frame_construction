@@ -93,6 +93,8 @@ directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheat
 load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 12 on
 the inside of the load-bearing studs, `projectBuildUps`; sliding on the anchor
 bolts, extra bolts proposed by calculation) and the uplift of the roof against the truss/rafter anchors (`anchors`).
+`generate/house/landings.js` runs before the openings: every truss, rafter and joist is a point load on its wall, for the
+studs, the plate between them and the headers ([structural-review.md](structural-review.md)).
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into
 the standalone calculation report (button *Calculation report*). Snow and wind per municipality come from
 `rules/climate.yaml` (BFS 2024:6, `verify: true`): the highest zone covering at least 5 % of the municipality; `site.climate` warns below

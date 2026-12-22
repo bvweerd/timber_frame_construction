@@ -5,6 +5,7 @@
 // (service cavity, crossed insulation frame) as rows of battens with a lining around each opening. Every member is
 // screwed: studs through the plates, battens and linings into the layer behind where they cross.
 import { extent } from './plan.js';
+import { plateCheck } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 
 /** Pieces of [a0, a1], joined over the centre of a stud from `centres` where a piece would exceed maxL. */
@@ -157,9 +158,47 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   // studs side by side under a post (ridge beam): as many as cover the post
   for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, exterior: w.exterior, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
+  if (ref && plates && !raked && w.landings) underLandings(h, w, l, { A, members, opens, pins, ts, zs0, zs1, stud, jacks });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
   removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 });
   return members;
+}
+
+/**
+ * Trusses, rafters and joists that land between two studs bend the top plate, a single 45 on the flat. Where the plate
+ * does not carry them (landings.js plateCheck) a stud goes under the member – over an opening a cripple stud on the
+ * header (practice: *takstolen ska stå över en regel*). A stud the user removed there is not put back: a warning.
+ */
+function underLandings(h, w, l, { A, members, opens, pins, ts, zs0, zs1, stud, jacks }) {
+  const blocked = new Set(), uprights = () => members.filter((m) => m.u1 - m.u0 < ts + 1 && m.z1 >= zs1 - 1 && m.z1 - m.z0 > 5).sort((p, q) => p.u0 - q.u0);
+  const overHeader = (a, c) => opens.find((o) => { const e = jacks(o) * ts; return a >= o.u0 - e - 1 && c <= o.u1 + e + 1; });
+  for (let again = true; again;) {
+    again = false;
+    const V = uprights();
+    for (let i = 0; i + 1 < V.length && !again; i++) {
+      const [p, q] = [V[i], V[i + 1]], a = (p.u0 + p.u1) / 2, c = (q.u0 + q.u1) / 2, o = overHeader(p.u1, q.u0), zh = o ? o.z1 + o.header.depth : zs0;
+      const pts = w.landings.filter((x) => x.u > a && x.u < c);
+      if (!pts.length || (o && zs1 - zh <= 5)) continue;             // on the header itself
+      const r = plateCheck(h, w, a, c, pts);
+      if (r.ok) continue;
+      const x = pts.filter((y) => !blocked.has(y)).sort((y, z) => z.G + z.Q - y.G - y.Q || Math.abs(y.u - (a + c) / 2) - Math.abs(z.u - (a + c) / 2))[0];
+      if (!x) continue;
+      const su = Math.min(q.u0 - ts, Math.max(p.u1, x.u - ts / 2)), rm = pins.find((y) => y.kind === 'stud.remove' && Math.abs(y.u - su) < ts);
+      if (q.u0 - p.u1 < ts || rm) {
+        blocked.add(x);
+        if (rm) { h.pinReport.set(rm.id, 'applied'); h.b.message('warning', `Wall ${w.id}: a ${x.what} stands on the top plate at ${Math.round(x.u)} without a stud under it; between its studs the plate reaches ${Math.round(r.result.utilisation * 100)} % in ${r.result.governs} (EN 1995-1-1). The stud was removed by pin ${rm.id}.`, 'pin.landing'); }
+      } else if (o) stud('Cripple stud', 'crippleStud', su, zh, zs1, { below: false });
+      else stud(`Stud under a ${x.what}`, 'stud', su, zs0, zs1);
+      if (o && !blocked.has(x)) crippleScrew(A, l, o, su + ts / 2, zh, zs1);
+      again = true;
+    }
+  }
+}
+
+/** The screw from under a header up into a cripple stud on it. */
+function crippleScrew(A, l, o, u, zh, z1) {
+  const Hd = o.header, v = l.q - (Hd.kind === 'glulam' ? Hd.width / 2 : Hd.kind === 'solid' ? 22.5 : l.t / 2);
+  A.screw([u, v, zh - Hd.depth], [0, 0, 1], { through: Hd.depth, receive: Math.min(400, z1 - zh), penetration: Math.min(60, z1 - zh), type: Hd.depth > 100 ? 'structural_screw_8' : 'structural_screw_6', label: 'header – cripple stud (from below)', pair: true });
 }
 
 /** Vertical depth of a sloping top plate of thickness ts at u. */

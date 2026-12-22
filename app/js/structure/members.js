@@ -5,6 +5,9 @@
 import { beam } from './timber.js';
 import { lineLoad } from './loads.js';
 
+/** A characteristic point load (kN) at a (mm) as beam() takes it. */
+const pointLoad = (S, x, a, safetyClass) => { const p = lineLoad(S, { g: 0, q: 0, width: 0, gLine: x.G, qLine: x.Q, safetyClass }); return { a, uls: p.uls, ulsPermanent: p.ulsPermanent, G: x.G, Q: x.Q }; };
+
 /**
  * Header over an opening. choice: auto (solid made on site – 2, 3 or 4 plies – if one passes, otherwise glulam) · solid (made on site: 2, then
  * 3 or 4 plies of 45 on edge, as many as fit in the layer) · glulam · a section
@@ -40,7 +43,7 @@ export function sizeHeader(o) {
     const density = cat.density(c.groups[0]), gSelf = (c.width * c.depth * 1e-6 * density * 9.81) / 1000;   // kN/m
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
     // a post on the header (o.points: u from the left edge of the opening, G and Q in kN): at u + half a jack group
-    const points = (o.points ?? []).map((x) => { const p = lineLoad(S, { g: 0, q: 0, width: 0, gLine: x.G, qLine: x.Q, safetyClass: o.safetyClass }); return { a: x.u + (jacks * ts) / 2, uls: p.uls, ulsPermanent: p.ulsPermanent, G: x.G, Q: x.Q }; });
+    const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u + (jacks * ts) / 2, o.safetyClass));
     const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate, points });
     last = { ...c, jacks, L, length, result, ok: result.ok, tried, load };
     if (result.ok) return last;
@@ -54,9 +57,11 @@ export function sizeHeader(o) {
  * Any simply supported member under a uniform load: the first candidate (from small to large) that passes every
  * check. Used for rafters and ridge beams. load: kN/m² over a width (mm) – already resolved to the member's direction.
  * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string }[],
- *   L: number, load: { g: number, q: number, width: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
- *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number }} o
- *   duration, psi2: of the leading variable load when it is not snow (an imposed floor load)
+ *   L: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
+ *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number,
+ *   points?: { u: number, G: number, Q: number }[] }} o
+ *   load may add gLine/qLine (kN/m) · duration, psi2: of the leading variable load when it is not snow (an imposed
+ *   floor load) · points: point loads (kN, characteristic) at u from the left support
  */
 export function sizeMember(o) {
   const { S, cat } = o;
@@ -65,7 +70,8 @@ export function sizeMember(o) {
     tried++;
     const gSelf = (c.width * c.depth * 1e-6 * cat.density(c.groups[0]) * 9.81) / 1000;
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
-    const result = beam(S, { cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, glulam: c.kind === 'glulam', support: o.support });
+    const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u, o.safetyClass));
+    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, glulam: c.kind === 'glulam', support: o.support });
     last = { ...c, L: o.L, result, ok: result.ok, tried, load };
     if (result.ok) return last;
   }

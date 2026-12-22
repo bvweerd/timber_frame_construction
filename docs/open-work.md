@@ -50,11 +50,16 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
   eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
-- **Racking**: the pull at the ends of the wall panels is reported per direction, without the storey above and without
-  choosing the straps; an outer wind
-  barrier on an insulation frame (`wall_double_parallel`) does not brace; a choice of OSB per wall.
+- **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
+  OSB); a choice of OSB per wall; the place of each hold-down on the wall drawings and in 3D (they are on the list only).
+- **Left over from the structural review** ([structural-review.md](structural-review.md)), not checked by the app: snow
+  drifting against a higher roof or an existing building (EN 1991-1-3 5.3.6); lateral torsional buckling of deep narrow
+  headers and beams (EN 1995-1-1 6.3.3); splitting at the bolts of the collar ties (8.1.4); wind pressure on rafters; wind
+  across a header (6.1.6); the capacity of joist hangers against their product data; uplift of the ridge beam and its posts; shear and
+  support bearing of site-built trusses; the ground (an assumed 100 kPa) and the prices and capacities of hold-downs
+  and bearing plates (`verify`).
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
-  beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
+  beam when no strip or edge of the rules passes (today an error).
 
 ## 3. Drawings
 

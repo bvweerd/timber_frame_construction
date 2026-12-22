@@ -202,10 +202,15 @@ function lineBeam(h, R, s, line, common) {
   if (!line.choice.length) { b.message('error', `${title}, roof strip ${s.id + 1}: no limträ section fits between the rafters and the wall plate there (${Math.round(room)} mm; pitch ${R.pitch}°); choose fewer purlins or a steeper roof.`, 'roof.beam'); return null; }
   // a purlin in a room: first the sections that leave the headroom under it (a wider, shallower one), then any
   const roomy = line.kind === 'purlin' && h.project.heated && !line.pinned ? line.choice.filter((g) => beamTop(s, h, R, c, g.width) - g.depth - (h.z ?? 0) >= S.purlin.min_headroom_mm) : [];
+  // the bearing at a support: the post (at most 90 along the beam) or the frame of the wall under it, half of it for
+  // each piece where two meet; where that is what decides, a steel bearing plate spreads it (rules roof_beam_plate)
+  const BP = S.bearing_plate, wallAt = (a) => (a === s.a0 ? ends[0] : a === s.a1 ? ends[1] : across.find((x) => x.a === a).w);
+  const contact = (sup, plate) => Math.min(...sup.map((a, i) => { const t = Math.min(90, refOf(wallAt(a)).t), inner = i > 0 && i < sup.length - 1; return plate ? (inner ? BP.length_mm / 2 : t + (BP.length_mm - 90) / 2) : inner ? t / 2 : t; }));
   const pick = (sup) => {
-    const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans), size = (candidates) => sizeMember({ ...common, candidates, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, limit: S.deflection.header, bearing: 90, support: 'the post' });
-    const r = roomy.length ? size(roomy) : null;
-    return r?.ok ? r : size(line.choice);
+    const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans), size = (candidates, plate) => { const x = sizeMember({ ...common, candidates, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, limit: S.deflection.header, bearing: contact(sup, plate), support: plate ? 'the steel plate on the post' : 'the post' }); return x && plate ? { ...x, plate: true } : x; };
+    const best = (candidates) => { const [p, q] = [false, true].map((x) => size(candidates, x)); return p?.ok && !(q?.ok && q.width * q.depth < p.width * p.depth) ? p : q; };
+    const r = roomy.length ? best(roomy) : null;
+    return r?.ok ? r : best(line.choice);
   };
   let sup = [s.a0, s.a1], beam = pick(sup);
   const withInner = inner.length ? [s.a0, ...inner.map((x) => x.a).sort((p, q) => p - q), s.a1] : null;
@@ -222,7 +227,7 @@ function lineBeam(h, R, s, line, common) {
     const all = [s.a0, ...[...inner, ...below].map((x) => x.a).sort((p, q) => p - q), s.a1], alt = pick(all), at = (x) => R.F.xy(x.a, c).map(Math.round).join(', ');
     advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then limträ ${alt.section} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}`;
   }
-  b.strengthResult('beam', `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm`, roofSay(line.pinned, advice));
+  b.strengthResult('beam', `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm${beam?.plate ? `, on steel bearing plates ${BP.thickness_mm} × ${BP.length_mm} on the posts` : ''}`, roofSay(line.pinned, advice));
   // a purlin in a room under the sloping ceiling: the headroom under it
   if (line.kind === 'purlin' && beam && h.project.heated) {
     const clear = beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0), min = S.purlin.min_headroom_mm;
@@ -231,13 +236,13 @@ function lineBeam(h, R, s, line, common) {
   return { ...line, beam, sup, ends, inner };
 }
 
-/** The posts of a beam along the ridge on their walls (a glulam section as wide as the beam, no deeper than the wall frame) and the studs under them (w.posts). */
+/** The posts of a beam along the ridge on their walls (a glulam section as wide as the beam, at least 90 along the beam: on a thinner interior wall it stands 10 proud each side in the attic) and the studs under them (w.posts). */
 function linePosts(h, R, s, l, glulam) {
   const { b } = h, { beam, sup, ends, inner, c } = l;
   return sup.map((a, i) => {
     const w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : inner.find((x) => x.a === a).w;
     const frame = refOf(w);
-    const post = glulam.filter((g) => g.width <= frame.t && g.depth >= (beam?.width ?? 90)).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
+    const post = glulam.filter((g) => g.width <= Math.max(90, frame.t) && g.width >= 90 && g.depth >= (beam?.width ?? 90)).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
     if (!post) b.message('error', `${l.title}, roof strip ${s.id + 1}: no glulam post fits on wall ${w.id}.`, 'roof.post');
     const pw = post?.width ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
     const P = R.F.ac(w.a), ua = Math.abs(c - P[1]);           // along the wall from its start
@@ -253,7 +258,7 @@ function linePosts(h, R, s, l, glulam) {
     const entries = postOverOpening(w, { u: ua, half: (nS * 45) / 2, wall: name, N, G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, w, x, 2, L), (post?.depth ?? 90) / 2);
     w.posts = [...(w.posts ?? []), ...entries];
     w.loadBearing = w.loadBearing || !w.exterior;
-    return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w, name, ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
+    return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w, name, N, ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
   });
 }
 

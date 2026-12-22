@@ -13,7 +13,7 @@ import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
-import { holdDown } from '../app/js/generate/house/stability.js';
+import { holdDown, panels } from '../app/js/generate/house/stability.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
 {
@@ -212,6 +212,20 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const g = rules.structure.dead_loads.wall * 2.4, h = { H: 2400, rules, project: {}, loads: {}, lineLoads: () => ({ G: 0 }) };
   const x = holdDown(h, [{ wall: { id: 'a' }, p: 2400, r: 6 }, { wall: { id: 'b' }, p: 1200, r: 2 }], 10);
   near('hold-down of a panel 2.4 m wide (kN)', x.T, 7.5 * 2.4 / 2.4 - 0.9 * g * 1.2, 1e-9, 'EN 1995-1-1 9.2.4.2: F = Fv h / b, less 0.9 × half the weight; the narrow one: 2.5 × 2 − 0.9 g 0.6');
+}
+// a beam with two point loads (a truss lands off the middle): by hand, L = 2 m, 10 kN at 0.5 m and 6 kN at 1.5 m:
+// R = 7.5 + 1.5 = 9.0 kN, M under the first load 9.0 · 0.5 = 4.5 kNm
+{
+  const P = (a, uls) => ({ a, uls, ulsPermanent: 0, G: 0, Q: 0 });
+  const r = beam(S, { cls: 'C24', b: 90, h: 195, L: 2000, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45, points: [P(500, 10), P(1500, 6)] });
+  near('two point loads: support reaction (kN)', r.reaction, 9, 1e-9, 'by hand: 10 · 0.75 + 6 · 0.25');
+  near('two point loads: bending stress', r.checks[0].value, 4.5e6 / ((90 * 195 ** 2) / 6), 1e-6, 'by hand: M = 9.0 · 0.5 = 4.5 kNm');
+}
+// a sheathed piece of 2000 mm in a wall 2500 high: sheets of 1200 and 800; b0 = 1250, both narrower:
+// 1200 · 0.96 + 800 · 0.64 = 1664; a piece of 1700: 1152, its rest of 500 is under h / 4 = 625 and counts for nothing
+{
+  const h = (len) => ({ H: 2500, rules, openings: new Map(), walls: [], len }), wall = (len) => ({ id: 'a', a: [0, 0], b: [len, 0], u: [1, 0], len, ends: [{ ext: () => 0 }, { ext: () => 0 }], layers: [{ kind: 'frame', role: 'loadbearing', stud: '45x195', p: 0, q: 195 }] });
+  for (const [len, want] of [[2000, 1664], [1700, 1152]]) near(`racking length of a piece of ${len} mm`, panels(h(len), wall(len), 600)[0]?.eff ?? 0, want, 1e-6, 'EN 1995-1-1 9.2.4.2 (2), (4), per sheet, by hand');
 }
 console.log(rows.join('\n'));
 

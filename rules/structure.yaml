@@ -110,6 +110,7 @@ deflection:
   header: 300              # L/300
   rafter: 200
   joist: 300
+  plate: 150               # the top plate (*hammarband*) between two studs, 4 mm at c/c 600 (practice)
   source: "practice, Svenskt Trä Dimensionering av träkonstruktioner (L/300 beams carrying walls and windows)"
   verify: true
 
@@ -153,6 +154,7 @@ wind:
   correlation: 0.85
   # roof uplift: mean external coefficient over the roof for the anchors (EN 1991-1-4 7.2.5, pitched roof 15–30°,
   # wind across the ridge, zones F/G/H/I/J averaged; a planning value, the engineer checks the zones)
+  cpe_overhang: 0.8      # under the eaves overhang: the pressure of the wall below it (7.2.1 (3)), windward D
   cpe_roof_uplift: -0.7
   # horizontal force on the roof (wind across the ridge), net coefficient on its vertical projection: windward
   # slope + leeward slope (EN 1991-1-4 table 7.4a, zones F/G/H and J/I averaged over the slope), [pitch, value],
@@ -163,6 +165,10 @@ wind:
   duration: short        # load-duration class of wind (practice since EKS)
   verify: true
 
+# a steel plate between a ridge beam or purlin and its post, where the bearing perpendicular to the grain decides: length
+# along the beam; thickness by hand: 30–40 mm past the post, 2.5 N/mm² → 8 mm of S235 (docs/structural-review.md)
+bearing_plate: {length_mm: 150, thickness_mm: 10}
+
 racking:
   # Racking capacity of a full-height wall panel by SS-EN 1995-1-1 9.2.4.2 (method A, simplified):
   #   F_v,Rd = F_f,Rd · b · c / s per sheathed face, F_f,Rd = kmod · F_f,Rk / gamma_M, c = b / b0 for b < b0 = h/2;
@@ -170,9 +176,11 @@ racking:
   # F_f,Rk: lateral capacity of one fastener at the sheet edge (kN), s: spacing at the edges (mm). Indicative
   # values from product data (Gyproc screws in GN13 / GU9, ring-shank nails in OSB) – the engineer checks.
   sheets:
-    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3}
+    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3}    # with the field at 300: about 15 fasteners per m²
     wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3}
-    osb:                 {F_f_Rk: 0.90, s: 150, gamma_M: 1.3}
+    osb:                 {F_f_Rk: 0.90, s: 150, s_close: 100, gamma_M: 1.3}   # s_close: where the wind asks for it
+  # sheets on the shopping list: screws or nails per m² (edges at s, the field at 300; sheets 1200 × 2400)
+  fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: 27}
   other_face: 0.75
   min_panel_mm: 600      # narrower pieces between openings do not count
   source: "SS-EN 1995-1-1 9.2.4.2; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19"
@@ -183,6 +191,12 @@ anchors:
   expansion_bolt_shear: 2.5      # M10 through a 45 bottom plate into the slab: bearing in the plate governs
   expansion_bolt_tension: 4.0
   truss_anchor_uplift: 2.0       # takstolsankare 170 with 4 + 4 anchor nails 4 × 40
+  # hold-downs at the ends of the sheathed panels (EN 1995-1-1 9.2.4.2): the net pull above hold_down_from_kn gets one at
+  # each end of the panel, at most max_hold_downs per end; below it the edge fasteners of the sheathing in the bottom
+  # plate and its anchor bolts hold (practice). Product data: Simpson HTT4 14–15 kN on timber (NZ/AU data sheet)
+  hold_down: 10.0                # design capacity incl. its anchor in the slab or the screws into the storey below
+  hold_down_from_kn: 1.0
+  max_hold_downs: 2
   floor_screw_shear: 1.0         # a 6 mm structural screw through a 45 bottom plate and the floor into a rim joist
   source: "indicative from product data (Simpson Strong-Tie, Essve, Hilti), 2026-12-19"
   verify: true
@@ -196,10 +210,26 @@ foundation:
       long_term_kpa: 30      # permanent + quasi-permanent load: ≈ 0.3 σ10 keeps the creep under 2 % in 50 years
                              # (EN 13163 annex, CC(2/1,5/50)); Sundolitt/Jackon design guides
       gamma_M: 1.2           # σ10 / γ_M in the ultimate limit state (manufacturer guides; verify)
+    S200:                    # under a slab edge that S100 cannot carry in a width the slab mesh holds level
+      sigma10_kpa: 200
+      long_term_kpa: 45      # 2 % creep at 45 kPa (Ahlsell product data for EPS S200, search summary 2026-12-22)
+      gamma_M: 1.2
+    S300:
+      sigma10_kpa: 300
+      long_term_kpa: 67      # as S200: 0.225 σ10 (assumed from its product data; verify)
+      gamma_M: 1.2
   concrete:
     C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1
     alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS kept 0.8)
     gamma_c: 1.5             # BFS 2024:6 tabell 3:7
+  # design bearing pressure of the ground under footings (kPa): a low value for firm friction soil or moraine at a shallow
+  # depth (practice, geotechnical category 1); clay, silt or fill need a geotechnical engineer. Not from a standard
+  ground: {sigma_Rd_kpa: 100}
+  block_wall_kn_m2: 2.6      # lightweight concrete block 290 with mortar (about 900 kg/m³, product data)
+  concrete_kn_m3: 24         # own weight of the strip, pad or edge and of the slab over it (EN 1991-1-1 table A.1)
+  # the wall stands near the outside of the thickened edge, the EPS pushes back over its whole width: the slab holds
+  # the edge level. Its mesh ø6 c/c 150 in the middle of 100 mm: As 188 mm²/m, fyd 435 N/mm², lever arm 45 mm
+  mesh: {as_mm2_m: 188, f_yd: 435, lever_mm: 45}
   source: "SS-EN 1992-1-1 12.9.3; EPS: SS-EN 13163 and manufacturer design guides (Sundolitt, Jackon)"
   verify: true
 

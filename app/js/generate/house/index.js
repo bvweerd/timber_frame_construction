@@ -13,9 +13,10 @@ import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
 import { postStuds } from './ridgebeam.js';
+import { chordDepth } from './rooflayers.js';
 import { drainage } from './drainage.js';
 import { roofSafety } from './roofsafety.js';
-import { stability } from './stability.js';
+import { stability, siteWind } from './stability.js';
 import { physics } from './physics.js';
 import { electrical } from './electrical.js';
 import { checkType, windowHeight, siteClimate } from '../common.js';
@@ -25,6 +26,7 @@ import { sameOutline } from './floorgeom.js';
 import { tieStorey } from './tieroof.js';
 import { roomChecks, usableBand, dormerFloors } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
+import { setLandings } from './landings.js';
 import { dormerFloorCheck } from './dormer.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
@@ -60,6 +62,8 @@ export function generateHouse(project, rules0, b) {
   // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
   // walls up to the rafters too
   if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior || hU.tie)) w.top = ceilingLine(hRoof, R, w, hU.z, w.exterior ? 0 : 41) ?? undefined;
+  h.loads.wind = siteWind(h, Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / 2) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
+  for (const lv of levels) setLandings(lv, hRoof, R, lv === top);   // the point loads of the trusses, rafters and joists
   for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
   const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
   if (hU) hU.foundation = slabInfo;
@@ -265,7 +269,7 @@ function joints(h, axesOf, members) {
 function buildSteps(h) {
   const { b, project } = h, B = project.building, ext = h.walls.find((w) => w.exterior)?.bu, tie = !!h.levels?.[1]?.tie, ct = !!h.ceilingTie, rb = B.roof.structure === 'ridge_beam' || tie;
   const service = ext?.layers.some((l) => l.kind === 'frame' && l.role === 'service');
-  b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals), sheath the outside with the wind barrier (joints on studs), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
+  b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals), sheath the outside with the wind barrier (joints on studs; its edges at the spacing of the racking calculation: plasterboard and wind barrier board c/c 200, OSB c/c 150 or 100, the field c/c 300), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
   if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nail plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
   b.step(ct
     ? `Roof: the ceiling joists first (they are the ties: no joist cut or left out later) on the eaves walls and the load-bearing walls along the ridge, butt joints over a wall with a nail plate each side, edge joists on the gable walls, eaves blocking${h.ceilingTie.foot ? `, a heel block 45 × ${h.ceilingTie.foot} on each joist end with nail plates on both faces` : ''}; then the rafter pairs on the joist ends – foot on the bevel with a nail plate each side, the pair joined at the ridge with a nail plate each side${B.roof.collar ? ', the collar ties bolted to the rafters and the collar brace' : ''}, temporary bracing until the boarding is on; the gable studs on the edge joists.`

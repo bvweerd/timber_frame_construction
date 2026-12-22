@@ -10,6 +10,7 @@ import { extent, refOf } from './plan.js';
 import { parseSize } from '../../core/catalog.js';
 import { topMin } from './frame.js';
 import { tributary as roofTributary } from './roofplan.js';
+import { sideStuds } from './stability.js';
 
 /** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
 export function houseLoads(h) {
@@ -77,8 +78,19 @@ export function resolveOpenings(h) {
     const uL = w.len / 2 + o.centre - o.width / 2, points = (w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => ({ u: p.u - uL, G: p.G ?? 0, Q: p.Q ?? 0 }));
     // beside it: a king stud and as many jack studs as the posts need (postOverOpening)
     const minJacks = Math.max(1, ...(w.posts ?? []).filter((p) => p.jack === o.id).map((p) => Math.round((2 * p.half) / ts) - 1));
+    // the trusses, rafters and joists over the opening stand on the header one by one (landings.js)
+    const lands = (w.landings ?? []).filter((x) => x.u > uL - ts && x.u < uL + o.width + ts).map((x) => ({ u: x.u - uL, G: x.G, Q: x.Q }));
+    const load = w.landings ? { g: 0, q: 0, width: 0, gLine: w.rest.G, qLine: w.rest.Q } : { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q };
+    const size = (jacks) => {
+      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
+      const m = (x.L ?? 0) / 1000, t = (k) => (x.load?.[k] ?? 0) * m + all.reduce((a, y) => a + y[k], 0);
+      return Object.assign(x, { sums: { G: t('G'), Q: t('Q') } });   // everything on the header (kN), for the studs beside it
+    };
+    // more jack studs where the king and jack studs do not carry the header and the wind on the opening
+    const enough = (x) => !x.result || w.top || sideStuds(h, w, o, x, H - 2 * ts).ok;
+    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1; x.ok && j <= S.header.max_jacks && !enough(x); j++) x = size(j); return x; };
     const header = lb
-      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q }, snow: sn, serviceClass, safetyClass, points, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) })
+      ? sized(minJacks)
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
     if (!header.depth && !['auto', 'solid', 'glulam'].includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }

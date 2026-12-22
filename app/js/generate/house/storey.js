@@ -108,20 +108,26 @@ function stairsOf(h, hU, fl) {
   for (const w of onWall.filter(Boolean)) b.message('info', `Stairs opening: its edge lies at the face of wall ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).`, 'storey.stairs');
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
   const W = Math.min(sa1 - sa0, sc1 - sc0), Lg = Math.max(sa1 - sa0, sc1 - sc0);
-  const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
+  const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm, run: undefined }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
   if (W < T.min_width_mm) b.message('warning', `Stairs opening ${Math.round(W)} mm wide: a stair in a dwelling needs a free width of at least ${T.min_width_mm} mm (practice, former BBR 8:232).`, 'storey.stairs');
   if (Lg < need && s.shape !== 'quarter') b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${F.h.toFixed(0)}, going ${F.d}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BFS 2024:9 2 kap. 25 §); lengthen it or plan a winding stair.`, 'storey.stairs');
   // headers (*växlar*) across the opening carry the tail joists; trimmers along it carry the headers (two point
   // loads, replaced by the uniform load with the same mid-span moment: on the safe side)
   const S = rules.structure, I = S.imposed.floor, common = { S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
   const q = { g: S.dead_loads.floor_intermediate, q: I.q + I.partitions };
-  const span = sa1 - sa0, wh = Math.max(...[L0, L1].filter((L, i) => !onWall[i]), 0) / 2;
-  const header = sizeMember({ ...common, candidates: [2, 3].map((n) => struct(fl.depth, n)), L: span + 45, load: { ...q, width: wh }, limit: S.deflection.joist, bearing: 45, support: 'joist hangers on the trimmers' });
+  // the stair hangs on the edge it arrives at (half of the flight, over its width): on a header when it runs along the
+  // joists, else on a trimmer; counted on every edge it can arrive at, with the floor's own dead load for the stair
+  const span = sa1 - sa0, half = (F.run ?? Lg) / 2, along = sc1 - sc0 >= span;
+  const wh = Math.max(...[L0, L1].filter((L, i) => !onWall[i]), 0) / 2, stair = (w) => (along ? { gLine: (q.g * w) / 1000, qLine: (I.q * w) / 1000 } : {});
+  const header = sizeMember({ ...common, candidates: [2, 3].map((n) => struct(fl.depth, n)), L: span + 45, load: { ...q, width: wh, ...stair(half) }, limit: S.deflection.joist, bearing: 45, support: 'joist hangers on the trimmers' });
   const nh = header.width / 45, Lt = ce - cs;
-  const trimmer = sizeMember({ ...common, candidates: [2, 3].map((n) => struct(fl.depth, n)), L: Lt, load: { ...q, width: fl.spacing / 2 + (span * (L0 / 2 + L1 / 2)) / Lt }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
+  // on a trimmer: the reaction of each header (its tail joists), and half the stair where that asks most
+  const kN = (g, m2) => (g * m2) / 1e6, near = Math.abs(L0 - Lt / 2) < Math.abs(Lt - L1 - Lt / 2) ? 0 : 1, m2 = along ? (span / 2) * half : W * half;
+  const points = [[L0, L0], [Lt - L1, L1]].map(([u, L], i) => ({ u, G: kN(q.g, (span / 2) * (L / 2) + (i === near ? m2 : 0)), Q: kN(q.q, (span / 2) * (L / 2)) + (i === near ? kN(I.q, m2) : 0) }));
+  const trimmer = sizeMember({ ...common, candidates: [2, 3, 4].map((n) => struct(fl.depth, n)), L: Lt, points, load: { ...q, width: fl.spacing / 2 }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
   const nt = trimmer.width / 45;
-  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers`, FLOOR);
-  b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm`, FLOOR);
+  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers${along ? ', with half of the stair' : ''}`, FLOOR);
+  b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm, with half of the stair`, FLOOR);
   return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
