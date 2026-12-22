@@ -1,0 +1,211 @@
+// npm run ui:panel: the interaction of the page, as a user has it: select an object in the plan, the 3D view, the list or
+// a message and change only that object in its panel; the settings of the whole building; every language, a desktop and
+// a phone. Elements are found by role, label and text; a wait is for a state (data-busy), never a fixed time. Fails on
+// a console error, a page wider than the window, or a serious accessibility fault (axe-core). Runs in CI on every PR.
+//   node tools/ui-panel.mjs            all tests        node tools/ui-panel.mjs wall     the tests with "wall" in the name
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
+import { ROOT } from './lib.mjs';
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const f = path.join(ROOT, decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)), file = f.endsWith(path.sep) || f.endsWith('/') ? path.join(f, 'index.html') : f;
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' }); fs.createReadStream(file).pipe(res);
+}).listen(0);
+const url = `http://localhost:${/** @type {any} */ (server.address()).port}/app/`;
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js'), out = path.join(ROOT, 'tools/out');
+fs.mkdirSync(out, { recursive: true });
+const DESKTOP = { width: 1440, height: 950 }, PHONE = { width: 390, height: 844 };
+const ok = (cond, text) => { if (!cond) throw new Error(text); };
+const equal = (a, b, text) => ok(a === b, `${text}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`);
+const word = (lang, key) => (lang === 'en' ? key : JSON.parse(fs.readFileSync(path.join(ROOT, `app/i18n/${lang}.json`), 'utf8'))[key] ?? key);
+
+/** The page with what the tests do on it. */
+class App {
+  constructor(page, lang) { this.page = page; this.lang = lang; this.t = (k) => word(lang, k); }
+  idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 30000 }); }
+  async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
+  project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
+  title() { return this.page.locator('#form h2').textContent(); }
+  field(label) { return this.page.locator('#form').getByLabel(this.t(label), { exact: true }); }
+  async fill(label, value) { const f = this.field(label); await f.fill(String(value)); await f.press('Tab'); await this.idle(); }
+  button(label) { return this.page.locator('#form').getByRole('button', { name: this.t(label), exact: true }); }
+  async unfold(title) { const s = this.page.locator('#form summary').filter({ hasText: this.t(title) }).first(); if (!(await s.evaluate((x) => /** @type {any} */ (x.parentElement).open))) await s.click(); }
+  /** The middle of an object in the plan, on the screen. */
+  async at(kind, id) { return this.page.evaluate(([k, i]) => { const el = document.querySelector(`.ed-svg polygon[data-k="${k}"][data-id="${i}"], .ed-svg rect[data-k="${k}"]`); el?.scrollIntoView({ block: 'nearest' }); const r = el?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; }, [kind, id]); }
+  async pick(kind, id) { const [x, y] = await this.at(kind, id); await this.page.mouse.click(x, y); }
+  async drag(from, by) { await this.page.mouse.move(from[0], from[1]); await this.page.mouse.down(); await this.page.mouse.move(from[0] + by[0] / 2, from[1] + by[1] / 2); await this.page.mouse.move(from[0] + by[0], from[1] + by[1]); await this.page.mouse.up(); await this.idle(); }
+  async noOverflow() { const w = await this.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(w <= 0, `the page is ${w} px wider than the window`); }
+  async axe() {
+    await this.page.addScriptTag({ path: AXE });
+    const bad = await this.page.evaluate(async () => (await /** @type {any} */ (window).axe.run(document, { resultTypes: ['violations'] })).violations.filter((v) => /serious|critical/.test(v.impact)).map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+    ok(!bad.length, `accessibility: ${bad.join('; ')}`);
+  }
+}
+const opening = (p, id) => [p.building, ...(p.building.storeys ?? [])].flatMap((s) => s.openings).find((o) => o.id === id);
+
+/** @type {[string, (a: App) => Promise<void>, any?][]} name, test, { template, size, lang } */
+const TESTS = [
+  ['a window selected in the plan: its name, both distances, only its fields', async (a) => {
+    await a.pick('opening', 'w1');
+    equal(await a.title(), 'Window, Office', 'name');
+    equal(await a.page.locator('.ed-svg .dim').count(), 3, 'dimensions in the plan');
+    equal(await a.page.getAttribute('#view3d', 'data-marked'), '1', 'outline in 3D');
+    ok(!(await a.page.getByText(a.t('Roof covering')).count()), 'the settings of the roof still show');
+    await a.fill('Distance to the left corner', 2000);
+    equal(await a.field('Distance to the right corner').inputValue(), '8200', 'distance to the right');
+    equal(opening(await a.project(), 'w1').centre, -3100, 'centre in the project');
+    await a.fill('Width', 1500);
+    equal(opening(await a.project(), 'w1').width, 1500, 'width');
+    ok(await a.page.evaluate(() => document.activeElement?.closest('#form')), 'the focus left the panel after Tab');
+  }],
+  ['drag a window, then resize it by its handle', async (a) => {
+    const before = opening(await a.project(), 'w1');
+    await a.pick('opening', 'w1');
+    await a.drag(await a.at('opening', 'w1'), [40, 0]);
+    const moved = opening(await a.project(), 'w1');
+    ok(moved.centre > before.centre + 300 && moved.width === before.width, `drag: centre ${before.centre} → ${moved.centre}, width ${moved.width}`);
+    const h = await a.page.locator('.ed-svg [data-k="size"]').last().boundingBox();
+    ok(h, 'no handle'); await a.drag([h.x + h.width / 2, h.y + h.height / 2], [30, 0]);
+    const wide = opening(await a.project(), 'w1');
+    ok(wide.width > moved.width + 200, `handle: width ${moved.width} → ${wide.width}`);
+    equal(Math.round((wide.centre - wide.width / 2) / 50), Math.round((moved.centre - moved.width / 2) / 50), 'the other side stayed');
+  }],
+  ['arrow keys, Escape and Delete on the plan; undo', async (a) => {
+    await a.pick('opening', 'w1');
+    await a.page.locator('.ed-svg').focus(); await a.page.keyboard.press('ArrowRight'); await a.idle();
+    equal(opening(await a.project(), 'w1').centre, -4040, 'moved 10 mm');
+    await a.page.keyboard.press('Delete'); await a.idle();
+    equal(opening(await a.project(), 'w1'), undefined, 'deleted');
+    await a.page.getByRole('button', { name: a.t('Undo') }).click(); await a.idle();
+    equal(opening(await a.project(), 'w1')?.centre, -4040, 'undo');
+    await a.pick('opening', 'w1'); await a.page.locator('.ed-svg').focus(); await a.page.keyboard.press('Escape');
+    equal(await a.page.locator('#form h2').count(), 0, 'Escape leaves the object');
+  }],
+  ['an inner wall: free width on both sides, and a door in it', async (a) => {
+    await a.page.locator('#form summary').filter({ hasText: 'Everything in the plan' }).click();
+    await a.page.getByRole('searchbox').fill('i2');
+    await a.page.locator('.group .objects button:visible').first().click();
+    equal(await a.title(), 'Wall between Office and Hall', 'name');
+    const left = Number(await a.field('Free width left of the wall').inputValue()), right = Number(await a.field('Free width right of the wall').inputValue());
+    await a.fill('Free width left of the wall', left - 200);
+    equal(await a.field('Free width right of the wall').inputValue(), String(right + 200), 'the other side');
+    const n = (await a.project()).building.openings.length;
+    await a.button('+ window').click(); await a.idle();
+    equal((await a.project()).building.openings.length, n + 1, 'openings');
+    ok((await a.title())?.startsWith('Window'), 'the new window is not selected');
+  }],
+  ['a click in 3D selects: a window, and the roof opens its settings', async (a) => {
+    const box = await a.page.locator('#view3d').boundingBox(), hit = new Set();
+    ok(box, 'no 3D view');
+    for (let y = 0.3; y < 0.9; y += 0.06) for (let x = 0.15; x < 0.9; x += 0.05) {
+      await a.page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+      const h2 = a.page.locator('#form h2');
+      if (await h2.count()) hit.add((await h2.textContent())?.split(',')[0]);
+      else if (await a.page.locator('details[data-group="roof"][open]').count()) hit.add('Roof');
+    }
+    for (const x of ['Window', 'Door', 'Front facade', 'Dormer', 'Roof']) ok(hit.has(x), `nothing in 3D selects "${x}" (${[...hit].join(', ')})`);
+  }],
+  ['room: rename it and change its use', async (a) => {
+    await a.pick('room', 'r1'); await a.fill('Name', '<b>Study</b>');
+    equal(await a.title(), '<b>Study</b>', 'a name is text, not HTML');
+    await a.field('Use').selectOption('bedroom'); await a.idle();
+    const r = (await a.project()).building.rooms.find((x) => x.id === 'r1');
+    equal(`${r.name}/${r.type}`, '<b>Study</b>/bedroom', 'room');
+  }],
+  ['stairs and dormer: select, change, delete', async (a) => {
+    await a.page.getByRole('button', { name: 'Upper floor' }).click();
+    await a.pick('dormer', 'k1');
+    const right = Number(await a.field('Distance to the right corner').inputValue());
+    await a.fill('Distance to the left corner', Number(await a.field('Distance to the left corner').inputValue()) + 100);
+    equal(await a.field('Distance to the right corner').inputValue(), String(right - 100), 'dormer: the other side');
+    await a.pick('stairs', 'stairs'); await a.page.getByText('straight', { exact: true }).click(); await a.idle();
+    equal((await a.project()).building.storeys[0].stairs.shape, 'straight', 'stair shape');
+    await a.button('Delete').click(); await a.idle();
+    equal((await a.project()).building.storeys[0].stairs, null, 'stairs deleted');
+  }],
+  ['invalid input is refused with a message and changes nothing', async (a) => {
+    await a.pick('opening', 'w1'); const f = a.field('Width');
+    for (const bad of ['-5', '99999', '']) {
+      await f.fill(bad); await f.press('Enter');
+      ok(await a.page.locator('#form').getByRole('alert').isVisible(), `no message for "${bad}"`);
+      equal(opening(await a.project(), 'w1').width, 1200, `width after "${bad}"`);
+    }
+    await f.fill('1300'); await f.press('Enter'); await a.idle();
+    equal(await a.page.locator('#form').getByRole('alert').count(), 0, 'the message stays after a good value');
+    equal(opening(await a.project(), 'w1').width, 1300, 'width');
+  }],
+  ['settings: pictures, more options, explanation, focus kept', async (a) => {
+    await a.unfold('Foundation'); await a.page.getByText('crawl space (krypgrund)', { exact: true }).last().click(); await a.idle();
+    equal((await a.project()).building.foundation.kind, 'crawl', 'foundation');
+    await a.unfold('Site and loads'); await a.field('Municipality').selectOption('Kiruna'); await a.idle();
+    ok((await a.project()).site.snowLoad > 2, 'the municipality does not set the snow load');
+    const help = a.page.getByRole('button', { name: 'Explanation: Municipality' });
+    await help.click(); ok(await a.page.locator('#municipality-help').isVisible(), 'the explanation does not open');
+    await a.page.locator('[data-group="site-more"] > summary').click();
+    const wind = a.field('Wind speed vb (m/s)'); await wind.focus(); await wind.press('ArrowUp'); await a.idle();
+    ok(await wind.evaluate((x) => x === document.activeElement), 'the field lost the focus');
+    ok(await a.page.locator('#municipality-help').isVisible(), 'the explanation closed by itself');
+  }, { template: 'house' }],
+  ['a warning in the checks selects its object', async (a) => {
+    await a.pick('opening', 'w1'); await a.fill('Height', 2700); await a.button('All settings').or(a.page.getByRole('button', { name: /All settings/ })).first().click();
+    await a.page.getByRole('button', { name: 'Show Window, Bedroom 1' }).first().click();
+    equal(await a.title(), 'Window, Bedroom 1', 'selected from the message');
+  }, { template: 'house' }],
+  ['save, reload, share link and open keep the project', async (a) => {
+    await a.pick('opening', 'w1'); await a.fill('Width', 1400);
+    const p = JSON.stringify(await a.project());
+    await a.page.reload(); await a.idle(); equal(JSON.stringify(await a.project()), p, 'after a reload');
+    const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.getByRole('button', { name: 'Save' }).click()]), file = await dl.path();
+    await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => location.hash.startsWith('#p='));
+    const link = a.page.url();
+    await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
+    await a.page.setInputFiles('#open', file); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
+    await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); await a.page.goto(link); await a.page.reload(); await a.idle();
+    equal(opening(await a.project(), 'w1').width, 1400, 'share link');
+  }],
+  ['the shed has the same plan', async (a) => {
+    await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');
+    await a.fill('Distance to the left corner', 400); equal(opening(await a.project(), 'w1').centre, -1050, 'centre');
+    await a.button('Duplicate').click(); await a.idle(); equal((await a.project()).building.openings.length, 4, 'openings');
+    ok(!(await a.page.getByRole('button', { name: 'Interior wall' }).isVisible()), 'a shed offers inner walls');
+  }, { template: 'shed' }],
+  ...['en', 'sv', 'nl'].flatMap((lang) => [['desktop', DESKTOP], ['phone', PHONE]].map(([name, size]) => /** @type {any} */ ([`${lang}, ${name}: no overflow, accessible, the object panel works`, async (a) => {
+    await a.noOverflow(); await a.axe();
+    await a.pick('opening', 'd1');
+    ok(await a.button('Delete').isVisible(), 'no panel'); await a.noOverflow(); await a.axe();
+    if (size === PHONE) {
+      const [, y] = await a.page.evaluate(() => { const r = document.querySelector('.ed-svg polygon[data-id="d1"]')?.getBoundingClientRect(); return [0, r?.bottom ?? 0]; }), sheet = await a.page.locator('#form').boundingBox();
+      ok(sheet && y <= sheet.y, `the panel covers the selected door (${Math.round(y)} > ${Math.round(sheet?.y ?? 0)})`);
+    }
+    await a.page.screenshot({ path: path.join(out, `panel-${lang}-${name}.png`) });
+    for (const tab of await a.page.getByRole('tab').all()) if (await tab.isVisible()) await tab.click({ force: true }).catch(() => {});
+    await a.noOverflow();
+  }, { template: 'storeyhalftie', size, lang }]))),
+];
+
+const only = process.argv[2], list = TESTS.filter(([n]) => !only || n.includes(only)), browser = await chromium.launch(), failed = [];
+async function runTest([name, test, o = {}]) {
+  const page = await browser.newPage({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), errors = [], a = new App(page, o.lang ?? 'en');
+  page.setDefaultTimeout(10000);
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e.stack)));
+  page.on('dialog', (d) => d.accept());
+  try {
+    await a.open(o.template ?? 'storeyhalftie'); await test(a);
+    ok(!errors.length, `console: ${errors.join('; ')}`);
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    failed.push(name); console.log(`FAIL ${name}\n     ${/** @type {Error} */ (e).message.slice(0, 600)}${errors.length ? `\n     console: ${errors.join('; ').slice(0, 400)}` : ''}`);
+    await page.screenshot({ path: path.join(out, `fail-${failed.length}.png`) }).catch(() => {});
+  } finally { await page.close(); }
+}
+const queue = [...list];
+await Promise.all(Array.from({ length: 4 }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await runTest(x); }));
+await browser.close(); server.close();
+console.log(`ui:panel: ${list.length - failed.length} of ${list.length} ok`);
+process.exit(failed.length ? 1 : 0);

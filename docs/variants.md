@@ -87,9 +87,9 @@ template (docs/open-work.md).
 **Model.** The ground storey is the building itself (`building.walls`, `openings`, `rooms`). An upper storey is
 `building.storeys[0] = { id, wallHeight, walls, openings, rooms, stairs: { x0, y0, x1, y1 } }`. Its exterior walls
 follow the outline of the ground storey (an overhang or a smaller upper storey is an error: not generated yet); its
-walls have their own ids. In the editor (tab *Edit plan*) the buttons *Ground floor / Upper floor* switch the storey;
+walls have their own ids. In the floor plan the buttons *Ground floor / Upper floor* switch the storey;
 the walls below are shown dashed, and *Stairs opening* draws the opening as a rectangle. The form has *Storeys*
-(one, two, 1½) and *Upper wall height*; the openings table lists the openings of every storey, an upper window can be
+(one, two, 1½) and *Upper wall height*; the panel of a selected window has its options, an upper window can be
 marked *gable*.
 
 Upper walls of at most `house.storey.knee_wall_max_mm` (1600) are **knee walls**: the storey has a sloping ceiling

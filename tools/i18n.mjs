@@ -23,6 +23,9 @@ for (const f of files) {
   for (const m of src.matchAll(lit)) add(m[2].replace(/\\'/g, "'"));
   // [key, 'Label'] pairs of choices (options(), MODES, TEMPLATE_NAMES)
   for (const m of src.matchAll(/\[\s*'[\w-]+',\s*'((?:\\'|[^'])+)'\s*\]/g)) if (/^[A-Za-z]/.test(m[1]) && /[a-z]{2}/.test(m[1]) && m[1].length > 3) add(m[1].replace(/\\'/g, "'"));
+  // picture cards: ['key', 'Label', 'picture'], and a text chosen by a condition: t(x ? 'One' : 'Other')
+  for (const m of src.matchAll(/\[\s*'[\w-]+',\s*'((?:\\'|[^'])+)',\s*'\w+'\s*\]/g)) add(m[1]);
+  for (const m of src.matchAll(/\bt\([^()']*(?:\([^()']*\)[^()']*)*\?[^\n]*/g)) for (const x of m[0].matchAll(/[?:] '([A-Z][^']+)'/g)) add(x[1]);
   // sheet titles: add('K-01', 'Title', …) in output/sheets.js
   for (const m of src.matchAll(/\badd\(.*?,\s*'((?:\\'|[^'])+)',\s*\[/g)) add(m[1]);
   // the help of the plan editor: { mode: 'Text', … }
@@ -41,7 +44,9 @@ for (const list of ['drawings', 'technical', 'control', 'waste']) for (const x o
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
 // texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
 for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);
-for (const k of ['door', 'window', 'auto', 'solid']) add(k);
+for (const k of ['door', 'window', 'auto', 'solid', 'one storey', 'two storeys', 'storey and a half (1½)', 'slab on ground (platta på mark)', 'crawl space (krypgrund)']) add(k);
+// the names of objects and places (core/objects.js)
+for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
 for (const make of [project.gardenShed, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
