@@ -4,7 +4,7 @@
   "[warning] roof.siteTruss: Site-built trusses (egenbyggda takstolar): a structural engineer (konstruktör) designs or checks them before they are built – the app gives the geometry, the members, the gussets and the nails as a planning basis. Factory trusses with nail plates are usually cheaper and faster in Sweden.",
   "[info] strength.header: Header d1 (north, opening 1000 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 99 % (shear (medium); line load 22.58 kN/m ULS).",
   "[info] strength.header: Header w1 (south, opening 1600 mm): 2 × 45x195 C24 on 2 jack studs each side, utilisation 99 % (shear (medium); line load 22.62 kN/m ULS).",
-  "[info] strength.header: Header d2 (south, opening 2400 mm): limträ 190x225 GL30c on 1 jack stud each side, utilisation 70 % (bearing on the jack studs (medium); line load 22.72 kN/m ULS).",
+  "[info] strength.header: Header d2 (south, opening 2400 mm): 4 × 45x220 C24 on 1 jack stud each side, utilisation 89 % (bearing on the jack studs (medium); line load 22.73 kN/m ULS).",
   "[info] strength.header: Header w2 (south, opening 1400 mm): 2 × 45x195 C24 on 2 jack studs each side, utilisation 87 % (shear (medium); line load 22.62 kN/m ULS).",
   "[info] strength.header: Header w3 (south, opening 1400 mm): 2 × 45x195 C24 on 2 jack studs each side, utilisation 87 % (shear (medium); line load 22.62 kN/m ULS).",
   "[info] strength.header: Header w4 (west, opening 1600 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 94 % (final deflection; line load 3.72 kN/m ULS).",
@@ -33,8 +33,8 @@
   "3 Cavity batten 28x70 1000 ×3",
   "4 Cavity batten 28x70 800 ×14",
   "5 Cavity batten 28x70 400 ×25",
-  "6 Header (limträ) 190x225 2490 ×1",
-  "7 Loft floor joist 45x220 4777.6 ×5",
+  "6 Loft floor joist 45x220 4777.6 ×5",
+  "7 Header 45x220 2490 ×4",
   "8 Bottom plate 45x195 5205 ×2",
   "9 Top plate 45x195 5205 ×2",
   "10 Bottom plate 45x195 5110 ×1",
@@ -68,7 +68,7 @@
   "38 Cripple stud 45x195 260 ×8",
   "39 Cripple stud 45x195 235 ×2",
   "40 Cripple stud 45x195 160 ×12",
-  "41 Cripple stud 45x195 130 ×4",
+  "41 Cripple stud 45x195 135 ×4",
   "42 Truss top chord 45x170 3355.6 ×46",
   "43 Truss bottom chord 45x170 2933.3 ×69",
   "44 Truss top chord 45x170 2745.2 ×46",
@@ -202,7 +202,7 @@
   ],
   [
    "structural_screw_6×120",
-   356
+   368
   ],
   [
    "structural_screw_6×140",
@@ -210,7 +210,7 @@
   ],
   [
    "structural_screw_6×160",
-   16
+   32
   ],
   [
    "structural_screw_6×80",
@@ -222,11 +222,7 @@
   ],
   [
    "structural_screw_8×280",
-   97
-  ],
-  [
-   "structural_screw_8×300",
-   8
+   105
   ]
  ],
  "items": [
@@ -250,8 +246,7 @@
  ],
  "cutting": [
   "battens 28x70: 31×5400, 1×4200",
-  "glulam 190x225: 1×3000",
-  "structural 45x220: 5×4800",
+  "structural 45x220: 2×5100, 5×4800",
   "structural 45x195: 29×5400, 47×5100, 1×3600",
   "structural 45x170: 26×4200, 21×3600, 114×3000",
   "structural 45x120: 1×2500",
@@ -259,14 +254,14 @@
   "structural 45x70: 42×5400, 61×5100, 1×3000"
  ],
  "costs": {
-  "timber": 100358,
-  "fixings": 9178,
+  "timber": 99076,
+  "fixings": 9293,
   "items": 21022,
   "units": 205248,
   "materials": 313293,
-  "total": 649099
+  "total": 647932
  },
- "weight": 45093,
+ "weight": 45095,
  "geometry": {
   "rule:house_roof.loft": "17 255caa81c059",
   "rule:roof.siteTruss": "403 833940d0023b",
@@ -274,10 +269,10 @@
   "rule:wall.batten": "73 4b4087d5f8a3",
   "rule:wall.bottomPlate": "27 ba35f08654b3",
   "rule:wall.cavityBatten": "97 60373b2ebd8f",
-  "rule:wall.crippleStud": "57 1eae9b296d54",
+  "rule:wall.crippleStud": "57 798e704d31cc",
   "rule:wall.endStud": "36 6fc5a8411b86",
   "rule:wall.head": "17 73d21c820289",
-  "rule:wall.header": "21 e37e0a0fa5e0",
+  "rule:wall.header": "24 9b732d5d02bf",
   "rule:wall.jackStud": "30 d232f80522fe",
   "rule:wall.kingStud": "22 a081430491ff",
   "rule:wall.lining": "42 974bf7fefb72",
@@ -347,11 +342,14 @@
    "jackStud 3155..3200 0..2100",
    "kingStud 5645..5690 0..2455",
    "jackStud 5600..5645 0..2100",
-   "header 3155..5645 2100..2325",
-   "crippleStud 3577.5..3622.5 2325..2455",
-   "crippleStud 4177.5..4222.5 2325..2455",
-   "crippleStud 4777.5..4822.5 2325..2455",
-   "crippleStud 5377.5..5422.5 2325..2455",
+   "header 3155..5645 2100..2320",
+   "header 3155..5645 2100..2320",
+   "header 3155..5645 2100..2320",
+   "header 3155..5645 2100..2320",
+   "crippleStud 3577.5..3622.5 2320..2455",
+   "crippleStud 4177.5..4222.5 2320..2455",
+   "crippleStud 4777.5..4822.5 2320..2455",
+   "crippleStud 5377.5..5422.5 2320..2455",
    "kingStud 7115..7160 45..2455",
    "jackStud 7205..7250 45..2100",
    "jackStud 7160..7205 45..2100",
