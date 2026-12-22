@@ -116,6 +116,32 @@
   "total": 40504
  },
  "weight": 1939,
+ "geometry": {
+  "rule:cladding.board": "138 35b49a05b8e9",
+  "rule:cladding.corner": "8 ac72a80a8fe2",
+  "rule:floor.board": "29 3db4305484b0",
+  "rule:floor.joist": "9 b6c3881bc4f2",
+  "rule:floor.rim": "2 eebad7ed2d10",
+  "rule:opening.header": "2 2cd5ee9ab1ee",
+  "rule:roof.barge": "4 147b331000f5",
+  "rule:roof.bargeFiller": "4 ac5b6e0356f2",
+  "rule:roof.boarding": "46 e0e86b6321bd",
+  "rule:roof.fascia": "2 cb935a938d81",
+  "rule:roof.gableStud": "12 c951f1ed4faa",
+  "rule:roof.rafter": "18 43904d597d25",
+  "rule:roof.tie": "9 4904535ee35c",
+  "rule:wall.bottomPlate": "5 85e17cfaeb64",
+  "rule:wall.jackStud": "2 7dc5517aa174",
+  "rule:wall.kingStud": "2 cee14d3faaa1",
+  "rule:wall.stud": "30 58e3976f3250",
+  "rule:wall.topPlate": "4 efd2e6adda62",
+  "shape: Concrete pier ø200": "10 3a6b34395117",
+  "shape: Door d1": "1 97fcdd89d2d1",
+  "shape: Drip edge (droppkantsplåt)": "6 bb1d4ddbbe3a",
+  "shape: Shingles on underlay": "2 50b3e3c45dc0",
+  "shape: angle bracket 70": "20 269298c0d8eb",
+  "shape: nail plate (ridge)": "18 4f3f2649f84f"
+ },
  "wallMembers": {
   "front": [
    "plate -2378..2378 323..368",
