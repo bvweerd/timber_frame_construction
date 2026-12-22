@@ -158,6 +158,15 @@ house:
     access_exempt_types: [storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
+    # The laundry (tvättstuga): a washing machine and a tumble dryer (600 × 600 each, side by side or stacked) and a
+    # bench or a drying rack beside them – 1800 mm of wall, 600 deep, with at least 800 mm free in front to open the
+    # door, load and stand (1400 inside the walls; 900 is comfortable); in a bathroom with laundry that wall comes on top of the accessible bathroom. Reached
+    # from the hall, not through a bedroom or the living room (washing carried in from the entrance, the heat pump
+    # serviced without walking through the home). Practice after SS 91 42 21 (not read) and appliance makers' sizes.
+    laundry_types: [laundry, bathroom_laundry]
+    laundry_wall_mm: 1800
+    laundry_depth_mm: 1400
+    laundry_from_types: [hall, entrance, laundry, technical]
     bathroom_accessible_mm: [1700, 1900]
     source_access: "BFS 2024:12 1 kap. 6 §, 2 kap. 9 och 12 §§ (2026-12-22, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); 1.7 × 1.9 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Hygienrum, BBR 3:146 (2026-12-22, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); hall 1.2 m and door frame loss: practice after SS 91 42 21:2006 (not read)"
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
