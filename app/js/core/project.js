@@ -456,3 +456,73 @@ function normaliseShed(doc) {
   b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
   return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
 }
+
+/**
+ * A bungalow with a storage loft (*enplansvilla med förvaringsvind*) in Torsby (Värmland), built towards passive-house
+ * level (docs/variants.md, Bungalow, Torsby): 13.2 × 8.8 m outside the framing, ± 100 m² inside the exterior walls,
+ * one storey under factory trusses at 35° with a storage floor on raised joists over the bottom chords between the
+ * web feet, reached by an insulated loft ladder (*vindstrappa*) from the hall. Living and kitchen open to the west and
+ * south, three bedrooms, an accessible bathroom, a laundry with the heat pump off the hall, a storage room. Walls
+ * 45 × 195 + 45 × 95 crossed + service cavity 45 × 70 (360 mm of mineral wool), 600 mm loose-fill on the ceiling,
+ * 400 mm EPS under the slab, windows and doors U 0.8, q50 0.3, FTX and an air/water heat pump. Snow and wind of
+ * Torsby (rules/climate.yaml, verify), the main windows to the south. Interior doors 10M (a free passage over
+ * 0.8 m for accessibility, BBR 3:143); the loft hatch in the ceiling of the hall (y −200 … 1000).
+ * @returns {HouseProject}
+ */
+export function bungalowTorsby() {
+  const p = referenceHouse(), X = 6600, Y = 4400, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  const W = { living: -300, beds: 3000, kitchen: -3100, hall: -1000, bath: 1250, bed3: 3650, store: 5000, cS: -700, cN: 700 };
+  const passive = (kind, width) => (kind === 'window' ? 'window_passive' : width >= 1500 ? 'patio_door_passive' : 'door_passive');
+  const ext = (id, wall, kind, centre, width, height, extra = {}) => opening(id, wall, kind, centre, width, height, { product: passive(kind, width), ...extra });
+  p.name = 'Bungalow with a storage loft, Torsby (passive-house level, 100 m²)';
+  p.site = { ...p.site, municipality: 'Torsby', snowLoad: 3.5, windSpeed: 24, terrain: 'III', heating: 'air_water_heat_pump', ventilation: 'ftx', q50: 0.3, north: 0 };
+  Object.assign(p.building, {
+    wallHeight: 2500,
+    buildUps: { exterior: 'wall_passive_360', interior: 'interior_70' },
+    foundation: { kind: 'slab', eps: 400 },
+    roof: { shape: 'gable', pitch: 35, overhang: 500, covering: 'concrete_tiles', ridge: 'x', structure: 'trusses', insulation: 600, loft: { hatch: [100, 400] } },
+    walls: [
+      ...box(X, Y),
+      int('i1', [W.living, W.cS], [X, W.cS]),                  // bedrooms 1 and 2 | corridor
+      int('i2', [W.kitchen, W.cN], [W.hall, W.cN]),            // laundry | living
+      int('i3', [W.bath, W.cN], [X, W.cN]),                    // bathroom, bedroom 3 | corridor
+      int('i4', [W.kitchen, W.cN], [W.kitchen, Y]),            // kitchen | laundry
+      int('i5', [W.hall, W.cN], [W.hall, Y]),                  // laundry | hall
+      int('i6', [W.bath, W.cN], [W.bath, Y]),                  // hall | bathroom
+      int('i7', [W.bed3, W.cN], [W.bed3, Y]),                  // bathroom | bedroom 3
+      int('i8', [W.living, -Y], [W.living, W.cS]),             // living | bedroom 1
+      int('i9', [W.beds, -Y], [W.beds, W.cS]),                 // bedroom 1 | bedroom 2
+      int('i10', [W.store, W.cS], [W.store, W.cN]),            // corridor | storage
+    ],
+    openings: [
+      ext('d1', 'north', 'door', -125, 1000, 2100),                         // front door into the hall (x = 125)
+      ext('w1', 'south', 'window', -4900, 1600, 1300),                      // living
+      ext('d2', 'south', 'door', -2200, 2400, 2100),                        // patio door from the living room
+      ext('w2', 'south', 'window', 1350, 1400, 1300),                       // bedroom 1
+      ext('w3', 'south', 'window', 4800, 1400, 1300),                       // bedroom 2
+      ext('w4', 'west', 'window', 0, 1600, 1300),                           // living
+      ext('w5', 'north', 'window', 4750, 1600, 1100),                       // kitchen (x = −4750)
+      ext('w6', 'north', 'window', 2050, 600, 600, { sill: 1500 }),         // laundry (x = −2050)
+      ext('w7', 'north', 'window', -2450, 600, 600, { sill: 1500 }),        // bathroom (x = 2450)
+      ext('w8', 'east', 'window', 2550, 1200, 1300),                        // bedroom 3 (y = 2550)
+      ext('w9', 'east', 'window', -2550, 1000, 1300),                       // bedroom 2 (y = −2550)
+      opening('d3', 'i5', 'door', 0, 1000, 2100),                            // laundry, from the hall (y = 2550)
+      opening('d4', 'i6', 'door', 0, 1000, 2100),                            // bathroom, from the hall
+      opening('d5', 'i3', 'door', 375, 1000, 2100),                          // bedroom 3, from the corridor (x = 4300)
+      opening('d6', 'i1', 'door', -2650, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
+      opening('d7', 'i1', 'door', 1150, 1000, 2100),                         // bedroom 2 (x = 4300)
+      opening('d8', 'i10', 'door', 0, 800, 2100),                            // storage
+    ],
+    rooms: [
+      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [W.living, -Y], [W.living, W.cS], [W.hall, W.cS], [W.hall, W.cN], [W.kitchen, W.cN], [W.kitchen, Y], [-X, Y]] },
+      { id: 'r2', name: 'Hall', type: 'hall', poly: [[W.hall, W.cS], [W.store, W.cS], [W.store, W.cN], [W.bath, W.cN], [W.bath, Y], [W.hall, Y]] },
+      { id: 'r3', name: 'Laundry and heat pump', type: 'laundry', poly: [[W.kitchen, W.cN], [W.hall, W.cN], [W.hall, Y], [W.kitchen, Y]] },
+      { id: 'r4', name: 'Bathroom', type: 'bathroom', poly: [[W.bath, W.cN], [W.bed3, W.cN], [W.bed3, Y], [W.bath, Y]] },
+      { id: 'r5', name: 'Bedroom 3', type: 'bedroom', poly: [[W.bed3, W.cN], [X, W.cN], [X, Y], [W.bed3, Y]] },
+      { id: 'r6', name: 'Bedroom 1', type: 'bedroom', poly: [[W.living, -Y], [W.beds, -Y], [W.beds, W.cS], [W.living, W.cS]] },
+      { id: 'r7', name: 'Bedroom 2', type: 'bedroom', poly: [[W.beds, -Y], [X, -Y], [X, W.cS], [W.beds, W.cS]] },
+      { id: 'r8', name: 'Storage', type: 'storage', poly: [[W.store, W.cS], [X, W.cS], [X, W.cN], [W.store, W.cN]] },
+    ],
+  });
+  return p;
+}

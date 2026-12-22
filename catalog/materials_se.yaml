@@ -355,6 +355,27 @@ units:
     price_per_m2: 6000
     source: "indicative 2026"
     verify: true
+  window_passive:
+    name: "Window, passive-house level, triple glazed U ≈ 0.8, insulated frame (wood/aluminium)"
+    name_sv: "Fönster passivhusnivå 3-glas U 0,8 trä/aluminium"
+    price_base: 4000
+    price_per_m2: 6800
+    source: "indicative (Swedish window makers' price lists for U 0.7–0.8 windows, 2026)"
+    verify: true
+  patio_door_passive:
+    name: "Patio door (glazed), passive-house level, U ≈ 0.8, with frame"
+    name_sv: "Altandörr / parti passivhusnivå U 0,8 med karm"
+    price_base: 11000
+    price_per_m2: 7200
+    source: "indicative 2026"
+    verify: true
+  door_passive:
+    name: "Exterior door, passive-house level, U ≈ 0.8, with frame and three-point lock"
+    name_sv: "Ytterdörr passivhusnivå U 0,8 med karm och trepunktslås"
+    price_base: 16000
+    price_per_m2: 2500
+    source: "indicative 2026"
+    verify: true
   garage_door:
     name: "Sectional garage door (takskjutport), insulated panels, with tracks and opener"
     name_sv: "Takskjutport / sektionsport med skenor och öppnare"

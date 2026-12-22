@@ -34,3 +34,17 @@ export function span(bu) {
   const L = resolveLayers(bu);
   return [Math.min(...L.map((l) => l.p)), Math.max(...L.map((l) => l.q))];
 }
+
+/**
+ * The rules with the horizontal build-ups the project chose: the EPS under the slab (`building.foundation.eps`, mm)
+ * and the loose-fill on the ceiling of a cold attic (`building.roof.insulation`, mm), instead of the defaults of
+ * rules/framing.yaml. The same object when the project chose neither, so every default stays as it was.
+ * @param {any} project @param {any} rules
+ */
+export function projectRules(project, rules) {
+  const B = project?.building ?? {}, eps = B.foundation?.eps, ins = B.roof?.insulation, F = rules.framing;
+  if (eps == null && ins == null) return rules;
+  const house = eps == null ? F.house : { ...F.house, slab: { ...F.house.slab, eps_mm: Number(eps) } };
+  const roof = ins == null ? F.house_roof : { ...F.house_roof, ceiling: { ...F.house_roof.ceiling, insulation_mm: Number(ins) } };
+  return { ...rules, framing: { ...F, house, house_roof: roof } };
+}

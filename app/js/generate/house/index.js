@@ -20,10 +20,12 @@ import { tieStorey } from './tieroof.js';
 import { roomChecks } from './rooms.js';
 import { dormerFloorCheck } from './dormer.js';
 import { rad } from '../../core/geometry.js';
+import { projectRules } from '../../core/buildups.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
-export function generateHouse(project, rules, b) {
-  const B = project.building, H = B.wallHeight;
+export function generateHouse(project, rules0, b) {
+  const B = project.building, H = B.wallHeight, rules = projectRules(project, rules0);
+  insulationChoice(project, rules0, b);
   const plan = resolvePlan(project, rules, b);
   const pins = (project.pins ?? []).filter((p) => p && typeof p === 'object');
   const h = { project, rules, b, H, z: 0, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
@@ -280,6 +282,17 @@ function buildSteps(h) {
   const F = h.floor?.flight;
   if (F) b.step(`Stairs (trappa), after the plasterboard and before the flooring: cut the two limträ stringers ${F.stringer.section.replace('x', ' × ')} from the stair drawing (level cut on the floor, plumb cut at the top), mark the treads at ${F.rise.toFixed(1)} mm rise and ${F.going} mm going on their inside, glue and screw the cleats; set the stringers in the opening (angle brackets to the header and the floor), then the treads ${F.tread.t} × ${Math.round(F.tread.depth)} from the bottom up, screwed from below, and the child-safety strips; railing and handrail last. Check the rise from the finished floors first.`);
   b.step('Finishing: plasterboard on the walls (joints on studs, two layers where fire or wet rooms ask for it), interior doors, wet rooms by a certified installer (Säker Vatten / BKR), the electrical installation by an authorised electrician (see home_electrical_plans).');
+}
+
+/**
+ * The thicker slab insulation or ceiling the project chose (core/buildups.js projectRules): the EPS in whole layers of
+ * 100 mm within the edge elements that are sold, the loose-fill within what an installer blows into a cold attic.
+ */
+function insulationChoice(project, rules, b) {
+  const B = project.building, L = rules.framing.house.insulation_choice, eps = B.foundation?.eps, ins = B.roof?.insulation;
+  if (!L) return;
+  if (eps != null && (!(eps >= L.eps_mm[0] && eps <= L.eps_mm[1]) || eps % 100)) b.message('error', `Slab: ${eps} mm EPS – choose whole layers of 100 mm from ${L.eps_mm[0]} to ${L.eps_mm[1]} mm (edge elements are sold for these, ${L.source_short}).`, 'slab.eps');
+  if (ins != null && !(ins >= L.loose_fill_mm[0] && ins <= L.loose_fill_mm[1])) b.message('error', `Ceiling: ${ins} mm loose-fill – choose ${L.loose_fill_mm[0]}–${L.loose_fill_mm[1]} mm (${L.source_short}).`, 'roof.insulation');
 }
 
 /** Windows and doors of the house as bought units, priced by size. */

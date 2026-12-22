@@ -17,6 +17,11 @@ house:
     strip_depth_mm: 200
     strip_widths_mm: [300, 400, 500, 600, 800, 1000, 1200]
     pad_sizes_mm: [600, 800, 1000, 1200, 1500]
+  # a thicker slab insulation or ceiling chosen in the project (building.foundation.eps, building.roof.insulation):
+  # EPS in whole layers of 100 between 200 and 500 mm (edge elements – kantelement – are sold for 200–500 mm of EPS:
+  # Sundolitt and Jackon slab guides); loose-fill 300–800 mm in a ventilated cold attic (installers blow up to ± 800 mm;
+  # passive houses use 500–600, FEBY 18 examples). Practice, 2026-12-22.
+  insulation_choice: {eps_mm: [200, 500], loose_fill_mm: [300, 800], source_short: "practice: Sundolitt/Jackon, FEBY 18", verify: true}
   # crawl space (krypgrund): a ventilated crawl space under a timber floor – a foundation wall of lightweight
   # concrete blocks on a strip footing, a sill on sill seal, floor joists by calculation on the sill and, where the
   # span asks for it, on glulam beams on concrete piers; the ground covered with a moisture barrier and EPS
@@ -238,6 +243,16 @@ house_roof:
   # with an overhang at the front; width = centre to centre of the cheeks. Practice: Svenskt Trä Träguiden (takkupor),
   # AMA Hus; the engineer checks the trimmers and headers.
   dormer: {pitch: 7, covering: sheet_metal, width_mm: 2400, front_above_window_mm: 360, overhang_mm: 300, min_to_gable_mm: 600, min_between_mm: 1200, min_short_rafter_mm: 400, bolt_d: 12, bolt_spacing_mm: 800, source: "Svenskt Trä Träguiden (takkupa, växling av sparrar), AMA Hus 21, practice; sheet metal min pitch from product data", verify: true}
+  # Storage loft (*förvaringsvind*) in the cold attic over factory W trusses (roof.loft, generate/house/loft.js): a
+  # floor of 22 mm floor chipboard on joists along the ridge, truss to truss, on risers (*påbyggnad*) on the bottom
+  # chords, so the loose-fill runs on under the floor almost to its full depth; between the web feet (the third points
+  # of the bottom chord), clear of the webs; whole truss bays, the joists in one stock length. Reached by an insulated
+  # loft ladder (*vindstrappa*) in the ceiling of the bay next to the floor: noggins between the bottom chords at the
+  # ends of the hatch, a trimmer beside it, a hatch well (*sarg*) of OSB around it up to the top of the insulation.
+  # The truss maker designs the bottom chords for the floor and its imposed load (rules/structure.yaml imposed.loft).
+  # Practice: Svenskt Trä Träguiden (vindsbjälklag), truss makers' notes on storage over W trusses, Fakro product data
+  # (LWT: hatch 600 × 1200 for a ceiling up to 2800, U 0.51 W/m²K), 2026-12-22.
+  loft: {joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {id: loft_ladder, width_mm: 600, length_mm: 1200, U: 0.51, well: osb_12}, min_free_height_mm: 600, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
   # cold attic: ventilated at the eaves (both sides) and the gables
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true

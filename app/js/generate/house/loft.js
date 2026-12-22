@@ -1,0 +1,131 @@
+// A storage loft (*förvaringsvind*) in the cold attic over factory W trusses (`roof.loft`, rules
+// framing.house_roof.loft, docs/variants.md, Bungalow). The space a W truss leaves open is the triangle between its
+// two inner webs, which stand on the third points of the bottom chord and meet at the ridge; the floor goes there:
+//   - risers (*påbyggnad*) 45 × … on edge on the bottom chord of each truss over the floor, angle brackets to the
+//     chord, as deep as lets the joists and the floor reach the top of the loose-fill;
+//   - joists 45 × 220 along the ridge from truss to truss, c/c 600, in one stock length (whole bays), screwed to the
+//     risers; 22 mm floor chipboard on top. The loose-fill runs on under the floor;
+//   - a loft ladder with an insulated airtight hatch in the ceiling of the bay next to the floor: noggins between the
+//     bottom chords at the ends of the hatch, a trimmer beside it, a hatch well (*sarg*) of OSB around it up to the top
+//     of the insulation, the vapour barrier taped to the hatch frame.
+// The floor joists are checked (EN 1995-1-1, imposed load of a storage loft); the truss maker designs the bottom
+// chords for the floor – the truss order says so. Not yet: a loft over site-built trusses or on a plan with more than
+// one roof strip (errors), a floor over the whole attic, a loft in attic trusses (*vindsstol*).
+import { spacedPositions } from '../layout.js';
+import { underside } from './roofplan.js';
+import { sizeMember } from '../../structure/members.js';
+
+const TIMBER = '#d8b878';
+
+/**
+ * Check what the roof allows before anything is built. @param {any} h @param {any} R (prepareRoof)
+ * @returns {boolean} the loft can be built
+ */
+function allowed(h, R) {
+  const { b } = h;
+  if (R.ridgeBeam || R.tie) { b.message('error', 'Roof: a storage loft (vind) is built in the cold attic over trusses; under rafters the roof space is the heated room – choose trusses or remove the loft.', 'roof.loft'); return false; }
+  if (R.siteBuilt) { b.message('error', 'Roof: a storage loft over site-built trusses is not generated yet (their webs and gussets are sized without the floor); choose factory trusses, which the truss maker designs for the floor.', 'roof.loft'); return false; }
+  if (h.strips.length !== 1) { b.message('error', 'Roof: a storage loft is generated on a plan with one roof strip so far.', 'roof.loft'); return false; }
+  if (!h.project.heated) { b.message('error', 'Roof: a storage loft with an insulated hatch is for a heated house; an unheated building has an open roof space.', 'roof.loft'); return false; }
+  return true;
+}
+
+/**
+ * The storage loft: floor, risers, joists, the hatch with its trimming and well. Adds to `out.loft` what the energy
+ * calculation needs (the hatch, the floor area and the insulation under it).
+ * @param {any} h top storey (H at the top plate) @param {any} R @param {any} out the roof result
+ */
+export function buildLoft(h, R, out) {
+  const { b, H, rules, project } = h, cfg = project.building.roof.loft;
+  if (!cfg || !R.ok || !allowed(h, R)) return;
+  const L = R.HR.loft, T = R.HR.truss, S = rules.structure, A = R.A, s = h.strips[0];
+  const hb = Number(T.bottom_chord.split('x')[1]), tw = Number(T.web.split('x')[1]), [jt, jd] = L.joist.split('x').map(Number);
+  const ins = R.HR.ceiling.insulation_mm, D = s.c1 - s.c0, cm = (s.c0 + s.c1) / 2, zU = underside(s, H, R.tan);
+  const t1 = s.c0 + D / 3, t2 = s.c1 - D / 3, rise = zU(cm) - (H + hb);
+  // the inner web from its foot (t1, top of the chord) to the ridge: how far in from t1 it is at a height z
+  const webIn = (z) => ((z - (H + hb)) / rise) * (cm - t1) + tw / 2 / Math.sin(Math.atan2(rise, cm - t1)) + L.web_clear_mm;
+  // risers: the deepest that keeps the floor at or under the top of the insulation
+  const riser = [...L.riser_depths].reverse().find((r) => hb + r + jd <= ins);
+  if (!riser) { b.message('error', `Roof: a storage loft needs ${hb + L.riser_depths[0] + jd} mm of loose-fill at least (bottom chord, riser, joist); this ceiling has ${ins} mm.`, 'roof.loft'); return; }
+  const zR = H + hb + riser, zJ = zR + jd, zF = zJ + L.floor_mm;
+  const lo = t1 + webIn(zJ), hi = t2 - webIn(zJ), rLo = t1 + webIn(zR), rHi = t2 - webIn(zR);
+  if (hi - lo < 2 * L.joist_spacing_mm) { b.message('error', `Roof: the storage loft would be ${Math.round(hi - lo)} mm wide between the webs at ${Math.round(zF - H)} mm above the ceiling – a steeper roof or a wider house.`, 'roof.loft'); return; }
+  // the trusses as trusses() places them; the hatch in the bay that holds it, the floor over the bays beside it
+  const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
+  // the hatch: where the project puts it, else in the middle of the house; on a truss it goes to the nearest bay
+  const chosen = Array.isArray(cfg.hatch), [hx, hy] = chosen ? cfg.hatch : R.F.xy((s.a0 + s.a1) / 2, cm);
+  const [ha, hc] = R.F.ac([hx, hy]);
+  if (ha < s.a0 || ha > s.a1 || hc < s.c0 || hc > s.c1) { b.message('error', `Roof: the loft hatch at (${hx}, ${hy}) is outside the house.`, 'roof.loft'); return; }
+  const mid = (i) => (xs[i] + 45 + xs[i + 1]) / 2;
+  const g = xs.slice(0, -1).reduce((best, _, i) => (Math.abs(mid(i) - ha) < Math.abs(mid(best) - ha) ? i : best), 0);
+  if (chosen && !(ha >= xs[g] + 45 && ha <= xs[g + 1])) b.message('warning', `Roof: the loft hatch at (${hx}, ${hy}) is on a truss; it is drawn in the bay beside it (trusses ${g + 1}–${g + 2}) – move it there in the project.`, 'roof.loft');
+  const W = L.hatch.width_mm, Lh = L.hatch.length_mm, gap = xs[g + 1] - xs[g] - 45;
+  if (gap < W + 10 + 45) { b.message('error', `Roof: the loft hatch (${W} mm) does not fit between the trusses with its trimmer (${Math.round(gap)} mm).`, 'roof.loft'); return; }
+  const c0h = Math.max(lo, Math.min(hc - Lh / 2, hi - Lh)), c1h = c0h + Lh;
+  if (c1h > hi + 1 || c0h < lo - 1) { b.message('error', `Roof: the loft hatch (${Lh} mm) does not fit between the webs (${Math.round(hi - lo)} mm).`, 'roof.loft'); return; }
+  const bays = cfg.bays ?? L.bays, east = g + 1 + bays <= xs.length - 1 && cfg.side !== 'west';
+  const k0 = east ? g + 1 : g - bays, k1 = k0 + bays;
+  if (k0 < 0 || k1 > xs.length - 1) { b.message('error', `Roof: ${bays} bays of storage floor do not fit beside the hatch between the gables.`, 'roof.loft'); return; }
+  const a0 = xs[k0], a1 = xs[k1] + 45, maxL = b.cat.maxLengthOf('structural', L.joist);
+  if (a1 - a0 > maxL) { b.message('error', `Roof: the loft joists would be ${Math.round(a1 - a0)} mm, longer than the stock (${maxL} mm); fewer bays (roof.loft.bays).`, 'roof.loft'); return; }
+
+  // the joists by calculation: truss to truss, the storage load of the loft (EN 1991-1-1 cat. A, Boverket)
+  const I = S.imposed.loft, Lj = xs[k0 + 1] - xs[k0];
+  const jr = sizeMember({ S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [{ kind: 'solid', width: jt, depth: jd, section: L.joist, groups: ['structural'], cls: 'C24' }], L: Lj, load: { g: I.g, q: I.q, width: L.joist_spacing_mm }, limit: S.deflection.joist, bearing: 45, support: 'the risers' });
+  b.strength.push({ kind: 'beam', member: 'Loft floor joists', section: `${L.joist.replace('x', ' × ')} C24 c/c ${L.joist_spacing_mm}`, span: Lj, load: jr.load, ok: jr.ok, utilisation: jr.result.utilisation, governs: jr.result.governs, checks: jr.result.checks });
+  if (!jr.ok) b.message('error', `Strength: loft floor joists ${L.joist} c/c ${L.joist_spacing_mm} reach ${Math.round(jr.result.utilisation * 100)} % in ${jr.result.governs}.`, 'strength.roof');
+
+  b.begin('Storage loft (förvaringsvind)', `${bays} truss bays, floor ${Math.round(hi - lo)} mm wide at ${Math.round(zF - H)} mm above the ceiling`);
+  const fr = { groups: ['structural'], origin: 'rule:house_roof.loft' };
+  const cs = spacedPositions(lo, hi, jt, L.joist_spacing_mm);
+  for (let k = k0; k <= k1; k++) {
+    const a = xs[k];
+    A.box('Loft riser (påbyggnad)', `45x${riser}`, [a, rLo, H + hb], [a + 45, rHi, zR], { ...fr, element: `loft/riser/${k}` });
+    // a nail plate on each face at each end and in the middle, over the joint of riser and chord (the riser stands on
+    // the 45 mm chord, so no angle bracket finds a seat)
+    for (const c of [rLo + 100, (rLo + rHi) / 2, rHi - 100]) for (const f of [a - 1, a + 46]) b.hardware({ id: 'nail_plate', pos: A.p(f, c, H + hb), n: R.F.along, axis: R.F.across, size: [160, 100, 1], label: 'nail plate', note: 'loft riser – truss bottom chord, each face' });
+  }
+  cs.forEach((c, j) => {
+    A.box('Loft floor joist', L.joist, [a0, c, zR], [a1, c + jt, zJ], { ...fr, element: `loft/joist/${j}` });
+    for (let k = k0; k <= k1; k++) A.screw([xs[k] + 22.5, c + jt / 2, zJ - 1], [0, 0, -1], { through: jd, receive: riser, penetration: 60, type: 'structural_screw_8', label: 'loft joist – riser' });
+  });
+  const floorA = ((a1 - a0) * (hi - lo)) / 1e6;
+  b.shape({ name: 'Loft floor: floor chipboard 22', poly: [[a0, lo, zJ], [a1, lo, zJ], [a1, hi, zJ], [a0, hi, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' });
+  b.quantity(L.floor, floorA, `loft floor ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the joists`);
+  b.end();
+
+  // the hatch: noggins at its ends between the bottom chords, a trimmer beside it, the well, the ladder unit
+  b.begin('Loft hatch (vindslucka)', `${W} × ${Lh} in the bay of trusses ${g + 1}–${g + 2}, a loft ladder`);
+  const ga = xs[g] + 45, gb = xs[g + 1], ta = ga + W + 10;
+  for (const [c, n, out] of [[c0h - 45, 'start', -1], [c1h, 'end', 1]]) {
+    A.box('Hatch noggin (nogging)', T.bottom_chord, [ga, c, H], [gb, c + 45, H + hb], { ...fr, element: `loft/noggin/${n}` });
+    // an angle bracket in each inner corner of noggin and chord, on the side away from the hatch
+    const cf = out < 0 ? c : c + 45;
+    for (const [a, sd] of [[ga, 1], [gb, -1]]) b.angleBracket({ c: A.p(a, cf, H + hb / 2), nA: A.d(sd, 0, 0), nB: A.d(0, out, 0), note: 'hatch noggin – truss bottom chord' });
+  }
+  A.box('Hatch trimmer', T.bottom_chord, [ta, c0h, H], [ta + 45, c1h, H + hb], { ...fr, element: 'loft/trimmer' });
+  for (const [c, d] of [[c0h - 44, 1], [c1h + 44, -1]]) A.screw([ta + 22.5, c, H + hb / 2], [0, d, 0], { through: 45, receive: 400, penetration: 60, type: 'structural_screw_6', label: 'hatch noggin – trimmer' });
+  // the well: four OSB sides standing on the chord, the trimmer and the noggins, flush with the opening, from their
+  // top up to the top of the insulation
+  const z0w = H + hb, wellH = ins - hb, t = 12;
+  const panel = (p, q, n) => b.shape({ name: 'Hatch well (sarg), OSB', poly: [[...p, z0w], [...q, z0w], [...q, H + ins], [...p, H + ins]].map(([a, c, z]) => A.p(a, c, z)), n: A.d(...n, 0), axis: [0, 0, 1], t, colour: '#c9a96b', layer: 'sheets' });
+  panel([ga - t, c0h - t], [ga - t, c1h + t], [1, 0]);
+  panel([ta, c0h - t], [ta, c1h + t], [1, 0]);
+  panel([ga, c0h - t], [ta, c0h - t], [0, 1]);
+  panel([ga, c1h], [ta, c1h], [0, 1]);
+  b.shape({ name: 'Loft ladder hatch', poly: [[ga, c0h, H - 41], [ga + W, c0h, H - 41], [ga + W, c1h, H - 41], [ga, c1h, H - 41]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 66, colour: '#8a6d4a', layer: 'sheets', hardware: { id: L.hatch.id, label: 'loft ladder' } });
+  b.quantity(L.hatch.well, (2 * (W + 10 + Lh) * wellH) / 1e6, `hatch well (sarg) around the loft hatch, ${wellH} mm high: keeps the loose-fill back`);
+  b.item(L.hatch.id, 1, `in the ceiling at (${Math.round(hx)}, ${Math.round(hy)}), the vapour barrier taped to its frame`);
+  b.end();
+
+  // the hatch opens into a room: no wall under it (its top plate would be in the way)
+  const [x0, y0] = R.F.xy(ga - 50, c0h - 50), [x1, y1] = R.F.xy(ga + W + 50, c1h + 50), bx = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+  const hit = h.walls.filter((w) => !w.exterior && [0, 1].every((k) => Math.max(w.a[k], w.b[k]) >= bx[k] && Math.min(w.a[k], w.b[k]) <= bx[k + 2]));
+  if (hit.length) b.message('warning', `Roof: the loft hatch lands on wall ${hit.map((w) => w.id).join(', ')} – move it into a room (roof.loft.hatch, the hall is usual).`, 'roof.loft');
+  const free = zU(cm) - zF;
+  if (free < L.min_free_height_mm) b.message('warning', `Roof: the storage loft has only ${Math.round(free)} mm free height under the ridge (≥ ${L.min_free_height_mm} mm for a loft one can use, Boverket category A) – a steeper roof.`, 'roof.loft');
+  b.message('info', `Storage loft: ${floorA.toFixed(1)} m² of floor (${Math.round(a1 - a0)} × ${Math.round(hi - lo)} mm) between the webs, ${Math.round(free)} mm free height under the ridge; joists ${L.joist.replace('x', ' × ')} c/c ${L.joist_spacing_mm} on risers 45 × ${riser}, ${Math.round(jr.result.utilisation * 100)} % (${jr.result.governs}); loft ladder ${W} × ${Lh} in the ceiling.`, 'roof.loft');
+  b.infoLine('Truss order, storage loft', `trusses ${k0 + 1}–${k1 + 1}: a storage floor on the bottom chords between the web feet, ${Math.round(lo - s.c0)}–${Math.round(hi - s.c0)} mm from the eaves wall: floor ${I.g} kN/m² + imposed qk ${I.q} kN/m², Qk ${I.Q} kN (storage loft, Boverket category A); trusses ${g + 1}–${g + 2}: the hatch between them. The truss maker designs the bottom chords for it.`);
+  b.step(`Storage loft: risers 45 × ${riser} on the bottom chords of trusses ${k0 + 1}–${k1 + 1} with angle brackets, joists ${L.joist.replace('x', ' × ')} along the ridge, floor chipboard; noggins, trimmer and the hatch well for the loft ladder – before the loose-fill is blown in.`);
+  out.loft = { hatch: { A: (W * Lh) / 1e6, U: L.hatch.U }, floor: floorA, insulation: zJ - H, free, riser, bays };
+}

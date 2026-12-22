@@ -89,6 +89,7 @@ items:
   stair_straight:   {name: "Straight stair, pine, ready to fit, 13–15 steps, with handrail", name_sv: "Rak trappa furu, färdig att montera, med handledare", price_each: 14900, source: "indicative (Bauhaus / Hornbach trappor 2026)", verify: true}
   railing_indoor:   {name: "Railing around a stairs opening or along a stair, pine, 900 high, per m", name_sv: "Trappräcke / galleri furu 900 mm, per m", price_each: 1290, source: "indicative (Bauhaus 2026)", verify: true}
   stair_handrail:   {name: "Handrail (ledstång) pine on wall brackets, per m", name_sv: "Ledstång furu med väggkonsoler, per m", price_each: 249, source: "indicative (Bauhaus / Byggmax 2026)", verify: true}
+  loft_ladder:      {name: "Loft ladder with an insulated airtight hatch (vindstrappa), 600 × 1200, U ≈ 0.5 (e.g. Fakro LWT)", name_sv: "Vindstrappa med isolerad lucka 60×120, U 0,5 (t.ex. Fakro LWT)", price_each: 6490, source: "indicative (Fakro LWT, Bauhaus/Byggmax 2026)", verify: true}
   expansion_bolt:   {name: "Expansion anchor M10 × 80 for concrete", name_sv: "Expanderbult M10x80", price_each: 12, source: "indicative", verify: true}
 
 # Windows and doors as bought units (rough opening = unit + 20 mm). Indicative prices for outbuilding products.

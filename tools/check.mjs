@@ -22,7 +22,7 @@ const PENDING = {
 const pendingSeen = new Set(), notes = [];
 const pending = (t, m) => { if (!(PENDING[t] ?? []).includes(m.code)) return false; pendingSeen.add(`${t}|${m.code}`); notes.push(`${t}: [${m.type}] ${m.text}`); return true; };
 // every template (the variants of phase 9 too) must be right without adjustments
-for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie]]) {
+for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie], ['bungalow with a storage loft, Torsby', project.bungalowTorsby]]) {
   const def = run(make(), cat, rules);
   for (const m of def.model.messages) if (m.type !== 'info' && !pending(make.name, m)) fails.push(`${name}: [${m.type}] ${m.text}`);
 }
@@ -196,12 +196,32 @@ for (const sk of [1.0, 2.0]) {
   if (run(p8, cat, rules).model.messages.some((m) => m.code === 'rooms.doorWidth' && /upper storey/.test(m.text))) fails.push('rooms: an 8M door on the upper storey is reported (only the entrance storey needs the free passage, BFS 2024:12 2 kap. 12 §)');
   if (ref((p, B) => { p.heated = false; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fails.push('rooms: an unheated building is asked for an accessible bathroom');
   if (codes((p) => { p.building.rooms.find((r) => r.type === 'bathroom').type = 'laundry'; }).filter((c) => c === 'rooms.bathroomEntrance').length !== 1) fails.push('rooms: a two-storey home with its only bathroom upstairs is not reported once (rooms.bathroomEntrance)');
-  for (const t of ['referenceHouse', 'attefallshus', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie']) {
+  for (const t of ['referenceHouse', 'attefallshus', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'bungalowTorsby']) {
     const m = run(project[t](), cat, rules).model.messages.filter((x) => /^rooms\./.test(x.code) && !(PENDING[t] ?? []).includes(x.code));
     if (m.length) fails.push(`rooms: the ${t} template is not clean: ${m[0].text}`);
   }
 }
 for (const [t, cs] of Object.entries(PENDING)) for (const c of cs) if (!pendingSeen.has(`${t}|${c}`)) fails.push(`PENDING in check.mjs: ${t} no longer gives ${c} – remove the entry`);
+// the storage loft over factory trusses (loft.js, docs/variants.md, Bungalow): floor, risers, joists, the hatch and
+// its trimming, the joists checked; the hatch and the floor in the energy balance; from light to heavy snow without an
+// error; a loft under rafters or over site-built trusses, a hatch on a wall and a thinner EPS than a layer are reported
+{
+  const r = run(project.bungalowTorsby(), cat, rules).model;
+  for (const n of ['Loft riser (påbyggnad)', 'Loft floor joist', 'Hatch noggin (nogging)', 'Hatch trimmer']) if (!r.parts.some((d) => d.name === n)) fails.push(`storage loft: no ${n}`);
+  if (!r.items.some((x) => x.id === 'loft_ladder') || !r.strength.some((x) => x.member === 'Loft floor joists')) fails.push('storage loft: no loft ladder or the joists are not checked');
+  if (!['Loft hatch', 'Ceiling under the storage loft floor'].every((n) => r.physics.elements.some((e) => e.name === n))) fails.push('storage loft: the hatch or the floor is not in the energy balance');
+  if (!r.info.some((i) => i.label === 'Truss order, storage loft')) fails.push('storage loft: the truss order does not give the storage load');
+  for (const sk of [1.5, 2.5, 4.5]) { const p = project.bungalowTorsby(); p.site.snowLoad = sk; for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fails.push(`bungalow, sk ${sk}: [${m.type}] ${m.text}`); }
+  const loftCase = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
+  for (const [name, f, type, code] of [
+    ['under rafters on a ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }, 'error', 'roof.loft'],
+    ['over site-built trusses', (p) => { p.building.roof.structure = 'site_truss'; }, 'error', 'roof.loft'],
+    ['with its hatch on a wall', (p) => { p.building.roof.loft.hatch = [1250, 2500]; }, 'warning', 'roof.loft'],
+    ['on 250 mm EPS', (p) => { p.building.foundation.eps = 250; }, 'error', 'slab.eps'],
+  ]) if (!loftCase(f).some((m) => m.type === type && m.code === code)) fails.push(`storage loft ${name}: not reported (${code})`);
+  const q = project.referenceHouse(); q.building.roof.loft = { hatch: [-1000, -700] };   // in the hall
+  for (const m of run(q, cat, rules).model.messages) if (m.type !== 'info') fails.push(`reference house with a loft: [${m.type}] ${m.text}`);
+}
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
 {
