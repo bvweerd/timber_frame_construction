@@ -162,7 +162,7 @@ house:
     # room for the hands, furniture along one side) is practice after SS 91 42 21 (not read). The free passage of a
     # side-hung door is its rough opening less the frame (karm) and the leaf at 90°: about 110 mm (a 9M door in a
     # 900–920 opening gives ± 0.79 m, an 8M door ± 0.69 m; practice, door makers' tables). Exempt by law: a
-    # fritidshus with at most two dwellings (PBL 8 kap. 6 §) – not modelled, the warning says so.
+    # fritidshus with at most two dwellings (PBL 8 kap. 6 §): settings.holidayHome leaves these checks out.
     hall_types: [hall, entrance]
     hall_min_width_mm: 1200
     turning_circle_mm: 1300

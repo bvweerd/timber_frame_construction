@@ -34,6 +34,7 @@ export const checks = [
       const p8 = project.twoStorey(); p8.building.storeys[0].openings.find((o) => o.id === 'd15').width = 800;
       if (run(p8, cat, rules).model.messages.some((m) => m.code === 'rooms.doorWidth' && /upper storey/.test(m.text))) fail('rooms: an 8M door on the upper storey is reported (only the entrance storey needs the free passage, BFS 2024:12 2 kap. 12 §)');
       if (ref((p, B) => { p.heated = false; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: an unheated building is asked for an accessible bathroom');
+      if (ref((p, B) => { p.settings.holidayHome = true; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: a holiday home is asked for an accessible bathroom');
       if (codes((p) => { p.building.rooms.find((r) => r.type === 'bathroom').type = 'laundry'; }).filter((c) => c === 'rooms.bathroomEntrance').length !== 1) fail('rooms: a two-storey home with its only bathroom upstairs is not reported once (rooms.bathroomEntrance)');
       for (const t of ['referenceHouse', 'annex', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'bungalowTorsby']) {
         const m = run(project[t](), cat, rules).model.messages.filter((x) => /^rooms\./.test(x.code) && !(PENDING[t] ?? []).includes(x.code));

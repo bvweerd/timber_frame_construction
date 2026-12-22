@@ -29,7 +29,6 @@ export function stability(h, roof, members) {
     // wind on the walls from the base of this storey up, and on the roof
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
-  b.message('info', 'Racking: each sheathed panel also has to be held down at its ends (EN 1995-1-1 9.2.4.2 (method A) assumes it): the weight of the roof, floor and walls does part of it, hold-down straps the rest. The app does not calculate the hold-down; the structural engineer does.', 'strength.racking');
   uplift(top, q, gd);
   b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${zr.toFixed(1)} m) = ${q.qp.toFixed(2)} kN/m² (BFS 2024:6 4 kap. 38 §)`);
 }
@@ -98,6 +97,20 @@ function panels(h, wall, min) {
   return pieces.filter(([a, c]) => c - a >= min).map(([a, c]) => c - a);
 }
 
+/**
+ * The pull at the ends of the sheathed panels of one direction (EN 1995-1-1 9.2.4.2 (method A): F = Fv · h / b), the wind
+ * shared over the panels by their capacity, less the weight that stands on the panel (0.9 × permanent, half at each end).
+ * @param {any} h storey @param {{ wall: any, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
+ */
+export function holdDown(h, list, Fd) {
+  const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0), H = h.H / 1000;
+  return list.map(({ wall, p, r }) => {
+    const roof = () => (loads.gRoof * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
+    const g = (h.lineLoads ? h.lineLoads(wall)?.G ?? 0 : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
+    return { wall: wall.id, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 };
+  }).reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity });
+}
+
 /** Racking per direction: wind on the building against the sheathed walls along it; sliding against the anchors. */
 function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) {
   const { b, rules, H } = h, S = rules.structure, W = S.wind, RK = S.racking, upper = !!h.onFloor;
@@ -118,13 +131,14 @@ function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) 
     const along = (h.existing ?? []).find((w) => Math.abs(dir === 'x' ? w.u[0] : w.u[1]) > 0.5);
     if (along) { b.message('info', `Racking, wind along ${dir}: ${Fd.toFixed(1)} kN (design) goes into the existing building along wall ${along.id}; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.`, 'strength.racking'); continue; }
     let R = 0, bolts = 0, room = 0;
+    /** @type {{ wall: any, p: number, r: number }[]} */ const braced = [];
     const b0 = H / 2, A = S.anchors;
     for (const wall of h.walls) {
       if (Math.abs(dir === 'x' ? wall.u[0] : wall.u[1]) < 0.5) continue;
       const fs = rackingSheets(wall.layers).map((l) => perM(l.material)).sort((p, q2) => q2 - p);
       const faces = (fs[0] ?? 0) + fs.slice(1).reduce((a, c) => a + RK.other_face * c, 0);
       const ps = panels(h, wall, S.racking.min_panel_mm);
-      for (const p of ps) R += (p / 1000) * Math.min(1, p / b0) * faces;
+      for (const p of ps) { const r = (p / 1000) * Math.min(1, p / b0) * faces; R += r; if (r > 0) braced.push({ wall, p, r }); }
       // the ground storey slides on its anchor bolts, an upper storey on the screws through its bottom plates into the rim
       if (wall.exterior) bolts += upper ? Math.floor((wall.len - 250) / (h.onFloor.spacing ?? 600)) + 1 : Math.max(2, Math.ceil(wall.len / rules.framing.house.anchor_spacing_mm) + 1);
       room += Math.floor(ps.reduce((a, c) => a + c, 0) / 300);          // at most one bolt per 300 mm of closed wall
@@ -141,6 +155,9 @@ function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) 
       [{ check: 'racking: sheathed wall panels', ref: 'EN 1995-1-1 9.2.4.2, Gyproc', value: r2(Fd), limit: r2(R), u: R > 0 ? Fd / R : 9, unit: 'kN' },
         { check: upper ? 'sliding: screws of the bottom plates into the rim joist' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(bolts * perBolt), u: Fd / (bolts * perBolt), unit: 'kN' }],
       `${h.project.heated && h.project.building.sheathing !== 'osb' ? 'choose OSB on the studs (Bracing of the exterior walls), ' : ''}more closed wall along that direction or more anchor bolts – ask the engineer.`, 'strength.racking');
+    const pull = holdDown(h, braced, Fd), place = `wind along ${dir}${label}`;
+    if (pull.T > 0) b.message('info', `Hold-down, ${place}: the ends of the sheathed panels are pulled up with at most ${pull.T.toFixed(1)} kN (wall ${pull.wall}, a panel of ${Math.round(pull.p)} mm; EN 1995-1-1 9.2.4.2 (method A), the weight on it taken off${label.includes('ground') ? '; the pull of the storey above comes on top' : ''}). Hold-down straps or anchors at the panel ends carry it: they are not on the shopping list, the structural engineer chooses them.`, 'strength.holdDown');
+    else if (braced.length) b.message('info', `Hold-down, ${place}: the weight on the sheathed panels is more than the pull at their ends (EN 1995-1-1 9.2.4.2 (method A)${label.includes('ground') ? ', without the pull of the storey above' : ''}).`, 'strength.holdDown');
   }
 }
 
