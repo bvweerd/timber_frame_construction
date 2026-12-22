@@ -266,8 +266,15 @@ chooses them.
   gap over them stays open for the ventilation of the attic. The truss drawing dimensions the heel and the cut list
   has the posts and diagonals. Heights 300–900 mm (`site_truss.heel` in rules/structure.yaml, `verify`): above 900
   the posts would need bracing out of the truss plane; a heel too low for a post over the bottom chord, or a diagonal
-  that would reach past the third point (a short span), is an error. A heel set with factory trusses is reported (the
-  truss maker delivers raised heels on order) and not drawn.
+  that would reach past the third point (a short span), is an error.
+  *Factory trusses* take the same setting since 2026-12-22: the whole roof is lifted, a heel post and a heel diagonal
+  are drawn at each end and the truss order names the heel; the truss maker designs it.
+- **The eaves of every truss roof.** The loose-fill thins out under the top chords. The app gives its depth over the
+  inside of the eaves walls (reference house: 86 of 500 mm with an ordinary heel, 486 with a heel of 400), names the
+  heel for the full depth, and counts the thin strip as an element of its own in the energy balance (its mean U; in
+  the check of an extension against BBR 9:92 area-weighted with the rest of the ceiling). The templates keep the
+  ordinary heel: with 400 mm the attefallshus and the garage pass the 4.0 m ridge height, and the taller gables take
+  the racking along y to 102 % (reference house, open coast) and 105 % (two storeys).
 - **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
   pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
 

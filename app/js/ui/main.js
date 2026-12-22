@@ -71,6 +71,7 @@ const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100
 const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); form(); update(); };
 const editor = new PlanEditor($('#tab-edit'), { project: () => project, rules, t, change, commit: () => { form(); update(); } });
 
+let replacing = false;   // the form is being replaced (its change events are ignored)
 /**
  * Rebuild the form, keeping the field that has the focus (and its caret) and the scroll position: the form is
  * rebuilt only when a choice changes which fields show.
@@ -80,7 +81,8 @@ function form() {
   const key = host.contains(active) ? fieldKey(active) : null, scroll = host.scrollTop;
   let caret = null;
   try { caret = key && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch { caret = null; }
-  buildForm();
+  replacing = true;
+  try { buildForm(); } finally { replacing = false; }
   host.scrollTop = scroll;
   labelLoadBearing();
   const el = /** @type {HTMLInputElement | null} */ (key ? host.querySelector(key) : null);
@@ -162,7 +164,7 @@ function buildForm() {
     ${B.roof.structure === 'rafter_tie' ? `<label class="check" title="${t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation')}"><input type="checkbox" data-path="building.roof.collar" ${B.roof.collar ? 'checked' : ''}> ${t('Collar ties (hanbjälkar)')}</label>` : ''}
     ${B.roof.structure === 'rafter_tie' && B.roof.collar ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
     ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
-    ${B.roof.structure === 'site_truss' ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
+    ${['site_truss', 'trusses', undefined].includes(B.roof.structure) ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
     ${(B.roof.structure ?? 'trusses') === 'trusses' || B.roof.structure === 'site_truss' ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
     ${(B.roof.structure ?? 'trusses') === 'trusses' ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
@@ -383,7 +385,10 @@ function showTab(name) {
 /** Number and text fields: their run waits a moment (`later`), and quick steps of one field are one undo step. */
 const TYPED = (el) => el.tagName === 'INPUT' && /^(number|text)$/.test(el.type);
 let lastTyped = null;
+// replacing the form while a field in it has the focus fires its change event: it belongs to the old form and must not
+// write the old value into the project that was just loaded (a template, an undo)
 $('#form').addEventListener('change', (e) => {
+  if (replacing) return;
   const el = /** @type {HTMLInputElement} */ (e.target);
   const sameField = TYPED(el) && timer && lastTyped === el;
   lastTyped = TYPED(el) ? el : null;

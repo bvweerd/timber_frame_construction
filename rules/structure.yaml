@@ -111,8 +111,9 @@ header:
   max_jacks: 3
   # plies of a solid header made on site (building.headers or an opening's header: solid): 2, then 3 or 4 screwed
   # together, as many as fit in the frame layer (3 × 45 = 135 in a 145 layer, 4 × 45 = 180 in a 195 layer); auto tries
-  # them too before glulam, so glulam is bought only where no solid header passes (practice: built-up headers of sawn
-  # timber, Svenskt Trä Träguiden; a lesson of the bungalow built by its owner)
+  # them too before glulam, so glulam is bought only where no solid header passes (practice, not
+  # looked up in a handbook, 2026-12-22: the plies are assumed to share the load evenly, screwed c/c 300 in two rows –
+  # verify: true, the structural engineer checks the connection; a lesson of the bungalow built by its owner)
   max_plies: 4
 
 # studs under a post (ridge beam, a post from the upper storey): at least as many as the post is deep / 45, more until

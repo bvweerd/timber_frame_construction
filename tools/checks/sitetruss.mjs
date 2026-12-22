@@ -24,11 +24,19 @@ export const checks = [
       if (!r.layout.trusses?.[0]?.heel) fail(`${name}, raised heel: not on the truss drawing`);
     }
   }],
-  ['raised heel out of range or on factory trusses', (fail, ctx) => {
-    for (const [heel, structure, type] of [[200, 'site_truss', 'error'], [1000, 'site_truss', 'error'], [450, 'trusses', 'info']]) {
+  ['raised heel out of range, or on a roof without trusses', (fail, ctx) => {
+    for (const [heel, structure, type] of [[200, 'site_truss', 'error'], [1000, 'site_truss', 'error'], [200, 'trusses', 'error'], [450, 'ridge_beam', 'info']]) {
       const p = project.referenceHouse(); p.building.roof.structure = structure; p.building.roof.heel = heel;
       if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.heel' && m.type === type)) fail(`raised heel ${heel} on ${structure}: no ${type} message`);
     }
+    // factory trusses ordered with a raised heel (a lesson of the bungalow): heel posts drawn, the order names it, the
+    // loose-fill over the eaves walls nearly full and the thin eaves strip smaller in the energy balance
+    const p0 = project.referenceHouse(), p1 = project.referenceHouse(); p1.building.roof.heel = 400;
+    const [m0, m1] = [p0, p1].map((p) => run(p, cat, rules).model);
+    const strip = (m) => m.physics.elements.find((e) => /at the eaves/.test(e.name))?.A ?? 0;
+    if (!m1.shapes.some((d) => d.name === 'Truss heel post') || !m1.shapes.some((d) => d.name === 'Truss heel diagonal') || !m1.shapes.some((d) => /^Heel cladding/.test(d.name)) || !m1.info.some((i) => /Truss order/.test(i.label) && /raised heel 400/.test(i.value))) fail('factory trusses with a raised heel: no heel posts, diagonals or cladding over them, or not in the truss order');
+    if (!m0.messages.some((m) => m.code === 'roof.eavesInsulation') || m1.messages.some((m) => m.code === 'roof.eavesInsulation')) fail('factory trusses: the thin loose-fill at the eaves is not reported without a heel (or still with one)');
+    if (!(strip(m0) > 2 * strip(m1))) fail(`factory trusses: the eaves strip in the energy balance does not shrink with the heel (${strip(m0).toFixed(1)} → ${strip(m1).toFixed(1)} m²)`);
   }],
 ];
 // site-built trusses (docs/variants.md): from light to heavy snow without an error; only the message that the

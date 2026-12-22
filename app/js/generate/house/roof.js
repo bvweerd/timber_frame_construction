@@ -16,7 +16,7 @@ import { wallAbove } from './storey.js';
 import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
-import { SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
+import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
 import { buildLoft } from './loft.js';
 
 const TIMBER = '#d8b878';
@@ -40,9 +40,14 @@ export function prepareRoof(h) {
   const ext = h.walls.find((w) => w.exterior);
   R.lift = R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
   // site-built trusses with a raised heel (sitetruss.js): the whole roof is lifted by the heel at the wall line
-  R.heel = R.siteBuilt ? roof.heel ?? 0 : 0;
+  // a raised heel: site-built trusses (sitetruss.js) or factory trusses ordered with it (the truss maker designs the
+  // heel; drawn as a heel post at each end) – the whole roof is lifted by the heel at the wall line
+  const trussed = R.siteBuilt || (!R.ridgeBeam && !R.tie);
+  R.heel = trussed ? roof.heel ?? 0 : 0;
   if (R.heel > 0) R.lift = R.heel;
-  else if ((roof.heel ?? 0) > 0) b.message('info', `Roof: a raised heel of ${roof.heel} mm is designed for site-built trusses only; this roof is drawn without it (factory trusses with a raised heel are ordered from the truss maker).`, 'roof.heel');
+  else if ((roof.heel ?? 0) > 0) b.message('info', `Roof: a raised heel of ${roof.heel} mm is for trusses only; this roof is drawn without it.`, 'roof.heel');
+  const HF = rules.structure.site_truss.heel;
+  if (trussed && !R.siteBuilt && R.heel > 0 && (R.heel < HF.min_mm || R.heel > HF.max_mm)) { b.message('error', `Trusses: a raised heel of ${R.heel} mm – choose 0 (none) or ${HF.min_mm}–${HF.max_mm} mm (practice, rules site_truss.heel; higher heels need bracing out of the truss plane).`, 'roof.heel'); R.ok = false; }
   if (R.tie) prepareTie(h, R, h.levels?.[0]?.floor);
   else if (!R.ridgeBeam) {
     const T = HR.truss;
@@ -473,7 +478,14 @@ function trusses(h, R, g) {
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
   xs.forEach((a, i) => {
     const gable = (i === 0 && exposed[0]) || (i === xs.length - 1 && exposed[1]);
-    shape('Truss bottom chord', a, [[s.c0, H], [s.c1, H], [s.c1 - hb / R.tan, H + hb], [s.c0 + hb / R.tan, H + hb]]);
+    if (R.lift > 0) {
+      // raised heel: the bottom chord full length, at each end a heel post up to the top chord and a diagonal from its
+      // top down to the bottom chord (a post alone is a mechanism, rules site_truss.heel); the truss maker designs it
+      const HL = rules.structure.site_truss.heel, run = Math.max(HL.diagonal_min_run_mm, HL.diagonal_run * (R.heel - hb));
+      for (const [e, d] of [[s.c0 + hb / 2, 1], [s.c1 - hb / 2, -1]]) bar('Truss heel diagonal', a, [e, zU(e) - tw / 2], [e + d * run, H + hb]);
+      shape('Truss bottom chord', a, [[s.c0, H], [s.c1, H], [s.c1, H + hb], [s.c0, H + hb]]);
+      for (const [c0, c1] of [[s.c0, s.c0 + hb], [s.c1 - hb, s.c1]]) shape('Truss heel post', a, [[c0, H + hb], [c1, H + hb], [c1, zU(c0 === s.c0 ? c0 : c1)], [c0, zU(c0 === s.c0 ? c0 : c1)]]);
+    } else shape('Truss bottom chord', a, [[s.c0, H], [s.c1, H], [s.c1 - hb / R.tan, H + hb], [s.c0 + hb / R.tan, H + hb]]);
     for (const sd of [-1, 1]) {
       const ce = sd < 0 ? s.c0 - cE : s.c1 + cE;
       shape('Truss top chord', a, [[ce, zU(ce)], [cm, zU(cm)], [cm, zU(cm) + R.hT / R.ca], [ce, zU(ce) + R.hT / R.ca]]);
@@ -487,9 +499,10 @@ function trusses(h, R, g) {
     const span = Math.round(D), note = `roof strip ${s.id + 1}: span ${span} mm (outside of the framing)${mid}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}`;
     b.unit(gable ? 'gable_truss' : 'roof_truss', span, 1000, note, `span ${span} mm, ${R.pitch}°`);
   });
+  if (R.heel > 0) heelCladding(h, R, g, R.heel, xs.length);   // wind barrier and cladding on over the heel posts
   const L = h.loads;
   const midNote = s.mid != null ? `, on an interior support (mellanstöd): wall ${s.midWall}, ${Math.round(s.mid - s.c0)} mm from the eaves (two spans; the support carries ${(tributary(h.walls.find((w) => w.id === s.midWall), h.strips, R.roof, rules.framing.roof) / 1000).toFixed(2)} m of roof)` : '';
-  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (W), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (W), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm${R.lift > 0 ? `, raised heel ${R.heel} mm (underside of the top chord above the top plate at the outside of the framing)` : ''}, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
 }
 
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */
@@ -759,9 +772,17 @@ function ceiling(h, R, out) {
     const under = out.loft ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
     b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
     // a raised heel: the depth of the insulation over the inside face of the eaves wall (50 mm under the top chords)
-    if (R.heel > 0) {
-      const at = (lift) => Math.round(Math.max(0, Math.min(C.insulation_mm, hi * R.tan + lift - 50 / R.ca)));
-      b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls with the raised heel of ${R.heel} mm (${at(0)} mm without it); full depth ${Math.round(Math.max(0, (C.insulation_mm + 50 / R.ca - R.lift) / R.tan))} mm in from the outside of the framing`);
+    // every truss roof (a lesson of the bungalow): how deep the insulation is over the eaves walls, and the heel that
+    // would give the full depth there (practice: the thin strip at the eaves is a cold, damp corner)
+    const at = (lift) => Math.round(Math.max(0, Math.min(C.insulation_mm, hi * R.tan + lift - 50 / R.ca)));
+    const full = Math.ceil((C.insulation_mm + 50 / R.ca - hi * R.tan) / 10) * 10;
+    // the strip inside the eaves walls where the loose-fill is thinner than full depth: an element of its own (physics.js)
+    const wS = Math.max(0, (C.insulation_mm + 50 / R.ca - R.lift) / R.tan - hi), lE = h.strips.reduce((x, st) => x + 2 * (st.a1 - st.a0), 0);
+    if (wS > 0) out.eavesStrip = { A: (lE * wS) / 1e6, d0: at(R.lift), w: Math.round(wS) };
+    if (R.heel > 0) b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls with the raised heel of ${R.heel} mm (${at(0)} mm without it); full depth ${Math.round(Math.max(0, (C.insulation_mm + 50 / R.ca - R.lift) / R.tan))} mm in from the outside of the framing`);
+    else {
+      b.infoLine('Insulation at the eaves', `${at(0)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls (an ordinary heel); full depth ${Math.round(Math.max(0, (C.insulation_mm + 50 / R.ca) / R.tan))} mm in from the outside of the framing`);
+      if (at(0) < C.insulation_mm) b.message('info', `Roof: over the eaves walls the loose-fill is ${at(0)} of ${C.insulation_mm} mm deep; a raised heel of about ${full} mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).`, 'roof.eavesInsulation');
     }
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding

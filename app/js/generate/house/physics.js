@@ -149,11 +149,14 @@ function extensionCheck(h, X, elements) {
   const { b } = h;
   const kindOf = (e) => (e.kind === 'opening' ? (e.name.startsWith('Window') ? 'window' : 'door') : e.kind);
   let worst = 0;
+  // a part of an element (the eaves strip of the ceiling) counts in the area-weighted U of its element, as BBR does
+  const parts = (e) => elements.filter((x) => x.of === e.name), Uof = (e) => { const all = [e, ...parts(e)], A = all.reduce((a, x) => a + x.A, 0); return A > 0 ? all.reduce((a, x) => a + x.A * x.U, 0) / A : e.U; };
   for (const e of elements) {
     const lim = X[kindOf(e)];
-    if (lim == null) continue;
-    e.limit = lim; worst = Math.max(worst, e.U / lim);
-    if (e.U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${e.U.toFixed(2)} W/m²K, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
+    if (lim == null || e.of) continue;
+    const U = Uof(e);
+    e.limit = lim; worst = Math.max(worst, U / lim);
+    if (U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${U.toFixed(2)} W/m²K${parts(e).length ? ' (with its eaves strip)' : ''}, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
   }
   b.message('info', `Energy: an extension is checked by its elements (${X.ref}): roof ≤ ${X.roof}, wall ≤ ${X.wall}, floor ≤ ${X.floor}, windows and doors ≤ ${X.window} W/m²K; the existing wall is not envelope. Highest: ${Math.round(worst * 100)} % of the limit.`, 'energy.ep');
   b.infoLine('Energy', `extension: element U-values against ${X.ref}, highest ${Math.round(worst * 100)} % of the limit`);
@@ -193,6 +196,14 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     elements.push({ name: 'Ceiling under the storage loft floor', kind: 'roof', A: L.floor, U: uL.U, detail: `${Math.round(L.insulation)} mm loose-fill under the loft floor` });
     elements.push({ name: 'Loft hatch', kind: 'roof', A: L.hatch.A, U: L.hatch.U, detail: 'insulated airtight loft ladder hatch (product data)' });
     area = Math.max(0, area - L.floor - L.hatch.A);
+  }
+  // the eaves (roof.js eavesStrip): the loose-fill thins from full depth to d0 over the inside face of the eaves walls
+  // under the top chords – the mean U over that strip (a lesson of the bungalow: a raised heel keeps it full)
+  const E = !vaulted && roof.eavesStrip;
+  if (E && E.A > 0) {
+    const n = 8, us = Array.from({ length: n }, (_, i) => E.d0 + ((C.insulation_mm - E.d0) * (i + 0.5)) / n).map((d) => uValue([{ ...layers[0], d: Math.max(0, d - layers[1].d) }, ...layers.slice(1)], { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U);
+    elements.push({ name: 'Ceiling at the eaves (thinner loose-fill)', kind: 'roof', of: 'Ceiling under the cold attic', A: E.A, U: us.reduce((a, x) => a + x, 0) / n, detail: `${E.d0}–${C.insulation_mm} mm loose-fill over ${E.w} mm inside the eaves walls, under the top chords` });
+    area = Math.max(0, area - E.A);
   }
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });
   buildUps.set('ceiling', { name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', element: 'roof', layers, u, ventilated: true, cladding: false, up: true });

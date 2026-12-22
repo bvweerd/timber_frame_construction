@@ -17,8 +17,9 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, spans that need
-   more panels (a double W), a truss on an interior support; with a raised heel (done) the eaves strip of the ceiling
-   in the energy balance (physics.js takes the loose-fill at full depth everywhere, with or without a heel).
+   more panels (a double W), a truss on an interior support.
+   A raised heel as the default of the templates needs more bracing first (docs/variants.md, the eaves of every truss
+   roof): closer screws or OSB behind the plasterboard as a choice in the racking calculation.
 3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
    column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins of solid
    timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
@@ -32,9 +33,7 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
-- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the thinner loose-fill at the
-  eaves in the U-value of the ceiling (the raised heel of 450 mm keeps 600 mm over the eaves wall; outside it the
-  energy balance counts the full depth); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
+- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
   heating power and the frost depth with the ground insulation outside the slab edge (*markisolering*, SS-EN ISO
   13793); the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
