@@ -13,6 +13,7 @@ import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
+import { holdDown } from '../app/js/generate/house/stability.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
 {
@@ -205,6 +206,12 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
 {
   const b = boltRow(rules.structure, { cls1: 'C24', cls2: 'C24', t1: 45, t2: 45, a1: 0, a2: 40, d: 12, n: 1, serviceClass: 1, duration: 'medium' });
   near('bolt M12, 45/45 C24 at 0°/40°: Fv,Rk (kN)', b.Fk, 5.134, 0.002, 'EN 1995-1-1 (8.6c) by hand: fh,0 25.26, fh,40 20.72, β 0.820 → 5.134 kN');
+}
+// the pull at the ends of two sheathed panels: 10 kN shared 3 : 1 over 2.4 and 1.2 m, 2.4 m high, only their own weight
+{
+  const g = rules.structure.dead_loads.wall * 2.4, h = { H: 2400, rules, project: {}, loads: {}, lineLoads: () => ({ G: 0 }) };
+  const x = holdDown(h, [{ wall: { id: 'a' }, p: 2400, r: 6 }, { wall: { id: 'b' }, p: 1200, r: 2 }], 10);
+  near('hold-down of a panel 2.4 m wide (kN)', x.T, 7.5 * 2.4 / 2.4 - 0.9 * g * 1.2, 1e-9, 'EN 1995-1-1 9.2.4.2: F = Fv h / b, less 0.9 × half the weight; the narrow one: 2.5 × 2 − 0.9 g 0.6');
 }
 console.log(rows.join('\n'));
 

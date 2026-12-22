@@ -113,8 +113,8 @@ function freeCircle(lv, poly, band) {
  */
 function accessChecks(h, R, perLevel) {
   const { b, project } = h, home = perLevel.some(({ rooms }) => rooms.some((r) => (R.dwelling_types ?? []).includes(r.type)));
-  if (!home || project.heated === false || h.existing?.length || !R.door_free_passage_mm) return;
-  const law = 'BFS 2024:12', fritid = ' (not for a fritidshus, PBL 8:6)';
+  if (!home || project.settings?.holidayHome || project.heated === false || h.existing?.length || !R.door_free_passage_mm) return;
+  const law = 'BFS 2024:12', fritid = ' (not for a holiday home, fritidshus, PBL 8 kap. 6 §: set it under House)';
   perLevel.forEach(({ lv, rooms, opens, band, storey, k }) => {
     for (const r of rooms.filter((x) => (R.hall_types ?? []).includes(x.type))) {
       const name = `${r.name ?? r.id}${storey}`, f = freeFloor(lv, r.poly, band), d = freeCircle(lv, r.poly, band);

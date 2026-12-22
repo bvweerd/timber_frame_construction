@@ -61,7 +61,7 @@ unless a paragraph is given; SS 91 42 21 itself was not read.
 - a **bathroom** (2 kap. 9 and 12 §§) with 1.7 × 1.9 m of free floor (practice: Boverket's figure under the former
   BBR; BFS 2024:12 names only the circle and room for the fixtures).
 
-A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §); the app has no flag for it, the warning says so.
+A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §): House → *Holiday home* leaves these checks out.
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every
 template (beds, wardrobes, bathroom fixtures, a dining table).
 

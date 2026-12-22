@@ -50,7 +50,8 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
   eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
-- **Racking**: the hold-down of the wall panels at their ends is not calculated (a message says so); an outer wind
+- **Racking**: the pull at the ends of the wall panels is reported per direction, without the storey above and without
+  choosing the straps; an outer wind
   barrier on an insulation frame (`wall_double_parallel`) does not brace; a choice of OSB per wall.
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
   beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
@@ -80,7 +81,7 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   the free floor beside a door's handle side and in front of it (SS 91 42 21), the free space for help along a bed
   (BFS 2024:12 2 kap. 10 §), level differences on the entrance storey, a corridor that is not a rectangle (only the
   turning circle is checked there), a WC-only room as the accessible one, a suterräng house whose entrance is upstairs
-  (the ground storey is taken as the entrance storey), and a flag for a fritidshus (exempt, PBL 8 kap. 6 §).
+  (the ground storey is taken as the entrance storey).
 
 ## 4. Electrical points
 
