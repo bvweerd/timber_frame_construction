@@ -294,7 +294,7 @@ $('#open').addEventListener('change', async (e) => {
       const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
       const r = fromProject(doc, { buildUps: rules.buildUps, sheathing: project.building.sheathing || undefined, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
       if (!r.project) throw new Error(r.messages.join(' '));
-      openProject(r.project);
+      openProject(normalise(r.project));
       if (r.messages.length) alert(r.messages.join('\n'));
     } else openProject(normalise(doc));
   } catch (err) { undo.pop(); alert(`${t('Could not open the project')}: ${err.message}`); }

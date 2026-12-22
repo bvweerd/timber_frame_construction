@@ -151,6 +151,13 @@ const TESTS = [
     ok(await wind.evaluate((x) => x === document.activeElement), 'the field lost the focus');
     ok(await a.page.locator('#municipality-help').isVisible(), 'the explanation closed by itself');
   }, { template: 'house' }],
+  ['the keyboard goes to the object and back to its place in the list', async (a) => {
+    await a.unfold('Everything in the plan'); await a.page.locator('[data-pick="opening:w1"]').click(); await a.idle();
+    const at = () => a.page.evaluate(() => { const e = /** @type {HTMLElement} */ (document.activeElement); return e.dataset.pick ?? e.tagName; });
+    equal(await at(), 'H2', 'after choosing in the list');
+    await a.page.getByRole('button', { name: /All settings/ }).click(); await a.idle();
+    equal(await at(), 'opening:w1', 'after going back');
+  }, { template: 'house' }],
   ['a warning in the checks selects its object', async (a) => {
     await a.pick('opening', 'w1'); await a.fill('Height', 2700); await a.button('All settings').or(a.page.getByRole('button', { name: /All settings/ })).first().click();
     await a.page.getByRole('button', { name: 'Show Window, Bedroom 1' }).first().click();

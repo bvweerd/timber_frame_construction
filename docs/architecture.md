@@ -1,7 +1,9 @@
 # Architecture
 
 Plain ES modules, no build step, no framework; static files on GitHub Pages. Libraries through an import map:
-three.js from jsDelivr, js-yaml vendored in `app/vendor/`.
+three.js and js-yaml vendored in `app/vendor/` (`npm run check` compares them with `package.json`); pdf.js and
+Tesseract come from jsDelivr, only when a plan is imported. A project from outside (share link, file) goes through
+`core/sanitize.js`: no id, choice or key can hold markup; texts of the user are escaped where they are shown.
 
 ## Data flow
 

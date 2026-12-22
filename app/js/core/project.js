@@ -8,6 +8,8 @@
 //   a wall, rooms – with build-ups per wall, a slab on ground and the roof settings (phase 2).
 // Openings have the same form in both: a wall id and an offset of the centre from the middle of the wall.
 
+import { sanitize } from './sanitize.js';
+
 export const VERSION = 2;
 
 /** Walls of a rectangular building. u runs along the wall (front/back: +x, left/right: +y), seen from outside for the front. */
@@ -438,6 +440,7 @@ export function crawlHouse() {
  * @param {any} doc @returns {Project}
  */
 export function normalise(doc) {
+  doc = sanitize(doc);
   if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
   return normaliseShed(doc);
 }

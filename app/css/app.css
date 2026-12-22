@@ -47,7 +47,7 @@ button:hover, .file:hover { border-color: #3b2f22; }
 .card input { position: absolute; opacity: 0; } .card:has(:checked) { border-color: #3b2f22; box-shadow: inset 0 0 0 2px #3b2f22; background: #f6efe4; }
 .pair { border-left: 3px solid #e3c590; padding-left: .5rem; margin: .5rem 0; }
 .actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; } .danger { color: #a30f22; border-color: #d9a0a7; }
-.object h2 { font-size: 1.15rem; margin: .6rem 0 0; } .object h3 { font-size: 1rem; margin: .8rem 0 .3rem; }
+.object h2 { font-size: 1.15rem; margin: .6rem 0 0; outline: none; } .object h3 { font-size: 1rem; margin: .8rem 0 .3rem; }
 .place { color: #595959; font-size: 12.5px; margin: 0 0 .5rem; }
 .objects { list-style: none; margin: .4rem 0; padding: 0; } .group .objects { max-height: 320px; overflow-y: auto; }
 .objects button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid #eee; border-radius: 0; padding: .4rem .2rem; display: block; } .objects button:hover { background: #f6efe4; }

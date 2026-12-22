@@ -70,6 +70,9 @@ export class Panel {
     else if (this.sel && (was?.id !== this.sel.id || was?.kind !== this.sel.kind)) this.host.scrollTop = 0;
   }
 
+  /** The keyboard goes with the panel: to the title of the object, and back to its place in the list. */
+  focus(what) { /** @type {HTMLElement|null} */ (this.host.querySelector(what))?.focus({ preventScroll: what === 'h2' }); }
+
   filter() {
     const q = /** @type {HTMLInputElement} */ (this.host.querySelector('#find'))?.value.trim().toLowerCase() ?? '';
     for (const li of this.host.querySelectorAll('.group .objects li')) /** @type {HTMLElement} */ (li).hidden = !(li.textContent ?? '').toLowerCase().includes(q);
@@ -117,8 +120,8 @@ export class Panel {
     const o = this.o, b = /** @type {HTMLElement} */ (target.closest('button'));
     if (!b) return;
     if (b.classList.contains('info-button')) { const p = document.getElementById(b.getAttribute('aria-controls') ?? ''); if (p) { p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); } return; }
-    if (b.dataset.pick) { const i = b.dataset.pick.indexOf(':'); o.select({ kind: b.dataset.pick.slice(0, i), id: b.dataset.pick.slice(i + 1) }); return; }
-    if (b.dataset.act === 'close') { o.select(null); return; }
+    if (b.dataset.pick) { const i = b.dataset.pick.indexOf(':'); o.select({ kind: b.dataset.pick.slice(0, i), id: b.dataset.pick.slice(i + 1) }); this.focus('h2'); return; }
+    if (b.dataset.act === 'close') { const s = this.sel; o.select(null); if (s) this.focus(`[data-pick="${CSS.escape(`${s.kind}:${s.id}`)}"]`); return; }
     const project = o.project(), all = views(project);
     let sel = this.sel;
     if (b.dataset.act) { o.change(); sel = applyAction({ project, rules: o.rules }, sel, b.dataset.act); }
