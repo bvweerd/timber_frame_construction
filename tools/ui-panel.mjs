@@ -164,7 +164,8 @@ const TESTS = [
     await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => location.hash.startsWith('#p='));
     await a.idle(); const link = a.page.url();
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
-    await a.page.setInputFiles('#open', file); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
+    await a.page.setInputFiles('#open', file);
+    await a.page.waitForFunction(() => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').kind === 'house'); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); await a.page.goto(link); await a.page.reload(); await a.idle();
     equal(opening(await a.project(), 'w1').width, 1400, 'share link');
   }],
@@ -192,6 +193,7 @@ const only = process.argv[2], list = TESTS.filter(([n]) => !only || n.includes(o
 async function runTest([name, test, o = {}]) {
   const page = await browser.newPage({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), errors = [], a = new App(page, o.lang ?? 'en');
   page.setDefaultTimeout(10000);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e.stack)));
   page.on('dialog', (d) => d.accept().catch(() => {}));   // the page may have moved on (the prompt with the share link)
