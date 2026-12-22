@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: {interval: monthly}
+    groups:
+      tools: {patterns: ["*"], exclude-patterns: [three, js-yaml]}   # these two are also copied to app/vendor
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
