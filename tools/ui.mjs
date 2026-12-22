@@ -67,16 +67,18 @@ try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.stack));
+  // the app runs the pipeline in a worker and number fields wait 250 ms: after a pause, wait until it is done too
+  const settle = async (ms = 0) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.body.dataset.busy, null, { timeout: 30000 }); };
   await page.goto(`http://localhost:${port}/app/`);
   await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts'), null, { timeout: 30000 });
-  await page.waitForTimeout(500);
+  await settle(500);
   page.on('dialog', (d) => d.accept());
   // the house (default template): no errors, a build-up change shows, plan with rooms, a drawing per wall
   const house0 = await page.textContent('#status');
   if (!/ 0 errors, 0 warnings/.test(house0 ?? '')) errors.push(`reference house: ${house0}`);
   await page.screenshot({ path: path.join(out, 'app-house.png') });
   await page.selectOption('select[data-path="building.buildUps.exterior"]', 'wall_double_crossed');
-  await page.waitForTimeout(300);
+  await settle(300);
   const house1 = await page.textContent('#status');
   if (house0 === house1) errors.push('the result did not change after choosing another exterior build-up');
   // energy: the tab shows EP and Um; FTX with a ground source heat pump lowers EP, the exhaust air heat pump with FTX warns
@@ -86,15 +88,15 @@ try {
   if (!(ep0 > 0)) errors.push('energy tab: no primary energy number');
   await page.screenshot({ path: path.join(out, 'app-energy.png'), fullPage: true });
   await page.selectOption('select[data-path="site.ventilation"]', 'ftx');
-  await page.waitForTimeout(300);
+  await settle(300);
   if (!(await page.textContent('#tab-checks')).includes('works on the exhaust air')) errors.push('energy: exhaust air heat pump with FTX gives no warning');
   await page.selectOption('select[data-path="site.heating"]', 'ground_source_heat_pump');
-  await page.waitForTimeout(300);
+  await settle(300);
   const ep1 = await ep();
   if (!(ep1 < ep0)) errors.push(`energy: FTX + ground source heat pump does not lower EP (${ep0} → ${ep1})`);
   await page.selectOption('select[data-path="site.heating"]', 'exhaust_air_heat_pump');
   await page.selectOption('select[data-path="site.ventilation"]', 'exhaust');
-  await page.waitForTimeout(300);
+  await settle(300);
   // the drawing set: the A3 sheets appear in their tab, the DXF downloads
   await page.click('.tabs button[data-tab="drawings"]');
   const nSheets = await page.$$eval('#tab-drawings svg.sheet', (x) => x.length);
@@ -109,32 +111,32 @@ try {
   const wallsHtml = await page.innerHTML('#tab-walls');
   for (const w of ['south', 'north', 'i1', 'i4']) if (!wallsHtml.includes(`Wall ${w} `)) errors.push(`house: no drawing of wall ${w}`);
   // framing mode: remove a stud of the south wall, move another, add a noggin; the pins show as applied
-  const stud = async (i) => { const r = await page.$$('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]'); await r[i].scrollIntoViewIfNeeded(); await r[i].click(); await page.waitForTimeout(150); };
+  const stud = async (i) => { const r = await page.$$('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]'); await r[i].scrollIntoViewIfNeeded(); await r[i].click(); await settle(150); };
   const n0 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
-  await stud(2); await page.click('[data-frame="remove"]'); await page.waitForTimeout(300);
-  await stud(4); await page.fill('#frame-move', '-150'); await page.click('[data-frame="move"]'); await page.waitForTimeout(300);
+  await stud(2); await page.click('[data-frame="remove"]'); await settle(300);
+  await stud(4); await page.fill('#frame-move', '-150'); await page.click('[data-frame="move"]'); await settle(300);
   const box = await (await page.$('svg.wall-drawing[data-wall="south"]')).boundingBox();
   const first = await (await page.$$('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]'))[0].boundingBox();
-  await page.mouse.click(first.x + first.width + 25, box.y + box.height * 0.45); await page.waitForTimeout(150);
-  await page.click('[data-frame="noggin"]'); await page.waitForTimeout(300);
+  await page.mouse.click(first.x + first.width + 25, box.y + box.height * 0.45); await settle(150);
+  await page.click('[data-frame="noggin"]'); await settle(300);
   const n1 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
   const pinRows = await page.$$eval('table.pins tbody tr', (rows) => rows.map((r) => r.textContent));
   if (n1 !== n0 - 1 || pinRows.length !== 3 || !pinRows.every((r) => r.includes('applied'))) errors.push(`framing mode: studs ${n0} → ${n1}, pins ${JSON.stringify(pinRows)}`);
   if (!(await page.$('svg.wall-drawing[data-wall="south"] rect[data-role="noggin"]'))) errors.push('framing mode: no noggin drawn');
   await page.screenshot({ path: path.join(out, 'app-house-walls.png'), fullPage: true });
   const pinned = await page.textContent('#status');
-  await page.click('#undo'); await page.click('#undo'); await page.click('#undo'); await page.waitForTimeout(300);
+  await page.click('#undo'); await page.click('#undo'); await page.click('#undo'); await settle(300);
   if ((await page.$$('table.pins tbody tr')).length) errors.push('framing mode: undo did not take the pins away');
   console.log(`ui: house ${house0} → ${house1}; pinned ${pinned}`);
   // draw a house from an empty plan in the editor: outline 10 x 8 m, one interior wall, a door and a window
   await page.selectOption('#template', 'blank');
-  await page.waitForTimeout(300);
+  await settle(300);
   await page.click('.tabs button[data-tab="edit"]');
   await page.evaluate(() => document.querySelector('.ed-svg').scrollIntoView({ block: 'end' }));
   const clickAt = async (x, y) => {
     const p = await page.evaluate(([x, y]) => { const svg = document.querySelector('.ed-svg'), q = svg.createSVGPoint(); q.x = x; q.y = -y; const r = q.matrixTransform(svg.getScreenCTM()); return [r.x, r.y]; }, [x, y]);
     await page.mouse.click(p[0], p[1]);
-    await page.waitForTimeout(150);
+    await settle(150);
   };
   await page.click('[data-mode="exterior"]');
   for (const [x, y] of [[-5000, -4000], [5000, -4000], [5000, 4000], [-5000, 4000], [-5000, -4000]]) await clickAt(x, y);
@@ -146,7 +148,7 @@ try {
   const nWalls = await page.$$eval('#form tr', (rows) => rows.filter((r) => /exterior|interior/.test(r.textContent)).length);
   if (!/ 0 errors/.test(drawn ?? '') || nWalls !== 5) errors.push(`drawn house: ${nWalls} walls, ${drawn}`);
   await page.screenshot({ path: path.join(out, 'app-editor.png') });
-  await page.click('#undo'); await page.waitForTimeout(300);
+  await page.click('#undo'); await settle(300);
   if ((await page.textContent('#status')) === drawn) errors.push('undo did not change the result');
   // import a plan image of the reference house; the calibration asks for the outside width
   page.removeAllListeners('dialog');
@@ -155,7 +157,7 @@ try {
   fs.writeFileSync(bmp, planBmp(toFloor(project.referenceHouse(), rules.buildUps)));
   await page.setInputFiles('#import', bmp);
   await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('parts') && document.querySelector('#tab-edit.on'), null, { timeout: 30000 });
-  await page.waitForTimeout(300);
+  await settle(300);
   const imported = await page.textContent('#status');
   const ext = await page.$$eval('#form tr', (rows) => rows.filter((r) => r.textContent.includes('exterior')).length);
   if (ext !== 4) errors.push(`imported plan: ${ext} exterior walls instead of 4 (${imported})`);
@@ -184,21 +186,36 @@ try {
   for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'bungalow']) {
     if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
     await page.selectOption('#template', tpl);
-    await page.waitForTimeout(500);
+    await settle(500);
     const st = await page.textContent('#status');
     if (!/0 error/.test(st) || !/0 warning/.test(st)) errors.push(`template ${tpl}: ${st}`);
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
     console.log(`ui: template ${tpl}: ${st}`);
   }
+  // speed: in the two-storey house a number field changed → the 3D view painted again; merged meshes, few draw calls
+  if (await page.$('#template option[value="twostorey"]')) {
+    await page.selectOption('#template', 'twostorey');
+    await settle(500);
+    const ms = await page.evaluate(async () => {
+      const el = /** @type {HTMLInputElement} */ (document.querySelector('input[data-path="building.roof.overhang"]'));
+      const t0 = performance.now();
+      el.value = String(Number(el.value) + 50); el.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => { const f = () => (document.body.dataset.busy ? requestAnimationFrame(f) : requestAnimationFrame(() => setTimeout(r))); f(); });
+      return performance.now() - t0;
+    });
+    const calls = Number(await page.getAttribute('#view3d', 'data-calls'));
+    if (!(calls > 0 && calls < 300)) errors.push(`3D view: ${calls} draw calls for the two-storey house`);
+    console.log(`ui: two-storey house, a number field → 3D painted in ${Math.round(ms)} ms (with the 250 ms wait), ${calls} draw calls`);
+  }
   // purlins under the ridge-beam roof (docs/variants.md): the choice shows with the ridge beam and changes the model
   if (await page.$('#template option[value="storeyhalf"]')) {
     await page.selectOption('#template', 'storeyhalf');
-    await page.waitForTimeout(500);
+    await settle(500);
     const before = await page.textContent('#status');
     if (!(await page.$('select[data-path="building.roof.purlins"]'))) errors.push('purlins: no choice under the ridge-beam roof');
     else {
       await page.selectOption('select[data-path="building.roof.purlins"]', '1');
-      await page.waitForTimeout(800);
+      await settle(800);
       const st = await page.textContent('#status');
       if (st === before) errors.push(`purlins: the model did not change (${st})`);
       await page.screenshot({ path: path.join(out, 'app-purlins.png') });
@@ -208,15 +225,15 @@ try {
   // site-built trusses with a raised heel (docs/variants.md): the field shows with site-built trusses and lifts the roof
   if (await page.$('#template option[value="house"]')) {
     await page.selectOption('#template', 'house');
-    await page.waitForTimeout(500);
+    await settle(500);
     await page.selectOption('select[data-path="building.roof.structure"]', 'site_truss');
-    await page.waitForTimeout(800);
+    await settle(800);
     const before = await page.textContent('#status');
     if (!(await page.$('input[data-path="building.roof.heel"]'))) errors.push('raised heel: no field with site-built trusses');
     else {
       await page.fill('input[data-path="building.roof.heel"]', '450');
       await page.dispatchEvent('input[data-path="building.roof.heel"]', 'change');
-      await page.waitForTimeout(800);
+      await settle(800);
       const st = await page.textContent('#status');
       if (st === before) errors.push(`raised heel: the model did not change (${st})`);
       await page.screenshot({ path: path.join(out, 'app-heel.png') });
@@ -226,7 +243,7 @@ try {
   // the quarter-landing stair: the shape shows with a stair built on site, the turn and landing with a quarter landing
   if (await page.$('#template option[value="twostorey"]')) {
     await page.selectOption('#template', 'twostorey');
-    await page.waitForTimeout(500);
+    await settle(500);
     const before = await page.textContent('#status');
     if (!(await page.$('select[data-path="building.storeys.0.stairs.shape"]'))) errors.push('stairs: no choice of the shape');
     else {
@@ -234,10 +251,10 @@ try {
       if (!(await page.$('select[data-path="building.storeys.0.stairs.turn"]')) || !(await page.$('select[data-path="building.storeys.0.stairs.landing"]'))) errors.push('stairs: no choice of the turn and the landing');
       if (!/0 error/.test(before) || !/0 warning/.test(before)) errors.push(`stairs: the two-storey template with its quarter landing is not clean (${before})`);
       await page.selectOption('select[data-path="building.storeys.0.stairs.shape"]', 'straight');
-      await page.waitForTimeout(800);
+      await settle(800);
       const straight = await page.textContent('#status');
       await page.selectOption('select[data-path="building.storeys.0.stairs.shape"]', 'quarter');
-      await page.waitForTimeout(800);
+      await settle(800);
       const st = await page.textContent('#status');
       if (straight === before || st !== before) errors.push(`stairs: switching to a straight flight and back does not change the model and restore it (${before} → ${straight} → ${st})`);
       await page.screenshot({ path: path.join(out, 'app-stairs-quarter.png') });
@@ -247,10 +264,10 @@ try {
   // storeys (phase 9): the plan of the upper storey in the editor, and an upper storey added to a one-storey house
   if (await page.$('#template option[value="storeyhalf"]')) {
     await page.selectOption('#template', 'storeyhalf');
-    await page.waitForTimeout(500);
+    await settle(500);
     await page.click('.tabs button[data-tab="edit"]');
     await page.click('.ed-storeys button[data-storey="1"]');
-    await page.waitForTimeout(200);
+    await settle(200);
     const upper = await page.$$eval('.ed-svg [data-k="wall"]', (x) => x.length);
     if (upper < 6) errors.push(`editor, upper storey: ${upper} walls`);
     await page.screenshot({ path: path.join(out, 'app-edit-upper.png') });
@@ -258,10 +275,10 @@ try {
     const plans = await page.$$eval('#tab-plan svg', (x) => x.length);
     if (plans !== 2) errors.push(`plan tab of a storey and a half: ${plans} plans instead of 2`);
     await page.selectOption('#template', 'crawl');
-    await page.waitForTimeout(500);
+    await settle(500);
     const before = await page.textContent('#status');
     await page.selectOption('#storeys', 'two');
-    await page.waitForTimeout(500);
+    await settle(500);
     const after = await page.textContent('#status');
     if (before === after || !(await page.$('input[data-path="building.storeys.0.wallHeight"]'))) errors.push(`adding a storey did not change the house (${after})`);
     console.log(`ui: editor upper storey ${upper} walls; storey added: ${after}`);
@@ -269,7 +286,7 @@ try {
   }
   // phase 10: open a home_electrical_plans project – its points become boxes in the wall drawings
   await page.setInputFiles('#open', path.join(ROOT, 'tools/fixtures/reference-house-electrical.json'));
-  await page.waitForTimeout(800);
+  await settle(800);
   await page.click('.tabs button[data-tab="walls"]');
   const nBoxes = await page.$$eval('#tab-walls [data-box]', (x) => x.length);
   if (nBoxes < 40) errors.push(`electrical plan opened: ${nBoxes} boxes in the wall drawings`);
@@ -278,7 +295,7 @@ try {
   await page.click('.tabs button[data-tab="checks"]');
   // a two-storey electrical plan: both floors are read, the upper one with its points becomes the upper storey
   await page.setInputFiles('#open', path.join(ROOT, 'tools/fixtures/two-storey-electrical.json'));
-  await page.waitForTimeout(1200);
+  await settle(1200);
   await page.click('.tabs button[data-tab="walls"]');
   const upBoxes = await page.$$eval('#tab-walls [data-box]', (x) => x.length), upStorey = await page.$('#storeys');
   if (upBoxes < 70 || (upStorey && (await upStorey.inputValue()) !== 'two')) errors.push(`two-storey electrical plan opened: ${upBoxes} boxes in the wall drawings, storeys ${upStorey ? await upStorey.inputValue() : '?'}`);
@@ -286,13 +303,13 @@ try {
   await page.click('.tabs button[data-tab="checks"]');
   // the garden shed
   await page.selectOption('#template', 'friggebod');
-  await page.waitForTimeout(500);
+  await settle(500);
   const status0 = await page.textContent('#status');
   await page.screenshot({ path: path.join(out, 'app.png') });
   await page.fill('input[data-path="building.length"]', '4500');
   await page.dispatchEvent('input[data-path="building.length"]', 'change');
   await page.click('#add-window');
-  await page.waitForTimeout(300);
+  await settle(300);
   const status1 = await page.textContent('#status');
   if (status0 === status1) errors.push('the result did not change after changing the length and adding a window');
   // loads and headers: a wide window at the back and a high snow load give a glulam (limträ) header by calculation
@@ -300,7 +317,7 @@ try {
   await page.dispatchEvent('input[data-path="site.snowLoad"]', 'change');
   await page.fill('tr[data-i="3"] input[data-o="width"]', '3600');
   await page.dispatchEvent('tr[data-i="3"] input[data-o="width"]', 'change');
-  await page.waitForTimeout(300);
+  await settle(300);
   await page.click('.tabs button[data-tab="structure"]');
   const calc = await page.innerHTML('#tab-structure');
   if (!calc.includes('Header w3') || !calc.includes('limträ')) errors.push('structure tab: no calculation of the wide header w3 with limträ');
@@ -311,7 +328,7 @@ try {
   if (!['Calculation report', 'Header w3', 'limträ'].every((k) => report.includes(k))) errors.push(`calculation report: missing sections (${['Calculation report', 'Header w3', 'limträ'].filter((k) => !report.includes(k)).join(', ')})`);
   else { const rp = await browser.newPage(); await rp.setContent(report); await rp.screenshot({ path: path.join(out, 'app-report.png'), fullPage: true }); await rp.close(); }
   await page.selectOption('tr[data-i="3"] select[data-o="header"]', 'solid');
-  await page.waitForTimeout(300);
+  await settle(300);
   if (!(await page.textContent('#tab-checks')).includes('choose a glulam (limträ) header')) errors.push('a solid header that fails is not reported');
   for (const tab of ['plan', 'structure', 'walls', 'parts', 'cutting', 'shopping']) {
     await page.click(`.tabs button[data-tab="${tab}"]`);
@@ -338,6 +355,23 @@ try {
     if ((await lp.$eval('#template', (x) => /** @type {HTMLSelectElement} */ (x).value)) !== 'garage' || lp.url().includes('template=')) errors.push(`landing page: the garage link opened ${lp.url()}`);
     console.log(`ui: landing page with ${pics.length} pictures; garage: ${await lp.textContent('#status')}`);
     await lp.close();
+  }
+  // the pipeline in a module worker (?worker=1): the same result as on the page, and a change runs again
+  {
+    const wp = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    wp.on('console', (m) => { if (m.type() === 'error') errors.push(`worker: ${m.text()}`); });
+    wp.on('pageerror', (e) => errors.push(`worker: ${e.stack}`));
+    const settled = () => wp.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? '') && !document.body.dataset.busy, null, { timeout: 30000 });
+    const statusOf = async (q) => { await wp.goto(`http://localhost:${port}/app/?template=twostorey${q}`); await settled(); return wp.textContent('#status'); };
+    const onPage = await statusOf(''), inWorker = await statusOf('&worker=1');
+    if (onPage !== inWorker) errors.push(`worker: ${inWorker} instead of ${onPage}`);
+    await wp.selectOption('select[data-path="building.roof.covering"]', 'sheet_metal');
+    await settled();
+    const changed = await wp.textContent('#status');
+    await wp.click('.tabs button[data-tab="walls"]');
+    if (changed === inWorker || !(await wp.$('#tab-walls svg.wall-drawing'))) errors.push(`worker: a change gave ${changed}, wall drawings ${!!(await wp.$('#tab-walls svg.wall-drawing'))}`);
+    console.log(`ui: worker: ${inWorker} → ${changed}`);
+    await wp.close();
   }
   // phase 11: the Swedish and Dutch translations load without errors and translate the menu, tabs and status
   for (const [lang, word, tab] of [['sv', 'delar', 'Inköpslista'], ['nl', 'onderdelen', 'Boodschappenlijst']]) {
