@@ -12,7 +12,7 @@ export const checks = [
         ['a narrow bedroom', 'rooms.width', (p, U) => { const j = U.walls.find((w) => w.id === 'j1'); j.a = [-3500, -3600]; j.b = [-3500, 3600]; for (const r of U.rooms) r.poly = r.poly.map(([x, y]) => [x === -2450 ? -3500 : x, y]); }],
         ['a bedroom without a window', 'rooms.daylight', (p, U) => { U.openings = U.openings.filter((o) => o.id !== 'w15'); }],
         ['a bedroom without a door', 'rooms.door', (p, U) => { U.openings = U.openings.filter((o) => o.id !== 'd15'); }],
-        ['a laundry 1 m deep', 'rooms.laundry', (p) => { const B = p.building, i4 = B.walls.find((w) => w.id === 'i4'); i4.a = [2950, -1000]; i4.b = [5700, -1000]; for (const r of B.rooms) r.poly = r.poly.map(([x, y]) => [x, y === -1570 ? -1000 : y]); }],
+        ['a laundry 1 m deep', 'rooms.laundry', (p) => { const B = p.building, i4 = B.walls.find((w) => w.id === 'i4'); i4.a = [2935, -1000]; i4.b = [5700, -1000]; for (const r of B.rooms) r.poly = r.poly.map(([x, y]) => [x, y === -1555 ? -1000 : y]); }],
         ['a laundry reached from the living room', 'rooms.laundryReach', (p) => { const B = p.building; B.openings = B.openings.filter((o) => o.id !== 'd6'); B.openings.push({ id: 'd6', wall: 'i1', kind: 'door', centre: 4300, width: 900, height: 2100, header: 'auto', hinge: 'left' }); }],
         ['a heat pump without a laundry', 'rooms.heatPump', (p) => { for (const r of [...p.building.rooms, ...(p.building.storeys?.[0].rooms ?? [])]) if (/laundry|storage/.test(r.type)) r.type = 'closet'; }],
       ];

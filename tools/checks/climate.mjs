@@ -1,13 +1,13 @@
 // The reference house on the snow and wind of every municipality (rules/climate.yaml; each pair of values once) and
-// every terrain category: no error. Where the site asks more than the defaults give, a check may say so, never silently.
+// every terrain category: no error (in the open landscape and at the coast with OSB on the studs). Where the site asks more than the defaults give, a check may say so, never silently.
 import { cat, rules, project, run } from './shared.mjs';
 
 const M = rules.climate.municipalities, pairs = [...new Map(M.map((m) => [`${m.sk}|${m.vb}`, m])).values()];
-const house = (m, site = {}) => { const p = project.referenceHouse(); Object.assign(p.site, { municipality: m.name, snowLoad: m.sk, windSpeed: m.vb, ...site }); return run(p, cat, rules).model; };
+const house = (m, site = {}, osb = false) => { const p = project.referenceHouse(); if (osb) p.building.sheathing = 'osb'; Object.assign(p.site, { municipality: m.name, snowLoad: m.sk, windSpeed: m.vb, ...site }); return run(p, cat, rules).model; };
 
 export const checks = [
   ...['0', 'II', 'III', 'IV'].map((terrain) => [`every municipality, terrain ${terrain}`, (fail) => {
-    for (const m of pairs) for (const x of house(m, { terrain }).messages) if (x.type !== 'info') fail(`reference house in ${m.name} (sk ${m.sk}, vb ${m.vb}), terrain ${terrain}: [${x.type}] ${x.text}`);
+    for (const m of pairs) for (const x of house(m, { terrain }, ['0', 'II'].includes(terrain)).messages) if (x.type !== 'info') fail(`reference house in ${m.name} (sk ${m.sk}, vb ${m.vb}), terrain ${terrain}: [${x.type}] ${x.text}`);
   }]),
   ['the climate table is complete and ordered', (fail) => {
     if (M.length !== 290 || new Set(M.map((m) => m.name)).size !== 290) fail(`${M.length} municipalities, expected 290 different ones`);

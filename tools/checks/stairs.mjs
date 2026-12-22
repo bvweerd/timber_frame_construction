@@ -7,7 +7,7 @@ export const checks = [
     // stair; a bought stair is an item and no parts; a top end chosen by the user is kept and named, never moved
     {
       // the straight flight is tested in the living room of the two-storey house (the template has a quarter landing in the hall)
-      const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; p.building.walls.find((w) => w.id === 'i5').a[0] = 2950; Object.assign(p.building.walls.find((w) => w.id === 'i5'), { b: [2950, 1200] }); p.building.openings = p.building.openings.filter((o) => o.id !== 'p1'); return p; };
+      const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; p.building.walls.find((w) => w.id === 'i5').a[0] = 2935; Object.assign(p.building.walls.find((w) => w.id === 'i5'), { b: [2935, 1200] }); p.building.openings = p.building.openings.filter((o) => o.id !== 'p1'); return p; };
       const T = rules.framing.house.storey.stairs, r = run(straight(), cat, rules).model, S = r.layout.stairs;
       if (!S) fail('stairs: the two-storey house has no stair built on site');
       else {

@@ -3,7 +3,7 @@
 // the outside of the framing and interior walls on their centre line, in mm with y up. The conversion keeps the
 // rooms: the inside face of a drawn exterior wall stays where it is, and the wall line moves out by the depth of
 // the chosen build-up (its framing, service cavity and plasterboard). Pure functions, no DOM.
-import { span } from '../core/buildups.js';
+import { projectBuildUps, span } from '../core/buildups.js';
 import { referenceHouse } from '../core/project.js';
 import { addStorey } from '../core/planedit.js';
 import { sub, dot, len, unit, signedArea } from '../core/geom2d.js';
@@ -195,15 +195,18 @@ function planOf(floor, { buildUps, exterior }, messages, { count = { door: 0, wi
  * numbered on. An upper floor without walls of its own gets the exterior walls of the ground storey. More floors
  * than two: the others are left out with a message (two storeys are generated).
  * @param {any} doc a home_electrical_plans project, or a single floor
- * @param {{ buildUps: any, exterior?: string, interior?: string, name?: string }} o
+ * @param {{ buildUps: any, sheathing?: 'osb', exterior?: string, interior?: string, name?: string }} o
  * @returns {{ project: any|null, messages: string[] }}
  */
-export function fromProject(doc, { buildUps, exterior = 'wall_standard_195', interior = 'interior_70', name = doc?.name ?? 'Imported house' }) {
+export function fromProject(doc, { buildUps, sheathing, exterior = 'wall_standard_195', interior = 'interior_70', name = doc?.name ?? 'Imported house' }) {
   const floors = floorsOf(doc), messages = [];
+  sheathing ??= floors.length > 1 ? 'osb' : undefined;   // two storeys: braced as in the templates
+  buildUps = projectBuildUps({ building: { sheathing } }, buildUps);
   if (!floors.length) return { project: null, messages: ['The project has no floor.'] };
   const count = { door: 0, window: 0 }, G = planOf(floors[0], { buildUps, exterior }, messages, { count });
   if (!G) return { project: null, messages };
   const project = houseOf(G, { exterior, interior, name }), B = project.building;
+  if (sheathing) B.sheathing = sheathing;
   if (floors.length > 2) messages.push(`${floors.length} floors in the electrical project: the ground floor and the one above are read (two storeys are generated); ${floors.slice(2).map((f) => f.name ?? f.id).join(', ')} left out.`);
   const F = floors[1];
   if (!F) return { project, messages };
@@ -280,7 +283,7 @@ function pointsBack(B, k, S) {
  * @param {any} project house project @param {any} buildUps rules/buildups.yaml @param {{ doorHead?: number, storey?: number }} [o]
  */
 export function toFloor(project, buildUps, { doorHead = 2100, storey = 0 } = {}) {
-  const B = project.building, S = storey ? B.storeys[storey - 1] : B, depth = (w) => span(buildUps[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)]);
+  const B = project.building, S = storey ? B.storeys[storey - 1] : B, own = projectBuildUps(project, buildUps), depth = (w) => span(own[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)]);
   const ext = S.walls.filter((w) => w.exterior), lines = new Map();
   // exterior: the loop moved inwards to the centre of the drawn wall
   const loop = [], order = [];

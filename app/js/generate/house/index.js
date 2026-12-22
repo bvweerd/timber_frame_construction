@@ -201,7 +201,7 @@ function wall(h, w, A, opens) {
     if (vertical) m = frameVertical(h, w, A, l, opens, { ref: l === refLayer, plates: l.role !== 'service', backing, posts: l === refLayer ? (w.posts ?? []) : [] });
     else m = frameHorizontal(h, w, A, l, opens, prev ? jointCentres(prev.m, h.H) : gridCentres(...extent(w, l), 600));
     // a layer that lies against the one before it is screwed to it where they cross
-    if (prev && Math.abs(prev.l.q - l.p) < 0.5 && (!vertical || l.role === 'service')) screwCrossings(A, m, l, prev.m, `${l.role} layer – ${prev.l.role} layer`);
+    if (prev && Math.abs(prev.l.q + (w.layers.find((x) => x.bracing && Math.abs(x.p - prev.l.q) < 0.5)?.t ?? 0) - l.p) < 0.5 && (!vertical || l.role === 'service')) screwCrossings(A, m, l, prev.m.length ? Object.assign([...prev.m], { gap: l.p - prev.l.q }) : prev.m, `${l.role} layer – ${prev.l.role} layer`);
     framed.set(l, m);
     prev = { l, m };
   }

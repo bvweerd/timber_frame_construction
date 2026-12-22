@@ -69,7 +69,7 @@ export function otherLayers(h, w, A, opens, framed) {
     const id = materialId(cat, l), m = cat.material(id);
     if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
     const rs = subtract(rect, holes);
-    const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : ['Wind barrier', ROLE.windBarrier], membrane: ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
+    const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : l.bracing || l.material === 'osb' ? ['OSB sheathing', ROLE.bracingSheet] : ['Wind barrier', ROLE.windBarrier], membrane: ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
     b.quantity(id, area(rs, w), `wall ${w.id}`);
     if (l.kind === 'membrane') {
       const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;

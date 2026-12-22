@@ -35,14 +35,31 @@ export function span(bu) {
   return [Math.min(...L.map((l) => l.p)), Math.max(...L.map((l) => l.q))];
 }
 
+/** OSB 12 on the inside of the load-bearing studs, against the vapour barrier side: it braces the wall (stability.js). */
+const OSB = { kind: 'sheet', material: 'osb', thickness: 12, bracing: true };
+
+/**
+ * The wall build-ups of a project: with `building.sheathing: osb` every heated exterior one gets OSB on the inside of
+ * its load-bearing frame, outside the vapour barrier. @param {any} project @param {any} buildUps rules/buildups.yaml
+ */
+export function projectBuildUps(project, buildUps) {
+  if (project?.building?.sheathing !== 'osb' || !buildUps) return buildUps;
+  return Object.fromEntries(Object.entries(buildUps).map(([id, bu]) => {
+    const i = bu?.layers && !bu.interior && bu.heated ? bu.layers.findIndex((l) => l.role === 'loadbearing') : -1;
+    return [id, i < 0 ? bu : { ...bu, layers: [...bu.layers.slice(0, i + 1), OSB, ...bu.layers.slice(i + 1)] }];
+  }));
+}
+
 /**
  * The rules with the horizontal build-ups the project chose: the EPS under the slab (`building.foundation.eps`, mm)
  * and the loose-fill on the ceiling of a cold attic (`building.roof.insulation`, mm), instead of the defaults of
- * rules/framing.yaml. The same object when the project chose neither, so every default stays as it was.
- * @param {any} project @param {any} rules
+ * rules/framing.yaml, and OSB on the load-bearing studs of the exterior walls (`building.sheathing: osb`). The same
+ * object when the project chose none, so every default stays as it was.
+ * @param {any} project @param {any} rules0
  */
-export function projectRules(project, rules) {
-  const B = project?.building ?? {}, eps = B.foundation?.eps, ins = B.roof?.insulation, F = rules.framing;
+export function projectRules(project, rules0) {
+  const B = project?.building ?? {}, eps = B.foundation?.eps, ins = B.roof?.insulation;
+  const buildUps = projectBuildUps(project, rules0.buildUps), rules = buildUps === rules0.buildUps ? rules0 : { ...rules0, buildUps }, F = rules.framing;
   if (eps == null && ins == null) return rules;
   const house = eps == null ? F.house : { ...F.house, slab: { ...F.house.slab, eps_mm: Number(eps) } };
   const roof = ins == null ? F.house_roof : { ...F.house_roof, ceiling: { ...F.house_roof.ceiling, insulation_mm: Number(ins) } };

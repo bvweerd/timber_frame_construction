@@ -21,7 +21,7 @@ choice under Roof structure, sized by calculation, with its connections, drawing
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, spans that need
    more panels (a double W), a truss on an interior support.
    A raised heel as the default of the templates needs more bracing first (docs/variants.md, the eaves of every truss
-   roof): closer screws or OSB behind the plasterboard as a choice in the racking calculation.
+   roof): `building.sheathing: osb` with more anchor bolts.
 3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
    column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins of solid
    timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
@@ -31,17 +31,13 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 2. Structure and variants
 
-- **OSB behind the plasterboard as a racking choice** (next, not yet decided): the racking across the house is at its
-  limit on several plans (100 % on the bungalow in Torsby), so a longer opening or a raised heel does not fit. A choice
-  per project or per wall, with the resistance from a source, in the build-up, the U-value, the vapour barrier position,
-  the wall drawings and the shopping list.
 - A smaller or overhanging upper storey, a third storey, hip and valley roofs, a lean-to roof against an
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
 - **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the 6 m rafters need the
   overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %
-  (sliding on the anchor bolts); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
+  (sliding on the anchor bolts, which OSB does not change); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
   heating power and the frost depth with the ground insulation outside the slab edge (*markisolering*, SS-EN ISO
   13793); the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
@@ -54,6 +50,8 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
   eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
+- **Racking**: the hold-down of the wall panels at their ends is not calculated (a message says so); an outer wind
+  barrier on an insulation frame (`wall_double_parallel`) does not brace; a choice of OSB per wall.
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
   beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
 
