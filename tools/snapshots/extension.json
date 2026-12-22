@@ -1,9 +1,9 @@
 {
  "messages": [
   "[info] opening.existing: Opening d2 is in the existing wall north: it is not framed here – an opening in a load-bearing existing wall needs its own header, designed by the structural engineer.",
-  "[info] strength.header: Header d1 (south, opening 1800 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 66 % (final deflection; line load 3.58 kN/m ULS).",
-  "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
-  "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
+  "[info] strength.header: Header d1 (south, opening 1800 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 89 % (final deflection; line load 3.58 kN/m ULS).",
+  "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 80 % (final deflection; line load 8.86 kN/m ULS).",
+  "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 80 % (final deflection; line load 8.86 kN/m ULS).",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 254 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] roof.safety: Roof safety: a roof ladder of 2.4 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 9 % (stud: compression with buckling + wind bending (wind leading, snow)).",
@@ -54,11 +54,11 @@
  "fixings": [
   [
    "structural_screw_5×120",
-   231
+   238
   ],
   [
    "structural_screw_5×80",
-   156
+   162
   ],
   [
    "structural_screw_6×120",
@@ -101,8 +101,8 @@
   "fixings": 633,
   "items": 8316,
   "units": 59934,
-  "materials": 47354,
-  "total": 124526
+  "materials": 47723,
+  "total": 124895
  },
  "weight": 5040,
  "geometry": {
@@ -112,7 +112,7 @@
   "rule:wall.crippleStud": "4 277e6c57c4cd",
   "rule:wall.endStud": "6 905f50c48213",
   "rule:wall.head": "3 3cc7028627f7",
-  "rule:wall.header": "6 9df530fb1840",
+  "rule:wall.header": "6 4ef590b50561",
   "rule:wall.jackStud": "6 574917069289",
   "rule:wall.kingStud": "6 576808dad8d3",
   "rule:wall.lining": "11 b64cb52c7ce9",
