@@ -53,20 +53,15 @@ each bearing, råspont 23, underlay, counter battens and tile battens, concrete 
 fascia and barge boards, eaves ventilation; the ceiling 108 m² of glespanel, vapour barrier and plasterboard under
 500 mm loose-fill. Ridge 5.34 m above the slab.
 
-Structure (phase 6, sk 2.0, vb 24 m/s, terrain III, qp(5.3 m) = 0.48 kN/m²): studs 45 × 195 at c/c 600 reach
-30 % (bearing on the bottom plate under the trusses) on the long walls and 10 % on the gables; racking 51 % along x
-and 70 % along y, governed by sliding on the anchor bolts of the bottom plates; the roof is held down by its dead
-weight (net uplift none). The house passes in all 26 municipalities of `rules/climate.yaml` and in terrain 0–IV.
-All checks, with inputs and references, are in the calculation report.
+Structure (sk 2.0, vb 24 m/s, terrain III): studs 45 × 195 at c/c 600 reach 30 % on the long walls and 9 % on the
+gables; racking 46 % along x and 72 % along y, governed by sliding on the anchor bolts; no net uplift. All checks, with
+inputs and references, are in the calculation report.
 
-Energy (phase 7, exhaust air heat pump, exhaust ventilation, q50 0.6): Atemp 108 m², Aom 318 m²; walls U 0.17–0.18
-(timber fraction from the framing 16–19 % in the main frame, 13–14 % in the service cavity – more than the nominal
-7.5 % of the studs alone), ceiling 0.081, slab 0.101, windows and doors 1.0; Um 0.193 W/m²K (BBR ≤ 0.30); heating
-need 9 100 kWh per year in the Stockholm climate, EP_pet 85 kWh/m² (BBR ≤ 95 for 90 < Atemp ≤ 130). The double
-framed build-ups reach EP 82–84 and Um 0.18–0.19. Moisture: the vapour barrier has 27 % of the thermal resistance on
-its warm side (≤ ⅓), the outside is 700 × more vapour open than the inside, no condensation in January (Glaser).
+Energy (BFS 2026:9; exhaust air heat pump, exhaust ventilation, q50 0.6): Um 0.194 W/m²K (≤ 0.30), primary energy number
+85 kWh/m² Atemp (≤ 95), Atemp 108 m². The timber fraction from the framing is 16–19 % in the main frame, more than the
+nominal 7.5 % of the studs alone. No condensation in January (Glaser).
 
-Indicative cost of what is generated (slab, walls, roof, ceiling, windows and doors): ± 518 000 kr.
+Indicative cost of what is generated: ± 550 000 kr (2026-12-22).
 
 ## Drawing set
 
