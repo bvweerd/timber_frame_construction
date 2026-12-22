@@ -12,7 +12,7 @@
   "[info] strength.racking: Racking, wind along y: wind 9.3 kN (design) on 13.4 m²; sheathed walls along y, utilisation 80 % (racking: sheathed wall panels).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.54 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] energy.ep: Energy: an extension is checked by its elements (BBR 9:92 (BFS 2020:4)): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.2 W/m²K; the existing wall is not envelope. Highest: 100 % of the limit.",
-  "[info] type.info: Extension (attefallstillbyggnad): up to 15 m²; at least 4.5 m from the boundary (closer only with the neighbours' consent). No bygglov, but a notification (bygganmälan) and a start notice (startbesked); the ridge may not be higher than that of the house. A larger extension needs bygglov.",
+  "[info] type.info: Extension (tillbyggnad): up to 30 m²; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
  "parts": [
@@ -34,16 +34,18 @@
   "16 Cripple stud 45x195 260 ×4",
   "17 Cripple stud 45x195 235 ×4",
   "18 Header 45x120 1890 ×2",
-  "19 Header 45x95 1090 ×4",
-  "20 Batten 45x70 3669.6 ×2",
-  "21 Batten 45x70 3004.8 ×8",
-  "22 Lining 45x70 2100 ×2",
-  "23 Lining 45x70 1890 ×1",
-  "24 Batten 45x70 1355 ×4",
-  "25 Lining 45x70 1300 ×4",
-  "26 Lining 45x70 1090 ×4",
-  "27 Batten 45x70 889.8 ×8",
-  "28 Batten 45x70 559.8 ×4"
+  "19 Head closer 45x95 1890 ×1",
+  "20 Head closer 45x95 1090 ×2",
+  "21 Header 45x95 1090 ×4",
+  "22 Batten 45x70 3669.6 ×2",
+  "23 Batten 45x70 3004.8 ×8",
+  "24 Lining 45x70 2100 ×2",
+  "25 Lining 45x70 1890 ×1",
+  "26 Batten 45x70 1355 ×4",
+  "27 Lining 45x70 1300 ×4",
+  "28 Lining 45x70 1090 ×4",
+  "29 Batten 45x70 889.8 ×8",
+  "30 Batten 45x70 559.8 ×4"
  ],
  "fixings": [
   [
@@ -56,11 +58,11 @@
   ],
   [
    "structural_screw_5×80",
-   148
+   156
   ],
   [
    "structural_screw_6×120",
-   32
+   38
   ],
   [
    "structural_screw_6×140",
@@ -88,24 +90,25 @@
   "battens 28x70: 8×5400, 1×3000",
   "structural 45x195: 9×5400, 7×5100, 1×3300",
   "structural 45x120: 1×3900",
-  "structural 45x95: 1×4500",
+  "structural 45x95: 1×4500, 1×4200",
   "structural 45x70: 4×4800, 9×4500, 1×3900"
  ],
  "costs": {
-  "timber": 8275,
+  "timber": 8405,
   "fixings": 628,
   "items": 1553,
   "units": 59934,
   "materials": 45611,
-  "total": 116001
+  "total": 116131
  },
- "weight": 5010,
+ "weight": 5018,
  "geometry": {
   "rule:wall.batten": "26 e4868c826d4d",
   "rule:wall.bottomPlate": "4 228e1294c344",
   "rule:wall.cavityBatten": "26 61f8b4821487",
   "rule:wall.crippleStud": "8 5cf92ab46ffe",
   "rule:wall.endStud": "6 905f50c48213",
+  "rule:wall.headCloser": "3 648c13a54a73",
   "rule:wall.header": "6 ab1644903c25",
   "rule:wall.jackStud": "6 8473741bca89",
   "rule:wall.kingStud": "6 87a87e818c29",
@@ -152,6 +155,7 @@
    "jackStud 3000..3045 0..2100",
    "header 1155..3045 2100..2220",
    "header 1155..3045 2100..2220",
+   "headCloser 1155..3045 2100..2145",
    "crippleStud 1177.5..1222.5 2220..2455",
    "crippleStud 1777.5..1822.5 2220..2455",
    "crippleStud 2377.5..2422.5 2220..2455",
@@ -171,6 +175,7 @@
    "jackStud 1800..1845 45..2100",
    "header 755..1845 2100..2195",
    "header 755..1845 2100..2195",
+   "headCloser 755..1845 2100..2145",
    "crippleStud 1177.5..1222.5 2195..2455",
    "crippleStud 1777.5..1822.5 2195..2455",
    "sill 800..1800 755..800",
@@ -190,6 +195,7 @@
    "jackStud 2400..2445 45..2100",
    "header 1355..2445 2100..2195",
    "header 1355..2445 2100..2195",
+   "headCloser 1355..2445 2100..2145",
    "crippleStud 1777.5..1822.5 2195..2455",
    "crippleStud 2377.5..2422.5 2195..2455",
    "sill 1400..2400 755..800",
