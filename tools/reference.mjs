@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { ROOT, cat, rules, project, run } from './lib.mjs';
 
 const BP = path.resolve(process.env.BUILDPLANS ?? path.join(ROOT, '..', 'Buildplans'));

@@ -16,7 +16,7 @@ export const checks = [
     if (have !== want) fail(`app/vendor/js-yaml.mjs is ${have}, package.json ${want}: copy dist/js-yaml.mjs of the package`);
   }],
   ['three.js in app/vendor is the version of package.json', (fail) => {
-    for (const [ours, theirs] of [['three.module.min.js', 'build/three.module.min.js'], ['OrbitControls.js', 'examples/jsm/controls/OrbitControls.js']]) {
+    for (const [ours, theirs] of [['three.module.min.js', 'build/three.module.min.js'], ['three.core.min.js', 'build/three.core.min.js'], ['OrbitControls.js', 'examples/jsm/controls/OrbitControls.js']]) {
       const [a, b] = [path.join(ROOT, 'app/vendor/three', ours), path.join(ROOT, 'node_modules/three', theirs)].map((f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'));
       if (a !== b) fail(`app/vendor/three/${ours} differs from node_modules/three/${theirs}: copy it again`);
     }

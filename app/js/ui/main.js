@@ -4,7 +4,7 @@
 // The user selects an object in the plan, the 3D view, a list or a message (`select`): it is highlighted in both views
 // and the panel beside them (panel.js) shows only its fields; with nothing selected the panel has the settings of the
 // whole building.
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
 import { gardenShed, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, annex, garage, extension, bungalowTorsby, normalise } from '../core/project.js';
 import { run } from '../analysis/index.js';
@@ -35,7 +35,7 @@ translateDom();
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const KEY = 'tfc-project';
 
-const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text());
+const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text()));
 const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml'].map(load));
 const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
