@@ -1,11 +1,11 @@
 # Provenance of ported code and data
 
-This repo is in English; [Buildplans](https://github.com/bvweerd/Buildplans) is in Dutch. Code and data from there
+[Buildplans](https://github.com/bvweerd/Buildplans) had Dutch names until December 2026. Code and data from there
 are **ported**: rewritten with English names, same behaviour. `npm run reference` proves the port: the framing,
-floor, roof and cladding generated for the garden shed template equal those of Buildplans' `tuinhuis` part for part
+floor, roof and cladding generated for the garden shed template equal those of Buildplans' garden house (`tuinhuis`) part for part
 (name, section, length, position to 0.5 mm).
 
-Ported from Buildplans at commit `81a40a9` (2026-12-18):
+Ported from Buildplans at commit `81a40a9` (2026-12-18); the paths and names below are those of that commit:
 
 | Here | Buildplans source | Notes |
 |---|---|---|
