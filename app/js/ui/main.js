@@ -1,9 +1,11 @@
 // The app: load catalogue and rules, keep the project (autosave in localStorage, share link in the URL hash,
-// save/load as a file), run the pipeline on every change and show 3D, wall drawings and lists.
+// save/load as a file), run the pipeline on every change (on the page, or in a module worker with ?worker=1) and
+// show 3D, wall drawings and lists. Only the open tab is drawn; the others are drawn when they are opened.
 // Two templates: the garden shed (a form for its size) and the house (a floor plan; its walls come from the plan,
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
+import { Builder } from '../core/builder.js';
 import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, attefallshus, garage, extension, bungalowTorsby, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
@@ -69,7 +71,34 @@ const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100
 const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); form(); update(); };
 const editor = new PlanEditor($('#tab-edit'), { project: () => project, rules, t, change, commit: () => { form(); update(); } });
 
+/**
+ * Rebuild the form, keeping the field that has the focus (and its caret) and the scroll position: the form is
+ * rebuilt only when a choice changes which fields show.
+ */
 function form() {
+  const host = $('#form'), active = /** @type {HTMLInputElement} */ (document.activeElement);
+  const key = host.contains(active) ? fieldKey(active) : null, scroll = host.scrollTop;
+  let caret = null;
+  try { caret = key && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch { caret = null; }
+  buildForm();
+  host.scrollTop = scroll;
+  labelLoadBearing();
+  const el = /** @type {HTMLInputElement | null} */ (key ? host.querySelector(key) : null);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  try { if (caret) el.setSelectionRange(caret[0], caret[1]); } catch { /* number fields have no caret */ }
+}
+
+/** A selector that finds the same field again after the form is rebuilt: its id or data-*, within its table row. */
+function fieldKey(el) {
+  const own = el.id ? `#${CSS.escape(el.id)}` : Object.entries(el.dataset).filter(([k]) => /^(path|o|dk|lb|del|deldm)$/.test(k)).map(([k, v]) => `[data-${k}="${CSS.escape(v ?? '')}"]`).join('');
+  if (!own) return null;
+  const row = /** @type {HTMLElement | null} */ (el.closest('tr[data-i], tr[data-dm]'));
+  const rowKey = row ? Object.entries(row.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v ?? '')}"]`).join('') : '';
+  return rowKey && !el.id ? `tr${rowKey} ${own}` : own;
+}
+
+function buildForm() {
   const B = project.building, house = project.kind === 'house';
   const num = (id, label, value, lim, path) => `<label>${t(label)} <input type="number" data-path="${path}" value="${value}" min="${lim.min}" max="${lim.max}" step="${lim.step}"></label>`;
   const options = (list, cur) => list.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t(v)}</option>`).join('');
@@ -219,35 +248,149 @@ function setStoreys(kind) {
   if (kind === 'half' && !['ridge_beam', 'rafter_tie'].includes(B.roof.structure)) { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
 }
 
+// ---------- running the pipeline ----------
+// On the page by default; in a module worker with ?worker=1, the model coming back as plain data. The worker keeps the
+// page free while the pipeline runs, but copying the model back (structured clone of ~1 700 parts with their faces)
+// costs more than it saves (two-storey house: ~290 ms from a change to the painted 3D view against ~240 ms on the
+// page), so it is opt-in.
+const worker = makeWorker();
+function makeWorker() {
+  if (params.get('worker') !== '1' || typeof Worker === 'undefined') return null;
+  try {
+    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    w.postMessage({ init: { timber, fasteners, materials, rules } });
+    return w;
+  } catch (e) { console.warn('No module worker: the pipeline runs on the page', e); return null; }
+}
+/** @type {Map<number, { resolve: (r: any) => void, reject: (e: any) => void }>} */
+const waiting = new Map();
+let useWorker = !!worker;
+if (worker) {
+  worker.onmessage = (e) => {
+    const w = waiting.get(e.data.id); waiting.delete(e.data.id);
+    if (!w) return;
+    if (e.data.error) w.reject(new Error(e.data.error)); else w.resolve(e.data.res);
+  };
+  // a worker that cannot load (an old browser, a module that fails): run on the page from now on
+  worker.onerror = (e) => {
+    console.warn('The pipeline worker failed; running on the page', e.message);
+    useWorker = false; worker.terminate();
+    for (const [, w] of waiting) w.reject(null);   // update() runs them again on the page
+    waiting.clear();
+  };
+}
+/** The model of a worker result gets its Builder methods and the page's catalogue again; the project is the page's. */
+function rehydrate(r, p) {
+  Object.setPrototypeOf(r.model, Builder.prototype);
+  r.model.cat = cat; r.project = p;
+  return r;
+}
+let seq = 0;
+/** @returns {Promise<any>} */
+function compute(p) {
+  if (!useWorker) { try { return Promise.resolve(run(p, cat, rules)); } catch (e) { return Promise.reject(e); } }
+  const id = ++seq;
+  return new Promise((resolve, reject) => { waiting.set(id, { resolve: (r) => resolve(rehydrate(r, p)), reject }); /** @type {Worker} */ (worker).postMessage({ id, project: p }); });
+}
+
+// ---------- updating ----------
+// One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
+// wait 250 ms (`later`), so the arrows of a number field or a quick edit give one run.
+let timer = 0, running = null, again = false;
+/** @type {Promise<void>} */ let settled = Promise.resolve();
+let settle = () => {};
+const busy = (on) => {
+  if (on && !document.body.dataset.busy) { document.body.dataset.busy = '1'; settled = new Promise((r) => { settle = r; }); }
+  if (!on) { delete document.body.dataset.busy; settle(); }
+};
+/** Wait for the latest result (a pending delayed run starts now). */
+function ready() { if (timer) update(); return settled; }
+function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
+
 function update() {
+  clearTimeout(timer); timer = 0;
   localStorage.setItem(KEY, JSON.stringify(project));
-  res = run(project, cat, rules);
+  for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
+  // the plan editor draws the project itself: at once, without waiting for the run
+  if (activeTab() === 'edit') { if (project.kind === 'house') editor.render(); stale.delete('edit'); } else stale.add('edit');
+  busy(true);
+  if (running) { again = true; return; }
+  const p = project;
+  running = compute(p).then((r) => {
+    running = null;
+    if (again) { again = false; update(); return; }   // the project changed meanwhile: its run replaces this one
+    res = r; present();
+    if (!timer) busy(false);
+  }, (err) => {
+    running = null;
+    if (err) { console.error(err); $('#status').textContent = `${t('Could not generate the building')}: ${err.message ?? err}`; }
+    if (again || !err) { again = false; update(); return; }   // !err: the worker failed and the page runs it now
+    if (!timer) busy(false);
+  });
+}
+
+/** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
+function present() {
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
-  // what the generators decided for the walls left on auto
-  for (const sel of document.querySelectorAll('select[data-lb]')) { const now = res.model.layout?.loadBearing?.[/** @type {HTMLElement} */ (sel).dataset.wall]; /** @type {HTMLSelectElement} */ (sel).options[0].text = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`; }
-  $('#tab-checks').innerHTML = messagesTable(res, t);
-  $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join('');
-  for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
-  if (project.kind === 'house') editor.render();
-  $('#tab-structure').innerHTML = structureTable(res, t);
-  $('#tab-energy').innerHTML = physicsTable(res, t);
-  if ($('#tab-drawings').classList.contains('on')) drawings(); else $('#tab-drawings').innerHTML = '';
-  $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
-  framingMode?.render();
-  $('#tab-parts').innerHTML = partsTable(res, t);
-  $('#tab-cutting').innerHTML = cuttingTable(res, t);
-  $('#tab-shopping').innerHTML = shoppingTable(res, t);
+  labelLoadBearing();
+  for (const k of Object.keys(TABS)) if (k !== 'edit') stale.add(k);
+  // the checks are always current: they are short, and they are what a change is checked against
+  renderTab('checks');
+  renderTab(activeTab());
 }
 
+/** What the generators decided for the walls left on auto. */
+function labelLoadBearing() {
+  if (!res) return;
+  for (const sel of document.querySelectorAll('select[data-lb]')) { const now = res.model.layout?.loadBearing?.[/** @type {HTMLElement} */ (sel).dataset.wall]; /** @type {HTMLSelectElement} */ (sel).options[0].text = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`; }
+}
+
+// ---------- tabs: drawn when open ----------
+/** @type {Record<string, () => void>} */
+const TABS = {
+  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t); },
+  edit: () => { if (project.kind === 'house') editor.render(); },
+  plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
+  structure: () => { $('#tab-structure').innerHTML = structureTable(res, t); },
+  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
+  walls: () => {
+    $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
+    framingMode?.render();
+  },
+  drawings: () => drawings(),
+  parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
+  cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
+  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t); },
+};
+const stale = new Set(Object.keys(TABS));
+const activeTab = () => /** @type {HTMLElement | null} */ (document.querySelector('.tabs button.on'))?.dataset.tab ?? 'checks';
+/** @param {string} name */
+function renderTab(name) {
+  if (!stale.has(name) || !TABS[name] || (!res && name !== 'edit')) return;
+  stale.delete(name);
+  TABS[name]();
+}
+/** Open a tab (and draw it if it is stale). @param {string} name */
+function showTab(name) {
+  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === name);
+  for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x.id === `tab-${name}`);
+  renderTab(name);
+}
+
+/** Number and text fields: their run waits a moment (`later`), and quick steps of one field are one undo step. */
+const TYPED = (el) => el.tagName === 'INPUT' && /^(number|text)$/.test(el.type);
+let lastTyped = null;
 $('#form').addEventListener('change', (e) => {
   const el = /** @type {HTMLInputElement} */ (e.target);
+  const sameField = TYPED(el) && timer && lastTyped === el;
+  lastTyped = TYPED(el) ? el : null;
   if (el.id === 'template') {
     if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
     change(); project = { ...TEMPLATES[el.value](), template: el.value }; firstView = true; form(); update(); return;
   }
-  change();
+  if (!sameField) change();
   if (el.id === 'storeys') { setStoreys(el.value); form(); update(); return; }
   if (el.id === 'municipality') {
     const m = rules.climate.municipalities.find((x) => x.name === el.value);
@@ -263,16 +406,15 @@ $('#form').addEventListener('change', (e) => {
     const d = project.building.storeys[0].dormers[Number(/** @type {HTMLElement} */ (drow).dataset.dm)], keys = el.dataset.dk.split('.');
     const o = keys.length > 1 ? (d[keys[0]] = { ...(d[keys[0]] ?? {}) }) : d;
     o[keys.at(-1)] = el.type === 'number' ? Number(el.value) : el.value;
-    form();
   }
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
     const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;
     o[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
     if (k === 'kind' && o.kind === 'door') o.sill = null;
-    form();
+    if (k === 'kind') form();      // the sill and the gable choice depend on the kind
   }
-  update();
+  if (TYPED(el)) later(); else update();
 });
 $('#form').addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target);
@@ -293,11 +435,7 @@ $('#form').addEventListener('click', (e) => {
 });
 framingMode = attachFraming($('#tab-walls'), { project: () => project, res: () => res, change: () => change(), update: () => update(), t });
 framingMode.render();
-for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
-  for (const x of document.querySelectorAll('.tabs button, .tab')) x.classList.remove('on');
-  b.classList.add('on'); $(`#tab-${/** @type {HTMLElement} */ (b).dataset.tab}`).classList.add('on');
-  if (/** @type {HTMLElement} */ (b).dataset.tab === 'drawings') drawings();
-});
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(/** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab)));
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
 $('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); project = project.kind === 'house' ? referenceHouse() : friggebod(); firstView = true; form(); update(); } });
 $('#save').addEventListener('click', () => {
@@ -332,8 +470,7 @@ $('#import').addEventListener('change', async (e) => {
     const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
     if (!r.project) throw new Error(r.messages.join(' '));
     change(); project = r.project; editor.background = r.background; firstView = true; form(); update();
-    for (const b of document.querySelectorAll('.tabs button')) /** @type {HTMLElement} */ (b).classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === 'edit');
-    for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x.id === 'tab-edit');
+    showTab('edit');
     if (r.messages.length) alert(r.messages.join('\n'));
   } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
   input.value = '';
@@ -344,13 +481,15 @@ $('#export-el').addEventListener('click', () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps), null, 2)], { type: 'application/json' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-electrical.json`; a.click();
 });
-$('#export-calc').addEventListener('click', () => {
+$('#export-calc').addEventListener('click', async () => {
+  await ready();
   if (!res) return;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([calcReport(res, t)], { type: 'text/html' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-calculations.html`; a.click();
 });
-$('#tab-drawings').addEventListener('click', (e) => {
+$('#tab-drawings').addEventListener('click', async (e) => {
+  await ready();
   const id = /** @type {HTMLElement} */ (e.target).id, name = project.name.replace(/[^\w-]+/g, '_');
   const save = (text, type, file) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = file; a.click(); };
   if (id === 'print-set') { const w = window.open(URL.createObjectURL(new Blob([printableSet(sheets, project.name)], { type: 'text/html' }))); if (!w) save(printableSet(sheets, project.name), 'text/html', `${name}-drawings.html`); }
