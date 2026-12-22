@@ -23,7 +23,7 @@ import { lineLoad } from '../../structure/loads.js';
 import { axes } from '../../core/builder.js';
 import { clip } from '../../core/geometry.js';
 import { cutStringers } from './stairwall.js';
-import { housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
+import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
 import { quarterStairs } from './stairquarter.js';
 
 const ceil5 = (x) => Math.ceil(x / 5 - 1e-9) * 5;
@@ -153,6 +153,7 @@ export function buildStairs(h, fl, hU) {
     for (const z of [Htot - 80, Htot - 200]) b.angleBracket({ c: A.p(run, c, z), nA: A.d(-1, 0, 0), nB: A.d(0, s, 0), note: 'stair stringer to the header of the opening' });
     b.angleBracket({ c: A.p(60, c, 0), nA: A.d(0, 0, 1), nB: A.d(0, s, 0), note: `stair stringer to the floor${slab ? ' (2 expansion anchors)' : ' (screws into the floor joists)'}` });
   }
+  if (!solid) stringerToWall(h, A, { run, W, ts, poly });
   if (slab) b.item('expansion_bolt', solid ? cut.anchors : 4, solid ? 'bottom plates of the stair walls to the slab' : 'stair stringers to the slab');
   b.item('wood_glue_pu', 1, `stair: treads${solid ? '' : ' in the housings'} and strips glued`);
   // guarding: a railing along every open side of the flight, a handrail on the wall where a side is against one

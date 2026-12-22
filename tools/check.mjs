@@ -121,6 +121,8 @@ for (const sk of [1.0, 2.0]) {
   for (const turn of ['auto', 'left', 'right']) {   // the quarter landing: a frame, two flights, the risers add up, no errors
     const q = project.twoStorey(); Object.assign(q.building.storeys[0].stairs, { shape: 'quarter', turn });
     const rq = run(q, cat, rules).model, Q = rq.layout.stairs;
+    // the template's opening lies against wall i1: turning left the lower flight would run into it – a warning names it
+    if (turn === 'left') { if (!rq.messages.some((m) => m.type === 'warning' && /runs into wall i1/.test(m.text))) fails.push('stairs: a quarter landing turning into wall i1 is not reported'); continue; }
     if (Q?.shape !== 'quarter' || Q.n1 + Q.n2 !== Q.n || !rq.parts.some((d) => d.name === 'Stair landing joist') || rq.messages.some((m) => m.type === 'error')) fails.push(`stairs: the quarter landing (${turn}) is not built cleanly`);
     if (turn === 'auto' && (Q.headroom < 2000 || rq.messages.some((m) => m.type === 'warning' && m.code === 'storey.stairs'))) fails.push('stairs: the automatic quarter landing does not find headroom and room in front of the bottom step');
   }
@@ -130,6 +132,14 @@ for (const sk of [1.0, 2.0]) {
   const q = straight(); q.building.storeys[0].stairs.top = 'x0';
   const rq = run(q, cat, rules).model;
   if (rq.layout.stairs?.top !== 'x0' || !rq.messages.some((m) => m.code === 'storey.stairs' && m.type === 'warning')) fails.push('stairs: the top end chosen by the user is not kept with a warning');
+}
+// a stairs opening at the face of the wall that carries the joists: an edge header, no tail joists on that side,
+// the stringer screwed to the studs; 150 mm from the wall (no room for a header with tail joists) is an error
+{
+  const r = run(project.twoStorey(), cat, rules).model;
+  if (!r.parts.some((d) => d.name === 'Edge header (opening on the wall)') || !(r.fixings ?? []).some((f) => /stud of wall i1/.test(f.label)) || r.messages.some((m) => m.type === 'error')) fails.push('stairs: the opening at the face of wall i1 has no edge header or no screws into the wall studs');
+  const p = project.twoStorey(); Object.assign(p.building.storeys[0].stairs, { y0: -1200, y1: -150 });
+  if (!run(p, cat, rules).model.messages.some((m) => m.type === 'error' && /at the face of wall i1/.test(m.text))) fails.push('stairs: an opening 150 mm from the carrying wall is not an error that names the face of the wall');
 }
 // the plan as a home (rooms.js): every template is clean; a stair in the living room, a narrow bedroom, a bedroom
 // without a window or a door and a heat pump without a laundry are each reported

@@ -104,7 +104,19 @@ function stairsOf(h, hU, fl) {
   const k = g ? g.sup.findIndex((c, i) => i + 1 < g.sup.length && sc0 > c && sc1 < g.sup[i + 1]) : -1;
   if (!g || k < 0) { b.message('error', 'Stairs opening: it must lie inside the floor, clear of the exterior walls and between two supports of the joists (not across a load-bearing wall).', 'storey.stairs'); return null; }
   const cs = g.sup[k], ce = g.sup[k + 1], L0 = sc0 - cs, L1 = ce - sc1;
-  if (L0 < 300 || L1 < 300) { b.message('error', `Stairs opening: ${Math.round(Math.min(L0, L1))} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists, or move it.`, 'storey.stairs'); return null; }
+  // an edge of the opening on the wall that carries the joists (at its face or inside it): no tail joists on that
+  // side, an edge header in hangers along it and the stringer screwed to the wall (practice); between the face and
+  // 300 mm there is no room for a header with tail joists
+  const wallAt = (c) => h.walls.find((w) => !w.exterior && [w.a, w.b].every((p) => Math.abs(fl.F.ac(p)[1] - c) < 1) && Math.min(fl.F.ac(w.a)[0], fl.F.ac(w.b)[0]) < sa0 + 1 && Math.max(fl.F.ac(w.a)[0], fl.F.ac(w.b)[0]) > sa1 - 1);
+  const faceOf = (w) => (w ? Math.max(...w.layers.map((l) => l.q)) : -Infinity);
+  const onWall = [[L0, cs], [L1, ce]].map(([L, c]) => (L < 300 && L <= faceOf(wallAt(c)) + 5 ? wallAt(c) : null));
+  const bad = [L0, L1].map((L, i) => L < 300 && !onWall[i]);
+  if (bad.some(Boolean)) {
+    const i = bad[0] ? 0 : 1, w = wallAt(i ? ce : cs), L = i ? L1 : L0;
+    b.message('error', `Stairs opening: ${Math.round(L)} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists${w ? `, or put its edge at the face of wall ${w.id} (${Math.round(faceOf(w))} mm from its centre line)` : ''}, or move it.`, 'storey.stairs');
+    return null;
+  }
+  for (const w of onWall.filter(Boolean)) b.message('info', `Stairs opening: its edge lies at the face of wall ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).`, 'storey.stairs');
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
   const W = Math.min(sa1 - sa0, sc1 - sc0), Lg = Math.max(sa1 - sa0, sc1 - sc0);
   const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
@@ -114,14 +126,14 @@ function stairsOf(h, hU, fl) {
   // loads, replaced by the uniform load with the same mid-span moment: on the safe side)
   const S = rules.structure, I = S.imposed.floor, common = { S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
   const q = { g: S.dead_loads.floor_intermediate, q: I.q + I.partitions };
-  const span = sa1 - sa0, wh = Math.max(L0, L1) / 2;
+  const span = sa1 - sa0, wh = Math.max(...[L0, L1].filter((L, i) => !onWall[i]), 0) / 2;
   const header = sizeMember({ ...common, candidates: [2, 3].map((n) => struct(fl.depth, n)), L: span + 45, load: { ...q, width: wh }, limit: S.deflection.joist, bearing: 45, support: 'joist hangers on the trimmers' });
   const nh = header.width / 45, Lt = ce - cs;
   const trimmer = sizeMember({ ...common, candidates: [2, 3].map((n) => struct(fl.depth, n)), L: Lt, load: { ...q, width: fl.spacing / 2 + (span * (L0 / 2 + L1 / 2)) / Lt }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
   const nt = trimmer.width / 45;
   report(b, 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers`);
   report(b, 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm`);
-  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, header, trimmer, length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
+  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
 /**
@@ -409,28 +421,31 @@ function opening(h, fl, st) {
   const c0 = first ? ends(fl, g)[0] : st.cs, c1 = last ? ends(fl, g)[1] : st.ce;
   const ta = [st.sa0 - st.nt * 45, st.sa1];
   for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', element: `storey/trimmer/${i}`, n: st.nt });
-  const hc = [st.sc0 - st.nh * 45, st.sc1];
+  // on the side of a wall (st.onWall) one 45 as the edge of the floor: it carries no tail joists
+  const wall = st.onWall ?? [null, null], nOf = (i) => (wall[i] ? 1 : st.nh);
+  const hc = [st.sc0 - nOf(0) * 45, st.sc1];
   for (const [i, c] of hc.entries()) {
-    for (let j = 0; j < st.nh; j++) {
+    for (let j = 0; j < nOf(i); j++) {
       const lo = F.xy(st.sa0, c + 45 * j, zU), hi = F.xy(st.sa1, c + 45 * (j + 1), zU + hj);
-      b.box({ name: 'Header joist (växel)', section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: `${st.nh} × 45 screwed together, in joist hangers on the trimmers` });
+      b.box({ name: wall[i] ? 'Edge header (opening on the wall)' : 'Header joist (växel)', section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: wall[i] ? `the edge of the floor along wall ${wall[i]}, in joist hangers on the trimmers; the boards are screwed to it` : `${st.nh} × 45 screwed together, in joist hangers on the trimmers` });
       // into the trimmers through their side (the hanger carries; the screws hold it in place)
       for (const [a, dir] of [[st.sa0 - st.nt * 45, 1], [st.sa1 + st.nt * 45, -1]]) b.screw({ pos: F.xy(a, c + 45 * j + 22.5, zU + hj / 2), dir: F.xy(dir, 0, 0), through: 45 * st.nt, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer – header (through the trimmer)' });
     }
-    for (const a of [st.sa0, st.sa1]) b.hardware({ id: 'joist_hanger', pos: F.xy(a, c + (45 * st.nh) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * st.nh + 20, hj - 20, 2], label: 'joist hanger', note: 'header in the trimmer' });
+    for (const a of [st.sa0, st.sa1]) b.hardware({ id: 'joist_hanger', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], label: 'joist hanger', note: 'header in the trimmer' });
   }
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
   const tails = positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5);
   for (const a of tails) {
-    piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
-    piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
-    for (const c of [hc[0], hc[1] + 45 * st.nh]) {
+    if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
+    if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
+    for (const c of [hc[0], hc[1] + 45 * st.nh].filter((x, i) => !wall[i])) {
       b.hardware({ id: 'joist_hanger', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], label: 'joist hanger', note: 'tail joist in the header' });
       const dir = c === hc[0] ? 1 : -1;
       b.screw({ pos: F.xy(a + 22.5, c + dir * (45 * st.nh), zU + hj / 2), dir: F.xy(0, -dir, 0), through: 45 * st.nh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
     }
   }
-  const free = 2 * (st.sa1 - st.sa0) + (st.sc1 - st.sc0);   // three sides open, the stair at the fourth
+  // the sides open to fall from: three (the stair at the fourth), less a long side along a wall
+  const free = 2 * (st.sa1 - st.sa0) + (st.sc1 - st.sc0) - wall.filter(Boolean).length * (st.sa1 - st.sa0);
   b.item('railing_indoor', Math.ceil(free / 1000), 'm around the stairs opening, 900 high (BBR 8:2321 protection against falling)');
 }
 

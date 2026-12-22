@@ -68,3 +68,34 @@ export function report(b, member, r, name) {
   b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result.utilisation, governs: r.result.governs, checks: r.result.checks ?? [] });
   b.message(r.ok ? 'info' : 'error', `${member}: ${name}, utilisation ${Math.round(r.result.utilisation * 100)} % (${r.result.governs}).`, 'strength.stairs');
 }
+
+/**
+ * A stringer along a wall is screwed to it: through the stringer into each stud it crosses (c/c 600 along the
+ * flight, two screws a stud), so the flight leans on the wall and does not rack (practice). Returns the walls used.
+ * @param {any} h @param {any} A the axes of the flight (u up the run, v across) @param {{ run: number, W: number, ts: number, z0: number, zTop: number, label?: string }} o
+ */
+export function stringerToWall(h, A, { run, W, ts, poly, label = 'stair stringer' }) {
+  const used = [], o = A.p(0, 0, 0), u = A.d(1, 0, 0);
+  for (const [c, s] of [[0, -1], [W, 1]]) {
+    const p = A.p(0, c, 0), q = A.p(run, c, 0), off = A.d(0, s, 0);
+    const band = [p, q, [q[0] + off[0] * 120, q[1] + off[1] * 120], [p[0] + off[0] * 120, p[1] + off[1] * 120]].map((x) => [x[0], x[1]]);
+    const w = h.walls.find((x) => overlap(band, wallPoly(x)));
+    if (!w) continue;
+    used.push(w.id);
+    // the layers between the face of the wall and its frame (the plasterboard): the screw passes them
+    const frameQ = Math.max(...w.layers.filter((l) => l.kind === 'frame').map((l) => Math.abs(l.q)), ...w.layers.filter((l) => l.kind === 'frame').map((l) => Math.abs(l.p)));
+    const gap = Math.max(...w.layers.map((l) => Math.abs(l.q)), ...w.layers.map((l) => Math.abs(l.p))) - frameQ;
+    const wp = wallPoly(w), inWall = (d) => overlap([[d.mid[0] - 5, d.mid[1] - 5], [d.mid[0] + 5, d.mid[1] - 5], [d.mid[0] + 5, d.mid[1] + 5], [d.mid[0] - 5, d.mid[1] + 5]], wp, 0);
+    for (const d of h.b.parts.filter((x) => /stud/i.test(x.name) && inWall(x))) {
+      const a = (d.mid[0] - o[0]) * u[0] + (d.mid[1] - o[1]) * u[1], zs = [...d.bottom, ...d.top].map((x) => x[2]);
+      if (a < 120 || a > run - 120) continue;
+      // the stringer at a: the middle of its depth there (its outline in the plane of the flight, a and z)
+      const hit = poly.flatMap((P, k) => { const Q = poly[(k + 1) % poly.length]; return (P[0] - a) * (Q[0] - a) <= 0 && P[0] !== Q[0] ? [P[1] + ((Q[1] - P[1]) * (a - P[0])) / (Q[0] - P[0])] : []; });
+      if (hit.length < 2) continue;
+      const lo = Math.min(...hit), hi = Math.max(...hit), z = (lo + hi) / 2;
+      if (hi - lo < 120 || z < Math.min(...zs) + 60 || z > Math.max(...zs) - 60) continue;
+      for (const dz of [-40, 40]) A.screw([a, s < 0 ? ts : W - ts, z + dz], [0, s, 0], { through: ts + gap, receive: 95, penetration: 50, type: 'structural_screw_6', label: `${label} – stud of wall ${w.id} (through the stringer and the board)` });
+    }
+  }
+  return used;
+}

@@ -265,7 +265,7 @@ export function extension() {
  */
 export function twoStorey() {
   const p = referenceHouse(), X = 5700, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
-  const up = (id) => `${id}2`, W = -2450, E = 2450;   // the hall/landing core between x = W and x = E
+  const up = (id) => `${id}2`, W = -2450, E = 2950;   // the hall and the landing between x = W and x = E
   p.name = 'Two-storey house (2 × 82 m²)';
   Object.assign(p.building, {
     wallHeight: 2500,
@@ -277,10 +277,10 @@ export function twoStorey() {
             opening('d2', 'north', 'door', 2700, 2400, 2100),                        // patio door from the living room (x = −2700)
       opening('w4', 'north', 'window', -4050, 1600, 1100),                     // kitchen (x = 4050)
       opening('w5', 'west', 'window', -1800, 1000, 1300),                      // living (y = 1800)
-      opening('d3', 'i1', 'door', 1700, 800, 2100),                            // hall → living, beside the top of the flight
+      opening('d3', 'i1', 'door', 2180, 900, 2100),                            // hall → living, east of the top of the flight
       opening('d4', 'i2', 'door', -950, 900, 2100),                            // office (y = −2750)
       opening('d5', 'i3', 'door', -800, 900, 2100),                            // bathroom (y = −2600)
-      opening('d6', 'i3', 'door', 1050, 800, 2100),                            // laundry (y = −750)
+      opening('d6', 'i3', 'door', 1050, 900, 2100),                            // laundry (y = −750)
     ],
     rooms: [
       { id: 'r1', name: 'Office', type: 'office', poly: [[-X, -Y], [W, -Y], [W, 0], [-X, 0]] },
@@ -317,9 +317,11 @@ export function twoStorey() {
         { id: 'r15', name: 'Bedroom 5', type: 'bedroom', poly: [[E, -500], [X, -500], [X, Y], [E, Y]] },
       ],
       // a quarter-landing stair in the hall along the middle wall: it arrives upstairs at the east end of the opening,
-      // 740 mm before wall j3 on the landing, where the doors of the bathroom and bedroom 5 are; the landing and the
-      // short lower flight at the west end of the hall, turning towards the front door – stairs.js, stairquarter.js
-      stairs: { x0: -1350, y0: -1450, x1: 1710, y1: -400, shape: 'quarter', top: 'x1' },
+      // 1240 mm before wall j3 on the landing, where the doors of the bathroom and bedroom 5 are; the landing and the
+      // short lower flight at the west end of the hall, turning towards the front door; the opening's north edge at
+      // the face of the middle wall i1 (no tail joists there), the stringer screwed to its studs – stairs.js,
+      // stairquarter.js
+      stairs: { x0: -1350, y0: -1110, x1: 1710, y1: -60, shape: 'quarter', top: 'x1' },
     }],
   });
   return p;
@@ -333,7 +335,7 @@ export function twoStorey() {
  * @returns {HouseProject}
  */
 export function storeyAndHalf() {
-  const p = twoStorey(), X = 5700, Y = 3600, W = -2450, E = 2450, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  const p = twoStorey(), X = 5700, Y = 3600, W = -2450, E = 2950, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
   p.name = 'Storey and a half (1½-plan, 82 + 82 m²)';
   p.building.roof = { ...p.building.roof, pitch: 38, overhang: 400, structure: 'ridge_beam' };
   const stairs = p.building.storeys[0].stairs;

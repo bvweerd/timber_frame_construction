@@ -8,7 +8,7 @@
 // house.storey.stairs). The landing is as wide and as deep as the stair (BBR 8:232: a vilplan as wide as the stair).
 import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
-import { housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
+import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
 
 /** The plan of a quarter-landing stair for n1 risers below the landing and the lower flight on side −1 or +1. */
 function plan(h, o, n1, side) {
@@ -94,6 +94,8 @@ export function quarterStairs(h, fl, o) {
       b.angleBracket({ c: AL.p(60, c, 0), nA: AL.d(0, 0, 1), nB: AL.d(0, s, 0), note: `stair stringer to the floor${slab ? ' (2 expansion anchors)' : ''}` });
     }
   }
+  stringerToWall(h, A2, { run: run2, W, ts, poly: U.poly, label: 'upper stair stringer' });
+  if (n1 > 1) stringerToWall(h, axes(b, { o: [oL[0], oL[1], 0], u: [uL[0], uL[1], 0], v: [vL[0], vL[1], 0] }), { run: run1, W, ts, poly: Lw.poly, label: 'lower stair stringer' });
   if (slab) b.item('expansion_bolt', 4 + (n1 > 1 ? 4 : 0), 'landing posts or frame and the lower stringers to the slab');
   b.item('wood_glue_pu', 1, 'stair: treads in the housings, strips and the landing deck glued');
   // guarding: a railing along every open edge (flights and the outer edges of the landing), a handrail on a wall

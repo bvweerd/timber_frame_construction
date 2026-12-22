@@ -102,9 +102,12 @@ default, limträ stringers with housed treads; `cut`, cut stringers of konstrukt
   section across a tread with the free width, the cut list and notes; the plans show every tread and the walking
   line with the arrow up.
 - **Templates**: the two-storey house and the 1½ houses have the stair in the hall along the middle wall (opening
-  x −1350…1710, y −1450…−400, `top: 'x1'`): it arrives upstairs at the east end on the landing, the landing and the
-  short lower flight at the west end turn towards the front door. The opening keeps 400 mm from the middle wall that
-  carries the joists (the header and the tail joists need ≥ 300 mm, `storey.js`).
+  x −1350…1710, y −1110…−60, `top: 'x1'`): it arrives upstairs at the east end on the landing, the landing and the
+  short lower flight at the west end turn towards the front door.
+- **Against a wall**: an edge of the opening may lie at the face of the wall that carries the joists (or inside it):
+  no tail joists on that side, a single 45 edge header in joist hangers on the trimmers, the stringer screwed through
+  the board into each stud it crosses (2 × 6 mm a stud) – the template's opening lies so against the middle wall.
+  Between the face and 300 mm is an error: no room for a header with its tail joists (`storey.js`, practice).
 
 **Upper walls** stand on the floor (bottom plate screwed through the boards into the rim joist or a joist every
 300 mm). In a 1½ storey the interior walls run up to the sloping ceiling: their top plates follow the underside of
