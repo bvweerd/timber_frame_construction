@@ -113,6 +113,31 @@ house:
     source_short: "practice after SS 91 42 21"
     source: "Boverket BBR 3:22 and 6:322 (2026-12-22, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/boverkets-byggregler/bostadsutformning/); SS 91 42 21:2006 (furnishing dimensions, not read: values are practice); SS 21054 (1.9 m under a sloping ceiling); practice"
     verify: true
+    # Circulation and accessibility of the entrance storey (warnings, the user decides). BFS 2024:12 (Boverkets
+    # föreskrifter om byggnaders tillgänglighet och användbarhet, in force 2025-07-01; it replaces BBR 3:1, which
+    # applies only to cases begun before 2025-12-01 and no later than 2026-07-01):
+    # - 1 kap. 6 §: inside a dwelling (enskild bostad) the design measures are a wheelchair of 0.70 × 1.20 m, a
+    #   turning circle of Ø 1.30 m and a free passage of at least 0.76 m;
+    # - 2 kap. 9 §: at least one room for personal hygiene (rum för personhygien) accessible and usable;
+    # - 2 kap. 12 §: in a dwelling on several storeys at least the entrance storey (entréplan) accessible, with all
+    #   dwelling functions on it – so the accessible bathroom belongs on the entrance storey.
+    # The 1.7 × 1.9 m of free floor for the smallest accessible bathroom is Boverket's guidance to the former
+    # BBR 3:146 (after SS 91 42 21:2006, normal level); BFS 2024:12 gives no area, only the Ø 1.30 circle and space
+    # for the fixtures, so the old figure is kept as practice. The hall at least 1.2 m wide (a wheelchair 0.70 with
+    # room for the hands, furniture along one side) is practice after SS 91 42 21 (not read). The free passage of a
+    # side-hung door is its rough opening less the frame (karm) and the leaf at 90°: about 110 mm (a 9M door in a
+    # 900–920 opening gives ± 0.79 m, an 8M door ± 0.69 m; practice, door makers' tables). Exempt by law: a
+    # fritidshus with at most two dwellings (PBL 8 kap. 6 §) – not modelled, the warning says so.
+    hall_types: [hall, entrance]
+    hall_min_width_mm: 1200
+    turning_circle_mm: 1300
+    door_free_passage_mm: 760
+    door_frame_loss_mm: 110
+    access_exempt_types: [storage, garage, outdoor, technical]
+    dwelling_types: [living, bedroom, kitchen]
+    hygiene_types: [bathroom, bathroom_laundry]
+    bathroom_accessible_mm: [1700, 1900]
+    source_access: "BFS 2024:12 1 kap. 6 §, 2 kap. 9 och 12 §§ (2026-12-22, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); 1.7 × 1.9 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Hygienrum, BBR 3:146 (2026-12-22, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); hall 1.2 m and door frame loss: practice after SS 91 42 21:2006 (not read)"
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
   source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus); crawl space: Weber/Leca grundläggningsanvisning, Svenskt Trä Träguiden (bjälklag), Fuktcentrum LTH (krypgrund)"
   verify: true

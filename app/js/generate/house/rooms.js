@@ -1,6 +1,8 @@
 // The plan as a home (docs/variants.md, Rooms): checks of the rooms the user drew, not of the structure. A bedroom
 // big and wide enough for a bed with room beside it, daylight where people stay, a door to the rooms that need one,
-// the stair in the hall rather than in a living room, and a room for the heat pump. Under a sloping ceiling only the
+// the stair in the hall rather than in a living room, and a room for the heat pump. On the entrance storey of a home
+// the circulation and the accessibility of BFS 2024:12: halls wide enough to turn a wheelchair, doors with a free
+// passage of 0.76 m and a bathroom of the accessible size (`accessChecks`). Under a sloping ceiling only the
 // floor where the ceiling is at least `usable_height_mm` counts (the way Swedish practice measures a room under a
 // roof). The values are practice and named rules (rules/framing.yaml house.rooms); everything is a warning: the
 // user decides, the app says what it checked.
@@ -63,15 +65,71 @@ function openingAt(lv, o) {
   return { p: [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u], w };
 }
 
+/**
+ * The largest circle that fits on the free floor of a room (its diameter, mm): the short side of the free floor of a
+ * rectangle, else sampled on a 50 mm grid inside the polygon less the deepest wall face of the storey.
+ */
+function freeCircle(lv, poly, band) {
+  const f = freeFloor(lv, poly, band);
+  if (f) return Math.min(f[2] - f[0], f[3] - f[1]);
+  const [x0, y0, x1, y1] = box(poly), fc = Math.max(0, ...lv.walls.map(face)), step = 50;
+  let r = 0;
+  for (let x = x0 + step / 2; x < x1; x += step) for (let y = y0 + step / 2; y < y1; y += step) {
+    const p = [x, y];
+    if (band && (band.axis === 'y' ? y < band.lo || y > band.hi : x < band.lo || x > band.hi)) continue;
+    if (inside(p, poly)) r = Math.max(r, toEdge(p, poly) - fc);
+  }
+  return 2 * r;
+}
+
+/**
+ * Circulation and accessibility of the entrance storey of a home (rules house.rooms, BFS 2024:12): a hall at least
+ * hall_min_width_mm wide (every storey, practice) with room for the turning circle on the entrance storey, a door
+ * with a free passage of door_free_passage_mm into every room of the entrance storey, and an accessible bathroom
+ * (bathroom_accessible_mm of free floor) on it. Warnings only.
+ */
+function accessChecks(h, R, perLevel) {
+  const { b, project } = h, home = perLevel.some(({ rooms }) => rooms.some((r) => (R.dwelling_types ?? []).includes(r.type)));
+  if (!home || project.heated === false || h.existing?.length || !R.door_free_passage_mm) return;
+  const law = 'BFS 2024:12', fritid = ' (not for a fritidshus, PBL 8:6)';
+  perLevel.forEach(({ lv, rooms, opens, band, storey, k }) => {
+    for (const r of rooms.filter((x) => (R.hall_types ?? []).includes(x.type))) {
+      const name = `${r.name ?? r.id}${storey}`, f = freeFloor(lv, r.poly, band), d = freeCircle(lv, r.poly, band);
+      const w = f ? Math.min(f[2] - f[0], f[3] - f[1]) : null;
+      if (w != null && w < R.hall_min_width_mm) b.message('warning', `Room ${name}: the hall is ${Math.round(w)} mm wide inside the walls – practice after SS 91 42 21 is at least ${R.hall_min_width_mm} mm, to pass with a pram, a walker or furniture.`, 'rooms.hallWidth');
+      else if (!k && d < R.turning_circle_mm) b.message('warning', `Room ${name}: no free circle of Ø ${R.turning_circle_mm} mm in the hall of the entrance storey (largest ${Math.round(d)} mm) – ${law} 1 kap. 6 § sets it as the turning space of a wheelchair in a dwelling${fritid}.`, 'rooms.turning');
+    }
+    if (k) return;
+    // doors on the entrance storey: every room reached through a door needs one with the free passage
+    const passage = (o) => o.width - (R.door_frame_loss_mm ?? 0);
+    for (const r of rooms.filter((x) => !(R.access_exempt_types ?? []).includes(x.type))) {
+      const doors = opens.filter((o) => o.kind === 'door' && toEdge(o.at.p, r.poly) < R.edge_tolerance_mm && o.at.w.exterior === false);
+      if (doors.length && !doors.some((o) => passage(o) >= R.door_free_passage_mm)) {
+        const o = doors.reduce((a, c) => (c.width > a.width ? c : a));
+        b.message('warning', `Room ${r.name ?? r.id}${storey}: the widest door into it (${o.id}, ${o.width} mm opening) gives about ${Math.round(passage(o))} mm of free passage – ${law} 1 kap. 6 § asks ${R.door_free_passage_mm} mm on the entrance storey of a dwelling (a 9M door, opening ± ${R.door_free_passage_mm + R.door_frame_loss_mm} mm)${fritid}.`, 'rooms.doorWidth');
+      }
+    }
+    // the accessible bathroom on the entrance storey (2 kap. 9 and 12 §§)
+    const [a, c] = R.bathroom_accessible_mm ?? [1700, 1900], baths = rooms.filter((x) => (R.hygiene_types ?? []).includes(x.type));
+    const where = perLevel.length > 1 ? ' on the entrance storey' : '';
+    if (!baths.length) { b.message('warning', `Rooms: no bathroom${where} – ${law} 2 kap. 9 and 12 §§ ask for at least one accessible room for personal hygiene (WC and shower)${where}${fritid}.`, 'rooms.bathroomEntrance'); return; }
+    const sizes = baths.map((r) => { const f = freeFloor(lv, r.poly, band); return { r, s: f ? [f[2] - f[0], f[3] - f[1]].sort((x, y) => x - y) : null }; });
+    if (sizes.some(({ s }) => !s || (s[0] >= a && s[1] >= c))) return;
+    const best = sizes.reduce((m, x) => (x.s[0] * x.s[1] > m.s[0] * m.s[1] ? x : m));
+    b.message('warning', `Room ${best.r.name ?? best.r.id}${storey}: ${Math.round(best.s[0])} × ${Math.round(best.s[1])} mm inside the walls – the smallest accessible bathroom is about ${a / 1000} × ${c / 1000} m of free floor (Boverket after SS 91 42 21; ${law} 2 kap. 9 §: one accessible room for personal hygiene${where}, room to turn Ø ${R.turning_circle_mm} mm)${fritid}.`, 'rooms.bathroomSize');
+  });
+}
+
 /** The checks of the rooms on every storey (h.levels); messages only. */
 export function roomChecks(h) {
   const { b, rules, project } = h, R = rules.framing.house.rooms, B = project.building, roof = B.roof ?? {};
   if (!R) return;
-  const all = [];
+  const all = [], perLevel = [];
   h.levels.forEach((lv, k) => {
     const rooms = (k ? lv.rooms : B.rooms) ?? [], band = usableBand(lv, roof, R.usable_height_mm);
     const opens = (k ? lv.openingList : B.openings ?? []).map((o) => ({ ...o, at: openingAt(lv, o) })).filter((o) => o.at);
     const storey = h.levels.length > 1 ? (k ? ' (upper storey)' : ' (ground storey)') : '';
+    perLevel.push({ lv, k, band, storey, opens, rooms: rooms.filter((x) => x.poly?.length >= 3) });
     for (const r of rooms.filter((x) => x.poly?.length >= 3)) {
       all.push(r);
       const name = `${r.name ?? r.id}${storey}`, near = (o) => toEdge(o.at.p, r.poly) < R.edge_tolerance_mm;
@@ -99,6 +157,7 @@ export function roomChecks(h) {
       }
     }
   });
+  accessChecks(h, R, perLevel);
   // a heat pump needs its own place: a laundry or a technical room, not a cupboard in a living room (practice)
   const heat = project.site?.heating ?? '', needs = (R.heat_pump_heating ?? []).includes(heat);
   if (needs && project.heated !== false && !h.existing?.length && all.length && !all.some((r) => (R.heat_pump_types ?? []).includes(r.type)))

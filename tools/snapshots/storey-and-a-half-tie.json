@@ -44,6 +44,8 @@
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.46 kN/m², net -0.59 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] energy.um: Energy: Um 0.254 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
   "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 90 (BBR 9:2 (BFS 2020:4), Atemp 144 m²), monthly method in the reference climate (Stockholm).",
+  "[warning] rooms.doorWidth: Room Laundry and heat pump (ground storey): the widest door into it (d6, 800 mm opening) gives about 690 mm of free passage – BFS 2024:12 1 kap. 6 § asks 760 mm on the entrance storey of a dwelling (a 9M door, opening ± 870 mm) (not for a fritidshus, PBL 8:6).",
+  "[warning] rooms.doorWidth: Room Living and kitchen (ground storey): the widest door into it (d3, 800 mm opening) gives about 690 mm of free passage – BFS 2024:12 1 kap. 6 § asks 760 mm on the entrance storey of a dwelling (a 9M door, opening ± 870 mm) (not for a fritidshus, PBL 8:6).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
