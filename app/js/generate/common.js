@@ -1,0 +1,58 @@
+// Helpers shared by the generators of the shed and of the house: spacing members, filling a surface with boards,
+// the strength result of a header and the limits of the building type. spacedPositions and fillBoards are ported
+// from Buildplans (`hoh`, `verdeelPlanken`; docs/provenance.md).
+
+/** A solid C24 section of n plies 45 × d, as structure/members.js sizes it. @param {number} d @param {number} [n] */
+export const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
+
+/** Positions (lower edge) of members of width w between a0 and a1, at most c centre to centre, first and last at the ends. */
+export function spacedPositions(a0, a1, w, c = 600) {
+  const n = Math.max(1, Math.ceil((a1 - a0 - w) / c - 1e-9)), s = (a1 - a0 - w) / n;
+  return Array.from({ length: n + 1 }, (_, i) => a0 + i * s);
+}
+
+/**
+ * Fill a0..a1 with boards of width w and gap g: full boards, the last one ripped so the surface is filled; a last
+ * strip under `min` makes the last two boards equally ripped. Ported from Buildplans `verdeelPlanken`.
+ * @returns {{ a0: number, a1: number, rip?: number }[]}
+ */
+export function fillBoards(a0, a1, w, gap, min = 60) {
+  const S = a1 - a0, rip = (b) => (b < w - 0.01 ? b : undefined);
+  if (S <= w) return [{ a0, a1, rip: rip(S) }];
+  const n = Math.ceil((S + gap) / (w + gap) - 1e-6);
+  const last = S - (n - 1) * (w + gap);
+  if (last < min) {
+    if (n === 2) { const b2 = (S - gap) / 2; return [{ a0, a1: a0 + b2, rip: rip(b2) }, { a0: a1 - b2, a1, rip: rip(b2) }]; }
+    const b2 = (w + last) / 2, out = [];
+    for (let i = 0; i < n; i++) { const a = a0 + i * (w + gap) - (i === n - 1 ? w - b2 : 0), b = i >= n - 2 ? b2 : w; out.push({ a0: a, a1: a + b, rip: rip(b) }); }
+    return out;
+  }
+  const out = [];
+  let a = a0;
+  for (let i = 0; i < n; i++) { const b = i === n - 1 ? Math.min(w, last) : w; out.push({ a0: a, a1: a + b, rip: rip(b) }); a += b + gap; }
+  return out;
+}
+
+/** Record the calculation of a header (b.strength) and report it: info when it passes, an error naming the check when not. */
+export function reportHeader(b, o, H, extra = '') {
+  const pct = (u) => `${Math.round(u * 100)} %`;
+  const name = `${H.kind === 'solid' ? `2 × ${H.section} ${H.cls}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
+  b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });
+  if (!H.result) return;
+  if (H.ok) b.message('info', `Header ${o.id} (${o.wall}, opening ${o.width} mm): ${name}, utilisation ${pct(H.result.utilisation)} (${H.result.governs}; line load ${H.load.uls.toFixed(2)} kN/m ULS${extra}).`, 'strength.header');
+  else if (!['auto', 'solid', 'glulam', undefined].includes(o.header)) b.message('error', `Strength: header ${o.id} – the chosen section, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}; it is not replaced – choose another section or auto.`, 'strength.header');
+  else b.message('error', `Strength: header ${o.id} – no ${o.header === 'solid' ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${extra}${o.header === 'solid' ? ' – choose a glulam (limträ) header' : ''}.`, 'strength.header');
+}
+
+/**
+ * Limits of the building type (rules/building_types.yaml): footprint and ridge height. A type without limits (a house)
+ * only gives its permit text.
+ * @param {any} b builder @param {any} type @param {number} m2 byggnadsarea (outside of the walls) @param {number} ridge mm above the ground
+ */
+export function checkType(b, type, m2, ridge) {
+  if (!type) return;
+  if (type.max_area_m2 == null) { if (type.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info'); return; }
+  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m² is no ${type.name.toLowerCase()} – a building permit (bygglov) is needed.`, 'type.area');
+  if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: a ${type.name.toLowerCase()} may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m high.`, 'type.ridge');
+  b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' consent). ${type.permit}`, 'type.info');
+}

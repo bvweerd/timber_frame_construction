@@ -6,6 +6,9 @@
 
 import { layerDepth, resolveLayers } from '../../core/buildups.js';
 
+/** The reference frame of a wall: its load-bearing (or partition) frame, else its first frame. @param {any} w */
+export const refOf = (w) => w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
+
 const EPS = 1;
 const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const dot2 = (a, b) => a[0] * b[0] + a[1] * b[1];

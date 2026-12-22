@@ -2,7 +2,7 @@
 // roof boarding (råspont), underlay + shingles, drip edge, fascia, barge boards with fillers.
 // Ported from `spanten` and `dak` in Buildplans ontwerpen/tuinhuis.js and bouwstenen/dak.js (docs/provenance.md).
 import { norm, clip } from '../core/geometry.js';
-import { spacedPositions, fillBoards } from './layout.js';
+import { spacedPositions, fillBoards } from './common.js';
 import { ROLE } from '../core/roles.js';
 
 /** Rafter pairs and gable studs. @param {any} c */

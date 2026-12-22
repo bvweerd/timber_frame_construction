@@ -2,7 +2,7 @@
 // calculation) → slab → per wall its framed layers and the other layers → junctions (corner and T screws) → roof
 // (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
 import { axes } from '../../core/builder.js';
-import { resolvePlan, extent } from './plan.js';
+import { resolvePlan, extent, refOf } from './plan.js';
 import { resolveOpenings, postOverOpening } from './openings.js';
 import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } from './frame.js';
 import { otherLayers } from './layers.js';
@@ -14,7 +14,7 @@ import { prepareRoof, buildRoof, ceilingLine, postStuds } from './roof.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
 import { electrical } from './electrical.js';
-import { checkType } from '../summary.js';
+import { checkType } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
 import { tieStorey } from './tieroof.js';
 import { roomChecks } from './rooms.js';
@@ -318,7 +318,7 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
     const A = axesOf[w.id];
     storeyOf[w.id] = k;
     wallAxes[w.id] = { o: A.p(0, 0, 0), u: A.d(1, 0, 0), v: A.d(0, 1, 0) };
-    const ref = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
+    const ref = refOf(w);
     frames[w.id] = extent(w, ref);
     refLayer[w.id] = ref.role;
     openings[w.id] = [...(lv.openings.get(w.id) ?? []), ...(lv.gableList ?? []).filter((o) => o.placed && o.wall === w.id).map((o) => ({ id: o.id, kind: 'window', gable: true, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2, z0: lv.H, z1: lv.H + (o.height ?? 1200), width: o.width, height: o.height ?? 1200 }))];

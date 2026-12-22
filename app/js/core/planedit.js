@@ -2,11 +2,9 @@
 // building, so they run in Node (npm run check) as well as in the app. After the editor of home_electrical_plans
 // (app/js/ui/edit.js: joints, moving a wall with its corners and T-junctions, openings that keep their place in the
 // world); docs/provenance.md. Every edited object gets `pinned: true` (rule 2 in CLAUDE.md).
+import { sub, dot, len } from './geom2d.js';
 
 const JOIN = 2;                                    // wall ends closer than this (mm) are one joint
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
-const len = (a) => Math.hypot(a[0], a[1]);
 const near = (a, b, tol = JOIN) => len(sub(a, b)) <= tol;
 const r1 = (v) => Math.round(v);
 

@@ -5,8 +5,8 @@
 // not fit is reported and not framed – never moved. The load widths follow the roof strips (roofplan.js).
 import { snow } from '../../structure/loads.js';
 import { sizeHeader } from '../../structure/members.js';
-import { reportHeader } from '../layout.js';
-import { extent } from './plan.js';
+import { reportHeader } from '../common.js';
+import { extent, refOf } from './plan.js';
 import { topMin } from './frame.js';
 import { tributary as roofTributary } from './roofplan.js';
 
@@ -65,7 +65,7 @@ export function resolveOpenings(h) {
     if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
     // a window in the gable above the knee wall of a storey and a half is framed with the roof (roof.js)
     if (o.gable) { if (h.gableList && w.exterior && o.kind === 'window') h.gableList.push({ ...o }); else b.message('error', `Opening ${o.id}: only a window in an exterior wall of the upper storey can sit in the gable.`, 'opening.gable'); continue; }
-    const frame = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
+    const frame = refOf(w);
     const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
     const lb = w.exterior || w.loadBearing;
     const line = h.lineLoads?.(w) ?? { G: 0, Q: 0, floor: false }, I = S.imposed.floor;

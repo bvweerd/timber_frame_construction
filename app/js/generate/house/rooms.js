@@ -6,10 +6,10 @@
 // floor where the ceiling is at least `usable_height_mm` counts (the way Swedish practice measures a room under a
 // roof). The values are practice and named rules (rules/framing.yaml house.rooms); everything is a warning: the
 // user decides, the app says what it checked.
+import { polygonArea } from '../../core/geometry.js';
 
 /** The axis-aligned box of a polygon [x0, y0, x1, y1]. */
 const box = (poly) => [Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))];
-const polyArea = (poly) => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
 const inside = (p, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) r = !r; } return r; };
 /** Distance from p to the boundary of a polygon. */
 function toEdge(p, poly) {
@@ -30,7 +30,7 @@ const face = (w) => Math.max(0, ...w.layers.map((l) => l.q));
  */
 function freeFloor(lv, poly, band) {
   const [x0, y0, x1, y1] = box(poly);
-  if (polyArea(poly) < 0.95 * (x1 - x0) * (y1 - y0)) return null;
+  if (polygonArea(poly) < 0.95 * (x1 - x0) * (y1 - y0)) return null;
   const on = (axis, c, lo, hi) => lv.walls.filter((w) => {
     const along = axis === 'x' ? Math.abs(w.u[0]) > 0.99 : Math.abs(w.u[1]) > 0.99, k = axis === 'x' ? 1 : 0, m = 1 - k;
     if (!along || Math.abs(w.a[k] - c) > 50) return false;

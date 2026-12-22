@@ -7,18 +7,19 @@
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
 import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
-import { spacedPositions, reportHeader } from '../layout.js';
+import { spacedPositions, reportHeader, struct } from '../common.js';
 import { sizeMember, sizeHeader } from '../../structure/members.js';
 import { postOverOpening } from './openings.js';
 import { continuousBeam } from '../../structure/continuous.js';
 import { studPack } from '../../structure/timber.js';
 import { wallAbove } from './storey.js';
-import { norm, rad, add, mul } from '../../core/geometry.js';
+import { norm, rad, add, mul, clipBox } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
 import { SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
 import { buildLoft } from './loft.js';
 import { ROLE } from '../../core/roles.js';
+import { refOf } from './plan.js';
 
 const TIMBER = '#d8b878';
 
@@ -159,7 +160,7 @@ function wallAcross(h, F, a, c) {
  * length of the studs (mm), by default the wall height of the storey of h less two plates.
  */
 export function postStuds(h, w, N, nMin, L) {
-  const S = h.rules.structure, frame = w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
+  const S = h.rules.structure, frame = refOf(w);
   const [ts, depth] = frame.stud.split('x').map(Number);
   if (!N) return nMin;
   return studPack(S, { cls: 'C24', ts, depth, L: L ?? h.H - (h.z ?? 0) - 2 * ts, N, serviceClass: h.loads.serviceClass, duration: S.snow.duration, nMin, nMax: Math.max(nMin, S.post.max_studs) }).n;
@@ -182,7 +183,6 @@ const beamTop = (s, h, R, c, bw) => Math.min(underside(s, h.H, R.tan)(c - bw / 2
  */
 function ridgeSupports(h, R) {
   const { b, rules, loads } = h, S = rules.structure, cat = b.cat, roof = R.roof;
-  const struct = (d) => ({ kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
   const rafterChoice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths;
   const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).sort((p, q) => p[0] * p[1] - q[0] * q[1])
     .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
@@ -199,7 +199,7 @@ function ridgeSupports(h, R) {
       const sides = [-1, 1].map((sd) => rafterSpans([0, ...ds[sd], D / 2], joints[sd]));
       const Lmax = Math.max(...sides.map((x) => x.Lmax));
       const over = n ? { moment: Math.max(...sides.map((x) => x.Mmax)) / Lmax ** 2, shear: Math.max(...sides.map((x) => x.Vmax)) / Lmax, reaction: Math.max(...sides.flatMap((x) => x.R.slice(1, -1))) / Lmax, bearing: Math.min(...purlinChoice.map((g) => g.width)), support: 'the purlin' } : { bearing: 45, support: 'the top plate' };
-      const r = sizeMember({ ...common, candidates: rafterChoice.map(struct), L: Lmax / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: rules.framing.roof.rafter_spacing_mm }, limit: S.deflection.rafter, ...over });
+      const r = sizeMember({ ...common, candidates: rafterChoice.map((d) => struct(d)), L: Lmax / R.ca, load: { g: loads.gRoof * c2, q: loads.snow.s * c2, width: rules.framing.roof.rafter_spacing_mm }, limit: S.deflection.rafter, ...over });
       return { r, sides, Lmax };
     };
     let joints = { [-1]: [], [1]: [] }, sized = size(joints);
@@ -220,7 +220,7 @@ function ridgeSupports(h, R) {
     if (joints[-1].length || joints[1].length) { sized = size(joints); joints = cut(sized.r); sized = size(joints); }
     const rafter = sized.r, rMax = rMaxOf(rafter), len = piece(rafter), rafterL = len(-R.ov, D / 2);
     const spansText = n ? `, continuous over ${n === 1 ? 'a purlin' : 'two purlins'} per side (spans ${[0, ...ds[-1], D / 2].slice(1).map((d, i, arr) => Math.round(d - (i ? arr[i - 1] : 0))).join(' + ')} mm in plan${ds[-1].some((d, i) => Math.abs(d - ds[1][i]) > 1) ? `; ${[0, ...ds[1], D / 2].slice(1).map((d, i, arr) => Math.round(d - (i ? arr[i - 1] : 0))).join(' + ')} mm on the other side` : ''})` : '';
-    report(b, `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}${spansText}`, roof.rafter);
+    b.strengthResult('beam', `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}${spansText}`, roofSay(roof.rafter));
     const longest = Math.max(...[-1, 1].map((sd) => Math.max(...[-R.ov, ...joints[sd]].map((d0, i, arr) => len(d0, arr[i + 1] ?? D / 2)))));
     if (longest > rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm)${n ? ', also with butt joints over the purlins' : ''}; choose trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null }); continue; }
     const nj = joints[-1].length + joints[1].length;
@@ -358,7 +358,7 @@ function lineBeam(h, R, s, line, common) {
     const all = [s.a0, ...[...inner, ...below].map((x) => x.a).sort((p, q) => p - q), s.a1], alt = pick(all), at = (x) => R.F.xy(x.a, c).map(Math.round).join(', ');
     advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then limträ ${alt.section} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}`;
   }
-  report(b, `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm`, line.pinned, advice);
+  b.strengthResult('beam', `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm`, roofSay(line.pinned, advice));
   // a purlin in a room under the sloping ceiling: the headroom under it
   if (line.kind === 'purlin' && beam && h.project.heated) {
     const clear = beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0), min = S.purlin.min_headroom_mm;
@@ -372,7 +372,7 @@ function linePosts(h, R, s, l, glulam) {
   const { b } = h, { beam, sup, ends, inner, c } = l;
   return sup.map((a, i) => {
     const w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : inner.find((x) => x.a === a).w;
-    const frame = w.layers.find((x) => x.kind === 'frame' && (x.role === 'loadbearing' || x.role === 'partition')) ?? w.layers.find((x) => x.kind === 'frame');
+    const frame = refOf(w);
     const post = glulam.filter((g) => g.width <= frame.t && g.depth >= (beam?.width ?? 90)).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
     if (!post) b.message('error', `${l.title}, roof strip ${s.id + 1}: no glulam post fits on wall ${w.id}.`, 'roof.post');
     const pw = post?.width ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
@@ -393,14 +393,6 @@ function linePosts(h, R, s, l, glulam) {
   });
 }
 
-/** b.strength and a message for a member sized by calculation. */
-function report(b, member, r, name, pinned, advice = '') {
-  if (!r) return;
-  b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result?.utilisation, governs: r.result?.governs, checks: r.result?.checks ?? [] });
-  const pct = `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
-  if (r.ok) b.message('info', `${member}: ${name}, utilisation ${pct} (${r.result.governs}).`, 'strength.roof');
-  else b.message('error', `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.section},`} reaches ${pct} in ${r.result.governs}${advice}.`, 'strength.roof');
-}
 
 /**
  * What the roof framing plan writes on a strip, in plan coordinates: trusses (spacing) or rafters (section, spacing),
@@ -417,7 +409,7 @@ function frameSummary(h, R, s) {
   const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
   const posts = (l) => l.posts.map((p) => {
     const pk = p.w.posts?.find((x) => x.wall === p.name);
-    const frame = p.w.layers.find((x) => x.kind === 'frame' && (x.role === 'loadbearing' || x.role === 'partition')) ?? p.w.layers.find((x) => x.kind === 'frame');
+    const frame = refOf(p.w);
     return { no: p.name.replace(/^(?:ridge|purlin) post (\S+) on wall .*$/, '$1'), wall: p.w.id, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.w.top ? null : p.section, studs: pk ? Math.round((2 * pk.half) / 45) : null, stud: frame?.stud };
   });
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
@@ -646,20 +638,6 @@ function gableWindow(h, R, g, a, win, hr, e) {
   }
 }
 
-/** A convex polygon in (c, z) clipped to lo ≤ c ≤ hi and z ≥ zmin (Sutherland–Hodgman). */
-function clip(poly, lo, hi, zmin = -Infinity) {
-  const by = (pts, inside, cross) => pts.flatMap((p, i) => {
-    const q = pts[(i + 1) % pts.length], a = inside(p), c = inside(q);
-    return a ? (c ? [q] : [cross(p, q)]) : (c ? [cross(p, q), q] : []);
-  });
-  const atC = (x) => (p, q) => [x, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])];
-  const atZ = (z) => (p, q) => [p[0] + ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]), z];
-  let out = by(poly, (p) => p[0] >= lo, atC(lo));
-  if (out.length) out = by(out, (p) => p[0] <= hi, atC(hi));
-  if (out.length && zmin > -Infinity) out = by(out, (p) => p[1] >= zmin, atZ(zmin));
-  return out.length >= 3 ? out : [];
-}
-
 /** The roof planes: boarding and covering as shapes, from the ridge to the eaves. */
 function covering(h, R, g, out) {
   const { b } = h, { s, zT, cm } = g, A = R.A, cov = R.cov;
@@ -719,7 +697,7 @@ function gables(h, R, g, out) {
     for (const q0 of exposure(h, R, g, e)) {
       // around the gable windows: strips beside them and the piece above each
       const cs = [...new Set([Math.min(...q0.map((p) => p[0])), ...wins.flatMap((x) => [x.c0, x.c1]), Math.max(...q0.map((p) => p[0]))])].sort((x, y) => x - y);
-      const pieces = cs.slice(1).map((c1, i) => { const win = wins.find((x) => Math.abs(x.c0 - cs[i]) < 1); return clip(q0, cs[i], c1, win ? win.z1 : -Infinity); }).filter((q) => q.length);
+      const pieces = cs.slice(1).map((c1, i) => { const win = wins.find((x) => Math.abs(x.c0 - cs[i]) < 1); return clipBox(q0, [cs[i], win ? win.z1 : -Infinity, c1, Infinity]); }).filter((q) => q.length);
       for (const q of pieces) {
         b.shape({ name: 'Gable cladding', role: ROLE.cladding, poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
         for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
@@ -804,4 +782,14 @@ function roofQuantities(h, R, out) {
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
   if (h.project.heated && !R.ridgeBeam && !R.tie) b.quantity('eaves_vent', out.eaves, 'ventilation of the cold attic along both eaves');
   b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}` : R.siteBuilt ? 'site-built trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
+}
+
+/** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced). */
+function roofSay(pinned, advice = '') {
+  const pct = (r) => `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
+  return {
+    code: 'strength.roof',
+    info: (top, r, member, name) => `${member}: ${name}, utilisation ${pct(r)} (${r.result.governs}).`,
+    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
+  };
 }

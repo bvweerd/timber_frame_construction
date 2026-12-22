@@ -2,7 +2,7 @@
 // studs and a double header on edge, cripple studs above; under a window a sill with cripple studs below.
 // Ported from `wand` and `wanden` in Buildplans ontwerpen/tuinhuis.js (docs/provenance.md).
 import { axes } from '../core/builder.js';
-import { spacedPositions } from './layout.js';
+import { spacedPositions } from './common.js';
 import { ROLE } from '../core/roles.js';
 
 /** Screw type for a length: 5 mm up to 120, 6 mm up to 200, 8 mm above (Buildplans `kskr`). @param {number} L */

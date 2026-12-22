@@ -4,6 +4,9 @@
 import { clip } from '../../core/geometry.js';
 import { ROLE, STUDS } from '../../core/roles.js';
 
+/** Points along c0..c1 to test, about every 300 mm (at least two), in the middles of equal steps. */
+export const along = (c0, c1) => { const m = Math.max(2, Math.ceil((c1 - c0) / 300)); return Array.from({ length: m }, (_, j) => c0 + ((j + 0.5) * (c1 - c0)) / m); };
+
 /**
  * @param {any} A axes of the flight
  * @param {{ T: any, n: number, rise: number, going: number, nos: number, W: number, ts: number, tt: number, gd: number,
@@ -20,7 +23,6 @@ export function housedFlight(A, o) {
   poly = clip(clip(clip(clip(poly, [-1, 0], nos), [1, 0], run), [0, -1], -zBot), [0, 1], zTop);
   const stringers = [0, W - ts].map((c, i) => A.part('Stair stringer (vangstycke)', section, poly.map(([a, z]) => [a, c, z]), [0, 1, 0], [going, 0, rise], { groups: [group], role: ROLE.stringer, origin: 'rule:storey.stairs', element: `${pre}/stringer/${i}`, note: o.note }));
   const scr = (pos, dir, o2) => A.screw(pos, dir, o2);
-  const along = (c0, c1) => { const m = Math.max(2, Math.ceil((c1 - c0) / 300)); return Array.from({ length: m }, (_, j) => c0 + ((j + 0.5) * (c1 - c0)) / m); };
   for (let i = 1; i < n; i++) {
     const zt = z0 + i * rise, a0 = (i - 1) * going;
     A.box('Stair tread (plansteg)', T.tread, [a0 - nos, ts, zt - tt], [i * going, W - ts, zt], { groups: ['panels'], role: ROLE.tread, rip: depth, length: inner + 2 * gd, origin: 'rule:storey.stairs', element: `${pre}/tread/${i}`, note: `limfog furu, ripped to ${Math.round(depth)}, nosing rounded, ${gd} mm into the housing at each end` });

@@ -85,6 +85,16 @@ export function clip(poly, n, c) {
   return out;
 }
 
+/**
+ * Clip a convex polygon (2D) to the box [x0, y0, x1, y1], side by side (x0, x1, y0, y1) with `clip`; a side may be
+ * ±Infinity. Returns [] when less than a polygon is left. @param {number[][]} poly @param {number[]} box
+ */
+export function clipBox(poly, [x0, y0, x1, y1]) {
+  let p = poly;
+  for (const [n, c] of [[[-1, 0], -x0], [[1, 0], x1], [[0, -1], -y0], [[0, 1], y1]]) if (Number.isFinite(c) && p.length) p = clip(p, n, c);
+  return p.length >= 3 ? p : [];
+}
+
 // ---------- interpenetration of convex parts ----------
 function edgeAxes(d) {
   const r = d.faces.map((f) => f.n);

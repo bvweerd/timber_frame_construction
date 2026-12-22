@@ -3,34 +3,7 @@
 import { rad } from '../core/geometry.js';
 import { snow } from '../structure/loads.js';
 import { sizeHeader } from '../structure/members.js';
-
-/** Positions (lower edge) of members of width w between a0 and a1, at most c centre to centre, first and last at the ends. */
-export function spacedPositions(a0, a1, w, c = 600) {
-  const n = Math.max(1, Math.ceil((a1 - a0 - w) / c - 1e-9)), s = (a1 - a0 - w) / n;
-  return Array.from({ length: n + 1 }, (_, i) => a0 + i * s);
-}
-
-/**
- * Fill a0..a1 with boards of width w and gap g: full boards, the last one ripped so the surface is filled; a last
- * strip under `min` makes the last two boards equally ripped. Ported from Buildplans `verdeelPlanken`.
- * @returns {{ a0: number, a1: number, rip?: number }[]}
- */
-export function fillBoards(a0, a1, w, gap, min = 60) {
-  const S = a1 - a0, rip = (b) => (b < w - 0.01 ? b : undefined);
-  if (S <= w) return [{ a0, a1, rip: rip(S) }];
-  const n = Math.ceil((S + gap) / (w + gap) - 1e-6);
-  const last = S - (n - 1) * (w + gap);
-  if (last < min) {
-    if (n === 2) { const b2 = (S - gap) / 2; return [{ a0, a1: a0 + b2, rip: rip(b2) }, { a0: a1 - b2, a1, rip: rip(b2) }]; }
-    const b2 = (w + last) / 2, out = [];
-    for (let i = 0; i < n; i++) { const a = a0 + i * (w + gap) - (i === n - 1 ? w - b2 : 0), b = i >= n - 2 ? b2 : w; out.push({ a0: a, a1: a + b, rip: rip(b) }); }
-    return out;
-  }
-  const out = [];
-  let a = a0;
-  for (let i = 0; i < n; i++) { const b = i === n - 1 ? Math.min(w, last) : w; out.push({ a0: a, a1: a + b, rip: rip(b) }); a += b + gap; }
-  return out;
-}
+import { reportHeader } from './common.js';
 
 /** First entry of a size table whose limit is ≥ x. @param {{depth: number}[]} table @param {string} key @param {number} x */
 const fromTable = (table, key, x) => (table.find((r) => x <= r[key]) ?? table[table.length - 1]).depth;
@@ -82,17 +55,6 @@ export function layout(project, rules, b) {
   const c = { project, rules, b, L, D, X, Y, ta, ca, sa, ov, tP, ts, ws, joistSpan, zB0, hJ, zF, zTop, hR, yw, yz, zU, zR, zRidge, TREATED, STRUCT, BOARDS, headerDepth, headerFor, frames, loads: { sk, snow: sn, gRoof, serviceClass, safetyClass } };
   Object.assign(c, resolveOpenings(c));
   return c;
-}
-
-/** Record the calculation of a header (b.strength) and report it: info when it passes, an error naming the check when not. */
-export function reportHeader(b, o, H, extra = '') {
-  const pct = (u) => `${Math.round(u * 100)} %`;
-  const name = `${H.kind === 'solid' ? `2 × ${H.section} ${H.cls}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
-  b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });
-  if (!H.result) return;
-  if (H.ok) b.message('info', `Header ${o.id} (${o.wall}, opening ${o.width} mm): ${name}, utilisation ${pct(H.result.utilisation)} (${H.result.governs}; line load ${H.load.uls.toFixed(2)} kN/m ULS${extra}).`, 'strength.header');
-  else if (!['auto', 'solid', 'glulam', undefined].includes(o.header)) b.message('error', `Strength: header ${o.id} – the chosen section, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}; it is not replaced – choose another section or auto.`, 'strength.header');
-  else b.message('error', `Strength: header ${o.id} – no ${o.header === 'solid' ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${extra}${o.header === 'solid' ? ' – choose a glulam (limträ) header' : ''}.`, 'strength.header');
 }
 
 /**

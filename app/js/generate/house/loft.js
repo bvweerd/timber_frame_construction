@@ -11,7 +11,7 @@
 // The floor joists are checked (EN 1995-1-1, imposed load of a storage loft); the truss maker designs the bottom
 // chords for the floor – the truss order says so. Not yet: a loft over site-built trusses or on a plan with more than
 // one roof strip (errors), a floor over the whole attic, a loft in attic trusses (*vindsstol*).
-import { spacedPositions } from '../layout.js';
+import { spacedPositions } from '../common.js';
 import { underside } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';

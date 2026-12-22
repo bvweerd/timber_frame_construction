@@ -1,8 +1,9 @@
 // Site plan (*situationsplan*), the roof framing plan seen from above, and the build-up details (layers with their
 // thicknesses). SVG strings with data-s (px per mm) for the sheets.
-import { viewFrame, project, bbox, esc } from './project2d.js';
+import { viewFrame, project, bbox } from './project2d.js';
 import { resolveLayers } from '../core/buildups.js';
 import { ROLE, POSTS } from '../core/roles.js';
+import { esc, sec, template } from './svgkit.js';
 
 /** What the roof framing plan shows: trusses, rafters, beams, posts (and their pads), collars, the dormer framing. */
 const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, ROLE.purlin, ROLE.ridgePost, ROLE.purlinPost,
@@ -69,7 +70,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
   // the roof: what the members are (labels; the posts as a legend right of the plan)
   const frame = floor ? [] : (L.roofFrame ?? []);
-  const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const tv = (k, v) => template(t, k, v);
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
   // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
   const near = (x) => items.some((y) => y !== x && y.d.role === x.d.role && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
@@ -172,7 +173,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
 export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const L = model.layout, F = L?.slab;
   if (!L?.outline?.length || !F || F.kind === 'crawl' || !F.edge) return '';
-  const tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const tv = (k, v) => template(t, k, v);
   const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], pads = F.pads ?? [];
   const legend = [
     tv('Thickened edge {w} × {d} in the edge elements', { w: F.edge[0], d: F.edge[1] }),

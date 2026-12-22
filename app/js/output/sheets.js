@@ -3,13 +3,14 @@
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
-import { viewFrame, esc } from './project2d.js';
+import { viewFrame } from './project2d.js';
 import { sitePlan, roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
 import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
+import { esc } from './svgkit.js';
 
 export const A3 = { w: 420, h: 297 };
 const AREA = { x: 22, y: 12, w: 386, h: 238 };            // drawing area inside the frame, above the title block

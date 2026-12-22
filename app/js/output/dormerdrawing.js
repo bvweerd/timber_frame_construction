@@ -1,11 +1,12 @@
 // The dormer (takkupa) on its own sheet: a view of its front from outside and a section through its middle, both
 // cropped to the dormer with a margin, the members named in a column beside the drawing (name, section, count).
 // Generic: it finds the dormers from their parts (origin rule:roof.dormer) and cuts and projects the model.
-import { viewFrame, project, cut, bbox, esc } from './project2d.js';
+import { viewFrame, project, cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { clipBox } from '../core/geometry.js';
+import { esc, sec } from './svgkit.js';
 
 const IS = (d) => d.origin === 'rule:roof.dormer';
-const sec = (x) => String(x ?? '').replace('x', ' × ');
 /** Left off the view so the framing shows: the boards and sheets on the outside and the inside. */
 const LINING = new Set([ROLE.batten, ROLE.cavityBatten, ROLE.lining, ROLE.plasterboard, ROLE.ceiling]);
 const COVER = new Set([...LINING, ROLE.cladding, ROLE.claddingBoard, ROLE.cornerBoard, ROLE.fascia, ROLE.roofBoarding,
@@ -30,22 +31,6 @@ export function dormersOf(model) {
     const dir = ridgeX ? (across < ridge ? 'S' : 'N') : (across < ridge ? 'W' : 'E');
     return { lo, hi, mid: (lo + hi) / 2, dir, cutDir: ridgeX ? 'E' : 'N', parts: g.parts };
   });
-}
-
-/** A convex polygon cut to a box [xa, za, xb, zb]. */
-function clipBox(poly, [xa, za, xb, zb]) {
-  let p = poly;
-  for (const [k, v, keepAbove] of [[0, xa, true], [0, xb, false], [1, za, true], [1, zb, false]]) {
-    if (!p.length) break;
-    const inside = (q) => (keepAbove ? q[k] >= v : q[k] <= v), out = [];
-    p.forEach((a, i) => {
-      const b = p[(i + 1) % p.length];
-      if (inside(a)) out.push(a);
-      if (inside(a) !== inside(b)) { const f = (v - a[k]) / (b[k] - a[k]); out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
-    });
-    p = out.length > 2 ? out : [];
-  }
-  return p;
 }
 
 /** The members named in a column right of the drawing, each with a leader to one of its pieces. */

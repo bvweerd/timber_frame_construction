@@ -3,8 +3,10 @@
 // parts); levels (±0 top of the slab, top of the wall, ridge) and the overall width. The section cuts the model with a
 // vertical plane across the ridge, through as many openings as it can find, and shows what lies beyond it in grey.
 // SVG strings with data-s (px per mm) so the sheets can place them at a true scale.
-import { viewFrame, project, cut, bbox, esc } from './project2d.js';
+import { viewFrame, project, cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { clipBox } from '../core/geometry.js';
+import { esc, sec, template, leader } from './svgkit.js';
 
 const GROUND = 200;
 const BOARD = 95;     // cover width of a horizontal cladding board, for the hatch   // finished ground under the top of the slab (practice: ≥ 150–200)
@@ -119,9 +121,9 @@ function cutPlace(model, F) {
 function roofLabels(out, L, items, X, Z, t) {
   const f = (L.roofFrame ?? []).find((x) => x.kind === 'ridge_beam' && x.beam);
   if (!f) return;
-  const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const tv = (k, v) => template(t, k, v);
   const box = (x) => bbox([x.poly]);
-  const label = (px, pz, tx, tz, text, anchor) => out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
+  const label = (...a) => leader(out, ...a);
   const beam = items.find((x) => x.d.role === ROLE.ridgeBeam);
   if (beam) { const [a, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Z(d) - 24, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
   // a rafter of the left slope: from its middle up and out over the roof
@@ -148,7 +150,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   const zFrom = detail ? zFromOf(L) : -Infinity;
   const keep = (x) => x.poly.length && Math.max(...x.poly.map((p) => p[1])) > zFrom;
   // the detail: the walls of the storey below cut off at zFrom (a break line), the collar beside the pair projected
-  const clip = (x) => (detail ? { ...x, poly: clipBelow(x.poly, zFrom) } : x);
+  const clip = (x) => (detail ? { ...x, poly: clipBox(x.poly, [-Infinity, zFrom, Infinity, Infinity]) } : x);
   const things = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware || detail)];
   const cuts = things.filter((d) => !d.hardware).map((d) => clip({ d, poly: cut(d, F, c) })).filter(keep);
   // the detail: the nail plates and hangers on the faces of the members in the cut (within 60 mm of it)
@@ -190,18 +192,6 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
 /** The level the detail of a rafter pair starts at: 400 mm under the floor of the upper storey. */
 const zFromOf = (L) => (L.floor?.z ?? 0) - 400;
 
-/** A convex polygon cut off below z (the part above it). */
-function clipBelow(poly, z) {
-  if (!poly.length || Math.min(...poly.map((p) => p[1])) >= z) return poly;
-  const out = [];
-  poly.forEach((p, i) => {
-    const q = poly[(i + 1) % poly.length], a = p[1] >= z, b = q[1] >= z;
-    if (a) out.push(p);
-    if (a !== b) { const k = (z - p[1]) / (q[1] - p[1]); out.push([p[0] + (q[0] - p[0]) * k, z]); }
-  });
-  return out.length > 2 ? out : [];
-}
-
 /** The middle of the regular rafter (one with a collar, not a trimmer or a dormer rafter) nearest to c. */
 function pairPlace(model, F, c) {
   const collars = model.parts.filter((d) => d.role === ROLE.collar).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
@@ -230,9 +220,9 @@ function boltsAt(out, model, F, c, X, Z) {
  * joist as the tie and the nail plates at the heel; with the detail also the span, the pitch and the collar height.
  */
 function tieLabels(out, L, f, cuts, X, Z, t, detail) {
-  const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const tv = (k, v) => template(t, k, v);
   const box = (x) => bbox([x.poly]);
-  const label = (px, pz, tx, tz, text, anchor) => out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
+  const label = (...a) => leader(out, ...a);
   const of = (...roles) => cuts.filter((x) => roles.includes(x.d.role)).map((x) => ({ x, b: box(x) }));
   const rafters = of(ROLE.rafter).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0], r2 = rafters.at(-1);

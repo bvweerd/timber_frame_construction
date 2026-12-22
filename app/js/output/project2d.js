@@ -1,16 +1,12 @@
 // Orthographic views of the model for the drawings: a view is a frame (right r, up, towards the viewer n), each part
 // or shape (a convex prism: bottom and top polygons) is projected to its convex outline or cut by a plane. Shared by
 // the floor plan, the elevations, the section and the DXF export. Pure; units mm.
+import { hull as hull2 } from '../core/geom2d.js';
 
-/** Convex hull (monotone chain) of 2D points. @param {number[][]} pts */
+/** Convex hull of 2D points as a polygon: empty when it has no area to draw. @param {number[][]} pts */
 export function hull(pts) {
   if (pts.length < 3) return [];
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  const h = [...lo.slice(0, -1), ...up.slice(0, -1)];
+  const h = hull2(pts);
   return h.length >= 3 ? h : [];
 }
 
@@ -55,4 +51,3 @@ export function bbox(polys) {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
-export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

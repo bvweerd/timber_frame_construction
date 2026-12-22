@@ -1,8 +1,8 @@
 // The calculation report: one standalone HTML document with the project, the loads, every strength check with its
 // inputs and reference, and the messages about the structure. A planning basis for the structural engineer.
 import { structureTable, physicsTable } from './tables.js';
+import { esc } from './svgkit.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /**
  * @param {any} res the result of run() @param {(s: string) => string} t @param {{ date?: string, version?: string }} [o]

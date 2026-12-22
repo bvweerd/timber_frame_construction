@@ -1,7 +1,7 @@
 // Tables as HTML strings: messages, structural calculations, parts list, cutting plan, shopping list and costs.
 // No DOM access.
+import { esc } from './svgkit.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
 
 /** @param {any} res result of run() @param {(s: string) => string} t */

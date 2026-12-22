@@ -23,7 +23,7 @@ import { lineLoad } from '../../structure/loads.js';
 import { axes } from '../../core/builder.js';
 import { clip } from '../../core/geometry.js';
 import { cutStringers } from './stairwall.js';
-import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
+import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report, along } from './stairflight.js';
 import { quarterStairs } from './stairquarter.js';
 import { ROLE } from '../../core/roles.js';
 
@@ -135,7 +135,6 @@ export function buildStairs(h, fl, hU) {
     ({ outline: poly, stringers } = cut);
     b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} C24, cut (sågade), throat ${Math.round(cut.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');
     const scr = (pos, dir, o2) => A.screw(pos, dir, o2);
-    const along = (c0, c1) => { const m = Math.max(2, Math.ceil((c1 - c0) / 300)); return Array.from({ length: m }, (_, j) => c0 + ((j + 0.5) * (c1 - c0)) / m); };
     for (let i = 1; i < n; i++) {
       const zt = i * rise, a0 = (i - 1) * going;
       A.box('Stair tread (plansteg)', T.tread, [a0 - nos, 0, zt - tt], [i * going, W, zt], { groups: ['panels'], role: ROLE.tread, rip: depth, origin: 'rule:storey.stairs', element: `stairs/tread/${i}`, note: `limfog furu, ripped to ${Math.round(depth)}, nosing rounded` });

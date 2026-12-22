@@ -4,8 +4,9 @@
 // and dimension chains per wall: openings and the overall size. Generic: it cuts the parts, so it shows any wall
 // build-up and any plan the generators make. Returns SVG as a string.
 
-import { cut, viewFrame, esc } from './project2d.js';
+import { cut, viewFrame } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { esc } from './svgkit.js';
 
 /** Boards (cladding, corner, roof, barge and floor boards): drawn lighter than the framing in the cut. */
 const BOARDS = new Set([ROLE.claddingBoard, ROLE.cornerBoard, ROLE.roofBoarding, ROLE.bargeBoard, ROLE.floorBoard]);

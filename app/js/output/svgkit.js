@@ -1,0 +1,23 @@
+// Small helpers shared by the drawings, tables and the UI that write SVG or HTML as strings: escaping, section labels,
+// translated templates and the leader of a callout. Pure; no DOM.
+
+/** Escape text for SVG or HTML (undefined and null as empty). @param {any} s */
+export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** A section as people write it: '45x195' → '45 × 195'. @param {any} x */
+export const sec = (x) => String(x ?? '').replace('x', ' × ');
+
+/**
+ * A translated template with its {placeholders} filled (also when the translation function leaves them, as the
+ * default `(x) => x` of the Node tools does). @param {(k: string, v?: any) => string} t @param {string} k @param {Record<string, any>} v
+ */
+export const template = (t, k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+
+/**
+ * A callout: a dot on the member at (px, pz), a line to (tx, tz) and the text there (anchor 'start' or 'end'), in
+ * SVG coordinates. @param {string[]} out @param {number} px @param {number} pz @param {number} tx @param {number} tz
+ * @param {string} text @param {string} anchor
+ */
+export function leader(out, px, pz, tx, tz, text, anchor) {
+  out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
+}

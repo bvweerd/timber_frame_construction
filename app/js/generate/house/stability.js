@@ -5,7 +5,7 @@
 import { peakPressure } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { tributary, trussSpacing } from './roofplan.js';
-import { extent } from './plan.js';
+import { extent, refOf } from './plan.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -75,7 +75,7 @@ function studs(h, q, gd, members) {
 
 /** Full-height sheathed pieces of a wall: between the openings (with their studs), at least min_panel long. */
 function panels(h, wall, min) {
-  const ref = wall.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? wall.layers.find((l) => l.kind === 'frame');
+  const ref = refOf(wall);
   const [u0, u1] = extent(wall, ref);
   let pieces = [[u0, u1]];
   for (const o of h.openings.get(wall.id) ?? []) pieces = pieces.flatMap(([a, c]) => (a < o.u1 + o.k && c > o.u0 - o.k ? [[a, o.u0 - o.k], [o.u1 + o.k, c]] : [[a, c]]));

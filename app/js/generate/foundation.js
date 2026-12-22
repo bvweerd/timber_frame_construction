@@ -1,6 +1,6 @@
 // Foundation and floor: rim joists on concrete piers, floor joists between them, floor boards on top.
 // Ported from `fundering` in Buildplans ontwerpen/tuinhuis.js (docs/provenance.md).
-import { spacedPositions, fillBoards } from './layout.js';
+import { spacedPositions, fillBoards } from './common.js';
 import { ROLE } from '../core/roles.js';
 
 /** @param {any} c layout context */

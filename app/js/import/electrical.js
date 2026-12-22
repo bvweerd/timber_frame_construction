@@ -6,16 +6,12 @@
 import { span } from '../core/buildups.js';
 import { referenceHouse } from '../core/project.js';
 import { addStorey } from '../core/planedit.js';
+import { sub, dot, len, unit, signedArea } from '../core/geom2d.js';
 
 const MM = 1000;
 const toMM = (p) => [Math.round(p.x * MM), Math.round(-p.y * MM)];
 const toM = (p) => ({ x: Math.round(p[0]) / MM, y: Math.round(-p[1]) / MM });
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
-const len = (a) => Math.hypot(a[0], a[1]);
-const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
 const near = (a, b, tol = 2) => Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol;
-const signedArea = (P) => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 
 /**
  * Move an orthogonal loop outwards, edge i by off[i] (negative: inwards). Each corner moves along the outward

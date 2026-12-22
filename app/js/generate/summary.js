@@ -1,6 +1,7 @@
 // Windows and doors as bought units, checks of the building type, strength (simple), info, dimensions and steps.
 // The joinery itself (Buildplans kozijn.js) is not ported yet: phase 1 buys ready-made units. docs/plan.md §11.
 import { ROLE } from '../core/roles.js';
+import { checkType } from './common.js';
 
 /** Windows and doors: a unit per opening, drawn as a panel in the rough opening. @param {any} c */
 export function units(c) {
@@ -11,19 +12,6 @@ export function units(c) {
     b.shape({ name: door ? `Door ${o.id}` : `Window ${o.id}`, role: door ? ROLE.door : ROLE.window, poly: [P(o.u0 + inset, o.z0 + (door ? 0 : inset)), P(o.u1 - inset, o.z0 + (door ? 0 : inset)), P(o.u1 - inset, o.z1 - inset), P(o.u0 + inset, o.z1 - inset)], n: A[wall].d(0, 1, 0), axis: A[wall].d(1, 0, 0), t: door ? 45 : 40, colour: door ? '#6b4a2e' : '#9cc3d8', kg: door ? 35 : 15 });
     b.item(door ? 'door_outbuilding' : 'window_outbuilding', 1, `${wall} wall`);
   }
-}
-
-/**
- * Limits of the building type (rules/building_types.yaml): footprint and ridge height. A type without limits (a house)
- * only gives its permit text.
- * @param {any} b builder @param {any} type @param {number} m2 byggnadsarea (outside of the walls) @param {number} ridge mm above the ground
- */
-export function checkType(b, type, m2, ridge) {
-  if (!type) return;
-  if (type.max_area_m2 == null) { if (type.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info'); return; }
-  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m² is no ${type.name.toLowerCase()} – a building permit (bygglov) is needed.`, 'type.area');
-  if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: a ${type.name.toLowerCase()} may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m high.`, 'type.ridge');
-  b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' consent). ${type.permit}`, 'type.info');
 }
 
 /** @param {any} c */

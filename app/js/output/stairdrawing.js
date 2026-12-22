@@ -2,15 +2,14 @@
 // with the stringer (housed or cut, on its stud wall), the treads and child-safety strips, both floors and the floor edge, the rises and goings
 // dimensioned and the headroom under the floor edge; a section across the stair at a tread; and the cut list of the
 // stair with the notes for the joiner. SVG strings with data-s (px per mm) for the sheets.
-import { esc } from './project2d.js';
+import { esc, sec, template } from './svgkit.js';
 
 const f0 = (x) => String(Math.round(x));
-const sec = (x) => String(x).replace('x', ' × ');
 
 /** Side view along the flight. @param {any} S model.layout.stairs @param {any} floor model.layout.floor */
 export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   if (!S) return '';
-  const tv = (k, v) => t(k).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const tv = (k, v) => template(t, k, v);
   const nos = S.nosing, run = S.run, H = S.Htot, Ld = S.landing, nUp = S.nUp ?? S.n, z0f = S.z0 ?? 0, a0 = Ld ? Ld.a0 - 300 : -nos - 500, a1 = run + 700, zBot = -150, zTop = H + 250;
   const pad = 60, top = 60, W = (a1 - a0) * s + 2 * pad + 60, Hd = (zTop - zBot) * s + top + 110 + (Ld ? 14 : 0);
   const X = (a) => pad + 60 + (a - a0) * s, Y = (z) => top + (zTop - z) * s, P = ([a, z]) => `${X(a).toFixed(1)},${Y(z).toFixed(1)}`;
@@ -85,7 +84,7 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
 /** Section across the stair at a tread, the cut list and the notes. */
 export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
   if (!S) return '';
-  const tv = (k, v) => t(k).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const tv = (k, v) => template(t, k, v);
   const W = S.width, ts = S.stringer.width ?? 56, tt = S.tread.t, solid = S.stringer.kind === 'solid', C = S.cut;
   const pad = 50, top = 50;
   const zT = 400, z0 = zT + (C.wall ? C.wall[0] - 120 : C.stringer[0]);

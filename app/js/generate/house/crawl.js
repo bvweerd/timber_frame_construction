@@ -5,12 +5,11 @@
 // The floor: chipboard on the joists, mineral wool between them, a wind barrier board under them. The ground is
 // covered with a moisture barrier and EPS; foundation vents in the walls. Top of the floor is z = 0.
 import { sizeMember } from '../../structure/members.js';
-import { spacedPositions } from '../layout.js';
+import { spacedPositions, struct } from '../common.js';
 import { rectangles, roofLine } from './slab.js';
 import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 
-const struct = (d) => ({ kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 
 /** Joists run along c; a is the direction they are spaced in. Joists span the short side of the bounding box. */
 export function crawlFrame(outline) {
@@ -201,10 +200,10 @@ function band(h, F, P, g, { zJ, zU }) {
       }
     }
   }
-  report(b, `Floor joists, ${Math.round(g.c1 - g.c0)} mm in ${g.n} bay(s)`, g.joist, `45 × ${g.depth} C24 c/c ${C.joist_spacing_mm}, span ${Math.round(g.L)} mm${g.needed ? ` (45 × ${g.needed} would pass here; one depth for the whole floor)` : ''}`);
+  b.strengthResult('beam', `Floor joists, ${Math.round(g.c1 - g.c0)} mm in ${g.n} bay(s)`, g.joist, `45 × ${g.depth} C24 c/c ${C.joist_spacing_mm}, span ${Math.round(g.L)} mm${g.needed ? ` (45 × ${g.needed} would pass here; one depth for the whole floor)` : ''}`, FLOOR);
   if (g.n === 1 || !g.lines?.length) return;
   for (const { c, beam, pierSpacing, wall } of g.lines) {
-    report(b, `Floor beams (bärlinor)${wall ? ` under wall ${wall.id}` : ''}, piers c/c ${pierSpacing}`, beam, `limträ ${beam.section} ${beam.cls}${wall ? `, with the wall's ${wall.G.toFixed(1)} + ${wall.Q.toFixed(1)} kN/m (G + Q)` : ''}`);
+    b.strengthResult('beam', `Floor beams (bärlinor)${wall ? ` under wall ${wall.id}` : ''}, piers c/c ${pierSpacing}`, beam, `limträ ${beam.section} ${beam.cls}${wall ? `, with the wall's ${wall.G.toFixed(1)} + ${wall.Q.toFixed(1)} kN/m (G + Q)` : ''}`, FLOOR);
     const [bw, bd] = [beam.width, beam.depth];
     // an end on the foundation wall bears in a pocket of the block wall, inside the sill
     const b0 = wallAt(P, g.a0, c), b1 = wallAt(P, g.a1, c), a0 = g.a0 + (b0 ? sill : 0), a1 = g.a1 - (b1 ? sill : 0);
@@ -249,10 +248,5 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
   void F;
 }
 
-/** b.strength and a message for a member sized by calculation (as roof.js). */
-function report(b, member, r, name) {
-  if (!r) return;
-  b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result?.utilisation, governs: r.result?.governs, checks: r.result?.checks ?? [] });
-  const top = (r.result?.checks ?? []).reduce((a, c) => (c.u > a.u ? c : a), { u: 0 });
-  b.message(r.ok && top.u <= 1 ? 'info' : 'error', `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, 'strength.floor');
-}
+/** A floor member passes when its calculation does and no check exceeds 100 %. */
+const FLOOR = { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 };

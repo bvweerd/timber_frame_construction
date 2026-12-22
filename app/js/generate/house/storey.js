@@ -7,7 +7,7 @@
 // the stairs opening with trimmers and headers (*växlar*) by calculation in joist hangers. The floor's load goes into
 // the walls below: their headers and studs are checked with it (lineLoads).
 import { sizeMember } from '../../structure/members.js';
-import { spacedPositions } from '../layout.js';
+import { spacedPositions, struct } from '../common.js';
 import { rectangles } from './slab.js';
 import { subtract } from './layers.js';
 import { norm } from '../../core/geometry.js';
@@ -15,8 +15,8 @@ import { crawlFrame, bands, wallAlong, frequency } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight, buildStairs } from './stairs.js';
 import { ROLE } from '../../core/roles.js';
+import { refOf } from './plan.js';
 
-const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 const key = (p) => `${Math.round(p[0])},${Math.round(p[1])}`;
 
 /** The storeys above the ground storey (the ground storey is building.walls/openings/rooms): [] or one. */
@@ -33,7 +33,6 @@ export function sameOutline(p, q) {
 }
 
 /** The reference frame layer (load-bearing or partition) of a wall. */
-export const refOf = (w) => w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
 
 /**
  * The intermediate floor by calculation: one joist depth and spacing for the whole floor (the first of the rules that
@@ -132,8 +131,8 @@ function stairsOf(h, hU, fl) {
   const nh = header.width / 45, Lt = ce - cs;
   const trimmer = sizeMember({ ...common, candidates: [2, 3].map((n) => struct(fl.depth, n)), L: Lt, load: { ...q, width: fl.spacing / 2 + (span * (L0 / 2 + L1 / 2)) / Lt }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
   const nt = trimmer.width / 45;
-  report(b, 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers`);
-  report(b, 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm`);
+  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers`, FLOOR);
+  b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm`, FLOOR);
   return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
@@ -194,7 +193,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.stairs) fl.flight = buildStairs(h, fl, hU);
   surfaces(h, fl);
   b.end();
-  for (const [i, g] of fl.groups.entries()) report(b, `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`);
+  for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**
@@ -472,10 +471,5 @@ function surfaces(h, fl) {
   fl.area = A;
 }
 
-/** b.strength and a message for a member sized by calculation. */
-function report(b, member, r, name) {
-  if (!r) return;
-  b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result?.utilisation, governs: r.result?.governs, checks: r.result?.checks ?? [] });
-  const top = (r.result?.checks ?? []).reduce((a, c) => (c.u > a.u ? c : a), { u: 0 });
-  b.message(r.ok && top.u <= 1 ? 'info' : 'error', `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, 'strength.floor');
-}
+/** A floor member passes when its calculation does and no check exceeds 100 %. */
+const FLOOR = { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 };

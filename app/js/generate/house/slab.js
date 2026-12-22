@@ -4,6 +4,7 @@
 
 import { tributary } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
+import { refOf } from './plan.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
 export function rectangles(poly) {
@@ -76,7 +77,7 @@ export function thickenings(h) {
   const gd = St.safety.gamma_d[loads.safetyClass], psi2 = Math.max(St.imposed.floor.psi2, loads.snow.psi2 ?? 0);
   const depth = S.strip_depth_mm, hF = S.concrete_mm + depth, concrete = b.cat.material('concrete_c25');
   const uls = (G, Q) => gd * Math.max(1.35 * G, 1.2 * G + 1.5 * Q);
-  const frameT = (w) => (w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame'))?.t ?? 95;
+  const frameT = (w) => refOf(w)?.t ?? 95;
   // pressures (kPa) on the EPS and the footing check for a width B (mm) carrying G, Q (kN per m, or kN on a pad of B²)
   const checks = (G, Q, area, a) => {
     const sq = (G + psi2 * Q) / area, su = uls(G, Q) / area, fcd = E.sigma10_kpa / E.gamma_M;
@@ -97,7 +98,7 @@ export function thickenings(h) {
     box(['Thickened strip under a load-bearing wall', ROLE.thickenedStrip], [p(w.a, -1), p(w.b, -1), p(w.b, 1), p(w.a, 1)]);
     out.volume += (w.len / 1000) * (r.B / 1000) * (depth / 1000);
     out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok });
-    report(b, `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`);
+    b.strengthResult('foundation', `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`, FOOTING);
   }
   // a post on a header carries down beside the opening (its jack entries): no pad under the post itself
   for (const w of h.walls) for (const p of (w.posts ?? []).filter((x) => !x.header)) {
@@ -109,7 +110,7 @@ export function thickenings(h) {
     box(['Pad under a post', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
     out.volume += (r.B / 1000) ** 2 * (depth / 1000);
     out.pads.push({ wall: w.id, post: p.wall, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
-    report(b, `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`);
+    b.strengthResult('foundation', `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
   }
   return out;
 }
@@ -120,10 +121,9 @@ export function roofLine(h, w) {
   return { G: h.loads.gRoof * m, Q: h.loads.snow.s * m };
 }
 
-/** b.strength and a message for a thickening of the slab. */
-function report(b, member, r, name) {
-  const u = Math.max(...r.checks.map((c) => c.u));
-  b.strength.push({ kind: 'foundation', member, section: name, ok: r.ok, utilisation: u, governs: r.checks.find((c) => c.u === u)?.check, checks: r.checks });
-  if (r.ok) b.message('info', `${member}: ${name}, utilisation ${Math.round(u * 100)} %.`, 'strength.foundation');
-  else b.message('error', `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(u * 100)} % in ${r.checks.find((c) => c.u === u)?.check}); ask the engineer (a reinforced ground beam, EPS S200 or more).`, 'strength.foundation');
-}
+/** The texts of the strength result of a thickening of the slab. */
+const FOOTING = {
+  code: 'strength.foundation',
+  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} %.`,
+  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(top.u * 100)} % in ${top.check}); ask the engineer (a reinforced ground beam, EPS S200 or more).`,
+};

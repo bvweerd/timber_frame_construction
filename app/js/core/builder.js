@@ -8,6 +8,7 @@ import { parseSize } from './catalog.js';
 import { ROLE } from './roles.js';
 
 const EPS = 0.01;
+/** @typedef {(top: any, r: any, member: string, section: string) => string} Say the text of a strength result */
 
 /**
  * Make a part from a polygon (bottom face), its normal n (extrusion direction), length axis `axis` and thickness t.
@@ -340,6 +341,33 @@ export class Builder {
     if (sigma > fmd) this.message('error', `Strength: ${name} is too weak – span ${Math.round(L)} mm, ${kg} kg gives ${sigma.toFixed(1)} N/mm² (max ${fmd}).`, 'strength.bending');
     else if (defl > max) this.message('warning', `Strength: ${name} deflects ${defl.toFixed(1)} mm under ${kg} kg (limit ${max.toFixed(1)} mm).`, 'strength.deflection');
     return r;
+  }
+
+  /**
+   * A member checked by calculation: its entry in `strength` (what the report and the structure tab show) and one
+   * message, info when it passes and an error when not. kind 'beam': r is a result of structure/members.js
+   * ({ L, load, ok, result: { utilisation, governs, checks } }); 'foundation': r is { ok, checks }. The texts (and
+   * `ok`, which decides the type of the message; r.ok by default) are functions of the governing check top { u, check }, r, member and section;
+   * by default "member: section, utilisation n % (check)."
+   * Nothing without a result. @returns the governing check
+   * @param {'beam'|'foundation'} kind @param {string} member @param {any} r @param {string} section
+   * @param {{ code: string, ok?: (top: any, r: any) => boolean, text?: Say, info?: Say, error?: Say }} o
+   */
+  strengthResult(kind, member, r, section, { code, ok = () => r.ok, text = (top) => `${member}: ${section}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, info = text, error = text }) {
+    if (!r) return undefined;
+    let top;
+    if (kind === 'foundation') {
+      const u = Math.max(...r.checks.map((c) => c.u));
+      top = { u, check: r.checks.find((c) => c.u === u)?.check };
+      this.strength.push({ kind, member, section, ok: r.ok, utilisation: u, governs: top.check, checks: r.checks });
+    } else {
+      const checks = r.result?.checks ?? [];
+      top = checks.reduce((a, c) => (c.u > a.u ? c : a), { u: 0 });
+      this.strength.push({ kind, member, section, span: r.L, load: r.load, ok: r.ok, utilisation: r.result?.utilisation, governs: r.result?.governs, checks });
+    }
+    const pass = ok(top, r);
+    this.message(pass ? 'info' : 'error', (pass ? info : error)(top, r, member, section), code);
+    return top;
   }
 
   /** Parts and shapes of an assembly (by id). @param {number} id */

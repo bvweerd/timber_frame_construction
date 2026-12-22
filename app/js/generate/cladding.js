@@ -2,7 +2,7 @@
 // Every board is screwed into the timber that really is behind it. Corner boards cover the board ends.
 // Ported from `bekleed` and `gevelbekleding` in Buildplans ontwerpen/tuinhuis.js (docs/provenance.md).
 import { clip } from '../core/geometry.js';
-import { fillBoards } from './layout.js';
+import { fillBoards } from './common.js';
 import { ROLE, SKIN } from '../core/roles.js';
 
 const BEHIND = (d) => !SKIN.has(d.role);

@@ -2,8 +2,8 @@
 // cut lengths, the plywood gussets (dashed) with the number of nails per member end and face, the node positions
 // dimensioned from the outside of the framing, and the cut list of one truss. For the jig on site and for the
 // structural engineer who checks the truss. SVG string with data-s (px per mm) for the sheets.
-import { esc } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { esc, sec, template } from './svgkit.js';
 
 /**
  * @param {any} T one entry of model.layout.trusses (sitetruss.js)
@@ -12,7 +12,7 @@ import { ROLE } from '../core/roles.js';
  */
 export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
   if (!T?.members?.length) return '';
-  const tv = (k, v) => t(k).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m)), sec = (x) => String(x).replace('x', ' × ');
+  const tv = (k, v) => template(t, k, v);
   const pts = [...T.members, ...T.gussets].flatMap((m) => m.poly);
   const c0 = Math.min(...pts.map((p) => p[0])), c1 = Math.max(...pts.map((p) => p[0])), z0 = Math.min(...pts.map((p) => p[1])), z1 = Math.max(...pts.map((p) => p[1]));
   const pad = 40, top = 50;

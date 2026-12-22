@@ -7,8 +7,8 @@ import * as E from '../core/planedit.js';
 import { span } from '../core/buildups.js';
 import { roomAt } from '../import/rooms.js';
 import { toFloor } from '../import/electrical.js';
+import { esc } from '../output/svgkit.js';
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const MODES = [['select', 'Select'], ['exterior', 'Exterior wall'], ['interior', 'Interior wall'], ['door', 'Door'], ['window', 'Window'], ['room', 'Room'], ['stairs', 'Stairs opening']];
 
 /** Inward normal of each wall: exterior walls towards the inside of their loop, interior walls their left side. */

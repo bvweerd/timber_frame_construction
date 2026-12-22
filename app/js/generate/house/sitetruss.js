@@ -11,10 +11,11 @@
 // webs. The structural engineer (*konstruktör*) designs or checks the trusses, as the truss maker does for his.
 import { solveTruss } from '../../structure/truss.js';
 import { stud } from '../../structure/timber.js';
-import { spacedPositions } from '../layout.js';
+import { spacedPositions } from '../common.js';
 import { trussSpacing } from './roofplan.js';
 import { clip, polygonArea, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
+import { hull } from '../../core/geom2d.js';
 
 export const SITE = 'site_truss';
 const TIMBER = '#d8b878';
@@ -256,15 +257,6 @@ function clearLength(g, k, R, ht, hb) {
   const { i, j } = g.members[k], [x0, z0] = g.nodes[i], [x1, z1] = g.nodes[j], L = Math.hypot(x1 - x0, z1 - z0);
   const b = Math.abs(Math.atan2(z1 - z0, x1 - x0)), a = Math.atan(R.tan);   // angle to the bottom chord, the pitch
   return L - hb / 2 / Math.sin(b) - ht / 2 / Math.abs(Math.sin(b + a));
-}
-
-/** Convex hull of 2D points (monotone chain). */
-function hull(pts) {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), q) <= 0) up.pop(); up.push(q); }
-  return [...lo.slice(0, -1), ...up.slice(0, -1)];
 }
 
 /** The site-built trusses of one strip: chords, webs (studs in a gable truss), gussets, nails, anchors. */

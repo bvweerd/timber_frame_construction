@@ -1,8 +1,8 @@
 // Framing mode in the tab Wall drawings (docs/plan.md phase 5): click a stud to remove or move it, click between
 // studs to add a stud or a noggin. Every edit is a pin in project.pins; the generators apply it on every run and
 // report it (applied, rejected with the rule, or unused) – the pin is never dropped or quietly undone.
+import { esc } from '../output/svgkit.js';
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const KIND = { 'stud.remove': 'stud removed', 'stud.move': 'stud moved', 'stud.add': 'stud added', noggin: 'noggin' };
 
 /** The panel above the drawings: what is selected and the list of pins. */

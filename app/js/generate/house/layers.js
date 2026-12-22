@@ -6,6 +6,7 @@
 import { extent, materialId } from './plan.js';
 import { gridCentres, topSegments, topMin } from './frame.js';
 import { ROLE } from '../../core/roles.js';
+import { polygonArea } from '../../core/geometry.js';
 
 /** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
 export function subtract(rect, holes) {
@@ -33,8 +34,7 @@ function under(w, r) {
   return topSegments(w, a, c).map(([x, zx, y, zy]) => [[x, z0], [y, z0], [y, Math.max(z0, Math.min(z1, zy))], [x, Math.max(z0, Math.min(z1, zx))]]).filter((q) => q[2][1] - z0 > 1 || q[3][1] - z0 > 1);
 }
 
-const polyArea = (q) => Math.abs(q.reduce((s, p, i) => { const r = q[(i + 1) % q.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2;
-const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polyArea(q), 0), 0) / 1e6;
+const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polygonArea(q), 0), 0) / 1e6;
 
 /** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. */
 function plate(A, [name, role], r, p, q, m, o = {}, w = {}) {
