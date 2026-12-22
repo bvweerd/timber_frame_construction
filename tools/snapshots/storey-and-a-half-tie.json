@@ -22,7 +22,7 @@
   "[info] strength.header: Header d2 (north, opening 2400 mm): 4 × 45x220 C24 on 1 jack stud each side, utilisation 95 % (bearing on the jack studs (medium); line load 0.97 kN/m ULS).",
   "[info] strength.header: Header w4 (north, opening 1600 mm): 2 × 45x195 C24 on 2 jack studs each side, utilisation 96 % (bending (medium); line load 0.84 kN/m ULS).",
   "[info] strength.header: Header w5 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 28 % (final deflection; line load 3.87 kN/m ULS).",
-  "[info] strength.header: Header d3 (i1, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 79 % (bending (medium); line load 0.05 kN/m ULS).",
+  "[info] strength.header: Header d3 (i1, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 80 % (shear (medium); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header w21 (west2, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 12 % (bending (medium); line load 2.42 kN/m ULS).",
   "[info] strength.header: Header w22 (west2, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 12 % (bending (medium); line load 2.42 kN/m ULS).",
   "[info] strength.header: Header w23 (east2, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 12 % (bending (medium); line load 2.42 kN/m ULS).",
@@ -451,8 +451,8 @@
   "fixings": 8669,
   "items": 58363,
   "units": 164040,
-  "materials": 250087,
-  "total": 613062
+  "materials": 251192,
+  "total": 614167
  },
  "weight": 34301,
  "geometry": {
@@ -488,6 +488,7 @@
   "shape: Cheek cladding (dormer)": "4 0c6f4d1f35de",
   "shape: Cladding": "44 f1107568aba3",
   "shape: Cladding over the floor zone (dormer)": "2 d1120005e8ca",
+  "shape: Cladding over the floor zone (eaves)": "4 f93faf06b6c2",
   "shape: Concrete slab": "1 8bf6a5b0d47b",
   "shape: Corner board (dormer)": "4 9a1a213e742b",
   "shape: Dormer roof boarding (råspont)": "2 7c9058ee5b00",

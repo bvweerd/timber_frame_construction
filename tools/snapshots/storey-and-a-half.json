@@ -11,7 +11,7 @@
   "[info] strength.header: Header d2 (north, opening 2400 mm): 3 × 45x220 C24 on 1 jack stud each side, utilisation 82 % (bearing on the jack studs (medium); line load 8.80 kN/m ULS).",
   "[info] strength.header: Header w4 (north, opening 1600 mm): 2 × 45x170 C24 on 1 jack stud each side, utilisation 92 % (bearing on the jack studs (medium); line load 8.72 kN/m ULS).",
   "[info] strength.header: Header w5 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 29 % (final deflection; line load 4.03 kN/m ULS).",
-  "[info] strength.header: Header d3 (i1, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 80 % (bending (medium); line load 0.05 kN/m ULS).",
+  "[info] strength.header: Header d3 (i1, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 80 % (shear (medium); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header d21 (j1, opening 800 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (shear (permanent); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header d22 (j3, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (bending (permanent); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header d23 (j3, opening 800 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (shear (permanent); line load 0.05 kN/m ULS).",
@@ -321,18 +321,18 @@
   ],
   [
    "structural_screw_8×350",
-   64
+   24
   ],
   [
    "structural_screw_8×400",
-   40
+   80
   ]
  ],
  "items": [
   "expansion_bolt ×59",
   "gypsum_screw ×7052",
   "osb_nail ×2396",
-  "nail_plate ×64",
+  "nail_plate ×144",
   "joist_hanger ×11",
   "railing_indoor ×10",
   "angle_bracket_70 ×22",
@@ -383,11 +383,11 @@
  ],
  "costs": {
   "timber": 132282,
-  "fixings": 6041,
-  "items": 47904,
+  "fixings": 6101,
+  "items": 49904,
   "units": 152628,
   "materials": 267740,
-  "total": 606595
+  "total": 608655
  },
  "weight": 34282,
  "geometry": {
@@ -449,7 +449,7 @@
   "shape: Wind barrier": "86 18b761bad5a7",
   "shape: angle bracket 70": "44 bc3314cdb67f",
   "shape: joist hanger": "11 f8cb3af78f7b",
-  "shape: nail plate": "64 5abb6ed8779e",
+  "shape: nail plate": "144 5b9e6c65e4f4",
   "shape: rafter anchor": "40 7809941bb258"
  },
  "wallMembers": {
