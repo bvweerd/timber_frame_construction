@@ -3,8 +3,7 @@
   "[info] strength.header: Header d1 (front, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 26 % (bending (medium); line load 5.04 kN/m ULS).",
   "[info] strength.header: Header w1 (front, opening 700 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 20 % (shear (medium); line load 5.04 kN/m ULS).",
   "[info] strength.header: Header w2 (front, opening 700 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 20 % (shear (medium); line load 5.04 kN/m ULS).",
-  "[warning] type.ridge: Ridge height 3801 mm above the ground: a garden shed (friggebod) may be at most 3.0 m high.",
-  "[info] type.info: Garden shed (friggebod): up to 15 m² and 3.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' consent). No building permit (bygglov); check local rules for a notification.",
+  "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
  "parts": [
@@ -134,6 +133,37 @@
   "total": 45737
  },
  "weight": 2016,
+ "geometry": {
+  "rule:cladding.board": "173 1350bdecafad",
+  "rule:cladding.corner": "8 04b30234beb0",
+  "rule:floor.board": "24 af0cfbc48758",
+  "rule:floor.joist": "10 bde94ae79d30",
+  "rule:floor.rim": "2 43f4168bbcd7",
+  "rule:opening.header": "6 0b14da0674d6",
+  "rule:opening.sill": "2 d7628f6eff28",
+  "rule:roof.barge": "4 a858f7024893",
+  "rule:roof.bargeFiller": "4 648658671202",
+  "rule:roof.boarding": "48 ea862f1fe6d0",
+  "rule:roof.fascia": "2 33d0cd119ea5",
+  "rule:roof.gableStud": "12 2a65da7ba1c7",
+  "rule:roof.rafter": "20 3299be120443",
+  "rule:roof.tie": "10 e1ea909e14be",
+  "rule:wall.bottomPlate": "5 896e8fa28c24",
+  "rule:wall.crippleStud": "6 d940488d4372",
+  "rule:wall.jackStud": "6 fc5b96040c64",
+  "rule:wall.kingStud": "6 12db56626781",
+  "rule:wall.sillCripple": "4 b1d04b9c40e2",
+  "rule:wall.stud": "26 3606292e7d39",
+  "rule:wall.topPlate": "4 fadd90a4f0d5",
+  "shape: Concrete pier ø200": "10 f19aaa26da00",
+  "shape: Door d1": "1 5c3544251492",
+  "shape: Drip edge (droppkantsplåt)": "6 3bc83d4f052d",
+  "shape: Shingles on underlay": "2 7a25d42dde3b",
+  "shape: Window w1": "1 ec96b81a690f",
+  "shape: Window w2": "1 aab8d081fa5e",
+  "shape: angle bracket 70": "20 98ddfc9e9ab8",
+  "shape: nail plate (ridge)": "20 a3f1f38e91c0"
+ },
  "wallMembers": {
   "front": [
    "plate -2478..-540 298..343",

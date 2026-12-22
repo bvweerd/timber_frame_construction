@@ -1,4 +1,4 @@
-// Reference test (docs/plan.md §10): the framing generated for the friggebod template must equal that of Buildplans'
+// Reference test (docs/plan.md §10): the framing generated for the garden shed template must equal that of Buildplans'
 // `tuinhuis` at its default settings – same members, sections, lengths and positions (to 0.5 mm).
 // Needs a Buildplans checkout: BUILDPLANS=/path/to/Buildplans (default ../Buildplans). Without it the test is skipped.
 import fs from 'node:fs';
@@ -35,7 +35,7 @@ const key = (name, section, length, pts) => {
 const count = (keys) => keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map());
 
 const theirs = bereken(tuinhuis, {}, bpCat, {});
-const ours = run(project.friggebod(), cat, rules);
+const ours = run(project.gardenShed(), cat, rules);
 // tuinhuis builds the joinery (door, windows) last; its door leaf reuses names like "Onderregel", so compare only the
 // parts made before it (up to the last corner board)
 const delen = theirs.model.delen, lastShell = delen.map((d) => d.naam).lastIndexOf('Hoekplank zij');

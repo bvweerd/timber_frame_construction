@@ -99,6 +99,9 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     for (const o of list) {
       if (o.kind === 'window') {
         for (const f of [0.35, 0.5, 0.65]) { const v = lo + f * (hi - lo); out.push(`<line x1="${X(w(o.u0, v)[0])}" y1="${Y(w(o.u0, v)[1])}" x2="${X(w(o.u1, v)[0])}" y2="${Y(w(o.u1, v)[1])}" stroke="#3d6f8f" stroke-width="${f === 0.5 ? 1.2 : 0.6}"/>`); }
+      } else if (o.product === 'passage') {
+        // an open passage: the header over it, dashed (overhead)
+        for (const v of [lo, hi]) out.push(`<line x1="${X(w(o.u0, v)[0])}" y1="${Y(w(o.u0, v)[1])}" x2="${X(w(o.u1, v)[0])}" y2="${Y(w(o.u1, v)[1])}" stroke="#333" stroke-width="0.6" stroke-dasharray="6 3"/>`);
       } else if (o.product === 'garage_door') {
         // sectional door: the door line and the tracks under the ceiling, dashed (overhead)
         const a = w(o.u0, hi), c = w(o.u1, hi), a2 = w(o.u0, hi + 2400), c2 = w(o.u1, hi + 2400);
@@ -157,7 +160,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
 
 /** The flight built on site in a plan: every tread (above the cut dashed in the ground plan), the walking line with an
  *  arrow up; upstairs only what is seen through the opening. A quarter landing adds the landing and the lower flight. */
-function flightPlan(F, { a, b, c, d, storey, P, X, Y }) {
+export function flightPlan(F, { a, b, c, d, storey, P, X, Y }) {
   const o = [];
   if (F?.shape === 'quarter') {
     // a quarter-landing stair: the treads of both flights and the landing; upstairs only what lies in the opening

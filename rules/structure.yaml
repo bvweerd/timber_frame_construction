@@ -70,7 +70,7 @@ imposed:
   # (Boverket PBL kunskapsbanken "Nyttiga laster", tabell for category A, read 2026-12-22,
   # https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/barformaga-stadga-bestandighet/laster/nyttiga-laster/);
   # g: the floor chipboard 22 and the joists (0.15 kN/m², practice)
-  loft: {q: 1.0, Q: 1.5, g: 0.15, psi2: 0.3, duration: medium}
+  loft: {q: 1.0, Q: 1.5, g: 0.15, psi0: 0.7, psi2: 0.3, duration: medium}   # psi: category A (EKS 13 table B-1)
   # floor vibration (EN 1995-1-1 7.3.3, EKS 13): fundamental frequency at least 8 Hz (otherwise a special study)
   min_frequency_hz: 8
   source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); EKS 13 (BFS 2019:1) avdelning B; SS-EN 1995-1-1 7.3"
@@ -109,6 +109,12 @@ header:
   solid_depths: [95, 120, 145, 170, 195, 220]
   # jack studs (*hjälpreglar*) under each end: 1 to max_jacks side by side; more jack studs give more bearing
   max_jacks: 3
+  # plies of a solid header made on site (building.headers or an opening's header: solid): 2, then 3 or 4 screwed
+  # together, as many as fit in the frame layer (3 × 45 = 135 in a 145 layer, 4 × 45 = 180 in a 195 layer); auto tries
+  # them too before glulam, so glulam is bought only where no solid header passes (practice, not
+  # looked up in a handbook, 2026-12-22: the plies are assumed to share the load evenly, screwed c/c 300 in two rows –
+  # verify: true, the structural engineer checks the connection; a lesson of the bungalow built by its owner)
+  max_plies: 4
 
 # studs under a post (ridge beam, a post from the upper storey): at least as many as the post is deep / 45, more until
 # the pack carries the post (stud() in structure/timber.js); more than max_studs side by side is a glulam post down to

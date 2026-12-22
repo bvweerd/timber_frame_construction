@@ -18,20 +18,20 @@ const DEF = {
   // wall framing (the roles of model.members)
   stud: L.framing, endStud: L.framing, kingStud: L.framing, jackStud: L.framing, crippleStud: L.framing,
   sillCripple: L.framing, postStud: L.framing, backingStud: L.framing, trimmer: L.framing, noggin: L.framing,
-  topPlate: L.framing, bottomPlate: L.framing, header: L.framing, head: L.framing, sill: L.framing,
+  topPlate: L.framing, bottomPlate: L.framing, header: L.framing, head: L.framing, headCloser: L.framing, sill: L.framing,
   batten: L.framing, cavityBatten: L.framing, lining: L.framing,
   // gables
   gableStud: L.framing, gableJack: L.framing, gableCripple: L.framing, gableTrimmer: L.framing, gableHeader: L.framing,
   // floors and foundations
-  joist: L.framing, rimJoist: L.framing, beam: L.framing, sillPlate: L.framing, floorBoard: L.floor,
+  joist: L.framing, ceilingJoist: L.framing, edgeJoist: L.framing, rimJoist: L.framing, beam: L.framing, sillPlate: L.framing, floorBoard: L.floor,
   tailJoist: L.framing, trimmerJoist: L.framing, headerJoist: L.framing, edgeHeader: L.framing,
   dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing,
   // roof
   rafter: L.framing, dormerRafter: L.framing, shortRafter: L.framing, upperHeader: L.framing, cheekStud: L.framing,
-  collar: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing,
+  collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing,
   purlinPost: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
-  roofBoarding: L.roof, roofCovering: L.roof, dripEdge: L.roof, fascia: L.cladding, bargeBoard: L.cladding,
+  roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
   // cladding
   claddingBoard: L.cladding, cornerBoard: L.cladding, cladding: L.cladding,
@@ -44,7 +44,7 @@ const DEF = {
   stairWallBottomPlate: L.framing,
   // shapes: foundations, layers, bought units
   pier: L.floor, slab: L.floor, footing: L.floor, thickenedStrip: L.floor, postPad: L.floor, foundationWall: L.floor,
-  groundInsulation: L.floor, insulation: L.insulation, looseFill: L.insulation, floorSheet: L.sheets,
+  groundInsulation: L.floor, insulation: L.insulation, looseFill: L.insulation, windDeflector: L.insulation, floorSheet: L.sheets,
   ceiling: L.sheets, plasterboard: L.sheets, windBarrier: L.sheets, windBarrierBoard: L.sheets,
   vapourBarrier: L.sheets, existing: L.existing, window: L.other, door: L.other, hardware: L.other,
 };
@@ -74,3 +74,6 @@ export const SKIN = new Set([ROLE.roofBoarding, ROLE.bargeBoard, ROLE.bargeFille
 /** Posts that stand under a beam or a truss heel: drawn as a legend, not numbered, on the roof framing plan. */
 export const POSTS = new Set([ROLE.postStud, ROLE.ridgePost, ROLE.purlinPost, ROLE.trussHeelPost, ROLE.landingPost,
   ROLE.postPad]);
+
+/** The members of a truss (drawn as shapes: the truss maker's, or the parts of a site-built one). */
+export const TRUSS = new Set([ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussHeelPost, ROLE.trussHeelDiagonal, ROLE.gusset]);

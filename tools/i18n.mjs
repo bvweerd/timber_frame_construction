@@ -36,12 +36,19 @@ for (const m of html.matchAll(/title="([^"]+)"[^>]*data-t-title/g)) add(m[1]);
 // the names of the choices that come from rules/ (building types, build-ups, coverings, terrain, heating, ventilation)
 for (const v of [...Object.values(rules.buildingTypes), ...Object.values(rules.buildUps), ...Object.values(rules.structure.wind.terrain),
   ...Object.values(rules.physics.heating.systems), ...Object.values(rules.physics.ventilation.systems)]) add(v.name);
+// the permit document: checklists, inspection plan and waste plan (rules/permit.yaml)
+for (const list of ['drawings', 'technical', 'control', 'waste']) for (const x of rules.permit[list]) for (const k of ['name', 'note', 'what', 'who', 'how', 'against']) add(x[k]);
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
+// texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
+for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);
 for (const k of ['door', 'window', 'auto', 'solid']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
-for (const make of [project.friggebod, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.bungalowTorsby, project.attefallshus, project.garage, project.extension]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
+  for (const st of m.layout?.storeys ?? []) for (const r of st.rooms ?? []) add(r.name);
+  for (const b of m.physics?.buildUps ?? []) { add(b.name); for (const l of b.layers) if (l.d >= 1) add(l.name.replace(/\d+/g, '#')); }
+  for (const e of m.physics?.elements ?? []) if (e.kind === 'floor') add(e.name);
   for (const list of m.members?.values() ?? []) for (const x of list) add(x.name ?? x.role);
 }
 // site-built trusses with a raised heel (heel posts, heel diagonals, the cladding over the heel)

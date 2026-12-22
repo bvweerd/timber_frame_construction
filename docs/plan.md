@@ -17,7 +17,7 @@ checks of strength, stability, energy and moisture.
 
 **For** self-builders (*självbyggare*), small builders and anyone who wants a prepared design before hiring a
 *konstruktör*, a *kontrollansvarig* and a builder. **Buildings**: one storey (the reference house), 1½ and two
-storeys, crawl space, attefallshus, garage, extension; the *friggebod* only proves the port of Buildplans. **Not**:
+storeys, crawl space, annex, garage, extension; the garden shed only proves the port of Buildplans. **Not**:
 more than two storeys, CLT, steel or concrete frames, basements, a supplier's prefab system. **The engineer, the
 *kontrollansvarig* and the municipality decide**: every output is a planning basis, "checked against rule X", never
 "complies".
@@ -28,7 +28,7 @@ more than two storeys, CLT, steel or concrete frames, basements, a supplier's pr
 |---|---|
 | 3D model with layers on/off | tab 3D (three.js) |
 | Floor plan per storey (walls with their layers, studs, openings, rooms, stairs, dimensions) | editor and A-01 |
-| *Bygglov* set: plan, four elevations, section, site plan | A-01…A-04, A3, true scale, print to PDF |
+| *Bygglov* set: plans, four elevations, section, site plan, roof plan, ground section; a document with checklists, areas, draft *kontrollplan* | A-01…A-06, A3, true scale, in Swedish |
 | Construction set: roof and floor framing, build-ups, wall drawings, stair | K-01…, D-01, K-xx |
 | Build sequence | G-01 |
 | Cut list, cutting plan, sheet layout, shopping list per store, costs | tabs Parts, Cutting plan, Shopping list (CSV) |
@@ -165,7 +165,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 | U-value | per build-up with the timber fraction of the generated framing, windows and doors; vs. BBR requirements for the type | BBR 9 / EN ISO 6946 |
 | Moisture | vapour barrier on the warm side and within ⅓; cavity ventilated; no vapour-tight layer outside | BBR 6:5, ByggaF |
 | Fire | distance to boundary/neighbours (4.5 m / 8 m rules), otherwise fire-resistant facade | BBR 5 (verify) |
-| Building type | friggebod/attefall: area, ridge height, distance to the boundary; otherwise "bygglov needed" | PBL, Boverket |
+| Building type | outbuilding, annex, extension without a permit (rules since 1 December 2025): area, ridge height, distance to the boundary; otherwise "bygglov needed" | PBL, Boverket |
 | Geometry | collisions, every part fixed, screws/nails in timber, sheet joint on a stud | Buildplans `controle.js` |
 | Stairs | rise, going, step rule, free width, headroom, landing; stringers, treads and landing joists by EN 1995 | BBR 8:232, Boverket, EN 1991-1-1 |
 | Catalogue | only materials you can buy; a missing item is an error | both repos |
@@ -177,7 +177,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 | Phase | Content |
 |---|---|
 | 0 Plan | this plan, rules and catalogue with sources, glossary |
-| 1 Core | geometry, catalogue, builder, lists and checks ported; the friggebod equals Buildplans' `tuinhuis` ([provenance.md](provenance.md)) |
+| 1 Core | geometry, catalogue, builder, lists and checks ported; the garden shed equals Buildplans' `tuinhuis` ([provenance.md](provenance.md)) |
 | 2 House model | walls, junctions, rooms; build-ups with several framed layers; slab; openings with headers by calculation; the [reference house](reference-house.md) |
 | 3 Floor plan | editor ported from home_electrical_plans; import of an image, PDF or electrical project |
 | 4 Roof | strips along the ridge; trusses or rafters on a limträ ridge beam, by calculation |
@@ -185,7 +185,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 | 6 Structure | wind, studs, racking, anchors, the calculation report |
 | 7 Physics | U with the real timber fraction, thermal bridges, BBR 9 energy, moisture |
 | 8 Drawings | the A3 set, DXF ([architecture.md](architecture.md#drawings-phase-8)) |
-| 9 Variants | crawl space, attefallshus, garage, extension, 1½ and two storeys, stairs ([variants.md](variants.md)) |
+| 9 Variants | crawl space, annex, garage, extension, 1½ and two storeys, stairs ([variants.md](variants.md)) |
 | 10 Links | electrical points on their walls, holes in the framing ([electrical.md](electrical.md)) |
 | 11 Finishing | UI in Swedish and Dutch, room names by OCR, landing page with a gallery |
 | After 11 | load-bearing interior walls, self-built roofs (tie, site trusses, purlins), the stair built on site with a quarter landing; next: [open-work.md](open-work.md) |

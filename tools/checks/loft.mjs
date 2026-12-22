@@ -1,0 +1,66 @@
+// The storage loft over the ceiling joists of a one-storey tie roof, over site-built and factory trusses (loft.js,
+// docs/variants.md, Bungalow).
+import { cat, rules, project, run } from './shared.mjs';
+
+/** The bungalow with its earlier roof: site-built W trusses c/c 600 with a raised heel, no collars. */
+const siteTruss = () => { const p = project.bungalowTorsby(); const { collar, ...roof } = p.building.roof; p.building.roof = { ...roof, structure: 'site_truss', heel: 450, overhang: 500 }; return p; };
+
+export const checks = [
+  ['storage loft', (fail, ctx) => {
+    // the storage loft over the bungalow's ceiling joists (rafter pairs with the ceiling as tie, loft.js,
+    // docs/variants.md, Bungalow): floor, risers, joists, the hatch and its trimming, the joists checked, the joists
+    // under the loft designed for it, the hatch bay widened (no tie cut); the hatch and the floor in the energy balance;
+    // from light to heavy snow without an error; the same over site-built trusses (the loft in the truss design) and
+    // over factory trusses (the truss order); a loft under rafters, a hatch on a wall and a thinner EPS than a layer are
+    // reported
+    {
+      const t = run(project.bungalowTorsby(), cat, rules).model;
+      for (const n of ['Loft riser (påbyggnad)', 'Loft floor joist', 'Hatch noggin (nogging)', 'Hatch trimmer', 'Ceiling joist (tie)']) if (!t.parts.some((d) => d.name === n)) fail(`storage loft on the ceiling joists: no ${n}`);
+      if (!t.info.some((i) => i.label === 'Ceiling joists, storage loft') || !t.messages.some((m) => m.code === 'strength.roof' && /^Ceiling joists \(ties\):.*under the loft \(joists/.test(m.text)) || !t.physics.elements.some((e) => e.name === 'Loft hatch')) fail('storage loft on the ceiling joists: the joists are not designed for it or the hatch is not in the energy balance');
+      const cj = t.parts.filter((d) => d.name === 'Ceiling joist (tie)').map((d) => Math.round(d.mid[0])).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+      if (!cj.some((v, i) => i && v - cj[i - 1] >= 650)) fail('storage loft on the ceiling joists: no widened bay for the hatch');
+      if (t.messages.some((m) => m.type !== 'info')) fail(`bungalow: ${t.messages.filter((m) => m.type !== 'info').map((m) => m.text).join(' | ')}`);
+      const r = run(siteTruss(), cat, rules).model;
+      if (r.messages.some((m) => m.type === 'error')) fail(`bungalow over site-built trusses: ${r.messages.filter((m) => m.type === 'error').map((m) => m.text).join(' | ')}`);
+      for (const n of ['Loft riser (påbyggnad)', 'Loft floor joist', 'Hatch noggin (nogging)', 'Hatch trimmer']) if (!r.parts.some((d) => d.name === n)) fail(`storage loft: no ${n}`);
+      if (!r.items.some((x) => x.id === 'loft_ladder') || !r.strength.some((x) => x.member === 'Loft floor joists')) fail('storage loft: no loft ladder or the joists are not checked');
+      if (!['Loft hatch', 'Ceiling under the storage loft floor'].every((n) => r.physics.elements.some((e) => e.name === n))) fail('storage loft: the hatch or the floor is not in the energy balance');
+      if (!r.info.some((i) => i.label === 'Site-built trusses, storage loft') || !r.strength.some((x) => /storage loft/.test(JSON.stringify(x.checks ?? [])))) fail('storage loft: the site-built trusses are not designed for the loft');
+      const tr = r.parts.filter((d) => d.name === 'Truss bottom chord').map((d) => Math.round(Math.min(...[...d.bottom, ...d.top].map((q) => q[0])))).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+      if (!tr.some((v, i) => i && v - tr[i - 1] >= 700)) fail('storage loft: no widened bay for the hatch between the site-built trusses');
+      const pf = siteTruss(); pf.building.roof.structure = 'trusses'; delete pf.building.roof.heel;
+      const rf = run(pf, cat, rules).model;
+      if (!rf.info.some((i) => i.label === 'Truss order, storage loft') || rf.messages.some((m) => m.type === 'error')) fail('storage loft over factory trusses: no truss order or an error');
+      // built by its owner: the headers made on site (building.headers solid), a 4-ply header over the patio door, its plies screwed
+      if (t.parts.some((d) => /limträ/.test(d.name)) || !t.strength.some((x) => /^4 × 45x/.test(x.section ?? '')) || !t.fixings.some((f) => /header plies together/.test(f.label ?? ''))) fail('bungalow: the headers are not all made on site (solid plies, screwed together)');
+      for (const sk of [1.5, 2.5, 3.5, 4.5]) for (const [what, mk] of [['', () => project.bungalowTorsby()], [' over site-built trusses', siteTruss]]) { const p = mk(); p.site.snowLoad = sk; for (const m of run(p, cat, rules).model.messages) if (m.type === 'error' || (!what && m.type === 'warning')) fail(`bungalow${what}, sk ${sk}: [${m.type}] ${m.text}`); }
+      const loftCase = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
+      for (const [name, f, type, code] of [
+        ['under rafters on a ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }, 'error', 'roof.loft'],
+        ['with its hatch on a wall', (p) => { p.building.roof.loft.hatch = [1250, -700]; }, 'warning', 'roof.loft'],
+        ['on 250 mm EPS', (p) => { p.building.foundation.eps = 250; }, 'error', 'slab.eps'],
+      ]) if (!loftCase(f).some((m) => m.type === type && m.code === code)) fail(`storage loft ${name}: not reported (${code})`);
+      const q = project.referenceHouse(); q.building.roof.loft = { hatch: [-1000, -700] };   // in the hall
+      for (const m of run(q, cat, rules).model.messages) if (m.type !== 'info') fail(`reference house with a loft: [${m.type}] ${m.text}`);
+    }
+  }],
+  ['insulated storage attic', (fail) => {
+    // the option of an insulated storage attic (warmattic.js, docs/variants.md, Bungalow): no errors or warnings from
+    // light to heavy snow; the floor on the ceiling joists, no risers and no hatch well; the slope, the ceiling under the
+    // collars and the gables in the energy balance in place of the cold ceiling and the hatch; the slope reaches the
+    // target U; the energy difference against the cold loft and the floor areas reported; the default stays cold; on
+    // factory trusses it is refused
+    const warm = (sk) => { const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, kind: 'warm' }; if (sk) p.site.snowLoad = sk; return p; };
+    for (const sk of [1.5, 3.5, 4.5]) for (const m of run(warm(sk), cat, rules).model.messages) if (m.type !== 'info') fail(`storage attic at sk ${sk}: [${m.type}] ${m.text}`);
+    const m = run(warm(), cat, rules).model, E = m.physics.elements, names = E.map((e) => e.name);
+    for (const n of ['Sloping ceiling of the storage attic', 'Ceiling under the collar ties', 'Gables of the storage attic']) if (!names.includes(n)) fail(`storage attic: no ${n} in the energy balance`);
+    for (const n of ['Ceiling under the cold attic', 'Loft hatch', 'Ceiling under the storage loft floor']) if (names.includes(n)) fail(`storage attic: ${n} still in the energy balance`);
+    const slope = E.find((e) => e.name === 'Sloping ceiling of the storage attic');
+    if (slope && slope.U > rules.framing.house_roof.warm_attic.target_u + 1e-6) fail(`storage attic: slope U ${slope.U.toFixed(3)} above the target`);
+    if (!m.shapes.some((d) => /^Attic floor/.test(d.name)) || m.parts.some((d) => d.name === 'Loft riser (påbyggnad)') || m.shapes.some((d) => /^Hatch well/.test(d.name))) fail('storage attic: the floor is not on the joists, or risers / a hatch well are left');
+    if (!m.messages.some((x) => x.code === 'energy.warmAttic') || !m.info.some((i) => i.label === 'Storage attic (insulated)' && /1900 mm or more/.test(i.value))) fail('storage attic: the energy difference or the floor areas are not reported');
+    if (run(project.bungalowTorsby(), cat, rules).model.physics.elements.some((e) => e.warm)) fail('the bungalow default is no longer the cold loft');
+    const t = project.bungalowTorsby(); t.building.roof = { ...t.building.roof, structure: 'trusses', collar: false, loft: { kind: 'warm' } };
+    if (!run(t, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.loft')) fail('storage attic on factory trusses: not refused');
+  }],
+];

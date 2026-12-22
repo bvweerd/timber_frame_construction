@@ -1,10 +1,12 @@
 // The app: load catalogue and rules, keep the project (autosave in localStorage, share link in the URL hash,
-// save/load as a file), run the pipeline on every change and show 3D, wall drawings and lists.
+// save/load as a file), run the pipeline on every change (on the page, or in a module worker with ?worker=1) and
+// show 3D, wall drawings and lists. Only the open tab is drawn; the others are drawn when they are opened.
 // Two templates: the garden shed (a form for its size) and the house (a floor plan; its walls come from the plan,
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, attefallshus, garage, extension, bungalowTorsby, normalise, LIMITS, WALLS } from '../core/project.js';
+import { Builder } from '../core/builder.js';
+import { gardenShed, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, annex, garage, extension, bungalowTorsby, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -16,6 +18,8 @@ import { addStorey } from '../core/planedit.js';
 import { fromProject, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
+import { permitDocument } from '../output/permitdoc.js';
+import { permitMissing } from '../output/permitset.js';
 import { planDxf } from '../output/dxf.js';
 import { t, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
@@ -30,8 +34,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const KEY = 'tfc-project';
 
 const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text());
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = ['auto', 'solid', 'glulam', ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -51,8 +55,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, attefallshus, garage, extension, friggebod };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, annex, garage, extension, shed: gardenShed };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['shed', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
@@ -69,7 +73,55 @@ const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100
 const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); form(); update(); };
 const editor = new PlanEditor($('#tab-edit'), { project: () => project, rules, t, change, commit: () => { form(); update(); } });
 
+let replacing = false;   // the form is being replaced (its change events are ignored)
+/**
+ * Rebuild the form, keeping the field that has the focus (and its caret) and the scroll position: the form is
+ * rebuilt only when a choice changes which fields show.
+ */
 function form() {
+  const host = $('#form'), active = /** @type {HTMLInputElement} */ (document.activeElement);
+  const key = host.contains(active) ? fieldKey(active) : null, scroll = host.scrollTop;
+  let caret = null;
+  try { caret = key && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch { caret = null; }
+  replacing = true;
+  try { buildForm(); } finally { replacing = false; }
+  host.scrollTop = scroll;
+  labelLoadBearing();
+  const el = /** @type {HTMLInputElement | null} */ (key ? host.querySelector(key) : null);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  try { if (caret) el.setSelectionRange(caret[0], caret[1]); } catch { /* number fields have no caret */ }
+}
+
+/** A selector that finds the same field again after the form is rebuilt: its id or data-*, within its table row. */
+function fieldKey(el) {
+  const own = el.id ? `#${CSS.escape(el.id)}` : Object.entries(el.dataset).filter(([k]) => /^(path|o|dk|lb|del|deldm)$/.test(k)).map(([k, v]) => `[data-${k}="${CSS.escape(v ?? '')}"]`).join('');
+  if (!own) return null;
+  const row = /** @type {HTMLElement | null} */ (el.closest('tr[data-i], tr[data-dm]'));
+  const rowKey = row ? Object.entries(row.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v ?? '')}"]`).join('') : '';
+  return rowKey && !el.id ? `tr${rowKey} ${own}` : own;
+}
+
+
+/**
+ * The fields that belong to one roof structure: collars, the raised foot and the collar ceiling of a tie roof, the
+ * truss support and heel of trusses, the loose-fill and the storage loft over a cold attic (trusses, or the ceiling
+ * joists of a one-storey tie roof). U: the upper storey, if any.
+ * @param {any} B @param {any} U @param {(list: string[][], cur: string) => string} options @param {Function} num
+ */
+function roofStructureFields(B, U, options, num) {
+  const cold = ['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') || (B.roof.structure === 'rafter_tie' && !U);
+  return `${B.roof.structure === 'rafter_tie' ? `<label class="check" title="${t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation')}"><input type="checkbox" data-path="building.roof.collar" ${B.roof.collar ? 'checked' : ''}> ${t('Collar ties (hanbjälkar)')}</label>` : ''}
+  ${B.roof.structure === 'rafter_tie' && !U ? `<label title="${t('a heel block (fotklack) on each ceiling joist end lifts the rafter foot, so the loose-fill keeps its full depth over the eaves wall; auto: the lowest block that gives it and fits the overhang')}">${t('Raised foot (mm)')} <select data-path="building.roof.raisedFoot">${options([['auto', 'auto'], ['0', 'none'], ...rules.framing.house_roof.ceiling_tie.foot_blocks.map((k) => [String(k), `45 × ${k}`])], String(B.roof.raisedFoot ?? 'auto'))}</select></label>` : ''}
+  ${B.roof.structure === 'rafter_tie' && B.roof.collar && U ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
+  ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
+  ${['site_truss', 'trusses', undefined].includes(B.roof.structure) ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
+  ${cold && B.roof.loft?.kind !== 'warm' ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
+  ${cold ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}
+  ${B.roof.loft && ((B.roof.structure === 'rafter_tie' && B.roof.collar && !U) || B.roof.loft.kind === 'warm') ? `<label title="${t('cold: a storage floor on the ceiling joists in the cold attic, loose-fill under it; insulated: the roof space up to the collar ties inside the envelope (insulated slope, ceiling under the collars and gables), the floor on the ceiling joists – storage, not a habitable room')}">${t('Storage loft')} <select data-loftkind>${options([['cold', 'cold (in the cold attic)'], ['warm', 'insulated storage attic (isolerat förråd)']], B.roof.loft?.kind === 'warm' ? 'warm' : 'cold')}</select></label>` : ''}`;
+}
+
+function buildForm() {
   const B = project.building, house = project.kind === 'house';
   const num = (id, label, value, lim, path) => `<label>${t(label)} <input type="number" data-path="${path}" value="${value}" min="${lim.min}" max="${lim.max}" step="${lim.step}"></label>`;
   const options = (list, cur) => list.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t(v)}</option>`).join('');
@@ -119,7 +171,8 @@ function form() {
     ${B.storeys?.length ? `<label title="${t('built on site: two stringers with treads of limfog, rise and going from the storey height; limträ stringers with the treads housed in routed grooves, as a joiner does it, or cut stringers of konstruktionsvirke 45 × 220 on stud walls; bought: a ready-made stair as an item')}">${t('Stairs')} <select data-path="building.stairs">${options([['site', 'built on site, housed treads (limträ)'], ['cut', 'built on site, cut stringers (konstruktionsvirke)'], ['bought', 'bought, ready to fit']], B.stairs ?? rules.framing.house.storey.stairs.kind)}</select></label>` : ''}
     ${B.storeys?.[0]?.stairs && (B.stairs ?? rules.framing.house.storey.stairs.kind) !== 'bought' ? stairTop(B.storeys[0].stairs) : ''}
     <label title="${t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents')}">${t('Foundation')} <select data-path="building.foundation.kind">${options([['slab', 'slab on ground (platta på mark)'], ['crawl', 'crawl space (krypgrund)']], B.foundation?.kind ?? 'slab')}</select></label>
-    ${(B.foundation?.kind ?? 'slab') === 'slab' ? num('eps', 'EPS under the slab (mm)', B.foundation?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100 }, 'building.foundation.eps') : ''}`
+    ${(B.foundation?.kind ?? 'slab') === 'slab' ? num('eps', 'EPS under the slab (mm)', B.foundation?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100 }, 'building.foundation.eps') : ''}
+    <label title="${t('the header over every opening left on auto: made on site of 2 to 4 plies of 45 on edge, or glulam (limträ) bought ready')}">${t('Headers')} <select data-path="building.headers">${options([['auto', 'auto (solid, else glulam)'], ['solid', 'made on site (2–4 × 45, no glulam)'], ['glulam', 'glulam (limträ)']], B.headers ?? 'auto')}</select></label>`
     : `${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
     ${num('depth', 'Depth', B.depth, LIMITS.depth, 'building.depth')}
     ${num('wallHeight', 'Wall height', B.wallHeight, LIMITS.wallHeight, 'building.wallHeight')}`;
@@ -127,14 +180,9 @@ function form() {
     ? `${num('pitch', 'Roof pitch (°)', B.roof.pitch, { min: 14, max: 45, step: 1 }, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, { min: 0, max: 900, step: 10 }, 'building.roof.overhang')}
     <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>
-    <label title="${t('factory trusses are designed by the truss maker; site-built trusses, rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)'], ['rafter_tie', 'rafters with the floor as tie (sparrtak, 1½)'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)']], B.roof.structure ?? 'trusses')}</select></label>
+    <label title="${t('factory trusses are designed by the truss maker; site-built trusses, rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)'], ['rafter_tie', 'rafter pairs with the floor or ceiling as tie (sparrtak)'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)']], B.roof.structure ?? 'trusses')}</select></label>
     ${B.roof.structure === 'ridge_beam' ? `<label title="${t('purlins (åsar) of limträ on posts shorten the span of the rafters: shallower rafters, the ridge beam and the eaves walls carry less; sized by calculation')}">${t('Purlins')} <select data-path="building.roof.purlins" data-number>${options([['0', 'none'], ['1', 'one per roof side'], ['2', 'two per roof side']], String(B.roof.purlins ?? 0))}</select></label>` : ''}
-    ${B.roof.structure === 'rafter_tie' ? `<label class="check" title="${t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation')}"><input type="checkbox" data-path="building.roof.collar" ${B.roof.collar ? 'checked' : ''}> ${t('Collar ties (hanbjälkar)')}</label>` : ''}
-    ${B.roof.structure === 'rafter_tie' && B.roof.collar ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
-    ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
-    ${B.roof.structure === 'site_truss' ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
-    ${(B.roof.structure ?? 'trusses') === 'trusses' || B.roof.structure === 'site_truss' ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
-    ${(B.roof.structure ?? 'trusses') === 'trusses' ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}
+    ${roofStructureFields(B, U, options, num)}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
@@ -147,7 +195,7 @@ function form() {
   const wallList = house ? `<h3>${t('Walls')}</h3><table class="openings"><thead><tr><th></th><th>${t('Storey')}</th><th>${t('Kind')}</th><th title="${t('auto: the generators decide (a wall that carries the floor or a post becomes load-bearing); your choice is kept')}">${t('Load-bearing')}</th><th>${t('From')}</th><th>${t('To')}</th><th>${t('Length')}</th></tr></thead><tbody>${[B, ...(B.storeys ?? []).slice(0, 1)].map(wallRows).join('')}</tbody></table>
     <p class="small">${t('Exterior walls: the line is the outside of the framing; interior walls: the centre line. Draw and change them in the tab Edit plan, or import a plan image or a home_electrical_plans project.')}</p>` : '';
   $('#form').innerHTML = `
-    <label>${t('Template')} <select id="template">${options(TEMPLATE_NAMES, project.template ?? (house ? (B.walls.length ? 'house' : 'blank') : 'friggebod'))}</select></label>
+    <label>${t('Template')} <select id="template">${options(TEMPLATE_NAMES, ({ attefallshus: 'annex', friggebod: 'shed' })[project.template] ?? project.template ?? (house ? (B.walls.length ? 'house' : 'blank') : 'shed'))}</select></label>
     <label>${t('Building type')} <select data-path="settings.buildingType">${types}</select></label>
     ${size}
     ${roof}
@@ -159,12 +207,42 @@ function form() {
     <label>${t('Safety class')} <select data-path="settings.safetyClass" data-number>${[1, 2, 3].map((k) => `<option ${project.settings.safetyClass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" data-path="heated" ${project.heated ? 'checked' : ''}> ${t('Heated (service class 1)')}</label>
     ${house && project.heated ? energyForm() : ''}
+    ${house ? permitForm() : ''}
     <h3>${t('Doors and windows')}</h3>
     <table class="openings"><thead><tr><th></th><th>${t('Wall')}</th><th>${t('Kind')}</th><th title="${t('offset of the centre from the middle of the wall')}">${t('Centre')}</th><th>${t('Width')}</th><th>${t('Height')}</th><th>${t('Sill')}</th><th title="${t('header over the opening')}">${t('Header')}</th><th></th></tr></thead><tbody>${openings}</tbody></table>
     <button id="add-window">${t('+ window')}</button> <button id="add-door">${t('+ door')}</button>
     ${dormerForm}
     <p class="small">${house ? t('Sizes in mm (rough opening). Centre: offset from the middle of the wall, along the wall from its start (a) to its end (b).') : t('Sizes in mm (rough opening). Centre: offset from the middle of the wall; front/back from left to right seen from the front, left/right from front to back.')}</p>
     ${wallList}`;
+}
+
+/** What only the user knows for the building permit: property, plot, levels, colours (rules/permit.yaml). */
+let permitOpen = false;
+function permitForm() {
+  const s = project.site, e = (v) => String(v ?? '').replace(/[&"<]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;' })[c]);
+  const text = (label, path, v, hint = '') => `<label>${label} <input type="text" data-path="${path}" value="${e(v)}" placeholder="${e(hint)}"></label>`;
+  const metre = (label, path, v, title = '', scale = 1) => `<label title="${title}">${label} <input type="number" data-path="${path}" ${scale === 1 ? '' : `data-scale="${scale}"`} data-empty value="${v == null ? '' : v / scale}" step="0.1"></label>`;
+  const P = s.plot ?? {}, g = P.levels ?? {}, c = s.colours ?? {};
+  return `<details id="permit-form" ${permitOpen ? 'open' : ''}><summary><strong>${t('Building permit (bygglov)')}</strong></summary>
+    ${text(t('Property (fastighetsbeteckning)'), 'site.property', s.property, 'Kommun Trakt 1:23')}
+    ${text(t('Address'), 'site.address', s.address)}
+    ${text(t('Builder (byggherre)'), 'site.builder', s.builder)}
+    ${text(t('Drawn by'), 'site.designer', s.designer)}
+    ${text(t('Revision'), 'site.revision', s.revision)}
+    ${text(t('Colour of the facade'), 'site.colours.facade', c.facade, 'Falu rödfärg, NCS …')}
+    ${text(t('Colour of the roof'), 'site.colours.roof', c.roof)}
+    ${text(t('Colour of windows, doors and trim'), 'site.colours.trim', c.trim)}
+    ${metre(t('Plot width (m)'), 'site.plot.width', P.width, t('left to right in the plan'), 1000)}
+    ${metre(t('Plot depth (m)'), 'site.plot.depth', P.depth, t('bottom to top in the plan'), 1000)}
+    ${metre(t('House right of the middle of the plot (m)'), 'site.plot.x', P.x, t('negative: left of the middle'), -1000)}
+    ${metre(t('House above the middle of the plot (m)'), 'site.plot.y', P.y, t('negative: below the middle'), -1000)}
+    <label>${t('Road on side')} <select data-path="site.road">${[['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']].map(([k, v]) => `<option value="${k}" ${(s.road ?? '') === k ? 'selected' : ''}>${t(v)}</option>`).join('')}</select></label>
+    ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
+    ${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
+    ${metre(t('Ground level, corner bottom right (m)'), 'site.plot.levels.se', g.se)}
+    ${metre(t('Ground level, corner top right (m)'), 'site.plot.levels.ne', g.ne)}
+    ${metre(t('Ground level, corner top left (m)'), 'site.plot.levels.nw', g.nw)}
+    <p class="small">${t('These appear in the drawings and in the permit document (tab Drawings). They stay in this browser and in the project you save or share.')}</p></details>`;
 }
 
 /** Heating, ventilation, airtightness and orientation of a heated house (rules/physics.yaml). */
@@ -184,7 +262,9 @@ function drawings() {
   if (!res) return;
   sheets = drawingSet(res, rules, t);
   const problems = sheets.flatMap((s) => s.problems);
-  $('#tab-drawings').innerHTML = `<p><button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button></p>`
+  const miss = project.kind === 'house' ? permitMissing(project, t) : [];
+  $('#tab-drawings').innerHTML = `<p>${project.kind === 'house' ? `<button id="permit-set">${t('Permit drawings in Swedish (bygglov, A3)')}</button> <button id="permit-doc">${t('Permit document in Swedish')}</button> ` : ''}<button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button></p>`
+    + (miss.length ? `<p class="small">${t('For a complete permit set, fill in under Building permit (bygglov) in the form')}: ${miss.join('; ')}.</p>` : '')
     + (problems.length ? `<ul class="messages">${problems.map((p) => `<li class="msg warning">${p}</li>`).join('')}</ul>` : '')
     + `<p class="small">${t('A3 landscape sheets at true scale. Print with the printer set to A3 and "actual size" (no fitting to the page).')}</p>`
     + sheets.map((s) => `<div class="sheet-box"><h4>${s.id} ${t(s.title)} · ${s.scales}</h4>${s.svg.replace(/width="420mm" height="297mm"/, 'width="100%"')}</div>`).join('');
@@ -192,7 +272,7 @@ function drawings() {
 
 function set(path, value) {
   const keys = path.split('.'); let o = project;
-  for (const k of keys.slice(0, -1)) o = o[k];
+  for (const k of keys.slice(0, -1)) o = o[k] ??= {};
   o[keys[keys.length - 1]] = value;
 }
 
@@ -220,35 +300,152 @@ function setStoreys(kind) {
   if (kind === 'half' && !['ridge_beam', 'rafter_tie'].includes(B.roof.structure)) { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
 }
 
+// ---------- running the pipeline ----------
+// On the page by default; in a module worker with ?worker=1, the model coming back as plain data. The worker keeps the
+// page free while the pipeline runs, but copying the model back (structured clone of ~1 700 parts with their faces)
+// costs more than it saves (two-storey house: ~290 ms from a change to the painted 3D view against ~240 ms on the
+// page), so it is opt-in.
+const worker = makeWorker();
+function makeWorker() {
+  if (params.get('worker') !== '1' || typeof Worker === 'undefined') return null;
+  try {
+    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    w.postMessage({ init: { timber, fasteners, materials, rules } });
+    return w;
+  } catch (e) { console.warn('No module worker: the pipeline runs on the page', e); return null; }
+}
+/** @type {Map<number, { resolve: (r: any) => void, reject: (e: any) => void }>} */
+const waiting = new Map();
+let useWorker = !!worker;
+if (worker) {
+  worker.onmessage = (e) => {
+    const w = waiting.get(e.data.id); waiting.delete(e.data.id);
+    if (!w) return;
+    if (e.data.error) w.reject(new Error(e.data.error)); else w.resolve(e.data.res);
+  };
+  // a worker that cannot load (an old browser, a module that fails): run on the page from now on
+  worker.onerror = (e) => {
+    console.warn('The pipeline worker failed; running on the page', e.message);
+    useWorker = false; worker.terminate();
+    for (const [, w] of waiting) w.reject(null);   // update() runs them again on the page
+    waiting.clear();
+  };
+}
+/** The model of a worker result gets its Builder methods and the page's catalogue again; the project is the page's. */
+function rehydrate(r, p) {
+  Object.setPrototypeOf(r.model, Builder.prototype);
+  r.model.cat = cat; r.project = p;
+  return r;
+}
+let seq = 0;
+/** @returns {Promise<any>} */
+function compute(p) {
+  if (!useWorker) { try { return Promise.resolve(run(p, cat, rules)); } catch (e) { return Promise.reject(e); } }
+  const id = ++seq;
+  return new Promise((resolve, reject) => { waiting.set(id, { resolve: (r) => resolve(rehydrate(r, p)), reject }); /** @type {Worker} */ (worker).postMessage({ id, project: p }); });
+}
+
+// ---------- updating ----------
+// One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
+// wait 250 ms (`later`), so the arrows of a number field or a quick edit give one run.
+let timer = 0, running = null, again = false;
+/** @type {Promise<void>} */ let settled = Promise.resolve();
+let settle = () => {};
+const busy = (on) => {
+  if (on && !document.body.dataset.busy) { document.body.dataset.busy = '1'; settled = new Promise((r) => { settle = r; }); }
+  if (!on) { delete document.body.dataset.busy; settle(); }
+};
+/** Wait for the latest result (a pending delayed run starts now). */
+function ready() { if (timer) update(); return settled; }
+function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
+
 function update() {
+  clearTimeout(timer); timer = 0;
   localStorage.setItem(KEY, JSON.stringify(project));
-  res = run(project, cat, rules);
+  for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
+  // the plan editor draws the project itself: at once, without waiting for the run
+  if (activeTab() === 'edit') { if (project.kind === 'house') editor.render(); stale.delete('edit'); } else stale.add('edit');
+  busy(true);
+  if (running) { again = true; return; }
+  const p = project;
+  running = compute(p).then((r) => {
+    running = null;
+    if (again) { again = false; update(); return; }   // the project changed meanwhile: its run replaces this one
+    res = r; present();
+    if (!timer) busy(false);
+  }, (err) => {
+    running = null;
+    if (err) { console.error(err); $('#status').textContent = `${t('Could not generate the building')}: ${err.message ?? err}`; }
+    if (again || !err) { again = false; update(); return; }   // !err: the worker failed and the page runs it now
+    if (!timer) busy(false);
+  });
+}
+
+/** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
+function present() {
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
-  // what the generators decided for the walls left on auto
-  for (const sel of document.querySelectorAll('select[data-lb]')) { const now = res.model.layout?.loadBearing?.[/** @type {HTMLElement} */ (sel).dataset.wall]; /** @type {HTMLSelectElement} */ (sel).options[0].text = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`; }
-  $('#tab-checks').innerHTML = messagesTable(res, t);
-  $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join('');
-  for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
-  if (project.kind === 'house') editor.render();
-  $('#tab-structure').innerHTML = structureTable(res, t);
-  $('#tab-energy').innerHTML = physicsTable(res, t);
-  if ($('#tab-drawings').classList.contains('on')) drawings(); else $('#tab-drawings').innerHTML = '';
-  $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
-  framingMode?.render();
-  $('#tab-parts').innerHTML = partsTable(res, t);
-  $('#tab-cutting').innerHTML = cuttingTable(res, t);
-  $('#tab-shopping').innerHTML = shoppingTable(res, t);
+  labelLoadBearing();
+  for (const k of Object.keys(TABS)) if (k !== 'edit') stale.add(k);
+  // the checks are always current: they are short, and they are what a change is checked against
+  renderTab('checks');
+  renderTab(activeTab());
 }
 
+/** What the generators decided for the walls left on auto. */
+function labelLoadBearing() {
+  if (!res) return;
+  for (const sel of document.querySelectorAll('select[data-lb]')) { const now = res.model.layout?.loadBearing?.[/** @type {HTMLElement} */ (sel).dataset.wall]; /** @type {HTMLSelectElement} */ (sel).options[0].text = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`; }
+}
+
+// ---------- tabs: drawn when open ----------
+/** @type {Record<string, () => void>} */
+const TABS = {
+  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t); },
+  edit: () => { if (project.kind === 'house') editor.render(); },
+  plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
+  structure: () => { $('#tab-structure').innerHTML = structureTable(res, t); },
+  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
+  walls: () => {
+    $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
+    framingMode?.render();
+  },
+  drawings: () => drawings(),
+  parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
+  cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
+  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t); },
+};
+const stale = new Set(Object.keys(TABS));
+const activeTab = () => /** @type {HTMLElement | null} */ (document.querySelector('.tabs button.on'))?.dataset.tab ?? 'checks';
+/** @param {string} name */
+function renderTab(name) {
+  if (!stale.has(name) || !TABS[name] || (!res && name !== 'edit')) return;
+  stale.delete(name);
+  TABS[name]();
+}
+/** Open a tab (and draw it if it is stale). @param {string} name */
+function showTab(name) {
+  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === name);
+  for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x.id === `tab-${name}`);
+  renderTab(name);
+}
+
+/** Number and text fields: their run waits a moment (`later`), and quick steps of one field are one undo step. */
+const TYPED = (el) => el.tagName === 'INPUT' && /^(number|text)$/.test(el.type);
+let lastTyped = null;
+// replacing the form while a field in it has the focus fires its change event: it belongs to the old form and must not
+// write the old value into the project that was just loaded (a template, an undo)
 $('#form').addEventListener('change', (e) => {
+  if (replacing) return;
   const el = /** @type {HTMLInputElement} */ (e.target);
+  const sameField = TYPED(el) && timer && lastTyped === el;
+  lastTyped = TYPED(el) ? el : null;
   if (el.id === 'template') {
     if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
     change(); project = { ...TEMPLATES[el.value](), template: el.value }; firstView = true; form(); update(); return;
   }
-  change();
+  if (!sameField) change();
   if (el.id === 'storeys') { setStoreys(el.value); form(); update(); return; }
   if (el.id === 'municipality') {
     const m = rules.climate.municipalities.find((x) => x.name === el.value);
@@ -257,24 +454,26 @@ $('#form').addEventListener('change', (e) => {
     form(); update(); return;
   }
   if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
-  if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
-  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar' || el.dataset.path === 'building.foundation.kind') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
+  // the kind of storage loft: roof.loft becomes an object (a chosen hatch is kept)
+  if ('loftkind' in el.dataset) { const r = project.building.roof; r.loft = { ...(typeof r.loft === 'object' && r.loft ? r.loft : {}), kind: el.value }; if (el.value === 'cold') delete r.loft.kind; form(); update(); return; }
+  if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : 'empty' in el.dataset && el.value === '' ? null : el.type === 'number' || 'number' in el.dataset ? Number(el.value) * Number(el.dataset.scale ?? 1) : el.value);
+  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar' || el.dataset.path === 'building.foundation.kind' || el.dataset.path === 'building.roof.loft') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
   const drow = el.closest('tr[data-dm]');
   if (drow && el.dataset.dk) {
     const d = project.building.storeys[0].dormers[Number(/** @type {HTMLElement} */ (drow).dataset.dm)], keys = el.dataset.dk.split('.');
     const o = keys.length > 1 ? (d[keys[0]] = { ...(d[keys[0]] ?? {}) }) : d;
     o[keys.at(-1)] = el.type === 'number' ? Number(el.value) : el.value;
-    form();
   }
   const row = el.closest('tr[data-i]');
   if (row && el.dataset.o) {
     const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;
     o[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
     if (k === 'kind' && o.kind === 'door') o.sill = null;
-    form();
+    if (k === 'kind') form();      // the sill and the gable choice depend on the kind
   }
-  update();
+  if (TYPED(el)) later(); else update();
 });
+$('#form').addEventListener('toggle', (e) => { if (/** @type {HTMLElement} */ (e.target).id === 'permit-form') permitOpen = /** @type {HTMLDetailsElement} */ (e.target).open; }, true);
 $('#form').addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target);
   const nextId = (p) => `${p}${1 + Math.max(0, ...[project.building, ...(project.building.storeys ?? [])].flatMap((S) => S.openings).filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
@@ -294,13 +493,9 @@ $('#form').addEventListener('click', (e) => {
 });
 framingMode = attachFraming($('#tab-walls'), { project: () => project, res: () => res, change: () => change(), update: () => update(), t });
 framingMode.render();
-for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
-  for (const x of document.querySelectorAll('.tabs button, .tab')) x.classList.remove('on');
-  b.classList.add('on'); $(`#tab-${/** @type {HTMLElement} */ (b).dataset.tab}`).classList.add('on');
-  if (/** @type {HTMLElement} */ (b).dataset.tab === 'drawings') drawings();
-});
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(/** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab)));
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
-$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); project = project.kind === 'house' ? referenceHouse() : friggebod(); firstView = true; form(); update(); } });
+$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); project = project.kind === 'house' ? referenceHouse() : gardenShed(); firstView = true; form(); update(); } });
 $('#save').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));
@@ -333,8 +528,7 @@ $('#import').addEventListener('change', async (e) => {
     const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
     if (!r.project) throw new Error(r.messages.join(' '));
     change(); project = r.project; editor.background = r.background; firstView = true; form(); update();
-    for (const b of document.querySelectorAll('.tabs button')) /** @type {HTMLElement} */ (b).classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === 'edit');
-    for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x.id === 'tab-edit');
+    showTab('edit');
     if (r.messages.length) alert(r.messages.join('\n'));
   } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
   input.value = '';
@@ -345,18 +539,31 @@ $('#export-el').addEventListener('click', () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps), null, 2)], { type: 'application/json' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-electrical.json`; a.click();
 });
-$('#export-calc').addEventListener('click', () => {
+$('#export-calc').addEventListener('click', async () => {
+  await ready();
   if (!res) return;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([calcReport(res, t)], { type: 'text/html' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-calculations.html`; a.click();
 });
-$('#tab-drawings').addEventListener('click', (e) => {
+$('#tab-drawings').addEventListener('click', async (e) => {
+  await ready();
   const id = /** @type {HTMLElement} */ (e.target).id, name = project.name.replace(/[^\w-]+/g, '_');
   const save = (text, type, file) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = file; a.click(); };
   if (id === 'print-set') { const w = window.open(URL.createObjectURL(new Blob([printableSet(sheets, project.name)], { type: 'text/html' }))); if (!w) save(printableSet(sheets, project.name), 'text/html', `${name}-drawings.html`); }
+  if (/^permit-/.test(id) && res) {
+    // the municipality reads Swedish, whatever the language of the app
+    const sv = await swedish(), show = (html, file) => { const w = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' }))); if (!w) save(html, 'text/html', file); };
+    if (id === 'permit-set') show(printableSet(drawingSet(res, rules, sv, { only: 'A' }), `${project.name} – bygglovsritningar`, 'sv'), `${name}-bygglov.html`);
+    else show(permitDocument(res, rules, sv, {}), `${name}-bygglov-dokument.html`);
+  }
   if (id === 'dxf' && res) save(planDxf(res.model), 'application/dxf', `${name}-plan.dxf`);
 });
+/** The texts in Swedish. @returns {Promise<(s: string) => string>} */
+async function swedish() {
+  const book = await fetch(new URL('../../i18n/sv.json', import.meta.url)).then((r) => r.json());
+  return (s) => book[s] || (s ?? '');
+}
 $('#undo').addEventListener('click', () => restore(undo, redo));
 $('#redo').addEventListener('click', () => restore(redo, undo));
 document.addEventListener('keydown', (e) => {

@@ -1,4 +1,4 @@
-// Site plan (*situationsplan*), the roof framing plan seen from above, and the build-up details (layers with their
+// The roof framing plan seen from above, and the build-up details (layers with their
 // thicknesses). SVG strings with data-s (px per mm) for the sheets.
 import { viewFrame, project, bbox } from './project2d.js';
 import { resolveLayers } from '../core/buildups.js';
@@ -11,50 +11,12 @@ const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, R
   ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
   ROLE.cheekStud, ROLE.dormerFloorHeader]);
 
-const DEFAULT_PLOT = { width: 25000, depth: 32000, x: 0, y: 0 };
-
 /** A dimension line between two plan points with its length, offset to the left of a→b. */
 function dim(out, a, b, P, label) {
   const [x1, y1] = P(a), [x2, y2] = P(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
   const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, up = ang > 90 || ang < -90 ? ang + 180 : ang;
   out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="0.6"/>${[[x1, y1], [x2, y2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#333"/>`).join('')}`
     + `<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${label}</text>`);
-}
-
-/**
- * Site plan: the plot (from project.site.plot, else an assumed one), the house outline, the roof dashed, the distances
- * from the walls to the boundaries and a north arrow. @param {any} model @param {any} project
- * @param {(s: string) => string} [t] @param {{ s?: number }} [o]
- */
-export function sitePlan(model, project, t = (x) => x, { s = 0.02 } = {}) {
-  const L = model.layout;
-  if (!L?.outline?.length) return '';
-  const plot = { ...DEFAULT_PLOT, ...(project.site?.plot ?? {}) }, assumed = !project.site?.plot;
-  const [hx0, hy0, hx1, hy1] = bbox([L.outline]);
-  const cx = (hx0 + hx1) / 2 + plot.x, cy = (hy0 + hy1) / 2 + plot.y;
-  const px0 = cx - plot.width / 2, px1 = cx + plot.width / 2, py0 = cy - plot.depth / 2, py1 = cy + plot.depth / 2;
-  const pad = 90, W = plot.width * s + 2 * pad + 60, H = plot.depth * s + 2 * pad + 40;
-  const X = (x) => pad + (x - px0) * s, Y = (y) => pad + 20 + (py1 - y) * s, P = (p) => [Number(X(p[0]).toFixed(1)), Number(Y(p[1]).toFixed(1))];
-  const pts = (poly) => poly.map((p) => P(p).join(',')).join(' ');
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="site-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
-  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Site plan'))}</text>`);
-  out.push(`<polygon points="${pts([[px0, py0], [px1, py0], [px1, py1], [px0, py1]])}" fill="#f4f8ef" stroke="#2e6b2e" stroke-width="1.6" stroke-dasharray="16 4 3 4"/>`);
-  for (const r of L.roofRects ?? []) out.push(`<polygon points="${pts([[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]])}" fill="none" stroke="#777" stroke-dasharray="6 4"/>`);
-  out.push(`<polygon points="${pts(L.outline)}" fill="#bdbdbd" stroke="#222" stroke-width="1.2"/>`);
-  for (const r of L.roofRects ?? []) out.push(`<line x1="${P(r.ridge[0])[0]}" y1="${P(r.ridge[0])[1]}" x2="${P(r.ridge[1])[0]}" y2="${P(r.ridge[1])[1]}" stroke="#555" stroke-dasharray="10 3 2 3"/>`);
-  // distances from the outside of the walls to the boundary, in the middle of each side
-  const mx = (hx0 + hx1) / 2, my = (hy0 + hy1) / 2, m = (x) => `${(x / 1000).toFixed(1)} m`;
-  dim(out, [mx, hy0], [mx, py0], P, m(hy0 - py0)); dim(out, [mx, py1], [mx, hy1], P, m(py1 - hy1));
-  const yd = my - (hy1 - hy0) / 4;
-  dim(out, [px0, yd], [hx0, yd], P, m(hx0 - px0)); dim(out, [hx1, yd], [px1, yd], P, m(px1 - hx1));
-  dim(out, [px0, py0 - 1500], [px1, py0 - 1500], P, m(plot.width)); dim(out, [px1 + 1500, py0], [px1 + 1500, py1], P, m(plot.depth));
-  // north arrow
-  const a = ((project.site?.north ?? 0) * Math.PI) / 180, nx = W - 50, ny = 60;
-  out.push(`<g transform="translate(${nx},${ny}) rotate(${(a * 180) / Math.PI})"><circle r="18" fill="none" stroke="#333"/><polygon points="0,-16 6,8 0,3 -6,8" fill="#333"/><text y="-22" text-anchor="middle" font-size="11" font-weight="bold">N</text></g>`);
-  const note = assumed ? t('Plot boundary assumed (25 × 32 m around the house) – enter the real plot before applying for a permit.') : t('Plot boundary from the site settings.');
-  out.push(`<text x="12" y="${H - 22}" font-size="10">${esc(note)}</text><text x="12" y="${H - 8}" font-size="10">${esc(t('Distances from the outside of the wall frames to the boundary. 4.5 m is common in a detailed plan (detaljplan) – check the plan for the plot.'))}</text>`);
-  out.push('</svg>');
-  return out.join('');
 }
 
 /**

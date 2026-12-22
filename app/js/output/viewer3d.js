@@ -1,8 +1,42 @@
 // 3D viewer (three.js): timber parts coloured by group, shapes (piers, roofing, windows) in their own colour; layers
-// can be hidden by role. The only output module that needs the DOM (a canvas); loaded by the UI only.
+// can be hidden by role. Parts are merged per layer and colour (a few dozen draw calls) and drawn on demand. The only
+// output module that needs the DOM (a canvas); loaded by the UI only.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { layerOf } from '../core/roles.js';   // the layer of a part: its own, else its role's (core/roles.js)
+
+/** Unit normal of a polygon (Newell). @param {number[][]} P */
+function faceNormal(P) {
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]);
+  }
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
+
+const COS_EDGE = Math.cos((30 * Math.PI) / 180);
+/**
+ * The visible edges of one part, as EdgesGeometry(30°) draws them: every side of a face, once, unless the two faces
+ * that share it meet at less than 30° (a polygon split in coplanar pieces). Appended to `out` as segment endpoints.
+ * @param {{ pts: number[][] }[]} faces @param {number[]} out
+ */
+function partEdges(faces, out) {
+  /** @type {Map<string, { a: number[], b: number[], n: number[], hide: boolean }>} */
+  const seen = new Map(), key = (p) => `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)},${Math.round(p[2] * 10)}`;
+  for (const f of faces) {
+    const P = f.pts, n = faceNormal(P);
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], ka = key(a), kb = key(b);
+      if (ka === kb) continue;
+      const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`, e = seen.get(k);
+      if (!e) seen.set(k, { a, b, n, hide: false });
+      else if (e.n[0] * n[0] + e.n[1] * n[1] + e.n[2] * n[2] >= COS_EDGE) e.hide = true;
+    }
+  }
+  for (const e of seen.values()) if (!e.hide) out.push(e.a[0], e.a[1], e.a[2], e.b[0], e.b[1], e.b[2]);
+}
 
 export class Viewer {
   /** @param {HTMLElement} el */
@@ -20,44 +54,109 @@ export class Viewer {
     const sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(-4000, -6000, 9000); this.scene.add(sun);
     this.group = new THREE.Group(); this.scene.add(this.group);
     this.hidden = new Set();
+    // materials shared per colour and opacity, kept between models (a few dozen at most); one for every edge
+    /** @type {Map<string, THREE.MeshLambertMaterial>} */ this.mats = new Map();
+    this.edgeMat = new THREE.LineBasicMaterial({ color: '#6b5a3e', transparent: true, opacity: 0.35 });
+    /** @type {any[]} the parts and shapes shown, in order: a picked triangle maps back through the ranges of its mesh */
+    this.items = [];
+    // render on demand: after a new model, a resize, a layer switch or a camera move
+    this.dirty = true;
+    this.controls.addEventListener('change', () => this.redraw());
     new ResizeObserver(() => this.resize()).observe(el);
-    const loop = () => { this.controls.update(); this.renderer.render(this.scene, this.camera); requestAnimationFrame(loop); };
+    const loop = () => {
+      if (this.dirty) { this.dirty = false; this.renderer.render(this.scene, this.camera); el.dataset.calls = String(this.renderer.info.render.calls); }
+      requestAnimationFrame(loop);
+    };
     loop();
   }
+
+  redraw() { this.dirty = true; }
 
   resize() {
     const w = this.el.clientWidth, h = this.el.clientHeight || 400;
     this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.redraw();
   }
 
-  /** @param {any} res result of run() @param {boolean} [keepView] */
+  /** @param {string} c @param {number} o */
+  mat(c, o = 1) {
+    const k = `${c}|${o}`;
+    if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 }));
+    return /** @type {THREE.MeshLambertMaterial} */ (this.mats.get(k));
+  }
+
+  /**
+   * One mesh (and one set of edges) per layer, colour and opacity: a house of ~1 700 parts is drawn in a few dozen
+   * calls. Each mesh keeps the triangle ranges of its parts (userData.ranges: [first triangle, count, item index]),
+   * so a picked face still names its part (`partAt`).
+   * @param {any} res result of run() @param {boolean} [keepView]
+   */
   show(res, keepView = false) {
     for (const m of this.group.children) { /** @type {any} */ (m).geometry.dispose(); }
     this.group.clear();
-    const mats = new Map(), mat = (c, o = 1) => { const k = `${c}|${o}`; if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 })); return mats.get(k); };
-    for (const d of [...res.model.parts, ...res.model.shapes]) {
-      const g = new THREE.BufferGeometry(), pos = [];
-      for (const f of d.faces) for (let i = 1; i < f.pts.length - 1; i++) pos.push(...f.pts[0], ...f.pts[i], ...f.pts[i + 1]);
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-      const colour = d.kind === 'shape' ? d.colour : res.model.cat.colour(d.group);
-      const m = new THREE.Mesh(g, mat(colour, d.opacity ?? 1));
-      m.userData = { layer: layerOf(d), name: d.name };
-      m.visible = !this.hidden.has(m.userData.layer);
-      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: '#6b5a3e', transparent: true, opacity: 0.35 }));
-      m.add(e);
-      this.group.add(m);
+    this.items = [...res.model.parts, ...res.model.shapes];
+    // first pass: the batch of each part and the number of triangles, so every batch fills typed arrays once
+    /** @type {Map<string, { layer: string, colour: string, opacity: number, tris: number, members: number[] }>} */
+    const batches = new Map();
+    this.items.forEach((d, idx) => {
+      let tris = 0;
+      for (const f of d.faces) tris += Math.max(0, f.pts.length - 2);
+      if (!tris) return;
+      const colour = d.kind === 'shape' ? d.colour : res.model.cat.colour(d.group), opacity = d.opacity ?? 1, layer = layerOf(d);
+      const key = `${layer}|${colour}|${opacity}`;
+      if (!batches.has(key)) batches.set(key, { layer, colour, opacity, tris: 0, members: [] });
+      const b = /** @type {any} */ (batches.get(key));
+      b.tris += tris; b.members.push(idx);
+    });
+    for (const b of batches.values()) {
+      const pos = new Float32Array(b.tris * 9), nor = new Float32Array(b.tris * 9), edges = [], ranges = [];
+      let k = 0;
+      for (const idx of b.members) {
+        const d = this.items[idx], first = k / 9;
+        for (const f of d.faces) {
+          const P = f.pts, n = faceNormal(P);
+          for (let i = 1; i < P.length - 1; i++) for (const q of [P[0], P[i], P[i + 1]]) { pos[k] = q[0]; pos[k + 1] = q[1]; pos[k + 2] = q[2]; nor[k] = n[0]; nor[k + 1] = n[1]; nor[k + 2] = n[2]; k += 3; }
+        }
+        ranges.push([first, k / 9 - first, idx]);
+        partEdges(d.faces, edges);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      const m = new THREE.Mesh(g, this.mat(b.colour, b.opacity));
+      m.userData = { layer: b.layer, ranges };
+      m.visible = !this.hidden.has(b.layer);
+      const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(edges, 3));
+      const lines = new THREE.LineSegments(eg, this.edgeMat); lines.userData = { layer: b.layer };
+      lines.visible = m.visible;
+      this.group.add(m, lines);
     }
     if (!keepView) {
       const { min, max } = res.bounds, c = min.map((v, i) => (v + max[i]) / 2), r = Math.hypot(...max.map((v, i) => v - min[i]));
       this.controls.target.set(c[0], c[1], c[2]);
       this.camera.position.set(c[0] - r * 0.8, c[1] - r * 1.1, c[2] + r * 0.6);
+      this.controls.update();
     }
     this.resize();
+  }
+
+  /**
+   * The part under a point of the canvas (client coordinates), or null: a ray through the merged meshes, and the
+   * triangle hit mapped back to its part.
+   * @param {number} x @param {number} y
+   */
+  partAt(x, y) {
+    const r = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    const hit = ray.intersectObjects(this.group.children.filter((m) => m.visible && /** @type {any} */ (m).isMesh), false)[0];
+    if (!hit || hit.faceIndex == null) return null;
+    const range = hit.object.userData.ranges.find(([s, n]) => hit.faceIndex >= s && hit.faceIndex < s + n);
+    return range ? this.items[range[2]] : null;
   }
 
   /** @param {string} layer @param {boolean} visible */
   setLayer(layer, visible) {
     if (visible) this.hidden.delete(layer); else this.hidden.add(layer);
     for (const m of this.group.children) m.visible = !this.hidden.has(m.userData.layer);
+    this.redraw();
   }
 }

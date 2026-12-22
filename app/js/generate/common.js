@@ -39,12 +39,12 @@ export function fillBoards(a0, a1, w, gap, min = 60) {
 /** Record the calculation of a header (b.strength) and report it: info when it passes, an error naming the check when not. */
 export function reportHeader(b, o, H, extra = '') {
   const pct = (u) => `${Math.round(u * 100)} %`;
-  const name = `${H.kind === 'solid' ? `2 × ${H.section} ${H.cls}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
+  const name = `${H.kind === 'solid' ? `${H.plies ?? 2} × ${H.section} ${H.cls}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
   b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });
   if (!H.result) return;
   if (H.ok) b.message('info', `Header ${o.id} (${o.wall}, opening ${o.width} mm): ${name}, utilisation ${pct(H.result.utilisation)} (${H.result.governs}; line load ${H.load.uls.toFixed(2)} kN/m ULS${extra}).`, 'strength.header');
   else if (!['auto', 'solid', 'glulam', undefined].includes(o.header)) b.message('error', `Strength: header ${o.id} – the chosen section, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}; it is not replaced – choose another section or auto.`, 'strength.header');
-  else b.message('error', `Strength: header ${o.id} – no ${o.header === 'solid' ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${extra}${o.header === 'solid' ? ' – choose a glulam (limträ) header' : ''}.`, 'strength.header');
+  else b.message('error', `Strength: header ${o.id} – no ${o.header === 'solid' ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${extra}${o.header === 'solid' ? ' – a narrower opening, more support (a post or a wall under the load) or a glulam (limträ) header' : ''}.`, 'strength.header');
 }
 
 /**
@@ -55,7 +55,7 @@ export function reportHeader(b, o, H, extra = '') {
 export function checkType(b, type, m2, ridge) {
   if (!type) return;
   if (type.max_area_m2 == null) { if (type.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info'); return; }
-  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m² is no ${type.name.toLowerCase()} – a building permit (bygglov) is needed.`, 'type.area');
-  if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: a ${type.name.toLowerCase()} may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m high.`, 'type.ridge');
-  b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' consent). ${type.permit}`, 'type.info');
+  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m², the limit without a permit – a building permit (bygglov) is needed.`, 'type.area');
+  if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: without a building permit (bygglov) it may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m.`, 'type.ridge');
+  b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' written consent). ${type.permit}`, 'type.info');
 }

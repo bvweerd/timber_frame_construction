@@ -58,16 +58,16 @@ export const LIMITS = {
 };
 
 /**
- * The garden shed (*friggebod*) that is also the reference building: the default settings of Buildplans' `tuinhuis`
+ * The garden shed that is also the reference building: the default settings of Buildplans' `tuinhuis`
  * (3600 × 2500, door M9 in the middle of the front, a window M7 × M8 on both sides of it).
  * @returns {Project}
  */
-export function friggebod() {
+export function gardenShed() {
   const p = {
     version: VERSION,
     kind: /** @type {'shed'} */ ('shed'),
-    name: 'Garden shed (friggebod)',
-    settings: { buildingType: 'friggebod', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
+    name: 'Garden shed',
+    settings: { buildingType: 'complement', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
     site: { snowLoad: 2.0 },   // sk, kN/m² (EKS 13 tabell C-1 for the municipality)
     heated: false,
     building: {
@@ -126,8 +126,10 @@ export function referenceHouse() {
         ext('south', [-X, -Y], [X, -Y]), ext('east', [X, -Y], [X, Y]), ext('north', [X, Y], [-X, Y]), ext('west', [-X, Y], [-X, -Y]),
         int('i1', [-X, 0], [X, 0]),            // between the bedrooms/hall and the living area
         int('i2', [-2000, -Y], [-2000, 0]),    // bedroom 1 | hall
-        int('i3', [0, -Y], [0, 0]),            // hall | bathroom
-        int('i4', [2000, -Y], [2000, 0]),      // bathroom | bedroom 2
+        int('i3', [0, -Y], [0, -1350]),        // hall | bathroom
+        int('i4', [2000, -Y], [2000, 0]),      // bathroom, corridor | bedroom 2
+        int('i5', [0, -1350], [2000, -1350]),  // bathroom | corridor
+        int('i6', [1200, 0], [1200, Y]),       // living | kitchen, with a wide open passage
       ],
       openings: [
         o('d1', 'south', 'door', -1000, 1000, 2100),                 // front door into the hall
@@ -141,16 +143,18 @@ export function referenceHouse() {
         o('w7', 'west', 'window', -2500, 1600, 1300),                // living
         o('w8', 'west', 'window', 2500, 1000, 1300),                 // bedroom 1
         o('d3', 'i1', 'door', -1000, 1000, 2100),                    // hall → living
-        o('d4', 'i1', 'door', 4000, 1000, 2100),                     // bedroom 2
+        o('d4', 'i4', 'door', 1810, 1000, 2100),                     // bedroom 2 (y = −690), from the corridor
+        o('p1', 'i6', 'door', -1000, 1800, 2100, { product: 'passage' }),   // living | kitchen (y = 1500), no door
         o('d5', 'i2', 'door', 1500, 1000, 2100),                     // bedroom 1 (y = −1000)
-        o('d6', 'i3', 'door', -1500, 1000, 2100),                    // bathroom (y = −4000 … from the hall)
+        o('d6', 'i3', 'door', 0, 1000, 2100),                        // bathroom (y = −3175), from the hall
       ],
       rooms: [
         { id: 'r1', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, -Y], [-2000, -Y], [-2000, 0], [-X, 0]] },
-        { id: 'r2', name: 'Hall', type: 'hall', poly: [[-2000, -Y], [0, -Y], [0, 0], [-2000, 0]] },
-        { id: 'r3', name: 'Bathroom and laundry', type: 'bathroom_laundry', poly: [[0, -Y], [2000, -Y], [2000, 0], [0, 0]] },
+        { id: 'r2', name: 'Hall', type: 'hall', poly: [[-2000, -Y], [0, -Y], [0, -1350], [2000, -1350], [2000, 0], [-2000, 0]] },
+        { id: 'r3', name: 'Bathroom and laundry', type: 'bathroom_laundry', poly: [[0, -Y], [2000, -Y], [2000, -1350], [0, -1350]] },
         { id: 'r4', name: 'Bedroom 2', type: 'bedroom', poly: [[2000, -Y], [X, -Y], [X, 0], [2000, 0]] },
-        { id: 'r5', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
+        { id: 'r5', name: 'Living room', type: 'living', poly: [[-X, 0], [1200, 0], [1200, Y], [-X, Y]] },
+        { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[1200, 0], [X, 0], [X, Y], [1200, Y]] },
       ],
     },
     pins: [],
@@ -165,15 +169,15 @@ function box(X, Y) {
 const opening = (id, wall, kind, centre, width, height, extra = {}) => ({ id, wall, kind, centre, width, height, sill: null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}), ...extra });
 
 /**
- * An attefallshus to live in (docs/variants.md): 5.9 × 4.8 m outside the framing, 29.6 m² outside the walls
+ * An annex to live in (*komplementbostadshus*, docs/variants.md): 5.9 × 4.8 m outside the framing, 29.6 m² outside the walls
  * (byggnadsarea ≤ 30 m²), ridge ≤ 4.0 m above the ground; living and kitchen, a bedroom of 7 m² inside the walls
  * and a shower room; heated with direct electric heating (no room for a heat pump in 30 m²).
  * @returns {HouseProject}
  */
-export function attefallshus() {
+export function annex() {
   const p = referenceHouse(), X = 2950, Y = 2400, int = (id, a, b) => ({ id, a, b, exterior: false });
-  p.name = 'Attefallshus (30 m², to live in)';
-  p.settings.buildingType = 'attefall';
+  p.name = 'Annex to live in (komplementbostadshus, 30 m²)';
+  p.settings.buildingType = 'complement';
   p.site.heating = 'direct_electric';
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
@@ -200,15 +204,15 @@ export function attefallshus() {
 }
 
 /**
- * A garage as an attefall outbuilding (komplementbyggnad): 5.8 × 4.9 m outside the framing, 29.7 m² outside the walls,
+ * A garage as an outbuilding (*komplementbyggnad*): 5.8 × 4.9 m outside the framing, 29.7 m² outside the walls,
  * unheated (service class 2), one-layer walls 45 × 95, sheet-metal roof; a sectional door 2500 wide under a header by
  * calculation in the eaves wall, a side door and a window.
  * @returns {HouseProject}
  */
 export function garage() {
   const p = referenceHouse(), X = 2900, Y = 2450;
-  p.name = 'Garage (attefall, 30 m², unheated)';
-  p.settings.buildingType = 'attefall';
+  p.name = 'Garage (30 m², unheated)';
+  p.settings.buildingType = 'complement';
   p.settings.fastenerMaterial = 'hot_dip_galvanised';
   p.heated = false;
   Object.assign(p.building, {
@@ -227,7 +231,7 @@ export function garage() {
 }
 
 /**
- * An extension against an existing house (attefallstillbyggnad ≤ 15 m²): 4.2 × 3.2 m outside the framing; the north
+ * An extension against an existing house (*tillbyggnad*, permit-free up to 30 m²): 4.2 × 3.2 m outside the framing; the north
  * wall is the existing house wall (`existing: true`), not built – the new walls and the roof end on its face, the
  * ridge runs across it (the roof ends against the wall with a flashing). Heated; energy by the element U-values of
  * BBR 9:92 instead of the primary energy number.
@@ -236,7 +240,7 @@ export function garage() {
 export function extension() {
   const p = referenceHouse(), X = 2100, Y = 1600;
   p.name = 'Extension against an existing house (15 m²)';
-  p.settings.buildingType = 'attefall_extension';
+  p.settings.buildingType = 'extension';
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
@@ -265,19 +269,20 @@ export function extension() {
  */
 export function twoStorey() {
   const p = referenceHouse(), X = 5700, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
-  const up = (id) => `${id}2`, W = -2450, E = 2950;   // the hall and the landing between x = W and x = E
+  const up = (id) => `${id}2`, W = -2450, E = 2950, K = 500;   // the hall and the landing between x = W and x = E
   p.name = 'Two-storey house (2 × 82 m²)';
   Object.assign(p.building, {
     wallHeight: 2500,
-    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1500], [X, -1500]), int('i5', [E, Y], [E, 1200])],   // i5: the end of the kitchen, a closed wall along y for the racking
+    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1570], [X, -1570]), int('i5', [K, Y], [K, 0])],   // i5: living | kitchen with an open passage, the rest a closed wall along y for the racking
     openings: [
       opening('d1', 'south', 'door', 300, 1000, 2100),                         // front door into the hall
       opening('w1', 'south', 'window', -4050, 1200, 1300),                     // office
       opening('w2', 'south', 'window', 4050, 600, 600, { sill: 1500 }),        // bathroom
-            opening('d2', 'north', 'door', 2700, 2400, 2100),                        // patio door from the living room (x = −2700)
+      opening('p1', 'i5', 'door', 1050, 1000, 2100, { product: 'passage' }),    // living | kitchen (y = 750), no door
+      opening('d2', 'north', 'door', 2700, 2400, 2100),                        // patio door from the living room (x = −2700)
       opening('w4', 'north', 'window', -4050, 1600, 1100),                     // kitchen (x = 4050)
       opening('w5', 'west', 'window', -1800, 1000, 1300),                      // living (y = 1800)
-      opening('d3', 'i1', 'door', 2180, 900, 2100),                            // hall → living, east of the top of the flight
+      opening('d3', 'i1', 'door', 2180, 900, 2100),                            // hall → kitchen, east of the top of the flight
       opening('d4', 'i2', 'door', -950, 900, 2100),                            // office (y = −2750)
       opening('d5', 'i3', 'door', -800, 900, 2100),                            // bathroom (y = −2600)
       opening('d6', 'i3', 'door', 1050, 900, 2100),                            // laundry (y = −750)
@@ -285,13 +290,14 @@ export function twoStorey() {
     rooms: [
       { id: 'r1', name: 'Office', type: 'office', poly: [[-X, -Y], [W, -Y], [W, 0], [-X, 0]] },
       { id: 'r2', name: 'Hall', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 0], [W, 0]] },
-      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1500], [E, -1500]] },
-      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1500], [X, -1500], [X, 0], [E, 0]] },
-      { id: 'r4', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
+      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1570], [E, -1570]] },
+      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1570], [X, -1570], [X, 0], [E, 0]] },
+      { id: 'r4', name: 'Living room', type: 'living', poly: [[-X, 0], [K, 0], [K, Y], [-X, Y]] },
+      { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[K, 0], [X, 0], [X, Y], [K, Y]] },
     ],
     storeys: [{
       id: 'upper', wallHeight: 2400,
-      walls: [...box(X, Y).map((w) => ({ ...w, id: up(w.id) })), int('j1', [W, -Y], [W, Y]), int('j2', [-X, -500], [W, -500]), int('j3', [E, -Y], [E, Y]), int('j4', [E, -500], [X, -500]), int('j5', [W, 800], [E, 800])],
+      walls: [...box(X, Y).map((w) => ({ ...w, id: up(w.id) })), int('j1', [W, -Y], [W, Y]), int('j2', [-X, -500], [W, -500]), int('j3', [E, -Y], [E, Y]), int('j4', [E, -500], [X, -500]), int('j5', [W, 800], [E, 800]), int('j6', [1600, 800], [1600, Y])],
       openings: [
         opening('w11', 'south2', 'window', -4050, 1200, 1300),                 // bedroom 2
         opening('w12', 'south2', 'window', 0, 1200, 1300),                    // landing
@@ -306,13 +312,15 @@ export function twoStorey() {
         opening('d12', 'j1', 'door', 150, 900, 2100),                          // bedroom 3, beside the opening
         opening('d13', 'j3', 'door', -2300, 900, 2100),                        // bathroom
         opening('d14', 'j3', 'door', 150, 900, 2100),                          // bedroom 5, where the stair arrives
-        opening('d15', 'j5', 'door', -50, 900, 2100),                          // bedroom 4 (x = 0)
+        opening('d15', 'j5', 'door', -50, 900, 2100),                          // bedroom 4 (x = 200)
+        opening('d16', 'j5', 'door', 2050, 800, 2100),                         // storage (x = 2300)
       ],
       rooms: [
         { id: 'r11', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, -500], [-X, -500]] },
         { id: 'r12', name: 'Bedroom 3', type: 'bedroom', poly: [[-X, -500], [W, -500], [W, Y], [-X, Y]] },
         { id: 'r13', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 800], [W, 800]] },
-        { id: 'r16', name: 'Bedroom 4', type: 'bedroom', poly: [[W, 800], [E, 800], [E, Y], [W, Y]] },
+        { id: 'r16', name: 'Bedroom 4', type: 'bedroom', poly: [[W, 800], [1600, 800], [1600, Y], [W, Y]] },
+        { id: 'r17', name: 'Storage', type: 'storage', poly: [[1600, 800], [E, 800], [E, Y], [1600, Y]] },
         { id: 'r14', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -500], [E, -500]] },
         { id: 'r15', name: 'Bedroom 5', type: 'bedroom', poly: [[E, -500], [X, -500], [X, Y], [E, Y]] },
       ],
@@ -341,21 +349,25 @@ export function storeyAndHalf() {
   const stairs = p.building.storeys[0].stairs;
   p.building.storeys = [{
     id: 'upper', wallHeight: 1200,
-    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [W, -Y], [W, Y], { buildUp: 'interior_95' }), int('j3', [E, Y], [E, -Y], { buildUp: 'interior_95' }), int('j5', [W, 900], [E, 900])],   // j3 from the back
+    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [W, -Y], [W, Y], { buildUp: 'interior_95' }), int('j3', [E, Y], [E, -Y], { buildUp: 'interior_95' }), int('j5', [W, 1800], [E, 1800]), int('j6', [-X, 450], [W, 450]), int('j7', [E, 550], [X, 550])],   // j3 from the back; j5: storage under the slope
     openings: [
-      opening('w21', 'west2', 'window', -1400, 900, 1100, { gable: true }),    // bedroom 2 (y = 1400)
+      opening('w21', 'west2', 'window', -1400, 900, 1100, { gable: true }),    // office (y = 1400)
       opening('w22', 'west2', 'window', 1400, 900, 1100, { gable: true }),     // bedroom 2 (y = −1400)
       opening('w23', 'east2', 'window', 1300, 900, 1100, { gable: true }),     // bedroom 3
       opening('w24', 'east2', 'window', -1300, 900, 1100, { gable: true }),    // bedroom 3
-      opening('d21', 'j1', 'door', -850, 900, 2000),                           // bedroom 2, from the landing beside the stair; clear of the ridge-beam post
+      opening('d21', 'j1', 'door', -850, 800, 2000),                           // bedroom 2, from the landing beside the stair; clear of the ridge-beam post
       opening('d22', 'j3', 'door', 850, 900, 2000),                            // bedroom 3 (y = −850; j3 runs from the back), where the stair arrives
-      opening('d23', 'j5', 'door', -50, 900, 2000),                            // bathroom (x = 0)
+      opening('d23', 'j3', 'door', -1180, 800, 2000),                          // bathroom (y = 1180)
+      opening('d24', 'j1', 'door', 1100, 900, 2000),                           // office (y = 1100)
+      opening('d25', 'j5', 'door', -50, 800, 1700),                            // storage (x = 200), a low door under the slope
     ],
     rooms: [
-      { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, Y], [-X, Y]] },
-      { id: 'r22', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 900], [W, 900]] },
-      { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[W, 900], [E, 900], [E, Y], [W, Y]] },
-      { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[E, -Y], [X, -Y], [X, Y], [E, Y]] },
+      { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, 450], [-X, 450]] },
+      { id: 'r25', name: 'Office', type: 'office', poly: [[-X, 450], [W, 450], [W, Y], [-X, Y]] },
+      { id: 'r22', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 1800], [W, 1800]] },
+      { id: 'r26', name: 'Storage', type: 'storage', poly: [[W, 1800], [E, 1800], [E, Y], [W, Y]] },
+      { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[E, 550], [X, 550], [X, Y], [E, Y]] },
+      { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[E, -Y], [X, -Y], [X, 550], [E, 550]] },
     ],
     stairs,
   }];
@@ -374,9 +386,16 @@ export function storeyAndHalfPurlins() {
   p.name = 'Storey and a half with purlins (åsar, 1½-plan)';
   p.building.roof = { ...p.building.roof, purlins: 1 };
   p.building.roof = { ...p.building.roof, pitch: 40, rafter: '45x170' };   // headroom under the purlins; 170 rafters keep the sloping ceiling insulated enough for 11.4 m (BBR 9:2)
-  p.building.walls.push({ id: 'i6', a: [-2450, 3000], b: [-2450, 1700], exterior: false });   // a pantry wall under wall j1 upstairs; the kitchen wall i5 is under j3
-  // the purlin posts stand on the hall walls: the office is entered from the living room, clear of them
-  p.building.openings = p.building.openings.map((o) => (o.id === 'd4' ? { ...o, wall: 'i1', centre: -4050 } : o));
+  // walls under j1 and j3 upstairs carry the purlin posts: three rooms along the back with open passages between them
+  const X = 5700, Y = 3600, W = -2450, E = 2950;
+  p.building.walls = [...p.building.walls.filter((w) => w.id !== 'i5'), { id: 'i5', a: [E, Y], b: [E, 0], exterior: false }, { id: 'i6', a: [W, Y], b: [W, 0], exterior: false }];
+  p.building.openings.push(opening('p2', 'i6', 'door', 1000, 1100, 2100, { product: 'passage' }));
+  p.building.rooms = [...p.building.rooms.filter((r) => !['r4', 'r6'].includes(r.id)),
+    { id: 'r4', name: 'Dining and living', type: 'living', poly: [[W, 0], [E, 0], [E, Y], [W, Y]] },
+    { id: 'r7', name: 'Family room', type: 'living', poly: [[-X, 0], [W, 0], [W, Y], [-X, Y]] },
+    { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[E, 0], [X, 0], [X, Y], [E, Y]] }];
+  // the purlin posts stand on the hall walls: the office is entered from the family room, clear of them
+  p.building.openings = p.building.openings.map((o) => (o.id === 'd4' ? { ...o, wall: 'i1', centre: -4050 } : o.id === 'd2' ? { ...o, centre: 0 } : o));
   // the bathroom door 100 mm towards the hall: the heavier header for sk 3 then still fits beside the post
   p.building.openings = p.building.openings.map((o) => (o.id === 'd5' ? { ...o, centre: -700 } : o));
   return p;
@@ -394,18 +413,32 @@ export function storeyAndHalfTie() {
   const p = storeyAndHalf(), U = p.building.storeys[0];
   p.name = 'Storey and a half, rafters on the floor (sparrtak, 1½-plan)';
   p.building.roof = { ...p.building.roof, pitch: 40, overhang: 350, structure: 'rafter_tie', collar: true };   // collar ties under a flat ceiling (hanbjälkar)
-  U.walls = U.walls.map((w) => (w.buildUp === 'interior_95' ? (({ buildUp: _b, ...rest }) => rest)(w) : w));
+  // the bathroom beside bedroom 2 under a rear dormer: the only place in the middle of this roof where a shower and a
+  // person fit is under the ridge or a dormer (1.9 m of headroom ends 1.25 m from the ridge); clear of the stairs opening
+  const X = 5700, Y = 3600, W = -2160, E = 2950, BW = -4100, BE = -1030, int = (id, a, b) => ({ id, a, b, exterior: false });
+  U.walls = [...U.walls.filter((w) => w.exterior), int('j1', [W, -Y], [W, 950]), int('j3', [E, Y], [E, -Y]), int('j5', [BW, 950], [E, 950]), int('j6', [BW, 950], [BW, Y]), int('j7', [BE, Y], [BE, 950])];
   U.openings = [
     opening('w21', 'west2', 'window', -800, 900, 1100),      // bedroom 2, gable windows
     opening('w22', 'west2', 'window', 800, 900, 1100),
     opening('w23', 'east2', 'window', -800, 900, 1100),      // bedroom 3
     opening('w24', 'east2', 'window', 800, 900, 1100),
-    opening('d21', 'j1', 'door', 250, 900, 2000),             // bedroom 2, near the ridge where the ceiling is high
+    opening('d21', 'j1', 'door', 1730, 800, 2000),            // bedroom 2 (y = 405), clear of the double bed under the slope
     opening('d22', 'j3', 'door', -250, 900, 2000),            // bedroom 3
-    opening('d23', 'j5', 'door', -50, 900, 2000),             // bathroom
+    opening('d23', 'j5', 'door', -1005, 800, 2000),           // bathroom (x = -1580), from the west end of the landing
+    opening('d24', 'j5', 'door', 1175, 800, 2000),            // storage (x = 600)
   ];
-  // a front dormer with a shed roof over bedroom 2 (takkupa): width centre to centre of the cheeks, the window in its front
-  U.dormers = [{ id: 'k1', wall: 'south2', centre: -3850, width: 1800, window: { width: 1200, height: 1000, sill: 800 } }];
+  U.rooms = [
+    { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, 950], [BW, 950], [BW, Y], [-X, Y]] },
+    { id: 'r22', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 950], [W, 950]] },
+    { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[BW, 950], [BE, 950], [BE, Y], [BW, Y]] },
+    { id: 'r25', name: 'Storage', type: 'storage', poly: [[BE, 950], [E, 950], [E, Y], [BE, Y]] },
+    { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[E, -Y], [X, -Y], [X, Y], [E, Y]] },
+  ];
+  // dormers with a shed roof (takkupa): width centre to centre of the cheeks, the window in the front. The rear one over
+  // the bathroom (its roof meets the roof at the bathroom wall), the front one over bedroom 3, the smaller bedroom;
+  // both clear of the stairs opening and of each other along the ridge (the trimmers run over both sides of the roof)
+  U.dormers = [{ id: 'k1', wall: 'north2', centre: 2780, width: 2280, window: { width: 600, height: 700, sill: 800 } },
+    { id: 'k2', wall: 'south2', centre: 3890, width: 1560, window: { width: 900, height: 1000, sill: 800 } }];
   return p;
 }
 
@@ -431,6 +464,11 @@ export function normalise(doc) {
 }
 
 /** @param {any} doc @returns {HouseProject} */
+/** Building types and names of older projects: the friggebod and the attefall buildings are gone since 1 December 2025. */
+const OLD_TYPES = { friggebod: 'complement', attefall: 'complement', attefall_extension: 'extension' };
+const moved = (settings) => ({ ...settings, buildingType: OLD_TYPES[settings.buildingType] ?? settings.buildingType });
+
+/** @param {any} doc */
 function normaliseHouse(doc) {
   const base = referenceHouse();
   if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
@@ -442,19 +480,19 @@ function normaliseHouse(doc) {
   b.openings = (B.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
   b.rooms = (B.rooms ?? []).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
   if (Array.isArray(B.storeys)) b.storeys = B.storeys.map((S, k) => ({ ...S, id: S.id ?? `storey${k + 2}`, walls: (S.walls ?? []).map((w, i) => ({ id: w.id ?? `s${k + 2}wall${i + 1}`, ...w, exterior: !!w.exterior })), openings: (S.openings ?? []).map((o, i) => ({ id: o.id ?? `s${k + 2}o${i + 1}`, ...o, header: o.header ?? 'auto' })), rooms: (S.rooms ?? []).map((r, i) => ({ id: r.id ?? `s${k + 2}r${i + 1}`, ...r })) }));
-  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: (doc.pins ?? []).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
+  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: (doc.pins ?? []).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
 }
 
 /** @param {any} doc */
 function normaliseShed(doc) {
-  const base = friggebod();
+  const base = gardenShed();
   if (!doc || typeof doc !== 'object') return base;
   if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
   const b = { ...base.building, ...(doc.building ?? {}) };
   b.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
   b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
-  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: { ...base.settings, ...(doc.settings ?? {}) }, site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
+  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
 }
 
 /**
@@ -471,7 +509,7 @@ function normaliseShed(doc) {
  */
 export function bungalowTorsby() {
   const p = referenceHouse(), X = 6600, Y = 4400, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
-  const W = { living: -300, beds: 3000, kitchen: -3100, hall: -1000, bath: 1250, bed3: 3650, store: 5000, cS: -700, cN: 700 };
+  const W = { living: -700, beds: 3100, kitchen: -3100, hall: -1000, bath: 1250, bed3: 3650, store: 5000, cS: -700, cN: 700 };
   const passive = (kind, width) => (kind === 'window' ? 'window_passive' : width >= 1500 ? 'patio_door_passive' : 'door_passive');
   const ext = (id, wall, kind, centre, width, height, extra = {}) => opening(id, wall, kind, centre, width, height, { product: passive(kind, width), ...extra });
   p.name = 'Bungalow with a storage loft, Torsby (passive-house level, 100 m²)';
@@ -480,12 +518,18 @@ export function bungalowTorsby() {
     wallHeight: 2500,
     buildUps: { exterior: 'wall_passive_360', interior: 'interior_70' },
     foundation: { kind: 'slab', eps: 400 },
-    roof: { shape: 'gable', pitch: 35, overhang: 500, covering: 'concrete_tiles', ridge: 'x', structure: 'trusses', insulation: 600, loft: { hatch: [100, 400] } },
+    headers: 'solid',   // made on site: 2–4 plies of 45 on edge screwed together, no glulam (limträ)
+    // built by the owner, no plywood and no factory trusses: rafter pairs on the ceiling joists (sparrtak, the joists are
+    // the ties) with bolted collar ties, a cold attic with the loose-fill on the ceiling, a raised foot (heel blocks,
+    // chosen by the generator) so it keeps its depth over the eaves walls; rafters of 6 m, so the eaves overhang 350
+    roof: { shape: 'gable', pitch: 35, overhang: 350, covering: 'concrete_tiles', ridge: 'x', structure: 'rafter_tie', collar: true, insulation: 600, loft: { hatch: [1700, 0] } },   // the hatch in the corridor
     walls: [
       ...box(X, Y),
-      int('i1', [W.living, W.cS], [X, W.cS]),                  // bedrooms 1 and 2 | corridor
-      int('i2', [W.kitchen, W.cN], [W.hall, W.cN]),            // laundry | living
-      int('i3', [W.bath, W.cN], [X, W.cN]),                    // bathroom, bedroom 3 | corridor
+      // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,
+      // i2 from the west gable to the hall (the kitchen opens to the living room through a passage), i3
+      int('i1', [W.hall, W.cS], [X, W.cS], { buildUp: 'interior_95' }),      // living (a short piece) and bedrooms 1, 2 | corridor
+      int('i2', [-X, W.cN], [W.hall, W.cN], { buildUp: 'interior_95' }),     // kitchen and laundry | living and hall
+      int('i3', [W.bath, W.cN], [X, W.cN], { buildUp: 'interior_95' }),      // bathroom, bedroom 3 | corridor
       int('i4', [W.kitchen, W.cN], [W.kitchen, Y]),            // kitchen | laundry
       int('i5', [W.hall, W.cN], [W.hall, Y]),                  // laundry | hall
       int('i6', [W.bath, W.cN], [W.bath, Y]),                  // hall | bathroom
@@ -498,9 +542,9 @@ export function bungalowTorsby() {
       ext('d1', 'north', 'door', -125, 1000, 2100),                         // front door into the hall (x = 125)
       ext('w1', 'south', 'window', -4900, 1600, 1300),                      // living
       ext('d2', 'south', 'door', -2200, 2400, 2100),                        // patio door from the living room
-      ext('w2', 'south', 'window', 1350, 1400, 1300),                       // bedroom 1
+      ext('w2', 'south', 'window', 1200, 1400, 1300),                       // bedroom 1
       ext('w3', 'south', 'window', 4800, 1400, 1300),                       // bedroom 2
-      ext('w4', 'west', 'window', 0, 1600, 1300),                           // living
+      ext('w4', 'west', 'window', 2600, 1600, 1300),                        // living (y = −2600)
       ext('w5', 'north', 'window', 4750, 1600, 1100),                       // kitchen (x = −4750)
       ext('w6', 'north', 'window', 2050, 600, 600, { sill: 1500 }),         // laundry (x = −2050)
       ext('w7', 'north', 'window', -2450, 600, 600, { sill: 1500 }),        // bathroom (x = 2450)
@@ -508,13 +552,15 @@ export function bungalowTorsby() {
       ext('w9', 'east', 'window', -2550, 1000, 1300),                       // bedroom 2 (y = −2550)
       opening('d3', 'i5', 'door', 0, 1000, 2100),                            // laundry, from the hall (y = 2550)
       opening('d4', 'i6', 'door', 0, 1000, 2100),                            // bathroom, from the hall
-      opening('d5', 'i3', 'door', 375, 1000, 2100),                          // bedroom 3, from the corridor (x = 4300)
-      opening('d6', 'i1', 'door', -2650, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
-      opening('d7', 'i1', 'door', 1150, 1000, 2100),                         // bedroom 2 (x = 4300)
+      opening('d5', 'i3', 'door', 400, 900, 2100),                           // bedroom 3, from the corridor (x = 4325, between i7 and i10; 9M: the load-bearing wall needs room for the jack studs)
+      opening('d6', 'i1', 'door', -2300, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
+      opening('d7', 'i1', 'door', 1500, 1000, 2100),                         // bedroom 2 (x = 4300)
       opening('d8', 'i10', 'door', 0, 800, 2100),                            // storage
+      opening('p1', 'i2', 'door', -950, 2100, 2100, { product: 'passage' }),  // kitchen | living: an open passage (x = −4750), no door
     ],
     rooms: [
-      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [W.living, -Y], [W.living, W.cS], [W.hall, W.cS], [W.hall, W.cN], [W.kitchen, W.cN], [W.kitchen, Y], [-X, Y]] },
+      { id: 'r1', name: 'Living room', type: 'living', poly: [[-X, -Y], [W.living, -Y], [W.living, W.cS], [W.hall, W.cS], [W.hall, W.cN], [-X, W.cN]] },
+      { id: 'r9', name: 'Kitchen', type: 'kitchen', poly: [[-X, W.cN], [W.kitchen, W.cN], [W.kitchen, Y], [-X, Y]] },
       { id: 'r2', name: 'Hall', type: 'hall', poly: [[W.hall, W.cS], [W.store, W.cS], [W.store, W.cN], [W.bath, W.cN], [W.bath, Y], [W.hall, Y]] },
       { id: 'r3', name: 'Laundry and heat pump', type: 'laundry', poly: [[W.kitchen, W.cN], [W.hall, W.cN], [W.hall, Y], [W.kitchen, Y]] },
       { id: 'r4', name: 'Bathroom', type: 'bathroom', poly: [[W.bath, W.cN], [W.bed3, W.cN], [W.bed3, Y], [W.bath, Y]] },

@@ -1,34 +1,38 @@
-# Limits per building type (Sweden). Every limit has a source; verify: true = not yet checked against the source.
-friggebod:
-  name: "Garden shed (friggebod)"
-  kinds: [shed]
-  max_area_m2: 15
-  max_ridge_mm: 3000
-  boundary_distance_mm: 4500      # closer only with the neighbours' consent
-  permit: "No building permit (bygglov); check local rules for a notification."
-  source: "PBF 9 kap. 4 a §; Boverket, Friggebod (boverket.se)"
-  verify: true
-attefall:
-  name: "Annex (attefallshus)"
-  kinds: [shed, house]            # an annex to live in, or a garage/outbuilding (komplementbyggnad)
+# Limits per building type (Sweden), after the change of the plan- och bygglag on 1 December 2025 (lag 2025:974). The
+# friggebod, attefallshus and attefallstillbyggnad are gone: a complementary building (komplementbyggnad) or dwelling
+# (komplementbostadshus) and an extension within the limits below need no permit. Every limit has a source.
+# replaces: keys of older projects (core/project.js moves them).
+complement:
+  name: "Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus)"
+  kinds: [shed, house]
+  replaces: [friggebod, attefall]
   max_area_m2: 30                 # byggnadsarea: outside of the exterior walls, cladding included
-  max_ridge_mm: 4000              # above the mean ground level next to the building
+  max_total_m2: 45                # with the other permit-free complementary buildings on the plot
+  max_ridge_mm: 4000              # taknockshöjd
+  boundary_distance_mm: 4500      # nearer asks a permit, unless the neighbours agree in writing
+  permit: "No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit."
+  source: "PBL 9 kap. 4 § (lag 2025:974) and the extended permit duty near a boundary, as quoted by Boverket: PBL kunskapsbanken, Frågor och svar om nytt regelverk för bygglov; Lista med PBL-ändringar (read 2026-12-22)"
+complement_rural:
+  name: "Outbuilding or annex, outside a detailed plan (komplementbyggnad, komplementbostadshus)"
+  kinds: [shed, house]
+  max_area_m2: 50
+  max_total_m2: 65
+  max_ridge_mm: 4500
   boundary_distance_mm: 4500
-  permit: "No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed."
-  source: "PBL 9 kap. 4 a §, PBF 6 kap. 5 §; Boverket, Attefallshus (boverket.se)"
-  verify: true
-attefall_extension:
-  name: "Extension (attefallstillbyggnad)"
+  permit: "No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 65 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit."
+  source: "PBL 9 kap. 5 § (lag 2025:974), as quoted by Boverket: PBL kunskapsbanken, Frågor och svar om nytt regelverk för bygglov (read 2026-12-22)"
+extension:
+  name: "Extension (tillbyggnad)"
   kinds: [house]
-  max_area_m2: 15                 # bruttoarea of the extension
-  max_ridge_mm: null              # the ridge may not be higher than the ridge of the main building (checked on site)
+  replaces: [attefall_extension]
+  max_area_m2: 30                 # bruttoarea and open area of all permit-free extensions of the building together
+  max_ridge_mm: null              # not above the ridge of the building (checked on site)
   boundary_distance_mm: 4500
-  permit: "No bygglov, but a notification (bygganmälan) and a start notice (startbesked); the ridge may not be higher than that of the house. A larger extension needs bygglov."
-  source: "PBL 9 kap. 4 c §; Boverket, Attefallstillbyggnad (boverket.se)"
-  verify: true
+  permit: "No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit."
+  source: "PBL 9 kap., tillbyggnad (lag 2025:974), as quoted by Boverket: PBL kunskapsbanken, Frågor och svar om nytt regelverk för bygglov (read 2026-12-22)"
 house:
   name: "Detached house (villa)"
   kinds: [house]
   permit: "Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work."
-  source: "PBL 9 kap. 2 §, 10 kap.; Boverket, Bygglov för en- och tvåbostadshus (boverket.se)"
+  source: "PBL 9 kap., 10 kap.; Boverket, Tekniskt samråd and Startbesked (search summary 2026-12-22)"
   verify: true

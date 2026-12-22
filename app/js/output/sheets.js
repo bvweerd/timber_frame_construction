@@ -4,11 +4,13 @@
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { viewFrame } from './project2d.js';
-import { sitePlan, roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
+import { roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
 import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
+import { detailDrawings } from './details.js';
+import { permitMissing, permitSheets } from './permitset.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
 import { esc } from './svgkit.js';
 
@@ -51,32 +53,50 @@ function grid(cols, rows) {
   return out;
 }
 
+/** Text in lines of at most n characters. */
+function wrap(text, n) {
+  const out = [];
+  for (const w of text.split(' ')) if (out.length && `${out.at(-1)} ${w}`.length <= n) out[out.length - 1] += ` ${w}`; else out.push(w);
+  return out;
+}
+
 /** One sheet: frame, title block and the placed views. */
 function sheet(id, title, views, meta, t) {
   const placed = views.map(([svg, scales, cell]) => ({ ...place(svg, scales, cell), svg0: svg })).filter((p) => p.svg);
   const problems = placed.filter((p) => !p.fits).map((p) => `${id}: a view does not fit at 1:${p.scale}`);
   const scales = [...new Set(placed.filter((p) => !p.text).map((p) => `1:${p.scale}`))].join(', ') || '–';
-  const tb = { x: 230, y: 256, w: 178, h: 31 };
-  const row = (y, label, value, size = 3.2) => `<text x="${tb.x + 2}" y="${tb.y + y}" font-size="2.2" fill="#666">${esc(t(label))}</text><text x="${tb.x + 26}" y="${tb.y + y}" font-size="${size}">${esc(value)}</text>`;
+  const tb = { x: 230, y: 253, w: 178, h: 34 }, S = meta.site ?? {}, A = id.startsWith('A') && meta.missing;
+  const cell = (x, y, label, value, size = 3) => `<text x="${tb.x + x}" y="${tb.y + y}" font-size="2.1">${esc(t(label))}</text><text x="${tb.x + x + 21}" y="${tb.y + y}" font-size="${size}">${esc(value || '–')}</text>`;
+  const status = !A ? (id.startsWith('G') ? '' : t('Preliminary construction document')) : meta.permit ? t('Building permit document (bygglovshandling)') : t('Draft building permit document');
+  const need = A && meta.missing.length ? wrap(`${t('Still to fill in')}: ${meta.missing.join('; ')}.`, 125) : [];
+  const rule = (y) => `<line x1="${tb.x}" y1="${tb.y + y}" x2="${tb.x + tb.w}" y2="${tb.y + y}" stroke="#000" stroke-width="0.2"/>`;
+  // a scale bar for each scale on the sheet, so a print that is not at true size can still be measured
+  const bars = [...new Set(placed.filter((p) => !p.text).map((p) => p.scale))].slice(0, 2).map((d, i) => {
+    const m = [0.5, 1, 2, 5, 10, 20, 50].find((x) => (x * 1000) / d >= 30) ?? 50, w = (m * 1000) / d, x = 24 + i * 95, y = tb.y + 29;
+    return `<g stroke="#000" stroke-width="0.25">${[0, 1, 2, 3].map((k) => `<rect x="${(x + (k * w) / 4).toFixed(2)}" y="${y}" width="${(w / 4).toFixed(2)}" height="1.6" fill="${k % 2 ? '#fff' : '#000'}"/>`).join('')}</g><text x="${x}" y="${y - 1}" font-size="2.4">0</text><text x="${(x + w).toFixed(2)}" y="${y - 1}" font-size="2.4">${String(m).replace('.', ',')} m  (1:${d})</text>`;
+  }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${A3.w} ${A3.h}" width="${A3.w}mm" height="${A3.h}mm" class="sheet" data-sheet="${esc(id)}" font-family="sans-serif">
 <rect width="${A3.w}" height="${A3.h}" fill="#fff"/>
 <rect x="20" y="10" width="390" height="277" fill="none" stroke="#000" stroke-width="0.5"/>
 ${placed.map((p) => p.svg).join('\n')}
 <rect x="${tb.x}" y="${tb.y}" width="${tb.w}" height="${tb.h}" fill="#fff" stroke="#000" stroke-width="0.35"/>
-<line x1="${tb.x}" y1="${tb.y + 9}" x2="${tb.x + tb.w}" y2="${tb.y + 9}" stroke="#000" stroke-width="0.2"/>
-${row(6.5, 'Project', meta.project, 3.4)}${row(15, 'Drawing', t(title), 3.6)}${row(21, 'Scale', `${scales} (A3)`)}${row(27, 'Date', meta.date)}
-<text x="${tb.x + tb.w - 3}" y="${tb.y + 26}" text-anchor="end" font-size="7" font-weight="bold">${esc(id)}</text>
-<text x="${tb.x + tb.w - 3}" y="${tb.y + 15}" text-anchor="end" font-size="2.2">${esc(t('sheet'))} ${meta.n}/${meta.of}</text>
-<text x="22" y="${tb.y + 5}" font-size="2.4">${esc(t('Planning basis – checked against the rules named in the app, not an approved design.'))}</text>
-<text x="22" y="${tb.y + 9}" font-size="2.4">${esc(t('The structural engineer, the kontrollansvarig and the municipality decide. Dimensions in mm.'))}</text>
-<text x="22" y="${tb.y + 13}" font-size="2.4">${esc(t('Made with the timber frame designer'))}${meta.version ? ` ${esc(meta.version)}` : ''}.</text>
+${rule(6)}${rule(11.5)}${rule(17)}${rule(25.5)}
+<text x="${tb.x + 2}" y="${tb.y + 4.3}" font-size="3" font-weight="bold">${esc(status)}</text>
+${cell(2, 10, 'Project', meta.project, meta.project.length > 60 ? 2.5 : 3)}
+${cell(2, 15.5, 'Property', [S.property, S.address].filter(Boolean).join(', '), 2.8)}${cell(100, 15.5, 'Builder', S.builder, 2.8)}
+${cell(2, 22.5, 'Drawing', t(title), 4.2)}
+${cell(2, 31, 'Scale', `${scales} (A3)`)}${cell(66, 31, 'Date', meta.date)}${cell(112, 31, 'Revision', S.revision)}
+<text x="${tb.x + tb.w - 3}" y="${tb.y + 23.5}" text-anchor="end" font-size="6.5" font-weight="bold">${esc(id)}</text>
+<text x="${tb.x + tb.w - 3}" y="${tb.y + 31}" text-anchor="end" font-size="2.2">${esc(t('sheet'))} ${meta.n}/${meta.of}</text>
+${[t('Planning basis – checked against the rules named in the app, not an approved design.'), t('The structural engineer, the kontrollansvarig and the municipality decide. Dimensions in mm.'), `${t('Made with the timber frame designer')}${meta.version ? ` ${meta.version}` : ''}.${S.designer ? ` ${t('Drawn by')}: ${S.designer}` : ''}`, ...need.slice(0, 3)].map((x, i) => `<text x="22" y="${tb.y + 5 + i * 3.6}" font-size="2.3">${esc(x)}</text>`).join('')}
+${bars}
 </svg>`;
   return { id, title, scales, svg, problems };
 }
 
 /**
  * The drawing set of a project. @param {any} res the result of run() @param {any} rules
- * @param {(s: string) => string} [t] @param {{ date?: string, version?: string }} [o]
+ * @param {(s: string) => string} [t] @param {{ date?: string, version?: string, only?: string }} [o] only: the sheets whose id starts with it ('A': the permit set)
  * @returns {{ id: string, title: string, scales: string, svg: string, problems: string[] }[]}
  */
 export function drawingSet(res, rules, t = (x) => x, o = {}) {
@@ -84,37 +104,40 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const north = P.site?.north ?? 0, full = [AREA], quad = grid(2, 2), two = grid(1, 2);
   const list = [];
   const add = (id, title, views) => list.push([id, title, views.filter(([svg]) => svg)]);
+  const nextK = () => `K-${String(list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1).padStart(2, '0')}`;
   const storeys = M.layout?.storeys?.length ?? 1;
-  add('A-01', storeys > 1 ? 'Ground floor plan' : 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
-  for (let k = 1; k < storeys; k++) add(`A-01-${k + 1}`, 'Upper floor plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
-  // no elevation of a side that is the existing building (an extension)
-  const against = (d) => (M.layout?.existing ?? []).some((w) => { const n = viewFrame(d, north).n; return -(n[0] * w.v[0] + n[1] * w.v[1]) > 0.9; });
-  add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [d, i]).filter(([d]) => !against(d)).map(([d, i]) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
-  if (house) {
+  if (!house) {
+    add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
+    add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
+  } else {
+    // the A sheets are the drawings of the building permit; K and D are for the builder and the engineer
+    for (const [id, title, views] of permitSheets(M, P, rules, t, { full: full[0], quad })) add(id, title, views);
     const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(projectRules(P, rules), M.layout?.slab, M.layout?.roofFrame), crawl = M.layout?.slab?.kind === 'crawl';
-    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? 'rafters with the floor as tie (sparrtak)' : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
-    add('A-03', 'Section A–A', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
-    add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
+    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : (P.building.roof.loft?.kind === 'warm' ? 'rafter pairs with the ceiling joists as tie (sparrtak), insulated storage attic up to the collar ties' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic'))  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
-    if (P.building.roof.structure === 'rafter_tie') add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
-    for (const T of M.layout?.trusses ?? []) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
-    for (const D of dormersOf(M)) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Dormer (takkupa)', [
+    for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
+    add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
+    if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
+    for (const T of M.layout?.trusses ?? []) add(nextK(), 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
+    for (const D of dormersOf(M)) add(nextK(), 'Dormer (takkupa)', [
       [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],
       [dormerDrawing(M, D, t, { cut: true }), [20, 25, 50], grid(2, 1)[1]],
     ]);
-    if (M.layout?.floor) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan, upper storey', [[roofFramingPlan(M, t, { floor: 'storey' }), [50, 100, 200], full[0]]]);
-    if (M.layout?.stairs) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Stair', [
+    if (M.layout?.floor) add(nextK(), 'Floor framing plan, upper storey', [[roofFramingPlan(M, t, { floor: 'storey' }), [50, 100, 200], full[0]]]);
+    if (M.layout?.stairs) add(nextK(), 'Stair', [
       [stairSide(M.layout.stairs, M.layout.floor, t), [20, 25, 50], { x: AREA.x, y: AREA.y, w: 262, h: AREA.h }],
       [stairSection(M.layout.stairs, t), [10, 20, 25], { x: AREA.x + 268, y: AREA.y, w: AREA.w - 268, h: AREA.h }],
     ]);
-    if (!crawl) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Foundation plan', [[slabPlan(M, t), [50, 100, 200], full[0]]]);
-    if (crawl) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
+    if (!crawl) add(nextK(), 'Foundation plan', [[slabPlan(M, t), [50, 100, 200], full[0]]]);
+    if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     add('D-01', 'Build-ups', [
       [buildUpDrawing(`${t('Exterior wall')}: ${ext?.name ?? ''}`, ext), [5, 10, 20], quad[0]],
       [buildUpDrawing(`${t('Interior wall')}: ${int?.name ?? ''}`, int), [5, 10, 20], quad[1]],
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true }), [10, 20], quad[2]],
       [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
     ]);
+    const details = detailDrawings(M, t);
+    for (let i = 0; i < details.length; i += 2) add(`D-0${2 + i / 2}`, 'Details', details.slice(i, i + 2).map((d, j) => [d.svg, [10, 20], grid(2, 1)[j]]));
   }
   const walls = [...(M.members?.keys() ?? [])], k0 = list.filter(([id, , v]) => id.startsWith('K') && v.length).length;
   for (let i = 0; i < walls.length; i += 2) {
@@ -124,7 +147,9 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   if (M.steps?.length) add('G-01', 'Build sequence', [[stepsText(M.steps, t), null, full[0]]]);
   const kept = list.filter(([, , views]) => views.length);      // a roof the generator rejected has no framing plan
   list.length = 0; list.push(...kept);
-  const meta = { project: P.name, date: o.date ?? new Date().toISOString().slice(0, 10), version: o.version, of: list.length };
+  const missing = house ? permitMissing(P, t) : [];
+  const meta = { project: P.name, site: P.site ?? {}, permit: house && !missing.length && !M.messages.some((m) => m.type === 'error'), missing, date: o.date ?? new Date().toISOString().slice(0, 10), version: o.version, of: list.length };
+  if (o.only) { const k = list.filter(([id]) => id.startsWith(o.only)); list.length = 0; list.push(...k); meta.of = list.length; }
   return list.map(([id, title, views], i) => sheet(id, title, views, { ...meta, n: i + 1 }, t));
 }
 
@@ -133,17 +158,21 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
 /** The collar ties of a tie roof, for the roof line of the section notes. */
 function collarNote(M, t) {
   const col = M.layout?.roofFrame?.find?.((f) => f.collar)?.collar;
+  if (col && col.ceil == null) return `, ${t('collar ties {s} bolted to the rafters').replace('{s}', `${col.pair ? '2 × ' : ''}${col.section.replace('x', ' × ')}`)}`;
   return col ? `, ${t('flat ceiling under collar ties {s} at {c} mm').replace('{s}', col.section.replace('x', ' × ')).replace('{c}', col.ceil)}` : '';
 }
 
 function ceilingNote(M, P, H, t) {
-  const roofBu = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof');
+  const roofBu = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && /^Sloping ceiling/.test(x.name));
+  // the ceiling joists of a one-storey tie roof: the layers of the energy calculation (not the truss build-up of the rules)
+  const cold = !roofBu && P.building.roof.structure === 'rafter_tie' && M.physics?.buildUps.find((x) => x.element === 'roof' && x.name === 'Ceiling under the cold attic');
+  if (cold) return `${t('Ceiling')}: ${cold.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${l.name}` : l.name)).join(' · ')}`;
   if (!roofBu) return `${t('Ceiling')}: ${H.ceiling[0].t} ${H.ceiling[0].name}`;
   return `${t('Sloping ceiling under the rafters')}: ${roofBu.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${l.name}` : l.name)).join(' · ')}`;
 }
 
 function vaulted(M, P, t, cell) {
-  const b = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof');
+  const b = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && /^Sloping ceiling/.test(x.name));
   if (!b) return null;
   const fill = (n) => (/wool|rafters/.test(n) ? '#f3d36b' : /vapour/.test(n) ? '#3a6fb0' : /batten/.test(n) ? '#ffffff' : '#e9e4da');
   const layers = [{ name: 'ventilated gap under the roof boarding', t: 50, fill: '#ffffff' }, ...b.layers.map((l) => ({ name: l.name, t: l.d, fill: fill(l.name) }))];
@@ -164,8 +193,8 @@ function stepsText(steps, t) {
 }
 
 /** All sheets as one HTML document that prints as A3 landscape pages (the browser's print to PDF). */
-export function printableSet(sheets, title) {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+export function printableSet(sheets, title, lang = 'en') {
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>@page { size: A3 landscape; margin: 0; } body { margin: 0; } .page { width: 420mm; height: 297mm; page-break-after: always; overflow: hidden; } .page:last-child { page-break-after: auto; } svg.sheet { display: block; }
 @media screen { body { background: #888; } .page { margin: 10px auto; box-shadow: 0 0 6px #333; } }</style></head><body>
 ${sheets.map((s) => `<div class="page">${s.svg}</div>`).join('\n')}

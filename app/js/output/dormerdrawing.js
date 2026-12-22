@@ -10,7 +10,7 @@ const IS = (d) => d.origin === 'rule:roof.dormer';
 /** Left off the view so the framing shows: the boards and sheets on the outside and the inside. */
 const LINING = new Set([ROLE.batten, ROLE.cavityBatten, ROLE.lining, ROLE.plasterboard, ROLE.ceiling]);
 const COVER = new Set([...LINING, ROLE.cladding, ROLE.claddingBoard, ROLE.cornerBoard, ROLE.fascia, ROLE.roofBoarding,
-  ROLE.roofCovering]);
+  ROLE.roofCovering, ROLE.dormerCovering]);
 /** Named beside the drawing besides the dormer's own members: the floor header under it and the stair trimmers. */
 const NAMED = new Set([ROLE.dormerFloorHeader, ROLE.headerJoist]);
 

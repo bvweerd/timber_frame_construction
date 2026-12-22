@@ -119,8 +119,35 @@ export function physics(h, roof, members) {
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
   );
   const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
+  // an insulated storage attic: the same house with the cold storage loft, for the difference (warmattic.js)
+  if (roof?.warm && h.coldAlt) {
+    const quiet = { ...h, b: { infoLine() {}, message() {} } }, alt = energy(quiet, PH, { Atemp, elements: [...elements.filter((e) => !e.warm), ...h.coldAlt], bridges, windows, site });
+    const W = roof.warm, d = result.need.total - alt.need.total;
+    b.message('info', `Energy: the insulated storage attic puts ${(W.slope + W.collar + W.gable).toFixed(1)} m² of envelope (slope, ceiling under the collars, gables) in place of ${h.coldAlt[0].A.toFixed(1)} m² of ceiling under a cold attic: heating need ${Math.round(result.need.total)} kWh/year against ${Math.round(alt.need.total)} with the cold storage loft (${d >= 0 ? '+' : ''}${Math.round(d)}), EP ${result.EP.toFixed(1)} against ${alt.EP.toFixed(1)} kWh/m² Atemp, Um ${result.Um.toFixed(3)} against ${alt.Um.toFixed(3)}. The attic is not heated and not in Atemp (BBR 1:6: a space not meant to be heated above 10 °C).`, 'energy.warmAttic');
+    b.infoLine('Storage attic, energy', `heating need ${Math.round(result.need.total)} kWh/year (cold storage loft: ${Math.round(alt.need.total)}), EP ${result.EP.toFixed(1)} (${alt.EP.toFixed(1)}) kWh/m² Atemp`);
+  }
   moisture(h, PH, buildUps);
   b.physics = { ...result, elements, bridges, buildUps: [...buildUps.values()] };
+}
+
+/**
+ * The envelope over an insulated storage attic (warmattic.js): the sloping ceiling, the ceiling under the collar ties
+ * and the gables up to it; no ceiling to a cold attic and no loft hatch in the envelope. h.coldAlt: the ceiling and the
+ * hatch of the same house with the cold storage loft, for the comparison in physics().
+ */
+function warmElements(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }) {
+  const S = PH.surface, M = PH.materials, F = h.rules.framing, C = F.house_roof.ceiling, W = roof.warm, B = W.bu;
+  elements.push({ name: 'Sloping ceiling of the storage attic', kind: 'roof', warm: true, A: W.slope, U: B.U, detail: `mineral wool ${B.th} between the rafters + ${B.D2} between cross battens, ventilated above` });
+  elements.push({ name: 'Ceiling under the collar ties', kind: 'roof', warm: true, A: W.collar, U: B.Uc, detail: `${B.fill} mm loose-fill, a cold ventilated space above` });
+  elements.push({ name: 'Gables of the storage attic', kind: 'wall', warm: true, A: W.gable, U: B.Ug, detail: `gable studs 45 × 95 + cross battens 45 × ${B.D2}, mineral wool` });
+  buildUps.set('ceiling', { name: 'Sloping ceiling of the storage attic', element: 'roof', layers: B.layers, u: { U: B.U }, ventilated: true, cladding: false, up: true });
+  buildUps.set('collar', { name: 'Ceiling under the collar ties', element: 'roof', layers: B.collar, u: { U: B.Uc }, ventilated: true, cladding: false, up: true });
+  // the cold alternative: loose-fill over the ceiling joists over the whole ceiling, the airtight loft hatch in it
+  const d = roof.chord ?? 220, L = F.house_roof.loft;
+  const layers = [{ name: 'loose-fill above the ceiling joists', d: C.insulation_mm - d, lambda: M.loose_fill_wool.lambda, mu: 1 }, { name: `ceiling joists 45x${d} + loose-fill`, d, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / (roof.trussSpacing ?? 600), lambdaFrame: M.timber.lambda }, B.collar[1], B.collar[2], B.collar[3]];
+  const A = Atemp, Ah = (L.hatch.width_mm * L.hatch.length_mm) / 1e6;
+  h.coldAlt = [{ name: 'Ceiling under the cold attic', kind: 'roof', A: A - Ah, U: uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U }, { name: 'Loft hatch', kind: 'roof', A: Ah, U: L.hatch.U }];
+  elements.push(groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }));
 }
 
 /** The floor to the ground: a slab on ground or a timber floor over a ventilated crawl space (EN ISO 13370). */
@@ -150,11 +177,14 @@ function extensionCheck(h, X, elements) {
   const { b } = h;
   const kindOf = (e) => (e.kind === 'opening' ? e.opening : e.kind);
   let worst = 0;
+  // a part of an element (the eaves strip of the ceiling) counts in the area-weighted U of its element, as BBR does
+  const parts = (e) => elements.filter((x) => x.of === e.name), Uof = (e) => { const all = [e, ...parts(e)], A = all.reduce((a, x) => a + x.A, 0); return A > 0 ? all.reduce((a, x) => a + x.A * x.U, 0) / A : e.U; };
   for (const e of elements) {
     const lim = X[kindOf(e)];
-    if (lim == null) continue;
-    e.limit = lim; worst = Math.max(worst, e.U / lim);
-    if (e.U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${e.U.toFixed(2)} W/m²K, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
+    if (lim == null || e.of) continue;
+    const U = Uof(e);
+    e.limit = lim; worst = Math.max(worst, U / lim);
+    if (U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${U.toFixed(2)} W/m²K${parts(e).length ? ' (with its eaves strip)' : ''}, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
   }
   b.message('info', `Energy: an extension is checked by its elements (${X.ref}): roof ≤ ${X.roof}, wall ≤ ${X.wall}, floor ≤ ${X.floor}, windows and doors ≤ ${X.window} W/m²K; the existing wall is not envelope. Highest: ${Math.round(worst * 100)} % of the limit.`, 'energy.ep');
   b.infoLine('Energy', `extension: element U-values against ${X.ref}, highest ${Math.round(worst * 100)} % of the limit`);
@@ -164,6 +194,7 @@ function extensionCheck(h, X, elements) {
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
 function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps, gableWindows = 0 }) {
   const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing, C = F.house_roof.ceiling;
+  if (roof?.warm) { warmElements(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }); return; }
   const vaulted = !!roof?.vaulted;
   const batten = Number(C.batten.split('x')[0]);
   const base = [
@@ -175,7 +206,8 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
   let layers, area;
   if (!vaulted) {
     const chord = roof.chord ?? Number(F.house_roof.truss.bottom_chord.split('x')[1]);
-    layers = [{ ...base[0], d: C.insulation_mm - chord }, { name: `bottom chords 45x${chord} + loose-fill`, d: chord, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / (roof.trussSpacing ?? F.roof.truss_spacing_mm), lambdaFrame: M.timber.lambda }, ...base.slice(1)];
+    const cn = roof.chordName ?? 'bottom chords';   // the ceiling joists of a one-storey tie roof (ceilingtie.js)
+    layers = [{ ...base[0], name: `loose-fill above the ${cn}`, d: C.insulation_mm - chord }, { name: `${cn} 45x${chord} + loose-fill`, d: chord, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / (roof.trussSpacing ?? F.roof.truss_spacing_mm), lambdaFrame: M.timber.lambda }, ...base.slice(1)];
     area = roof.ceiling ?? Atemp;
   } else {
     const depth = Math.min(...[...roof.rafterDepths ?? [195]]) - 50;
@@ -194,6 +226,14 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     elements.push({ name: 'Ceiling under the storage loft floor', kind: 'roof', A: L.floor, U: uL.U, detail: `${Math.round(L.insulation)} mm loose-fill under the loft floor` });
     elements.push({ name: 'Loft hatch', kind: 'roof', A: L.hatch.A, U: L.hatch.U, detail: 'insulated airtight loft ladder hatch (product data)' });
     area = Math.max(0, area - L.floor - L.hatch.A);
+  }
+  // the eaves (roof.js eavesStrip): the loose-fill thins from full depth to d0 over the inside face of the eaves walls
+  // under the top chords – the mean U over that strip (a lesson of the bungalow: a raised heel keeps it full)
+  const E = !vaulted && roof.eavesStrip;
+  if (E && E.A > 0) {
+    const n = 8, us = Array.from({ length: n }, (_, i) => E.d0 + ((C.insulation_mm - E.d0) * (i + 0.5)) / n).map((d) => uValue([{ ...layers[0], d: Math.max(0, d - layers[1].d) }, ...layers.slice(1)], { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U);
+    elements.push({ name: 'Ceiling at the eaves (thinner loose-fill)', kind: 'roof', of: 'Ceiling under the cold attic', A: E.A, U: us.reduce((a, x) => a + x, 0) / n, detail: `${E.d0}–${C.insulation_mm} mm loose-fill over ${E.w} mm inside the eaves walls, under the top chords` });
+    area = Math.max(0, area - E.A);
   }
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });
   buildUps.set('ceiling', { name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', element: 'roof', layers, u, ventilated: true, cladding: false, up: true });

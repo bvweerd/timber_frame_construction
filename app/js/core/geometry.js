@@ -124,3 +124,19 @@ export function penetration(a, b, tol = 0.6) {
 
 /** A number for a grid cell, so a grid index needs no string keys (|x|, |y|, |z| < 65536 cells; exact below 2^53). */
 export const cellKey = (x, y, z) => ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536);
+
+/** The corners of a polygon from its edges { p a point on it, u its direction }. */
+export function corners(E) {
+  return E.map((e, i) => {
+    const f = E[(i + E.length - 1) % E.length], d = f.u[0] * e.u[1] - f.u[1] * e.u[0];
+    if (Math.abs(d) < 1e-6) return e.p;
+    const k = ((e.p[0] - f.p[0]) * e.u[1] - (e.p[1] - f.p[1]) * e.u[0]) / d;
+    return [f.p[0] + k * f.u[0], f.p[1] + k * f.u[1]];
+  });
+}
+
+/** A polygon grown by d on every side (d < 0: shrunk): the outline of the framing to the outside of the cladding or to the inner face of the walls. */
+export function grow(poly, d) {
+  const ccw = poly.reduce((t, p, i) => { const q = poly[(i + 1) % poly.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) > 0, P = ccw ? poly : [...poly].reverse();
+  return corners(P.map((a, i) => { const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { p: [a[0] + u[1] * d, a[1] - u[0] * d], u }; }));
+}

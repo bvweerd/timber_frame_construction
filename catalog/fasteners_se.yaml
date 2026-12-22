@@ -96,13 +96,13 @@ items:
 units:
   door_outbuilding:
     name: "Outdoor door for an outbuilding, ready-hung with frame"
-    name_sv: "Ytterdörr förråd/friggebod, färdighängd med karm"
+    name_sv: "Ytterdörr förråd, färdighängd med karm"
     price_each: 4990
     source: "indicative (Byggmax/Bauhaus förrådsdörr 2026)"
     verify: true
   window_outbuilding:
     name: "Window for an outbuilding, 2-pane, with frame"
-    name_sv: "Fönster friggebod/förråd 2-glas, med karm"
+    name_sv: "Fönster förråd 2-glas, med karm"
     price_each: 1890
     source: "indicative (Byggmax/Bauhaus förrådsfönster 2026)"
     verify: true

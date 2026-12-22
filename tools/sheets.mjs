@@ -16,17 +16,18 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
+const VARIANTS = ['electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
   house('ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }),
   house('site-built trusses', (p) => { p.building.roof.structure = 'site_truss'; }),
   house('site-built trusses, raised heel', (p) => { p.building.roof.structure = 'site_truss'; p.building.roof.heel = 450; }),
+  house('factory trusses, raised heel', (p) => { p.building.roof.heel = 400; }),
   ['purlins', purlinHouse(1)],
   house('ridge along y', (p) => { p.building.roof.ridge = 'y'; }),
   ...[3, 7, 11].map((seed) => { const r = rng(seed); return [`generated ${seed}`, randomHouse(r)]; }),
-  ['attefallshus', project.attefallshus()],
+  ['annex', project.annex()],
   ['garage', project.garage()],
   ['extension', project.extension()],
   ['crawl space', project.crawlHouse()],
@@ -35,7 +36,8 @@ const CASES = [
   ['storey and a half with purlins', project.storeyAndHalfPurlins()],
   ['storey and a half, rafters on the floor', project.storeyAndHalfTie()],
   ['bungalow with a storage loft, Torsby', project.bungalowTorsby()],
-  ['shed', project.friggebod()],
+  ['bungalow with an insulated storage attic', (() => { const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, kind: 'warm' }; return p; })()],
+  ['shed', project.gardenShed()],
   // phase 10: the reference house with the points of its electrical plan (boxes and holes in the wall drawings)
   ['electrical', fromFloor(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/reference-house-electrical.json'), 'utf8')).buildings[0].floors[0], { buildUps: rules.buildUps }).project],
 ];
@@ -47,7 +49,7 @@ for (const [name, p] of CASES) {
   if (res.model.exception) { fails.push(`${name}: exception`); continue; }
   const set = drawingSet(res, rules, (x) => x, { date: '2026-01-01' });
   for (const s of set) fails.push(...s.problems.map((x) => `${name}: ${x}`));
-  const need = p.kind === 'house' ? ['A-01', 'A-02', 'A-03', 'A-04', 'D-01'] : ['A-01', 'A-02'];
+  const need = p.kind === 'house' ? ['A-01', 'A-02', 'A-03', 'A-04', 'A-05', 'A-06', 'K-01', 'D-01'] : ['A-01', 'A-02'];
   for (const id of need) if (!set.some((s) => s.id === id)) fails.push(`${name}: sheet ${id} missing`);
   const counts = readDxf(planDxf(res.model));
   if (!counts['POLYLINE:TIMBER'] || !counts['POLYLINE:OPENINGS']) fails.push(`${name}: DXF without timber or openings (${JSON.stringify(counts)})`);

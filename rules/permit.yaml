@@ -1,0 +1,64 @@
+# The building permit (bygglov) and the start notice (startbesked) of a house in Sweden: what the drawings show and what
+# goes with them. output/permitdoc.js makes the checklist from it. The municipality decides what it asks; its own
+# checklist and e-service go first.
+heights:
+  # the building height (byggnadshöjd) in the section: from the ground to where the facade meets a plane that leans 45°
+  # inwards and touches the roof; here from the finished ground at the house, the rule reckons from the mean ground
+  # level round the building
+  building_angle_deg: 45
+  source: "plan- och byggförordningen 1 kap. 3 § (practice; the paragraph itself not read 2026-12-22)"
+  verify: true
+boundary_mm: 4500                 # nearer to the boundary: a permit also for what is otherwise free, and the plan often forbids it
+parking: {length_mm: 5000, width_mm: 2500, cars: 2}      # Södertälje: at least 5 × 2.5 m a car
+path: {max_slope: 20}             # 1:20 from the parking to the door (Södertälje checklist)
+# the drawings of the application: sheet = the sheet of this app that shows it, null = made by someone else
+drawings:
+  - {id: site, sheet: "A-04", name: "Site plan (situationsplan) on the municipality's new-building map (nybyggnadskarta)", note: "order the map from the municipality and draw the house on it; the sheet gives the dimensions, the distances to the boundaries and the floor level"}
+  - {id: plan, sheet: "A-01", name: "Floor plans (planritning) 1:100", note: "rooms, furnishing, dimensions, entrance, section mark"}
+  - {id: facade, sheet: "A-02", name: "Elevations (fasadritningar) 1:100", note: "all sides, material and colour, existing and new ground"}
+  - {id: section, sheet: "A-03", name: "Section (sektionsritning)", note: "room height, building height, ridge height, roof pitch, levels"}
+  - {id: roof, sheet: "A-05", name: "Roof plan (takplan)", note: "material, gutters, hoods, roof safety"}
+  - {id: ground, sheet: "A-06", name: "Ground section (marksektion)", note: "existing and new ground from boundary to boundary"}
+  - {id: ka, sheet: null, name: "Notification of the certified inspection manager (kontrollansvarig, KA)", note: "form of the municipality, with the certificate of the KA"}
+# the technical consultation (tekniskt samråd) before the start notice
+technical:
+  - {id: control, sheet: doc, name: "Proposal for the inspection plan (kontrollplan)", note: "a draft is below; the KA completes and signs it"}
+  - {id: waste, sheet: doc, name: "Waste plan (rivnings- och avfallshantering)", note: "a draft is below"}
+  - {id: construction, sheet: "K", name: "Construction drawings", note: "the K and D sheets; the structural engineer (konstruktör) checks and signs them"}
+  - {id: calc, sheet: calc, name: "Structural calculations", note: "the calculation report of this app as a basis for the engineer"}
+  - {id: energy, sheet: energy, name: "Energy calculation", note: "the tab Energy; a certified expert or the KA checks it"}
+  - {id: ventilation, sheet: null, name: "Ventilation drawing", note: "by the ventilation contractor (OVK before use)"}
+  - {id: vvs, sheet: null, name: "Water, sewage and outer pipes (VA)", note: "by the plumbing contractor; connection permit of the municipality"}
+  - {id: ground2, sheet: null, name: "Geotechnical survey", note: "bearing capacity, frost, radon and ground water of the plot"}
+  - {id: fire, sheet: null, name: "Fire protection (brandskyddsbeskrivning)", note: "for a small house often a short text: escape windows, smoke alarms, distance to other buildings"}
+  - {id: warranty, sheet: null, name: "Completion guarantee (färdigställandeskydd)", note: "when a contractor builds for you; not always asked when you build yourself"}
+# the draft inspection plan: what is checked, how, against what
+control:
+  - {what: "Position and floor level of the house", who: "survey engineer (KA)", how: "setting-out and position check (utstakning, lägeskontroll)", against: "site plan A-04"}
+  - {what: "Ground, drainage and radon protection", who: "ground contractor", how: "visual, compaction, photographs", against: "geotechnical survey, D sheets"}
+  - {what: "Foundation: insulation, reinforcement, bolts", who: "builder", how: "visual before casting, photographs", against: "foundation plan, engineer's drawings"}
+  - {what: "Moisture in the concrete and the timber before closing", who: "builder", how: "measured, at most 18 % in the timber", against: "BBR 6:5 (moisture safety)"}
+  - {what: "Frame: dimensions, strength classes, headers, fixings", who: "builder", how: "visual, measured", against: "wall drawings, K sheets, calculation"}
+  - {what: "Roof structure: trusses or rafters, bracing, anchors", who: "builder, structural engineer", how: "visual, photographs", against: "K sheets, truss maker's drawings"}
+  - {what: "Wind barrier, vapour barrier and their joints", who: "builder", how: "visual before covering, airtightness test", against: "D sheets, energy calculation"}
+  - {what: "Insulation thickness", who: "builder", how: "measured, photographs", against: "D-01, energy calculation"}
+  - {what: "Wet rooms", who: "certified wet room company", how: "certificate (våtrumsintyg)", against: "BBR 6:5, the industry rules for wet rooms"}
+  - {what: "Electrical installation", who: "registered electrical company", how: "check before use, certificate", against: "Elsäkerhetsverket's regulations"}
+  - {what: "Ventilation", who: "certified inspector", how: "air flows measured (OVK, first inspection)", against: "ventilation drawing"}
+  - {what: "Accessibility of the entrance storey", who: "KA", how: "measured", against: "plan A-01, BFS 2024:12"}
+  - {what: "Fire: smoke alarms, escape windows, fireplace", who: "builder, chimney sweep", how: "visual, certificate", against: "fire protection description"}
+  - {what: "Roof safety and protection against falling", who: "builder", how: "visual", against: "roof plan, stair drawing"}
+waste:
+  - {what: "Timber and board", how: "sorted, re-use of formwork and offcuts, recycling centre"}
+  - {what: "Gypsum", how: "kept dry and sorted, recycling"}
+  - {what: "Insulation and plastic (EPS, membranes, packaging)", how: "sorted by material, recycling or combustible waste"}
+  - {what: "Metal", how: "scrap"}
+  - {what: "Paint, glue, sealant, batteries", how: "hazardous waste, handed in separately"}
+  - {what: "Excavated soil", how: "used on the plot or to an approved receiver"}
+source: "Södertälje kommun, Checklista nybyggnad av en- och tvåbostadshus (2024-04-19); Alingsås kommun, Checklista nybyggnation en- eller tvåbostadshus; Boverket, PBL kunskapsbanken: Tekniskt samråd (read 2026-12-22); the inspection and waste plans are practice"
+links:
+  - ["Södertälje: checklista nybyggnad", "https://www.sodertalje.se/globalassets/bo-och-bygga/bygglov/nya-checklistor/checklista_nybyggnad-av-en-tvabostadshus_2024.04.19.pdf"]
+  - ["Alingsås: checklista nybyggnation", "https://www.alingsas.se/wp-content/uploads/2020/03/Checklista-Nybyggnation-en-eller-tvabostadshus_rev1__e.pdf"]
+  - ["Boverket: tekniskt samråd", "https://www.boverket.se/sv/PBL-kunskapsbanken/lov--byggande/byggprocessen/tekniskt-samrad/"]
+  - ["Boverket: nya regler för bygglov", "https://www.boverket.se/sv/PBL-kunskapsbanken/lov--byggande/fragor-och-svar/"]
+verify: true

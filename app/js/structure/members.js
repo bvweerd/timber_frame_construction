@@ -6,7 +6,8 @@ import { beam } from './timber.js';
 import { lineLoad } from './loads.js';
 
 /**
- * Header over an opening. choice: auto (solid if a solid header passes, otherwise glulam) · solid · glulam · a section
+ * Header over an opening. choice: auto (solid made on site – 2, 3 or 4 plies – if one passes, otherwise glulam) · solid (made on site: 2, then
+ * 3 or 4 plies of 45 on edge, as many as fit in the layer) · glulam · a section
  * (`45x195` solid, `90x270` glulam) the user pinned.
  * For each section from small to large, 1 to max_jacks jack studs under each end are tried: the result is the smallest
  * section and, for it, the fewest jack studs that pass.
@@ -22,14 +23,16 @@ import { lineLoad } from './loads.js';
  */
 export function sizeHeader(o) {
   const { S, cat, choice, opening, wallDepth, ts } = o, H = S.header;
-  const solid = H.solid_depths.filter((h) => cat.findSection(`${ts}x${h}`, ['structural'])).map((h) => ({ kind: 'solid', width: 2 * ts, depth: h, section: `${ts}x${h}`, groups: ['structural'], cls: 'C24' }));
+  // solid: plies of 45 on edge nailed together – 2 (auto), and for a header made on site also 3 or 4 when they fit in the layer
+  const plies = (n) => H.solid_depths.filter((h) => cat.findSection(`${ts}x${h}`, ['structural'])).map((h) => ({ kind: 'solid', plies: n, width: n * ts, depth: h, section: `${ts}x${h}`, groups: ['structural'], cls: 'C24' }));
+  const solid = plies(2), solidAll = [solid, ...[3, 4].filter((n) => n <= H.max_plies && n * ts <= wallDepth).map(plies)].flat();
   const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w]) => w <= wallDepth);
   const best = Math.max(0, ...glulam.map(([w]) => w));
   const gl = glulam.filter(([w]) => w === best).sort((a, b) => a[1] - b[1]).map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
   // a section the user chose (a pin): only that one – when it fails it is an error, never replaced
   const fixed = !['auto', 'solid', 'glulam'].includes(choice);
   const anyGl = glulam.map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
-  const candidates = choice === 'solid' ? solid : choice === 'glulam' ? gl : fixed ? [...solid, ...anyGl].filter((c) => c.section === choice) : [...solid, ...gl];
+  const candidates = choice === 'solid' ? solidAll : choice === 'glulam' ? gl : fixed ? [...solid, ...anyGl].filter((c) => c.section === choice) : [...solidAll, ...gl];
   let last = null, tried = 0;
   for (const c of candidates) for (let jacks = o.minJacks ?? 1; jacks <= Math.max(H.max_jacks, o.minJacks ?? 1); jacks++) {
     tried++;
