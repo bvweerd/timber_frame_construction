@@ -2,15 +2,7 @@
 // can be hidden by role. The only output module that needs the DOM (a canvas); loaded by the UI only.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-const LAYERS = {
-  framing: (d) => d.kind === 'member' && !/^(Cladding|Corner board|Roof boarding|Fascia|Barge|Floor board)/.test(d.name),
-  cladding: (d) => /^(Cladding|Corner board|Fascia|Barge)/.test(d.name),
-  roof: (d) => /^(Roof boarding|Shingles|Drip edge)/.test(d.name),
-  floor: (d) => /^Floor board/.test(d.name),
-  other: () => true,
-};
-const layerOf = (d) => d.layer ?? Object.keys(LAYERS).find((k) => LAYERS[k](d));
+import { layerOf } from '../core/roles.js';   // the layer of a part: its own, else its role's (core/roles.js)
 
 export class Viewer {
   /** @param {HTMLElement} el */

@@ -3,6 +3,7 @@
 // dimensioned from the outside of the framing, and the cut list of one truss. For the jig on site and for the
 // structural engineer who checks the truss. SVG string with data-s (px per mm) for the sheets.
 import { esc } from './project2d.js';
+import { ROLE } from '../core/roles.js';
 
 /**
  * @param {any} T one entry of model.layout.trusses (sitetruss.js)
@@ -34,7 +35,7 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
     const far = m.poly.flatMap((p) => m.poly.map((q) => [p, q])).reduce((a, pq) => (Math.hypot(pq[0][0] - pq[1][0], pq[0][1] - pq[1][1]) > Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) ? pq : a));
     let ang = (Math.atan2(-(far[1][1] - far[0][1]), far[1][0] - far[0][0]) * 180) / Math.PI;
     if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-    out.push(`<text transform="translate(${X(cx).toFixed(1)},${Y(cz).toFixed(1)}) rotate(${ang.toFixed(1)})" y="${m.name === 'Truss bottom chord' ? 16 : -6}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="2.5">${sec(m.section)} · ${m.length}</text>`);
+    out.push(`<text transform="translate(${X(cx).toFixed(1)},${Y(cz).toFixed(1)}) rotate(${ang.toFixed(1)})" y="${m.role === ROLE.trussBottomChord ? 16 : -6}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="2.5">${sec(m.section)} · ${m.length}</text>`);
   });
   // node positions from the outside of the framing at the left eaves: bottom chord (third points), top (quarter points, ridge)
   const dims = (y, cs, below) => {

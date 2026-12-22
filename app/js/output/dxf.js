@@ -2,6 +2,7 @@
 // at the cut height as closed polylines on a layer per kind, the openings, the roof outline and the room names.
 // Units mm, x to the east, y to the north of the plan. Readable by any CAD program (LibreCAD, AutoCAD, DraftSight).
 import { cut, viewFrame } from './project2d.js';
+import { ROLE } from '../core/roles.js';
 
 const CUT = 1100;
 const LAYERS = { TIMBER: 30, GLULAM: 32, CLADDING: 42, SHEETS: 8, INSULATION: 2, MEMBRANE: 5, SLAB: 9, OPENINGS: 4, ROOF: 1, TEXT: 7 };
@@ -10,8 +11,8 @@ const LAYERS = { TIMBER: 30, GLULAM: 32, CLADDING: 42, SHEETS: 8, INSULATION: 2,
 function layerOf(d) {
   if (d.group === 'glulam') return 'GLULAM';
   if (d.layer === 'insulation') return 'INSULATION';
-  if (/vapour barrier/i.test(d.name)) return 'MEMBRANE';
-  if (d.layer === 'cladding' || d.group === 'battens' || /cladding/i.test(d.name)) return 'CLADDING';
+  if (d.role === ROLE.vapourBarrier) return 'MEMBRANE';
+  if (d.layer === 'cladding' || d.group === 'battens' || d.role === ROLE.claddingBoard || d.role === ROLE.cladding) return 'CLADDING';
   if (d.layer === 'sheets') return 'SHEETS';
   if (d.layer === 'floor') return 'SLAB';
   return 'TIMBER';

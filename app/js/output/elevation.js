@@ -4,11 +4,12 @@
 // vertical plane across the ridge, through as many openings as it can find, and shows what lies beyond it in grey.
 // SVG strings with data-s (px per mm) so the sheets can place them at a true scale.
 import { viewFrame, project, cut, bbox, esc } from './project2d.js';
+import { ROLE } from '../core/roles.js';
 
 const GROUND = 200;
 const BOARD = 95;     // cover width of a horizontal cladding board, for the hatch   // finished ground under the top of the slab (practice: ≥ 150–200)
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
-const SKIP = (d) => d.hardware || d.layer === 'insulation' || /vapour barrier/i.test(d.name);
+const SKIP = (d) => d.hardware || d.layer === 'insulation' || d.role === ROLE.vapourBarrier;
 
 /** Openings of the exterior walls that face the view, as 3D quads on the outside face of the cladding. */
 function openingQuads(model, F) {
@@ -75,7 +76,7 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
-  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${/cladding/i.test(x.d.name) && x.d.layer === 'cladding' ? `url(#clad-${dir})` : x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
+  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.role === ROLE.cladding && x.d.layer === 'cladding' ? `url(#clad-${dir})` : x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
     ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
   for (const a of all) out.push(a.svg);
   // ground: what lies under it is not seen
@@ -121,17 +122,17 @@ function roofLabels(out, L, items, X, Z, t) {
   const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
   const box = (x) => bbox([x.poly]);
   const label = (px, pz, tx, tz, text, anchor) => out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
-  const beam = items.find((x) => x.d.name === 'Ridge beam');
+  const beam = items.find((x) => x.d.role === ROLE.ridgeBeam);
   if (beam) { const [a, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Z(d) - 24, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
   // a rafter of the left slope: from its middle up and out over the roof
-  const rafters = items.filter((x) => x.d.name === 'Rafter').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
+  const rafters = items.filter((x) => x.d.role === ROLE.rafter).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0];
   if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} C24 c/c {s}', { sec: sec(f.rafter), s: f.spacing }), 'end'); }
   // a purlin of the left slope: its name to the left (when the purlins share one section)
-  const pq = (f.purlins ?? []).every((q) => q.section === f.purlins[0].section) ? f.purlins?.[0] : null, purlin = items.filter((x) => x.d.name === 'Purlin').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
+  const pq = (f.purlins ?? []).every((q) => q.section === f.purlins[0].section) ? f.purlins?.[0] : null, purlin = items.filter((x) => x.d.role === ROLE.purlin).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
   if (pq && purlin) label(X(purlin.b[0]), Z((purlin.b[1] + purlin.b[3]) / 2), X(purlin.b[0]) - 30, Z(purlin.b[1]) + 60, tv('Purlin limträ {sec} {cls}', { sec: sec(pq.section), cls: pq.cls }), 'end');
   // the studs or post under the beam
-  const post = items.filter((x) => /^(Post stud|Ridge post)$/.test(x.d.name)).map((x) => ({ x, b: box(x) })).sort((p, q) => q.b[3] - p.b[3])[0];
+  const post = items.filter((x) => x.d.role === ROLE.postStud || x.d.role === ROLE.ridgePost).map((x) => ({ x, b: box(x) })).sort((p, q) => q.b[3] - p.b[3])[0];
   if (post) { const mz = post.b[1] + (post.b[3] - post.b[1]) * 0.2; label(X(post.b[2]), Z(mz), X(post.b[2]) + 40, Z(mz) + 4, t('Studs under the ridge beam (K-01)'), 'start'); }
 }
 
@@ -151,7 +152,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   const things = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware || detail)];
   const cuts = things.filter((d) => !d.hardware).map((d) => clip({ d, poly: cut(d, F, c) })).filter(keep);
   // the detail: the nail plates and hangers on the faces of the members in the cut (within 60 mm of it)
-  if (detail) for (const d of things.filter((x) => x.hardware || /^Collar tie/.test(x.name))) { const q = project(d, F); if (q.poly.length && Math.abs(q.mid - c) < (d.hardware ? 60 : 120) && keep(q)) cuts.push({ d, poly: q.poly }); }
+  if (detail) for (const d of things.filter((x) => x.hardware || x.role === ROLE.collar)) { const q = project(d, F); if (q.poly.length && Math.abs(q.mid - c) < (d.hardware ? 60 : 120) && keep(q)) cuts.push({ d, poly: q.poly }); }
   const beyond = things.filter((d) => !SKIP(d) && !detail).map((d) => ({ d, ...project(d, F) })).filter((x) => keep(x) && x.near < c).sort((a, b) => a.mid - b.mid);
   if (!cuts.length) return '';
   const [x0, z0, x1, z1] = bbox([...cuts, ...beyond].map((x) => x.poly));
@@ -203,8 +204,8 @@ function clipBelow(poly, z) {
 
 /** The middle of the regular rafter (one with a collar, not a trimmer or a dormer rafter) nearest to c. */
 function pairPlace(model, F, c) {
-  const collars = model.parts.filter((d) => /^Collar tie/.test(d.name)).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
-  const rafters = model.parts.filter((d) => d.name === 'Rafter').map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
+  const collars = model.parts.filter((d) => d.role === ROLE.collar).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
+  const rafters = model.parts.filter((d) => d.role === ROLE.rafter).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
   const single = rafters.filter((r) => !rafters.some((q) => q !== r && Math.abs(q - r) < 60) && (!collars.length || collars.some((k) => Math.abs(k - r) < 60)));
   const list = single.length ? single : rafters;
   return list.length ? list.reduce((a, r) => (Math.abs(r - c) < Math.abs(a - c) ? r : a)) : c;
@@ -232,15 +233,15 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
   const box = (x) => bbox([x.poly]);
   const label = (px, pz, tx, tz, text, anchor) => out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
-  const of = (re) => cuts.filter((x) => re.test(x.d.name)).map((x) => ({ x, b: box(x) }));
-  const rafters = of(/^Rafter$/).sort((p, q) => p.b[0] - q.b[0]);
+  const of = (...roles) => cuts.filter((x) => roles.includes(x.d.role)).map((x) => ({ x, b: box(x) }));
+  const rafters = of(ROLE.rafter).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0], r2 = rafters.at(-1);
   if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing }), 'end'); }
-  const col = of(/^Collar tie/)[0];
+  const col = of(ROLE.collar)[0];
   if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) + 50, Z(col.b[1]) + 30, tv('Collar tie (hanbjälke) {sec}, {n} bolts M12 to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts }), 'start'); }
-  const joist = of(/^(Floor joist|Joist)/).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
+  const joist = of(ROLE.joist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
   if (joist) { const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72; label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + 40, Z(joist.b[1]) + (detail ? 70 : 34), t('Floor joist = the tie of the rafter pair (takes the thrust)'), 'start'); }
-  const plate = of(/nail plate/i).sort((p, q) => p.b[0] - q.b[0])[0];
+  const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
   if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nail plates on both faces at the heel'), 'end');
   if (!detail || !r || !r2) return;
   // the span between the rafter feet and the height of the ridge above the floor, the pitch

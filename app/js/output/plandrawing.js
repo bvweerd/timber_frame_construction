@@ -5,6 +5,10 @@
 // build-up and any plan the generators make. Returns SVG as a string.
 
 import { cut, viewFrame, esc } from './project2d.js';
+import { ROLE } from '../core/roles.js';
+
+/** Boards (cladding, corner, roof, barge and floor boards): drawn lighter than the framing in the cut. */
+const BOARDS = new Set([ROLE.claddingBoard, ROLE.cornerBoard, ROLE.roofBoarding, ROLE.bargeBoard, ROLE.floorBoard]);
 
 const CUT = 1100;   // mm above the top of the floor
 const TOP = viewFrame('top');
@@ -76,7 +80,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   for (const { d, poly } of layers) out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${d.colour}" fill-opacity="${d.layer === 'insulation' ? 0.35 : 0.8}" stroke="#8a8a8a" stroke-width="0.3"><title>${esc(t(d.name))}</title></polygon>`);
   // the cut parts, cladding lighter than framing
   for (const { d, poly } of cuts) {
-    const clad = /cladding|board|corner/i.test(d.group === 'boards' ? 'board' : d.name);
+    const clad = d.group === 'boards' || BOARDS.has(d.role);
     out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : model.cat.colour(d.group)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
   }
   // rooms: name and area of the room polygon (to the wall lines), under the cut parts

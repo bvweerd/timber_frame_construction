@@ -2,9 +2,16 @@
 // cropped to the dormer with a margin, the members named in a column beside the drawing (name, section, count).
 // Generic: it finds the dormers from their parts (origin rule:roof.dormer) and cuts and projects the model.
 import { viewFrame, project, cut, bbox, esc } from './project2d.js';
+import { ROLE } from '../core/roles.js';
 
 const IS = (d) => d.origin === 'rule:roof.dormer';
 const sec = (x) => String(x ?? '').replace('x', ' × ');
+/** Left off the view so the framing shows: the boards and sheets on the outside and the inside. */
+const LINING = new Set([ROLE.batten, ROLE.cavityBatten, ROLE.lining, ROLE.plasterboard, ROLE.ceiling]);
+const COVER = new Set([...LINING, ROLE.cladding, ROLE.claddingBoard, ROLE.cornerBoard, ROLE.fascia, ROLE.roofBoarding,
+  ROLE.roofCovering]);
+/** Named beside the drawing besides the dormer's own members: the floor header under it and the stair trimmers. */
+const NAMED = new Set([ROLE.dormerFloorHeader, ROLE.headerJoist]);
 
 /** The dormers of a model: per group of dormer parts its extent in plan and the side of the ridge it stands on. */
 export function dormersOf(model) {
@@ -45,7 +52,7 @@ function clipBox(poly, [xa, za, xb, zb]) {
 function callouts(out, items, X, Z, xr, ztop, t) {
   const kinds = [];
   for (const x of items) {
-    if (x.d.hardware || !x.d.section || !/rafter|header|stud|plate|joist|collar|trimmer|sill|cripple|lintel/i.test(x.d.name)) continue;
+    if (x.d.hardware || !x.d.section) continue;
     const key = `${x.d.name}|${x.d.section ?? ''}`;
     const k = kinds.find((y) => y.key === key);
     if (k) k.n++; else kinds.push({ key, x, n: 1 });
@@ -67,9 +74,9 @@ function callouts(out, items, X, Z, xr, ztop, t) {
  */
 export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section = false } = {}) {
   const L = model.layout, F = viewFrame(section ? D.cutDir : D.dir);
-  const things = [...model.parts, ...(model.shapes ?? [])].filter((d) => !(d.hardware && !section) && d.layer !== 'insulation' && !/vapour barrier/i.test(d.name));
+  const things = [...model.parts, ...(model.shapes ?? [])].filter((d) => !(d.hardware && !section) && d.layer !== 'insulation' && d.role !== ROLE.vapourBarrier);
   // the cut: through the dormer rafter nearest the middle (E and N look along +x and +y)
-  const dr = D.parts.filter((d) => d.name === 'Dormer rafter').map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
+  const dr = D.parts.filter((d) => d.role === ROLE.dormerRafter).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
   const c = dr.length ? dr.reduce((a, r) => (Math.abs(r - D.mid) < Math.abs(a - D.mid) ? r : a)) : D.mid;
   // the extent of the dormer in this view, with a margin of roof around it
   const own = D.parts.map((d) => project(d, F)).filter((x) => x.poly.length);
@@ -88,16 +95,16 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
   const names = { N: 'north', E: 'east', S: 'south', W: 'west' };
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(section ? t('Dormer: section through a dormer rafter') : t('Dormer: framing seen from outside'))} (${esc(t(`seen from the ${names[section ? D.cutDir : D.dir]}`))})</text>`);
   // the view: the framing only (the cladding and the roof covering left off, so the members show)
-  const shown = section ? items : items.filter((x) => !/cladding|boarding|sheet metal|fascia|corner board|roofing|covering|plasterboard|lining|ceiling|batten/i.test(x.d.name));
+  const shown = section ? items : items.filter((x) => !COVER.has(x.d.role));
   // the section: what lies beyond the cut in grey, for the context (the trimmers, the cheek, the window)
-  if (section) for (const x of things.filter((d) => !d.hardware && !/ceiling|plasterboard|lining|batten/i.test(d.name)).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length && x.near < c - 1 && x.near > D.lo - 700).sort((a, b) => a.mid - b.mid)) {
+  if (section) for (const x of things.filter((d) => !d.hardware && !LINING.has(d.role)).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length && x.near < c - 1 && x.near > D.lo - 700).sort((a, b) => a.mid - b.mid)) {
     const poly = clipBox(x.poly, box);
     if (poly.length) out.push(`<polygon points="${poly.map(P).join(' ')}" fill="#f1f1f1" stroke="#b5b5b5" stroke-width="0.3"/>`);
   }
   for (const x of shown) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="${section ? '#222' : '#4d4d4d'}" stroke-width="${section ? 0.6 : 0.35}"/>`);
   // the break lines where the drawing is cropped
   out.push(`<rect x="${X(x0).toFixed(1)}" y="${Z(z1).toFixed(1)}" width="${((x1 - x0) * s).toFixed(1)}" height="${((z1 - z0) * s).toFixed(1)}" fill="none" stroke="#888" stroke-width="0.5" stroke-dasharray="10 3 2 3"/>`);
-  callouts(out, shown.filter((x) => IS(x.d) || /dormer|växel/i.test(x.d.name) || (section && /^Rafter$|Floor joist/.test(x.d.name))), X, Z, x1, z1, t);
+  callouts(out, shown.filter((x) => IS(x.d) || NAMED.has(x.d.role) || (section && (x.d.role === ROLE.rafter || x.d.role === ROLE.joist))), X, Z, x1, z1, t);
   // the width of the dormer and its floor level
   if (!section) {
     const yd = Z(z0) + 22;

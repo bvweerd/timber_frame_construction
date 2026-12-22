@@ -2,6 +2,13 @@
 // thicknesses). SVG strings with data-s (px per mm) for the sheets.
 import { viewFrame, project, bbox, esc } from './project2d.js';
 import { resolveLayers } from '../core/buildups.js';
+import { ROLE, POSTS } from '../core/roles.js';
+
+/** What the roof framing plan shows: trusses, rafters, beams, posts (and their pads), collars, the dormer framing. */
+const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, ROLE.purlin, ROLE.ridgePost, ROLE.purlinPost,
+  ROLE.postStud, ROLE.postPad, ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussHeelPost,
+  ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
+  ROLE.cheekStud, ROLE.dormerFloorHeader]);
 
 const DEFAULT_PLOT = { width: 25000, depth: 32000, x: 0, y: 0 };
 
@@ -56,7 +63,7 @@ export function sitePlan(model, project, t = (x) => x, { s = 0.02 } = {}) {
 export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false } = {}) {
   const L = model.layout, F = viewFrame('top');
   // floor: true the crawl space, 'storey' the intermediate floor under an upper storey
-  const roofish = floor === 'storey' ? (d) => !d.hardware && String(d.origin ?? '').startsWith('rule:storey') : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || /^concrete pier|^foundation wall/i.test(d.name)) : (d) => /truss|rafter|ridge beam|purlin|post|tie|upper header|dormer/i.test(d.name) && !/^ceiling|stair|cladding|boarding|sheet metal|fascia|corner board|roof:/i.test(d.name) && !d.hardware;
+  const roofish = floor === 'storey' ? (d) => !d.hardware && String(d.origin ?? '').startsWith('rule:storey') : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => ROOF_PLAN.has(d.role) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
@@ -65,10 +72,10 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
   // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
-  const near = (x) => items.some((y) => y !== x && y.d.name === x.d.name && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
-  const kindOf = (x) => (x.d.name === 'Rafter' && near(x) ? t('Trimmer (doubled rafter)') : t(x.d.name));
+  const near = (x) => items.some((y) => y !== x && y.d.role === x.d.role && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
+  const kindOf = (x) => (x.d.role === ROLE.rafter && near(x) ? t('Trimmer (doubled rafter)') : t(x.d.name));
   const positions = [];
-  if (!floor && (L.roofFrame ?? []).some((f) => ['ridge_beam', 'rafter_tie'].includes(f.kind))) for (const x of items.filter((y) => !/post|^pad/i.test(y.d.name))) {
+  if (!floor && (L.roofFrame ?? []).some((f) => ['ridge_beam', 'rafter_tie'].includes(f.kind))) for (const x of items.filter((y) => !POSTS.has(y.d.role))) {
     const key = `${kindOf(x)}|${x.d.section ?? ''}`;
     let q = positions.find((y) => y.key === key);
     if (!q) positions.push((q = { key, name: kindOf(x), section: x.d.section, of: [] }));
@@ -90,7 +97,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   out.push(`<polygon points="${L.outline.map(P).join(' ')}" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>`);
   for (const x of items) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#5b4a2e" stroke-width="0.4"/>`);
   // spacing: positions of the bottom chords / rafters along the ridge from the first one
-  const chords = items.filter((x) => (floor ? /floor joist/i : /bottom chord|^rafter/i).test(x.d.name));
+  const chords = items.filter((x) => (floor ? [ROLE.joist] : [ROLE.trussBottomChord, ROLE.rafter]).includes(x.d.role));
   const span = (x) => { const [a, b, c, d] = bbox([x.poly]); return c - a > d - b ? 1 : 0; };   // the joists run along their longer side
   const along = floor === 'storey' ? (chords.length ? span(chords[0]) : 0) : floor ? (L.slab?.frame === 'y' ? 0 : 1) : (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
   const pos = [...new Set(chords.map((x) => Math.round(x.poly.reduce((a, p) => a + p[along], 0) / x.poly.length)))].sort((a, b) => a - b);
