@@ -47,7 +47,7 @@ function specifiers(src) {
 }
 
 for (const f of files) {
-  const raw = fs.readFileSync(f, 'utf8'), src = stripComments(raw), from = layerOf(f), deps = [];
+  const raw = fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n'), src = stripComments(raw), from = layerOf(f), deps = [];
   for (const [spec, at, how] of specifiers(src)) {
     const where = `${rel(f)}:${lineAt(src, at)}`;
     if (spec == null) { if (!DYNAMIC_COMPUTED.includes(from)) fails.push(`${where}: ${how} with a computed specifier (only in ${DYNAMIC_COMPUTED.join(', ')})`); continue; }
