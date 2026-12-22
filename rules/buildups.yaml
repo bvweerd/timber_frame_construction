@@ -59,6 +59,24 @@ wall_double_parallel:
     - {kind: sheet, material: gypsum, thickness: 13}
   u_estimate: 0.10
 
+wall_passive_360:
+  name: "Passive-house wall: 45 × 195 + 45 × 95 crossed + service cavity 45 × 70"
+  heated: true
+  # towards passive-house level (FEBY 18: walls U ≈ 0.10): the load-bearing studs 45 × 195, a horizontal insulation
+  # layer 45 × 95 crossed over them on the inside (breaks most of the timber paths) and a service cavity 45 × 70 inside
+  # the vapour barrier, so it stays whole – 360 mm of mineral wool, all of it stock studs and batts (practice:
+  # Svenskt Trä Träguiden "Ytterväggar", Isover "Passivhus i trä" build-ups, 2026-12-22)
+  layers:
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
+    - {kind: frame, role: loadbearing, stud: 45x195, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: frame, role: insulation, stud: 45x95, spacing: 600, insulation: mineral_wool, direction: horizontal}
+    - {kind: membrane, material: vapour_barrier_pe}
+    - {kind: frame, role: service, stud: 45x70, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: 0.10
+
 wall_unheated_95:
   name: "Unheated wall 45 × 95 with OSB inside (garage, outbuilding)"
   heated: false

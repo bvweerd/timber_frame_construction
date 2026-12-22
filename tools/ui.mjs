@@ -181,7 +181,7 @@ try {
   page.on('dialog', (d) => d.accept());
   // the variant templates (phase 9): each loads without errors or warnings and shows in 3D
   await page.click('.tabs button[data-tab="checks"]');
-  for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie']) {
+  for (const tpl of ['attefallshus', 'garage', 'extension', 'crawl', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'bungalow']) {
     if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
     await page.selectOption('#template', tpl);
     await page.waitForTimeout(500);
@@ -303,7 +303,9 @@ try {
     await lp.goto(`http://localhost:${port}/`);
     await lp.waitForLoadState('networkidle');
     const pics = await lp.$$eval('.gallery img', (l) => l.map((i) => /** @type {HTMLImageElement} */ (i).naturalWidth));
-    if (pics.length !== 8 || pics.some((w) => !w)) errors.push(`landing page: ${pics.filter((w) => w).length} of ${pics.length} pictures`);
+    // one picture per template of tools/gallery.mjs
+    const expected = fs.readFileSync(path.join(ROOT, 'tools/gallery.mjs'), 'utf8').match(/const TEMPLATES = \[([^\]]*)\]/)[1].split(',').length;
+    if (pics.length !== expected || pics.some((w) => !w)) errors.push(`landing page: ${pics.filter((w) => w).length} of ${pics.length} pictures`);
     await lp.screenshot({ path: path.join(out, 'landing.png'), fullPage: true });
     await lp.click('a[href="app/?template=garage"]');
     await lp.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? ''), null, { timeout: 20000 });

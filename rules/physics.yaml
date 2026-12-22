@@ -52,8 +52,14 @@ openings:
   window_house: {U: 1.0, g: 0.50, frame: 0.25}
   patio_door:   {U: 1.0, g: 0.50, frame: 0.20}
   door_house:   {U: 1.0, g: 0,    frame: 1.0}
+  # passive-house level products (an opening with product: window_passive …, catalog units): triple glazing with two
+  # low-e coatings, warm edge and an insulated frame – Swedish makers list U 0.7–0.8 for whole windows; FEBY 18
+  # (Sveriges Centrum för Nollenergihus) uses windows of about 0.8 for passive houses
+  window_passive:     {U: 0.8, g: 0.45, frame: 0.25}
+  patio_door_passive: {U: 0.8, g: 0.45, frame: 0.20}
+  door_passive:       {U: 0.8, g: 0,    frame: 1.0}
   shading: 0.7              # dirt, curtains, surroundings (practice for a monthly method)
-  source: "catalog/materials_se.yaml units (triple glazed, U ≈ 1.0); g of triple glazing 0.45–0.55 (window makers' data)"
+  source: "catalog/materials_se.yaml units (triple glazed, U ≈ 1.0; passive 0.8); g of triple glazing 0.45–0.55 (window makers' data); FEBY 18 (2026-12-22) for the passive level"
   verify: true
 
 climate:

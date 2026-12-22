@@ -66,6 +66,11 @@ imposed:
   # stairs in a dwelling: category A (EN 1991-1-1 table 6.2 with EKS 13: qk 2.0 kN/m², Qk 2.0 kN on 50 × 50 mm for
   # local effects, not together with qk – 6.2.1 (4))
   stairs: {q: 2.0, Q: 2.0, psi2: 0.3, duration: medium}
+  # a storage loft in a cold attic (vindsutrymme with at least 0.6 m free height): category A, qk 1.0 kN/m², Qk 1.5 kN
+  # (Boverket PBL kunskapsbanken "Nyttiga laster", tabell for category A, read 2026-12-22,
+  # https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/barformaga-stadga-bestandighet/laster/nyttiga-laster/);
+  # g: the floor chipboard 22 and the joists (0.15 kN/m², practice)
+  loft: {q: 1.0, Q: 1.5, g: 0.15, psi2: 0.3, duration: medium}
   # floor vibration (EN 1995-1-1 7.3.3, EKS 13): fundamental frequency at least 8 Hz (otherwise a special study)
   min_frequency_hz: 8
   source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); EKS 13 (BFS 2019:1) avdelning B; SS-EN 1995-1-1 7.3"

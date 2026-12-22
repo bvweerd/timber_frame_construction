@@ -17,6 +17,7 @@ import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
 import { SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
+import { buildLoft } from './loft.js';
 
 const TIMBER = '#d8b878';
 
@@ -449,6 +450,7 @@ export function buildRoof(h, R, members) {
   if (R.siteBuilt) Object.assign(out, { trussDrawings: R.siteDrawings ?? [], chord: Math.max(...[...R.site.values()].map((d) => d.hb)), trussSpacing: trussSpacing(h.rules.framing.roof, R.roof) });
   out.frame = h.strips.map((s) => frameSummary(h, R, s));
   for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} is not in an exposed gable of a roof with rafters on a ridge beam (wall ${o.wall}); a gable window needs a gable wall across the ridge and the ridge-beam roof.`, 'opening.gable');
+  if (R.roof.loft) buildLoft(h, R, out);
   ceiling(h, R, out);
   roofQuantities(h, R, out);
   return out;
@@ -750,7 +752,8 @@ function ceiling(h, R, out) {
         .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
       b.shape({ name: `Loose-fill insulation ${C.insulation_mm}`, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
     }
-    b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)`);
+    const under = out.loft ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
+    b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
     const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;

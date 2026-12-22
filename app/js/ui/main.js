@@ -4,7 +4,7 @@
 // the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, attefallshus, garage, extension, normalise, LIMITS, WALLS } from '../core/project.js';
+import { friggebod, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, attefallshus, garage, extension, bungalowTorsby, normalise, LIMITS, WALLS } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -51,8 +51,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, attefallshus, garage, extension, friggebod };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, attefallshus, garage, extension, friggebod };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['attefallshus', 'Attefallshus (30 m²)'], ['garage', 'Garage (attefall)'], ['extension', 'Extension against a house'], ['friggebod', 'Garden shed']];
 
 let project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
@@ -118,7 +118,8 @@ function form() {
     ${B.storeys?.length ? num('upperHeight', 'Upper wall height', B.storeys[0].wallHeight ?? B.wallHeight, { min: 600, max: 3000, step: 10 }, 'building.storeys.0.wallHeight') : ''}
     ${B.storeys?.length ? `<label title="${t('built on site: two stringers with treads of limfog, rise and going from the storey height; limträ stringers with the treads housed in routed grooves, as a joiner does it, or cut stringers of konstruktionsvirke 45 × 220 on stud walls; bought: a ready-made stair as an item')}">${t('Stairs')} <select data-path="building.stairs">${options([['site', 'built on site, housed treads (limträ)'], ['cut', 'built on site, cut stringers (konstruktionsvirke)'], ['bought', 'bought, ready to fit']], B.stairs ?? rules.framing.house.storey.stairs.kind)}</select></label>` : ''}
     ${B.storeys?.[0]?.stairs && (B.stairs ?? rules.framing.house.storey.stairs.kind) !== 'bought' ? stairTop(B.storeys[0].stairs) : ''}
-    <label title="${t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents')}">${t('Foundation')} <select data-path="building.foundation.kind">${options([['slab', 'slab on ground (platta på mark)'], ['crawl', 'crawl space (krypgrund)']], B.foundation?.kind ?? 'slab')}</select></label>`
+    <label title="${t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents')}">${t('Foundation')} <select data-path="building.foundation.kind">${options([['slab', 'slab on ground (platta på mark)'], ['crawl', 'crawl space (krypgrund)']], B.foundation?.kind ?? 'slab')}</select></label>
+    ${(B.foundation?.kind ?? 'slab') === 'slab' ? num('eps', 'EPS under the slab (mm)', B.foundation?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100 }, 'building.foundation.eps') : ''}`
     : `${num('length', 'Length (front)', B.length, LIMITS.length, 'building.length')}
     ${num('depth', 'Depth', B.depth, LIMITS.depth, 'building.depth')}
     ${num('wallHeight', 'Wall height', B.wallHeight, LIMITS.wallHeight, 'building.wallHeight')}`;
@@ -131,6 +132,8 @@ function form() {
     ${B.roof.structure === 'rafter_tie' ? `<label class="check" title="${t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation')}"><input type="checkbox" data-path="building.roof.collar" ${B.roof.collar ? 'checked' : ''}> ${t('Collar ties (hanbjälkar)')}</label>` : ''}
     ${B.roof.structure === 'rafter_tie' && B.roof.collar ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
     ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
+    ${(B.roof.structure ?? 'trusses') === 'trusses' || B.roof.structure === 'site_truss' ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
+    ${(B.roof.structure ?? 'trusses') === 'trusses' ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;
@@ -253,7 +256,7 @@ $('#form').addEventListener('change', (e) => {
   }
   if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
-  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
+  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar' || el.dataset.path === 'building.foundation.kind') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
   const drow = el.closest('tr[data-dm]');
   if (drow && el.dataset.dk) {
     const d = project.building.storeys[0].dormers[Number(/** @type {HTMLElement} */ (drow).dataset.dm)], keys = el.dataset.dk.split('.');

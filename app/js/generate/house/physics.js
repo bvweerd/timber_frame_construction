@@ -94,7 +94,7 @@ export function physics(h, roof, members) {
     elements.push({ name: `Wall ${w.id} (${dir})`, kind: 'wall', A, U: u.U, detail: `${w.bu.name}; timber ${layers.filter((l) => l.frac).map((l) => `${Math.round(l.frac * 100)} %`).join(' + ')}` });
     if (!buildUps.has(w.buId)) buildUps.set(w.buId, { name: w.bu.name, wall: w.id, element: 'wall', layers: calcLayers(PH, w.layers).layers, u, ventilated: w.layers.some((l) => l.kind === 'cavity' && l.ventilated), cladding: w.layers.some((l) => l.kind === 'cladding') });
     for (const o of opens) {
-      const id = o.kind === 'window' ? 'window_house' : o.width >= 1500 ? 'patio_door' : 'door_house', P = PH.openings[id];
+      const id = PH.openings[o.product] ? o.product : o.kind === 'window' ? 'window_house' : o.width >= 1500 ? 'patio_door' : 'door_house', P = PH.openings[id];   // a chosen product with its own values (window_passive …)
       const A0 = ((o.width - 20) * (o.height - 20)) / 1e6;
       windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g });
       elements.push({ name: `${o.kind === 'window' ? 'Window' : 'Door'} ${o.id} (${dir})`, kind: 'opening', A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
@@ -186,6 +186,14 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     if (roof.gable > 0 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: Math.max(0, roof.gable - gableWindows), U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
   }
   const u = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up });
+  // a storage loft (loft.js): the hatch is an element of its own, under the floor the loose-fill is a little thinner
+  const L = !vaulted && roof.loft;
+  if (L) {
+    const uL = uValue([{ ...layers[0], d: L.insulation - layers[1].d }, ...layers.slice(1)], { Rsi: S.Rsi.up, Rse: S.Rsi.up });
+    elements.push({ name: 'Ceiling under the storage loft floor', kind: 'roof', A: L.floor, U: uL.U, detail: `${Math.round(L.insulation)} mm loose-fill under the loft floor` });
+    elements.push({ name: 'Loft hatch', kind: 'roof', A: L.hatch.A, U: L.hatch.U, detail: 'insulated airtight loft ladder hatch (product data)' });
+    area = Math.max(0, area - L.floor - L.hatch.A);
+  }
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });
   buildUps.set('ceiling', { name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', element: 'roof', layers, u, ventilated: true, cladding: false, up: true });
   elements.push(groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }));

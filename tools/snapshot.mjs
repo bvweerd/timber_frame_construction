@@ -20,6 +20,7 @@ const CASES = [
   ['storey-and-a-half', project.storeyAndHalf()],
   ['storey-and-a-half-purlins', project.storeyAndHalfPurlins()],
   ['storey-and-a-half-tie', project.storeyAndHalfTie()],
+  ['bungalow-torsby', project.bungalowTorsby()],
   (() => { const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; return ['reference-house-site-truss', p]; })(),
   ['reference-house-purlins', purlinHouse(1)],
   (() => { const r = rng(7); let p; do p = randomHouse(r); while (p.building.walls.filter((w) => w.exterior).length !== 6); return ['generated-l-house', p]; })(),

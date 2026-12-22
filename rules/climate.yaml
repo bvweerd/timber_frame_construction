@@ -27,6 +27,13 @@ municipalities:
   - {name: Västerås,     sk: 2.0, vb: 24, fgeo: 1.0}
   - {name: Stockholm,    sk: 2.0, vb: 24, fgeo: 1.0}
   - {name: Uppsala,      sk: 2.0, vb: 24, fgeo: 1.0}
+  # Torsby (Värmland, 2026-12-22): sk 3.5 = the upper value of the range 2.5–3.5 given for the municipality in BKR 10
+  # (BFS 2006:11) tabell 1a, note b: "the upper value applies in higher terrain; in doubtful cases choose the highest"
+  # (https://rinfo.boverket.se/BFS1993-58/pdf/BFS2006-11.pdf); read the EKS snow map (figur C-2) for the plot – Torsby
+  # town lies low in Fryksdalen, the north of the municipality higher. vb 24 m/s as Karlstad and Falun (EKS map C-6).
+  # fgeo 1.2 for "Hagfors och Torsby" (BBR 9:2 table of BFS 2020:4 as reproduced by Rockwool, "Geografisk
+  # justeringsfaktor", https://www.rockwool.com/contentassets/487ecd0efe5546dc9fe144df877fa422/geografisk-justeringsfaktor.pdf)
+  - {name: Torsby,       sk: 3.5, vb: 24, fgeo: 1.2}
   - {name: Falun,        sk: 2.5, vb: 24, fgeo: 1.2}
   - {name: Gävle,        sk: 2.5, vb: 24, fgeo: 1.1}
   - {name: Sundsvall,    sk: 3.0, vb: 24, fgeo: 1.3}

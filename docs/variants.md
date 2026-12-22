@@ -11,6 +11,7 @@ practice or still to check).
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
 | House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump; four bedrooms upstairs |
 | House, storey and a half | 11.4 × 7.2 m, 82 + 82 m² | *1½-plansvilla*: the same ground floor; knee walls of 1200 mm, sloping ceiling, two bedrooms with gable windows |
+| Bungalow with a storage loft, Torsby | 13.2 × 8.8 m, 100 m² | *enplansvilla med förvaringsvind* towards passive-house level for Torsby (sk 3.5): walls 360 mm of wool, 600 mm loose-fill, 400 mm EPS, windows U 0.8, q50 0.3, FTX and an air/water heat pump; a storage floor over the trusses with a loft ladder from the hall; three bedrooms, accessible bathroom, laundry off the hall ([below](#bungalow-with-a-storage-loft-torsby)) |
 | Attefallshus | 5.9 × 4.8 m, 29.6 m² | a small house to live in: *byggnadsarea* ≤ 30 m², ridge ≤ 4.0 m (PBL 9:4 a) |
 | Garage (attefall) | 5.8 × 4.9 m | unheated (service class 2), walls 45 × 95, sectional door under a header by calculation |
 | Extension | 4.2 × 3.2 m | *attefallstillbyggnad* ≤ 15 m² against an existing wall (`existing: true`); energy by element U-values |
@@ -267,6 +268,105 @@ remove them.
   (A, B on one side, C, D on the other), their spans and posts; the section labels a purlin.
 - **Limits.** Purlins parallel to the ridge on a rectangular strip. A post on an upper storey needs a wall under it
   in the storey below (no column or floor beam yet). A purlin as solid timber is not offered yet.
+
+## Bungalow with a storage loft, Torsby
+
+Template *Bungalow with a storage loft, Torsby (passive level)* (`bungalowTorsby`, `?template=bungalow`, snapshot
+`bungalow-torsby`): a one-storey house (*enplansvilla*) of ± 100 m² with a storage loft (*vind*, Dutch *vliering*)
+for a plot in Torsby municipality (Värmland), built towards passive-house level. Values with their sources are in
+`rules/` (`verify: true` where they are still to check); the numbers below are what the app computes (2026-12-22).
+
+**Why a storage loft over trusses, not a storey and a half.** A *vind* is an unheated attic for storage, reached by a
+loft ladder; the house is one storey. The generators offer two ways to use the roof: the storey-and-a-half machinery
+(knee walls, a floor, a sloping ceiling under rafters on a ridge beam or rafters on the floor) and a cold attic over
+trusses. The first makes the roof space a heated storey – it counts in Atemp, needs a stair (BBR 8:232) instead of a
+loft ladder, and puts the insulation in the slope, where a passive-house level needs far deeper rafters than the
+45 × 220 the tie roof uses. The second keeps the passive-house logic simple: the thick insulation lies flat on the
+ceiling (600 mm of loose-fill is cheap there), the attic above stays cold and ventilated. So the template uses factory
+W trusses with a new **storage loft** (`roof.loft`, `generate/house/loft.js`):
+
+- **Where.** A W truss leaves one open space: the triangle between its two inner webs, which stand on the third points
+  of the bottom chord and meet at the ridge. The floor goes there, between the webs with `web_clear_mm` (60) to spare
+  at the height of the joists, over `bays` (4) whole truss bays beside the hatch – the joists in one stock length.
+  At 35° and 8.8 m span that is 4.8 × 2.3 m (11.1 m²) with 2.47 m free height under the ridge (Boverket's 0.6 m for an
+  attic one can use is met by far). A steeper roof gives more; the 27° of the reference house gives 1.6 m.
+- **Building it.** Risers (*påbyggnad*) 45 × 95…220 on edge on the bottom chord of each truss under the floor, the
+  deepest that keeps the floor at the top of the insulation, a nail plate on each face at the ends and the middle (the
+  riser stands on the 45 mm chord: no angle bracket has a seat); joists 45 × 220 along the ridge, truss to truss,
+  c/c 600, screwed down into the risers (8 × 280); 22 mm floor chipboard. The loose-fill is blown in afterwards and
+  runs on under the floor (585 of the 600 mm). The joists are checked by EN 1995-1-1 for a storage loft (qk 1.0 kN/m²,
+  Qk 1.5 kN, Boverket category A; 7 %, bearing on the risers governs).
+- **Hatch.** An insulated airtight loft ladder (*vindstrappa*, e.g. Fakro LWT 600 × 1200, U 0.51 W/m²K) in the
+  ceiling of the bay next to the floor, in the hall: noggins 45 × 145 between the bottom chords at the ends of the
+  hatch (angle brackets in the inner corners), a trimmer beside it, a hatch well (*sarg*) of OSB around it up to the
+  top of the insulation so the loose-fill stays back; the vapour barrier taped to the hatch frame. A hatch on a wall
+  below, or on a truss (it is drawn in the next bay), gives a warning.
+- **The truss maker** designs the bottom chords for the floor: the truss order says which trusses carry it, where,
+  and with which loads; the hatch bay is named too. A loft under rafters (the roof space is the heated room), over
+  site-built trusses (their gussets are sized without the floor) or on a plan with more than one roof strip is an
+  error for now.
+- **Energy.** The hatch is an element of its own (0.7 m², U 0.51), the ceiling under the floor has 585 mm.
+
+**Site: Torsby** (`rules/climate.yaml`): snow sk **3.5 kN/m²** – the upper value of the range 2.5–3.5 that BKR 10
+(BFS 2006:11, tabell 1a, note b: the upper value in higher terrain, in doubtful cases the highest) gives for the
+municipality; read the current EKS snow map (figur C-2) for the plot before ordering trusses. Wind vb **24 m/s**
+(EKS map C-6, as Karlstad and Falun), terrain III. *fgeo* **1.2** for Hagfors and Torsby (BBR 9:2, BFS 2020:4, as
+reproduced by Rockwool). The energy method of the app is BBR's: the heating need in the reference climate (Stockholm),
+the requirement normalised with fgeo; the local need is shown as need × fgeo – so no Torsby climate file is needed. The
+frost depth is not modelled: a slab on 400 mm EPS with an insulated edge is frost-protected in practice, the ground
+insulation outside the edge (*markisolering*) is the engineer's (open work).
+
+**Plan** (wall lines; the exterior line is the outside of the 45 × 195 frame, rooms inside the walls):
+
+```
+ north ┌─────w5──────┬────w6────┬────d1─────┬────w7─────┬─────────────┐
+       │             │ Laundry  │           │           │             │
+       │  Kitchen    │ + heat  d3   Hall   d4 Bathroom  │  Bedroom 3  w8
+       │  (open)     │ pump     │           │           │             │
+ y=700 │             └──────────┘           └───────────┴─────d5──┬───┤
+       w4      Living and kitchen        Hall / corridor        d8 Storage
+ y=−700│                         ┌──d6─────────────┬────d7───────┴───┤
+       │                         │  Bedroom 1      │   Bedroom 2      w9
+       │                         │                 │                  │
+ south └──────w1────────d2───────┴──────w2─────────┴──────w3──────────┘
+     x = −6600       −3100 −1000 −300    1250    3000   3650  5000   6600
+```
+
+| Room | Inside (m) | m² | |
+|---|---|---|---|
+| Living and kitchen | L-shaped: living 5.9 × 3.3, kitchen 3.1 × 3.3 and the 1.3 m band between, open to the hall | ± 36 | patio door 2400 and a window to the south, a window west, the kitchen window north |
+| Bedroom 1 / 2 | 3.20 × 3.28 / 3.18 × 3.28 | 10.5 / 10.4 | windows south (bedroom 2 also east) |
+| Bedroom 3 | 2.53 × 3.28 | 8.3 | window east |
+| Bathroom | 2.30 × 3.28 | 7.5 | accessible: free 1.7 × 1.9 m fits with WC, basin and shower; door 10M |
+| Laundry and heat pump (*tvätt/teknik*) | 2.00 × 3.28 | 6.6 | off the hall (door d3): washer and dryer side by side, sink, drying rack, the indoor unit of the heat pump and the FTX unit; the coordinator's 2.0 × 2.5 m or more (practice) |
+| Hall with corridor | 2.15 × 3.28 and a corridor 1.30 wide | ± 15 | front door north, the loft ladder in its ceiling |
+| Storage | 1.18 × 1.30 | 1.5 | at the end of the corridor |
+
+Interior doors 10M (1000 rough opening: a free passage over 0.8 m, BBR 3:143 for accessibility), storage 800. The
+main glazing faces south; north only the kitchen, the front door and two small windows. Every room check passes
+(bedrooms ≥ 7 m² and ≥ 2.4 m wide, daylight, doors, a room for the heat pump).
+
+**Build-ups and U-values** (computed, with the timber fraction from the generated framing):
+
+| Element | Build-up | U (W/m²K) |
+|---|---|---|
+| Exterior walls | `wall_passive_360`: cladding 22 · cavity 28 · wind barrier gypsum 9 · studs 45 × 195 c/c 600 + wool · 45 × 95 horizontal + wool · PE · service cavity 45 × 70 + wool · gypsum 13 | 0.120–0.136 (timber 14–26 % in the main frame, most on the south wall with its openings) |
+| Ceiling | 600 mm loose-fill (`roof.insulation`) over trusses c/c 1200, PE, battens, gypsum | 0.067 (0.069 under the loft floor) |
+| Loft hatch | Fakro LWT type | 0.51 |
+| Slab | 100 concrete on 400 mm EPS S100 (`foundation.eps`) | 0.079 (EN ISO 13370) |
+| Windows and doors | `window_passive`, `patio_door_passive`, `door_passive` | 0.8 |
+
+**Energy** (BBR 9:2 monthly method): Atemp 100 m², Aom 301 m², **Um 0.165** W/m²K (BBR ≤ 0.30), heating need
+3 240 kWh/year in the reference climate (3 880 in Torsby with fgeo 1.2), air/water heat pump (SCOP 2.7), FTX (80 %),
+q50 0.3: **EP_pet 43 kWh/m² Atemp** (BBR ≤ 95 for 90 < Atemp ≤ 130). Structure at sk 3.5: studs 34 % (bearing on the
+bottom plate), racking 95 % across the house (sliding on the anchor bolts), headers by calculation; the trusses by the
+truss maker (12 W trusses, span 8800, 35°). Indicative cost of what is generated: ± 617 000 kr.
+
+**Settings this template added** (all houses): *EPS under the slab* (`building.foundation.eps`, 200–500 in layers of
+100) and *Loose-fill on the ceiling* (`building.roof.insulation`, 300–800) in the form, through `core/buildups.js`
+`projectRules` (the defaults of rules/framing.yaml stay); an opening's `product` with values of its own in
+rules/physics.yaml (the passive windows and doors); the build-up `wall_passive_360`; *Storage loft with a loft ladder*
+under trusses. What is still missing: [open-work.md](open-work.md#2-structure-and-variants).
 
 ## Load-bearing interior walls
 

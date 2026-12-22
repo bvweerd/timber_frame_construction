@@ -5,6 +5,7 @@ import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { viewFrame, esc } from './project2d.js';
 import { sitePlan, roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
+import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
@@ -89,7 +90,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const against = (d) => (M.layout?.existing ?? []).some((w) => { const n = viewFrame(d, north).n; return -(n[0] * w.v[0] + n[1] * w.v[1]) > 0.9; });
   add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [d, i]).filter(([d]) => !against(d)).map(([d, i]) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
   if (house) {
-    const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(rules, M.layout?.slab, M.layout?.roofFrame), crawl = M.layout?.slab?.kind === 'crawl';
+    const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(projectRules(P, rules), M.layout?.slab, M.layout?.roofFrame), crawl = M.layout?.slab?.kind === 'crawl';
     const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? 'rafters with the floor as tie (sparrtak)' : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
     add('A-03', 'Section A–A', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
