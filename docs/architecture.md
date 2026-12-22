@@ -1,7 +1,9 @@
 # Architecture
 
 Plain ES modules, no build step, no framework; static files on GitHub Pages. Libraries through an import map:
-three.js from jsDelivr, js-yaml vendored in `app/vendor/`.
+three.js and js-yaml vendored in `app/vendor/` (`npm run check` compares them with `package.json`); pdf.js and
+Tesseract come from jsDelivr, only when a plan is imported. A project from outside (share link, file) goes through
+`core/sanitize.js`: no id, choice or key can hold markup; texts of the user are escaped where they are shown.
 
 ## Data flow
 
@@ -42,7 +44,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `drainage` (gutters, downpipes), `roofsafety` (roof ladder, snow guard), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `nailplates` (the nailing plates and their nails), `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
-| ui | `app/js/ui/` | the page (`main.js`), its form as an HTML string (`form.js`, pure), the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
+| ui | `app/js/ui/` | the page (`main.js`), the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
 functions over 150 lines.
@@ -60,6 +62,7 @@ functions over 150 lines.
 | `npm run reference` | the garden shed equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | the "may import" column of the table above for static `import`, `export … from` and `import()` (a computed `import()` only in `ui`), cycles, and the size of every function: at most 150 lines and 15 000 characters; the 10 largest are printed as a warning list, so the limits can come down as the code is split |
 | `npm run types` | TypeScript over the JSDoc (no build, nothing emitted): wrong fields, wrong arguments, unused imports and names (`tsconfig.types.json`) |
+| `npm run ui:panel` | Playwright, in CI: select an object in the plan, 3D, the list or a message and change it; drag, keyboard, invalid input, undo, save / open / share; en, sv and nl on a desktop and a phone, without overflow or serious axe-core faults |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
 | `npm run i18n` | the texts of the UI (literal `t('…')`, `data-t` in `index.html`, choice labels, the names in `rules/` and the part and member names of every template) against `app/i18n/sv.json` and `nl.json`: none missing, none unused, no lost `{placeholder}` |
 | `npm run gallery` | every template opened in the app by `?template=`, its 3D view cropped to the model and saved as `gallery/<template>.jpg` for the landing page (no errors in any) |
@@ -86,21 +89,25 @@ never replaced. The pin always stays in the project until the user removes it.
 vb and terrain from the project site, defaults and coefficients in `rules/structure.yaml` `wind`), then per
 load-bearing wall the worst stud (`structure/timber.js` `stud`: buckling about the strong axis with wind bending,
 eq. 6.23, and bearing on the bottom plate) and the post studs under a ridge beam, the racking of the house in both
-directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheathing, `racking`; sliding on the anchor
+directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheathing, `racking`; only sheets fixed to the
+load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 12 on
+the inside of the load-bearing studs, `projectBuildUps`; sliding on the anchor
 bolts, extra bolts proposed by calculation) and the uplift of the roof against the truss/rafter anchors (`anchors`).
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into
 the standalone calculation report (button *Calculation report*). Snow and wind per municipality come from
-`rules/climate.yaml` (EKS 13, `verify: true`); the project can override both.
+`rules/climate.yaml` (BFS 2024:6, `verify: true`): the highest zone covering at least 5 % of the municipality; `site.climate` warns below
+its lowest zone. The project can override both.
 
 ## Building physics (phase 7)
 
 `physics/thermal.js` (U-value by the combined method of SS-EN ISO 6946 over every path through the framed layers,
 slab on ground by SS-EN ISO 13370, Glaser by SS-EN ISO 13788) and `physics/energy.js` (monthly method of SS-EN ISO
-13790, EP_pet of BBR 9:2) are pure, layer 1 like `structure/`. `generate/house/physics.js` runs after the stability:
+13790, the primary energy number) are pure, layer 1 like `structure/`. `generate/house/physics.js` runs after the stability:
 per exterior wall the timber fraction of each framed layer from the generated members (studs, plates, headers,
 noggins), inside dimensions for Aom and Atemp, thermal bridges by length (`rules/physics.yaml` ψ), the ceiling (cold
 attic or sloping, with the gables above the wall plate) and the slab; then Um, the heating need in the reference
-climate (Stockholm; the BBR requirement is normalised by Fgeo, so the local need is shown as need × Fgeo), hot water
+climate (Stockholm; local need = need × Fgeo. `site.energyRules`: BFS 2026:9 takes the local need and a limit with Fgeo, BBR the
+reference need), hot water
 and fans by Sveby, EP_pet against the limit for Atemp, and the moisture checks of each build-up (vapour barrier in the
 warm third, a vapour-open outside, Glaser in January, a ventilated cavity behind cladding). Result: `model.physics`,
 shown in the Energy tab and the calculation report; messages `energy.*`, `moisture.*`. Heating system, ventilation,

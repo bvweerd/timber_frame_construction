@@ -63,10 +63,10 @@ function sizeBand(h, g, lines = []) {
       const L = span / n;
       for (const d of C.joist_depths) {
         const j = sizeMember({ ...common, candidates: [struct(d)], L, load: load(C.joist_spacing_mm), limit: S.deflection.joist, bearing: 45, support: n > 1 || fixed.length > 2 ? 'the beam' : 'the sill' });
-        const f = frequency(S, d, L, C.joist_spacing_mm, cat.density('structural'));
-        j.result.checks.push({ check: 'floor vibration: fundamental frequency', ref: 'EN 1995-1-1 7.3.3', value: f, limit: S.imposed.min_frequency_hz, u: S.imposed.min_frequency_hz / f, unit: 'Hz' });
+        const vib = vibration(S, d, L, C.joist_spacing_mm, cat.density('structural'));
+        j.result.checks.push(...vib);
         const fits = L + 90 <= cat.maxLengthOf('structural', `45x${d}`);
-        if (j.ok && f >= S.imposed.min_frequency_hz && fits) { pick = { n, L, joist: j, depth: d }; break; }
+        if (j.ok && vib.every((x) => x.u <= 1) && fits) { pick = { n, L, joist: j, depth: d }; break; }
       }
     }
     if (!pick) return { error: `no joist up to 45 × ${C.joist_depths.at(-1)} passes over ${Math.round(span)} mm in up to 6 bays` };
@@ -100,6 +100,20 @@ export function frequency(S, depth, L, spacing, density, g = S.dead_loads.floor)
   const E = S.timber.C24.E_0_mean * 1e6, I = (0.045 * (depth / 1000) ** 3) / 12 / (spacing / 1000);
   const m = (g * 1000) / 9.81 + (0.045 * depth / 1000 * density) / (spacing / 1000);
   return (Math.PI / (2 * (L / 1000) ** 2)) * Math.sqrt((E * I) / m);
+}
+
+/** Deflection (mm) of a joist under a 1 kN point load at midspan, shared with its neighbours (rules/structure.yaml, imposed.point). */
+export function pointDeflection(S, depth, L, spacing, E = S.timber.C24.E_0_mean, sheet = S.imposed.point) {
+  const EI = (E * 45 * depth ** 3) / 12, across = (sheet.sheet_E * sheet.sheet_t ** 3) / 12, beta = (EI / spacing / across) * (spacing / L) ** 4;
+  const kappa = beta <= 0.3 ? 0.4 + 2.9 * beta - 4.7 * beta * beta : Math.min(1, 0.8 + 0.2 * beta);
+  return (kappa * 1000 * L ** 3) / (48 * EI);
+}
+
+/** The vibration checks of a floor of joists: 8 Hz and 1.5 mm under 1 kN. @returns {any[]} checks for the result of the joist */
+export function vibration(S, depth, L, spacing, density, g = S.dead_loads.floor) {
+  const f = frequency(S, depth, L, spacing, density, g), w = pointDeflection(S, depth, L, spacing), f0 = S.imposed.min_frequency_hz, w0 = S.imposed.point.limit_mm;
+  return [{ check: 'floor vibration: fundamental frequency', ref: 'EN 1995-1-1 7.3.3', value: f, limit: f0, u: f0 / f, unit: 'Hz' },
+    { check: 'floor vibration: deflection under 1 kN', ref: 'EN 1995-1-1 7.3.3 (7.3), Svenskt Trä', value: w, limit: w0, u: w / w0, unit: 'mm' }];
 }
 
 /** @param {any} h house context */
@@ -195,8 +209,11 @@ function band(h, F, P, g, { zJ, zU }) {
       }
       const off = g.lines?.length ? Math.min(40, ...g.lines.map((x) => x.beam.width / 2 - 8)) : 40;
       for (const [over, cc, dir] of [[k > 0, c0 + off, 1], [k < g.n - 1, c1 - off, -1]]) {
-        if (over) b.screw({ pos: F.xy(a + 44, cc, zU + 35), dir: norm(F.xy(-0.35, 0, -0.94)), through: 37, receive: 200, penetration: 40, type: 'structural_screw_5', label: 'floor joist – beam (toe screw)' });
-        void dir;
+        // beside a foundation wall the beam ends in its pocket and the joist lies on the sill – where the sill ends (a reflex
+        // corner of the plan) there is nothing under the tip
+        const sup0 = k > 0 && dir > 0 ? c0 : c1, side = a + 17 < g.a0 + sill ? g.a0 : a + 17 > g.a1 - sill ? g.a1 : null;
+        const bears = side == null || !wallAt(P, side, sup0) || (wallAt(P, side, cc - 3) && wallAt(P, side, cc + 3));
+        if (over && bears) b.screw({ pos: F.xy(a + 44, cc, zU + 35), dir: norm(F.xy(-0.35, 0, -0.94)), through: 37, receive: 200, penetration: 40, type: 'structural_screw_5', label: 'floor joist – beam (toe screw)' });
       }
     }
   }

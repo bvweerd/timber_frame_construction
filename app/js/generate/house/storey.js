@@ -8,7 +8,7 @@
 // the walls below: their headers and studs are checked with it (lineLoads).
 import { sizeMember } from '../../structure/members.js';
 import { struct } from '../common.js';
-import { crawlFrame, bands, frequency } from './crawl.js';
+import { crawlFrame, bands, vibration } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { refOf } from './plan.js';
@@ -39,16 +39,16 @@ export function sizeFloor(h, hU) {
   const extBearing = Math.min(...h.walls.filter((x) => x.exterior).map((w) => refOf(w).t)) - 45;
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
   const options = C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d })));
-  // a band with its supports: every span must pass (strength, 8 Hz) and fit in a stock length
+  // a band with its supports: every span must pass (strength, vibration) and fit in a stock length
   const tryBand = (g, sup, { s, d }) => {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
     const inner = sup.slice(1, -1).map((c) => lines.find((l) => Math.abs(l.c - c) < 1)?.tw ?? 70);
     const bearing = Math.min(extBearing, ...inner.map((t) => t / 2 - 2));
     const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
-    const f = frequency(S, d, L, s, cat.density('structural'), g0);
-    j.result.checks.push({ check: 'floor vibration: fundamental frequency', ref: 'EN 1995-1-1 7.3.3', value: f, limit: S.imposed.min_frequency_hz, u: S.imposed.min_frequency_hz / f, unit: 'Hz' });
+    const vib = vibration(S, d, L, s, cat.density('structural'), g0);
+    j.result.checks.push(...vib);
     const fits = L + 90 <= cat.maxLengthOf('structural', `45x${d}`);
-    return { ok: j.ok && f >= S.imposed.min_frequency_hz && fits, joist: j, L, fits };
+    return { ok: j.ok && vib.every((x) => x.u <= 1) && fits, joist: j, L, fits };
   };
   const groups = bands(P).map((g) => {
     const across = lines.filter((l) => l.w.userLoadBearing !== false && l.c > g.c0 + 600 && l.c < g.c1 - 600 && l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1);
@@ -109,8 +109,8 @@ function stairsOf(h, hU, fl) {
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
   const W = Math.min(sa1 - sa0, sc1 - sc0), Lg = Math.max(sa1 - sa0, sc1 - sc0);
   const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
-  if (W < T.min_width_mm) b.message('warning', `Stairs opening ${Math.round(W)} mm wide: a stair in a dwelling needs a free width of at least ${T.min_width_mm} mm (BBR 8:232).`, 'storey.stairs');
-  if (Lg < need && s.shape !== 'quarter') b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${F.h.toFixed(0)}, going ${F.d}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BBR 8:232); lengthen it or plan a winding stair.`, 'storey.stairs');
+  if (W < T.min_width_mm) b.message('warning', `Stairs opening ${Math.round(W)} mm wide: a stair in a dwelling needs a free width of at least ${T.min_width_mm} mm (practice, former BBR 8:232).`, 'storey.stairs');
+  if (Lg < need && s.shape !== 'quarter') b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${F.h.toFixed(0)}, going ${F.d}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BFS 2024:9 2 kap. 25 §); lengthen it or plan a winding stair.`, 'storey.stairs');
   // headers (*växlar*) across the opening carry the tail joists; trimmers along it carry the headers (two point
   // loads, replaced by the uniform load with the same mid-span moment: on the safe side)
   const S = rules.structure, I = S.imposed.floor, common = { S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };

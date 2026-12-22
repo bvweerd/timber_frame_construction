@@ -11,13 +11,13 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 **What it does** (phases 1–11 of [docs/plan.md](docs/plan.md) done; next: [docs/open-work.md](docs/open-work.md)):
 
 - **Plan**: draw it in the editor, or import an image, a PDF or a home_electrical_plans project; one or two storeys.
-- **Structure**, every load-bearing member by calculation (EKS/Eurocode 5): slab on ground or crawl space; wall
+- **Structure**, every load-bearing member by calculation (BFS 2024:6/Eurocode 5): slab on ground or crawl space; wall
   frames with a service cavity or double framing; headers of solid timber or limträ; load-bearing interior walls;
   an intermediate floor; a roof on trusses, rafters on a limträ ridge beam (with purlins), rafters with the floor as
   tie or site-built trusses; a storage loft with a loft ladder over trusses; wind, racking, anchors.
 - **Stairs**: built on site – housed treads in limträ stringers or cut stringers on stud walls, straight or with a
   quarter landing – or bought.
-- **Physics**: U-values with the real timber fraction, thermal bridges, BBR 9:2 energy, moisture.
+- **Physics**: U-values with the real timber fraction, thermal bridges, energy by BFS 2026:9 (or the former BBR), moisture.
 - **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
   stair, build sequence) as PDF at true scale, DXF, cut list and cutting plan, a priced shopping list, a calculation
   report; electrical points checked against the framing ([docs/electrical.md](docs/electrical.md)).
@@ -40,6 +40,7 @@ npm install
 npm run check        # default + 300 random projects, then the layers
 npm run snapshot     # outputs unchanged
 npm run reference    # equal to Buildplans' tuinhuis (needs ../Buildplans)
+npm run ui:panel     # select and edit objects as a user: languages, phone, accessibility (in CI)
 npm run ui           # browser smoke test (also in sv and nl, the OCR import and the landing page)
 npm run i18n         # translations complete
 npm run gallery      # the pictures of the landing page

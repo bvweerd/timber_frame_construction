@@ -373,9 +373,9 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
   return members;
 }
 
-/** Screws from every member of a layer into the members of the layer it lies against, where they overlap. */
+/** Screws from every member of a layer into the members of the layer it lies against (or behind a sheet of outer.gap mm), where they overlap. */
 export function screwCrossings(A, inner, innerLayer, outer, label) {
-  const t = innerLayer.q - innerLayer.p, pen = Math.min(40, t), tipV = innerLayer.q - t - pen + 2;
+  const t = innerLayer.q - innerLayer.p + (outer.gap > 0.5 ? outer.gap : 0), pen = Math.min(40, innerLayer.q - innerLayer.p), tipV = innerLayer.q - t - pen + 2;
   for (const m of inner) for (const n of outer) {
     if (n.v0 != null && (tipV < n.v0 + 1 || tipV > n.v1 - 1)) continue;   // the member behind does not reach the tip
     const a = Math.max(m.u0, n.u0), c = Math.min(m.u1, n.u1), z0 = Math.max(m.z0, n.z0), z1 = Math.min(m.z1, n.z1);

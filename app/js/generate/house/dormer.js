@@ -67,7 +67,7 @@ export function dormerWalls(h, w, knee, ds, g) {
     const { d, win } = x, id = d.id, pitch = d.pitch ?? HD.pitch;
     const fh = d.frontHeight ?? Math.ceil((win.sill + win.height + HD.front_above_window_mm) / 10) * 10;
     const tD = Math.tan(rad(pitch)), xi = (board + fh) / (tan - tD);       // where the undersides of the two roofs meet
-    const sn = h.loads.snow.s, sD = snow(rules.structure, h.loads.sk, pitch).s;
+    const sn = h.loads.snow.s, sD = snow(rules.structure, h.loads.sk, pitch, true).s;
     const [p, q] = dir > 0 ? [x.aL + HW, x.aR - HW] : [x.aR - HW, x.aL + HW];
     // the front wall carries the dormer rafters: half their span and the overhang (snow on the low pitch counted by
     // the ratio of the snow loads, the dead load of the roof as on the main roof)
@@ -109,7 +109,7 @@ export function dormerGeometry(h, R, d, hD) {
 export function prepareDormers(h, R, push) {
   const { b, rules, loads } = h, S = rules.structure, HD = rules.framing.house_roof.dormer, info = R.tieInfo, fl = info.fl;
   for (const d of h.dormers ?? []) {
-    const sD = snow(S, loads.sk, d.pitch).s, cD = Math.cos(rad(d.pitch));
+    const sD = snow(S, loads.sk, d.pitch, true).s, cD = Math.cos(rad(d.pitch));
     if (d.pitch < R.HR.coverings[HD.covering].min_pitch) b.message('error', `Dormer ${d.id}: ${HD.covering.replace(/_/g, ' ')} needs a pitch of at least ${R.HR.coverings[HD.covering].min_pitch}° (product data); the dormer roof has ${d.pitch}°.`, 'roof.dormer');
     // the dormer rafters: from the top plate of the front wall to the upper header, as deep as the insulation needs
     const n = Math.max(2, Math.ceil((d.aR - d.aL) / info.spacing)), spD = (d.aR - d.aL) / n;

@@ -45,7 +45,7 @@ const DEF = {
   // shapes: foundations, layers, bought units
   pier: L.floor, slab: L.floor, footing: L.floor, thickenedStrip: L.floor, postPad: L.floor, foundationWall: L.floor,
   groundInsulation: L.floor, insulation: L.insulation, looseFill: L.insulation, windDeflector: L.insulation, floorSheet: L.sheets,
-  ceiling: L.sheets, plasterboard: L.sheets, windBarrier: L.sheets, windBarrierBoard: L.sheets,
+  ceiling: L.sheets, plasterboard: L.sheets, windBarrier: L.sheets, windBarrierBoard: L.sheets, bracingSheet: L.sheets,
   vapourBarrier: L.sheets, existing: L.existing, window: L.other, door: L.other, hardware: L.other,
 };
 

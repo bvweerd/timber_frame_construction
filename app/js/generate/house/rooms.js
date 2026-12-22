@@ -113,8 +113,8 @@ function freeCircle(lv, poly, band) {
  */
 function accessChecks(h, R, perLevel) {
   const { b, project } = h, home = perLevel.some(({ rooms }) => rooms.some((r) => (R.dwelling_types ?? []).includes(r.type)));
-  if (!home || project.heated === false || h.existing?.length || !R.door_free_passage_mm) return;
-  const law = 'BFS 2024:12', fritid = ' (not for a fritidshus, PBL 8:6)';
+  if (!home || project.settings?.holidayHome || project.heated === false || h.existing?.length || !R.door_free_passage_mm) return;
+  const law = 'BFS 2024:12', fritid = ' (not for a holiday home, fritidshus, PBL 8 kap. 6 §: set it under House)';
   perLevel.forEach(({ lv, rooms, opens, band, storey, k }) => {
     for (const r of rooms.filter((x) => (R.hall_types ?? []).includes(x.type))) {
       const name = `${r.name ?? r.id}${storey}`, f = freeFloor(lv, r.poly, band), d = freeCircle(lv, r.poly, band);
@@ -172,7 +172,7 @@ export function roomChecks(h) {
         if (l > R.max_aspect * s) b.message('warning', `Room ${name}: ${Math.round(l)} × ${Math.round(s)} mm is long and narrow – a room up to ${R.max_aspect} times as long as wide is easier to furnish (practice); move or add a wall.`, 'rooms.aspect');
       }
       if ((R.daylight_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.at.w.exterior !== false && (o.kind === 'window' || (o.kind === 'door' && o.width >= R.glazed_door_min_mm))))
-        b.message('warning', `Room ${name}: no window – a room where people stay more than for a moment needs direct daylight (BBR 6:322); add a window${k && lv.knee ? ' (in a gable or a dormer)' : ''}.`, 'rooms.daylight');
+        b.message('warning', `Room ${name}: no window – a room where people stay more than for a moment needs daylight and a view out (BFS 2024:8 4 kap. 1–2 §§; the window per room is practice from the former BBR); add a window${k && lv.knee ? ' (in a gable or a dormer)' : ''}.`, 'rooms.daylight');
       if ((R.door_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.kind === 'door'))
         b.message('warning', `Room ${name}: no door in its walls – a ${r.type} needs a door to reach it and to close it.`, 'rooms.door');
     }

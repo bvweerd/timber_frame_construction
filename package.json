@@ -9,6 +9,7 @@
     "reference": "node tools/reference.mjs",
     "layers": "node tools/layers.mjs",
     "ui": "node tools/ui.mjs",
+    "ui:panel": "node tools/ui-panel.mjs",
     "detect": "node tools/detect.mjs",
     "pins": "node tools/pins.mjs",
     "calc-check": "node tools/calc-check.mjs",
@@ -18,7 +19,10 @@
     "gallery": "node tools/gallery.mjs"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "js-yaml": "4.3.3",
+    "playwright": "1.66.1",
+    "three": "0.170.0",
     "typescript": "7.0.2"
   },
   "license": "UNLICENSED"

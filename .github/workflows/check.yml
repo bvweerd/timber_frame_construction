@@ -1,10 +1,11 @@
 # The checks of CLAUDE.md "Before every commit" that run without a browser: npm run check (feature checks, the random
 # sweep, calc-check, layers), npm run types, npm run snapshot, npm run reference (against a checkout of Buildplans) and npm run i18n.
-# The browser tools (ui, sheets, gallery) and detect stay local.
+# npm run ui:panel (a browser) runs here too; the other browser tools (ui, sheets, gallery) and detect stay local.
 name: check
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -15,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -25,12 +26,14 @@ jobs:
       - run: npm run types
       - run: npm run snapshot
       - run: npm run i18n
+      - run: npx playwright install --only-shell chromium
+      - run: npm run ui:panel
       # the reference test needs Buildplans next to this repository; if it cannot be checked out (private, renamed),
       # the step is skipped with a note and the reference test says "skipped"
       - name: Check out Buildplans for the reference test
         id: buildplans
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: bvweerd/Buildplans
           path: Buildplans

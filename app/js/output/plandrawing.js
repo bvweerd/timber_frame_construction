@@ -131,6 +131,12 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     const A = wallAxes[x.wall], vm = (x.v[0] + x.v[1]) / 2, c = [A.o[0] + x.u * A.u[0] + vm * A.v[0], A.o[1] + x.u * A.u[1] + vm * A.v[1]];
     out.push(`<rect x="${(X(c[0]) - 2.5).toFixed(1)}" y="${(Y(c[1]) - 2.5).toFixed(1)}" width="5" height="5" fill="${x.ok ? '#fff' : '#e74c3c'}" stroke="#c0392b" stroke-width="0.8"><title>${esc(x.id)} ${esc(t(x.type))} · ${Math.round(x.z)}</title></rect>`);
   }
+  // ceiling boxes of this storey: a circle with a cross; red where it hits a ceiling batten (dashed: the free place)
+  for (const x of (model.electrical?.ceiling ?? []).filter((x) => (x.storey ?? 0) === storey)) {
+    const [cx, cy] = [X(x.x), Y(x.y)].map((v) => +v.toFixed(1)), k = 2.5;
+    if (x.free) out.push(`<circle cx="${X(x.free[0]).toFixed(1)}" cy="${Y(x.free[1]).toFixed(1)}" r="4" fill="none" stroke="#c0392b" stroke-width="0.8" stroke-dasharray="2 1.5"/>`);
+    out.push(`<g class="ceiling-box" stroke="#c0392b" stroke-width="0.8"><title>${esc(x.id)} ${esc(t(x.type))}</title><circle cx="${cx}" cy="${cy}" r="4" fill="${x.ok ? '#fff' : '#e74c3c'}"/><path d="M ${cx - k},${cy - k} l ${2 * k},${2 * k} M ${cx - k},${cy + k} l ${2 * k},${-2 * k}"/></g>`);
+  }
   // dimension chains outside each wall: openings (first line) and the overall frame (second line)
   const dim = (a, b, off, labels) => {
     const n = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(...n) || 1, k = [(n[0] / l) * off, (n[1] / l) * off];

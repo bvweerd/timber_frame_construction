@@ -1,0 +1,162 @@
+// The panel of one selected object (wall, door or window, room, dormer, stairs opening): its fields as an HTML string
+// and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
+// (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
+import { find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea } from '../core/objects.js';
+import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
+import { esc } from '../output/svgkit.js';
+import { t } from './i18n.js';
+import { number, text, select, check, cards, more } from './fields.js';
+
+/**
+ * What an object panel needs besides the project. layout: the generated layout (automatic sizes), or null.
+ * @typedef {{ project: import('../types').Project, rules: any, headerChoices: string[], open: Set<string>, layout: any }} PanelContext
+ */
+
+const button = (act, label, cls = '') => `<button type="button" data-act="${act}" class="${cls}">${esc(label)}</button>`;
+const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['garage', 'Garage']];
+
+/** The panel of the selection, or null when the object is gone. @param {PanelContext} c @param {any} sel */
+export function objectHtml(c, sel) {
+  const f = find(c.project, sel);
+  if (!f) return null;
+  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields }[f.kind](c, f);
+  const place = placeOf(f, t, 1 + (c.project.building.storeys?.length ?? 0));
+  return `<div class="object" data-object="${f.kind}:${esc(f.id)}"><button type="button" class="back" data-act="close">← ${t('All settings')}</button>
+    <h2 tabindex="-1">${esc(nameOf(f, t))}</h2><p class="place">${esc(place)}</p>${body}</div>`;
+}
+
+/** Distances to both ends of the wall. */
+function gapFields(c, f) {
+  const g = gaps(c.project, c.rules, f);
+  if (!g) return '';
+  const names = endNames(g.wall);
+  return `<div class="pair">${number(t(names[0]), g.left, { step: 10, min: 0, 'data-f': 'left' }, g.wall.exterior ? { help: t('Seen from outside, along the framing of the wall.') } : {})}
+    ${number(t(names[1]), g.right, { step: 10, min: 0, 'data-f': 'right' })}</div>
+    <div class="actions">${button('centre', t('Centre on the wall'))}</div>`;
+}
+
+const wallChoice = (f, list) => list.map((w) => [w.id, `${nameOf({ kind: 'wall', id: w.id, obj: w, view: f.view }, t)} · ${w.id}`]);
+
+function openingFields(c, f) {
+  const o = f.obj, done = Object.values(c.layout?.openings ?? {}).flat().find((x) => x.id === o.id), door = o.kind === 'door';
+  const auto = (v) => (v == null ? t('auto') : `${t('auto')}: ${Math.round(v)}`);
+  const header = (k) => (k === 'glulam' ? 'limträ' : k === 'auto' || k === 'solid' ? k : `${k.startsWith('45x') ? '2 × ' : 'limträ '}${k.replace('x', '×')}`);
+  const gable = f.storey && !door && f.view.walls.find((w) => w.id === o.wall)?.exterior;
+  return `${number(t('Width'), o.width, { min: 400, max: 5000, step: 50, 'data-f': 'width' })}
+    ${number(t('Height'), o.height, { min: 300, max: 2700, step: 50, 'data-f': 'height', 'data-empty': true, placeholder: auto(done && done.z1 - done.z0) }, { help: t('Leave empty for the automatic value.') })}
+    ${door ? '' : number(t('Sill above the floor'), o.sill, { min: 0, max: 2400, step: 50, 'data-f': 'sill', 'data-empty': true, placeholder: auto(done?.z0) }, { help: t('Leave empty for the automatic value.') })}
+    ${gapFields(c, f)}
+    ${door ? select(t('Hinges'), [['left', 'left'], ['right', 'right']], o.hinge ?? 'left', { 'data-f': 'hinge' }, { help: t('The side the door hangs on, in the direction of the wall.') }) : ''}
+    ${more('opening-more', `${select(t('Kind'), [['door', 'door'], ['window', 'window']], o.kind, { 'data-f': 'kind' })}
+      ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
+      ${select(t('Header'), c.headerChoices.map((k) => [k, header(k)]), o.header ?? 'auto', { 'data-f': 'header' }, { help: t('auto: the smallest section that passes the calculation, solid timber before glulam') })}
+      ${done?.header?.section ? `<p class="small">${t('Chosen by the calculation')}: ${esc(`${done.header.plies ?? 1} × ${done.header.section.replace('x', ' × ')}`)}</p>` : ''}
+      ${gable ? check(t('In the gable, above the knee walls'), o.gable, { 'data-f': 'gable' }, { help: t('a window of the upper storey in the gable, above the knee walls; framed with the roof') }) : ''}`, c.open)}
+    <div class="actions">${button('duplicate', t('Duplicate'))}${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+function wallFields(c, f) {
+  const w = f.obj, L = Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])), now = c.layout?.loadBearing?.[w.id];
+  const auto = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`;
+  const side = (x) => t(x.axis ? (x.dir < 0 ? 'Free width in front of the wall' : 'Free width behind the wall') : x.dir < 0 ? 'Free width left of the wall' : 'Free width right of the wall');
+  const clear = clearances(c.project, c.rules, f), inWall = f.view.openings.filter((o) => o.wall === w.id);
+  const list = inWall.map((o) => `<li><button type="button" data-pick="opening:${esc(o.id)}"><span>${esc(nameOf({ kind: 'opening', id: o.id, obj: o, view: f.view }, t))}</span><span class="place">${esc(o.id)} · ${o.width} × ${o.height ?? t('auto')}</span></button></li>`).join('');
+  return `${f.view.fixed ? `<p class="small">${t('The size of the shed is in the settings of the whole building.')}</p>` : number(t('Length'), L, { min: 300, max: 30000, step: 10, 'data-f': 'length' }, { help: w.exterior ? t('Outside of the framing. The walls that join it move along.') : t('Between the lines of the walls it ends on. The walls that join it move along.') })}
+    ${clear.length ? `<div class="pair">${clear.map((x) => number(side(x), x.mm, { min: 0, step: 10, 'data-f': `clear-${x.key}` }, { help: t('From the face of this wall to the face of the nearest wall opposite; changing it moves this wall.') })).join('')}</div>` : ''}
+    ${w.exterior ? '' : select(t('Load-bearing'), [['', auto], ['yes', 'yes'], ['no', 'no']], w.loadBearing === true ? 'yes' : w.loadBearing === false ? 'no' : '', { 'data-f': 'loadBearing' }, { help: t('auto: the generators decide (a wall that carries the floor or a post becomes load-bearing); your choice is kept') })}
+    <h3>${t('Doors and windows')}</h3><ul class="objects">${list || `<li class="small">${t('None in this wall.')}</li>`}</ul>
+    <div class="actions">${button('add-window', t('+ window'))}${button('add-door', t('+ door'))}</div>
+    ${f.view.fixed ? '' : `<div class="actions">${button('delete', t('Delete wall with its openings'), 'danger')}</div>`}`;
+}
+
+function roomFields(c, f) {
+  return `${text(t('Name'), f.obj.name, { 'data-f': 'name' })}
+    ${select(t('Use'), ROOM_TYPES, f.obj.type ?? '', { 'data-f': 'type' }, { help: t('The use decides the checks (size, daylight, door width) and the furniture in the plan.') })}
+    <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>
+    <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+function dormerFields(c, f) {
+  const d = f.obj, D = c.rules.framing.house_roof.dormer, B = c.project.building, x = (B.roof.ridge ?? 'x') === 'x';
+  const eaves = f.view.walls.filter((w) => w.exterior && (x ? w.a[1] === w.b[1] : w.a[0] === w.b[0]));
+  return `${number(t('Width'), d.width ?? D.width_mm, { min: 1200, max: 6000, step: 100, 'data-f': 'width' }, { help: t('centre to centre of the cheeks') })}
+    ${gapFields(c, f)}
+    ${number(t('Window width'), d.window?.width ?? 1200, { min: 400, max: 3000, step: 100, 'data-f': 'window.width' })}
+    ${number(t('Window height'), d.window?.height ?? 1100, { min: 400, max: 2000, step: 100, 'data-f': 'window.height' })}
+    ${more('dormer-more', `${number(t('Sill above the floor'), d.window?.sill ?? 800, { min: 0, max: 1500, step: 50, 'data-f': 'window.sill' })}
+      ${number(t('Roof pitch (°)'), d.pitch ?? D.pitch, { min: c.rules.framing.house_roof.coverings[D.covering].min_pitch, max: 25, step: 1, 'data-f': 'pitch' }, { unit: '' })}
+      ${select(t('Wall'), wallChoice(f, eaves), d.wall, { 'data-f': 'wall' }, { cls: 'wide' })}`, c.open)}
+    <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+/** The stairs opening of the upper storey and the stair in it. */
+function stairsFields(c, f) {
+  const st = f.obj, B = c.project.building, kind = B.stairs ?? c.rules.framing.house.storey.stairs.kind, along = Math.abs(st.x1 - st.x0) >= Math.abs(st.y1 - st.y0);
+  const top = kind === 'bought' ? '' : select(t('Stair arrives at'), [['auto', 'auto'], ...(along ? [['x0', 'left end'], ['x1', 'right end']] : [['y0', 'front end'], ['y1', 'back end']])], st.top ?? 'auto', { 'data-path': 'building.storeys.0.stairs.top' }, { help: t('the end of the stairs opening where the stair arrives upstairs; the flight runs down from there along the opening') });
+  const shape = kind !== 'site' ? '' : cards(t('Stair shape'), [['straight', 'straight', 'straight'], ['quarter', 'quarter landing (kvartsvilplan)', 'quarter']], st.shape ?? 'straight', { 'data-path': 'building.storeys.0.stairs.shape' }, { help: t('straight: one flight along the opening; quarter landing: a square landing (vilplan) low down and a short flight turning 90°, for a hall too short for a straight stair') });
+  const turn = kind !== 'site' || st.shape !== 'quarter' ? '' : select(t('Turn'), [['auto', 'auto'], ['left', 'left'], ['right', 'right']], st.turn ?? 'auto', { 'data-path': 'building.storeys.0.stairs.turn' }, { help: t('auto: the turn with room in front of the bottom step and headroom over the landing') })
+    + select(t('Risers below the landing'), [['auto', 'auto'], ...[1, 2, 3, 4, 5, 6].map((k) => [String(k), String(k)])], st.landing ?? 'auto', { 'data-path': 'building.storeys.0.stairs.landing' }, { help: t('the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step') });
+  return `<div class="pair">${number(t('Size left – right'), st.x1 - st.x0, { min: 300, max: 8000, step: 10, 'data-f': 'sizeX' })}${number(t('Size front – back'), st.y1 - st.y0, { min: 300, max: 8000, step: 10, 'data-f': 'sizeY' })}</div>
+    ${shape}${top}${turn}
+    ${select(t('Stairs'), [['site', 'built on site, housed treads (limträ)'], ['cut', 'built on site, cut stringers (konstruktionsvirke)'], ['bought', 'bought, ready to fit']], kind, { 'data-path': 'building.stairs' }, { cls: 'wide', help: t('built on site: two stringers with treads of limfog, rise and going from the storey height; limträ stringers with the treads housed in routed grooves, as a joiner does it, or cut stringers of konstruktionsvirke 45 × 220 on stud walls; bought: a ready-made stair as an item') })}
+    <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+// ---------- edits ----------
+/** Set one field of the selected object. @param {any} c { project, rules } @param {any} sel @param {string} key @param {any} value */
+export function applyField(c, sel, key, value) {
+  const f = find(c.project, sel);
+  if (!f) return;
+  const o = f.obj;
+  if (key === 'left' || key === 'right') { setGap(c.project, c.rules, f, key, value); return; }
+  if (key === 'length') { setWallLength(f.view, o, value); return; }
+  if (key.startsWith('clear-')) { setClearance(c.project, c.rules, f, key.slice(6), value); return; }
+  if (key === 'loadBearing') { if (value) o.loadBearing = value === 'yes'; else delete o.loadBearing; return; }
+  if (key === 'sizeX' || key === 'sizeY') { const k = key === 'sizeX' ? 0 : 1, now = k ? o.y1 - o.y0 : o.x1 - o.x0; moveStairs(f.view, k ? [0, value - now] : [value - now, 0], 2); return; }
+  const at = key.split('.');
+  if (at.length > 1) o[at[0]] = { ...(o[at[0]] ?? {}), [at[1]]: value }; else o[key] = value;
+  if (key === 'kind' && value === 'door') { o.sill = null; delete o.gable; }
+  if (key === 'type' && !value) delete o.type;
+  o.pinned = true;
+}
+
+/**
+ * An action of the panel: delete, duplicate, centre, add a door or window to the wall. Returns the new selection.
+ * @param {any} c { project, rules } @param {any} sel @param {string} act
+ */
+export function applyAction(c, sel, act) {
+  const f = find(c.project, sel);
+  if (!f) return null;
+  if (act === 'delete') { if (f.kind === 'stairs') f.view.stairs = null; else deleteIds(f.view, [f.id]); return null; }
+  if (act === 'duplicate') return { kind: 'opening', id: duplicateOpening(f.view, f.obj).id };
+  if (act === 'centre') {
+    const g = gaps(c.project, c.rules, f);
+    if (g) setGap(c.project, c.rules, f, 'left', Math.round((g.left + g.right) / 2));
+    return sel;
+  }
+  if (act === 'add-window' || act === 'add-door') return addTo(f.view, f.obj, act.slice(4), c.project.kind === 'shed');
+  return sel;
+}
+
+/** The longest stretch of a wall without an opening: [from, to] along it. */
+function freeStretch(view, w) {
+  const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, taken = view.openings.filter((o) => o.wall === w.id).map((o) => [L / 2 + o.centre - o.width / 2, L / 2 + o.centre + o.width / 2]).sort((a, b) => a[0] - b[0]);
+  let at = 0, best = [0, 0];
+  for (const [a, b] of [...taken, [L, L]]) { if (a - at > best[1] - best[0]) best = [at, a]; at = Math.max(at, b); }
+  return { L, from: best[0], to: best[1] };
+}
+
+/** The exterior wall with the longest free stretch: where a new door or window goes when no wall is selected. */
+export function freeWall(view) {
+  const room = (w) => { const s = freeStretch(view, w); return s.to - s.from; };
+  return view.walls.filter((w) => w.exterior && !w.existing).sort((a, b) => room(b) - room(a))[0] ?? null;
+}
+
+/** A door or window in a wall, in the middle of its longest free stretch. */
+export function addTo(view, w, kind, shed = false) {
+  const { L, from, to } = freeStretch(view, w), s = (from + to) / 2 / L, p = [w.a[0] + (w.b[0] - w.a[0]) * s, w.a[1] + (w.b[1] - w.a[1]) * s];
+  const o = addOpening({ ...pick(view), walls: [w] }, kind, p, shed ? (kind === 'door' ? { width: 900, height: null } : { width: 700, height: 800 }) : {});
+  return o ? { kind: 'opening', id: o.id } : null;
+}
+const pick = (view) => ({ openings: view.openings, others: view.others });
+

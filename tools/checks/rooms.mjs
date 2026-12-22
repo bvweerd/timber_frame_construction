@@ -12,7 +12,7 @@ export const checks = [
         ['a narrow bedroom', 'rooms.width', (p, U) => { const j = U.walls.find((w) => w.id === 'j1'); j.a = [-3500, -3600]; j.b = [-3500, 3600]; for (const r of U.rooms) r.poly = r.poly.map(([x, y]) => [x === -2450 ? -3500 : x, y]); }],
         ['a bedroom without a window', 'rooms.daylight', (p, U) => { U.openings = U.openings.filter((o) => o.id !== 'w15'); }],
         ['a bedroom without a door', 'rooms.door', (p, U) => { U.openings = U.openings.filter((o) => o.id !== 'd15'); }],
-        ['a laundry 1 m deep', 'rooms.laundry', (p) => { const B = p.building, i4 = B.walls.find((w) => w.id === 'i4'); i4.a = [2950, -1000]; i4.b = [5700, -1000]; for (const r of B.rooms) r.poly = r.poly.map(([x, y]) => [x, y === -1570 ? -1000 : y]); }],
+        ['a laundry 1 m deep', 'rooms.laundry', (p) => { const B = p.building, i4 = B.walls.find((w) => w.id === 'i4'); i4.a = [2935, -1000]; i4.b = [5700, -1000]; for (const r of B.rooms) r.poly = r.poly.map(([x, y]) => [x, y === -1555 ? -1000 : y]); }],
         ['a laundry reached from the living room', 'rooms.laundryReach', (p) => { const B = p.building; B.openings = B.openings.filter((o) => o.id !== 'd6'); B.openings.push({ id: 'd6', wall: 'i1', kind: 'door', centre: 4300, width: 900, height: 2100, header: 'auto', hinge: 'left' }); }],
         ['a heat pump without a laundry', 'rooms.heatPump', (p) => { for (const r of [...p.building.rooms, ...(p.building.storeys?.[0].rooms ?? [])]) if (/laundry|storage/.test(r.type)) r.type = 'closet'; }],
       ];
@@ -34,6 +34,7 @@ export const checks = [
       const p8 = project.twoStorey(); p8.building.storeys[0].openings.find((o) => o.id === 'd15').width = 800;
       if (run(p8, cat, rules).model.messages.some((m) => m.code === 'rooms.doorWidth' && /upper storey/.test(m.text))) fail('rooms: an 8M door on the upper storey is reported (only the entrance storey needs the free passage, BFS 2024:12 2 kap. 12 §)');
       if (ref((p, B) => { p.heated = false; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: an unheated building is asked for an accessible bathroom');
+      if (ref((p, B) => { p.settings.holidayHome = true; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: a holiday home is asked for an accessible bathroom');
       if (codes((p) => { p.building.rooms.find((r) => r.type === 'bathroom').type = 'laundry'; }).filter((c) => c === 'rooms.bathroomEntrance').length !== 1) fail('rooms: a two-storey home with its only bathroom upstairs is not reported once (rooms.bathroomEntrance)');
       for (const t of ['referenceHouse', 'annex', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'bungalowTorsby']) {
         const m = run(project[t](), cat, rules).model.messages.filter((x) => /^rooms\./.test(x.code) && !(PENDING[t] ?? []).includes(x.code));

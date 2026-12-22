@@ -1,4 +1,4 @@
-// The insulation at the eaves and the junction details (docs/variants.md, The eaves of every truss roof, Details).
+// The insulation at the eaves and the junction details (docs/variants.md, Site-built trusses).
 import { cat, rules, project, run } from './shared.mjs';
 import { detailDrawings } from '../../app/js/output/details.js';
 import { bbox, cut } from '../../app/js/output/project2d.js';

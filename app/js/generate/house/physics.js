@@ -1,12 +1,12 @@
 // Building physics of a heated house (phase 7, docs/plan.md §8): U-values of the exterior walls (timber fraction from
 // the generated framing), the ceiling and the slab; thermal bridges; the average Um and the primary energy number
-// EP_pet of BBR 9:2 by the monthly method; moisture checks of every build-up (vapour barrier in the warm third, a
+// the primary energy number of BFS 2026:9 or BBR 9:2 by the monthly method; moisture checks of every build-up (vapour barrier in the warm third, a
 // vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
 // energy.* and moisture.*.
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
-import { windowHeight } from '../common.js';
+import { windowHeight, municipalityOf } from '../common.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -77,7 +77,7 @@ export function physics(h, roof, members) {
   const lo = Math.min(0, ...ext.flatMap((w) => w.layers.map((l) => l.p)));
   const G = insideGeometry(h, hi);
   const perimIn = [...G.len.values()].reduce((s, x) => s + x, 0), perim = ext.reduce((s, w) => s + w.len, 0);
-  // every storey has the same outline: Atemp per storey times the storeys (stairs openings count, BBR 1:6)
+  // every storey has the same outline: Atemp per storey times the storeys (stairs openings count, BFS 2026:9 1 kap. 5 §)
   const levels = h.levels ?? [h], Afloor = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6, Atemp = Afloor * levels.length;
   const elements = [], bridges = [], buildUps = new Map(), windows = [];
   // exterior walls of every storey: per wall its U with the timber fraction of its own framing, minus the openings;
@@ -123,7 +123,7 @@ export function physics(h, roof, members) {
   if (roof?.warm && h.coldAlt) {
     const quiet = { ...h, b: { infoLine() {}, message() {} } }, alt = energy(quiet, PH, { Atemp, elements: [...elements.filter((e) => !e.warm), ...h.coldAlt], bridges, windows, site });
     const W = roof.warm, d = result.need.total - alt.need.total;
-    b.message('info', `Energy: the insulated storage attic puts ${(W.slope + W.collar + W.gable).toFixed(1)} m² of envelope (slope, ceiling under the collars, gables) in place of ${h.coldAlt[0].A.toFixed(1)} m² of ceiling under a cold attic: heating need ${Math.round(result.need.total)} kWh/year against ${Math.round(alt.need.total)} with the cold storage loft (${d >= 0 ? '+' : ''}${Math.round(d)}), EP ${result.EP.toFixed(1)} against ${alt.EP.toFixed(1)} kWh/m² Atemp, Um ${result.Um.toFixed(3)} against ${alt.Um.toFixed(3)}. The attic is not heated and not in Atemp (BBR 1:6: a space not meant to be heated above 10 °C).`, 'energy.warmAttic');
+    b.message('info', `Energy: the insulated storage attic puts ${(W.slope + W.collar + W.gable).toFixed(1)} m² of envelope (slope, ceiling under the collars, gables) in place of ${h.coldAlt[0].A.toFixed(1)} m² of ceiling under a cold attic: heating need ${Math.round(result.need.total)} kWh/year against ${Math.round(alt.need.total)} with the cold storage loft (${d >= 0 ? '+' : ''}${Math.round(d)}), EP ${result.EP.toFixed(1)} against ${alt.EP.toFixed(1)} kWh/m² Atemp, Um ${result.Um.toFixed(3)} against ${alt.Um.toFixed(3)}. The attic is not heated and not in Atemp (BFS 2026:9 1 kap. 5 §: a space not meant to be heated above 10 °C).`, 'energy.warmAttic');
     b.infoLine('Storage attic, energy', `heating need ${Math.round(result.need.total)} kWh/year (cold storage loft: ${Math.round(alt.need.total)}), EP ${result.EP.toFixed(1)} (${alt.EP.toFixed(1)}) kWh/m² Atemp`);
   }
   moisture(h, PH, buildUps);
@@ -172,12 +172,12 @@ function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
   return { name: 'Floor over the crawl space', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, ground Ug ${c.Ug.toFixed(3)} + Ux ${c.Ux.toFixed(3)} (EN ISO 13370 9.3)` };
 }
 
-/** An extension: every element against its U-value of BBR 9:92 (the house keeps its own energy balance). */
+/** An extension: every element against its U-value of the energy rules (the house keeps its own energy balance). */
 function extensionCheck(h, X, elements) {
   const { b } = h;
   const kindOf = (e) => (e.kind === 'opening' ? e.opening : e.kind);
   let worst = 0;
-  // a part of an element (the eaves strip of the ceiling) counts in the area-weighted U of its element, as BBR does
+  // a part of an element (the eaves strip of the ceiling) counts in the area-weighted U of its element, as the rules do
   const parts = (e) => elements.filter((x) => x.of === e.name), Uof = (e) => { const all = [e, ...parts(e)], A = all.reduce((a, x) => a + x.A, 0); return A > 0 ? all.reduce((a, x) => a + x.A * x.U, 0) / A : e.U; };
   for (const e of elements) {
     const lim = X[kindOf(e)];
@@ -240,9 +240,9 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
   elements.push(groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }));
 }
 
-/** Um, the monthly heating need in the reference climate and EP_pet against BBR 9:2. */
+/** Um, the monthly heating need in the reference climate and the primary energy number against the chosen energy rules. */
 function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
-  const { b } = h, U = PH.usage, V = PH.ventilation, Bb = PH.bbr, Cl = PH.climate;
+  const { b } = h, U = PH.usage, V = PH.ventilation, Cl = PH.climate, ruleId = PH.energy_rules[site.energyRules] ? site.energyRules : PH.energy_rules.default, Bb = PH.energy_rules[ruleId];
   const Aom = elements.reduce((s, e) => s + e.A, 0);
   const HT = elements.reduce((s, e) => s + e.A * e.U, 0) + bridges.reduce((s, x) => s + x.l * x.psi, 0);
   const Um = HT / Aom;
@@ -251,24 +251,33 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   if (hs.ventilation && hs.ventilation !== ventId) b.message('warning', `Energy: ${hs.name} works on the exhaust air; with ${vs.name.toLowerCase()} it has no heat source – choose another heating system or exhaust ventilation.`, 'energy.system');
   const q = V.min_flow * Atemp, q50 = site.q50 ?? PH.airtightness.q50_default, qInf = q50 * Aom * PH.airtightness.shield;
   const HV = RHO_C * (q * (1 - vs.recovery) + qInf);
-  const internal = (U.household_electricity * U.household_heat_share * Atemp * 1000) / 8760 + U.persons_per_m2 * Atemp * U.person_W * (U.presence_h / 24);
+  const internal = Bb.internal != null ? Bb.internal * Atemp : (U.household_electricity * U.household_heat_share * Atemp * 1000) / 8760 + U.persons_per_m2 * Atemp * U.person_W * (U.presence_h / 24);
   const solar = Cl.days.map((_, m) => windows.reduce((s, w) => s + w.glass * w.g * PH.openings.shading * Cl.solar[w.dir][m], 0));
   const need = heatingNeed({ H: HT + HV, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp });
-  const muni = (h.rules.climate?.municipalities ?? []).find((m) => m.name === site.municipality), fgeo = muni?.fgeo ?? 1;
+  const muni = municipalityOf(h.rules, site), fgeo = muni?.fgeo ?? 1;
   const dhw = U.hot_water * Atemp, fan = (vs.sfp * (q / 1000) * 8760);
-  const pe = primaryEnergy({ heatRef: need.total, dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
-  if (h.existing?.length && Bb.extension) return { ...extensionCheck(h, Bb.extension, elements), Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, limit: null, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
-  // a small dwelling (BBR 9:4) has no EP requirement, only a slightly higher Um
-  const small = Bb.small && Atemp <= Bb.small.max_atemp;
-  const limit = small ? null : epLimit(Bb.ep_limits, Atemp), umMax = small ? Bb.small.um_max : Bb.um_max;
-  const ref = small ? Bb.small.ref : 'BBR 9:2 (BFS 2020:4)';
-  b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp (${limit == null ? `no limit, Atemp ≤ ${Bb.small.max_atemp} m²` : `BBR ≤ ${limit}`}), Um ${Um.toFixed(3)} W/m²K (≤ ${umMax}); ${hs.name}, ${vs.name}`);
+  // BFS 2026:9 looks at the energy at the site, BBR at the reference climate (rules/physics.yaml energy_rules)
+  const local = ruleId !== 'bbr', pe = primaryEnergy({ heat: need.total * (local ? fgeo : 1), dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
+  const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+  if (h.existing?.length && Bb.extension) return { ...out, ...extensionCheck(h, Bb.extension, elements), limit: null };
+  const exempt = Bb.exempt_below != null && Atemp < Bb.exempt_below, small = Bb.small && Atemp <= Bb.small.max_atemp;
+  if (exempt) {
+    b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp, Um ${Um.toFixed(3)} W/m²K; no requirement below ${Bb.exempt_below} m² Atemp (${Bb.ref}); ${hs.name}, ${vs.name}`);
+    b.message('info', `Energy: ${Bb.ref} does not apply below ${Bb.exempt_below} m² Atemp (1 kap. 3 §): Um ${Um.toFixed(3)} W/m²K and ${pe.EP.toFixed(0)} kWh/m² per year are for your own information.`, 'energy.ep');
+    return { ...out, limit: null, umMax: null, ref: `${Bb.ref} 1 kap. 3 §` };
+  }
+  const limit = small ? null : epLimit(Bb.ep_limits, Atemp, fgeo), umMax = small ? Bb.small.um_max : Bb.um_max[(h.levels ?? [h]).length > 1 ? 'more' : 'one'];
+  const ref = small ? Bb.small.ref : Bb.ref, lim = limit == null ? '' : limit.toFixed(0);
+  b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp (${limit == null ? `no limit, Atemp ≤ ${Bb.small.max_atemp} m²` : `≤ ${lim}, ${Bb.ref}`}), Um ${Um.toFixed(3)} W/m²K (≤ ${umMax}); ${hs.name}, ${vs.name}`);
   if (Um > umMax) b.message('warning', `Energy: Um ${Um.toFixed(3)} W/m²K is above ${umMax} (${ref}) – more insulation, better windows or fewer thermal bridges.`, 'energy.um');
   else b.message('info', `Energy: Um ${Um.toFixed(3)} W/m²K, checked against ≤ ${umMax} (${ref}).`, 'energy.um');
+  const where = local ? `at the site (Fgeo ${fgeo}${muni ? '' : ', no municipality chosen'})` : `in the reference climate (${Cl.name})`;
   if (limit == null) b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year; a dwelling of at most ${Bb.small.max_atemp} m² Atemp has no EP requirement, only Um (${ref}).`, 'energy.ep');
-  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year is above ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(0)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
-  else b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year, checked against ≤ ${limit} (${ref}, Atemp ${Atemp.toFixed(0)} m²), monthly method in the reference climate (${Cl.name}).`, 'energy.ep');
-  return { Atemp, Aom, HT, HV, Um, umMax, ref, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, limit, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year is above ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(0)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
+  else b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year, checked against ≤ ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²), monthly method ${where}.`, 'energy.ep');
+  const W = Bb.power, power = W ? W.base + W.geo * fgeo * Math.max(1, W.atemp / Atemp) : null;
+  if (power != null) b.message('info', `Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most ${power.toFixed(1)} W/m² Atemp (${(power * Atemp / 1000).toFixed(1)} kW; ${ref} tabell 5). The energy calculation for the permit shows it with the data of the heat pump.`, 'energy.power');
+  return { ...out, umMax, ref, limit, power };
 }
 
 /** Moisture checks of every exterior build-up and the ceiling. */
@@ -279,7 +288,7 @@ function moisture(h, PH, buildUps) {
     const L = bu.layers, k = L.findIndex((l) => l.membrane);
     const Rsi = bu.up ? S.Rsi.up : bu.down ? S.Rsi.down : S.Rsi.wall;
     if (bu.element === 'wall' && bu.cladding && !bu.ventilated) b.message('warning', `Moisture: ${bu.name} has cladding without a ventilated cavity behind it (Svenskt Trä, AMA Hus) – add battens.`, 'moisture.cavity');
-    if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BBR 6:5).`, 'moisture.barrier'); continue; }
+    if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BFS 2024:8 7 kap.).`, 'moisture.barrier'); continue; }
     const warm = warmSide(L, k);
     bu.warm = warm;
     if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${Math.round(warm * 100)} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');

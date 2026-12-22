@@ -46,6 +46,7 @@ function variedHouse(rh, i) {
   if (i % 5 === 3) p.building.roof.covering = 'shingles';
   // the variants of phase 9: a crawl space, an unheated building, an extension against an existing wall
   if (i % 6 === 5) p.building.foundation = { kind: 'crawl' };
+  p.building.sheathing = 'osb';   // the random openings leave little closed wall: braced as the two-storey templates
   if (i % 7 === 4) { p.heated = false; p.building.buildUps.exterior = 'wall_unheated_95'; }
   if (i % 8 === 6) p.building.walls.find((w) => w.exterior).existing = true;
   // an upper storey on the outline: full walls or knee walls (rejections by calculation are allowed: a house without a

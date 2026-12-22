@@ -24,7 +24,7 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 
 ## Rules for the domain
 
-1. **Swedish practice first**: BBR, EKS/Eurocode 5, AMA Hus, Svenskt Trä. A rule from practice rather than a
+1. **Swedish practice first**: Boverket's rules in force (BFS 2024:6 structure, 2024:8–12, 2026:9 energy; they replaced EKS and BBR), Eurocode 5, AMA Hus, Svenskt Trä. A rule from practice rather than a
    standard says so.
 2. **Every suggestion can be changed.** The generators propose, the user decides; a pinned edit is never
    overwritten by a new run.
@@ -39,7 +39,7 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 ## Before every commit
 
 `npm run check`, `npm run types`, `npm run snapshot`, `npm run reference`; after changes to the import `npm run detect`; after
-changes to the framing or the pins `npm run pins`; after changes to the drawings `npm run sheets` (look at `tools/out/sheets/`); after UI changes `npm run ui` (and look at the
+changes to the framing or the pins `npm run pins`; after changes to the drawings `npm run sheets` (look at `tools/out/sheets/`); after UI changes `npm run ui:panel` and `npm run ui` (and look at the
 screenshots in `tools/out/`) and `npm run i18n` (a new text gets its Swedish and Dutch translation at once); after a
 change that shows in 3D `npm run gallery` (look at `gallery/`). A deliberate change of output gets its own snapshot commit
 (`npm run snapshot -- --update`).

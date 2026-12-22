@@ -1,5 +1,5 @@
 // Energy use by the quasi-steady monthly method of SS-EN ISO 13790 (heating need with the gain utilisation factor)
-// and the primary energy number EP_pet of BBR 9:2. Pure functions; energies in kWh, powers in W.
+// and the primary energy number (EP_pet of BBR 9:2, Etal of BFS 2026:9). Pure functions; energies in kWh, powers in W.
 
 /**
  * Monthly heating need. Heat transfer H (W/K) = transmission + ventilation; gains: internal (W, constant) and solar
@@ -21,18 +21,19 @@ export function heatingNeed({ H, Ti, Te, days, internal, solar, C }) {
 }
 
 /**
- * Primary energy number (BBR 9:2): EP_pet = Σ ((E_heat / Fgeo) + E_dhw + E_fan) × VF / Atemp. The heating need is
- * computed in the reference climate, so it is not divided again: E_heat,ref ≈ E_heat,local / Fgeo.
- * @param {{ heatRef: number, dhw: number, fan: number, scop: number, carrier: string, weights: Record<string, number>, Atemp: number }} o
+ * Primary energy number: Σ (E_heat + E_dhw + E_fan) × VF / Atemp. BBR 9:2 divides the heating by Fgeo, so it takes the
+ * need in the reference climate; BFS 2026:9 takes the need at the site and puts Fgeo in the limit.
+ * @param {{ heat: number, dhw: number, fan: number, scop: number, carrier: string, weights: Record<string, number>, Atemp: number }} o
  */
-export function primaryEnergy({ heatRef, dhw, fan, scop, carrier, weights, Atemp }) {
-  const eHeat = heatRef / scop, eDhw = dhw / scop;
+export function primaryEnergy({ heat, dhw, fan, scop, carrier, weights, Atemp }) {
+  const eHeat = heat / scop, eDhw = dhw / scop;
   const vf = weights[carrier], vfEl = weights.el;
   const EP = ((eHeat + eDhw) * vf + fan * vfEl) / Atemp;
   return { EP, eHeat, eDhw, fan, bought: eHeat + eDhw + fan };
 }
 
-/** BBR limit of EP_pet for a småhus by Atemp. @param {{ max_atemp: number|null, ep: number }[]} limits @param {number} Atemp */
-export function epLimit(limits, Atemp) {
-  return limits.find((l) => l.max_atemp == null || Atemp <= l.max_atemp).ep;
+/** Limit of the primary energy number of a småhus by Atemp: BBR `max_atemp`, `ep`; BFS 2026:9 `below_atemp`, `base` + `geo` · Fgeo. @param {any[]} limits @param {number} Atemp @param {number} [fgeo] */
+export function epLimit(limits, Atemp, fgeo = 1) {
+  const l = limits.find((x) => ('ep' in x ? x.max_atemp == null || Atemp <= x.max_atemp : x.below_atemp == null || Atemp < x.below_atemp));
+  return l.ep ?? l.base + l.geo * fgeo;
 }

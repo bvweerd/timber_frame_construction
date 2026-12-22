@@ -4,8 +4,8 @@
 // 45 × 220 C24 (rims and a middle joist) on four posts, decked with limfog like the treads. The stringers of both
 // flights are plumb cut against the rims and fixed with angle brackets, as at the header upstairs. The number of
 // risers below the landing and the turn are chosen so that the flights keep 2000 mm headroom under the floor edge
-// (BBR 8:232) and stay clear of the walls; a value the user chose is kept and warned about (rules/framing.yaml
-// house.storey.stairs). The landing is as wide and as deep as the stair (BBR 8:232: a vilplan as wide as the stair).
+// (BFS 2024:9 2 kap. 5–7 and 25 §§; sizes from the former BBR 8:232 as practice) and stay clear of the walls; a value the user chose is kept and warned about (rules/framing.yaml
+// house.storey.stairs). The landing is as wide and as deep as the stair (practice, former BBR 8:232: a vilplan as wide as the stair).
 import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
@@ -50,7 +50,7 @@ export function quarterStairs(h, fl, o) {
   const Q = all.find((p) => p.ok) ?? all.slice().sort((p, q) => (q.clash.length ? -1e6 : 0) + Math.min(0, q.hr - T.headroom_mm) * 10 + Math.min(0, q.down - T.landing_min_mm) - ((p.clash.length ? -1e6 : 0) + Math.min(0, p.hr - T.headroom_mm) * 10 + Math.min(0, p.down - T.landing_min_mm)))[0];
   const { n1, n2, run1, run2, zL, o2, at2, oL, uL, vL, atL } = Q;
   if (Q.clash.length) b.message('warning', `Stairs: the quarter-landing stair runs into wall${Q.clash.length > 1 ? 's' : ''} ${Q.clash.map((w) => w.id).join(', ')} of the ground storey; turn the other way, change the landing or move the opening.`, 'storey.stairs');
-  if (Q.hr < T.headroom_mm) b.message('warning', `Stairs: ${Math.round(Q.hr)} mm headroom under the floor beside the opening (lower flight or landing at ${Math.round(zL)} mm); BBR 8:232 asks ${T.headroom_mm} mm – fewer risers below the landing, or widen the opening over the lower flight.`, 'storey.stairs');
+  if (Q.hr < T.headroom_mm) b.message('warning', `Stairs: ${Math.round(Q.hr)} mm headroom under the floor beside the opening (lower flight or landing at ${Math.round(zL)} mm); BFS 2024:9 2 kap. 25 § asks ${T.headroom_mm} mm – fewer risers below the landing, or widen the opening over the lower flight.`, 'storey.stairs');
   if (!Q.clash.length && Q.down < T.landing_min_mm) b.message('warning', `Stairs: ${Math.round(Q.down)} mm free in front of the bottom step (to a wall) – keep at least ${T.landing_min_mm} mm (practice).`, 'storey.stairs');
   // --- the landing: rims and a middle joist of 45 × 220 (ripped when the landing is low), on posts, decked with limfog
   const A2 = axes(b, { o: [o2[0], o2[1], 0], u: [K.e[0], K.e[1], 0], v: [K.v[0], K.v[1], 0] });
@@ -106,10 +106,10 @@ export function quarterStairs(h, fl, o) {
     [at2(a0, 0), at2(a0, W), neg(K.e), W], Q.side < 0 ? [at2(a0, W), at2(a1, W), K.v, W] : [at2(a0, 0), at2(a1, 0), neg(K.v), W],
     ...(n1 > 1 ? [[atL(-nos, 0), atL(run1, 0), neg(vL), (run1 + nos) * slope], [atL(-nos, W), atL(run1, W), vL, (run1 + nos) * slope]] : [])];
   const openM = edges.filter(([p, q, nr]) => edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000, wallM = edges.filter(([p, q, nr]) => !edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000;
-  if (openM) b.item('railing_indoor', Math.ceil(openM), 'm along the open sides of the flights and the landing, with the handrail (BBR 8:232, 8:2321)');
+  if (openM) b.item('railing_indoor', Math.ceil(openM), 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
   if (wallM) b.item('stair_handrail', Math.ceil(wallM), 'm on the walls beside the stair, with brackets');
   b.end();
-  b.message('info', `Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers ${mat} ${str.section}): ${n} risers of ${rise.toFixed(1)} mm, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°; ${n1} riser${n1 > 1 ? 's' : ''} to the landing ${Math.round(W)} × ${Math.round(W)} at ${Math.round(zL)} mm, turning ${Q.turn}, ${n2} to the floor; arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(Q.hr) ? `${Math.round(Q.hr)} mm` : 'open above'}. Checked against BBR 8:232 (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}, landing as wide as the stair) and the step rule (practice).`, 'storey.stairs');
+  b.message('info', `Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers ${mat} ${str.section}): ${n} risers of ${rise.toFixed(1)} mm, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°; ${n1} riser${n1 > 1 ? 's' : ''} to the landing ${Math.round(W)} × ${Math.round(W)} at ${Math.round(zL)} mm, turning ${Q.turn}, ${n2} to the floor; arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(Q.hr) ? `${Math.round(Q.hr)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}, landing as wide as the stair) and the step rule (practice).`, 'storey.stairs');
   const treads = [...(n1 > 1 ? Array.from({ length: n1 - 1 }, (_, j) => ({ poly: [atL(j * going - nos, 0), atL((j + 1) * going, 0), atL((j + 1) * going, W), atL(j * going - nos, W)], z: (j + 1) * rise })) : []),
     ...Array.from({ length: n2 - 1 }, (_, j) => ({ poly: [at2(j * going - nos, 0), at2((j + 1) * going, 0), at2((j + 1) * going, W), at2(j * going - nos, W)], z: zL + (j + 1) * rise }))];
   const walk = [...(n1 > 1 ? [atL(-nos, W / 2)] : [Q.side < 0 ? at2(a0 + W / 2, 0) : at2(a0 + W / 2, W)]), at2(a0 + W / 2, W / 2), at2(run2, W / 2)];

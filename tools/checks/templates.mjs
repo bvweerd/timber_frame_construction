@@ -1,6 +1,6 @@
 // Every template right without adjustments: no error and no warning (PENDING findings aside), also under heavy
 // snow on the ridge-beam roofs and for the reference house in every heated exterior build-up.
-import { cat, rules, project, run, pending } from './shared.mjs';
+import { cat, rules, project, run, pending, snowCases } from './shared.mjs';
 
 export const checks = [
   ['every template: no error, no warning', (fail, ctx) => {
@@ -12,9 +12,8 @@ export const checks = [
   }],
   ['ridge-beam roofs under heavy snow', (fail, ctx) => {
     // the ridge-beam roof under a heavy snow load: the studs under the posts are sized for it (docs/open-work.md §2)
-    for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['two storeys', project.twoStorey]]) for (const sk of [2.5, 3.0]) {
-      const p = make(); p.site.snowLoad = sk;
-      for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fail(`${name}, sk ${sk}: [${m.type}] ${m.text}`);
+    for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['two storeys', project.twoStorey]]) for (const [sk, p] of snowCases(make, [2.5], [2.5, 3.0, 3.5])) {
+      for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fail(`${name}, ${sk}: [${m.type}] ${m.text}`);
     }
   }],
   ['reference house in every exterior build-up', (fail, ctx) => {

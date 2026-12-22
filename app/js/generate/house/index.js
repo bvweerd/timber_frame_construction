@@ -18,7 +18,7 @@ import { roofSafety } from './roofsafety.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
 import { electrical } from './electrical.js';
-import { checkType, windowHeight } from '../common.js';
+import { checkType, windowHeight, siteClimate } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
@@ -85,6 +85,7 @@ export function generateHouse(project, rules0, b) {
   }
   const roof = buildRoof(hRoof, R, members);
   if (R.ok) { drainage(h, hRoof, R, roof); roofSafety(h, hRoof, R, roof); }
+  siteClimate(b, h.rules, h.project.site ?? {}, true);
   stability(h, roof, members);
   physics(h, roof, members);
   for (const lv of levels) houseUnits(lv);
@@ -200,7 +201,7 @@ function wall(h, w, A, opens) {
     if (vertical) m = frameVertical(h, w, A, l, opens, { ref: l === refLayer, plates: l.role !== 'service', backing, posts: l === refLayer ? (w.posts ?? []) : [] });
     else m = frameHorizontal(h, w, A, l, opens, prev ? jointCentres(prev.m, h.H) : gridCentres(...extent(w, l), 600));
     // a layer that lies against the one before it is screwed to it where they cross
-    if (prev && Math.abs(prev.l.q - l.p) < 0.5 && (!vertical || l.role === 'service')) screwCrossings(A, m, l, prev.m, `${l.role} layer – ${prev.l.role} layer`);
+    if (prev && Math.abs(prev.l.q + (w.layers.find((x) => x.bracing && Math.abs(x.p - prev.l.q) < 0.5)?.t ?? 0) - l.p) < 0.5 && (!vertical || l.role === 'service')) screwCrossings(A, m, l, prev.m.length ? Object.assign([...prev.m], { gap: l.p - prev.l.q }) : prev.m, `${l.role} layer – ${prev.l.role} layer`);
     framed.set(l, m);
     prev = { l, m };
   }

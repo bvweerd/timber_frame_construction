@@ -1,20 +1,21 @@
 // The app: load catalogue and rules, keep the project (autosave in localStorage, share link in the URL hash,
 // save/load as a file), run the pipeline on every change (on the page, or in a module worker with ?worker=1) and
 // show 3D, wall drawings and lists. Only the open tab is drawn; the others are drawn when they are opened.
-// Two templates: the garden shed (a form for its size) and the house (a floor plan; its walls come from the plan,
-// the editor and import follow in phase 3). Both: roof, loads, build-ups and the openings table.
+// The user selects an object in the plan, the 3D view, a list or a message (`select`): it is highlighted in both views
+// and the panel beside them (panel.js) shows only its fields; with nothing selected the panel has the settings of the
+// whole building.
 import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
 import { gardenShed, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, annex, garage, extension, bungalowTorsby, normalise } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
-import { formHtml } from './form.js';
+import { Panel } from './panel.js';
+import { all, find, nameOf, outline3d, objectOfPart } from '../core/objects.js';
 import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
-import { addStorey } from '../core/planedit.js';
 import { fromProject, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
@@ -58,51 +59,63 @@ function blankHouse() {
 const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, annex, garage, extension, shed: gardenShed };
 const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['shed', 'Garden shed']];
 
-let project = initial(), res = null, firstView = true, lastParts = 0;
+// a project from a link is not saved until it is changed, and the user's own project stays one Undo away
+let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d'));
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
+if (shared) try { const own = localStorage.getItem(KEY); if (own && own !== JSON.stringify(project)) undo.push(own); } catch { /* no storage */ }
+/** From now on the project is the user's own: saved, and no longer read from the link after a reload. */
+const own = () => { shared = false; if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
 // ?template=… (the gallery): start from that template; the project there was before stays one Undo away
 if (TEMPLATES[params.get('template') ?? '']) {
   const key = /** @type {string} */ (params.get('template'));
-  undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key };
+  undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key }; shared = false;
   const u = new URL(location.href); u.searchParams.delete('template'); history.replaceState(null, '', u.href);
 }
-const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
-const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); form(); update(); };
-const editor = new PlanEditor($('#tab-edit'), { project: () => project, rules, t, change, commit: () => { form(); update(); } });
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
+const change = () => { own(); undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
+const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
+const editor = new PlanEditor($('#plan'), { project: () => project, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel) });
+const panel = new Panel($('#form'), {
+  project: () => project, layout: () => res?.model.layout ?? null, rules, headerChoices, templates: TEMPLATE_NAMES,
+  template: (key) => {
+    if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
+    change(); openProject({ ...TEMPLATES[key](), template: key });
+  },
+  change, update: () => update(), later: () => later(), pending: () => !!timer, select: (sel) => select(sel),
+});
 
-let replacing = false;   // the form is being replaced (its change events are ignored)
-/**
- * Rebuild the form, keeping the field that has the focus (and its caret) and the scroll position: the form is
- * rebuilt only when a choice changes which fields show.
- */
-function form() {
-  const host = $('#form'), active = /** @type {HTMLInputElement} */ (document.activeElement);
-  const key = host.contains(active) ? fieldKey(active) : null, scroll = host.scrollTop;
-  let caret = null;
-  try { caret = key && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch { caret = null; }
-  replacing = true;
-  try { host.innerHTML = formHtml({ project, rules, headerChoices, templates: TEMPLATE_NAMES, permitOpen }); } finally { replacing = false; }
-  host.scrollTop = scroll;
-  labelLoadBearing();
-  const el = /** @type {HTMLInputElement | null} */ (key ? host.querySelector(key) : null);
-  if (!el) return;
-  el.focus({ preventScroll: true });
-  try { if (caret) el.setSelectionRange(caret[0], caret[1]); } catch { /* number fields have no caret */ }
+const form = () => panel.render();
+/** Another project: nothing is selected and the 3D view fits it. */
+function openProject(p) { project = p; firstView = true; editor.view = null; editor.storey = 0; select(null); update(); }
+
+/** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
+function select(sel) {
+  panel.show(sel);
+  editor.show(panel.sel);
+  mark();
+  // on a phone the panel is a sheet over the lower half: bring the view with the object above it
+  if (panel.sel && window.innerWidth < 900) document.querySelector($('.stage').dataset.show === '3d' ? '#view3d' : '.ed-svg')?.scrollIntoView({ block: 'start' });
 }
-
-/** A selector that finds the same field again after the form is rebuilt: its id or data-*, within its table row. */
-function fieldKey(el) {
-  const own = el.id ? `#${CSS.escape(el.id)}` : Object.entries(el.dataset).filter(([k]) => /^(path|o|dk|lb|del|deldm)$/.test(k)).map(([k, v]) => `[data-${k}="${CSS.escape(v ?? '')}"]`).join('');
-  if (!own) return null;
-  const row = /** @type {HTMLElement | null} */ (el.closest('tr[data-i], tr[data-dm]'));
-  const rowKey = row ? Object.entries(row.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v ?? '')}"]`).join('') : '';
-  return rowKey && !el.id ? `tr${rowKey} ${own}` : own;
+/** Outline the selected object in 3D and put a pane in every opening. */
+function mark() {
+  const layout = res?.model.layout, f = find(project, panel.sel);
+  viewer.mark(f ? outline3d(f, layout) : []);
 }
-
-let permitOpen = false;   // the permit section of the form is unfolded
+function panes() {
+  const layout = res.model.layout;
+  viewer.setPanes(all(project).filter((f) => f.kind === 'opening').flatMap((f) => outline3d(f, layout).map((loop) => ({ ref: { kind: 'opening', id: f.id }, loop }))));
+}
+// a click in 3D selects (a drag turns the view)
+let pressed = null;
+$('#view3d').addEventListener('pointerdown', (e) => { pressed = [e.clientX, e.clientY]; });
+$('#view3d').addEventListener('pointerup', (e) => {
+  if (!pressed || !res || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 5) return;
+  const hit = viewer.pick(e.clientX, e.clientY);
+  select(hit?.ref ?? (hit?.part ? objectOfPart(project, res.model, hit.part) : null));
+});
 
 /** The drawing set on A3 sheets (built when its tab is open: it is the heaviest output). */
 let sheets = [];
@@ -116,31 +129,6 @@ function drawings() {
     + (problems.length ? `<ul class="messages">${problems.map((p) => `<li class="msg warning">${p}</li>`).join('')}</ul>` : '')
     + `<p class="small">${t('A3 landscape sheets at true scale. Print with the printer set to A3 and "actual size" (no fitting to the page).')}</p>`
     + sheets.map((s) => `<div class="sheet-box"><h4>${s.id} ${t(s.title)} · ${s.scales}</h4>${s.svg.replace(/width="420mm" height="297mm"/, 'width="100%"')}</div>`).join('');
-}
-
-function set(path, value) {
-  const keys = path.split('.'); let o = project;
-  for (const k of keys.slice(0, -1)) o = o[k] ??= {};
-  o[keys[keys.length - 1]] = value;
-}
-
-/** The openings list of the storey of a row in the openings table. */
-const openingsOf = (row) => { const k = Number(row?.dataset.s ?? 0); return k ? project.building.storeys[k - 1].openings : project.building.openings; };
-
-/** one, two or half: the storeys of a house (knee walls up to rules/framing.yaml house.storey.knee_wall_max_mm). */
-/** Change the number of storeys: add an upper storey on the outline, change its walls, or remove it (after asking). */
-function setStoreys(kind) {
-  const B = project.building;
-  if (kind === 'one') {
-    if (!B.storeys?.length || !confirm(t('Remove the upper storey with its walls, openings and rooms?'))) return;
-    change(); B.storeys = []; return;
-  }
-  change();
-  const wallHeight = rules.framing.house.storey.wall_heights_mm[kind === 'half' ? 'knee' : 'full'];
-  if (!B.storeys?.length) addStorey(B, { knee: kind === 'half', wallHeight });
-  else B.storeys[0].wallHeight = wallHeight;
-  // knee walls need a sloping ceiling: the user's choice of storeys sets the roof structure (shown in the form)
-  if (kind === 'half' && !['ridge_beam', 'rafter_tie'].includes(B.roof.structure)) { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
 }
 
 // ---------- running the pipeline ----------
@@ -198,10 +186,9 @@ function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 2
 
 function update() {
   clearTimeout(timer); timer = 0;
-  localStorage.setItem(KEY, JSON.stringify(project));
+  if (!shared) localStorage.setItem(KEY, JSON.stringify(project));
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
-  // the plan editor draws the project itself: at once, without waiting for the run
-  if (activeTab() === 'edit') { if (project.kind === 'house') editor.render(); stale.delete('edit'); } else stale.add('edit');
+  editor.render();   // the plan editor draws the project itself: at once, without waiting for the run
   busy(true);
   if (running) { again = true; return; }
   const p = project;
@@ -223,24 +210,18 @@ function present() {
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
-  labelLoadBearing();
-  for (const k of Object.keys(TABS)) if (k !== 'edit') stale.add(k);
+  panel.render();   // the automatic values the generators chose
+  panes(); mark();
+  for (const k of Object.keys(TABS)) stale.add(k);
   // the checks are always current: they are short, and they are what a change is checked against
   renderTab('checks');
   renderTab(activeTab());
 }
 
-/** What the generators decided for the walls left on auto. */
-function labelLoadBearing() {
-  if (!res) return;
-  for (const sel of document.querySelectorAll('select[data-lb]')) { const now = res.model.layout?.loadBearing?.[/** @type {HTMLElement} */ (sel).dataset.wall]; /** @type {HTMLSelectElement} */ (sel).options[0].text = now == null ? t('auto') : `${t('auto')} (${now ? t('yes') : t('no')})`; }
-}
-
 // ---------- tabs: drawn when open ----------
 /** @type {Record<string, () => void>} */
 const TABS = {
-  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t); },
-  edit: () => { if (project.kind === 'house') editor.render(); },
+  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t); linkMessages(); },
   plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t); },
   energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
@@ -257,82 +238,51 @@ const stale = new Set(Object.keys(TABS));
 const activeTab = () => /** @type {HTMLElement | null} */ (document.querySelector('.tabs button.on'))?.dataset.tab ?? 'checks';
 /** @param {string} name */
 function renderTab(name) {
-  if (!stale.has(name) || !TABS[name] || (!res && name !== 'edit')) return;
+  if (!stale.has(name) || !TABS[name] || !res) return;
   stale.delete(name);
   TABS[name]();
 }
 /** Open a tab (and draw it if it is stale). @param {string} name */
 function showTab(name) {
-  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.tab === name);
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.tabs button'))) { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
   for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x.id === `tab-${name}`);
   renderTab(name);
 }
 
-/** Number and text fields: their run waits a moment (`later`), and quick steps of one field are one undo step. */
-const TYPED = (el) => el.tagName === 'INPUT' && /^(number|text)$/.test(el.type);
-let lastTyped = null;
-// replacing the form while a field in it has the focus fires its change event: it belongs to the old form and must not
-// write the old value into the project that was just loaded (a template, an undo)
-$('#form').addEventListener('change', (e) => {
-  if (replacing) return;
-  const el = /** @type {HTMLInputElement} */ (e.target);
-  const sameField = TYPED(el) && timer && lastTyped === el;
-  lastTyped = TYPED(el) ? el : null;
-  if (el.id === 'template') {
-    if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
-    change(); project = { ...TEMPLATES[el.value](), template: el.value }; firstView = true; form(); update(); return;
+/** A message that names a door, window, wall, room or dormer gets a button that selects it. */
+function linkMessages() {
+  const known = all(project).filter((f) => f.kind !== 'stairs');
+  for (const li of document.querySelectorAll('#tab-checks .msg')) {
+    const words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
+    if (!f || /** @type {HTMLElement} */ (li).classList.contains('info')) continue;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'show'; b.textContent = t('Show'); b.setAttribute('aria-label', `${t('Show')} ${nameOf(f, t)}`);
+    b.addEventListener('click', () => { select({ kind: f.kind, id: f.id }); $('.views').scrollIntoView({ block: 'nearest' }); });
+    li.append(' ', b);
   }
-  if (!sameField) change();
-  if (el.id === 'storeys') { setStoreys(el.value); form(); update(); return; }
-  if (el.id === 'municipality') {
-    const m = rules.climate.municipalities.find((x) => x.name === el.value);
-    project.site.municipality = m?.name ?? null;
-    if (m) { project.site.snowLoad = m.sk; if (project.kind === 'house') project.site.windSpeed = m.vb; }
-    form(); update(); return;
-  }
-  if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
-  // the kind of storage loft: roof.loft becomes an object (a chosen hatch is kept)
-  if ('loftkind' in el.dataset) { const r = project.building.roof; r.loft = { ...(typeof r.loft === 'object' && r.loft ? r.loft : {}), kind: el.value }; if (el.value === 'cold') delete r.loft.kind; form(); update(); return; }
-  if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : 'empty' in el.dataset && el.value === '' ? null : el.type === 'number' || 'number' in el.dataset ? Number(el.value) * Number(el.dataset.scale ?? 1) : el.value);
-  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar' || el.dataset.path === 'building.foundation.kind' || el.dataset.path === 'building.roof.loft') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
-  const drow = el.closest('tr[data-dm]');
-  if (drow && el.dataset.dk) {
-    const d = project.building.storeys[0].dormers[Number(/** @type {HTMLElement} */ (drow).dataset.dm)], keys = el.dataset.dk.split('.');
-    const o = keys.length > 1 ? (d[keys[0]] = { ...(d[keys[0]] ?? {}) }) : d;
-    o[keys.at(-1)] = el.type === 'number' ? Number(el.value) : el.value;
-  }
-  const row = el.closest('tr[data-i]');
-  if (row && el.dataset.o) {
-    const o = openingsOf(row)[Number(/** @type {HTMLElement} */ (row).dataset.i)], k = el.dataset.o;
-    o[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
-    if (k === 'kind' && o.kind === 'door') o.sill = null;
-    if (k === 'kind') form();      // the sill and the gable choice depend on the kind
-  }
-  if (TYPED(el)) later(); else update();
-});
-$('#form').addEventListener('toggle', (e) => { if (/** @type {HTMLElement} */ (e.target).id === 'permit-form') permitOpen = /** @type {HTMLDetailsElement} */ (e.target).open; }, true);
-$('#form').addEventListener('click', (e) => {
-  const el = /** @type {HTMLElement} */ (e.target);
-  const nextId = (p) => `${p}${1 + Math.max(0, ...[project.building, ...(project.building.storeys ?? [])].flatMap((S) => S.openings).filter((o) => o.id.startsWith(p)).map((o) => Number(o.id.slice(1)) || 0))}`;
-  const wall = project.kind === 'house' ? project.building.walls.find((w) => w.exterior)?.id : 'back';
-  if (el.dataset.del || el.dataset.deldm || el.id === 'add-window' || el.id === 'add-door' || el.id === 'add-dormer') change();
-  const U = project.building.storeys?.[0];
-  if (el.dataset.deldm) U.dormers.splice(Number(el.dataset.deldm), 1);
-  else if (el.id === 'add-dormer') {
-    const n = 1 + Math.max(0, ...(U.dormers ?? []).map((d) => Number(String(d.id).slice(1)) || 0));
-    const eaves = U.walls.find((w) => w.exterior && ((project.building.roof.ridge ?? 'x') === 'x' ? w.a[1] === w.b[1] : w.a[0] === w.b[0]));
-    U.dormers = [...(U.dormers ?? []), { id: `k${n}`, wall: eaves?.id, centre: 0, width: rules.framing.house_roof.dormer.width_mm, window: { width: 1200, height: 1000, sill: 800 } }];
-  } else if (el.dataset.del) openingsOf(el.closest('tr[data-i]')).splice(Number(el.dataset.del), 1);
-  else if (el.id === 'add-window') project.building.openings.push({ id: nextId('w'), wall, kind: 'window', centre: 0, width: 700, height: 800, sill: null, header: 'auto' });
-  else if (el.id === 'add-door') project.building.openings.push({ id: nextId('d'), wall, kind: 'door', centre: 0, width: 900, height: null, hinge: 'left', header: 'auto' });
-  else return;
-  form(); update();
-});
+}
+
+// ---------- the views: plan, 3D or both ----------
+/** @param {string} v 'plan', '3d' or 'both' */
+function showView(v) {
+  $('.stage').dataset.show = v;
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.view === v));
+  viewer.resize(); editor.render();
+}
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { const v = /** @type {HTMLElement} */ (b).dataset.view ?? 'both'; localStorage.setItem('tfc-view', v); showView(v); });
+new ResizeObserver(() => editor.render()).observe($('#plan'));
+
 framingMode = attachFraming($('#tab-walls'), { project: () => project, res: () => res, change: () => change(), update: () => update(), t });
 framingMode.render();
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(/** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab)));
+$('.tabs').addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[/** @type {KeyboardEvent} */ (e).key], list = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.tabs button')]).filter((b) => !b.hidden);
+  if (!step) return;
+  const b = list[(list.indexOf(/** @type {HTMLElement} */ (e.target)) + step + list.length) % list.length];
+  b.focus(); showTab(b.dataset.tab ?? 'checks');
+});
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
-$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); project = project.kind === 'house' ? referenceHouse() : gardenShed(); firstView = true; form(); update(); } });
+$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); openProject(project.kind === 'house' ? referenceHouse() : gardenShed()); } });
 $('#save').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));
@@ -347,12 +297,11 @@ $('#open').addEventListener('change', async (e) => {
     if (doc.buildings) {
       // a home_electrical_plans project: its floors become the storeys of a house (ground floor and the one above)
       const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
-      const r = fromProject(doc, { buildUps: rules.buildUps, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
+      const r = fromProject(doc, { buildUps: rules.buildUps, sheathing: project.building.sheathing || undefined, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
       if (!r.project) throw new Error(r.messages.join(' '));
-      project = r.project;
+      openProject(normalise(r.project));
       if (r.messages.length) alert(r.messages.join('\n'));
-    } else project = normalise(doc);
-    firstView = true; form(); update();
+    } else openProject(normalise(doc));
   } catch (err) { undo.pop(); alert(`${t('Could not open the project')}: ${err.message}`); }
 });
 $('#import').addEventListener('change', async (e) => {
@@ -364,8 +313,8 @@ $('#import').addEventListener('change', async (e) => {
     const ocr = confirm(t('Read the room names in the image (OCR)? The first time this downloads about 20 MB.'));
     const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
     if (!r.project) throw new Error(r.messages.join(' '));
-    change(); project = r.project; editor.background = /** @type {any} */ (r).background; firstView = true; form(); update();
-    showTab('edit');
+    change(); editor.background = /** @type {any} */ (r).background; openProject(r.project);
+    if ($('.stage').dataset.show === '3d') showView('plan');
     if (r.messages.length) alert(r.messages.join('\n'));
   } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
   input.value = '';
@@ -419,5 +368,6 @@ const langSel = /** @type {HTMLSelectElement} */ ($('#lang'));
 langSel.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${v}</option>`).join('');
 langSel.addEventListener('change', () => { localStorage.setItem('tfc-lang', langSel.value); const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.href; });
 
+showView(localStorage.getItem('tfc-view') ?? (window.innerWidth < 900 ? 'plan' : 'both'));
 form();
 update();

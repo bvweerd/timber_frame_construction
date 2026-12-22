@@ -147,6 +147,43 @@ export function deleteIds(B, ids) {
   B.walls = B.walls.filter((w) => !set.has(w.id));
   B.openings = B.openings.filter((o) => !set.has(o.id) && !walls.includes(o.wall));
   B.rooms = B.rooms.filter((r) => !set.has(r.id));
+  if (B.dormers?.length) B.dormers = B.dormers.filter((d) => !set.has(d.id) && !walls.includes(d.wall));
+}
+
+/** The plan of a shed: its four walls from length and depth (they are not stored), its own openings, no rooms. */
+export function shedView(building) {
+  const X = building.length / 2, Y = building.depth / 2, w = (id, a, b) => ({ id, a, b, exterior: true });
+  const view = { walls: [w('front', [-X, -Y], [X, -Y]), w('back', [-X, Y], [X, Y]), w('left', [-X, -Y], [-X, Y]), w('right', [X, -Y], [X, Y])], rooms: [], stairs: null, fixed: true };
+  Object.defineProperty(view, 'openings', { get: () => building.openings, set: (v) => { building.openings = v; }, enumerable: true });
+  return view;
+}
+
+/** Drag one side of an opening (end 'a' or 'b' along its wall) to the point nearest p; the other side stays. */
+export function resizeOpening(B, o, end, p, { min = 400, step = 50 } = {}) {
+  const w = B.walls.find((x) => x.id === o.wall);
+  if (!w) return;
+  const q = onWallAt(w, p), mid = q.L / 2 + o.centre, fixed = end === 'a' ? mid + o.width / 2 : mid - o.width / 2;
+  const width = Math.max(min, Math.round((end === 'a' ? fixed - q.u : q.u - fixed) / step) * step);
+  o.width = width; o.centre = r1((end === 'a' ? fixed - width / 2 : fixed + width / 2) - q.L / 2); o.pinned = true;
+}
+
+/** A copy of an opening beside it, on the side of the wall with the most room. Returns the copy. */
+export function duplicateOpening(B, o) {
+  const w = B.walls.find((x) => x.id === o.wall), L = w ? len(sub(w.b, w.a)) : 0, step = (o.width + 300) * (o.centre > 0 ? -1 : 1);
+  const c = { ...o, id: nextId(used(B, 'openings'), o.kind === 'door' ? 'd' : 'w'), centre: r1(Math.max(-L / 2 + o.width / 2, Math.min(L / 2 - o.width / 2, o.centre + step))), pinned: true };
+  B.openings.push(c);
+  return c;
+}
+
+/** Move the stairs opening, or one of its corners (index 0–3: x0y0, x1y0, x1y1, x0y1). */
+export function moveStairs(view, delta, corner = null) {
+  const s = view.stairs;
+  if (!s) return;
+  if (corner == null) { s.x0 += delta[0]; s.x1 += delta[0]; s.y0 += delta[1]; s.y1 += delta[1]; s.pinned = true; return; }
+  const kx = corner === 0 || corner === 3 ? 'x0' : 'x1', ky = corner < 2 ? 'y0' : 'y1';
+  s[kx] = kx === 'x0' ? Math.min(s.x0 + delta[0], s.x1 - 300) : Math.max(s.x1 + delta[0], s.x0 + 300);
+  s[ky] = ky === 'y0' ? Math.min(s.y0 + delta[1], s.y1 - 300) : Math.max(s.y1 + delta[1], s.y0 + 300);
+  s.pinned = true;
 }
 
 /** Snap a point while drawing: to a wall end or a wall within tol, else to the grid; ortho to prev if given. */
@@ -175,7 +212,7 @@ export function storeyView(building, k) {
   const all = [building, ...building.storeys].filter((x) => x !== S);
   const others = Object.fromEntries(['walls', 'openings', 'rooms'].map((key) => [key, all.flatMap((x) => x[key] ?? [])]));
   const view = { buildUps: building.buildUps, others, below: building.walls };
-  for (const key of ['walls', 'openings', 'rooms', 'stairs']) Object.defineProperty(view, key, { get: () => S[key] ?? (key === 'stairs' ? null : (S[key] = [])), set: (v) => { S[key] = v; }, enumerable: true });
+  for (const key of ['walls', 'openings', 'rooms', 'stairs', 'dormers']) Object.defineProperty(view, key, { get: () => S[key] ?? (key === 'stairs' ? null : key === 'dormers' ? [] : (S[key] = [])), set: (v) => { S[key] = v; }, enumerable: true });
   return view;
 }
 

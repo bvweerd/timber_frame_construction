@@ -8,6 +8,8 @@
 //   a wall, rooms – with build-ups per wall, a slab on ground and the roof settings (phase 2).
 // Openings have the same form in both: a wall id and an offset of the centre from the middle of the wall.
 
+import { sanitize } from './sanitize.js';
+
 export const VERSION = 2;
 
 /** Walls of a rectangular building. u runs along the wall (front/back: +x, left/right: +y), seen from outside for the front. */
@@ -45,7 +47,7 @@ export function gardenShed() {
     kind: /** @type {'shed'} */ ('shed'),
     name: 'Garden shed',
     settings: { buildingType: 'complement', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
-    site: { snowLoad: 2.0 },   // sk, kN/m² (EKS 13 tabell C-1 for the municipality)
+    site: { snowLoad: 2.0 },   // sk, kN/m² (BFS 2024:6 figur 4:2, rules/climate.yaml)
     heated: false,
     building: {
       length: 3600, depth: 2500, wallHeight: 2150,
@@ -211,7 +213,7 @@ export function garage() {
  * An extension against an existing house (*tillbyggnad*, permit-free up to 30 m²): 4.2 × 3.2 m outside the framing; the north
  * wall is the existing house wall (`existing: true`), not built – the new walls and the roof end on its face, the
  * ridge runs across it (the roof ends against the wall with a flashing). Heated; energy by the element U-values of
- * BBR 9:92 instead of the primary energy number.
+ * the energy rules instead of the primary energy number.
  * @returns {HouseProject}
  */
 export function extension() {
@@ -221,6 +223,7 @@ export function extension() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
+    sheathing: 'osb',                                                          // little closed wall beside the openings
     roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
     walls,
     openings: [
@@ -247,11 +250,12 @@ export function extension() {
  */
 export function twoStorey() {
   const p = referenceHouse(), X = 5700, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
-  const up = (id) => `${id}2`, W = -2450, E = 2950, K = 500;   // the hall and the landing between x = W and x = E
+  const up = (id) => `${id}2`, W = -2450, E = 2935, K = 500;   // the hall and the landing between x = W and x = E
   p.name = 'Two-storey house (2 × 82 m²)';
   Object.assign(p.building, {
+    sheathing: 'osb',                                                          // the racking across the house (stability.js)
     wallHeight: 2500,
-    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1570], [X, -1570]), int('i5', [K, Y], [K, 0])],   // i5: living | kitchen with an open passage, the rest a closed wall along y for the racking
+    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1555], [X, -1555]), int('i5', [K, Y], [K, 0])],   // i5: living | kitchen with an open passage, the rest a closed wall along y for the racking
     openings: [
       opening('d1', 'south', 'door', 300, 1000, 2100),                         // front door into the hall
       opening('w1', 'south', 'window', -4050, 1200, 1300),                     // office
@@ -268,8 +272,8 @@ export function twoStorey() {
     rooms: [
       { id: 'r1', name: 'Office', type: 'office', poly: [[-X, -Y], [W, -Y], [W, 0], [-X, 0]] },
       { id: 'r2', name: 'Hall', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 0], [W, 0]] },
-      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1570], [E, -1570]] },
-      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1570], [X, -1570], [X, 0], [E, 0]] },
+      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1555], [E, -1555]] },
+      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1555], [X, -1555], [X, 0], [E, 0]] },
       { id: 'r4', name: 'Living room', type: 'living', poly: [[-X, 0], [K, 0], [K, Y], [-X, Y]] },
       { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[K, 0], [X, 0], [X, Y], [K, Y]] },
     ],
@@ -321,7 +325,7 @@ export function twoStorey() {
  * @returns {HouseProject}
  */
 export function storeyAndHalf() {
-  const p = twoStorey(), X = 5700, Y = 3600, W = -2450, E = 2950, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  const p = twoStorey(), X = 5700, Y = 3600, W = -2450, E = 2935, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
   p.name = 'Storey and a half (1½-plan, 82 + 82 m²)';
   p.building.roof = { ...p.building.roof, pitch: 38, overhang: 400, structure: 'ridge_beam' };
   const stairs = p.building.storeys[0].stairs;
@@ -363,9 +367,9 @@ export function storeyAndHalfPurlins() {
   const p = storeyAndHalf();
   p.name = 'Storey and a half with purlins (åsar, 1½-plan)';
   p.building.roof = { ...p.building.roof, purlins: 1 };
-  p.building.roof = { ...p.building.roof, pitch: 40, rafter: '45x170' };   // headroom under the purlins; 170 rafters keep the sloping ceiling insulated enough for 11.4 m (BBR 9:2)
+  p.building.roof = { ...p.building.roof, pitch: 40, rafter: '45x170' };   // headroom under the purlins; 170 rafters keep the sloping ceiling insulated enough for 11.4 m
   // walls under j1 and j3 upstairs carry the purlin posts: three rooms along the back with open passages between them
-  const X = 5700, Y = 3600, W = -2450, E = 2950;
+  const X = 5700, Y = 3600, W = -2450, E = 2935;
   p.building.walls = [...p.building.walls.filter((w) => w.id !== 'i5'), { id: 'i5', a: [E, Y], b: [E, 0], exterior: false }, { id: 'i6', a: [W, Y], b: [W, 0], exterior: false }];
   p.building.openings.push(opening('p2', 'i6', 'door', 1000, 1100, 2100, { product: 'passage' }));
   p.building.rooms = [...p.building.rooms.filter((r) => !['r4', 'r6'].includes(r.id)),
@@ -393,7 +397,7 @@ export function storeyAndHalfTie() {
   p.building.roof = { ...p.building.roof, pitch: 40, overhang: 350, structure: 'rafter_tie', collar: true };   // collar ties under a flat ceiling (hanbjälkar)
   // the bathroom beside bedroom 2 under a rear dormer: the only place in the middle of this roof where a shower and a
   // person fit is under the ridge or a dormer (1.9 m of headroom ends 1.25 m from the ridge); clear of the stairs opening
-  const X = 5700, Y = 3600, W = -2160, E = 2950, BW = -4100, BE = -1030, int = (id, a, b) => ({ id, a, b, exterior: false });
+  const X = 5700, Y = 3600, W = -2160, E = 2935, BW = -4100, BE = -1030, int = (id, a, b) => ({ id, a, b, exterior: false });
   U.walls = [...U.walls.filter((w) => w.exterior), int('j1', [W, -Y], [W, 950]), int('j3', [E, Y], [E, -Y]), int('j5', [BW, 950], [E, 950]), int('j6', [BW, 950], [BW, Y]), int('j7', [BE, Y], [BE, 950])];
   U.openings = [
     opening('w21', 'west2', 'window', -800, 900, 1100),      // bedroom 2, gable windows
@@ -437,6 +441,7 @@ export function crawlHouse() {
  * @param {any} doc @returns {Project}
  */
 export function normalise(doc) {
+  doc = sanitize(doc);
   if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
   return normaliseShed(doc);
 }
@@ -482,7 +487,7 @@ function normaliseShed(doc) {
  * 45 × 195 + 45 × 95 crossed + service cavity 45 × 70 (360 mm of mineral wool), 600 mm loose-fill on the ceiling,
  * 400 mm EPS under the slab, windows and doors U 0.8, q50 0.3, FTX and an air/water heat pump. Snow and wind of
  * Torsby (rules/climate.yaml, verify), the main windows to the south. Interior doors 10M (a free passage over
- * 0.8 m for accessibility, BBR 3:143); the loft hatch in the ceiling of the hall (y −200 … 1000).
+ * 0.8 m for accessibility, BFS 2024:12); the loft hatch in the ceiling of the hall (y −200 … 1000).
  * @returns {HouseProject}
  */
 export function bungalowTorsby() {

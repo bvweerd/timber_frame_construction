@@ -4,18 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Timber Frame Construction</title>
+  <!-- only scripts of this site; pdf.js and Tesseract (plan import) from jsDelivr. The hash is that of the import map (npm run check) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sQ1fXw3cT5GfzhslxdJGJcSWuc+I2QEH1I6CkuleTwA=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'">
   <link rel="stylesheet" href="css/app.css">
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "three": "./vendor/three/three.module.min.js",
+      "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js",
       "js-yaml": "./vendor/js-yaml.mjs"
     }
   }
   </script>
 </head>
 <body>
+  <a class="skip" href="#form" data-t>Skip to the settings</a>
   <header>
     <h1>Timber Frame Construction</h1>
     <span class="tag" data-t>planning basis · in development</span>
@@ -26,48 +29,60 @@
       <label class="file"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
       <button id="save" data-t>Save</button>
       <button id="share" data-t>Share link</button>
-      <label class="file house-only" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
-      <button id="export-calc" title="Loads and every strength check as a printable report" data-t-title><span data-t>Calculation report</span></button>
-      <button id="export-el" class="house-only" title="The floor plan as a home_electrical_plans project" data-t-title><span data-t>Export for electrical plans</span></button>
+      <details class="menu"><summary data-t>Import and export</summary><div>
+        <label class="file house-only" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
+        <button id="export-calc" title="Loads and every strength check as a printable report" data-t-title><span data-t>Calculation report</span></button>
+        <button id="export-el" class="house-only" title="The floor plan as a home_electrical_plans project" data-t-title><span data-t>Export for electrical plans</span></button>
+      </div></details>
       <label class="lang"><select id="lang" aria-label="Language"></select></label>
     </nav>
   </header>
   <main>
-    <aside id="form"></aside>
-    <section class="right">
-      <div id="view3d"></div>
-      <div class="layers">
-        <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
-        <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>
-        <label><input type="checkbox" data-layer="roof" checked> <span data-t>roof</span></label>
-        <label><input type="checkbox" data-layer="floor" checked> <span data-t>floor</span></label>
-        <label><input type="checkbox" data-layer="sheets" checked> <span data-t>sheets</span></label>
-        <label><input type="checkbox" data-layer="insulation" checked> <span data-t>insulation</span></label>
-        <label><input type="checkbox" data-layer="other" checked> <span data-t>other</span></label>
-        <span id="status"></span>
+    <section class="views">
+      <div class="viewbar" role="group">
+        <button type="button" data-view="plan" aria-pressed="false" data-t>Floor plan</button>
+        <button type="button" data-view="3d" aria-pressed="false" data-t>3D</button>
+        <button type="button" data-view="both" aria-pressed="true" data-t>Both</button>
+        <span id="status" role="status"></span>
       </div>
-      <div class="tabs">
-        <button data-tab="checks" class="on" data-t>Checks</button>
-        <button data-tab="edit" class="house-only" data-t>Edit plan</button>
-        <button data-tab="plan" data-t>Floor plan</button>
-        <button data-tab="structure" data-t>Structure</button>
-        <button data-tab="energy" class="house-only" data-t>Energy</button>
-        <button data-tab="walls" data-t>Wall drawings</button>
-        <button data-tab="drawings" data-t>Drawing set</button>
-        <button data-tab="parts" data-t>Parts list</button>
-        <button data-tab="cutting" data-t>Cutting plan</button>
-        <button data-tab="shopping" data-t>Shopping list</button>
+      <div class="stage" data-show="both">
+        <div id="plan"></div>
+        <div class="solid"><div id="view3d"></div>
+          <div class="layers" role="group" aria-labelledby="layers-name">
+            <span id="layers-name" data-t>Layers in 3D</span>
+            <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
+            <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>
+            <label><input type="checkbox" data-layer="roof" checked> <span data-t>roof</span></label>
+            <label><input type="checkbox" data-layer="floor" checked> <span data-t>floor</span></label>
+            <label><input type="checkbox" data-layer="sheets" checked> <span data-t>sheets</span></label>
+            <label><input type="checkbox" data-layer="insulation" checked> <span data-t>insulation</span></label>
+            <label><input type="checkbox" data-layer="other" checked> <span data-t>other</span></label>
+          </div>
+        </div>
       </div>
-      <div id="tab-checks" class="tab on"></div>
-      <div id="tab-edit" class="tab"></div>
-      <div id="tab-plan" class="tab"></div>
-      <div id="tab-structure" class="tab"></div>
-      <div id="tab-energy" class="tab"></div>
-      <div id="tab-drawings" class="tab"></div>
-      <div id="tab-walls" class="tab"></div>
-      <div id="tab-parts" class="tab"></div>
-      <div id="tab-cutting" class="tab"></div>
-      <div id="tab-shopping" class="tab"></div>
+    </section>
+    <aside id="form" tabindex="-1"></aside>
+    <section class="output">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabbtn-checks" data-tab="checks" aria-controls="tab-checks" aria-selected="true" class="on" data-t>Checks</button>
+        <button role="tab" id="tabbtn-plan" data-tab="plan" aria-controls="tab-plan" aria-selected="false" data-t>Plan drawing</button>
+        <button role="tab" id="tabbtn-structure" data-tab="structure" aria-controls="tab-structure" aria-selected="false" data-t>Structure</button>
+        <button role="tab" id="tabbtn-energy" data-tab="energy" aria-controls="tab-energy" aria-selected="false" class="house-only" data-t>Energy</button>
+        <button role="tab" id="tabbtn-walls" data-tab="walls" aria-controls="tab-walls" aria-selected="false" data-t>Wall drawings</button>
+        <button role="tab" id="tabbtn-drawings" data-tab="drawings" aria-controls="tab-drawings" aria-selected="false" data-t>Drawing set</button>
+        <button role="tab" id="tabbtn-parts" data-tab="parts" aria-controls="tab-parts" aria-selected="false" data-t>Parts list</button>
+        <button role="tab" id="tabbtn-cutting" data-tab="cutting" aria-controls="tab-cutting" aria-selected="false" data-t>Cutting plan</button>
+        <button role="tab" id="tabbtn-shopping" data-tab="shopping" aria-controls="tab-shopping" aria-selected="false" data-t>Shopping list</button>
+      </div>
+      <div id="tab-checks" class="tab on" role="tabpanel" aria-labelledby="tabbtn-checks"></div>
+      <div id="tab-plan" class="tab" role="tabpanel" aria-labelledby="tabbtn-plan"></div>
+      <div id="tab-structure" class="tab" role="tabpanel" aria-labelledby="tabbtn-structure"></div>
+      <div id="tab-energy" class="tab" role="tabpanel" aria-labelledby="tabbtn-energy"></div>
+      <div id="tab-walls" class="tab" role="tabpanel" aria-labelledby="tabbtn-walls"></div>
+      <div id="tab-drawings" class="tab" role="tabpanel" aria-labelledby="tabbtn-drawings"></div>
+      <div id="tab-parts" class="tab" role="tabpanel" aria-labelledby="tabbtn-parts"></div>
+      <div id="tab-cutting" class="tab" role="tabpanel" aria-labelledby="tabbtn-cutting"></div>
+      <div id="tab-shopping" class="tab" role="tabpanel" aria-labelledby="tabbtn-shopping"></div>
     </section>
   </main>
   <footer data-t>A planning basis, not an approved design: the structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. © 2026 bvweerd – see LICENSE.</footer>
