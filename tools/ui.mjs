@@ -139,7 +139,8 @@ try {
   await page.click('[data-frame="noggin"]'); await settle(300);
   const n1 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
   const pinRows = await page.$$eval('table.pins tbody tr', (rows) => rows.map((r) => r.textContent));
-  if (n1 !== n0 - 1 || pinRows.length !== 3 || !pinRows.every((r) => r.includes('applied'))) errors.push(`framing mode: studs ${n0} → ${n1}, pins ${JSON.stringify(pinRows)}`);
+  // the moved stud stood under a truss: a new stud goes there (landings.js), so the count stays
+  if (n1 !== n0 || pinRows.length !== 3 || !pinRows.every((r) => r.includes('applied'))) errors.push(`framing mode: studs ${n0} → ${n1}, pins ${JSON.stringify(pinRows)}`);
   if (!(await page.$('svg.wall-drawing[data-wall="south"] rect[data-role="noggin"]'))) errors.push('framing mode: no noggin drawn');
   await page.screenshot({ path: path.join(out, 'app-house-walls.png'), fullPage: true });
   const pinned = await page.textContent('#status');

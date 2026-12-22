@@ -154,7 +154,8 @@ drawings.
 `output/project2d.js` projects or cuts the model's convex prisms in a view frame (top, or a compass direction with
 `site.north`); the floor plan, the elevations and the section (`output/elevation.js`) and the DXF (`output/dxf.js`)
 use it, so every drawing shows exactly what the generators built. Windows and doors are bought units, not parts: the
-elevations draw them from the layout. `output/framingplan.js` draws the roof framing plan, `slabplan.js` the foundation, `buildupdrawing.js` the build-ups. Every view is an SVG
+elevations draw them from the layout. `output/framingplan.js` draws the roof framing plan, `slabplan.js` the foundation, `buildupdrawing.js` the build-ups. `details.js` (junctions) and
+`structuredetails.js` (headers, posts, piers …) crop and annotate the model with the helpers of `detailkit.js`. Every view is an SVG
 string with `data-s` (px per mm); `output/sheets.js` places it on an A3 sheet at the first of its scales that fits its
 cell and reports a view that fits at none (`problems`, shown in the Drawing set tab), never clipping it. The sheets
 print to PDF from one HTML page (A3 landscape, true scale).

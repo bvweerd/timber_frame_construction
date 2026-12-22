@@ -144,7 +144,7 @@ export function panels(h, wall, min) {
   const W = h.rules.framing.house.sheet_width_mm, b0 = h.H / 2;
   return pieces.filter(([a, c]) => c - a >= min).map(([a, c]) => {
     const cuts = [a, ...Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W).filter((x) => x > a + 1 && x < c - 1), c];
-    return { p: c - a, eff: cuts.slice(1).map((x, i) => x - cuts[i]).reduce((t, x) => t + (x < h.H / 4 ? 0 : x * Math.min(1, x / b0)), 0) };
+    return { a, p: c - a, eff: cuts.slice(1).map((x, i) => x - cuts[i]).reduce((t, x) => t + (x < h.H / 4 ? 0 : x * Math.min(1, x / b0)), 0) };
   });
 }
 
@@ -152,15 +152,15 @@ export function panels(h, wall, min) {
  * The pull at the ends of the sheathed panels of one direction (EN 1995-1-1 9.2.4.2 (method A): F = Fv · h / b), the wind
  * shared over the panels by their capacity, less the weight that stands on the panel (0.9 × permanent, half at each end).
  * The pull of the storey above on the same wall comes on top. Returns the largest and all of them (all).
- * @param {any} h storey @param {{ wall: any, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
+ * @param {any} h storey @param {{ wall: any, a?: number, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
  * @param {(wall: any) => number} [above] the pull from the storey above (kN)
  */
 export function holdDown(h, list, Fd, above = () => 0) {
   const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0), H = h.H / 1000;
-  const all = list.map(({ wall, p, r }) => {
+  const all = list.map(({ wall, a, p, r }) => {
     const roof = () => (loads.gRoof * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
     const g = (h.lineLoads ? h.lineLoads(wall)?.G ?? 0 : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
-    return { wall: wall.id, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + above(wall) };
+    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + above(wall) };
   });
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };
 }
@@ -172,6 +172,7 @@ function holdDowns(h) {
     const pulled = (lv.pulls ?? []).filter((x) => x.T > A.hold_down_from_kn);
     if (!pulled.length) continue;
     const per = (x) => Math.min(A.max_hold_downs, Math.ceil(x.T / A.hold_down)), n = pulled.reduce((a, x) => a + 2 * per(x), 0), w = pulled.reduce((a, x) => (x.T > a.T ? x : a));
+    lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x) }));     // for the drawing
     const at = (h.levels?.length ?? 1) > 1 ? (lv.onFloor ? ', upper storey' : ', ground storey') : '';
     b.item('hold_down', n, `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((x) => x.wall))].join(', ')}`);
     result(b, 'anchor', `Hold-downs of the sheathed panels${at}`, `${n} hold-downs, the pull ${w.T.toFixed(1)} kN at the ends of a panel of ${Math.round(w.p)} mm in wall ${w.wall}`,
@@ -203,7 +204,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   const lines = h.walls.map((wall) => {
     const fs = rackingSheets(wall.layers).map((l) => perM(l.material)).sort((p, q2) => q2 - p), faces = (fs[0] ?? 0) + fs.slice(1).reduce((a, c) => a + RK.other_face * c, 0);
     const ps = panels(h, wall, RK.min_panel_mm), alongX = Math.abs(wall.u[0]) >= 0.5;
-    return { wall, dir: alongX ? 'x' : 'y', at: (alongX ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ p, eff }) => ({ wall, p, r: (eff / 1000) * faces })).filter((x) => x.r > 0) };
+    return { wall, dir: alongX ? 'x' : 'y', at: (alongX ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * faces })).filter((x) => x.r > 0) };
   }).map((l) => ({ ...l, r: l.braced.reduce((a, x) => a + x.r, 0) }));
   const middle = (d) => { const on = lines.filter((l) => l.dir === d), R = on.reduce((a, l) => a + l.r, 0); return R > 0 ? on.reduce((a, l) => a + l.r * l.at, 0) / R : 0; };
   const twist = lines.reduce((a, l) => a + l.r * (l.at - middle(l.dir)) ** 2, 0);

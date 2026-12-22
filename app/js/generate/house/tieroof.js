@@ -18,6 +18,7 @@ import { resolveLayers } from '../../core/buildups.js';
 import { collarFrame } from './collar.js';
 import { atticFloor } from './ceilingtie.js';
 import { dormerWalls, prepareDormers, dormerOver, trimmerPly, shortRafter, buildDormer } from './dormer.js';
+import { carryUp, outsideDepth } from './eavescladding.js';
 import { ROLE } from '../../core/roles.js';
 
 const TIE = 'rafter_tie';
@@ -240,6 +241,8 @@ export function tieRafters(h, R, geo) {
     ridgeJoint(h, R, geo, a, sd, hr);
   }
   for (const d of h.dormers ?? []) if (d.calc) R.dormerOut = [...(R.dormerOut ?? []).filter((x) => x.id !== d.id), { id: d.id, ...buildDormer(h, R, geo, d) }];
+  // the floor zone at the eaves: closed on the outside of the blocking, round the joist ends, up to the rafters
+  if (!R.coldTie) carryUp(h, R, s, { name: 'Cladding over the floor zone (eaves)', z0: h.H - fl.depth, z1: zU(c0) - outsideDepth(h) * R.tan, note: 'over the floor zone along the eaves, fitted round the joist ends', skip: (h.dormers ?? []).filter((d) => d.calc).map((d) => ({ sd: d.sd, a0: d.aL, a1: d.aR })) });
   if (R.collar) collars(h, R, geo, xs);
   b.infoLine(`Rafters, roof strip ${s.id + 1}`, `45 × ${hr} C24 c/c ${info.fl.spacing ?? info.spacing} with the ${R.coldTie ? 'ceiling' : 'floor'} joists as ties (sparrtak), ${xs.length} pairs + gable rafters; thrust ${info.H.toFixed(1)} kN per pair (design)`);
 }

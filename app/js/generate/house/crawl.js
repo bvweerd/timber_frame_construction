@@ -155,7 +155,7 @@ export function crawlSpace(h) {
   const n = groups.reduce((s, g) => s + (g.n ?? 1), 0) - groups.length;
   b.infoLine('Crawl space', `${A.toFixed(1)} m², foundation wall ${Pm.toFixed(1)} m of block 290 (${courses} courses), floor ${C.floor_above_ground_mm} mm above the ground, ${Math.round(clear)} mm to crawl in; joists 45 × ${hj} c/c ${C.joist_spacing_mm}${n ? `, ${n} glulam beam line(s) on piers` : ''}`);
   b.step(`Crawl space: dig out to the footing level, cast the strip footing ${C.footing[0]} × ${C.footing[1]} (frost insulation outside it), lay the block wall with the foundation vents (one per ${C.vent_spacing_mm / 1000} m), cast the piers; moisture barrier and ${C.ground_eps_mm} mm EPS on the ground; the sill ${C.sill} on sill seal with anchor bolts, rim joists, glulam beams on the pier brackets, joists at the marked c/c; wind barrier board under, mineral wool between, chipboard glued and screwed on top. A dehumidifier is advisable in a crawl space (Fuktcentrum).`);
-  return { kind: 'crawl', area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).map((x) => x.wall.id) })), sill, frame: F.alongY ? 'y' : 'x' };
+  return { kind: 'crawl', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).map((x) => x.wall.id) })), sill, frame: F.alongY ? 'y' : 'x' };
 }
 
 /** Block wall, footing, sill and rim joists along every edge of the outline. Edges across the joists run through. */

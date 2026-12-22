@@ -29,6 +29,11 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | floor joist | golvbjälke | vloerbalk |
 | intermediate floor | mellanbjälklag | verdiepingsvloer |
 | trimmer, header (around an opening in a floor) | växel, växelbjälke | raveelbalk |
+| hold-down | förankringsbeslag | trekanker |
+| bearing plate | upplagsplåt | oplegplaat |
+| trimmer joist / header joist | avväxlingsbjälke / växel | raveelbalk |
+| post bracket | stolpsko | paalhouder |
+| rafter seat | upplagsklots | oplegklos |
 | joist hanger | balkskor | balkdrager |
 | stair, straight flight | trappa, rak trappa | trap, rechte steektrap |
 | stringer (of a stair) | vangstycke | trapboom |

@@ -137,8 +137,11 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true }), [10, 20], quad[2]],
       [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
     ]);
-    const details = detailDrawings(M, t);
-    for (let i = 0; i < details.length; i += 2) add(`D-0${2 + i / 2}`, 'Details', details.slice(i, i + 2).map((d, j) => [d.svg, [10, 20], grid(2, 1)[j]]));
+    const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
+    let n = 1;
+    for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {
+      for (const pr of pairs(/** @type {any[]} */ (list))) add(`D-${String(++n).padStart(2, '0')}`, title, pr.map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
+    }
   }
   const walls = [...(M.members?.keys() ?? [])], k0 = list.filter(([id, , v]) => id.startsWith('K') && v.length).length;
   for (let i = 0; i < walls.length; i += 2) {

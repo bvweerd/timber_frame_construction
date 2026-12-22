@@ -29,9 +29,10 @@ export function beam(S, o) {
     // point loads (a post on a header): o.points [{ a (mm from the left support), uls, ulsPermanent (kN), G, Q }]
     // superposed exactly: the moment along the span with the uniform load, the larger of the two reactions
     const pts = (o.points ?? []).map((x) => ({ P: 1000 * (name === 'permanent' ? x.ulsPermanent : x.uls), a: Math.max(0, Math.min(o.L, x.a)) }));   // kN → N
-    // for the shear a point load within h of the edge of the support is disregarded (EN 1995-1-1 6.1.7(3), fig. 6.6)
-    const ends = (list) => Math.max(list.reduce((t, x) => t + (x.P * (o.L - x.a)) / o.L, 0), list.reduce((t, x) => t + (x.P * x.a) / o.L, 0));
-    const Rp = ends(pts), Vp = ends(pts.filter((x) => Math.min(x.a, o.L - x.a) - o.bearing / 2 >= o.h));
+    // for the shear at a support a point load within h of its edge is disregarded, at that support only (EN 1995-1-1
+    // 6.1.7(3), fig. 6.6): at the other one its share counts
+    const ends = (off) => Math.max(...[(x) => x.a, (x) => o.L - x.a].map((d) => pts.reduce((t, x) => t + (d(x) - o.bearing / 2 >= off ? (x.P * (o.L - d(x))) / o.L : 0), 0)));
+    const Rp = ends(-Infinity), Vp = ends(o.h);
     const cm = Math.max(0.125, o.moment ?? 0.125), at = (z) => 4 * cm * q * z * (o.L - z) + pts.reduce((t, x) => t + (x.P * (z < x.a ? z * (o.L - x.a) : x.a * (o.L - z))) / o.L, 0);
     const M = pts.length ? Math.max(...Array.from({ length: 41 }, (_, i) => at((o.L * i) / 40)), ...pts.map((x) => at(x.a))) : cm * q * o.L ** 2, V = (o.shear ?? 0.5) * q * o.L + Vp, Rb = (o.reaction ?? 0.5) * q * o.L + Rp;
     reactions.push(Rb / 1000);

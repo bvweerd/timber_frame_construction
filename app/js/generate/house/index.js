@@ -72,6 +72,8 @@ export function generateHouse(project, rules0, b) {
     for (const w of lv.walls) {
       // the outer layers run on over the floor zone (under a tie roof not at the eaves: the rafter feet are there)
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
+      // over a crawl space they run on down over the rim joist and the sill, 20 mm past the top of the foundation wall
+      if (lv === h && slabInfo?.zSill < 0 && w.exterior) w.down = 20 - slabInfo.zSill;
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists
       if (lv === h && ct && w.exterior && !eavesLine(h, w)) w.topExtra = ct.depth;
       // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down
@@ -276,7 +278,7 @@ function buildSteps(h) {
     : tie
     ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with a nail plate each side, the pair joined at the ridge with a nail plate each side, temporary bracing until the boarding is on; the knee walls after the roof.'
     : rb && B.roof.purlins > 0
-    ? 'Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), rafters on the wall plate, the purlins and the ridge beam – a shallow notch or a wedge over each purlin, butt joints over a purlin with a nail plate each side – screwed as drawn; gable framing.'
+    ? 'Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a shallow notch or a wedge over each purlin, butt joints over a purlin with a nail plate each side – screwed as drawn; gable framing.'
     : rb
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
     : B.roof.structure === 'site_truss'
@@ -340,5 +342,5 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
   // the storeys: base, wall height, walls and rooms (the plan of each storey is drawn on its own)
   const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
-  return { kind: 'house', storeys, storeyOf, floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], trusses: roof.trussDrawings ?? [], eavesDetail: roof.eavesDetail ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
+  return { kind: 'house', storeys, storeyOf, floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
 }

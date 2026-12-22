@@ -18,6 +18,23 @@ export const checks = [
       if (!E.sloping && !m.quantities.some?.((q) => q.id === 'wind_deflector') && !m.quantities.wind_deflector && !m.quantities.get?.('wind_deflector')) fail(`${k}: no wind deflectors on the shopping list`);
     }
   }],
+  ['construction details of what the house has', (fail) => {
+    const need = { twoStorey: ['header', 'landing', 'stairsOpening', 'innerStrip', 'holdDown'], storeyAndHalf: ['header', 'rafterSeat', 'ridgePost', 'stairsOpening'], storeyAndHalfPurlins: ['rafterSeat', 'ridgePost'], crawlHouse: ['header', 'crawlFoot', 'pier'], garage: ['header', 'holdDown'] };
+    for (const [k, ids] of Object.entries(need)) {
+      const list = detailDrawings(run(project[k](), cat, rules).model);
+      for (const id of ids) if (!list.some((d) => d.id === id)) fail(`${k}: no ${id} drawing`);
+      for (const d of list) if (/NaN|Infinity|undefined|\{\w+\}/.test(d.svg)) fail(`${k}, ${d.id}: a number or a text that is not filled in`);
+    }
+    // a garage without a vapour barrier: none drawn
+    if (detailDrawings(run(project.garage(), cat, rules).model).some((d) => !d.structure && /vapour barrier/.test(d.svg))) fail('garage: a vapour barrier in the details of a wall that has none');
+  }],
+  ['the skin of the house is closed at the floor zone and the sill', (fail) => {
+    const tie = run(project.storeyAndHalfTie(), cat, rules).model, E = tie.layout.eavesDetail, F = { r: E.across, up: [0, 0, 1], n: E.along };
+    const at = tie.shapes.filter((d) => d.role === 'cladding').map((d) => cut(d, F, E.a0 + 900)).filter((p) => p.length).map((p) => bbox([p])).filter((q) => q[0] < E.c0);
+    if (Math.max(...at.filter((q) => q[1] < 2600).map((q) => q[3])) < E.H - 60) fail('rafters on the floor: the cladding stops under the floor zone at the eaves');
+    const c = run(project.crawlHouse(), cat, rules).model, low = Math.min(...c.shapes.filter((d) => d.role === 'cladding').flatMap((d) => d.bottom.map((p) => p[2])));
+    if (low > c.layout.slab.zSill) fail(`crawl space: the cladding ends at ${low}, over the sill at ${c.layout.slab.zSill}`);
+  }],
   ['junction details of every heated house', (fail) => {
     for (const k of ALL) {
       const res = run(project[k](), cat, rules), ids = detailDrawings(res.model).map((d) => d.id);

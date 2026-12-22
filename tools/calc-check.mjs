@@ -139,7 +139,7 @@ const S = rules.structure, L = 2000, I = (90 * 170 ** 3) / 12, E = S.timber.C24.
     near('header with a post at L/4: bending stress', sm(side), (10000 * 500 * 1500 / L) / ((90 * 170 ** 2) / 6), 1e-9, 'M = P a b / L');
     const sh = (r) => r.checks.find((c) => c.check.startsWith('shear')).value, near0 = beam(S, { ...base, points: [{ a: 100, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] });
     near('header with a post at L/4: shear stress', sh(side), (1.5 * 7500) / (S.timber.k_cr * 90 * 170), 1e-9, 'V = P b / L, τ = 1.5 V / (kcr b h)');
-    near('header with a post within h of the support: shear stress', sh(near0), 0, 1e-12, 'EN 1995-1-1 6.1.7(3): F within h of the support edge disregarded');
+    near('header with a post within h of the support: shear stress', sh(near0), (1.5 * 500) / (S.timber.k_cr * 90 * 170), 1e-9, 'EN 1995-1-1 6.1.7(3): F within h disregarded at that support; the other one has V = P a / L = 0.5 kN');
     near('header with a post at midspan: final deflection', wf(mid), (10000 * L ** 3) / (48 * E * I) * (1 + S.timber.kdef[1]), 1e-9, 'w = P L³ / 48 E I · (1 + kdef)');
   }
   // the eaves wall under rafters over one purlin per side, equal spans of D/4: 3/8 of a span (roof.js s.eavesShare)
@@ -220,6 +220,9 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const r = beam(S, { cls: 'C24', b: 90, h: 195, L: 2000, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45, points: [P(500, 10), P(1500, 6)] });
   near('two point loads: support reaction (kN)', r.reaction, 9, 1e-9, 'by hand: 10 · 0.75 + 6 · 0.25');
   near('two point loads: bending stress', r.checks[0].value, 4.5e6 / ((90 * 195 ** 2) / 6), 1e-6, 'by hand: M = 9.0 · 0.5 = 4.5 kNm');
+  // 20 kN at 150 mm: within h of the left support, no shear there; the right one still gets 20 · 0.15 / 2 = 1.5 kN
+  const n = beam(S, { cls: 'C24', b: 90, h: 195, L: 2000, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45, points: [P(150, 20)] });
+  near('a point load close to a support: shear stress', n.checks[1].value, (1.5 * 1500) / (0.67 * 90 * 195), 1e-6, 'EN 1995-1-1 6.1.7 (3) by hand: V = 1.5 kN at the other support');
 }
 // a sheathed piece of 2000 mm in a wall 2500 high: sheets of 1200 and 800; b0 = 1250, both narrower:
 // 1200 · 0.96 + 800 · 0.64 = 1664; a piece of 1700: 1152, its rest of 500 is under h / 4 = 625 and counts for nothing

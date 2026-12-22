@@ -188,7 +188,8 @@ element of its own in the energy balance. The templates keep the ordinary heel: 
 over their permitted ridge height and the racking of the larger houses over 100 %.
 
 **Details** (`output/details.js`, D-02 and D-03, 1:10): eaves, wall foot, gable and window, each a crop of the generated
-model with the membranes and flashings drawn on it.
+model with the membranes and flashings drawn on it. **Construction details** (`output/structuredetails.js`, the sheets
+after them): headers, seats, posts, piers and hold-downs, see [structural-review.md](structural-review.md#construction-drawings).
 
 ## Purlins (åsar)
 

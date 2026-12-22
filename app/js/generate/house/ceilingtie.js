@@ -14,6 +14,7 @@ import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../common.js';
 import { frameOf, tributary as roofTributary } from './roofplan.js';
 import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
+import { carryUp } from './eavescladding.js';
 import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 
@@ -201,7 +202,7 @@ export function buildCeiling(h, fl, R) {
   }
   edgeJoists(h, fl, maxL);
   eavesBlocking(h, fl);
-  eavesCladding(h, fl, R);
+  carryUp(h, R, h.strips[0], { name: 'Eaves cladding (over the joist ends)', z0: h.H, z1: h.H + fl.depth + fl.foot, note: 'over the ceiling joist ends along the eaves' });
   b.end();
   b.infoLine('Ceiling joists (ties)', `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)` : 'the rafter feet on the bevelled joist ends'}`);
   void CT;
@@ -240,19 +241,6 @@ function eavesBlocking(h, fl) {
       for (const [x, dir] of [[a0, 1], [a1, -1]]) b.screw({ pos: F.xy(x - dir * 45, c + 22.5, z + hgt / 2), dir: F.xy(dir, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
     }
   }
-}
-
-/** The wind barrier and the cladding of the eaves walls carried up over the joist ends (and the heel blocks). */
-function eavesCladding(h, fl, R) {
-  const { b } = h, s = h.strips[0], A = R.A, ext = h.walls.find((w) => w.exterior), z0 = h.H, top = fl.depth + fl.foot;
-  const lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0;
-  for (const side of [0, 1]) {
-    const c = side ? s.c1 : s.c0 - lo;
-    b.shape({ name: 'Eaves cladding (over the joist ends)', role: ROLE.cladding, poly: [[s.a0, z0], [s.a1, z0], [s.a1, z0 + top], [s.a0, z0 + top]].map(([a, z]) => A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
-  }
-  const m2 = (2 * (s.a1 - s.a0) * top) / 1e6, clad = ext?.layers.find((l) => l.kind === 'cladding');
-  if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'over the ceiling joist ends along the eaves');
-  b.quantity('wind_barrier_gypsum_9', m2, 'over the ceiling joist ends along the eaves');
 }
 
 /**

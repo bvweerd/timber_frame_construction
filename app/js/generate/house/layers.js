@@ -52,8 +52,9 @@ export function otherLayers(h, w, A, opens, framed) {
   // under an upper storey the layers outside the frame run on over the floor zone (rim joist) to the storey above
   const refP = frames.find((l) => l.role === 'loadbearing' || l.role === 'partition')?.p ?? 0;
   const top = (l) => (w.top ? Math.max(...w.top.map(([, z]) => z)) : H) + (w.topExtra && l.q <= refP + 0.5 ? w.topExtra : 0);
+  const low = (l) => (w.down && l.q <= refP + 0.5 ? -w.down : 0);      // over a crawl space: down over the rim joist and the sill
   for (const l of w.layers) {
-    const [u0, u1] = extent(w, l), rect = [u0, u1, 0, top(l)];
+    const [u0, u1] = extent(w, l), rect = [u0, u1, low(l), top(l)];
     if (l.kind === 'frame') {
       // insulation between the members: the layer area minus openings and timber
       if (!l.insulation) continue;
@@ -65,7 +66,7 @@ export function otherLayers(h, w, A, opens, framed) {
       for (const r of rs) plate(A, [`Insulation ${l.t}`, ROLE.insulation], r, l.p + 1, l.q - 1, m, { opacity: 0.25 }, w);
       continue;
     }
-    if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l)); continue; }
+    if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l), low(l)); continue; }
     const id = materialId(cat, l), m = cat.material(id);
     if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
     const rs = subtract(rect, holes);
@@ -80,12 +81,12 @@ export function otherLayers(h, w, A, opens, framed) {
     // sheets in columns of the sheet width from the start of the wall: joints on the studs at 600 c/c
     const cols = l.kind === 'sheet' ? gridCentres(u0, u1, W).filter((x) => x > u0 && x < u1) : [];
     const edges = [u0, ...cols, u1];
-    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], 0, top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' ? { opacity: 0.5 } : {}, w);
+    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], low(l), top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' ? { opacity: 0.5 } : {}, w);
   }
 }
 
 /** The ventilated cavity: vertical battens on the studs of the outermost frame, screwed through the wind barrier. */
-function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
+function cavity(h, w, A, l, opens, frame, behind, H = h.H, z00 = 0) {
   const [t, wd] = l.battens.split('x').map(Number), sec = l.battens;
   const [u0, u1] = extent(w, l), sheet = w.layers.find((x) => x.kind === 'sheet' && x.q <= 0.01 && x.p < 0);
   const through = t + (sheet ? sheet.t : 0);
@@ -96,10 +97,12 @@ function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
   const atPoint = ([x, y]) => roofUnderAt(w.roofUnder, x, y);
   for (const c of centres) {
     const zMax = w.roofUnder ? Math.min(H, ...[c - wd / 2, c + wd / 2].flatMap((u) => [l.p, l.q].map((v) => atPoint(A.p(u, v, 0))))) : H;   // under the sloping top chords
-    let pieces = [[0, w.top ? Math.min(zMax, topMin(w, c - wd / 2, c + wd / 2)) : zMax]];   // under the top of a raked wall
+    let pieces = [[z00, w.top ? Math.min(zMax, topMin(w, c - wd / 2, c + wd / 2)) : zMax]];   // under the top of a raked wall
     for (const o of opens) if (c + wd / 2 > o.u0 && c - wd / 2 < o.u1) pieces = pieces.flatMap(([z0, z1]) => (z0 < o.z1 && z1 > o.z0 ? [[z0, o.z0], [o.z1, z1]] : [[z0, z1]]));
+    // a door's sill stands on the floor: the short piece under it as well
     for (const [z0, z1] of pieces) if (z1 - z0 > 150) {
       A.box('Cavity batten', sec, [c - wd / 2, l.p, z0], [c + wd / 2, l.q, z1], { groups: ['battens'], role: ROLE.cavityBatten, origin: 'rule:wall.cavityBatten', element: `wall/${w.id}/cavity/${Math.round(c)}/${Math.round(z0)}` });
+      if (z0 < -100) A.screw([c, l.p, (z0 + 20 + 45 - h.rules.framing.house.crawl.floor_board) / 2], [0, 1, 0], { through, receive: 45, penetration: 40, type: 'structural_screw_5', label: 'cavity batten – rim joist (through the wind barrier)' });
       // screws into every member of the frame behind the batten (studs, plates, cripples), every 600 along it
       const tipV = l.p + through + 40 - 2;
       for (const m of behind) {

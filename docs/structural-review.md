@@ -46,6 +46,20 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 from `truss_spacing_close`, and always on a load-bearing interior wall |
 | R20 | B | `wall_double_parallel` has no board on its load-bearing frame: it does not brace the house (125–141 %) | an error that names OSB; no longer hidden by R13 |
 | R21 | C | The annex failed its racking by R13/R14 | its west window 1400 instead of 1600, out of the middle |
+| R22 | A | Rafters on seats: the screw from above ended at the top plate and the rafter anchor (170) reached the rafter only about 33 mm: next to nothing against wind uplift | the screw goes into the seat; nail plates tie the rafter to the seat where the anchor reaches less than 60 mm up it (practice; the engineer checks the capacity) |
+| R23 | B | A point load near one support was left out of the shear at **both** supports: a header with one truss near its end showed 0 % | per support (EN 1995-1-1 6.1.7 (3)) |
+| R24 | B | Rafter pairs on the floor joists: no wind barrier or cladding over the floor zone at the eaves | `eavescladding.js`: up to the rafters |
+| R25 | B | Crawl space: rim joist and sill stood outside the cladding and the wind barrier | both run down over the sill, 20 mm past it |
+| R26 | C | Detail drawings: a vapour barrier in an unheated garage, no seat or joist end behind the cut, references to the wrong sheet, "truss" for a rafter, the header drawn at its nominal size, the EPS under the edge not named | corrected; checked in `tools/checks/details.mjs` |
+
+## Construction drawings
+
+The last D sheets ("Construction details", `output/structuredetails.js`), each only where the house has it, at 1:5–1:50,
+drawn from the generated model with its fasteners in red: the most loaded header with its king, jack and cripple studs;
+a truss or joist that lands between two studs; the rafter on its seat; the load line under a ridge or purlin post down
+through the floor; the stairs opening from above; the thickened slab under a load-bearing wall; the foot over the crawl
+space; the pier and its pad; the hold-down at the end of a braced panel, with the list of places. The loads and the
+percentages on them are those of the calculation; type and capacity of steel parts are the maker's.
 
 Checked and found right: timber classes, kmod, kh, buckling factors, bolt and gusset formulas, n_ef, the thrust of the
 rafter pairs, the W truss by the method of sections, snow shape coefficients, qp(z). Kept on the safe side: the full

@@ -223,6 +223,17 @@ function seat(h, R, { s, zU }, a, sd) {
   for (const side of [0, 1]) A.screw([a + side * 45, c0 - sd * t * (side ? 0.35 : 0.7), H + 30], [side ? -0.5 : 0.5, 0, -Math.sqrt(0.75)], { through: 34.6, receive: 52, penetration: 35, type: 'structural_screw_6', label: 'rafter seat – top plate (toe screws)' });
 }
 
+/**
+ * The rafter anchor (170 high) holds the seat to the plate; where it reaches less than 60 mm up the rafter (too few nails),
+ * a nail plate on the side ties the rafter to the seat, on both sides when the anchor leaves room for it (wind uplift).
+ */
+function seatPlates(h, R, { s, zU }, a, sd) {
+  const { b, H } = h, c0 = sd < 0 ? s.c0 : s.c1, up = (d) => zU(c0 - sd * d) - H, t = b.parts.at(-1)?.role === ROLE.heelBlock ? b.parts.at(-1).length : 0;
+  if (!t || 125 - up(60) >= 60) return;
+  const at = Math.min(135, t - 50);
+  for (const side of at >= 130 ? [0, 1] : [0]) b.hardware({ id: 'nail_plate', pos: R.A.p(a + side * 45, c0 - sd * at, H + up(at)), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nail plate', note: 'rafter to its seat at the eaves (wind uplift)' });
+}
+
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */
 function rafterRoof(h, R, g, info, members) {
   const { b, H, rules } = h, { s, zU, cm } = g, A = R.A, hr = info.rafter.depth, bw = info.beam.width, bd = info.beam.depth;
@@ -272,14 +283,15 @@ function rafterRoof(h, R, g, info, members) {
       A.part('Rafter', `45x${hr}`, [[a, c0, lo(c0)], [a, c1, lo(c1)], [a, c1, up(c1)], [a, c0, up(c0)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` });
     });
     for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), size: [160, 100, 1.5], label: 'nail plate', note: 'butt joint of the rafter over the purlin' });
-    const cw = sd < 0 ? s.c0 + 25 : s.c1 - 25, cr = cm + sd * 20;
-    A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: hr / R.ca + (zU(cw) - H), receive: 45, penetration: 40, type: 'structural_screw_8', label: 'rafter – top plate (+ rafter anchor)' });
+    const cw = sd < 0 ? s.c0 + 60 : s.c1 - 60, hs = zU(cw) - H, cr = cm + sd * 20;
+    A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: hr / R.ca, receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: 'rafter – seat (from above, + rafter anchor)' });
     A.screw([a + 22.5, cr, up(cr)], [0, 0, -1], { through: hr / R.ca + (zU(cr) - zb), receive: bd, penetration: 80, type: 'structural_screw_8', label: 'rafter – ridge beam' });
     for (const l of purlins.filter((x) => Math.sign(x.c - cm) === sd)) {
       const zt = Math.min(zU(l.c - l.beam.width / 2), zU(l.c + l.beam.width / 2)), jointed = cuts.slice(1, -1).some((c) => Math.abs(c - l.c) < 1);
       for (const c of jointed ? [l.c - 22, l.c + 22] : [l.c]) A.screw([a + 22.5, c, up(c)], [0, 0, -1], { through: hr / R.ca + (zU(c) - zt), receive: l.beam.depth, penetration: 80, type: 'structural_screw_8', label: 'rafter – purlin' });
     }
     seat(h, R, g, a, sd);
+    seatPlates(h, R, g, a, sd);
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? s.c0 + 60 : s.c1 - 60, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each rafter to the top plate' });
   }
   // studs in the exterior gables under the end rafters, clear of the post

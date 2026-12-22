@@ -14,6 +14,7 @@ import { stud } from '../../structure/timber.js';
 import { trussSpacing } from './roofplan.js';
 import { loftSection, trussPositions } from './loft.js';
 import { clip, polygonArea, rad } from '../../core/geometry.js';
+import { carryUp } from './eavescladding.js';
 import { ROLE } from '../../core/roles.js';
 import { hull } from '../../core/geom2d.js';
 
@@ -370,15 +371,8 @@ export function siteTrusses(h, R, geo) {
  * deflector – *vindavledare* – on the inside); per eaves side of the strip.
  */
 export function heelCladding(h, R, geo, e, n) {
-  const { b, H } = h, { s } = geo, A = R.A, ext = h.walls.find((w) => w.exterior);
-  const lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0, a0 = s.a0, a1 = s.a1;
-  for (const side of [0, 1]) {
-    const c = side ? s.c1 : s.c0 - lo;
-    b.shape({ name: 'Heel cladding (raised heel)', role: ROLE.cladding, poly: [[a0, H], [a1, H], [a1, H + e], [a0, H + e]].map(([a, z]) => A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
-  }
-  const m2 = (2 * (a1 - a0) * e) / 1e6, clad = ext?.layers.find((l) => l.kind === 'cladding');
-  if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, `over the raised heel along the eaves, roof strip ${s.id + 1}`);
-  b.quantity('wind_barrier_gypsum_9', m2, `over the raised heel along the eaves, roof strip ${s.id + 1}`);
+  const { b, H } = h, { s } = geo;
+  const m2 = carryUp(h, R, s, { name: 'Heel cladding (raised heel)', z0: H, z1: H + e, note: `over the raised heel along the eaves, roof strip ${s.id + 1}` });
   b.infoLine(`Raised heel, roof strip ${s.id + 1}`, `${n} trusses with a heel post and a heel diagonal at each end; the underside of the top chord ${e} mm above the top plate at the outside of the framing; wind barrier and cladding of the walls carried up over the posts (${m2.toFixed(1)} m²)`);
 }
 
