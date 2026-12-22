@@ -4,7 +4,7 @@
 // core/planedit.js; this module only turns pointer events into those operations. After the canvas editor of
 // home_electrical_plans (docs/provenance.md), in SVG and much smaller.
 import * as E from '../core/planedit.js';
-import { span } from '../core/buildups.js';
+import { span, projectBuildUps } from '../core/buildups.js';
 import { roomAt } from '../import/rooms.js';
 import { toFloor } from '../import/electrical.js';
 import { esc } from '../output/svgkit.js';
@@ -157,7 +157,7 @@ export class PlanEditor {
     if (this.storey > n) this.storey = 0;
     this.el.querySelector('.ed-storeys').innerHTML = n ? [t('Ground floor'), ...Array.from({ length: n }, () => t('Upper floor'))].map((x, k) => `<button data-storey="${k}" class="${k === this.storey ? 'on' : ''}">${esc(x)}</button>`).join('') : '';
     for (const b of this.el.querySelectorAll('[data-mode]')) { b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.mode === this.mode); if (/** @type {HTMLElement} */ (b).dataset.mode === 'stairs') /** @type {HTMLElement} */ (b).hidden = !this.storey; }
-    const depth = (w) => span(this.rules.buildUps[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)] ?? { layers: [] });
+    const depth = (w) => span(projectBuildUps(this.project(), this.rules.buildUps)[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)] ?? { layers: [] });
     const pts = B.walls.flatMap((w) => [w.a, w.b]);
     if (!this.view || (!this.drag && !this.draft)) {
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);

@@ -77,6 +77,11 @@ imposed:
   loft: {q: 1.0, Q: 1.5, g: 0.15, psi0: 0.7, psi2: 0.3, duration: medium}   # psi: category A (BFS 2024:6 tabell 3:5)
   # floor vibration (EN 1995-1-1 7.3.3): fundamental frequency at least 8 Hz (otherwise a special study)
   min_frequency_hz: 8
+  # and the deflection under a 1 kN point load at most 1.5 mm (Svenskt Trä, Dimensionering av träkonstruktioner del 3,
+  # example 7.2, read 2026-12-22). A joist shares the load with its neighbours through the floor sheet: factor kappa =
+  # 0.4 + 2.9 β − 4.7 β² (β ≤ 0.3), 0.8 + 0.2 β above, β = (EI)joists / (EI)sheet · (spacing / span)^4; it gives 1.57 mm for
+  # the example ("not quite met"). The sheet: chipboard 22, E 2700 N/mm² (EN 12369-1, on the low side); no ceiling counted
+  point: {limit_mm: 1.5, sheet_t: 22, sheet_E: 2700}
   source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); BFS 2024:6 tabell 3:5 and 4:1; SS-EN 1995-1-1 7.3"
   verify: true
 
@@ -150,8 +155,10 @@ wind:
   # wind across the ridge, zones F/G/H/I/J averaged; a planning value, the engineer checks the zones)
   cpe_roof_uplift: -0.7
   # horizontal force on the roof (wind across the ridge), net coefficient on its vertical projection: windward
-  # slope + leeward slope for 15–30° (EN 1991-1-4 table 7.4a, zones F/G/H and J/I); a planning value
-  cpe_roof_horizontal: 0.6
+  # slope + leeward slope (EN 1991-1-4 table 7.4a, zones F/G/H and J/I averaged over the slope), [pitch, value],
+  # linear between them. 15°: 0.2 + 0.4; 30°: 0.7/0.4 windward + 0.5/0.4 leeward (structuralbasics.com, worked example at
+  # 30°, read 2026-12-22); 45° about the same (0.7/0.6 + 0.3/0.2). Planning values
+  cpe_roof_horizontal: [[15, 0.6], [30, 0.9]]
   psi0: 0.3              # BFS 2024:6 tabell 3:6 (wind)
   duration: short        # load-duration class of wind (practice since EKS)
   verify: true

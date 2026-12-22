@@ -50,6 +50,7 @@ function sizeFields({ project, rules }) {
   return house
     ? `${num('wallHeight', 'Wall height', B.wallHeight, { min: 2300, max: 3000, step: 10 }, 'building.wallHeight')}
     <label>${t('Exterior walls')} <select data-path="building.buildUps.exterior">${buildUps(false)}</select></label>
+    ${project.heated ? `<label title="${t('OSB 12 mm on the inside of the load-bearing studs, outside the vapour barrier: it braces the house against wind. The plasterboard on the service battens does not')}">${t('Bracing of the exterior walls')} <select data-path="building.sheathing">${options([['', 'wind barrier'], ['osb', 'wind barrier and OSB on the studs']], B.sheathing ?? '')}</select></label>` : ''}
     <label>${t('Interior walls')} <select data-path="building.buildUps.interior">${buildUps(true)}</select></label>
     <label title="${t('an upper storey on the outline of the ground storey: full walls, or knee walls under a sloping ceiling (1½)')}">${t('Storeys')} <select id="storeys">${options([['one', 'one storey'], ['two', 'two storeys'], ['half', 'storey and a half (1½)']], storeyKind(rules, B))}</select></label>
     ${B.storeys?.length ? num('upperHeight', 'Upper wall height', B.storeys[0].wallHeight ?? B.wallHeight, { min: 600, max: 3000, step: 10 }, 'building.storeys.0.wallHeight') : ''}

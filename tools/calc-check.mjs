@@ -11,6 +11,7 @@ import { threeHinged } from '../app/js/generate/house/tieroof.js';
 import { solveTruss } from '../app/js/structure/truss.js';
 import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
+import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
@@ -40,6 +41,9 @@ for (const [terrain, z, ce] of [['II', 5, 1.9], ['II', 10, 2.35], ['III', 10, 1.
 // qp = (1 + 6 · 0.18874) · (0.19 · 5.2983)² · 0.36 = 2.13244 · 1.01343 · 0.36 = 0.7780 kN/m²
 near('qp(10 m), terrain II, vb 24', peakPressure(S, 24, 'II', 10).qp, 0.778, 0.0005, 'BFS 2024:6 4 kap. 38 §, by hand');
 near('mu1 of a 45° roof with snow guards', snow(S, 2.0, 45, true).mu1, 0.8, 1e-9, 'EN 1991-1-3 5.3.3');
+// Svenskt Trä, Dimensionering av träkonstruktioner del 3, example 7.2: 45 × 220 C18 c/c 400 over 3.7 m, OSB 18 (E 4930).
+// By hand: 1000 · 3700³ / (48 · 9000 · 39.93e6) = 2.936 mm alone, β 0.0512, κ 0.536: 1.574 mm – the book calls it not quite met
+near('floor under 1 kN, Svenskt Trä example 7.2', pointDeflection(S, 220, 3700, 400, 9000, { sheet_t: 18, sheet_E: 4930 }), 1.574, 0.003, 'EN 1995-1-1 7.3.3, by hand');
 near('qb for vb 24 m/s', qb(24), 0.36, 1e-9, 'EN 1991-1-4 (4.10): ½ · 1.25 · 24² = 360 N/m²');
 
 // load combination (BFS 2024:6 tabell 3:1, safety class 2): G 1, Q 1 kN/m² over 1 m

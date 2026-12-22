@@ -7,6 +7,9 @@ import { stud } from '../../structure/timber.js';
 import { tributary, trussSpacing } from './roofplan.js';
 import { extent, refOf } from './plan.js';
 
+/** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
+const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
+
 const r2 = (x) => Math.round(x * 100) / 100;
 
 /** @param {any} h house context @param {any} roof result of buildRoof @param {Map<string, any>} members per wall */
@@ -26,6 +29,7 @@ export function stability(h, roof, members) {
     // wind on the walls from the base of this storey up, and on the roof
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
+  b.message('info', 'Racking: each sheathed panel also has to be held down at its ends (EN 1995-1-1 9.2.4.2 (method A) assumes it): the weight of the roof, floor and walls does part of it, hold-down straps the rest. The app does not calculate the hold-down; the structural engineer does.', 'strength.racking');
   uplift(top, q, gd);
   b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${zr.toFixed(1)} m) = ${q.qp.toFixed(2)} kN/m² (BFS 2024:6 4 kap. 38 §)`);
 }
@@ -56,6 +60,7 @@ function studs(h, q, gd, members) {
       { name: 'snow leading, wind', N: gd * (C.g_610b * G + C.q * Q), q: gd * C.q * W.psi0 * qw, duration: W.duration },
       { name: 'wind leading, snow', N: gd * (C.g_610b * G + C.q * loads.snow.psi0 * Q), q: gd * C.q * qw, duration: W.duration },
       { name: line.floor ? 'snow and floor' : 'snow', N: gd * Math.max(C.g_610a * G, C.g_610b * G + C.q * Q), q: 0, duration: line.floor ? S.imposed.floor.duration : S.snow.duration },
+      { name: 'permanent', N: gd * C.g_610a * G, q: 0, duration: 'permanent' },
     ];
     const cls = b.cat.findSection(l.stud, ['structural'])?.item?.class ?? 'C24';
     const r = stud(S, { cls, b: ts, h: depth, L, serviceClass: loads.serviceClass, combos, plate: { cls } });
@@ -71,6 +76,17 @@ function studs(h, q, gd, members) {
       result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'more studs under the post or a glulam post down to the slab.', 'strength.stud');
     }
   }
+}
+
+/**
+ * The sheets of a wall that brace it: only those fixed to the frame that carries the load (or the studs of a partition),
+ * with at most a membrane between. A plasterboard on the battens of a service cavity, or a wind barrier on an outer
+ * insulation frame, is not fixed along its edges to the braced frame (EN 1995-1-1 9.2.4.2) and does not count.
+ * @param {any[]} layers
+ */
+export function rackingSheets(layers) {
+  const solid = layers.filter((l) => l.kind !== 'membrane');
+  return solid.filter((l, i) => l.kind === 'sheet' && [solid[i - 1], solid[i + 1]].some((n) => n?.kind === 'frame' && (n.role === 'loadbearing' || n.role === 'partition')));
 }
 
 /** Full-height sheathed pieces of a wall: between the openings (with their studs), at least min_panel long. */
@@ -96,7 +112,7 @@ function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) 
     // along the ridge the gable triangles like the walls
     const face = dir === 'x' ? Ly : Lx, across = (dir === 'x') !== ridgeX, wallArea = face * Hf / 1000;
     const roofArea = across ? face * hr : (face * hr) / 2;
-    const cw = (W.cpe.D - W.cpe.E) * W.correlation, F = q.qp * (cw * wallArea + (across ? W.cpe_roof_horizontal : cw) * roofArea);
+    const cw = (W.cpe.D - W.cpe.E) * W.correlation, F = q.qp * (cw * wallArea + (across ? roofPush(W, h.project.building.roof.pitch) : cw) * roofArea);
     const Fd = gd * S.combination.q * F, roofFace = roofArea;
     // an extension: along an existing wall the house takes the wind through the connection (ceiling and wall plate)
     const along = (h.existing ?? []).find((w) => Math.abs(dir === 'x' ? w.u[0] : w.u[1]) > 0.5);
@@ -105,7 +121,7 @@ function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) 
     const b0 = H / 2, A = S.anchors;
     for (const wall of h.walls) {
       if (Math.abs(dir === 'x' ? wall.u[0] : wall.u[1]) < 0.5) continue;
-      const fs = wall.layers.filter((l) => l.kind === 'sheet').map((l) => perM(l.material)).sort((p, q2) => q2 - p);
+      const fs = rackingSheets(wall.layers).map((l) => perM(l.material)).sort((p, q2) => q2 - p);
       const faces = (fs[0] ?? 0) + fs.slice(1).reduce((a, c) => a + RK.other_face * c, 0);
       const ps = panels(h, wall, S.racking.min_panel_mm);
       for (const p of ps) R += (p / 1000) * Math.min(1, p / b0) * faces;
@@ -124,7 +140,7 @@ function racking(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '' } = {}) 
     result(b, 'racking', `Racking, wind along ${dir}${label}`, `wind ${Fd.toFixed(1)} kN (design) on ${(face * Hf / 1000 + roofFace).toFixed(1)} m²; sheathed walls along ${dir}`,
       [{ check: 'racking: sheathed wall panels', ref: 'EN 1995-1-1 9.2.4.2, Gyproc', value: r2(Fd), limit: r2(R), u: R > 0 ? Fd / R : 9, unit: 'kN' },
         { check: upper ? 'sliding: screws of the bottom plates into the rim joist' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(bolts * perBolt), u: Fd / (bolts * perBolt), unit: 'kN' }],
-      'more closed wall along that direction, OSB behind the plasterboard, or more anchor bolts – ask the engineer.', 'strength.racking');
+      `${h.project.heated && h.project.building.sheathing !== 'osb' ? 'choose OSB on the studs (Bracing of the exterior walls), ' : ''}more closed wall along that direction or more anchor bolts – ask the engineer.`, 'strength.racking');
   }
 }
 

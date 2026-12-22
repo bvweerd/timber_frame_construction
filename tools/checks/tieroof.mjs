@@ -40,11 +40,8 @@ export const checks = [
       }
     }
   }],
-  ['rafters on the floor, sk 2.5; at 3.0 the calculation refuses it', (fail, ctx) => {
-    // the dormer holds the snow on the roof (mu1 0.8): from sk 3.0 the collar and the trimmers beside the dormer are too
-    // weak, and the project has to say so
-    { const p = project.storeyAndHalfTie(); p.site.snowLoad = 3.0; if (!run(p, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'strength.roof')) fail('storey and a half, rafters on the floor, sk 3.0: no strength error under the held snow'); }
-    for (const sk of [2.5]) {
+  ['rafters on the floor, sk 2.5 and 3.0', (fail, ctx) => {
+    for (const sk of [2.5, 3.0]) {
       const p = project.storeyAndHalfTie(); p.site.snowLoad = sk;
       const r = run(p, cat, rules).model;
       for (const m of r.messages) if (m.type === 'error') fail(`storey and a half, rafters on the floor, sk ${sk}: [${m.type}] ${m.text}`);

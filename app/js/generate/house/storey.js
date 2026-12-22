@@ -8,7 +8,7 @@
 // the walls below: their headers and studs are checked with it (lineLoads).
 import { sizeMember } from '../../structure/members.js';
 import { struct } from '../common.js';
-import { crawlFrame, bands, frequency } from './crawl.js';
+import { crawlFrame, bands, vibration } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { refOf } from './plan.js';
@@ -39,16 +39,16 @@ export function sizeFloor(h, hU) {
   const extBearing = Math.min(...h.walls.filter((x) => x.exterior).map((w) => refOf(w).t)) - 45;
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
   const options = C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d })));
-  // a band with its supports: every span must pass (strength, 8 Hz) and fit in a stock length
+  // a band with its supports: every span must pass (strength, vibration) and fit in a stock length
   const tryBand = (g, sup, { s, d }) => {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
     const inner = sup.slice(1, -1).map((c) => lines.find((l) => Math.abs(l.c - c) < 1)?.tw ?? 70);
     const bearing = Math.min(extBearing, ...inner.map((t) => t / 2 - 2));
     const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
-    const f = frequency(S, d, L, s, cat.density('structural'), g0);
-    j.result.checks.push({ check: 'floor vibration: fundamental frequency', ref: 'EN 1995-1-1 7.3.3', value: f, limit: S.imposed.min_frequency_hz, u: S.imposed.min_frequency_hz / f, unit: 'Hz' });
+    const vib = vibration(S, d, L, s, cat.density('structural'), g0);
+    j.result.checks.push(...vib);
     const fits = L + 90 <= cat.maxLengthOf('structural', `45x${d}`);
-    return { ok: j.ok && f >= S.imposed.min_frequency_hz && fits, joist: j, L, fits };
+    return { ok: j.ok && vib.every((x) => x.u <= 1) && fits, joist: j, L, fits };
   };
   const groups = bands(P).map((g) => {
     const across = lines.filter((l) => l.w.userLoadBearing !== false && l.c > g.c0 + 600 && l.c < g.c1 - 600 && l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1);
