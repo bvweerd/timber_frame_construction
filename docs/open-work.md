@@ -31,6 +31,10 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 2. Structure and variants
 
+- **OSB behind the plasterboard as a racking choice** (next, not yet decided): the racking across the house is at its
+  limit on several plans (100 % on the bungalow in Torsby), so a longer opening or a raised heel does not fit. A choice
+  per project or per wall, with the resistance from a source, in the build-up, the U-value, the vapour barrier position,
+  the wall drawings and the shopping list.
 - A smaller or overhanging upper storey, a third storey, hip and valley roofs, a lean-to roof against an
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
@@ -64,7 +68,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Gutters and roof safety** (`drainage.js`, `roofsafety.js`): a fixed wall ladder (*väggstege*) is named but has no
   price (none found in public), so the total of a house with eaves over 5 m is too low by it; no gutter hooks in 3D, no
   hoods or chimney steps, no leaf guards or drains in the ground; the shed has no gutters (it stays equal to Buildplans).
-  The kit prices for shingles are those for tiles (`verify`).
+  The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
+  itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
+  spacing and 10 m per downpipe, the price of the ladder stop.
 - **Coloured elevation with a dormer**: the trimmers beside the dormer show through the roof (parts are sorted by their
   nearest point); the permit elevations A-02 are right.
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
@@ -94,3 +100,7 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 - The messages of the checks, the catalogue names and the drawings are English in every language
   ([architecture.md](architecture.md#translations-phase-11)).
+
+## 6. User interface
+
+- In Dutch the page is slightly wider than the window: the last tab is partly cut off.
