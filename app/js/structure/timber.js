@@ -21,18 +21,21 @@ export function beam(S, o) {
   const kmod = T.kmod[o.serviceClass][o.duration], kmodP = T.kmod[o.serviceClass].permanent, kdef = T.kdef[o.serviceClass];
   const kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / o.h) ** m.kh_exp));
   const W = (o.b * o.h ** 2) / 6, I = (o.b * o.h ** 3) / 12, A = o.b * o.h;
-  const checks = [];
+  const checks = [], reactions = [];
   // ULS: both the combination with snow (kmod of its duration) and the permanent one (kmod permanent)
   for (const [q, k, name] of [[o.uls, kmod, o.duration], [o.ulsPermanent, kmodP, 'permanent']]) {
     // a continuous member (a rafter over purlins, structure/continuous.js): L its longest span, the largest moment
     // o.moment · q L² (never taken below q L² / 8), shear o.shear · q L and support reaction o.reaction · q L
     // point loads (a post on a header): o.points [{ a (mm from the left support), uls, ulsPermanent (kN), G, Q }]
-    // add their largest moment P a b / L and their largest reaction P max(a, b) / L (summed: on the safe side)
+    // superposed exactly: the moment along the span with the uniform load, the larger of the two reactions
     const pts = (o.points ?? []).map((x) => ({ P: 1000 * (name === 'permanent' ? x.ulsPermanent : x.uls), a: Math.max(0, Math.min(o.L, x.a)) }));   // kN → N
-    // for the shear a point load within h of the edge of the support is disregarded (EN 1995-1-1 6.1.7(3), fig. 6.6)
-    const Mp = pts.reduce((t, x) => t + (x.P * x.a * (o.L - x.a)) / o.L, 0), Rp = pts.reduce((t, x) => t + (x.P * Math.max(x.a, o.L - x.a)) / o.L, 0);
-    const Vp = pts.filter((x) => Math.min(x.a, o.L - x.a) - o.bearing / 2 >= o.h).reduce((t, x) => t + (x.P * Math.max(x.a, o.L - x.a)) / o.L, 0);
-    const M = Math.max(0.125, o.moment ?? 0.125) * q * o.L ** 2 + Mp, V = (o.shear ?? 0.5) * q * o.L + Vp, Rb = (o.reaction ?? 0.5) * q * o.L + Rp;
+    // for the shear at a support a point load within h of its edge is disregarded, at that support only (EN 1995-1-1
+    // 6.1.7(3), fig. 6.6): at the other one its share counts
+    const ends = (off) => Math.max(...[(x) => x.a, (x) => o.L - x.a].map((d) => pts.reduce((t, x) => t + (d(x) - o.bearing / 2 >= off ? (x.P * (o.L - d(x))) / o.L : 0), 0)));
+    const Rp = ends(-Infinity), Vp = ends(o.h);
+    const cm = Math.max(0.125, o.moment ?? 0.125), at = (z) => 4 * cm * q * z * (o.L - z) + pts.reduce((t, x) => t + (x.P * (z < x.a ? z * (o.L - x.a) : x.a * (o.L - z))) / o.L, 0);
+    const M = pts.length ? Math.max(...Array.from({ length: 41 }, (_, i) => at((o.L * i) / 40)), ...pts.map((x) => at(x.a))) : cm * q * o.L ** 2, V = (o.shear ?? 0.5) * q * o.L + Vp, Rb = (o.reaction ?? 0.5) * q * o.L + Rp;
+    reactions.push(Rb / 1000);
     const fmd = (k * kh * m.f_m_k) / m.gamma_M, fvd = (k * m.f_v_k) / m.gamma_M, fc90d = (k * m.f_c_90_k) / m.gamma_M;
     const sm = M / W, tau = (1.5 * V) / (T.k_cr * A);
     const kc = T.k_c_90.discrete[o.glulam ? 'glulam' : 'solid'], sc90 = Rb / (o.b * (o.bearing + T.bearing_extra_mm));
@@ -54,7 +57,7 @@ export function beam(S, o) {
   const wFin = w(o.G, 'G') * (1 + kdef) + w(o.Q, 'Q') * (1 + o.psi2 * kdef), wMax = o.L / o.limit;
   checks.push({ check: 'final deflection', ref: 'EN 1995-1-1 7.2', value: wFin, limit: wMax, u: wFin / wMax, unit: 'mm' });
   const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
-  return { ok: top.u <= 1, utilisation: top.u, governs: top.check, checks, kmod, kh, kdef };
+  return { ok: top.u <= 1, utilisation: top.u, governs: top.check, checks, kmod, kh, kdef, reaction: Math.max(...reactions) };   // the largest support reaction (kN, design)
 }
 
 /**

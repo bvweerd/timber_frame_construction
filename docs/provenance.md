@@ -31,7 +31,7 @@ approach (project JSON with `origin`/`pinned`, rules as YAML, layer tool, vendor
 | `app/js/import/detect.js` | `app/js/import/detect.js` | same behaviour; `detectPlan` split into `extendEnds` and `classify` (functions ≤ 150 lines) |
 | `app/js/import/rooms.js` | `app/js/import/rooms.js` | unchanged (`roomAt`) |
 | `app/js/import/geom2d.js` | `app/js/core/geom.js` | only the helpers the import and editor use |
-| `app/js/ui/importer.js` | `app/js/ui/importer.js` | `fileToCanvas`, `canvasToDataUrl`, `ocrLabels` (Tesseract, swe + eng); **changed**: calibration by the outside width; the words name the rooms by `nameRooms` in `import/rooms.js` (reading order, areas and sizes left out) instead of the room-type dictionary |
+| `app/js/ui/importer.js` | `app/js/ui/importer.js` | `fileToCanvas`, `canvasToDataUrl`, `ocrLabels` (Tesseract, swe + eng); **changed**: calibration by the outside width; the words name the rooms by `nameRooms` in `import/rooms.js` (reading order, areas and sizes left out) instead of the room-type dictionary; Tesseract reads sparse text (page segmentation 11) from a copy of the plan without the walls |
 | `app/js/core/planedit.js` | `app/js/ui/edit.js` | `jointAt`, `moveWall` (corners and T-junctions follow), openings keep their place; **changed**: mm with `[x, y]` points, and a dragged corner keeps the plan orthogonal |
 | `app/js/ui/planeditor.js` | `app/js/ui/canvas.js` (modes) | rewritten as a small SVG editor: select/drag, exterior and interior walls, door, window, room |
 | `app/js/ui/i18n.js` | `app/js/ui/i18n.js` | unchanged: `t(text, vars)` with the English text as key, `translateDom` for `data-t`, `data-t-title`, `data-t-placeholder` |

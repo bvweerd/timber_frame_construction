@@ -8,6 +8,7 @@ import { slabPlan } from './slabplan.js';
 import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
 import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
+import { nailingDrawing } from './nailing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
 import { detailDrawings } from './details.js';
@@ -119,6 +120,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
     add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
+    if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Nailing plates of the rafter pair', [[nailingDrawing(M, t), [5, 10, 20], full[0]]]);
     for (const T of M.layout?.trusses ?? []) add(nextK(), 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
     for (const D of dormersOf(M)) add(nextK(), 'Dormer (takkupa)', [
       [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],
@@ -137,8 +139,11 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true }), [10, 20], quad[2]],
       [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
     ]);
-    const details = detailDrawings(M, t);
-    for (let i = 0; i < details.length; i += 2) add(`D-0${2 + i / 2}`, 'Details', details.slice(i, i + 2).map((d, j) => [d.svg, [10, 20], grid(2, 1)[j]]));
+    const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
+    let n = 1;
+    for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {
+      for (const pr of pairs(/** @type {any[]} */ (list))) add(`D-${String(++n).padStart(2, '0')}`, title, pr.map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
+    }
   }
   const walls = [...(M.members?.keys() ?? [])], k0 = list.filter(([id, , v]) => id.startsWith('K') && v.length).length;
   for (let i = 0; i < walls.length; i += 2) {

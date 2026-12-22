@@ -50,18 +50,29 @@ export function projectBuildUps(project, buildUps) {
   }));
 }
 
+/** Whether bought trusses c/c 1200 bring too much on the plates of the walls (rules/framing.yaml truss_spacing_close). */
+function trussesClose(project, buildUps, C) {
+  const B = project?.building ?? {}, r = B.roof ?? {}, k = (r.ridge ?? 'x') === 'x' ? 1 : 0;
+  if ((r.structure ?? 'trusses') !== 'trusses' || !B.walls?.length) return false;
+  if (r.trussSupport === 'interior') return true;
+  const at = B.walls.filter((w) => w.exterior).flatMap((w) => [w.a[k], w.b[k]]), stud = buildUps?.[B.buildUps?.exterior]?.layers?.find((l) => l.role === 'loadbearing')?.stud;
+  return (Number(project.site?.snowLoad ?? 0) * (Math.max(...at) - Math.min(...at))) / 1000 >= (C.sk_span * Number(stud?.split('x')[1] ?? C.frame_mm)) / C.frame_mm;
+}
+
 /**
  * The rules with the horizontal build-ups the project chose: the EPS under the slab (`building.foundation.eps`, mm)
  * and the loose-fill on the ceiling of a cold attic (`building.roof.insulation`, mm), instead of the defaults of
- * rules/framing.yaml, and OSB on the load-bearing studs of the exterior walls (`building.sheathing: osb`). The same
+ * rules/framing.yaml, OSB on the load-bearing studs of the exterior walls (`building.sheathing: osb`), and the
+ * closer trusses where c/c 1200 is too much for the plates (`truss_spacing_close`). The same
  * object when the project chose none, so every default stays as it was.
  * @param {any} project @param {any} rules0
  */
 export function projectRules(project, rules0) {
   const B = project?.building ?? {}, eps = B.foundation?.eps, ins = B.roof?.insulation;
   const buildUps = projectBuildUps(project, rules0.buildUps), rules = buildUps === rules0.buildUps ? rules0 : { ...rules0, buildUps }, F = rules.framing;
-  if (eps == null && ins == null) return rules;
+  const C = F.roof?.truss_spacing_close, close = !!C && trussesClose(project, buildUps, C);
+  if (eps == null && ins == null && !close) return rules;
   const house = eps == null ? F.house : { ...F.house, slab: { ...F.house.slab, eps_mm: Number(eps) } };
   const roof = ins == null ? F.house_roof : { ...F.house_roof, ceiling: { ...F.house_roof.ceiling, insulation_mm: Number(ins) } };
-  return { ...rules, framing: { ...F, house, house_roof: roof } };
+  return { ...rules, framing: { ...F, house, house_roof: roof, ...(close ? { roof: { ...F.roof, truss_spacing_mm: C.mm, trussesClose: true } } : {}) } };
 }

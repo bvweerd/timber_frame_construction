@@ -1,0 +1,72 @@
+# Structural review
+
+A review of the whole construction as a structural engineer would do it (2026-12-22): follow the load from the roof to
+the ground, ask at every joint *what carries this, and was that calculated*, and change the generator where the answer
+was no. It is a review of the app's own calculations, not an approval: the structural engineer of the project decides,
+and nothing here claims compliance.
+
+## Plan
+
+1. **Read** every generator along the load path: roof (trusses, rafters, ridge beam and purlins, ties, dormers) → top
+   plate → studs and headers → floors and stairs opening → bottom plate → slab, EPS, piers → ground; then sideways (wind on the
+   wall, racking, sliding, hold-down) and upwards (uplift).
+2. **Recalculate** each step by hand or with a script on every template, with the load where it really stands.
+3. **Fix** what is wrong or missing: rule with a source, calculation, part, shopping list, drawing.
+4. **Prove**: hand calculations in `tools/calc-check.mjs`, features in `tools/checks/loadpath.mjs`, every municipality
+   and terrain in `tools/checks/climate.mjs`.
+5. **Look** at every detail drawing, and draw the pieces the builder has to make.
+
+Basis: SS-EN 1990, 1991-1-1/-3/-4, 1992-1-1, 1995-1-1, 1997-1 with BFS 2024:6; safety class 2 unless chosen.
+
+## Findings and what was done
+
+Severity: **A** a part could be overloaded, or was missing; **B** a check or a quantity was missing or too favourable;
+**C** detail or wording.
+
+| No | Sev. | Finding | Done |
+|---|---|---|---|
+| R1 | A | Trusses c/c 1200 and joists c/c 400–571 land between the studs c/c 600 on **one** 45 mm top plate; the calculation spread them as a line load. Plate up to 242 % (two storeys, eaves), 194 % (interior wall under the floor) | `landings.js`: every member is a point load. A stud stands under it where the plate does not carry it, over an opening the header itself tight under the plate (deflection limit L/150, practice). Taking one out with a pin gives a warning (`pin.landing`) |
+| R2 | A | Studs were checked with an average load of 600 mm, not with the reaction of the truss on them (30 % became 59 %) | `stability.js studs()` |
+| R3 | A | Headers: point loads of trusses and joists over the opening were smeared out | `openings.js`; `beam()` superposes point loads exactly |
+| R4 | B | King and jack studs beside an opening were never checked (header reaction and the wind of half the opening) | `sideStuds()`; more jack studs until they pass |
+| R5 | A | The edge of the slab was 200 wide whatever stood on it: up to 3 × the long-term pressure S100 may take | the width, and EPS S200 or S300 under it, by calculation; the slab mesh holds the edge level |
+| R6 | B | Strips and pads: own weight of the concrete and the floor load over them left out | added |
+| R7 | A | The piers of the crawl space (Ø 200) stood on the ground with no pad: about 900 kPa | a cast pad by calculation on an **assumed** 100 kPa (`foundation.ground`, `verify`); the strip footing is checked too |
+| R8 | B | The floor beam over the piers: reaction and shear of a simple span | 1.25 and 0.625 q L |
+| R9 | A | The posts of a ridge beam were 42 × 180 or 56 × 225 while the bearing counted 90; their buckling was not checked | at least 90 along the beam, buckling about the weak axis checked |
+| R10 | B | Two pieces of a ridge beam or purlin meet over a post: each has half of it | counted; a steel bearing plate 10 × 150 where it decides |
+| R11 | A | Rafters on a ridge beam run 25–160 mm **above** the top plate (clear of the cladding); nothing stood between | a bevelled seat under every rafter |
+| R12 | A | The stairs opening carried its tail joists, not the stair | half of the flight on the header or the trimmer, headers as point loads; up to 4 trimmers |
+| R13 | A | Racking: a piece of wall counted with its whole length, though its sheets are 1200 wide, narrower at openings | per sheet, nothing under h/4 |
+| R14 | B | Racking: the bracing walls taken as placed around the middle | the twist added per wall (stiff ceiling); OSB nailed c/c 100 where the wind asks for it |
+| R15 | A | Hold-downs reported, not chosen, and without the storey above | on the shopping list, with the pull of the storey above, checked against 10 kN each (`verify`) |
+| R16 | B | The screws and nails of the sheets, on which the racking rests, were not on the shopping list | added per m² of sheet |
+| R17 | B | Roof uplift without the pressure under the overhang; the ceiling counted as weight there | both corrected; two anchors per bearing where one is not enough |
+| R18 | B | Wind leading: the floor load combined with the ψ0 of snow | the larger ψ0 |
+| R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 from `truss_spacing_close`, and always on a load-bearing interior wall |
+| R20 | B | `wall_double_parallel` has no board on its load-bearing frame: it does not brace the house (125–141 %) | an error that names OSB; no longer hidden by R13 |
+| R21 | C | The annex failed its racking by R13/R14 | its west window 1400 instead of 1600, out of the middle |
+| R22 | A | Rafters on seats: the screw from above ended at the top plate and the rafter anchor (170) reached the rafter only about 33 mm: next to nothing against wind uplift | the screw goes into the seat; nailing plates tie the rafter to the seat where the anchor reaches less than 60 mm up it (practice; the engineer checks the capacity) |
+| R23 | B | A point load near one support was left out of the shear at **both** supports: a header with one truss near its end showed 0 % | per support (EN 1995-1-1 6.1.7 (3)) |
+| R24 | B | Rafter pairs on the floor joists: no wind barrier or cladding over the floor zone at the eaves | `eavescladding.js`: up to the rafters |
+| R25 | B | Crawl space: rim joist and sill stood outside the cladding and the wind barrier | both run down over the sill, 20 mm past it |
+| R26 | C | Detail drawings: a vapour barrier in an unheated garage, no seat or joist end behind the cut, references to the wrong sheet, "truss" for a rafter, the header drawn at its nominal size, the EPS under the edge not named | corrected; checked in `tools/checks/details.mjs` |
+
+## Construction drawings
+
+The last D sheets ("Construction details", `output/structuredetails.js`), each only where the house has it, at 1:5–1:50,
+drawn from the generated model with its fasteners in red: the most loaded header with its king, jack and cripple studs;
+a truss or joist that lands between two studs; the rafter on its seat; the load line under a ridge or purlin post down
+through the floor; the stairs opening from above; the thickened slab under a load-bearing wall; the foot over the crawl
+space; the pier and its pad; the hold-down at the end of a braced panel, with the list of places. The loads and the
+percentages on them are those of the calculation; type and capacity of steel parts are the maker's.
+
+Checked and found right: timber classes, kmod, kh, buckling factors, bolt and gusset formulas, n_ef, the thrust of the
+rafter pairs, the W truss by the method of sections, snow shape coefficients, qp(z). Kept on the safe side: the full
+wall height in the racking wind, k_cr 0.67, wind and snow both counted on the studs beside an opening.
+
+## What the engineer still has to do
+
+See [open-work.md](open-work.md#2-structure-and-variants): snow drift against a higher roof, lateral torsional buckling of deep
+headers, splitting at the bolts of collar ties, the capacity of joist hangers, uplift of ridge posts, headers under wind across them,
+the ground itself, the reinforcement of the slab edge.

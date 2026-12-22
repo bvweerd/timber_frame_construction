@@ -13,7 +13,7 @@ import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
-import { holdDown } from '../app/js/generate/house/stability.js';
+import { holdDown, panels } from '../app/js/generate/house/stability.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
 {
@@ -139,7 +139,7 @@ const S = rules.structure, L = 2000, I = (90 * 170 ** 3) / 12, E = S.timber.C24.
     near('header with a post at L/4: bending stress', sm(side), (10000 * 500 * 1500 / L) / ((90 * 170 ** 2) / 6), 1e-9, 'M = P a b / L');
     const sh = (r) => r.checks.find((c) => c.check.startsWith('shear')).value, near0 = beam(S, { ...base, points: [{ a: 100, uls: 10, ulsPermanent: 10, G: 10, Q: 0 }] });
     near('header with a post at L/4: shear stress', sh(side), (1.5 * 7500) / (S.timber.k_cr * 90 * 170), 1e-9, 'V = P b / L, τ = 1.5 V / (kcr b h)');
-    near('header with a post within h of the support: shear stress', sh(near0), 0, 1e-12, 'EN 1995-1-1 6.1.7(3): F within h of the support edge disregarded');
+    near('header with a post within h of the support: shear stress', sh(near0), (1.5 * 500) / (S.timber.k_cr * 90 * 170), 1e-9, 'EN 1995-1-1 6.1.7(3): F within h disregarded at that support; the other one has V = P a / L = 0.5 kN');
     near('header with a post at midspan: final deflection', wf(mid), (10000 * L ** 3) / (48 * E * I) * (1 + S.timber.kdef[1]), 1e-9, 'w = P L³ / 48 E I · (1 + kdef)');
   }
   // the eaves wall under rafters over one purlin per side, equal spans of D/4: 3/8 of a span (roof.js s.eavesShare)
@@ -212,6 +212,23 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const g = rules.structure.dead_loads.wall * 2.4, h = { H: 2400, rules, project: {}, loads: {}, lineLoads: () => ({ G: 0 }) };
   const x = holdDown(h, [{ wall: { id: 'a' }, p: 2400, r: 6 }, { wall: { id: 'b' }, p: 1200, r: 2 }], 10);
   near('hold-down of a panel 2.4 m wide (kN)', x.T, 7.5 * 2.4 / 2.4 - 0.9 * g * 1.2, 1e-9, 'EN 1995-1-1 9.2.4.2: F = Fv h / b, less 0.9 × half the weight; the narrow one: 2.5 × 2 − 0.9 g 0.6');
+}
+// a beam with two point loads (a truss lands off the middle): by hand, L = 2 m, 10 kN at 0.5 m and 6 kN at 1.5 m:
+// R = 7.5 + 1.5 = 9.0 kN, M under the first load 9.0 · 0.5 = 4.5 kNm
+{
+  const P = (a, uls) => ({ a, uls, ulsPermanent: 0, G: 0, Q: 0 });
+  const r = beam(S, { cls: 'C24', b: 90, h: 195, L: 2000, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45, points: [P(500, 10), P(1500, 6)] });
+  near('two point loads: support reaction (kN)', r.reaction, 9, 1e-9, 'by hand: 10 · 0.75 + 6 · 0.25');
+  near('two point loads: bending stress', r.checks[0].value, 4.5e6 / ((90 * 195 ** 2) / 6), 1e-6, 'by hand: M = 9.0 · 0.5 = 4.5 kNm');
+  // 20 kN at 150 mm: within h of the left support, no shear there; the right one still gets 20 · 0.15 / 2 = 1.5 kN
+  const n = beam(S, { cls: 'C24', b: 90, h: 195, L: 2000, uls: 0, ulsPermanent: 0, G: 0, Q: 0, psi2: 0, serviceClass: 1, duration: 'medium', limit: 300, bearing: 45, points: [P(150, 20)] });
+  near('a point load close to a support: shear stress', n.checks[1].value, (1.5 * 1500) / (0.67 * 90 * 195), 1e-6, 'EN 1995-1-1 6.1.7 (3) by hand: V = 1.5 kN at the other support');
+}
+// a sheathed piece of 2000 mm in a wall 2500 high: sheets of 1200 and 800; b0 = 1250, both narrower:
+// 1200 · 0.96 + 800 · 0.64 = 1664; a piece of 1700: 1152, its rest of 500 is under h / 4 = 625 and counts for nothing
+{
+  const h = (len) => ({ H: 2500, rules, openings: new Map(), walls: [], len }), wall = (len) => ({ id: 'a', a: [0, 0], b: [len, 0], u: [1, 0], len, ends: [{ ext: () => 0 }, { ext: () => 0 }], layers: [{ kind: 'frame', role: 'loadbearing', stud: '45x195', p: 0, q: 195 }] });
+  for (const [len, want] of [[2000, 1664], [1700, 1152]]) near(`racking length of a piece of ${len} mm`, panels(h(len), wall(len), 600)[0]?.eff ?? 0, want, 1e-6, 'EN 1995-1-1 9.2.4.2 (2), (4), per sheet, by hand');
 }
 console.log(rows.join('\n'));
 

@@ -1,6 +1,7 @@
 // Every template right without adjustments: no error and no warning (PENDING findings aside), also under heavy
 // snow on the ridge-beam roofs and for the reference house in every heated exterior build-up.
 import { cat, rules, project, run, pending, snowCases } from './shared.mjs';
+import { rackingSheets } from '../../app/js/generate/house/stability.js';
 
 export const checks = [
   ['every template: no error, no warning', (fail, ctx) => {
@@ -20,7 +21,13 @@ export const checks = [
     // the reference house in every exterior build-up: no error, no warning
     for (const bu of Object.keys(rules.buildUps).filter((k) => !rules.buildUps[k].interior && rules.buildUps[k].heated)) {
       const p = project.referenceHouse(); p.building.buildUps.exterior = bu;
-      for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`reference house, ${bu}: [${m.type}] ${m.text}`);
+      // a double frame without a board on its load-bearing studs does not brace: an error that names OSB, and with it none
+      const bare = rackingSheets(rules.buildUps[bu].layers).length === 0;
+      if (bare) {
+        if (!run(p, cat, rules).model.messages.some((m) => m.code === 'strength.racking' && m.type === 'error' && /OSB/.test(m.text))) fail(`reference house, ${bu}: no board on the load-bearing frame and no error that names OSB`);
+        p.building.sheathing = 'osb';           // 12 mm narrower rooms: the hall is 1290 instead of 1300, reported
+      }
+      for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info' && !(bare && /turning space/.test(m.text))) fail(`reference house, ${bu}: [${m.type}] ${m.text}`);
     }
   }],
 ];

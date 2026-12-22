@@ -2,7 +2,7 @@
 // upper storey): the ceiling joists of the storey are the ties of the rafter pairs, as the floor joists are under a
 // storey and a half (tieroof.js). They run across the house in the plane of the rafter pairs, c/c the rafter spacing,
 // on the top plates of the eaves walls and of the interior walls along the ridge under them (those walls become
-// load-bearing), in stock lengths with butt joints over a wall (a nail plate each side: the joist is a tie). The attic
+// load-bearing), in stock lengths with butt joints over a wall (nailing plates on both faces: the joist is a tie). The attic
 // above is cold and ventilated: the loose-fill lies on the ceiling between and over the joists, not in the slope.
 // The rafter foot on the joist end leaves little height over the eaves wall; a raised foot (*förhöjd sparrfot*) puts a
 // heel block (*fotklack*) on each joist end, in its plane, so the rafters stand higher and the insulation keeps its
@@ -14,8 +14,10 @@ import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../common.js';
 import { frameOf, tributary as roofTributary } from './roofplan.js';
 import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
+import { carryUp } from './eavescladding.js';
 import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
+import { placePlate, share } from './nailplates.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
 const jointLength = (cat, d) => {
@@ -189,9 +191,9 @@ export function buildCeiling(h, fl, R) {
       const c0 = cuts[k], c1 = cuts[k + 1], first = k === 0, last = k === cuts.length - 2;
       // the ends at the eaves: bevelled along the underside of the rafter (heel), or square under a heel block
       const poly = [[c0, z0], [c1, z0], [last && !foot ? s.c1 : c1, zT], [first && !foot ? s.c0 : c0, zT]];
-      b.part({ name: 'Ceiling joist (tie)', role: ROLE.ceilingJoist, section: `45x${d}`, poly: poly.map(([c, z]) => F.xy(a, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: [c1 - c0 > maxL ? 'structural_long' : 'structural'], origin: 'rule:roof.ceilingJoist', element: `ceiling/joist/${Math.round(a)}/${k}`, note: [first || last ? (foot ? 'square end under the heel block' : 'end past the wall cut along the rafter foot (heel), a nail plate each side') : '', !first || !last ? 'butt joint over a wall: a nail plate each side (the joist is a tie)' : ''].filter(Boolean).join('; ') });
+      b.part({ name: 'Ceiling joist (tie)', role: ROLE.ceilingJoist, section: `45x${d}`, poly: poly.map(([c, z]) => F.xy(a, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: [c1 - c0 > maxL ? 'structural_long' : 'structural'], origin: 'rule:roof.ceilingJoist', element: `ceiling/joist/${Math.round(a)}/${k}`, note: [first || last ? (foot ? 'square end under the heel block' : 'end past the wall cut along the rafter foot (heel), nailing plates on both faces') : '', !first || !last ? 'butt joint over a wall: nailing plates on both faces (the joist is a tie)' : ''].filter(Boolean).join('; ') });
     }
-    for (const c of j.joints) for (const side of [0, 1]) for (const k of R.heelPlates === 2 ? [-1, 1] : [0]) b.hardware({ id: 'nail_plate', pos: F.xy(a + side * 45, c, z0 + d / 2 + k * d / 4), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: 'butt joint of the ceiling joists over the wall (the joist is a tie: plates checked in tension)' });
+    for (const c of j.joints) for (const side of [0, 1]) for (const z of R.plates.splice.at) placePlate(b, { pos: F.xy(a + side * 45, c, z0 + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: share(R.plates.splice.nails, 2 * R.plates.splice.n, side), note: 'butt joint of the ceiling joists over the wall (the joist is a tie: plates checked in tension)' });
     // a toe screw into each top plate it bears on
     for (const [i, c] of j.sup.entries()) {
       const cc = i === 0 ? c + 40 : i === j.sup.length - 1 ? c - 40 : c + 20;
@@ -201,7 +203,7 @@ export function buildCeiling(h, fl, R) {
   }
   edgeJoists(h, fl, maxL);
   eavesBlocking(h, fl);
-  eavesCladding(h, fl, R);
+  carryUp(h, R, h.strips[0], { name: 'Eaves cladding (over the joist ends)', z0: h.H, z1: h.H + fl.depth + fl.foot, note: 'over the ceiling joist ends along the eaves' });
   b.end();
   b.infoLine('Ceiling joists (ties)', `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)` : 'the rafter feet on the bevelled joist ends'}`);
   void CT;
@@ -212,8 +214,8 @@ function heelBlock(h, fl, R, a, sd) {
   const { b, rules } = h, { F } = fl, s = h.strips[0], zT = h.H + fl.depth, f = fl.foot, CT = rules.framing.house_roof.ceiling_tie;
   const cw = sd < 0 ? s.c0 : s.c1, out = cw + sd * (f / R.tan), inn = cw - sd * CT.block_inside_mm;
   const poly = [[out, zT], [inn, zT], [inn, zT + f], [cw, zT + f]];
-  b.part({ name: 'Heel block (fotklack)', role: ROLE.heelBlock, section: `45x${f}`, poly: poly.map(([c, z]) => F.xy(a, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: Math.abs(inn - out), groups: ['structural'], origin: 'rule:roof.heelBlock', element: `ceiling/heel/${Math.round(a)}/${sd}`, note: `on the joist end, in its plane: the rafter foot bears on its bevel; nail plates on both faces to the joist, ${CT.block_inside_mm} mm in past the outside of the framing` });
-  for (const side of [0, 1]) for (const c of [inn + sd * 120, cw - sd * 120]) b.hardware({ id: 'nail_plate', pos: F.xy(a + side * 45, c, zT), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: 'heel block – ceiling joist, two on each face (the thrust goes from the block into the joist)' });
+  b.part({ name: 'Heel block (fotklack)', role: ROLE.heelBlock, section: `45x${f}`, poly: poly.map(([c, z]) => F.xy(a, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: Math.abs(inn - out), groups: ['structural'], origin: 'rule:roof.heelBlock', element: `ceiling/heel/${Math.round(a)}/${sd}`, note: `on the joist end, in its plane: the rafter foot bears on its bevel; nailing plates on both faces to the joist, ${CT.block_inside_mm} mm in past the outside of the framing` });
+  for (const side of [0, 1]) for (const { x, v } of R.plates.block.at) placePlate(b, { pos: F.xy(a + side * 45, cw - sd * x, zT + v), n: F.xy(side ? 1 : -1, 0, 0), axis: [0, 0, 1], nails: share(R.plates.block.nails, 2 * R.plates.block.n, side), note: `heel block – ceiling joist, ${R.plates.block.n} on each face, upright (the thrust goes from the block into the joist)` });
   for (const c of [cw - sd * 150, inn + sd * 60]) b.screw({ pos: F.xy(a + 22.5, c, zT + f), dir: [0, 0, -1], through: f, receive: fl.depth, penetration: 60, type: 'structural_screw_8', label: 'heel block – ceiling joist (from above)' });
 }
 
@@ -240,19 +242,6 @@ function eavesBlocking(h, fl) {
       for (const [x, dir] of [[a0, 1], [a1, -1]]) b.screw({ pos: F.xy(x - dir * 45, c + 22.5, z + hgt / 2), dir: F.xy(dir, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
     }
   }
-}
-
-/** The wind barrier and the cladding of the eaves walls carried up over the joist ends (and the heel blocks). */
-function eavesCladding(h, fl, R) {
-  const { b } = h, s = h.strips[0], A = R.A, ext = h.walls.find((w) => w.exterior), z0 = h.H, top = fl.depth + fl.foot;
-  const lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0;
-  for (const side of [0, 1]) {
-    const c = side ? s.c1 : s.c0 - lo;
-    b.shape({ name: 'Eaves cladding (over the joist ends)', role: ROLE.cladding, poly: [[s.a0, z0], [s.a1, z0], [s.a1, z0 + top], [s.a0, z0 + top]].map(([a, z]) => A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
-  }
-  const m2 = (2 * (s.a1 - s.a0) * top) / 1e6, clad = ext?.layers.find((l) => l.kind === 'cladding');
-  if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'over the ceiling joist ends along the eaves');
-  b.quantity('wind_barrier_gypsum_9', m2, 'over the ceiling joist ends along the eaves');
 }
 
 /**

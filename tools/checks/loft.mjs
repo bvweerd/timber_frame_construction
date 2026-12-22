@@ -4,6 +4,8 @@ import { cat, rules, project, run, snowCases } from './shared.mjs';
 
 /** The bungalow with its earlier roof: site-built W trusses c/c 600 with a raised heel, no collars. */
 const siteTruss = () => { const p = project.bungalowTorsby(); const { collar, ...roof } = p.building.roof; p.building.roof = { ...roof, structure: 'site_truss', heel: 450, overhang: 500 }; return p; };
+/** From sk 4 four solid plies no longer carry the rafters and trusses over the patio door: glulam where it is needed. */
+const glued = (p) => { if (p.site.snowLoad >= 4) p.building.headers = 'auto'; return p; };
 
 export const checks = [
   ['storage loft', (fail, ctx) => {
@@ -28,12 +30,12 @@ export const checks = [
       if (!r.info.some((i) => i.label === 'Site-built trusses, storage loft') || !r.strength.some((x) => /storage loft/.test(JSON.stringify(x.checks ?? [])))) fail('storage loft: the site-built trusses are not designed for the loft');
       const tr = r.parts.filter((d) => d.name === 'Truss bottom chord').map((d) => Math.round(Math.min(...[...d.bottom, ...d.top].map((q) => q[0])))).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
       if (!tr.some((v, i) => i && v - tr[i - 1] >= 700)) fail('storage loft: no widened bay for the hatch between the site-built trusses');
-      const pf = siteTruss(); pf.building.roof.structure = 'trusses'; delete pf.building.roof.heel;
+      const pf = siteTruss(); pf.building.roof.structure = 'trusses'; pf.building.headers = 'auto'; delete pf.building.roof.heel;   // trusses c/c 1200 bring more on the patio door than four plies carry
       const rf = run(pf, cat, rules).model;
       if (!rf.info.some((i) => i.label === 'Truss order, storage loft') || rf.messages.some((m) => m.type === 'error')) fail('storage loft over factory trusses: no truss order or an error');
       // built by its owner: the headers made on site (building.headers solid), a 4-ply header over the patio door, its plies screwed
       if (t.parts.some((d) => /limträ/.test(d.name)) || !t.strength.some((x) => /^4 × 45x/.test(x.section ?? '')) || !t.fixings.some((f) => /header plies together/.test(f.label ?? ''))) fail('bungalow: the headers are not all made on site (solid plies, screwed together)');
-      for (const [what, mk] of [['', () => project.bungalowTorsby()], [' over site-built trusses', siteTruss]]) for (const [sk, p] of snowCases(mk, what ? [1.5, 2.5, 3.5] : [1.5, 2.5, 3.5, 4.0], [4.5])) { for (const m of run(p, cat, rules).model.messages) if (m.type === 'error' || (!what && m.type === 'warning')) fail(`bungalow${what}, ${sk}: [${m.type}] ${m.text}`); }
+      for (const [what, mk] of [['', () => project.bungalowTorsby()], [' over site-built trusses', siteTruss]]) for (const [sk, p] of snowCases(mk, what ? [1.5, 2.5, 3.5] : [1.5, 2.5, 3.5, 4.0], [4.5])) { glued(p); for (const m of run(p, cat, rules).model.messages) if (m.type === 'error' || (!what && m.type === 'warning')) fail(`bungalow${what}, ${sk}: [${m.type}] ${m.text}`); }
       const loftCase = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
       for (const [name, f, type, code] of [
         ['under rafters on a ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }, 'error', 'roof.loft'],
@@ -51,7 +53,7 @@ export const checks = [
     // target U; the energy difference against the cold loft and the floor areas reported; the default stays cold; on
     // factory trusses it is refused
     const warm = (sk) => { const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, kind: 'warm' }; if (sk) p.site.snowLoad = sk; return p; };
-    for (const [sk, p] of snowCases(warm, [1.5, 3.5, 4.0], [4.5])) for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`storage attic at ${sk}: [${m.type}] ${m.text}`);
+    for (const [sk, p] of snowCases(warm, [1.5, 3.5, 4.0], [4.5])) for (const m of run(glued(p), cat, rules).model.messages) if (m.type !== 'info') fail(`storage attic at ${sk}: [${m.type}] ${m.text}`);
     const m = run(warm(), cat, rules).model, E = m.physics.elements, names = E.map((e) => e.name);
     for (const n of ['Sloping ceiling of the storage attic', 'Ceiling under the collar ties', 'Gables of the storage attic']) if (!names.includes(n)) fail(`storage attic: no ${n} in the energy balance`);
     for (const n of ['Ceiling under the cold attic', 'Loft hatch', 'Ceiling under the storage loft floor']) if (names.includes(n)) fail(`storage attic: ${n} still in the energy balance`);

@@ -1,17 +1,20 @@
 {
  "messages": [
-  "[info] strength.header: Header g1 (south, opening 2500 mm): 2 × 45x195 C24 on 1 jack stud each side, utilisation 71 % (final deflection; line load 7.13 kN/m ULS).",
+  "[info] strength.header: Header g1 (south, opening 2500 mm): 2 × 45x195 C24 on 1 jack stud each side, utilisation 76 % (final deflection; line load 0.10 kN/m ULS).",
   "[info] strength.header: Header d1 (east, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 13 % (bending (medium); line load 2.52 kN/m ULS).",
   "[info] strength.header: Header w1 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 16 % (bending (medium); line load 2.52 kN/m ULS).",
-  "[info] strength.stud: Studs, wall south: 45 × 95 C24 c/c 600, 2310 mm between the plates, utilisation 38 % (stud: compression with buckling + wind bending (wind leading, snow)).",
+  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 200 × 300 mm on EPS S100 all round, wall south 1.9 + 4.6 kN/m (G + Q), utilisation 81 %.",
+  "[info] strength.stud: Studs, wall south: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 95 C24 c/c 600, 2310 mm between the plates, utilisation 30 % (stud: compression with buckling + wind bending (wind leading, snow)).",
-  "[info] strength.stud: Studs, wall north: 45 × 95 C24 c/c 600, 2310 mm between the plates, utilisation 38 % (stud: compression with buckling + wind bending (wind leading, snow)).",
+  "[info] strength.stud: Studs, wall north: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall west: 45 × 95 C24 c/c 600, 2310 mm between the plates, utilisation 30 % (stud: compression with buckling + wind bending (wind leading, snow)).",
+  "[info] strength.stud: King and jack studs, wall south: 2 × 45 × 95 C24 beside opening g1, wind on 1550 mm, utilisation 45 % (stud: compression with buckling + wind bending (wind leading, snow)).",
+  "[info] strength.stud: King and jack studs, wall east: 2 × 45 × 95 C24 beside opening d1, wind on 750 mm, utilisation 18 % (stud: compression with buckling + wind bending (wind leading, snow)).",
+  "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 95 C24 beside opening w1, wind on 800 mm, utilisation 19 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.racking: Racking, wind along x: wind 9.0 kN (design) on 14.4 m²; sheathed walls along x, utilisation 30 % (sliding: anchor bolts of the bottom plates).",
-  "[info] strength.holdDown: Hold-down, wind along x: the ends of the sheathed panels are pulled up with at most 1.0 kN (wall south, a panel of 1560 mm; EN 1995-1-1 9.2.4.2 (method A), the weight on it taken off). Hold-down straps or anchors at the panel ends carry it: they are not on the shopping list, the structural engineer chooses them.",
-  "[info] strength.racking: Racking, wind along y: wind 11.0 kN (design) on 20.1 m²; sheathed walls along y, utilisation 37 % (sliding: anchor bolts of the bottom plates).",
-  "[info] strength.holdDown: Hold-down, wind along y: the ends of the sheathed panels are pulled up with at most 2.7 kN (wall west, a panel of 1765 mm; EN 1995-1-1 9.2.4.2 (method A), the weight on it taken off). Hold-down straps or anchors at the panel ends carry it: they are not on the shopping list, the structural engineer chooses them.",
-  "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net 0.27 kN/m² (design, 0.9 × dead load), utilisation 47 % (uplift on a truss/rafter anchor).",
+  "[info] strength.racking: Racking, wind along y: wind 11.0 kN (design) on 20.1 m²; sheathed walls along y, utilisation 38 % (racking of wall west with the twist (the bracing walls 0.19 m out of the middle)).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 10 hold-downs, the pull 2.8 kN at the ends of a panel of 815 mm in wall east, utilisation 28 % (pull at the end of a sheathed panel).",
+  "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net 0.27 kN/m² (design, 0.9 × dead load), 0.61 kN/m² on the overhang, utilisation 55 % (uplift on a truss/rafter anchor).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -27,44 +30,46 @@
   "9 Bottom plate 45x95 4710 ×1",
   "10 Top plate 45x95 4710 ×2",
   "11 Bottom plate 45x95 2815 ×1",
-  "12 King stud 45x95 2355 ×4",
-  "13 End stud 45x95 2310 ×8",
-  "14 King stud 45x95 2310 ×2",
-  "15 Stud 45x95 2310 ×23",
-  "16 Jack stud 45x95 2100 ×2",
-  "17 Jack stud 45x95 2000 ×2",
-  "18 Jack stud 45x95 1755 ×2",
-  "19 Bottom plate 45x95 1560 ×2",
-  "20 Sill cripple 45x95 1110 ×1",
-  "21 Header 45x95 1090 ×2",
-  "22 Bottom plate 45x95 1000 ×1",
-  "23 Sill 45x95 1000 ×1",
-  "24 Top plate 45x95 1000 ×2",
-  "25 Header 45x95 990 ×2",
-  "26 Bottom plate 45x95 815 ×1",
-  "27 Cripple stud 45x95 460 ×1",
-  "28 Cripple stud 45x95 260 ×2"
+  "12 Head 45x95 2500 ×1",
+  "13 King stud 45x95 2355 ×4",
+  "14 End stud 45x95 2310 ×8",
+  "15 King stud 45x95 2310 ×2",
+  "16 Stud 45x95 2310 ×23",
+  "17 Stud under a truss 45x95 2310 ×4",
+  "18 Jack stud 45x95 2260 ×2",
+  "19 Jack stud 45x95 2215 ×2",
+  "20 Jack stud 45x95 2160 ×2",
+  "21 Bottom plate 45x95 1560 ×2",
+  "22 Sill cripple 45x95 1110 ×1",
+  "23 Header 45x95 1090 ×2",
+  "24 Bottom plate 45x95 1000 ×1",
+  "25 Head 45x95 1000 ×1",
+  "26 Sill 45x95 1000 ×1",
+  "27 Top plate 45x95 1000 ×2",
+  "28 Header 45x95 990 ×2",
+  "29 Head 45x95 900 ×1",
+  "30 Bottom plate 45x95 815 ×1",
+  "31 Cripple stud 45x95 415 ×1",
+  "32 Cripple stud 45x95 215 ×1"
  ],
  "fixings": [
   [
    "structural_screw_5×120",
-   160
+   182
   ],
   [
    "structural_screw_5×80",
-   266
+   274
   ],
   [
    "structural_screw_6×120",
-   52
-  ],
-  [
-   "structural_screw_6×160",
-   6
+   64
   ]
  ],
  "items": [
   "expansion_bolt ×24",
+  "gypsum_screw ×659",
+  "osb_nail ×837",
   "truss_anchor ×12",
   "gable_truss:4900x1000 ×2",
   "roof_truss:4900x1000 ×4",
@@ -80,6 +85,7 @@
   "gutter_joint_100 ×2",
   "gutter_end_100 ×4",
   "gutter_hook_100 ×24",
+  "hold_down ×10",
   "garage_door:2480x2080 ×1",
   "door_unheated:880x1980 ×1",
   "window_unheated:980x580 ×1"
@@ -87,28 +93,29 @@
  "cutting": [
   "battens 28x70: 16×5400, 1×4800",
   "structural 45x195: 1×5400",
-  "structural 45x95: 5×5400, 3×5100, 22×4800"
+  "structural 45x95: 6×5400, 3×5100, 24×4800"
  ],
  "costs": {
-  "timber": 6085,
-  "fixings": 838,
-  "items": 7527,
+  "timber": 6546,
+  "fixings": 1100,
+  "items": 10475,
   "units": 37346,
-  "materials": 66101,
-  "total": 117897
+  "materials": 63303,
+  "total": 118770
  },
- "weight": 8204,
+ "weight": 8235,
  "geometry": {
   "rule:wall.bottomPlate": "7 95fe96544b89",
   "rule:wall.cavityBatten": "41 c05b47629563",
-  "rule:wall.crippleStud": "3 899b9e77338a",
+  "rule:wall.crippleStud": "2 be916c672ff2",
   "rule:wall.endStud": "8 4222b2f0c1c1",
-  "rule:wall.header": "6 396b3df42634",
-  "rule:wall.jackStud": "6 5795bfb367fd",
+  "rule:wall.head": "3 8a012c32313c",
+  "rule:wall.header": "6 bd3bea5ccc96",
+  "rule:wall.jackStud": "6 f4fd6fd764eb",
   "rule:wall.kingStud": "6 ff6fcf7b8e98",
   "rule:wall.sill": "1 4d2f19e94c58",
   "rule:wall.sillCripple": "1 08f9183ef6bf",
-  "rule:wall.stud": "23 d4bc764d15e9",
+  "rule:wall.stud": "27 66d3e24fb358",
   "rule:wall.topPlate": "6 14bc332c16f9",
   "shape: Cladding": "11 d5fdb03ebe6b",
   "shape: Concrete slab": "1 3fedd78a9d05",
@@ -140,11 +147,13 @@
    "stud 4777.5..4822.5 45..2355",
    "stud 5377.5..5422.5 45..2355",
    "kingStud 1560..1605 0..2355",
-   "jackStud 1605..1650 0..2100",
+   "jackStud 1605..1650 0..2160",
    "kingStud 4195..4240 0..2355",
-   "jackStud 4150..4195 0..2100",
-   "header 1605..4195 2100..2295",
-   "header 1605..4195 2100..2295"
+   "jackStud 4150..4195 0..2160",
+   "header 1605..4195 2160..2355",
+   "header 1605..4195 2160..2355",
+   "head 1650..4150 2100..2145",
+   "stud 4604..4649 45..2355"
   ],
   "east": [
    "bottomPlate 95..2910 0..45",
@@ -158,13 +167,13 @@
    "stud 2377.5..2422.5 45..2355",
    "stud 4177.5..4222.5 45..2355",
    "kingStud 2910..2955 0..2355",
-   "jackStud 2955..3000 0..2000",
+   "jackStud 2955..3000 0..2260",
    "kingStud 3945..3990 0..2355",
-   "jackStud 3900..3945 0..2000",
-   "header 2955..3945 2000..2095",
-   "header 2955..3945 2000..2095",
-   "crippleStud 2977.5..3022.5 2095..2355",
-   "crippleStud 3577.5..3622.5 2095..2355"
+   "jackStud 3900..3945 0..2260",
+   "header 2955..3945 2260..2355",
+   "header 2955..3945 2260..2355",
+   "head 3000..3900 2000..2045",
+   "crippleStud 3577.5..3622.5 2045..2260"
   ],
   "north": [
    "bottomPlate 0..4800 0..45",
@@ -181,7 +190,10 @@
    "stud 3577.5..3622.5 45..2355",
    "stud 4177.5..4222.5 45..2355",
    "stud 4777.5..4822.5 45..2355",
-   "stud 5377.5..5422.5 45..2355"
+   "stud 5377.5..5422.5 45..2355",
+   "stud 2302..2347 45..2355",
+   "stud 3453..3498 45..2355",
+   "stud 4604..4649 45..2355"
   ],
   "west": [
    "bottomPlate 95..4805 0..45",
@@ -194,12 +206,13 @@
    "stud 3577.5..3622.5 45..2355",
    "stud 4177.5..4222.5 45..2355",
    "kingStud 1860..1905 45..2355",
-   "jackStud 1905..1950 45..1800",
+   "jackStud 1905..1950 45..2260",
    "kingStud 2995..3040 45..2355",
-   "jackStud 2950..2995 45..1800",
-   "header 1905..2995 1800..1895",
-   "header 1905..2995 1800..1895",
-   "crippleStud 2377.5..2422.5 1895..2355",
+   "jackStud 2950..2995 45..2260",
+   "header 1905..2995 2260..2355",
+   "header 1905..2995 2260..2355",
+   "head 1950..2950 1800..1845",
+   "crippleStud 2377.5..2422.5 1845..2260",
    "sill 1950..2950 1155..1200",
    "sillCripple 2377.5..2422.5 45..1155"
   ]

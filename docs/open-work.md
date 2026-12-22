@@ -50,11 +50,18 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
   eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
-- **Racking**: the pull at the ends of the wall panels is reported per direction, without the storey above and without
-  choosing the straps; an outer wind
-  barrier on an insulation frame (`wall_double_parallel`) does not brace; a choice of OSB per wall.
+- **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
+  OSB); a choice of OSB per wall; the place of each hold-down on the wall
+  drawings and in 3D (the construction details list the places); a hold-down in the 100 mm slab under an inner wall needs
+  a short anchor or a thickening, which the app does not choose.
+- **Left over from the structural review** ([structural-review.md](structural-review.md)), not checked by the app: snow
+  drifting against a higher roof or an existing building (EN 1991-1-3 5.3.6); lateral torsional buckling of deep narrow
+  headers and beams (EN 1995-1-1 6.3.3); splitting at the bolts of the collar ties (8.1.4); wind pressure on rafters; wind
+  across a header (6.1.6); the capacity of joist hangers against their product data; uplift of the ridge beam and its posts; shear and
+  support bearing of site-built trusses; the ground (an assumed 100 kPa) and the prices and capacities of hold-downs
+  and bearing plates (`verify`).
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
-  beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
+  beam when no strip or edge of the rules passes (today an error).
 
 ## 3. Drawings
 
@@ -72,9 +79,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
-- Junction details still missing (D-02, D-03 have eaves, base, gable and window): the ridge, the crawl-space foot, the
-  storey junction, a door sill, the heel of a rafter pair at 1:10; a
-  section through a thickening of the slab. The rafter pair is drawn at 1:50 (8 m span); a 1:20 detail of the heel
+- Junction details still missing (D-02, D-03 have eaves, base, gable and window): the ridge, the storey junction, a
+  door sill, the heel of a rafter pair at 1:10 (the construction details have the header, the seat, the post, the stairs
+  opening, the strip, the pier, the crawl-space foot and the hold-down). The rafter pair is drawn at 1:50 (8 m span); a 1:20 detail of the heel
   and the ridge is still missing.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
   (BFS 2024:12, docs/variants.md, Rooms). Not yet:

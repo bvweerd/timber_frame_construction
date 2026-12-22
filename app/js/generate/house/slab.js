@@ -43,11 +43,12 @@ export function slab(h) {
       b.shape({ name, role, poly: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], n: [0, 0, 1], axis: [1, 0, 0], t: z1 - z0, colour: m.colour, layer: 'floor', kg: role === ROLE.slab ? ((x1 - x0) * (y1 - y0) * (z1 - z0) * 2.4e-6) : 0 });
     }
   }
-  const [bw, bd] = S.edge_beam;
-  const T = thickenings(h);
+  const T = thickenings(h), [bw, bd] = T.edge;
   const extra = T.volume ? ` + ${T.strips.length ? `${T.strips.length} strip${T.strips.length > 1 ? 's' : ''} under load-bearing walls` : ''}${T.strips.length && T.pads.length ? ' and ' : ''}${T.pads.length ? `${T.pads.length} pad${T.pads.length > 1 ? 's' : ''} under posts` : ''} ${T.depth} mm deeper` : '';
-  b.quantity('concrete_c25', A * (S.concrete_mm / 1000) + P * (bw / 1000) * (bd / 1000) + T.volume, `slab ${S.concrete_mm} mm + thickened edge ${bw} × ${bd}${extra}`);
-  b.quantity('eps_s100_100', A * (S.eps_mm / 100) - T.volume / 0.1, `${S.eps_mm / 100} layers of 100 mm, joints staggered${T.volume ? ', cut out under the strips and pads' : ''}`);
+  b.quantity('concrete_c25', A * (S.concrete_mm / 1000) + P * (bw / 1000) * ((bd - S.concrete_mm) / 1000) + T.volume, `slab ${S.concrete_mm} mm + thickened edge ${bw} × ${bd}${extra}`);
+  const under = P * (bw / 1000), rest = T.edgeEps === 'S100' ? 0 : under * Math.max(0, S.eps_mm - (bd - S.concrete_mm)) / 100;   // EPS left under the edge
+  if (rest) b.quantity(`eps_${T.edgeEps.toLowerCase()}_100`, rest, `under the thickened edge, ${bw} wide`);
+  b.quantity('eps_s100_100', A * (S.eps_mm / 100) - rest - (T.volume + under * ((bd - S.concrete_mm) / 1000)) / 0.1, `${S.eps_mm / 100} layers of 100 mm, joints staggered, cut out under the thickened edge${T.volume ? ', the strips and pads' : ''}`);
   b.quantity('edge_element', P, 'around the slab, corner elements at the corners');
   b.quantity('reinforcement_mesh', A, 'one layer in the slab, extra bars in the edge');
   b.quantity('radon_membrane', A, 'under the EPS, laps taped');
@@ -62,35 +63,48 @@ export function slab(h) {
     const n = Math.max(2, Math.ceil(w.len / sp) + 1), L0 = Math.min(300, w.len / 4);
     for (let i = 0; i < n; i++) { const u = L0 + ((w.len - 2 * L0) * i) / (n - 1); anchors.push([w.a[0] + w.u[0] * u + w.v[0] * o, w.a[1] + w.u[1] * u + w.v[1] * o]); }
   }
-  return { area: A, perimeter: P, edge: S.edge_beam, strips: T.strips, pads: T.pads, thickening: T.depth, anchors };
+  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, strips: T.strips, pads: T.pads, thickening: T.depth, anchors };
 }
 
 /**
- * Thickenings of the slab: a strip under every load-bearing interior wall of the ground storey and a square pad under
+ * Thickenings of the slab: the edge under the exterior walls (on S200 or S300 where S100 would need more than the slab holds), a strip under every load-bearing interior wall of the ground storey and a square pad under
  * every post, each the narrowest of the rules that passes the EPS under it (long-term creep and the ultimate limit
  * state) and the concrete as an unreinforced footing (EN 1992-1-1 12.9.3). Drawn as shapes; returns their volume.
  * @param {any} h house context
  */
 export function thickenings(h) {
   const { b, rules, loads } = h, S = rules.framing.house.slab, St = rules.structure, F = St.foundation;
-  const E = F.eps.S100, C = F.concrete, fctd = (C.alpha_ct_pl * C.C25.f_ctk_005) / C.gamma_c;   // N/mm²
+  const C = F.concrete, fctd = (C.alpha_ct_pl * C.C25.f_ctk_005) / C.gamma_c;   // N/mm²
   const gd = St.safety.gamma_d[loads.safetyClass], psi2 = Math.max(St.imposed.floor.psi2, loads.snow.psi2 ?? 0);
   const depth = S.strip_depth_mm, hF = S.concrete_mm + depth, concrete = b.cat.material('concrete_c25');
   const uls = (G, Q) => gd * Math.max(1.35 * G, 1.2 * G + 1.5 * Q);
   const frameT = (w) => refOf(w)?.t ?? 95;
   // pressures (kPa) on the EPS and the footing check for a width B (mm) carrying G, Q (kN per m, or kN on a pad of B²)
-  const checks = (G, Q, area, a) => {
-    const sq = (G + psi2 * Q) / area, su = uls(G, Q) / area, fcd = E.sigma10_kpa / E.gamma_M;
-    const need = Math.sqrt((3 * su / 1000) / fctd), have = a > 0 ? (0.85 * hF) / a : Infinity;
+  // (with the concrete's own weight and the floor load on the slab over it, kN/m²; not in the bending of the footing)
+  const own = (F.concrete_kn_m3 * hF) / 1000, I = St.imposed.floor;
+  const checks = (G, Q, area, a, grade = 'S100') => {
+    const E = F.eps[grade];
+    const sq = (G + psi2 * Q) / area + own + I.psi2 * I.q, su = uls(G, Q) / area + uls(own, I.q), fcd = E.sigma10_kpa / E.gamma_M;
+    const need = Math.sqrt((3 * uls(G, Q) / area / 1000) / fctd), have = a > 0 ? (0.85 * hF) / a : Infinity;
     return [
-      { check: 'EPS S100 under the thickening: long-term pressure (G + ψ2·Q)', ref: 'SS-EN 13163 (creep)', value: sq, limit: E.long_term_kpa, u: sq / E.long_term_kpa, unit: 'kPa' },
-      { check: 'EPS S100 under the thickening: pressure in the ultimate limit state', ref: 'SS-EN 13163, σ10 / γM', value: su, limit: fcd, u: su / fcd, unit: 'kPa' },
+      { check: `EPS ${grade} under the thickening: long-term pressure (G + ψ2·Q)`, ref: 'SS-EN 13163 (creep)', value: sq, limit: E.long_term_kpa, u: sq / E.long_term_kpa, unit: 'kPa' },
+      { check: `EPS ${grade} under the thickening: pressure in the ultimate limit state`, ref: 'SS-EN 13163, σ10 / γM', value: su, limit: fcd, u: su / fcd, unit: 'kPa' },
       { check: 'concrete as unreinforced footing: 0.85·hF/a ≥ √(3σgd/fctd)', ref: 'SS-EN 1992-1-1 12.9.3', value: have, limit: need, u: need / have, unit: '' },
     ];
   };
-  const pick = (list, fn) => { let r; for (const x of list) { r = fn(x); if (r.checks.every((c) => c.u <= 1)) return { ...r, ok: true }; } return { ...r, ok: false }; };
-  const out = { strips: [], pads: [], volume: 0, depth };
+  const top = (r) => Math.max(...r.checks.map((c) => c.u));   // the first that passes, else the one that comes nearest
+  const pick = (list, fn) => { let near = null; for (const x of list) { const r = fn(x); if (top(r) <= 1) return { ...r, ok: true }; if (!near || top(r) < top(near)) near = r; } return { ...near, ok: false }; };
+  const out = { edge: S.edge_beam, edgeEps: 'S100', strips: [], pads: [], volume: 0, depth };
   const box = ([name, role], poly) => b.shape({ name, role, poly: poly.map(([x, y]) => [x, y, -S.concrete_mm - depth]), n: [0, 0, 1], axis: [1, 0, 0], t: depth, colour: concrete.colour, layer: 'floor', kg: 0 });
+  // the edge under the exterior walls: the wall with the heaviest line decides the width all round
+  const M = F.mesh, mRd = (M.as_mm2_m * M.f_yd * M.lever_mm) / 1e6;     // kNm/m
+  const edges = h.walls.filter((x) => x.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + (St.dead_loads.wall * h.H) / 1000, Q: l.Q }; });
+  if (edges.length) {
+    const { w, G, Q } = edges.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), f = refOf(w), at = f ? (f.p + f.q) / 2 : 70;
+    const r = pick(['S100', 'S200', 'S300'].flatMap((e) => S.edge_widths_mm.filter((x) => x >= S.edge_beam[0]).map((B) => ({ B, e }))), ({ B, e }) => { const m = (uls(G, Q) * Math.max(0, B / 2 - at)) / 1000; return { B, e, checks: [...checks(G, Q, B / 1000, Math.max(0, B - (f?.q ?? 95)), e), { check: 'slab mesh: holds the edge level under the wall near its outside', ref: 'SS-EN 1992-1-1 6.1', value: m, limit: mRd, u: m / mRd, unit: 'kNm/m' }] }; });
+    out.edge = [r.B, S.edge_beam[1]]; out.edgeEps = r.e;
+    b.strengthResult('foundation', 'Slab: thickened edge under the exterior walls', r, `${r.B} × ${S.edge_beam[1]} mm on EPS ${r.e} all round, wall ${w.id} ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`, FOOTING);
+  }
   for (const w of h.walls.filter((x) => !x.exterior && x.loadBearing)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), G = line.G + (St.dead_loads.wall * h.H) / 1000, Q = line.Q, t = frameT(w);
     const r = pick(S.strip_widths_mm, (B) => ({ B, checks: checks(G, Q, B / 1000, (B - t) / 2) }));
@@ -125,5 +139,5 @@ export function roofLine(h, w) {
 const FOOTING = {
   code: 'strength.foundation',
   info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} %.`,
-  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(top.u * 100)} % in ${top.check}); ask the engineer (a reinforced ground beam, EPS S200 or more).`,
+  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(top.u * 100)} % in ${top.check}); ask the engineer (a reinforced ground beam).`,
 };

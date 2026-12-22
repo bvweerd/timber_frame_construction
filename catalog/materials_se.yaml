@@ -144,6 +144,28 @@ materials:
     colour: "#ececec"
     source: "indicative (Sundolitt/Jackon S100 2026)"
     verify: true
+  eps_s200_100:
+    name: "EPS insulation S200, 100 mm, 1200 × 600 (under a loaded slab edge)"
+    name_sv: "Cellplast EPS S200 100 mm 1200×600"
+    unit: m2
+    pack: 2.88
+    waste: 0.05
+    price_each: 504
+    layer: floor
+    colour: "#e4e4ea"
+    source: "Hornbach (Finnfoam S200 100 mm, 175 kr/m²; the pack of 1200 × 600 is 2.88 m²), search summary 2026-12-22"
+    verify: true
+  eps_s300_100:
+    name: "EPS insulation S300, 100 mm, 1200 × 600 (under a heavily loaded slab edge)"
+    name_sv: "Cellplast EPS S300 100 mm 1200×600"
+    unit: m2
+    pack: 2.88
+    waste: 0.05
+    price_each: 690
+    layer: floor
+    colour: "#dcdce6"
+    source: "assumed from the S200 price, 2026-12-22"
+    verify: true
   lightweight_block_290:
     name: "Lightweight concrete block 290 (lättklinkerblock grundblock), 590 × 190, per m² of wall incl. mortar"
     name_sv: "Lättklinkerblock grundblock 290 mm 590×190, per m² med bruk"

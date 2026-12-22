@@ -74,7 +74,11 @@ bolts:
 # Items with a fixed position (placed with b.hardware) and loose items (b.item).
 items:
   angle_bracket_70: {name: "Angle bracket, reinforced 70×70×55", name_sv: "Vinkelbeslag med förstärkning", price_each: 8.95, placed: true, source: "Byggmax 2026-11-30"}
-  nail_plate:       {name: "Nail plate 100 × 160, galvanised, with anchor nails", name_sv: "Spikplåt 100x160 förzinkad", price_each: 25, placed: true, source: "indicative", verify: true}
+  # nailing plates (*spikningsplåt, hålplåt*): 2 mm steel with holes ø5, nailed by hand with anchor nails – not the
+  # toothed *spikplåt* of a truss factory. The shops call both "spikplåt" or "hålplatta"
+  nail_plate_300:   {name: "Nailing plate (perforated) 100 × 300 × 2, hot-dip galvanised", name_sv: "Spikningsplåt/hålplåt 100x300x2 varmförzinkad", price_each: 16.95, placed: true, source: "Hornbach (Joma spikplåt 100x300x2), Bauhaus the same, 2026-12-22", verify: true}
+  anchor_nail_40:   {name: "Anchor nail 4.0 × 40", name_sv: "Ankarspik 4,0x40 (250-pack)", price_each: 0.26, source: "Hornbach (Joma, 250 for 65 kr) 2026-07-03", verify: true, note: "in every second hole of the nailing plates; the lines of holes shared out over the two faces"}
+  nail_plate:       {name: "Nailing plate (perforated) 100 × 160, galvanised, with anchor nails", name_sv: "Spikningsplåt/hålplåt 100x160 förzinkad med ankarspik", price_each: 25, placed: true, source: "indicative", verify: true}
   concrete_pier:    {name: "Concrete pier: form tube ø200 × 600 + 2 bags rapid concrete 25 kg", name_sv: "Plintrör 200 mm + snabbetong 2×25 kg", price_each: 239, source: "indicative", verify: true, note: "below the frost depth (Sweden 0.8–1.5 m)"}
   shingles:         {name: "Roof shingles, rectangular, black, 2 m² per pack", name_sv: "Takshingel Precit rektangulär svart 2 m²/pkt", price_each: 238, source: "Hornbach 2026-12-01", note: "minimum pitch 14°"}
   roof_underlay:    {name: "Roofing underlay YAP 2200, roll 0.67 × 15 m (approx. 10 m²)", name_sv: "Underlagspapp YAP 2200 0,67×15 m", price_each: 419, source: "Hornbach/Bauhaus 2026-12-01"}
@@ -135,6 +139,10 @@ items:
   foundation_vent:  {name: "Foundation vent (grundventil) 150 × 240 with insect mesh, for block walls", name_sv: "Grundventil 150×240 med insektsnät", price_each: 129, source: "indicative (Byggmax/Bauhaus 2026)", verify: true}
   pier_bracket:     {name: "Post base / beam bracket, adjustable, for a glulam beam on a pier", name_sv: "Stolpsko / balkfäste justerbart för plint", price_each: 149, placed: true, source: "indicative (Essve/Simpson 2026)", verify: true}
   chemical_anchor:  {name: "Anchor bolt M12 × 160 with resin capsule, sill to block wall", name_sv: "Grundbult M12×160 med kemankare för lättklinker", price_each: 39, source: "indicative (Hilti/Essve 2026)", verify: true}
+  gypsum_screw:     {name: "Drywall / wind barrier board screw 3.9 × 30–41", name_sv: "Gipsskruv 3,9×30–41", price_each: 0.25, source: "indicative (boxes of 1000, 2026)", verify: true}
+  osb_nail:         {name: "Ring-shank nail 2.8 × 65 or screw 4.2 × 55 for OSB", name_sv: "Kamspik 2,8×65 / skruv 4,2×55 för OSB", price_each: 0.35, source: "indicative (2026)", verify: true}
+  bearing_plate:    {name: "Steel bearing plate 10 × 150 × beam width, S235, on a post under a glulam beam", name_sv: "Upplagsplåt stål 10×150 mm, S235", price_each: 179, placed: true, source: "assumed (cut to size at a steel dealer), 2026-12-22", verify: true}
+  hold_down:        {name: "Hold-down (förankringsbeslag) for a stud, with anchor screws and an M12/M16 anchor, design capacity ≥ 10 kN", name_sv: "Förankringsbeslag för regel (typ HTT) med ankarskruv och ankarbult", price_each: 249, source: "assumed price, no Swedish shop price found 2026-12-22 (type Simpson HTT4)", verify: true}
   joist_hanger:     {name: "Joist hanger (balkskor) for 2 × 45 × 220, galvanised, with anchor nails", name_sv: "Balkskor 90 × 220 förzinkad med ankarspik", price_each: 69, placed: true, source: "indicative (Simpson Strong-Tie / Essve 2026)", verify: true}
   stair_straight:   {name: "Straight stair, pine, ready to fit, 13–15 steps, with handrail", name_sv: "Rak trappa furu, färdig att montera, med handledare", price_each: 14900, source: "indicative (Bauhaus / Hornbach trappor 2026)", verify: true}
   railing_indoor:   {name: "Railing around a stairs opening or along a stair, pine, 900 high, per m", name_sv: "Trappräcke / galleri furu 900 mm, per m", price_each: 1290, source: "indicative (Bauhaus 2026)", verify: true}

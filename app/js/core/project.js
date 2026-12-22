@@ -166,7 +166,7 @@ export function annex() {
       opening('d1', 'south', 'door', -2150, 1000, 2100),
       opening('w1', 'south', 'window', -1000, 900, 1300),
       opening('w2', 'south', 'window', 1600, 600, 600, { sill: 1500 }),       // shower room
-      opening('w3', 'west', 'window', 0, 1600, 1300),
+      opening('w3', 'west', 'window', -600, 1400, 1300),                    // out of the middle: a longer closed wall braces better
       opening('w4', 'north', 'window', 1500, 1200, 1100),                    // kitchen (x = −1500)
       opening('w5', 'north', 'window', -1600, 1000, 1300),                   // bedroom (x = 1600)
       opening('w6', 'east', 'window', 800, 1000, 1300),                      // bedroom (y = 800)
@@ -228,6 +228,7 @@ export function extension() {
     walls,
     openings: [
       opening('d1', 'south', 'door', 0, 1800, 2100),                           // patio door to the garden
+      // beside each window a piece of wall wide enough to brace the house, and U ≤ 0.18 (BFS 2026:9 tabell 6)
       opening('w1', 'east', 'window', -300, 1000, 1300),
       opening('w2', 'west', 'window', 300, 1000, 1300),
       opening('d2', 'north', 'door', 0, 1000, 2100),                           // through the existing wall (engineer)

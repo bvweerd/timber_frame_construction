@@ -1,6 +1,7 @@
 // The floor format and the electrical plans of home_electrical_plans (import/electrical.js, generate/house/electrical.js).
 import { cat, rules, project, run, rng } from './shared.mjs';
 import { randomHouse } from '../../app/js/import/generate.js';
+import { rackingSheets } from '../../app/js/generate/house/stability.js';
 import { toFloor, fromFloor, fromProject, toElectricalProject } from '../../app/js/import/electrical.js';
 import fs from 'node:fs';
 export const checks = [
@@ -25,6 +26,7 @@ export const checks = [
         const { project: q, messages } = fromFloor(floor, { buildUps: rules.buildUps, exterior, interior: 'interior_70' });
         if (!q) { fail(`electrical plan, ${exterior}: ${messages.join(' ')}`); continue; }
         if ((q.building.electrical?.points.length ?? 0) !== floor.points.length) fail(`electrical plan, ${exterior}: ${q.building.electrical?.points.length ?? 0} of ${floor.points.length} points imported`);
+        if (!rackingSheets(rules.buildUps[exterior].layers).length) q.building.sheathing = 'osb';   // no board on its load-bearing frame: it braces only with OSB
         const res = run(q, cat, rules);
         if (res.model.exception) { fail(`electrical plan, ${exterior}: exception ${res.model.exception.stack}`); continue; }
         for (const m of res.model.messages) if (m.type === 'error') fail(`electrical plan, ${exterior}: ${m.text}`);
