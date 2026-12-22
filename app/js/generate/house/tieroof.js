@@ -117,17 +117,19 @@ export function prepareTie(h, R, fl) {
     // measured from the underside of the rafters at the wall line (raised by the heel blocks)
     // (and high enough that the collar, cut along the top of the rafters, comes in a stock length)
     const att = cold ? atticFloor(h, fl.depth) : null, cMax = b.cat.maxLengthOf('structural', `45x${Math.max(...HC.depths)}`) - 2 * b.cat.endTrim - b.cat.kerf;
-    const zu = cold ? Math.max(att.rel + HC.attic_clear_mm - R.lift, Math.ceil((((D - cMax) / 2) * R.tan + Math.max(...choice) / R.ca) / 10) * 10) : board + ceil + 41;
+    // an insulated storage attic (R.warm): the collars carry its flat ceiling with loose-fill, collar_clear_mm under it
+    const WA = R.HR.warm_attic, clear = R.warm ? WA.collar_clear_mm + 41 : HC.attic_clear_mm;
+    const zu = cold ? Math.max(att.rel + clear - R.lift, Math.ceil((((D - cMax) / 2) * R.tan + Math.max(...choice) / R.ca) / 10) * 10) : board + ceil + 41;
     if (cold) { /* no room under the collars */ }
     else if (ceil < HC.min_ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than ${HC.min_ceiling_mm} mm, the least BBR 3:311 allows even under a horizontal part of a ceiling.`, 'roof.collar');
     else if (ceil < HC.ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than the room height of ${HC.ceiling_mm} mm in dwellings (BBR 3:311); lower parts are allowed only where nobody needs to stand.`, 'roof.collar');
-    const cf = collarFrame({ S, loads, D, tan: R.tan, ca: R.ca, sp, ov: R.ov, zu, qCollar: cold ? 0 : undefined, rafterDepths: choice, collarDepths: roof.collarSection ? [Number(String(roof.collarSection).split('x')[1])] : HC.depths, joistDepth: fl.depth, boltD: HC.bolt_d, boltDs: cold ? HC.bolt_ds ?? [HC.bolt_d] : [HC.bolt_d], pair: cold, bolts: HC.bolts, minHalf: HC.min_length_mm / 2 });
-    if (!cf && cold) { b.message('error', `Collar tie: no room for a collar ${HC.attic_clear_mm} mm above the ${att.riser ? 'loft floor' : 'insulation'} under a ${R.pitch}° roof over ${Math.round(D)} mm – a steeper roof, or no collar.`, 'roof.collar'); R.ok = false; return; }
+    const cf = collarFrame({ S, loads, D, tan: R.tan, ca: R.ca, sp, ov: R.ov, zu, qCollar: R.warm ? S.dead_loads.ceiling.insulated : cold ? 0 : undefined, rafterDepths: choice, collarDepths: roof.collarSection ? [Number(String(roof.collarSection).split('x')[1])] : HC.depths, joistDepth: fl.depth, boltD: HC.bolt_d, boltDs: cold ? HC.bolt_ds ?? [HC.bolt_d] : [HC.bolt_d], pair: cold, bolts: HC.bolts, minHalf: HC.min_length_mm / 2 });
+    if (!cf && cold) { b.message('error', `Collar tie: no room for a collar ${clear} mm above the ${att.riser || att.warm ? 'loft floor' : 'insulation'} under a ${R.pitch}° roof over ${Math.round(D)} mm – a steeper roof, or no collar.`, 'roof.collar'); R.ok = false; return; }
     if (!cf) { b.message('error', `Collar tie: no room for a collar with the ceiling at ${ceil} mm under a ${R.pitch}° roof over ${Math.round(D)} mm – a lower ceiling, a steeper roof, or no collar.`, 'roof.collar'); R.ok = false; return; }
     rafter = cf.rafter;
     ({ H: Hd, V, N, Vr } = cf);
-    R.collar = { ...cf.collar, zu, ceil: cold ? null : ceil, cold, clear: cold ? HC.attic_clear_mm : null, floor: cold ? att.rel : null };
-    push(b, 'Collar tie (hanbjälke)', `${cf.collar.pair ? '2 × ' : ''}45 × ${cf.collar.depth} C24${cf.collar.pair ? ' (one on each face of the rafter pair)' : ''}, ${Math.round(cf.collar.L)} mm, ${cf.collar.bolts} bolts M${cf.collar.boltD} to each rafter, ${cold ? `${Math.round(zu + R.lift - att.rel)} mm clear above the ${att.riser ? 'loft floor' : 'insulation'}, held sideways by a collar brace` : `ceiling at ${ceil} mm`}; N = ${cf.collar.N.toFixed(1)} kN`, round2(cf.collar.checks), roof.collarSection ? `the chosen collar ${roof.collarSection} does not pass` : 'a deeper rafter or collar, a closer spacing – ask the engineer');
+    R.collar = { ...cf.collar, zu, ceil: cold ? null : ceil, cold, warm: !!R.warm, clear: cold ? clear : null, floor: cold ? att.rel : null };
+    push(b, 'Collar tie (hanbjälke)', `${cf.collar.pair ? '2 × ' : ''}45 × ${cf.collar.depth} C24${cf.collar.pair ? ' (one on each face of the rafter pair)' : ''}, ${Math.round(cf.collar.L)} mm, ${cf.collar.bolts} bolts M${cf.collar.boltD} to each rafter, ${R.warm ? `the ceiling of the storage attic under them ${Math.round(zu + R.lift - att.rel - 41)} mm above its floor` : cold ? `${Math.round(zu + R.lift - att.rel)} mm clear above the ${att.riser ? 'loft floor' : 'insulation'}, held sideways by a collar brace` : `ceiling at ${ceil} mm`}; N = ${cf.collar.N.toFixed(1)} kN`, round2(cf.collar.checks), roof.collarSection ? `the chosen collar ${roof.collarSection} does not pass` : 'a deeper rafter or collar, a closer spacing – ask the engineer');
   } else {
     for (const d of choice) {
       const cand = { kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' };
@@ -282,7 +284,8 @@ function collars(h, R, geo, xs) {
       }
     }
   }
-  if (C.cold) { collarBrace(h, R, geo, placed, zt); return; }
+  if (C.cold) collarBrace(h, R, geo, placed, zt);
+  if (C.cold && !C.warm) return;
   // the flat ceiling under the collars (battens, vapour barrier, plasterboard): its width between the sloping parts
   const zc = zb - 28 - 13, c0 = cUnder(zb) + 1, c1 = s.c0 + s.c1 - c0, a0 = g0, a1 = g1;
   // not over a dormer: its pairs have no collars, the ceiling follows the dormer rafters and the rafters up to the ridge

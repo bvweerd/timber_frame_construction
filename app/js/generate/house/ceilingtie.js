@@ -13,7 +13,7 @@ import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../layout.js';
 import { underside, frameOf, tributary as roofTributary } from './roofplan.js';
-import { widenForHatch, loftBays, loftConfig } from './loft.js';
+import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
 import { rad, norm } from '../../core/geometry.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
@@ -33,6 +33,7 @@ const insideFace = (h) => Math.max(0, ...h.walls.filter((w) => w.exterior).flatM
  */
 export function atticFloor(h, d) {
   const HR = h.rules.framing.house_roof, L = HR.loft, ins = HR.ceiling.insulation_mm, jd = Number(L.joist.split('x')[1]);
+  if (loftKind(h.project.building.roof.loft) === 'warm') return { rel: L.floor_mm, riser: null, warm: true };   // the floor on the joists
   const riser = h.project.building.roof.loft ? [...L.riser_depths].reverse().find((r) => d + r + jd <= ins) ?? null : null;
   return riser ? { rel: riser + jd + L.floor_mm, riser } : { rel: Math.max(0, ins - d), riser: null };
 }
@@ -66,15 +67,19 @@ export function sizeCeiling(h) {
     return { a, sup: [s.c0, ...cs, s.c1], on };
   });
   const span = (j) => Math.max(...j.sup.slice(1).map((c, i) => c - j.sup[i]));
-  // the joists under the storage loft (its risers stand on them: loft.js) carry its floor and imposed load too
-  const lb = loft && HR.loft && xs.length > 3 ? loftBays({ F: R0, coldTie: true }, s, xs, loft, rules, true) : null;
-  joists.forEach((j, k) => { j.loft = !!lb && k >= lb.k0 && k <= lb.k1; });
+  // the joists under the storage loft (its risers stand on them: loft.js) carry its floor and imposed load too; under
+  // an insulated storage attic (warmattic.js) every joist whose span a joist of the deepest section carries with the
+  // storage load gets the floor (the others are not floored), and the ceiling has no loose-fill on it
+  const warm = loftKind(roof.loft) === 'warm' && !!loft, gC = warm ? S.dead_loads.ceiling.collar : S.dead_loads.ceiling.insulated;
+  const common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
+  const lb = loft && !warm && HR.loft && xs.length > 3 ? loftBays({ F: R0, coldTie: true }, s, xs, loft, rules, true) : null;
+  const cap = (L) => sizeMember({ ...common, duration: I.duration, psi2: I.psi2, candidates: [struct(Math.max(...CT.joist_depths))], L, load: { g: gC + I.g, q: I.q, width: trib }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' }).ok;
+  joists.forEach((j, k) => { j.loft = warm ? cap(span(j)) : !!lb && k >= lb.k0 && k <= lb.k1; });
   const cases = [false, true].map((lf) => {
     const js = joists.filter((j) => j.loft === lf), L = js.length ? Math.max(...js.map(span)) : 0;
-    return { lf, js, L, worst: js.find((j) => span(j) === L), load: { g: S.dead_loads.ceiling.insulated + (lf ? I.g : 0), q: lf ? I.q : 0, width: trib } };
+    return { lf, js, L, worst: js.find((j) => span(j) === L), load: { g: gC + (lf ? I.g : 0), q: lf ? I.q : 0, width: trib } };
   }).filter((x) => x.js.length);
   const Lmax = Math.max(...joists.map(span)), worst = joists.find((j) => span(j) === Lmax);
-  const common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
   const opts = (x) => ({ ...common, duration: x.lf ? I.duration : 'permanent', psi2: x.lf ? I.psi2 : 0 });
   // a rough thrust of the rafter pairs (three-hinged, full snow; with a collar a third more) for the choice of depth –
   // the joist as tie is checked with the real thrust in tieroof.js
@@ -158,13 +163,13 @@ export function sizeCeiling(h) {
   h.lineLoads = (w) => {
     if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000; return { G: loads.gRoof * t, Q: loads.snow.s * t, floor: false }; }
     const wf = (width.get(w) ?? 0) / 1000, wq = (widthQ.get(w) ?? 0) / 1000;
-    return { G: S.dead_loads.ceiling.insulated * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
+    return { G: gC * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
   };
   // what tieroof.js checks the joist as tie with: the case with the largest moment of the ceiling
   const g = { a0: s.a0, a1: s.a1, c0: s.c0, c1: s.c1, sup: worst.sup.length > 2 || !joists.some((j) => j.joints.length) ? worst.sup : [s.c0, joists.find((j) => j.joints.length).joints[0], s.c1], joist: pick.tie.r, L: pick.tie.x.L, fits: !bad.length };
   const res = pick.r.result;
   b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} C24 c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
-  if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${Math.round(res.utilisation * 100)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${S.dead_loads.ceiling.insulated.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
+  if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${Math.round(res.utilisation * 100)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
   return { F, P, groups: [g], depth: d, spacing: sp, trib, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
 }
 

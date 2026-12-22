@@ -254,6 +254,17 @@ house_roof:
   # eaves; it runs block_inside_mm in past the outside of the framing, nail plates on both faces to the joist (the
   # thrust goes from the block into the joist through them). Practice: Svenskt Trä Träguiden (sparrtak, takfot), AMA
   # Hus; the engineer checks the heel.
+  # Insulated storage attic (isolerat förråd, varm vind; roof.loft.kind 'warm') under a one-storey tie roof with collar
+  # ties: the roof space up to the collars is inside the envelope. The builder's usual detail (Svenskt Trä Träguiden,
+  # isolering av snedtak; Isover/Paroc snedtak details): mineral wool between the rafters (rafter depth − 50 mm
+  # ventilated gap under the råspont), a cross-battened layer under the rafters (korsregling 45 × d c/c 600, wool
+  # between) deep enough for target_u, the vapour barrier (ångspärr) inside it, plasterboard 13; down to the wall plate
+  # (no knee walls: the eaves triangle is inside, the floor runs to the eaves). Over the collars a flat ceiling
+  # (battens, vapour barrier, plasterboard) with collar_fill_mm loose-fill on it and a cold ventilated space above. The
+  # gables up to the collars are insulated with gable studs of gable_stud. The floor lies on the ceiling joists, no
+  # insulation between the attic and the rooms. A storage attic, not a habitable room: no daylight or room height;
+  # floor with usable_height_mm or more reported. collar_clear_mm: the clear height under the collar ceiling.
+  warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 400, gable_stud: 45x195, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, BBR 9:2 (U of the envelope), practice", verify: true}
   ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
   # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
   # its front wall in the facade on the floor, cheeks on doubled rafters (*växelsparrar*) on doubled joists, an upper

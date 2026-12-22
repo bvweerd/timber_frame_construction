@@ -17,7 +17,7 @@ import { norm, rad, add, mul } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
 import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
-import { buildLoft } from './loft.js';
+import { buildLoft, loftKind } from './loft.js';
 import { coldCeiling } from './ceilingtie.js';
 
 const TIMBER = '#d8b878';
@@ -37,6 +37,9 @@ export function prepareRoof(h) {
   R.siteBuilt = roof.structure === SITE;
   // one storey: the ceiling joists are the ties (ceilingtie.js), the attic above cold
   R.coldTie = R.tie && !h.tie && !!h.ceilingTie;
+  // an insulated storage attic (warmattic.js): only under a one-storey tie roof with collar ties
+  R.warm = loftKind(roof.loft) === 'warm' && project.heated;
+  if (R.warm && !(R.coldTie && roof.collar)) { b.message('error', 'Roof: an insulated storage attic (isolerat förråd) is built under rafter pairs with collar ties on a one-storey house (Roof structure: rafter pairs, collar ties); choose that, or the cold storage loft.', 'roof.loft'); R.warm = false; }
   if (R.tie && !h.tie && !R.coldTie) { if (!h.ceilingTieTried) b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for one storey (the ceiling joists as ties) or a storey and a half (knee walls) on a rectangular plan so far; choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)

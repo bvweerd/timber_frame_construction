@@ -31,6 +31,9 @@ function allowed(h, R) {
   return true;
 }
 
+/** The kind of storage loft of roof.loft: 'cold' (on the ceiling, in the cold attic), 'warm' (an insulated attic) or null. */
+export const loftKind = (cfg) => (!cfg ? null : typeof cfg === 'object' && cfg.kind === 'warm' ? 'warm' : 'cold');
+
 /**
  * The cross-section of the loft in a W truss of span s.c1 − s.c0: the riser depth that keeps the floor at or under the
  * top of the loose-fill, the floor between the inner webs (lo–hi at the joists) and the risers (rLo–rHi on the chord).
