@@ -377,7 +377,7 @@ export function siteTrusses(h, R, geo) {
  * to the underside of the top chords (the gap above them stays open for the ventilation of the attic, behind a wind
  * deflector – *vindavledare* – on the inside); per eaves side of the strip.
  */
-function heelCladding(h, R, geo, e, n) {
+export function heelCladding(h, R, geo, e, n) {
   const { b, H } = h, { s } = geo, A = R.A, ext = h.walls.find((w) => w.exterior);
   const lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0, a0 = s.a0, a1 = s.a1;
   for (const side of [0, 1]) {

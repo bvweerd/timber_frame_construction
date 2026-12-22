@@ -269,7 +269,7 @@ export function twoStorey() {
   p.name = 'Two-storey house (2 × 82 m²)';
   Object.assign(p.building, {
     wallHeight: 2500,
-    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1500], [X, -1500]), int('i5', [E, Y], [E, 1200])],   // i5: the end of the kitchen, a closed wall along y for the racking
+    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1570], [X, -1570]), int('i5', [E, Y], [E, 1200])],   // i5: the end of the kitchen, a closed wall along y for the racking
     openings: [
       opening('d1', 'south', 'door', 300, 1000, 2100),                         // front door into the hall
       opening('w1', 'south', 'window', -4050, 1200, 1300),                     // office
@@ -285,8 +285,8 @@ export function twoStorey() {
     rooms: [
       { id: 'r1', name: 'Office', type: 'office', poly: [[-X, -Y], [W, -Y], [W, 0], [-X, 0]] },
       { id: 'r2', name: 'Hall', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 0], [W, 0]] },
-      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1500], [E, -1500]] },
-      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1500], [X, -1500], [X, 0], [E, 0]] },
+      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1570], [E, -1570]] },
+      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1570], [X, -1570], [X, 0], [E, 0]] },
       { id: 'r4', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
     ],
     storeys: [{

@@ -6,7 +6,7 @@ import { beam } from './timber.js';
 import { lineLoad } from './loads.js';
 
 /**
- * Header over an opening. choice: auto (2 plies of solid if they pass, otherwise glulam) · solid (made on site: 2, then
+ * Header over an opening. choice: auto (solid made on site – 2, 3 or 4 plies – if one passes, otherwise glulam) · solid (made on site: 2, then
  * 3 or 4 plies of 45 on edge, as many as fit in the layer) · glulam · a section
  * (`45x195` solid, `90x270` glulam) the user pinned.
  * For each section from small to large, 1 to max_jacks jack studs under each end are tried: the result is the smallest
@@ -32,7 +32,7 @@ export function sizeHeader(o) {
   // a section the user chose (a pin): only that one – when it fails it is an error, never replaced
   const fixed = !['auto', 'solid', 'glulam'].includes(choice);
   const anyGl = glulam.map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
-  const candidates = choice === 'solid' ? solidAll : choice === 'glulam' ? gl : fixed ? [...solid, ...anyGl].filter((c) => c.section === choice) : [...solid, ...gl];
+  const candidates = choice === 'solid' ? solidAll : choice === 'glulam' ? gl : fixed ? [...solid, ...anyGl].filter((c) => c.section === choice) : [...solidAll, ...gl];
   let last = null, tried = 0;
   for (const c of candidates) for (let jacks = o.minJacks ?? 1; jacks <= Math.max(H.max_jacks, o.minJacks ?? 1); jacks++) {
     tried++;

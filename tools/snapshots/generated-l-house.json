@@ -4,9 +4,10 @@
   "[info] strength.header: Header w1 (south, opening 1200 mm): 2 × 45x195 C24 on 2 jack studs each side, utilisation 100 % (shear (medium); line load 29.83 kN/m ULS).",
   "[info] strength.header: Header w2 (east, opening 600 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 17 % (shear (medium); line load 5.00 kN/m ULS).",
   "[info] strength.header: Header w3 (step_east, opening 1400 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 82 % (final deflection; line load 5.00 kN/m ULS).",
-  "[info] strength.header: Header d2 (north, opening 1800 mm): limträ 190x225 GL30c on 1 jack stud each side, utilisation 69 % (bearing on the jack studs (medium); line load 29.94 kN/m ULS).",
+  "[info] strength.header: Header d2 (north, opening 1800 mm): 3 × 45x220 C24 on 2 jack studs each side, utilisation 87 % (shear (medium); line load 29.89 kN/m ULS).",
   "[info] strength.header: Header w4 (west, opening 1200 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 53 % (final deflection; line load 5.00 kN/m ULS).",
   "[info] strength.header: Header w5 (west, opening 1600 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 61 % (final deflection; line load 5.01 kN/m ULS).",
+  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 134 of 500 mm deep; a raised heel of about 370 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 45 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 11 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall step_north: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 35 % (stud: bearing on the bottom plate (snow)).",
@@ -16,8 +17,8 @@
   "[info] strength.racking: Racking, wind along x: wind 35.1 kN (design) on 45.3 m²; sheathed walls along x, utilisation 54 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.racking: Racking, wind along y: wind 46.1 kN (design) on 82.4 m²; sheathed walls along y, utilisation 88 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.46 kN/m², net -0.53 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
-  "[info] energy.um: Energy: Um 0.172 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
-  "[info] energy.ep: Energy: primary energy number 84 kWh/m² Atemp per year, checked against ≤ 95 (BBR 9:2 (BFS 2020:4), Atemp 111 m²), monthly method in the reference climate (Stockholm).",
+  "[info] energy.um: Energy: Um 0.174 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
+  "[info] energy.ep: Energy: primary energy number 85 kWh/m² Atemp per year, checked against ≤ 95 (BBR 9:2 (BFS 2020:4), Atemp 111 m²), monthly method in the reference climate (Stockholm).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -28,7 +29,7 @@
   "4 Cavity batten 28x70 800 ×3",
   "5 Cavity batten 28x70 500 ×3",
   "6 Cavity batten 28x70 400 ×11",
-  "7 Header (limträ) 190x225 1890 ×1",
+  "7 Header 45x220 1980 ×3",
   "8 Bottom plate 45x195 5205 ×2",
   "9 Top plate 45x195 5205 ×2",
   "10 Bottom plate 45x195 5140 ×1",
@@ -37,7 +38,7 @@
   "13 Bottom plate 45x195 4605 ×1",
   "14 Top plate 45x195 4605 ×1",
   "15 Bottom plate 45x195 3900 ×1",
-  "16 Bottom plate 45x195 3885 ×2",
+  "16 Bottom plate 45x195 3840 ×2",
   "17 Bottom plate 45x195 3345 ×1",
   "18 Top plate 45x195 3345 ×1",
   "19 Top plate 45x195 3300 ×1",
@@ -48,7 +49,7 @@
   "24 Stud 45x195 2410 ×56",
   "25 Bottom plate 45x195 2205 ×2",
   "26 Top plate 45x195 2205 ×2",
-  "27 Jack stud 45x195 2100 ×6",
+  "27 Jack stud 45x195 2100 ×8",
   "28 Jack stud 45x195 2055 ×4",
   "29 Jack stud 45x195 1955 ×6",
   "30 Sill 45x195 1600 ×1",
@@ -65,7 +66,7 @@
   "41 Cripple stud 45x195 260 ×5",
   "42 Cripple stud 45x195 235 ×3",
   "43 Cripple stud 45x195 185 ×2",
-  "44 Cripple stud 45x195 130 ×3",
+  "44 Cripple stud 45x195 135 ×3",
   "45 Header 45x170 1180 ×2",
   "46 Header 45x120 1690 ×2",
   "47 Header 45x95 1490 ×2",
@@ -75,9 +76,9 @@
   "51 Batten 45x70 5260 ×2",
   "52 Batten 45x70 5204.8 ×2",
   "53 Batten 45x70 5192.5 ×2",
-  "54 Batten 45x70 5134.8 ×9",
-  "55 Top plate 45x70 5121.8 ×1",
-  "56 Batten 45x70 5092.5 ×2",
+  "54 Batten 45x70 5137.5 ×2",
+  "55 Batten 45x70 5134.8 ×9",
+  "56 Top plate 45x70 5121.8 ×1",
   "57 Batten 45x70 4987.5 ×2",
   "58 Top plate 45x70 4800 ×1",
   "59 Top plate 45x70 4773.8 ×1",
@@ -85,7 +86,7 @@
   "61 Batten 45x70 4534.8 ×4",
   "62 Batten 45x70 3742.3 ×2",
   "63 Batten 45x70 3734.8 ×8",
-  "64 Batten 45x70 3712.3 ×2",
+  "64 Batten 45x70 3667.3 ×2",
   "65 Batten 45x70 3610 ×1",
   "66 Batten 45x70 3220 ×6",
   "67 Batten 45x70 2484.8 ×4",
@@ -125,7 +126,7 @@
  "fixings": [
   [
    "structural_screw_5×100",
-   566
+   575
   ],
   [
    "structural_screw_5×120",
@@ -133,11 +134,11 @@
   ],
   [
    "structural_screw_5×80",
-   586
+   589
   ],
   [
    "structural_screw_6×120",
-   106
+   126
   ],
   [
    "structural_screw_6×140",
@@ -161,11 +162,7 @@
   ],
   [
    "structural_screw_8×280",
-   4
-  ],
-  [
-   "structural_screw_8×300",
-   6
+   10
   ]
  ],
  "items": [
@@ -187,33 +184,33 @@
  ],
  "cutting": [
   "battens 28x70: 37×5400, 1×4800",
-  "glulam 190x225: 1×3000",
-  "structural 45x195: 27×5400, 40×5100, 1×4800, 1×3300",
+  "structural 45x220: 1×4200, 1×2700",
+  "structural 45x195: 28×5400, 39×5100, 2×4800, 1×2700",
   "structural 45x170: 1×2700",
   "structural 45x120: 1×3600",
   "structural 45x95: 1×3900, 1×3300",
-  "structural 45x70: 48×5400, 24×5100, 4×4800, 1×4500, 1×3300"
+  "structural 45x70: 50×5400, 22×5100, 4×4800, 1×4500, 1×2500"
  ],
  "costs": {
-  "timber": 39166,
-  "fixings": 2783,
+  "timber": 37924,
+  "fixings": 2811,
   "items": 9536,
   "units": 159014,
-  "materials": 284394,
-  "total": 494893
+  "materials": 283985,
+  "total": 493270
  },
- "weight": 42967,
+ "weight": 42977,
  "geometry": {
   "rule:wall.backingStud": "2 6f9acfb62ad7",
-  "rule:wall.batten": "72 8fdd2622d75a",
-  "rule:wall.bottomPlate": "16 3bf6589cbac3",
+  "rule:wall.batten": "72 c53790fe3b1b",
+  "rule:wall.bottomPlate": "16 5988bd43ed89",
   "rule:wall.cavityBatten": "96 1b6c083c49fa",
-  "rule:wall.crippleStud": "21 c7f5d60b4158",
+  "rule:wall.crippleStud": "21 0e217dcc431e",
   "rule:wall.endStud": "16 87cfbffc3240",
   "rule:wall.head": "3 d6b7e8ee7b4f",
-  "rule:wall.header": "13 6550b15bd48d",
-  "rule:wall.jackStud": "18 6a4b98cde395",
-  "rule:wall.kingStud": "14 411817883a7f",
+  "rule:wall.header": "15 82f8ab96b7be",
+  "rule:wall.jackStud": "20 6141a2b9647c",
+  "rule:wall.kingStud": "14 a6ec07f268c7",
   "rule:wall.lining": "26 b10e70cfb528",
   "rule:wall.sill": "5 c8089493c589",
   "rule:wall.sillCripple": "11 94a23f6c7634",
@@ -349,8 +346,8 @@
    "sillCripple 1777.5..1822.5 45..855"
   ],
   "north": [
-   "bottomPlate 0..3885 0..45",
-   "bottomPlate 5865..9750 0..45",
+   "bottomPlate 0..3840 0..45",
+   "bottomPlate 5910..9750 0..45",
    "topPlate 0..4800 2455..2500",
    "topPlate 4800..9750 2455..2500",
    "endStud 0..45 45..2455",
@@ -368,14 +365,18 @@
    "stud 8377.5..8422.5 45..2455",
    "stud 8977.5..9022.5 45..2455",
    "stud 9577.5..9622.5 45..2455",
-   "kingStud 3885..3930 0..2455",
+   "kingStud 3840..3885 0..2455",
    "jackStud 3930..3975 0..2100",
-   "kingStud 5820..5865 0..2455",
+   "jackStud 3885..3930 0..2100",
+   "kingStud 5865..5910 0..2455",
    "jackStud 5775..5820 0..2100",
-   "header 3930..5820 2100..2325",
-   "crippleStud 4177.5..4222.5 2325..2455",
-   "crippleStud 4777.5..4822.5 2325..2455",
-   "crippleStud 5377.5..5422.5 2325..2455"
+   "jackStud 5820..5865 0..2100",
+   "header 3885..5865 2100..2320",
+   "header 3885..5865 2100..2320",
+   "header 3885..5865 2100..2320",
+   "crippleStud 4177.5..4222.5 2320..2455",
+   "crippleStud 4777.5..4822.5 2320..2455",
+   "crippleStud 5377.5..5422.5 2320..2455"
   ],
   "west": [
    "bottomPlate 195..5400 0..45",

@@ -147,6 +147,20 @@ export function roomChecks(h) {
       if ((R.door_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.kind === 'door'))
         b.message('warning', `Room ${name}: no door in its walls – a ${r.type} needs a door to reach it and to close it.`, 'rooms.door');
     }
+    // the laundry: room for the washer, the dryer and a rack, and a door from the hall (practice)
+    for (const r of rooms.filter((x) => x.poly?.length >= 3).filter((x) => (R.laundry_types ?? []).includes(x.type) && R.laundry_wall_mm)) {
+      const name = `${r.name ?? r.id}${storey}`, f = freeFloor(lv, r.poly, band);
+      if (f) {
+        const [s0, s1] = [f[2] - f[0], f[3] - f[1]].sort((p, q) => p - q), [ba, bc] = R.bathroom_accessible_mm ?? [1700, 1900];
+        const need = r.type === 'laundry' ? R.laundry_wall_mm * R.laundry_depth_mm : ba * bc + R.laundry_wall_mm * 600;
+        if (s1 < R.laundry_wall_mm || s0 < R.laundry_depth_mm - (r.type === 'laundry' ? 0 : 600) || s0 * s1 < need)
+          b.message('warning', `Room ${name}: ${Math.round(s0)} × ${Math.round(s1)} mm inside the walls – a laundry needs ${R.laundry_wall_mm} mm of wall for the washing machine, the dryer and a rack or bench, 600 deep with ${R.laundry_depth_mm - 600} free in front${r.type === 'laundry' ? '' : `, besides the ${ba / 1000} × ${bc / 1000} m of the bathroom`} (practice after SS 91 42 21).`, 'rooms.laundry');
+      }
+      const doors = opens.filter((o) => o.kind === 'door' && toEdge(o.at.p, r.poly) < R.edge_tolerance_mm), others = rooms.filter((x) => x !== r && x.poly?.length >= 3);
+      const from = doors.flatMap((o) => others.filter((x) => toEdge(o.at.p, x.poly) < R.edge_tolerance_mm).map((x) => x.type));
+      if (doors.length && from.length && !from.some((t) => (R.laundry_from_types ?? []).includes(t)))
+        b.message('warning', `Room ${name}: its door opens into ${[...new Set(from)].join(' / ')} – practice reaches the laundry from the hall, so washing and the heat pump are not carried or serviced through a bedroom or the living room.`, 'rooms.laundryReach');
+    }
     // the stair: in the hall or a landing, at both ends (practice: not through a living room or a bedroom)
     const st = k && h.floor?.stairs ? lv.src?.stairs : null;
     if (st) {

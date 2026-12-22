@@ -10,6 +10,7 @@
   "[info] strength.header: Header w6 (east, opening 1600 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 51 % (final deflection; line load 3.93 kN/m ULS).",
   "[info] strength.header: Header w7 (west, opening 1600 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 51 % (final deflection; line load 3.93 kN/m ULS).",
   "[info] strength.header: Header w8 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 26 % (final deflection; line load 3.92 kN/m ULS).",
+  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 131 of 500 mm deep; a raised heel of about 370 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] strength.stud: Studs, wall south: 45 × 120 C24 c/c 600, 2410 mm between the plates, utilisation 48 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 120 C24 c/c 600, 2410 mm between the plates, utilisation 25 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 120 C24 c/c 600, 2410 mm between the plates, utilisation 48 % (stud: bearing on the bottom plate (snow)).",
@@ -17,8 +18,8 @@
   "[info] strength.racking: Racking, wind along x: wind 28.1 kN (design) on 39.2 m²; sheathed walls along x, utilisation 51 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.racking: Racking, wind along y: wind 34.8 kN (design) on 64.1 m²; sheathed walls along y, utilisation 70 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.43 kN/m², net -0.52 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
-  "[info] energy.um: Energy: Um 0.181 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
-  "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 95 (BBR 9:2 (BFS 2020:4), Atemp 104 m²), monthly method in the reference climate (Stockholm).",
+  "[info] energy.um: Energy: Um 0.184 W/m²K, checked against ≤ 0.3 (BBR 9:2 (BFS 2020:4)).",
+  "[info] energy.ep: Energy: primary energy number 83 kWh/m² Atemp per year, checked against ≤ 95 (BBR 9:2 (BFS 2020:4), Atemp 104 m²), monthly method in the reference climate (Stockholm).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],

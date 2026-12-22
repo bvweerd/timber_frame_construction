@@ -278,4 +278,7 @@ export function coldCeiling(h, R, out, inside) {
   }
   b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${ins} mm over the inside face of the eaves walls${R.lift ? ` with the raised foot of ${R.lift} mm (${at(0)} mm without it)` : ''}; full depth ${full} mm in from the outside of the framing`);
   out.chord = d; out.chordName = 'ceiling joists'; out.trussSpacing = fl.spacing; out.eavesInsulation = at(R.lift);
+  // the strip inside the eaves walls where the loose-fill is thinner than full depth: an element of its own (physics.js)
+  const wS = Math.max(0, full - hi), lE = h.strips.reduce((x, st) => x + 2 * (st.a1 - st.a0), 0);
+  if (wS > 0) out.eavesStrip = { A: (lE * wS) / 1e6, d0: at(R.lift), w: Math.round(wS) };
 }

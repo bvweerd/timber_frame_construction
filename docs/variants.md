@@ -17,6 +17,29 @@ practice or still to check).
 | Extension | 4.2 × 3.2 m | *attefallstillbyggnad* ≤ 15 m² against an existing wall (`existing: true`); energy by element U-values |
 | Garden shed | 3.6 × 2.5 m | the *friggebod* of phase 1, equal to Buildplans' `tuinhuis` |
 
+### What you can build yourself
+
+What each template buys as a ready structural part, and the choice that replaces it (settings, 2026-12-22; run with
+zero errors at the default site). Site-built trusses always come with the message that a structural engineer checks
+them.
+
+| Template | Bought ready by default | Built on site instead |
+|---|---|---|
+| Reference house | factory trusses | `site_truss` |
+| House on a crawl space | factory trusses, limträ floor beams 56 × 315 | `site_truss`; the floor beams stay limträ |
+| Two storeys | factory trusses, limträ stair stringers | `site_truss`; the stringers stay limträ (below) |
+| Storey and a half | limträ ridge beam and posts, stair stringers | rafters with the floor as tie (its own template); the stringers stay limträ |
+| Storey and a half with purlins | as above, and limträ purlins | as above |
+| Storey and a half, rafters on the floor | limträ stair stringers | – |
+| Attefallshus, garage, extension | factory trusses | `site_truss` |
+| Bungalow, Torsby | nothing: rafter pairs on the ceiling joists with collar ties, sawn C24 only (6 m rafters), nail plates and bolts | the default; site-built trusses (`site_truss`) as the option |
+
+The quarter-landing stair is made on site, but of limträ stringers with housed treads. Cut stringers (`stairs: cut`) of
+sawn timber only make a straight stair, and that does not fit these openings (1933 mm headroom, 590 mm in front of
+the bottom step). Headers are made on site in every template at its default site (auto: 2–4 × 45). A **storage loft** fits over the
+trusses of the reference and crawl-space house (12.8 m², 2.04 m under the ridge) and, low, of the two-storey house
+(7.8 m², 1.33 m), and over the ceiling joists of the bungalow's tie roof (25.5 m², 1.28 m under the collars); the hatch goes into a hall or landing clear of walls unless the project places it; the roofs of the attefallshus, the garage and the extension are too low or unheated for one.
+
 ## Rooms: the plan as a home
 
 `rooms.js` checks every storey as a home, with warnings that name the rule (values in `house.rooms`, `verify: true`):
@@ -24,7 +47,10 @@ a bedroom of at least 7 m² and 2.4 m wide (practice after SS 91 42 21; under a 
 1.9 m headroom counts, SS 21054), a window in every living room, bedroom, kitchen and office (BBR 6:322; a glazed door
 ≥ 1200 mm counts), a door into every bedroom, bathroom, office and laundry, the stair in a hall or entrance on both
 storeys, and with a heat pump (exhaust air, ground source, air–water) a laundry, technical room, storage or garage to
-put it in.
+put it in. A laundry (`laundry`, `bathroom_laundry`) needs 1800 mm of wall for the washing machine, the dryer and a rack or
+bench, 600 deep with 800 free in front (in a bathroom with laundry besides the 1.7 × 1.9 m of the bathroom), and its
+door opens into the hall (a lesson of the bungalow: washing and the heat pump not through a bedroom or the living
+room) – practice after SS 91 42 21.
 
 **Circulation and accessibility** (values in `house.rooms`, `verify: true`). In a home (a living room, bedroom or
 kitchen; heated; not an extension of an existing house) the entrance storey – the ground storey – is checked against
@@ -304,8 +330,15 @@ chooses them.
   gap over them stays open for the ventilation of the attic. The truss drawing dimensions the heel and the cut list
   has the posts and diagonals. Heights 300–900 mm (`site_truss.heel` in rules/structure.yaml, `verify`): above 900
   the posts would need bracing out of the truss plane; a heel too low for a post over the bottom chord, or a diagonal
-  that would reach past the third point (a short span), is an error. A heel set with factory trusses is reported (the
-  truss maker delivers raised heels on order) and not drawn.
+  that would reach past the third point (a short span), is an error.
+  *Factory trusses* take the same setting since 2026-12-22: the whole roof is lifted, a heel post and a heel diagonal
+  are drawn at each end and the truss order names the heel; the truss maker designs it.
+- **The eaves of every truss roof.** The loose-fill thins out under the top chords. The app gives its depth over the
+  inside of the eaves walls (reference house: 86 of 500 mm with an ordinary heel, 486 with a heel of 400), names the
+  heel for the full depth, and counts the thin strip as an element of its own in the energy balance (its mean U; in
+  the check of an extension against BBR 9:92 area-weighted with the rest of the ceiling). The templates keep the
+  ordinary heel: with 400 mm the attefallshus and the garage pass the 4.0 m ridge height, and the taller gables take
+  the racking along y to 102 % (reference house, open coast) and 105 % (two storeys).
 - **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
   pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
 
@@ -420,7 +453,10 @@ and a new **storage loft** (`roof.loft`, `generate/house/loft.js`); factory trus
 plies of 45 on edge screwed together from the outside (two rows c/c 300), 2 plies first, then 3 or 4 as fit in the
 frame layer (4 × 45 = 180 in the 195 layer) – no glulam. The patio door of 2400 under sk 3.5 gets 4 × 45 × 220 C24
 (89 %, bearing on the jack studs). When no solid header passes, an error names a narrower opening, more support or
-glulam; it is never replaced quietly.
+glulam; it is never replaced quietly. Since the bungalow `auto` tries 2, 3 and 4 plies too before it buys glulam, so the patio doors of 2400
+in the reference, crawl-space, two-storey and 1½ houses get 3 or 4 × 45 × 220 instead of limträ in the south; under
+heavy snow (Norrland) or in a thin frame layer glulam comes back where no solid header passes. `solid` refuses glulam
+altogether (an error instead), `glulam` asks for it.
 
 **Site: Torsby** (`rules/climate.yaml`): snow sk **3.5 kN/m²** – the upper value of the range 2.5–3.5 that BKR 10
 (BFS 2006:11, tabell 1a, note b: the upper value in higher terrain, in doubtful cases the highest) gives for the
