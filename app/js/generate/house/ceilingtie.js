@@ -12,7 +12,7 @@
 import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../layout.js';
-import { underside, frameOf, tributary as roofTributary } from './roofplan.js';
+import { frameOf, tributary as roofTributary } from './roofplan.js';
 import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
 import { rad, norm } from '../../core/geometry.js';
 
@@ -263,17 +263,13 @@ function eavesCladding(h, fl, R) {
  */
 export function coldCeiling(h, R, out, inside) {
   const { b } = h, fl = R.tieInfo.fl, C = R.HR.ceiling, d = fl.depth, H0 = h.H - d, ins = C.insulation_mm, hi = fl.insideFace;
+  // the loose-fill itself (shape, volume, wind deflectors, eaves detail): eavesInsulation in roof.js
   for (const s of h.strips) {
     const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
     b.shape({ name: 'Ceiling: plasterboard on battens', poly: [[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => R.A.p(a, c, H0 - 28 - 13)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
-    const zI = (c) => underside(s, h.H, R.tan)(c) + R.lift - 50 / R.ca, top = H0 + ins, cm = (s.c0 + s.c1) / 2;
-    const e0 = Math.min(cm, s.c0 + (top - zI(s.c0)) / R.tan), e1 = Math.max(cm, s.c1 - (top - zI(s.c1)) / R.tan);
-    const sec = [[c0, H0], [c1, H0], [c1, Math.min(top, zI(c1))], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [c0, Math.min(top, zI(c0))]]
-      .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
-    b.shape({ name: `Loose-fill insulation ${ins}`, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
   }
   const under = out.loft ? out.loft.floor * (ins - out.loft.insulation) / 1000 : 0;
-  b.quantity('loose_fill_wool', inside * ins / 1000 - under, `ceiling ${inside.toFixed(1)} m² × ${ins} mm (cold attic over the ceiling joists)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
+  b.quantity('loose_fill_wool', (out.looseFill ?? 0) / 1e9 - under, `ceiling ${inside.toFixed(1)} m² × ${ins} mm between the ceiling joists and out over the wall plates (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
   // the depth over the inside face of the eaves walls, 50 mm under the rafters (the ventilated gap)
   const at = (f) => Math.round(Math.max(0, Math.min(ins, d + f + hi * R.tan - 50 / R.ca)));
   const full = Math.round(Math.max(0, (ins - d - R.lift + 50 / R.ca) / R.tan));

@@ -279,6 +279,15 @@ materials:
     price_each: 89
     source: "indicative (Plannja/Lindab anslutningsplåt via Byggmax/Bauhaus 2026)"
     verify: true
+  wind_deflector:
+    name: "Wind deflector for the eaves, 50 mm spacer, 1240 × 1242 mm for trusses c/c 1200 (cut in two for c/c 600)"
+    name_sv: "Vindavledare med 50 mm distans, 1240 × 1242 mm, c1200"
+    unit: pcs
+    pack: 1
+    waste: 0
+    price_each: 189
+    source: "Tecca AirGap Eaves C1200 50 mm, hornbach.se 189 kr (search summary 2026-12-22)"
+    verify: true
   eaves_vent:
     name: "Eaves ventilation strip with bird and insect mesh"
     name_sv: "Ventilerad fågelband / takfotsventil med insektsnät"

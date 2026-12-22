@@ -333,12 +333,19 @@ chooses them.
   that would reach past the third point (a short span), is an error.
   *Factory trusses* take the same setting since 2026-12-22: the whole roof is lifted, a heel post and a heel diagonal
   are drawn at each end and the truss order names the heel; the truss maker designs it.
-- **The eaves of every truss roof.** The loose-fill thins out under the top chords. The app gives its depth over the
-  inside of the eaves walls (reference house: 86 of 500 mm with an ordinary heel, 486 with a heel of 400), names the
-  heel for the full depth, and counts the thin strip as an element of its own in the energy balance (its mean U; in
-  the check of an extension against BBR 9:92 area-weighted with the rest of the ceiling). The templates keep the
-  ordinary heel: with 400 mm the attefallshus and the garage pass the 4.0 m ridge height, and the taller gables take
-  the racking along y to 102 % (reference house, open coast) and 105 % (two storeys).
+- **The eaves of every truss roof.** The loose-fill runs out over the wall plate to the wind barrier and rises between
+  the top chords to the ventilation gap (50 mm under the råspont); a **wind deflector** (*vindavledare*) between the
+  trusses holds it there, folded down to the wind barrier and up to 150 mm over the loose-fill (`house_roof.eaves` in
+  `rules/framing.yaml`, from the makers' sheets, `verify`; on the shopping list). The app gives the depth over the
+  inside of the eaves walls (reference house: 248 of 500 mm with an ordinary heel), names the heel for the full depth,
+  and counts the thin strip as an element of its own in the energy balance (its mean U; in the check of an extension
+  against BBR 9:92 area-weighted with the rest of the ceiling). The templates keep the ordinary heel: with 400 mm the
+  attefallshus and the garage pass the 4.0 m ridge height, and the taller gables take the racking along y to 102 %
+  (reference house, open coast) and 105 % (two storeys).
+- **Details** (`output/details.js`, sheets D-02 and D-03, 1:10): the eaves, the foot of the wall on the slab, the
+  gable and verge, and the window. Each is a crop of the generated model, so it follows the build-ups, the heel and the
+  pitch; membranes, tapes, flashings and the window frame are drawn on it. A roof insulated between the rafters gets
+  its own eaves detail; under a floor that is the tie the vapour barrier runs in strips between the joists.
 - **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
   pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
 

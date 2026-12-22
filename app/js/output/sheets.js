@@ -9,6 +9,7 @@ import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
+import { detailDrawings } from './details.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
 
 export const A3 = { w: 420, h: 297 };
@@ -114,6 +115,8 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true }), [10, 20], quad[2]],
       [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
     ]);
+    const details = detailDrawings(M, t);
+    for (let i = 0; i < details.length; i += 2) add(`D-0${2 + i / 2}`, 'Details', details.slice(i, i + 2).map((d, j) => [d.svg, [10, 20], grid(2, 1)[j]]));
   }
   const walls = [...(M.members?.keys() ?? [])], k0 = list.filter(([id, , v]) => id.startsWith('K') && v.length).length;
   for (let i = 0; i < walls.length; i += 2) {

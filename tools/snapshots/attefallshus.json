@@ -7,7 +7,7 @@
   "[info] strength.header: Header w4 (north, opening 1200 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 57 % (bending (medium); line load 9.81 kN/m ULS).",
   "[info] strength.header: Header w5 (north, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 66 % (final deflection; line load 9.80 kN/m ULS).",
   "[info] strength.header: Header w6 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 24 % (final deflection; line load 3.53 kN/m ULS).",
-  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 30 of 500 mm deep; a raised heel of about 480 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
+  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 184 of 500 mm deep; a raised heel of about 320 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] strength.stud: Studs, wall south: 45 × 170 C24 c/c 600, 2410 mm between the plates, utilisation 17 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 170 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 170 C24 c/c 600, 2410 mm between the plates, utilisation 17 % (stud: bearing on the bottom plate (snow)).",
@@ -15,8 +15,8 @@
   "[info] strength.racking: Racking, wind along x: wind 10.3 kN (design) on 14.8 m²; sheathed walls along x, utilisation 36 % (racking: sheathed wall panels).",
   "[info] strength.racking: Racking, wind along y: wind 12.8 kN (design) on 21.5 m²; sheathed walls along y, utilisation 51 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.51 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
-  "[info] energy.um: Energy: Um 0.294 W/m²K, checked against ≤ 0.33 (BBR 9:4 (BFS 2020:4)).",
-  "[info] energy.ep: Energy: primary energy number 300 kWh/m² Atemp per year; a dwelling of at most 50 m² Atemp has no EP requirement, only Um (BBR 9:4 (BFS 2020:4)).",
+  "[info] energy.um: Energy: Um 0.284 W/m²K, checked against ≤ 0.33 (BBR 9:4 (BFS 2020:4)).",
+  "[info] energy.ep: Energy: primary energy number 293 kWh/m² Atemp per year; a dwelling of at most 50 m² Atemp has no EP requirement, only Um (BBR 9:4 (BFS 2020:4)).",
   "[info] type.info: Annex (attefallshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' consent). No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -148,8 +148,8 @@
   "fixings": 1533,
   "items": 2611,
   "units": 95520,
-  "materials": 81920,
-  "total": 198447
+  "materials": 86170,
+  "total": 202697
  },
  "weight": 10313,
  "geometry": {
@@ -174,12 +174,12 @@
   "shape: Concrete slab": "1 417c2a193e3f",
   "shape: EPS under the slab": "1 39903dba3f78",
   "shape: Fascia": "2 beff2e3fc7b6",
-  "shape: Gable cladding": "4 32b803cf54be",
+  "shape: Gable cladding": "4 ad2862a12d4e",
   "shape: Gable truss stud": "10 233ca5ece0fd",
   "shape: Insulation 170": "24 25d95d2cb3b3",
   "shape: Insulation 45": "24 321cfe9acdff",
   "shape: Insulation 70": "6 8995f6438ebe",
-  "shape: Loose-fill insulation 500": "1 ff2035cbeb46",
+  "shape: Loose-fill insulation 500": "1 13598b0b2048",
   "shape: Plasterboard": "64 45516b5e651d",
   "shape: Roof boarding (råspont)": "2 2faaafda4650",
   "shape: Roof covering: concrete tiles": "2 18a4a78c578b",
@@ -188,6 +188,8 @@
   "shape: Truss web": "24 e2bce62c0bb8",
   "shape: Vapour barrier": "24 28a5ae5abd3e",
   "shape: Wind barrier": "44 c7a76a9535b4",
+  "shape: Wind deflector (vindavledare)": "2 c3bf8754504c",
+  "shape: Wind deflector (vindavledare), folded down": "2 5c7e88e4210f",
   "shape: truss anchor": "12 43bf3c166e45"
  },
  "wallMembers": {

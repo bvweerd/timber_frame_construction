@@ -1,0 +1,28 @@
+// The insulation at the eaves and the junction details (docs/variants.md, The eaves of every truss roof, Details).
+import { cat, rules, project, run } from './shared.mjs';
+import { detailDrawings } from '../../app/js/output/details.js';
+import { bbox, cut } from '../../app/js/output/project2d.js';
+
+const ALL = ['referenceHouse', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'attefallshus', 'extension', 'bungalowTorsby'];
+
+export const checks = [
+  ['the insulation runs out over the wall plates', (fail) => {
+    for (const k of ALL) {
+      const m = run(project[k](), cat, rules).model, E = m.layout.eavesDetail;
+      if (!E) { fail(`${k}: no eaves geometry`); continue; }
+      const F = { r: E.across, up: [0, 0, 1], n: E.along }, wool = m.shapes.filter((d) => /^Loose-fill|between the rafters$/.test(d.name)).map((d) => cut(d, F, E.a0 + 900)).filter((p) => p.length);
+      if (!wool.length || Math.abs(Math.min(...wool.map((p) => bbox([p])[0])) - E.c0) > 1) fail(`${k}: the insulation does not reach the outside of the framing at the eaves`);
+      // nothing of it in the ventilation gap (50 mm under the roof boarding)
+      const zMax = (x) => E.H + E.lift + (x - E.c0) * E.tan + (E.hT - E.gap) / E.ca;
+      for (const p of wool) for (const [x, z] of p) if (x < E.c0 + 1500 && z > zMax(x) + 2) fail(`${k}: insulation ${Math.round(z - zMax(x))} mm into the ventilation gap`);
+      if (!E.sloping && !m.quantities.some?.((q) => q.id === 'wind_deflector') && !m.quantities.wind_deflector && !m.quantities.get?.('wind_deflector')) fail(`${k}: no wind deflectors on the shopping list`);
+    }
+  }],
+  ['junction details of every heated house', (fail) => {
+    for (const k of ALL) {
+      const res = run(project[k](), cat, rules), ids = detailDrawings(res.model).map((d) => d.id);
+      const need = ['eaves', 'window', ...(res.model.layout.slab?.kind === 'crawl' ? [] : ['foot'])];
+      for (const id of need) if (!ids.includes(id)) fail(`${k}: no ${id} detail`);
+    }
+  }],
+];
