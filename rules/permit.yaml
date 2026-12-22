@@ -30,7 +30,7 @@ technical:
   - {id: ventilation, sheet: null, name: "Ventilation drawing", note: "by the ventilation contractor (OVK before use)"}
   - {id: vvs, sheet: null, name: "Water, sewage and outer pipes (VA)", note: "by the plumbing contractor; connection permit of the municipality"}
   - {id: ground2, sheet: null, name: "Geotechnical survey", note: "bearing capacity, frost, radon and ground water of the plot"}
-  - {id: fire, sheet: null, name: "Fire protection (brandskyddsbeskrivning)", note: "for a small house often a short text: escape windows, smoke alarms, distance to other buildings"}
+  - {id: fire, sheet: null, name: "Fire protection (brandskyddsbeskrivning)", note: "for a small house often a short text: escape windows; smoke alarms (at least one on every storey and one per 60 m², in or outside every bedroom, above the stairs, 0.5 m from the walls); the distance to other buildings, under 8 m fire separation is asked"}
   - {id: warranty, sheet: null, name: "Completion guarantee (färdigställandeskydd)", note: "when a contractor builds for you; not always asked when you build yourself"}
 # the draft inspection plan: what is checked, how, against what
 control:
@@ -55,7 +55,7 @@ waste:
   - {what: "Metal", how: "scrap"}
   - {what: "Paint, glue, sealant, batteries", how: "hazardous waste, handed in separately"}
   - {what: "Excavated soil", how: "used on the plot or to an approved receiver"}
-source: "Södertälje kommun, Checklista nybyggnad av en- och tvåbostadshus (2024-04-19); Alingsås kommun, Checklista nybyggnation en- eller tvåbostadshus; Boverket, PBL kunskapsbanken: Tekniskt samråd (read 2026-12-22); the inspection and waste plans are practice"
+source: "smoke alarms: BFS 2024:7 § 35 on their placing; 8 m between buildings: BFS 2024:7, both read 2026-12-22; Södertälje kommun, Checklista nybyggnad av en- och tvåbostadshus (2024-04-19); Alingsås kommun, Checklista nybyggnation en- eller tvåbostadshus; Boverket, PBL kunskapsbanken: Tekniskt samråd (read 2026-12-22); the inspection and waste plans are practice"
 links:
   - ["Södertälje: checklista nybyggnad", "https://www.sodertalje.se/globalassets/bo-och-bygga/bygglov/nya-checklistor/checklista_nybyggnad-av-en-tvabostadshus_2024.04.19.pdf"]
   - ["Alingsås: checklista nybyggnation", "https://www.alingsas.se/wp-content/uploads/2020/03/Checklista-Nybyggnation-en-eller-tvabostadshus_rev1__e.pdf"]
