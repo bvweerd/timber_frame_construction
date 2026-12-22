@@ -22,6 +22,7 @@
   "[info] strength.foundation: Slab: pad under ridge post 1 on wall west2 (from the upper storey): 800 × 800 × 200 mm under the slab, 10.7 + 10.7 kN (G + Q), utilisation 98 %.",
   "[info] strength.foundation: Slab: pad under ridge post 2 on wall j1 (from the upper storey): 1500 × 1500 × 200 mm under the slab, 26.7 + 38.4 kN (G + Q), utilisation 93 %.",
   "[info] strength.foundation: Slab: pad under ridge post 3 on wall j3 (from the upper storey): 1500 × 1500 × 200 mm under the slab, 25.5 + 37.0 kN (G + Q), utilisation 91 %.",
+  "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stairs: Stair stringers (vangstycken): 2 × limträ 56 × 270 GL30c, 3530 mm horizontal at 36.2°, utilisation 32 % (final deflection).",
   "[info] strength.stairs: Stair treads (plansteg): limfog furu 40 × 280 (taken as C14), span 930 mm, 2 kN at midspan, utilisation 77 % (bending (medium)).",
   "[info] strength.stairs: Stair landing joist (vilplan): 45 × 220 C24, span 985 mm, utilisation 11 % (bearing on the rims (medium)).",
@@ -335,6 +336,10 @@
   ]
  ],
  "items": [
+  "inspection_well ×2",
+  "starter_corner_12 ×20",
+  "mesh_spacer ×404",
+  "cast_in_collar ×5",
   "expansion_bolt_120 ×73",
   "nail_plate_300 ×64",
   "anchor_nail_40 ×741",
@@ -401,10 +406,10 @@
  "costs": {
   "timber": 133107,
   "fixings": 5976,
-  "items": 62822,
+  "items": 68257,
   "units": 152628,
-  "materials": 268518,
-  "total": 623051
+  "materials": 303245,
+  "total": 663213
  },
  "weight": 34331,
  "geometry": {

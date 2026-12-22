@@ -27,6 +27,7 @@
   "[info] strength.foundation: Slab: pad under ridge post 2 on wall i1: 1200 × 1200 × 200 mm under the slab, 19.5 + 22.0 kN (G + Q), utilisation 86 %.",
   "[info] strength.foundation: Slab: pad under purlin post A2 on wall i1: 1200 × 1200 × 200 mm under the slab, 21.2 + 24.0 kN (G + Q), utilisation 92 %.",
   "[info] strength.foundation: Slab: pad under purlin post B2 on wall i1: 1200 × 1200 × 200 mm under the slab, 21.2 + 24.0 kN (G + Q), utilisation 92 %.",
+  "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stud: Posts under the ridge beam and purlins, roof strip 1: worst ridge post 2 on wall i1: limträ 90 × 180 GL30c, 2730 mm, N = 49.7 kN, kc 0.36, utilisation 54 % (post: buckling about its weak axis).",
   "[info] roof.safety: Roof safety: a roof ladder of 7.2 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 9 % (stud: compression with buckling + wind bending (wind leading, snow)).",
@@ -240,6 +241,10 @@
   ]
  ],
  "items": [
+  "inspection_well ×2",
+  "starter_corner_12 ×20",
+  "mesh_spacer ×568",
+  "cast_in_collar ×4",
   "expansion_bolt_120 ×79",
   "angle_bracket_70 ×36",
   "nail_plate_300 ×72",
@@ -293,10 +298,10 @@
  "costs": {
   "timber": 104462,
   "fixings": 5550,
-  "items": 44870,
+  "items": 50366,
   "units": 156672,
-  "materials": 257759,
-  "total": 569313
+  "materials": 301542,
+  "total": 618592
  },
  "weight": 43967,
  "geometry": {

@@ -21,6 +21,7 @@
   "[info] strength.header: Header w19 (east2, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 35 % (final deflection; line load 3.92 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 400 × 300 mm on EPS S200 all round, wall south 8.4 + 11.1 kN/m (G + Q), utilisation 82 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i1: 300 × 200 mm under the slab, line load 3.0 + 9.0 kN/m (G + Q), utilisation 90 %.",
+  "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stairs: Stair stringers (vangstycken): 2 × limträ 56 × 270 GL30c, 3530 mm horizontal at 36.2°, utilisation 32 % (final deflection).",
   "[info] strength.stairs: Stair treads (plansteg): limfog furu 40 × 280 (taken as C14), span 930 mm, 2 kN at midspan, utilisation 77 % (bending (medium)).",
   "[info] strength.stairs: Stair landing joist (vilplan): 45 × 220 C24, span 985 mm, utilisation 11 % (bearing on the rims (medium)).",
@@ -269,6 +270,10 @@
   ]
  ],
  "items": [
+  "inspection_well ×2",
+  "starter_corner_12 ×20",
+  "mesh_spacer ×404",
+  "cast_in_collar ×5",
   "expansion_bolt_120 ×72",
   "nail_plate_300 ×60",
   "anchor_nail_40 ×604",
@@ -332,10 +337,10 @@
  "costs": {
   "timber": 108541,
   "fixings": 5120,
-  "items": 63375,
+  "items": 68810,
   "units": 248584,
-  "materials": 301950,
-  "total": 727570
+  "materials": 335609,
+  "total": 766664
  },
  "weight": 32678,
  "geometry": {

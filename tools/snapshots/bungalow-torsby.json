@@ -28,6 +28,7 @@
   "[info] strength.foundation: Slab: thickened strip under wall i1: 300 × 200 mm under the slab, line load 3.8 + 2.5 kN/m (G + Q), utilisation 77 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i2: 300 × 200 mm under the slab, line load 3.5 + 0.0 kN/m (G + Q), utilisation 64 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i3: 300 × 200 mm under the slab, line load 2.9 + 2.5 kN/m (G + Q), utilisation 67 %.",
+  "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.7 m, 100 mm insulation lies around the house, 900 mm wide and 1300 mm at the outward corners over 1750 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.loft: Storage loft: 25.5 m² of floor (4743 × 5370 mm) on the ceiling joists, 1278 mm free height under the collar ties; joists 45 × 220 c/c 600 on risers 45 × 145, 3 % (bearing on the risers (medium)); loft ladder 600 × 1200 in the ceiling.",
   "[info] roof.safety: Roof safety: a roof ladder of 4.8 m to the ridge. The eaves are 3.1 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] roof.snowGuard: Snow guard over the entrance d1: under the eaves of a roof steeper than 18° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.",
@@ -299,6 +300,10 @@
   ]
  ],
  "items": [
+  "inspection_well ×2",
+  "starter_corner_12 ×20",
+  "mesh_spacer ×553",
+  "cast_in_collar ×5",
   "expansion_bolt_120 ×93",
   "nail_plate_300 ×836",
   "anchor_nail_40 ×10749",
@@ -357,10 +362,10 @@
  "costs": {
   "timber": 125648,
   "fixings": 9340,
-  "items": 71927,
+  "items": 77734,
   "units": 205248,
-  "materials": 314410,
-  "total": 726573
+  "materials": 351983,
+  "total": 769953
  },
  "weight": 46001,
  "geometry": {

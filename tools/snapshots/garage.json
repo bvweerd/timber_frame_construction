@@ -4,6 +4,8 @@
   "[info] strength.header: Header d1 (east, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 13 % (bending (medium); line load 2.52 kN/m ULS).",
   "[info] strength.header: Header w1 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 16 % (bending (medium); line load 2.52 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 200 × 300 mm on EPS S100 all round, wall south 1.9 + 4.6 kN/m (G + Q), utilisation 81 %.",
+  "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
+  "[info] foundation.frostCold: Frost: the rule for the frost insulation counts on at least 17 °C in the building; this one is not heated – on ground that heaves dig it out to 1.6 m and fill with crushed stone, or let the engineer design insulation under and around it.",
   "[info] strength.stud: Studs, wall south: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 95 C24 c/c 600, 2310 mm between the plates, utilisation 30 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
@@ -75,6 +77,9 @@
   ]
  ],
  "items": [
+  "inspection_well ×2",
+  "starter_corner_12 ×16",
+  "mesh_spacer ×157",
   "expansion_bolt_120 ×24",
   "truss_anchor ×12",
   "gable_truss:4900x1000 ×2",
@@ -112,10 +117,10 @@
  "costs": {
   "timber": 6546,
   "fixings": 1170,
-  "items": 13093,
+  "items": 15986,
   "units": 37346,
-  "materials": 63303,
-  "total": 121458
+  "materials": 80792,
+  "total": 141840
  },
  "weight": 8235,
  "geometry": {

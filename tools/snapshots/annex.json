@@ -8,6 +8,7 @@
   "[info] strength.header: Header w5 (north, opening 1000 mm): 2 × 45x145 C24, a sandwich with 80 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 78 % (bending (medium); line load 0.08 kN/m ULS).",
   "[info] strength.header: Header w6 (east, opening 1000 mm): 2 × 45x95 C24, a sandwich with 80 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 32 % (final deflection; line load 3.53 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 300 × 300 mm on EPS S100 all round, wall south 4.6 + 4.5 kN/m (G + Q), utilisation 92 %.",
+  "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 184 of 500 mm deep; a raised heel of about 320 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] roof.safety: Roof safety: a roof ladder of 2.4 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] roof.snowGuard: Snow guard over the entrance d1: under the eaves of a roof steeper than 18° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.",
@@ -136,6 +137,10 @@
   ]
  ],
  "items": [
+  "inspection_well ×2",
+  "starter_corner_12 ×20",
+  "mesh_spacer ×157",
+  "cast_in_collar ×3",
   "expansion_bolt_120 ×32",
   "truss_anchor ×12",
   "gable_truss:4800x1000 ×2",
@@ -184,10 +189,10 @@
  "costs": {
   "timber": 17553,
   "fixings": 1390,
-  "items": 19808,
+  "items": 23927,
   "units": 94112,
-  "materials": 85540,
-  "total": 218403
+  "materials": 103385,
+  "total": 240367
  },
  "weight": 10395,
  "geometry": {
