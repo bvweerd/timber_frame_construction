@@ -5,7 +5,7 @@
 import { peakPressure } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { tributary, trussSpacing } from './roofplan.js';
-import { extent, refOf } from './plan.js';
+import { refOf } from './plan.js';
 import { landingUls } from './landings.js';
 import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
