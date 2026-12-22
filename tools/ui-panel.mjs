@@ -41,7 +41,7 @@ class App {
   async drag(from, by) { await this.page.mouse.move(from[0], from[1]); await this.page.mouse.down(); await this.page.mouse.move(from[0] + by[0] / 2, from[1] + by[1] / 2); await this.page.mouse.move(from[0] + by[0], from[1] + by[1]); await this.page.mouse.up(); await this.idle(); }
   async noOverflow() { const w = await this.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(w <= 0, `the page is ${w} px wider than the window`); }
   async axe() {
-    await this.page.addScriptTag({ path: AXE });
+    await this.page.evaluate(fs.readFileSync(AXE, "utf8"));
     const bad = await this.page.evaluate(async () => (await /** @type {any} */ (window).axe.run(document, { resultTypes: ['violations'] })).violations.filter((v) => /serious|critical/.test(v.impact)).map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
     ok(!bad.length, `accessibility: ${bad.join('; ')}`);
   }
@@ -151,6 +151,13 @@ const TESTS = [
     ok(await wind.evaluate((x) => x === document.activeElement), 'the field lost the focus');
     ok(await a.page.locator('#municipality-help').isVisible(), 'the explanation closed by itself');
   }, { template: 'house' }],
+  ['the keyboard goes to the object and back to its place in the list', async (a) => {
+    await a.unfold('Everything in the plan'); await a.page.locator('[data-pick="opening:w1"]').click(); await a.idle();
+    const at = () => a.page.evaluate(() => { const e = /** @type {HTMLElement} */ (document.activeElement); return e.dataset.pick ?? e.tagName; });
+    equal(await at(), 'H2', 'after choosing in the list');
+    await a.page.getByRole('button', { name: /All settings/ }).click(); await a.idle();
+    equal(await at(), 'opening:w1', 'after going back');
+  }, { template: 'house' }],
   ['a warning in the checks selects its object', async (a) => {
     await a.pick('opening', 'w1'); await a.fill('Height', 2700); await a.button('All settings').or(a.page.getByRole('button', { name: /All settings/ })).first().click();
     await a.page.getByRole('button', { name: 'Show Window, Bedroom 1' }).first().click();
@@ -166,8 +173,12 @@ const TESTS = [
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
     await a.page.setInputFiles('#open', file);
     await a.page.waitForFunction(() => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').kind === 'house'); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
-    await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); await a.page.goto(link); await a.page.reload(); await a.idle();
-    equal(opening(await a.project(), 'w1').width, 1400, 'share link');
+    await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); await a.page.goto('about:blank'); await a.page.goto(link); await a.idle();
+    await a.pick('opening', 'w1'); equal(await a.field('Width').inputValue(), '1400', 'share link');
+    // the project of a link does not replace the user's own until it is changed; after a change a reload keeps the change
+    equal(await a.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').kind), 'shed', 'own project after opening a link');
+    await a.fill('Width', 1200); await a.page.reload(); await a.idle();
+    equal(opening(await a.project(), 'w1').width, 1200, 'a change after opening a link');
   }],
   ['the shed has the same plan', async (a) => {
     await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');

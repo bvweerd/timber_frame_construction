@@ -22,7 +22,7 @@ export function objectHtml(c, sel) {
   const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields }[f.kind](c, f);
   const place = placeOf(f, t, 1 + (c.project.building.storeys?.length ?? 0));
   return `<div class="object" data-object="${f.kind}:${esc(f.id)}"><button type="button" class="back" data-act="close">← ${t('All settings')}</button>
-    <h2>${esc(nameOf(f, t))}</h2><p class="place">${esc(place)}</p>${body}</div>`;
+    <h2 tabindex="-1">${esc(nameOf(f, t))}</h2><p class="place">${esc(place)}</p>${body}</div>`;
 }
 
 /** Distances to both ends of the wall. */

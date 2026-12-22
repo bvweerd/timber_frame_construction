@@ -59,19 +59,24 @@ function blankHouse() {
 const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, annex, garage, extension, shed: gardenShed };
 const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['shed', 'Garden shed']];
 
-let project = initial(), res = null, firstView = true, lastParts = 0;
+// a project from a link is not saved until it is changed, and the user's own project stays one Undo away
+let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d'));
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
+if (shared) try { const own = localStorage.getItem(KEY); if (own && own !== JSON.stringify(project)) undo.push(own); } catch { /* no storage */ }
+/** From now on the project is the user's own: saved, and no longer read from the link after a reload. */
+const own = () => { shared = false; if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
 // ?template=… (the gallery): start from that template; the project there was before stays one Undo away
 if (TEMPLATES[params.get('template') ?? '']) {
   const key = /** @type {string} */ (params.get('template'));
-  undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key };
+  undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key }; shared = false;
   const u = new URL(location.href); u.searchParams.delete('template'); history.replaceState(null, '', u.href);
 }
-const change = () => { undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
-const restore = (from, to) => { if (!from.length) return; to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
+const change = () => { own(); undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
+const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
 const editor = new PlanEditor($('#plan'), { project: () => project, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel) });
 const panel = new Panel($('#form'), {
   project: () => project, layout: () => res?.model.layout ?? null, rules, headerChoices, templates: TEMPLATE_NAMES,
@@ -181,7 +186,7 @@ function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 2
 
 function update() {
   clearTimeout(timer); timer = 0;
-  localStorage.setItem(KEY, JSON.stringify(project));
+  if (!shared) localStorage.setItem(KEY, JSON.stringify(project));
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   editor.render();   // the plan editor draws the project itself: at once, without waiting for the run
   busy(true);
@@ -294,7 +299,7 @@ $('#open').addEventListener('change', async (e) => {
       const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
       const r = fromProject(doc, { buildUps: rules.buildUps, sheathing: project.building.sheathing || undefined, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
       if (!r.project) throw new Error(r.messages.join(' '));
-      openProject(r.project);
+      openProject(normalise(r.project));
       if (r.messages.length) alert(r.messages.join('\n'));
     } else openProject(normalise(doc));
   } catch (err) { undo.pop(); alert(`${t('Could not open the project')}: ${err.message}`); }

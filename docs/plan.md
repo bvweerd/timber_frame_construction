@@ -164,7 +164,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 | Bearing | compression perpendicular to grain on the bottom plate (kc,90) under heavily loaded studs | SS-EN 1995-1-1 § 6.1.5 |
 | U-value | per build-up with the timber fraction of the generated framing, windows and doors; vs. the energy rules for the type | BFS 2026:9 / EN ISO 6946 |
 | Moisture | vapour barrier on the warm side and within ⅓; cavity ventilated; no vapour-tight layer outside | BFS 2024:8, ByggaF |
-| Fire | distance to boundary/neighbours (4.5 m / 8 m rules), otherwise fire-resistant facade | BFS 2024:7 (verify) |
+| Fire | distance to the boundary (4.5 m); the 8 m to other buildings is a note in the permit document, not a check | PBL, BFS 2024:7 |
 | Building type | outbuilding, annex, extension without a permit (rules since 1 December 2025): area, ridge height, distance to the boundary; otherwise "bygglov needed" | PBL, Boverket |
 | Geometry | collisions, every part fixed, screws/nails in timber, sheet joint on a stud | Buildplans `controle.js` |
 | Stairs | rise, going, step rule, free width, headroom, landing; stringers, treads and landing joists by EN 1995 | BFS 2024:9, Boverket, EN 1991-1-1 |
@@ -195,7 +195,7 @@ Structure tab and the report (`{utilisation, formula, input, source}`).
 | Risk | Approach |
 |---|---|
 | Users take the output as an approved structural design | "Design basis" everywhere; calculation report with formulas and input for the engineer; never "complies" |
-| Regulations change (Boverket's new rules 2025, transition period) | Rules as data with version and date; rule set version in the project |
+| Regulations change | Rules as data with version and date; rule set version in the project |
 | Standards are paid (Boverket's rules are free, SS-EN and AMA are not) | Free sources first (Boverket, Svenskt Trä, manufacturers' handbooks); uncertain values `verify: true` |
 | Arbitrary floor plans make the generator complicated | Rectangle and orthogonal walls first; sloping walls only once the rest is stable |
 | Ported code drifts from Buildplans | Provenance per file; the reference test; later a shared core |
