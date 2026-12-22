@@ -1,0 +1,50 @@
+// The stair built on site, the quarter landing, a bought stair, the stairs opening at the face of a wall.
+import { cat, rules, project, run } from './shared.mjs';
+
+export const checks = [
+  ['the stair built on site', (fail, ctx) => {
+    // the stair built on site (stairs.js): rise, going and step rule within the rules, headroom, the parts, no bought
+    // stair; a bought stair is an item and no parts; a top end chosen by the user is kept and named, never moved
+    {
+      // the straight flight is tested in the living room of the two-storey house (the template has a quarter landing in the hall)
+      const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; return p; };
+      const T = rules.framing.house.storey.stairs, r = run(straight(), cat, rules).model, S = r.layout.stairs;
+      if (!S) fail('stairs: the two-storey house has no stair built on site');
+      else {
+        if (S.rise < T.rise_mm[0] - 1e-6 || S.rise > T.rise_mm[1] + 1e-6 || S.going < T.going_min_mm || S.step < T.step_length_mm[0] - 1e-6 || S.step > T.step_length_mm[1] + 1e-6) fail(`stairs: rise ${S.rise} / going ${S.going} / step ${S.step} outside the rules`);
+        if (Math.abs(S.n * S.rise - S.Htot) > 0.5) fail('stairs: the risers do not add up to the floor height');
+        if (S.headroom < T.headroom_mm) fail(`stairs: headroom ${Math.round(S.headroom)} mm`);
+        const n = (name) => r.parts.filter((d) => d.name === name && !d.of).length;
+        if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || S.stringer.kind !== 'glulam' || !S.housing || r.items.some((x) => x.id === 'threaded_rod_m10')) fail('stairs: not 2 housed limträ stringers with n − 1 treads and tie rods');
+        if (r.items.some((x) => x.id === 'stair_straight')) fail('stairs: a bought stair next to the one built on site');
+      }
+      const g = straight(); g.building.stairs = 'cut';
+      const rg = run(g, cat, rules).model;
+      if (rg.layout.stairs?.stringer.kind !== 'solid' || !rg.parts.some((d) => d.name === 'Stair wall stud') || rg.messages.some((m) => m.type === 'error')) fail('stairs: the cut stringers on stud walls are not built cleanly');
+      for (const turn of ['auto', 'left', 'right']) {   // the quarter landing: a frame, two flights, the risers add up, no errors
+        const q = project.twoStorey(); Object.assign(q.building.storeys[0].stairs, { shape: 'quarter', turn });
+        const rq = run(q, cat, rules).model, Q = rq.layout.stairs;
+        // the template's opening lies against wall i1: turning left the lower flight would run into it – a warning names it
+        if (turn === 'left') { if (!rq.messages.some((m) => m.type === 'warning' && /runs into wall i1/.test(m.text))) fail('stairs: a quarter landing turning into wall i1 is not reported'); continue; }
+        if (Q?.shape !== 'quarter' || Q.n1 + Q.n2 !== Q.n || !rq.parts.some((d) => d.name === 'Stair landing joist') || rq.messages.some((m) => m.type === 'error')) fail(`stairs: the quarter landing (${turn}) is not built cleanly`);
+        if (turn === 'auto' && (Q.headroom < 2000 || rq.messages.some((m) => m.type === 'warning' && m.code === 'storey.stairs'))) fail('stairs: the automatic quarter landing does not find headroom and room in front of the bottom step');
+      }
+      const p = project.twoStorey(); p.building.stairs = 'bought';
+      const rb = run(p, cat, rules).model;
+      if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fail('stairs: a bought stair is not an item only');
+      const q = straight(); q.building.storeys[0].stairs.top = 'x0';
+      const rq = run(q, cat, rules).model;
+      if (rq.layout.stairs?.top !== 'x0' || !rq.messages.some((m) => m.code === 'storey.stairs' && /arriving at the x0 end/.test(m.text))) fail('stairs: the top end chosen by the user is not kept and named');
+    }
+  }],
+  ['a stairs opening at the face of the carrying wall', (fail, ctx) => {
+    // a stairs opening at the face of the wall that carries the joists: an edge header, no tail joists on that side,
+    // the stringer screwed to the studs; 150 mm from the wall (no room for a header with tail joists) is an error
+    {
+      const r = run(project.twoStorey(), cat, rules).model;
+      if (!r.parts.some((d) => d.name === 'Edge header (opening on the wall)') || !(r.fixings ?? []).some((f) => /stud of wall i1/.test(f.label)) || r.messages.some((m) => m.type === 'error')) fail('stairs: the opening at the face of wall i1 has no edge header or no screws into the wall studs');
+      const p = project.twoStorey(); Object.assign(p.building.storeys[0].stairs, { y0: -1200, y1: -150 });
+      if (!run(p, cat, rules).model.messages.some((m) => m.type === 'error' && /at the face of wall i1/.test(m.text))) fail('stairs: an opening 150 mm from the carrying wall is not an error that names the face of the wall');
+    }
+  }],
+];
