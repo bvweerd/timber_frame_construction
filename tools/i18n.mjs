@@ -44,6 +44,12 @@ for (const make of [project.friggebod, project.referenceHouse, project.crawlHous
   for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
   for (const list of m.members?.values() ?? []) for (const x of list) add(x.name ?? x.role);
 }
+// site-built trusses with a raised heel (heel posts, heel diagonals, the cladding over the heel)
+{
+  const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; p.building.roof.heel = 450;
+  const m = run(p, cat, rules).model;
+  for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
+}
 const all = [...keys].sort((a, b) => a.localeCompare(b));
 if (process.argv.includes('--list')) { console.log(JSON.stringify(Object.fromEntries(all.map((k) => [k, ''])), null, 1)); process.exit(0); }
 let bad = 0;

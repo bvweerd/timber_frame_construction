@@ -555,5 +555,11 @@
  "Rafter pair": "Sparrpar",
  "Rafter pair with the floor as tie (sparrpar)": "Sparrpar med bjälklaget som dragband",
  "through a rafter pair": "genom ett sparrpar",
- "Trimmer (doubled rafter)": "Dubblerad sparre (växelsparre)"
+ "Trimmer (doubled rafter)": "Dubblerad sparre (växelsparre)",
+ "Heel cladding (raised heel)": "Fasadbeklädnad över förhöjd takfot",
+ "Raised heel (mm, 0 = none)": "Förhöjd takfot (mm, 0 = ingen)",
+ "Raised heel: the underside of the top chord {e} mm above the top plate at the outside of the framing. The heel post stands on the end of the bottom chord over the wall plate; the heel diagonal from the top of the post to the bottom chord makes the heel a triangle. One gusset on each face covers the post, the diagonal and the chord ends.": "Förhöjd takfot: överramens underkant {e} mm över hammarbandet vid stommens utsida. Klacken står på underramens ände över hammarbandet; strävan från klackens topp ner till underramen gör takfoten till en triangel. En knutplåt av plywood på varje sida täcker klacken, strävan och ramändarna.",
+ "Truss gusset (plywood)": "Knutplåt av plywood (takstol)",
+ "Truss heel diagonal": "Takstol sträva vid takfoten",
+ "Truss heel post": "Takstol klack"
 }

@@ -205,6 +205,24 @@ try {
       console.log(`ui: purlins on the storey and a half: ${before} → ${st}`);
     }
   }
+  // site-built trusses with a raised heel (docs/variants.md): the field shows with site-built trusses and lifts the roof
+  if (await page.$('#template option[value="house"]')) {
+    await page.selectOption('#template', 'house');
+    await page.waitForTimeout(500);
+    await page.selectOption('select[data-path="building.roof.structure"]', 'site_truss');
+    await page.waitForTimeout(800);
+    const before = await page.textContent('#status');
+    if (!(await page.$('input[data-path="building.roof.heel"]'))) errors.push('raised heel: no field with site-built trusses');
+    else {
+      await page.fill('input[data-path="building.roof.heel"]', '450');
+      await page.dispatchEvent('input[data-path="building.roof.heel"]', 'change');
+      await page.waitForTimeout(800);
+      const st = await page.textContent('#status');
+      if (st === before) errors.push(`raised heel: the model did not change (${st})`);
+      await page.screenshot({ path: path.join(out, 'app-heel.png') });
+      console.log(`ui: raised heel 450 on site-built trusses: ${before} → ${st}`);
+    }
+  }
   // the quarter-landing stair: the shape shows with a stair built on site, the turn and landing with a quarter landing
   if (await page.$('#template option[value="twostorey"]')) {
     await page.selectOption('#template', 'twostorey');

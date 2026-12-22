@@ -16,12 +16,13 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'site-built trusses', 'purlins'];
+const VARIANTS = ['electrical', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
   house('ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }),
   house('site-built trusses', (p) => { p.building.roof.structure = 'site_truss'; }),
+  house('site-built trusses, raised heel', (p) => { p.building.roof.structure = 'site_truss'; p.building.roof.heel = 450; }),
   ['purlins', purlinHouse(1)],
   house('ridge along y', (p) => { p.building.roof.ridge = 'y'; }),
   ...[3, 7, 11].map((seed) => { const r = rng(seed); return [`generated ${seed}`, randomHouse(r)]; }),

@@ -76,6 +76,24 @@ for (const [name, make] of [['reference house', project.referenceHouse], ['attef
   const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; p.building.roof.trussSupport = 'interior';
   if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.siteTruss' && m.type === 'error')) fails.push('site-built trusses on an interior support: not reported');
 }
+// site-built trusses with a raised heel (docs/variants.md): no error from light to heavy snow; heel posts and heel
+// diagonals, the roof lifted by the heel, the loose-fill at full depth over the eaves wall; a heel out of range is an
+// error, a heel on factory trusses is reported and not drawn
+for (const [name, make] of [['reference house', project.referenceHouse], ['crawl space', project.crawlHouse]]) for (const sk of [1.0, 2.5]) {
+  const base = make(); base.building.roof.structure = 'site_truss'; base.site.snowLoad = sk;
+  const p = structuredClone(base); p.building.roof.heel = 450;
+  const r = run(p, cat, rules).model, r0 = run(base, cat, rules).model;
+  for (const m of r.messages) if (m.type !== 'info' && m.code !== 'roof.siteTruss') fails.push(`${name}, raised heel, sk ${sk}: [${m.type}] ${m.text}`);
+  if (!r.parts.some((d) => d.name === 'Truss heel post') || !r.parts.some((d) => d.name === 'Truss heel diagonal')) fails.push(`${name}, raised heel: no heel posts or heel diagonals`);
+  if (Math.abs(r.layout.ridgeHeight - r0.layout.ridgeHeight - 450) > 1) fails.push(`${name}, raised heel: the ridge is ${Math.round(r.layout.ridgeHeight - r0.layout.ridgeHeight)} mm higher, not 450`);
+  const eaves = r.info.find((x) => x.label === 'Insulation at the eaves')?.value ?? '';
+  if (!/^500 mm of 500/.test(eaves)) fails.push(`${name}, raised heel 450: the loose-fill over the eaves wall is not at full depth (${eaves || 'no line'})`);
+  if (!r.layout.trusses?.[0]?.heel) fails.push(`${name}, raised heel: not on the truss drawing`);
+}
+for (const [heel, structure, type] of [[200, 'site_truss', 'error'], [1000, 'site_truss', 'error'], [450, 'trusses', 'info']]) {
+  const p = project.referenceHouse(); p.building.roof.structure = structure; p.building.roof.heel = heel;
+  if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.heel' && m.type === type)) fails.push(`raised heel ${heel} on ${structure}: no ${type} message`);
+}
 // purlins (docs/variants.md): a house planned for them from light to heavy snow without an error (the energy
 // warning of a sloping ceiling aside); purlins, their posts, rafters jointed over a purlin with nail plates
 for (const sk of [1.0, 2.0]) {
