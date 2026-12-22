@@ -3,7 +3,7 @@
 //
 // A part is a convex polygon extruded over a thickness. `parts` holds timber only (it is cut, fixed, counted and
 // checked); everything else (piers, roofing, flashing, hardware) is a `shape`: drawn and weighed, not cut.
-import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds } from './geometry.js';
+import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds, cellKey } from './geometry.js';
 import { parseSize } from './catalog.js';
 
 const EPS = 0.01;
@@ -216,9 +216,9 @@ export class Builder {
     if (o.pair) {
       const { pair, ...r } = o, n = norm(o.dir);
       const at = (p, k) => p.map((v, i) => v + n[i] * k);
-      const head = this.parts.find((d) => inside(d, at(o.pos, 1), 0.3));
+      const head = this.partWithin(at(o.pos, 1), 0.3);
       const L = (o.through ?? 0) + (o.penetration ?? 20);
-      const recv = head && this.parts.find((d) => d !== head && inside(d, at(o.pos, L - 2), 0.3));
+      const recv = head && this.partWithin(at(o.pos, L - 2), 0.3, (d) => d !== head);
       const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].filter((a) => Math.abs(dot(a, n)) < 0.5);
       const mv = (a, k) => o.pos.map((v, i) => v + a[i] * k);
       const cand = [];
@@ -340,21 +340,27 @@ export class Builder {
 
   /** Parts and shapes of an assembly (by id). @param {number} id */
   partsOf(id) { return this.parts.filter((d) => d.assembly?.includes(id)); }
-  /** Timber part that contains point p (strictly inside), optionally filtered; the first one in order of making. */
-  partAt(p, filter = null) {
-    const CELL = 300;
-    if (!this._grid || this._gridCount !== this.parts.length) {
-      // grid index over the parts, rebuilt when parts were added since the last query
-      this._grid = new Map(); this._gridCount = this.parts.length;
-      this.parts.forEach((d, i) => {
-        const bb = partBounds(d), lo = bb.map(([a]) => Math.floor(a / CELL)), hi = bb.map(([, c]) => Math.floor(c / CELL));
-        for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
-          const k = `${x},${y},${z}`; const l = this._grid.get(k); if (l) l.push(i); else this._grid.set(k, [i]);
-        }
-      });
+  /**
+   * Timber parts whose bounds (plus 20 mm) hold point p, in order of making. The grid index grows with the parts
+   * (parts are only ever appended), so a query costs a cell lookup instead of a scan or a rebuild.
+   */
+  _near(p) {
+    const CELL = 300, M = 20;
+    if (!this._grid) { this._grid = new Map(); this._gridCount = 0; }
+    for (; this._gridCount < this.parts.length; this._gridCount++) {
+      const i = this._gridCount, bb = partBounds(this.parts[i]);
+      const lo = bb.map(([a]) => Math.floor((a - M) / CELL)), hi = bb.map(([, c]) => Math.floor((c + M) / CELL));
+      for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+        const k = cellKey(x, y, z), l = this._grid.get(k); if (l) l.push(i); else this._grid.set(k, [i]);
+      }
     }
-    const cell = this._grid.get(p.map((v) => Math.floor(v / CELL)).join(',')) ?? [];
-    for (const i of cell) { const d = this.parts[i]; if ((!filter || filter(d)) && inside(d, p, -2)) return d; }
+    return this._grid.get(cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL), Math.floor(p[2] / CELL))) ?? [];
+  }
+  /** The first timber part (in order of making) with p inside it within tol, optionally filtered. */
+  partWithin(p, tol, filter = null) {
+    for (const i of this._near(p)) { const d = this.parts[i]; if ((!filter || filter(d)) && inside(d, p, tol)) return d; }
     return undefined;
   }
+  /** Timber part that contains point p (strictly inside), optionally filtered; the first one in order of making. */
+  partAt(p, filter = null) { return this.partWithin(p, -2, filter); }
 }

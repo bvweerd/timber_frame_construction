@@ -4,7 +4,7 @@
 //   2. every screw starts in timber and its tip ends in a second part; a bolt passes through timber
 //   3. every timber part is fixed (a screw or bolt has its head or tip in it)
 //   4. every part can be bought: section in the catalogue and not longer than the longest stock length
-import { add, mul, inside, partBounds, penetration } from '../core/geometry.js';
+import { add, mul, inside, partBounds, penetration, cellKey } from '../core/geometry.js';
 
 /** Grid index over parts for fast point queries. @param {any[]} parts @param {number} cell */
 function index(parts, cell = 300) {
@@ -12,10 +12,10 @@ function index(parts, cell = 300) {
   parts.forEach((d, i) => {
     const bb = partBounds(d), lo = bb.map(([a]) => Math.floor((a - 5) / cell)), hi = bb.map(([, c]) => Math.floor((c + 5) / cell));
     for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
-      const k = `${x},${y},${z}`; const l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]);
+      const k = cellKey(x, y, z), l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]);
     }
   });
-  const near = (p) => (cells.get(p.map((v) => Math.floor(v / cell)).join(',')) ?? []).map((i) => parts[i]);
+  const near = (p) => (cells.get(cellKey(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell))) ?? []).map((i) => parts[i]);
   return {
     near,
     /** all parts containing p @param {number[]} p @param {number} tol */

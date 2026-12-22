@@ -111,3 +111,6 @@ export function penetration(a, b, tol = 0.6) {
   }
   return min;
 }
+
+/** A number for a grid cell, so a grid index needs no string keys (|x|, |y|, |z| < 65536 cells; exact below 2^53). */
+export const cellKey = (x, y, z) => ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536);
