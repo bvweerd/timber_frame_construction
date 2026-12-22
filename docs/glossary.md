@@ -15,7 +15,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | ridge beam | nockbalk | nokbalk |
 | purlin | ås, mellanås | gording |
 | notch over a purlin | hak | keep (inkeping) |
-| nail plate | spikplåt | nagelplaat |
+| nailing plate (nailed by hand) | spikningsplåt, hålplåt | geperforeerde nagelplaat |
+| anchor nail | ankarspik | ankernagel |
+| punched metal plate (pressed in by a truss factory) | spikplåt | kramplaat, spijkerplaat |
 | beam (supporting joists) | bärlina | draagbalk, moerbalk |
 | post, column | pelare, stolpe | kolom, paal |
 | snow load on the ground (sk) | snölast på mark | sneeuwbelasting op de grond |

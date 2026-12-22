@@ -4,13 +4,13 @@ import { cat, rules, project, run, purlinHouse } from './shared.mjs';
 export const checks = [
   ['purlins, light to heavy snow', (fail, ctx) => {
     // purlins (docs/variants.md): a house planned for them from light to heavy snow without an error (the energy
-    // warning of a sloping ceiling aside); purlins, their posts, rafters jointed over a purlin with nail plates
+    // warning of a sloping ceiling aside); purlins, their posts, rafters jointed over a purlin with nailing plates
     for (const sk of [1.0, 2.0]) {
       const p = purlinHouse(1); p.site.snowLoad = sk;
       const r = run(p, cat, rules).model;
       for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`purlins, sk ${sk}: [${m.type}] ${m.text}`);
       if (!r.parts.some((d) => d.name === 'Purlin') || !r.parts.some((d) => d.name === 'Purlin post')) fail(`purlins, sk ${sk}: no purlins or purlin posts`);
-      if (!r.items.some((x) => x.id === 'nail_plate')) fail(`purlins, sk ${sk}: the rafters longer than the stock have no butt joint with nail plates`);
+      if (!r.items.some((x) => x.id === 'nail_plate_300')) fail(`purlins, sk ${sk}: the rafters longer than the stock have no butt joint with nailing plates`);
       if (!r.layout.roofFrame?.[0]?.purlins?.length) fail(`purlins, sk ${sk}: not on the roof framing plan`);
     }
   }],

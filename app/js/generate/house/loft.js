@@ -17,6 +17,7 @@ import { spacedPositions } from '../common.js';
 import { underside } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';
+import { HOLD, placePlate } from './nailplates.js';
 
 
 /**
@@ -238,9 +239,9 @@ export function buildLoft(h, R, out) {
   for (let k = k0; k <= k1; k++) {
     const a = xs[k];
     A.box('Loft riser (påbyggnad)', `45x${riser}`, [a, rLo, H + hb], [a + 45, rHi, zR], { ...fr, role: ROLE.loftRiser, element: `loft/riser/${k}` });
-    // a nail plate on each face at each end and in the middle, over the joint of riser and chord (the riser stands on
+    // a nailing plate on each face at each end and in the middle, over the joint of riser and chord (the riser stands on
     // the 45 mm chord, so no angle bracket finds a seat)
-    for (const c of [rLo + 100, (rLo + rHi) / 2, rHi - 100]) for (const f of [a - 1, a + 46]) b.hardware({ id: 'nail_plate', pos: A.p(f, c, H + hb), n: R.F.along, axis: R.F.across, size: [160, 100, 1], label: 'nail plate', note: `loft riser – ${ct ? 'ceiling joist' : 'truss bottom chord'}, each face` });
+    for (const c of [rLo + 160, (rLo + rHi) / 2, rHi - 160]) for (const f of [a - 2, a + 45]) placePlate(b, { pos: A.p(f, c, H + hb), n: R.F.along, axis: R.F.across, nails: HOLD, note: `loft riser – ${ct ? 'ceiling joist' : 'truss bottom chord'}, each face` });
   }
   cs.forEach((c, j) => {
     A.box('Loft floor joist', L.joist, [a0, c, zR], [a1, c + jt, zJ], { ...fr, role: ROLE.loftJoist, element: `loft/joist/${j}` });
@@ -276,7 +277,7 @@ export function buildLoft(h, R, out) {
   if (ct) b.infoLine('Ceiling joists, storage loft', `joists ${k0 + 1}–${k1 + 1} carry the storage floor (${I.g} kN/m² + imposed qk ${I.q} kN/m², category A) on risers – in their design; the bay of the hatch (joists ${g + 1}–${g + 2}) is ${Math.round(xs[g + 1] - xs[g])} mm c/c, the joists (and the rafters on them) beside it moved apart: a joist is a tie and is never cut.`);
   else if (site) b.infoLine('Site-built trusses, storage loft', `trusses ${k0 + 1}–${k1 + 1} carry the storage floor (${I.g} kN/m² + imposed qk ${I.q} kN/m², category A) on the middle panel of the bottom chord – in the truss design; the bay of the hatch (trusses ${g + 1}–${g + 2}) is ${Math.round(xs[g + 1] - xs[g])} mm c/c, the trusses beside it moved apart instead of cut.`);
   else b.infoLine('Truss order, storage loft', `trusses ${k0 + 1}–${k1 + 1}: a storage floor on the bottom chords between the web feet, ${Math.round(lo - s.c0)}–${Math.round(hi - s.c0)} mm from the eaves wall: floor ${I.g} kN/m² + imposed qk ${I.q} kN/m², Qk ${I.Q} kN (storage loft, Boverket category A); trusses ${g + 1}–${g + 2}: the hatch between them. The truss maker designs the bottom chords for it.`);
-  b.step(`Storage loft: risers 45 × ${riser} on the ${ct ? 'ceiling joists' : 'bottom chords of trusses'} ${k0 + 1}–${k1 + 1} with nail plates, joists ${L.joist.replace('x', ' × ')} along the ridge, floor chipboard; noggins, trimmer and the hatch well for the loft ladder – before the loose-fill is blown in.`);
+  b.step(`Storage loft: risers 45 × ${riser} on the ${ct ? 'ceiling joists' : 'bottom chords of trusses'} ${k0 + 1}–${k1 + 1} with nailing plates, joists ${L.joist.replace('x', ' × ')} along the ridge, floor chipboard; noggins, trimmer and the hatch well for the loft ladder – before the loose-fill is blown in.`);
   out.loft = { hatch: { A: (W * Lh) / 1e6, U: L.hatch.U }, floor: floorA, insulation: zJ - H, free, riser, bays };
 }
 

@@ -32,7 +32,7 @@ them.
 | Storey and a half with purlins | as above, and limträ purlins | as above |
 | Storey and a half, rafters on the floor | limträ stair stringers | – |
 | Annex, garage, extension | factory trusses | `site_truss` |
-| Bungalow, Torsby | nothing: rafter pairs on the ceiling joists with collar ties, sawn C24 only (6 m rafters), nail plates and bolts | the default; site-built trusses (`site_truss`) as the option |
+| Bungalow, Torsby | nothing: rafter pairs on the ceiling joists with collar ties, sawn C24 only (6 m rafters), nailing plates and bolts | the default; site-built trusses (`site_truss`) as the option |
 
 The quarter-landing stair is made on site, but of limträ stringers with housed treads. Cut stringers (`stairs: cut`) of
 sawn timber only make a straight stair, and that does not fit these openings (1933 mm headroom, 590 mm in front of
@@ -103,7 +103,7 @@ trusses). Choosing 1½ in the form sets the ridge beam (unless the tie roof is c
   stock length. A span that no joist manages is an error that asks for a load-bearing wall or a glulam beam.
 - The interior walls that carry the floor become load-bearing (an info message names them); their studs and headers
   take the line load from above (floor, upper wall, roof) in the combination *snow and floor*.
-- Rim joists on the top plates of the exterior walls; joists butt over interior walls with nail plates.
+- Rim joists on the top plates of the exterior walls; joists butt over interior walls with nailing plates.
 - The **stairs opening** is checked against BBR 8:232 (free width ≥ 900, length for the straight stair below with
   2000 headroom): warnings. Trimmers and headers (*växlar*) are sized by calculation (2 or 3 × 45),
   in joist hangers; tail joists to the supports; a railing around the free edges (BBR 8:2321).
@@ -190,8 +190,8 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
 
 - **Geometry.** The roof starts at the top of the joists: the underside of the rafters passes through the outside of
   the wall frame at the top of the joists. The joists run past the eaves walls by depth / tan(pitch) and are cut along
-  the underside of the rafter (the heel); the rafter sits on that cut in the plane of the joist, a nail plate on each
-  side and a screw from above; the pair is joined at the ridge with a nail plate on each side. Instead of the rim joist
+  the underside of the rafter (the heel); the rafter sits on that cut in the plane of the joist, nailing plates on both
+  faces and a screw from above; the pair is joined at the ridge with a nailing plate on each face. Instead of the rim joist
   along the eaves: blocking between the joists on the top plate. A joist anchor (takstolsankare) at each joist end.
   The rafters stand on every joist (and trimmer); the gable rafters lie on the sloping top plates of the gable walls.
 - **Upper storey** (`tieStorey`). The eaves walls of the plan move in to where the sloping ceiling is at their height
@@ -203,9 +203,17 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
 - **Calculation.** A rafter pair is a three-hinged frame (`threeHinged`): thrust H = (W1 + W2) D / 8r, the foot
   reaction, the shear at the ridge (W2 − W1)/4. The rafter is a strut with bending (EN 1995-1-1 6.3.2, buckling over
   its length) plus shear and deflection; the joist is checked in tension with the bending of the floor and with the
-  bending from the rafter foot over the wall plate (6.2.3); the nail plates at the heel and at butt joints of the
-  joists in tension, at the ridge in shear under unbalanced snow (EN 1991-1-3 5.3.3: half the snow on one side).
-  Values of the plates: `connections` in rules/structure.yaml (indicative, `verify`). Over the stairs opening the
+  bending from the rafter foot over the wall plate (6.2.3).
+- **Nailing plates** (*spikningsplåt, hålplåt*, 100 × 300 × 2 with anchor nails – *ankarspik* – 4.0 × 40; not the
+  toothed *spikplåt* that only a truss factory can press in). `structure/nailplate.js` puts a nail in every second hole
+  where the wood around it is enough (60 mm to a loaded end, 40 to another end, 20 to an edge), shares the lines of
+  holes out over the two faces so the nails pass each other in the 45 mm member, and calculates the group with n_ef
+  and the moment of its eccentricity: 1.66 kN per nail (EN 1995-1-1 (8.10), characteristic, C24). The heel takes the
+  whole force along the bevel, N = H cos + V sin, not only the thrust; the butt joints the thrust, the ridge the shear
+  under unbalanced snow (EN 1991-1-3 5.3.3). As many plates as the force needs (`generate/house/nailplates.js`); the
+  nails are on the shopping list and the pattern of every joint on the sheet *Nailing plates of the rafter pair*
+  (`output/nailing.js`). Values and sources: `connections` in rules/structure.yaml.
+- **Over the stairs and the walls.** Over the stairs opening the
   rafters stand on tail joists: the headers are checked sideways for their thrust and get a third or fourth ply when
   they need it; the trimmers tie the eaves. The eaves walls of the ground storey carry the roof (half the span plus
   the overhang) with the floor.
@@ -244,7 +252,7 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
   upper storey goes through the roof boarding and the gables into the floor: an info message, the engineer designs it.
 - **Drawings.** K-01 roof framing plan at 1:50 with position numbers and a legend (rafter, trimmer = doubled rafter,
   collar, dormer rafters, upper header, short rafters, cheek studs, floor header, with the number of pieces); K-02 the
-  rafter pair (*sparrpar*) cut through a rafter: rafters, collar with its bolts, the nail plates at the heel, the joist
+  rafter pair (*sparrpar*) cut through a rafter: rafters, collar with its bolts, the nailing plates at the heel, the joist
   as tie, span, pitch and ceiling height; per dormer a sheet with its framing seen from outside and a section through
   a dormer rafter; the floor framing plan with the joist ends and the blocking; the section on the K sheets cuts through a rafter pair
   (`elevation.js`, `dormerdrawing.js`); wall drawings of the raked gables.
@@ -258,7 +266,7 @@ the **ceiling joists** (*bindbjälkar*) are the ties – the usual self-built *s
   walls; on the eaves walls and on every interior wall along the ridge under them (interior, not marked "not
   load-bearing", 300 mm or more from the eaves). Those walls become load-bearing (an info message names them): their
   studs, headers and the slab strip under them carry the ceiling (and, under the loft, the loft). Butt joints only
-  over such a wall, a nail plate on each face (two side by side when one does not carry the thrust); a piece is at
+  over such a wall, nailing plates on both faces (one or two rows, by calculation); a piece is at
   most a stock length – 5.4 m, or 6 m in 45 × 220 (`structural_long`, Bauhaus "Regel Vida 45x220 6 m", 2026-12-22).
   A joist with no wall where it needs a joint, and a plan that is not one rectangle, are errors (`roof.ceilingTie`,
   `roof.tie`). Depth 170/195/220 by calculation (`rules: house_roof.ceiling_tie`): the ceiling (and over the bays of the
@@ -287,7 +295,7 @@ the **ceiling joists** (*bindbjälkar*) are the ties – the usual self-built *s
 - **Energy.** As over trusses: the loose-fill on the ceiling with the joists as its timber fraction (45 / 600), the
   hatch and the floor of the loft as elements of their own; the depth at the eaves is reported (info line
   *Insulation at the eaves*).
-- **Drawings.** K-02 *Rafter pair with the ceiling joists as tie* (from the ceiling joists up: heel block, nail plates,
+- **Drawings.** K-02 *Rafter pair with the ceiling joists as tie* (from the ceiling joists up: heel block, nailing plates,
   collar with its bolts, the joist as tie, span and pitch, the collar height); the section cuts through a pair.
 
 ### Option: an insulated storage attic (isolerat förråd, varm vind)
@@ -387,7 +395,17 @@ chooses them.
 - **Details** (`output/details.js`, sheets D-02 and D-03, 1:10): the eaves, the foot of the wall on the slab, the
   gable and verge, and the window. Each is a crop of the generated model, so it follows the build-ups, the heel and the
   pitch; membranes, tapes, flashings and the window frame are drawn on it. A roof insulated between the rafters gets
-  its own eaves detail; under a floor that is the tie the vapour barrier runs in strips between the joists.
+  its own eaves detail; under a floor that is the tie the vapour barrier runs in strips between the joists. The window
+  follows the Swedish installation guides (*Fönster & Dörrar Montage Underhåll*; Nordiska Fönster): outer part of the
+  joint open and drained, strip insulation, sealant inside; the head flashing over the casing and behind the wind
+  barrier, cladding and battens ending above it; the sill flashing from the groove in the frame.
+- **Headers** stand tight under the top plate, on jack studs, flush with the inner face of the load-bearing layer; the
+  rest of the depth outside them is mineral wool, so the header is no thermal bridge and stays on the warm side. That wool goes in
+  while the wall lies flat, before the wind barrier, or is pushed up behind the header from the inside (a building step
+  says so; practice, byggahus.se: slabs notched and pushed behind a let-in beam). The
+  place in the depth is practice – TräGuiden ("Bärande väggar – generellt", read 2026-12-22) shows the beam on support
+  studs but does not say where in the depth. A head on the flat, on cripple studs under the
+  header, closes the opening. In a raked wall the header stays at the opening, with cripple studs up to the top plate.
 - **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
   pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
 
@@ -428,7 +446,7 @@ remove them.
   a glulam beam from post to post (≥ 90 wide, no deeper than the room between the rafters and the wall plate, more
   posts on interior walls when one span does not pass), joints over the posts; its posts and their studs as the
   ridge posts. In a room under the sloping ceiling a purlin lower than 2.0 m above the floor gets a warning.
-- **Building it.** A rafter longer than the stock gets a butt joint over a purlin with a nail plate each side, from
+- **Building it.** A rafter longer than the stock gets a butt joint over a purlin with a nailing plate each side, from
   the eaves up as long as the stock allows; it is then continuous only between its joints (the calculation splits
   it there). Over each purlin a shallow notch (*hak*) or a wedge gives the rafter a full bearing; screws rafter –
   purlin and post – purlin with angle brackets as at the ridge. The roof framing plan (K-01) names the purlins
@@ -475,7 +493,7 @@ and a new **storage loft** (`roof.loft`, `generate/house/loft.js`); factory trus
   At 35° and 8.8 m span that is 4.8 × 2.3 m (11.1 m²) with 2.47 m free height under the ridge (Boverket's 0.6 m for an
   attic one can use is met by far). A steeper roof gives more; the 27° of the reference house gives 1.6 m.
 - **Building it.** Risers (*påbyggnad*) 45 × 95…220 on edge on the bottom chord of each truss under the floor, the
-  deepest that keeps the floor at the top of the insulation, a nail plate on each face at the ends and the middle (the
+  deepest that keeps the floor at the top of the insulation, a nailing plate on each face at the ends and the middle (the
   riser stands on the 45 mm chord: no angle bracket has a seat); joists 45 × 220 along the ridge, truss to truss,
   c/c 600, screwed down into the risers (8 × 280); 22 mm floor chipboard. The loose-fill is blown in afterwards and
   runs on under the floor (585 of the 600 mm). The joists are checked by EN 1995-1-1 for a storage loft (qk 1.0 kN/m²,

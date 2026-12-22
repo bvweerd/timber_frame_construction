@@ -68,7 +68,7 @@ export function ridgeSupports(h, R) {
     };
     let joints = { [-1]: [], [1]: [] }, sized = size(joints);
     // stock lengths: a rafter in one piece from the eaves to the ridge; over purlins, when it is longer than the
-    // stock, in pieces with a butt joint over a purlin (nail plates each side), from the eaves up as long as the stock
+    // stock, in pieces with a butt joint over a purlin (nailing plates each side), from the eaves up as long as the stock
     // allows. Plan distances from the wall line: the eaves end −overhang, the purlins, the ridge D / 2.
     const rMaxOf = (r) => cat.maxLengthOf('structural', `45x${r.depth}`) - 2 * cat.endTrim - cat.kerf, piece = (r) => (d0, d1) => (d1 - d0) / R.ca + r.depth * R.tan;
     const cut = (r) => {
@@ -88,7 +88,7 @@ export function ridgeSupports(h, R) {
     const longest = Math.max(...[-1, 1].map((sd) => Math.max(...[-R.ov, ...joints[sd]].map((d0, i, arr) => len(d0, arr[i + 1] ?? D / 2)))));
     if (longest > rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm)${n ? ', also with butt joints over the purlins' : ''}; choose trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null }); continue; }
     const nj = joints[-1].length + joints[1].length;
-    if (nj) b.message('info', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the stock (${rMax} mm): in pieces with a butt joint over the purlin${nj > 2 ? 's' : ''} and a nail plate each side.`, 'roof.rafterJoint');
+    if (nj) b.message('info', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the stock (${rMax} mm): in pieces with a butt joint over the purlin${nj > 2 ? 's' : ''} and a nailing plate each side.`, 'roof.rafterJoint');
     // the reactions of the rafters (mm of plan per mm along the ridge): the eaves walls, the purlins, the ridge beam
     const [lo, hi] = sized.sides;
     if (n) s.eavesShare = [lo.R[0], hi.R[0]];

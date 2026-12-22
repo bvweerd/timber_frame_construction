@@ -17,6 +17,7 @@ import { beamColumn } from '../../structure/timber.js';
 import { positions } from './floorgeom.js';
 import { add, mul, norm, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
+import { endPlates, heelPlates, ridgePlates } from './nailplates.js';
 
 /** The front wall stops this far from the cheek line: clear of the 2 × 45 trimmer above the cheek. */
 export const HW = 50;
@@ -133,7 +134,7 @@ export function prepareDormers(h, R, push) {
     push(b, `Dormer ${d.id}: short rafters (on the upper header) and the rafters opposite`, `45 × ${info.rafter.depth} C24, ${nS} pairs without a collar, thrust ${pair.H.toFixed(1)} kN on the header`, pair.checks.map(round), 'a deeper rafter or a closer spacing – ask the engineer');
     push(b, `Dormer ${d.id}: upper header (växel)`, `${hdr.n} × 45 × ${hdr.depth} C24, ${Math.round(hdr.L)} mm between the trimmers, in joist hangers`, hdr.checks.map(round), 'a glulam header – ask the engineer');
     push(b, `Dormer ${d.id}: trimmer pairs (2 × 45 × ${info.rafter.depth}) and their joists`, `the header on them ${(hdr.P / 1000).toFixed(1)} kN down, ${(hdr.Ph / 1000).toFixed(1)} kN out; thrust ${tr.H.toFixed(1)} kN`, tr.checks.map(round), 'a third ply or a deeper rafter – ask the engineer');
-    d.calc = { hD, spD, n, G, hdr, tr, pair, nS, sD };
+    d.calc = { hD, spD, n, G, hdr, tr, pair, nS, sD, ...tr.plates };
   }
 }
 
@@ -229,10 +230,10 @@ function upperHeader(h, R, d, G, pair, { sD, gD, nS }) {
  * joist pair as tie, the heel; the floor header in the facade bent sideways by the pull of the joists under the dormer.
  */
 function trimmers(h, R, d, G, hdr, pair) {
-  const { rules, loads } = h, S = rules.structure, T = S.timber, m = T.C24, NP = S.connections, info = R.tieInfo, fl = info.fl;
+  const { rules, loads } = h, S = rules.structure, T = S.timber, m = T.C24, info = R.tieInfo, fl = info.fl;
   const hr = info.rafter.depth, sp = info.spacing, D = G.D, tan = R.tan, xh = G.xh0 + 45, fd = fl.depth, sc = loads.serviceClass;
   const I2 = (90 * hr ** 3) / 12, checks = [];
-  let H = 0, Vr = 0;
+  let H = 0, Vr = 0, N = 0;
   for (const c of cases(S, loads, sp)) {
     // the header's reactions are the largest of the snow cases; under the permanent case scaled by its share
     const k = c.k === 'uls' ? 1 : c.qD / cases(S, loads, sp)[0].qD;
@@ -248,25 +249,28 @@ function trimmers(h, R, d, G, hdr, pair) {
       loads: [{ node: 1, fz: -hdr.P * k, fx: -hdr.Ph * k }, { node: 0, fz: -c.qD * R.ov }, { node: 3, fz: -c.qO * R.ov }],
     });
     H = Math.max(H, f.el[3].N / 1000);
+    N = Math.max(N, (f.el[3].N * R.ca + Math.abs(f.R[0][1]) * R.tan * R.ca) / 1000);   // the foot along the bevel, with the overhang
     Vr = Math.max(Vr, Math.abs(f.el[1].Fj[1]) / 1000);
     for (const [j, name] of [[0, 'trimmer foot to header'], [1, 'trimmer header to ridge'], [2, 'trimmer opposite']]) checks.push(...memberChecks(S, loads, f.el[j], 90, hr, name, c));
   }
   // the joist pair as tie (tension with the bending of the floor, 6.2.3); the heel: the plies are bolted together, so
-  // the nail plates go on the outer faces only – two on each; the ridge: one on each outer face
+  // the nailing plates go on the outer faces only; the ridge: one on each outer face
   const kmod = T.kmod[sc][S.snow.duration], kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / fd) ** m.kh_exp));
   const ft = (kmod * kh * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M, g = info.group;
   const Mf = ((g.joist.load?.uls ?? 0) * g.L ** 2) / 8, u = (H * 1000) / (90 * fd) / ft + Mf / ((45 * fd * fd) / 6) / fm;
   checks.push({ check: 'joist pair under the trimmer as tie: tension + bending of the floor', ref: 'EN 1995-1-1 6.2.3 (6.17)', value: u, limit: 1, u, unit: '' });
-  checks.push({ check: 'heel of the trimmer pair: two nail plates on each outer face, tension', ref: 'EN 1995-1-1 8.8, product data', value: H, limit: 4 * NP.nail_plate_tension, u: H / (4 * NP.nail_plate_tension), unit: 'kN' });
-  checks.push({ check: 'ridge of the trimmer pairs (a nail plate on each outer face), shear', ref: 'EN 1991-1-3 5.3.3, product data', value: Vr, limit: 2 * NP.nail_plate_shear, u: Vr / (2 * NP.nail_plate_shear), unit: 'kN' });
+  const heel = heelPlates(h, { pitch: R.pitch, f: fd, inside: 3000, hr, N: N / 2, faces: 1 }), ridge = ridgePlates(h, { pitch: R.pitch, hr, faces: 1 }), end = endPlates(h);
+  const plate = (check, r, F) => checks.push({ check, ref: 'EN 1995-1-1 8.2.3, 8.3', value: F, limit: 2 * r.Rd, u: F / (2 * r.Rd), unit: 'kN' });
+  plate(`heel of the trimmer pair: ${heel.n} nailing plates on each outer face, ${2 * heel.nails} nails, rafter foot along the bevel`, heel, N);
+  plate(`ridge of the trimmer pairs (a nailing plate on each outer face, ${2 * ridge.nails} nails), shear`, ridge, Vr);
   // the floor header: the joists under the dormer pull it inwards with the thrust of their rafters (the trimmer feet
-  // push it back), bent about its weak axis over the span between the trimmer joists; a nail plate over and under each joint
+  // push it back), bent about its weak axis over the span between the trimmer joists; a nailing plate over and under each joint
   const L = d.aR - d.aL - 90, fmh = (kmod * Math.min(m.kh_max, Math.max(1, (m.kh_ref / 90) ** m.kh_exp)) * m.f_m_k) / m.gamma_M;
   const Mh = (hdr.Ph * 2 * L) / 8, uh = Mh / ((fd * 90 * 90) / 6) / fmh;
   checks.push({ check: `floor header 2 × 45 × ${fd}: bent sideways by the pull of the joists under the dormer`, ref: 'EN 1995-1-1 6.1.6', value: uh, limit: 1, u: uh, unit: '' });
   const Hj = pair.H;
-  checks.push({ check: 'joint of each joist under the dormer and the floor header (a nail plate over and under it), tension', ref: 'EN 1995-1-1 8.8, product data', value: Hj, limit: 2 * NP.nail_plate_tension, u: Hj / (2 * NP.nail_plate_tension), unit: 'kN' });
-  return { H, Vr, checks };
+  plate(`joint of each joist under the dormer and the floor header (a nailing plate over and under it, ${2 * end.nails} nails), tension`, end, Hj);
+  return { H, Vr, N, checks, plates: { heel, ridge, end } };
 }
 
 

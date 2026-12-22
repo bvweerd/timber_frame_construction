@@ -194,7 +194,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   roofLabels(out, L, [...cuts, ...beyond], X, Z, t);
   if (tie) tieLabels(out, L, tie, cuts, X, Z, t, detail);
   notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
-  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}${tie ? `, ${esc(t('through a rafter pair'))}` : ''}; ${esc(t(detail ? 'parts in the cut only; nail plates grey, bolts as circles. Levels in mm above the top of the floor.' : 'beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
+  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}${tie ? `, ${esc(t('through a rafter pair'))}` : ''}; ${esc(t(detail ? 'parts in the cut only; nailing plates grey, bolts as circles. Levels in mm above the top of the floor.' : 'beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }
@@ -243,8 +243,8 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   if (joist) { const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72; label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + 40, Z(joist.b[1]) + (detail ? 70 : 34), f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)'), 'start'); }
   const heel = of(ROLE.heelBlock).sort((p, q) => p.b[0] - q.b[0])[0];
   if (heel && detail && f.cold) label(X((heel.b[0] + heel.b[2]) / 2), Z((heel.b[1] + heel.b[3]) / 2), X(heel.b[0]) - 40, Z(heel.b[1]) + 38, tv('Heel block (fotklack) 45 × {h}: raised foot', { h: f.cold.foot }), 'end');
-  const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
-  if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nail plates on both faces at the heel'), 'end');
+  const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate_300').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
+  if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nailing plates on both faces at the heel'), 'end');
   if (!detail || !r || !r2) return;
   // the span between the rafter feet and the height of the ridge above the floor, the pitch
   const zf = L.floor ? L.floor.z + L.floor.depth : r.b[1], ya = Z(zFromOf(L, f)) + 26;

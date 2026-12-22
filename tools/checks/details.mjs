@@ -25,4 +25,22 @@ export const checks = [
       for (const id of need) if (!ids.includes(id)) fail(`${k}: no ${id} detail`);
     }
   }],
+  ['a header stands tight under the top plate', (fail) => {
+    // in every flat wall: no loose space between a calculated header and the top plate, jack studs up to the header,
+    // and a head on the flat that closes the opening
+    for (const k of [...ALL, 'garage']) {
+      const m = run(project[k](), cat, rules).model;
+      for (const [w, list] of m.members) {
+        for (const x of list.filter((q) => q.role === 'header')) {
+          const plates = list.filter((q) => q.role === 'topPlate' && q.u0 < x.u1 && q.u1 > x.u0);
+          if (plates.some((q) => q.poly)) continue;                         // a sloping top plate: cripple studs up to it
+          if (!plates.some((q) => Math.abs(q.z0 - x.z1) < 1)) fail(`${k}: wall ${w}: a header ends ${Math.round(Math.min(...plates.map((q) => q.z0)) - x.z1)} mm under the top plate`);
+          if (list.filter((q) => q.role === 'jackStud' && Math.abs(q.z1 - x.z0) < 1 && q.u0 >= x.u0 - 1 && q.u1 <= x.u1 + 1).length < 2) fail(`${k}: wall ${w}: a header without a jack stud under each end`);
+          const o = m.layout.openings[w]?.find((q) => !q.gable && q.u0 > x.u0 && q.u1 < x.u1);
+          const base = Math.min(...list.map((q) => q.z0));
+          if (o && !list.some((q) => ['head', 'headCloser', 'header'].includes(q.role) && Math.abs(q.z0 - base - o.z1) < 4 && q.u0 < o.u0 + 1 && q.u1 > o.u1 - 1)) fail(`${k}: wall ${w}: nothing closes the head of opening ${o.id}`);
+        }
+      }
+    }
+  }],
 ];

@@ -7,7 +7,7 @@
 import { cut, viewFrame, PLAN_CUT as CUT } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
-import { esc } from './svgkit.js';
+import { esc, sec } from './svgkit.js';
 
 /** Boards (cladding, corner, roof, barge and floor boards): drawn lighter than the framing in the cut. */
 const BOARDS = new Set([ROLE.claddingBoard, ROLE.cornerBoard, ROLE.roofBoarding, ROLE.bargeBoard, ROLE.floorBoard]);
@@ -120,7 +120,9 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
           out.push(`<path d="M ${P(tip)} A ${r * s} ${r * s} 0 0 ${sweep} ${P(end)}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="3 2"/>`);
         }
       }
-      const m = w((o.u0 + o.u1) / 2, exterior ? hi + 140 : lo - 140);
+      const m = w((o.u0 + o.u1) / 2, exterior ? hi + 140 : lo - 140), H = o.product === 'passage' && o.header?.kind !== 'flat' ? o.header : null;
+      // an open passage in a load-bearing wall: what carries the load over it
+      if (H?.section) { const q = w((o.u0 + o.u1) / 2, hi + 140); out.push(`<text x="${X(q[0])}" y="${Y(q[1]) + 4}" text-anchor="middle" font-size="8" fill="#5b4a2e">${esc(t('header over'))} ${H.kind === 'solid' ? `${H.plies ?? 2} × ` : ''}${esc(sec(H.section))}</text>`); }
       out.push(`<text x="${X(m[0])}" y="${Y(m[1]) + 4}" text-anchor="middle" font-size="10" fill="#3d6f8f">${esc(o.id)}</text>`);
     }
   }

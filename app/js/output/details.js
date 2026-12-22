@@ -34,7 +34,7 @@ const dot = (p, v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
 
 /**
  * Crop of the model (geometry cut to the box) in a view frame F at depth c, to box [x0, z0, x1, z1]; marks (extra lines) and numbered notes.
- * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, under?: (g: any) => string,
+ * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, beyondFill?: string, under?: (g: any) => string,
  *   hide?: (d: any) => boolean, marks?: (g: any) => string, notes: { at: number[], to: number[], text: string }[] }} D
  */
 function crop(model, D, s) {
@@ -44,12 +44,14 @@ function crop(model, D, s) {
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="detail" data-s="${s}" font-family="sans-serif" font-size="10">`];
   out.push(`<text x="12" y="18" font-size="13" font-weight="bold">${esc(D.title)}</text>`);
+  // the usual sign for mineral wool: a wavy line
+  out.push('<defs><pattern id="wool" width="16" height="22" patternUnits="userSpaceOnUse"><path d="M 0 5 C 5 5 5 16 8 16 C 11 16 11 5 16 5" fill="none" stroke="#b08d2e" stroke-width="0.6"/></pattern></defs>');
   if (D.under) out.push(D.under({ X, Z, P, box: D.box }));
   const things = [...model.parts, ...model.shapes].filter((d) => !d.hardware && !D.hide?.(d));
   // the insulation first, the timber and the sheets over it
   const cuts = things.map((d) => ({ d, poly: cut(d, D.F, D.c) })).filter((q) => q.poly.length);
   for (const q of cuts.filter((x) => WOOL(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
-  if (D.beyond) for (const d of things.filter(D.beyond)) { const q = project(d, D.F); out.push(`<polygon points="${inBox(q.poly, D.box).map(P).join(' ')}" fill="#fff" fill-opacity="0.35" stroke="#777" stroke-width="0.6" stroke-dasharray="5 3"/>`); }
+  if (D.beyond) for (const d of things.filter(D.beyond)) { const q = project(d, D.F); out.push(`<polygon points="${inBox(q.poly, D.box).map(P).join(' ')}" fill="${D.beyondFill ?? '#fff'}" fill-opacity="${D.beyondFill ? 0.9 : 0.35}" stroke="#777" stroke-width="0.6" stroke-dasharray="5 3"/>`); }
   for (const q of cuts.filter((x) => !WOOL(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
   if (D.marks) out.push(D.marks({ X, Z, P, box: D.box }));
   out.push(`<rect x="${X(x0)}" y="${Z(z1)}" width="${(x1 - x0) * s}" height="${Hd}" fill="none" stroke="#999" stroke-width="0.4" stroke-dasharray="8 4"/>`);
@@ -62,7 +64,8 @@ function crop(model, D, s) {
 function poly({ d, poly: p }, P, model) {
   const ins = d.layer === 'insulation', w = ins && WOOL(d);
   if (p.length < 3) return '';
-  return `<polygon points="${p.map(P).join(' ')}" fill="${colourOf(model, d)}" fill-opacity="${w ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.4 : 0.8}"/>`;
+  const pts = p.map(P).join(' ');
+  return `<polygon points="${pts}" fill="${colourOf(model, d)}" fill-opacity="${w ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.4 : 0.8}"/>${w ? `<polygon points="${pts}" fill="url(#wool)"/>` : ''}`;
 }
 
 function wrap(text, n) {
@@ -239,7 +242,12 @@ function foot(model, t) {
     ] };
 }
 
-/** Window: sill and head in one vertical section, the glass between them broken out. */
+/**
+ * Window: sill and head in one vertical section, the glass between them broken out. The joint in the order of the
+ * Swedish installation guides (Fönster & Dörrar Montage Underhåll, SP Fönster/branch, 2 stegstätning; Nordiska
+ * Fönster monteringsanvisning): outside drained and ventilated, strip insulation, inside airtight; flashings over
+ * whatever is under them and behind the wind barrier.
+ */
 function windowDetail(model, t) {
   const L = model.layout;
   let w = null, o = null;
@@ -248,40 +256,59 @@ function windowDetail(model, t) {
   const A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], c = dot(A.o, F.n) + (o.u0 + o.u1) / 2 + 40;
   const z0 = base + o.z0, z1 = base + o.z1, cl = layerAt(model, F, c, z0 - 60, ROLE.cladding, out)?.[0] ?? out - 59, inn = layerAt(model, F, c, z0 - 60, ROLE.plasterboard, out)?.[1] ?? out + 278, vb = layerAt(model, F, c, z0 - 60, ROLE.vapourBarrier, out)?.[0] ?? out + 195;
   // the head moved down by `gone` (the glass broken out): the model is cut twice
-  const gap = 620, gone = Math.max(0, z1 - z0 - gap), k0 = out - 10, k1 = k0 + 115, zm = z0 + gap / 2;
+  const gap = 520, gone = Math.max(0, z1 - z0 - gap), k0 = out - 10, k1 = k0 + 115, zm = z0 + gap / 2;
+  // just behind the section: the short studs over and under the window and the battens of the cavity – what holds the
+  // members on the flat and the cladding, which would seem to float in a cut between two studs
+  const BEHIND = new Set([ROLE.crippleStud, ROLE.sillCripple, ROLE.cavityBatten]), behind = (d) => { if (!BEHIND.has(d.role) || cut(d, F, c).length) return false; const q = project(d, F), x = q.mid - c; return x > 0 && x < 620 && q.poly.every(([u]) => u > cl - 5 && u < inn + 5); };
   const shifted = { ...model, parts: split(model.parts), shapes: split(model.shapes) };
   function split(list) {
-    return list.filter((d) => !d.hardware && cut(d, F, c).length).map((d) => {
+    return list.filter((d) => !d.hardware && (cut(d, F, c).length || behind(d))).map((d) => {
       const move = (p) => (p[2] > (z0 + z1) / 2 ? [p[0], p[1], p[2] - gone] : p);
       return { ...d, bottom: d.bottom.map(move), top: d.top.map(move) };
     });
   }
   // under a cold attic the vapour barrier of the wall joins that of the ceiling; under an upper floor it goes on up
   const zh = z1 - gone, cap = inn + 12, flat = (L.storeys?.length ?? 1) < 2 && !['ridge_beam', 'rafter_tie'].includes(L.roofFrame?.[0]?.kind), top = base + (L.storeys?.[0]?.H ?? 2500) - gone;
-  const closer = Math.round(shifted.parts.filter((d) => d.role === ROLE.headCloser).map((d) => bbox([cut(d, F, c)])).filter((q) => Math.abs(q[1] - zh) < 5).map((q) => q[2] - q[0])[0] ?? 0), tv = mapped(t);
-  return { model: shifted, title: t('Window: head and sill'), F, c, box: [cl - 260, z0 - 330, out + 780, zh + 420],
+  // the cladding (cl … cb), the ventilated cavity (cb … cw) and the drained channel of the joint outside the strip
+  // insulation (k0 … kd); cladding and battens end above the head flashing, a casing board closes the joint under it
+  const cb = cl + 22, cw = out - 9, kd = k0 + 28, zc = zh + 104;
+  return { model: shifted, title: t('Window: head and sill'), F, c, beyond: behind, beyondFill: '#f1dfbb', box: [cl - 260, z0 - 200, out + 780, Math.max(zh + 420, top + 60)],
     marks: (g) => [
+      rect(g, cl - 3, zh - 40, cw, zc, '#fff', 'none'),
       rect(g, k0, z0 + 10, k1, z0 + 60, WOOD), rect(g, k0, zh - 60, k1, zh - 10, WOOD), rect(g, k0 + 12, z0 + 60, k0 + 72, z0 + 125, WOOD), rect(g, k0 + 12, zh - 125, k0 + 72, zh - 60, WOOD),
       ...[0, 16, 32].map((x) => rect(g, k0 + 22 + x, z0 + 115, k0 + 26 + x, zh - 115, '#cfe6f5')),
       `<path d="M ${g.P([k0 - 30, zm + 12])} L ${g.P([k0 + 30, zm + 30])} L ${g.P([k0 + 50, zm - 30])} L ${g.P([k1 + 30, zm - 8])}" fill="none" stroke="#222" stroke-width="0.9"/>`,
-      pl(g, [[k0 + 14, z0 + 62], [k0 - 6, z0 + 56], [cl - 40, z0 + 8], [cl - 40, z0 - 18]], RED, 2.2), pl(g, [[out + 2, zh + 75], [out + 2, zh - 1], [cl - 30, zh - 7], [cl - 30, zh - 25]], RED, 2.2),
-      // the joint round the frame and behind the lining packed with strip insulation
-      rect(g, k0 + 20, zh - 9, k1, zh - 1, '#f3d36b', 'none'), rect(g, k0 + 20, z0 + 1, k1, z0 + 9, '#f3d36b', 'none'), rect(g, k1, zh - 11, inn - 14, zh - 5, '#f3d36b', 'none'),
-      rect(g, k1, z0 + 14, cap + 30, z0 + 36, WOOD), rect(g, k1, zh - 26, cap, zh - 12, WOOD), rect(g, inn, zh - 40, inn + 14, zh + 60, WOOD), rect(g, cl - 22, zh + 4, cl, zh + 95, WOOD),
-      pl(g, [[vb, z0 - 400], [vb, z0 + 3], [k1 - 5, z0 + 3], [k1 - 5, z0 + 10]], BLUE, 2.2), pl(g, [...(flat ? [[out + 800, top - 3], [vb, top - 3]] : [[vb, zh + 500]]), [vb, zh - 3], [k1 - 5, zh - 3], [k1 - 5, zh - 10]], BLUE, 2.2),
-      pl(g, [[out - 9, z0 - 60], [out - 9, z0 + 4], [k0 + 20, z0 + 4], [k0 + 20, z0 + 10]], GREEN, 1.8),
+      // head: the casing board on its batten over the joint, the flashing over both, up behind the wind barrier
+      rect(g, cl, zh - 22, cb, zh + 66, WOOD), rect(g, cb, zh + 2, cw, zh + 66, WOOD),
+      pl(g, [[cw + 2, zh + 170], [cw + 2, zh + 92], [cl - 22, zh + 72], [cl - 22, zh + 54]], RED, 2.2),
+      pl(g, [[cb, zc + 3], [cw, zc + 3]], '#222', 1.6, '2 2'),
+      pl(g, [[cw - 3, zh + 260], [cw - 3, zh + 98]], GREEN, 1.8), pl(g, [[cw + 5, zh + 85], [cw + 5, zh - 2], [kd - 3, zh - 2], [kd - 3, zh - 10]], GREEN, 1.8),
+      // sill: the flashing from the groove in the front of the frame, over the cladding with a gap under it
+      pl(g, [[k0 + 9, z0 + 38], [k0 - 2, z0 + 38], [cl - 35, z0 + 38 - 0.27 * (k0 - cl + 33)], [cl - 35, z0 - 2 - 0.27 * (k0 - cl + 33)]], RED, 2.2),
+      pl(g, [[cw, z0 - 60], [cw, z0 + 2], [kd - 3, z0 + 2], [kd - 3, z0 + 10]], GREEN, 1.8),
+      // the joint: outside open and drained, strip insulation in the middle, backing strip and sealant inside
+      rect(g, kd, zh - 9, k1 - 16, zh - 1, '#f3d36b', 'none'), rect(g, kd, z0 + 1, k1 - 16, z0 + 9, '#f3d36b', 'none'), rect(g, k1, zh - 11, inn - 14, zh - 5, '#f3d36b', 'none'),
+      rect(g, k1 - 14, zh - 9, k1 - 4, zh, '#8a5fb0', 'none'), rect(g, k1 - 14, z0, k1 - 4, z0 + 9, '#8a5fb0', 'none'),
+      rect(g, k1, z0 + 14, cap + 30, z0 + 36, WOOD), rect(g, k1, zh - 26, cap, zh - 12, WOOD), rect(g, inn, zh - 40, inn + 14, zh + 60, WOOD),
+      pl(g, [[vb, z0 - 400], [vb, z0 + 3], [k1 - 2, z0 + 3], [k1 - 2, z0 + 10]], BLUE, 2.2), pl(g, [...(flat ? [[out + 800, top - 3], [vb, top - 3]] : [[vb, zh + 500]]), [vb, zh - 3], [k1 - 2, zh - 3], [k1 - 2, zh - 10]], BLUE, 2.2),
     ].join(''),
     notes: [
-      { at: [out + 150, zh + 80], to: [out + 420, zh + 330], text: `${t('header by calculation')}: ${o.header ? `${o.header.kind === 'solid' ? `${o.header.plies ?? 2} × ` : 'limträ '}${String(o.header.section).replace('x', ' × ')}` : ''}` },
-      { at: [cl - 30, zh - 4], to: [cl - 150, zh + 190], text: t('head flashing (droppbleck, red) up behind the wind barrier, the casing (foder) over the joint') },
-      ...(closer ? [{ at: [out + 60, zh + 25], to: [cl - 150, zh + 330], text: tv('head closer 45 × {w} on the flat beside the header: carries the wool, the wind barrier and the flashing are fixed to it', { w: closer }) }] : []),
-      { at: [k0 + 60, zh - 35], to: [out + 440, zh + 180], text: t('window frame (karm) 20 mm smaller than the opening, wedged at the hinges and the lock, frame screws; the joint packed with strip insulation (drevremsa)') },
-      { at: [k1 - 5, zh - 3], to: [out + 430, zh - 90], text: t('vapour barrier (blue) turned into the reveal, sealed to the frame inside with sealant on a backing strip') },
-      { at: [k0 + 45, zm + 90], to: [cl - 150, zm + 90], text: t('triple glazing, low point drained outwards (the maker decides)') },
+      { at: [out + 150, (o.z1 < L.storeys?.[0]?.H ? top - 45 - (o.header?.depth ?? 95) / 2 : zh + 80)], to: [out + 420, zh + 330], text: `${t('header by calculation, tight under the top plate')}: ${o.header ? `${o.header.kind === 'solid' ? `${o.header.plies ?? 2} × ` : 'limträ '}${String(o.header.section).replace('x', ' × ')}` : ''}` },
+      ...(o.header?.kind !== 'flat' && o.header?.depth ? [{ at: [out + 50, top - 45 - o.header.depth * 0.75], to: [cl - 150, Math.max(zh + 420, top + 60) - 40], text: t('yellow, wavy line: mineral wool, put in from the inside. Outside the header: before the wind barrier (the wall still flat on the slab), or pushed up behind it from the inside through the gap under it – no space left open') }] : []),
+      { at: [out + 60, zh + 22], to: [out + 430, zh + 250], text: t('head on the flat between the jack studs: carries no load, takes the frame, the wind barrier and the linings') },
+      { at: [cl + 8, zc + 60], to: [cl - 150, zh + 330], text: t('cladding and battens end at least 10 mm above the flashing, insect mesh across the cavity: it dries and drains out here') },
+      { at: [cw + 2, zh + 130], to: [cl - 150, zh + 225], text: t('wind barrier (green) laps over the upstand of the flashing') },
+      { at: [cl - 10, zh + 75], to: [cl - 150, zh + 130], text: t('head flashing (droppbleck, red) over the casing, sloping out, with a drip') },
+      { at: [cl + 8, zh + 20], to: [cl - 150, zh + 10], text: t('casing (foder) on a batten over the joint') },
+      { at: [k0 + 12, zh - 5], to: [cl - 150, zh - 75], text: t('outer part of the joint left open, at least 15 mm deep all round: drained and ventilated, no sealant outside') },
+      { at: [k0 + 60, zh - 35], to: [out + 440, zh + 150], text: t('window frame (karm) 20 mm smaller than the opening, on packers, wedged at the hinges and the lock, frame screws; strip insulation (drevremsa) in the middle of the joint; the instructions of the window maker decide') },
+      { at: [k1 - 8, zh - 5], to: [out + 430, zh - 60], text: t('inside airtight: sealant (purple) on a backing strip (bottningslist), the vapour barrier (blue) unbroken up to the frame') },
+      { at: [k0 + 45, zm + 60], to: [cl - 150, zm + 60], text: t('triple glazing, low point drained outwards (the maker decides)') },
       { at: [cap, z0 + 25], to: [out + 540, z0 + 120], text: t('window board and lining') },
-      { at: [cl - 25, z0 + 12], to: [cl - 150, z0 + 130], text: t('sill flashing (fönsterbleck, red) at least 14° out, 30–40 mm past the cladding, turned up at the ends') },
-      { at: [out - 9, z0 - 20], to: [cl - 150, z0 - 130], text: t('wind barrier tape (green) from the wall round the edge to the frame: a second drained layer under the flashing') },
-      { at: [out + 90, z0 - 22], to: [out + 430, z0 - 200], text: t('sill plate on cripple studs') },
+      { at: [cl - 25, z0 + 18], to: [cl - 150, z0 + 60], text: t('sill flashing (fönsterbleck, red) from the groove in the front of the frame, at least 14° out, 30–40 mm past the cladding, turned up at the ends') },
+      { at: [cw, z0 - 20], to: [cl - 150, z0 - 130], text: t('wind barrier tape (green) from the wall round the edge to the frame: a second drained layer under the flashing') },
+      { at: [out + 90, z0 - 22], to: [out + 430, z0 - 140], text: t('sill plate on cripple studs') },
+      { at: [out + 60, zh + 90], to: [out + 430, zh + 330 - 45], text: t('dashed: the short studs and the battens just behind the section, which the members on the flat and the cladding are fixed to') },
     ] };
 }
 

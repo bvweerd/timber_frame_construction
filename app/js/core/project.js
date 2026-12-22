@@ -225,8 +225,9 @@ export function extension() {
     walls,
     openings: [
       opening('d1', 'south', 'door', 0, 1800, 2100),                           // patio door to the garden
-      opening('w1', 'east', 'window', -300, 1000, 1300),
-      opening('w2', 'west', 'window', 300, 1000, 1300),
+      // the windows where a stud of the grid falls away beside them: less timber in the wall (U ≤ 0.18, BBR 9:92)
+      opening('w1', 'east', 'window', -400, 1000, 1300),
+      opening('w2', 'west', 'window', 200, 1000, 1300),
       opening('d2', 'north', 'door', 0, 1000, 2100),                           // through the existing wall (engineer)
     ],
     rooms: [{ id: 'r1', name: 'Garden room', type: 'living', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }],
