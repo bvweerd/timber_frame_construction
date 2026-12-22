@@ -43,7 +43,7 @@ functions over 150 lines.
 | Command | What |
 |---|---|
 | `npm run detect` | 30 generated houses drawn as images in varied styles, detected, imported and generated: ≥ 80 % must pass (outline within 100 mm, most openings, no technical error) |
-| `npm run check` | default shed and the reference house in every heated build-up and in every municipality of `rules/climate.yaml` × terrain 0–IV (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans and 20 randomly edited plans; then `layers` |
+| `npm run check` | default shed and the reference house in every heated build-up and in every municipality of `rules/climate.yaml` × terrain 0–IV (no errors or warnings) + 300 random sheds and 60 generated houses (rectangles and L-shapes): no exception, no technical error (`check.*`, `material.*`, `generate.*`), save → load unchanged, deterministic; 20 round trips through the floor format of home_electrical_plans, the electrical plans of the reference house and the two-storey house (`tools/fixtures/`), a box under a window fed sideways, and 20 randomly edited plans; then `layers` |
 | `npm run pins [n]` | 300 generated houses with random pins (studs removed, moved, added; noggins; pinned header sections): no technical error, every pin reported (applied / rejected with the rule / unused), kept through save → load and a change of build-up, applied pins visible in the model, deterministic |
 | `npm run calc-check` | the calculation cores (`structure/`, `physics/`) against values from the standards (μ1, ce(z) from EN 1991-1-4 fig. 4.2, γd · 6.10b, psat) and hand calculations (beam, stud, U by the combined method, slab on ground, Glaser, the monthly method, EP_pet); also run by `check` |
 | `npm run sheets` | the A3 drawing set of the reference house (every heated build-up, ridge beam, ridge along y), three generated houses and the shed: every view at one of its scales, and in Chromium nothing outside its view or the sheet border; the DXF has timber, openings and text; screenshots in `tools/out/sheets/` |
@@ -109,10 +109,13 @@ outline. Details and limits: [variants.md](variants.md).
 ## Electrical points (phase 10)
 
 `import/electrical.js` converts both ways between a house and the floor format of home_electrical_plans, now with
-its points (`pointsOf`, `building.electrical.points`: wall, u, n, z, face, data). `generate/house/electrical.js` runs
-after the roof, when every part of the walls exists: a box per wall point in the innermost frame on its side, tested
-against the wall's parts (`inside`) and openings, and a vertical drop that collects the members it crosses as holes or
-notches. Result `model.electrical`, drawn by `walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
+its points (`pointsOf`, `building.electrical.points`: storey, wall, u, n, z, face, data) and one floor per storey
+(`fromProject`, `toElectricalProject`). `generate/house/electrical.js` runs after the roof, when every part of the
+walls exists: a box per wall point in the innermost frame on its side of a wall of its storey, tested against the
+wall's parts (`inside`) and openings, a vertical drop that collects the members it crosses as holes or notches, under
+an opening a horizontal run to the first stud bay beside it (`sideways`); a ceiling box per ceiling point between the
+ceiling battens of its storey (`ceilingBoxes`). Result `model.electrical` (`boxes`, `holes`, `ceiling`), drawn by
+`walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
 
 ## Translations (phase 11)
 

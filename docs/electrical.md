@@ -7,15 +7,20 @@ floor format of its `docs/plan.md` §4 (walls as centre lines in metres, y down)
 
 ## There: Export for electrical plans
 
-`toElectricalProject(project)` writes a home_electrical_plans project with one floor: the walls as centre lines with
-the thickness of their build-up, the openings, the rooms, and the points the house carries
-(`building.electrical.points`) at the place they were drawn. Open it there with *Open*; its suggestion engine places
+`toElectricalProject(project)` writes a home_electrical_plans project with one floor per storey (level 0 the ground
+storey, level 1 the upper storey): the walls as centre lines with the thickness of their build-up, the openings, the
+rooms, and the points of that storey (`building.electrical.points`, `storey`) at the place they were drawn. Open it there with *Open*; its suggestion engine places
 the points on these walls.
 
 ## Back: Open an electrical project
 
-*Open* takes a home_electrical_plans project: its first floor becomes the plan (`fromFloor`), and its points come
-along (`pointsOf`):
+*Open* takes a home_electrical_plans project (`fromProject`): the floors of its main building by level, the lowest
+becomes the plan of the ground storey, the next one the upper storey (`building.storeys[0]`, walls 2400 high; change
+it under *Storeys*). A wall id of the upper floor that is used downstairs gets a new one as `addStorey` gives it
+(`south` → `south2`); openings and rooms are numbered on. An upper floor without exterior walls of its own gets those
+of the ground storey. A third floor is left out with a message. The floor format has no stairs opening and no
+build-up per wall: draw the opening and choose the build-up of a load-bearing interior wall after opening. The points
+of each floor come along (`pointsOf`) with their storey (`storey: 1` upstairs):
 
 - a **wall point** gets its wall (the one it was drawn on, else the nearest within 400 mm), its place along it
   (`u`, mm from the start), its distance from the wall line (`n`), the height of the centre of its box (`z`) and the
@@ -24,7 +29,9 @@ along (`pointsOf`):
 - every other field (type, room, rule, circuit, pinned, …) is kept as it is (`data`), so a project goes there and
   back without loss. `npm run check` opens a project made by home_electrical_plans for the reference house
   (`tools/fixtures/reference-house-electrical.json`) in every heated build-up and checks that all 61 points come
-  back unchanged.
+  back unchanged. It also opens `tools/fixtures/two-storey-electrical.json` (made by home_electrical_plans for the
+  two-storey template, 52 + 53 points): every point on its storey, boxes in the walls of the upper storey, ceiling
+  boxes between the battens of both storeys, the points back on their own floor.
 
 ## In the framing
 
@@ -37,12 +44,22 @@ along (`pointsOf`):
 | Box in an opening | an **error** |
 | Exterior wall without a service cavity (heated) | the box goes through the vapour barrier: a **warning** – airtight boxes (*lufttäta apparatdosor*) and sealed conduits (BBR 6:255) |
 | Point on the outside of an exterior wall | on a mounting block in the cladding, conduit sealed through the wall (info) |
-| Conduit | from above, the usual way in a Swedish timber house (*förtrådat rör* 16 mm from the attic or the floor above): a hole Ø 20 in every member it crosses, a notch where the hole would take more than a third of the width; a box under an opening is fed from the side (info) |
-| Ceiling points | counted; airtight ceiling boxes where they pass the vapour barrier of the ceiling (info) |
+| Storey | a point is checked in the walls of its own storey (`storey`), the conduit drops from the floor above or the attic |
+| Conduit | from above, the usual way in a Swedish timber house (*förtrådat rör* 16 mm from the attic or the floor above): a hole Ø 20 in every member it crosses, **in the middle of the depth of the member**, a notch where the hole would take more than a third of that depth (TräGuiden allows h/2 in a joist; a stud in compression: h/3, practice) |
+| Box under an opening | fed sideways: a **horizontal run** at the height of the box (half a box higher or lower where that height runs along a sill or a horizontal batten) to the first stud bay beside the opening from which the drop is clear, on the side with the shorter run (at most 1.5 m); a hole in every stud it crosses – none between the horizontal battens of a service cavity. No such bay: info, the electrician routes it |
+| Ceiling box (*takdosa*) Ø 75, 40 deep | between the ceiling battens (*glespanel* 28 × 70 c/c 300) of its storey: across the joists of the floor above or the bottom chords of the trusses, the first batten against the inside of the exterior wall. Screwed to the side of a batten (within 10 mm) or to a **bridge** of batten between two (in the shopping list); a box that hits a batten is a **warning** with the nearest free place against its side – not moved. Outside the plan or in the stairs opening: a warning. Under the cold attic it is deeper than the battens: airtight ceiling box (info). Under a sloping ceiling: not checked (info) |
 
-The result is `model.electrical = { boxes, holes }`: red squares (boxes) and circles or squares (holes, notches) in
-the wall drawings and the floor plan, and a step *Electrical rough-in* in the build sequence. The boxes and the
+The result is `model.electrical = { boxes, holes, ceiling }`: red squares (boxes) and circles or squares (holes,
+notches; `run`: vertical or horizontal) in the wall drawings and the floor plan, the ceiling boxes as data (`fix`:
+batten, bridge, sloping; `batten`: where the nearest batten lies), and a step *Electrical rough-in* in the build
+sequence. The boxes and the
 conduits are the electrician's, in the shopping list of home_electrical_plans, not in this one.
 
-What is still missing (points of an upper storey, horizontal runs through studs, ceiling boxes against the battens):
+What is still missing (drawing the ceiling boxes, sloping ceilings):
 [open-work.md](open-work.md#4-electrical-points). The points are edited in the electrical plan, not here.
+
+Sources of the new rules (`rules/framing.yaml` `electrical`, `verify: true`): TräGuiden *håltagning i bjälkar* (as
+quoted on [Byggahus.se](https://www.byggahus.se/forum/threads/regelverk-for-urtag-haltagning-i-barande-konstruktioner.356432/),
+read 2026-12-22); ceiling boxes on glespanel: [Byggahus.se, *eldosor i tak*](https://www.byggahus.se/forum/threads/eldosor-i-tak.400818/)
+(read 2026-12-22), the box from the catalogue of home_electrical_plans (ELKO takdosa 14 kg 40 mm, Bauhaus, seen
+2026-12-14).

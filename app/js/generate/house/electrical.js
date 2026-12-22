@@ -4,9 +4,15 @@
 // (förtrådat rör from the attic or the floor above, the common way in a Swedish timber house). The boxes are checked
 // against the framing: a box that hits a stud, batten or noggin is a warning with the nearest free place, a box in an
 // opening an error, a box through the vapour barrier a warning (airtight boxes, sealed conduits); the drop gets a hole
-// or a notch in every member it crosses. Nothing is moved: the electrical plan decides where a point goes (rule 3).
-// Results: b.electrical { boxes, holes }, drawn in the wall drawings and the floor plan.
+// or a notch in every member it crosses. A box under an opening is fed sideways: a horizontal run at the height of the
+// box through the studs beside the opening (holes centred in the depth of the stud) to the first stud bay clear of the
+// opening, and from there the drop. Every storey: a point carries its storey (import/electrical.js fromProject).
+// Ceiling points: a ceiling box (takdosa) between the ceiling battens (glespanel) of a flat ceiling, screwed to the side
+// of a batten or to a bridge of batten between two of them; a box that hits a batten is a warning with the nearest free
+// place. Nothing is moved: the electrical plan decides where a point goes (rule 3).
+// Results: b.electrical { boxes, holes, ceiling }, drawn in the wall drawings and the floor plan.
 import { inside, partBounds } from '../../core/geometry.js';
+import { frameOf } from './roofplan.js';
 
 const dot2 = (a, b) => a[0] * b[0] + a[1] * b[1];
 
@@ -16,13 +22,12 @@ const dot2 = (a, b) => a[0] * b[0] + a[1] * b[1];
 export function electrical(h, axesOf) {
   const { b, project, rules } = h, E = rules.framing.house.electrical, pts = project.building.electrical?.points ?? [];
   if (!pts.length) return;
-  const levels = h.levels ?? [h], r = E.box_mm / 2, boxes = [], holes = [], lost = [], airtight = [], outside = [], side = [];
-  let ceiling = 0;
+  const levels = h.levels ?? [h], r = E.box_mm / 2, boxes = [], holes = [], lost = [], airtight = [], outside = [], side = [], ceilingPts = [];
   // the parts of each wall, by the element they were made for
   const partsOf = new Map();
   for (const d of b.parts) { const m = /^wall\/([^/]+)\//.exec(d.element ?? ''); if (m) { if (!partsOf.has(m[1])) partsOf.set(m[1], []); partsOf.get(m[1]).push(d); } }
   for (const p of pts) {
-    if (!p.wall) { ceiling++; continue; }
+    if (!p.wall) { ceilingPts.push(p); continue; }
     const lv = levels[p.storey ?? 0] ?? h, w = lv.walls.find((x) => x.id === p.wall), A = axesOf[p.wall];
     if (!w || !A) { lost.push(p.id); continue; }
     const frames = w.layers.filter((l) => l.kind === 'frame'), left = [-w.u[1], w.u[0]];
@@ -53,35 +58,164 @@ export function electrical(h, axesOf) {
     if (w.exterior && w.bu?.heated && l.role !== 'service') airtight.push(p.id);   // an unheated wall has no vapour barrier
     // the conduit drops from the top of the wall: blocked by an opening above the box (fed from the side then)
     if (!box.ok) continue;                                   // no conduit to a box that has to move
-    if (openings.some((o) => p.u > o.u0 && p.u < o.u1 && o.z0 > p.z)) { side.push(p.id); continue; }
-    drop(h, { p, A, parts, l, v: (v0 + v1) / 2, from: p.z + r, holes, E });
+    // holes are drilled in the middle of the depth of the member (rules framing.house.electrical)
+    const vc = (l.p + l.q) / 2;
+    if (openings.some((o) => p.u > o.u0 && p.u < o.u1 && o.z0 > p.z)) {
+      const run = sideways({ p, w, A, parts, openings, v: vc, r, E });
+      if (!run) { side.push(p.id); continue; }
+      box.run = { u: run.u, z: run.z };
+      for (const x of run.crossings) holes.push(hole({ d: x.d, z0: run.z, z1: run.z }, p, l, E, { u: x.u, run: 'horizontal' }));
+      drop(h, { p, u: run.u, A, parts, l, v: vc, from: run.z + E.conduit_hole_mm, holes, E });
+      continue;
+    }
+    drop(h, { p, u: p.u, A, parts, l, v: vc, from: p.z + r, holes, E });
   }
+  const ceiling = ceilingBoxes(h, ceilingPts);
   if (lost.length) b.message('warning', `Electrical points on walls that are not in this plan any more: ${lost.join(', ')} – import the electrical plan again or remove them.`, 'electrical.wall');
   if (airtight.length) b.message('warning', `${airtight.length} electrical boxes in exterior walls without a service cavity go through the vapour barrier (${airtight.join(', ')}): use airtight boxes (lufttäta apparatdosor) and seal every conduit, or choose a build-up with a service cavity (BBR 6:255, airtightness; practice).`, 'electrical.airtight');
   if (outside.length) b.message('info', `${outside.length} points on the outside of the exterior walls (${outside.join(', ')}): their boxes sit on a mounting block in the cladding; the conduit through the wall is sealed in the wind barrier and the vapour barrier.`, 'electrical.outside');
-  if (side.length) b.message('info', `${side.length} points under an opening (${side.join(', ')}): fed along the wall from the side, through the studs beside the opening (holes drilled by the electrician, in the middle of the stud).`, 'electrical.side');
-  if (ceiling) b.message('info', `${ceiling} ceiling points: airtight ceiling boxes (lufttäta takdosor) where they pass the vapour barrier of the ceiling, the conduits above it.`, 'electrical.ceiling');
-  const inService = boxes.filter((x) => x.layer === 'service').length;
-  b.infoLine('Electrical', `${boxes.length} wall boxes from the electrical plan (${inService} in the service cavity), ${holes.filter((x) => x.kind === 'hole').length} holes Ø ${E.conduit_hole_mm} and ${holes.filter((x) => x.kind === 'notch').length} notches for the conduits; see the wall drawings`);
-  h.electricalStep = (`Electrical rough-in (by the authorised electrician, before the plasterboard): ${boxes.length} wall boxes at the marked places, the conduits from above through the holes and notches of the wall drawings (Ø ${E.conduit_hole_mm}); ${airtight.length ? 'airtight boxes and sealed conduits where they pass the vapour barrier; ' : ''}inspection before the walls are closed.`);   // in the build sequence before the finishing (index.js buildSteps)
-  b.electrical = { boxes, holes };
+  if (side.length) b.message('info', `${side.length} points under an opening with no stud bay beside it within ${E.side_run_max_mm} mm (${side.join(', ')}): fed along the wall from the side by the electrician, through the studs beside the opening (holes in the middle of the stud).`, 'electrical.side');
+  const inService = boxes.filter((x) => x.layer === 'service').length, fedSide = boxes.filter((x) => x.run).length, levelsUsed = new Set(boxes.map((x) => x.storey)).size;
+  b.infoLine('Electrical', `${boxes.length} wall boxes from the electrical plan (${inService} in the service cavity${levelsUsed > 1 ? `, on ${levelsUsed} storeys` : ''}${fedSide ? `, ${fedSide} fed sideways under an opening` : ''}), ${holes.filter((x) => x.kind === 'hole').length} holes Ø ${E.conduit_hole_mm} and ${holes.filter((x) => x.kind === 'notch').length} notches for the conduits; ${ceiling.length} ceiling boxes; see the wall drawings`);
+  const bridges = ceiling.filter((x) => x.fix === 'bridge').length;
+  h.electricalStep = (`Electrical rough-in (by the authorised electrician, before the plasterboard): ${boxes.length} wall boxes at the marked places, the conduits from above through the holes and notches of the wall drawings (Ø ${E.conduit_hole_mm})${fedSide ? ', under an opening sideways at the height of the box' : ''}; ${ceiling.length ? `${ceiling.length} ceiling boxes between the ceiling battens${bridges ? ` (${bridges} on a bridge of batten)` : ''}; ` : ''}${airtight.length ? 'airtight boxes and sealed conduits where they pass the vapour barrier; ' : ''}inspection before the walls and ceilings are closed.`);   // in the build sequence before the finishing (index.js buildSteps)
+  b.electrical = { boxes, holes, ceiling };
+}
+
+/**
+ * The horizontal run of a box under an opening: at the height of the box (or a little above or below it, where that
+ * height runs along a horizontal member) to the first place beside the opening where the conduit can drop from the
+ * top of the wall – a stud bay clear of every opening above – on the side with the shorter run. Null when there is
+ * none within E.side_run_max_mm. @returns {{ u: number, z: number, crossings: { u: number, d: any }[] }|null}
+ */
+function sideways({ p, w, A, parts, openings, v, r, E }) {
+  const at = (u, z) => parts.find((d) => inside(d, A.p(u, v, z), 0.1));
+  const above = (u, z) => openings.some((o) => u > o.u0 - r && u < o.u1 + r && o.z1 > z);
+  // the members crossed between u0 and u1 at height z; null when the run would go along a member
+  const cross = (u0, u1, z) => {
+    const out = [];
+    let cur = null;
+    for (let u = Math.min(u0, u1); u <= Math.max(u0, u1); u += 3) {
+      const d = at(u, z);
+      if (d && d === cur?.d) { cur.u1 = u; continue; }
+      if (cur) out.push(cur);
+      cur = d ? { d, u0: u, u1: u } : null;
+    }
+    if (cur) out.push(cur);
+    return out.some((x) => x.u1 - x.u0 > E.side_member_max_mm) ? null : out.map((x) => ({ d: x.d, u: Math.round((x.u0 + x.u1) / 2) }));
+  };
+  const top = Math.max(...parts.map((d) => partBounds(d)[2][1])) - A.p(0, 0, 0)[2];
+  const upClear = (u, z) => {
+    let prev = null;
+    for (let zz = z; zz <= top; zz += E.side_member_max_mm / 2) { const d = at(u, zz); if (d && d === prev) return false; prev = d; }
+    return true;
+  };
+  let best = null;
+  for (const z of [p.z, p.z + r / 2, p.z - r / 2]) {
+    for (const s of [-1, 1]) {
+      for (let k = 5; k <= E.side_run_max_mm; k += 5) {
+        const u = p.u + s * k;
+        if (u < r || u > w.len - r) break;
+        // a stud bay clear of every opening above: the drop from there to the top does not run along a member
+        if (above(u, z) || !upClear(u, z)) continue;
+        const crossings = cross(p.u, u, z);
+        if (crossings && (!best || k < best.k)) best = { k, u, z, crossings };
+        break;
+      }
+    }
+    if (best) break;
+  }
+  return best && { u: best.u, z: Math.round(best.z), crossings: best.crossings };
+}
+
+/**
+ * Ceiling boxes (takdosor) of the ceiling points: each storey's ceiling – under the floor above, under the trusses
+ * of the top storey – is battened (glespanel) across the joists or the bottom chords, the first batten against the
+ * inside of the exterior wall and then c/c of the rules. A box goes between two battens, screwed to the side of one
+ * (within E.ceiling_fix_mm of it) or to a bridge of batten between them; a box that hits a batten is a warning with the
+ * nearest free place (not moved). Under a sloping ceiling the battens follow the rafters: not checked here (info).
+ */
+function ceilingBoxes(h, pts) {
+  const { b, project, rules } = h, E = rules.framing.house.electrical, out = [], levels = h.levels ?? [h], R = E.ceiling_box_mm / 2;
+  const roof = project.building.roof, vault = ['ridge_beam', 'rafter_tie'].includes(roof.structure), heated = !!h.walls.find((x) => x.exterior)?.bu?.heated;
+  const sloping = [], outside = [], inStairs = [], airtight = [], hits = [], noStorey = [];
+  const name = (k) => (k ? 'upper storey' : 'ground storey');
+  for (const p of pts) {
+    const k = p.storey ?? 0, lv = levels[k];
+    if (!lv) { noStorey.push(p.id); continue; }
+    const top = k === levels.length - 1, P = [p.x, p.y];
+    if (!inPoly(P, h.outline)) { outside.push(p.id); continue; }
+    const st = !top ? h.floor?.stairs?.rect : null;
+    if (st && P[0] > st[0] && P[0] < st[2] && P[1] > st[1] && P[1] < st[3]) { inStairs.push(p.id); continue; }
+    const box = { id: p.id, type: p.type, storey: k, x: p.x, y: p.y, ok: true };
+    out.push(box);
+    if (top && vault) { box.fix = 'sloping'; sloping.push(p.id); if (heated) airtight.push(p.id); continue; }
+    // the battens: across the joists of the floor above, or across the bottom chords of the trusses
+    const C = top ? rules.framing.house_roof.ceiling : { batten: rules.framing.house.storey.ceiling_battens, batten_spacing_mm: rules.framing.house.storey.ceiling_batten_spacing_mm };
+    const [bt, bw] = C.batten.split('x').map(Number), sp = C.batten_spacing_mm;
+    const F = top ? frameOf(roof.ridge ?? 'x') : h.floor.F;          // battens along a, spaced in c
+    const cs = h.outline.map((q) => F.ac(q)[1]), D = innerDepth(h), c0 = Math.min(...cs) + D, c1 = Math.max(...cs) - D, c = F.ac(P)[1];
+    const centres = [];
+    for (let x = c0 + bw / 2; x < c1 - bw / 2; x += sp) centres.push(x);
+    centres.push(c1 - bw / 2);                                       // the last one against the far wall
+    const near = centres.reduce((a, x) => (Math.abs(x - c) < Math.abs(a - c) ? x : a));
+    const gap = Math.abs(c - near) - bw / 2 - R;                     // from the edge of the box to the side of the batten
+    box.z = Math.round((lv.z ?? 0) + (top ? lv.H : h.floor.z0 - (lv.z ?? 0)) - bt);
+    box.c = Math.round(c); box.batten = Math.round(near);           // across the battens (the c of the batten frame)
+    if (top && heated && E.ceiling_box_depth_mm > bt) airtight.push(p.id);   // through the vapour barrier over the battens
+    if (gap < 0) {
+      const dir = c < near ? -1 : 1, to = F.xy(F.ac(P)[0], near + dir * (bw / 2 + R + E.clearance_mm), 0).slice(0, 2).map(Math.round);
+      box.ok = false; box.fix = null; box.free = to;
+      hits.push(`${p.id} (${p.type}, ${name(k)}) ${Math.round(-gap + E.clearance_mm)} mm to (${to.join(', ')})`);
+      continue;
+    }
+    box.fix = gap <= E.ceiling_fix_mm ? 'batten' : 'bridge';
+  }
+  const bridges = out.filter((x) => x.fix === 'bridge').length;
+  if (hits.length) b.message('warning', `${hits.length} ceiling boxes hit a ceiling batten (glespanel, the first against the inside of the exterior wall, then c/c of the rules) – the nearest free place against the side of the batten: ${hits.join('; ')}. Move the points in the electrical plan.`, 'electrical.ceilingBox');
+  if (bridges) b.quantity('batten_28x70', (bridges * rules.framing.house.storey.ceiling_batten_spacing_mm) / 1000, `${bridges} bridges between the ceiling battens for ceiling boxes`);
+  if (noStorey.length) b.message('warning', `Ceiling points of a storey this house does not have: ${noStorey.join(', ')} – add the storey, or remove them in the electrical plan.`, 'electrical.ceilingStorey');
+  if (outside.length) b.message('warning', `Ceiling points outside the plan of their storey: ${outside.join(', ')} – move them in the electrical plan.`, 'electrical.ceilingOutside');
+  if (inStairs.length) b.message('warning', `Ceiling points in the stairs opening: ${inStairs.join(', ')} – there is no ceiling there; move them in the electrical plan (a pendant over the stairs hangs from the ceiling of the upper storey).`, 'electrical.ceilingStairs');
+  if (sloping.length) b.message('info', `${sloping.length} ceiling points in the sloping ceiling (${sloping.join(', ')}): the ceiling box on the battens under the rafters, or on a bridge between them.`, 'electrical.ceilingSloping');
+  if (out.length) b.message('info', `${out.length} ceiling boxes (takdosor, Ø ${E.ceiling_box_mm}, ${E.ceiling_box_depth_mm} deep) between the ceiling battens: ${out.filter((x) => x.fix === 'batten').length} screwed to the side of a batten, ${bridges} on a bridge of batten between two${airtight.length ? `; ${airtight.length} pass the vapour barrier of the ceiling (${airtight.join(', ')}): airtight ceiling boxes (lufttäta takdosor), conduits sealed (BBR 6:255)` : ''}.`, 'electrical.ceiling');
+  return out;
+}
+
+/** The depth of the exterior walls inside their line, to the inside of the innermost frame (where the battens start). */
+function innerDepth(h) {
+  const w = h.walls.find((x) => x.exterior);
+  return w ? Math.max(...w.layers.filter((l) => l.kind === 'frame').map((l) => l.q)) : 0;
+}
+
+/** Is P inside the polygon (ray casting)? */
+function inPoly(P, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > P[1]) !== (yj > P[1]) && P[0] < ((xj - xi) * (P[1] - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
 }
 
 /** The holes of one drop: every member of the wall the conduit crosses from the box up to the top of the wall. */
-function drop(h, { p, A, parts, l, v, from, holes, E }) {
+function drop(h, { p, u, A, parts, l, v, from, holes, E }) {
   const top = Math.max(...parts.map((d) => partBounds(d)[2][1])) - (A.p(0, 0, 0)[2]);
   let cur = null;
   for (let z = from + 1; z <= top + 1; z += 4) {
-    const d = parts.find((x) => inside(x, A.p(p.u, v, z), 0.1));
+    const d = parts.find((x) => inside(x, A.p(u, v, z), 0.1));
     if (d && d === cur?.d) { cur.z1 = z; continue; }
-    if (cur) holes.push(hole(cur, p, l, E));
+    if (cur) holes.push(hole(cur, p, l, E, { u }));
     cur = d ? { d, z0: z, z1: z } : null;
   }
-  if (cur) holes.push(hole(cur, p, l, E));
+  if (cur) holes.push(hole(cur, p, l, E, { u }));
 }
 
-/** A hole through a member, or a notch where a hole would take more than its share of the width. */
-function hole({ d, z0, z1 }, p, l, E) {
+/**
+ * A hole through a member, in the middle of the depth of its layer, or a notch where a hole would take more than its
+ * share of that depth (rules framing.house.electrical max_hole_ratio).
+ */
+function hole({ d, z0, z1 }, p, l, E, { u, run = 'vertical' }) {
   const width = l.q - l.p, kind = E.conduit_hole_mm <= E.max_hole_ratio * width ? 'hole' : 'notch';
-  return { wall: p.wall, point: p.id, storey: p.storey ?? 0, u: p.u, z0: Math.round(z0), z1: Math.round(z1), d: E.conduit_hole_mm, member: d.name, kind };
+  return { wall: p.wall, point: p.id, storey: p.storey ?? 0, u: Math.round(u), v: Math.round((l.p + l.q) / 2), z0: Math.round(z0), z1: Math.round(z1), d: E.conduit_hole_mm, member: d.name, kind, run };
 }

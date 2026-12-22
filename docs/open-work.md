@@ -51,8 +51,12 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 4. Electrical points
 
-- Points of an upper storey (only the first floor of an electrical project is read); horizontal conduit runs
-  through studs; ceiling boxes against the ceiling battens.
+- The ceiling boxes are in `model.electrical.ceiling` but not drawn yet (floor plan, ceiling batten plan); the
+  ceiling battens themselves are a quantity, not parts.
+- A sloping ceiling (rafters on a ridge beam, rafters on the floor) is not checked against its battens; a third
+  floor of an electrical project is left out (two storeys are generated).
+- Opening an electrical project does not carry the build-up of an interior wall or the stairs opening (not in the
+  floor format): set them after opening.
 
 ## 5. Translations
 

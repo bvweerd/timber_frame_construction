@@ -13,7 +13,7 @@ import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
 import { addStorey } from '../core/planedit.js';
-import { fromFloor, floorOf, toElectricalProject } from '../import/electrical.js';
+import { fromProject, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
 import { planDxf } from '../output/dxf.js';
@@ -308,9 +308,9 @@ $('#open').addEventListener('change', async (e) => {
     const doc = JSON.parse(await f.text());
     change();
     if (doc.buildings) {
-      // a home_electrical_plans project: its first floor becomes the plan of a house
+      // a home_electrical_plans project: its floors become the storeys of a house (ground floor and the one above)
       const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
-      const r = fromFloor(floorOf(doc), { buildUps: rules.buildUps, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
+      const r = fromProject(doc, { buildUps: rules.buildUps, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
       if (!r.project) throw new Error(r.messages.join(' '));
       project = r.project;
       if (r.messages.length) alert(r.messages.join('\n'));
