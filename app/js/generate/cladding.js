@@ -6,12 +6,13 @@ import { fillBoards } from './common.js';
 import { ROLE, SKIN } from '../core/roles.js';
 
 const BEHIND = (d) => !SKIN.has(d.role);
+const STEP = 5;   // mm between the samples along a board that look for the framing behind it (not a rule: a resolution)
 
 /** Clad one facade. gable: the gable end walls run up under the roof boarding. */
 function clad(c, A, u0, u1, open, gable) {
   const { b, ta, tP, yw, zF, zTop, hR, ca, zU, zR, zRidge, zB0, Y, BOARDS, rules } = c;
-  const [, bw] = rules.framing.cladding.board.split('x').map(Number);
-  const zC0 = zB0 + 20, zMax = gable ? zRidge : zU(Y) - 1;
+  const CL = rules.framing.cladding, [, bw] = CL.board.split('x').map(Number), [, barge] = CL.fascia.split('x').map(Number);
+  const zC0 = zB0 + CL.start_above_rim_mm, zMax = gable ? zRidge : zU(Y) - 1;
   for (const q of fillBoards(zC0, zMax, bw, 0)) {
     const za = q.a0, zb = q.a1;
     let row = [[u0, za], [u1, za], [u1, zb], [u0, zb]];
@@ -33,11 +34,11 @@ function clad(c, A, u0, u1, open, gable) {
       const zc = (Math.min(...zs) + Math.max(...zs)) / 2;
       let runs = [], zz = zc;
       for (const dz of [0, 10, -10, 18, -18]) { zz = zc + dz; runs = membersBehind(b, A, poly, s0, s1, zz, BEHIND); if (runs.length) break; }
-      // a tip of the gable with no framing behind it lies behind the barge board (145 high under the boarding): leave it out
-      if (!runs.length && gable && poly.every(([u, z]) => z >= zR(u) - 145 / ca - 1)) continue;
+      // a tip of the gable with no framing behind it lies behind the barge board (as high as the fascia section, under the boarding): leave it out
+      if (!runs.length && gable && poly.every(([u, z]) => z >= zR(u) - barge / ca - 1)) continue;
       A.part('Cladding board', rules.framing.cladding.board, poly.map(([u, z]) => [u, -tP, z]), [0, 1, 0], [1, 0, 0], { ...BOARDS, role: ROLE.claddingBoard, rip: q.rip, works: true, origin: 'rule:cladding.board', length: s1 - s0, note: 'horizontal ytterpanel, tongue up' });
       for (const r of runs) {
-        const n = Math.max(1, Math.round((r.u1 - r.u0) / 400));
+        const n = Math.max(1, Math.round((r.u1 - r.u0) / CL.screw_spacing_mm));
         for (let i = 0; i < n; i++) A.screw([r.u0 + ((i + 0.5) * (r.u1 - r.u0)) / n, -tP, zz], [0, 1, 0], { through: tP, receive: 40, penetration: 30, type: 'deck_screw', label: 'cladding – framing (countersunk)' });
       }
     }
@@ -47,7 +48,7 @@ function clad(c, A, u0, u1, open, gable) {
 /** Runs along u at height z where one framing member is behind the board (at least 20 mm long). */
 function membersBehind(b, A, poly, s0, s1, z, filter) {
   let run = null; const runs = [];
-  for (let u = s0 + 15; u <= s1 - 15; u += 5) {
+  for (let u = s0 + 15; u <= s1 - 15; u += STEP) {
     const strip = clip(clip(poly, [1, 0], u + 12), [-1, 0], -(u - 12));
     const inBoard = strip.some(([, q]) => q >= z + 12) && strip.some(([, q]) => q <= z - 12);
     const d = inBoard ? b.partAt(A.p(u, 12, z), filter) : null;
@@ -65,7 +66,7 @@ export function cladding(c) {
   clad(c, A.back, -X + tP, X - tP, openings.back, false);
   clad(c, A.left, -Y + tP, Y - tP, openings.left, true);
   clad(c, A.right, -Y + tP, Y - tP, openings.right, true);
-  const zC0 = zB0 + 20, zHk = zU(Y + 22) - 2;                    // corner boards: up to under the rafters and barge board
+  const zC0 = zB0 + rules.framing.cladding.start_above_rim_mm, zHk = zU(Y + 22) - 2;                    // corner boards: up to under the rafters and barge board
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     const xv = sx * X, yv = sy * Y;
     b.box({ name: 'Corner board front', role: ROLE.cornerBoard, section: cb1, ...BOARDS, origin: 'rule:cladding.corner', min: [sx < 0 ? xv : xv - 95, sy < 0 ? yv - 22 : yv, zC0], max: [sx < 0 ? xv + 95 : xv, sy < 0 ? yv : yv + 22, zHk] });

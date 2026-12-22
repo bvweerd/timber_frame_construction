@@ -14,7 +14,7 @@ import { prepareRoof, buildRoof, ceilingLine, postStuds } from './roof.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
 import { electrical } from './electrical.js';
-import { checkType } from '../common.js';
+import { checkType, windowHeight } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
 import { tieStorey } from './tieroof.js';
 import { roomChecks } from './rooms.js';
@@ -305,7 +305,7 @@ function houseUnits(h) {
     const id = o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house');
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
   }
-  for (const o of (h.gableList ?? []).filter((x) => x.placed)) b.unit(h.project.heated ? 'window_house' : 'window_unheated', o.width - 20, (o.height ?? 1200) - 20, `${o.id} in the gable of wall ${o.wall}`);
+  for (const o of (h.gableList ?? []).filter((x) => x.placed)) b.unit(h.project.heated ? 'window_house' : 'window_unheated', o.width - 20, windowHeight(o, h.rules) - 20, `${o.id} in the gable of wall ${o.wall}`);
 }
 
 const rules0 = (h) => h.rules.framing.house;
@@ -321,7 +321,7 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
     const ref = refOf(w);
     frames[w.id] = extent(w, ref);
     refLayer[w.id] = ref.role;
-    openings[w.id] = [...(lv.openings.get(w.id) ?? []), ...(lv.gableList ?? []).filter((o) => o.placed && o.wall === w.id).map((o) => ({ id: o.id, kind: 'window', gable: true, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2, z0: lv.H, z1: lv.H + (o.height ?? 1200), width: o.width, height: o.height ?? 1200 }))];
+    openings[w.id] = [...(lv.openings.get(w.id) ?? []), ...(lv.gableList ?? []).filter((o) => o.placed && o.wall === w.id).map((o) => ({ id: o.id, kind: 'window', gable: true, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2, z0: lv.H, z1: lv.H + windowHeight(o, h.rules), width: o.width, height: windowHeight(o, h.rules) }))];
     spans[w.id] = [Math.min(...w.layers.map((l) => l.p)), Math.max(...w.layers.map((l) => l.q))];
     exterior[w.id] = w.exterior;
     loadBearing[w.id] = !!(w.exterior || w.loadBearing);

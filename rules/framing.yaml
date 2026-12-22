@@ -54,6 +54,9 @@ house:
     ceiling_batten_spacing_mm: 300
     plate_screw_spacing_mm: 300     # bottom plates of the upper exterior walls into the rim joist (racking: sliding)
     knee_wall_max_mm: 1600          # an upper storey with walls up to this height is a storey and a half (knee walls)
+    # walls of a new upper storey (the plan editor): full walls for a ceiling of 2400 (BBR 3:311 asks 2400 in a
+    # dwelling), knee walls of 1200 under a sloping ceiling (practice for a 1½-plan). 2026-12-22.
+    wall_heights_mm: {full: 2400, knee: 1200}
     stairs:
       min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (Boverket, BBR 8:232 vägledning)
       headroom_mm: 2000             # free height above the stair (BBR 8:232)
@@ -177,6 +180,10 @@ opening:
   min_sill_mm: 600                # window sill height above the floor
   max_sill_mm: 1000
   door_heights_mm: [2100, 2000]   # the highest one that fits under the header
+  # height of a window the project leaves open: a house window 1200 (a common stock height of Swedish window makers,
+  # e.g. 10×12, 12×12 modules), an outbuilding window 800 (Buildplans tuinhuis). Practice, 2026-12-22.
+  window_height_mm: 1200
+  shed_window_height_mm: 800
   clearance_to_corner_mm: 150     # free wall between an opening's king stud and a corner or another opening
   source: "practice (Buildplans tuinhuis); header sizes checked by calculation in phase 4"
   verify: true
@@ -260,5 +267,11 @@ house_roof:
 cladding:
   board: 22x95                    # horizontal ytterpanel, tongue up
   corner_boards: [22x95, 22x120]
-  fascia: 22x145
-  source: "practice"
+  fascia: 22x145                  # also the barge boards
+  # the lowest board starts this far above the underside of the rim joists (outbuilding: a drip gap over the
+  # plinth, Buildplans tuinhuis); one screw into each stud or plate and every ± 400 along a horizontal member
+  # (practice; not checked against a published table). 2026-12-22.
+  start_above_rim_mm: 20
+  screw_spacing_mm: 400
+  source: "practice (Buildplans tuinhuis)"
+  verify: true

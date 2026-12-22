@@ -7,7 +7,7 @@
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
 import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
-import { spacedPositions, reportHeader, struct } from '../common.js';
+import { spacedPositions, reportHeader, struct, windowHeight } from '../common.js';
 import { sizeMember, sizeHeader } from '../../structure/members.js';
 import { postOverOpening } from './openings.js';
 import { continuousBeam } from '../../structure/continuous.js';
@@ -570,7 +570,7 @@ function gableWindows(h, R, g, e) {
     const P = [w.a[0] + w.u[0] * (w.len / 2 + o.centre), w.a[1] + w.u[1] * (w.len / 2 + o.centre)], [aw, c] = R.F.ac(P);
     if (Math.abs(aw - a) > 1) continue;
     o.placed = true;
-    const c0 = c - o.width / 2, c1 = c + o.width / 2, z0 = H, z1 = H + (o.height ?? 1200);
+    const c0 = c - o.width / 2, c1 = c + o.width / 2, z0 = H, z1 = H + windowHeight(o, h.rules);
     const posts = (R.strip.get(s.id)?.lines ?? []).map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1], ridge: l.kind === 'ridge', title: l.title, under: Math.min(zU(l.c - l.beam.width / 2), zU(l.c + l.beam.width / 2)) - l.beam.depth }));
     // a post over the window (linePosts → openings.js postOverOpening) stands on a header that carries it, with a
     // king (trimmer) stud and jack studs each side, as many as the studs under them in the wall below
@@ -745,7 +745,7 @@ function ceiling(h, R, out) {
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
     const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;
-    const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth && b.cat.material(`mineral_wool_${t}`));
+    const th = b.cat.batts().filter((t) => t >= 70).find((t) => t <= depth);
     // a dormer: its ceiling under the dormer rafters replaces the sloping ceiling over its opening
     const dorm = (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0);
     const slopeIn = inside / R.ca + dorm;

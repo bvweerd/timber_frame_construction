@@ -2,6 +2,9 @@
 // the strength result of a header and the limits of the building type. spacedPositions and fillBoards are ported
 // from Buildplans (`hoh`, `verdeelPlanken`; docs/provenance.md).
 
+/** Height of a window: the project's, else the default of the rules (house or outbuilding). @param {any} o @param {any} rules */
+export const windowHeight = (o, rules, shed = false) => o.height ?? rules.framing.opening[shed ? 'shed_window_height_mm' : 'window_height_mm'];
+
 /** A solid C24 section of n plies 45 × d, as structure/members.js sizes it. @param {number} d @param {number} [n] */
 export const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 

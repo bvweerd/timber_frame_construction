@@ -5,8 +5,9 @@
 // not fit is reported and not framed – never moved. The load widths follow the roof strips (roofplan.js).
 import { snow } from '../../structure/loads.js';
 import { sizeHeader } from '../../structure/members.js';
-import { reportHeader } from '../common.js';
+import { reportHeader, windowHeight } from '../common.js';
 import { extent, refOf } from './plan.js';
+import { parseSize } from '../../core/catalog.js';
 import { topMin } from './frame.js';
 import { tributary as roofTributary } from './roofplan.js';
 
@@ -33,7 +34,7 @@ export function houseLoads(h) {
  * @param {number} [reach] how far from the post a gable window still counts (half its glulam post)
  */
 export function postOverOpening(w, p, list, studs, reach = 0) {
-  const ts = 45;
+  const { t: ts } = parseSize((w.layers && refOf(w)?.stud) ?? '45x95');   // the studs of the wall's frame
   const o = list.find((x) => x.wall === w.id && Math.abs(w.len / 2 + x.centre - p.u) < x.width / 2 + (x.gable ? Math.max(p.half, reach) + ts + 10 : p.half + 3 * ts));
   if (!o) return [p];
   // each side a king stud and jack studs (n studs in all, at least 2), the header between the centres of the groups
@@ -86,7 +87,7 @@ export function resolveOpenings(h) {
       z0 = 0; z1 = o.height ?? doorHeights.find((x) => x <= top) ?? doorHeights[doorHeights.length - 1];
       if (z1 > top) { b.message('error', `Door ${o.id}: ${z1} mm high does not fit under the header (max ${Math.round(top)} mm).`, 'opening.height'); continue; }
     } else {
-      const hgt = o.height ?? 1200;
+      const hgt = windowHeight(o, rules);
       const sill = o.sill ?? Math.max(R.min_sill_mm, Math.min(R.max_sill_mm, Math.min(h.doorHead, top) - hgt));
       z0 = sill; z1 = sill + hgt;
       if (z1 > top + 0.5) { b.message('error', `Window ${o.id}: head at ${Math.round(z1)} mm is above the header (max ${Math.round(top)} mm).`, 'opening.height'); continue; }

@@ -3,7 +3,7 @@
 import { rad } from '../core/geometry.js';
 import { snow } from '../structure/loads.js';
 import { sizeHeader } from '../structure/members.js';
-import { reportHeader } from './common.js';
+import { reportHeader, windowHeight } from './common.js';
 
 /** First entry of a size table whose limit is ≥ x. @param {{depth: number}[]} table @param {string} key @param {number} x */
 const fromTable = (table, key, x) => (table.find((r) => x <= r[key]) ?? table[table.length - 1]).depth;
@@ -77,7 +77,7 @@ function resolveOpenings(c) {
       z0 = 0; z1 = doorHeight(o);
       if (z1 > top) { b.message('error', `Door ${o.id}: ${z1} mm high does not fit under the header (max ${Math.round(top)} mm).`, 'opening.height'); continue; }
     } else {
-      let h = o.height ?? 800;
+      let h = windowHeight(o, rules, true);
       if (o.sill == null && top - h < R.min_sill_mm) {
         h = Math.max(500, Math.floor((top - R.min_sill_mm) / 100) * 100);
         b.adjusted(`Window ${o.id} is too high for this wall (sill at least ${R.min_sill_mm} + header): height ${h} mm used.`);

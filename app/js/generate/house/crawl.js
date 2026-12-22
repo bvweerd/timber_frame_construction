@@ -231,7 +231,7 @@ function band(h, F, P, g, { zJ, zU }) {
 /** Floor boards, insulation, wind barrier board and the ground cover as layers per rectangle of the plan. */
 function layers(h, F, { zJ, zU, zG, hj, A }) {
   const { b, rules, outline } = h, C = rules.framing.house.crawl;
-  const batts = [195, 170, 145, 120, 95, 70, 45], t1 = batts.find((x) => x <= hj), t2 = batts.find((x) => x <= hj - t1);
+  const batts = b.cat.batts(), t1 = batts.find((x) => x <= hj), t2 = batts.find((x) => x <= hj - t1);
   for (const [x0, y0, x1, y1] of rectangles(outline)) {
     const R = (z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
     b.shape({ name: 'Floor chipboard 22', role: ROLE.floorSheet, poly: R(zJ), n: [0, 0, 1], axis: [1, 0, 0], t: C.floor_board, colour: '#d8c29a', layer: 'sheets' });

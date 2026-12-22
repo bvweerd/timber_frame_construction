@@ -213,8 +213,9 @@ function setStoreys(kind) {
     change(); B.storeys = []; return;
   }
   change();
-  if (!B.storeys?.length) addStorey(B, { knee: kind === 'half' });
-  else B.storeys[0].wallHeight = kind === 'half' ? 1200 : 2400;
+  const wallHeight = rules.framing.house.storey.wall_heights_mm[kind === 'half' ? 'knee' : 'full'];
+  if (!B.storeys?.length) addStorey(B, { knee: kind === 'half', wallHeight });
+  else B.storeys[0].wallHeight = wallHeight;
   // knee walls need a sloping ceiling: the user's choice of storeys sets the roof structure (shown in the form)
   if (kind === 'half' && !['ridge_beam', 'rafter_tie'].includes(B.roof.structure)) { B.roof.structure = 'ridge_beam'; alert(t('A storey and a half has a sloping ceiling: the roof structure is now "rafters on a ridge beam".')); }
 }

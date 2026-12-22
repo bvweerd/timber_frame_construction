@@ -6,6 +6,7 @@
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
+import { windowHeight } from '../common.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -104,10 +105,10 @@ export function physics(h, roof, members) {
   // windows in the gables of a storey and a half (framed with the roof)
   for (const lv of levels) for (const o of (lv.gableList ?? []).filter((x) => x.placed)) {
     const w = lv.walls.find((x) => x.id === o.wall), dir = compass(w, site.north ?? 0), P = PH.openings.window_house;
-    const A0 = ((o.width - 20) * ((o.height ?? 1200) - 20)) / 1e6;
+    const A0 = ((o.width - 20) * (windowHeight(o, h.rules) - 20)) / 1e6;
     windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g, gable: true });
     elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', A: A0, U: P.U, detail: 'window house' });
-    bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + (o.height ?? 1200))) / 1000, psi: PH.thermal_bridges.opening });
+    bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
   }
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
@@ -178,7 +179,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     area = roof.ceiling ?? Atemp;
   } else {
     const depth = Math.min(...[...roof.rafterDepths ?? [195]]) - 50;
-    const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth) ?? 70;
+    const th = h.b.cat.batts().filter((t) => t >= 70).find((t) => t <= depth) ?? 70;   // as roof.js: 70 at least between rafters
     layers = [{ name: `rafters + mineral wool ${th}`, d: th, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / F.roof.rafter_spacing_mm, lambdaFrame: M.timber.lambda }, ...base.slice(1)];
     area = roof.vaulted;
     // the gables above the wall plate are heated envelope too (outside area, on the safe side), as the walls

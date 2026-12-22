@@ -3,6 +3,10 @@
 // the floor plan, the elevations, the section and the DXF export. Pure; units mm.
 import { hull as hull2 } from '../core/geom2d.js';
 
+/** Cut height of a floor plan (planritning) and its DXF, mm above the top of the floor: the usual 1.0–1.2 m that
+ * cuts the windows and doors (drawing practice). */
+export const PLAN_CUT = 1100;
+
 /** Convex hull of 2D points as a polygon: empty when it has no area to draw. @param {number[][]} pts */
 export function hull(pts) {
   if (pts.length < 3) return [];

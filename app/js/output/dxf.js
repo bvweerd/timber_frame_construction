@@ -1,10 +1,9 @@
 // DXF export (AutoCAD R12, ASCII) of the floor plan for the engineer or the architect: the cut of every part and layer
 // at the cut height as closed polylines on a layer per kind, the openings, the roof outline and the room names.
 // Units mm, x to the east, y to the north of the plan. Readable by any CAD program (LibreCAD, AutoCAD, DraftSight).
-import { cut, viewFrame } from './project2d.js';
+import { cut, viewFrame, PLAN_CUT as CUT } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 
-const CUT = 1100;
 const LAYERS = { TIMBER: 30, GLULAM: 32, CLADDING: 42, SHEETS: 8, INSULATION: 2, MEMBRANE: 5, SLAB: 9, OPENINGS: 4, ROOF: 1, TEXT: 7 };
 
 /** Layer name of a part or shape. */

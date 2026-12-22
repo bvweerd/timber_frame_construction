@@ -181,7 +181,8 @@ export function storeyView(building, k) {
 
 /**
  * Add an upper storey on the exterior walls of the ground storey: full walls (2 storeys) or knee walls (1½). The
- * walls get their own ids; openings, interior walls, rooms and the stairs opening are the user's to draw.
+ * walls get their own ids; openings, interior walls, rooms and the stairs opening are the user's to draw. The default
+ * wall heights are those of rules/framing.yaml house.storey.wall_heights_mm (core reads no rules; the UI passes them).
  */
 export function addStorey(building, { knee = false, wallHeight = knee ? 1200 : 2400 } = {}) {
   const ids = new Set([...building.walls, ...(building.storeys ?? []).flatMap((x) => x.walls)].map((w) => w.id));

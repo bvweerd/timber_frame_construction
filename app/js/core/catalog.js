@@ -21,6 +21,8 @@ export class Catalog {
   material(id) { return this.materials.materials?.[id]; }
   /** Mineral wool of a thickness, if the catalogue has it. @param {number} t */
   insulation(t) { return this.material(`mineral_wool_${t}`) ? `mineral_wool_${t}` : null; }
+  /** Thicknesses of the mineral wool batts in the catalogue (mineral_wool_<t>), thickest first. @returns {number[]} */
+  batts() { return Object.keys(this.materials.materials ?? {}).map((k) => /^mineral_wool_(\d+)$/.exec(k)?.[1]).filter(Boolean).map(Number).sort((a, x) => x - a); }
   /** Price of a house window or door: base + per m² of the rough opening. @param {string} id @param {number} m2 */
   unitPrice(id, m2) { const u = this.materials.units?.[id]; return u ? Math.round(u.price_base + u.price_per_m2 * m2) : null; }
 
