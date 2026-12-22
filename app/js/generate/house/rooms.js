@@ -1,0 +1,106 @@
+// The plan as a home (docs/variants.md, Rooms): checks of the rooms the user drew, not of the structure. A bedroom
+// big and wide enough for a bed with room beside it, daylight where people stay, a door to the rooms that need one,
+// the stair in the hall rather than in a living room, and a room for the heat pump. Under a sloping ceiling only the
+// floor where the ceiling is at least `usable_height_mm` counts (the way Swedish practice measures a room under a
+// roof). The values are practice and named rules (rules/framing.yaml house.rooms); everything is a warning: the
+// user decides, the app says what it checked.
+
+/** The axis-aligned box of a polygon [x0, y0, x1, y1]. */
+const box = (poly) => [Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))];
+const polyArea = (poly) => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+const inside = (p, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) r = !r; } return r; };
+/** Distance from p to the boundary of a polygon. */
+function toEdge(p, poly) {
+  let d = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], ab = [b[0] - a[0], b[1] - a[1]], L2 = ab[0] ** 2 + ab[1] ** 2;
+    const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2)) : 0;
+    d = Math.min(d, Math.hypot(p[0] - a[0] - t * ab[0], p[1] - a[1] - t * ab[1]));
+  }
+  return d;
+}
+/** The inner face of a wall: how far its finished face lies from its line on the room side (mm). */
+const face = (w) => Math.max(0, ...w.layers.map((l) => l.q));
+
+/**
+ * The free floor of a rectangular room: its box less the walls on its sides and, under a sloping ceiling, less the
+ * floor where the ceiling is lower than usable_height_mm. [x0, y0, x1, y1] or null when the room is not a rectangle.
+ */
+function freeFloor(lv, poly, band) {
+  const [x0, y0, x1, y1] = box(poly);
+  if (polyArea(poly) < 0.95 * (x1 - x0) * (y1 - y0)) return null;
+  const on = (axis, c, lo, hi) => lv.walls.filter((w) => {
+    const along = axis === 'x' ? Math.abs(w.u[0]) > 0.99 : Math.abs(w.u[1]) > 0.99, k = axis === 'x' ? 1 : 0, m = 1 - k;
+    if (!along || Math.abs(w.a[k] - c) > 50) return false;
+    const a = Math.min(w.a[m], w.a[m] + w.u[m] * w.len), b = Math.max(w.a[m], w.a[m] + w.u[m] * w.len);
+    return Math.min(b, hi) - Math.max(a, lo) > 300;
+  }).reduce((t, w) => Math.max(t, face(w)), 0);
+  let r = [x0 + on('y', x0, y0, y1), y0 + on('x', y0, x0, x1), x1 - on('y', x1, y0, y1), y1 - on('x', y1, x0, x1)];
+  if (band) r = band.axis === 'y' ? [r[0], Math.max(r[1], band.lo), r[2], Math.min(r[3], band.hi)] : [Math.max(r[0], band.lo), r[1], Math.min(r[2], band.hi), r[3]];
+  return r[2] > r[0] && r[3] > r[1] ? r : [r[0], r[1], r[0], r[1]];
+}
+
+/**
+ * The band of a storey under a sloping roof where the ceiling is at least `usable` above the floor: inside the knee
+ * walls (the eaves walls of the storey) by (usable − knee) / tan(pitch). null for a storey with full-height walls.
+ */
+function usableBand(lv, roof, usable) {
+  if (!lv.knee) return null;
+  const axis = (roof.ridge ?? 'x') === 'x' ? 'y' : 'x', k = axis === 'y' ? 1 : 0;
+  const eaves = lv.walls.filter((w) => (w.knee || w.exterior) && Math.abs(w.u[1 - k]) > 0.99);
+  if (eaves.length < 2) return null;
+  const d = Math.max(0, usable - lv.H) / Math.tan((roof.pitch * Math.PI) / 180);
+  const cs = eaves.map((w) => w.a[k]), lo = Math.min(...cs), hi = Math.max(...cs);
+  const fLo = face(eaves.find((w) => w.a[k] === lo)), fHi = face(eaves.find((w) => w.a[k] === hi));
+  return { axis, lo: lo + fLo + d, hi: hi - fHi - d };
+}
+
+/** Where an opening of the storey lies in plan (its centre on the wall line). */
+function openingAt(lv, o) {
+  const w = lv.walls.find((x) => x.id === o.wall);
+  if (!w) return null;
+  const u = w.len / 2 + Number(o.centre ?? 0);
+  return { p: [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u], w };
+}
+
+/** The checks of the rooms on every storey (h.levels); messages only. */
+export function roomChecks(h) {
+  const { b, rules, project } = h, R = rules.framing.house.rooms, B = project.building, roof = B.roof ?? {};
+  if (!R) return;
+  const all = [];
+  h.levels.forEach((lv, k) => {
+    const rooms = (k ? lv.rooms : B.rooms) ?? [], band = usableBand(lv, roof, R.usable_height_mm);
+    const opens = (k ? lv.openingList : B.openings ?? []).map((o) => ({ ...o, at: openingAt(lv, o) })).filter((o) => o.at);
+    const storey = h.levels.length > 1 ? (k ? ' (upper storey)' : ' (ground storey)') : '';
+    for (const r of rooms.filter((x) => x.poly?.length >= 3)) {
+      all.push(r);
+      const name = `${r.name ?? r.id}${storey}`, near = (o) => toEdge(o.at.p, r.poly) < R.edge_tolerance_mm;
+      if (r.type === 'bedroom') {
+        const f = freeFloor(lv, r.poly, band);
+        if (f) {
+          const dx = f[2] - f[0], dy = f[3] - f[1], A = (dx * dy) / 1e6, wmin = Math.min(dx, dy);
+          const under = band ? ` with at least ${R.usable_height_mm} mm to the sloping ceiling` : '';
+          if (A < R.bedroom_min_m2) b.message('warning', `Room ${name}: ${A.toFixed(1)} m² of free floor${under} – a bedroom for one bed needs about ${R.bedroom_min_m2} m² (${R.source_short}).`, 'rooms.size');
+          if (wmin < R.bedroom_min_width_mm) b.message('warning', `Room ${name}: ${Math.round(wmin)} mm wide inside the walls${under} – a bed with room to walk beside it needs at least ${R.bedroom_min_width_mm} mm (${R.source_short}); move a wall or join it with the room beside it.`, 'rooms.width');
+        }
+      }
+      if ((R.daylight_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.at.w.exterior !== false && (o.kind === 'window' || (o.kind === 'door' && o.width >= R.glazed_door_min_mm))))
+        b.message('warning', `Room ${name}: no window – a room where people stay more than for a moment needs direct daylight (BBR 6:322); add a window${k && lv.knee ? ' (in a gable or a dormer)' : ''}.`, 'rooms.daylight');
+      if ((R.door_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.kind === 'door'))
+        b.message('warning', `Room ${name}: no door in its walls – a ${r.type} needs a door to reach it and to close it.`, 'rooms.door');
+    }
+    // the stair: in the hall or a landing, at both ends (practice: not through a living room or a bedroom)
+    const st = k && h.floor?.stairs ? lv.src?.stairs : null;
+    if (st) {
+      const c = [(st.x0 + st.x1) / 2, (st.y0 + st.y1) / 2];
+      for (const [list, where] of [[B.rooms ?? [], 'ground storey'], [rooms, 'upper storey']]) {
+        const r = list.find((x) => x.poly?.length >= 3 && inside(c, x.poly));
+        if (r && !(R.stairs_types ?? []).includes(r.type)) b.message('warning', `Stairs: on the ${where} the stair is in ${r.name ?? r.id} (${r.type}) – practice puts it in the hall or on a landing, so nobody walks through a living room or a bedroom to reach it; move the opening or draw the hall around it.`, 'rooms.stairs');
+      }
+    }
+  });
+  // a heat pump needs its own place: a laundry or a technical room, not a cupboard in a living room (practice)
+  const heat = project.site?.heating ?? '', needs = (R.heat_pump_heating ?? []).includes(heat);
+  if (needs && project.heated !== false && !h.existing?.length && all.length && !all.some((r) => (R.heat_pump_types ?? []).includes(r.type)))
+    b.message('warning', `Rooms: the heating (${heat.replace(/_/g, ' ')}) needs a place for the heat pump – a laundry or a technical room (tvätt/teknik) with a floor drain; none of the rooms is one (practice, the manufacturer's installation space).`, 'rooms.heatPump');
+}

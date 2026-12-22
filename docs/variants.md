@@ -9,12 +9,21 @@ practice or still to check).
 |---|---|---|
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
-| House, two storeys | 9.6 × 7.2 m, 2 × 69 m² | *tvåplansvilla*: intermediate floor, stairs opening, upper walls on the floor |
-| House, storey and a half | 9.6 × 7.2 m, 69 + 69 m² | *1½-plansvilla*: knee walls of 1200 mm, sloping ceiling, windows in the gables |
+| House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump; four bedrooms upstairs |
+| House, storey and a half | 11.4 × 7.2 m, 82 + 82 m² | *1½-plansvilla*: the same ground floor; knee walls of 1200 mm, sloping ceiling, two bedrooms with gable windows |
 | Attefallshus | 5.9 × 4.8 m, 29.6 m² | a small house to live in: *byggnadsarea* ≤ 30 m², ridge ≤ 4.0 m (PBL 9:4 a) |
 | Garage (attefall) | 5.8 × 4.9 m | unheated (service class 2), walls 45 × 95, sectional door under a header by calculation |
 | Extension | 4.2 × 3.2 m | *attefallstillbyggnad* ≤ 15 m² against an existing wall (`existing: true`); energy by element U-values |
 | Garden shed | 3.6 × 2.5 m | the *friggebod* of phase 1, equal to Buildplans' `tuinhuis` |
+
+## Rooms: the plan as a home
+
+`rooms.js` checks every storey as a home, with warnings that name the rule (values in `house.rooms`, `verify: true`):
+a bedroom of at least 7 m² and 2.4 m wide (practice after SS 91 42 21; under a sloping ceiling only the floor with
+1.9 m headroom counts, SS 21054), a window in every living room, bedroom, kitchen and office (BBR 6:322; a glazed door
+≥ 1200 mm counts), a door into every bedroom, bathroom, office and laundry, the stair in a hall or entrance on both
+storeys, and with a heat pump (exhaust air, ground source, air–water) a laundry, technical room, storage or garage to
+put it in. The templates are clean; `check` asserts each warning on a plan that breaks it.
 
 ## Two storeys and a storey and a half
 
@@ -92,9 +101,10 @@ default, limträ stringers with housed treads; `cut`, cut stringers of konstrukt
 - **Drawing** K-0n *Stair*: a side view (rises and goings, the floor edge with the headroom, the stringer cuts), a
   section across a tread with the free width, the cut list and notes; the plans show every tread and the walking
   line with the arrow up.
-- **Templates**: the two-storey house and the 1½ houses have the opening in the living room along the middle wall
-  (x −1030…2140, y 400…1500): the stair arrives upstairs at the west end and runs down eastwards; the hall door opens
-  under the top of the flight.
+- **Templates**: the two-storey house and the 1½ houses have the stair in the hall along the middle wall (opening
+  x −1350…1710, y −1450…−400, `top: 'x1'`): it arrives upstairs at the east end on the landing, the landing and the
+  short lower flight at the west end turn towards the front door. The opening keeps 400 mm from the middle wall that
+  carries the joists (the header and the tail joists need ≥ 300 mm, `storey.js`).
 
 **Upper walls** stand on the floor (bottom plate screwed through the boards into the rim joist or a joist every
 300 mm). In a 1½ storey the interior walls run up to the sloping ceiling: their top plates follow the underside of
@@ -172,8 +182,12 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
   joist end + 50; a rafter in one stock length from the eaves to the ridge (the template is 40°: at 45° a 7.2 m
   house needs a rafter over 5.4 m); doors only where the ceiling is high enough (near the middle). Racking of the
   upper storey goes through the roof boarding and the gables into the floor: an info message, the engineer designs it.
-- **Drawings.** K-01 roof framing plan (rafters on the joists), K-02 the floor framing plan with the joist ends and
-  the blocking, the section with the sloping ceiling down to the floor, wall drawings of the raked gables.
+- **Drawings.** K-01 roof framing plan at 1:50 with position numbers and a legend (rafter, trimmer = doubled rafter,
+  collar, dormer rafters, upper header, short rafters, cheek studs, floor header, with the number of pieces); K-02 the
+  rafter pair (*sparrpar*) cut through a rafter: rafters, collar with its bolts, the nail plates at the heel, the joist
+  as tie, span, pitch and ceiling height; per dormer a sheet with its framing seen from outside and a section through
+  a dormer rafter; the floor framing plan with the joist ends and the blocking; A-03 cuts through a rafter pair
+  (`elevation.js`, `dormerdrawing.js`); wall drawings of the raked gables.
 
 What is still missing: [open-work.md](open-work.md#1-self-built-roof-structures-as-strong-as-trusses).
 

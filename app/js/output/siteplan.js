@@ -56,7 +56,7 @@ export function sitePlan(model, project, t = (x) => x, { s = 0.02 } = {}) {
 export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false } = {}) {
   const L = model.layout, F = viewFrame('top');
   // floor: true the crawl space, 'storey' the intermediate floor under an upper storey
-  const roofish = floor === 'storey' ? (d) => !d.hardware && String(d.origin ?? '').startsWith('rule:storey') : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || /^concrete pier|^foundation wall/i.test(d.name)) : (d) => /truss|rafter|ridge beam|purlin|post|tie/i.test(d.name) && !d.hardware;
+  const roofish = floor === 'storey' ? (d) => !d.hardware && String(d.origin ?? '').startsWith('rule:storey') : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || /^concrete pier|^foundation wall/i.test(d.name)) : (d) => /truss|rafter|ridge beam|purlin|post|tie|upper header|dormer/i.test(d.name) && !/^ceiling|stair|cladding|boarding|sheet metal|fascia|corner board|roof:/i.test(d.name) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
@@ -64,10 +64,22 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const frame = floor ? [] : (L.roofFrame ?? []);
   const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
-  const lw = legend.length ? Math.max(...legend.map((l) => l.length)) * 5.6 + 30 : 0;
+  // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
+  const near = (x) => items.some((y) => y !== x && y.d.name === x.d.name && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
+  const kindOf = (x) => (x.d.name === 'Rafter' && near(x) ? t('Trimmer (doubled rafter)') : t(x.d.name));
+  const positions = [];
+  if (!floor && (L.roofFrame ?? []).some((f) => ['ridge_beam', 'rafter_tie'].includes(f.kind))) for (const x of items.filter((y) => !/post|^pad/i.test(y.d.name))) {
+    const key = `${kindOf(x)}|${x.d.section ?? ''}`;
+    let q = positions.find((y) => y.key === key);
+    if (!q) positions.push((q = { key, name: kindOf(x), section: x.d.section, of: [] }));
+    q.of.push(x);
+  }
+  positions.forEach((q, i) => { q.no = i + 1; });
+  const posLines = positions.map((q) => `${q.no}  ${q.name}${q.section ? ` ${sec(q.section)}` : ''} (${q.of.length})`);
+  const lw = legend.length || posLines.length ? Math.max(...[...legend, ...posLines].map((l) => l.length)) * 5.2 + 30 : 0;
   // the rafter spacing runs down the right side when the ridge runs along y: the legend right of it
   const sideDims = !floor && !!L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) <= 1, lgx = sideDims ? 75 : 40;
-  const pad = 80, W = (x1 - x0) * s + 2 * pad + lw + (legend.length ? lgx - 40 : 0), wrapAt = Math.floor((W - 24) / 5.4);
+  const pad = 50, W = (x1 - x0) * s + 2 * pad + lw + (legend.length || posLines.length ? lgx - 40 : 0), wrapAt = Math.floor((W - 24) / 5.4);
   const ridgeBeam = frame.some((f) => f.kind === 'ridge_beam'), tie = frame.some((f) => f.kind === 'rafter_tie');
   const noteText = !floor && tie && frame.some((f) => f.collar) ? t('Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie); a collar tie (hanbjälke) beside each pair under the ridge.') : !floor && ridgeBeam && frame.some((f) => f.purlins) ? t('Seen from above; spacing in mm between the rafters; spans of the ridge beam and the purlins in mm, joints over the posts. Sized by calculation (Structure tab).') : t(floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : tie ? 'Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie).' : frame.some((f) => f.site) ? 'Seen from above; spacing in mm between the trusses. Site-built trusses: members, gussets and nails on the truss drawing.' : ridgeBeam ? 'Seen from above; spacing in mm between the rafters; spans of the ridge beam in mm, joints over the posts. Sized by calculation (Structure tab).' : 'Seen from above; spacing in mm between the trusses. Trusses are designed and delivered by the truss maker.');
   const note = noteText.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrapAt) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']);
@@ -120,8 +132,23 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
       out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#fff" stroke="#333"/><text x="${cx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9">${esc(p.no)}</text>`);
     }
   }
+  // the position numbers: a circle on one member of each kind (the one nearest the middle of its kind), the legend
+  for (const q of positions) {
+    const c = (x) => [x.poly.reduce((a, p) => a + p[0], 0) / x.poly.length, x.poly.reduce((a, p) => a + p[1], 0) / x.poly.length];
+    const m = q.of.map(c).reduce((a, p) => [a[0] + p[0] / q.of.length, a[1] + p[1] / q.of.length], [0, 0]);
+    // many alike (rafters, collars): the one a third along, clear of the name in the middle; else the middle one
+    const at = q.of.length > 4 ? q.of.map(c).sort((a, b) => a[0] - b[0] || a[1] - b[1])[Math.floor(q.of.length / 3)] : q.of.map(c).sort((a, b) => Math.hypot(a[0] - m[0], a[1] - m[1]) - Math.hypot(b[0] - m[0], b[1] - m[1]))[0];
+    out.push(`<circle cx="${X(at[0]).toFixed(1)}" cy="${Y(at[1]).toFixed(1)}" r="6.5" fill="#fff" stroke="#c0392b" stroke-width="0.9"/><text x="${X(at[0]).toFixed(1)}" y="${(Y(at[1]) + 3.3).toFixed(1)}" text-anchor="middle" font-size="9" fill="#c0392b">${q.no}</text>`);
+  }
+  let ly0 = Y(y1) + 10;
+  if (posLines.length) {
+    const lx = X(x1) + lgx;
+    out.push(`<text x="${lx.toFixed(1)}" y="${ly0.toFixed(1)}" font-size="10" font-weight="bold">${esc(t('Positions (number of pieces)'))}</text>`);
+    posLines.forEach((l, i) => out.push(`<text x="${lx.toFixed(1)}" y="${(ly0 + 13 * (i + 1)).toFixed(1)}" font-size="10">${esc(l)}</text>`));
+    ly0 += 13 * (posLines.length + 2);
+  }
   if (legend.length) {
-    const lx = X(x1) + lgx, ly = Y(y1) + 10;
+    const lx = X(x1) + lgx, ly = ly0;
     out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="bold">${esc(frame.some((f) => f.purlins) ? t('Posts of the ridge beam and the purlins') : t('Posts of the ridge beam'))}</text>`);
     legend.forEach((l, i) => out.push(`<text x="${lx.toFixed(1)}" y="${(ly + 13 * (i + 1)).toFixed(1)}" font-size="10">${esc(l)}</text>`));
   }

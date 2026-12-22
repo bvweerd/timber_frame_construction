@@ -542,5 +542,18 @@
  "Short rafter (dormer)": "Kort spoor (dakkapel)",
  "Upper header (växel)": "Bovenste raveelbalk (växel)",
  "Window height": "Raamhoogte",
- "Window width": "Raambreedte"
+ "Window width": "Raambreedte",
+ "ceiling {c} mm above the floor": "plafond {c} mm boven de vloer",
+ "Collar tie (hanbjälke) {sec}, {n} bolts M12 to each rafter": "Hanenbalk (hanbjälke) {sec}, {n} bouten M12 per spant",
+ "Dormer (takkupa)": "Dakkapel (takkupa)",
+ "Dormer: framing seen from outside": "Dakkapel: regelwerk van buiten gezien",
+ "Dormer: section through a dormer rafter": "Dakkapel: doorsnede door een kapelspant",
+ "Floor joist = the tie of the rafter pair (takes the thrust)": "Vloerbalk = trekband van het spantenpaar (neemt de spatkracht op)",
+ "Nail plates on both faces at the heel": "Nagelplaten aan beide kanten bij de voet",
+ "pitch {p}°": "dakhelling {p}°",
+ "Positions (number of pieces)": "Posities (aantal stuks)",
+ "Rafter pair": "Spantenpaar",
+ "Rafter pair with the floor as tie (sparrpar)": "Spantenpaar met de vloer als trekband (sparrpar)",
+ "through a rafter pair": "door een spantenpaar",
+ "Trimmer (doubled rafter)": "Raveelspant (dubbel spant)"
 }

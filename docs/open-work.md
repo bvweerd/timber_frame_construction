@@ -39,8 +39,14 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
-- Junction details (base, eaves, window); a plot editor for the site plan; a section through a thickening of the
-  slab.
+- **Stair against a load-bearing wall**: today the opening keeps ≥ 300 mm from the wall that carries the joists (room
+  for the header and the tail joists), so the stair stands free of the wall. A builder would put the edge of the
+  opening on the wall (the joists end on it, no header there) and fix the stringer to the wall.
+- Junction details (base, eaves, window, the heel of a rafter pair at 1:10); a plot editor for the site plan; a
+  section through a thickening of the slab. The rafter pair is drawn at 1:50 (8 m span); a 1:20 detail of the heel
+  and the ridge is still missing.
+- **Room checks** (`rooms.js`): not yet circulation widths (hall ≥ 1.2 m, door clearances, SS 91 42 21) and the
+  accessibility rules of BBR 3:1 (a bathroom of the accessible size on the entrance level).
 
 ## 4. Electrical points
 

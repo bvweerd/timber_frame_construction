@@ -542,5 +542,18 @@
  "Short rafter (dormer)": "Kort takbjälke (kupa)",
  "Upper header (växel)": "Övre växel",
  "Window height": "Fönsterhöjd",
- "Window width": "Fönsterbredd"
+ "Window width": "Fönsterbredd",
+ "ceiling {c} mm above the floor": "innertak {c} mm över golvet",
+ "Collar tie (hanbjälke) {sec}, {n} bolts M12 to each rafter": "Hanbjälke {sec}, {n} bultar M12 i varje sparre",
+ "Dormer (takkupa)": "Takkupa",
+ "Dormer: framing seen from outside": "Takkupa: stomme sedd utifrån",
+ "Dormer: section through a dormer rafter": "Takkupa: sektion genom en kupsparre",
+ "Floor joist = the tie of the rafter pair (takes the thrust)": "Bjälklagsbalk = sparrparets dragband (tar upp spärrkraften)",
+ "Nail plates on both faces at the heel": "Spikplåtar på båda sidor vid sparrfoten",
+ "pitch {p}°": "taklutning {p}°",
+ "Positions (number of pieces)": "Positioner (antal)",
+ "Rafter pair": "Sparrpar",
+ "Rafter pair with the floor as tie (sparrpar)": "Sparrpar med bjälklaget som dragband",
+ "through a rafter pair": "genom ett sparrpar",
+ "Trimmer (doubled rafter)": "Dubblerad sparre (växelsparre)"
 }

@@ -135,35 +135,121 @@ function roofLabels(out, L, items, X, Z, t) {
   if (post) { const mz = post.b[1] + (post.b[3] - post.b[1]) * 0.2; label(X(post.b[2]), Z(mz), X(post.b[2]) + 40, Z(mz) + 4, t('Studs under the ridge beam (K-01)'), 'start'); }
 }
 
-export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', notes = [] } = {}) {
+export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', notes = [], detail = false } = {}) {
   const L = model.layout;
   if (!L?.wallAxes) return '';
   const F = viewFrame(ridge === 'x' ? 'E' : 'N');
-  const c = cutPlace(model, F);
-  const things = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware)];
-  const cuts = things.map((d) => ({ d, poly: cut(d, F, c) })).filter((x) => x.poly.length);
-  const beyond = things.filter((d) => !SKIP(d)).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length && x.near < c).sort((a, b) => a.mid - b.mid);
+  const tie = (L.roofFrame ?? []).find((f) => f.kind === 'rafter_tie');
+  // under a roof with the floor as tie the section goes through a rafter pair (with its collar), not between two
+  const c = tie ? pairPlace(model, F, cutPlace(model, F)) : cutPlace(model, F);
+  if (detail && !tie) return '';
+  // the detail of a rafter pair: the upper storey and the roof only, from just under the floor
+  const zFrom = detail ? zFromOf(L) : -Infinity;
+  const keep = (x) => x.poly.length && Math.max(...x.poly.map((p) => p[1])) > zFrom;
+  // the detail: the walls of the storey below cut off at zFrom (a break line), the collar beside the pair projected
+  const clip = (x) => (detail ? { ...x, poly: clipBelow(x.poly, zFrom) } : x);
+  const things = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware || detail)];
+  const cuts = things.filter((d) => !d.hardware).map((d) => clip({ d, poly: cut(d, F, c) })).filter(keep);
+  // the detail: the nail plates and hangers on the faces of the members in the cut (within 60 mm of it)
+  if (detail) for (const d of things.filter((x) => x.hardware || /^Collar tie/.test(x.name))) { const q = project(d, F); if (q.poly.length && Math.abs(q.mid - c) < (d.hardware ? 60 : 120) && keep(q)) cuts.push({ d, poly: q.poly }); }
+  const beyond = things.filter((d) => !SKIP(d) && !detail).map((d) => ({ d, ...project(d, F) })).filter((x) => keep(x) && x.near < c).sort((a, b) => a.mid - b.mid);
   if (!cuts.length) return '';
   const [x0, z0, x1, z1] = bbox([...cuts, ...beyond].map((x) => x.poly));
   // below the drawing: the ground or the lowest part (a footing under the ground), then the notes
-  const pad = 70, zg = L.groundZ ?? L.zF - GROUND, zb = Math.min(zg, z0), noteW = 0;
-  const W = (x1 - x0) * s + 2 * pad + 90 + noteW, Hh = (z1 - zb) * s + 2 * pad + 40 + notes.length * 14;
-  const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
+  const pad = 70, zg = L.groundZ ?? L.zF - GROUND, zb = detail ? z0 : Math.min(zg, z0), noteW = 0;
+  const padL = tie ? pad + 170 : pad;              // a rafter pair: its labels left of the eaves
+  const W = (x1 - x0) * s + pad + padL + 90 + noteW, Hh = (z1 - zb) * s + 2 * pad + 40 + notes.length * 14 + (detail ? 40 : 0);
+  const X = (x) => padL + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="section" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push('<defs><pattern id="ground" patternUnits="userSpaceOnUse" width="8" height="8"><line x1="0" y1="8" x2="8" y2="0" stroke="#555" stroke-width="0.6"/></pattern></defs>');
-  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Section A–A'))} (${esc(t(ridge === 'x' ? 'seen from the east' : 'seen from the north'))})</text>`);
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(detail ? t('Rafter pair with the floor as tie (sparrpar)') : t('Section A–A'))} (${esc(t(ridge === 'x' ? 'seen from the east' : 'seen from the north'))})</text>`);
   for (const x of beyond) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#f1f1f1" stroke="#b5b5b5" stroke-width="0.3"/>`);
   for (const x of cuts) {
-    const ins = x.d.layer === 'insulation';
-    out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" fill-opacity="${ins ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.3 : 0.7}"/>`);
+    const ins = x.d.layer === 'insulation', hw = x.d.hardware;
+    out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${hw ? '#9aa3ad' : x.d.colour ?? model.cat.colour(x.d.group)}" fill-opacity="${ins ? 0.55 : 1}" stroke="#222" stroke-width="${ins || hw ? 0.3 : 0.7}"/>`);
   }
-  out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
-  out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
+  if (detail) {
+    boltsAt(out, model, F, c, X, Z);
+    out.push(`<line x1="${X(x0) - 20}" y1="${Z(zFrom)}" x2="${X(x1) + 20}" y2="${Z(zFrom)}" stroke="#222" stroke-width="0.6" stroke-dasharray="10 3 2 3"/>`);
+  }
+  if (!detail) {
+    out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
+    out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
+  }
   const ceiling = L.zTop - 41;
-  levels(out, [[L.zF, lv(0)], ...storeyMarks(L, t), ...(L.storeys?.at(-1)?.knee ? [] : [[ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`]]), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
+  levels(out, detail ? [...storeyMarks(L, t), ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])] : [[L.zF, lv(0)], ...storeyMarks(L, t), ...(L.storeys?.at(-1)?.knee ? [] : [[ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`]]), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   roofLabels(out, L, [...cuts, ...beyond], X, Z, t);
+  if (tie) tieLabels(out, L, tie, cuts, X, Z, t, detail);
   notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
-  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}; ${esc(t('beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
+  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}${tie ? `, ${esc(t('through a rafter pair'))}` : ''}; ${esc(t(detail ? 'parts in the cut only; nail plates grey, bolts as circles. Levels in mm above the top of the floor.' : 'beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');
   return out.join('');
+}
+
+/** The level the detail of a rafter pair starts at: 400 mm under the floor of the upper storey. */
+const zFromOf = (L) => (L.floor?.z ?? 0) - 400;
+
+/** A convex polygon cut off below z (the part above it). */
+function clipBelow(poly, z) {
+  if (!poly.length || Math.min(...poly.map((p) => p[1])) >= z) return poly;
+  const out = [];
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length], a = p[1] >= z, b = q[1] >= z;
+    if (a) out.push(p);
+    if (a !== b) { const k = (z - p[1]) / (q[1] - p[1]); out.push([p[0] + (q[0] - p[0]) * k, z]); }
+  });
+  return out.length > 2 ? out : [];
+}
+
+/** The middle of the regular rafter (one with a collar, not a trimmer or a dormer rafter) nearest to c. */
+function pairPlace(model, F, c) {
+  const collars = model.parts.filter((d) => /^Collar tie/.test(d.name)).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
+  const rafters = model.parts.filter((d) => d.name === 'Rafter').map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
+  const single = rafters.filter((r) => !rafters.some((q) => q !== r && Math.abs(q - r) < 60) && (!collars.length || collars.some((k) => Math.abs(k - r) < 60)));
+  const list = single.length ? single : rafters;
+  return list.length ? list.reduce((a, r) => (Math.abs(r - c) < Math.abs(a - c) ? r : a)) : c;
+}
+
+/** Bolts that cross the plane of the cut: a circle at the point where they pass it (the collar bolts). */
+function boltsAt(out, model, F, c, X, Z) {
+  for (const f of model.fixings ?? []) {
+    if (f.kind !== 'bolt' || !f.pos || !f.dir) continue;
+    const dn = f.dir[0] * F.n[0] + f.dir[1] * F.n[1], p0 = f.pos[0] * F.n[0] + f.pos[1] * F.n[1];
+    if (Math.abs(dn) < 0.5) continue;
+    const k = (c - p0) / dn, L = f.L ?? 200;
+    if (k < -10 || k > L + 10) continue;
+    const q = [f.pos[0] + f.dir[0] * k, f.pos[1] + f.dir[1] * k, f.pos[2] + f.dir[2] * k];
+    const x = q[0] * F.r[0] + q[1] * F.r[1];
+    out.push(`<circle cx="${X(x).toFixed(1)}" cy="${Z(q[2]).toFixed(1)}" r="2.6" fill="#fff" stroke="#222" stroke-width="0.8"/>`);
+  }
+}
+
+/**
+ * Names of the members of a rafter pair with the floor as tie: the rafter, the collar with its bolts, the floor
+ * joist as the tie and the nail plates at the heel; with the detail also the span, the pitch and the collar height.
+ */
+function tieLabels(out, L, f, cuts, X, Z, t, detail) {
+  const sec = (x) => String(x).replace('x', ' × '), tv = (k, v) => t(k, v).replace(/\{(\w+)\}/g, (m, n) => (v[n] ?? m));
+  const box = (x) => bbox([x.poly]);
+  const label = (px, pz, tx, tz, text, anchor) => out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(tz - 3).toFixed(1)}" stroke="#333" stroke-width="0.5"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/><text x="${(tx + (anchor === 'end' ? -2 : 2)).toFixed(1)}" y="${tz.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`);
+  const of = (re) => cuts.filter((x) => re.test(x.d.name)).map((x) => ({ x, b: box(x) }));
+  const rafters = of(/^Rafter$/).sort((p, q) => p.b[0] - q.b[0]);
+  const r = rafters[0], r2 = rafters.at(-1);
+  if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing }), 'end'); }
+  const col = of(/^Collar tie/)[0];
+  if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) + 50, Z(col.b[1]) + 30, tv('Collar tie (hanbjälke) {sec}, {n} bolts M12 to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts }), 'start'); }
+  const joist = of(/^(Floor joist|Joist)/).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
+  if (joist) { const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72; label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + 40, Z(joist.b[1]) + (detail ? 70 : 34), t('Floor joist = the tie of the rafter pair (takes the thrust)'), 'start'); }
+  const plate = of(/nail plate/i).sort((p, q) => p.b[0] - q.b[0])[0];
+  if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nail plates on both faces at the heel'), 'end');
+  if (!detail || !r || !r2) return;
+  // the span between the rafter feet and the height of the ridge above the floor, the pitch
+  const zf = L.floor ? L.floor.z + L.floor.depth : r.b[1], ya = Z(zFromOf(L)) + 26;
+  out.push(`<line x1="${X(r.b[0]).toFixed(1)}" y1="${ya}" x2="${X(r2.b[2]).toFixed(1)}" y2="${ya}" stroke="#333" stroke-width="0.6"/><line x1="${X(r.b[0]).toFixed(1)}" y1="${ya - 4}" x2="${X(r.b[0]).toFixed(1)}" y2="${ya + 4}" stroke="#333"/><line x1="${X(r2.b[2]).toFixed(1)}" y1="${ya - 4}" x2="${X(r2.b[2]).toFixed(1)}" y2="${ya + 4}" stroke="#333"/>`);
+  out.push(`<text x="${((X(r.b[0]) + X(r2.b[2])) / 2).toFixed(1)}" y="${ya - 3}" text-anchor="middle" font-size="10">${Math.round(r2.b[2] - r.b[0])}</text>`);
+  // the pitch from the longest edge of the rafter in the cut
+  const edges = r.x.poly.map((p, i) => [p, r.x.poly[(i + 1) % r.x.poly.length]]).sort(([a, b], [c, d]) => Math.hypot(d[0] - c[0], d[1] - c[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]))[0];
+  const pitch = Math.round((Math.atan2(Math.abs(edges[1][1] - edges[0][1]), Math.abs(edges[1][0] - edges[0][0])) * 180) / Math.PI);
+  out.push(`<text x="${(X(r.b[0]) + 70).toFixed(1)}" y="${(Z(r.b[1]) - 30).toFixed(1)}" font-size="10">${esc(tv('pitch {p}°', { p: pitch }))}</text>`);
+  if (f.collar) out.push(`<text x="${X((r.b[0] + r2.b[2]) / 2).toFixed(1)}" y="${(Z(zf + f.collar.ceil) + 14).toFixed(1)}" text-anchor="middle" font-size="10">${esc(tv('ceiling {c} mm above the floor', { c: f.collar.ceil }))}</text>`);
 }

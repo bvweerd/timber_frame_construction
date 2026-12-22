@@ -8,6 +8,7 @@ import { sitePlan, roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps
 import { wallDrawing } from './walldrawing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
+import { dormersOf, dormerDrawing } from './dormerdrawing.js';
 
 export const A3 = { w: 420, h: 297 };
 const AREA = { x: 22, y: 12, w: 386, h: 238 };            // drawing area inside the frame, above the title block
@@ -93,7 +94,12 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     add('A-03', 'Section A–A', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
+    if (P.building.roof.structure === 'rafter_tie') add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
     for (const T of M.layout?.trusses ?? []) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
+    for (const D of dormersOf(M)) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Dormer (takkupa)', [
+      [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],
+      [dormerDrawing(M, D, t, { cut: true }), [20, 25, 50], grid(2, 1)[1]],
+    ]);
     if (M.layout?.floor) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Floor framing plan, upper storey', [[roofFramingPlan(M, t, { floor: 'storey' }), [50, 100, 200], full[0]]]);
     if (M.layout?.stairs) add(`K-0${list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1}`, 'Stair', [
       [stairSide(M.layout.stairs, M.layout.floor, t), [20, 25, 50], { x: AREA.x, y: AREA.y, w: 262, h: AREA.h }],

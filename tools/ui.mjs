@@ -212,11 +212,16 @@ try {
     const before = await page.textContent('#status');
     if (!(await page.$('select[data-path="building.storeys.0.stairs.shape"]'))) errors.push('stairs: no choice of the shape');
     else {
+      // the template has a quarter landing: its turn and landing show; a straight flight changes the model, and back
+      if (!(await page.$('select[data-path="building.storeys.0.stairs.turn"]')) || !(await page.$('select[data-path="building.storeys.0.stairs.landing"]'))) errors.push('stairs: no choice of the turn and the landing');
+      if (!/0 error/.test(before) || !/0 warning/.test(before)) errors.push(`stairs: the two-storey template with its quarter landing is not clean (${before})`);
+      await page.selectOption('select[data-path="building.storeys.0.stairs.shape"]', 'straight');
+      await page.waitForTimeout(800);
+      const straight = await page.textContent('#status');
       await page.selectOption('select[data-path="building.storeys.0.stairs.shape"]', 'quarter');
       await page.waitForTimeout(800);
       const st = await page.textContent('#status');
-      if (st === before || !/0 error/.test(st) || !/0 warning/.test(st)) errors.push(`stairs: the quarter landing did not change the model cleanly (${before} → ${st})`);
-      if (!(await page.$('select[data-path="building.storeys.0.stairs.turn"]')) || !(await page.$('select[data-path="building.storeys.0.stairs.landing"]'))) errors.push('stairs: no choice of the turn and the landing');
+      if (straight === before || st !== before) errors.push(`stairs: switching to a straight flight and back does not change the model and restore it (${before} → ${straight} → ${st})`);
       await page.screenshot({ path: path.join(out, 'app-stairs-quarter.png') });
       console.log(`ui: quarter landing on the two-storey house: ${before} → ${st}`);
     }

@@ -92,6 +92,27 @@ house:
     max_hole_ratio: 0.33            # a hole up to a third of the width it is drilled across, else a notch (practice)
     source: "practice (Elsäkerhetsverket / Svensk Byggtjänst handbooks, Svenskt Trä: håltagning i reglar); verify"
     verify: true
+  # The plan as a home (generate/house/rooms.js): warnings only, the user decides. A bedroom for one bed of
+  # 0.9 × 2.0 with a free strip beside it and in front of a wardrobe: about 7 m² and 2.4 m inside the walls (practice
+  # after the furnishing dimensions of SS 91 42 21:2006, which BBR 3:22 points to for möblerbarhet; Boverket sets no
+  # minimum area per room). Under a sloping ceiling only the floor with at least 1.9 m to the ceiling counts, as a
+  # room is measured under a roof (SS 21054, area and volume of buildings). Daylight in rooms where people stay more than
+  # for a moment: BBR 6:322 (a glazed door of at least 1.2 m counts as a window). The stair in the hall or on a
+  # landing, a heat pump in a laundry or technical room: practice.
+  rooms:
+    bedroom_min_m2: 7
+    bedroom_min_width_mm: 2400
+    usable_height_mm: 1900
+    daylight_types: [bedroom, living, kitchen, dining, office]
+    glazed_door_min_mm: 1200
+    door_types: [bedroom, bathroom, bathroom_laundry, wc, office, laundry]
+    stairs_types: [hall, entrance]
+    heat_pump_heating: [exhaust_air_heat_pump, ground_source_heat_pump, air_water_heat_pump]
+    heat_pump_types: [laundry, bathroom_laundry, technical, storage, garage]
+    edge_tolerance_mm: 250
+    source_short: "practice after SS 91 42 21"
+    source: "Boverket BBR 3:22 and 6:322 (2026-12-22, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/boverkets-byggregler/bostadsutformning/); SS 91 42 21:2006 (furnishing dimensions, not read: values are practice); SS 21054 (1.9 m under a sloping ceiling); practice"
+    verify: true
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
   source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus); crawl space: Weber/Leca grundläggningsanvisning, Svenskt Trä Träguiden (bjälklag), Fuktcentrum LTH (krypgrund)"
   verify: true

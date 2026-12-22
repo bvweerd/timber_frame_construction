@@ -50,12 +50,12 @@ for (const sk of [2.0, 2.5, 3.0]) {
     for (const [name, f] of [
       ['without the dormer', (x, U) => { U.dormers = []; }],
       ['without collars', (x) => { x.building.roof.collar = false; }],
-      ['on the other eaves', (x, U) => { U.dormers[0] = { ...U.dormers[0], wall: 'north2', centre: 2850 }; }],
+      ['on the other eaves', (x, U) => { U.dormers[0] = { ...U.dormers[0], wall: 'north2', centre: 3850 }; }],
     ]) for (const m of dormer(f).messages) if (m.type === 'error') fails.push(`dormer ${name}: [${m.type}] ${m.text}`);
     for (const [name, f] of [
       ['too high for the roof', (x, U) => { U.dormers[0].window.height = 1500; }],
-      ['through the stairs opening', (x, U) => { U.dormers[0] = { ...U.dormers[0], centre: 300 }; }],
-      ['against a gable', (x, U) => { U.dormers[0] = { ...U.dormers[0], centre: -3900 }; }],
+      ['through the stairs opening', (x, U) => { U.dormers[0] = { ...U.dormers[0], centre: 0 }; }],
+      ['against a gable', (x, U) => { U.dormers[0] = { ...U.dormers[0], centre: -4300 }; }],
     ]) if (!dormer(f).messages.some((m) => m.type === 'error' && m.code === 'roof.dormer')) fails.push(`dormer ${name}: not reported`);
   }
 }
@@ -98,12 +98,14 @@ for (const sk of [1.0, 2.0]) {
 {
   const p = project.storeyAndHalf(); p.building.roof.purlins = 1;
   const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
-  if (!m || !/in line with walls j1 under \(-1800, \d+\) and j3 under \(2400, \d+\)/.test(m.text)) fails.push(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
+  if (!m || !/in line with wall j1 under \(-2450, \d+\)/.test(m.text)) fails.push(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
 }
 // the stair built on site (stairs.js): rise, going and step rule within the rules, headroom, the parts, no bought
 // stair; a bought stair is an item and no parts; a top end chosen by the user is kept and warned about, never moved
 {
-  const T = rules.framing.house.storey.stairs, r = run(project.twoStorey(), cat, rules).model, S = r.layout.stairs;
+  // the straight flight is tested in the living room of the two-storey house (the template has a quarter landing in the hall)
+  const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; return p; };
+  const T = rules.framing.house.storey.stairs, r = run(straight(), cat, rules).model, S = r.layout.stairs;
   if (!S) fails.push('stairs: the two-storey house has no stair built on site');
   else {
     if (S.rise < T.rise_mm[0] - 1e-6 || S.rise > T.rise_mm[1] + 1e-6 || S.going < T.going_min_mm || S.step < T.step_length_mm[0] - 1e-6 || S.step > T.step_length_mm[1] + 1e-6) fails.push(`stairs: rise ${S.rise} / going ${S.going} / step ${S.step} outside the rules`);
@@ -113,7 +115,7 @@ for (const sk of [1.0, 2.0]) {
     if (n('Stair stringer (vangstycke)') !== 2 || n('Stair tread (plansteg)') !== S.n - 1 || S.stringer.kind !== 'glulam' || !S.housing || r.items.some((x) => x.id === 'threaded_rod_m10')) fails.push('stairs: not 2 housed limträ stringers with n − 1 treads and tie rods');
     if (r.items.some((x) => x.id === 'stair_straight')) fails.push('stairs: a bought stair next to the one built on site');
   }
-  const g = project.twoStorey(); g.building.stairs = 'cut';
+  const g = straight(); g.building.stairs = 'cut';
   const rg = run(g, cat, rules).model;
   if (rg.layout.stairs?.stringer.kind !== 'solid' || !rg.parts.some((d) => d.name === 'Stair wall stud') || rg.messages.some((m) => m.type === 'error')) fails.push('stairs: the cut stringers on stud walls are not built cleanly');
   for (const turn of ['auto', 'left', 'right']) {   // the quarter landing: a frame, two flights, the risers add up, no errors
@@ -125,9 +127,26 @@ for (const sk of [1.0, 2.0]) {
   const p = project.twoStorey(); p.building.stairs = 'bought';
   const rb = run(p, cat, rules).model;
   if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fails.push('stairs: a bought stair is not an item only');
-  const q = project.twoStorey(); q.building.storeys[0].stairs.top = 'x1';
+  const q = straight(); q.building.storeys[0].stairs.top = 'x0';
   const rq = run(q, cat, rules).model;
-  if (rq.layout.stairs?.top !== 'x1' || !rq.messages.some((m) => m.code === 'storey.stairs' && m.type === 'warning')) fails.push('stairs: the top end chosen by the user is not kept with a warning');
+  if (rq.layout.stairs?.top !== 'x0' || !rq.messages.some((m) => m.code === 'storey.stairs' && m.type === 'warning')) fails.push('stairs: the top end chosen by the user is not kept with a warning');
+}
+// the plan as a home (rooms.js): every template is clean; a stair in the living room, a narrow bedroom, a bedroom
+// without a window or a door and a heat pump without a laundry are each reported
+{
+  const codes = (f) => { const p = project.twoStorey(); f(p, p.building.storeys[0]); return run(p, cat, rules).model.messages.filter((m) => /^rooms\./.test(m.code)).map((m) => m.code); };
+  const cases = [
+    ['a stair in the living room', 'rooms.stairs', (p, U) => { U.stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; }],
+    ['a narrow bedroom', 'rooms.width', (p, U) => { const j = U.walls.find((w) => w.id === 'j1'); j.a = [-3500, -3600]; j.b = [-3500, 3600]; for (const r of U.rooms) r.poly = r.poly.map(([x, y]) => [x === -2450 ? -3500 : x, y]); }],
+    ['a bedroom without a window', 'rooms.daylight', (p, U) => { U.openings = U.openings.filter((o) => o.id !== 'w15'); }],
+    ['a bedroom without a door', 'rooms.door', (p, U) => { U.openings = U.openings.filter((o) => o.id !== 'd15'); }],
+    ['a heat pump without a laundry', 'rooms.heatPump', (p) => { p.building.rooms.find((r) => r.type === 'laundry').type = 'storage_room'; }],
+  ];
+  for (const [name, code, f] of cases) if (!codes(f).includes(code)) fails.push(`rooms: ${name} is not reported (${code})`);
+  for (const t of ['referenceHouse', 'attefallshus', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie']) {
+    const m = run(project[t](), cat, rules).model.messages.filter((x) => /^rooms\./.test(x.code));
+    if (m.length) fails.push(`rooms: the ${t} template is not clean: ${m[0].text}`);
+  }
 }
 // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
 // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept

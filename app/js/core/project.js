@@ -148,7 +148,7 @@ export function referenceHouse() {
       rooms: [
         { id: 'r1', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, -Y], [-2000, -Y], [-2000, 0], [-X, 0]] },
         { id: 'r2', name: 'Hall', type: 'hall', poly: [[-2000, -Y], [0, -Y], [0, 0], [-2000, 0]] },
-        { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[0, -Y], [2000, -Y], [2000, 0], [0, 0]] },
+        { id: 'r3', name: 'Bathroom and laundry', type: 'bathroom_laundry', poly: [[0, -Y], [2000, -Y], [2000, 0], [0, 0]] },
         { id: 'r4', name: 'Bedroom 2', type: 'bedroom', poly: [[2000, -Y], [X, -Y], [X, 0], [2000, 0]] },
         { id: 'r5', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
       ],
@@ -166,31 +166,34 @@ const opening = (id, wall, kind, centre, width, height, extra = {}) => ({ id, wa
 
 /**
  * An attefallshus to live in (docs/variants.md): 5.9 × 4.8 m outside the framing, 29.6 m² outside the walls
- * (byggnadsarea ≤ 30 m²), ridge ≤ 4.0 m above the ground; living and kitchen, a bedroom and a bathroom; heated.
+ * (byggnadsarea ≤ 30 m²), ridge ≤ 4.0 m above the ground; living and kitchen, a bedroom of 7 m² inside the walls
+ * and a shower room; heated with direct electric heating (no room for a heat pump in 30 m²).
  * @returns {HouseProject}
  */
 export function attefallshus() {
   const p = referenceHouse(), X = 2950, Y = 2400, int = (id, a, b) => ({ id, a, b, exterior: false });
   p.name = 'Attefallshus (30 m², to live in)';
   p.settings.buildingType = 'attefall';
+  p.site.heating = 'direct_electric';
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
     roof: { ...p.building.roof, pitch: 20, overhang: 400 },
-    walls: [...box(X, Y), int('i1', [850, -Y], [850, Y]), int('i2', [850, 0], [X, 0])],
+    walls: [...box(X, Y), int('i1', [200, -Y], [200, Y]), int('i2', [200, -850], [X, -850])],
     openings: [
-      opening('d1', 'south', 'door', -1500, 1000, 2100),
-      opening('w1', 'south', 'window', -150, 1200, 1300),
-      opening('w2', 'south', 'window', 1900, 600, 600, { sill: 1500 }),       // bathroom
+      opening('d1', 'south', 'door', -2000, 1000, 2100),
+      opening('w1', 'south', 'window', -550, 1000, 1300),
+      opening('w2', 'south', 'window', 1600, 600, 600, { sill: 1500 }),       // shower room
       opening('w3', 'west', 'window', 0, 1600, 1300),
       opening('w4', 'north', 'window', 1500, 1200, 1100),                    // kitchen (x = −1500)
-      opening('w5', 'north', 'window', -1900, 1000, 1300),                   // bedroom (x = 1900)
-      opening('d2', 'i1', 'door', -1100, 1000, 2100),                        // bathroom
-      opening('d3', 'i1', 'door', 1100, 1000, 2100),                         // bedroom
+      opening('w5', 'north', 'window', -1600, 1000, 1300),                   // bedroom (x = 1600)
+      opening('w6', 'east', 'window', 800, 1000, 1300),                      // bedroom (y = 800)
+      opening('d2', 'i1', 'door', -1625, 800, 2100),                         // shower room (y = −1625)
+      opening('d3', 'i1', 'door', 0, 900, 2100),                             // bedroom
     ],
     rooms: [
-      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [850, -Y], [850, Y], [-X, Y]] },
-      { id: 'r2', name: 'Bathroom', type: 'bathroom', poly: [[850, -Y], [X, -Y], [X, 0], [850, 0]] },
-      { id: 'r3', name: 'Bedroom', type: 'bedroom', poly: [[850, 0], [X, 0], [X, Y], [850, Y]] },
+      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [200, -Y], [200, Y], [-X, Y]] },
+      { id: 'r2', name: 'Shower room', type: 'bathroom', poly: [[200, -Y], [X, -Y], [X, -850], [200, -850]] },
+      { id: 'r3', name: 'Bedroom', type: 'bedroom', poly: [[200, -850], [X, -850], [X, Y], [200, Y]] },
     ],
   });
   return p;
@@ -251,100 +254,108 @@ export function extension() {
 }
 
 /**
- * A two-storey house (2-plan) of 9.6 × 7.2 m: on the ground storey the living room and kitchen across the back, a
- * bedroom, the hall with the stair and a bathroom at the front; upstairs three bedrooms, a bathroom and a landing. The
- * intermediate floor spans from the front and back walls to the load-bearing interior wall i1 (interior 95) in the
- * middle; the stairs opening lies in the front half of the floor (docs/variants.md).
+ * A two-storey house (2-plan) of 11.4 × 7.2 m. Ground storey: the hall with the stair, an office, a bathroom (WC and
+ * shower) and a laundry with the heat pump (tvätt/teknik) at the front; the living room and kitchen across the back,
+ * without the stair. Upstairs four bedrooms of 11–12 m², a bathroom over the bathroom and laundry below, and a
+ * landing with a window over the stair. Columns of 3.3 + 4.8 + 3.3 m: the core holds a quarter-landing stair with a low landing (± 4 m)
+ * and the room to step off at the top (700 mm), the bedrooms on both sides stay 3.3 m wide. The intermediate floor
+ * spans from the front and back walls to the load-bearing interior wall i1 (interior 95) in the middle; the stairs
+ * opening lies in the hall along i1 (docs/variants.md).
  * @returns {HouseProject}
  */
 export function twoStorey() {
-  const p = referenceHouse(), X = 4800, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
-  const up = (id) => `${id}2`;
-  p.name = 'Two-storey house (2 × 69 m²)';
+  const p = referenceHouse(), X = 5700, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  const up = (id) => `${id}2`, W = -2450, E = 2450;   // the hall/landing core between x = W and x = E
+  p.name = 'Two-storey house (2 × 82 m²)';
   Object.assign(p.building, {
     wallHeight: 2500,
-    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [-1800, -Y], [-1800, 0]), int('i3', [2400, -Y], [2400, 0])],
+    walls: [...box(X, Y), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }), int('i2', [W, -Y], [W, 0]), int('i3', [E, -Y], [E, 0]), int('i4', [E, -1500], [X, -1500]), int('i5', [E, Y], [E, 1200])],   // i5: the end of the kitchen, a closed wall along y for the racking
     openings: [
-      opening('d1', 'south', 'door', -500, 1000, 2100),                        // front door into the hall
-      opening('w1', 'south', 'window', -3300, 1200, 1300),                     // bedroom 1
-      opening('w2', 'south', 'window', 3600, 600, 600, { sill: 1500 }),        // bathroom
-      opening('d2', 'north', 'door', 2400, 2400, 2100),                        // patio door (x = −2400)
-      opening('w3', 'north', 'window', -3000, 1600, 1100),                     // kitchen (x = 3000)
-      opening('w4', 'east', 'window', 1800, 1200, 1300),                       // kitchen
-      opening('w5', 'west', 'window', -1800, 1200, 1300),                      // living (y = 1800)
-      opening('d3', 'i1', 'door', -1100, 900, 2100),                           // hall → living
-      opening('d4', 'i2', 'door', -800, 900, 2100),                            // bedroom 1
-      opening('d5', 'i3', 'door', -800, 900, 2100),                            // bathroom
+      opening('d1', 'south', 'door', 300, 1000, 2100),                         // front door into the hall
+      opening('w1', 'south', 'window', -4050, 1200, 1300),                     // office
+      opening('w2', 'south', 'window', 4050, 600, 600, { sill: 1500 }),        // bathroom
+            opening('d2', 'north', 'door', 2700, 2400, 2100),                        // patio door from the living room (x = −2700)
+      opening('w4', 'north', 'window', -4050, 1600, 1100),                     // kitchen (x = 4050)
+      opening('w5', 'west', 'window', -1800, 1000, 1300),                      // living (y = 1800)
+      opening('d3', 'i1', 'door', 1700, 800, 2100),                            // hall → living, beside the top of the flight
+      opening('d4', 'i2', 'door', -950, 900, 2100),                            // office (y = −2750)
+      opening('d5', 'i3', 'door', -800, 900, 2100),                            // bathroom (y = −2600)
+      opening('d6', 'i3', 'door', 1050, 800, 2100),                            // laundry (y = −750)
     ],
     rooms: [
-      { id: 'r1', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, 0], [-X, 0]] },
-      { id: 'r2', name: 'Hall', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, 0], [-1800, 0]] },
-      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
+      { id: 'r1', name: 'Office', type: 'office', poly: [[-X, -Y], [W, -Y], [W, 0], [-X, 0]] },
+      { id: 'r2', name: 'Hall', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 0], [W, 0]] },
+      { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1500], [E, -1500]] },
+      { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1500], [X, -1500], [X, 0], [E, 0]] },
       { id: 'r4', name: 'Living and kitchen', type: 'living', poly: [[-X, 0], [X, 0], [X, Y], [-X, Y]] },
     ],
     storeys: [{
       id: 'upper', wallHeight: 2400,
-      walls: [...box(X, Y).map((w) => ({ ...w, id: up(w.id) })), int('j1', [-1800, -Y], [-1800, Y]), int('j2', [-X, 0], [-1800, 0]), int('j3', [2400, -Y], [2400, Y]), int('j4', [2400, 0], [X, 0])],
+      walls: [...box(X, Y).map((w) => ({ ...w, id: up(w.id) })), int('j1', [W, -Y], [W, Y]), int('j2', [-X, -500], [W, -500]), int('j3', [E, -Y], [E, Y]), int('j4', [E, -500], [X, -500]), int('j5', [W, 800], [E, 800])],
       openings: [
-        opening('w11', 'south2', 'window', -3300, 1200, 1300),                 // bedroom 2
-        opening('w12', 'south2', 'window', 300, 1000, 1200),                   // landing
-        opening('w13', 'south2', 'window', 3600, 600, 600, { sill: 1500 }),    // bathroom
-        opening('w14', 'north2', 'window', 3300, 1200, 1300),                  // bedroom 3 (x = −3300)
-        opening('w15', 'north2', 'window', -300, 1000, 1200),                  // landing
-        opening('w16', 'north2', 'window', -3600, 1200, 1300),                 // bedroom 4 (x = 3600)
-        opening('w17', 'east2', 'window', 1800, 1000, 1300),                   // bedroom 4
-        opening('w18', 'west2', 'window', -1800, 1000, 1300),                  // bedroom 3 (y = 1800)
-        opening('w19', 'west2', 'window', 1800, 1000, 1300),                   // bedroom 2 (y = −1800)
-        opening('d11', 'j1', 'door', -2600, 900, 2100),                        // bedroom 2
-        opening('d12', 'j1', 'door', 2600, 900, 2100),                         // bedroom 3
-        opening('d13', 'j3', 'door', -2600, 900, 2100),                        // bathroom
-        opening('d14', 'j3', 'door', 2600, 900, 2100),                         // bedroom 4
+        opening('w11', 'south2', 'window', -4050, 1200, 1300),                 // bedroom 2
+        opening('w12', 'south2', 'window', 0, 1200, 1300),                    // landing
+        opening('w13', 'south2', 'window', 4050, 600, 600, { sill: 1500 }),    // bathroom
+        opening('w14', 'north2', 'window', 4050, 1200, 1300),                  // bedroom 3 (x = −3700)
+        opening('w15', 'north2', 'window', 0, 1200, 1300),                     // bedroom 4
+        opening('w16', 'north2', 'window', -4050, 1200, 1300),                 // bedroom 5 (x = 3750)
+        opening('w17', 'west2', 'window', -1800, 1000, 1300),                  // bedroom 3 (y = 1800)
+        opening('w18', 'west2', 'window', 1800, 1000, 1300),                   // bedroom 2 (y = −1800)
+        opening('w19', 'east2', 'window', 1800, 1000, 1300),                   // bedroom 5
+        opening('d11', 'j1', 'door', -2300, 900, 2100),                        // bedroom 2, from the landing
+        opening('d12', 'j1', 'door', 150, 900, 2100),                          // bedroom 3, beside the opening
+        opening('d13', 'j3', 'door', -2300, 900, 2100),                        // bathroom
+        opening('d14', 'j3', 'door', 150, 900, 2100),                          // bedroom 5, where the stair arrives
+        opening('d15', 'j5', 'door', -50, 900, 2100),                          // bedroom 4 (x = 0)
       ],
       rooms: [
-        { id: 'r11', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, 0], [-X, 0]] },
-        { id: 'r12', name: 'Bedroom 3', type: 'bedroom', poly: [[-X, 0], [-1800, 0], [-1800, Y], [-X, Y]] },
-        { id: 'r13', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },
-        { id: 'r14', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
-        { id: 'r15', name: 'Bedroom 4', type: 'bedroom', poly: [[2400, 0], [X, 0], [X, Y], [2400, Y]] },
+        { id: 'r11', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, -500], [-X, -500]] },
+        { id: 'r12', name: 'Bedroom 3', type: 'bedroom', poly: [[-X, -500], [W, -500], [W, Y], [-X, Y]] },
+        { id: 'r13', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 800], [W, 800]] },
+        { id: 'r16', name: 'Bedroom 4', type: 'bedroom', poly: [[W, 800], [E, 800], [E, Y], [W, Y]] },
+        { id: 'r14', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -500], [E, -500]] },
+        { id: 'r15', name: 'Bedroom 5', type: 'bedroom', poly: [[E, -500], [X, -500], [X, Y], [E, Y]] },
       ],
-      // a straight stair along x in the living room, along the middle wall: it arrives upstairs at the west end of the
-      // opening (x = −1030, 700 mm before wall j1) and runs down eastwards to x = 2470; the door d3 from the hall opens
-      // under the top of the flight (about 2.4 m clear there) – stairs.js
-      stairs: { x0: -1030, y0: 400, x1: 2140, y1: 1500 },
+      // a quarter-landing stair in the hall along the middle wall: it arrives upstairs at the east end of the opening,
+      // 740 mm before wall j3 on the landing, where the doors of the bathroom and bedroom 5 are; the landing and the
+      // short lower flight at the west end of the hall, turning towards the front door – stairs.js, stairquarter.js
+      stairs: { x0: -1350, y0: -1450, x1: 1710, y1: -400, shape: 'quarter', top: 'x1' },
     }],
   });
   return p;
 }
 
 /**
- * A storey and a half (1½-plan) of 9.6 × 7.2 m: the ground storey of the two-storey house, upstairs knee walls of
- * 1200 mm under a 38° roof of rafters on a glulam ridge beam (a sloping ceiling); two bedrooms at the gables with
- * windows in the gables, a bathroom and the landing. The interior walls upstairs run up to the sloping ceiling.
+ * A storey and a half (1½-plan) of 11.4 × 7.2 m: the ground storey of the two-storey house, upstairs knee walls of
+ * 1200 mm under a 38° roof of rafters on a glulam ridge beam (a sloping ceiling); two bedrooms of 3.3 m at the
+ * gables with windows in the gables, a bathroom behind the landing and the landing over the stair. The interior walls
+ * upstairs run up to the sloping ceiling.
  * @returns {HouseProject}
  */
 export function storeyAndHalf() {
-  const p = twoStorey(), X = 4800, Y = 3600, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
-  p.name = 'Storey and a half (1½-plan, 69 + 69 m²)';
+  const p = twoStorey(), X = 5700, Y = 3600, W = -2450, E = 2450, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  p.name = 'Storey and a half (1½-plan, 82 + 82 m²)';
   p.building.roof = { ...p.building.roof, pitch: 38, overhang: 400, structure: 'ridge_beam' };
+  const stairs = p.building.storeys[0].stairs;
   p.building.storeys = [{
     id: 'upper', wallHeight: 1200,
-    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [-1800, -Y], [-1800, Y], { buildUp: 'interior_95' }), int('j3', [2400, Y], [2400, -Y], { buildUp: 'interior_95' }), int('j4', [2400, 0], [X, 0])],   // j3 from the back: its doors open into the rooms, clear of the stairs opening
+    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [W, -Y], [W, Y], { buildUp: 'interior_95' }), int('j3', [E, Y], [E, -Y], { buildUp: 'interior_95' }), int('j5', [W, 900], [E, 900])],   // j3 from the back
     openings: [
       opening('w21', 'west2', 'window', -1400, 900, 1100, { gable: true }),    // bedroom 2 (y = 1400)
       opening('w22', 'west2', 'window', 1400, 900, 1100, { gable: true }),     // bedroom 2 (y = −1400)
-      opening('w23', 'east2', 'window', 1300, 900, 1000, { gable: true }),     // bedroom 3 (y = 1300)
-      opening('w24', 'east2', 'window', -1300, 600, 600, { gable: true }),     // bathroom (y = −1300)
-      opening('d21', 'j1', 'door', 1500, 900, 2000),                           // bedroom 2
-      opening('d22', 'j3', 'door', -1500, 900, 2000),                          // bedroom 3 (y = 1500; j3 runs from the back)
-      opening('d23', 'j3', 'door', 1500, 900, 2000),                           // bathroom (y = −1500)
+      opening('w23', 'east2', 'window', 1300, 900, 1100, { gable: true }),     // bedroom 3
+      opening('w24', 'east2', 'window', -1300, 900, 1100, { gable: true }),    // bedroom 3
+      opening('d21', 'j1', 'door', -850, 900, 2000),                           // bedroom 2, from the landing beside the stair; clear of the ridge-beam post
+      opening('d22', 'j3', 'door', 850, 900, 2000),                            // bedroom 3 (y = −850; j3 runs from the back), where the stair arrives
+      opening('d23', 'j5', 'door', -50, 900, 2000),                            // bathroom (x = 0)
     ],
     rooms: [
-      { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, Y], [-X, Y]] },
-      { id: 'r22', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },
-      { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[2400, -Y], [X, -Y], [X, 0], [2400, 0]] },
-      { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[2400, 0], [X, 0], [X, Y], [2400, Y]] },
+      { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, Y], [-X, Y]] },
+      { id: 'r22', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 900], [W, 900]] },
+      { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[W, 900], [E, 900], [E, Y], [W, Y]] },
+      { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[E, -Y], [X, -Y], [X, Y], [E, Y]] },
     ],
-    stairs: { x0: -1030, y0: 400, x1: 2140, y1: 1500 },
+    stairs,
   }];
   return p;
 }
@@ -360,10 +371,12 @@ export function storeyAndHalfPurlins() {
   const p = storeyAndHalf();
   p.name = 'Storey and a half with purlins (åsar, 1½-plan)';
   p.building.roof = { ...p.building.roof, purlins: 1 };
-  p.building.walls.push(
-    { id: 'i4', a: [-1800, 3000], b: [-1800, 1700], exterior: false },     // under wall j1 upstairs
-    { id: 'i5', a: [2400, 3000], b: [2400, 1700], exterior: false },       // under wall j3 upstairs
-  );
+  p.building.roof = { ...p.building.roof, pitch: 40, rafter: '45x170' };   // headroom under the purlins; 170 rafters keep the sloping ceiling insulated enough for 11.4 m (BBR 9:2)
+  p.building.walls.push({ id: 'i6', a: [-2450, 3000], b: [-2450, 1700], exterior: false });   // a pantry wall under wall j1 upstairs; the kitchen wall i5 is under j3
+  // the purlin posts stand on the hall walls: the office is entered from the living room, clear of them
+  p.building.openings = p.building.openings.map((o) => (o.id === 'd4' ? { ...o, wall: 'i1', centre: -4050 } : o));
+  // the bathroom door 100 mm towards the hall: the heavier header for sk 3 then still fits beside the post
+  p.building.openings = p.building.openings.map((o) => (o.id === 'd5' ? { ...o, centre: -700 } : o));
   return p;
 }
 
@@ -371,29 +384,26 @@ export function storeyAndHalfPurlins() {
  * A storey and a half with rafters on the floor (*sparrtak med bjälklaget som dragband*, docs/variants.md): the
  * rafter feet stand on the floor joists of the upper storey, which take their thrust as ties – no ridge beam, no
  * posts. Knee walls 1200 inside the eaves, 40° (the rafters from the eaves to the ridge in one stock length), two
- * bedrooms in the gables and the landing between them; the doors near the middle, where the ceiling is high enough.
+ * bedrooms in the gables, the bathroom behind the landing; the doors near the middle, where the ceiling is high
+ * enough. A front dormer over bedroom 2 gives it a window to the south.
  * @returns {HouseProject}
  */
 export function storeyAndHalfTie() {
-  const p = storeyAndHalf(), X = 4800, Y = 3600, U = p.building.storeys[0];
+  const p = storeyAndHalf(), U = p.building.storeys[0];
   p.name = 'Storey and a half, rafters on the floor (sparrtak, 1½-plan)';
   p.building.roof = { ...p.building.roof, pitch: 40, overhang: 350, structure: 'rafter_tie', collar: true };   // collar ties under a flat ceiling (hanbjälkar)
-  U.walls = U.walls.filter((w) => w.id !== 'j4').map((w) => (w.buildUp === 'interior_95' ? (({ buildUp: _b, ...rest }) => rest)(w) : w));
+  U.walls = U.walls.map((w) => (w.buildUp === 'interior_95' ? (({ buildUp: _b, ...rest }) => rest)(w) : w));
   U.openings = [
     opening('w21', 'west2', 'window', -800, 900, 1100),      // bedroom 2, gable windows
     opening('w22', 'west2', 'window', 800, 900, 1100),
     opening('w23', 'east2', 'window', -800, 900, 1100),      // bedroom 3
     opening('w24', 'east2', 'window', 800, 900, 1100),
-    opening('d21', 'j1', 'door', 300, 900, 2000),             // bedroom 2
-    opening('d22', 'j3', 'door', 300, 900, 2000),             // bedroom 3
+    opening('d21', 'j1', 'door', 250, 900, 2000),             // bedroom 2, near the ridge where the ceiling is high
+    opening('d22', 'j3', 'door', -250, 900, 2000),            // bedroom 3
+    opening('d23', 'j5', 'door', -50, 900, 2000),             // bathroom
   ];
   // a front dormer with a shed roof over bedroom 2 (takkupa): width centre to centre of the cheeks, the window in its front
-  U.dormers = [{ id: 'k1', wall: 'south2', centre: -2850, width: 1800, window: { width: 1200, height: 1000, sill: 800 } }];
-  U.rooms = [
-    { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [-1800, -Y], [-1800, Y], [-X, Y]] },
-    { id: 'r22', name: 'Landing', type: 'hall', poly: [[-1800, -Y], [2400, -Y], [2400, Y], [-1800, Y]] },
-    { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[2400, -Y], [X, -Y], [X, Y], [2400, Y]] },
-  ];
+  U.dormers = [{ id: 'k1', wall: 'south2', centre: -3850, width: 1800, window: { width: 1200, height: 1000, sill: 800 } }];
   return p;
 }
 

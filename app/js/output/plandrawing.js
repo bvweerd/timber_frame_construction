@@ -36,7 +36,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   const roof = L.roofOutline;
   const x0 = Math.min(...xs, roof?.[0] ?? Infinity), x1 = Math.max(...xs, roof?.[2] ?? -Infinity);
   const y0 = Math.min(...ys, roof?.[1] ?? Infinity), y1 = Math.max(...ys, roof?.[3] ?? -Infinity);
-  const pad = 110, s = (width - 2 * pad) / (x1 - x0);
+  const pad = 80, s = (width - 2 * pad) / (x1 - x0);
   // plan seen from above: x to the right, y up (front wall at the bottom of the sheet)
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + (y1 - y) * s;
   const P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
