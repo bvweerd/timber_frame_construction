@@ -4,6 +4,8 @@
 #   *_town       the zone of the central town
 #   *_zones      lowest and highest zone in the municipality (slivers under 1 % left out of the lowest)
 #   fgeo         geographic adjustment factor (BFS 2026:9 bilaga 3 tabell 1)
+#   dvut         design winter outdoor temperature over one day, 1991–2020 (°C), of the central town or, where the list has
+#                none, the nearest place in it (SMHI for Boverket, dvut_1991_2020.csv of boverket.se, read 2026-12-22)
 # Made from Boverket's own zone layers, cut with its municipality borders (generalised to 100 m). The map printed in
 # the regulation decides (figur 4:2 and 4:3; snow up to 1500 m above the sea): look up the plot on
 # https://gis2.boverket.se/portal/apps/experiencebuilder/experience/?id=dc80c2fd96814c5aac3efd6ff7a8bc69
@@ -14,293 +16,293 @@ verify: true
 aliases: {Visby: Gotland}
 
 municipalities:
-  - {name: Ale, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Alingsås, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 1.0}
-  - {name: Alvesta, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Aneby, sk: 2.0, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Arboga, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Arjeplog, sk: 5.5, vb: 25, sk_zones: [3.5, 5.5], vb_zones: [22, 26], sk_town: 3.5, vb_town: 22, fgeo: 1.7}
-  - {name: Arvidsjaur, sk: 4.0, vb: 22, sk_zones: [3.0, 4.0], vb_zones: [22, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.6}
-  - {name: Arvika, sk: 3.0, vb: 22, sk_zones: [2.0, 3.5], vb_zones: [20, 22], sk_town: 2.0, vb_town: 21, fgeo: 1.1}
-  - {name: Askersund, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Avesta, sk: 2.5, vb: 21, sk_zones: [2.0, 2.5], vb_zones: [21, 21], sk_town: 2.0, vb_town: 21, fgeo: 1.1}
-  - {name: Bengtsfors, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [22, 24], sk_town: 2.5, vb_town: 23, fgeo: 1.0}
-  - {name: Berg, sk: 5.5, vb: 26, sk_zones: [2.5, 5.5], vb_zones: [23, 26], sk_town: 3.0, vb_town: 24, fgeo: 1.4}
-  - {name: Bjurholm, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [21, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.4}
-  - {name: Bjuv, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Boden, sk: 3.5, vb: 22, sk_zones: [3.0, 4.0], vb_zones: [21, 22], sk_town: 3.0, vb_town: 22, fgeo: 1.6}
-  - {name: Bollebygd, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 1.0}
-  - {name: Bollnäs, sk: 3.5, vb: 23, sk_zones: [2.5, 3.5], vb_zones: [22, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Borgholm, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.8}
-  - {name: Borlänge, sk: 3.0, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Borås, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Botkyrka, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0}
-  - {name: Boxholm, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Bromölla, sk: 1.5, vb: 26, sk_zones: [1.0, 1.5], vb_zones: [25, 26], sk_town: 1.0, vb_town: 26, fgeo: 0.8}
-  - {name: Bräcke, sk: 3.0, vb: 24, sk_zones: [2.5, 3.5], vb_zones: [23, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Burlöv, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Båstad, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Dals-Ed, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [23, 25], sk_town: 2.5, vb_town: 24, fgeo: 1.0}
-  - {name: Danderyd, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Degerfors, sk: 2.0, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Dorotea, sk: 5.5, vb: 23, sk_zones: [3.0, 5.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 22, fgeo: 1.5}
-  - {name: Eda, sk: 2.5, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [20, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Ekerö, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Eksjö, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Emmaboda, sk: 2.0, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Enköping, sk: 2.0, vb: 22, sk_zones: [1.5, 2.0], vb_zones: [22, 22], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Eskilstuna, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Eslöv, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Essunga, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Fagersta, sk: 2.5, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Falkenberg, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Falköping, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Falun, sk: 3.5, vb: 22, sk_zones: [2.0, 3.5], vb_zones: [21, 22], sk_town: 2.0, vb_town: 21, fgeo: 1.1}
-  - {name: Filipstad, sk: 3.0, vb: 22, sk_zones: [2.5, 3.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Finspång, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Flen, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Forshaga, sk: 2.5, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.0}
-  - {name: Färgelanda, sk: 2.5, vb: 26, sk_zones: [2.0, 2.5], vb_zones: [24, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Gagnef, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Gislaved, sk: 2.5, vb: 26, sk_zones: [2.0, 2.5], vb_zones: [24, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Gnesta, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Gnosjö, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Gotland, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 2.0, vb_town: 27, fgeo: 0.9}
-  - {name: Grums, sk: 2.0, vb: 23, sk_zones: [2.0, 2.0], vb_zones: [21, 23], sk_town: 2.0, vb_town: 22, fgeo: 1.0}
-  - {name: Grästorp, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Gullspång, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Gällivare, sk: 5.5, vb: 26, sk_zones: [3.0, 5.5], vb_zones: [21, 26], sk_town: 3.5, vb_town: 21, fgeo: 1.8}
-  - {name: Gävle, sk: 3.0, vb: 24, sk_zones: [2.0, 3.0], vb_zones: [22, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.1}
-  - {name: Göteborg, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Götene, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Habo, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Hagfors, sk: 3.0, vb: 21, sk_zones: [2.5, 3.5], vb_zones: [20, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.2}
-  - {name: Hallsberg, sk: 2.0, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Hallstahammar, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 2.0, vb_town: 22, fgeo: 1.0}
-  - {name: Halmstad, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Hammarö, sk: 1.5, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Haninge, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Haparanda, sk: 3.5, vb: 23, sk_zones: [3.0, 3.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 23, fgeo: 1.5}
-  - {name: Heby, sk: 2.0, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.1}
-  - {name: Hedemora, sk: 2.5, vb: 21, sk_zones: [2.5, 2.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Helsingborg, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Herrljunga, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Hjo, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Hofors, sk: 2.5, vb: 22, sk_zones: [2.5, 2.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Huddinge, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Hudiksvall, sk: 3.5, vb: 24, sk_zones: [3.0, 4.0], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.1}
-  - {name: Hultsfred, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Hylte, sk: 2.0, vb: 27, sk_zones: [2.0, 2.0], vb_zones: [26, 27], sk_town: 2.0, vb_town: 26, fgeo: 1.0}
-  - {name: Håbo, sk: 1.5, vb: 22, sk_zones: [1.5, 1.5], vb_zones: [22, 22], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Hällefors, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Härjedalen, sk: 5.5, vb: 25, sk_zones: [3.0, 5.5], vb_zones: [23, 25], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Härnösand, sk: 4.0, vb: 24, sk_zones: [3.5, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 24, fgeo: 1.2}
-  - {name: Härryda, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Hässleholm, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Höganäs, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Högsby, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 0.9}
-  - {name: Hörby, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Höör, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Jokkmokk, sk: 5.5, vb: 26, sk_zones: [3.5, 5.5], vb_zones: [21, 27], sk_town: 3.5, vb_town: 21, fgeo: 1.8}
-  - {name: Järfälla, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Jönköping, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Kalix, sk: 3.5, vb: 23, sk_zones: [3.0, 3.5], vb_zones: [21, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.5}
-  - {name: Kalmar, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Karlsborg, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Karlshamn, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Karlskoga, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [22, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.1}
-  - {name: Karlskrona, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.8}
-  - {name: Karlstad, sk: 2.5, vb: 23, sk_zones: [1.5, 2.5], vb_zones: [21, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0}
-  - {name: Katrineholm, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Kil, sk: 2.0, vb: 22, sk_zones: [2.0, 2.0], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.0}
-  - {name: Kinda, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Kiruna, sk: 5.5, vb: 26, sk_zones: [3.0, 5.5], vb_zones: [21, 26], sk_town: 3.5, vb_town: 23, fgeo: 1.8}
-  - {name: Klippan, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.9}
-  - {name: Knivsta, sk: 2.0, vb: 22, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Kramfors, sk: 4.0, vb: 24, sk_zones: [3.0, 4.0], vb_zones: [22, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.3}
-  - {name: Kristianstad, sk: 1.5, vb: 27, sk_zones: [1.0, 2.0], vb_zones: [26, 27], sk_town: 1.0, vb_town: 26, fgeo: 0.8}
-  - {name: Kristinehamn, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Krokom, sk: 5.5, vb: 24, sk_zones: [2.5, 5.5], vb_zones: [23, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.4}
-  - {name: Kumla, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Kungsbacka, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Kungsör, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Kungälv, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Kävlinge, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Köping, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Laholm, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Landskrona, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Laxå, sk: 2.0, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Lekeberg, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Leksand, sk: 3.0, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [21, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Lerum, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Lessebo, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Lidingö, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Lidköping, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Lilla Edet, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Lindesberg, sk: 3.0, vb: 23, sk_zones: [1.5, 3.0], vb_zones: [22, 23], sk_town: 2.0, vb_town: 22, fgeo: 1.1}
-  - {name: Linköping, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [24, 24], sk_town: 1.5, vb_town: 24, fgeo: 0.9}
-  - {name: Ljungby, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 26, fgeo: 1.0}
-  - {name: Ljusdal, sk: 4.0, vb: 23, sk_zones: [2.5, 4.0], vb_zones: [22, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.3}
-  - {name: Ljusnarsberg, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 22], sk_town: 3.0, vb_town: 22, fgeo: 1.1}
-  - {name: Lomma, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Ludvika, sk: 3.5, vb: 21, sk_zones: [2.5, 3.5], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Luleå, sk: 3.5, vb: 23, sk_zones: [2.5, 4.0], vb_zones: [21, 23], sk_town: 2.5, vb_town: 23, fgeo: 1.5}
-  - {name: Lund, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Lycksele, sk: 4.0, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [21, 23], sk_town: 3.0, vb_town: 22, fgeo: 1.5}
-  - {name: Lysekil, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Malmö, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Malung-Sälen, sk: 4.5, vb: 22, sk_zones: [3.0, 4.5], vb_zones: [21, 22], sk_town: 3.5, vb_town: 21, fgeo: 1.3}
-  - {name: Malå, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [22, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.6}
-  - {name: Mariestad, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Mark, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [25, 27], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Markaryd, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Mellerud, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Mjölby, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Mora, sk: 4.5, vb: 23, sk_zones: [2.0, 4.5], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Motala, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Mullsjö, sk: 2.5, vb: 24, sk_zones: [2.5, 2.5], vb_zones: [24, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.0}
-  - {name: Munkedal, sk: 2.0, vb: 27, sk_zones: [2.0, 2.5], vb_zones: [25, 27], sk_town: 2.0, vb_town: 27, fgeo: 0.9}
-  - {name: Munkfors, sk: 2.5, vb: 21, sk_zones: [2.5, 2.5], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Mölndal, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Mönsterås, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Mörbylånga, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.8}
-  - {name: Nacka, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Nora, sk: 2.5, vb: 23, sk_zones: [2.0, 2.5], vb_zones: [22, 23], sk_town: 2.5, vb_town: 23, fgeo: 1.1}
-  - {name: Norberg, sk: 2.5, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Nordanstig, sk: 4.0, vb: 24, sk_zones: [3.5, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.2}
-  - {name: Nordmaling, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.3}
-  - {name: Norrköping, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 24, fgeo: 0.9}
-  - {name: Norrtälje, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Norsjö, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [22, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.6}
-  - {name: Nybro, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Nykvarn, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Nyköping, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 1.5, vb_town: 24, fgeo: 1.0}
-  - {name: Nynäshamn, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Nässjö, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.0}
-  - {name: Ockelbo, sk: 3.5, vb: 23, sk_zones: [2.5, 3.5], vb_zones: [22, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.1}
-  - {name: Olofström, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Orsa, sk: 4.5, vb: 23, sk_zones: [2.5, 4.5], vb_zones: [22, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Orust, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Osby, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [26, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Oskarshamn, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Ovanåker, sk: 3.0, vb: 22, sk_zones: [2.5, 3.5], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Oxelösund, sk: 1.5, vb: 24, sk_zones: [1.5, 1.5], vb_zones: [24, 24], sk_town: 1.5, vb_town: 24, fgeo: 0.9}
-  - {name: Pajala, sk: 3.5, vb: 21, sk_zones: [3.0, 3.5], vb_zones: [20, 21], sk_town: 3.0, vb_town: 20, fgeo: 1.7}
-  - {name: Partille, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Perstorp, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Piteå, sk: 3.5, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [22, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Ragunda, sk: 3.5, vb: 23, sk_zones: [2.5, 3.5], vb_zones: [23, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Robertsfors, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.5, vb_town: 24, fgeo: 1.3}
-  - {name: Ronneby, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.8}
-  - {name: Rättvik, sk: 3.0, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2}
-  - {name: Sala, sk: 2.0, vb: 22, sk_zones: [2.0, 2.0], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.1}
-  - {name: Salem, sk: 1.5, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Sandviken, sk: 3.0, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Sigtuna, sk: 1.5, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Simrishamn, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Sjöbo, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Skara, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Skellefteå, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Skinnskatteberg, sk: 2.5, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Skurup, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Skövde, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Smedjebacken, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Sollefteå, sk: 3.5, vb: 23, sk_zones: [2.5, 4.0], vb_zones: [22, 23], sk_town: 3.0, vb_town: 22, fgeo: 1.4}
-  - {name: Sollentuna, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Solna, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 0.9}
-  - {name: Sorsele, sk: 5.5, vb: 24, sk_zones: [3.0, 5.5], vb_zones: [22, 25], sk_town: 3.5, vb_town: 23, fgeo: 1.7}
-  - {name: Sotenäs, sk: 1.5, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Staffanstorp, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Stenungsund, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Stockholm, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Storfors, sk: 2.5, vb: 23, sk_zones: [2.0, 2.5], vb_zones: [22, 24], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Storuman, sk: 5.5, vb: 24, sk_zones: [3.0, 5.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.6}
-  - {name: Strängnäs, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Strömstad, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Strömsund, sk: 5.5, vb: 23, sk_zones: [3.0, 5.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Sundbyberg, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 0.9}
-  - {name: Sundsvall, sk: 3.5, vb: 24, sk_zones: [3.0, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.2}
-  - {name: Sunne, sk: 3.0, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [20, 21], sk_town: 2.5, vb_town: 20, fgeo: 1.1}
-  - {name: Surahammar, sk: 2.0, vb: 22, sk_zones: [2.0, 2.0], vb_zones: [22, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.1}
-  - {name: Svalöv, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Svedala, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Svenljunga, sk: 2.0, vb: 26, sk_zones: [2.0, 2.0], vb_zones: [25, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Säffle, sk: 2.5, vb: 26, sk_zones: [1.5, 2.5], vb_zones: [22, 26], sk_town: 2.0, vb_town: 23, fgeo: 1.0}
-  - {name: Säter, sk: 2.5, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1}
-  - {name: Sävsjö, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Söderhamn, sk: 3.5, vb: 24, sk_zones: [2.5, 3.5], vb_zones: [23, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.1}
-  - {name: Söderköping, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 0.9}
-  - {name: Södertälje, sk: 1.5, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Sölvesborg, sk: 1.5, vb: 26, sk_zones: [1.0, 1.5], vb_zones: [26, 26], sk_town: 1.0, vb_town: 26, fgeo: 0.8}
-  - {name: Tanum, sk: 2.5, vb: 27, sk_zones: [1.5, 2.5], vb_zones: [25, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Tibro, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Tidaholm, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Tierp, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [22, 25], sk_town: 2.5, vb_town: 23, fgeo: 1.1}
-  - {name: Timrå, sk: 4.0, vb: 24, sk_zones: [3.5, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.2}
-  - {name: Tingsryd, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9}
-  - {name: Tjörn, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Tomelilla, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Torsby, sk: 3.5, vb: 21, sk_zones: [2.5, 4.0], vb_zones: [20, 21], sk_town: 2.5, vb_town: 20, fgeo: 1.1}
-  - {name: Torsås, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Tranemo, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Tranås, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Trelleborg, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Trollhättan, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Trosa, sk: 1.5, vb: 24, sk_zones: [1.5, 1.5], vb_zones: [24, 24], sk_town: 1.5, vb_town: 24, fgeo: 1.0}
-  - {name: Tyresö, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 0.9}
-  - {name: Täby, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Töreboda, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Uddevalla, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 2.0, vb_town: 26, fgeo: 0.9}
-  - {name: Ulricehamn, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.5, vb_town: 25, fgeo: 1.0}
-  - {name: Umeå, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 24, fgeo: 1.3}
-  - {name: Upplands Väsby, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Upplands-Bro, sk: 1.5, vb: 22, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Uppsala, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 24], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Uppvidinge, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.5, vb_town: 24, fgeo: 1.0}
-  - {name: Vadstena, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Vaggeryd, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Valdemarsvik, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 0.9}
-  - {name: Vallentuna, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0}
-  - {name: Vansbro, sk: 3.5, vb: 22, sk_zones: [2.5, 3.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.2}
-  - {name: Vara, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Varberg, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Vaxholm, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 24, fgeo: 1.0}
-  - {name: Vellinge, sk: 1.0, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Vetlanda, sk: 2.0, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Vilhelmina, sk: 5.5, vb: 24, sk_zones: [3.5, 5.5], vb_zones: [22, 24], sk_town: 3.5, vb_town: 22, fgeo: 1.6}
-  - {name: Vimmerby, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0}
-  - {name: Vindeln, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [21, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.5}
-  - {name: Vingåker, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Vårgårda, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Vänersborg, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9}
-  - {name: Vännäs, sk: 3.5, vb: 23, sk_zones: [3.0, 3.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 22, fgeo: 1.4}
-  - {name: Värmdö, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 0.9}
-  - {name: Värnamo, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [24, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Västervik, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 0.9}
-  - {name: Västerås, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0}
-  - {name: Växjö, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0}
-  - {name: Ydre, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Ystad, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Åmål, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Ånge, sk: 3.5, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [23, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.4}
-  - {name: Åre, sk: 5.5, vb: 26, sk_zones: [2.5, 5.5], vb_zones: [24, 26], sk_town: 3.5, vb_town: 25, fgeo: 1.5}
-  - {name: Årjäng, sk: 2.5, vb: 23, sk_zones: [2.0, 2.5], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.1}
-  - {name: Åsele, sk: 4.0, vb: 22, sk_zones: [3.0, 4.0], vb_zones: [21, 22], sk_town: 3.0, vb_town: 21, fgeo: 1.5}
-  - {name: Åstorp, sk: 1.0, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Åtvidaberg, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0}
-  - {name: Älmhult, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Älvdalen, sk: 5.5, vb: 23, sk_zones: [3.0, 5.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 22, fgeo: 1.3}
-  - {name: Älvkarleby, sk: 2.5, vb: 25, sk_zones: [2.5, 2.5], vb_zones: [23, 25], sk_town: 2.5, vb_town: 24, fgeo: 1.0}
-  - {name: Älvsbyn, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [21, 22], sk_town: 3.0, vb_town: 21, fgeo: 1.6}
-  - {name: Ängelholm, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8}
-  - {name: Öckerö, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8}
-  - {name: Ödeshög, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 1.5, vb_town: 24, fgeo: 0.9}
-  - {name: Örebro, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [23, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0}
-  - {name: Örkelljunga, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9}
-  - {name: Örnsköldsvik, sk: 4.0, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [22, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.3}
-  - {name: Östersund, sk: 3.0, vb: 24, sk_zones: [2.5, 3.5], vb_zones: [23, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.4}
-  - {name: Österåker, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 23, fgeo: 1.0}
-  - {name: Östhammar, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [23, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0}
-  - {name: Östra Göinge, sk: 1.5, vb: 26, sk_zones: [1.0, 1.5], vb_zones: [26, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9}
-  - {name: Överkalix, sk: 4.0, vb: 21, sk_zones: [3.0, 4.0], vb_zones: [20, 21], sk_town: 3.5, vb_town: 21, fgeo: 1.6}
-  - {name: Övertorneå, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [20, 22], sk_town: 3.5, vb_town: 21, fgeo: 1.6}
+  - {name: Ale, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -11.6}
+  - {name: Alingsås, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 1.0, dvut: -12.7}
+  - {name: Alvesta, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -12.6}
+  - {name: Aneby, sk: 2.0, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.6}
+  - {name: Arboga, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.7}
+  - {name: Arjeplog, sk: 5.5, vb: 25, sk_zones: [3.5, 5.5], vb_zones: [22, 26], sk_town: 3.5, vb_town: 22, fgeo: 1.7, dvut: -30.6}
+  - {name: Arvidsjaur, sk: 4.0, vb: 22, sk_zones: [3.0, 4.0], vb_zones: [22, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.6, dvut: -28.4}
+  - {name: Arvika, sk: 3.0, vb: 22, sk_zones: [2.0, 3.5], vb_zones: [20, 22], sk_town: 2.0, vb_town: 21, fgeo: 1.1, dvut: -18.8}
+  - {name: Askersund, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -14.2}
+  - {name: Avesta, sk: 2.5, vb: 21, sk_zones: [2.0, 2.5], vb_zones: [21, 21], sk_town: 2.0, vb_town: 21, fgeo: 1.1, dvut: -17.3}
+  - {name: Bengtsfors, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [22, 24], sk_town: 2.5, vb_town: 23, fgeo: 1.0, dvut: -15.4}
+  - {name: Berg, sk: 5.5, vb: 26, sk_zones: [2.5, 5.5], vb_zones: [23, 26], sk_town: 3.0, vb_town: 24, fgeo: 1.4, dvut: -23.4}
+  - {name: Bjurholm, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [21, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.4, dvut: -23.5}
+  - {name: Bjuv, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.7}
+  - {name: Boden, sk: 3.5, vb: 22, sk_zones: [3.0, 4.0], vb_zones: [21, 22], sk_town: 3.0, vb_town: 22, fgeo: 1.6, dvut: -27.8}
+  - {name: Bollebygd, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 1.0, dvut: -12.3}
+  - {name: Bollnäs, sk: 3.5, vb: 23, sk_zones: [2.5, 3.5], vb_zones: [22, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -19.7}
+  - {name: Borgholm, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.8, dvut: -10.4}
+  - {name: Borlänge, sk: 3.0, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -17.7}
+  - {name: Borås, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -12.4}
+  - {name: Botkyrka, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0, dvut: -13.9}
+  - {name: Boxholm, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.5}
+  - {name: Bromölla, sk: 1.5, vb: 26, sk_zones: [1.0, 1.5], vb_zones: [25, 26], sk_town: 1.0, vb_town: 26, fgeo: 0.8, dvut: -9.7}
+  - {name: Bräcke, sk: 3.0, vb: 24, sk_zones: [2.5, 3.5], vb_zones: [23, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -23.9}
+  - {name: Burlöv, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.1}
+  - {name: Båstad, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.7}
+  - {name: Dals-Ed, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [23, 25], sk_town: 2.5, vb_town: 24, fgeo: 1.0, dvut: -14.3}
+  - {name: Danderyd, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -13.5}
+  - {name: Degerfors, sk: 2.0, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -16}
+  - {name: Dorotea, sk: 5.5, vb: 23, sk_zones: [3.0, 5.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 22, fgeo: 1.5, dvut: -27}
+  - {name: Eda, sk: 2.5, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [20, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -18.2}
+  - {name: Ekerö, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -15.4}
+  - {name: Eksjö, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.7}
+  - {name: Emmaboda, sk: 2.0, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -12.3}
+  - {name: Enköping, sk: 2.0, vb: 22, sk_zones: [1.5, 2.0], vb_zones: [22, 22], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -16.3}
+  - {name: Eskilstuna, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.9}
+  - {name: Eslöv, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.3}
+  - {name: Essunga, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -13.4}
+  - {name: Fagersta, sk: 2.5, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -16.8}
+  - {name: Falkenberg, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -10.1}
+  - {name: Falköping, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -14}
+  - {name: Falun, sk: 3.5, vb: 22, sk_zones: [2.0, 3.5], vb_zones: [21, 22], sk_town: 2.0, vb_town: 21, fgeo: 1.1, dvut: -18.7}
+  - {name: Filipstad, sk: 3.0, vb: 22, sk_zones: [2.5, 3.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -18.3}
+  - {name: Finspång, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -14.9}
+  - {name: Flen, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16}
+  - {name: Forshaga, sk: 2.5, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.0, dvut: -17.4}
+  - {name: Färgelanda, sk: 2.5, vb: 26, sk_zones: [2.0, 2.5], vb_zones: [24, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -12.7}
+  - {name: Gagnef, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -18.7}
+  - {name: Gislaved, sk: 2.5, vb: 26, sk_zones: [2.0, 2.5], vb_zones: [24, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -12.7}
+  - {name: Gnesta, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.5}
+  - {name: Gnosjö, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -13.1}
+  - {name: Gotland, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 2.0, vb_town: 27, fgeo: 0.9, dvut: -8.5}
+  - {name: Grums, sk: 2.0, vb: 23, sk_zones: [2.0, 2.0], vb_zones: [21, 23], sk_town: 2.0, vb_town: 22, fgeo: 1.0, dvut: -16.5}
+  - {name: Grästorp, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -12.6}
+  - {name: Gullspång, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -14.1}
+  - {name: Gällivare, sk: 5.5, vb: 26, sk_zones: [3.0, 5.5], vb_zones: [21, 26], sk_town: 3.5, vb_town: 21, fgeo: 1.8, dvut: -28.6}
+  - {name: Gävle, sk: 3.0, vb: 24, sk_zones: [2.0, 3.0], vb_zones: [22, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.1, dvut: -15.7}
+  - {name: Göteborg, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.1}
+  - {name: Götene, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -12.9}
+  - {name: Habo, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.6}
+  - {name: Hagfors, sk: 3.0, vb: 21, sk_zones: [2.5, 3.5], vb_zones: [20, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.2, dvut: -20.8}
+  - {name: Hallsberg, sk: 2.0, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -15.5}
+  - {name: Hallstahammar, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 2.0, vb_town: 22, fgeo: 1.0, dvut: -17.3}
+  - {name: Halmstad, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -10.3}
+  - {name: Hammarö, sk: 1.5, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.3}
+  - {name: Haninge, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -12.7}
+  - {name: Haparanda, sk: 3.5, vb: 23, sk_zones: [3.0, 3.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 23, fgeo: 1.5, dvut: -26}
+  - {name: Heby, sk: 2.0, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.1, dvut: -18.1}
+  - {name: Hedemora, sk: 2.5, vb: 21, sk_zones: [2.5, 2.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -17.2}
+  - {name: Helsingborg, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.1}
+  - {name: Herrljunga, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -13.5}
+  - {name: Hjo, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -12.5}
+  - {name: Hofors, sk: 2.5, vb: 22, sk_zones: [2.5, 2.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -18.6}
+  - {name: Huddinge, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.5}
+  - {name: Hudiksvall, sk: 3.5, vb: 24, sk_zones: [3.0, 4.0], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.1, dvut: -16.4}
+  - {name: Hultsfred, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -14.4}
+  - {name: Hylte, sk: 2.0, vb: 27, sk_zones: [2.0, 2.0], vb_zones: [26, 27], sk_town: 2.0, vb_town: 26, fgeo: 1.0, dvut: -12.8}
+  - {name: Håbo, sk: 1.5, vb: 22, sk_zones: [1.5, 1.5], vb_zones: [22, 22], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -15.7}
+  - {name: Hällefors, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -18.1}
+  - {name: Härjedalen, sk: 5.5, vb: 25, sk_zones: [3.0, 5.5], vb_zones: [23, 25], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -26.3}
+  - {name: Härnösand, sk: 4.0, vb: 24, sk_zones: [3.5, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 24, fgeo: 1.2, dvut: -18.9}
+  - {name: Härryda, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.5}
+  - {name: Hässleholm, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -10.8}
+  - {name: Höganäs, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.2}
+  - {name: Högsby, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 0.9, dvut: -13.9}
+  - {name: Hörby, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.1}
+  - {name: Höör, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.1}
+  - {name: Jokkmokk, sk: 5.5, vb: 26, sk_zones: [3.5, 5.5], vb_zones: [21, 27], sk_town: 3.5, vb_town: 21, fgeo: 1.8, dvut: -33.5}
+  - {name: Järfälla, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.7}
+  - {name: Jönköping, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.6}
+  - {name: Kalix, sk: 3.5, vb: 23, sk_zones: [3.0, 3.5], vb_zones: [21, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.5, dvut: -26.2}
+  - {name: Kalmar, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -11}
+  - {name: Karlsborg, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -13.2}
+  - {name: Karlshamn, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -9.2}
+  - {name: Karlskoga, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [22, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.1, dvut: -16.1}
+  - {name: Karlskrona, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.8, dvut: -8.3}
+  - {name: Karlstad, sk: 2.5, vb: 23, sk_zones: [1.5, 2.5], vb_zones: [21, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0, dvut: -16.5}
+  - {name: Katrineholm, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.1}
+  - {name: Kil, sk: 2.0, vb: 22, sk_zones: [2.0, 2.0], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.0, dvut: -17.3}
+  - {name: Kinda, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -15}
+  - {name: Kiruna, sk: 5.5, vb: 26, sk_zones: [3.0, 5.5], vb_zones: [21, 26], sk_town: 3.5, vb_town: 23, fgeo: 1.8, dvut: -29.4}
+  - {name: Klippan, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.9, dvut: -10.1}
+  - {name: Knivsta, sk: 2.0, vb: 22, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -15.9}
+  - {name: Kramfors, sk: 4.0, vb: 24, sk_zones: [3.0, 4.0], vb_zones: [22, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.3, dvut: -21.5}
+  - {name: Kristianstad, sk: 1.5, vb: 27, sk_zones: [1.0, 2.0], vb_zones: [26, 27], sk_town: 1.0, vb_town: 26, fgeo: 0.8, dvut: -9.8}
+  - {name: Kristinehamn, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -16}
+  - {name: Krokom, sk: 5.5, vb: 24, sk_zones: [2.5, 5.5], vb_zones: [23, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.4, dvut: -22}
+  - {name: Kumla, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -15.8}
+  - {name: Kungsbacka, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -9.4}
+  - {name: Kungsör, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.7}
+  - {name: Kungälv, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.9}
+  - {name: Kävlinge, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.5}
+  - {name: Köping, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.8}
+  - {name: Laholm, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.2}
+  - {name: Landskrona, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.3}
+  - {name: Laxå, sk: 2.0, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -15}
+  - {name: Lekeberg, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -15.7}
+  - {name: Leksand, sk: 3.0, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [21, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -19.6}
+  - {name: Lerum, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -11.2}
+  - {name: Lessebo, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -12.8}
+  - {name: Lidingö, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -13.1}
+  - {name: Lidköping, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -12.7}
+  - {name: Lilla Edet, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -12.1}
+  - {name: Lindesberg, sk: 3.0, vb: 23, sk_zones: [1.5, 3.0], vb_zones: [22, 23], sk_town: 2.0, vb_town: 22, fgeo: 1.1, dvut: -16.7}
+  - {name: Linköping, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [24, 24], sk_town: 1.5, vb_town: 24, fgeo: 0.9, dvut: -14.2}
+  - {name: Ljungby, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 26, fgeo: 1.0, dvut: -13}
+  - {name: Ljusdal, sk: 4.0, vb: 23, sk_zones: [2.5, 4.0], vb_zones: [22, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.3, dvut: -20.9}
+  - {name: Ljusnarsberg, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 22], sk_town: 3.0, vb_town: 22, fgeo: 1.1, dvut: -16.9}
+  - {name: Lomma, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.2}
+  - {name: Ludvika, sk: 3.5, vb: 21, sk_zones: [2.5, 3.5], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -17.6}
+  - {name: Luleå, sk: 3.5, vb: 23, sk_zones: [2.5, 4.0], vb_zones: [21, 23], sk_town: 2.5, vb_town: 23, fgeo: 1.5, dvut: -25.4}
+  - {name: Lund, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.8}
+  - {name: Lycksele, sk: 4.0, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [21, 23], sk_town: 3.0, vb_town: 22, fgeo: 1.5, dvut: -29.4}
+  - {name: Lysekil, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -9.9}
+  - {name: Malmö, sk: 1.0, vb: 27, sk_zones: [1.0, 1.0], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -7.8}
+  - {name: Malung-Sälen, sk: 4.5, vb: 22, sk_zones: [3.0, 4.5], vb_zones: [21, 22], sk_town: 3.5, vb_town: 21, fgeo: 1.3, dvut: -22.9}
+  - {name: Malå, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [22, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.6, dvut: -27.4}
+  - {name: Mariestad, sk: 1.5, vb: 26, sk_zones: [1.5, 1.5], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -13}
+  - {name: Mark, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [25, 27], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -11.4}
+  - {name: Markaryd, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -12}
+  - {name: Mellerud, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -12.9}
+  - {name: Mjölby, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -14.3}
+  - {name: Mora, sk: 4.5, vb: 23, sk_zones: [2.0, 4.5], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -21.1}
+  - {name: Motala, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -14}
+  - {name: Mullsjö, sk: 2.5, vb: 24, sk_zones: [2.5, 2.5], vb_zones: [24, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.0, dvut: -13.6}
+  - {name: Munkedal, sk: 2.0, vb: 27, sk_zones: [2.0, 2.5], vb_zones: [25, 27], sk_town: 2.0, vb_town: 27, fgeo: 0.9, dvut: -11.6}
+  - {name: Munkfors, sk: 2.5, vb: 21, sk_zones: [2.5, 2.5], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -18.9}
+  - {name: Mölndal, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.7}
+  - {name: Mönsterås, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -11.2}
+  - {name: Mörbylånga, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.8, dvut: -9.8}
+  - {name: Nacka, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.3}
+  - {name: Nora, sk: 2.5, vb: 23, sk_zones: [2.0, 2.5], vb_zones: [22, 23], sk_town: 2.5, vb_town: 23, fgeo: 1.1, dvut: -16.6}
+  - {name: Norberg, sk: 2.5, vb: 22, sk_zones: [2.0, 2.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -17.9}
+  - {name: Nordanstig, sk: 4.0, vb: 24, sk_zones: [3.5, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.2, dvut: -18}
+  - {name: Nordmaling, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.3, dvut: -20}
+  - {name: Norrköping, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 24, fgeo: 0.9, dvut: -14.2}
+  - {name: Norrtälje, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -14}
+  - {name: Norsjö, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [22, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.6, dvut: -25.9}
+  - {name: Nybro, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -12.2}
+  - {name: Nykvarn, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -15}
+  - {name: Nyköping, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 1.5, vb_town: 24, fgeo: 1.0, dvut: -13.2}
+  - {name: Nynäshamn, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -11.3}
+  - {name: Nässjö, sk: 2.5, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.0, dvut: -14}
+  - {name: Ockelbo, sk: 3.5, vb: 23, sk_zones: [2.5, 3.5], vb_zones: [22, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.1, dvut: -17.9}
+  - {name: Olofström, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -10.7}
+  - {name: Orsa, sk: 4.5, vb: 23, sk_zones: [2.5, 4.5], vb_zones: [22, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -20.8}
+  - {name: Orust, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.5}
+  - {name: Osby, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [26, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -11.9}
+  - {name: Oskarshamn, sk: 2.0, vb: 25, sk_zones: [2.0, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -11.6}
+  - {name: Ovanåker, sk: 3.0, vb: 22, sk_zones: [2.5, 3.5], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -22}
+  - {name: Oxelösund, sk: 1.5, vb: 24, sk_zones: [1.5, 1.5], vb_zones: [24, 24], sk_town: 1.5, vb_town: 24, fgeo: 0.9, dvut: -12.4}
+  - {name: Pajala, sk: 3.5, vb: 21, sk_zones: [3.0, 3.5], vb_zones: [20, 21], sk_town: 3.0, vb_town: 20, fgeo: 1.7, dvut: -29.9}
+  - {name: Partille, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.6}
+  - {name: Perstorp, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.5}
+  - {name: Piteå, sk: 3.5, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [22, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -24.4}
+  - {name: Ragunda, sk: 3.5, vb: 23, sk_zones: [2.5, 3.5], vb_zones: [23, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -24.3}
+  - {name: Robertsfors, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.5, vb_town: 24, fgeo: 1.3, dvut: -21.2}
+  - {name: Ronneby, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.8, dvut: -9.1}
+  - {name: Rättvik, sk: 3.0, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.2, dvut: -20.3}
+  - {name: Sala, sk: 2.0, vb: 22, sk_zones: [2.0, 2.0], vb_zones: [21, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.1, dvut: -18.1}
+  - {name: Salem, sk: 1.5, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.5}
+  - {name: Sandviken, sk: 3.0, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -17.5}
+  - {name: Sigtuna, sk: 1.5, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -15.4}
+  - {name: Simrishamn, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -7.5}
+  - {name: Sjöbo, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -8.5}
+  - {name: Skara, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -13.4}
+  - {name: Skellefteå, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -22.5}
+  - {name: Skinnskatteberg, sk: 2.5, vb: 22, sk_zones: [2.0, 3.0], vb_zones: [22, 22], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -17}
+  - {name: Skurup, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -8.1}
+  - {name: Skövde, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -13}
+  - {name: Smedjebacken, sk: 3.0, vb: 22, sk_zones: [2.5, 3.0], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -16.9}
+  - {name: Sollefteå, sk: 3.5, vb: 23, sk_zones: [2.5, 4.0], vb_zones: [22, 23], sk_town: 3.0, vb_town: 22, fgeo: 1.4, dvut: -23.4}
+  - {name: Sollentuna, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.5}
+  - {name: Solna, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 0.9, dvut: -13.8}
+  - {name: Sorsele, sk: 5.5, vb: 24, sk_zones: [3.0, 5.5], vb_zones: [22, 25], sk_town: 3.5, vb_town: 23, fgeo: 1.7, dvut: -30}
+  - {name: Sotenäs, sk: 1.5, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.7}
+  - {name: Staffanstorp, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.4}
+  - {name: Stenungsund, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -10.5}
+  - {name: Stockholm, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -13.3}
+  - {name: Storfors, sk: 2.5, vb: 23, sk_zones: [2.0, 2.5], vb_zones: [22, 24], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -17.6}
+  - {name: Storuman, sk: 5.5, vb: 24, sk_zones: [3.0, 5.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.6, dvut: -27.1}
+  - {name: Strängnäs, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -16.8}
+  - {name: Strömstad, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -11.7}
+  - {name: Strömsund, sk: 5.5, vb: 23, sk_zones: [3.0, 5.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -22.9}
+  - {name: Sundbyberg, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 0.9, dvut: -13.8}
+  - {name: Sundsvall, sk: 3.5, vb: 24, sk_zones: [3.0, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.2, dvut: -19.6}
+  - {name: Sunne, sk: 3.0, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [20, 21], sk_town: 2.5, vb_town: 20, fgeo: 1.1, dvut: -18.9}
+  - {name: Surahammar, sk: 2.0, vb: 22, sk_zones: [2.0, 2.0], vb_zones: [22, 22], sk_town: 2.0, vb_town: 22, fgeo: 1.1, dvut: -17.3}
+  - {name: Svalöv, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.2}
+  - {name: Svedala, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -8.4}
+  - {name: Svenljunga, sk: 2.0, vb: 26, sk_zones: [2.0, 2.0], vb_zones: [25, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -12.7}
+  - {name: Säffle, sk: 2.5, vb: 26, sk_zones: [1.5, 2.5], vb_zones: [22, 26], sk_town: 2.0, vb_town: 23, fgeo: 1.0, dvut: -16}
+  - {name: Säter, sk: 2.5, vb: 21, sk_zones: [2.0, 3.0], vb_zones: [21, 21], sk_town: 2.5, vb_town: 21, fgeo: 1.1, dvut: -17.5}
+  - {name: Sävsjö, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.5}
+  - {name: Söderhamn, sk: 3.5, vb: 24, sk_zones: [2.5, 3.5], vb_zones: [23, 24], sk_town: 3.0, vb_town: 23, fgeo: 1.1, dvut: -17}
+  - {name: Söderköping, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 0.9, dvut: -13.8}
+  - {name: Södertälje, sk: 1.5, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.3}
+  - {name: Sölvesborg, sk: 1.5, vb: 26, sk_zones: [1.0, 1.5], vb_zones: [26, 26], sk_town: 1.0, vb_town: 26, fgeo: 0.8, dvut: -9.5}
+  - {name: Tanum, sk: 2.5, vb: 27, sk_zones: [1.5, 2.5], vb_zones: [25, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -11.1}
+  - {name: Tibro, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -13}
+  - {name: Tidaholm, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -12.9}
+  - {name: Tierp, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [22, 25], sk_town: 2.5, vb_town: 23, fgeo: 1.1, dvut: -15.8}
+  - {name: Timrå, sk: 4.0, vb: 24, sk_zones: [3.5, 4.0], vb_zones: [23, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.2, dvut: -20}
+  - {name: Tingsryd, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 2.0, vb_town: 25, fgeo: 0.9, dvut: -11.7}
+  - {name: Tjörn, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.6}
+  - {name: Tomelilla, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -8.6}
+  - {name: Torsby, sk: 3.5, vb: 21, sk_zones: [2.5, 4.0], vb_zones: [20, 21], sk_town: 2.5, vb_town: 20, fgeo: 1.1, dvut: -19.7}
+  - {name: Torsås, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -9.5}
+  - {name: Tranemo, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -13}
+  - {name: Tranås, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.5}
+  - {name: Trelleborg, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -7.3}
+  - {name: Trollhättan, sk: 1.5, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -12.4}
+  - {name: Trosa, sk: 1.5, vb: 24, sk_zones: [1.5, 1.5], vb_zones: [24, 24], sk_town: 1.5, vb_town: 24, fgeo: 1.0, dvut: -12.7}
+  - {name: Tyresö, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 0.9, dvut: -12.8}
+  - {name: Täby, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -13.8}
+  - {name: Töreboda, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -13.8}
+  - {name: Uddevalla, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [26, 27], sk_town: 2.0, vb_town: 26, fgeo: 0.9, dvut: -10.9}
+  - {name: Ulricehamn, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.5, vb_town: 25, fgeo: 1.0, dvut: -13.6}
+  - {name: Umeå, sk: 3.5, vb: 24, sk_zones: [3.0, 3.5], vb_zones: [22, 24], sk_town: 3.0, vb_town: 24, fgeo: 1.3, dvut: -20.9}
+  - {name: Upplands Väsby, sk: 1.5, vb: 23, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.6}
+  - {name: Upplands-Bro, sk: 1.5, vb: 22, sk_zones: [1.5, 1.5], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -15.1}
+  - {name: Uppsala, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 24], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -16.3}
+  - {name: Uppvidinge, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.5, vb_town: 24, fgeo: 1.0, dvut: -14.4}
+  - {name: Vadstena, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -13.8}
+  - {name: Vaggeryd, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -13.4}
+  - {name: Valdemarsvik, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 0.9, dvut: -12.5}
+  - {name: Vallentuna, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [23, 23], sk_town: 1.5, vb_town: 23, fgeo: 1.0, dvut: -14.1}
+  - {name: Vansbro, sk: 3.5, vb: 22, sk_zones: [2.5, 3.5], vb_zones: [21, 22], sk_town: 2.5, vb_town: 21, fgeo: 1.2, dvut: -20.9}
+  - {name: Vara, sk: 1.5, vb: 25, sk_zones: [1.5, 1.5], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -13.5}
+  - {name: Varberg, sk: 2.0, vb: 27, sk_zones: [1.5, 2.0], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.6}
+  - {name: Vaxholm, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 1.5, vb_town: 24, fgeo: 1.0, dvut: -12.7}
+  - {name: Vellinge, sk: 1.0, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -7.8}
+  - {name: Vetlanda, sk: 2.0, vb: 24, sk_zones: [2.0, 2.5], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -13.8}
+  - {name: Vilhelmina, sk: 5.5, vb: 24, sk_zones: [3.5, 5.5], vb_zones: [22, 24], sk_town: 3.5, vb_town: 22, fgeo: 1.6, dvut: -27.8}
+  - {name: Vimmerby, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0, dvut: -14.5}
+  - {name: Vindeln, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [21, 22], sk_town: 3.5, vb_town: 22, fgeo: 1.5, dvut: -23.5}
+  - {name: Vingåker, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -16.2}
+  - {name: Vårgårda, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -13.3}
+  - {name: Vänersborg, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 25, fgeo: 0.9, dvut: -12.6}
+  - {name: Vännäs, sk: 3.5, vb: 23, sk_zones: [3.0, 3.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 22, fgeo: 1.4, dvut: -21.7}
+  - {name: Värmdö, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 2.0, vb_town: 24, fgeo: 0.9, dvut: -12.7}
+  - {name: Värnamo, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [24, 26], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -13.2}
+  - {name: Västervik, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 0.9, dvut: -12}
+  - {name: Västerås, sk: 2.0, vb: 23, sk_zones: [1.5, 2.0], vb_zones: [22, 23], sk_town: 1.5, vb_town: 22, fgeo: 1.0, dvut: -17.1}
+  - {name: Växjö, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [25, 25], sk_town: 1.5, vb_town: 25, fgeo: 1.0, dvut: -12.6}
+  - {name: Ydre, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [23, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -14.2}
+  - {name: Ystad, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -7.8}
+  - {name: Åmål, sk: 2.5, vb: 25, sk_zones: [1.5, 2.5], vb_zones: [23, 25], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -15}
+  - {name: Ånge, sk: 3.5, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [23, 23], sk_town: 3.0, vb_town: 23, fgeo: 1.4, dvut: -24.5}
+  - {name: Åre, sk: 5.5, vb: 26, sk_zones: [2.5, 5.5], vb_zones: [24, 26], sk_town: 3.5, vb_town: 25, fgeo: 1.5, dvut: -20.3}
+  - {name: Årjäng, sk: 2.5, vb: 23, sk_zones: [2.0, 2.5], vb_zones: [21, 23], sk_town: 2.5, vb_town: 22, fgeo: 1.1, dvut: -16.9}
+  - {name: Åsele, sk: 4.0, vb: 22, sk_zones: [3.0, 4.0], vb_zones: [21, 22], sk_town: 3.0, vb_town: 21, fgeo: 1.5, dvut: -27}
+  - {name: Åstorp, sk: 1.0, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -9.1}
+  - {name: Åtvidaberg, sk: 2.0, vb: 24, sk_zones: [2.0, 2.0], vb_zones: [24, 24], sk_town: 2.0, vb_town: 24, fgeo: 1.0, dvut: -14.3}
+  - {name: Älmhult, sk: 2.0, vb: 26, sk_zones: [1.5, 2.0], vb_zones: [25, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -12.3}
+  - {name: Älvdalen, sk: 5.5, vb: 23, sk_zones: [3.0, 5.5], vb_zones: [22, 23], sk_town: 3.5, vb_town: 22, fgeo: 1.3, dvut: -23.1}
+  - {name: Älvkarleby, sk: 2.5, vb: 25, sk_zones: [2.5, 2.5], vb_zones: [23, 25], sk_town: 2.5, vb_town: 24, fgeo: 1.0, dvut: -14.9}
+  - {name: Älvsbyn, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [21, 22], sk_town: 3.0, vb_town: 21, fgeo: 1.6, dvut: -29.1}
+  - {name: Ängelholm, sk: 1.5, vb: 27, sk_zones: [1.0, 1.5], vb_zones: [27, 27], sk_town: 1.0, vb_town: 27, fgeo: 0.8, dvut: -8.7}
+  - {name: Öckerö, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [27, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.8, dvut: -9.3}
+  - {name: Ödeshög, sk: 2.0, vb: 25, sk_zones: [1.5, 2.0], vb_zones: [24, 25], sk_town: 1.5, vb_town: 24, fgeo: 0.9, dvut: -13}
+  - {name: Örebro, sk: 2.5, vb: 24, sk_zones: [1.5, 2.5], vb_zones: [23, 24], sk_town: 2.0, vb_town: 23, fgeo: 1.0, dvut: -16.2}
+  - {name: Örkelljunga, sk: 1.5, vb: 27, sk_zones: [1.5, 1.5], vb_zones: [26, 27], sk_town: 1.5, vb_town: 27, fgeo: 0.9, dvut: -11.1}
+  - {name: Örnsköldsvik, sk: 4.0, vb: 23, sk_zones: [3.0, 4.0], vb_zones: [22, 24], sk_town: 3.5, vb_town: 23, fgeo: 1.3, dvut: -20.3}
+  - {name: Östersund, sk: 3.0, vb: 24, sk_zones: [2.5, 3.5], vb_zones: [23, 24], sk_town: 2.5, vb_town: 24, fgeo: 1.4, dvut: -22}
+  - {name: Österåker, sk: 2.0, vb: 24, sk_zones: [1.5, 2.0], vb_zones: [23, 25], sk_town: 2.0, vb_town: 23, fgeo: 1.0, dvut: -13.1}
+  - {name: Östhammar, sk: 2.5, vb: 25, sk_zones: [2.0, 2.5], vb_zones: [23, 25], sk_town: 2.0, vb_town: 25, fgeo: 1.0, dvut: -14.2}
+  - {name: Östra Göinge, sk: 1.5, vb: 26, sk_zones: [1.0, 1.5], vb_zones: [26, 26], sk_town: 1.5, vb_town: 26, fgeo: 0.9, dvut: -11}
+  - {name: Överkalix, sk: 4.0, vb: 21, sk_zones: [3.0, 4.0], vb_zones: [20, 21], sk_town: 3.5, vb_town: 21, fgeo: 1.6, dvut: -28.9}
+  - {name: Övertorneå, sk: 3.5, vb: 22, sk_zones: [3.0, 3.5], vb_zones: [20, 22], sk_town: 3.5, vb_town: 21, fgeo: 1.6, dvut: -28.9}

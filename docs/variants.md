@@ -299,6 +299,39 @@ needs them, joists as in the intermediate floor, vents, and the U-value of EN IS
 checked against the limits of their building type (`rules/building_types.yaml`); the extension leaves the existing wall
 unbuilt and ends its walls and roof on it.
 
+## Groundwork and foundation for self-builders
+
+`generate/house/groundwork.js` works out what lies under and around both foundations; `layout.slab.ground` feeds the
+drawings, the shopping list and the build sequence. Rules: `rules/framing.yaml` `groundwork`, `rules/structure.yaml`
+`foundation.frost` (all `verify`: the engineer and the geotechnical survey decide).
+
+- **Excavation**: 600 mm outside a slab, a trench for the footing of a crawl space; crushed stone (*makadam*) of 150 mm
+  or more on geotextile, so that the foundation lies at least 400 mm deep; a drain with a fall of 5 mm per m.
+- **Bars**: ø12 K500C in the edge (2 at the top, c/c 200 at the bottom), the strips, the pads and the footing; laps of
+  60 diameters (720 mm, EN 1992-1-1 8.4 and 8.7), corner bars of 750 × 750, in 6 m stock. The concrete passes as
+  unreinforced in the calculation; the bars are customary, not calculated.
+- **Frost insulation** (*markisolering*): the worst-case rule of Grundboken (EPS-bygg, after SS-EN ISO 13793) with a
+  frost depth by Fgeo of the municipality: half the depth wide along the sides, 0.75 of it at the outward corners. Only on
+  ground that heaves; `foundation.frostInsulation: false` leaves it out.
+- **Drawings**: K "Setting out, excavation and drain", K "Reinforcement of the foundation" with its bar list, and
+  the details of the edge, its corner, a drain through the radon membrane and the footing (`foundationdetails.js`).
+
+## Floor heating (golvvärme)
+
+`building.floorHeating: { ground, upper, covering, manifold, manifoldUpper }`; off by default. Water in 17 mm pipes, in
+the slab under the mesh, or on a timber floor (over a crawl space or between storeys) in grooved floor chipboard with
+aluminium plates, across the joists. Rules and sources: `rules/physics.yaml` `floor_heating`.
+
+- **Heat need** per room: its share of walls, openings, roof, thermal bridges and ventilation at the design winter
+  temperature of the municipality (SMHI/Boverket, one day, 1991–2020). The check compares the sum with the house.
+- **Output**: the tables of Uponor, lowered by the floor covering (EN 1264-2); the spacing in the slab is the widest of
+  200, 150 and 100 mm that manages with cool water. A warning when a floor gets too warm or needs water above 35 °C.
+- **Loops**: at most 100 m with the feed, one room per loop, at least 100 mm from every wall (no bolt meets a pipe), to
+  the manifold through the doorways only. The plan shows each loop with its length, spacing and flow.
+- **Energy**: the extra loss of the warmer floor to the ground or the crawl space counts in the heating need.
+- **Not done**: no pipes are left out under a kitchen or a bath, the pump and the pressure loss are not sized, and the pipes
+  are not in the 3D model. The installer designs, balances and tests the system.
+
 ## Gutters, downpipes and roof safety
 
 Every house gets them; the roof plan A-05, the 3D view and the shopping list use the same data (`layout.drainage`,

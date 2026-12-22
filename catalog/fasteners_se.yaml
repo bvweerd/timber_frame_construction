@@ -160,6 +160,17 @@ items:
   sheet_screw:      {name: "Roofing screw with sealing washer 4.8 × 35", name_sv: "Plåtskruv med tätbricka 4,8×35", price_each: 1.2, source: "indicative (2026)", verify: true}
   staple:           {name: "Staple for a hammer tacker, 8–10 mm", name_sv: "Häftklammer 8–10 mm", price_each: 0.03, source: "indicative (boxes of 1000–5000, 2026)", verify: true}
   frame_screw:      {name: "Adjustable frame screw 90 mm for windows and doors", name_sv: "Karmskruv 90 mm", price_each: 7.98, source: "bauhaus.se, Karmskruv Plus 90 mm, 50 for 399 kr, 2026-12-22"}
+  mesh_spacer: {name: "Spacer for the slab mesh on EPS, 50 mm", name_sv: "Distanskloss / armeringsstol 50 mm för cellplast", price_each: 2.5, source: "indicative (2026)", verify: true}
+  starter_corner_12: {name: "Corner bar ø12, bent 90°, legs of 750", name_sv: "Hörnjärn ø12 bockat 90°, 750×750", price_each: 45, source: "indicative (2026)", verify: true}
+  inspection_well: {name: "Inspection and rodding shaft for the drain, 200 mm", name_sv: "Spolbrunn / rensbrunn dränering 200 mm", price_each: 890, source: "indicative (2026)", verify: true}
+  cast_in_collar: {name: "Radon collar for a pipe through the membrane, 110 mm", name_sv: "Radonstos / rörgenomföring 110 mm", price_each: 349, source: "indicative (2026)", verify: true}
+  pipe_tie: {name: "Cable tie for the heating pipe on the mesh", name_sv: "Buntband för golvvärmerör på nät", price_each: 0.6, source: "indicative (2026)", verify: true}
+  heating_manifold_loop: {name: "Floor heating manifold with flow meters and valves, per loop", name_sv: "Golvvärmefördelare med flödesmätare, per slinga", price_each: 750, source: "indicative (2026)", verify: true}
+  heating_shunt: {name: "Mixing unit with circulation pump and overheating stop for the manifold", name_sv: "Golvvärmeshunt med pump och överhettningsskydd", price_each: 4490, source: "indicative (2026)", verify: true}
+  heating_cabinet: {name: "Manifold cabinet with a watertight bottom and a drain hole", name_sv: "Fördelarskåp med tät botten och skvallerrör", price_each: 1990, source: "indicative (2026)", verify: true}
+  room_thermostat: {name: "Room thermostat with an actuator on the manifold", name_sv: "Rumstermostat med ställdon", price_each: 890, source: "indicative (2026)", verify: true}
+  heat_plate_17: {name: "Heat spreading plate of aluminium for a 17 mm pipe, 1150 × 190", name_sv: "Värmefördelningsplåt aluminium 17 mm, 1150×190", price_each: 29, source: "indicative (2026)", verify: true}
+  protective_pipe: {name: "Protective pipe 25 mm for a heating pipe through a joint or wall, 0.3 m", name_sv: "Skyddsrör 25 mm, 0,3 m", price_each: 9, source: "indicative (2026)", verify: true}
   stair_straight:   {name: "Straight stair, pine, ready to fit, 13–15 steps, with handrail", name_sv: "Rak trappa furu, färdig att montera, med handledare", price_each: 14900, source: "indicative (Bauhaus / Hornbach trappor 2026)", verify: true}
   railing_indoor:   {name: "Railing around a stairs opening or along a stair, pine, 900 high, per m", name_sv: "Trappräcke / galleri furu 900 mm, per m", price_each: 1290, source: "indicative (Bauhaus 2026)", verify: true}
   stair_handrail:   {name: "Handrail (ledstång) pine on wall brackets, per m", name_sv: "Ledstång furu med väggkonsoler, per m", price_each: 249, source: "indicative (Bauhaus / Byggmax 2026)", verify: true}

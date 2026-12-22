@@ -2,6 +2,7 @@
 // stairs opening, squash blocks under posts, the floor board, the ceiling below and the insulation.
 import { hanger } from './connections.js';
 import { rectangles } from './slab.js';
+import { floorBoardOf } from './heatedfloors.js';
 import { subtract } from './layers.js';
 import { norm, grow } from '../../core/geometry.js';
 import { wallAlong } from './crawl.js';
@@ -232,7 +233,7 @@ function surfaces(h, fl) {
     b.shape({ name: `Sound insulation ${C.sound_insulation_mm} between the joists`, role: ROLE.insulation, poly: R(r, zU), n: [0, 0, 1], axis: [1, 0, 0], t: C.sound_insulation_mm, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
   }
   const A = rects.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6;
-  b.quantity('floor_chipboard_22', A, 'intermediate floor, glued in the joints and to the joists, screwed');
+  b.quantity(floorBoardOf(h, 1), A, 'intermediate floor, glued in the joints and to the joists, screwed');
   b.quantity(`mineral_wool_${C.sound_insulation_mm}`, A * 0.93, 'sound insulation between the joists of the intermediate floor');
   b.quantity('batten_28x70', A / (C.ceiling_batten_spacing_mm / 1000), `ceiling battens (glespanel) under the joists, c/c ${C.ceiling_batten_spacing_mm}`);
   b.quantity('gypsum_13', A, 'ceiling of the ground storey');

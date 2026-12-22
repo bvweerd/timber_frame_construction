@@ -1,0 +1,110 @@
+// The plans a self-builder digs and ties by: setting out, excavation, drain and frost insulation; and the bars of the
+// slab edge, the strips and pads or the strip footing, with the bar list. From layout.slab.ground (groundwork.js).
+import { esc, template } from './svgkit.js';
+import { grow } from '../core/geometry.js';
+import { bbox } from './project2d.js';
+import { dot, line, patch, planDim, planFrame } from './planframe.js';
+
+const poly = (g, q, attrs) => `<polygon points="${g.pts(q)}" ${attrs}/>`;
+
+/** Frost insulation around the outline: the strips along the sides and the wider corners. */
+function frostAreas(outline, f) {
+  const boxes = f.corners.map((p) => { const L = f.cornerLength, w = f.corner, out = (d) => !inside([p[0] + d[0] * 50, p[1] + d[1] * 50], outline); const sx = [1, -1].find((x) => [1, -1].every((y) => out([x, y]))) ?? 1, sy = [1, -1].find((y) => [1, -1].every((x) => out([x, y]))) ?? 1; return [[p[0] + sx * w, p[1] + sy * w], [p[0] - sx * L, p[1] + sy * w], [p[0] - sx * L, p[1] - sy * L], [p[0] + sx * w, p[1] - sy * L]]; });
+  return { ring: f.ring, boxes };
+}
+function inside([x, y], poly2) { let c = false; for (let i = 0, j = poly2.length - 1; i < poly2.length; j = i++) { const [a, b] = poly2[i], [p, q] = poly2[j]; if ((b > y) !== (q > y) && x < ((p - a) * (y - b)) / (q - b) + a) c = !c; } return c; }
+
+/** Setting out and excavation. @param {any} model @param {(s: string) => string} [t] */
+export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
+  const L = model.layout, g0 = L?.slab?.ground; if (!g0) return '';
+  const tv = (k, v) => template(t, k, v), O = L.outline, [x0, y0, x1, y1] = bbox([O]), D = g0.drain, f = g0.frost, F = f && frostAreas(O, f);
+  const far = Math.max(g0.over, f ? f.corner : 0), line2 = far + 700, { high, low } = D;
+  const m = (v) => (v / 1000).toFixed(2), legend = [
+    [line('#8a5a00', 1.4, '8 4'), tv('edge of the excavation at the bottom, {o} outside the framing{tr}: dig to {z} m, that is {d} m below the ground outside', { o: Math.round(g0.over), tr: g0.trench ? t(' (a trench, its inner edge too)') : '', z: m(g0.zDig), d: m(g0.ground - g0.zDig) })],
+    [patch('#e9e4d8'), tv('crushed stone (makadam) {n} mm on geotextile, compacted, its top at {z} m', { n: g0.stone, z: m(g0.bottom) })],
+    [line('#1f5fbf', 2.2), tv('drain 110 mm, {o} outside the framing, falling at least {f} mm per m from H to U ({d} mm lower)', { o: Math.round(D.off), f: D.fall * 1000, d: D.drop })],
+    ...(f ? [[patch('#cfe3f5'), tv('frost insulation (markisolering) {t} mm: {a} wide, {b} at the outward corners over {c}, on a shallow ledge; only on ground that heaves', { t: f.t, a: f.side, b: f.corner, c: f.cornerLength })]] : []),
+    [line('#c0392b', 0.9, '10 3 2 3'), t('strings on the batter boards (profiler): the outside of the framing')],
+    [line('#c0392b', 0.6), tv('diagonals of the rectangle around it, both {d}: equal means square', { d: Math.round(Math.hypot(x1 - x0, y1 - y0)) })],
+    [dot('#1f5fbf'), t('H highest point of the drain, U outlet: an inspection shaft at both')],
+  ];
+  return planFrame({ title: t('Setting out, excavation and drain'), cls: 'ground-plan', around: O, margin: line2 + 900, s, legend,
+    foot: tv('Levels in metres, 0.00 = top of the floor; the ground outside at {g}. About {v} m³ to dig out of {a} m². Seen from above; the geotechnical survey decides how deep, whether the ground heaves and whether it needs a drain to a soakaway.', { g: m(g0.ground), v: Math.round(g0.volume), a: Math.round(g0.area) }),
+    draw: (g) => {
+      const out = [`<polygon points="${g.pts(g0.edge)}" fill="#e9e4d8" stroke="none"/>`];
+      if (g0.trench) out.push(poly(g, g0.trench, 'fill="#fff" stroke="#8a5a00" stroke-width="1" stroke-dasharray="8 4"'));
+      if (F) out.push(...F.boxes.map((q) => poly(g, q, 'fill="#cfe3f5" stroke="#6b8fb0" stroke-width="0.7"')), poly(g, F.ring, 'fill="#cfe3f5" stroke="#6b8fb0" stroke-width="0.7"'), ...F.boxes.map((q) => poly(g, q, 'fill="#cfe3f5" stroke="none"')));
+      out.push(poly(g, O, 'fill="#f4f3ef" stroke="#222" stroke-width="1.4"'));
+      out.push(poly(g, g0.edge, 'fill="none" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="8 4"'), D.open ? `<polyline points="${g.pts(D.line)}" fill="none" stroke="#1f5fbf" stroke-width="2.2"/>` : poly(g, D.line, 'fill="none" stroke="#1f5fbf" stroke-width="2.2"'));
+      // the sides against an existing building: no batter boards there, the strings end at its wall
+      const old = g0.existing.flatMap((x, i) => (x ? [[O[i], O[(i + 1) % O.length]]] : [])), hit = (k, c) => old.some((q) => q.every((p) => Math.abs(p[k] - c) < 1)), end = (k, c, d) => (hit(k, c) ? c : c + d);
+      for (const q of old) { const [p, r] = q.map(g.P); out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#555" stroke-width="6"/><text x="${(p[0] + r[0]) / 2}" y="${(p[1] + r[1]) / 2 - 8}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(t('existing building'))}</text>`); }
+      const seg = (a, b, w, dash = '') => { const [p, q] = [g.P(a), g.P(b)]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c0392b" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`; };
+      // the strings of the four outer lines run on to the batter boards
+      for (const x of [x0, x1]) out.push(seg([x, end(1, y0, -line2)], [x, end(1, y1, line2)], 0.9, '10 3 2 3'));
+      for (const y of [y0, y1]) out.push(seg([end(0, x0, -line2), y], [end(0, x1, line2), y], 0.9, '10 3 2 3'));
+      for (const [cx, sx] of [[x0, -1], [x1, 1]]) for (const [cy, sy] of [[y0, -1], [y1, 1]]) { if (hit(0, cx) || hit(1, cy)) continue; const X = cx + sx * line2, Y = cy + sy * line2, q = [[cx - sx * 450, Y], [X, Y], [X, cy - sy * 450]].map((p) => g.P(p).join(',')).join(' '); out.push(`<polyline points="${q}" fill="none" stroke="#7a4b1c" stroke-width="3"/>`); }
+      out.push(seg([x0, y0], [x1, y1], 0.6), seg([x0, y1], [x1, y0], 0.6));
+      for (const [p, k] of [[high, 'H'], [low, 'U']]) { const [x, y] = g.P(p); out.push(`<circle cx="${x}" cy="${y}" r="8" fill="#fff" stroke="#1f5fbf" stroke-width="1.6"/><text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="10" font-weight="bold">${k}</text>`); }
+      out.push(planDim(g.P, [x0, y0 - line2 - 500], [x1, y0 - line2 - 500]), planDim(g.P, [x1 + line2 + 500, y0], [x1 + line2 + 500, y1]));
+      const mid = (x0 + x1) / 2, top = !hit(1, y1); out.push(planDim(g.P, [mid + 900, top ? y1 : y0], [mid + 900, top ? y1 + g0.over : y0 - g0.over], `${Math.round(g0.over)}`));
+      return out;
+    } });
+}
+
+/** What a row of the bar list is, in the language of the drawing. */
+function barText(tv, r) {
+  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
+  const [k, v] = T[r.kind]; return tv(k, v);
+}
+
+/** The bars of the foundation and their list. @param {any} model @param {(s: string) => string} [t] */
+export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
+  const L = model.layout, S = L?.slab, B = S?.ground?.bars; if (!B) return '';
+  const tv = (k, v = {}) => template(t, k, v), O = L.outline, crawl = S.kind === 'crawl', w = crawl ? 290 : S.edge[0], c = B.cover_mm + 60;
+  const rows = B.rows.map((r) => ({ ...r, lap: B.lap }));
+  const legend = [
+    [line('#b3261e', 1.6), tv('bars ø{d} K500C-T, {c} mm cover, in stock lengths of {l} m, laps {lap} mm that do not lie beside each other', { d: B.d, c: B.cover_mm, l: B.stock_mm / 1000, lap: B.lap })],
+    [line('#222', 2.6), tv('corner bars at every corner, legs 750 × 750', {})],
+    ...(crawl ? [] : [[patch('#eeeeea'), t('mesh ø6 c/c 150 over the whole slab, in the middle of the concrete on spacers, laps 250')], [patch('#d9d9d3'), tv('thickened edge {w} × {d}', { w: S.edge[0], d: S.edge[1] })]]),
+  ];
+  const table = (x, y) => {
+    const cols = [0, 34, 68, 116], out = [`<text x="${x}" y="${y}" font-size="11" font-weight="bold">${esc(t('Bar list (armeringsförteckning)'))}</text>`];
+    const head = [t('mark'), t('number'), t('length'), t('where')];
+    head.forEach((h, i) => out.push(`<text x="${x + cols[i]}" y="${y + 16}" font-size="9" font-style="italic">${esc(h)}</text>`));
+    rows.forEach((r, i) => {
+      const yy = y + 32 + i * 15, len = r.length ? `${(r.length / 1000).toFixed(2)} m` : t('all round');
+      [r.mark, String(r.n), len, barText(tv, r)].forEach((v, k) => out.push(`<text x="${x + cols[k]}" y="${yy}" font-size="10"${k ? '' : ' font-weight="bold"'}>${esc(v)}</text>`));
+      out.push(`<line x1="${x}" y1="${yy + 4}" x2="${x + 430}" y2="${yy + 4}" stroke="#bbb" stroke-width="0.4"/>`);
+    });
+    const total = rows.reduce((a, r) => a + (r.total ?? 0), 0);
+    out.push(`<text x="${x}" y="${y + 38 + rows.length * 15}" font-size="10">${esc(tv('ø{d} together {m} m with the laps, {kg} kg, and {n} corner bars', { d: B.d, m: Math.round(total), kg: Math.round(total * 0.888), n: rows.find((r) => r.kind === 'corner')?.n ?? 0 }))}</text>`);
+    return { svg: out.join(''), h: 60 + rows.length * 15, w: 440 };
+  };
+  return planFrame({ title: t(crawl ? 'Reinforcement of the strip footing' : 'Reinforcement of the slab'), cls: 'bar-plan', around: crawl ? S.ground.edge : O, margin: 900, s, legend, extra: table,
+    foot: t('Customary bars for a small house on ground that carries well; the strips and the edge pass as unreinforced concrete in the calculation. The engineer decides the reinforcement.'),
+    draw: (g) => {
+      const out = [poly(g, crawl ? grow(O, 105) : O, `fill="${crawl ? '#d9d9d3' : '#d9d9d3'}" stroke="#222" stroke-width="1.2"`), poly(g, grow(O, crawl ? -395 : -w), `fill="${crawl ? '#fff' : '#eeeeea'}" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"`)];
+      for (const x of S.strips ?? []) {
+        const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), u = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], at = (a, v) => [x.a[0] + u[0] * a - u[1] * v, x.a[1] + u[1] * a + u[0] * v], h = x.width / 2, r = rows.find((q) => q.wall === x.wall), n = r?.n ?? 2;
+        out.push(poly(g, [at(0, -h), at(l, -h), at(l, h), at(0, h)], 'fill="#d9d9d3" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"'));
+        for (let i = 0; i < n; i++) { const v = -h + 60 + ((x.width - 120) * i) / (n - 1), [p, q] = [g.P(at(40, v)), g.P(at(l - 40, v))]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="1"/>`); }
+        out.push(tag(g, at(l * 0.35, 0), r?.mark));
+      }
+      const padRows = rows.filter((r) => r.kind === 'pad');
+      (S.pads ?? []).forEach((x, i) => {
+        const k = x.size / 2, [X, Y] = x.at, n = (padRows[i]?.n ?? 4) / 2;
+        out.push(poly(g, [[X - k, Y - k], [X + k, Y - k], [X + k, Y + k], [X - k, Y + k]], 'fill="#d9d9d3" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"'));
+        for (let j = 0; j < n; j++) { const v = -k + 60 + ((x.size - 120) * j) / (n - 1); for (const [a, b] of [[[X - k + 40, Y + v], [X + k - 40, Y + v]], [[X + v, Y - k + 40], [X + v, Y + k - 40]]]) { const [p, q] = [g.P(a), g.P(b)]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="0.8"/>`); } }
+        out.push(tag(g, [X, Y], padRows[i]?.mark));
+      });
+      const shift = crawl ? 105 : 0, inner = crawl ? 395 : w;
+      for (const d of crawl ? [shift - c, (105 - 395) / 2, -(inner - c)] : [-c, -(inner - c)]) out.push(poly(g, grow(O, d), 'fill="none" stroke="#b3261e" stroke-width="1.4"'));
+      // the corner bars on the outer and the inner line
+      const n = O.length;
+      for (const d of [shift - c - 25, -(inner - c) + 25]) grow(O, d).forEach((p, i, Q) => { const leg = (q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + ((q[0] - p[0]) * 750) / l, p[1] + ((q[1] - p[1]) * 750) / l]; }; out.push(`<polyline points="${[leg(Q[(i + n - 1) % n]), p, leg(Q[(i + 1) % n])].map((q) => g.P(q).join(',')).join(' ')}" fill="none" stroke="#222" stroke-width="2.4"/>`); });
+      const e = [(O[0][0] + O[1][0]) / 2, (O[0][1] + O[1][1]) / 2]; out.push(tag(g, e, 'A'), tag(g, O[2 % n], 'B'));
+      return out;
+    } });
+}
+const tag = (g, p, text) => { const [x, y] = g.P(p); return text ? `<circle cx="${x}" cy="${y}" r="8" fill="#fff" stroke="#b3261e"/><text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="10" font-weight="bold">${text}</text>` : ''; };

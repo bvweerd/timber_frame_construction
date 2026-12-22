@@ -280,6 +280,22 @@ foundation:
   # the wall stands near the outside of the thickened edge, the EPS pushes back over its whole width: the slab holds
   # the edge level. Its mesh ø6 c/c 150 in the middle of 100 mm: As 188 mm²/m, fyd 435 N/mm², lever arm 45 mm
   mesh: {as_mm2_m: 188, f_yd: 435, lever_mm: 45}
+  # frost insulation in the ground (markisolering) outside a well-insulated foundation at a shallow depth, on ground that
+  # heaves (silt, clay, silty till). Depth of frost H0 (m) in snow-free ground by the geographic factor of the
+  # municipality – Malmö 1.2, Stockholm 1.6, Umeå 2.0, Kiruna 2.4, straight lines between them (the safe side of the
+  # map); then, for heat loss through the floor neglected: width along the sides H0/2, at the outward corners 0.75 H0
+  # over a length H0, thermal resistance R = H0 and 1.5 H0 on the outside of the edge (m²K/W)
+  frost:
+    H0_by_fgeo: [[0.8, 1.2], [1.0, 1.6], [1.3, 2.0], [1.8, 2.4]]
+    side: 0.5
+    corner: 0.75
+    corner_length: 1.0
+    R: 1.0
+    R_edge: 1.5
+    lambda: 0.038            # XPS or EPS S200 in the ground (moist)
+    layer_mm: 100
+    source: "Roots & Hagentoft in Grundboken (EPS-bygg i Sverige, ikem.se) p. 56–57, after SS-EN ISO 13793; read 2026-12-22"
+    verify: true
   source: "SS-EN 1992-1-1 12.9.3; EPS: SS-EN 13163 and manufacturer design guides (Sundolitt, Jackon)"
   verify: true
 

@@ -119,6 +119,41 @@ heating:
   source: "practice (Energimyndigheten heat pump tests, seasonal factors for heating and hot water combined)"
   verify: true
 
+# Water floor heating (golvvärme): generate/house/floorheating.js. The output of the slab comes from the maker's table
+# for a pipe under 65 mm of mortar (λ 1.2: the safe side for concrete), W/m² per K between the water and the room,
+# without a floor covering, by pipe spacing; a covering lowers it as EN 1264-2 does (factor aB).
+floor_heating:
+  slab:
+    # Uponor Klett table p. 11 (su = 65): q_N / ΔθH,N = 100/17.6, 98.0/19.8, 96.4/22.2, 94.3/24.8, 90.3/27.0
+    K_by_spacing: [[100, 5.68], [150, 4.95], [200, 4.34], [250, 3.80], [300, 3.34]]
+    spacings_mm: [200, 150, 100]     # the widest that gives the heat at the wanted water temperature
+    cover_mm: 55                          # pipes tied under the mesh: this far below the top of the slab
+    su_mm: 65
+    lambda_su: 1.2
+  timber:
+    # Uponor Tignum 17 (grooved 22 mm chipboard, aluminium plates, 22 mm parquet on top): 86.9 / 25.3, c/c 200
+    # with the parquet taken out again (0.022 / 0.17) and the covering of the room in its place. Check: Wavin table 1 gives
+    # 40 W/m² with water of 32/27 °C on such a floor with a wood covering = 4.2 W/m²K; this gives 4.1
+    K: 3.43
+    parquet_R: 0.13
+    tile_board_R: 0.06                    # tiles need a board or levelling compound over the plates
+    spacing_mm: 200
+  alpha: 10.8                             # W/m²K at the floor surface (EN 1264)
+  # floor coverings: thermal resistance (m²K/W; EN 1264: at most 0.15) and the highest surface temperature (°C)
+  coverings:
+    tile:  {name: "tiles (klinker)", R: 0.01, surface: 29}
+    vinyl: {name: "vinyl or laminate", R: 0.05, surface: 27}
+    wood:  {name: "parquet 14 mm", R: 0.08, surface: 27}
+  bathroom: {types: [bathroom, bathroom_laundry], indoor: 24, surface: 33, covering: tile}
+  water: {mean_max: 35, drop: 5, target_mean: 34}   # °C: mean water temperature at most, drop over a loop (Wavin p. 13)
+  loop_max_mm: 100000                     # 17 mm pipe: 100 m a loop, the feed included (Wavin p. 14; practice)
+  wall_gap_mm: 100                        # pipes at least this far from the finished walls: no bolt or plug hits one
+  bolt_gap_mm: 60                         # from an anchor in the slab to the nearest pipe
+  manifold_rooms: [technical, laundry, storage, hall, bathroom_laundry]
+  skip_rooms: [garage]
+  source: "Uponor TI Klett UFH/C SE 1137688 and TI Tignum 17 SE 1118756; Wavin Golvvärme produktguide p. 12–14 (loop length, drop, one loop per room); EN 1264-2 (surface, covering factor), read 2026-12-22"
+  verify: true
+
 # The energy requirement: two sets of rules side by side. BFS 2026:9 is in force since 2026-10-01; BBR chapter 9 may still
 # be used for work whose application or notification reaches the municipality before 2027-10-01 – then all the older
 # rules, not a mix (BFS 2026:9, transition 3 and 4). The project chooses (site.energyRules).

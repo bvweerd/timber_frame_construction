@@ -17,6 +17,8 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
   tie or site-built trusses; a storage loft with a loft ladder over trusses; wind, racking, anchors.
 - **Stairs**: built on site – housed treads in limträ stringers or cut stringers on stud walls, straight or with a
   quarter landing – or bought.
+- **Groundwork**: excavation, drain, reinforcement and frost insulation for self-builders, with plans and details.
+- **Floor heating** in the slab or on a timber floor: loops per room, spacing, flows and the water temperature.
 - **Physics**: U-values with the real timber fraction, thermal bridges, energy by BFS 2026:9 (or the former BBR), moisture.
 - **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
   stair, build sequence) as PDF at true scale, DXF, cut list and cutting plan, a priced shopping list, a calculation

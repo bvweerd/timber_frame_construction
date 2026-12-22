@@ -25,6 +25,22 @@ house:
   # Sundolitt and Jackon slab guides); loose-fill 300–800 mm in a ventilated cold attic (installers blow up to ± 800 mm;
   # passive houses use 500–600, FEBY 18 examples). Practice, 2026-12-22.
   insulation_choice: {eps_mm: [200, 500], loose_fill_mm: [300, 800], source_short: "practice: Sundolitt/Jackon, FEBY 18", verify: true}
+  # what a self-builder needs around the slab or the footing: digging, stone, drain, bars, frost insulation
+  # (generate/house/groundwork.js). The bars are the usual detailing of a slab edge that passes as unreinforced
+  # concrete (structure.yaml foundation); the engineer decides them.
+  groundwork:
+    stone_mm: 150                   # washed crushed stone under the EPS or the footing, compacted (≥ 100: Grundboken p. 18)
+    overdig_mm: 600                 # room to work and for the drain outside the foundation (practice)
+    footing_overdig_mm: 400
+    least_depth_mm: 400             # ground surface to the bottom of the stone, with frost insulation outside (Grundboken p. 56)
+    drain: {from_edge_mm: 400, fall: 0.005, stone_m3_m: 0.1}   # fall ≥ 5 mm per m; stone around the pipe (AMA practice)
+    fall_ground: [20, 3000]         # the ground falls 1:20 over the first 3 m away from the house
+    bars: {d: 12, bond: 60, stock_mm: 6000, edge: 4, footing: 3, strip_cc_mm: 200, cover_mm: 40}
+    # bond: lap in bar diameters: EN 1992-1-1 8.4 and 8.7 for K500C in C25, good bond, all bars lapped in one place:
+    # 1.5 · (12/4) · 435/2.7 = 725 mm = 60 φ. Cover ≥ 40 on the ground side in the edge element (practice, exposure XC2)
+    spacers_per_m2: 4
+    source: "EPS-bygg i Sverige, Grundboken (ikem.se) p. 18 and 49–58; SS-EN 1992-1-1 8.4, 8.7; practice for the rest, 2026-12-22"
+    verify: true
   # crawl space (krypgrund): a ventilated crawl space under a timber floor – a foundation wall of lightweight
   # concrete blocks on a strip footing, a sill on sill seal, floor joists by calculation on the sill and, where the
   # span asks for it, on glulam beams on concrete piers; the ground covered with a moisture barrier and EPS
@@ -408,6 +424,13 @@ fixings:
     edge_element:          {none: "stands on the ground, glued and strutted by its maker's instructions"}
     lightweight_block_290: {none: "laid in mortar"}
     radon_membrane:        {none: "lies loose, taped"}
+    crushed_stone:         {none: "laid in layers and compacted"}
+    geotextile:            {none: "lies loose, laps of 300"}
+    drain_pipe_110:        {none: "lies in the stone"}
+    rebar_12:              {none: "tied to the mesh and the corner bars"}
+    ground_insulation_100: {none: "lies loose under the backfill"}
+    floor_chipboard_grooved_22: {item: floor_screw, per: 25}   # as the plain board; between the grooves
+    heating_pipe_17:       {none: "tied to the mesh, or pressed into the plates"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
@@ -433,6 +456,17 @@ fixings:
     bearing_plate:         {none: "between beam and post, held by their brackets"}
     concrete_pier:         {none: "cast"}
     foundation_vent:       {none: "set in mortar"}
+    mesh_spacer:           {none: "stands under the mesh"}
+    starter_corner_12:     {none: "tied"}
+    inspection_well:       {none: "stands in the stone"}
+    cast_in_collar:        {none: "clamped and taped to the membrane"}
+    pipe_tie:              {none: "itself a fixing"}
+    heat_plate_17:         {none: "pressed into the grooves"}
+    heating_manifold_loop: {none: "sold with its brackets"}
+    heating_shunt:         {none: "sold with its brackets"}
+    heating_cabinet:       {none: "four screws in the studs, sold with it"}
+    room_thermostat:       {none: "sold with its screws"}
+    protective_pipe:       {none: "slid over the pipe"}
     stair_straight:        {none: "brackets, counted with the stair"}
     railing_indoor:        {none: "sold with its fixings"}
     stair_handrail:        {none: "sold with its brackets"}

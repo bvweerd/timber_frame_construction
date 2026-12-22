@@ -39,8 +39,7 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %
   (sliding on the anchor bolts, which OSB does not change); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
-  heating power and the frost depth with the ground insulation outside the slab edge (*markisolering*, SS-EN ISO
-  13793); the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
+  heating power; the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
   turning circle, door passages and the bathroom size are checked, BFS 2024:12); a wall with U ≈ 0.10 – the generated
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
@@ -64,6 +63,12 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   drawn in the details but not on the shopping list (the frame screws are).
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
+
+- **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
+  towns, not from a frost index; the kind of ground is not a setting; the ledge of the frost insulation is not in the
+  volume to dig; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
+- **Floor heating – what is left**: areas without pipes (kitchen, bath), the pressure loss and the pump, a room per
+  thermostat zone chosen by the user, and comparing the heat need with the power of the heat source.
 
 ## 3. Drawings
 

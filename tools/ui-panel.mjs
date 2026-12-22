@@ -139,6 +139,14 @@ const TESTS = [
     equal(await a.page.locator('#form').getByRole('alert').count(), 0, 'the message stays after a good value');
     equal(opening(await a.project(), 'w1').width, 1300, 'width');
   }],
+  ['floor heating: switch it on, choose the covering and the manifold', async (a) => {
+    await a.unfold('Energy'); await a.field('Floor heating in the slab (golvvärme)').check(); await a.idle();
+    await a.field('Floor covering over the pipes').selectOption('tile'); await a.idle();
+    const id = (await a.project()).building.rooms[1].id; await a.field('Manifold in (fördelare)').selectOption(id); await a.idle();
+    equal(JSON.stringify((await a.project()).building.floorHeating), JSON.stringify({ ground: true, covering: 'tile', manifold: id }), 'floor heating');
+    await a.unfold('Foundation'); await a.field('Frost insulation around the house (markisolering)').uncheck(); await a.idle();
+    equal((await a.project()).building.foundation.frostInsulation, false, 'frost insulation');
+  }],
   ['settings: pictures, more options, explanation, focus kept', async (a) => {
     await a.unfold('Foundation'); await a.page.getByText('crawl space (krypgrund)', { exact: true }).last().click(); await a.idle();
     equal((await a.project()).building.foundation.kind, 'crawl', 'foundation');

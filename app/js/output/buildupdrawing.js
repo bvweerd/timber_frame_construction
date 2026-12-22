@@ -27,21 +27,21 @@ export function horizontalBuildUps(rules, foundation, frame = undefined) {
       { name: `ceiling battens ${C.batten.replace('x', ' × ')} c/c ${C.batten_spacing_mm} (glespanel)`, t: Number(C.batten.split('x')[0]), fill: LAYER_FILL.cavity },
       { name: 'plasterboard', t: 13, fill: LAYER_FILL.sheet },
     ],
-    slab: foundation?.kind === 'crawl' ? crawlFloor(rules.framing.house.crawl, foundation) : [
+    slab: foundation?.kind === 'crawl' ? crawlFloor(rules.framing.house.crawl, foundation, foundation.grooved) : [
       { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
       { name: 'concrete, reinforced', t: S.concrete_mm, fill: LAYER_FILL.concrete },
       { name: 'EPS S100', t: S.eps_mm, fill: LAYER_FILL.eps },
-      { name: 'crushed stone (makadam), compacted', t: 150, fill: LAYER_FILL.stone },
+      { name: 'crushed stone (makadam), compacted', t: foundation?.ground?.stone ?? rules.framing.house.groundwork.stone_mm, fill: LAYER_FILL.stone },
     ],
   };
 }
 
 /** Floor over a crawl space, top down to the ground. */
-function crawlFloor(C, f) {
+function crawlFloor(C, f, heated) {
   const clear = C.floor_above_ground_mm - C.floor_board - f.joistDepth - C.wind_barrier - C.ground_eps_mm;
   return [
     { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
-    { name: 'floor chipboard, glued and screwed', t: C.floor_board, fill: LAYER_FILL.sheet },
+    { name: heated ? 'grooved floor chipboard with heating pipes and aluminium plates' : 'floor chipboard, glued and screwed', t: C.floor_board, fill: LAYER_FILL.sheet },
     { name: `joists 45 × ${f.joistDepth} c/c ${C.joist_spacing_mm} + mineral wool`, t: f.joistDepth, fill: LAYER_FILL.insulation },
     { name: 'wind barrier board (asfaboard)', t: C.wind_barrier, fill: '#8a7356' },
     { name: 'ventilated crawl space', t: Math.round(clear), fill: LAYER_FILL.cavity },

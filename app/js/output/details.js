@@ -7,6 +7,7 @@ import { cut, project, bbox } from './project2d.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, crop, pl, area, rect, frameAcross, clearCut, layerAt, wallOn } from './detailkit.js';
 import { structureDetails } from './structuredetails.js';
+import { foundationDetails } from './foundationdetails.js';
 
 const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard]);      // further along the roof: not part of a detail
 
@@ -143,7 +144,7 @@ function foot(model, t) {
       { at: [o - edge / 2, -200], to: [o - 330, -260 < zg - 60 ? -260 : zg - 90], text: tv('edge element of EPS (kantelement) {e} mm with a rendered face, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)', { e: edge, w: ew, d: ed }) },
       { at: [o + 650, -55], to: [o + 800, 120], text: t('concrete slab 100 with mesh, floor finish on it') },
       { at: [o + 700, (zb - 100) / 2], to: [o + 900, (zb - 100) / 2 - 60], text: tv('EPS under the slab {n} mm in staggered layers, {e} under the thickened edge (by calculation)', { n: Math.round(-100 - zb), e: S.edgeEps ?? 'S100' }) },
-      { at: [o + 500, zb - 75], to: [o + 760, zb - 190], text: t('capillary-breaking crushed stone (makadam) 150 on geotextile, drain beside it') },
+      { at: [o + 500, zb - 75], to: [o + 760, zb - 190], text: tv('capillary-breaking crushed stone (makadam) {n} on geotextile, drain beside it', { n: S.ground?.stone ?? 150 }) },
       { at: [o - 380, zg], to: [o - 400, zg + 110], text: tv('ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m', { z: Math.round(-zg) }) },
     ] };
 }
@@ -230,7 +231,7 @@ function windowDetail(model, t) {
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
   if (!model.layout?.wallAxes) return [];
-  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...structureDetails].flatMap(([id, f]) => {
+  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
     const D = /** @type {any} */ (f)(model, t);
     return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
   });

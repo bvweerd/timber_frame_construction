@@ -7,6 +7,8 @@ import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.j
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
 import { windowHeight, municipalityOf } from '../common.js';
+import { extraLoss, outputPerK } from '../../physics/heating.js';
+import { heatedFloors } from './heatedfloors.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -253,7 +255,11 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   const HV = RHO_C * (q * (1 - vs.recovery) + qInf);
   const internal = Bb.internal != null ? Bb.internal * Atemp : (U.household_electricity * U.household_heat_share * Atemp * 1000) / 8760 + U.persons_per_m2 * Atemp * U.person_W * (U.presence_h / 24);
   const solar = Cl.days.map((_, m) => windows.reduce((s, w) => s + w.glass * w.g * PH.openings.shading * Cl.solar[w.dir][m], 0));
-  const need = heatingNeed({ H: HT + HV, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp });
+  // a heated floor is warmer than the room: it loses more to the ground (physics/heating.js); not part of Um
+  const under = elements.find((e) => e.kind === 'floor'), kind = heatedFloors(h)[0], FH = PH.floor_heating;
+  const HF = under && kind && FH ? extraLoss(under.U, ((HT - under.A * under.U + HV) * under.A) / Atemp, outputPerK(FH, kind, 200, h.project.building.floorHeating.covering ?? 'wood')) : 0;
+  if (HF) b.infoLine('Floor heating, energy', `the warm floor loses ${HF.toFixed(1)} W/K more downwards, ${((100 * HF) / (HT + HV)).toFixed(1)} % of the heat loss; counted in the energy number`);
+  const need = heatingNeed({ H: HT + HV + HF, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp });
   const muni = municipalityOf(h.rules, site), fgeo = muni?.fgeo ?? 1;
   const dhw = U.hot_water * Atemp, fan = (vs.sfp * (q / 1000) * 8760);
   // BFS 2026:9 looks at the energy at the site, BBR at the reference climate (rules/physics.yaml energy_rules)

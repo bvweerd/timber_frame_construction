@@ -85,6 +85,19 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | slab on ground | platta på mark | vloer op zand / plaatfundering |
 | crawl space | krypgrund | kruipruimte |
 | pier | plint, plintrör | poer |
+| crushed stone (capillary-breaking) | makadam | steenslag, drainagegrind |
+| geotextile | geotextil, fiberduk | geotextiel, worteldoek |
+| drain around the house | dräneringsrör, dränering | drainagebuis |
+| frost insulation in the ground | markisolering | vorstisolatie (randisolatie in de grond) |
+| ground that heaves | tjälfarlig mark | vorstgevoelige grond |
+| edge element | kantelement | randelement (bekisting van EPS) |
+| bar, lap, corner bar | armeringsstång, omlott, hörnjärn | wapeningsstaaf, overlap, hoekstaaf |
+| radon collar | radonstos | radonmanchet |
+| batter boards | profiler | bouwplanken |
+| floor heating | golvvärme | vloerverwarming |
+| manifold | fördelare | verdeler |
+| loop | slinga | lus, groep |
+| grooved chipboard, heat plate | spårad golvspånskiva, värmefördelningsplåt | gegroefde spaanplaat, warmteverdeelplaat |
 | building permit | bygglov | omgevingsvergunning |
 | property name in the land register | fastighetsbeteckning | kadastrale aanduiding |
 | the municipality's map of the plot | nybyggnadskarta | kaart van het perceel |

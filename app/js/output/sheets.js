@@ -5,6 +5,8 @@ import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { roofFramingPlan } from './framingplan.js';
 import { slabPlan } from './slabplan.js';
+import { excavationPlan, reinforcementPlan } from './groundplan.js';
+import { heatingPlan } from './heatingplan.js';
 import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
 import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
@@ -132,7 +134,10 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       [stairSection(M.layout.stairs, t), [10, 20, 25], { x: AREA.x + 268, y: AREA.y, w: AREA.w - 268, h: AREA.h }],
     ]);
     if (!crawl) add(nextK(), 'Foundation plan', [[slabPlan(M, t), [50, 100, 200], full[0]]]);
+    add(nextK(), 'Setting out, excavation and drain', [[excavationPlan(M, t), [50, 100, 200], full[0]]]);
+    add(nextK(), 'Reinforcement of the foundation', [[reinforcementPlan(M, t), [50, 100, 200], full[0]]]);
     if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
+    for (const H of M.layout?.heating ?? []) add(nextK(), 'Floor heating plan', [[heatingPlan(M, H, t), [50, 100, 200], full[0]]]);
     add('D-01', 'Build-ups', [
       [buildUpDrawing(`${t('Exterior wall')}: ${ext?.name ?? ''}`, ext), [5, 10, 20], quad[0]],
       [buildUpDrawing(`${t('Interior wall')}: ${int?.name ?? ''}`, int), [5, 10, 20], quad[1]],

@@ -1,0 +1,127 @@
+// The groundwork a self-builder does around a slab or the footing of a crawl space: how deep and how wide to dig, the
+// crushed stone on geotextile, the drain, the reinforcing bars with their laps and corners, and the frost insulation
+// in the ground outside (markisolering). Amounts for the shopping list, the steps of the work, and the numbers the
+// plans and details draw (layout.slab.ground). Rules: framing.yaml house.groundwork, structure.yaml foundation.frost.
+import { grow, polygonArea } from '../../core/geometry.js';
+import { municipalityOf } from '../common.js';
+
+const up50 = (x) => Math.ceil(x / 50 - 1e-9) * 50;
+
+/** Corners of an outline that point outwards and inwards. */
+export function cornersOf(P) {
+  const a2 = P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), sg = Math.sign(a2);
+  return P.map((m, i) => { const a = P[(i + P.length - 1) % P.length], c = P[(i + 1) % P.length], t = sg * ((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0])); return { p: m, out: t > 0, flat: Math.abs(t) < 1 }; }).filter((c) => !c.flat);
+}
+
+/** Which sides P[i] → P[i + 1] of the outline stand against an existing building. @param {any} h */
+function againstExisting(h) {
+  const P = h.outline, walls = (h.project.building.walls ?? []).filter((w) => w.existing).map((w) => h.walls.find((x) => x.id === w.id) ?? w);
+  return P.map((p, i) => {
+    const q = P[(i + 1) % P.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    return walls.some((w) => { const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), d = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], r = [m[0] - w.a[0], m[1] - w.a[1]], along = r[0] * d[0] + r[1] * d[1]; return Math.abs(d[0] * u[1] - d[1] * u[0]) < 0.02 && Math.abs(r[0] * d[1] - r[1] * d[0]) < 450 && along > 0 && along < L; });
+  });
+}
+/** The outline with every side moved out by its own distance. */
+export function growSides(P, ds) {
+  const n = P.length, a2 = P.reduce((s, p, i) => { const q = P[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), sg = Math.sign(a2);
+  const lines = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], v = [sg * u[1], -sg * u[0]]; return { p: [p[0] + v[0] * ds[i], p[1] + v[1] * ds[i]], u }; });
+  return P.map((_, i) => { const a = lines[(i + n - 1) % n], b = lines[i], det = a.u[0] * b.u[1] - a.u[1] * b.u[0]; if (Math.abs(det) < 1e-9) return b.p; const t = ((b.p[0] - a.p[0]) * b.u[1] - (b.p[1] - a.p[1]) * b.u[0]) / det; return [a.p[0] + a.u[0] * t, a.p[1] + a.u[1] * t]; });
+}
+
+/** Straight line between the points of a table [[x, y], …], flat outside it. */
+export function between(T, x) {
+  if (x <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (x - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+  return T.at(-1)[1];
+}
+
+/** Frost insulation outside a shallow foundation (rule of Grundboken p. 56–57). @param {any} R foundation.frost @param {number} fgeo */
+export function frostInsulation(R, fgeo) {
+  const H0 = between(R.H0_by_fgeo, fgeo), layers = Math.max(1, Math.ceil((R.R * H0 * R.lambda * 1000) / R.layer_mm - 1e-9));
+  return { H0, side: up50(R.side * H0 * 1000), corner: up50(R.corner * H0 * 1000), cornerLength: up50(R.corner_length * H0 * 1000), t: layers * R.layer_mm, layers, edgeT: Math.ceil((R.R_edge * H0 * R.lambda * 1000) / 10) * 10 };
+}
+
+/** Bars in pieces of the stock length, lapped: metres to buy for a run of `L` mm (the ends lap onto the corner bars). */
+export const lapped = (L, stock, lap) => { const n = L <= stock ? 1 : Math.ceil((L - lap) / (stock - lap)); return L + (n - 1) * lap; };
+
+/**
+ * What is common to both foundations. `bottom`: the underside of the insulation or footing (z, mm), `ground`: the
+ * ground outside (z); `inner`: a trench that ends this far inside the outline (0: the whole area). @param {any} h
+ */
+function dig(h, { bottom, ground, over, wide = 0, inner = 0 }) {
+  const { b, outline, rules } = h, G = rules.framing.house.groundwork, FR = rules.structure.foundation.frost, B = h.project.building.foundation;
+  const least = ground - G.least_depth_mm, stone = Math.max(G.stone_mm, up50(bottom - least)), zDig = bottom - stone;
+  // nothing is dug, drained or insulated on the side of an existing building
+  const old = againstExisting(h), n = outline.length, some = old.some(Boolean), out = (d) => (some ? growSides(outline, old.map((x) => (x ? 0 : d))) : grow(outline, d)), open = (Q) => Q.reduce((t, p, i) => (old[i] ? t : t + Math.hypot(Q[(i + 1) % n][0] - p[0], Q[(i + 1) % n][1] - p[1])), 0);
+  const edge = out(wide + over), trench = inner ? grow(outline, -inner) : null, area = (Math.abs(polygonArea(edge)) - (trench ? Math.abs(polygonArea(trench)) : 0)) / 1e6, off = wide + Math.min(G.drain.from_edge_mm, over - 200), ring = out(off), first = old.indexOf(true), line = some ? ring.map((_, i) => ring[(first + 1 + i) % n]) : ring, loop = open(ring) / 1000;
+  const frost = B.frostInsulation === false ? null : frostInsulation(FR, municipalityOf(rules, h.project.site)?.fgeo ?? 1);
+  if (frost) {
+    const cs = cornersOf(outline).filter((c) => { const i = outline.indexOf(c.p); return !old[i] && !old[(i + n - 1) % n]; }), P = open(outline) / 1000, [s, c, l] = [frost.side, frost.corner, frost.cornerLength].map((x) => x / 1000);
+    frost.area = P * s + cs.reduce((t, x) => t + (x.out ? c * c + 2 * l * (c - s) : -s * s), 0);
+    Object.assign(frost, { ring: out(frost.side), corners: cs.filter((x) => x.out).map((x) => x.p) });
+    b.quantity('ground_insulation_100', frost.area * frost.layers, `frost insulation around the foundation: ${frost.side} wide, ${frost.corner} at the corners`);
+    b.message('info', `Frost: for ground that heaves (silt, clay, silty till) with frost to ${frost.H0.toFixed(1)} m, ${frost.t} mm insulation lies around the house, ${frost.side} mm wide and ${frost.corner} mm at the outward corners over ${frost.cornerLength} mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.`, 'foundation.frost');
+    if (!h.project.heated) b.message('info', `Frost: the rule for the frost insulation counts on at least 17 °C in the building; this one is not heated – on ground that heaves dig it out to ${frost.H0.toFixed(1)} m and fill with crushed stone, or let the engineer design insulation under and around it.`, 'foundation.frostCold');
+  }
+  if (some) b.message('info', `Groundwork beside the existing building: dig no deeper than the underside of its foundation, and never along its whole length at once – in short sections, filled again before the next (practice). Its foundation, its drain and its own frost insulation are not known here: uncover them first and let the engineer decide. No excavation, drain or frost insulation is drawn on that side.`, 'foundation.existing');
+  const [high, low] = [1, -1].map((k) => line.reduce((a, p) => (k * (p[0] - p[1]) < k * (a[0] - a[1]) ? p : a))), way = Math.abs([high, low].map((e) => line.slice(1, line.indexOf(e) + 1).reduce((t, p, i) => t + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0)).reduce((a, x) => a - x));
+  // from the highest corner to the outlet: the longer way round
+  const drop = Math.round((some ? way : Math.max(way, loop * 1000 - way)) * G.drain.fall);
+  b.quantity('crushed_stone', area * (stone / 1000) + loop * G.drain.stone_m3_m, `${stone} mm under the foundation and ${over} outside it, and around the drain`);
+  b.quantity('geotextile', area, 'on the ground under the crushed stone');
+  b.quantity('drain_pipe_110', loop, `around the house, ${off} outside it, fall at least ${G.drain.fall * 1000} mm per m`);
+  b.item('inspection_well', 2, 'at the highest point of the drain and before its outlet');
+  const volume = (area * (ground - zDig)) / 1000;
+  b.infoLine('Groundwork', `dig out ${area.toFixed(0)} m² to ${ground - zDig} mm below the ground outside: about ${volume.toFixed(0)} m³; crushed stone ${stone} mm, drain ${loop.toFixed(0)} m${frost ? `, frost insulation ${frost.area.toFixed(1)} m²` : ''}`);
+  return { stone, zDig, ground, bottom, over: wide + over, edge, trench, existing: old, drain: { line, high, low, open: some, off, length: loop, drop, fall: G.drain.fall }, frost, volume, area };
+}
+
+const steps = (h, g) => {
+  const [x, y] = [0, 1].map((k) => Math.max(...h.outline.map((p) => p[k])) - Math.min(...h.outline.map((p) => p[k])));
+  h.b.step(`Setting out: mark the outside of the framing with batter boards (profiler) and strings clear of the excavation, ${Math.round(x)} × ${Math.round(y)} mm overall, the diagonals of that rectangle equal at ${Math.round(Math.hypot(x, y))} mm; a fixed level mark beside the site (finished floor = 0). The municipality may ask for an official setting out (utstakning).`);
+  h.b.step(`Excavation: strip all topsoil and dig ${g.trench ? 'a trench ' : ''}to ${Math.round(-g.zDig)} mm below the finished floor (${Math.round(g.ground - g.zDig)} mm below the ground outside), ${g.over} mm outside the framing, onto undisturbed ground; ask the geotechnical engineer to look when it is clay, silt, peat or fill. Geotextile, then the drain (dräneringsrör) around the house with a fall of at least ${g.drain.fall * 1000} mm per m from its highest point to the outlet (${g.drain.drop} mm lower), then ${g.stone} mm washed crushed stone (makadam) in layers of at most 200, each compacted with a plate; level it within ± 10 mm.`);
+};
+
+/**
+ * Around a slab on ground: digging, stone, drain, bars, spacers, frost insulation, collars, and the steps.
+ * @param {any} h @param {{ perimeter: number, area: number, edge: number[], strips: any[], pads: any[] }} S
+ */
+export function slabGround(h, S) {
+  const { b, rules } = h, Sl = rules.framing.house.slab, G = rules.framing.house.groundwork, R = G.bars, lap = R.bond * R.d;
+  const g = /** @type {any} */ (dig(h, { bottom: -Sl.concrete_mm - Sl.eps_mm, ground: -rules.framing.house.floor_above_ground_mm, over: G.overdig_mm }));
+  const across = (w) => Math.max(2, Math.ceil((w - 2 * R.cover_mm) / R.strip_cc_mm - 1e-9) + 1), low = across(S.edge[0]), edge = low + 2, cs = cornersOf(h.outline), rows = [];
+  const sides = h.outline.map((p, i) => { const q = h.outline[(i + 1) % h.outline.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) - 2 * R.cover_mm; });
+  rows.push({ mark: 'A', kind: 'edge', low, n: edge, length: null, total: (edge * sides.reduce((s, L) => s + lapped(L, R.stock_mm, lap), 0)) / 1000 });
+  rows.push({ mark: 'B', kind: 'corner', n: edge * cs.length, length: 1500, item: 'starter_corner_12' });
+  for (const s of S.strips) { const n = across(s.width), L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) - 2 * R.cover_mm; rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'strip', wall: s.wall, n, length: Math.round(L), total: (n * lapped(L, R.stock_mm, lap)) / 1000 }); }
+  for (const s of S.pads) { const n = 2 * across(s.size), L = s.size - 2 * R.cover_mm; rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'pad', size: s.size, n, length: L, total: (n * L) / 1000 }); }
+  b.quantity('rebar_12', rows.reduce((s, r) => s + (r.total ?? 0), 0), `edge ${edge} ø${R.d}, strips and pads c/c ${R.strip_cc_mm} at the bottom, laps ${lap}; the engineer decides the reinforcement`);
+  b.item('starter_corner_12', edge * cs.length, `corners of the slab edge, ${edge} each`);
+  b.item('mesh_spacer', Math.ceil(S.area * G.spacers_per_m2) + Math.ceil(S.perimeter * 2), `${G.spacers_per_m2} per m² under the mesh, 2 per m under the edge bars`);
+  const wet = (h.project.building.rooms ?? []).filter((r) => ['bathroom', 'bathroom_laundry', 'wc', 'laundry', 'kitchen', 'technical'].includes(r.type)).length;
+  const pipes = h.project.heated ? wet + 2 : 0;
+  if (pipes) b.item('cast_in_collar', pipes, `about one drain per wet room and kitchen (${wet}), the water and the electricity; the plumber gives the number and the places`);
+  Object.assign(g, { bars: { ...R, lap, edge, low, rows }, pipes });
+  steps(h, g);
+  if (pipes) b.step('Pipes under the slab: drains, water in a protective pipe, the electricity and any ground source pipes, at the places and levels of the plumber and the electrician, measured from the strings; bedded in sand, pressure-tested and photographed before they are covered.');
+  b.step(`Edge and insulation: the edge elements (kantelement) along the strings, level and strutted, the corners first; the radon membrane on the levelled stone with laps of 200 taped, up between the edge element and the EPS, a collar taped around every pipe; the EPS in ${Sl.eps_mm / 100} layers with staggered joints, cut out under the edge${S.strips.length || S.pads.length ? ', the strips and the pads' : ''}.`);
+  b.step(`Reinforcement: ${edge} ø${R.d} in the edge (${low} low, 2 high) with ${R.cover_mm} mm cover, laps of ${lap} mm that do not lie beside each other, corner bars at every corner; mesh ø6 c/c 150 over the whole slab on spacers in the middle of the concrete, lapped at least 250 mm${S.strips.length ? `, ø${R.d} c/c ${R.strip_cc_mm} at the bottom of the strips` : ''}. Photograph it; the inspector (kontrollansvarig) sees it before the pour.`);
+  if (h.project.building.floorHeating?.ground && h.project.heated) b.step('Floor heating in the slab: the pipes tied under the mesh to the floor heating plan, each loop in one piece, none under a wall; pressure-tested by the installer (SS-EN 1264-4) and kept under pressure during the pour. Heat it up no sooner than 21 days after the pour, first 3 days at 20–25 °C.');
+  b.step(`Around the edge: ${g.frost ? `frost insulation (markisolering) ${g.frost.t} mm, ${g.frost.side} wide and ${g.frost.corner} at the corners, on a level bed of sand or stone falling away from the house (a shallow ledge outside the excavation), ` : ''}stone over the drain to 300 below the ground with geotextile on it, then fill against the edge elements so the pour does not push them out; the last layer falls ${`1:${G.fall_ground[0]}`} over ${G.fall_ground[1] / 1000} m away from the house.`);
+  b.step('Pour: order the concrete C25/30 in a consistency the pump takes, for all the concrete in one day; vibrate the edge and the strips, keep the mesh at its height, level to ± 5 mm and float. Not on frozen ground, and above +5 °C or with winter concrete. Cover with plastic or keep it wet for a week; walls after about a week, the expansion bolts at full strength (28 days), and a floor covering only when the slab is measured dry (RH 85 % for most wood floors and glues).');
+  return g;
+}
+
+/** Around the strip footing of a crawl space. @param {any} h @param {{ zF: number, zG: number }} C */
+export function crawlGround(h, { zF, zG }) {
+  const { b, rules } = h, C = rules.framing.house.crawl, G = rules.framing.house.groundwork, R = G.bars, lap = R.bond * R.d, wide = (C.footing[0] - C.block.width) / 2;
+  const g = /** @type {any} */ (dig(h, { bottom: zF - C.footing[1], ground: zG, over: G.footing_overdig_mm, wide, inner: C.block.width + wide + G.footing_overdig_mm })), cs = cornersOf(h.outline), n = G.bars.footing;
+  const total = (n * h.outline.reduce((s, p, i) => { const q = h.outline[(i + 1) % h.outline.length]; return s + lapped(Math.hypot(q[0] - p[0], q[1] - p[1]) + 2 * wide - 2 * R.cover_mm, R.stock_mm, lap); }, 0)) / 1000;
+  b.quantity('rebar_12', total, `strip footing ${n} ø${R.d}, laps ${lap}; the engineer decides the reinforcement`);
+  b.item('starter_corner_12', n * cs.length, `corners of the strip footing, ${n} each`);
+  b.item('mesh_spacer', Math.ceil(total / n) * 2, 'under the bars of the footing');
+  Object.assign(g, { bars: { ...R, lap, edge: n, low: n, rows: [{ mark: 'A', kind: 'footing', n, length: null, total }, { mark: 'B', kind: 'corner', n: n * cs.length, length: 1500, item: 'starter_corner_12' }] } });
+  steps(h, g);
+  b.step(`Footing: form the strip footing ${C.footing[0]} × ${C.footing[1]}, ${n} ø${R.d} at the bottom with ${R.cover_mm} mm cover, laps ${lap} mm, corner bars at the corners; cast it with the pads of the piers and cure it for a week. The block wall on it in mortar with the foundation vents, rendered outside${g.frost ? `; frost insulation (markisolering) ${g.frost.t} mm outside it, ${g.frost.side} wide and ${g.frost.corner} at the corners, falling away from the house` : ''}; stone over the drain and fill on both sides at the same time, the ground falling ${`1:${G.fall_ground[0]}`} over ${G.fall_ground[1] / 1000} m away from the house.`);
+  return g;
+}

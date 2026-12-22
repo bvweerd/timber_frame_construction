@@ -85,7 +85,8 @@ function houseGroup(c) {
 function foundationGroup({ project, rules, open }) {
   const F = project.building.foundation, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)' };
   return group('foundation', t('Foundation'), t(names[kind] ?? kind), `${cards(t('Foundation'), [['slab', names.slab, 'slab'], ['crawl', names.crawl, 'crawl']], kind, { 'data-path': 'building.foundation.kind' }, { help: t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents') })}
-    ${kind === 'slab' ? number(t('EPS under the slab (mm)'), F?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100, 'data-path': 'building.foundation.eps' }, { unit: '' }) : ''}`, open);
+    ${kind === 'slab' ? number(t('EPS under the slab (mm)'), F?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100, 'data-path': 'building.foundation.eps' }, { unit: '' }) : ''}
+    ${check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
 }
 
 /** Pitch, overhang, covering, structure and ridge of the roof. */
@@ -144,10 +145,22 @@ function siteGroup({ project, rules, open }) {
     ${more('site-more', loads, open)}`, open);
 }
 
+/** Water floor heating (golvvärme) per storey, its covering and the rooms of the manifolds. @param {any} project */
+function floorHeatingFields(project, rules) {
+  const B = project.building, F = B.floorHeating ?? {}, U = B.storeys?.[0], crawl = B.foundation?.kind === 'crawl', on = F.ground || (U && F.upper);
+  const rooms = (list) => [['', 'auto'], ...(list ?? []).filter((r) => r.poly).map((r) => [r.id, r.name ?? r.id])];
+  const manifold = (path, list, v) => select(t(path === 'manifold' ? 'Manifold in (fördelare)' : 'Manifold upstairs in'), rooms(list), v ?? '', { 'data-path': `building.floorHeating.${path}` }, { help: t('auto: a room for machines, laundry or storage; the pipes of every room run from here through the doorways') });
+  return check(t(crawl ? 'Floor heating on the timber floor (golvvärme)' : 'Floor heating in the slab (golvvärme)'), F.ground, { 'data-path': 'building.floorHeating.ground' }, { help: t('water in 17 mm pipes; the app draws the loops per room, sizes the spacing and checks the floor temperature – the installer designs and tests the system') })
+    + (U ? check(t('Floor heating on the intermediate floor'), F.upper, { 'data-path': 'building.floorHeating.upper' }, { help: t('grooved floor chipboard with aluminium plates on the joists') }) : '')
+    + (on ? select(t('Floor covering over the pipes'), Object.entries(rules.physics.floor_heating.coverings).map(([k, c]) => [k, t(c.name)]), F.covering ?? 'wood', { 'data-path': 'building.floorHeating.covering' }, { help: t('bathrooms count with tiles') }) : '')
+    + (F.ground ? manifold('manifold', B.rooms, F.manifold) : '') + (U && F.upper ? manifold('manifoldUpper', U.rooms, F.manifoldUpper) : '');
+}
+
 /** Heating, ventilation, airtightness and orientation of a heated house (rules/physics.yaml). */
 function energyGroup({ project, rules, open }) {
   const s = project.site, P = rules.physics, list = (o) => Object.entries(o).filter(([, v]) => v.name).map(([k, v]) => [k, v.name]), heating = s.heating ?? P.heating.default;
   return group('energy', t('Energy'), t(P.heating.systems[heating]?.name ?? ''), `${select(t('Heating'), list(P.heating.systems), heating, { 'data-path': 'site.heating' }, { cls: 'wide' })}
+    ${floorHeatingFields(project, rules)}
     ${select(t('Ventilation'), list(P.ventilation.systems), s.ventilation ?? 'exhaust', { 'data-path': 'site.ventilation' }, { cls: 'wide' })}
     ${number(t('North (°)'), s.north ?? 0, { min: -180, max: 180, step: 15, 'data-path': 'site.north' }, { unit: '', help: t('direction of north in the plan, degrees clockwise from up') })}
     ${more('energy-more', select(t('Energy rules'), list(P.energy_rules), s.energyRules ?? P.energy_rules.default, { 'data-path': 'site.energyRules' }, { cls: 'wide', help: t('BFS 2026:9 is in force since 1 October 2026; the older BBR may be used when the municipality has the application before 1 October 2027, together with all other older rules') })

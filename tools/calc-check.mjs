@@ -17,6 +17,8 @@ import { holdDown } from '../app/js/generate/house/stability.js';
 import { panels } from '../app/js/generate/house/bracing.js';
 import { notchFactor, splitting, lateral, compressionAt } from '../app/js/structure/notch.js';
 import { shearOf, pullOf } from '../app/js/structure/screws.js';
+import { outputPerK, surfaceTemperature, extraLoss, flow } from '../app/js/physics/heating.js';
+import { frostInsulation, lapped } from '../app/js/generate/house/groundwork.js';
 import { drift, roofWind } from '../app/js/structure/loads.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
@@ -246,6 +248,21 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const d = drift(S, { sk: 2.5, h: 2.5, b1: 10, b2: 6 });
   near('snow drift: μ2 beside a building 2.5 m higher', d.mu, 2.0, 1e-9, 'EN 1991-1-3 (5.8): (10 + 6) / 5 = 3.2, at most 2 · 2.5 / 2.5');
   near('wind and snow on a slope of 30° against snow alone', roofWind(S, { g: 0.5, s: 2, psi0: 0.7, pitch: 30, qp: 0.6, serviceClass: 1 }).k, 0.9511, 0.001, 'EN 1990 (6.10b) by hand: snow 2.70, with the wind 2.889 kN/m², kmod 0.8 / 0.9');
+}
+{
+  // floor heating and groundwork
+  const FH = rules.physics.floor_heating, FR = rules.structure.foundation.frost;
+  near('floor heating in the slab, c/c 200, no covering (W/m²K)', outputPerK(FH, 'slab', 200, 'none'), 96.4 / 22.2, 0.005, 'Uponor TI Klett p. 11, su 65: 96.4 W/m² at 22.2 K');
+  near('the same with 14 mm parquet (W/m²K)', outputPerK(FH, 'slab', 200, 'wood'), (4.34 * (1 / 10.8 + 0.065 / 1.2)) / (1 / 10.8 + 0.065 / 1.2 + 0.08), 1e-6, 'factor aB of EN 1264-2 by hand: 4.34 · 0.1468 / 0.2268 = 2.81');
+  near('floor heating on a timber floor with 22 mm parquet (W/m²K)', outputPerK({ ...FH, coverings: { p: { R: 0.13 } } }, 'timber', 200, 'p'), 86.9 / 25.3, 0.01, 'Uponor TI Tignum 17: 86.9 W/m² at 25.3 K');
+  near('floor surface at 50 W/m² in a room of 21 °C', surfaceTemperature(50, 21), 25.79, 0.01, 'EN 1264-2: q = 8.92 (θF − θi)^1.1 by hand');
+  near('floor surface at 100 W/m² in a room of 20 °C', surfaceTemperature(100, 20), 29, 0.02, 'EN 1264-2: the limit of 100 W/m² belongs to 9 K');
+  near('extra loss of a heated floor (W/K)', extraLoss(0.1, 100, 4), 2.5, 1e-9, 'by hand: 0.1 · 100 / 4');
+  near('flow for 1000 W and a drop of 5 K (l/min)', flow(1000, 5), 2.866, 0.001, 'by hand: 1000 / (4186 · 5) · 60');
+  const f = frostInsulation({ ...FR, H0_by_fgeo: [[0, 1.6], [2, 1.6]] }, 1);
+  near('frost insulation, H0 1.6 m: width along the sides (mm)', f.side, 800, 1e-9, 'Grundboken p. 56–57: H0 / 2');
+  near('frost insulation, H0 1.6 m: width at the corners (mm)', f.corner, 1200, 1e-9, 'Grundboken p. 56–57: 0.75 H0');
+  near('bars for a run of 12 m from 6 m stock, laps 720 (mm)', lapped(12000, 6000, 720), 13440, 1e-9, 'by hand: 3 pieces, 2 laps');
 }
 console.log(rows.join('\n'));
 

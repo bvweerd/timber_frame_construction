@@ -8,6 +8,8 @@ import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions, struct } from '../common.js';
 import { rectangles, roofLine } from './slab.js';
+import { crawlGround } from './groundwork.js';
+import { floorBoardOf } from './heatedfloors.js';
 import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 
@@ -154,8 +156,9 @@ export function crawlSpace(h) {
   if (clear < C.min_clear_mm) b.message('warning', `Crawl space: ${Math.round(clear)} mm between the ground insulation and the underside of the floor – less than the ${C.min_clear_mm} mm to crawl in and inspect it (practice); raise the floor.`, 'crawl.height');
   const n = groups.reduce((s, g) => s + (g.n ?? 1), 0) - groups.length;
   b.infoLine('Crawl space', `${A.toFixed(1)} m², foundation wall ${Pm.toFixed(1)} m of block 290 (${courses} courses), floor ${C.floor_above_ground_mm} mm above the ground, ${Math.round(clear)} mm to crawl in; joists 45 × ${hj} c/c ${C.joist_spacing_mm}${n ? `, ${n} glulam beam line(s) on piers` : ''}`);
-  b.step(`Crawl space: dig out to the footing level, cast the strip footing ${C.footing[0]} × ${C.footing[1]} (frost insulation outside it), lay the block wall with the foundation vents (one per ${C.vent_spacing_mm / 1000} m), cast the piers; moisture barrier and ${C.ground_eps_mm} mm EPS on the ground; the sill ${C.sill} on sill seal with anchor bolts, rim joists, glulam beams on the pier brackets, joists at the marked c/c; wind barrier board under, mineral wool between, chipboard glued and screwed on top. A dehumidifier is advisable in a crawl space (Fuktcentrum).`);
-  return { kind: 'crawl', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).map((x) => x.wall.id) })), sill, frame: F.alongY ? 'y' : 'x' };
+  const ground = crawlGround(h, { zF, zG });
+  b.step(`Crawl space: the foundation vents in the block wall, one per ${C.vent_spacing_mm / 1000} m; cast the piers; moisture barrier and ${C.ground_eps_mm} mm EPS on the ground; the sill ${C.sill} on sill seal with anchor bolts, rim joists, glulam beams on the pier brackets, joists at the marked c/c; wind barrier board under, mineral wool between, chipboard glued and screwed on top. A dehumidifier is advisable in a crawl space (Fuktcentrum).`);
+  return { kind: 'crawl', grooved: floorBoardOf(h, 0) !== 'floor_chipboard_22', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).map((x) => x.wall.id) })), sill, frame: F.alongY ? 'y' : 'x', ground };
 }
 
 /** Block wall, footing, sill and rim joists along every edge of the outline. Edges across the joists run through. */
@@ -263,7 +266,7 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
     b.shape({ name: 'Wind barrier board 12 under the joists', role: ROLE.windBarrierBoard, poly: R(zU - C.wind_barrier), n: [0, 0, 1], axis: [1, 0, 0], t: C.wind_barrier, colour: '#5a4630', layer: 'sheets' });
     b.shape({ name: 'EPS on the ground of the crawl space', role: ROLE.groundInsulation, poly: R(zG), n: [0, 0, 1], axis: [1, 0, 0], t: C.ground_eps_mm, colour: '#ececec', layer: 'floor' });
   }
-  b.quantity('floor_chipboard_22', A, 'floor on the joists, glued in the joints, screwed');
+  b.quantity(floorBoardOf(h, 0), A, 'floor on the joists, glued in the joints, screwed');
   b.quantity(`mineral_wool_${t1}`, A * 0.93, `between the joists 45 × ${hj}`);
   if (t2) b.quantity(`mineral_wool_${t2}`, A * 0.93, `second layer between the joists 45 × ${hj}`);
   b.quantity('wind_barrier_board_12', A, 'under the joists, held by battens');

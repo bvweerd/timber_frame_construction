@@ -45,6 +45,11 @@ for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/
 // texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
 for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);
 for (const k of ['door', 'window', 'auto', 'solid', 'one storey', 'two storeys', 'storey and a half (1½)', 'slab on ground (platta på mark)', 'crawl space (krypgrund)']) add(k);
+// the foundation and floor heating plans and details: texts chosen by a condition or from a table
+for (const k of ['edge all round: {low} at the bottom, 2 at the top', 'corner bars, legs 750 × 750, one for every bar at every corner', 'strip under wall {wall}, at the bottom, tied to the edge bars it meets', 'pad {size} × {size}, at the bottom, half of them each way', 'strip footing all round, at the bottom',
+  'pipe 17 × 2.0 tied under the mesh, one colour per loop; each loop in one piece', 'pipe 17 × 2.0 in the grooves of the chipboard with aluminium plates, across the joists; each loop in one piece', 'water {a} / {b} °C at {te} °C outside; {kw} kW, of which {d} kW downwards', 'water {a} / {b} °C at {te} °C outside; {kw} kW',
+  'joist 45 × {d} c/c {c}, 95 mm mineral wool between them: most of the heat goes up', 'joist 45 × {d} c/c {c}, the space between filled with mineral wool: the heat goes up', 'loop', 'room', 'pipe', 'spacing', 'flow', 'floor', 'Manifold in (fördelare)', 'Manifold upstairs in']) add(k);
+for (const c of Object.values(rules.physics.floor_heating.coverings)) add(c.name);
 // the names of objects and places (core/objects.js)
 for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)

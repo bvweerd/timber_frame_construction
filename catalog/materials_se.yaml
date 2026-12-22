@@ -191,7 +191,7 @@ materials:
     name_sv: "Armeringsnät Nps500 ø6 s150 2,35×5 m"
     unit: m2
     pack: 11.75
-    waste: 0.15          # laps of one mesh square
+    waste: 0.20          # laps of 250 mm: ø6 in C25, EN 1992-1-1 8.4 and 8.7.5
     price_each: 499
     source: "indicative (Byggmax 2026)"
     verify: true
@@ -202,6 +202,71 @@ materials:
     pack: 100
     waste: 0.15
     price_each: 1290
+    source: "indicative 2026"
+    verify: true
+  crushed_stone:
+    name: "Crushed stone 16–32, washed, delivered (capillary-breaking layer)"
+    name_sv: "Makadam 16–32 tvättad, levererad"
+    unit: m3
+    pack: 1
+    waste: 0.1
+    price_each: 590
+    source: "indicative 2026; ask the local gravel pit, transport weighs most"
+    verify: true
+  geotextile:
+    name: "Geotextile class N2, roll 4 × 25 m"
+    name_sv: "Geotextil / markduk N2 4×25 m"
+    unit: m2
+    pack: 100
+    waste: 0.15
+    price_each: 1290
+    source: "indicative 2026"
+    verify: true
+  drain_pipe_110:
+    name: "Drain pipe 110 mm, smooth inside, slotted, SN8, 6 m"
+    name_sv: "Dräneringsrör 110/95 SN8 slitsat 6 m"
+    unit: m
+    pack: 6
+    waste: 0.05
+    price_each: 299
+    source: "indicative 2026"
+    verify: true
+  rebar_12:
+    name: "Reinforcing bar K500C-T ø12, 6 m"
+    name_sv: "Armeringsjärn K500C-T ø12, 6 m"
+    unit: m
+    pack: 6
+    waste: 0.05
+    price_each: 89
+    source: "indicative 2026"
+    verify: true
+  ground_insulation_100:
+    name: "Frost insulation in the ground, XPS or EPS S200 100 mm, 1200 × 600"
+    name_sv: "Markisolering / tjälisolering XPS el. EPS S200 100 mm 1200×600"
+    unit: m2
+    pack: 0.72
+    waste: 0.05
+    price_each: 139
+    source: "indicative 2026"
+    verify: true
+  floor_chipboard_grooved_22:
+    name: "Grooved floor chipboard 22 mm for floor heating, grooves c/c 200, 600 × 1800, with turning boards"
+    name_sv: "Golvvärmespånskiva 22 mm spårad c/c 200, 600×1800, inkl. vändskivor"
+    unit: m2
+    pack: 1.08
+    waste: 0.08
+    price_each: 299
+    layer: sheets
+    colour: "#d8c29a"
+    source: "indicative 2026 (format and class P6: Uponor TI Tignum 17)"
+    verify: true
+  heating_pipe_17:
+    name: "Floor heating pipe PE-X 17 × 2.0 with oxygen barrier, coil 240 m"
+    name_sv: "Golvvärmerör PE-X 17×2,0 med syrespärr, 240 m"
+    unit: m
+    pack: 240
+    waste: 0.05
+    price_each: 3290
     source: "indicative 2026"
     verify: true
   sill_seal:

@@ -5,6 +5,7 @@
 import { tributary } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
+import { slabGround } from './groundwork.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
 export function rectangles(poly) {
@@ -50,11 +51,11 @@ export function slab(h) {
   if (rest) b.quantity(`eps_${T.edgeEps.toLowerCase()}_100`, rest, `under the thickened edge, ${bw} wide`);
   b.quantity('eps_s100_100', A * (S.eps_mm / 100) - rest - (T.volume + under * ((bd - S.concrete_mm) / 1000)) / 0.1, `${S.eps_mm / 100} layers of 100 mm, joints staggered, cut out under the thickened edge${T.volume ? ', the strips and pads' : ''}`);
   b.quantity('edge_element', P, 'around the slab, corner elements at the corners');
-  b.quantity('reinforcement_mesh', A, 'one layer in the slab, extra bars in the edge');
+  b.quantity('reinforcement_mesh', A, 'one layer in the slab');
   b.quantity('radon_membrane', A, 'under the EPS, laps taped');
+  const ground = slabGround(h, { area: A, perimeter: P, edge: T.edge, strips: T.strips, pads: T.pads });
   b.end();
   b.infoLine('Slab', `${A.toFixed(1)} m², perimeter ${P.toFixed(1)} m, ${S.concrete_mm} mm concrete on ${S.eps_mm} mm EPS`);
-  b.step('Slab: excavate, compact crushed stone, set out the edge elements, lay EPS and the membrane, reinforcement, cast and level; cure before the walls go on.');
   // anchor bolts in the bottom plates of the exterior walls (counted with the walls, frame.js): ≤ the spacing c/c,
   // 300 from the ends, on the middle of the load-bearing frame – placed for the foundation plan
   const sp = h.rules.framing.house.anchor_spacing_mm, anchors = [];
@@ -63,7 +64,7 @@ export function slab(h) {
     const n = Math.max(2, Math.ceil(w.len / sp) + 1), L0 = Math.min(300, w.len / 4);
     for (let i = 0; i < n; i++) { const u = L0 + ((w.len - 2 * L0) * i) / (n - 1); anchors.push([w.a[0] + w.u[0] * u + w.v[0] * o, w.a[1] + w.u[1] * u + w.v[1] * o]); }
   }
-  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, strips: T.strips, pads: T.pads, thickening: T.depth, anchors };
+  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, strips: T.strips, pads: T.pads, thickening: T.depth, anchors, ground };
 }
 
 /**
