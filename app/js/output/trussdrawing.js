@@ -48,6 +48,13 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
   dims(Y(z0) + 14, [0, D / 3, (2 * D) / 3, D], true);
   dims(Y(z0) + 34, [0, D], true);
   dims(top - 6, [-T.ov, 0, D / 4, D / 2, (3 * D) / 4, D, D + T.ov], false);
+  // a raised heel: its height from the top plate to the underside of the top chord at the outside of the framing
+  if (T.heel > 0) {
+    const x = X(0) - 10;
+    out.push(`<line x1="${x}" y1="${Y(0)}" x2="${x}" y2="${Y(T.heel)}" stroke="#333" stroke-width="0.5"/>`);
+    for (const z of [0, T.heel]) out.push(`<line x1="${x - 4}" y1="${Y(z)}" x2="${x + 4}" y2="${Y(z)}" stroke="#333" stroke-width="0.7"/>`);
+    out.push(`<text transform="translate(${x - 3},${((Y(0) + Y(T.heel)) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="9">${T.heel}</text>`);
+  }
   // the cut list of one truss and the notes
   out.push(`<text x="${pad}" y="${tableY}" font-size="11" font-weight="bold">${esc(t('Cut list per truss'))}</text>`);
   rows.forEach((r, i) => out.push(`<text x="${pad}" y="${tableY + 16 + i * 14}" font-size="10">${r.n} × ${esc(t(r.name))} ${sec(r.section)} C24, ${r.length} mm</text>`));
@@ -55,6 +62,7 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
   const notes = [
     tv('Gussets: plywood {t} mm (konstruktionsplywood P30) on both faces, glued and nailed; the numbers are ring-shank nails 2.8 × 50 per member end and face, {a} in all per truss, staggered from the two faces.', { t: T.gusset, a: T.nailsPerTruss }),
     t('Build every truss in one jig on a flat floor; the joints on the system lines as drawn. The gable trusses stand on the gable walls and have studs instead of webs.'),
+    ...(T.heel > 0 ? [tv('Raised heel: the underside of the top chord {e} mm above the top plate at the outside of the framing. The heel post stands on the end of the bottom chord over the wall plate; the heel diagonal from the top of the post to the bottom chord makes the heel a triangle. One gusset on each face covers the post, the diagonal and the chord ends.', { e: T.heel })] : []),
     t('Planning basis: a structural engineer (konstruktör) designs or checks the trusses before they are built.'),
   ];
   const per = Math.max(60, Math.floor((W - 2 * pad) / 4.8)), lines = notes.flatMap((n) => n.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > per) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']));

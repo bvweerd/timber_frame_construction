@@ -245,6 +245,25 @@ chooses them.
   bought in whole sheets), ring-shank nails 2.8 × 50 (*kamspik*) and PU glue in the shopping list. The truss drawing
   (sheet K-02) shows one truss: members with section and cut length, the gussets dashed with the nails per member end
   and face, the node positions and the cut list. The cavity battens of the walls stop under the top chords.
+- **Raised heel** (*förhöjd takfot*, Roof → Raised heel; `building.roof.heel` in mm, 0 = the ordinary heel). The
+  underside of the top chord stands `heel` above the top plate at the outside of the framing, so the 500 mm of
+  loose-fill keeps its full depth over the eaves wall (an info line gives the depth over the inside face of the wall,
+  with and without the heel). Each end gets a heel post (*klack*) 45 × the bottom chord, its outside flush with the
+  framing, standing on the square end of the bottom chord over the wall plate, and a heel diagonal (the *sträva*
+  builders add to a raised truss foot) from the top of the post down to the bottom chord, run 2 × its rise and at least
+  800; a web from its foot to the quarter point triangulates the end panel. Without the diagonal the heel would be a
+  mechanism in the pin-jointed truss – the thrust of the top chord would have to bend the post. One plywood gusset on
+  each face covers the post, the diagonal and the chord ends. Checked as the rest of the truss, plus the heel posts
+  and diagonals in compression or tension, the bottom chord in compression perpendicular to the grain under the foot
+  of the post (EN 1995-1-1 6.1.5, continuous support: the chord lies on the wall plate; the foot bears by contact, the
+  nails there only hold it) and the nails of both ends fitting on the post and on the diagonal. The whole roof is
+  lifted by the heel (`R.lift`: gables, ridge height, the cavity battens under the top chords); along the eaves the
+  wind barrier and the cladding of the walls are carried up over the posts (quantities in the shopping list), the
+  gap over them stays open for the ventilation of the attic. The truss drawing dimensions the heel and the cut list
+  has the posts and diagonals. Heights 300–900 mm (`site_truss.heel` in rules/structure.yaml, `verify`): above 900
+  the posts would need bracing out of the truss plane; a heel too low for a post over the bottom chord, or a diagonal
+  that would reach past the third point (a short span), is an error. A heel set with factory trusses is reported (the
+  truss maker delivers raised heels on order) and not drawn.
 - **Limits.** A free span from eaves to eaves (an interior support is an error: choose factory trusses for that);
   pitch 14–45° as for trusses; spans to about 12 m (the webs in one stock length).
 

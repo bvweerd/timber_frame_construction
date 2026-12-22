@@ -16,8 +16,9 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    one-storey house as the tie; a collar tie on the ridge-beam roof;
    plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
-2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, a raised heel for
-   more insulation at the eaves, spans that need more panels (a double W), a truss on an interior support.
+2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, spans that need
+   more panels (a double W), a truss on an interior support; with a raised heel (done) the eaves strip of the ceiling
+   in the energy balance (physics.js takes the loose-fill at full depth everywhere, with or without a heel).
 3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
    column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins of solid
    timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin

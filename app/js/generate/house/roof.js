@@ -38,6 +38,10 @@ export function prepareRoof(h) {
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
   const ext = h.walls.find((w) => w.exterior);
   R.lift = R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
+  // site-built trusses with a raised heel (sitetruss.js): the whole roof is lifted by the heel at the wall line
+  R.heel = R.siteBuilt ? roof.heel ?? 0 : 0;
+  if (R.heel > 0) R.lift = R.heel;
+  else if ((roof.heel ?? 0) > 0) b.message('info', `Roof: a raised heel of ${roof.heel} mm is designed for site-built trusses only; this roof is drawn without it (factory trusses with a raised heel are ordered from the truss maker).`, 'roof.heel');
   if (R.tie) prepareTie(h, R, h.levels?.[0]?.floor);
   else if (!R.ridgeBeam) {
     const T = HR.truss;
@@ -744,13 +748,18 @@ function ceiling(h, R, out) {
       const quad = (z) => [[a0, c0, z], [a1, c0, z], [a1, c1, z], [a0, c1, z]].map((p) => R.A.p(...p));
       b.shape({ name: 'Ceiling: plasterboard on battens', poly: quad(H - 28 - 13), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
       // the insulation under the roof: at the eaves it stays 50 mm under the top chords (ventilation)
-      const zI = (c) => underside(s, H, R.tan)(c) - 50 / R.ca, top = H + C.insulation_mm, cm = (s.c0 + s.c1) / 2;
+      const zI = (c) => underside(s, H, R.tan)(c) + R.lift - 50 / R.ca, top = H + C.insulation_mm, cm = (s.c0 + s.c1) / 2;
       const e0 = Math.min(cm, s.c0 + (top - zI(s.c0)) / R.tan), e1 = Math.max(cm, s.c1 - (top - zI(s.c1)) / R.tan);
       const sec = [[c0, H], [c1, H], [c1, Math.min(top, zI(c1))], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [c0, Math.min(top, zI(c0))]]
         .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
       b.shape({ name: `Loose-fill insulation ${C.insulation_mm}`, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
     }
     b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)`);
+    // a raised heel: the depth of the insulation over the inside face of the eaves wall (50 mm under the top chords)
+    if (R.heel > 0) {
+      const at = (lift) => Math.round(Math.max(0, Math.min(C.insulation_mm, hi * R.tan + lift - 50 / R.ca)));
+      b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls with the raised heel of ${R.heel} mm (${at(0)} mm without it); full depth ${Math.round(Math.max(0, (C.insulation_mm + 50 / R.ca - R.lift) / R.tan))} mm in from the outside of the framing`);
+    }
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
     const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;

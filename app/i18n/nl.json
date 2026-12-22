@@ -556,5 +556,11 @@
  "Rafter pair with the floor as tie (sparrpar)": "Spantenpaar met de vloer als trekband (sparrpar)",
  "through a rafter pair": "door een spantenpaar",
  "Trimmer (doubled rafter)": "Raveelspant (dubbel spant)",
- "Edge header (opening on the wall)": "Randraveel (sparing tegen de wand)"
+ "Edge header (opening on the wall)": "Randraveel (sparing tegen de wand)",
+ "Heel cladding (raised heel)": "Gevelbekleding over verhoogde voet",
+ "Raised heel (mm, 0 = none)": "Verhoogde spantvoet (mm, 0 = geen)",
+ "Raised heel: the underside of the top chord {e} mm above the top plate at the outside of the framing. The heel post stands on the end of the bottom chord over the wall plate; the heel diagonal from the top of the post to the bottom chord makes the heel a triangle. One gusset on each face covers the post, the diagonal and the chord ends.": "Verhoogde voet: de onderkant van de bovenregel {e} mm boven de muurplaat aan de buitenkant van het skelet. De voetstijl staat op het eind van de onderregel boven de muurplaat; de schoor van de top van de stijl naar de onderregel maakt de voet tot een driehoek. Eén knoopplaat aan elke kant dekt de stijl, de schoor en de regeleinden.",
+ "Truss gusset (plywood)": "Knoopplaat spant (multiplex)",
+ "Truss heel diagonal": "Spant voetschoor",
+ "Truss heel post": "Spant voetstijl"
 }

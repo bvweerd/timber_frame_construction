@@ -224,6 +224,21 @@ site_truss:
   chord_depths: [145, 170, 195, 220]
   web_depths: [95, 120, 145]
   deflection: 300                # L/300 for the bottom chord under the ceiling (practice, as for beams under a ceiling)
+  # Raised heel (*förhöjd takfot*, a heel post – *klack* – at each end) for the full depth of the loose-fill at the
+  # eaves (building.roof.heel: the underside of the top chord above the top plate at the outside of the framing; 0 =
+  # the ordinary heel). A post alone leaves the heel a mechanism (the thrust of the top chord would bend it), so a heel
+  # diagonal runs from the top of the post down to the bottom chord – the "snedställd sträva" builders add to a
+  # raised truss foot – and a web from its foot to the quarter point triangulates the end panel. Heights from
+  # practice (300–600 mm give 400–500 mm of loose-fill over the wall plate at 14–30°; Swedish truss makers deliver
+  # raised heels on order); the upper limit keeps the posts short enough to need no bracing out of the truss plane.
+  heel:
+    min_mm: 300
+    max_mm: 900
+    min_post_mm: 100             # the post between the bottom chord and the top chord, room for its nails
+    diagonal_run: 2              # run of the heel diagonal per mm of rise (about 27°: a long diagonal for its nails)
+    diagonal_min_run_mm: 800
+    source: "practice: byggahus.se forum (raised truss foot needs a diagonal brace, sträva), Rockwool Sverige cold-attic details (insulation over the wall plate); statics of the pin-jointed truss; 2026-12-22"
+    verify: true
   source: "SS-EN 1995-1-1 6.2.3, 6.3.2, 7.1, 8.2–8.3 with EKS 13; Svenskt Trä Träguiden (takstolar); calculation by hand 2026-12-21"
   verify: true
 
