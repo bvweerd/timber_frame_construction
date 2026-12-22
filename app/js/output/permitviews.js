@@ -13,7 +13,7 @@ const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 /** Millimetres as metres with two decimals and a comma. */
 export const metres = (mm, n = 2) => (mm / 1000).toFixed(n).replace('.', ',');
 /** The finished ground: of the house, else 0 (a shed on piers stands on z = 0). */
-export const groundZ = (L) => L.groundZ ?? (L.wallAxes && L.outline ? L.zF - 200 : 0);
+export const groundZ = (L) => L.groundZ ?? 0;
 /** The levels as text: relative to the floor, and the height above the sea when the floor level is known. */
 const levelText = (z, L, site) => `${Math.round(z - L.zF) === 0 ? '±0,00' : `${z > L.zF ? '+' : '−'}${metres(Math.abs(z - L.zF))}`}${site?.floorLevel == null ? '' : ` (+${metres(site.floorLevel * 1000 + z - L.zF)})`}`;
 

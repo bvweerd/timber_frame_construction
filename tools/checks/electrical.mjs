@@ -74,8 +74,8 @@ export const checks = [
       }
       // the house itself there and back: walls and openings of both storeys unchanged
       const t = project.twoStorey(), { project: t2 } = fromProject(toElectricalProject(t, rules.buildUps), { buildUps: rules.buildUps, exterior: t.building.buildUps.exterior, interior: t.building.buildUps.interior });
-      const key = (S) => JSON.stringify([S.walls.map((w) => [w.id, w.exterior, ...w.a, ...w.b].join(',')).sort(), S.openings.map((o) => [o.wall, o.kind, o.width, Math.round(o.centre / 10)].join(',')).sort()]);
-      if (!t2 || key(t2.building) !== key(t.building) || key(t2.building.storeys[0]) !== key(t.building.storeys[0])) fail('two-storey house: walls or openings changed on the way to the electrical plan and back');
+      const key = (S) => JSON.stringify([S.stairs, S.walls.map((w) => [w.id, w.exterior, w.exterior ? '' : w.buildUp, ...w.a, ...w.b].join(',')).sort(), S.openings.map((o) => [o.wall, o.kind, o.width, Math.round(o.centre / 10)].join(',')).sort()]);
+      if (!t2 || key(t2.building) !== key(t.building) || key(t2.building.storeys[0]) !== key(t.building.storeys[0])) fail('two-storey house: walls, build-ups, openings or stairs changed on the way to the electrical plan and back');
     }
   }],
   ['a box under a window is fed sideways', (fail, ctx) => {

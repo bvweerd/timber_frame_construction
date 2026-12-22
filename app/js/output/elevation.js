@@ -9,10 +9,6 @@ import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
 import { esc, sec, template, leader } from './svgkit.js';
 
-// The house layout gives the ground (layout.groundZ, from rules/framing.yaml house.floor_above_ground_mm). The shed
-// layout has none and falls back to 200 under its floor; its true ground is at z = 0 (floor.height_above_ground_mm
-// is the underside of its rim joists), a change of the drawing left for a deliberate snapshot commit (docs/open-work.md).
-const SHED_GROUND = 200;
 const BOARD = 95;     // cover width of a horizontal cladding board, for the hatch
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const SKIP = (d) => d.hardware || d.layer === 'insulation' || d.role === ROLE.vapourBarrier;
@@ -25,7 +21,7 @@ export function openingQuads(model, F) {
     const outward = [-A.v[0], -A.v[1], 0];
     if (outward[0] * F.n[0] + outward[1] * F.n[1] < 0.7) continue;
     const off = -(L.spans?.[wall]?.[0] ?? 0) + 2;
-    const at = (u, z) => [A.o[0] + A.u[0] * u + outward[0] * off, A.o[1] + A.u[1] * u + outward[1] * off, (A.o[2] ?? L.zF) + z];
+    const at = (u, z) => [A.o[0] + A.u[0] * u + outward[0] * off, A.o[1] + A.u[1] * u + outward[1] * off, A.o[2] + z];
     for (const o of L.openings[wall] ?? []) out.push({ o, corners: [at(o.u0, o.z0), at(o.u1, o.z0), at(o.u1, o.z1), at(o.u0, o.z1)] });
   }
   return out;
@@ -69,6 +65,18 @@ const storeyMarks = (L, t) => (L.storeys ?? []).slice(1).map((st) => [L.zF + st.
 export const depthOf = (x, F) => x.near + ([ROLE.roofLadder, ROLE.snowGuard].includes(x.d.role) && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05 ? 1e5 : 0);
 
 /**
+ * The rafters of a slope that faces the view run from its eaves to the ridge, so their nearest point lies in front of
+ * the whole roof: they go behind it, and only their tails under the edge of the covering stay in front.
+ */
+function behindRoof(items, F) {
+  const facing = items.filter((x) => x.d.role === ROLE.roofCovering && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05);
+  if (!facing.length) return items;
+  const eaves = Math.min(...facing.flatMap((x) => x.poly.map((p) => p[1])));
+  return items.flatMap((x) => (x.d.role !== ROLE.rafter || x.near - x.far < 500 ? [x]
+    : [{ ...x, near: x.far }, { ...x, poly: clipBox(x.poly, [-Infinity, -Infinity, Infinity, eaves]) }].filter((y) => y.poly.length)));
+}
+
+/**
  * @param {any} model @param {string} dir N, E, S or W: the side the building is seen from
  * @param {(s: string) => string} [t] @param {{ s?: number, north?: number }} [o] s: px per mm
  */
@@ -76,11 +84,11 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const L = model.layout;
   if (!L?.wallAxes) return '';
   const F = viewFrame(dir, north);
-  const items = [...model.parts, ...(model.shapes ?? []).filter((d) => !SKIP(d))].map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length);
+  const items = behindRoof([...model.parts, ...(model.shapes ?? []).filter((d) => !SKIP(d))].map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length), F);
   const opens = openingQuads(model, F).map((q) => ({ q, mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40 }));
   if (!items.length) return '';
   const [x0, , x1, z1] = bbox(items.map((x) => x.poly));
-  const pad = 70, zg = L.groundZ ?? L.zF - SHED_GROUND, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
+  const pad = 70, zg = L.groundZ, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
@@ -169,7 +177,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   if (!cuts.length) return '';
   const [x0, z0, x1, z1] = bbox([...cuts, ...beyond].map((x) => x.poly));
   // below the drawing: the ground or the lowest part (a footing under the ground), then the notes
-  const pad = 70, zg = L.groundZ ?? L.zF - SHED_GROUND, zb = detail ? z0 : Math.min(zg, z0), noteW = 0;
+  const pad = 70, zg = L.groundZ, zb = detail ? z0 : Math.min(zg, z0), noteW = 0;
   const padL = tie ? pad + 170 : pad;              // a rafter pair: its labels left of the eaves
   const W = (x1 - x0) * s + pad + padL + 90 + noteW, Hh = (z1 - zb) * s + 2 * pad + 40 + notes.length * 14 + (detail ? 40 : 0);
   const X = (x) => padL + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;

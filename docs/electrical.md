@@ -19,7 +19,8 @@ becomes the plan of the ground storey, the next one the upper storey (`building.
 it under *Storeys*). A wall id of the upper floor that is used downstairs gets a new one as `addStorey` gives it
 (`south` → `south2`); openings and rooms are numbered on. An upper floor without exterior walls of its own gets those
 of the ground storey. A third floor is left out with a message. The floor format has no stairs opening and no
-build-up per wall: draw the opening and choose the build-up of a load-bearing interior wall after opening. The points
+build-up per wall; this app adds them as extra fields (`timberStairs` on the upper floor, `buildUp` on an interior wall),
+which home_electrical_plans keeps. In a plan drawn there both are missing: add them after opening. The points
 of each floor come along (`pointsOf`) with their storey (`storey: 1` upstairs):
 
 - a **wall point** gets its wall (the one it was drawn on, else the nearest within 400 mm), its place along it
@@ -50,12 +51,13 @@ of each floor come along (`pointsOf`) with their storey (`storey: 1` upstairs):
 | Ceiling box (*takdosa*) Ø 75, 40 deep | between the ceiling battens (*glespanel* 28 × 70 c/c 300) of its storey: across the joists of the floor above or the bottom chords of the trusses, the first batten against the inside of the exterior wall. Screwed to the side of a batten (within 10 mm) or to a **bridge** of batten between two (in the shopping list); a box that hits a batten is a **warning** with the nearest free place against its side – not moved. Outside the plan or in the stairs opening: a warning. Under the cold attic it is deeper than the battens: airtight ceiling box (info). Under a sloping ceiling: not checked (info) |
 
 The result is `model.electrical = { boxes, holes, ceiling }`: red squares (boxes) and circles or squares (holes,
-notches; `run`: vertical or horizontal) in the wall drawings and the floor plan, the ceiling boxes as data (`fix`:
+notches; `run`: vertical or horizontal) in the wall drawings and the floor plan, the ceiling boxes as
+crossed circles in the floor plan (filled where one hits a batten, the nearest free place dashed; `fix`:
 batten, bridge, sloping; `batten`: where the nearest batten lies), and a step *Electrical rough-in* in the build
 sequence. The boxes and the
 conduits are the electrician's, in the shopping list of home_electrical_plans, not in this one.
 
-What is still missing (drawing the ceiling boxes, sloping ceilings):
+What is still missing (sloping ceilings, a batten plan):
 [open-work.md](open-work.md#4-electrical-points). The points are edited in the electrical plan, not here.
 
 Sources of the new rules (`rules/framing.yaml` `electrical`, `verify: true`): TräGuiden *håltagning i bjälkar* (as

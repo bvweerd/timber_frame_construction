@@ -51,7 +51,8 @@ export function generate(project, cat, rules) {
     b.layout = {
       length: c.L, depth: c.D, zF: c.zF, zTop: c.zTop, zRidge: c.zRidge, frames: c.frames, openings: c.openings,
       // per wall its plane: origin on the outside of the framing, u along the wall, v inwards (floor plan)
-      wallAxes: Object.fromEntries(Object.entries(c.axes).map(([k, a]) => [k, { o: a.p(0, 0, 0), u: a.d(1, 0, 0), v: a.d(0, 1, 0) }])),
+      wallAxes: Object.fromEntries(Object.entries(c.axes).map(([k, a]) => [k, { o: a.p(0, 0, c.zF), u: a.d(1, 0, 0), v: a.d(0, 1, 0) }])),
+      groundZ: 0,                       // the piers stand on the ground at z = 0 (rules framing floor.height_above_ground_mm)
       wallDepth: c.ws, cladding: c.tP, roofOutline: roofOutline(b, c.zTop),
     };
   } catch (e) {

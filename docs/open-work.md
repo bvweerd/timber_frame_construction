@@ -57,9 +57,8 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 3. Drawings
 
-- **Ground level of the shed**: the elevations of the shed draw the ground 200 mm under the floor frame (`SHED_GROUND`),
-  while its piers stand with z = 0 as the ground; the drawing should take the level from the model.
-- **Building permit**: the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
+- **Building permit**: the distance to other buildings on or beside the plot (8 m, BFS 2024:7) is a note, not a check;
+  the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
   from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
   list follows Södertälje and Alingsås); no separate sheets for ventilation, water and sewage.
@@ -69,8 +68,6 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop.
-- **Coloured elevation with a dormer**: the trimmers beside the dormer show through the roof (parts are sorted by their
-  nearest point); the permit elevations A-02 are right.
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
@@ -87,12 +84,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 4. Electrical points
 
-- The ceiling boxes are in `model.electrical.ceiling` but not drawn yet (floor plan, ceiling batten plan); the
-  ceiling battens themselves are a quantity, not parts.
+- The ceiling battens are a quantity, not parts: no ceiling batten plan yet.
 - A sloping ceiling (rafters on a ridge beam, rafters on the floor) is not checked against its battens; a third
   floor of an electrical project is left out (two storeys are generated).
-- Opening an electrical project does not carry the build-up of an interior wall or the stairs opening (not in the
-  floor format): set them after opening.
 
 ## 5. Translations
 
