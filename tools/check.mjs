@@ -271,6 +271,70 @@ for (let i = 0; i < 20; i++) {
     if (lost.length) fails.push(`electrical plan, ${exterior}: ${lost.length} points changed on the way back (${lost.slice(0, 3).map((p) => p.id).join(', ')})`);
   }
 }
+// a two-storey electrical plan (made by home_electrical_plans for the two-storey template, tools/fixtures): every
+// floor is read – the upper one becomes the upper storey with its points (storey 1) – the boxes go into the walls of
+// their own storey, the ceiling boxes between the ceiling battens of both storeys, and the points go back unchanged,
+// each to its own floor. The user's edits after opening (the stairs opening, the build-up of the load-bearing middle
+// wall) are made as the user would; then no errors.
+{
+  const fs = await import('node:fs');
+  const { fromProject, toElectricalProject } = await import('../app/js/import/electrical.js');
+  const doc = JSON.parse(fs.readFileSync(new URL('./fixtures/two-storey-electrical.json', import.meta.url), 'utf8'));
+  const floors = doc.buildings[0].floors, { project: q, messages } = fromProject(doc, { buildUps: rules.buildUps });
+  if (!q?.building.storeys?.length) fails.push(`two-storey electrical plan: no upper storey (${messages.join(' ')})`);
+  else {
+    const P = q.building.electrical?.points ?? [];
+    floors.forEach((f, k) => { const n = P.filter((p) => (p.storey ?? 0) === k).length; if (n !== f.points.length) fails.push(`two-storey electrical plan: ${n} of ${f.points.length} points of floor ${k} imported`); });
+    const t = project.twoStorey();
+    q.building.storeys[0].stairs = t.building.storeys[0].stairs;
+    Object.assign(q.building.walls.find((w) => w.id === 'i1'), { buildUp: 'interior_95' });
+    const res = run(q, cat, rules), E = res.model.electrical;
+    if (res.model.exception) fails.push(`two-storey electrical plan: exception ${res.model.exception.stack}`);
+    else {
+      for (const m of res.model.messages) if (m.type === 'error') fails.push(`two-storey electrical plan: ${m.text}`);
+      const up = E?.boxes.filter((x) => x.storey === 1) ?? [], upWalls = new Set(q.building.storeys[0].walls.map((w) => w.id));
+      if (up.length < 30 || up.some((x) => !upWalls.has(x.wall))) fails.push(`two-storey electrical plan: ${up.length} boxes in the upper storey, or on a wall of the ground storey`);
+      if (!E?.holes.some((x) => x.storey === 1)) fails.push('two-storey electrical plan: no holes for the conduits of the upper storey');
+      for (const k of [0, 1]) if (!E?.ceiling.some((x) => x.storey === k && x.ok && ['batten', 'bridge'].includes(x.fix))) fails.push(`two-storey electrical plan: no ceiling box fixed between the battens of storey ${k}`);
+      // a ceiling box clear of the battens: its edge at least half a batten from the centre of the nearest one
+      for (const x of E?.ceiling.filter((c) => c.ok && c.fix !== 'sloping') ?? []) {
+        const c = Math.abs(x.c - x.batten);
+        if (c < 35 + rules.framing.house.electrical.ceiling_box_mm / 2 - 0.5) fails.push(`two-storey electrical plan: ceiling box ${x.id} overlaps the batten at ${x.batten}`);
+      }
+    }
+    const back = toElectricalProject(q, rules.buildUps).buildings[0].floors, mm = (x) => (x == null ? '' : Math.round(x * 1000)), key = (p) => [p.id, p.type, mm(p.x), mm(p.y), mm(p.h), p.roomId].join(',');
+    if (back.length !== floors.length) fails.push(`two-storey electrical plan: ${back.length} floors on the way back`);
+    floors.forEach((f, k) => {
+      const lost = f.points.filter((p) => !(back[k]?.points ?? []).some((x) => key(x) === key(p)));
+      if (lost.length) fails.push(`two-storey electrical plan, floor ${k}: ${lost.length} points changed on the way back (${lost.slice(0, 3).map((p) => p.id).join(', ')})`);
+    });
+  }
+  // the house itself there and back: walls and openings of both storeys unchanged
+  const t = project.twoStorey(), { project: t2 } = fromProject(toElectricalProject(t, rules.buildUps), { buildUps: rules.buildUps, exterior: t.building.buildUps.exterior, interior: t.building.buildUps.interior });
+  const key = (S) => JSON.stringify([S.walls.map((w) => [w.id, w.exterior, ...w.a, ...w.b].join(',')).sort(), S.openings.map((o) => [o.wall, o.kind, o.width, Math.round(o.centre / 10)].join(',')).sort()]);
+  if (!t2 || key(t2.building) !== key(t.building) || key(t2.building.storeys[0]) !== key(t.building.storeys[0])) fails.push('two-storey house: walls or openings changed on the way to the electrical plan and back');
+}
+// a box under a window is fed sideways: a horizontal run at the height of the box through the studs beside the
+// window (holes in the middle of the stud depth), then the drop from above in the first stud bay clear of it
+{
+  const fs = await import('node:fs');
+  const floor = JSON.parse(fs.readFileSync(new URL('./fixtures/reference-house-electrical.json', import.meta.url), 'utf8')).buildings[0].floors[0];
+  for (const exterior of ['wall_standard_195', 'wall_double_crossed']) {
+    const { project: q } = fromFloor(floor, { buildUps: rules.buildUps, exterior, interior: 'interior_70' }), B = q.building;
+    const o = B.openings.find((x) => x.kind === 'window' && x.width >= 1000), w = B.walls.find((x) => x.id === o.wall), L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+    const like = B.electrical.points.find((p) => p.wall === w.id);
+    B.electrical.points.push({ id: 'under-window', type: 'outlet', wall: w.id, u: L / 2 + o.centre + 50, n: like.n, z: 300, face: like.face, data: { h: 0.3 } });
+    const res = run(q, cat, rules), E = res.model.electrical, box = E?.boxes.find((x) => x.id === 'under-window');
+    if (!box?.run) { fails.push(`box under window ${o.id} (${exterior}): not fed sideways ${JSON.stringify(box)}`); continue; }
+    const H = E.holes.filter((x) => x.point === 'under-window'), hor = H.filter((x) => x.run === 'horizontal');
+    // the drop crosses the horizontal service battens (none in the crossed build-up: its service battens stand)
+    if (exterior !== 'wall_double_crossed' && !H.some((x) => x.run === 'vertical' && x.u === box.run.u)) fails.push(`box under window ${o.id} (${exterior}): no drop at the end of the horizontal run`);
+    if (box.run.u > (L / 2 + o.centre - o.width / 2) && box.run.u < (L / 2 + o.centre + o.width / 2)) fails.push(`box under window ${o.id} (${exterior}): the drop is under the window`);
+    // the run crosses the members of the service cavity beside the window in the crossed build-up (standing battens);
+    // between horizontal battens it crosses nothing
+    if (exterior === 'wall_double_crossed' ? !hor.length : hor.length) fails.push(`box under window ${o.id} (${exterior}): ${hor.length} holes for the horizontal run`);
+  }
+}
 // room names from the words OCR reads in an imported plan: words in reading order, a short number kept, areas and
 // sizes left out, a named room kept
 {

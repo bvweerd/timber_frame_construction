@@ -89,8 +89,25 @@ house:
     box_depth_mm: 45                # a wall box needs 40–50 mm behind the board: fits a 45 service cavity
     clearance_mm: 5                 # between the box and a stud or batten
     conduit_hole_mm: 20             # förtrådat rör 16 mm (1.5 mm², the usual) through a hole Ø 20; a 20 mm conduit needs Ø 25
-    max_hole_ratio: 0.33            # a hole up to a third of the width it is drilled across, else a notch (practice)
-    source: "practice (Elsäkerhetsverket / Svensk Byggtjänst handbooks, Svenskt Trä: håltagning i reglar); verify"
+    # holes in studs and plates: drilled in the middle of the depth of the member (on its neutral axis, clear of both
+    # edges), up to a third of that depth, else a notch. TräGuiden allows a hole of up to h/2 in a joist of
+    # konstruktionsvirke with ≥ 40 mm to its edge; a stud is in compression and buckles, so practice keeps to h/3
+    # (TräGuiden håltagning i bjälkar, as quoted on Byggahus.se, read 2026-12-22; Svenskt Trä: avoid unplanned holes in
+    # load-bearing members, tell the designer)
+    max_hole_ratio: 0.33
+    # a box under an opening: a horizontal run at the height of the box through the studs beside the opening to the
+    # first stud bay clear of it, at most this far; a run along a member longer than side_member_max_mm (a sill or a
+    # horizontal batten) is not drilled, the run moves half a box up or down (practice)
+    side_run_max_mm: 1500
+    side_member_max_mm: 120
+    # ceiling box (takdosa): Ø 75, 40 deep (ELKO takdosa 14 kg 40 mm, Bauhaus, seen 2026-12-14 in home_electrical_plans
+    # catalog/materials_se.yaml); between the ceiling battens (glespanel), screwed to the side of a batten when its edge
+    # is within ceiling_fix_mm of it, else to a bridge of batten between two (practice, Byggahus.se forum "eldosor i
+    # tak", read 2026-12-22). Deeper than the battens: it passes the vapour barrier over them (airtight box)
+    ceiling_box_mm: 75
+    ceiling_box_depth_mm: 40
+    ceiling_fix_mm: 10
+    source: "practice (Elsäkerhetsverket / Svensk Byggtjänst handbooks, Svenskt Trä: håltagning i reglar; TräGuiden håltagning i bjälkar; Byggahus.se forum, read 2026-12-22); verify"
     verify: true
   # The plan as a home (generate/house/rooms.js): warnings only, the user decides. A bedroom for one bed of
   # 0.9 × 2.0 with a free strip beside it and in front of a wardrobe: about 7 m² and 2.4 m inside the walls (practice

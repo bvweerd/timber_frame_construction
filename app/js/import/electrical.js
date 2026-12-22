@@ -5,6 +5,7 @@
 // the chosen build-up (its framing, service cavity and plasterboard). Pure functions, no DOM.
 import { span } from '../core/buildups.js';
 import { referenceHouse } from '../core/project.js';
+import { addStorey } from '../core/planedit.js';
 
 const MM = 1000;
 const toMM = (p) => [Math.round(p.x * MM), Math.round(-p.y * MM)];
@@ -119,7 +120,30 @@ function snapEnd(P, hor, targets, tol) {
  * @returns {{ project: any|null, messages: string[] }}
  */
 export function fromFloor(floor, { buildUps, exterior = 'wall_standard_195', interior = 'interior_70', name = 'Imported house' }) {
-  const messages = [];
+  const messages = [], S = planOf(floor, { buildUps, exterior }, messages);
+  if (!S) return { project: null, messages };
+  return { project: houseOf(S, { exterior, interior, name }), messages };
+}
+
+/** A house project around the plan of its ground storey (planOf). */
+function houseOf(S, { exterior, interior, name }) {
+  const project = referenceHouse();
+  Object.assign(project, { name });
+  Object.assign(project.building, {
+    buildUps: { exterior, interior },
+    walls: S.walls, openings: S.openings, rooms: S.rooms,
+    ...(S.points.length ? { electrical: { points: S.points } } : {}),
+  });
+  return project;
+}
+
+/**
+ * The plan of one floor: walls, openings, rooms and points in mm. Openings are numbered on from `count` (shared by
+ * the storeys, so their ids stay unique) and rooms from `room`. Null when the exterior walls do not close.
+ * @param {any} floor @param {{ buildUps: any, exterior: string }} o @param {string[]} messages
+ * @param {{ count?: { door: number, window: number }, room?: number }} [ids]
+ */
+function planOf(floor, { buildUps, exterior }, messages, { count = { door: 0, window: 0 }, room = 0 } = {}) {
   const [, hi] = span(buildUps[exterior]);
   const all = (floor.walls ?? []).map((w) => ({ id: String(w.id), a: toMM(w.a), b: toMM(w.b), t: Math.round((w.thickness ?? 0.12) * MM), exterior: !!w.exterior }));
   const walls = all.filter((w) => {
@@ -139,7 +163,7 @@ export function fromFloor(floor, { buildUps, exterior = 'wall_standard_195', int
   const ops = (floor.openings ?? []).map(centreOf).filter(Boolean);
   const E = joinCollinear(walls.filter((w) => w.exterior), ops), I = walls.filter((w) => !w.exterior);
   const res = exteriorLoop(E);
-  if (!res) { messages.push('The exterior walls do not form one closed loop: draw or correct them, then import again.'); return { project: null, messages }; }
+  if (!res) { messages.push('The exterior walls do not form one closed loop: draw or correct them, then import again.'); return null; }
   // the wall line: the inside face of the drawn wall moved out by the inner depth of the build-up
   const off = res.edges.map((g) => hi - Math.max(...g.map((w) => w.t)) / 2);
   const line = offsetLoop(res.loop, off);
@@ -153,7 +177,7 @@ export function fromFloor(floor, { buildUps, exterior = 'wall_standard_195', int
   const ids = new Set();
   for (const w of [...ext, ...int]) { let id = w.id, k = 1; while (ids.has(id)) id = `${w.id}_${++k}`; ids.add(id); w.id = id; }
   // openings onto the wall made from their drawn wall, at the same place
-  const n = { door: 0, window: 0 }, openings = [];
+  const n = count, openings = [];
   for (const { o, from, C } of ops) {
     const w = [...ext, ...int].find((x) => x.from.some((f) => f.id === from.id || f === from));
     if (!w) { messages.push(`Opening ${o.id ?? ''} lies on a wall that was left out.`); continue; }
@@ -163,17 +187,55 @@ export function fromFloor(floor, { buildUps, exterior = 'wall_standard_195', int
     const height = o.height != null ? Math.round(o.height * MM) : kind === 'door' ? 2100 : 1200;
     openings.push({ id: `${kind === 'door' ? 'd' : 'w'}${++n[kind]}`, wall: w.id, kind, centre: Math.round(along - L / 2), width, height, sill: kind === 'window' && o.height != null && o.sill != null ? Math.round(o.sill * MM) : null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}) });
   }
-  const rooms = (floor.rooms ?? []).filter((r) => r.poly?.length >= 3).map((r, i) => ({ id: `r${i + 1}`, name: r.name ?? r.type ?? `Room ${i + 1}`, ...(r.type ? { type: r.type } : {}), poly: r.poly.map(toMM) }));
-  const electrical = pointsOf(floor, [...ext, ...int], (id) => [...ext, ...int].find((x) => x.from.some((f) => f.id === String(id))), messages);
-  const project = referenceHouse();
-  Object.assign(project, { name });
-  Object.assign(project.building, {
-    buildUps: { exterior, interior },
-    walls: [...ext, ...int].map(({ id, a, b, exterior: e }) => ({ id, a, b, exterior: e })),
-    openings, rooms,
-    ...(electrical.points.length ? { electrical } : {}),
-  });
+  const rooms = (floor.rooms ?? []).filter((r) => r.poly?.length >= 3).map((r, i) => ({ id: `r${room + i + 1}`, name: r.name ?? r.type ?? `Room ${room + i + 1}`, ...(r.type ? { type: r.type } : {}), poly: r.poly.map(toMM) }));
+  const { points } = pointsOf(floor, [...ext, ...int], (id) => [...ext, ...int].find((x) => x.from.some((f) => f.id === String(id))), messages);
+  return { walls: [...ext, ...int].map(({ id, a, b, exterior: e }) => ({ id, a, b, exterior: e })), openings, rooms, points };
+}
+
+/**
+ * A whole home_electrical_plans project → a house project: the floors of its main building by level, the lowest the
+ * ground storey, the next the upper storey (building.storeys[0]) with the points of that floor (storey: 1). Walls of
+ * the upper floor whose id is used downstairs get a new id (as addStorey does: south → south2); openings and rooms are
+ * numbered on. An upper floor without walls of its own gets the exterior walls of the ground storey. More floors
+ * than two: the others are left out with a message (two storeys are generated).
+ * @param {any} doc a home_electrical_plans project, or a single floor
+ * @param {{ buildUps: any, exterior?: string, interior?: string, name?: string }} o
+ * @returns {{ project: any|null, messages: string[] }}
+ */
+export function fromProject(doc, { buildUps, exterior = 'wall_standard_195', interior = 'interior_70', name = doc?.name ?? 'Imported house' }) {
+  const floors = floorsOf(doc), messages = [];
+  if (!floors.length) return { project: null, messages: ['The project has no floor.'] };
+  const count = { door: 0, window: 0 }, G = planOf(floors[0], { buildUps, exterior }, messages, { count });
+  if (!G) return { project: null, messages };
+  const project = houseOf(G, { exterior, interior, name }), B = project.building;
+  if (floors.length > 2) messages.push(`${floors.length} floors in the electrical project: the ground floor and the one above are read (two storeys are generated); ${floors.slice(2).map((f) => f.name ?? f.id).join(', ')} left out.`);
+  const F = floors[1];
+  if (!F) return { project, messages };
+  const own = (F.walls ?? []).some((w) => w.exterior), U = own ? planOf(F, { buildUps, exterior }, messages, { count, room: G.rooms.length }) : null;
+  if (own && !U) return { project, messages: [...messages, `The upper floor (${F.name ?? F.id}) is left out.`] };
+  const S = addStorey(B);
+  if (U) {
+    // wall ids of the upper storey: their own, as addStorey gives them
+    const used = new Set(B.walls.map((w) => w.id)), rename = new Map();
+    for (const w of U.walls) { let id = w.id; while (used.has(id)) id += '2'; used.add(id); rename.set(w.id, id); }
+    const to = (id) => rename.get(id) ?? id;
+    Object.assign(S, { walls: U.walls.map((w) => ({ ...w, id: to(w.id) })), openings: U.openings.map((o) => ({ ...o, wall: to(o.wall) })), rooms: U.rooms });
+    for (const p of U.points) if (p.wall) p.wall = to(p.wall);
+    if (U.points.length) B.electrical = { points: [...(B.electrical?.points ?? []), ...U.points.map((p) => ({ ...p, storey: 1 }))] };
+  } else {
+    const walls = S.walls.map((w) => ({ ...w })), { points } = pointsOf(F, walls, () => null, messages);
+    if (points.length) B.electrical = { points: [...(B.electrical?.points ?? []), ...points.map((p) => ({ ...p, storey: 1 }))] };
+    messages.push(`The upper floor (${F.name ?? F.id}) has no exterior walls: the upper storey gets the exterior walls of the ground storey; draw its interior walls and the stairs opening.`);
+  }
+  if (!S.stairs) messages.push('The electrical project has no stairs opening: draw it in the upper plan (tab Edit plan).');
   return { project, messages };
+}
+
+/** The floors of the main building of a home_electrical_plans project by level (a single floor: itself). */
+export function floorsOf(doc) {
+  if (doc?.walls) return [doc];
+  const b = doc?.buildings?.find((x) => (x.kind ?? 'main') === 'main') ?? doc?.buildings?.[0];
+  return [...(b?.floors ?? [])].sort((x, y) => (x.level ?? 0) - (y.level ?? 0));
 }
 
 /** Point types of home_electrical_plans that hang from the ceiling (app/js/core/types.js, mount: ceiling). */
@@ -205,11 +267,11 @@ export function pointsOf(floor, walls, wallOf = (id) => walls.find((w) => w.id =
   return { points };
 }
 
-/** The electrical points of a house back where they were drawn (metres, y down), for home_electrical_plans. */
-function pointsBack(B) {
-  return (B.electrical?.points ?? []).map((p) => {
+/** The electrical points of one storey back where they were drawn (metres, y down), for home_electrical_plans. */
+function pointsBack(B, k, S) {
+  return (B.electrical?.points ?? []).filter((p) => (p.storey ?? 0) === k).map((p) => {
     if (!p.wall) return { ...p.data, id: p.id, type: p.type, x: p.x / MM, y: -p.y / MM, h: p.data?.h ?? null };
-    const w = B.walls.find((x) => x.id === p.wall);
+    const w = S.walls.find((x) => x.id === p.wall);
     if (!w) return null;
     const d = unit(sub(w.b, w.a)), n = p.n ?? 0, Q = [w.a[0] + d[0] * p.u - d[1] * n, w.a[1] + d[1] * p.u + d[0] * n], f = [-d[1] * p.face, d[0] * p.face];
     return { ...p.data, id: p.id, type: p.type, x: Math.round(Q[0]) / MM, y: -Math.round(Q[1]) / MM, h: p.z / MM, angle: Math.round((Math.atan2(-f[1], f[0]) * 180) / Math.PI), ...(p.loose ? {} : { wallId: p.wall }) };
@@ -217,12 +279,13 @@ function pointsBack(B) {
 }
 
 /**
- * A house project → a floor of home_electrical_plans (walls as centre lines with the thickness of their build-up).
- * @param {any} project house project @param {any} buildUps rules/buildups.yaml @param {{ doorHead?: number }} [o]
+ * A house project → a floor of home_electrical_plans (walls as centre lines with the thickness of their build-up):
+ * the ground storey, or with `storey` k the storey above it (building.storeys[k − 1]).
+ * @param {any} project house project @param {any} buildUps rules/buildups.yaml @param {{ doorHead?: number, storey?: number }} [o]
  */
-export function toFloor(project, buildUps, { doorHead = 2100 } = {}) {
-  const B = project.building, depth = (w) => span(buildUps[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)]);
-  const ext = B.walls.filter((w) => w.exterior), lines = new Map();
+export function toFloor(project, buildUps, { doorHead = 2100, storey = 0 } = {}) {
+  const B = project.building, S = storey ? B.storeys[storey - 1] : B, depth = (w) => span(buildUps[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)]);
+  const ext = S.walls.filter((w) => w.exterior), lines = new Map();
   // exterior: the loop moved inwards to the centre of the drawn wall
   const loop = [], order = [];
   let cur = ext[0], at = cur?.a;
@@ -238,7 +301,7 @@ export function toFloor(project, buildUps, { doorHead = 2100 } = {}) {
   }
   // interior walls: an end on an exterior wall moves to the centre of the drawn exterior wall (walls meet there)
   const onExt = (P) => ext.find((e) => { const d = sub(e.b, e.a), L = len(d), r = sub(P, e.a), u = dot(r, d) / L; return Math.abs(r[0] * d[1] - r[1] * d[0]) / L < 2 && u > -2 && u < L + 2; });
-  for (const w of B.walls) if (!lines.has(w.id)) {
+  for (const w of S.walls) if (!lines.has(w.id)) {
     const ends = [w.a, w.b].map((P, k) => {
       const e = onExt(P);
       if (!e) return P;
@@ -247,27 +310,23 @@ export function toFloor(project, buildUps, { doorHead = 2100 } = {}) {
     });
     lines.set(w.id, { a: ends[0], b: ends[1], t: depth(w)[1] - depth(w)[0] });
   }
-  const walls = B.walls.map((w) => { const l = lines.get(w.id); return { id: w.id, a: toM(l.a), b: toM(l.b), thickness: Math.round(l.t) / MM, exterior: !!w.exterior }; });
-  const openings = B.openings.filter((o) => lines.has(o.wall)).map((o) => {
-    const w = B.walls.find((x) => x.id === o.wall), l = lines.get(o.wall);
+  const walls = S.walls.map((w) => { const l = lines.get(w.id); return { id: w.id, a: toM(l.a), b: toM(l.b), thickness: Math.round(l.t) / MM, exterior: !!w.exterior }; });
+  const openings = (S.openings ?? []).filter((o) => lines.has(o.wall)).map((o) => {
+    const w = S.walls.find((x) => x.id === o.wall), l = lines.get(o.wall);
     const d = sub(w.b, w.a), L = len(d), u = [d[0] / L, d[1] / L], C = [w.a[0] + u[0] * (L / 2 + o.centre), w.a[1] + u[1] * (L / 2 + o.centre)];
     const t = dot(sub(C, l.a), unit(sub(l.b, l.a)));
     const height = o.height ?? (o.kind === 'door' ? doorHead : 1200), sill = o.kind === 'door' ? 0 : o.sill ?? Math.max(0, doorHead - height);
     return { id: o.id, wallId: o.wall, kind: o.kind, t: Math.round(t) / MM, width: o.width / MM, height: height / MM, sill: sill / MM, exterior: !!w.exterior };
   });
-  const rooms = (B.rooms ?? []).map((r) => ({ id: r.id, name: r.name ?? null, type: r.type ?? null, poly: r.poly.map(toM) }));
-  return { id: 'f1', name: 'Ground floor', level: 0, ceiling: null, background: null, walls, openings, rooms, fixtures: [], points: pointsBack(B), panels: [] };
+  const rooms = (S.rooms ?? []).map((r) => ({ id: r.id, name: r.name ?? null, type: r.type ?? null, poly: r.poly.map(toM) }));
+  return { id: `f${storey + 1}`, name: storey ? 'Upper floor' : 'Ground floor', level: storey, ceiling: null, background: null, walls, openings, rooms, fixtures: [], points: pointsBack(B, storey, S), panels: [] };
 }
 
-/** A whole home_electrical_plans project around one floor (its own normalise fills in the settings). */
+/** A whole home_electrical_plans project, one floor per storey (its own normalise fills in the settings). */
 export function toElectricalProject(project, buildUps) {
-  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4 }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors: [toFloor(project, buildUps)] }], overrides: {} };
-}
-
-/** The first floor of a home_electrical_plans project, or the floor itself. */
-export function floorOf(doc) {
-  if (doc?.walls) return doc;
-  return doc?.buildings?.find((b) => (b.kind ?? 'main') === 'main')?.floors?.[0] ?? doc?.buildings?.[0]?.floors?.[0] ?? null;
+  const n = (project.building.storeys ?? []).filter((s) => s && Array.isArray(s.walls)).length ? 1 : 0;
+  const floors = [0, ...(n ? [1] : [])].map((k) => toFloor(project, buildUps, { storey: k }));
+  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4 }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors }], overrides: {} };
 }
 
 /** Scale a floor (walls, openings, rooms) by k about the origin: calibration of an imported image. */

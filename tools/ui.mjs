@@ -258,6 +258,14 @@ try {
   await page.screenshot({ path: path.join(out, 'app-electrical.png') });
   console.log(`ui: electrical plan opened: ${nBoxes} boxes; ${await page.textContent('#status')}`);
   await page.click('.tabs button[data-tab="checks"]');
+  // a two-storey electrical plan: both floors are read, the upper one with its points becomes the upper storey
+  await page.setInputFiles('#open', path.join(ROOT, 'tools/fixtures/two-storey-electrical.json'));
+  await page.waitForTimeout(1200);
+  await page.click('.tabs button[data-tab="walls"]');
+  const upBoxes = await page.$$eval('#tab-walls [data-box]', (x) => x.length), upStorey = await page.$('#storeys');
+  if (upBoxes < 70 || (upStorey && (await upStorey.inputValue()) !== 'two')) errors.push(`two-storey electrical plan opened: ${upBoxes} boxes in the wall drawings, storeys ${upStorey ? await upStorey.inputValue() : '?'}`);
+  console.log(`ui: two-storey electrical plan opened: ${upBoxes} boxes; ${await page.textContent('#status')}`);
+  await page.click('.tabs button[data-tab="checks"]');
   // the garden shed
   await page.selectOption('#template', 'friggebod');
   await page.waitForTimeout(500);
