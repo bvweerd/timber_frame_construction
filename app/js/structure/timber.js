@@ -99,7 +99,8 @@ export function studPack(S, o) {
 }
 
 /**
- * A row of n bolts in single shear between two timber members (EN 1995-1-1 8.5.1, 8.6 (8.6) without the rope effect):
+ * A row of n bolts in single shear between two timber members (EN 1995-1-1 8.5.1, 8.6 (8.6) without the rope effect),
+ * or in double shear with o.planes 2 (8.6 (8.7), the capacity of both planes):
  * t1, t2 the thicknesses (mm), a1, a2 the angles of the force to the grain of each member (degrees), d the bolt (mm),
  * spacing along the grain 7 d for n_ef (8.34). Returns the design capacity of the row (kN) and its parts.
  * @param {any} S rules.structure @param {{ cls1: string, cls2: string, t1: number, t2: number, a1: number, a2: number,
@@ -109,7 +110,12 @@ export function boltRow(S, o) {
   const T = S.timber, C = S.connections, d = o.d;
   const fh = (cls, a) => { const f0 = 0.082 * (1 - 0.01 * d) * T[cls].rho_k, k90 = 1.35 + 0.015 * d, r = (a * Math.PI) / 180; return f0 / (k90 * Math.sin(r) ** 2 + Math.cos(r) ** 2); };
   const f1 = fh(o.cls1, o.a1), f2 = fh(o.cls2, o.a2), b = f2 / f1, t1 = o.t1, t2 = o.t2, My = 0.3 * C.bolt_f_u_k * d ** 2.6;
-  const modes = [
+  // double shear (o.planes 2: two side members t1, the middle member t2), EN 1995-1-1 (8.7) g–k, per shear plane
+  const modes = o.planes === 2 ? [
+    f1 * t1 * d, 0.5 * f2 * t2 * d,
+    ((1.05 * f1 * t1 * d) / (2 + b)) * (Math.sqrt(2 * b * (1 + b) + (4 * b * (2 + b) * My) / (f1 * d * t1 * t1)) - b),
+    1.15 * Math.sqrt((2 * b) / (1 + b)) * Math.sqrt(2 * My * f1 * d),
+  ] : [
     f1 * t1 * d, f2 * t2 * d,
     ((f1 * t1 * d) / (1 + b)) * (Math.sqrt(b + 2 * b * b * (1 + t2 / t1 + (t2 / t1) ** 2) + b ** 3 * (t2 / t1) ** 2) - b * (1 + t2 / t1)),
     ((1.05 * f1 * t1 * d) / (2 + b)) * (Math.sqrt(2 * b * (1 + b) + (4 * b * (2 + b) * My) / (f1 * d * t1 * t1)) - b),
@@ -117,7 +123,7 @@ export function boltRow(S, o) {
     1.15 * Math.sqrt((2 * b) / (1 + b)) * Math.sqrt(2 * My * f1 * d),
   ];
   const Fk = Math.min(...modes), nef = Math.min(o.n, o.n ** 0.9 * (7 / 13) ** 0.25), kmod = T.kmod[o.serviceClass][o.duration];
-  return { Rd: (kmod * Fk * nef) / C.bolt_gamma_M / 1000, Fk: Fk / 1000, nef, mode: modes.indexOf(Fk) };
+  return { Rd: ((o.planes === 2 ? 2 : 1) * kmod * Fk * nef) / C.bolt_gamma_M / 1000, Fk: Fk / 1000, nef, mode: modes.indexOf(Fk) };
 }
 
 /**

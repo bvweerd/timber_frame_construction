@@ -481,12 +481,17 @@ export function bungalowTorsby() {
     buildUps: { exterior: 'wall_passive_360', interior: 'interior_70' },
     foundation: { kind: 'slab', eps: 400 },
     headers: 'solid',   // made on site: 2–4 plies of 45 on edge screwed together, no glulam (limträ)
-    roof: { shape: 'gable', pitch: 35, overhang: 500, covering: 'concrete_tiles', ridge: 'x', structure: 'site_truss', heel: 450, insulation: 600, loft: { hatch: [100, 400] } },   // built by the owner: site-built W trusses c/c 600 with a raised heel (the full loose-fill over the eaves wall), the loft load in their design
+    // built by the owner, no plywood and no factory trusses: rafter pairs on the ceiling joists (sparrtak, the joists are
+    // the ties) with bolted collar ties, a cold attic with the loose-fill on the ceiling, a raised foot (heel blocks,
+    // chosen by the generator) so it keeps its depth over the eaves walls; rafters of 6 m, so the eaves overhang 350
+    roof: { shape: 'gable', pitch: 35, overhang: 350, covering: 'concrete_tiles', ridge: 'x', structure: 'rafter_tie', collar: true, insulation: 600, loft: { hatch: [1700, 0] } },   // the hatch in the corridor
     walls: [
       ...box(X, Y),
-      int('i1', [W.living, W.cS], [X, W.cS]),                  // bedrooms 1 and 2 | corridor
-      int('i2', [W.kitchen, W.cN], [W.hall, W.cN]),            // laundry | living
-      int('i3', [W.bath, W.cN], [X, W.cN]),                    // bathroom, bedroom 3 | corridor
+      // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,
+      // i2 from the west gable to the hall (the kitchen opens to the living room through a passage), i3
+      int('i1', [W.hall, W.cS], [X, W.cS], { buildUp: 'interior_95' }),      // living (a short piece) and bedrooms 1, 2 | corridor
+      int('i2', [-X, W.cN], [W.hall, W.cN], { buildUp: 'interior_95' }),     // kitchen and laundry | living and hall
+      int('i3', [W.bath, W.cN], [X, W.cN], { buildUp: 'interior_95' }),      // bathroom, bedroom 3 | corridor
       int('i4', [W.kitchen, W.cN], [W.kitchen, Y]),            // kitchen | laundry
       int('i5', [W.hall, W.cN], [W.hall, Y]),                  // laundry | hall
       int('i6', [W.bath, W.cN], [W.bath, Y]),                  // hall | bathroom
@@ -501,7 +506,7 @@ export function bungalowTorsby() {
       ext('d2', 'south', 'door', -2200, 2400, 2100),                        // patio door from the living room
       ext('w2', 'south', 'window', 1350, 1400, 1300),                       // bedroom 1
       ext('w3', 'south', 'window', 4800, 1400, 1300),                       // bedroom 2
-      ext('w4', 'west', 'window', 0, 1600, 1300),                           // living
+      ext('w4', 'west', 'window', 2600, 1600, 1300),                        // living (y = −2600)
       ext('w5', 'north', 'window', 4750, 1600, 1100),                       // kitchen (x = −4750)
       ext('w6', 'north', 'window', 2050, 600, 600, { sill: 1500 }),         // laundry (x = −2050)
       ext('w7', 'north', 'window', -2450, 600, 600, { sill: 1500 }),        // bathroom (x = 2450)
@@ -509,10 +514,11 @@ export function bungalowTorsby() {
       ext('w9', 'east', 'window', -2550, 1000, 1300),                       // bedroom 2 (y = −2550)
       opening('d3', 'i5', 'door', 0, 1000, 2100),                            // laundry, from the hall (y = 2550)
       opening('d4', 'i6', 'door', 0, 1000, 2100),                            // bathroom, from the hall
-      opening('d5', 'i3', 'door', 375, 1000, 2100),                          // bedroom 3, from the corridor (x = 4300)
-      opening('d6', 'i1', 'door', -2650, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
-      opening('d7', 'i1', 'door', 1150, 1000, 2100),                         // bedroom 2 (x = 4300)
+      opening('d5', 'i3', 'door', 400, 900, 2100),                           // bedroom 3, from the corridor (x = 4325, between i7 and i10; 9M: the load-bearing wall needs room for the jack studs)
+      opening('d6', 'i1', 'door', -2300, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
+      opening('d7', 'i1', 'door', 1500, 1000, 2100),                         // bedroom 2 (x = 4300)
       opening('d8', 'i10', 'door', 0, 800, 2100),                            // storage
+      opening('p1', 'i2', 'door', -950, 2100, 2100, { product: 'passage' }),  // kitchen | living: an open passage (x = −4750), no door
     ],
     rooms: [
       { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [W.living, -Y], [W.living, W.cS], [W.hall, W.cS], [W.hall, W.cN], [W.kitchen, W.cN], [W.kitchen, Y], [-X, Y]] },

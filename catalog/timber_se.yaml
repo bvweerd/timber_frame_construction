@@ -39,6 +39,19 @@ groups:
       - {size: 45x195, confidence: high, class: C24, price_per_m: 65.95}
       - {size: 45x220, confidence: high, class: C24, price_per_m: 76.95}
 
+  # Long lengths of 45 × 220 for rafters that do not fit in the 5.4 m of a builders' merchant (a rafter pair of
+  # rafters with the ceiling as tie over a wide house): Bauhaus sells "Regel Vida 45x220mm 6m obehandlad", C24,
+  # 503.70 kr, 83.95 kr/m (bauhaus.se, read 2026-12-22). Used only for a part longer than the stock of `structural`.
+  structural_long:
+    name: Structural timber, long lengths
+    name_sv: Regel / konstruktionsvirke C24, lång längd (6 m)
+    source: "Bauhaus bauhaus.se/regel-vida-45x220mm-6m-obehandlad, 2026-12-22"
+    outdoor: false
+    colour: "#e6c88f"
+    lengths: [6000]
+    sections:
+      - {size: 45x220, confidence: high, class: C24, price_per_m: 83.95}
+
   treated:
     name: Pressure-treated timber, outdoor
     name_sv: Tryckimpregnerat virke (furu), NTR AB / NTR A

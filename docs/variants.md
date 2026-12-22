@@ -215,6 +215,47 @@ bottom chord of a truss. No ridge beam and no posts, so the interior walls carry
   a dormer rafter; the floor framing plan with the joist ends and the blocking; A-03 cuts through a rafter pair
   (`elevation.js`, `dormerdrawing.js`); wall drawings of the raked gables.
 
+### One storey: the ceiling joists as tie (cold attic)
+
+On a one-storey house (`rafter_tie` without an upper storey, `generate/house/ceilingtie.js`; the bungalow uses it)
+the **ceiling joists** (*bindbjälkar*) are the ties – the usual self-built *sparrtak med kallvind*:
+
+- **Ceiling joists.** Across the house in the planes of the rafter pairs, c/c 600 between edge joists on the gable
+  walls; on the eaves walls and on every interior wall along the ridge under them (interior, not marked "not
+  load-bearing", 300 mm or more from the eaves). Those walls become load-bearing (an info message names them): their
+  studs, headers and the slab strip under them carry the ceiling (and, under the loft, the loft). Butt joints only
+  over such a wall, a nail plate on each face (two side by side when one does not carry the thrust); a piece is at
+  most a stock length – 5.4 m, or 6 m in 45 × 220 (`structural_long`, Bauhaus "Regel Vida 45x220 6 m", 2026-12-22).
+  A joist with no wall where it needs a joint, and a plan that is not one rectangle, are errors (`roof.ceilingTie`,
+  `roof.tie`). Depth 170/195/220 by calculation (`rules: house_roof.ceiling_tie`): the ceiling (and over the bays of the
+  storage loft its floor and imposed load) with deflection (EN 1995-1-1 7.2), and the joist as a tie in tension and
+  bending (6.2.3) – the first depth that passes, a deeper one where it lets the raised foot give the full insulation
+  or the joists come in stock lengths. The bay of the loft hatch is widened (no joist is ever cut).
+- **Raised foot** (*upplyft takfot*, `roof.raisedFoot`: auto, 0 or a block depth; in the form *Raised foot*). A heel
+  block (*fotklack*) 45 × 95…220 on the end of each joist, in its plane, from the rafter foot to 600 mm inside the
+  wall, nailed with two plates on each face; the rafter sits on its bevelled top, so the roof is lifted by the block
+  and the loose-fill keeps its full depth over the inside face of the eaves wall (50 mm air under the råspont). Auto
+  picks the lowest block that gives the full depth and fits the overhang (block / tan + 50 ≤ overhang); if none fits
+  a warning gives the depth that is left at the eaves (`roof.eaves`) and the block and overhang that would give the
+  full depth. Without a block the joist end is bevelled under the rafter as on the 1½ house. The joist and the block
+  are checked together over the wall (45 × (d + block) in tension and bending), the joist alone at the inner end of
+  the block (the thrust at its top edge, eccentric by d/2), the plates block–joist in shear. Eaves blocking between
+  the joists and between the blocks up to the rafters; the eaves are clad over the joist ends.
+- **Collar ties** (`roof.collar`) over the cold attic: as on the 1½ house (`collar.js`) but with no ceiling hanging on
+  them, at the height that leaves `attic_clear_mm` (1200) above the loft floor (or the insulation) and keeps the
+  collar in a stock length. Bolts M12, else M16 (`collar.bolt_ds`), 2–4 per rafter in single shear; when that does
+  not carry it, a **pair of collars**, one on each face of the rafters, bolted through all three in double shear
+  (EN 1995-1-1 (8.7)). A brace (*hanbjälkssträva*) 45 × 95 along the ridge on top of the collars holds them sideways.
+  The gable walls run up to the gable rafters with studs c/c 600 on the edge joists.
+- **Storage loft** on risers on the ceiling joists, as over trusses (`loft.js`), its floor as wide as the rafters
+  leave `min_free_height_mm` above it; the free height is measured under the collars. The joists under it are
+  designed for it; the walls under them carry it (line loads into the slab).
+- **Energy.** As over trusses: the loose-fill on the ceiling with the joists as its timber fraction (45 / 600), the
+  hatch and the floor of the loft as elements of their own; the depth at the eaves is reported (info line
+  *Insulation at the eaves*).
+- **Drawings.** K-02 *Rafter pair with the ceiling joists as tie* (from the ceiling joists up: heel block, nail plates,
+  collar with its bolts, the joist as tie, span and pitch, the collar height); A-03 cuts through a pair.
+
 What is still missing: [open-work.md](open-work.md#1-self-built-roof-structures-as-strong-as-trusses).
 
 ## Site-built trusses (egenbyggda takstolar)
@@ -320,6 +361,20 @@ Template *Bungalow with a storage loft, Torsby (passive level)* (`bungalowTorsby
 for a plot in Torsby municipality (Värmland), built towards passive-house level. Values with their sources are in
 `rules/` (`verify: true` where they are still to check); the numbers below are what the app computes (2026-12-22).
 
+**Roof: rafter pairs with collar ties on the ceiling joists, built by the owner** (2026-12-22, the owner's wish: no
+factory trusses and no plywood). The roof is a *sparrtak* (`rafter_tie`, collar ties on) on the ceiling joists as
+ties – [Rafters with the floor as tie, one storey](#one-storey-the-ceiling-joists-as-tie-cold-attic). At sk 3.5:
+rafters 45 × 220 C24 c/c 600 in 6 m lengths (5 953 mm from the eaves to the ridge – the overhang is 350 so that they
+fit; 60 %, compression and bending under snow on one side), ceiling joists 45 × 220 c/c 600 on the eaves walls and
+the walls along the ridge (68 %, deflection; as tie 72 % at the end of the heel block; thrust 15.1 kN per pair),
+heel blocks 45 × 195 (the full 600 mm loose-fill over the eaves walls), collar ties 45 × 145 bolted with 4 × M16 to
+each rafter (92 %; at sk 4.5 a pair of collars with 3 × M12 in double shear), 1 278 mm above the loft floor. For the
+joists the plan got walls along the whole ridge: i1 (south of the corridor) from the hall to the east gable, i2
+(north) from the west gable to the hall, with an open passage of 2.1 m between kitchen and living room; i1–i3 are
+load-bearing 45 × 95. The loft hatch moved to the corridor (x 1700), where both walls carry the joists under the loft.
+The site-built trusses below remain an option (Roof → structure: site-built trusses; with the earlier heel of 450
+and overhang 500); a check keeps them clean.
+
 **Why a storage loft over trusses, not a storey and a half.** A *vind* is an unheated attic for storage, reached by a
 loft ladder; the house is one storey. The generators offer two ways to use the roof: the storey-and-a-half machinery
 (knee walls, a floor, a sloping ceiling under rafters on a ridge beam or rafters on the floor) and a cold attic over
@@ -411,16 +466,17 @@ main glazing faces south; north only the kitchen, the front door and two small w
 | Element | Build-up | U (W/m²K) |
 |---|---|---|
 | Exterior walls | `wall_passive_360`: cladding 22 · cavity 28 · wind barrier gypsum 9 · studs 45 × 195 c/c 600 + wool · 45 × 95 horizontal + wool · PE · service cavity 45 × 70 + wool · gypsum 13 | 0.120–0.136 (timber 14–26 % in the main frame, most on the south wall with its openings) |
-| Ceiling | 600 mm loose-fill (`roof.insulation`) over trusses c/c 1200, PE, battens, gypsum | 0.067 (0.069 under the loft floor) |
+| Ceiling | 600 mm loose-fill (`roof.insulation`) over the ceiling joists 45 × 220 c/c 600, PE, battens, gypsum | 0.069 (0.071 under the loft floor) |
 | Loft hatch | Fakro LWT type | 0.51 |
 | Slab | 100 concrete on 400 mm EPS S100 (`foundation.eps`) | 0.079 (EN ISO 13370) |
 | Windows and doors | `window_passive`, `patio_door_passive`, `door_passive` | 0.8 |
 
-**Energy** (BBR 9:2 monthly method): Atemp 100 m², Aom 301 m², **Um 0.165** W/m²K (BBR ≤ 0.30), heating need
-3 240 kWh/year in the reference climate (3 880 in Torsby with fgeo 1.2), air/water heat pump (SCOP 2.7), FTX (80 %),
-q50 0.3: **EP_pet 43 kWh/m² Atemp** (BBR ≤ 95 for 90 < Atemp ≤ 130). Structure at sk 3.5: studs 34 % (bearing on the
-bottom plate), racking 95 % across the house (sliding on the anchor bolts), headers by calculation; the trusses by the
-truss maker (12 W trusses, span 8800, 35°). Indicative cost of what is generated: ± 617 000 kr.
+**Energy** (BBR 9:2 monthly method): Atemp 100 m², Aom 301 m², **Um 0.166** W/m²K (BBR ≤ 0.30; 0.165 over the
+site-built trusses), heating need 3 255 kWh/year in the reference climate (3 900 in Torsby with fgeo 1.2), air/water
+heat pump (SCOP 2.7), FTX (80 %), q50 0.3: **EP_pet 43 kWh/m² Atemp** (BBR ≤ 95 for 90 < Atemp ≤ 130). Structure at
+sk 3.5: studs 33 % (bearing on the bottom plate), racking 100 % across the house (sliding on the anchor bolts, at the
+limit), headers by calculation. Indicative cost of what is generated: ± 662 000 kr (± 617 000 over site-built trusses;
+the difference is mostly the 6 m rafters and the deeper ceiling joists).
 
 **Settings this template added** (all houses): *EPS under the slab* (`building.foundation.eps`, 200–500 in layers of
 100) and *Loose-fill on the ceiling* (`building.roof.insulation`, 300–800) in the form, through `core/buildups.js`

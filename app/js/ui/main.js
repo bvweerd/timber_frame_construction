@@ -98,6 +98,24 @@ function fieldKey(el) {
   return rowKey && !el.id ? `tr${rowKey} ${own}` : own;
 }
 
+
+/**
+ * The fields that belong to one roof structure: collars, the raised foot and the collar ceiling of a tie roof, the
+ * truss support and heel of trusses, the loose-fill and the storage loft over a cold attic (trusses, or the ceiling
+ * joists of a one-storey tie roof). U: the upper storey, if any.
+ * @param {any} B @param {any} U @param {(list: string[][], cur: string) => string} options @param {Function} num
+ */
+function roofStructureFields(B, U, options, num) {
+  const cold = ['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') || (B.roof.structure === 'rafter_tie' && !U);
+  return `${B.roof.structure === 'rafter_tie' ? `<label class="check" title="${t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation')}"><input type="checkbox" data-path="building.roof.collar" ${B.roof.collar ? 'checked' : ''}> ${t('Collar ties (hanbjälkar)')}</label>` : ''}
+  ${B.roof.structure === 'rafter_tie' && !U ? `<label title="${t('a heel block (fotklack) on each ceiling joist end lifts the rafter foot, so the loose-fill keeps its full depth over the eaves wall; auto: the lowest block that gives it and fits the overhang')}">${t('Raised foot (mm)')} <select data-path="building.roof.raisedFoot">${options([['auto', 'auto'], ['0', 'none'], ...rules.framing.house_roof.ceiling_tie.foot_blocks.map((k) => [String(k), `45 × ${k}`])], String(B.roof.raisedFoot ?? 'auto'))}</select></label>` : ''}
+  ${B.roof.structure === 'rafter_tie' && B.roof.collar && U ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
+  ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
+  ${B.roof.structure === 'site_truss' ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
+  ${cold ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
+  ${cold ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}`;
+}
+
 function buildForm() {
   const B = project.building, house = project.kind === 'house';
   const num = (id, label, value, lim, path) => `<label>${t(label)} <input type="number" data-path="${path}" value="${value}" min="${lim.min}" max="${lim.max}" step="${lim.step}"></label>`;
@@ -157,14 +175,9 @@ function buildForm() {
     ? `${num('pitch', 'Roof pitch (°)', B.roof.pitch, { min: 14, max: 45, step: 1 }, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, { min: 0, max: 900, step: 10 }, 'building.roof.overhang')}
     <label>${t('Roof covering')} <select data-path="building.roof.covering">${options(Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), B.roof.covering)}</select></label>
-    <label title="${t('factory trusses are designed by the truss maker; site-built trusses, rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)'], ['rafter_tie', 'rafters with the floor as tie (sparrtak, 1½)'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)']], B.roof.structure ?? 'trusses')}</select></label>
+    <label title="${t('factory trusses are designed by the truss maker; site-built trusses, rafters and the glulam ridge beam are sized by calculation')}">${t('Roof structure')} <select data-path="building.roof.structure">${options([['trusses', 'trusses (takstolar)'], ['ridge_beam', 'rafters on a ridge beam (limträ)'], ['rafter_tie', 'rafter pairs with the floor or ceiling as tie (sparrtak)'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)']], B.roof.structure ?? 'trusses')}</select></label>
     ${B.roof.structure === 'ridge_beam' ? `<label title="${t('purlins (åsar) of limträ on posts shorten the span of the rafters: shallower rafters, the ridge beam and the eaves walls carry less; sized by calculation')}">${t('Purlins')} <select data-path="building.roof.purlins" data-number>${options([['0', 'none'], ['1', 'one per roof side'], ['2', 'two per roof side']], String(B.roof.purlins ?? 0))}</select></label>` : ''}
-    ${B.roof.structure === 'rafter_tie' ? `<label class="check" title="${t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation')}"><input type="checkbox" data-path="building.roof.collar" ${B.roof.collar ? 'checked' : ''}> ${t('Collar ties (hanbjälkar)')}</label>` : ''}
-    ${B.roof.structure === 'rafter_tie' && B.roof.collar ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
-    ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
-    ${B.roof.structure === 'site_truss' ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
-    ${(B.roof.structure ?? 'trusses') === 'trusses' || B.roof.structure === 'site_truss' ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
-    ${(B.roof.structure ?? 'trusses') === 'trusses' ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}
+    ${roofStructureFields(B, U, options, num)}
     <label>${t('Ridge along')} <select data-path="building.roof.ridge">${options([['x', 'x (left – right)'], ['y', 'y (front – back)']], B.roof.ridge ?? 'x')}</select></label>`
     : `${num('pitch', 'Roof pitch (°)', B.roof.pitch, LIMITS.pitch, 'building.roof.pitch')}
     ${num('overhang', 'Roof overhang', B.roof.overhang, LIMITS.overhang, 'building.roof.overhang')}`;

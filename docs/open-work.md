@@ -12,8 +12,10 @@ trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-t
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
-1. **Rafters with a tie – what is left** (collar ties are done): the ceiling joists of a full upper storey or of a
-   one-storey house as the tie; a collar tie on the ridge-beam roof;
+1. **Rafters with a tie – what is left** (collar ties and the ceiling joists of a one-storey house are done): the
+   ceiling joists of a full upper storey as the tie; a collar tie on the ridge-beam roof; a stub post (*kortling*) on
+   the wall plate instead of the heel block; the eaves wedge of the loose-fill in the energy balance when the raised
+   foot does not give the full depth (today only a warning and an info line);
    plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
 2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, spans that need
@@ -33,8 +35,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
 - **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the thinner loose-fill at the
-  eaves in the U-value of the ceiling (the raised heel of 450 mm keeps 600 mm over the eaves wall; outside it the
-  energy balance counts the full depth); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
+  eaves in the U-value of the ceiling (the heel blocks of 195 mm keep 600 mm over the inside of the eaves wall;
+  outside it the energy balance counts the full depth); the 6 m rafters need the overhang of 350 – a wider overhang
+  needs a rafter joint or a lower pitch; racking across the house is at 100 % (sliding on the anchor bolts); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
   heating power and the frost depth with the ground insulation outside the slab edge (*markisolering*, SS-EN ISO
   13793); the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the

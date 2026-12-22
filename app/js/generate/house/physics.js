@@ -174,7 +174,8 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
   let layers, area;
   if (!vaulted) {
     const chord = roof.chord ?? Number(F.house_roof.truss.bottom_chord.split('x')[1]);
-    layers = [{ ...base[0], d: C.insulation_mm - chord }, { name: `bottom chords 45x${chord} + loose-fill`, d: chord, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / (roof.trussSpacing ?? F.roof.truss_spacing_mm), lambdaFrame: M.timber.lambda }, ...base.slice(1)];
+    const cn = roof.chordName ?? 'bottom chords';   // the ceiling joists of a one-storey tie roof (ceilingtie.js)
+    layers = [{ ...base[0], name: `loose-fill above the ${cn}`, d: C.insulation_mm - chord }, { name: `${cn} 45x${chord} + loose-fill`, d: chord, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / (roof.trussSpacing ?? F.roof.truss_spacing_mm), lambdaFrame: M.timber.lambda }, ...base.slice(1)];
     area = roof.ceiling ?? Atemp;
   } else {
     const depth = Math.min(...[...roof.rafterDepths ?? [195]]) - 50;
