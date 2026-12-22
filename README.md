@@ -39,7 +39,7 @@ Add `?lang=sv` or `?lang=nl` for Swedish or Dutch, `?template=garage` (or anothe
 npm install
 npm run check        # default + 300 random projects, then the layers
 npm run snapshot     # outputs unchanged
-npm run reference    # equal to Buildplans' tuinhuis (needs ../Buildplans)
+npm run reference    # equal to Buildplans' garden house (needs ../Buildplans)
 npm run ui:panel     # select and edit objects as a user: languages, phone, accessibility (in CI)
 npm run ui           # browser smoke test (also in sv and nl, the OCR import and the landing page)
 npm run i18n         # translations complete
