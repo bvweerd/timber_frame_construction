@@ -23,7 +23,29 @@ a bedroom of at least 7 m² and 2.4 m wide (practice after SS 91 42 21; under a 
 1.9 m headroom counts, SS 21054), a window in every living room, bedroom, kitchen and office (BBR 6:322; a glazed door
 ≥ 1200 mm counts), a door into every bedroom, bathroom, office and laundry, the stair in a hall or entrance on both
 storeys, and with a heat pump (exhaust air, ground source, air–water) a laundry, technical room, storage or garage to
-put it in. The templates are clean; `check` asserts each warning on a plan that breaks it.
+put it in.
+
+**Circulation and accessibility** (values in `house.rooms`, `verify: true`). In a home (a living room, bedroom or
+kitchen; heated; not an extension of an existing house) the entrance storey – the ground storey – is checked against
+BFS 2024:12, which replaced BBR 3:1 (in force 2025-07-01; BBR only for cases begun before 2025-12-01, until
+2026-07-01):
+- a **hall** (`hall`, `entrance`) at least 1.2 m wide inside the walls on every storey (practice after SS 91 42 21),
+  and on the entrance storey a free circle of Ø 1.3 m – the turning space of a wheelchair in a dwelling
+  (1 kap. 6 §); a hall that is not a rectangle is checked for the circle only (`rooms.hallWidth`, `rooms.turning`);
+- a **door** into every room of the entrance storey with a free passage of 0.76 m (1 kap. 6 §): the rough opening
+  less about 110 mm for the frame and the open leaf, so a 9M door (opening ± 900) passes and an 8M door (± 800)
+  does not. Only interior doors count (a patio door does not lead into the house); storage, garage, technical rooms
+  and rooms without a door are left out (`rooms.doorWidth`);
+- a **bathroom** (`bathroom`, `bathroom_laundry`) on the entrance storey (2 kap. 9 and 12 §§: one room for personal
+  hygiene accessible, on the entrance storey of a home on several storeys), with at least 1.7 × 1.9 m of free floor –
+  Boverket's figure for the smallest accessible bathroom under the former BBR 3:146, kept as practice since
+  BFS 2024:12 names only the Ø 1.3 m circle and room for the fixtures (`rooms.bathroomEntrance`,
+  `rooms.bathroomSize`). A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §); the app has no flag for
+  it, so the warning says so.
+
+The upper storeys need none of this (2 kap. 12 §). `check` asserts each warning on a plan that breaks it and that
+the templates are clean, except the findings listed in `PENDING` in `tools/check.mjs` that wait for a change of the
+template (docs/open-work.md).
 
 ## Two storeys and a storey and a half
 
