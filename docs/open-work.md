@@ -51,7 +51,8 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
-- Junction details (base, eaves, window, the heel of a rafter pair at 1:10); a plot editor for the site plan; a
+- Junction details still missing (D-02, D-03 have eaves, base, gable and window): the ridge, the crawl-space foot, the
+  storey junction, a door sill, the heel of a rafter pair at 1:10; a
   section through a thickening of the slab. The rafter pair is drawn at 1:50 (8 m span); a 1:20 detail of the heel
   and the ridge is still missing.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked

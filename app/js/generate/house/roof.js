@@ -441,7 +441,7 @@ export function buildRoof(h, R, members) {
   for (const s of h.strips) {
     const zU0 = underside(s, H, R.tan), zU = (c) => zU0(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;
-    const hT = R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? info.rafter.depth : R.siteBuilt ? R.site.get(s.id).ht : R.hT;
+    const hT = chordDepth(R, s);
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
     b.begin(`Roof strip ${s.id + 1}`, R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
@@ -703,7 +703,7 @@ function covering(h, R, g, out) {
 /** Exposed part of a strip's gable at end e as convex pieces [c, z][] (z from the top plate to under the roof). */
 function exposure(h, R, g, e) {
   if (g.s.ends[e]?.existing) return [];            // against the existing building: no gable of its own
-  const { H } = h, { s, zU } = g, nb = s.ends[e] ? h.strips[s.ends[e].strip] : null;
+  const { H } = h, { s } = g, zU = (c) => g.zU(c) + (R.ridgeBeam ? 0 : chordDepth(R, s) / R.ca), nb = s.ends[e] ? h.strips[s.ends[e].strip] : null;
   const hN = nb && R.ridgeBeam ? R.strip.get(nb.id)?.rafter.depth ?? R.hT : R.hT;
   const zN = nb ? (c) => underside(nb, H, R.tan)(c) + R.lift + (hN + R.build) / R.ca : null;
   const lowAt = (c, mid) => (nb && mid > s.ends[e].c0 && mid < s.ends[e].c1 ? Math.max(H, zN(c)) : H);
@@ -748,9 +748,63 @@ function gables(h, R, g, out) {
   }
 }
 
+/** Depth of the rafters or top chords of a strip. */
+const chordDepth = (R, s) => (R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? R.strip.get(s.id).rafter.depth : R.siteBuilt ? R.site.get(s.id).ht : R.hT);
+
+/**
+ * The loose-fill of a strip and what holds it at the eaves (rules house_roof.eaves): it runs out over the wall plates to
+ * the wind barrier and up between the top chords to the ventilation gap; the wind deflector (vindavledare) between the
+ * trusses folds down to the wind barrier. Adds its volume to out.looseFill and the geometry for the detail drawings
+ * (output/details.js) to out.eavesDetail. @param {number} hi inside of the exterior walls from the outside of the framing
+ */
+function eavesInsulation(h, R, s, hi, out) {
+  const { b, H, rules } = h, C = R.HR.ceiling, E = R.HR.eaves, hT = chordDepth(R, s), cm = (s.c0 + s.c1) / 2, top = H + C.insulation_mm;
+  const zI = (c) => underside(s, H, R.tan)(c) + R.lift + (hT - E.gap_mm) / R.ca;       // under the deflector
+  const e0 = Math.min(cm, Math.max(s.c0, s.c0 + (top - zI(s.c0)) / R.tan)), e1 = s.c0 + s.c1 - e0, zE = Math.min(top, zI(s.c0));
+  const sec = [[s.c0, H], [s.c1, H], [s.c1, zE], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [s.c0, zE]]
+    .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
+  const solid = (name, poly, colour, o = {}) => b.shape({ name, poly: poly.map(([c, z]) => R.A.p(s.a0, c, z)), n: R.F.along, axis: R.F.across, t: s.a1 - s.a0, colour, layer: 'insulation', ...o });
+  solid(`Loose-fill insulation ${C.insulation_mm}`, sec, '#f3d36b', { opacity: 0.25 });
+  const area = sec.reduce((x, p, i) => { const q = sec[(i + 1) % sec.length]; return x + (p[0] * q[1] - q[0] * p[1]) / 2; }, 0);
+  out.looseFill = (out.looseFill ?? 0) + Math.abs(area) * (s.a1 - s.a0);
+  // the deflector: a leg down to the wind barrier (the top plate, or the underside of the chord over a raised heel)
+  // and the slope up to min_above_mm over the loose-fill, at most to the ridge
+  const zF = H + R.lift, cT = Math.min(cm - 100, e0 + E.min_above_mm / R.tan), leg = Math.max(0, zI(s.c0) - zF), t = 4;
+  for (const m of [(c) => c, (c) => s.c0 + s.c1 - c]) {
+    const P = (list) => list.map(([c, z]) => [m(c), z]);
+    solid('Wind deflector (vindavledare)', P([[s.c0, zI(s.c0)], [cT, zI(cT)], [cT, zI(cT) + t], [s.c0, zI(s.c0) + t]]), '#8fa3b8');
+    if (leg > 1) solid('Wind deflector (vindavledare), folded down', P([[s.c0 - t, zF], [s.c0, zF], [s.c0, zI(s.c0) + t], [s.c0 - t, zI(s.c0) + t]]), '#8fa3b8');
+  }
+  const F = rules.framing.roof, sp = R.siteBuilt ? F.site_truss_spacing_mm : F.truss_spacing_mm, len = leg + (cT - s.c0) / R.ca;
+  const rows = Math.ceil(len / E.deflector.length_mm), bays = Math.ceil((s.a1 - s.a0) / sp), across = Math.max(1, Math.floor(E.deflector.width_mm / sp));
+  b.quantity(E.deflector.id, 2 * rows * Math.ceil(bays / across), `both eaves, roof strip ${s.id + 1}: ${bays} bays, ${Math.round(len)} mm long from the wind barrier to ${E.min_above_mm} mm over the loose-fill`);
+  out.eavesDetail ??= { along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, ins: C.insulation_mm, lift: R.lift, heel: R.heel, tan: R.tan, ca: R.ca, hT, ov: R.ov, gap: E.gap_mm, above: E.min_above_mm, atWall: Math.round(zE - H), sp, tie: !!R.tie };
+}
+
+/** The insulation between the rafters of a sloping ceiling (thickness th), over the wall plates up to the ridge; left out beside a dormer. */
+function slopeInsulation(h, R, th, hi, out) {
+  const { b, H } = h;
+  for (const s of h.strips) {
+    const zU = (c) => underside(s, H, R.tan)(c) + R.lift, cm = (s.c0 + s.c1) / 2;
+    for (const side of [-1, 1]) {
+      const m = (c) => (side > 0 ? s.c0 + s.c1 - c : c), gone = (R.dormerOut ?? []).filter((d) => d.sd === side).sort((x, y) => x.a0 - y.a0);
+      let from = s.a0;
+      for (const d of [...gone, { a0: s.a1, a1: s.a1 }]) {
+        const wool = (poly) => b.shape({ name: `Insulation ${th} between the rafters`, poly: poly.map(([c, z]) => R.A.p(from, m(c), z)), n: R.F.along, axis: R.F.across, t: d.a0 - from, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
+        if (d.a0 - from > 1) {
+          wool([[s.c0, zU(s.c0)], [cm, zU(cm)], [cm, zU(cm) + th / R.ca], [s.c0, zU(s.c0) + th / R.ca]]);
+          if (R.ridgeBeam) wool([[s.c0, H], [s.c0 + hi, H], [s.c0 + hi, zU(s.c0 + hi)], [s.c0, zU(s.c0)]]);     // the wedge between the wall plate and the rafters
+        }
+        from = Math.max(from, d.a1);
+      }
+    }
+    out.eavesDetail ??= { sloping: th, along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: !!R.tie };
+  }
+}
+
 /** Ceiling under the trusses (cold attic) or a sloping ceiling between the rafters. */
 function ceiling(h, R, out) {
-  const { b, H, project } = h;
+  const { b, H, project, rules } = h;
   if (!project.heated) return;
   const C = R.HR.ceiling, ext = h.walls.filter((w) => w.exterior);
   const hi = Math.max(0, ...ext.flatMap((w) => w.layers.map((l) => l.q)));
@@ -762,32 +816,29 @@ function ceiling(h, R, out) {
       const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
       const quad = (z) => [[a0, c0, z], [a1, c0, z], [a1, c1, z], [a0, c1, z]].map((p) => R.A.p(...p));
       b.shape({ name: 'Ceiling: plasterboard on battens', poly: quad(H - 28 - 13), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
-      // the insulation under the roof: at the eaves it stays 50 mm under the top chords (ventilation)
-      const zI = (c) => underside(s, H, R.tan)(c) + R.lift - 50 / R.ca, top = H + C.insulation_mm, cm = (s.c0 + s.c1) / 2;
-      const e0 = Math.min(cm, s.c0 + (top - zI(s.c0)) / R.tan), e1 = Math.max(cm, s.c1 - (top - zI(s.c1)) / R.tan);
-      const sec = [[c0, H], [c1, H], [c1, Math.min(top, zI(c1))], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [c0, Math.min(top, zI(c0))]]
-        .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
-      b.shape({ name: `Loose-fill insulation ${C.insulation_mm}`, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
+      eavesInsulation(h, R, s, hi, out);
     }
     const under = out.loft ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
-    b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
+    b.quantity('loose_fill_wool', out.looseFill / 1e9 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm and over the wall plates, thinner under the roof at the eaves (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
     // a raised heel: the depth of the insulation over the inside face of the eaves wall (50 mm under the top chords)
     // every truss roof (a lesson of the bungalow): how deep the insulation is over the eaves walls, and the heel that
     // would give the full depth there (practice: the thin strip at the eaves is a cold, damp corner)
-    const at = (lift) => Math.round(Math.max(0, Math.min(C.insulation_mm, hi * R.tan + lift - 50 / R.ca)));
-    const full = Math.ceil((C.insulation_mm + 50 / R.ca - hi * R.tan) / 10) * 10;
+    const between = (Math.min(...h.strips.map((st) => chordDepth(R, st))) - R.HR.eaves.gap_mm) / R.ca;   // between the top chords, up to the ventilation gap
+    const at = (lift) => Math.round(Math.max(0, Math.min(C.insulation_mm, hi * R.tan + lift + between)));
+    const full = Math.max(rules.structure.site_truss.heel.min_mm, Math.ceil((C.insulation_mm - between - hi * R.tan) / 10) * 10);
     // the strip inside the eaves walls where the loose-fill is thinner than full depth: an element of its own (physics.js)
-    const wS = Math.max(0, (C.insulation_mm + 50 / R.ca - R.lift) / R.tan - hi), lE = h.strips.reduce((x, st) => x + 2 * (st.a1 - st.a0), 0);
+    const wS = Math.max(0, (C.insulation_mm - between - R.lift) / R.tan - hi), lE = h.strips.reduce((x, st) => x + 2 * (st.a1 - st.a0), 0);
     if (wS > 0) out.eavesStrip = { A: (lE * wS) / 1e6, d0: at(R.lift), w: Math.round(wS) };
-    if (R.heel > 0) b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls with the raised heel of ${R.heel} mm (${at(0)} mm without it); full depth ${Math.round(Math.max(0, (C.insulation_mm + 50 / R.ca - R.lift) / R.tan))} mm in from the outside of the framing`);
+    if (R.heel > 0) b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls with the raised heel of ${R.heel} mm (${at(0)} mm without it); full depth ${Math.round(Math.max(0, (C.insulation_mm - between - R.lift) / R.tan))} mm in from the outside of the framing`);
     else {
-      b.infoLine('Insulation at the eaves', `${at(0)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls (an ordinary heel); full depth ${Math.round(Math.max(0, (C.insulation_mm + 50 / R.ca) / R.tan))} mm in from the outside of the framing`);
+      b.infoLine('Insulation at the eaves', `${at(0)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls (an ordinary heel); full depth ${Math.round(Math.max(0, (C.insulation_mm - between) / R.tan))} mm in from the outside of the framing`);
       if (at(0) < C.insulation_mm) b.message('info', `Roof: over the eaves walls the loose-fill is ${at(0)} of ${C.insulation_mm} mm deep; a raised heel of about ${full} mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).`, 'roof.eavesInsulation');
     }
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
     const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;
     const th = [195, 170, 145, 120, 95, 70].find((t) => t <= depth && b.cat.material(`mineral_wool_${t}`));
+    if (th) slopeInsulation(h, R, th, hi, out);
     // a dormer: its ceiling under the dormer rafters replaces the sloping ceiling over its opening
     const dorm = (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0);
     const slopeIn = inside / R.ca + dorm;

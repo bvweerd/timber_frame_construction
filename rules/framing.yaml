@@ -238,6 +238,16 @@ house_roof:
   # ceiling under the trusses: glespanel (ceiling battens) 28 × 70 c/c 300, vapour barrier above, plasterboard 13;
   # loose-fill insulation on top (BBR practice 400–500 mm in a cold attic)
   ceiling: {batten: 28x70, batten_spacing_mm: 300, insulation_mm: 500}
+  # The eaves of a cold attic: the loose-fill runs out over the wall plate to the wind barrier, held by a wind
+  # deflector (*vindavledare*) between the trusses, folded down to the wind barrier, with the ventilation gap between it
+  # and the roof boarding; it reaches min_above_mm over the top of the loose-fill. gap_mm: the spacer of the product
+  # (30–50 mm; 50 for low pitches – taken for every pitch).
+  eaves:
+    gap_mm: 50
+    min_above_mm: 150
+    deflector: {id: wind_deflector, width_mm: 1240, length_mm: 1242}
+    source: "search summaries of the makers' sheets, 2026-12-22: Paroc vindavledare (between the trusses against the underlay), jemogfix.dk 4210_9063277 (at least 150 mm over the loose-fill), Tecca AirGap Eaves C1200 with 30 or 50 mm spacer and size (hornbach.se, bauhaus.se)"
+    verify: true
   # Collar tie (*hanbjälke*) on each rafter pair of a roof with the floor as tie: one board on the side of the pair,
   # bolted to each rafter, a flat ceiling under it (battens 28 × 70 c/c 300, vapour barrier, plasterboard 13); the
   # insulation stays between the rafters up to the ridge, so the space above the ceiling is warm. The underside of the
