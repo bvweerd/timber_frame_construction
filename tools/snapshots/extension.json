@@ -1,0 +1,196 @@
+{
+ "messages": [
+  "[info] opening.existing: Opening d2 is in the existing wall north: it is not framed here – an opening in a load-bearing existing wall needs its own header, designed by the structural engineer.",
+  "[info] strength.header: Header d1 (south, opening 1800 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 66 % (final deflection; line load 3.58 kN/m ULS).",
+  "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
+  "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
+  "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 10 % (stud: compression with buckling + wind bending (wind leading, snow)).",
+  "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs, wall west: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.racking: Racking, wind along x: 7.2 kN (design) goes into the existing building along wall north; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.",
+  "[info] strength.racking: Racking, wind along y: wind 9.3 kN (design) on 13.4 m²; sheathed walls along y, utilisation 80 % (racking: sheathed wall panels).",
+  "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.54 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] energy.ep: Energy: an extension is checked by its elements (BBR 9:92 (BFS 2020:4)): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.2 W/m²K; the existing wall is not envelope. Highest: 100 % of the limit.",
+  "[info] type.info: Extension (attefallstillbyggnad): up to 15 m²; at least 4.5 m from the boundary (closer only with the neighbours' consent). No bygglov, but a notification (bygganmälan) and a start notice (startbesked); the ridge may not be higher than that of the house. A larger extension needs bygglov.",
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+ ],
+ "parts": [
+  "1 Cavity batten 28x70 2500 ×14",
+  "2 Cavity batten 28x70 800 ×4",
+  "3 Cavity batten 28x70 400 ×8",
+  "4 Top plate 45x195 3810 ×1",
+  "5 Bottom plate 45x195 3200 ×2",
+  "6 Top plate 45x195 3200 ×2",
+  "7 King stud 45x195 2455 ×2",
+  "8 End stud 45x195 2410 ×6",
+  "9 King stud 45x195 2410 ×4",
+  "10 Stud 45x195 2410 ×8",
+  "11 Jack stud 45x195 2100 ×2",
+  "12 Jack stud 45x195 2055 ×4",
+  "13 Sill 45x195 1000 ×2",
+  "14 Bottom plate 45x195 915 ×2",
+  "15 Sill cripple 45x195 710 ×2",
+  "16 Cripple stud 45x195 260 ×4",
+  "17 Cripple stud 45x195 235 ×4",
+  "18 Header 45x120 1890 ×2",
+  "19 Header 45x95 1090 ×4",
+  "20 Batten 45x70 3669.6 ×2",
+  "21 Batten 45x70 3004.8 ×8",
+  "22 Lining 45x70 2100 ×2",
+  "23 Lining 45x70 1890 ×1",
+  "24 Batten 45x70 1355 ×4",
+  "25 Lining 45x70 1300 ×4",
+  "26 Lining 45x70 1090 ×4",
+  "27 Batten 45x70 889.8 ×8",
+  "28 Batten 45x70 559.8 ×4"
+ ],
+ "fixings": [
+  [
+   "structural_screw_5×100",
+   139
+  ],
+  [
+   "structural_screw_5×120",
+   108
+  ],
+  [
+   "structural_screw_5×80",
+   148
+  ],
+  [
+   "structural_screw_6×120",
+   32
+  ],
+  [
+   "structural_screw_6×140",
+   12
+  ],
+  [
+   "structural_screw_6×160",
+   8
+  ],
+  [
+   "structural_screw_8×200",
+   8
+  ]
+ ],
+ "items": [
+  "expansion_bolt ×12",
+  "truss_anchor ×8",
+  "gable_truss:4200x1000 ×1",
+  "roof_truss:4200x1000 ×3",
+  "roof_underlay ×3",
+  "patio_door:1780x2080 ×1",
+  "window_house:980x1280 ×2"
+ ],
+ "cutting": [
+  "battens 28x70: 8×5400, 1×3000",
+  "structural 45x195: 9×5400, 7×5100, 1×3300",
+  "structural 45x120: 1×3900",
+  "structural 45x95: 1×4500",
+  "structural 45x70: 4×4800, 9×4500, 1×3900"
+ ],
+ "costs": {
+  "timber": 8275,
+  "fixings": 628,
+  "items": 1553,
+  "units": 59934,
+  "materials": 42621,
+  "total": 113011
+ },
+ "weight": 5010,
+ "geometry": {
+  "rule:wall.batten": "26 e4868c826d4d",
+  "rule:wall.bottomPlate": "4 228e1294c344",
+  "rule:wall.cavityBatten": "26 61f8b4821487",
+  "rule:wall.crippleStud": "8 5cf92ab46ffe",
+  "rule:wall.endStud": "6 905f50c48213",
+  "rule:wall.header": "6 ab1644903c25",
+  "rule:wall.jackStud": "6 8473741bca89",
+  "rule:wall.kingStud": "6 87a87e818c29",
+  "rule:wall.lining": "11 a33190ead05c",
+  "rule:wall.sill": "2 33270e64f9c9",
+  "rule:wall.sillCripple": "2 d05dfb007957",
+  "rule:wall.stud": "8 e5d862dd0bbb",
+  "rule:wall.topPlate": "3 d63810f5a174",
+  "shape: Ceiling: plasterboard on battens": "1 714c5a707a86",
+  "shape: Cladding": "11 cc121111e8a9",
+  "shape: Concrete slab": "1 85a37cff6c13",
+  "shape: EPS under the slab": "1 5651f0d42518",
+  "shape: Existing building (wall north, not part of the work)": "1 7a6c1001b9d1",
+  "shape: Fascia": "2 568fd96c2db3",
+  "shape: Gable cladding": "2 3e4847fbce27",
+  "shape: Gable truss stud": "6 c9acd1b915d5",
+  "shape: Insulation 195": "11 358511058fa0",
+  "shape: Insulation 70": "11 5eff5ef5dbec",
+  "shape: Loose-fill insulation 500": "1 de025ada2d3f",
+  "shape: Plasterboard": "17 6102fca0e48b",
+  "shape: Roof boarding (råspont)": "2 24a84fb882ca",
+  "shape: Roof covering: concrete tiles": "2 5fcfa4b69b0b",
+  "shape: Truss bottom chord": "4 553eba71e1db",
+  "shape: Truss top chord": "8 89468ccd2e1b",
+  "shape: Truss web": "16 3ed54db5c053",
+  "shape: Vapour barrier": "11 8f277ad8fc3c",
+  "shape: Wind barrier": "18 76065881d843",
+  "shape: truss anchor": "8 d3680838c977"
+ },
+ "wallMembers": {
+  "south": [
+   "bottomPlate 195..1110 0..45",
+   "bottomPlate 3090..4005 0..45",
+   "topPlate 195..4005 2455..2500",
+   "endStud 195..240 45..2455",
+   "endStud 3960..4005 45..2455",
+   "stud 577.5..622.5 45..2455",
+   "stud 3577.5..3622.5 45..2455",
+   "kingStud 1110..1155 0..2455",
+   "jackStud 1155..1200 0..2100",
+   "kingStud 3045..3090 0..2455",
+   "jackStud 3000..3045 0..2100",
+   "header 1155..3045 2100..2220",
+   "header 1155..3045 2100..2220",
+   "crippleStud 1177.5..1222.5 2220..2455",
+   "crippleStud 1777.5..1822.5 2220..2455",
+   "crippleStud 2377.5..2422.5 2220..2455",
+   "crippleStud 2977.5..3022.5 2220..2455"
+  ],
+  "east": [
+   "bottomPlate 0..3200 0..45",
+   "topPlate 0..3200 2455..2500",
+   "endStud 0..45 45..2455",
+   "endStud 3155..3200 45..2455",
+   "stud 577.5..622.5 45..2455",
+   "stud 2377.5..2422.5 45..2455",
+   "stud 2977.5..3022.5 45..2455",
+   "kingStud 710..755 45..2455",
+   "jackStud 755..800 45..2100",
+   "kingStud 1845..1890 45..2455",
+   "jackStud 1800..1845 45..2100",
+   "header 755..1845 2100..2195",
+   "header 755..1845 2100..2195",
+   "crippleStud 1177.5..1222.5 2195..2455",
+   "crippleStud 1777.5..1822.5 2195..2455",
+   "sill 800..1800 755..800",
+   "sillCripple 1177.5..1222.5 45..755"
+  ],
+  "west": [
+   "bottomPlate 0..3200 0..45",
+   "topPlate 0..3200 2455..2500",
+   "endStud 0..45 45..2455",
+   "endStud 3155..3200 45..2455",
+   "stud 577.5..622.5 45..2455",
+   "stud 1177.5..1222.5 45..2455",
+   "stud 2977.5..3022.5 45..2455",
+   "kingStud 1310..1355 45..2455",
+   "jackStud 1355..1400 45..2100",
+   "kingStud 2445..2490 45..2455",
+   "jackStud 2400..2445 45..2100",
+   "header 1355..2445 2100..2195",
+   "header 1355..2445 2100..2195",
+   "crippleStud 1777.5..1822.5 2195..2455",
+   "crippleStud 2377.5..2422.5 2195..2455",
+   "sill 1400..2400 755..800",
+   "sillCripple 1777.5..1822.5 45..755"
+  ]
+ }
+}
