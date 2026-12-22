@@ -59,11 +59,18 @@
   "[info] strength.racking: Racking, wind along x, ground storey: wind 29.6 kN (design) on 40.2 m²; sheathed walls along x, utilisation 39 % (sliding of wall i1 on its 10 fasteners).",
   "[info] strength.anchors: Anchors: the wind along y, ground storey needs more fasteners in the bottom plates than at their usual spacing: wall east 11 instead of 7, wall west 9 instead of 7; they are on the shopping list.",
   "[info] strength.racking: Racking, wind along y, ground storey: wind 55.5 kN (design) on 82.4 m²; sheathed walls along y, utilisation 99 % (sliding of wall east on its 11 fasteners).",
+  "[info] strength.header: Headers, ground storey: screws and wind: the hardest header of the storey, utilisation 97 % (screws ø6 between the planks, two every 300 (opening d2, wall north)).",
+  "[info] strength.stud: Stud ends, ground storey: the screws through the top and bottom plates, utilisation 35 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.racking: Tops of the bracing interior walls, ground storey: screws into the trusses, joists or noggins above, utilisation 69 % (wind into the top of wall i2 on 7 screws).",
+  "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 0 % (screws ø6 between the planks, two every 300 (opening d21, wall j1)).",
+  "[info] strength.stud: Stud ends, upper storey: the screws through the top and bottom plates, utilisation 61 % (end of a stud under the wind on two screws ø5 (wall south2)).",
+  "[info] strength.racking: Tops of the bracing interior walls, upper storey: screws into the trusses, joists or noggins above, utilisation 37 % (wind into the top of wall j3 on 13 screws).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 14 hold-downs, the pull 7.6 kN at the ends of a panel of 1015 mm in wall west, utilisation 76 % (pull at the end of a sheathed panel).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 2 hold-downs, the pull 1.1 kN at the ends of a panel of 1000 mm in wall j3, utilisation 11 % (pull at the end of a sheathed panel).",
-  "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 43 % (header of the stairs opening on the trimmers).",
+  "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 81 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.59 kN/m² (design, 0.9 × dead load), 0.26 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.59 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.93 kN/m², edge of the roof 1.33 kN/m² (design), utilisation 24 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.um: Energy: Um 0.239 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 143 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 29.0 W/m² Atemp (4.2 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -308,7 +315,7 @@
   ],
   [
    "structural_screw_6×80",
-   186
+   260
   ],
   [
    "structural_screw_8×160",
@@ -355,6 +362,7 @@
   "ladder_guard ×1",
   "snow_guard_tiles ×1",
   "plate_screw ×44",
+  "top_screw ×96",
   "hold_down ×16",
   "window_house:1180x1280 ×1",
   "door_house:980x2080 ×1",
@@ -393,10 +401,10 @@
  "costs": {
   "timber": 133107,
   "fixings": 5976,
-  "items": 62582,
+  "items": 62822,
   "units": 152628,
   "materials": 268518,
-  "total": 622811
+  "total": 623051
  },
  "weight": 34331,
  "geometry": {

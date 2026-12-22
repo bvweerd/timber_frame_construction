@@ -1,6 +1,7 @@
 {
  "messages": [
   "[info] opening.existing: Opening d2 is in the existing wall north: it is not framed here – an opening in a load-bearing existing wall needs its own header, designed by the structural engineer.",
+  "[info] roof.drift: Snow: the roof ends against the existing building (wall north); when that is higher, snow drifts against it (EN 1991-1-3 5.3.6). Enter how much higher it is (Roof) and the app counts it.",
   "[info] strength.header: Header d1 (south, opening 1800 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 89 % (final deflection; line load 3.58 kN/m ULS).",
   "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 79 % (bending (medium); line load 0.06 kN/m ULS).",
   "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 79 % (bending (medium); line load 0.06 kN/m ULS).",
@@ -15,9 +16,12 @@
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 195 C24 beside opening w2, wind on 800 mm, utilisation 12 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.racking: Racking, wind along x: 7.1 kN (design) goes into the existing building along wall north; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.",
   "[info] strength.racking: Racking, wind along y: wind 8.3 kN (design) on 13.4 m²; sheathed walls along y, utilisation 84 % (racking of wall east with the twist (the bracing walls 0.54 m out of the middle)).",
+  "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 71 % (header and top plate with the wind on the window (opening w2, wall west)).",
+  "[info] strength.stud: Stud ends: the screws through the top and bottom plates, utilisation 31 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 8 hold-downs, the pull 7.5 kN at the ends of a panel of 1310 mm in wall west, utilisation 75 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.19 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.ep: Energy: an extension is checked by its elements (BFS 2026:9 tabell 6): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.1 W/m²K; the existing wall is not envelope. Highest: 99 % of the limit.",
   "[info] type.info: Extension (tillbyggnad): up to 30 m²; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."

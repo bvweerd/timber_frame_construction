@@ -26,9 +26,13 @@
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 195 C24 beside opening w7, wind on 1100 mm, utilisation 8 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.racking: Racking, wind along x: wind 25.4 kN (design) on 39.3 m²; sheathed walls along x, utilisation 52 % (sliding of wall i1 on its 11 fasteners).",
   "[info] strength.racking: Racking, wind along y: wind 36.3 kN (design) on 64.4 m²; sheathed walls along y, utilisation 74 % (racking of wall west with the twist (the bracing walls 0.24 m out of the middle)).",
+  "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 97 % (screws ø6 between the planks, two every 300 (opening w4, wall north)).",
+  "[info] strength.stud: Stud ends: the screws through the top and bottom plates, utilisation 49 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.racking: Tops of the bracing interior walls: screws into the trusses, joists or noggins above, utilisation 83 % (wind into the top of wall i4 on 10 screws).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 4.8 kN at the ends of a panel of 2277 mm in wall i6, utilisation 48 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 11 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.um: Energy: Um 0.195 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 85 kWh/m² Atemp per year, checked against ≤ 95 (BFS 2026:9, Atemp 108 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 32.7 W/m² Atemp (3.5 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -187,7 +191,7 @@
   ],
   [
    "structural_screw_6×120",
-   232
+   240
   ],
   [
    "structural_screw_6×140",
@@ -222,6 +226,7 @@
   "roof_ladder_tiles_1200 ×1",
   "ladder_guard ×1",
   "snow_guard_tiles ×1",
+  "top_screw ×64",
   "hold_down ×18",
   "window_house:1180x1280 ×2",
   "door_house:980x2080 ×1",
@@ -252,10 +257,10 @@
  "costs": {
   "timber": 78768,
   "fixings": 6670,
-  "items": 45092,
+  "items": 45252,
   "units": 156672,
   "materials": 282074,
-  "total": 569276
+  "total": 569436
  },
  "weight": 43850,
  "geometry": {

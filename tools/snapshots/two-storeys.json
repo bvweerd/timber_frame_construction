@@ -11,10 +11,10 @@
   "[info] strength.header: Header w5 (west, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 59 % (final deflection; line load 6.03 kN/m ULS).",
   "[info] strength.header: Header d3 (i1, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 80 % (shear (medium); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header w11 (south2, opening 1200 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 2 jack studs each side, utilisation 99 % (bearing on the jack studs (medium); line load 0.06 kN/m ULS).",
-  "[info] strength.header: Header w12 (south2, opening 1200 mm): 2 × 45x195 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 82 % (bending (medium); line load 0.10 kN/m ULS).",
+  "[info] strength.header: Header w12 (south2, opening 1200 mm): 2 × 45x195 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 82 % (bending with lateral buckling, held every 1136 mm (medium); line load 0.10 kN/m ULS).",
   "[info] strength.header: Header w13 (south2, opening 600 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 0 % (shear (permanent); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header w14 (north2, opening 1200 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 2 jack studs each side, utilisation 99 % (bearing on the jack studs (medium); line load 0.06 kN/m ULS).",
-  "[info] strength.header: Header w15 (north2, opening 1200 mm): 2 × 45x195 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 82 % (bending (medium); line load 0.10 kN/m ULS).",
+  "[info] strength.header: Header w15 (north2, opening 1200 mm): 2 × 45x195 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 82 % (bending with lateral buckling, held every 1136 mm (medium); line load 0.10 kN/m ULS).",
   "[info] strength.header: Header w16 (north2, opening 1200 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 2 jack studs each side, utilisation 99 % (bearing on the jack studs (medium); line load 0.06 kN/m ULS).",
   "[info] strength.header: Header w17 (west2, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 35 % (final deflection; line load 3.92 kN/m ULS).",
   "[info] strength.header: Header w18 (west2, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 35 % (final deflection; line load 3.92 kN/m ULS).",
@@ -52,11 +52,18 @@
   "[info] strength.racking: Racking, wind along x, ground storey: wind 33.0 kN (design) on 44.7 m²; sheathed walls along x, utilisation 43 % (sliding of wall i1 on its 10 fasteners).",
   "[info] strength.anchors: Anchors: the wind along y, ground storey needs more fasteners in the bottom plates than at their usual spacing: wall east 12 instead of 7, wall west 9 instead of 7; they are on the shopping list.",
   "[info] strength.racking: Racking, wind along y, ground storey: wind 56.8 kN (design) on 82.9 m²; sheathed walls along y, utilisation 96 % (sliding of wall west on its 9 fasteners).",
+  "[info] strength.header: Headers, ground storey: screws and wind: the hardest header of the storey, utilisation 88 % (header and top plate with the wind on the window (opening w4, wall north)).",
+  "[info] strength.stud: Stud ends, ground storey: the screws through the top and bottom plates, utilisation 36 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.racking: Tops of the bracing interior walls, ground storey: screws into the trusses, joists or noggins above, utilisation 71 % (wind into the top of wall i2 on 7 screws).",
+  "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 80 % (header and top plate with the wind on the window (opening w11, wall south2)).",
+  "[info] strength.stud: Stud ends, upper storey: the screws through the top and bottom plates, utilisation 25 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east2)).",
+  "[info] strength.racking: Tops of the bracing interior walls, upper storey: screws into the trusses, joists or noggins above, utilisation 67 % (wind into the top of wall j6 on 6 screws).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 16 hold-downs, the pull 12.1 kN at the ends of a panel of 1015 mm in wall west, utilisation 60 % (pull at the end of a sheathed panel, 2 hold-downs).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 20 hold-downs, the pull 4.7 kN at the ends of a panel of 1015 mm in wall west2, utilisation 47 % (pull at the end of a sheathed panel).",
-  "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 43 % (header of the stairs opening on the trimmers).",
+  "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 81 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.51 kN/m² (design, 0.9 × dead load), 0.34 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.51 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.93 kN/m², edge of the roof 1.34 kN/m² (design), utilisation 48 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.um: Energy: Um 0.225 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 78 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 143 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 29.0 W/m² Atemp (4.2 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -250,11 +257,11 @@
   ],
   [
    "structural_screw_6×160",
-   16
+   24
   ],
   [
    "structural_screw_6×80",
-   105
+   159
   ],
   [
    "structural_screw_8×200",
@@ -290,6 +297,7 @@
   "roof_ladder_tiles_1200 ×1",
   "snow_guard_tiles ×1",
   "plate_screw ×47",
+  "top_screw ×102",
   "hold_down ×36",
   "window_house:1180x1280 ×6",
   "door_house:980x2080 ×1",
@@ -323,11 +331,11 @@
  ],
  "costs": {
   "timber": 108541,
-  "fixings": 5073,
-  "items": 63120,
+  "fixings": 5120,
+  "items": 63375,
   "units": 248584,
   "materials": 301950,
-  "total": 727268
+  "total": 727570
  },
  "weight": 32678,
  "geometry": {

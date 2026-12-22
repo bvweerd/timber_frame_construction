@@ -4,7 +4,7 @@
   "[info] strength.floor: Stairs opening: headers (växlar): 2 × 45 × 220 C24, span 3060 mm, in joist hangers, utilisation 64 % (final deflection).",
   "[info] strength.floor: Stairs opening: trimmers: 3 × 45 × 220 C24, span 3600 mm, with half of the stair, utilisation 78 % (final deflection).",
   "[info] strength.roof: Collar tie (hanbjälke): 45 × 145 C24, 1499 mm, 3 bolts M12 to each rafter, ceiling at 2400 mm; N = 5.5 kN, utilisation 75 % (collar: 3 bolts M12 to each rafter, single shear).",
-  "[info] strength.roof: Rafters with the floor as tie: 45 × 220 C24 c/c 400 on the joist ends with a collar tie, N = 6.7 kN at the foot, utilisation 29 % (rafter foot to collar: compression with buckling + bending (snow)).",
+  "[info] strength.roof: Rafters with the floor as tie: 45 × 220 C24 c/c 400 on the joist ends with a collar tie, N = 6.7 kN at the foot, utilisation 33 % (rafter: splitting at the bolts of the collar).",
   "[info] strength.roof: Floor joists as tie, rafter foot and ridge: thrust H = 4.3 kN per rafter pair (design, balanced snow), joist 45 × 220 c/c 400, utilisation 68 % (nailing plates at the heel (2 each side, 64 nails), rafter foot along the bevel).",
   "[info] strength.roof: Dormer k1: dormer rafters: 45 × 220 C24, 7 at c/c 380, 7° (snow 1.60 kN/m²), utilisation 19 % (bearing on the top plate of the front wall (medium)).",
   "[info] strength.roof: Dormer k1: short rafters (on the upper header) and the rafters opposite: 45 × 220 C24, 6 pairs without a collar, thrust 2.0 kN on the header, utilisation 51 % (rafter opposite (no collar): compression with buckling + bending (snow)).",
@@ -56,10 +56,16 @@
   "[info] strength.holdDown: Hold-down, wind along x, ground storey: the pull at the ends of the sheathed panels less the weight on them is at most 0.8 kN (EN 1995-1-1 9.2.4.2 (method A)); the edge fasteners of the sheathing and the anchor bolts hold it (practice).",
   "[info] strength.anchors: Anchors: the wind along y, ground storey needs more fasteners in the bottom plates than at their usual spacing: wall east 9 instead of 7; they are on the shopping list.",
   "[info] strength.racking: Racking, wind along y, ground storey: wind 45.2 kN (design) on 70.4 m²; sheathed walls along y, utilisation 99 % (sliding of wall east on its 9 fasteners).",
+  "[info] strength.header: Headers, ground storey: screws and wind: the hardest header of the storey, utilisation 88 % (header and top plate with the wind on the window (opening d1, wall south)).",
+  "[info] strength.stud: Stud ends, ground storey: the screws through the top and bottom plates, utilisation 27 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.racking: Tops of the bracing interior walls, ground storey: screws into the trusses, joists or noggins above, utilisation 56 % (wind into the top of wall i2 on 7 screws).",
+  "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 41 % (header and top plate with the wind on the window (opening k2-w, wall k2-front)).",
+  "[info] strength.stud: Stud ends, upper storey: the screws through the top and bottom plates, utilisation 89 % (end of a stud under the wind on two screws ø5 (wall k1-front)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 10 hold-downs, the pull 6.0 kN at the ends of a panel of 1015 mm in wall west, utilisation 60 % (pull at the end of a sheathed panel).",
-  "[info] strength.hanger: Joist hangers: 47 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 74 % (floor header in the facade under a dormer, with 6.0 kN sideways).",
+  "[info] strength.hanger: Joist hangers: 47 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 88 % (half of the load to the second plank on 8 screws ø6 beside the hanger (upper header of a dormer on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.65 kN/m² (design, 0.9 × dead load), 0.17 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.65 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.87 kN/m², edge of the roof 1.24 kN/m² (design), utilisation 16 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.um: Energy: Um 0.254 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 143 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 29.0 W/m² Atemp (4.2 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -352,7 +358,7 @@
   ],
   [
    "structural_screw_5×80",
-   1049
+   1039
   ],
   [
    "structural_screw_5×90",
@@ -372,11 +378,11 @@
   ],
   [
    "structural_screw_6×160",
-   36
+   44
   ],
   [
    "structural_screw_6×80",
-   110
+   240
   ],
   [
    "structural_screw_8×160",
@@ -434,6 +440,7 @@
   "ladder_guard ×1",
   "snow_guard_tiles ×1",
   "plate_screw ×66",
+  "top_screw ×89",
   "hold_down ×10",
   "window_house:1180x1280 ×1",
   "door_house:980x2080 ×1",
@@ -470,11 +477,11 @@
  ],
  "costs": {
   "timber": 133125,
-  "fixings": 8336,
-  "items": 71108,
+  "fixings": 8436,
+  "items": 71331,
   "units": 164040,
   "materials": 251970,
-  "total": 628579
+  "total": 628902
  },
  "weight": 34379,
  "geometry": {

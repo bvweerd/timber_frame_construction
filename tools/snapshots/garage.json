@@ -13,9 +13,12 @@
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 95 C24 beside opening w1, wind on 800 mm, utilisation 19 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.racking: Racking, wind along x: wind 9.0 kN (design) on 14.4 m²; sheathed walls along x, utilisation 50 % (sliding of wall north on its 6 fasteners).",
   "[info] strength.racking: Racking, wind along y: wind 11.0 kN (design) on 20.1 m²; sheathed walls along y, utilisation 40 % (sliding of wall east on its 6 fasteners).",
+  "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 65 % (header and top plate with the wind on the window (opening g1, wall south)).",
+  "[info] strength.stud: Stud ends: the screws through the top and bottom plates, utilisation 20 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 10 hold-downs, the pull 2.8 kN at the ends of a panel of 815 mm in wall east, utilisation 28 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net 0.27 kN/m² (design, 0.9 × dead load), 0.61 kN/m² on the overhang, utilisation 55 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.91 kN/m at the top plate of the eaves walls, net 0.27 kN/m² on the roof (design, 0.9 × dead load), utilisation 43 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 61 % (suction on the counter battens: screws through the boarding in the rafters or trusses).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -65,6 +68,10 @@
   [
    "structural_screw_6×120",
    64
+  ],
+  [
+   "structural_screw_6×80",
+   28
   ]
  ],
  "items": [
@@ -91,7 +98,8 @@
   "panel_nail ×2006",
   "gypsum_screw ×812",
   "osb_nail ×919",
-  "wire_nail_75 ×1556",
+  "wire_nail_75 ×1064",
+  "batten_screw ×493",
   "sheet_screw ×29",
   "roofing_nails ×2",
   "frame_screw ×14"
@@ -103,11 +111,11 @@
  ],
  "costs": {
   "timber": 6546,
-  "fixings": 1100,
-  "items": 12728,
+  "fixings": 1170,
+  "items": 13093,
   "units": 37346,
   "materials": 63303,
-  "total": 121023
+  "total": 121458
  },
  "weight": 8235,
  "geometry": {
