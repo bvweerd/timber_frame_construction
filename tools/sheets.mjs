@@ -16,7 +16,7 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['electrical', 'factory trusses, raised heel', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
+const VARIANTS = ['electrical', 'factory trusses, raised heel', 'attefallshus', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -36,6 +36,7 @@ const CASES = [
   ['storey and a half with purlins', project.storeyAndHalfPurlins()],
   ['storey and a half, rafters on the floor', project.storeyAndHalfTie()],
   ['bungalow with a storage loft, Torsby', project.bungalowTorsby()],
+  ['bungalow with an insulated storage attic', (() => { const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, kind: 'warm' }; return p; })()],
   ['shed', project.friggebod()],
   // phase 10: the reference house with the points of its electrical plan (boxes and holes in the wall drawings)
   ['electrical', fromFloor(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/reference-house-electrical.json'), 'utf8')).buildings[0].floors[0], { buildUps: rules.buildUps }).project],

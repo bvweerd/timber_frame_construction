@@ -44,4 +44,23 @@ export const checks = [
       for (const m of run(q, cat, rules).model.messages) if (m.type !== 'info') fail(`reference house with a loft: [${m.type}] ${m.text}`);
     }
   }],
+  ['insulated storage attic', (fail) => {
+    // the option of an insulated storage attic (warmattic.js, docs/variants.md, Bungalow): no errors or warnings from
+    // light to heavy snow; the floor on the ceiling joists, no risers and no hatch well; the slope, the ceiling under the
+    // collars and the gables in the energy balance in place of the cold ceiling and the hatch; the slope reaches the
+    // target U; the energy difference against the cold loft and the floor areas reported; the default stays cold; on
+    // factory trusses it is refused
+    const warm = (sk) => { const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, kind: 'warm' }; if (sk) p.site.snowLoad = sk; return p; };
+    for (const sk of [1.5, 3.5, 4.5]) for (const m of run(warm(sk), cat, rules).model.messages) if (m.type !== 'info') fail(`storage attic at sk ${sk}: [${m.type}] ${m.text}`);
+    const m = run(warm(), cat, rules).model, E = m.physics.elements, names = E.map((e) => e.name);
+    for (const n of ['Sloping ceiling of the storage attic', 'Ceiling under the collar ties', 'Gables of the storage attic']) if (!names.includes(n)) fail(`storage attic: no ${n} in the energy balance`);
+    for (const n of ['Ceiling under the cold attic', 'Loft hatch', 'Ceiling under the storage loft floor']) if (names.includes(n)) fail(`storage attic: ${n} still in the energy balance`);
+    const slope = E.find((e) => e.name === 'Sloping ceiling of the storage attic');
+    if (slope && slope.U > rules.framing.house_roof.warm_attic.target_u + 1e-6) fail(`storage attic: slope U ${slope.U.toFixed(3)} above the target`);
+    if (!m.shapes.some((d) => /^Attic floor/.test(d.name)) || m.parts.some((d) => d.name === 'Loft riser (påbyggnad)') || m.shapes.some((d) => /^Hatch well/.test(d.name))) fail('storage attic: the floor is not on the joists, or risers / a hatch well are left');
+    if (!m.messages.some((x) => x.code === 'energy.warmAttic') || !m.info.some((i) => i.label === 'Storage attic (insulated)' && /1900 mm or more/.test(i.value))) fail('storage attic: the energy difference or the floor areas are not reported');
+    if (run(project.bungalowTorsby(), cat, rules).model.physics.elements.some((e) => e.warm)) fail('the bungalow default is no longer the cold loft');
+    const t = project.bungalowTorsby(); t.building.roof = { ...t.building.roof, structure: 'trusses', collar: false, loft: { kind: 'warm' } };
+    if (!run(t, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.loft')) fail('storage attic on factory trusses: not refused');
+  }],
 ];

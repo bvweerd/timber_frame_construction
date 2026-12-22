@@ -92,7 +92,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [d, i]).filter(([d]) => !against(d)).map(([d, i]) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
   if (house) {
     const ext = rules.buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(projectRules(P, rules), M.layout?.slab, M.layout?.roofFrame), crawl = M.layout?.slab?.kind === 'crawl';
-    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic')  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
+    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : (P.building.roof.loft?.kind === 'warm' ? 'rafter pairs with the ceiling joists as tie (sparrtak), insulated storage attic up to the collar ties' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic'))  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
     add('A-03', 'Section A–A', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     add('A-04', 'Site plan', [[sitePlan(M, P, t), [200, 400, 500], full[0]]]);
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
@@ -140,7 +140,7 @@ function collarNote(M, t) {
 }
 
 function ceilingNote(M, P, H, t) {
-  const roofBu = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && x.name === 'Sloping ceiling');
+  const roofBu = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && /^Sloping ceiling/.test(x.name));
   // the ceiling joists of a one-storey tie roof: the layers of the energy calculation (not the truss build-up of the rules)
   const cold = !roofBu && P.building.roof.structure === 'rafter_tie' && M.physics?.buildUps.find((x) => x.element === 'roof' && x.name === 'Ceiling under the cold attic');
   if (cold) return `${t('Ceiling')}: ${cold.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${l.name}` : l.name)).join(' · ')}`;
@@ -149,7 +149,7 @@ function ceilingNote(M, P, H, t) {
 }
 
 function vaulted(M, P, t, cell) {
-  const b = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && x.name === 'Sloping ceiling');
+  const b = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && /^Sloping ceiling/.test(x.name));
   if (!b) return null;
   const fill = (n) => (/wool|rafters/.test(n) ? '#f3d36b' : /vapour/.test(n) ? '#3a6fb0' : /batten/.test(n) ? '#ffffff' : '#e9e4da');
   const layers = [{ name: 'ventilated gap under the roof boarding', t: 50, fill: '#ffffff' }, ...b.layers.map((l) => ({ name: l.name, t: l.d, fill: fill(l.name) }))];

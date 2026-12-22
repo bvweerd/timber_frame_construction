@@ -47,6 +47,9 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
   the whole attic, attic trusses (*vindsstol*) with a room in the roof, the loft on the roof framing plan (K-01) with
   its floor and hatch, a railing at the open edge by the hatch.
+- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
+  eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
+  windows in the gables, and the attic counted in Atemp when it is heated.
 - A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
   beam or EPS S200 when the narrowest strip of the rules does not pass (today an error).
 

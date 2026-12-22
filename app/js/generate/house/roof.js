@@ -868,10 +868,12 @@ function ceiling(h, R, out) {
   const flat = R.collar?.flat ? (R.collar.flat.width * R.collar.flat.length) / 1e6 : 0, dormer = vault ? (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0) : 0;
   const m2 = vault ? (inside - flat) / R.ca + flat + dormer : inside;
   b.quantity('gypsum_13', m2, 'ceiling');
-  b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
-  b.quantity('vapour_barrier_tape', m2 / 2.5 + perim / 1000, 'ceiling laps and the joint to the walls');
+  // under an insulated storage attic the room ceiling is inside the envelope: its vapour barrier is in the slope
+  // (warmattic.js), joined to that of the walls at the eaves
+  if (!R.warm) b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
+  b.quantity('vapour_barrier_tape', (R.warm ? 0 : m2 / 2.5) + perim / 1000, R.warm ? 'the joint of the walls to the sloping ceiling of the storage attic' : 'ceiling laps and the joint to the walls');
   b.quantity('batten_28x70', m2 / (C.batten_spacing_mm / 1000), `ceiling battens (glespanel) c/c ${C.batten_spacing_mm}`);
-  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the ${R.coldTie ? 'ceiling joists' : 'trusses'}, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
+  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${R.warm ? 'under the ceiling joists, plasterboard on battens, no insulation (the storage attic above is inside the envelope)' : vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the ${R.coldTie ? 'ceiling joists' : 'trusses'}, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
   out.ceiling = m2;
 }
 

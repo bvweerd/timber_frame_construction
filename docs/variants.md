@@ -282,6 +282,40 @@ the **ceiling joists** (*bindbjälkar*) are the ties – the usual self-built *s
 - **Drawings.** K-02 *Rafter pair with the ceiling joists as tie* (from the ceiling joists up: heel block, nail plates,
   collar with its bolts, the joist as tie, span and pitch, the collar height); A-03 cuts through a pair.
 
+### Option: an insulated storage attic (isolerat förråd, varm vind)
+
+`roof.loft.kind: 'warm'` (Roof → Storage loft: *insulated storage attic*) under the same roof: rafter pairs on the
+ceiling joists **with collar ties**, one storey. The default stays the cold storage loft. The roof space up to the
+collars is inside the envelope; it is storage (*förråd*), not a habitable room: no daylight or room-height check, not
+heated and not in Atemp (BBR 1:6: only spaces meant to be heated above 10 °C). Rules `house_roof.warm_attic` (verify).
+
+- **The builder's detail** (Svenskt Trä Träguiden, Isover snedtak details): mineral wool between the rafters (rafter
+  depth − 50 mm ventilated gap under the råspont, open at the eaves and the ridge), a cross-battened layer under them
+  (*korsregling* 45 × d c/c 600, wool between) as deep as `target_u` (0.13) needs, the vapour barrier (*ångspärr*)
+  inside it and plasterboard – **down to the wall plate, no knee walls**: the eaves triangle is inside and the floor
+  runs from eaves wall to eaves wall; a knee wall would leave a cold triangle with its own floor, ceiling and hatch
+  to insulate and seal. Over the collars a flat ceiling (battens, vapour barrier, plasterboard) with `collar_fill_mm`
+  (500) loose-fill and a cold ventilated space up to the ridge. The gables up to that ceiling: wool between the gable
+  studs (45 × 95) and the same cross-battened layer. The room ceiling under the joists keeps its plasterboard but
+  gets no loose-fill and no vapour barrier (inside).
+- **Collars** at `collar_clear_mm` (1900) under their ceiling above the attic floor, carrying the ceiling with its
+  loose-fill (0.5 kN/m²); the bungalow gets a pair 2 × 45 × 145 with 3 × M12 per rafter in double shear, 75 %.
+- **Floor** of floor chipboard 22 straight on the ceiling joists (no risers, no hatch well), on every joist whose
+  span a 45 × 220 joist carries with the storage load (EN 1991-1-1 cat. A); a joist with a longer span (no wall
+  under it close enough) stays unfloored and is reported. The hatch with its loft ladder needs no airtight frame.
+- **Energy**: the slope, the collar ceiling and the gables replace the ceiling under the cold attic and the loft
+  hatch. An info line and an `energy.warmAttic` message compare the heating need, EP and Um with the cold storage
+  loft of the same house (computed with the same energy balance).
+
+Bungalow, Torsby (sk 3.5, 2026-12-22): rafters 45 × 220 (170 wool between) + cross battens 45 × 145 → slope U
+0.129 (83.4 m²); collar ceiling 500 mm loose-fill U 0.079 (41.3 m²); gables U 0.166 (24.4 m²). Floor 100.3 m² inside
+the walls, of it 35.6 m² floored (9 of 23 joists: in the west part the joists span 5.1 m) and 41.3 m² with 1.9 m or
+more under the slope and the collars. Heating need 4412 kWh/year against 3251 with the cold loft (+1161), EP 50.9
+against 43.2 kWh/m² Atemp, Um 0.173 against 0.165 – the attic costs about a third more heat: a cold loft is the
+better choice for storage, the insulated attic for storage that must stay dry and frost-free. Zero errors and
+warnings at sk 1.5–4.5 (`tools/checks/loft.mjs`).
+
+
 What is still missing: [open-work.md](open-work.md#1-self-built-roof-structures-as-strong-as-trusses).
 
 ## Site-built trusses (egenbyggda takstolar)

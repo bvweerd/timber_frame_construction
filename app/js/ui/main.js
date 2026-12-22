@@ -114,8 +114,9 @@ function roofStructureFields(B, U, options, num) {
   ${B.roof.structure === 'rafter_tie' && B.roof.collar && U ? num('collarCeiling', 'Ceiling under the collars (mm)', B.roof.collarCeiling ?? rules.framing.house_roof.collar.ceiling_mm, { min: 2100, max: 3000, step: 10 }, 'building.roof.collarCeiling') : ''}
   ${['trusses', 'site_truss'].includes(B.roof.structure ?? 'trusses') ? `<label title="${t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses')}">${t('Truss support')} <select data-path="building.roof.trussSupport">${options([['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], B.roof.trussSupport ?? 'none')}</select></label>` : ''}
   ${['site_truss', 'trusses', undefined].includes(B.roof.structure) ? num('heel', 'Raised heel (mm, 0 = none)', B.roof.heel ?? 0, { min: 0, max: rules.structure.site_truss.heel.max_mm, step: 10 }, 'building.roof.heel') : ''}
-  ${cold ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
-  ${cold ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}`;
+  ${cold && B.roof.loft?.kind !== 'warm' ? num('insulation', 'Loose-fill on the ceiling (mm)', B.roof.insulation ?? rules.framing.house_roof.ceiling.insulation_mm, { min: 300, max: 800, step: 50 }, 'building.roof.insulation') : ''}
+  ${cold ? `<label class="check" title="${t('a storage floor (förvaringsvind) on raised joists over the bottom chords between the webs, and a loft ladder with an insulated hatch; the truss maker designs the trusses for it')}"><input type="checkbox" data-path="building.roof.loft" ${B.roof.loft ? 'checked' : ''}> ${t('Storage loft with a loft ladder (vind)')}</label>` : ''}
+  ${B.roof.loft && ((B.roof.structure === 'rafter_tie' && B.roof.collar && !U) || B.roof.loft.kind === 'warm') ? `<label title="${t('cold: a storage floor on the ceiling joists in the cold attic, loose-fill under it; insulated: the roof space up to the collar ties inside the envelope (insulated slope, ceiling under the collars and gables), the floor on the ceiling joists – storage, not a habitable room')}">${t('Storage loft')} <select data-loftkind>${options([['cold', 'cold (in the cold attic)'], ['warm', 'insulated storage attic (isolerat förråd)']], B.roof.loft?.kind === 'warm' ? 'warm' : 'cold')}</select></label>` : ''}`;
 }
 
 function buildForm() {
@@ -418,8 +419,10 @@ $('#form').addEventListener('change', (e) => {
     form(); update(); return;
   }
   if (el.dataset.lb) { const keys = el.dataset.lb.split('.'), o = keys.slice(0, -1).reduce((x, k) => x[k], project); if (el.value) o.loadBearing = el.value === 'yes'; else delete o.loadBearing; form(); update(); return; }
+  // the kind of storage loft: roof.loft becomes an object (a chosen hatch is kept)
+  if ('loftkind' in el.dataset) { const r = project.building.roof; r.loft = { ...(typeof r.loft === 'object' && r.loft ? r.loft : {}), kind: el.value }; if (el.value === 'cold') delete r.loft.kind; form(); update(); return; }
   if (el.dataset.path) set(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' || 'number' in el.dataset ? Number(el.value) : el.value);
-  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar' || el.dataset.path === 'building.foundation.kind') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
+  if (el.dataset.path === 'building.roof.structure' || el.dataset.path === 'building.stairs' || el.dataset.path === 'building.storeys.0.stairs.shape' || el.dataset.path === 'building.roof.collar' || el.dataset.path === 'building.foundation.kind' || el.dataset.path === 'building.roof.loft') form();      // the truss support shows with trusses only, the landing choices with a quarter stair
   const drow = el.closest('tr[data-dm]');
   if (drow && el.dataset.dk) {
     const d = project.building.storeys[0].dormers[Number(/** @type {HTMLElement} */ (drow).dataset.dm)], keys = el.dataset.dk.split('.');
