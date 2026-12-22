@@ -11,7 +11,7 @@ const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const SKIP = (d) => d.hardware || d.layer === 'insulation' || /vapour barrier/i.test(d.name);
 
 /** Openings of the exterior walls that face the view, as 3D quads on the outside face of the cladding. */
-function openingQuads(model, F) {
+export function openingQuads(model, F) {
   const L = model.layout, out = [];
   for (const [wall, A] of Object.entries(L.wallAxes ?? {})) {
     if (L.exterior && !L.exterior[wall]) continue;
@@ -108,6 +108,12 @@ function cutPlace(model, F) {
   return best;
 }
 
+/** Where section A–A goes and its view frame. Under a roof with the floor as tie it goes through a rafter pair (with its collar), not between two. */
+export function sectionPlace(model, ridge = 'x') {
+  const F = viewFrame(ridge === 'x' ? 'E' : 'N'), tie = (model.layout.roofFrame ?? []).find((f) => f.kind === 'rafter_tie');
+  return { F, tie, c: tie ? pairPlace(model, F, cutPlace(model, F)) : cutPlace(model, F) };
+}
+
 /**
  * Section across the ridge. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number, ridge?: string, notes?: string[] }} [o]
  */
@@ -138,10 +144,7 @@ function roofLabels(out, L, items, X, Z, t) {
 export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', notes = [], detail = false } = {}) {
   const L = model.layout;
   if (!L?.wallAxes) return '';
-  const F = viewFrame(ridge === 'x' ? 'E' : 'N');
-  const tie = (L.roofFrame ?? []).find((f) => f.kind === 'rafter_tie');
-  // under a roof with the floor as tie the section goes through a rafter pair (with its collar), not between two
-  const c = tie ? pairPlace(model, F, cutPlace(model, F)) : cutPlace(model, F);
+  const { F, c, tie } = sectionPlace(model, ridge);
   if (detail && !tie) return '';
   // the detail of a rafter pair: the upper storey and the roof only, from just under the floor
   const zFrom = detail ? zFromOf(L) : -Infinity;

@@ -2,7 +2,7 @@
 // dimensioned from the start of the wall and the openings with their rough size and sill. Returns SVG as a string.
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const FILL = { plate: '#d9b77a', stud: '#e6c88f', kingStud: '#cfa865', jackStud: '#dcb978', header: '#b98d4c', crippleStud: '#e6c88f', sill: '#d9b77a', sillCripple: '#e6c88f', gableStud: '#efd6a6' };
+const FILL = { plate: '#d9b77a', stud: '#e6c88f', kingStud: '#cfa865', jackStud: '#dcb978', header: '#b98d4c', headCloser: '#d9b77a', crippleStud: '#e6c88f', sill: '#d9b77a', sillCripple: '#e6c88f', gableStud: '#efd6a6' };
 
 /**
  * @param {string} wall wall id

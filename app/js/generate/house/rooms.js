@@ -42,19 +42,42 @@ function freeFloor(lv, poly, band) {
   return r[2] > r[0] && r[3] > r[1] ? r : [r[0], r[1], r[0], r[1]];
 }
 
+/** Whether a rectangle dx × dy fits in a room of any shape, clear of the finished faces of every wall (knee walls too). */
+function takes(lv, poly, dx, dy) {
+  const [x0, y0, x1, y1] = box(poly), step = 25;
+  const blocks = lv.walls.map((w) => { const f = face(w), e = [w.a[0] + w.u[0] * w.len, w.a[1] + w.u[1] * w.len]; return [Math.min(w.a[0], e[0]) - f, Math.min(w.a[1], e[1]) - f, Math.max(w.a[0], e[0]) + f, Math.max(w.a[1], e[1]) + f]; });
+  for (let x = x0; x + dx <= x1; x += step) for (let y = y0; y + dy <= y1; y += step) {
+    if (blocks.some((q) => q[0] < x + dx && q[2] > x && q[1] < y + dy && q[3] > y)) continue;
+    if ([[x + 1, y + 1], [x + dx - 1, y + 1], [x + dx - 1, y + dy - 1], [x + 1, y + dy - 1]].every((c) => inside(c, poly))) return true;
+  }
+  return false;
+}
+
 /**
  * The band of a storey under a sloping roof where the ceiling is at least `usable` above the floor: inside the knee
  * walls (the eaves walls of the storey) by (usable − knee) / tan(pitch). null for a storey with full-height walls.
  */
-function usableBand(lv, roof, usable) {
+export function usableBand(lv, roof, usable) {
   if (!lv.knee) return null;
   const axis = (roof.ridge ?? 'x') === 'x' ? 'y' : 'x', k = axis === 'y' ? 1 : 0;
-  const eaves = lv.walls.filter((w) => (w.knee || w.exterior) && Math.abs(w.u[1 - k]) > 0.99);
+  const eaves = lv.walls.filter((w) => (w.knee || w.exterior) && !w.dormerFront && Math.abs(w.u[1 - k]) > 0.99);
   if (eaves.length < 2) return null;
   const d = Math.max(0, usable - lv.H) / Math.tan((roof.pitch * Math.PI) / 180);
   const cs = eaves.map((w) => w.a[k]), lo = Math.min(...cs), hi = Math.max(...cs);
   const fLo = face(eaves.find((w) => w.a[k] === lo)), fHi = face(eaves.find((w) => w.a[k] === hi));
   return { axis, lo: lo + fLo + d, hi: hi - fHi - d };
+}
+
+/**
+ * The floor under the dormers of a storey, where a person can stand: from the upper header of the dormer (its roof
+ * meets the roof there) to its front wall, between the cheeks. Boxes [x0, y0, x1, y1] in plan.
+ */
+export function dormerFloors(lv, roof) {
+  const ridgeX = (roof.ridge ?? 'x') === 'x';
+  return (lv.dormers ?? []).filter((d) => d.calc).map((d) => {
+    const c0 = d.cF - d.sd * d.extDepth, c1 = d.calc.G.cOf(d.calc.G.xh0), c = [Math.min(c0, c1), Math.max(c0, c1)], a = [d.aL + 35, d.aR - 35];
+    return ridgeX ? [a[0], c[0], a[1], c[1]] : [c[0], a[0], c[1], a[1]];
+  });
 }
 
 /** Where an opening of the storey lies in plan (its centre on the wall line). */
@@ -136,7 +159,9 @@ export function roomChecks(h) {
       if (r.type === 'bedroom') {
         const f = freeFloor(lv, r.poly, band);
         if (f) {
-          const dx = f[2] - f[0], dy = f[3] - f[1], A = (dx * dy) / 1e6, wmin = Math.min(dx, dy);
+          // the floor under a dormer counts too, as far as it lies outside the band with headroom
+          const extra = dormerFloors(lv, roof).map((d) => { const q = box(r.poly), c = [Math.max(d[0], q[0]), Math.max(d[1], q[1]), Math.min(d[2], q[2]), Math.min(d[3], q[3])], i = band?.axis === 'x' ? 0 : 1; return c[2] > c[0] && c[3] > c[1] ? (c[3 - i] - c[1 - i]) * Math.max(0, c[2 + i] - Math.max(c[i], band.hi), Math.min(c[2 + i], band.lo) - c[i]) : 0; }).reduce((t, x) => t + x, 0);
+          const dx = f[2] - f[0], dy = f[3] - f[1], A = (dx * dy + extra) / 1e6, wmin = Math.min(dx, dy);
           const under = band ? ` with at least ${R.usable_height_mm} mm to the sloping ceiling` : '';
           if (A < R.bedroom_min_m2) b.message('warning', `Room ${name}: ${A.toFixed(1)} m² of free floor${under} – a bedroom for one bed needs about ${R.bedroom_min_m2} m² (${R.source_short}).`, 'rooms.size');
           if (wmin < R.bedroom_min_width_mm) b.message('warning', `Room ${name}: ${Math.round(wmin)} mm wide inside the walls${under} – a bed with room to walk beside it needs at least ${R.bedroom_min_width_mm} mm (${R.source_short}); move a wall or join it with the room beside it.`, 'rooms.width');
@@ -146,6 +171,16 @@ export function roomChecks(h) {
         b.message('warning', `Room ${name}: no window – a room where people stay more than for a moment needs direct daylight (BBR 6:322); add a window${k && lv.knee ? ' (in a gable or a dormer)' : ''}.`, 'rooms.daylight');
       if ((R.door_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.kind === 'door'))
         b.message('warning', `Room ${name}: no door in its walls – a ${r.type} needs a door to reach it and to close it.`, 'rooms.door');
+    }
+    // a bathroom on any storey: a place wide enough to stand at the shower, the WC and the basin, not a passage; under
+    // a sloping ceiling where one can stand, a dormer counted in
+    for (const r of rooms.filter((x) => x.poly?.length >= 3 && (R.hygiene_types ?? []).includes(x.type) && R.bathroom_min_width_mm)) {
+      const clip = (q, p) => [Math.max(q[0], p[0]), Math.max(q[1], p[1]), Math.min(q[2], p[2]), Math.min(q[3], p[3])], f = freeFloor(lv, r.poly, band);
+      if (!f) continue;
+      const parts = [f, ...dormerFloors(lv, roof).map((d) => clip(d, box(r.poly)))].filter((q) => q[2] > q[0] && q[3] > q[1]).map((q) => [q[2] - q[0], q[3] - q[1]].sort((p, q2) => p - q2));
+      const best = parts.reduce((m, q) => (q[0] > m[0] ? q : m), [0, 0]);
+      if (best[0] < R.bathroom_min_width_mm || best[0] * best[1] < R.bathroom_min_m2 * 1e6)
+        b.message('warning', `Room ${r.name ?? r.id}${storey}: ${Math.round(best[0])} × ${Math.round(best[1])} mm of floor${band ? ` with at least ${R.usable_height_mm} mm to the ceiling` : ''} – a bathroom with a shower, a WC and a basin needs at least ${R.bathroom_min_width_mm} mm of width and ${R.bathroom_min_m2} m² (${R.source_short}); move a wall${band ? ' towards the ridge or add a dormer over it' : ''}.`, 'rooms.bathroomWidth');
     }
     // the laundry: room for the washer, the dryer and a rack, and a door from the hall (practice)
     for (const r of rooms.filter((x) => x.poly?.length >= 3).filter((x) => (R.laundry_types ?? []).includes(x.type) && R.laundry_wall_mm)) {
@@ -172,6 +207,13 @@ export function roomChecks(h) {
     }
   });
   accessChecks(h, R, perLevel);
+  // the main bedroom: a double bed to walk round on both sides in at least one bedroom of a house
+  const beds = perLevel.flatMap(({ lv, rooms }) => rooms.filter((r) => r.type === 'bedroom').map((r) => ({ lv, r })));
+  if (R.main_bed_mm && beds.length && !h.existing?.length && h.area / 1e6 >= R.main_bed_from_m2) {
+    const across = R.main_bed_mm[0] + 2 * R.main_bed_side_mm, along = R.main_bed_mm[1] + R.main_bed_foot_mm;
+    if (!beds.some(({ lv, r }) => takes(lv, r.poly, across, along) || takes(lv, r.poly, along, across)))
+      b.message('warning', `Rooms: no bedroom takes a bed of ${R.main_bed_mm.join(' × ')} mm with ${R.main_bed_side_mm} mm to walk on both sides and ${R.main_bed_foot_mm} mm at the foot (${across} × ${along} mm free inside the walls). Make one bedroom larger (practice).`, 'rooms.mainBed');
+  }
   // a heat pump needs its own place: a laundry or a technical room, not a cupboard in a living room (practice)
   const heat = project.site?.heating ?? '', needs = (R.heat_pump_heating ?? []).includes(heat);
   if (needs && project.heated !== false && !h.existing?.length && all.length && !all.some((r) => (R.heat_pump_types ?? []).includes(r.type)))

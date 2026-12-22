@@ -44,9 +44,9 @@ export function tieStorey(S, h, k) {
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
   const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
   const lo = s.c0 + inset, hi = s.c1 - inset, xy = (a, c) => F.xy(a, c);
-  const walls = [], knee = new Set(), dormers = [], extra = [];
+  const walls = [], knee = new Set(), dormers = [], extra = [], shift = new Map();
   // the walls across the ridge (a dormer may not stand on one) and the depth of the gable walls
-  const cross = S.walls.filter((w) => !w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) >= 1).map((w) => F.ac(w.a)[0]);
+  const cross = S.walls.filter((w) => !w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) >= 1).map((w) => ({ a: F.ac(w.a)[0], c: [F.ac(w.a)[1], F.ac(w.b)[1]] }));
   const gableDepths = S.walls.filter((w) => w.exterior && Math.abs(F.ac(w.a)[0] - F.ac(w.b)[0]) < 1).map((w) => Math.max(...resolveLayers(rules.buildUps[w.buildUp ?? B.buildUps.exterior]).map((l) => l.q)));
   for (const d of S.dormers ?? []) if (!S.walls.some((w) => w.id === d.wall && w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) < 1)) b.message('error', `Dormer ${d.id}: wall ${d.wall} is not an eaves wall of the upper storey (a dormer stands in an eaves wall, along the ridge).`, 'roof.dormer');
   for (const w of S.walls) {
@@ -69,13 +69,19 @@ export function tieStorey(S, h, k) {
       walls.push(w); continue;
     }
     const clamp = (P) => { const [a, c] = F.ac(P); return xy(a, Math.min(hi, Math.max(lo, c))); };
-    walls.push({ ...w, a: clamp(w.a), b: clamp(w.b) });
+    const a = clamp(w.a), c = clamp(w.b), L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+    // an opening stays where the user put it: its offset is from the middle of the wall as drawn, not as cut off here
+    const move = [0, 1].reduce((t, i) => t + (((w.a[i] + w.b[i]) / 2 - (a[i] + c[i]) / 2) * (w.b[i] - w.a[i])) / L, 0);
+    if (Math.abs(move) > 0.5) shift.set(w.id, move);
+    walls.push({ ...w, a, b: c });
   }
+  // the trimmer pairs and joists beside a dormer run over both sides of the roof: not through the hole of another one
+  dormers.sort((p, q) => p.aL - q.aL).forEach((d, i) => { const n = dormers[i + 1]; if (n && n.aL - d.aR < 150) b.message('error', `Dormers ${d.id} and ${n.id} stand opposite each other: the trimmers beside one would run through the opening of the other; keep them at least 150 mm clear of each other along the ridge.`, 'roof.dormer'); });
   const openings = [];
   for (const o of S.openings ?? []) {
     if (knee.has(o.wall) && o.kind === 'window') { b.message('error', `Window ${o.id}: wall ${o.wall} is a knee wall under the tie roof; a window there needs a dormer (add one in Dormers) or a roof window (not generated yet) – or put it in a gable.`, 'roof.tie'); continue; }
     const { gable: _g, ...rest } = o;
-    openings.push(rest);
+    openings.push(shift.has(o.wall) ? { ...rest, centre: Number(o.centre ?? 0) + shift.get(o.wall) } : rest);
   }
   return { ...S, walls, openings: [...openings, ...extra], inset, dormers };
 }

@@ -246,20 +246,25 @@ function windowDetail(model, t) {
       return { ...d, bottom: d.bottom.map(move), top: d.top.map(move) };
     });
   }
-  const zh = z1 - gone, cap = inn + 12;
+  // under a cold attic the vapour barrier of the wall joins that of the ceiling; under an upper floor it goes on up
+  const zh = z1 - gone, cap = inn + 12, flat = (L.storeys?.length ?? 1) < 2 && !['ridge_beam', 'rafter_tie'].includes(L.roofFrame?.[0]?.kind), top = base + (L.storeys?.[0]?.H ?? 2500) - gone;
+  const closer = Math.round(shifted.parts.filter((d) => d.name === 'Head closer').map((d) => bbox([cut(d, F, c)])).filter((q) => Math.abs(q[1] - zh) < 5).map((q) => q[2] - q[0])[0] ?? 0), tv = mapped(t);
   return { model: shifted, title: t('Window: head and sill'), F, c, box: [cl - 260, z0 - 330, out + 780, zh + 420],
     marks: (g) => [
       rect(g, k0, z0 + 10, k1, z0 + 60, WOOD), rect(g, k0, zh - 60, k1, zh - 10, WOOD), rect(g, k0 + 12, z0 + 60, k0 + 72, z0 + 125, WOOD), rect(g, k0 + 12, zh - 125, k0 + 72, zh - 60, WOOD),
       ...[0, 16, 32].map((x) => rect(g, k0 + 22 + x, z0 + 115, k0 + 26 + x, zh - 115, '#cfe6f5')),
       `<path d="M ${g.P([k0 - 30, zm + 12])} L ${g.P([k0 + 30, zm + 30])} L ${g.P([k0 + 50, zm - 30])} L ${g.P([k1 + 30, zm - 8])}" fill="none" stroke="#222" stroke-width="0.9"/>`,
-      pl(g, [[k0 + 14, z0 + 62], [k0 - 6, z0 + 56], [cl - 40, z0 + 8], [cl - 40, z0 - 18]], RED, 2.2), pl(g, [[out - 9, zh + 70], [out - 12, zh + 4], [cl - 30, zh - 6], [cl - 30, zh - 24]], RED, 2.2),
+      pl(g, [[k0 + 14, z0 + 62], [k0 - 6, z0 + 56], [cl - 40, z0 + 8], [cl - 40, z0 - 18]], RED, 2.2), pl(g, [[out + 2, zh + 75], [out + 2, zh - 1], [cl - 30, zh - 7], [cl - 30, zh - 25]], RED, 2.2),
+      // the joint round the frame and behind the lining packed with strip insulation
+      rect(g, k0 + 20, zh - 9, k1, zh - 1, '#f3d36b', 'none'), rect(g, k0 + 20, z0 + 1, k1, z0 + 9, '#f3d36b', 'none'), rect(g, k1, zh - 11, inn - 14, zh - 5, '#f3d36b', 'none'),
       rect(g, k1, z0 + 14, cap + 30, z0 + 36, WOOD), rect(g, k1, zh - 26, cap, zh - 12, WOOD), rect(g, inn, zh - 40, inn + 14, zh + 60, WOOD), rect(g, cl - 22, zh + 4, cl, zh + 95, WOOD),
-      pl(g, [[vb, z0 - 400], [vb, z0 + 3], [k1 - 5, z0 + 3], [k1 - 5, z0 + 10]], BLUE, 2.2), pl(g, [[vb, zh + 500], [vb, zh - 3], [k1 - 5, zh - 3], [k1 - 5, zh - 10]], BLUE, 2.2),
+      pl(g, [[vb, z0 - 400], [vb, z0 + 3], [k1 - 5, z0 + 3], [k1 - 5, z0 + 10]], BLUE, 2.2), pl(g, [...(flat ? [[out + 800, top - 3], [vb, top - 3]] : [[vb, zh + 500]]), [vb, zh - 3], [k1 - 5, zh - 3], [k1 - 5, zh - 10]], BLUE, 2.2),
       pl(g, [[out - 9, z0 - 60], [out - 9, z0 + 4], [k0 + 20, z0 + 4], [k0 + 20, z0 + 10]], GREEN, 1.8),
     ].join(''),
     notes: [
       { at: [out + 150, zh + 80], to: [out + 420, zh + 330], text: `${t('header by calculation')}: ${o.header ? `${o.header.kind === 'solid' ? `${o.header.plies ?? 2} × ` : 'limträ '}${String(o.header.section).replace('x', ' × ')}` : ''}` },
       { at: [cl - 30, zh - 4], to: [cl - 150, zh + 190], text: t('head flashing (droppbleck, red) up behind the wind barrier, the casing (foder) over the joint') },
+      ...(closer ? [{ at: [out + 60, zh + 25], to: [cl - 150, zh + 330], text: tv('head closer 45 × {w} on the flat beside the header: carries the wool, the wind barrier and the flashing are fixed to it', { w: closer }) }] : []),
       { at: [k0 + 60, zh - 35], to: [out + 440, zh + 180], text: t('window frame (karm) 20 mm smaller than the opening, wedged at the hinges and the lock, frame screws; the joint packed with strip insulation (drevremsa)') },
       { at: [k1 - 5, zh - 3], to: [out + 430, zh - 90], text: t('vapour barrier (blue) turned into the reveal, sealed to the frame inside with sealant on a backing strip') },
       { at: [k0 + 45, zm + 90], to: [cl - 150, zm + 90], text: t('triple glazing, low point drained outwards (the maker decides)') },

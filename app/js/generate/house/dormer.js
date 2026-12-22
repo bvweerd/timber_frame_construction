@@ -25,7 +25,7 @@ export const HW = 50;
  * dormers, per dormer a front wall in the facade with its window and two cheek walls from the front wall to the knee
  * line. Errors for a dormer that does not fit (reported, not built). Returns { walls, openings, dormers }.
  * @param {any} h ground storey context @param {any} w the eaves wall of the upper storey @param {any} knee w moved in
- * @param {any[]} ds its dormers @param {any} g { F, s, A, C, tan, inset, cross } (cross: a of the walls across the ridge)
+ * @param {any[]} ds its dormers @param {any} g { F, s, A, C, tan, inset, cross } (cross: { a, c: [c0, c1] } of the walls across the ridge)
  */
 export function dormerWalls(h, w, knee, ds, g) {
   const { b, project, rules } = h, B = project.building, HD = rules.framing.house_roof.dormer, { F, s, A, C, tan, inset } = g;
@@ -44,13 +44,14 @@ export function dormerWalls(h, w, knee, ds, g) {
     if (x.aL - half - HD.min_to_gable_mm < lo || x.aR + half + HD.min_to_gable_mm > hi) { b.message('error', `Dormer ${d.id}: keep its cheeks at least ${HD.min_to_gable_mm} mm from the gable walls (the rafters beside it carry the gable).`, 'roof.dormer'); continue; }
     const prev = ok.at(-1);
     if (prev && x.aL - prev.aR < HD.min_between_mm) { b.message('error', `Dormers ${prev.d.id} and ${d.id}: ${Math.round(x.aL - prev.aR)} mm between them; keep at least ${HD.min_between_mm} mm of roof between two dormers.`, 'roof.dormer'); continue; }
-    const wall = g.cross.find((a) => a > x.aL - half - 100 && a < x.aR + half + 100);
-    if (wall != null) { b.message('error', `Dormer ${d.id}: a wall across the ridge stands inside it (at ${Math.round(wall)} mm along the ridge); move the dormer or the wall.`, 'roof.dormer'); continue; }
     // its roof must meet the roof below the ridge (with the rafters as deep as the insulation needs: dormerGeometry)
     const R0 = rules.framing.house_roof, hr = Math.max(R0.vault_rafter_min_depth ?? 0, Number(String(B.roof.rafter ?? '0x0').split('x')[1])), ca = Math.cos(Math.atan(tan));
     const fh = d.frontHeight ?? Math.ceil((win.sill + win.height + HD.front_above_window_mm) / 10) * 10, tD = Math.tan(rad(d.pitch ?? HD.pitch));
     const xh0 = (board + fh + hr / Math.cos(rad(d.pitch ?? HD.pitch)) - hr / ca) / (tan - tD), short = (s.c1 - s.c0) / 2 - xh0 - 90;
     if (short < HD.min_short_rafter_mm) { b.message('error', `Dormer ${d.id}: its roof would meet the roof ${short < 0 ? 'beyond the ridge' : `only ${Math.round(short)} mm from the ridge`} (at least ${HD.min_short_rafter_mm} mm of short rafter); a lower window or sill, or a lower dormer pitch. Not built.`, 'roof.dormer'); continue; }
+    // a wall across the ridge that comes under the dormer roof (between its upper header and the facade)
+    const eave = sd < 0 ? s.c0 : s.c1, wall = g.cross.find((w) => w.a > x.aL - half - 100 && w.a < x.aR + half + 100 && w.c.some((c) => sd * (eave - c) < xh0 - 50));
+    if (wall != null) { b.message('error', `Dormer ${d.id}: a wall across the ridge stands inside it (at ${Math.round(wall.a)} mm along the ridge); move the dormer or the wall.`, 'roof.dormer'); continue; }
     ok.push({ ...x, win });
   }
   if (!ok.length) return { walls: [knee], openings: [], dormers: [] };
@@ -287,11 +288,11 @@ export function trimmerPly(h, a) {
 
 /** A short rafter from the inner face of the upper header to the ridge, in a joist hanger, a screw through the header. */
 export function shortRafter(h, R, geo, d, a) {
-  const { b } = h, A = R.A, { zU, cm } = geo, G = d.calc.G, hr = R.tieInfo.rafter.depth, sd = d.sd, xs = G.xh0 + 90, c = G.cOf(xs);
+  const { b } = h, A = R.A, { zU, cm } = geo, G = d.calc.G, hr = R.tieInfo.rafter.depth, sd = d.sd, nh = d.calc.hdr.n, xs = G.xh0 + 45 * nh, c = G.cOf(xs);
   const up = (x) => zU(x) + hr / R.ca;
   A.part('Short rafter (dormer)', `45x${hr}`, [[a, c, zU(c)], [a, cm, zU(cm)], [a, cm, up(cm)], [a, c, up(c)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { groups: ['structural'], origin: 'rule:roof.dormer', element: `roof/dormer/${d.id}/short/${Math.round(a)}`, length: Math.abs(cm - c) / R.ca, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `in a joist hanger on the upper header of dormer ${d.id}, plumb cuts at both ends` });
   b.hardware({ id: 'joist_hanger', pos: A.p(a + 22.5, c, zU(c) + hr / R.ca / 2), n: A.d(0, sd, 0), axis: A.d(1, 0, 0), size: [65, hr - 20, 2], label: 'joist hanger', note: `short rafter on the upper header of dormer ${d.id}` });
-  A.screw([a + 22.5, G.cOf(G.xh0), G.zTop - hr / 2], [0, -sd, 0], { through: 90, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – short rafter (through the header)' });
+  A.screw([a + 22.5, G.cOf(G.xh0), G.zTop - hr / 2], [0, -sd, 0], { through: 45 * nh, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – short rafter (through the header)' });
 }
 
 /**

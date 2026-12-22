@@ -10,7 +10,7 @@ import { sizeMember } from '../../structure/members.js';
 import { spacedPositions } from '../layout.js';
 import { rectangles } from './slab.js';
 import { subtract } from './layers.js';
-import { norm } from '../../core/geometry.js';
+import { norm, grow } from '../../core/geometry.js';
 import { crawlFrame, bands, wallAlong, frequency } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight, buildStairs } from './stairs.js';
@@ -455,10 +455,12 @@ function surfaces(h, fl) {
   const hole = fl.stairs ? [[fl.stairs.rect[0], fl.stairs.rect[2], fl.stairs.rect[1], fl.stairs.rect[3]]] : [];
   const rects = rectangles(outline).flatMap(([x0, y0, x1, y1]) => subtract([x0, x1, y0, y1], hole));
   const R = ([x0, x1, y0, y1], z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+  // the ceiling of the room below between the exterior walls, not over them
+  const deep = Math.max(0, ...h.walls.filter((w) => w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
+  for (const [x0, y0, x1, y1] of rectangles(grow(outline, -deep))) for (const r of subtract([x0, x1, y0, y1], hole)) b.shape({ name: 'Ceiling below: plasterboard on battens', poly: R(r, zU - 28 - 13), n: [0, 0, 1], axis: [1, 0, 0], t: 13, colour: '#f2f2ee', layer: 'sheets' });
   for (const r of rects) {
     b.shape({ name: `Floor chipboard ${fl.board}`, poly: R(r, zU + hj), n: [0, 0, 1], axis: [1, 0, 0], t: fl.board, colour: '#d8c29a', layer: 'sheets' });
     b.shape({ name: `Sound insulation ${C.sound_insulation_mm} between the joists`, poly: R(r, zU), n: [0, 0, 1], axis: [1, 0, 0], t: C.sound_insulation_mm, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
-    b.shape({ name: 'Ceiling below: plasterboard on battens', poly: R(r, zU - 28 - 13), n: [0, 0, 1], axis: [1, 0, 0], t: 13, colour: '#f2f2ee', layer: 'sheets' });
   }
   const A = rects.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6;
   b.quantity('floor_chipboard_22', A, 'intermediate floor, glued in the joints and to the joists, screwed');

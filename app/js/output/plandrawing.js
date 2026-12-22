@@ -153,7 +153,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
 
 /** The flight built on site in a plan: every tread (above the cut dashed in the ground plan), the walking line with an
  *  arrow up; upstairs only what is seen through the opening. A quarter landing adds the landing and the lower flight. */
-function flightPlan(F, { a, b, c, d, storey, P, X, Y }) {
+export function flightPlan(F, { a, b, c, d, storey, P, X, Y }) {
   const o = [];
   if (F?.shape === 'quarter') {
     // a quarter-landing stair: the treads of both flights and the landing; upstairs only what lies in the opening

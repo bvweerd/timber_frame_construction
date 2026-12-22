@@ -124,6 +124,12 @@ house:
   rooms:
     bedroom_min_m2: 7
     bedroom_min_width_mm: 2400
+    # the main bedroom: a bed of 1.8 × 2.1 m to walk round on both sides (0.6 m beside it, 0.7 m at the foot; practice,
+    # the wish of the first user); at least one bedroom of a house larger than main_bed_from_m2 (byggnadsarea) has it
+    main_bed_mm: [1800, 2100]
+    main_bed_side_mm: 600
+    main_bed_foot_mm: 700
+    main_bed_from_m2: 50
     usable_height_mm: 1900
     daylight_types: [bedroom, living, kitchen, dining, office]
     glazed_door_min_mm: 1200
@@ -168,6 +174,10 @@ house:
     laundry_depth_mm: 1400
     laundry_from_types: [hall, entrance, laundry, technical]
     bathroom_accessible_mm: [1700, 1900]
+    # any other bathroom (an upper storey): a shower of 900, the WC and the basin along the walls with 700 mm free in
+    # front of them – not a passage of 1.2 m (practice after SS 91 42 21, not read)
+    bathroom_min_width_mm: 1500
+    bathroom_min_m2: 2.8
     source_access: "BFS 2024:12 1 kap. 6 §, 2 kap. 9 och 12 §§ (2026-12-22, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); 1.7 × 1.9 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Hygienrum, BBR 3:146 (2026-12-22, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); hall 1.2 m and door frame loss: practice after SS 91 42 21:2006 (not read)"
   sheet_width_mm: 1200            # plasterboard and wind barrier: joints on a stud (studs at 600 c/c)
   source: "practice (Swedish slab on ground with edge elements, Sundolitt/Jackon guides; AMA Hus); crawl space: Weber/Leca grundläggningsanvisning, Svenskt Trä Träguiden (bjälklag), Fuktcentrum LTH (krypgrund)"
