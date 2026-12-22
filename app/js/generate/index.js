@@ -1,6 +1,7 @@
 // The generators in order: project → layout → foundation → walls → rafters → roofing → cladding → units → summary.
 // Each step adds its parts to the builder and returns what the next steps need; the context `c` is not changed
 // afterwards. docs/architecture.md.
+import { addFixings } from './fixings.js';
 import { Builder } from '../core/builder.js';
 import { layout } from './layout.js';
 import { foundation } from './foundation.js';
@@ -45,6 +46,7 @@ export function generate(project, cat, rules) {
     cladding(c);
     units(c);
     summary(c);
+    addFixings(b, rules.framing);
     b.members = c.members;              // per wall: members in local coordinates (wall drawing)
     b.gableMembers = c.gableMembers;
     b.loads = c.loads;                  // snow, dead load, service and safety class (structure tab)

@@ -7,7 +7,10 @@ import { stud } from '../../structure/timber.js';
 import { tributary, trussSpacing } from './roofplan.js';
 import { extent, refOf } from './plan.js';
 import { landingUls } from './landings.js';
+import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
+import { rackingSheets, panels, result } from './bracing.js';
+import { hangerChecks, interiorPlates, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
 const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
@@ -57,6 +60,7 @@ export function stability(h, roof, members) {
   const levels = h.levels ?? [h], top = levels.at(-1), zTop = (top.z ?? 0) + top.H;
   const zr = Math.max(zTop, roof.ridgeHeight ?? zTop) / 1000, q = siteWind(h, zr * 1000), { vb, terrain } = q;
   loads.wind = q;
+  for (const lv of levels) interiorPlates(lv);
   const gd = S.safety.gamma_d[loads.safetyClass];
   for (const [i, lv] of [...levels.entries()].reverse()) {
     studs(lv, q, members);
@@ -67,18 +71,9 @@ export function stability(h, roof, members) {
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
   holdDowns(h);
+  hangerChecks(h);
   uplift(top, q, gd);
   b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${zr.toFixed(1)} m) = ${q.qp.toFixed(2)} kN/m² (BFS 2024:6 4 kap. 38 §)`);
-}
-
-/** Push a result and report it. */
-export function result(b, kind, member, section, checks, help, code) {
-  const worst = checks.reduce((a, c) => (c.u > a.u ? c : a), checks[0]);
-  const ok = worst.u <= 1;
-  b.strength.push({ kind, member, section, ok, utilisation: worst.u, governs: worst.check, checks });
-  if (ok) b.message('info', `${member}: ${section}, utilisation ${Math.round(worst.u * 100)} % (${worst.check}).`, code);
-  else b.message('error', `Strength: ${member} – ${section} reaches ${Math.round(worst.u * 100)} % in ${worst.check}; ${help}`, code);
-  return ok;
 }
 
 /** The worst stud of every load-bearing wall: roof and snow from above, wind across the wall. */
@@ -118,34 +113,6 @@ function studs(h, q, members) {
       result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'more studs under the post or a glulam post down to the slab.', 'strength.stud');
     }
   }
-}
-
-/**
- * The sheets of a wall that brace it: only those fixed to the frame that carries the load (or the studs of a partition),
- * with at most a membrane between. A plasterboard on the battens of a service cavity, or a wind barrier on an outer
- * insulation frame, is not fixed along its edges to the braced frame (EN 1995-1-1 9.2.4.2) and does not count.
- * @param {any[]} layers
- */
-export function rackingSheets(layers) {
-  const solid = layers.filter((l) => l.kind !== 'membrane');
-  return solid.filter((l, i) => l.kind === 'sheet' && [solid[i - 1], solid[i + 1]].some((n) => n?.kind === 'frame' && (n.role === 'loadbearing' || n.role === 'partition')));
-}
-
-/**
- * Full-height sheathed pieces of a wall between the openings (with their studs), at least min_panel long, each with
- * its sheets: { p length, eff effective length }. Every sheet counts by its own width b (the joints c/c sheet_width
- * from the start of the wall): b · min(1, b / (h/2)), and not at all under h / 4 (EN 1995-1-1 9.2.4.2 (2), (4)).
- */
-export function panels(h, wall, min) {
-  const ref = refOf(wall);
-  const [u0, u1] = extent(wall, ref);
-  let pieces = [[u0, u1]];
-  for (const o of h.openings.get(wall.id) ?? []) pieces = pieces.flatMap(([a, c]) => (a < o.u1 + o.k && c > o.u0 - o.k ? [[a, o.u0 - o.k], [o.u1 + o.k, c]] : [[a, c]]));
-  const W = h.rules.framing.house.sheet_width_mm, b0 = h.H / 2;
-  return pieces.filter(([a, c]) => c - a >= min).map(([a, c]) => {
-    const cuts = [a, ...Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W).filter((x) => x > a + 1 && x < c - 1), c];
-    return { a, p: c - a, eff: cuts.slice(1).map((x, i) => x - cuts[i]).reduce((t, x) => t + (x < h.H / 4 ? 0 : x * Math.min(1, x / b0)), 0) };
-  });
 }
 
 /**
@@ -220,31 +187,29 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     const along = (h.existing ?? []).find((w) => Math.abs(dir === 'x' ? w.u[0] : w.u[1]) > 0.5);
     if (along && dry) continue;
     if (along) { b.message('info', `Racking, wind along ${dir}: ${Fd.toFixed(1)} kN (design) goes into the existing building along wall ${along.id}; the connection (bolts or screws through the wall plate and the end studs into the existing frame) is designed by the structural engineer.`, 'strength.racking'); continue; }
-    let bolts = 0, room = 0;
-    const A = S.anchors, on = lines.filter((l) => l.dir === dir), braced = on.flatMap((l) => l.braced), R = on.reduce((a, l) => a + l.r, 0);
+    const on = lines.filter((l) => l.dir === dir), braced = on.flatMap((l) => l.braced), R = on.reduce((a, l) => a + l.r, 0);
     // the walls along the wind are seldom placed around its middle (a garage with its doors on one side): the ceiling
     // and the roof as a stiff plate, the force on a wall F r / R + F e r d / Σ r d²
     const c0 = middle(dir), e = Math.abs((dir === 'x' ? Math.max(...ys) + Math.min(...ys) : Math.max(...xs) + Math.min(...xs)) / 2000 - c0);
     const uneven = (l) => 1 + (twist > 0 ? (R * e * Math.abs(l.at - c0)) / twist : 0), worst = on.filter((l) => l.r > 0).reduce((a, l) => (!a || uneven(l) > uneven(a) ? l : a), null), kE = worst ? uneven(worst) : 1;
     // OSB is nailed closer along its edges where the wind asks for it
     if (dry) { if (R > 0 && (Fd * kE) / R > 1 && on.some((l) => rackingSheets(l.wall.layers).some((x) => RK.sheets[x.material]?.s_close))) return true; continue; }
-    for (const { wall, ps } of on) {
-      // the ground storey slides on its anchor bolts, an upper storey on the screws through its bottom plates into the rim
-      if (wall.exterior) bolts += upper ? Math.floor((wall.len - 250) / (h.onFloor.spacing ?? 600)) + 1 : Math.max(2, Math.ceil(wall.len / rules.framing.house.anchor_spacing_mm) + 1);
-      room += Math.floor(ps.reduce((a, c) => a + c.p, 0) / 300);          // at most one bolt per 300 mm of closed wall
-    }
-    // the anchor bolts the racking needs: more than the 1200 c/c of practice when the wind asks for it
-    const perBolt = upper ? A.floor_screw_shear : A.expansion_bolt_shear;
-    const need = Math.ceil(Fd / perBolt);
-    if (!upper && need > bolts && need <= room) {
-      b.item('expansion_bolt', need - bolts, `extra anchor bolts in the bottom plates of the walls along ${dir} (also interior walls), from the racking calculation`);
-      b.message('info', `Anchors: the wind along ${dir} needs ${need} anchor bolts in the walls along ${dir} instead of ${bolts} at ${rules.framing.house.anchor_spacing_mm} c/c; the extra ${need - bolts} are on the shopping list.`, 'strength.anchors');
-      bolts = need;
-    }
+    // each wall slides on its own fasteners: the anchor bolts, or on a timber floor the screws through its bottom plate;
+    // more than the c/c of practice where the share of the wall asks for it, as far as there is closed wall for them
+    const feet = on.map((l) => {
+      const p = plateAnchors(h, l.wall), F = R > 0 ? (Fd * uneven(l) * l.r) / R : 0, room = l.ps.reduce((a, c) => a + Math.floor(c.p / p.min), 0);
+      return { ...p, wall: l.wall, F, own: p.n, n: p.each ? Math.max(p.n, Math.min(room, Math.ceil(F / p.each - 1e-9))) : 0 };
+    });
+    const more = feet.filter((x) => x.each && x.n > x.own), hold = feet.reduce((a, x) => a + x.n * x.each, 0), weak = feet.filter((x) => x.F > 0 && x.each).reduce((a, x) => (!a || x.F / x.n > a.F / a.n ? x : a), null);
+    for (const x of more) b.item(x.item, x.n - x.own, `extra in the bottom plate of wall ${x.wall.id}, from the racking calculation`);
+    if (more.length) b.message('info', `Anchors: the wind along ${dir}${label} needs more fasteners in the bottom plates than at their usual spacing: ${more.map((x) => `wall ${x.wall.id} ${x.n} instead of ${x.own}`).join(', ')}; they are on the shopping list.`, 'strength.anchors');
+    (h.rackU ??= {})[dir] = R > 0 ? (Fd * kE) / R : 1;
     result(b, 'racking', `Racking, wind along ${dir}${label}`, `wind ${Fd.toFixed(1)} kN (design) on ${(face * Hf / 1000 + roofFace).toFixed(1)} m²; sheathed walls along ${dir}`,
       [{ check: 'racking: sheathed wall panels', ref: 'EN 1995-1-1 9.2.4.2, Gyproc', value: r2(Fd), limit: r2(R), u: R > 0 ? Fd / R : 9, unit: 'kN' },
         ...(worst ? [{ check: `racking of wall ${worst.wall.id} with the twist (the bracing walls ${r2(e)} m out of the middle)`, ref: 'EN 1995-1-1 9.2.4.2, stiff ceiling', value: r2((Fd * kE * worst.r) / R), limit: r2(worst.r), u: (Fd * kE) / R, unit: 'kN' }] : []),
-        { check: upper ? 'sliding: screws of the bottom plates into the rim joist' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(bolts * perBolt), u: Fd / (bolts * perBolt), unit: 'kN' }],
+        { check: timberFloor(h) ? 'sliding: screws of the bottom plates into the floor' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(hold), u: Fd / hold, unit: 'kN' },
+        ...(weak ? [{ check: `sliding of wall ${weak.wall.id} on its ${weak.n} fasteners`, ref: 'EN 1995-1-1 8, product data', value: r2(weak.F), limit: r2(weak.n * weak.each), u: weak.F / (weak.n * weak.each), unit: 'kN' }] : []),
+        ...(!upper && h.foundation?.kind === 'crawl' ? [sillAnchors(h, dir, Fd)] : [])],
       `${h.project.heated && h.project.building.sheathing !== 'osb' ? 'choose OSB on the studs (Bracing of the exterior walls), ' : ''}more closed wall along that direction or more anchor bolts – ask the engineer.`, 'strength.racking');
     const over = h.levels?.[1] && !upper ? h.levels[1] : null;
     const pull = holdDown(h, braced, Fd * kE, (wall) => { const u = over && wallAbove(over, wall); return u ? Math.max(0, ...(over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.T)) : 0; });
@@ -265,7 +230,7 @@ function uplift(h, q, gd) {
   const half = project.building.roof.structure === 'ridge_beam' ? Math.max(0, ...h.strips.flatMap((s) => s.eavesShare ?? [(s.c1 - s.c0) / 4])) / 1000 : D / 2;
   const F = Math.max(0, net * half + netO * ov) * sp, per = F > A.truss_anchor_uplift ? 2 : 1;                                 // per anchor
   const wallLine = Math.max(0, net * half + netO * ov - 0.9 * S.dead_loads.wall * h.H / 1000);
-  const perBolt = wallLine * rules.framing.house.anchor_spacing_mm / 1000;
+  const perBolt = wallLine * rules.framing.house.anchor_spacing_mm / 1000, crawl = (h.levels?.[0] ?? h).foundation?.kind === 'crawl', bolt = crawl ? A.chemical_anchor_tension : A.expansion_bolt_tension;
   if (per > 1) {
     for (const x of b.shapes.filter((y) => y.hardware?.id === 'truss_anchor')) {
       const pos = [0, 1, 2].map((k) => x.bottom.reduce((a, p) => a + p[k], 0) / x.bottom.length - 47 * x.n[k]);
@@ -275,6 +240,7 @@ function uplift(h, q, gd) {
   }
   result(b, 'anchor', 'Anchors against roof uplift', `wind uplift ${up.toFixed(2)} kN/m², net ${net.toFixed(2)} kN/m² (design, 0.9 × dead load), ${netO.toFixed(2)} kN/m² on the overhang`,
     [{ check: per > 1 ? 'uplift on two truss/rafter anchors per bearing' : 'uplift on a truss/rafter anchor', ref: 'EN 1991-1-4 7.2.5, product data', value: r2(F), limit: per * A.truss_anchor_uplift, u: F / (per * A.truss_anchor_uplift), unit: 'kN' },
-      { check: 'uplift on an anchor bolt of an eaves wall', ref: 'EN 1991-1-4, product data', value: r2(perBolt), limit: A.expansion_bolt_tension, u: perBolt / A.expansion_bolt_tension, unit: 'kN' }],
+      { check: `uplift on an anchor ${crawl ? 'of the sill' : 'bolt of an eaves wall'}`, ref: 'EN 1991-1-4, product data', value: r2(perBolt), limit: bolt, u: perBolt / bolt, unit: 'kN' }],
     `anchors rated for ${Math.ceil(F)} kN; for the walls closer anchor bolts.`, 'strength.anchor');
+  upliftPath(h, { net, line: Math.max(0, net * half + netO * ov), wallLine });
 }

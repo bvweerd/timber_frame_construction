@@ -1,5 +1,6 @@
 // The parts of an intermediate floor (*mellanbjälklag*) sized by storey.js: rim joists, joists, headers and trimmers of the
 // stairs opening, squash blocks under posts, the floor board, the ceiling below and the insulation.
+import { hanger } from './connections.js';
 import { rectangles } from './slab.js';
 import { subtract } from './layers.js';
 import { norm, grow } from '../../core/geometry.js';
@@ -124,9 +125,9 @@ function floorHeader(h, fl, g, d) {
     for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) b.screw({ pos: F.xy(a, cOf(45 * j + 22.5), z0 + hj / 2), dir: F.xy(dir, 0, 0), through: 90, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer joist – floor header (through the trimmer)' });
   }
   for (let a = a0 + 300; a < a1 - 100; a += 600) b.screw({ pos: F.xy(a, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'floor header – 2 × 45 together' });
-  for (const a of [a0, a1]) b.hardware({ id: 'joist_hanger', pos: F.xy(a, cOf(45), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [110, hj - 20, 2], label: 'joist hanger', note: 'floor header in the trimmer joist' });
+  for (const a of [a0, a1]) hanger(h, { plies: 2, depth: hj, F: 0, H: (d.calc?.hdr.Ph ?? 0) / 1000, duration: h.rules.structure.snow.duration, what: 'floor header in the facade under a dormer', pos: F.xy(a, cOf(45), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [110, hj - 20, 2], note: 'floor header in the trimmer joist' });
   for (const a of positions(fl, g).filter((x) => dormerAt(fl, g, x, side) === d)) {
-    b.hardware({ id: 'joist_hanger', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], label: 'joist hanger', note: 'joist under the dormer in the floor header' });
+    hanger(h, { plies: 1, depth: hj, F: joistEnd(g, g.L), duration: h.rules.structure.imposed.floor.duration, what: 'joist on the floor header under a dormer', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'joist under the dormer in the floor header' });
     for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) placePlate(b, { pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: d.calc?.end.nails ?? HOLD, note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
     b.screw({ pos: F.xy(a + 22.5, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 90, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'floor header – joist (through the header)' });
   }
@@ -179,6 +180,9 @@ function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, s
   }
 }
 
+/** The end reaction (kN, design) of a floor joist over a span (mm). */
+const joistEnd = (g, L) => ((g.joist.load?.uls ?? 0) * L) / 2000;
+
 /** The stairs opening: trimmers along it, headers across it in joist hangers, tail joists to the supports. */
 export function opening(h, fl, st) {
   const { b } = h, { F } = fl, g = st.g, zU = fl.z0, hj = fl.depth, n = g.sup.length - 1;
@@ -196,7 +200,7 @@ export function opening(h, fl, st) {
       // into the trimmers through their side (the hanger carries; the screws hold it in place)
       for (const [a, dir] of [[st.sa0 - st.nt * 45, 1], [st.sa1 + st.nt * 45, -1]]) b.screw({ pos: F.xy(a, c + 45 * j + 22.5, zU + hj / 2), dir: F.xy(dir, 0, 0), through: 45 * st.nt, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer – header (through the trimmer)' });
     }
-    for (const a of [st.sa0, st.sa1]) b.hardware({ id: 'joist_hanger', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], label: 'joist hanger', note: 'header in the trimmer' });
+    for (const a of [st.sa0, st.sa1]) hanger(h, { plies: nOf(i), depth: hj, F: st.header.result?.reaction ?? 0, duration: h.rules.structure.imposed.floor.duration, what: 'header of the stairs opening on the trimmers', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], note: 'header in the trimmer' });
   }
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
   const tails = positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5);
@@ -204,7 +208,7 @@ export function opening(h, fl, st) {
     if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
     if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
     for (const c of [hc[0], hc[1] + 45 * st.nh].filter((x, i) => !wall[i])) {
-      b.hardware({ id: 'joist_hanger', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], label: 'joist hanger', note: 'tail joist in the header' });
+      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header' });
       const dir = c === hc[0] ? 1 : -1;
       b.screw({ pos: F.xy(a + 22.5, c + dir * (45 * st.nh), zU + hj / 2), dir: F.xy(0, -dir, 0), through: 45 * st.nh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
     }

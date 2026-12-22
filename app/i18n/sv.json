@@ -573,7 +573,7 @@
  "eaves ventilation strip with insect mesh between the rafters (red: the air to the ridge)": "takfotsventilation med insektsnät mellan takbjälkarna (rött: luften till nocken)",
  "eaves ventilation strip with insect mesh between the trusses (red: the air into the attic)": "takfotsventilation med insektsnät mellan takstolarna (rött: luften in på vinden)",
  "edge element of EPS (kantelement) {e} mm with a rendered face, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)": "kantelement av EPS {e} mm med putsad yta, kantbalk {w} × {d} i det (produkt; konstruktören bestämmer armeringen)",
- "expansion bolt through the bottom plate, at most {s} c/c (K sheets)": "expanderbult genom syllen, högst {s} c/c (K-ritningar)",
+ "expansion bolt M10 × 120 through the bottom plate, at most {s} c/c (K sheets)": "expanderbult M10 × 120 genom syllen, högst {s} c/c (K-ritningar)",
  "Foot of the wall on the slab (sockel)": "Väggens anslutning mot plattan (sockel)",
  "gable cladding and wind barrier (vindskydd) past the joint, over the edge of the wall below": "gavelpanel och vindskydd förbi skarven, över kanten på väggen under",
  "gable truss with studs c/c 600 on the top plate": "gaveltakstol med reglar c/c 600 på hammarbandet",

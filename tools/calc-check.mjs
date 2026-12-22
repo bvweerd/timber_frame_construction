@@ -13,7 +13,8 @@ import { continuousBeam } from '../app/js/structure/continuous.js';
 import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
-import { holdDown, panels } from '../app/js/generate/house/stability.js';
+import { holdDown } from '../app/js/generate/house/stability.js';
+import { panels } from '../app/js/generate/house/bracing.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
 {

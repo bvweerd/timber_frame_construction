@@ -8,7 +8,7 @@ import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } fr
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
-import { roofStrips, frameOf } from './roofplan.js';
+import { roofStrips, frameOf, trussSpacing } from './roofplan.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
@@ -28,6 +28,7 @@ import { roomChecks, usableBand, dormerFloors } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
 import { dormerFloorCheck } from './dormer.js';
+import { addFixings } from '../fixings.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { ROLE } from '../../core/roles.js';
@@ -97,6 +98,7 @@ export function generateHouse(project, rules0, b) {
   for (const lv of levels) houseUnits(lv);
   electrical(h, axesOf);
   buildSteps(h);
+  addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge });
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
   for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
@@ -261,7 +263,7 @@ function joints(h, axesOf, members) {
         const gyp = -J.ext() - Math.max(...[...tm.framed.keys()].map((l) => l.q));   // finished face − face of the framing
         const zRows = behind.filter((m) => m.role === 'batten').map((m) => (m.z0 + m.z1) / 2);
         const zt = [...new Set(zRows.length ? zRows.filter((z) => z > 200 && z < H - 200) : zs)].slice(0, 4);
-        for (const z of zt) for (const v of zRows.length ? [0] : [-25, 25]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
+        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-25, 25]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
       }
     }
   }
@@ -281,7 +283,7 @@ function buildSteps(h) {
     : tie
     ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns, temporary bracing until the boarding is on; the knee walls after the roof.'
     : rb && B.roof.purlins > 0
-    ? 'Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a shallow notch or a wedge over each purlin, butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.'
+    ? 'Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports (check the bearings, joints over the posts), rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a bevelled wedge over each purlin (no notch), butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.'
     : rb
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters on the wall plate and the beam with rafter hangers or screws as drawn; gable framing.'
     : B.roof.structure === 'site_truss'

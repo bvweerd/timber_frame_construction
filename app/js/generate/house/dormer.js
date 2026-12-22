@@ -9,6 +9,7 @@
 // about both axes 6.1.6, the trimmer pair as a plane frame 6.3.2, the joist pair as tie 6.2.3). Snow on the dormer
 // roof for its own pitch (EN 1991-1-3 5.3.2); drift against the roof behind it is not counted (the engineer checks
 // it). Practice: Svenskt Trä Träguiden (takkupa), AMA Hus.
+import { hanger } from './connections.js';
 import { resolveLayers } from '../../core/buildups.js';
 import { snow, lineLoad } from '../../structure/loads.js';
 import { sizeMember } from '../../structure/members.js';
@@ -134,7 +135,7 @@ export function prepareDormers(h, R, push) {
     push(b, `Dormer ${d.id}: short rafters (on the upper header) and the rafters opposite`, `45 × ${info.rafter.depth} C24, ${nS} pairs without a collar, thrust ${pair.H.toFixed(1)} kN on the header`, pair.checks.map(round), 'a deeper rafter or a closer spacing – ask the engineer');
     push(b, `Dormer ${d.id}: upper header (växel)`, `${hdr.n} × 45 × ${hdr.depth} C24, ${Math.round(hdr.L)} mm between the trimmers, in joist hangers`, hdr.checks.map(round), 'a glulam header – ask the engineer');
     push(b, `Dormer ${d.id}: trimmer pairs (2 × 45 × ${info.rafter.depth}) and their joists`, `the header on them ${(hdr.P / 1000).toFixed(1)} kN down, ${(hdr.Ph / 1000).toFixed(1)} kN out; thrust ${tr.H.toFixed(1)} kN`, tr.checks.map(round), 'a third ply or a deeper rafter – ask the engineer');
-    d.calc = { hD, spD, n, G, hdr, tr, pair, nS, sD, ...tr.plates };
+    d.calc = { hD, spD, n, G, hdr, tr, pair, nS, sD, drR: dr.result?.reaction ?? 0, ...tr.plates };
   }
 }
 
@@ -293,10 +294,10 @@ export function trimmerPly(h, a) {
 
 /** A short rafter from the inner face of the upper header to the ridge, in a joist hanger, a screw through the header. */
 export function shortRafter(h, R, geo, d, a) {
-  const { b } = h, A = R.A, { zU, cm } = geo, G = d.calc.G, hr = R.tieInfo.rafter.depth, sd = d.sd, nh = d.calc.hdr.n, xs = G.xh0 + 45 * nh, c = G.cOf(xs);
+  const A = R.A, { zU, cm } = geo, G = d.calc.G, hr = R.tieInfo.rafter.depth, sd = d.sd, nh = d.calc.hdr.n, xs = G.xh0 + 45 * nh, c = G.cOf(xs);
   const up = (x) => zU(x) + hr / R.ca;
   A.part('Short rafter (dormer)', `45x${hr}`, [[a, c, zU(c)], [a, cm, zU(cm)], [a, cm, up(cm)], [a, c, up(c)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { groups: ['structural'], role: ROLE.shortRafter, origin: 'rule:roof.dormer', element: `roof/dormer/${d.id}/short/${Math.round(a)}`, length: Math.abs(cm - c) / R.ca, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `in a joist hanger on the upper header of dormer ${d.id}, plumb cuts at both ends` });
-  b.hardware({ id: 'joist_hanger', pos: A.p(a + 22.5, c, zU(c) + hr / R.ca / 2), n: A.d(0, sd, 0), axis: A.d(1, 0, 0), size: [65, hr - 20, 2], label: 'joist hanger', note: `short rafter on the upper header of dormer ${d.id}` });
+  hanger(h, { plies: 1, depth: hr, F: d.calc.pair.V, duration: h.rules.structure.snow.duration, what: 'short rafter on the upper header of a dormer', pos: A.p(a + 22.5, c, zU(c) + hr / R.ca / 2), n: A.d(0, sd, 0), axis: A.d(1, 0, 0), size: [65, hr - 20, 2], note: `short rafter on the upper header of dormer ${d.id}` });
   A.screw([a + 22.5, G.cOf(G.xh0), Math.max(G.zTop - hr / 2, zU(G.cOf(xs + 110)) + 30)], [0, -sd, 0], { through: 45 * nh, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – short rafter (through the header)' });
 }
 
@@ -316,7 +317,7 @@ export function buildDormer(h, R, geo, d) {
     for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) A.screw([a, x(G.xh0 + 45 * j + 22.5), zt - dh / 2], [dir, 0, 0], { through: 90, receive: 300, penetration: 50, type: 'structural_screw_8', label: 'trimmer – upper header (through the trimmer)' });
   }
   for (let a = a0 + 300; a < a1 - 100; a += 600) A.screw([a, x(G.xh0), zt - dh / 2], [0, -sd, 0], { through: 45, receive: 45 * (C.hdr.n - 1), penetration: 35, type: 'structural_screw_5', label: 'upper header – plies together' });
-  for (const a of [a0, a1]) b.hardware({ id: 'joist_hanger', pos: A.p(a, x(G.xh0 + 22.5 * C.hdr.n), zt - dh / 2), n: A.d(a === a0 ? 1 : -1, 0, 0), axis: A.d(0, 1, 0), size: [45 * C.hdr.n + 20, dh - 20, 2], label: 'joist hanger', note: `upper header of dormer ${d.id} in the trimmer` });
+  for (const a of [a0, a1]) hanger(h, { plies: C.hdr.n, depth: dh, F: C.hdr.P / 1000, H: C.hdr.Ph / 1000, duration: rules.structure.snow.duration, what: 'upper header of a dormer on the trimmers', pos: A.p(a, x(G.xh0 + 22.5 * C.hdr.n), zt - dh / 2), n: A.d(a === a0 ? 1 : -1, 0, 0), axis: A.d(0, 1, 0), size: [45 * C.hdr.n + 20, dh - 20, 2], note: `upper header of dormer ${d.id} in the trimmer` });
   // the trimmer plies bolted together along their length (both sides of the roof)
   for (const ac of [d.aL, d.aR]) for (const side of [-1, 1]) {
     const s = geo.s, cE = side < 0 ? s.c0 : s.c1, zAt = (c) => geo.zU(c) + hr / R.ca / 2;
@@ -330,7 +331,7 @@ export function buildDormer(h, R, geo, d) {
     A.part('Dormer rafter', `45x${hD}`, poly, [1, 0, 0], axis, { ...STRUCT, role: ROLE.dormerRafter, element: `roof/dormer/${d.id}/rafter/${k}`, length: (G.xh0 + ov) / G.cD, angleA: 90 - d.pitch, angleB: edge ? 90 - (R.pitch - d.pitch) : 90 - d.pitch, note: edge ? `on the cheek studs, its end cut along the top of the trimmer` : `notched over the top plate of the front wall, in a joist hanger on the upper header` });
     if (!edge) {
       A.screw([a + 22.5, x(30), zd(30) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 50, type: 'structural_screw_8', label: 'dormer rafter – top plate of the front wall' });
-      b.hardware({ id: 'joist_hanger', pos: A.p(a + 22.5, x(G.xh0), zt - G.hd / 2), n: A.d(0, -sd, 0), axis: A.d(1, 0, 0), size: [65, hD - 20, 2], label: 'joist hanger', note: `dormer rafter on the upper header of dormer ${d.id}` });
+      hanger(h, { plies: 1, depth: hD, F: C.drR, duration: rules.structure.snow.duration, what: 'dormer rafter on the upper header', pos: A.p(a + 22.5, x(G.xh0), zt - G.hd / 2), n: A.d(0, -sd, 0), axis: A.d(1, 0, 0), size: [65, hD - 20, 2], note: `dormer rafter on the upper header of dormer ${d.id}` });
       A.screw([a + 22.5, x(G.xh0 + 45 * C.hdr.n), zt - G.hd / 2], [0, sd, 0], { through: 45 * C.hdr.n, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – dormer rafter (through the header)' });
     }
   }

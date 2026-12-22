@@ -138,7 +138,7 @@ function foot(model, t) {
       { at: [o - 45, 120], to: [o - 250, 330], text: t('cladding on battens 28 × 70, open at the bottom behind an insect mesh: the ventilated cavity') },
       { at: [o - 5, 60], to: [o - 330, 200], text: t('wind barrier down over the edge of the bottom plate') },
       { at: [o + td * 0.77, 3], to: [o + 470, 110], text: t('sill seal (syllisolering, green) under the bottom plate') },
-      { at: [o + td / 2, 50], to: [o + 480, 230], text: tv('expansion bolt through the bottom plate, at most {s} c/c (K sheets)', { s: 1200 }) },
+      { at: [o + td / 2, 50], to: [o + 480, 230], text: tv('expansion bolt M10 × 120 through the bottom plate, at most {s} c/c (K sheets)', { s: 1200 }) },
       ...(vb == null ? [] : [{ at: [vb, 260], to: [Math.max(vb, inn) + 150, 400], text: t('vapour barrier (ångspärr, blue) folded in and sealed to the slab') }]),
       { at: [o - edge / 2, -200], to: [o - 330, -260 < zg - 60 ? -260 : zg - 90], text: tv('edge element of EPS (kantelement) {e} mm with a rendered face, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)', { e: edge, w: ew, d: ed }) },
       { at: [o + 650, -55], to: [o + 800, 120], text: t('concrete slab 100 with mesh, floor finish on it') },

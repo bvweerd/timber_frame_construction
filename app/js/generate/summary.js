@@ -1,6 +1,7 @@
 // Windows and doors as bought units, checks of the building type, strength (simple), info, dimensions and steps.
 // The joinery itself (Buildplans kozijn.js) is not ported yet: phase 1 buys ready-made units. docs/plan.md §11.
 import { ROLE } from '../core/roles.js';
+import { frameScrews } from './fixings.js';
 import { checkType, siteClimate } from './common.js';
 
 /** Windows and doors: a unit per opening, drawn as a panel in the rough opening. @param {any} c */
@@ -11,6 +12,7 @@ export function units(c) {
     const P = (u, z) => A[wall].p(u, 30, zF + z);
     b.shape({ name: door ? `Door ${o.id}` : `Window ${o.id}`, role: door ? ROLE.door : ROLE.window, poly: [P(o.u0 + inset, o.z0 + (door ? 0 : inset)), P(o.u1 - inset, o.z0 + (door ? 0 : inset)), P(o.u1 - inset, o.z1 - inset), P(o.u0 + inset, o.z1 - inset)], n: A[wall].d(0, 1, 0), axis: A[wall].d(1, 0, 0), t: door ? 45 : 40, colour: door ? '#6b4a2e' : '#9cc3d8', kg: door ? 35 : 15 });
     b.item(door ? 'door_outbuilding' : 'window_outbuilding', 1, `${wall} wall`);
+    b.item('frame_screw', frameScrews(c.rules.framing.fixings.units, o.u1 - o.u0 - 20, o.z1 - o.z0 - 20), 'windows and doors');
   }
 }
 

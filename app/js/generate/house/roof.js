@@ -7,7 +7,7 @@
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
 import { stud } from '../../structure/timber.js';
-import { result } from './stability.js';
+import { result } from './bracing.js';
 import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
@@ -245,6 +245,7 @@ function rafterRoof(h, R, g, info, members) {
   const winsAt = [0, 1].map((e) => (s.ends[e] ? [] : gableWindows(h, R, g, e)));
   // the ridge beam and the purlins (åsar) on their posts: each beam under the lower edge of the rafters over it
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
+  s.beamLines = info.lines.map(({ kind, width, sup }) => ({ kind, width, sup }));   // for the wind uplift (connections.js)
   /** @type {{ p: any, L: number }[]} */ const tall = [];
   for (const l of info.lines) {
     const ridge = l.kind === 'ridge', c = l.c, lw = l.beam.width, ld = l.beam.depth, zt = ridge ? zb : Math.min(zU(c - lw / 2), zU(c + lw / 2));
@@ -270,6 +271,7 @@ function rafterRoof(h, R, g, info, members) {
         A.screw([p.a0 + p.pw / 2, c + dc, zt - ld - 40], [0, 0, 1], { through: 40, receive: ld, penetration: 100, type: 'structural_screw_8', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what} (toe screws + angle brackets)` });
       }
       for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what}` });
+      for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zf), nA: A.d(0, sd, 0), nB: [0, 0, 1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'}` });
     }
   }
   postCheck(h, s, tall);
@@ -278,7 +280,7 @@ function rafterRoof(h, R, g, info, members) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca;
     // the rafter from the eaves to the ridge, in pieces with a butt joint over a purlin when it is longer than the stock
     const cuts = [ce, ...(info.joints?.[sd] ?? []).map((d) => (sd < 0 ? s.c0 + d : s.c1 - d)), cm];
-    const hak = purlins.length ? '; over each purlin a shallow notch (hak, ≤ 1/4 of the depth) or a wedge for a full bearing' : '';
+    const hak = purlins.length ? '; over each purlin a bevelled wedge for a full bearing, no notch (hak): the calculation counts the full depth' : '';
     cuts.slice(1).forEach((c1, k) => {
       const c0 = cuts[k], first = k === 0, last = k === cuts.length - 2;
       A.part('Rafter', `45x${hr}`, [[a, c0, lo(c0)], [a, c1, lo(c1)], [a, c1, up(c1)], [a, c0, up(c0)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` });

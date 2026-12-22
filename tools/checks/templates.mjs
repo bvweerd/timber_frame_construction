@@ -1,7 +1,7 @@
 // Every template right without adjustments: no error and no warning (PENDING findings aside), also under heavy
 // snow on the ridge-beam roofs and for the reference house in every heated exterior build-up.
 import { cat, rules, project, run, pending, snowCases } from './shared.mjs';
-import { rackingSheets } from '../../app/js/generate/house/stability.js';
+import { rackingSheets } from '../../app/js/generate/house/bracing.js';
 
 export const checks = [
   ['every template: no error, no warning', (fail, ctx) => {

@@ -51,6 +51,14 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R24 | B | Rafter pairs on the floor joists: no wind barrier or cladding over the floor zone at the eaves | `eavescladding.js`: up to the rafters |
 | R25 | B | Crawl space: rim joist and sill stood outside the cladding and the wind barrier | both run down over the sill, 20 mm past it |
 | R26 | C | Detail drawings: a vapour barrier in an unheated garage, no seat or joist end behind the cut, references to the wrong sheet, "truss" for a rafter, the header drawn at its nominal size, the EPS under the edge not named | corrected; checked in `tools/checks/details.mjs` |
+| R27 | A | The anchor bolt through the 45 bottom plate was M10 × 80: some 25 mm left in the concrete | M10 × 120, clamps up to 50 mm |
+| R28 | A | Crawl space: sliding was calculated with anchor bolts in concrete; there are screws into the timber floor and anchors in a lightweight block wall | both links checked with their own values (1.5 kN per sill anchor, assumed), more sill anchors where the wind asks for them |
+| R29 | B | Interior walls: no fasteners for their bottom plates, though they brace the house | bracing walls bolted (slab) or screwed (timber floor) and each wall checked for its own share of the wind; other walls hammer plugs |
+| R30 | B | Joist hangers not checked; one size for everything. The upper header of a dormer with its sideways thrust: 111 % | hangers by plies and depth against product data, down and sideways together; 3 × 45 in a 140 hanger |
+| R31 | B | Raked interior walls: one screw in a joint with a low wall | two in every batten where there are fewer than three battens |
+| R32 | B | Wind uplift stopped at the rafter anchor; the posts of ridge beam and purlins had brackets at the top only | checked down to the foundation (edge nails with the racking, plate screws, brackets); brackets at the foot too |
+| R33 | B | Nails and screws of cladding, råspont, battens, chipboard, ceilings, tiles, membranes, brackets, windows and doors not on the shopping list | `rules/framing.yaml` `fixings` by Svenskt Trä's nail table; a check asks an entry for every material and item |
+| R34 | C | A notch (*hak*) of up to 1/4 over a purlin was allowed in the notes; the rafter was calculated with its full depth | a bevelled wedge, no notch |
 
 ## Construction drawings
 
@@ -68,5 +76,5 @@ wall height in the racking wind, k_cr 0.67, wind and snow both counted on the st
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants): snow drift against a higher roof, lateral torsional buckling of deep
-headers, splitting at the bolts of collar ties, the capacity of joist hangers, uplift of ridge posts, headers under wind across them,
+headers, splitting at the bolts of collar ties, headers under wind across them,
 the ground itself, the reinforcement of the slab edge.

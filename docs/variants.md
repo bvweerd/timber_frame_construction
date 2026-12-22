@@ -212,8 +212,8 @@ relieve the ridge beam – at the price of more posts.
 - **Calculation.** The rafter is a continuous beam over the purlins (three-moment equation, EN 1995-1-1 6.1.5–6.1.7);
   its reactions load the walls, purlins and ridge beam. A purlin spans from post to post, joints over the posts; lower
   than 2.0 m above the floor is a warning.
-- **Building it.** A long rafter gets a butt joint over a purlin and is calculated as such; a notch or wedge gives full
-  bearing. K-01 names the purlins with spans and posts.
+- **Building it.** A long rafter gets a butt joint over a purlin and is calculated as such; a bevelled wedge gives full
+  bearing (no notch: the calculation counts the full depth). K-01 names the purlins with spans and posts.
 - **Limits.** A rectangular strip; no column or floor beam under a post; no purlins of solid timber.
 
 ## Bungalow with a storage loft, Torsby

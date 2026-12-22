@@ -79,8 +79,6 @@ export function otherLayers(h, w, A, opens, framed) {
     const rs = subtract(rect, holes);
     const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : l.bracing || l.material === 'osb' ? ['OSB sheathing', ROLE.bracingSheet] : ['Wind barrier', ROLE.windBarrier], membrane: ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
     b.quantity(id, area(rs, w), `wall ${w.id}`);
-    const per = l.kind === 'sheet' ? h.rules.structure.racking.fasteners_per_m2[l.material] : 0;
-    if (per) b.item(l.material === 'osb' ? 'osb_nail' : 'gypsum_screw', Math.ceil(per * area(rs, w)), `sheets of wall ${w.id}`);
     if (l.kind === 'membrane') {
       const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;
       b.quantity('vapour_barrier_tape', tape, 'laps, openings, connections to slab and ceiling');

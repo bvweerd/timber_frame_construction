@@ -1,0 +1,44 @@
+// Everything on the shopping list is fixed: each material and item of the catalogue has its fasteners or a reason why it
+// needs none (rules/framing.yaml, fixings), and the connections that are calculated show up with their result.
+import { cat, rules, project, run } from './shared.mjs';
+import { entryOf, frameScrews } from '../../app/js/generate/fixings.js';
+
+const F = rules.framing.fixings, model = (/** @type {any} */ p) => run(p, cat, rules).model;
+const count = (/** @type {any} */ m, /** @type {string} */ id) => m.items.filter((/** @type {any} */ x) => x.id === id).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.count, 0);
+
+export const checks = [
+  ['every material and item of the catalogue has its fasteners, or a reason for none', (fail) => {
+    for (const id of Object.keys(cat.materials.materials)) { const e = entryOf(F.materials, id); if (!e || (!e.none && !(cat.item(e.item) && (e.per > 0 || e.per_support > 0)))) fail(`material ${id}: no fasteners and no reason`); }
+    for (const id of Object.keys(cat.fasteners.items)) if (!F.items.fasteners.includes(id)) { const e = entryOf(F.items, id); if (!e || (!e.none && !(cat.item(e.item) && e.per > 0))) fail(`item ${id}: no fasteners and no reason`); }
+    for (const id of F.items.fasteners) if (!cat.item(id)) fail(`${id} is not in the catalogue`);
+  }],
+  ['nails, screws and staples of boards, battens, sheets, windows and doors on the list', (fail) => {
+    const m = model(project.referenceHouse());
+    for (const id of ['wire_nail_75', 'panel_nail', 'gypsum_screw', 'staple', 'tile_screw', 'frame_screw', 'roofing_nails', 'expansion_bolt_120']) if (!count(m, id)) fail(`reference house: no ${id}`);
+    const q = m.quantities.get('cladding_panel_22x120').amount, n = count(m, 'panel_nail');
+    if (n < 35 * q || n > 35 * q * 1.3) fail(`reference house: ${n} cladding nails for ${q.toFixed(0)} m²`);
+    // by hand: 1180 high, 880 between the outer screws → 3 a side; 580 → 2 a side; 2080 → 4 a side and 4 in the head of 2380
+    for (const [w, h, x] of [[1180, 1180, 6], [580, 580, 4], [2380, 2080, 12]]) if (frameScrews(F.units, w, h) !== x) fail(`${w} × ${h}: ${frameScrews(F.units, w, h)} frame screws, by hand ${x}`);
+    // the anchor through a 45 plate has at least 50 in the concrete
+    if (count(m, 'expansion_bolt')) fail('reference house: a short expansion anchor in a bottom plate');
+    if (count(model(project.gardenShed()), 'frame_screw') < 4) fail('garden shed: no frame screws');
+  }],
+  ['walls that join are held by at least two screws', (fail) => {
+    for (const k of ['twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'annex']) {
+      /** @type {Record<string, number>} */ const n = {};
+      for (const f of model(project[k]()).fixings) if (/wall \S+ – wall/.test(f.label)) n[f.label] = (n[f.label] ?? 0) + 1;
+      for (const [l, x] of Object.entries(n)) if (x < 2) fail(`${k}: ${l} with ${x} screw`);
+    }
+  }],
+  ['hangers, sills and wind uplift are calculated', (fail) => {
+    const by = (/** @type {any} */ m, /** @type {RegExp} */ re) => m.strength.filter((/** @type {any} */ x) => re.test(x.member));
+    for (const k of ['twoStorey', 'storeyAndHalfTie']) { const m = model(project[k]()), r = by(m, /^Joist hangers/)[0]; if (!r?.ok) fail(`${k}: the joist hangers are not checked, or fail`); }
+    const c = model(project.crawlHouse()), sill = by(c, /^Racking/).flatMap((/** @type {any} */ x) => x.checks).filter((/** @type {any} */ x) => /sill anchors/.test(x.check));
+    if (sill.length !== 2 || sill.some((/** @type {any} */ x) => x.u > 1)) fail('crawl space: the sill anchors are not checked in both directions, or fail');
+    if (!count(c, 'plate_screw')) fail('crawl space: no screws in the bottom plates of the interior walls');
+    // a light roof on a windy site: the uplift goes all the way down, also through the posts of a ridge beam
+    const p = project.storeyAndHalf(); p.building.roof.covering = 'sheet_metal'; Object.assign(p.site, { windSpeed: 26, terrain: 'I' });
+    const u = by(model(p), /^Wind uplift/)[0];
+    if (!u || !u.checks.some((/** @type {any} */ x) => /brackets of a post/.test(x.check) && x.value > 0)) fail('light roof, much wind: no uplift on the posts of the ridge beam');
+  }],
+];

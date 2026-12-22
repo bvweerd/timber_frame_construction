@@ -1,7 +1,7 @@
 // The floor format and the electrical plans of home_electrical_plans (import/electrical.js, generate/house/electrical.js).
 import { cat, rules, project, run, rng } from './shared.mjs';
 import { randomHouse } from '../../app/js/import/generate.js';
-import { rackingSheets } from '../../app/js/generate/house/stability.js';
+import { rackingSheets } from '../../app/js/generate/house/bracing.js';
 import { toFloor, fromFloor, fromProject, toElectricalProject } from '../../app/js/import/electrical.js';
 import fs from 'node:fs';
 export const checks = [

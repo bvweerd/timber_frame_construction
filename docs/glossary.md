@@ -37,6 +37,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | post bracket | stolpsko | paalhouder |
 | rafter seat | upplagsklots | oplegklos |
 | joist hanger | balkskor | balkdrager |
+| frame screw | karmskruv | kozijnschroef |
+| cladding nail | panelspik | gevelbekledingsnagel |
+| hammer-in plug | spikplugg | slagplug |
 | stair, straight flight | trappa, rak trappa | trap, rechte steektrap |
 | stringer (of a stair) | vangstycke | trapboom |
 | cut stringer / stud wall under a stair | sågat vangstycke / trappvägg | opgezaagde trapboom / trapwand |

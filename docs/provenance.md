@@ -42,3 +42,6 @@ approach (project JSON with `origin`/`pinned`, rules as YAML, layer tool, vendor
 lines with a thickness in metres (y down), this app keeps the outside of the framing in mm (y up).
 
 When a ported module changes in Buildplans, port the change here and update this table.
+
+Deliberate difference (2026-12-22): the shopping list of the shed also has the anchor nails of its angle brackets and the
+frame screws of its windows and doors (`generate/fixings.js`); its framing is unchanged.

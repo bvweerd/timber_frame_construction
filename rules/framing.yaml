@@ -369,3 +369,83 @@ cladding:
   screw_spacing_mm: 400
   source: "practice (Buildplans tuinhuis)"
   verify: true
+
+# What fixes the parts that are counted by area or length and not drawn screw by screw (generate/fixings.js): every
+# material and item of the catalogue has an entry here, either its fasteners or the reason why it needs none
+# (tools/checks/fixings.mjs). per: pieces per unit of the material (m², m or piece); per_support: pieces per crossing with
+# a rafter or truss, over boards of cover_mm. waste: pieces lost.
+fixings:
+  waste: 0.1
+  materials:
+    gypsum_13:             {item: gypsum_screw, per: 15}      # as rules/structure.yaml racking.fasteners_per_m2
+    wind_barrier_gypsum_9: {item: gypsum_screw, per: 15}
+    osb_12:                {item: osb_nail, per: 20}
+    floor_chipboard_22:    {item: floor_screw, per: 25}       # c/c 150 at the joints, 300 in the field
+    cladding_panel_22x120: {item: panel_nail, per: 35}
+    batten_28x70:          {item: wire_nail_75, per: 3.4}     # 2 at every support c/c 600
+    roof_boarding_23:      {item: wire_nail_75, per_support: 2, cover_mm: 87}   # råspont 95: two in every crossing
+    counter_batten_25:     {item: wire_nail_75, per: 4}       # c/c 250; 75 long (the table has 40) to reach the rafter
+    tile_batten_38:        {item: wire_nail_75, per: 2}       # one in every counter batten c/c 600, two at the joints
+    fascia_board:          {item: wire_nail_75, per: 8}
+    ridge_tile:            {item: tile_screw, per: 3}
+    ridge_cap:             {item: sheet_screw, per: 4}
+    abutment_flashing:     {item: sheet_screw, per: 4}
+    eaves_vent:            {item: panel_nail, per: 3}
+    vapour_barrier_pe:     {item: staple, per: 10}
+    wind_deflector:        {item: staple, per: 8}
+    concrete_tile:         {none: "the tiles along the edges, counted by the edges (tiles below)"}
+    roof_sheet:            {none: "sold with its screws"}
+    plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
+    wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
+    gable_framing:         {none: "an allowance that includes its fixings"}
+    vapour_barrier_tape:   {none: "tape"}
+    concrete_c25:          {none: "cast"}
+    reinforcement_mesh:    {none: "on spacers, tied"}
+    eps_s100_100:          {none: "lies loose"}
+    eps_s200_100:          {none: "lies loose"}
+    eps_s300_100:          {none: "lies loose"}
+    edge_element:          {none: "stands on the ground, glued and strutted by its maker's instructions"}
+    lightweight_block_290: {none: "laid in mortar"}
+    radon_membrane:        {none: "lies loose, taped"}
+    sill_seal:             {none: "clamped under the plate"}
+    loose_fill_wool:       {none: "blown in"}
+    mineral_wool_*:        {none: "clamped between the studs"}
+  items:
+    angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
+    pier_bracket:          {item: anchor_nail_40, per: 8}
+    roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²
+    gutter_hook_*:         {item: panel_nail, per: 3}
+    gutter_*:              {none: "hangs in the gutter brackets"}
+    downpipe_clip_*:       {none: "its own wedge or screw"}
+    downpipe_*:            {none: "held by the pipe clips"}
+    roof_ladder_*:         {none: "a kit with its fixings"}
+    snow_guard_*:          {none: "a kit with its fixings"}
+    ladder_guard:          {none: "a kit with its fixings"}
+    shingles:              {none: "roofing nails, counted with the roof"}
+    drip_edge:             {none: "roofing nails, counted with the roof"}
+    nail_plate_300:        {none: "anchor nails, counted per joint by calculation"}
+    nail_plate:            {none: "sold with anchor nails"}
+    truss_anchor:          {none: "sold with anchor nails"}
+    joist_hanger*:         {none: "sold with anchor nails"}
+    tension_strap:         {none: "sold with anchor nails"}
+    hold_down:             {none: "sold with its screws and anchor"}
+    bearing_plate:         {none: "between beam and post, held by their brackets"}
+    concrete_pier:         {none: "cast"}
+    foundation_vent:       {none: "set in mortar"}
+    stair_straight:        {none: "brackets, counted with the stair"}
+    railing_indoor:        {none: "sold with its fixings"}
+    stair_handrail:        {none: "sold with its brackets"}
+    loft_ladder:           {none: "sold with its fixings"}
+    wood_glue_pu:          {none: "glue"}
+    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, panel_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+  # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
+  # site the maker asks for more
+  tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
+  # windows and doors: frame screws in both sides, the outer ones from_corner_mm from the corner, at most spacing_mm
+  # apart, at least two; also along the head of a wide unit. The instructions of the maker come first
+  units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors"}}
+  # interior walls: a wall that braces the house is bolted like the outer walls; another one gets hammer plugs in the
+  # slab or screws in the timber floor
+  interior_plate: {spacing_mm: 600, slab: hammer_plug, floor: plate_screw}
+  source: "Svenskt Trä, Lathunden 2021 (Spikåtgång, p. 88–92); Benders branschstandard tak (tiles); Essve and Ahlsell (frame screws: at least 2 per side, more in larger units); spacing of the frame screws, plugs and brackets is practice; read 2026-12-22"
+  verify: true

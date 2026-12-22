@@ -267,6 +267,7 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
   b.quantity(`mineral_wool_${t1}`, A * 0.93, `between the joists 45 × ${hj}`);
   if (t2) b.quantity(`mineral_wool_${t2}`, A * 0.93, `second layer between the joists 45 × ${hj}`);
   b.quantity('wind_barrier_board_12', A, 'under the joists, held by battens');
+  b.quantity('batten_28x70', A / 0.6, 'under the joists, hold the wind barrier board and the wool');
   b.quantity('radon_membrane', A, 'moisture barrier on the ground of the crawl space');
   b.quantity('eps_s100_100', A * (C.ground_eps_mm / 100), 'on the moisture barrier on the ground');
   void F;
