@@ -81,8 +81,8 @@
   "fixings": 838,
   "items": 2611,
   "units": 37346,
-  "materials": 65631,
-  "total": 112511
+  "materials": 66101,
+  "total": 112981
  },
  "weight": 8173,
  "geometry": {
@@ -101,7 +101,7 @@
   "shape: Concrete slab": "1 3fedd78a9d05",
   "shape: EPS under the slab": "1 0a5d508845af",
   "shape: Fascia": "2 44c47821f98e",
-  "shape: Gable cladding": "4 aaa34ccd3081",
+  "shape: Gable cladding": "4 260536476f7a",
   "shape: Gable truss stud": "10 6fc080eba6e2",
   "shape: Roof boarding (råspont)": "2 767f3238a6c9",
   "shape: Roof covering: sheet metal": "2 b99e5a82ec13",

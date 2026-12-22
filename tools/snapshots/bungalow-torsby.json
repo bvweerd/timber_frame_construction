@@ -258,8 +258,8 @@
   "fixings": 9293,
   "items": 21022,
   "units": 205248,
-  "materials": 313293,
-  "total": 647932
+  "materials": 323955,
+  "total": 658594
  },
  "weight": 45095,
  "geometry": {
@@ -286,7 +286,7 @@
   "shape: Concrete slab": "1 1d712b95bee9",
   "shape: EPS under the slab": "1 e785e9860be3",
   "shape: Fascia": "2 9feccdba18f5",
-  "shape: Gable cladding": "4 d3d5a597f934",
+  "shape: Gable cladding": "4 92bc2f65adb0",
   "shape: Hatch well (sarg), OSB": "4 ee5d29e09b8d",
   "shape: Heel cladding (raised heel)": "2 c7af285d3fbb",
   "shape: Insulation 195": "35 a8581ab713c1",
@@ -294,13 +294,15 @@
   "shape: Insulation 95": "35 9cf21cacc831",
   "shape: Loft floor: floor chipboard 22": "1 d4f33b1f8ae5",
   "shape: Loft ladder hatch": "1 0288da9314af",
-  "shape: Loose-fill insulation 600": "1 32b7ba8f0325",
+  "shape: Loose-fill insulation 600": "1 8f56f1d2d8ea",
   "shape: Plasterboard": "178 898e86bec6b5",
   "shape: Roof boarding (råspont)": "2 0faecc712c0c",
   "shape: Roof covering: concrete tiles": "2 2428eec34bae",
   "shape: Truss gusset (plywood)": "308 d7a68bfa025a",
   "shape: Vapour barrier": "35 d70716b67422",
   "shape: Wind barrier": "82 e850e8043317",
+  "shape: Wind deflector (vindavledare)": "2 c70bebc080ce",
+  "shape: Wind deflector (vindavledare), folded down": "2 2b5a0ad90d1b",
   "shape: angle bracket 70": "8 c6d061083577",
   "shape: nail plate": "54 769a76943471",
   "shape: truss anchor": "46 19a8510a2387"
