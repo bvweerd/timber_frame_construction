@@ -18,7 +18,7 @@
     "gallery": "node tools/gallery.mjs"
   },
   "devDependencies": {
-    "js-yaml": "4.1.0",
+    "js-yaml": "4.3.2",
     "typescript": "7.0.2"
   },
   "license": "UNLICENSED"
