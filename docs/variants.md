@@ -326,12 +326,15 @@ loft ladder; the house is one storey. The generators offer two ways to use the r
 trusses. The first makes the roof space a heated storey – it counts in Atemp, needs a stair (BBR 8:232) instead of a
 loft ladder, and puts the insulation in the slope, where a passive-house level needs far deeper rafters than the
 45 × 220 the tie roof uses. The second keeps the passive-house logic simple: the thick insulation lies flat on the
-ceiling (600 mm of loose-fill is cheap there), the attic above stays cold and ventilated. So the template uses factory
-W trusses with a new **storage loft** (`roof.loft`, `generate/house/loft.js`):
+ceiling (600 mm of loose-fill is cheap there), the attic above stays cold and ventilated. The owner builds the house:
+so the template uses **site-built W trusses** (`site_truss`, c/c 600, plywood gussets, ring-shank nails – no factory
+trusses) with a **raised heel** of 450 mm (the full 600 mm of loose-fill reaches over the inside of the eaves wall)
+and a new **storage loft** (`roof.loft`, `generate/house/loft.js`); factory trusses work too (Roof → structure):
 
 - **Where.** A W truss leaves one open space: the triangle between its two inner webs, which stand on the third points
   of the bottom chord and meet at the ridge. The floor goes there, between the webs with `web_clear_mm` (60) to spare
-  at the height of the joists, over `bays` (4) whole truss bays beside the hatch – the joists in one stock length.
+  at the height of the joists, over `bays` (4) whole bays of factory trusses, or as many bays of site-built trusses c/c 600 for the same length (8),
+  beside the hatch – the joists in one stock length.
   At 35° and 8.8 m span that is 4.8 × 2.3 m (11.1 m²) with 2.47 m free height under the ridge (Boverket's 0.6 m for an
   attic one can use is met by far). A steeper roof gives more; the 27° of the reference house gives 1.6 m.
 - **Building it.** Risers (*påbyggnad*) 45 × 95…220 on edge on the bottom chord of each truss under the floor, the
@@ -345,15 +348,22 @@ W trusses with a new **storage loft** (`roof.loft`, `generate/house/loft.js`):
   hatch (angle brackets in the inner corners), a trimmer beside it, a hatch well (*sarg*) of OSB around it up to the
   top of the insulation so the loose-fill stays back; the vapour barrier taped to the hatch frame. A hatch on a wall
   below, or on a truss (it is drawn in the next bay), gives a warning.
-- **The truss maker** designs the bottom chords for the floor: the truss order says which trusses carry it, where,
-  and with which loads; the hatch bay is named too. A loft under rafters (the roof space is the heated room), over
-  site-built trusses (their gussets are sized without the floor) or on a plan with more than one roof strip is an
-  error for now.
+- **Site-built trusses carry the loft in their design** (`sitetruss.js`): the floor's weight and the imposed load of
+  a storage loft (per truss over the floor width) on the middle panel of the bottom chord, as node loads at the third
+  points and as bending of that panel (the risers as a load of their length in its middle); a case "storage loft
+  leading" (snow with ψ0) beside the snow cases (the loft with ψ0 = 0.7); the deflection with the loft's creep. A
+  truss is never cut for the hatch: with trusses c/c 600 (555 mm clear) the bay of the hatch is widened to 700 c/c by
+  moving the two trusses beside it apart, and every truss is designed for the widest tributary width. In Torsby
+  (sk 3.5, raised heel 450) chords 45 × 170, webs 45 × 95; the bearing of the heel post on the bottom chord governs
+  (93 %). A structural engineer checks site-built trusses before they are built (a warning says so).
+- **Over factory trusses** the truss maker designs the bottom chords for the floor: the truss order says which
+  trusses carry it, where, and with which loads; the hatch bay is named too. A loft under rafters (the roof space is
+  the heated room) or on a plan with more than one roof strip is an error for now.
 - **Energy.** The hatch is an element of its own (0.7 m², U 0.51), the ceiling under the floor has 585 mm.
 
 **Site: Torsby** (`rules/climate.yaml`): snow sk **3.5 kN/m²** – the upper value of the range 2.5–3.5 that BKR 10
 (BFS 2006:11, tabell 1a, note b: the upper value in higher terrain, in doubtful cases the highest) gives for the
-municipality; read the current EKS snow map (figur C-2) for the plot before ordering trusses. Wind vb **24 m/s**
+municipality; read the current EKS snow map (figur C-2) for the plot before the trusses are designed. Wind vb **24 m/s**
 (EKS map C-6, as Karlstad and Falun), terrain III. *fgeo* **1.2** for Hagfors and Torsby (BBR 9:2, BFS 2020:4, as
 reproduced by Rockwool). The energy method of the app is BBR's: the heating need in the reference climate (Stockholm),
 the requirement normalised with fgeo; the local need is shown as need × fgeo – so no Torsby climate file is needed. The

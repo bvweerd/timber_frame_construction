@@ -24,7 +24,8 @@ const pending = (t, m) => { if (!(PENDING[t] ?? []).includes(m.code)) return fal
 // every template (the variants of phase 9 too) must be right without adjustments
 for (const [name, make] of [['default (shed)', project.friggebod], ['reference house', project.referenceHouse], ['attefallshus', project.attefallshus], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie], ['bungalow with a storage loft, Torsby', project.bungalowTorsby]]) {
   const def = run(make(), cat, rules);
-  for (const m of def.model.messages) if (m.type !== 'info' && !pending(make.name, m)) fails.push(`${name}: [${m.type}] ${m.text}`);
+  // roof.siteTruss: the reminder that an engineer checks site-built trusses (the bungalow is built by its owner)
+  for (const m of def.model.messages) if (m.type !== 'info' && m.code !== 'roof.siteTruss' && !pending(make.name, m)) fails.push(`${name}: [${m.type}] ${m.text}`);
 }
 // the ridge-beam roof under a heavy snow load: the studs under the posts are sized for it (docs/open-work.md §2)
 for (const [name, make] of [['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['two storeys', project.twoStorey]]) for (const sk of [2.5, 3.0]) {
@@ -210,12 +211,18 @@ for (const [t, cs] of Object.entries(PENDING)) for (const c of cs) if (!pendingS
   for (const n of ['Loft riser (påbyggnad)', 'Loft floor joist', 'Hatch noggin (nogging)', 'Hatch trimmer']) if (!r.parts.some((d) => d.name === n)) fails.push(`storage loft: no ${n}`);
   if (!r.items.some((x) => x.id === 'loft_ladder') || !r.strength.some((x) => x.member === 'Loft floor joists')) fails.push('storage loft: no loft ladder or the joists are not checked');
   if (!['Loft hatch', 'Ceiling under the storage loft floor'].every((n) => r.physics.elements.some((e) => e.name === n))) fails.push('storage loft: the hatch or the floor is not in the energy balance');
-  if (!r.info.some((i) => i.label === 'Truss order, storage loft')) fails.push('storage loft: the truss order does not give the storage load');
+  if (!r.info.some((i) => i.label === 'Site-built trusses, storage loft') || !r.strength.some((x) => /storage loft/.test(JSON.stringify(x.checks ?? [])))) fails.push('storage loft: the site-built trusses are not designed for the loft');
+  {   // the hatch bay over site-built trusses c/c 600 is widened, no truss is cut; factory trusses get the truss order
+    const tr = r.parts.filter((d) => d.name === 'Truss bottom chord').map((d) => Math.round(Math.min(...[...d.bottom, ...d.top].map((q) => q[0])))).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+    if (!tr.some((v, i) => i && v - tr[i - 1] >= 700)) fails.push('storage loft: no widened bay for the hatch between the site-built trusses');
+    const pf = project.bungalowTorsby(); pf.building.roof.structure = 'trusses'; delete pf.building.roof.heel;
+    const rf = run(pf, cat, rules).model;
+    if (!rf.info.some((i) => i.label === 'Truss order, storage loft') || rf.messages.some((m) => m.type === 'error')) fails.push('storage loft over factory trusses: no truss order or an error');
+  }
   for (const sk of [1.5, 2.5, 4.5]) { const p = project.bungalowTorsby(); p.site.snowLoad = sk; for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fails.push(`bungalow, sk ${sk}: [${m.type}] ${m.text}`); }
   const loftCase = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
   for (const [name, f, type, code] of [
     ['under rafters on a ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }, 'error', 'roof.loft'],
-    ['over site-built trusses', (p) => { p.building.roof.structure = 'site_truss'; }, 'error', 'roof.loft'],
     ['with its hatch on a wall', (p) => { p.building.roof.loft.hatch = [1250, 2500]; }, 'warning', 'roof.loft'],
     ['on 250 mm EPS', (p) => { p.building.foundation.eps = 250; }, 'error', 'slab.eps'],
   ]) if (!loftCase(f).some((m) => m.type === type && m.code === code)) fails.push(`storage loft ${name}: not reported (${code})`);

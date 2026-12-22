@@ -11,8 +11,8 @@
 // webs. The structural engineer (*konstruktör*) designs or checks the trusses, as the truss maker does for his.
 import { solveTruss } from '../../structure/truss.js';
 import { stud } from '../../structure/timber.js';
-import { spacedPositions } from '../layout.js';
 import { trussSpacing } from './roofplan.js';
+import { loftSection, trussPositions } from './loft.js';
 import { clip, polygonArea, rad } from '../../core/geometry.js';
 
 export const SITE = 'site_truss';
@@ -84,6 +84,9 @@ export function prepareSiteTruss(h, R) {
   b.message('warning', 'Site-built trusses (egenbyggda takstolar): a structural engineer (konstruktör) designs or checks them before they are built – the app gives the geometry, the members, the gussets and the nails as a planning basis. Factory trusses with nail plates are usually cheaper and faster in Sweden.', 'roof.siteTruss');
 }
 
+/** A storage loft over the site-built trusses of a one-strip plan (loft.js reports the other cases). */
+const loftOn = (h, R) => Boolean(h.project?.building?.roof?.loft && R.HR?.loft && h.strips?.length === 1);
+
 /** The smallest chords, then webs, that pass every check. */
 function design(h, R, D) {
   const ST = h.rules.structure.site_truss;
@@ -99,23 +102,31 @@ function design(h, R, D) {
 /** One truss: forces, member checks, nails per member end, deflection. */
 export function analyse(h, R, D, ht, hb, hw) {
   const { rules, loads, b } = h, S = rules.structure, ST = S.site_truss, T = S.timber, m = T.C24, sc = loads.serviceClass;
-  const sp = trussSpacing(rules.framing.roof, R.roof), ov = R.ov, heel = heelOf(h, R), g = finkGeometry({ D, tan: R.tan, ca: R.ca, ht, hb, heel: heel && { ...heel, hp: hb } });
+  const lf = loftOn(h, R) ? loftSection(h, R, h.strips[0], hb, hw) : null;
+  // with a storage loft the widest bay (the hatch's) sets the load of a truss
+  const sp = lf ? trussPositions(h, R, h.strips[0]).trib : trussSpacing(rules.framing.roof, R.roof), ov = R.ov, heel = heelOf(h, R), g = finkGeometry({ D, tan: R.tan, ca: R.ca, ht, hb, heel: heel && { ...heel, hp: hb } });
   const maxLen = (d) => b.cat.maxLengthOf('structural', `45x${d}`);
   // a chord longer than the stock is spliced under the gusset at a panel point
   const topSplice = (D / 2 + ov) / R.ca + ht * R.tan > maxLen(ht), botSplice = D > maxLen(hb);
   // loads per mm of plan (N/mm): the roof on the top chord, the ceiling on the bottom chord
   const GT = (loads.gRoof * sp) / 1000, QT = (loads.snow.s * sp) / 1000, GB = ((h.project.heated ? S.dead_loads.ceiling.insulated : 0) * sp) / 1000;
   const gd = S.safety.gamma_d[loads.safetyClass], C = S.combination, sd = S.snow.duration;
+  // a storage loft (loft.js): the floor on risers over the middle panel of the bottom chord, per truss (N, total) –
+  // G its weight, Q the imposed load of a storage loft (category A); c the length of the risers on the chord
+  const IL = S.imposed.loft, aL = lf?.riser ? sp * (lf.hi - lf.lo) * 1e-3 : 0, GL = (IL?.g ?? 0) * aL, QL = (IL?.q ?? 0) * aL, cL = lf?.riser ? lf.rHi - lf.rLo : 0;
+  const FS = gd * (C.g_610b * GL + C.q * (IL?.psi0 ?? 0) * QL);   // the loft beside a leading snow load
   const cases = [
-    { name: 'full snow', dur: sd, L: gd * (C.g_610b * GT + C.q * QT), R: gd * (C.g_610b * GT + C.q * QT), B: gd * C.g_610b * GB },
-    { name: 'snow on one side', dur: sd, L: gd * (C.g_610b * GT + C.q * QT), R: gd * (C.g_610b * GT + (C.q * QT) / 2), B: gd * C.g_610b * GB },
-    { name: 'snow on the other side', dur: sd, L: gd * (C.g_610b * GT + (C.q * QT) / 2), R: gd * (C.g_610b * GT + C.q * QT), B: gd * C.g_610b * GB },
-    { name: 'permanent', dur: 'permanent', L: gd * C.g_610a * GT, R: gd * C.g_610a * GT, B: gd * C.g_610a * GB },
+    { name: 'full snow', dur: sd, L: gd * (C.g_610b * GT + C.q * QT), R: gd * (C.g_610b * GT + C.q * QT), B: gd * C.g_610b * GB, F: FS },
+    { name: 'snow on one side', dur: sd, L: gd * (C.g_610b * GT + C.q * QT), R: gd * (C.g_610b * GT + (C.q * QT) / 2), B: gd * C.g_610b * GB, F: FS },
+    { name: 'snow on the other side', dur: sd, L: gd * (C.g_610b * GT + (C.q * QT) / 2), R: gd * (C.g_610b * GT + C.q * QT), B: gd * C.g_610b * GB, F: FS },
+    { name: 'permanent', dur: 'permanent', L: gd * C.g_610a * GT, R: gd * C.g_610a * GT, B: gd * C.g_610a * GB, F: gd * C.g_610a * GL },
+    ...(aL ? [{ name: 'storage loft leading', dur: IL.duration, L: gd * (C.g_610b * GT + C.q * loads.snow.psi0 * QT), R: gd * (C.g_610b * GT + C.q * loads.snow.psi0 * QT), B: gd * C.g_610b * GB, F: gd * (C.g_610b * GL + C.q * QL) }] : []),
   ];
-  const nodeLoads = ({ L, R: Rr, B }) => (heel ? heelLoads(g, D, ov, { L, R: Rr, B }) : [
+  const nodeLoads = ({ L, R: Rr, B, F = 0 }) => [...(heel ? heelLoads(g, D, ov, { L, R: Rr, B }) : [
     [0, 0, -(L * (ov + D / 8) + (B * D) / 6)], [1, 0, -L * D / 4], [2, 0, -(L + Rr) * D / 8], [3, 0, -Rr * D / 4], [4, 0, -(Rr * (ov + D / 8) + (B * D) / 6)],
     [5, 0, -B * D / 3], [6, 0, -B * D / 3],
-  ]);
+  ]), ...(F ? [[5, 0, -F / 2], [6, 0, -F / 2]] : [])];
+  const midPanel = (k) => { const { i, j } = g.members[k]; return (i === 5 && j === 6) || (i === 6 && j === 5); };
   const K = g.kinds, sec = (k) => (K[k] === 'top' ? ht : K[k] === 'bottom' || K[k] === 'post' ? hb : hw), A = (k) => 45 * sec(k);
   const supports = [{ node: 0, x: true, z: true }, { node: 4, x: false, z: true }];
   const solve = (w, E = m.E_0_mean, slip = () => 0) => solveTruss({ nodes: g.nodes, members: g.members.map((mm, k) => ({ ...mm, EA: E * A(k), slip: slip(k) })), supports, loads: nodeLoads(w) });
@@ -134,9 +145,10 @@ export function analyse(h, R, D, ht, hb, hw) {
       top.push({ ...r.checks[0], check: `top chord: compression with buckling + bending (${c.name})`, panel: k });
     }
     for (const k of K.flatMap((x, i) => (x === 'bottom' ? [i] : []))) {
-      const lb = D / 3, M = (c.B * lb * lb) / 8, ft = (kmod * kh(hb) * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh(hb) * m.f_m_k) / m.gamma_M;
+      // the middle panel also carries the loft: its risers as a load of length cL in the middle of the panel
+      const lb = D / 3, M = (c.B * lb * lb) / 8 + (midPanel(k) && c.F ? (c.F * (2 * lb - Math.min(cL, lb))) / 8 : 0), ft = (kmod * kh(hb) * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh(hb) * m.f_m_k) / m.gamma_M;
       const u = Math.abs(N[k]) / A(k) / ft + M / ((45 * hb * hb) / 6) / fm;
-      bot.push({ check: `bottom chord: tension + bending from the ceiling (${c.name})`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: u, limit: 1, u, unit: '' });
+      bot.push({ check: `bottom chord: tension + bending from the ceiling${aL && midPanel(k) ? ' and the storage loft' : ''} (${c.name})`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: u, limit: 1, u, unit: '' });
     }
     for (const k of K.flatMap((x, i) => (x === 'web' || x === 'post' || x === 'diagonal' ? [i] : []))) {
       const list = K[k] === 'web' ? web : hl, what = K[k] === 'web' ? 'webs' : `heel ${K[k]}s`;
@@ -189,7 +201,8 @@ export function analyse(h, R, D, ht, hb, hw) {
   const kser = (ST.rho_mean ** 1.5 * ST.nail_d ** 0.8) / 30, kdef = T.kdef[sc], psi2 = loads.snow.psi2;
   const slipOf = (f) => (k) => ends.filter((e) => e.k === k && !e.webs).reduce((s, e) => s + f / (2 * e.n * kser), 0);
   const dz = (w, fE, fK) => Math.max(...[5, 6].map((i) => -solve(w, m.E_0_mean / fE, slipOf(fK)).u[i][1]));
-  const wFin = dz({ L: GT, R: GT, B: GB }, 1 + kdef, 1 + 2 * kdef) + dz({ L: QT, R: QT, B: 0 }, 1 + psi2 * kdef, 1 + 2 * psi2 * kdef), wMax = D / ST.deflection;
+  const wFin = dz({ L: GT, R: GT, B: GB, F: GL }, 1 + kdef, 1 + 2 * kdef) + dz({ L: QT, R: QT, B: 0 }, 1 + psi2 * kdef, 1 + 2 * psi2 * kdef)
+    + (QL ? dz({ L: 0, R: 0, B: 0, F: QL }, 1 + IL.psi2 * kdef, 1 + 2 * IL.psi2 * kdef) : 0), wMax = D / ST.deflection;
   checks.push({ check: 'final deflection of the bottom chord, with the slip of the nails', ref: 'EN 1995-1-1 2.2.3, 7.1', value: wFin, limit: wMax, u: wFin / wMax, unit: 'mm' });
   const forces = g.members.map((_, k) => Math.max(...res.map((r) => Math.abs(r.N[k]))) / 1000);
   // the longest pieces to cut: a top chord (to the splice or the ridge), a bottom chord piece, a web between the nodes
@@ -270,7 +283,7 @@ function hull(pts) {
 export function siteTrusses(h, R, geo) {
   const { b, H, rules } = h, ST = rules.structure.site_truss, { s, zU, cm } = geo, d = R.site.get(s.id), A = R.A;
   const { ht, hb, hw } = d, c0 = s.c0, c1 = s.c1, D = c1 - c0, tg = ST.gusset_t, STRUCT = { groups: ['structural'] };
-  const sp = trussSpacing(rules.framing.roof, R.roof), xs = spacedPositions(s.a0, s.a1, 45, sp);
+  const { xs } = trussPositions(h, R, s), sp = trussSpacing(rules.framing.roof, R.roof);
   const zTop = (c) => zU(c) + ht / R.ca, mir = (c, side) => (side ? c0 + c1 - c : c);
   const exposed = [0, 1].map((e) => geo.exposed[e]);
   let ply = 0, nails = 0;

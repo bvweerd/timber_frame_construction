@@ -70,7 +70,7 @@ imposed:
   # (Boverket PBL kunskapsbanken "Nyttiga laster", tabell for category A, read 2026-12-22,
   # https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/barformaga-stadga-bestandighet/laster/nyttiga-laster/);
   # g: the floor chipboard 22 and the joists (0.15 kN/m², practice)
-  loft: {q: 1.0, Q: 1.5, g: 0.15, psi2: 0.3, duration: medium}
+  loft: {q: 1.0, Q: 1.5, g: 0.15, psi0: 0.7, psi2: 0.3, duration: medium}   # psi: category A (EKS 13 table B-1)
   # floor vibration (EN 1995-1-1 7.3.3, EKS 13): fundamental frequency at least 8 Hz (otherwise a special study)
   min_frequency_hz: 8
   source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); EKS 13 (BFS 2019:1) avdelning B; SS-EN 1995-1-1 7.3"
