@@ -6,6 +6,7 @@
 // screwed: studs through the plates, battens and linings into the layer behind where they cross.
 import { extent } from './plan.js';
 import { ROLE } from '../../core/roles.js';
+import { plyPositions } from '../../structure/members.js';
 
 /** Pieces of [a0, a1], joined over the centre of a stud from `centres` where a piece would exceed maxL. */
 export function splitAt(a0, a1, maxL, centres) {
@@ -253,7 +254,8 @@ function noggin(h, w, A, l, x, c) {
 
 /**
  * King and jack studs, header, head, cripples and sill of one opening in a vertical layer. In a flat wall the header
- * stands tight under the top plate, on jack studs that run up to it: the floor or roof presses on the plate and the
+ * stands tight under the top plate, on jack studs that run up to it (in an insulated outer wall as a sandwich: a plank
+ * outside, wool, one or two planks inside): the floor or roof presses on the plate and the
  * plate on the header over its whole length, with no short studs or loose wool in between; a flat head closes the
  * opening itself (Svenskt Trä, Träguiden: avväxling). Under a sloping top plate the header lies on the opening, with
  * cripple studs up to the plate.
@@ -277,22 +279,29 @@ function openingInLayer(h, A, o, c) {
     const v0 = q - Hd.width;
     box('Header (limträ)', 'header', [v0, v0 + Hd.width], e0, e1, zh0, zh1, Hd.section, { groups: Hd.groups });
   } else if (Hd.kind === 'solid') {
-    // 2 (or 3) × 45 on edge, flush with the inner face of the layer: the inner layers are fixed to it, insulation outside
-    const n = Hd.plies ?? 2;
-    for (let i = n; i >= 1; i--) box('Header', 'header', [q - i * ts, q - (i - 1) * ts], e0, e1, zh0, zh1, Hd.section);
+    // planks of 45 on edge: a sandwich (one flush with the outside, wool, the rest flush with the inside) or all together
+    // flush with the inside; the inner layers are fixed to the innermost one
+    const n = (Hd.plies ?? 2) - (Hd.sandwich ? 1 : 0);
+    for (const v of plyPositions(Hd, p, q, ts)) box('Header', 'header', v, e0, e1, zh0, zh1, Hd.section);
     // a header of 3 or 4 plies made on site: screwed together from the outside, two rows c/c 300, staggered
-    if (n > 2) for (let u = e0 + 150, r = 0; u < e1 - 100; u += 300, r++) for (const f of [0.25, 0.75]) A.screw([u + (r % 2 ? 50 : 0), q - n * ts + 1, zh0 + Hd.depth * f], [0, 1, 0], { through: ts, receive: (n - 1) * ts, penetration: (n - 2) * ts + 30, type: 'structural_screw_6', label: `header plies together (${n} × 45)` });
+    if (n > (Hd.sandwich ? 1 : 2)) for (let u = e0 + 150, r = 0; u < e1 - 100; u += 300, r++) for (const f of [0.25, 0.75]) A.screw([u + (r % 2 ? 50 : 0), q - n * ts + 1, zh0 + Hd.depth * f], [0, 1, 0], { through: ts, receive: (n - 1) * ts, penetration: (n - 2) * ts + 30, type: 'structural_screw_6', label: `header plies together (${n} × 45)` });
   } else box('Head', 'head', V, e0, e1, zo1, zh1);
   // the header is thinner than the wall: outside it a member on the flat closes the head of the opening, on the jack
   // studs like the header. It carries the insulation over the window and takes the edge of the wind barrier, the head
   // flashing and the lining (practice; without it the wool hangs loose over the frame)
-  if (tight) underHeader(A, o, c, { zh0, zh1, gap, e0, e1, inner: Hd.kind === 'glulam' ? Hd.width : (Hd.plies ?? 2) * ts });
-  const rest = depth - (Hd.kind === 'glulam' ? Hd.width : (Hd.plies ?? 2) * ts), closer = c.exterior && c.ref && !tight ? [145, 120, 95, 70, 45].find((x) => x <= rest) : null;
+  if (tight) underHeader(A, o, c, { zh0, zh1, gap, e0, e1, Hd, inner: Hd.kind === 'glulam' ? Hd.width : (Hd.plies ?? 2) * ts });
+  const rest = depth - (Hd.kind === 'glulam' ? Hd.width : (Hd.plies ?? 2) * ts), closer = c.exterior && c.ref && !tight && !Hd.sandwich ? [145, 120, 95, 70, 45].find((x) => x <= rest) : null;
+  // a sandwich without a head under it: a member on the flat between the planks holds the wool
+  const mid = Hd.sandwich && (!tight || gap < ts - 0.5) ? [145, 120, 95, 70, 45].find((x) => x <= Hd.sandwich.core) : null;
+  if (mid) {
+    box('Head closer', 'headCloser', [p + ts, p + ts + mid], o.u0, o.u1, zh0, zh0 + ts, `45x${mid}`);
+    for (let u = o.u0 + 100; u < o.u1 - 50; u += 400) A.screw([u, p, zh0 + ts / 2], [0, 1, 0], { through: ts, receive: mid, penetration: 40, type: 'structural_screw_5', label: 'outer header plank – closer' });
+  }
   if (closer) {
     box('Head closer', 'headCloser', [p, p + closer], e0, e1, zo1, zo1 + ts, `45x${closer}`);
     for (const [ue, d] of [[o.u0 - k, 1], [o.u1 + k, -1]]) A.screw([ue, p + closer / 2, zo1 + ts / 2], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 60, type: 'structural_screw_6', label: 'king stud – head closer' });
   }
-  const hv = Hd.kind === 'solid' ? Array.from({ length: Hd.plies ?? 2 }, (_, i) => q - (i + 0.5) * ts).reverse() : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
+  const hv = Hd.kind === 'solid' ? plyPositions(Hd, p, q, ts).map(([a, b]) => (a + b) / 2) : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
   for (const [ue, d] of [[o.u0 - k, 1], [o.u1 + k, -1]]) for (const v of hv) for (const dz of [-Hd.depth / 4, Hd.depth / 4]) A.screw([ue, v, zh0 + Hd.depth / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header', pair: Hd.kind === 'flat' });
   // studs side by side between the header and the top plate under a post that stands on the header
   const over = (c.posts ?? []).map((j) => [Math.max(e0, j.u - j.half), Math.min(e1, j.u + j.half)]).filter(([x0, x1]) => x1 - x0 >= ts - 1);
@@ -318,9 +327,9 @@ function openingInLayer(h, A, o, c) {
  * at the stud spacing; where the space is less than a member on the flat, a packing ripped to fit under the header and
  * a member on the flat outside it.
  */
-function underHeader(A, o, c, { zh0, zh1, gap, e0, e1, inner }) {
+function underHeader(A, o, c, { zh0, zh1, gap, e0, e1, inner, Hd }) {
   const { ts, depth, p, q, vm, V, centres, box, stud } = c, zo1 = o.z1;
-  for (let u = e0 + 150; u < e1 - 100; u += 600) A.screw([u, q - ts / 2, zh1 + ts], [0, 0, -1], { through: ts, receive: zh1 - zh0, penetration: 60, type: 'structural_screw_5', label: 'top plate – header' });
+  for (const v of Hd.sandwich ? [p + ts / 2, q - ts / 2] : [q - ts / 2]) for (let u = e0 + 150; u < e1 - 100; u += 600) A.screw([u, v, zh1 + ts], [0, 0, -1], { through: ts, receive: zh1 - zh0, penetration: 60, type: 'structural_screw_5', label: 'top plate – header' });
   const screwIn = (v, z, label) => { for (const [ue, d] of [[o.u0 - ts, 1], [o.u1 + ts, -1]]) A.screw([ue, v, z], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label, pair: v === vm }); };
   if (gap >= ts - 0.5) {
     box('Head', 'head', V, o.u0, o.u1, zo1, zo1 + ts);
@@ -332,12 +341,12 @@ function underHeader(A, o, c, { zh0, zh1, gap, e0, e1, inner }) {
     return;
   }
   if (gap > 3) {
-    for (const v of [q - inner, q - ts]) {
+    for (const v of [Hd.sandwich ? p : q - inner, q - ts]) {
       A.part('Head packing', `${ts}x45`, [[o.u0, v, zo1], [o.u1, v, zo1], [o.u1, v, zh0], [o.u0, v, zh0]], [0, 1, 0], [1, 0, 0], { groups: ['structural'], role: ROLE.head, origin: 'rule:wall.head', element: `wall/${c.wall}/${c.layer}/packing/${o.id}/${Math.round(v)}`, note: `45 × 45 ripped to ${Math.round(gap)} mm, under the header` });
       for (let u = o.u0 + 100; u < o.u1 - 50; u += 400) A.screw([u, v + ts / 2, zo1], [0, 0, 1], { through: gap, receive: zh1 - zh0, penetration: 40, type: 'structural_screw_5', label: 'head packing – header (from below)' });
     }
   }
-  const flat = c.exterior ? [145, 120, 95, 70, 45].find((x) => x <= depth - inner) : null;
+  const flat = c.exterior && !Hd.sandwich ? [145, 120, 95, 70, 45].find((x) => x <= depth - inner) : null;
   if (flat) { box('Head closer', 'headCloser', [p, p + flat], o.u0, o.u1, zo1, zo1 + ts, `45x${flat}`); screwIn(p + flat / 2, zo1 + ts / 2, 'jack stud – head closer'); }
 }
 

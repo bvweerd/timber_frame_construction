@@ -260,10 +260,16 @@ anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-an
 `auto` tries plies of 45 screwed together (2, 3, then 4 as the frame layer allows) before it buys glulam. `solid` refuses
 glulam: when nothing passes, an error names a narrower opening or more support. `glulam` asks for it.
 
-A header stands tight under the top plate on jack studs, flush with the inner face of the load-bearing layer; a head on
-the flat closes the opening. In a raked wall it stays at the opening, with cripple studs above it. The depth outside it is
-mineral wool: put in before the wind barrier, or pushed up behind the header from the inside (a building step says so).
-TräGuiden ("Bärande väggar – generellt", 2026-12-22) shows the beam on support studs, not where in the depth: practice.
+A header stands tight under the top plate on jack studs; a head on the flat closes the opening. In a raked wall it stays
+at the opening, with cripple studs above it.
+
+**Sandwich.** In an insulated outer wall the header is a plank flush with the outside of the frame, mineral wool, and one
+or two planks flush with the inside: no pocket that cannot be reached, no loose wool, something to fix the wind barrier
+to. The joists press more on the inner planks, so with 1 + 1 each plank is checked for 67 % of the load, with 1 + 2 for
+50 % (own estimate, reasoning in `rules/structure.yaml` `header.sandwich`, `verify`); the planks are therefore often one
+size deeper than together. Where no sandwich passes (wide patio doors) or fewer than 45 mm of wool fits, the planks stay
+together, flush with the inside, with wool outside them. `packed` always asks for that. TräGuiden ("Bärande väggar –
+generellt", 2026-12-22) shows the beam on support studs, not how it is divided over the depth.
 
 ## Load-bearing interior walls
 

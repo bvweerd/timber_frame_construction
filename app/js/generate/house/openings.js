@@ -4,7 +4,7 @@
 // half truss spacing, interior walls only their own weight (the trusses span the whole house). An opening that does
 // not fit is reported and not framed – never moved. The load widths follow the roof strips (roofplan.js).
 import { snow } from '../../structure/loads.js';
-import { sizeHeader } from '../../structure/members.js';
+import { HEADER_KINDS, sizeHeader } from '../../structure/members.js';
 import { reportHeader, windowHeight } from '../common.js';
 import { extent, refOf } from './plan.js';
 import { parseSize } from '../../core/catalog.js';
@@ -78,9 +78,9 @@ export function resolveOpenings(h) {
     // beside it: a king stud and as many jack studs as the posts need (postOverOpening)
     const minJacks = Math.max(1, ...(w.posts ?? []).filter((p) => p.jack === o.id).map((p) => Math.round((2 * p.half) / ts) - 1));
     const header = lb
-      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q }, snow: sn, serviceClass, safetyClass, points, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) })
+      ? sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q }, snow: sn, serviceClass, safetyClass, points, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) })
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
-    if (!header.depth && !['auto', 'solid', 'glulam'].includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
+    if (!header.depth && !HEADER_KINDS.includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }
     // a raked wall (under a sloping ceiling): the lowest top over the opening and its studs, under the sloping plate
     const ua = w.len / 2 + o.centre - o.width / 2 - (1 + header.jacks) * ts, ub = w.len / 2 + o.centre + o.width / 2 + (1 + header.jacks) * ts;

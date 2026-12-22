@@ -8,6 +8,7 @@ import yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
 import { gardenShed, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, annex, garage, extension, bungalowTorsby, normalise } from '../core/project.js';
 import { run } from '../analysis/index.js';
+import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
 import { Panel } from './panel.js';
@@ -38,7 +39,7 @@ const load = async (p) => yaml.load(await (await fetch(new URL(`../../../${p}`, 
 const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml'].map(load));
 const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
-const headerChoices = ['auto', 'solid', 'glulam', ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
+const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
 /** Project from the share link, else the autosave, else the template. */
 function initial() {

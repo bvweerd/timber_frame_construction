@@ -51,7 +51,7 @@ for (let i = 0; i < N; i++) {
     if (pin.kind === 'noggin' && !ms.some((m) => m.role === 'noggin' && Math.abs(m.z0 - pin.z) < 1)) fails.push(`#${i}: noggin ${pin.id} is missing`);
   }
   // a pinned header: used, or an error that names it
-  for (const o of p.building.openings.filter((x) => !['auto', 'solid', 'glulam'].includes(x.header ?? 'auto'))) {
+  for (const o of p.building.openings.filter((x) => !['auto', 'solid', 'packed', 'glulam'].includes(x.header ?? 'auto'))) {
     const s = M.strength.find((x) => x.member === `Header ${o.id}`);
     const err = M.messages.some((m) => m.type === 'error' && m.text.includes(o.id));
     if (s && !s.section.includes(o.header) && !err) fails.push(`#${i}: header ${o.id} pinned ${o.header} became ${s.section}`);

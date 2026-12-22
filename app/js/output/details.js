@@ -253,13 +253,16 @@ function windowDetail(model, t) {
   let w = null, o = null;
   for (const k of Object.keys(L.wallAxes)) if (!o && L.exterior[k]) { o = (L.openings[k] ?? []).find((x) => x.kind === 'window' && !x.gable && x.z1 - x.z0 > 500); if (o) w = k; }
   if (!o) return null;
-  const A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], c = dot(A.o, F.n) + (o.u0 + o.u1) / 2 + 40;
+  const A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], mid = (o.u0 + o.u1) / 2;
+  // just before a short stud over or under the window, so that it shows behind the cut
+  const cu = (model.members?.get(w) ?? []).filter((m) => [ROLE.crippleStud, ROLE.sillCripple].includes(m.role) && m.u0 > o.u0 + 100 && m.u1 < o.u1).map((m) => m.u0 - 40).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+  const c = dot(A.o, F.n) + (cu ?? mid + 40);
   const z0 = base + o.z0, z1 = base + o.z1, cl = layerAt(model, F, c, z0 - 60, ROLE.cladding, out)?.[0] ?? out - 59, inn = layerAt(model, F, c, z0 - 60, ROLE.plasterboard, out)?.[1] ?? out + 278, vb = layerAt(model, F, c, z0 - 60, ROLE.vapourBarrier, out)?.[0] ?? out + 195;
   // the head moved down by `gone` (the glass broken out): the model is cut twice
   const gap = 520, gone = Math.max(0, z1 - z0 - gap), k0 = out - 10, k1 = k0 + 115, zm = z0 + gap / 2;
   // just behind the section: the short studs over and under the window and the battens of the cavity – what holds the
   // members on the flat and the cladding, which would seem to float in a cut between two studs
-  const BEHIND = new Set([ROLE.crippleStud, ROLE.sillCripple, ROLE.cavityBatten]), behind = (d) => { if (!BEHIND.has(d.role) || cut(d, F, c).length) return false; const q = project(d, F), x = q.mid - c; return x > 0 && x < 620 && q.poly.every(([u]) => u > cl - 5 && u < inn + 5); };
+  const BEHIND = new Set([ROLE.crippleStud, ROLE.sillCripple, ROLE.cavityBatten]), behind = (d) => { if (!BEHIND.has(d.role) || cut(d, F, c).length) return false; const q = project(d, F), x = q.mid - c; const zs = [...d.bottom, ...d.top].map((v) => v[2]); return x > 0 && x < 620 && !(Math.min(...zs) < z0 - 1 && Math.max(...zs) > z1 + 1) && q.poly.every(([u]) => u > cl - 5 && u < inn + 5); };
   const shifted = { ...model, parts: split(model.parts), shapes: split(model.shapes) };
   function split(list) {
     return list.filter((d) => !d.hardware && (cut(d, F, c).length || behind(d))).map((d) => {
@@ -272,6 +275,7 @@ function windowDetail(model, t) {
   // the cladding (cl … cb), the ventilated cavity (cb … cw) and the drained channel of the joint outside the strip
   // insulation (k0 … kd); cladding and battens end above the head flashing, a casing board closes the joint under it
   const cb = cl + 22, cw = out - 9, kd = k0 + 28, zc = zh + 104;
+  const sw = o.header?.sandwich, inner = sw ? 45 * (o.header.plies ?? 2) + sw.core - 22 : 150;
   return { model: shifted, title: t('Window: head and sill'), F, c, beyond: behind, beyondFill: '#f1dfbb', box: [cl - 260, z0 - 200, out + 780, Math.max(zh + 420, top + 60)],
     marks: (g) => [
       rect(g, cl - 3, zh - 40, cw, zc, '#fff', 'none'),
@@ -293,8 +297,8 @@ function windowDetail(model, t) {
       pl(g, [[vb, z0 - 400], [vb, z0 + 3], [k1 - 2, z0 + 3], [k1 - 2, z0 + 10]], BLUE, 2.2), pl(g, [...(flat ? [[out + 800, top - 3], [vb, top - 3]] : [[vb, zh + 500]]), [vb, zh - 3], [k1 - 2, zh - 3], [k1 - 2, zh - 10]], BLUE, 2.2),
     ].join(''),
     notes: [
-      { at: [out + 150, (o.z1 < L.storeys?.[0]?.H ? top - 45 - (o.header?.depth ?? 95) / 2 : zh + 80)], to: [out + 420, zh + 330], text: `${t('header by calculation, tight under the top plate')}: ${o.header ? `${o.header.kind === 'solid' ? `${o.header.plies ?? 2} × ` : 'limträ '}${String(o.header.section).replace('x', ' × ')}` : ''}` },
-      ...(o.header?.kind !== 'flat' && o.header?.depth ? [{ at: [out + 50, top - 45 - o.header.depth * 0.75], to: [cl - 150, Math.max(zh + 420, top + 60) - 40], text: t('yellow, wavy line: mineral wool, put in from the inside. Outside the header: before the wind barrier (the wall still flat on the slab), or pushed up behind it from the inside through the gap under it – no space left open') }] : []),
+      { at: [out + inner, (o.z1 < L.storeys?.[0]?.H ? top - 45 - (o.header?.depth ?? 95) / 2 : zh + 80)], to: [out + 420, zh + 330], text: `${t(sw ? 'header by calculation, a sandwich tight under the top plate' : 'header by calculation, tight under the top plate')}: ${o.header ? `${o.header.kind === 'solid' ? `${o.header.plies ?? 2} × ` : 'limträ '}${String(o.header.section).replace('x', ' × ')}` : ''}` },
+      ...(o.header?.kind !== 'flat' && o.header?.depth ? [{ at: [out + (sw ? 45 + sw.core / 2 : 50), top - 45 - o.header.depth * 0.75], to: [cl - 150, Math.max(zh + 420, top + 60) - 40], text: t(sw ? 'yellow, wavy line: mineral wool, put in from the inside. Between the planks of the header it goes in with the header, while the wall lies flat on the slab: press it in without a gap' : 'yellow, wavy line: mineral wool, put in from the inside. Outside the header: before the wind barrier (the wall still flat on the slab), or pushed up behind it from the inside through the gap under it – no space left open') }] : []),
       { at: [out + 60, zh + 22], to: [out + 430, zh + 250], text: t('head on the flat between the jack studs: carries no load, takes the frame, the wind barrier and the linings') },
       { at: [cl + 8, zc + 60], to: [cl - 150, zh + 330], text: t('cladding and battens end at least 10 mm above the flashing, insect mesh across the cavity: it dries and drains out here') },
       { at: [cw + 2, zh + 130], to: [cl - 150, zh + 225], text: t('wind barrier (green) laps over the upstand of the flashing') },

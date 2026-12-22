@@ -40,7 +40,7 @@ const wallChoice = (f, list) => list.map((w) => [w.id, `${nameOf({ kind: 'wall',
 function openingFields(c, f) {
   const o = f.obj, done = Object.values(c.layout?.openings ?? {}).flat().find((x) => x.id === o.id), door = o.kind === 'door';
   const auto = (v) => (v == null ? t('auto') : `${t('auto')}: ${Math.round(v)}`);
-  const header = (k) => (k === 'glulam' ? 'limträ' : k === 'auto' || k === 'solid' ? k : `${k.startsWith('45x') ? '2 × ' : 'limträ '}${k.replace('x', '×')}`);
+  const header = (k) => (k === 'glulam' ? 'limträ' : k === 'packed' ? t('planks together (no sandwich)') : k === 'auto' || k === 'solid' ? k : `${k.startsWith('45x') ? '2 × ' : 'limträ '}${k.replace('x', '×')}`);
   const gable = f.storey && !door && f.view.walls.find((w) => w.id === o.wall)?.exterior;
   return `${number(t('Width'), o.width, { min: 400, max: 5000, step: 50, 'data-f': 'width' })}
     ${number(t('Height'), o.height, { min: 300, max: 2700, step: 50, 'data-f': 'height', 'data-empty': true, placeholder: auto(done && done.z1 - done.z0) }, { help: t('Leave empty for the automatic value.') })}
@@ -50,7 +50,7 @@ function openingFields(c, f) {
     ${more('opening-more', `${select(t('Kind'), [['door', 'door'], ['window', 'window']], o.kind, { 'data-f': 'kind' })}
       ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
       ${select(t('Header'), c.headerChoices.map((k) => [k, header(k)]), o.header ?? 'auto', { 'data-f': 'header' }, { help: t('auto: the smallest section that passes the calculation, solid timber before glulam') })}
-      ${done?.header?.section ? `<p class="small">${t('Chosen by the calculation')}: ${esc(`${done.header.plies ?? 1} × ${done.header.section.replace('x', ' × ')}`)}</p>` : ''}
+      ${done?.header?.section ? `<p class="small">${t('Chosen by the calculation')}: ${esc(`${done.header.plies ?? 1} × ${done.header.section.replace('x', ' × ')}`)}${done.header.sandwich ? ` – ${t('sandwich with mineral wool between')}` : ''}</p>` : ''}
       ${gable ? check(t('In the gable, above the knee walls'), o.gable, { 'data-f': 'gable' }, { help: t('a window of the upper storey in the gable, above the knee walls; framed with the roof') }) : ''}`, c.open)}
     <div class="actions">${button('duplicate', t('Duplicate'))}${button('delete', t('Delete'), 'danger')}</div>`;
 }

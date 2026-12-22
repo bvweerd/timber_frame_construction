@@ -124,6 +124,16 @@ header:
   # looked up in a handbook, 2026-12-22: the plies are assumed to share the load evenly, screwed c/c 300 in two rows –
   # verify: true, the structural engineer checks the connection; a lesson of the bungalow built by its owner)
   max_plies: 4
+  # sandwich header (*avväxling med isolering emellan*) in an insulated outer wall: a plank flush with the outside of the
+  # frame, mineral wool, one or two planks flush with the inside. The joists or trusses turn down over the wall and press
+  # more on the inner planks, so each plank is checked for more than its equal share: with 1 + 1 for 67 % of the load,
+  # with 1 + 2 for 50 % (then the inner pair alone carries everything). Reasoning for 67 %: a joist end at its deflection
+  # limit L/300 slopes about 1 %, over the 75 mm from the middle of the wall to a plank 0.8 mm more deflection of the inner
+  # plank; a plank that deflects 2.5 mm gets 2/3. Own estimate, no handbook found (2026-12-22): the structural engineer checks it.
+  sandwich:
+    min_core: 45           # mm of wool between the planks; with less room the planks stay together
+    ply_share: {2: 0.67, 3: 0.5}
+    verify: true
 
 # studs under a post (ridge beam, a post from the upper storey): at least as many as the post is deep / 45, more until
 # the pack carries the post (stud() in structure/timber.js); more than max_studs side by side is a glulam post down to
