@@ -480,6 +480,7 @@ export function bungalowTorsby() {
     wallHeight: 2500,
     buildUps: { exterior: 'wall_passive_360', interior: 'interior_70' },
     foundation: { kind: 'slab', eps: 400 },
+    headers: 'solid',   // made on site: 2–4 plies of 45 on edge screwed together, no glulam (limträ)
     roof: { shape: 'gable', pitch: 35, overhang: 500, covering: 'concrete_tiles', ridge: 'x', structure: 'site_truss', heel: 450, insulation: 600, loft: { hatch: [100, 400] } },   // built by the owner: site-built W trusses c/c 600 with a raised heel (the full loose-fill over the eaves wall), the loft load in their design
     walls: [
       ...box(X, Y),

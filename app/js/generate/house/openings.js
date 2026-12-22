@@ -58,7 +58,9 @@ export function resolveOpenings(h) {
   const tributary = (w) => w.tributary ?? (h.lineLoads || (!w.exterior && !w.loadBearing) ? 0 : roofTributary(w, h.strips, B.roof, rules.framing.roof));
   const doorHeights = R.door_heights_mm;
   const out = new Map(walls.map((w) => [w.id, []]));
-  for (const o of h.openingList ?? B.openings) {
+  for (const o0 of h.openingList ?? B.openings) {
+    // building.headers: the header of every opening left on auto (solid = made on site of plies of 45, no glulam)
+    const o = B.headers && B.headers !== 'auto' && (o0.header ?? 'auto') === 'auto' ? { ...o0, header: B.headers } : o0;
     const w = walls.find((x) => x.id === o.wall);
     if (!w && h.existing?.some((x) => x.id === o.wall)) continue;   // reported by index.js
     if (!w && h.otherWalls?.has(o.wall)) { b.message('error', `Opening ${o.id} is on wall ${o.wall} of the other storey; an opening belongs to the storey of its wall.`, 'opening.wall'); continue; }

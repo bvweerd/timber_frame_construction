@@ -18,6 +18,8 @@ export const checks = [
       const pf = project.bungalowTorsby(); pf.building.roof.structure = 'trusses'; delete pf.building.roof.heel;
       const rf = run(pf, cat, rules).model;
       if (!rf.info.some((i) => i.label === 'Truss order, storage loft') || rf.messages.some((m) => m.type === 'error')) fail('storage loft over factory trusses: no truss order or an error');
+      // built by its owner: the headers made on site (building.headers solid), a 4-ply header over the patio door, its plies screwed
+      if (r.parts.some((d) => /limträ/.test(d.name)) || !r.strength.some((x) => /^4 × 45x/.test(x.section ?? '')) || !r.fixings.some((f) => /header plies together/.test(f.label ?? ''))) fail('bungalow: the headers are not all made on site (solid plies, screwed together)');
       for (const sk of [1.5, 2.5, 4.5]) { const p = project.bungalowTorsby(); p.site.snowLoad = sk; for (const m of run(p, cat, rules).model.messages) if (m.type === 'error') fail(`bungalow, sk ${sk}: [${m.type}] ${m.text}`); }
       const loftCase = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
       for (const [name, f, type, code] of [

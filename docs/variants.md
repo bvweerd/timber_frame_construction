@@ -361,6 +361,12 @@ and a new **storage loft** (`roof.loft`, `generate/house/loft.js`); factory trus
   the heated room) or on a plan with more than one roof strip is an error for now.
 - **Energy.** The hatch is an element of its own (0.7 m², U 0.51), the ceiling under the floor has 585 mm.
 
+**Headers made on site** (`building.headers: solid`, Openings → Headers in the UI, for every opening left on auto):
+plies of 45 on edge screwed together from the outside (two rows c/c 300), 2 plies first, then 3 or 4 as fit in the
+frame layer (4 × 45 = 180 in the 195 layer) – no glulam. The patio door of 2400 under sk 3.5 gets 4 × 45 × 220 C24
+(89 %, bearing on the jack studs). When no solid header passes, an error names a narrower opening, more support or
+glulam; it is never replaced quietly.
+
 **Site: Torsby** (`rules/climate.yaml`): snow sk **3.5 kN/m²** – the upper value of the range 2.5–3.5 that BKR 10
 (BFS 2006:11, tabell 1a, note b: the upper value in higher terrain, in doubtful cases the highest) gives for the
 municipality; read the current EKS snow map (figur C-2) for the plot before the trusses are designed. Wind vb **24 m/s**

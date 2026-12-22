@@ -109,6 +109,10 @@ header:
   solid_depths: [95, 120, 145, 170, 195, 220]
   # jack studs (*hjälpreglar*) under each end: 1 to max_jacks side by side; more jack studs give more bearing
   max_jacks: 3
+  # plies of a solid header made on site (building.headers or an opening's header: solid): 2, then 3 or 4 screwed
+  # together, as many as fit in the frame layer (3 × 45 = 135 in a 145 layer, 4 × 45 = 180 in a 195 layer); auto stays
+  # at 2 plies before glulam (practice: built-up headers of sawn timber, Svenskt Trä Träguiden)
+  max_plies: 4
 
 # studs under a post (ridge beam, a post from the upper storey): at least as many as the post is deep / 45, more until
 # the pack carries the post (stud() in structure/timber.js); more than max_studs side by side is a glulam post down to

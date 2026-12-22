@@ -260,10 +260,13 @@ function openingInLayer(h, A, o, c) {
     const v0 = q - Hd.width;
     box('Header (limträ)', 'header', [v0, v0 + Hd.width], e0, e1, zo1, zh1, Hd.section, { groups: Hd.groups });
   } else if (Hd.kind === 'solid') {
-    // 2 × 45 on edge, flush with the inner face of the layer: the inner layers are fixed to it, insulation outside
-    for (const v0 of [q - 2 * ts, q - ts]) box('Header', 'header', [v0, v0 + ts], e0, e1, zo1, zh1, Hd.section);
+    // 2 (or 3) × 45 on edge, flush with the inner face of the layer: the inner layers are fixed to it, insulation outside
+    const n = Hd.plies ?? 2;
+    for (let i = n; i >= 1; i--) box('Header', 'header', [q - i * ts, q - (i - 1) * ts], e0, e1, zo1, zh1, Hd.section);
+    // a header of 3 or 4 plies made on site: screwed together from the outside, two rows c/c 300, staggered
+    if (n > 2) for (let u = e0 + 150, r = 0; u < e1 - 100; u += 300, r++) for (const f of [0.25, 0.75]) A.screw([u + (r % 2 ? 50 : 0), q - n * ts + 1, zo1 + Hd.depth * f], [0, 1, 0], { through: ts, receive: (n - 1) * ts, penetration: (n - 2) * ts + 30, type: 'structural_screw_6', label: `header plies together (${n} × 45)` });
   } else box('Head', 'head', V, e0, e1, zo1, zh1);
-  const hv = Hd.kind === 'solid' ? [q - 1.5 * ts, q - 0.5 * ts] : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
+  const hv = Hd.kind === 'solid' ? Array.from({ length: Hd.plies ?? 2 }, (_, i) => q - (i + 0.5) * ts).reverse() : Hd.kind === 'glulam' ? [q - Hd.width / 2] : [vm];
   for (const [ue, d] of [[o.u0 - k, 1], [o.u1 + k, -1]]) for (const v of hv) for (const dz of [-Hd.depth / 4, Hd.depth / 4]) A.screw([ue, v, zo1 + Hd.depth / 2 + dz], [d, 0, 0], { through: ts, receive: o.u1 - o.u0, penetration: 70, type: 'structural_screw_6', label: 'king stud – header', pair: Hd.kind === 'flat' });
   // studs side by side between the header and the top plate under a post that stands on the header
   const over = (c.posts ?? []).map((j) => [Math.max(e0, j.u - j.half), Math.min(e1, j.u + j.half)]).filter(([x0, x1]) => x1 - x0 >= ts - 1);
