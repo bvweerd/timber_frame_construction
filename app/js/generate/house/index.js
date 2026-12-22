@@ -21,6 +21,7 @@ import { roomChecks } from './rooms.js';
 import { dormerFloorCheck } from './dormer.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
+import { ROLE } from '../../core/roles.js';
 
 /** @param {any} project house project @param {any} rules @param {any} b builder */
 export function generateHouse(project, rules0, b) {
@@ -157,7 +158,7 @@ function againstExisting(h) {
   // the existing building as a see-through block for orientation (not built, not counted)
   for (const w of h.existing) {
     const o = [-w.v[0], -w.v[1]], P = (u, d, z) => [w.a[0] + w.u[0] * u + o[0] * d, w.a[1] + w.u[1] * u + o[1] * d, z];
-    h.b.shape({ name: `Existing building (wall ${w.id}, not part of the work)`, poly: [P(-1000, 0, 0), P(w.len + 1000, 0, 0), P(w.len + 1000, 0, h.H + 1500), P(-1000, 0, h.H + 1500)], n: [o[0], o[1], 0], axis: [w.u[0], w.u[1], 0], t: 300, colour: '#b9b9b9', opacity: 0.35, layer: 'existing' });
+    h.b.shape({ name: `Existing building (wall ${w.id}, not part of the work)`, role: ROLE.existing, poly: [P(-1000, 0, 0), P(w.len + 1000, 0, 0), P(w.len + 1000, 0, h.H + 1500), P(-1000, 0, h.H + 1500)], n: [o[0], o[1], 0], axis: [w.u[0], w.u[1], 0], t: 300, colour: '#b9b9b9', opacity: 0.35, layer: 'existing' });
   }
   for (const o of h.project.building.openings) if (h.existing.some((w) => w.id === o.wall)) h.b.message('info', `Opening ${o.id} is in the existing wall ${o.wall}: it is not framed here – an opening in a load-bearing existing wall needs its own header, designed by the structural engineer.`, 'opening.existing');
 }

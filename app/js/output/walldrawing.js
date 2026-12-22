@@ -27,7 +27,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
   for (const o of openings[wall].filter((x) => !x.gable)) out.push(`<rect x="${X(o.u0)}" y="${Z(zF + o.z1)}" width="${(o.u1 - o.u0) * s}" height="${(o.z1 - o.z0) * s}" fill="${o.kind === 'door' ? '#f3e6d8' : '#e3f0f7'}" stroke="#7a9bb0" stroke-dasharray="4 3"/>`
     + `<text x="${X((o.u0 + o.u1) / 2)}" y="${Z(zF + (o.z0 + o.z1) / 2)}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(o.id)} ${Math.round(o.u1 - o.u0)} × ${Math.round(o.z1 - o.z0)}${o.kind === 'window' ? ` · ${esc(t('sill'))} ${Math.round(o.z0)}` : ''}</text>`);
   for (const m of members) {
-    const pinned = /pinned/.test(m.name ?? '');
+    const pinned = !!m.pinned;
     // a sloping member (a raked wall under the ceiling of a storey and a half) has its outline; the rest are rectangles
     const shape = m.poly ? `<polygon points="${m.poly.map(([u, z]) => `${X(u).toFixed(1)},${Z(z).toFixed(1)}`).join(' ')}"` : `<rect x="${X(m.u0)}" y="${Z(m.z1)}" width="${(m.u1 - m.u0) * s}" height="${(m.z1 - m.z0) * s}"`;
     out.push(`${shape} fill="${FILL[m.role] ?? '#e6c88f'}" stroke="${pinned ? '#c0392b' : '#5b4a2e'}" stroke-width="${pinned ? 1.6 : 0.7}" data-role="${m.role}" data-u0="${m.u0}"><title>${esc(t(m.name ?? m.role))} ${Math.round(m.u1 - m.u0)} × ${Math.round(m.z1 - m.z0)} · u ${Math.round(m.u0 - f0)}</title>${m.poly ? '</polygon>' : '</rect>'}`);

@@ -18,6 +18,7 @@ import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
 import { SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
 import { buildLoft } from './loft.js';
+import { ROLE } from '../../core/roles.js';
 
 const TIMBER = '#d8b878';
 
@@ -465,23 +466,23 @@ function trusses(h, R, g) {
   const { b, H, rules } = h, T = R.HR.truss, { s, zU, cm } = g, D = s.c1 - s.c0, A = R.A;
   const hb = Number(T.bottom_chord.split('x')[1]), tw = Number(T.web.split('x')[1]), cE = R.ov;
   const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
-  const shape = (name, a, pts) => b.shape({ name, poly: pts.map(([c, z]) => A.p(a, c, z)), n: R.F.along, axis: norm(A.d(0, pts[1][0] - pts[0][0], pts[1][1] - pts[0][1])), t: 45, colour: TIMBER, layer: 'framing', kg: 0 });
-  const bar = (name, a, p, q) => {
+  const shape = ([name, role], a, pts) => b.shape({ name, role, poly: pts.map(([c, z]) => A.p(a, c, z)), n: R.F.along, axis: norm(A.d(0, pts[1][0] - pts[0][0], pts[1][1] - pts[0][1])), t: 45, colour: TIMBER, layer: 'framing', kg: 0 });
+  const bar = (what, a, p, q) => {
     const d = norm([0, q[0] - p[0], q[1] - p[1]]), n = [-d[2] * tw / 2, d[1] * tw / 2];
-    shape(name, a, [[p[0] + n[0], p[1] + n[1]], [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]], [p[0] - n[0], p[1] - n[1]]]);
+    shape(what, a, [[p[0] + n[0], p[1] + n[1]], [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]], [p[0] - n[0], p[1] - n[1]]]);
   };
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
   xs.forEach((a, i) => {
     const gable = (i === 0 && exposed[0]) || (i === xs.length - 1 && exposed[1]);
-    shape('Truss bottom chord', a, [[s.c0, H], [s.c1, H], [s.c1 - hb / R.tan, H + hb], [s.c0 + hb / R.tan, H + hb]]);
+    shape(['Truss bottom chord', ROLE.trussBottomChord], a, [[s.c0, H], [s.c1, H], [s.c1 - hb / R.tan, H + hb], [s.c0 + hb / R.tan, H + hb]]);
     for (const sd of [-1, 1]) {
       const ce = sd < 0 ? s.c0 - cE : s.c1 + cE;
-      shape('Truss top chord', a, [[ce, zU(ce)], [cm, zU(cm)], [cm, zU(cm) + R.hT / R.ca], [ce, zU(ce) + R.hT / R.ca]]);
+      shape(['Truss top chord', ROLE.trussTopChord], a, [[ce, zU(ce)], [cm, zU(cm)], [cm, zU(cm) + R.hT / R.ca], [ce, zU(ce) + R.hT / R.ca]]);
     }
     // W (Fink) webs: from the third points of the bottom chord to the quarter points of the top chords and the ridge
     const q1 = s.c0 + D / 4, q3 = s.c1 - D / 4, t1 = s.c0 + D / 3, t2 = s.c1 - D / 3;
-    for (const [p, q] of [[[t1, H + hb], [q1, zU(q1)]], [[t1, H + hb], [cm, zU(cm)]], [[t2, H + hb], [cm, zU(cm)]], [[t2, H + hb], [q3, zU(q3)]]]) bar('Truss web', a, p, q);
-    if (gable) for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) if (zU(c) - H - hb > 150) bar('Gable truss stud', a, [c, H + hb], [c, zU(c)]);
+    for (const [p, q] of [[[t1, H + hb], [q1, zU(q1)]], [[t1, H + hb], [cm, zU(cm)]], [[t2, H + hb], [cm, zU(cm)]], [[t2, H + hb], [q3, zU(q3)]]]) bar(['Truss web', ROLE.trussWeb], a, p, q);
+    if (gable) for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) if (zU(c) - H - hb > 150) bar(['Gable truss stud', ROLE.gableTrussStud], a, [c, H + hb], [c, zU(c)]);
     for (const c of [s.c0 + 60, s.c1 - 60, ...(s.mid != null ? [s.mid] : [])]) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, c, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate, both bearings' });
     const mid = s.mid != null ? `, on an interior support (mellanstöd) ${Math.round(s.mid - s.c0)} mm from the eaves` : '';
     const span = Math.round(D), note = `roof strip ${s.id + 1}: span ${span} mm (outside of the framing)${mid}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}`;
@@ -506,8 +507,8 @@ function rafterRoof(h, R, g, info, members) {
     const ridge = l.kind === 'ridge', c = l.c, lw = l.beam.width, ld = l.beam.depth, zt = ridge ? zb : Math.min(zU(c - lw / 2), zU(c + lw / 2));
     l.sup.slice(1).forEach((a1, i) => {
       const a0 = l.sup[i];
-      if (ridge) A.box('Ridge beam', l.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
-      else A.box('Purlin', l.beam.section, [a0, c - lw / 2, zt - ld], [a1, c + lw / 2, zt], { groups: ['glulam'], origin: 'rule:roof.purlin', element: `roof/${s.id}/purlin/${l.letter}/${i}`, note: 'joints over the posts' });
+      if (ridge) A.box('Ridge beam', l.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], role: ROLE.ridgeBeam, origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
+      else A.box('Purlin', l.beam.section, [a0, c - lw / 2, zt - ld], [a1, c + lw / 2, zt], { groups: ['glulam'], role: ROLE.purlin, origin: 'rule:roof.purlin', element: `roof/${s.id}/purlin/${l.letter}/${i}`, note: 'joints over the posts' });
     });
     const what = ridge ? 'ridge beam' : 'purlin';
     for (const p of l.posts) {
@@ -517,7 +518,7 @@ function rafterRoof(h, R, g, info, members) {
         continue;
       }
       const zf = p.zFoot ?? H;
-      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section ?? '90x135', [p.a0, c - p.pd / 2, zf], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
+      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section ?? '90x135', [p.a0, c - p.pd / 2, zf], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], role: ridge ? ROLE.ridgePost : ROLE.purlinPost, origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
       for (const dc of [-1, 1].map((k) => (k * Math.min(p.pd, lw)) / 4)) {
         A.screw([p.a0 + p.pw / 2, c + dc, zf + 40], [0, 0, -1], { through: 40, receive: p.zFoot ? 90 : 45, penetration: 40, type: 'structural_screw_6', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'} (toe screws + angle brackets)` });
         A.screw([p.a0 + p.pw / 2, c + dc, zt - ld - 40], [0, 0, 1], { through: 40, receive: ld, penetration: 100, type: 'structural_screw_8', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what} (toe screws + angle brackets)` });
@@ -533,7 +534,7 @@ function rafterRoof(h, R, g, info, members) {
     const hak = purlins.length ? '; over each purlin a shallow notch (hak, ≤ 1/4 of the depth) or a wedge for a full bearing' : '';
     cuts.slice(1).forEach((c1, k) => {
       const c0 = cuts[k], first = k === 0, last = k === cuts.length - 2;
-      A.part('Rafter', `45x${hr}`, [[a, c0, lo(c0)], [a, c1, lo(c1)], [a, c1, up(c1)], [a, c0, up(c0)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` });
+      A.part('Rafter', `45x${hr}`, [[a, c0, lo(c0)], [a, c1, lo(c1)], [a, c1, up(c1)], [a, c0, up(c0)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` });
     });
     for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), size: [160, 100, 1.5], label: 'nail plate', note: 'butt joint of the rafter over the purlin' });
     const cw = sd < 0 ? s.c0 + 25 : s.c1 - 25, cr = cm + sd * 20;
@@ -557,7 +558,7 @@ function rafterRoof(h, R, g, info, members) {
       if (wins.some((o) => c1 > o.c0 - 45 * o.jacks - 55 && c0 < o.c1 + 45 * o.jacks + 55)) continue;
       const zt = Math.min(zU(c0), zU(c1));
       if (zt - H < 150) continue;
-      A.part('Gable stud', '45x95', [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
+      A.part('Gable stud', '45x95', [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
       A.screw([a + 22.5, c, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
       A.screw([a + 22.5, c, zU(c) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
     }
@@ -606,7 +607,7 @@ function gableWindows(h, R, g, e) {
 function gableWindow(h, R, g, a, win, hr, e) {
   const { s, zU } = g, A = R.A, { c0: w0, c1: w1, z1, jacks: j, header: hd } = win, H = h.H, STRUCT = { groups: ['structural'] };
   const c0 = w0 - 45 * j, c1 = w1 + 45 * j;                 // the header runs over the jack studs
-  const stud = (name, role, x0, x1, za, zb, key) => A.part(name, '45x95', [[a, x0, za], [a, x1, za], [a, x1, zb(x1)], [a, x0, zb(x0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, origin: `rule:roof.${role}`, element: `roof/${s.id}/gable/${win.o.id}/${key}`, length: Math.max(zb(x0), zb(x1)) - za, note: role === 'gableTrimmer' ? 'top cut sloping under the rafter' : undefined });
+  const stud = (name, role, x0, x1, za, zb, key) => A.part(name, '45x95', [[a, x0, za], [a, x1, za], [a, x1, zb(x1)], [a, x0, zb(x0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, role, origin: `rule:roof.${role}`, element: `roof/${s.id}/gable/${win.o.id}/${key}`, length: Math.max(zb(x0), zb(x1)) - za, note: role === 'gableTrimmer' ? 'top cut sloping under the rafter' : undefined });
   if (hd) {
     reportHeader(h.b, { id: win.o.id, wall: win.o.wall, width: win.o.width, header: 'auto' }, hd, `, with the ${win.on.map((x) => x.title.replace(/^./, (ch) => ch.toLowerCase())).join(' and the ')} on it`);
     for (let i = 0; i < j; i++) for (const [x0, d] of [[w0 - 45 * (i + 1), -1], [w1 + 45 * i, 1]]) {
@@ -620,7 +621,7 @@ function gableWindow(h, R, g, a, win, hr, e) {
     for (let k = 0; k < plies; k++) {
       const a0 = e === 0 ? a + k * t : a + 45 - (k + 1) * t;
       if (k) for (let x = c0 + 150; x < c1 - 100; x += 300) for (const dz of [-hd.depth / 4, hd.depth / 4]) A.screw([e === 0 ? a0 + t : a0, x, z1 + hd.depth / 2 + dz], [e === 0 ? -1 : 1, 0, 0], { through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'gable window header – ply (nailed together)' });
-      A.part(hd.kind === 'solid' ? 'Gable window header' : 'Gable window header (limträ)', hd.section, [[a0, c0, z1], [a0, c1, z1], [a0, c1, z1 + hd.depth], [a0, c0, z1 + hd.depth]], [1, 0, 0], [0, 1, 0], { groups: hd.groups, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header/${k}`, note: `carries the ${win.on.map((x) => x.title.replace(/^./, (ch) => ch.toLowerCase())).join(' and the ')} (point load)` });
+      A.part(hd.kind === 'solid' ? 'Gable window header' : 'Gable window header (limträ)', hd.section, [[a0, c0, z1], [a0, c1, z1], [a0, c1, z1 + hd.depth], [a0, c0, z1 + hd.depth]], [1, 0, 0], [0, 1, 0], { groups: hd.groups, role: ROLE.gableHeader, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header/${k}`, note: `carries the ${win.on.map((x) => x.title.replace(/^./, (ch) => ch.toLowerCase())).join(' and the ')} (point load)` });
     }
   }
   // a trimmer under the end of a purlin (or the ridge beam) stops under it, flat
@@ -633,7 +634,7 @@ function gableWindow(h, R, g, a, win, hr, e) {
     else A.screw([a + 22.5, x0 + 22.5, zU(x0 + 22.5) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
   }
   // the end rafter spans over the window: the header only closes the frame for the window and the cladding
-  if (!hd) A.part('Gable window header', '45x95', [[a, c0, z1], [a, c1, z1], [a, c1, z1 + 95], [a, c0, z1 + 95]], [1, 0, 0], [0, 1, 0], { ...STRUCT, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header`, note: 'not load-bearing: the end rafter spans over the window' });
+  if (!hd) A.part('Gable window header', '45x95', [[a, c0, z1], [a, c1, z1], [a, c1, z1 + 95], [a, c0, z1 + 95]], [1, 0, 0], [0, 1, 0], { ...STRUCT, role: ROLE.gableHeader, origin: 'rule:roof.gableHeader', element: `roof/${s.id}/gable/${win.o.id}/header`, note: 'not load-bearing: the end rafter spans over the window' });
   const zh = z1 + (hd?.depth || 95);
   for (const [x, d] of [[c0 - 45, 1], [c1 + 45, -1]]) for (const dz of hd ? [-hd.depth / 4, hd.depth / 4] : [0]) A.screw([a + 22.5, x, (z1 + zh) / 2 + dz], [0, d, 0], { through: 45, receive: hd ? c1 - c0 : 95, penetration: 50, type: hd ? 'structural_screw_6' : 'structural_screw_5', label: 'gable trimmer – header', pair: !hd });
   // cripple studs above the header, clear of the posts that stand on it
@@ -673,14 +674,14 @@ function covering(h, R, g, out) {
     for (const p of pieces) {
       const quad = (off) => [[p.u, cm], [p.v, cm], [p.v, p.ce], [p.u, p.ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
       const m = ((Math.abs(cm - p.ce) / R.ca) * (p.v - p.u)) / 1e6;
-      if (bt) b.shape({ name: 'Roof boarding (råspont)', poly: quad(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
-      b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
+      if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: quad(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
+      b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
       m2 += m;
     }
     const slope = Math.abs(cm - ce) / R.ca;
     // fascia on the plumb ends of the trusses/rafters (not in front of a dormer: it has its own)
     const zf = zT(ce) - 145;
-    for (const p of pieces.filter((x) => x.ce === ce)) b.shape({ name: 'Fascia', poly: [[p.u, ce, zf], [p.v, ce, zf], [p.v, ce, zf + 145], [p.u, ce, zf + 145]].map((q) => A.p(...q)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+    for (const p of pieces.filter((x) => x.ce === ce)) b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[p.u, ce, zf], [p.v, ce, zf], [p.v, ce, zf + 145], [p.u, ce, zf + 145]].map((q) => A.p(...q)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
     out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
     for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000; else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
@@ -720,7 +721,7 @@ function gables(h, R, g, out) {
       const cs = [...new Set([Math.min(...q0.map((p) => p[0])), ...wins.flatMap((x) => [x.c0, x.c1]), Math.max(...q0.map((p) => p[0]))])].sort((x, y) => x - y);
       const pieces = cs.slice(1).map((c1, i) => { const win = wins.find((x) => Math.abs(x.c0 - cs[i]) < 1); return clip(q0, cs[i], c1, win ? win.z1 : -Infinity); }).filter((q) => q.length);
       for (const q of pieces) {
-        b.shape({ name: 'Gable cladding', poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+        b.shape({ name: 'Gable cladding', role: ROLE.cladding, poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
         for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
       }
     }
@@ -748,13 +749,13 @@ function ceiling(h, R, out) {
     for (const s of h.strips) {
       const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
       const quad = (z) => [[a0, c0, z], [a1, c0, z], [a1, c1, z], [a0, c1, z]].map((p) => R.A.p(...p));
-      b.shape({ name: 'Ceiling: plasterboard on battens', poly: quad(H - 28 - 13), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+      b.shape({ name: 'Ceiling: plasterboard on battens', role: ROLE.ceiling, poly: quad(H - 28 - 13), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
       // the insulation under the roof: at the eaves it stays 50 mm under the top chords (ventilation)
       const zI = (c) => underside(s, H, R.tan)(c) + R.lift - 50 / R.ca, top = H + C.insulation_mm, cm = (s.c0 + s.c1) / 2;
       const e0 = Math.min(cm, s.c0 + (top - zI(s.c0)) / R.tan), e1 = Math.max(cm, s.c1 - (top - zI(s.c1)) / R.tan);
       const sec = [[c0, H], [c1, H], [c1, Math.min(top, zI(c1))], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [c0, Math.min(top, zI(c0))]]
         .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
-      b.shape({ name: `Loose-fill insulation ${C.insulation_mm}`, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
+      b.shape({ name: `Loose-fill insulation ${C.insulation_mm}`, role: ROLE.looseFill, poly: sec.map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: a1 - a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
     }
     const under = out.loft ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
     b.quantity('loose_fill_wool', inside * C.insulation_mm / 1000 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);

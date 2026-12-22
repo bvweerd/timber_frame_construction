@@ -3,8 +3,9 @@
 // Ported from `bekleed` and `gevelbekleding` in Buildplans ontwerpen/tuinhuis.js (docs/provenance.md).
 import { clip } from '../core/geometry.js';
 import { fillBoards } from './layout.js';
+import { ROLE, SKIN } from '../core/roles.js';
 
-const BEHIND = (d) => !/^(Roof boarding|Barge|Cladding|Corner board|Fascia)/.test(d.name);
+const BEHIND = (d) => !SKIN.has(d.role);
 
 /** Clad one facade. gable: the gable end walls run up under the roof boarding. */
 function clad(c, A, u0, u1, open, gable) {
@@ -34,7 +35,7 @@ function clad(c, A, u0, u1, open, gable) {
       for (const dz of [0, 10, -10, 18, -18]) { zz = zc + dz; runs = membersBehind(b, A, poly, s0, s1, zz, BEHIND); if (runs.length) break; }
       // a tip of the gable with no framing behind it lies behind the barge board (145 high under the boarding): leave it out
       if (!runs.length && gable && poly.every(([u, z]) => z >= zR(u) - 145 / ca - 1)) continue;
-      A.part('Cladding board', rules.framing.cladding.board, poly.map(([u, z]) => [u, -tP, z]), [0, 1, 0], [1, 0, 0], { ...BOARDS, rip: q.rip, works: true, origin: 'rule:cladding.board', length: s1 - s0, note: 'horizontal ytterpanel, tongue up' });
+      A.part('Cladding board', rules.framing.cladding.board, poly.map(([u, z]) => [u, -tP, z]), [0, 1, 0], [1, 0, 0], { ...BOARDS, role: ROLE.claddingBoard, rip: q.rip, works: true, origin: 'rule:cladding.board', length: s1 - s0, note: 'horizontal ytterpanel, tongue up' });
       for (const r of runs) {
         const n = Math.max(1, Math.round((r.u1 - r.u0) / 400));
         for (let i = 0; i < n; i++) A.screw([r.u0 + ((i + 0.5) * (r.u1 - r.u0)) / n, -tP, zz], [0, 1, 0], { through: tP, receive: 40, penetration: 30, type: 'deck_screw', label: 'cladding – framing (countersunk)' });
@@ -67,8 +68,8 @@ export function cladding(c) {
   const zC0 = zB0 + 20, zHk = zU(Y + 22) - 2;                    // corner boards: up to under the rafters and barge board
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     const xv = sx * X, yv = sy * Y;
-    b.box({ name: 'Corner board front', section: cb1, ...BOARDS, origin: 'rule:cladding.corner', min: [sx < 0 ? xv : xv - 95, sy < 0 ? yv - 22 : yv, zC0], max: [sx < 0 ? xv + 95 : xv, sy < 0 ? yv : yv + 22, zHk] });
-    b.box({ name: 'Corner board side', section: cb2, ...BOARDS, origin: 'rule:cladding.corner', min: [sx < 0 ? xv - 22 : xv, sy < 0 ? yv - 22 : yv - 98, zC0], max: [sx < 0 ? xv : xv + 22, sy < 0 ? yv + 98 : yv + 22, zHk] });
+    b.box({ name: 'Corner board front', role: ROLE.cornerBoard, section: cb1, ...BOARDS, origin: 'rule:cladding.corner', min: [sx < 0 ? xv : xv - 95, sy < 0 ? yv - 22 : yv, zC0], max: [sx < 0 ? xv + 95 : xv, sy < 0 ? yv : yv + 22, zHk] });
+    b.box({ name: 'Corner board side', role: ROLE.cornerBoard, section: cb2, ...BOARDS, origin: 'rule:cladding.corner', min: [sx < 0 ? xv - 22 : xv, sy < 0 ? yv - 22 : yv - 98, zC0], max: [sx < 0 ? xv : xv + 22, sy < 0 ? yv + 98 : yv + 22, zHk] });
     for (const z of [zF + ts + 150, (zF + zHk) / 2, zTop - ts - 150]) {
       b.screw({ pair: true, pos: [sx * (X - 47.5), sy * (Y + 22), z], dir: [0, -sy, 0], through: 44, receive: ws, penetration: 35, type: 'deck_screw', label: 'corner board – corner stud' });
       b.screw({ pair: true, pos: [sx * (X + 22), sy * (Y - 60), z], dir: [-sx, 0, 0], through: 44, receive: ws, penetration: 35, type: 'deck_screw', label: 'corner board – corner stud' });

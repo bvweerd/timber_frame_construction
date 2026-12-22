@@ -5,6 +5,7 @@
 // openings are cut out.
 import { extent, materialId } from './plan.js';
 import { gridCentres, topSegments, topMin } from './frame.js';
+import { ROLE } from '../../core/roles.js';
 
 /** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
 export function subtract(rect, holes) {
@@ -35,9 +36,9 @@ function under(w, r) {
 const polyArea = (q) => Math.abs(q.reduce((s, p, i) => { const r = q[(i + 1) % q.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2;
 const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polyArea(q), 0), 0) / 1e6;
 
-/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall). */
-function plate(A, name, r, p, q, m, o = {}, w = {}) {
-  for (const poly of under(w, r)) A.b.shape({ name, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o });
+/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. */
+function plate(A, [name, role], r, p, q, m, o = {}, w = {}) {
+  for (const poly of under(w, r)) A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o });
 }
 
 /**
@@ -60,14 +61,14 @@ export function otherLayers(h, w, A, opens, framed) {
       const timber = (framed.get(l) ?? []).reduce((s, x) => s + (x.u1 - x.u0) * (x.z1 - x.z0), 0) / 1e6;
       const rs = subtract(rect, holes);
       b.quantity(id, Math.max(0, area(rs, w) - timber), `${l.role} layer ${l.stud}, between the members`);
-      for (const r of rs) plate(A, `Insulation ${l.t}`, r, l.p + 1, l.q - 1, m, { opacity: 0.25 }, w);
+      for (const r of rs) plate(A, [`Insulation ${l.t}`, ROLE.insulation], r, l.p + 1, l.q - 1, m, { opacity: 0.25 }, w);
       continue;
     }
     if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l)); continue; }
     const id = materialId(cat, l), m = cat.material(id);
     if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
     const rs = subtract(rect, holes);
-    const what = { sheet: l.material === 'gypsum' ? 'Plasterboard' : 'Wind barrier', membrane: 'Vapour barrier', insulation: `Insulation ${l.t}`, cladding: 'Cladding' }[l.kind] ?? l.kind;
+    const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : ['Wind barrier', ROLE.windBarrier], membrane: ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
     b.quantity(id, area(rs, w), `wall ${w.id}`);
     if (l.kind === 'membrane') {
       const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;
@@ -94,7 +95,7 @@ function cavity(h, w, A, l, opens, frame, behind, H = h.H) {
     let pieces = [[0, w.top ? Math.min(zMax, topMin(w, c - wd / 2, c + wd / 2)) : zMax]];   // under the top of a raked wall
     for (const o of opens) if (c + wd / 2 > o.u0 && c - wd / 2 < o.u1) pieces = pieces.flatMap(([z0, z1]) => (z0 < o.z1 && z1 > o.z0 ? [[z0, o.z0], [o.z1, z1]] : [[z0, z1]]));
     for (const [z0, z1] of pieces) if (z1 - z0 > 150) {
-      A.box('Cavity batten', sec, [c - wd / 2, l.p, z0], [c + wd / 2, l.q, z1], { groups: ['battens'], origin: 'rule:wall.cavityBatten', element: `wall/${w.id}/cavity/${Math.round(c)}/${Math.round(z0)}` });
+      A.box('Cavity batten', sec, [c - wd / 2, l.p, z0], [c + wd / 2, l.q, z1], { groups: ['battens'], role: ROLE.cavityBatten, origin: 'rule:wall.cavityBatten', element: `wall/${w.id}/cavity/${Math.round(c)}/${Math.round(z0)}` });
       // screws into every member of the frame behind the batten (studs, plates, cripples), every 600 along it
       const tipV = l.p + through + 40 - 2;
       for (const m of behind) {

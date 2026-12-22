@@ -17,6 +17,7 @@ import { rad } from '../../core/geometry.js';
 import { resolveLayers } from '../../core/buildups.js';
 import { collarFrame } from './collar.js';
 import { dormerWalls, prepareDormers, dormerOver, trimmerPly, shortRafter, buildDormer } from './dormer.js';
+import { ROLE } from '../../core/roles.js';
 
 const TIE = 'rafter_tie';
 
@@ -182,7 +183,7 @@ export function tieRafters(h, R, geo) {
     const dm = dormerOver(h, a, sd);
     if (dm) { shortRafter(h, R, geo, dm, a); ridgeJoint(h, R, geo, a, sd, hr); continue; }
     const ce = sd < 0 ? c0 - R.ov : c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca, onGable = gable.includes(a);
-    A.part('Rafter', `45x${hr}`, [[a, ce, lo(ce)], [a, cm, lo(cm)], [a, cm, up(cm)], [a, ce, up(ce)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, origin: 'rule:roof.tieRafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}`, length: Math.abs(cm - ce) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: onGable ? 'on the sloping top plate of the gable wall; plumb cut at the ridge' : 'foot on the bevelled joist end (heel), plumb cut at the ridge' });
+    A.part('Rafter', `45x${hr}`, [[a, ce, lo(ce)], [a, cm, lo(cm)], [a, cm, up(cm)], [a, ce, up(ce)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.tieRafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}`, length: Math.abs(cm - ce) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: onGable ? 'on the sloping top plate of the gable wall; plumb cut at the ridge' : 'foot on the bevelled joist end (heel), plumb cut at the ridge' });
     if (onGable) {
       for (let c = Math.min(c0, c1) + 300; c < cm - 100; c += 600) {
         const cc = sd < 0 ? c : c0 + c1 - c;
@@ -234,7 +235,7 @@ function collars(h, R, geo, xs) {
     if (skip.some(([p, q]) => a + 45 > p + 0.5 && a < q - 0.5) && !tp) continue;
     if (tp && xs.some((y) => y !== a && y + 45 > x0 + 0.5 && y < x0 + 45 - 0.5)) continue;
     if (tp && skip.some(([p, q]) => x0 + 45 > p + 0.5 && x0 < q - 0.5)) continue;
-    A.part('Collar tie (hanbjälke)', `45x${dc}`, [[x0, L0, zb], [x0, r0, zb], [x0, r1, zt], [x0, L1, zt]], [1, 0, 0], [0, 1, 0], { groups: ['structural'], origin: 'rule:roof.collar', element: `roof/${s.id}/collar/${Math.round(a)}`, length: r0 - L0, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `beside the rafter pair (towards the middle of the house), ends cut along the top of the rafters; ${C.bolts} bolts M${d} to each rafter` });
+    A.part('Collar tie (hanbjälke)', `45x${dc}`, [[x0, L0, zb], [x0, r0, zb], [x0, r1, zt], [x0, L1, zt]], [1, 0, 0], [0, 1, 0], { groups: ['structural'], role: ROLE.collar, origin: 'rule:roof.collar', element: `roof/${s.id}/collar/${Math.round(a)}`, length: r0 - L0, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `beside the rafter pair (towards the middle of the house), ends cut along the top of the rafters; ${C.bolts} bolts M${d} to each rafter` });
     // the bolts: in the overlap of collar and rafter, along the collar axis (or two rows), through collar and rafter
     const rows = C.bolts > 2 ? 2 : 1, per = Math.ceil(C.bolts / rows);
     for (let row = 0; row < rows; row++) {
@@ -254,6 +255,6 @@ function collars(h, R, geo, xs) {
     if (q <= u || p >= v) continue;
     pieces.splice(i, 1, ...[[u, Math.max(u, p)], [Math.min(v, q), v]].filter(([x, y]) => y - x > 50));
   }
-  for (const [u, v] of pieces) b.shape({ name: 'Ceiling under the collar ties: plasterboard on battens', poly: [[u, c0, zc], [v, c0, zc], [v, c1, zc], [u, c1, zc]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+  for (const [u, v] of pieces) b.shape({ name: 'Ceiling under the collar ties: plasterboard on battens', role: ROLE.ceiling, poly: [[u, c0, zc], [v, c0, zc], [v, c1, zc], [u, c1, zc]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
   C.flat = { width: c1 - c0, length: pieces.reduce((x, [u, v]) => x + v - u, 0), z: zc };
 }

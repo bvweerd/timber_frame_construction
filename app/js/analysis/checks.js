@@ -4,7 +4,9 @@
 //   2. every screw starts in timber and its tip ends in a second part; a bolt passes through timber
 //   3. every timber part is fixed (a screw or bolt has its head or tip in it)
 //   4. every part can be bought: section in the catalogue and not longer than the longest stock length
+//   5. every part and shape has a role (core/roles.js)
 import { add, mul, inside, partBounds, penetration, cellKey } from '../core/geometry.js';
+import { isRole } from '../core/roles.js';
 
 /** Grid index over parts for fast point queries. @param {any[]} parts @param {number} cell */
 function index(parts, cell = 300) {
@@ -57,5 +59,8 @@ export function check(b) {
   if (loose.length) msg('error', `Check: ${loose.length} part(s) are not fixed to anything: ${ex(loose.map((d) => d.name))}.`, 'check.fixed');
   // 4. catalogue
   for (const d of b.parts) if (!b.cat.findSection(d.section, [d.group])) msg('error', `Check: ${d.name} ${d.section} is not in the catalogue.`, 'check.catalogue');
+  // 5. every part and shape has a role from core/roles.js (outputs and tools select by role, not by name)
+  const noRole = [...b.parts, ...b.shapes].filter((d) => !isRole(d.role));
+  if (noRole.length) msg('error', `Check: ${noRole.length} part(s) without a known role: ${ex(noRole.map((d) => `${d.name} (${d.role})`))}.`, 'check.role');
   return out;
 }

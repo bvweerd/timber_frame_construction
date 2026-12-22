@@ -14,6 +14,7 @@
 import { spacedPositions } from '../layout.js';
 import { underside } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
+import { ROLE } from '../../core/roles.js';
 
 const TIMBER = '#d8b878';
 
@@ -80,17 +81,17 @@ export function buildLoft(h, R, out) {
   const cs = spacedPositions(lo, hi, jt, L.joist_spacing_mm);
   for (let k = k0; k <= k1; k++) {
     const a = xs[k];
-    A.box('Loft riser (påbyggnad)', `45x${riser}`, [a, rLo, H + hb], [a + 45, rHi, zR], { ...fr, element: `loft/riser/${k}` });
+    A.box('Loft riser (påbyggnad)', `45x${riser}`, [a, rLo, H + hb], [a + 45, rHi, zR], { ...fr, role: ROLE.loftRiser, element: `loft/riser/${k}` });
     // a nail plate on each face at each end and in the middle, over the joint of riser and chord (the riser stands on
     // the 45 mm chord, so no angle bracket finds a seat)
     for (const c of [rLo + 100, (rLo + rHi) / 2, rHi - 100]) for (const f of [a - 1, a + 46]) b.hardware({ id: 'nail_plate', pos: A.p(f, c, H + hb), n: R.F.along, axis: R.F.across, size: [160, 100, 1], label: 'nail plate', note: 'loft riser – truss bottom chord, each face' });
   }
   cs.forEach((c, j) => {
-    A.box('Loft floor joist', L.joist, [a0, c, zR], [a1, c + jt, zJ], { ...fr, element: `loft/joist/${j}` });
+    A.box('Loft floor joist', L.joist, [a0, c, zR], [a1, c + jt, zJ], { ...fr, role: ROLE.loftJoist, element: `loft/joist/${j}` });
     for (let k = k0; k <= k1; k++) A.screw([xs[k] + 22.5, c + jt / 2, zJ - 1], [0, 0, -1], { through: jd, receive: riser, penetration: 60, type: 'structural_screw_8', label: 'loft joist – riser' });
   });
   const floorA = ((a1 - a0) * (hi - lo)) / 1e6;
-  b.shape({ name: 'Loft floor: floor chipboard 22', poly: [[a0, lo, zJ], [a1, lo, zJ], [a1, hi, zJ], [a0, hi, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' });
+  b.shape({ name: 'Loft floor: floor chipboard 22', role: ROLE.floorSheet, poly: [[a0, lo, zJ], [a1, lo, zJ], [a1, hi, zJ], [a0, hi, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' });
   b.quantity(L.floor, floorA, `loft floor ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the joists`);
   b.end();
 
@@ -98,22 +99,22 @@ export function buildLoft(h, R, out) {
   b.begin('Loft hatch (vindslucka)', `${W} × ${Lh} in the bay of trusses ${g + 1}–${g + 2}, a loft ladder`);
   const ga = xs[g] + 45, gb = xs[g + 1], ta = ga + W + 10;
   for (const [c, n, out] of [[c0h - 45, 'start', -1], [c1h, 'end', 1]]) {
-    A.box('Hatch noggin (nogging)', T.bottom_chord, [ga, c, H], [gb, c + 45, H + hb], { ...fr, element: `loft/noggin/${n}` });
+    A.box('Hatch noggin (nogging)', T.bottom_chord, [ga, c, H], [gb, c + 45, H + hb], { ...fr, role: ROLE.hatchNoggin, element: `loft/noggin/${n}` });
     // an angle bracket in each inner corner of noggin and chord, on the side away from the hatch
     const cf = out < 0 ? c : c + 45;
     for (const [a, sd] of [[ga, 1], [gb, -1]]) b.angleBracket({ c: A.p(a, cf, H + hb / 2), nA: A.d(sd, 0, 0), nB: A.d(0, out, 0), note: 'hatch noggin – truss bottom chord' });
   }
-  A.box('Hatch trimmer', T.bottom_chord, [ta, c0h, H], [ta + 45, c1h, H + hb], { ...fr, element: 'loft/trimmer' });
+  A.box('Hatch trimmer', T.bottom_chord, [ta, c0h, H], [ta + 45, c1h, H + hb], { ...fr, role: ROLE.hatchTrimmer, element: 'loft/trimmer' });
   for (const [c, d] of [[c0h - 44, 1], [c1h + 44, -1]]) A.screw([ta + 22.5, c, H + hb / 2], [0, d, 0], { through: 45, receive: 400, penetration: 60, type: 'structural_screw_6', label: 'hatch noggin – trimmer' });
   // the well: four OSB sides standing on the chord, the trimmer and the noggins, flush with the opening, from their
   // top up to the top of the insulation
   const z0w = H + hb, wellH = ins - hb, t = 12;
-  const panel = (p, q, n) => b.shape({ name: 'Hatch well (sarg), OSB', poly: [[...p, z0w], [...q, z0w], [...q, H + ins], [...p, H + ins]].map(([a, c, z]) => A.p(a, c, z)), n: A.d(...n, 0), axis: [0, 0, 1], t, colour: '#c9a96b', layer: 'sheets' });
+  const panel = (p, q, n) => b.shape({ name: 'Hatch well (sarg), OSB', role: ROLE.hatchWell, poly: [[...p, z0w], [...q, z0w], [...q, H + ins], [...p, H + ins]].map(([a, c, z]) => A.p(a, c, z)), n: A.d(...n, 0), axis: [0, 0, 1], t, colour: '#c9a96b', layer: 'sheets' });
   panel([ga - t, c0h - t], [ga - t, c1h + t], [1, 0]);
   panel([ta, c0h - t], [ta, c1h + t], [1, 0]);
   panel([ga, c0h - t], [ta, c0h - t], [0, 1]);
   panel([ga, c1h], [ta, c1h], [0, 1]);
-  b.shape({ name: 'Loft ladder hatch', poly: [[ga, c0h, H - 41], [ga + W, c0h, H - 41], [ga + W, c1h, H - 41], [ga, c1h, H - 41]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 66, colour: '#8a6d4a', layer: 'sheets', hardware: { id: L.hatch.id, label: 'loft ladder' } });
+  b.shape({ name: 'Loft ladder hatch', role: ROLE.loftHatch, poly: [[ga, c0h, H - 41], [ga + W, c0h, H - 41], [ga + W, c1h, H - 41], [ga, c1h, H - 41]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 66, colour: '#8a6d4a', layer: 'sheets', hardware: { id: L.hatch.id, label: 'loft ladder' } });
   b.quantity(L.hatch.well, (2 * (W + 10 + Lh) * wellH) / 1e6, `hatch well (sarg) around the loft hatch, ${wellH} mm high: keeps the loose-fill back`);
   b.item(L.hatch.id, 1, `in the ceiling at (${Math.round(hx)}, ${Math.round(hy)}), the vapour barrier taped to its frame`);
   b.end();

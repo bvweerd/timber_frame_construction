@@ -14,6 +14,7 @@ import { stud } from '../../structure/timber.js';
 import { spacedPositions } from '../layout.js';
 import { trussSpacing } from './roofplan.js';
 import { clip, polygonArea, rad } from '../../core/geometry.js';
+import { ROLE } from '../../core/roles.js';
 
 export const SITE = 'site_truss';
 const TIMBER = '#d8b878';
@@ -279,8 +280,8 @@ export function siteTrusses(h, R, geo) {
   const rel = (pts) => pts.map(([c, z]) => [c - c0, z - H]);
   const e = d.heel, rec = { strip: s.id + 1, D, ht, hb, hw, heel: e, ov: R.ov, pitch: R.pitch, spacing: sp, count: xs.length, topSplice: d.topSplice, botSplice: d.botSplice, members: [], gussets: [], nodes: d.g.nodes, forces: d.forces, gusset: tg };
   let recording = false;
-  const record = (d, pts) => { if (recording) rec.members.push({ name: d.name, section: d.section, poly: rel(pts), length: Math.round(d.length) }); return d; };
-  const part = (name, section, a, pts, dir, note, el) => record(A.part(name, section, pts.map(([c, z]) => [a, c, z]), [1, 0, 0], [0, dir[0], dir[1]], { ...STRUCT, origin: 'rule:roof.siteTruss', element: el, note }), pts);
+  const record = (d, pts) => { if (recording) rec.members.push({ name: d.name, role: d.role, section: d.section, poly: rel(pts), length: Math.round(d.length) }); return d; };
+  const part = ([name, role], section, a, pts, dir, note, el) => record(A.part(name, section, pts.map(([c, z]) => [a, c, z]), [1, 0, 0], [0, dir[0], dir[1]], { ...STRUCT, role, origin: 'rule:roof.siteTruss', element: el, note }), pts);
   // the region of the truss: above the underside of the bottom chord, under the top of the top chords, inside the walls
   const env = (poly) => [[[0, -1], -H], [[-R.tan, 1], H + R.lift - c0 * R.tan + ht / R.ca], [[R.tan, 1], H + R.lift + c1 * R.tan + ht / R.ca], [[-1, 0], -c0], [[1, 0], c1]].reduce((q, [n, k]) => clip(q, n, k), poly);
   // where a web meets a chord: from the top of the bottom chord at the third point to the underside of the top chord
@@ -288,7 +289,7 @@ export function siteTrusses(h, R, geo) {
   const webs = [[5, 1, 2], [5, 2, 1], [6, 3, 2], [6, 2, 3]];                    // [from, to, the far node of the other web]
   // a raised heel: the diagonal and the web of the end panel from the foot of the diagonal; at the quarter point the
   // web of the end panel and the first web of the W meet, cut to each other on their bisector (to: the other web's foot)
-  const heelWebs = e > 0 ? [[9, 7, 1, 0, 'Truss heel diagonal', 'hd'], [9, 1, 7, 0, 'Truss web', 'we', 5], [10, 8, 3, 1, 'Truss heel diagonal', 'hd'], [10, 3, 8, 1, 'Truss web', 'we', 6]] : [];
+  const heelWebs = e > 0 ? [[9, 7, 1, 0, 'Truss heel diagonal', ROLE.trussHeelDiagonal, 'hd'], [9, 1, 7, 0, 'Truss web', ROLE.trussWeb, 'we', 5], [10, 8, 3, 1, 'Truss heel diagonal', ROLE.trussHeelDiagonal, 'hd'], [10, 3, 8, 1, 'Truss web', ROLE.trussWeb, 'we', 6]] : [];
   const atQ = { '5-1': 9, '6-3': 10 };
   xs.forEach((a, i) => {
     recording = i === recAt;
@@ -298,20 +299,20 @@ export function siteTrusses(h, R, geo) {
     const cuts = d.botSplice ? [c0, t1, c1 - D / 3, c1] : [c0, c1];
     cuts.slice(1).forEach((x1, j) => {
       const x0 = cuts[j], l = x0 === c0 && !e ? hb / R.tan : 0, r = x1 === c1 && !e ? hb / R.tan : 0;
-      part('Truss bottom chord', `45x${hb}`, a, [[x0, H], [x1, H], [x1 - r, H + hb], [x0 + l, H + hb]], [1, 0], e ? 'square end under the heel post' : 'bevelled under the top chord at the heel', el(`bc${j}`));
+      part(['Truss bottom chord', ROLE.trussBottomChord], `45x${hb}`, a, [[x0, H], [x1, H], [x1 - r, H + hb], [x0 + l, H + hb]], [1, 0], e ? 'square end under the heel post' : 'bevelled under the top chord at the heel', el(`bc${j}`));
     });
     // top chords: from the eaves to the ridge (plumb cuts), spliced square at the quarter point when too long
     for (const side of [0, 1]) {
       const ce = mir(c0 - R.ov, side), sa = Math.sin(rad(R.pitch)), sd = side ? -1 : 1;
       const qc = mir(q1, side), zc = zU(qc) + ht / (2 * R.ca), under = [qc + sd * sa * ht / 2, zc - R.ca * ht / 2], over = [qc - sd * sa * ht / 2, zc + R.ca * ht / 2];
       const pieces = d.topSplice ? [[[ce, zU(ce)], under, over, [ce, zTop(ce)]], [under, [cm, zU(cm)], [cm, zTop(cm)], over]] : [[[ce, zU(ce)], [cm, zU(cm)], [cm, zTop(cm)], [ce, zTop(ce)]]];
-      pieces.forEach((pts, j) => part('Truss top chord', `45x${ht}`, a, pts, [sd * R.ca, sa], j === pieces.length - 1 ? 'plumb cut at the ridge' : 'plumb cut at the eaves, square at the splice', el(`tc${side}${j}`)));
+      pieces.forEach((pts, j) => part(['Truss top chord', ROLE.trussTopChord], `45x${ht}`, a, pts, [sd * R.ca, sa], j === pieces.length - 1 ? 'plumb cut at the ridge' : 'plumb cut at the eaves, square at the splice', el(`tc${side}${j}`)));
     }
     // raised heel: a post (klack) at each end on the bottom chord, its outside flush with the framing, the top cut
     // along the underside of the top chord
     if (e > 0) for (const side of [0, 1]) {
       const x0 = mir(c0, side), x1 = mir(c0 + hb, side);
-      part('Truss heel post', `45x${hb}`, a, [[x0, H + hb], [x1, H + hb], [x1, zU(x1)], [x0, zU(x0)]], [0, 1], 'on the bottom chord at the heel, top cut along the top chord', el(`hp${side}`));
+      part(['Truss heel post', ROLE.trussHeelPost], `45x${hb}`, a, [[x0, H + hb], [x1, H + hb], [x1, zU(x1)], [x0, zU(x0)]], [0, 1], 'on the bottom chord at the heel, top cut along the top chord', el(`hp${side}`));
     }
     if (gable) gableStuds(h, R, geo, a, ht, hb, el);
     else {
@@ -319,10 +320,10 @@ export function siteTrusses(h, R, geo) {
         const other = atQ[`${p}-${q}`], clips = e > 0 && other ? [bisector(N(q), N(p), N(other))] : [];
         const w = webPart(h, R, geo, a, hw, N(p), N(q), N(o), p === 6 ? 1 : 0, el, { clips }); record(w.part, w.poly);
       }
-      for (const [p, q, o, side, name, tag, other] of heelWebs) {
+      for (const [p, q, o, side, name, role, tag, other] of heelWebs) {
         const post = side ? [[1, 0], c1 - hb] : [[-1, 0], -(c0 + hb)];
         const clips = [post, ...(other ? [bisector(N(q), N(p), N(other))] : [])];
-        const w = webPart(h, R, geo, a, hw, N(p), N(q), N(o), side, el, { clips, name, tag: `${tag}${side}`, note: name === 'Truss web' ? undefined : 'from the top of the heel post to the bottom chord; cut to the post, the top chord and the web' });
+        const w = webPart(h, R, geo, a, hw, N(p), N(q), N(o), side, el, { clips, name, role, tag: `${tag}${side}`, note: role === ROLE.trussWeb ? undefined : 'from the top of the heel post to the bottom chord; cut to the post, the top chord and the web' });
         record(w.part, w.poly);
       }
     }
@@ -346,7 +347,7 @@ export function siteTrusses(h, R, geo) {
       const poly = env(hull(pts));
       if (poly.length < 3) continue;
       if (recording) rec.gussets.push({ node, poly: rel(poly), nails: marks });
-      for (const f of faces) b.shape({ name: 'Truss gusset (plywood)', poly: poly.map(([c, z]) => A.p(f ? a + 45 : a - tg, c, z)), n: R.F.along, axis: A.d(0, 1, 0), t: tg, colour: '#d9b87a', layer: 'framing', kg: (polygonArea(poly) / 1e6) * tg * 0.46 });
+      for (const f of faces) b.shape({ name: 'Truss gusset (plywood)', role: ROLE.gusset, poly: poly.map(([c, z]) => A.p(f ? a + 45 : a - tg, c, z)), n: R.F.along, axis: A.d(0, 1, 0), t: tg, colour: '#d9b87a', layer: 'framing', kg: (polygonArea(poly) / 1e6) * tg * 0.46 });
       ply += (polygonArea(poly) / 1e6) * faces.length;
     }
     for (const c of [c0 + 60, c1 - 60]) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, c, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate, both bearings' });
@@ -369,7 +370,7 @@ function heelCladding(h, R, geo, e, n) {
   const lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0, a0 = s.a0, a1 = s.a1;
   for (const side of [0, 1]) {
     const c = side ? s.c1 : s.c0 - lo;
-    b.shape({ name: 'Heel cladding (raised heel)', poly: [[a0, H], [a1, H], [a1, H + e], [a0, H + e]].map(([a, z]) => A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+    b.shape({ name: 'Heel cladding (raised heel)', role: ROLE.cladding, poly: [[a0, H], [a1, H], [a1, H + e], [a0, H + e]].map(([a, z]) => A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
   }
   const m2 = (2 * (a1 - a0) * e) / 1e6, clad = ext?.layers.find((l) => l.kind === 'cladding');
   if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, `over the raised heel along the eaves, roof strip ${s.id + 1}`);
@@ -404,7 +405,7 @@ function legGeometry(h, R, geo, d, e, sgn) {
  * cut to the faces of the chords, to the other web of P along the bisector of their directions and, at the ridge, to
  * the plumb line. o: the far node of the other web of P.
  */
-function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Truss web', tag, note = 'on the system lines; cut to the faces of the chords' } = {}) {
+function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Truss web', role = ROLE.trussWeb, tag, note = 'on the system lines; cut to the faces of the chords' } = {}) {
   const { H } = h, { s, zU, cm } = geo, A = R.A, hb = R.site.get(s.id).hb;
   const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), u = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], p = [-u[1] * hw / 2, u[0] * hw / 2];
   const ext = 400;   // the bar runs past both nodes and is cut back to the faces
@@ -417,7 +418,7 @@ function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Trus
   const toRidge = Math.abs(Q[0] - cm) < 1;
   if (toRidge) poly = clip(poly, [side ? -1 : 1, 0], side ? -cm : cm);          // the two webs at the ridge meet on the plumb line
   for (const [n, k] of clips) poly = clip(poly, n, k);
-  const part = A.part(name, `45x${hw}`, poly.map(([c, z]) => [a, c, z]), [1, 0, 0], [0, u[0], u[1]], { groups: ['structural'], origin: 'rule:roof.siteTruss', element: el(tag ?? `w${side}${toRidge ? 'r' : 'q'}`), note });
+  const part = A.part(name, `45x${hw}`, poly.map(([c, z]) => [a, c, z]), [1, 0, 0], [0, u[0], u[1]], { groups: ['structural'], role, origin: 'rule:roof.siteTruss', element: el(tag ?? `w${side}${toRidge ? 'r' : 'q'}`), note });
   return { part, poly };
 }
 
@@ -434,7 +435,7 @@ function gableStuds(h, R, geo, a, ht, hb, el) {
   for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) {
     if (zU(c) - H - hb < 150 || Math.abs(c - cm) < 60) continue;
     const x0 = c - 22.5, x1 = c + 22.5, poly = [[x0, H + hb], [x1, H + hb], [x1, zU(x1)], ...(x0 < cm && x1 > cm ? [[cm, zU(cm)]] : []), [x0, zU(x0)]];
-    A.part('Gable truss stud', '45x95', poly.map(([cc, z]) => [a, cc, z]), [1, 0, 0], [0, 0, 1], { groups: ['structural'], origin: 'rule:roof.siteTruss', element: el(`st${Math.round(c)}`), note: 'top cut sloping under the top chord; carries the gable cladding' });
+    A.part('Gable truss stud', '45x95', poly.map(([cc, z]) => [a, cc, z]), [1, 0, 0], [0, 0, 1], { groups: ['structural'], role: ROLE.gableTrussStud, origin: 'rule:roof.siteTruss', element: el(`st${Math.round(c)}`), note: 'top cut sloping under the top chord; carries the gable cladding' });
     A.screw([a + 22.5, c, H + hb + 40], [0, 0, -1], { through: 40, receive: hb, penetration: 35, type: 'structural_screw_6', label: 'gable truss stud – bottom chord (toe screws)' });
     A.screw([a + 22.5, c, zU(c) + ht / R.ca], [0, 0, -1], { through: ht / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'top chord – gable truss stud (from above)' });
   }

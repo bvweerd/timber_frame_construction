@@ -5,6 +5,7 @@
 // (service cavity, crossed insulation frame) as rows of battens with a lining around each opening. Every member is
 // screwed: studs through the plates, battens and linings into the layer behind where they cross.
 import { extent } from './plan.js';
+import { ROLE } from '../../core/roles.js';
 
 /** Pieces of [a0, a1], joined over the centre of a stud from `centres` where a piece would exceed maxL. */
 export function splitAt(a0, a1, maxL, centres) {
@@ -85,8 +86,9 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   const { b, H } = h, [ts, depth] = l.stud.split('x').map(Number), p = l.p, q = l.q, vm = (p + q) / 2, sec = l.stud;
   const [u0, u1] = extent(w, l), members = [], groups = ['structural'];
   const box = (name, role, s, a, c, z0, z1, section = sec, extra = {}) => {
-    A.box(name, section, [a, s[0], z0], [c, s[1], z1], { groups, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(a)}/${Math.round(z0)}`, ...extra });
-    members.push({ role, name, u0: a, u1: c, z0, z1, v0: s[0], v1: s[1] });
+    const { pinned, ...rest } = extra;
+    A.box(name, section, [a, s[0], z0], [c, s[1], z1], { groups, role, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(a)}/${Math.round(z0)}`, ...rest });
+    members.push({ role, name, u0: a, u1: c, z0, z1, v0: s[0], v1: s[1], ...(pinned ? { pinned } : {}) });
   };
   // a raked wall (under a sloping ceiling): the top plates follow its top, the studs end under them (zs1 = Infinity
   // stands for "up to the top plate")
@@ -123,13 +125,13 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (plates && above && zc === zs1) for (const x of at(joints.top, su)) A.screw([x, vm, H], [0, 0, -1], { through: ts, receive: zc - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}`, pair: true });
   };
   const stud = (name, role, su, za, zc, o = {}) => {
-    if (zc !== Infinity) { box(name, role, V, su, su + ts, za, zc); screwPlates(su, za, zc, name, o.below, o.above); return; }
+    if (zc !== Infinity) { box(name, role, V, su, su + ts, za, zc, sec, o.pinned ? { pinned: true } : {}); screwPlates(su, za, zc, name, o.below, o.above); return; }
     // up to the sloping top plate: the top cut follows the slope (a flat cut where the stud stands under a vertex)
     const under = (u) => topAt(w, u) - plateDepth(w, u, ts), z0 = under(su), z1 = under(su + ts);
     const flat = w.top.some(([u]) => u > su && u < su + ts), za0 = flat ? Math.min(z0, z1) : z0, zc0 = flat ? Math.min(z0, z1) : z1;
     if (Math.min(za0, zc0) - za < 60) return false;
-    A.part(name, sec, [[su, p, za], [su + ts, p, za], [su + ts, p, zc0], [su, p, za0]], [0, 1, 0], [0, 0, 1], { groups, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(su)}/${Math.round(za)}`, across: true, length: Math.max(za0, zc0) - za, note: flat ? undefined : 'top cut sloping under the top plate' });
-    members.push({ role, name, u0: su, u1: su + ts, z0: za, z1: Math.max(za0, zc0), v0: p, v1: q, poly: [[su, za], [su + ts, za], [su + ts, zc0], [su, za0]] });
+    A.part(name, sec, [[su, p, za], [su + ts, p, za], [su + ts, p, zc0], [su, p, za0]], [0, 1, 0], [0, 0, 1], { groups, role, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(su)}/${Math.round(za)}`, across: true, length: Math.max(za0, zc0) - za, note: flat ? undefined : 'top cut sloping under the top plate' });
+    members.push({ role, name, u0: su, u1: su + ts, z0: za, z1: Math.max(za0, zc0), v0: p, v1: q, poly: [[su, za], [su + ts, za], [su + ts, zc0], [su, za0]], ...(o.pinned ? { pinned: true } : {}) });
     screwPlates(su, za, Math.min(za0, zc0), name, o.below, false);
     // from the top plate where it lies lowest over the stud (a stud under a step of the top: on the low side)
     const xs = [su + ts / 2, su + 8, su + ts - 8].sort((x, y) => topAt(w, x) - topAt(w, y) || Math.abs(x - su - ts / 2) - Math.abs(y - su - ts / 2)), x = xs[0];
@@ -173,7 +175,7 @@ function rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL }) {
   for (const [i, [a, za, c, zc]] of topSegments(w, u0, u1).entries()) {
     const tv = ts * Math.hypot(1, (zc - za) / (c - a)), L = Math.hypot(c - a, zc - za);
     if (L > maxL) h.b.message('error', `Wall ${w.id}: a sloping top plate of ${Math.round(L)} mm is longer than a stock length.`, 'material.length');
-    A.part('Top plate', sec, [[a, l.p, za - tv], [c, l.p, zc - tv], [c, l.p, zc], [a, l.p, za]], [0, 1, 0], [c - a, 0, zc - za], { groups, origin: 'rule:wall.topPlate', element: `wall/${w.id}/${l.role}/topPlate/${i}`, across: true, length: L, note: 'sloping under the ceiling; plumb cuts; screwed to noggins between the rafters' });
+    A.part('Top plate', sec, [[a, l.p, za - tv], [c, l.p, zc - tv], [c, l.p, zc], [a, l.p, za]], [0, 1, 0], [c - a, 0, zc - za], { groups, role: ROLE.topPlate, origin: 'rule:wall.topPlate', element: `wall/${w.id}/${l.role}/topPlate/${i}`, across: true, length: L, note: 'sloping under the ceiling; plumb cuts; screwed to noggins between the rafters' });
     members.push({ role: 'topPlate', name: 'Top plate', u0: a, u1: c, z0: Math.min(za, zc) - tv, z1: Math.max(za, zc), v0: l.p, v1: l.q, poly: [[a, za - tv], [c, zc - tv], [c, zc], [a, za]] });
   }
 }
@@ -208,7 +210,10 @@ function pinnedStuds(h, w, l, c) {
   for (const x of pins.filter((y) => y.kind === 'stud.add')) {
     if (clear(x.u)) { placed.push(x.u); h.pinReport.set(x.id, 'applied'); } else pinResult(h, x, false, `no room for a stud at ${Math.round(x.u)} (opening, end or another stud there).`);
   }
-  for (const su of placed) stud(pins.some((x) => (x.kind === 'stud.add' && x.u === su) || (x.kind === 'stud.move' && x.to === su)) ? 'Stud (pinned)' : 'Stud', 'stud', su, zs0, zs1);
+  for (const su of placed) {
+    const pinned = pins.some((x) => (x.kind === 'stud.add' && x.u === su) || (x.kind === 'stud.move' && x.to === su));
+    stud(pinned ? 'Stud (pinned)' : 'Stud', 'stud', su, zs0, zs1, pinned ? { pinned } : {});
+  }
 }
 
 /** The rules a removed stud can break: the spacing of the build-up and sheet joints on studs (after all members). */
@@ -235,7 +240,7 @@ function noggin(h, w, A, l, x, c) {
   if (vert.some((m) => m.u0 < b - 1 && m.u1 > a + 1)) { pinResult(h, x, false, `a stud stands at ${Math.round(x.u)}; put the noggin between two studs.`); return; }
   if (taken.some(([s, e]) => a < e && b > s)) { pinResult(h, x, false, `a noggin at ${Math.round(x.u)} would cross an opening or a junction.`); return; }
   if (members.some((m) => m.z1 - m.z0 <= m.u1 - m.u0 && m.u0 < b && m.u1 > a && m.z0 < z + ts && m.z1 > z)) { pinResult(h, x, false, `a noggin at ${Math.round(z)} mm would hit another member.`); return; }
-  box('Noggin (pinned)', 'noggin', V, a, b, z, z + ts);
+  box('Noggin (pinned)', 'noggin', V, a, b, z, z + ts, undefined, { pinned: true });
   for (const [u, d] of [[left.u0, 1], [right.u1, -1]]) A.screw([u, vm, z + ts / 2], [d, 0, 0], { through: ts, receive: b - a, penetration: 50, type: 'structural_screw_5', label: 'stud – noggin (through the stud)', pair: true });
   h.pinReport.set(x.id, 'applied');
 }
@@ -292,7 +297,7 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
   const { b, H } = h, [ts] = l.stud.split('x').map(Number), sec = l.stud, V = [l.p, l.q];
   const [u0, u1] = extent(w, l), members = [], groups = ['structural'];
   const box = (name, role, a, c, z0, z1) => {
-    A.box(name, sec, [a, V[0], z0], [c, V[1], z1], { groups, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(a)}/${Math.round(z0)}` });
+    A.box(name, sec, [a, V[0], z0], [c, V[1], z1], { groups, role, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(a)}/${Math.round(z0)}` });
     members.push({ role, name, u0: a, u1: c, z0, z1, v0: V[0], v1: V[1] });
   };
   const lin = opens.map((o) => ({ o, a: o.u0 - ts, c: o.u1 + ts, z0: o.kind === 'door' ? 0 : o.z0 - ts, z1: o.z1 + ts }));

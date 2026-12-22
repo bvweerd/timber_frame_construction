@@ -8,6 +8,7 @@ import { sizeMember } from '../../structure/members.js';
 import { spacedPositions } from '../layout.js';
 import { rectangles, roofLine } from './slab.js';
 import { norm } from '../../core/geometry.js';
+import { ROLE } from '../../core/roles.js';
 
 const struct = (d) => ({ kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 
@@ -157,16 +158,16 @@ function perimeter(h, F, P, { zS, zU, zJ, zF, hj }) {
       return { L, s0, s1, at, quad: (v0, v1) => [at(s0, v0), at(L - s1, v0), at(L - s1, v1), at(s0, v1)].map(([a, c]) => F.xy(a, c, z0)), z0, z1, name, colour, layer };
     };
     const blk = strip(C.block.width, zF, zS);
-    b.shape({ name: 'Foundation wall (lättklinker 290)', poly: blk.quad(0, C.block.width), n: [0, 0, 1], axis: F.xy(d[0], d[1], 0), t: zS - zF, colour: '#9d9a92', layer: 'floor' });
+    b.shape({ name: 'Foundation wall (lättklinker 290)', role: ROLE.foundationWall, poly: blk.quad(0, C.block.width), n: [0, 0, 1], axis: F.xy(d[0], d[1], 0), t: zS - zF, colour: '#9d9a92', layer: 'floor' });
     const ft = strip(0, zF - C.footing[1], zF), off = (C.block.width - C.footing[0]) / 2;
-    b.shape({ name: 'Strip footing', poly: ft.quad(off, off + C.footing[0]).map((x) => [x[0], x[1], zF - C.footing[1]]), n: [0, 0, 1], axis: F.xy(d[0], d[1], 0), t: C.footing[1], colour: '#bdbdbd', layer: 'floor' });
+    b.shape({ name: 'Strip footing', role: ROLE.footing, poly: ft.quad(off, off + C.footing[0]).map((x) => [x[0], x[1], zF - C.footing[1]]), n: [0, 0, 1], axis: F.xy(d[0], d[1], 0), t: C.footing[1], colour: '#bdbdbd', layer: 'floor' });
     // sill and rim joist in stock lengths (they lie on the wall: a joint anywhere)
     for (const [w, sec, z0, name, role] of [[sill, C.sill, zS, 'Sill', 'sill'], [45, `45x${hj}`, zU, 'Rim joist', 'rim']]) {
       const s = strip(w, z0, z0), len = s.L - s.s0 - s.s1, pieces = Math.max(1, Math.ceil(len / maxL));
       for (let k = 0; k < pieces; k++) {
         const u0 = s.s0 + (k * len) / pieces, u1 = s.s0 + ((k + 1) * len) / pieces;
         const c0 = s.at(u0, 0), c1 = s.at(u1, w), lo = F.xy(Math.min(c0[0], c1[0]), Math.min(c0[1], c1[1]), z0), hi = F.xy(Math.max(c0[0], c1[0]), Math.max(c0[1], c1[1]), z0 + (role === 'sill' ? Number(C.sill.split('x')[0]) : hj));
-        b.box({ name, section: sec, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: `rule:crawl.${role}`, element: `crawl/${role}/${i}/${k}`, note: role === 'sill' ? 'on sill seal, anchor bolts ≤ 1200 c/c' : 'joists screwed through the rim joist, 2 screws each' });
+        b.box({ name, role: role === 'sill' ? ROLE.sillPlate : ROLE.rimJoist, section: sec, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: `rule:crawl.${role}`, element: `crawl/${role}/${i}/${k}`, note: role === 'sill' ? 'on sill seal, anchor bolts ≤ 1200 c/c' : 'joists screwed through the rim joist, 2 screws each' });
         // the rim joist toe-screwed to the sill from its inside face, every 600
         if (role === 'rim') for (let u = u0 + 150; u < u1 - 100; u += 600) {
           const [a, c] = s.at(u, 45);
@@ -188,7 +189,7 @@ function band(h, F, P, g, { zJ, zU }) {
     for (let k = 0; k < g.n; k++) {
       const c0 = k === 0 ? g.c0 + 45 : sup[k], c1 = k === g.n - 1 ? g.c1 - 45 : sup[k + 1];
       const lo = F.xy(a, c0, zU), hi = F.xy(a + 45, c1, zJ);
-      b.box({ name: 'Floor joist', section: `45x${g.depth}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:crawl.joist', element: `crawl/joist/${Math.round(a)}/${k}`, note: g.n > 1 ? 'butt joint over the beam, nail plate both sides' : 'end on the sill against the rim joist' });
+      b.box({ name: 'Floor joist', role: ROLE.joist, section: `45x${g.depth}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:crawl.joist', element: `crawl/joist/${Math.round(a)}/${k}`, note: g.n > 1 ? 'butt joint over the beam, nail plate both sides' : 'end on the sill against the rim joist' });
       // through the rim joist into the end of the joist; over a beam toe-screwed into it
       for (const [end, cc, dir] of [[k === 0, g.c0, 1], [k === g.n - 1, g.c1, -1]]) {
         if (end) b.screw({ pos: F.xy(a + 22.5, cc, zU + g.depth / 2), dir: F.xy(0, dir, 0), through: 45, receive: 300, penetration: 80, type: 'structural_screw_6', label: 'rim joist – floor joist', pair: true });
@@ -217,11 +218,11 @@ function band(h, F, P, g, { zJ, zU }) {
     cuts.push(a1);
     for (let k = 0; k + 1 < cuts.length; k++) {
       const lo = F.xy(cuts[k], c - bw / 2, zU - bd), hi = F.xy(cuts[k + 1], c + bw / 2, zU);
-      b.box({ name: 'Floor beam (bärlina)', section: beam.section, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['glulam'], origin: 'rule:crawl.beam', element: `crawl/beam/${Math.round(c)}/${k}`, note: `${(k === 0 && b0) || (k === cuts.length - 2 && b1) ? 'end in a pocket of the foundation wall; ' : ''}joints over a pier, on a pier bracket at every pier` });
+      b.box({ name: 'Floor beam (bärlina)', role: ROLE.beam, section: beam.section, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['glulam'], origin: 'rule:crawl.beam', element: `crawl/beam/${Math.round(c)}/${k}`, note: `${(k === 0 && b0) || (k === cuts.length - 2 && b1) ? 'end in a pocket of the foundation wall; ' : ''}joints over a pier, on a pier bracket at every pier` });
     }
     for (const a of inner) {
       const z0 = -C.floor_above_ground_mm - C.footing_below_ground_mm;
-      b.shape({ name: 'Concrete pier', poly: [F.xy(a - 100, c - 100, z0), F.xy(a + 100, c - 100, z0), F.xy(a + 100, c + 100, z0), F.xy(a - 100, c + 100, z0)], n: [0, 0, 1], axis: F.xy(1, 0, 0), t: zU - bd - z0, colour: '#a8a8a8', layer: 'floor' });
+      b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: [F.xy(a - 100, c - 100, z0), F.xy(a + 100, c - 100, z0), F.xy(a + 100, c + 100, z0), F.xy(a - 100, c + 100, z0)], n: [0, 0, 1], axis: F.xy(1, 0, 0), t: zU - bd - z0, colour: '#a8a8a8', layer: 'floor' });
       b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zU - bd - 3), n: [0, 0, 1], axis: F.xy(1, 0, 0), size: [bw + 10, 150, 3], label: 'pier bracket', note: 'beam on pier' });
     }
     b.item('concrete_pier', inner.length, `under the floor beam at ${Math.round(c)} (c/c ≤ ${pierSpacing}${posts.length ? `, ${posts.length} under posts` : ''})`);
@@ -234,10 +235,10 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
   const batts = [195, 170, 145, 120, 95, 70, 45], t1 = batts.find((x) => x <= hj), t2 = batts.find((x) => x <= hj - t1);
   for (const [x0, y0, x1, y1] of rectangles(outline)) {
     const R = (z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
-    b.shape({ name: 'Floor chipboard 22', poly: R(zJ), n: [0, 0, 1], axis: [1, 0, 0], t: C.floor_board, colour: '#d8c29a', layer: 'sheets' });
-    b.shape({ name: 'Mineral wool between the joists', poly: R(zU), n: [0, 0, 1], axis: [1, 0, 0], t: hj, colour: '#f3d36b', layer: 'insulation' });
-    b.shape({ name: 'Wind barrier board 12 under the joists', poly: R(zU - C.wind_barrier), n: [0, 0, 1], axis: [1, 0, 0], t: C.wind_barrier, colour: '#5a4630', layer: 'sheets' });
-    b.shape({ name: 'EPS on the ground of the crawl space', poly: R(zG), n: [0, 0, 1], axis: [1, 0, 0], t: C.ground_eps_mm, colour: '#ececec', layer: 'floor' });
+    b.shape({ name: 'Floor chipboard 22', role: ROLE.floorSheet, poly: R(zJ), n: [0, 0, 1], axis: [1, 0, 0], t: C.floor_board, colour: '#d8c29a', layer: 'sheets' });
+    b.shape({ name: 'Mineral wool between the joists', role: ROLE.insulation, poly: R(zU), n: [0, 0, 1], axis: [1, 0, 0], t: hj, colour: '#f3d36b', layer: 'insulation' });
+    b.shape({ name: 'Wind barrier board 12 under the joists', role: ROLE.windBarrierBoard, poly: R(zU - C.wind_barrier), n: [0, 0, 1], axis: [1, 0, 0], t: C.wind_barrier, colour: '#5a4630', layer: 'sheets' });
+    b.shape({ name: 'EPS on the ground of the crawl space', role: ROLE.groundInsulation, poly: R(zG), n: [0, 0, 1], axis: [1, 0, 0], t: C.ground_eps_mm, colour: '#ececec', layer: 'floor' });
   }
   b.quantity('floor_chipboard_22', A, 'floor on the joists, glued in the joints, screwed');
   b.quantity(`mineral_wool_${t1}`, A * 0.93, `between the joists 45 × ${hj}`);

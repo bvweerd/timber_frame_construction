@@ -23,7 +23,7 @@ export function calcLayers(PH, layers, fracOf = (l) => Number(String(l.stud).spl
     } else {
       const m = M[l.material];
       if (!m) throw new Error(`No thermal properties for ${l.material} in rules/physics.yaml`);
-      out.push({ name: l.material.replace(/_/g, ' '), d: l.t, lambda: m.lambda, mu: m.mu, sd: m.sd, membrane: l.kind === 'membrane' });
+      out.push({ name: l.material.replace(/_/g, ' '), d: l.t, lambda: m.lambda, mu: m.mu, sd: m.sd, membrane: l.kind === 'membrane', ...(l.kind === 'insulation' ? { insulation: true } : {}) });
     }
   }
   return { layers: out, ventilated: k >= 0 };
@@ -97,7 +97,7 @@ export function physics(h, roof, members) {
       const id = PH.openings[o.product] ? o.product : o.kind === 'window' ? 'window_house' : o.width >= 1500 ? 'patio_door' : 'door_house', P = PH.openings[id];   // a chosen product with its own values (window_passive …)
       const A0 = ((o.width - 20) * (o.height - 20)) / 1e6;
       windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g });
-      elements.push({ name: `${o.kind === 'window' ? 'Window' : 'Door'} ${o.id} (${dir})`, kind: 'opening', A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
+      elements.push({ name: `${o.kind === 'window' ? 'Window' : 'Door'} ${o.id} (${dir})`, kind: 'opening', opening: o.kind === 'window' ? 'window' : 'door', A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
       bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + o.height)) / 1000, psi: PH.thermal_bridges.opening });
     }
   }
@@ -106,7 +106,7 @@ export function physics(h, roof, members) {
     const w = lv.walls.find((x) => x.id === o.wall), dir = compass(w, site.north ?? 0), P = PH.openings.window_house;
     const A0 = ((o.width - 20) * ((o.height ?? 1200) - 20)) / 1e6;
     windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g, gable: true });
-    elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', A: A0, U: P.U, detail: 'window house' });
+    elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', A: A0, U: P.U, detail: 'window house' });
     bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + (o.height ?? 1200))) / 1000, psi: PH.thermal_bridges.opening });
   }
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
@@ -147,7 +147,7 @@ function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
 /** An extension: every element against its U-value of BBR 9:92 (the house keeps its own energy balance). */
 function extensionCheck(h, X, elements) {
   const { b } = h;
-  const kindOf = (e) => (e.kind === 'opening' ? (e.name.startsWith('Window') ? 'window' : 'door') : e.kind);
+  const kindOf = (e) => (e.kind === 'opening' ? e.opening : e.kind);
   let worst = 0;
   for (const e of elements) {
     const lim = X[kindOf(e)];
@@ -166,7 +166,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
   const vaulted = !!roof?.vaulted;
   const batten = Number(C.batten.split('x')[0]);
   const base = [
-    { name: `loose-fill above the bottom chords`, d: 0, lambda: M.loose_fill_wool.lambda, mu: 1 },
+    { name: `loose-fill above the bottom chords`, d: 0, lambda: M.loose_fill_wool.lambda, mu: 1, insulation: true },
     { name: 'vapour barrier pe', d: 0.2, lambda: M.vapour_barrier_pe.lambda, sd: M.vapour_barrier_pe.sd, membrane: true },
     { name: `ceiling battens ${C.batten} (air)`, d: batten, R: Math.min(M.air_unventilated.R_max, batten * M.air_unventilated.R_per_mm), lambda: M.timber.lambda, mu: 1 },
     { name: 'gypsum', d: 13, lambda: M.gypsum.lambda, mu: M.gypsum.mu },
@@ -243,7 +243,7 @@ function moisture(h, PH, buildUps) {
     bu.warm = warm;
     if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${Math.round(warm * 100)} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
     // the outside of the insulation must be far more vapour open than the inside
-    const ins = L.findIndex((l) => l.frac > 0 || /wool|eps|loose-fill/.test(l.name));
+    const ins = L.findIndex((l) => l.frac > 0 || l.insulation);
     const sdOf = (xs) => xs.reduce((s, l) => s + (l.sd ?? ((l.mu ?? 1) * l.d) / 1000), 0);
     const sdOut = sdOf(L.slice(0, Math.max(0, ins))), sdIn = sdOf(L.slice(k));
     bu.sd = { out: sdOut, in: sdIn };

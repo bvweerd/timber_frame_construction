@@ -16,6 +16,7 @@ import { solveFrame } from '../../structure/frame.js';
 import { beamColumn } from '../../structure/timber.js';
 import { positions } from './storey.js';
 import { add, mul, norm, rad } from '../../core/geometry.js';
+import { ROLE } from '../../core/roles.js';
 
 /** The front wall stops this far from the cheek line: clear of the 2 × 45 trimmer above the cheek. */
 export const HW = 50;
@@ -289,7 +290,7 @@ export function trimmerPly(h, a) {
 export function shortRafter(h, R, geo, d, a) {
   const { b } = h, A = R.A, { zU, cm } = geo, G = d.calc.G, hr = R.tieInfo.rafter.depth, sd = d.sd, xs = G.xh0 + 90, c = G.cOf(xs);
   const up = (x) => zU(x) + hr / R.ca;
-  A.part('Short rafter (dormer)', `45x${hr}`, [[a, c, zU(c)], [a, cm, zU(cm)], [a, cm, up(cm)], [a, c, up(c)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { groups: ['structural'], origin: 'rule:roof.dormer', element: `roof/dormer/${d.id}/short/${Math.round(a)}`, length: Math.abs(cm - c) / R.ca, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `in a joist hanger on the upper header of dormer ${d.id}, plumb cuts at both ends` });
+  A.part('Short rafter (dormer)', `45x${hr}`, [[a, c, zU(c)], [a, cm, zU(cm)], [a, cm, up(cm)], [a, c, up(c)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { groups: ['structural'], role: ROLE.shortRafter, origin: 'rule:roof.dormer', element: `roof/dormer/${d.id}/short/${Math.round(a)}`, length: Math.abs(cm - c) / R.ca, angleA: 90 - R.pitch, angleB: 90 - R.pitch, note: `in a joist hanger on the upper header of dormer ${d.id}, plumb cuts at both ends` });
   b.hardware({ id: 'joist_hanger', pos: A.p(a + 22.5, c, zU(c) + hr / R.ca / 2), n: A.d(0, sd, 0), axis: A.d(1, 0, 0), size: [65, hr - 20, 2], label: 'joist hanger', note: `short rafter on the upper header of dormer ${d.id}` });
   A.screw([a + 22.5, G.cOf(G.xh0), G.zTop - hr / 2], [0, -sd, 0], { through: 90, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – short rafter (through the header)' });
 }
@@ -306,7 +307,7 @@ export function buildDormer(h, R, geo, d) {
   b.begin(`Dormer ${d.id}`, 'trimmers, headers, dormer rafters, cheeks');
   // the upper header: plies between the trimmers, in joist hangers, screwed through the trimmers
   for (let j = 0; j < C.hdr.n; j++) {
-    A.box('Upper header (växel)', `45x${dh}`, [a0, x(G.xh0 + 45 * j), zt - dh], [a1, x(G.xh0 + 45 * (j + 1)), zt], { ...STRUCT, element: `roof/dormer/${d.id}/header/${j}`, note: `${C.hdr.n} × 45 screwed together, in joist hangers between the trimmer pairs; the short rafters hang on its inner face, the dormer rafters on its outer face` });
+    A.box('Upper header (växel)', `45x${dh}`, [a0, x(G.xh0 + 45 * j), zt - dh], [a1, x(G.xh0 + 45 * (j + 1)), zt], { ...STRUCT, role: ROLE.upperHeader, element: `roof/dormer/${d.id}/header/${j}`, note: `${C.hdr.n} × 45 screwed together, in joist hangers between the trimmer pairs; the short rafters hang on its inner face, the dormer rafters on its outer face` });
     for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) A.screw([a, x(G.xh0 + 45 * j + 22.5), zt - dh / 2], [dir, 0, 0], { through: 90, receive: 300, penetration: 50, type: 'structural_screw_8', label: 'trimmer – upper header (through the trimmer)' });
   }
   for (let a = a0 + 300; a < a1 - 100; a += 600) A.screw([a, x(G.xh0), zt - dh / 2], [0, -sd, 0], { through: 45, receive: 45 * (C.hdr.n - 1), penetration: 35, type: 'structural_screw_5', label: 'upper header – plies together' });
@@ -321,7 +322,7 @@ export function buildDormer(h, R, geo, d) {
   for (let k = 0; k <= C.n; k++) {
     const a = at(k), edge = k === 0 || k === C.n;
     const poly = edge ? [[a, x(-ov), zd(-ov)], [a, x(G.xm), zd(G.xm)], [a, x(G.xh0), zt], [a, x(-ov), zd(-ov) + G.hd]] : [[a, x(-ov), zd(-ov)], [a, x(G.xh0), zd(G.xh0)], [a, x(G.xh0), zt], [a, x(-ov), zd(-ov) + G.hd]];
-    A.part('Dormer rafter', `45x${hD}`, poly, [1, 0, 0], axis, { ...STRUCT, element: `roof/dormer/${d.id}/rafter/${k}`, length: (G.xh0 + ov) / G.cD, angleA: 90 - d.pitch, angleB: edge ? 90 - (R.pitch - d.pitch) : 90 - d.pitch, note: edge ? `on the cheek studs, its end cut along the top of the trimmer` : `notched over the top plate of the front wall, in a joist hanger on the upper header` });
+    A.part('Dormer rafter', `45x${hD}`, poly, [1, 0, 0], axis, { ...STRUCT, role: ROLE.dormerRafter, element: `roof/dormer/${d.id}/rafter/${k}`, length: (G.xh0 + ov) / G.cD, angleA: 90 - d.pitch, angleB: edge ? 90 - (R.pitch - d.pitch) : 90 - d.pitch, note: edge ? `on the cheek studs, its end cut along the top of the trimmer` : `notched over the top plate of the front wall, in a joist hanger on the upper header` });
     if (!edge) {
       A.screw([a + 22.5, x(30), zd(30) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 50, type: 'structural_screw_8', label: 'dormer rafter – top plate of the front wall' });
       b.hardware({ id: 'joist_hanger', pos: A.p(a + 22.5, x(G.xh0), zt - G.hd / 2), n: A.d(0, -sd, 0), axis: A.d(1, 0, 0), size: [65, hD - 20, 2], label: 'joist hanger', note: `dormer rafter on the upper header of dormer ${d.id}` });
@@ -332,7 +333,7 @@ export function buildDormer(h, R, geo, d) {
   const studs = [0, ...Array.from({ length: Math.max(0, Math.floor((G.xm - 200) / 600)) }, (_, i) => 600 * (i + 1) - 22.5)].filter((s0) => zd(s0 + 45) - (h.H + (s0 + 45) * R.tan + G.hm) > 100);
   for (const [k, ac] of [[0, d.aL], [1, d.aR]]) for (const s0 of studs) {
     const zb = (t) => h.H + t * R.tan + G.hm;
-    A.part('Cheek stud (dormer)', '45x95', [[ac - 47.5, x(s0), zb(s0)], [ac - 47.5, x(s0 + 45), zb(s0 + 45)], [ac - 47.5, x(s0 + 45), zd(s0 + 45)], [ac - 47.5, x(s0), zd(s0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, across: true, element: `roof/dormer/${d.id}/cheek/${k}/${Math.round(s0)}`, length: zd(s0) - zb(s0), note: 'on the trimmer pair, up to the edge rafter of the dormer; both ends cut to the slopes' });
+    A.part('Cheek stud (dormer)', '45x95', [[ac - 47.5, x(s0), zb(s0)], [ac - 47.5, x(s0 + 45), zb(s0 + 45)], [ac - 47.5, x(s0 + 45), zd(s0 + 45)], [ac - 47.5, x(s0), zd(s0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, role: ROLE.cheekStud, across: true, element: `roof/dormer/${d.id}/cheek/${k}/${Math.round(s0)}`, length: zd(s0) - zb(s0), note: 'on the trimmer pair, up to the edge rafter of the dormer; both ends cut to the slopes' });
     A.screw([at(k * C.n) + 22.5, x(s0 + 22.5), zd(s0 + 22.5) + G.hd], [0, 0, -1], { through: G.hd, receive: 60, penetration: 60, type: 'structural_screw_8', label: 'edge rafter of the dormer – cheek stud' });
     A.screw([ac - 20, x(s0 + 22.5), zb(s0 + 22.5) + 40], [0.35, 0, -0.94], { through: 40, receive: 90, penetration: 40, type: 'structural_screw_5', label: 'cheek stud – trimmer (toe screws)' });
   }
@@ -351,16 +352,16 @@ function dormerShapes(h, R, geo, d, studs) {
   const bt = Number(String(cov.boarding).split('x')[0]) || 0, build = bt + cov.counter_batten + cov.batten + cov.tile_mm;
   const e0 = d.aL - 47.5 - lo - 50, e1 = d.aR + 47.5 + lo + 50, n = norm(A.d(0, sd * G.tD * G.cD, G.cD));
   const plane = (off) => [[e0, -ov], [e1, -ov], [e1, G.xh0], [e0, G.xh0]].map(([a, t]) => add(A.p(a, x(t), G.zd(t) + G.hd), mul(n, off)));
-  b.shape({ name: 'Dormer roof boarding (råspont)', poly: plane(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
+  b.shape({ name: 'Dormer roof boarding (råspont)', role: ROLE.roofBoarding, poly: plane(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
   const slope = (G.xh0 + ov) / G.cD, m2 = (slope * (e1 - e0)) / 1e6;
-  b.shape({ name: `Dormer roof: ${HD.covering.replace(/_/g, ' ')}`, poly: plane(bt), n, axis: R.F.along, t: build - bt, colour: cov.colour, layer: 'roof', kg: m2 * rules.structure.dead_loads.roof[HD.covering] * 100 });
+  b.shape({ name: `Dormer roof: ${HD.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: plane(bt), n, axis: R.F.along, t: build - bt, colour: cov.colour, layer: 'roof', kg: m2 * rules.structure.dead_loads.roof[HD.covering] * 100 });
   const zf = G.zd(-ov) + G.hd - 145;
-  b.shape({ name: 'Fascia (dormer)', poly: [[e0, zf], [e1, zf], [e1, zf + 145], [e0, zf + 145]].map(([a, z]) => A.p(a, x(-ov), z)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+  b.shape({ name: 'Fascia (dormer)', role: ROLE.fascia, poly: [[e0, zf], [e1, zf], [e1, zf + 145], [e0, zf + 145]].map(([a, z]) => A.p(a, x(-ov), z)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
   // the cheeks above the roof: cladding on the outside of the studs, from the facade to where the edge rafter lands
   let cheek = 0;
   for (const [ac, dir] of [[d.aL, -1], [d.aR, 1]]) {
     const q = [[0, h.H + G.hm], [G.xm, G.zd(G.xm)], [0, G.zd(0)]];
-    b.shape({ name: 'Cheek cladding (dormer)', poly: q.map(([t, z]) => A.p(ac + dir * 47.5 + (dir < 0 ? -lo : 0), x(t), z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+    b.shape({ name: 'Cheek cladding (dormer)', role: ROLE.cladding, poly: q.map(([t, z]) => A.p(ac + dir * 47.5 + (dir < 0 ? -lo : 0), x(t), z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
     cheek += Math.abs((G.xm * (G.zd(0) - h.H - G.hm)) / 2) / 1e6;
   }
   void studs;
@@ -368,11 +369,11 @@ function dormerShapes(h, R, geo, d, studs) {
   // over the end of the trimmer pair and the cheek, up to the dormer roof
   const flr = R.tieInfo.fl, out = (a) => A.p(a, x(-lo), 0), face = A.d(0, sd, 0);
   const box = (u, v, z0, z1) => [[u, z0], [v, z0], [v, z1], [u, z1]].map(([a, z]) => add(out(a), [0, 0, z]));
-  b.shape({ name: 'Cladding over the floor zone (dormer)', poly: box(d.aL + HW, d.aR - HW, flr.z0, flr.zTop), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
-  for (const ac of [d.aL, d.aR]) b.shape({ name: 'Corner board (dormer)', poly: box(ac === d.aL ? ac - 47.5 - lo : ac - HW, ac === d.aL ? ac + HW : ac + 47.5 + lo, flr.z0, G.zd(0) + G.hd), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#f1ede4', layer: 'cladding' });
+  b.shape({ name: 'Cladding over the floor zone (dormer)', role: ROLE.cladding, poly: box(d.aL + HW, d.aR - HW, flr.z0, flr.zTop), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+  for (const ac of [d.aL, d.aR]) b.shape({ name: 'Corner board (dormer)', role: ROLE.cornerBoard, poly: box(ac === d.aL ? ac - 47.5 - lo : ac - HW, ac === d.aL ? ac + HW : ac + 47.5 + lo, flr.z0, G.zd(0) + G.hd), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#f1ede4', layer: 'cladding' });
   // the ceiling under the dormer rafters (battens 28, plasterboard 13), between the cheeks, from the front wall to the header
   const x0 = d.extDepth, c0 = d.aL + 48, c1 = d.aR - 48, zc = (t) => G.zd(t) - 41;
-  b.shape({ name: 'Ceiling under the dormer rafters: plasterboard on battens', poly: [[c0, x0], [c1, x0], [c1, G.xh0], [c0, G.xh0]].map(([a, t]) => A.p(a, x(t), zc(t))), n: norm(A.d(0, sd * G.tD * G.cD, G.cD)), axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+  b.shape({ name: 'Ceiling under the dormer rafters: plasterboard on battens', role: ROLE.ceiling, poly: [[c0, x0], [c1, x0], [c1, G.xh0], [c0, G.xh0]].map(([a, t]) => A.p(a, x(t), zc(t))), n: norm(A.d(0, sd * G.tD * G.cD, G.cD)), axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
   const ceil = ((c1 - c0) * (G.xh0 - x0)) / G.cD / 1e6;
   // quantities of the dormer (the covering of the dormer roof is its own: sheet metal on the low pitch)
   const t = m2.toFixed(1), fl = cheek.toFixed(1);

@@ -5,6 +5,7 @@
 // stands on a stud wall: a bottom plate on the floor, studs c/c `wall_spacing_mm` and a sloping top plate under the
 // stringer, screwed up into it – the stringer is carried along its length (rules framing.house.storey.stairs).
 import { clip } from '../../core/geometry.js';
+import { ROLE } from '../../core/roles.js';
 
 /**
  * @param {any} b builder @param {any} A axes of the flight (a up the stair, c across, z up)
@@ -25,8 +26,8 @@ export function cutStringers(b, A, o) {
   const pr = outline.map(([a, z]) => a * ux + z * uz), length = Math.max(...pr) - Math.min(...pr);
   const opt = { groups: ['structural'], origin: 'rule:storey.stairs' };
   const stringers = [0, W - ts].map((c, i) => {
-    const s = A.part('Stair stringer (vangstycke)', section, strip.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, length, element: `stairs/stringer/${i}`, note: `konstruktionsvirke C24, cut: seats and risers sawn out, level cut on the bottom plate, plumb cut at the top (${o.angle.toFixed(1)}°)` });
-    teeth.forEach((t, j) => t.length > 2 && A.part('Stair stringer (vangstycke)', section, t.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, of: s, element: `stairs/stringer/${i}/tooth/${j + 1}` }));
+    const s = A.part('Stair stringer (vangstycke)', section, strip.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, role: ROLE.stringer, length, element: `stairs/stringer/${i}`, note: `konstruktionsvirke C24, cut: seats and risers sawn out, level cut on the bottom plate, plumb cut at the top (${o.angle.toFixed(1)}°)` });
+    teeth.forEach((t, j) => t.length > 2 && A.part('Stair stringer (vangstycke)', section, t.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, role: ROLE.stringer, of: s, element: `stairs/stringer/${i}/tooth/${j + 1}` }));
     return s;
   });
   // the stud walls: bottom plate, sloping top plate under the stringer (clipped where it meets the bottom plate), studs
@@ -38,9 +39,9 @@ export function cutStringers(b, A, o) {
   const wsec = T.wall, wo = { groups: ['structural'], origin: 'rule:storey.stairs', across: true };
   let anchors = 0;
   for (const [i, c0] of [[0, 0], [1, W - ww]]) {
-    A.box('Stair wall bottom plate', wsec, [0, c0, 0], [run, c0 + ww, zf], { groups: ['structural'], origin: 'rule:storey.stairs', element: `stairs/wall/${i}/bottom`, note: `on the floor${o.slab ? ', expansion anchors c/c 1000' : ', screwed into the floor joists'}` });
-    A.part('Stair wall top plate', wsec, top.map(([a, z]) => [a, c0, z]), [0, 1, 0], axis, { ...wo, element: `stairs/wall/${i}/top`, note: `sloping, under the stringer (${o.angle.toFixed(1)}°)` });
-    studs.forEach((a, j) => A.part('Stair wall stud', wsec, studPoly(a).map(([x, z]) => [x, c0, z]), [0, 1, 0], [0, 0, 1], { ...wo, element: `stairs/wall/${i}/stud/${j}`, note: `top cut at ${o.angle.toFixed(1)}°` }));
+    A.box('Stair wall bottom plate', wsec, [0, c0, 0], [run, c0 + ww, zf], { groups: ['structural'], role: ROLE.stairWallBottomPlate, origin: 'rule:storey.stairs', element: `stairs/wall/${i}/bottom`, note: `on the floor${o.slab ? ', expansion anchors c/c 1000' : ', screwed into the floor joists'}` });
+    A.part('Stair wall top plate', wsec, top.map(([a, z]) => [a, c0, z]), [0, 1, 0], axis, { ...wo, role: ROLE.stairWallTopPlate, element: `stairs/wall/${i}/top`, note: `sloping, under the stringer (${o.angle.toFixed(1)}°)` });
+    studs.forEach((a, j) => A.part('Stair wall stud', wsec, studPoly(a).map(([x, z]) => [x, c0, z]), [0, 1, 0], [0, 0, 1], { ...wo, role: ROLE.stairWallStud, element: `stairs/wall/${i}/stud/${j}`, note: `top cut at ${o.angle.toFixed(1)}°` }));
     const cs = c0 + (i ? ww - ts / 2 : ts / 2);
     for (const a of studs) for (const dc of [ww / 3, (2 * ww) / 3]) {
       A.screw([a, c0 + dc, 0], [0, 0, 1], { through: zf, receive: 60, penetration: 45, type: 'structural_screw_5', label: 'stair wall: bottom plate – stud' });

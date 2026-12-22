@@ -2,6 +2,7 @@
 // for each tread, the treads glued in and screwed through the stringers into their ends, a child-safety strip under
 // every nosing, screwed the same way. In the axes of the flight: a up the stair from its bottom riser, c across, z up.
 import { clip } from '../../core/geometry.js';
+import { ROLE, STUDS } from '../../core/roles.js';
 
 /**
  * @param {any} A axes of the flight
@@ -17,16 +18,16 @@ export function housedFlight(A, o) {
   const top = (a) => z0 + rise + T.stringer_above_nosing_mm + (a + nos) * k;
   let poly = [[-nos - 2000, top(-nos - 2000)], [run + 2000, top(run + 2000)], [run + 2000, top(run + 2000) - vD], [-nos - 2000, top(-nos - 2000) - vD]];
   poly = clip(clip(clip(clip(poly, [-1, 0], nos), [1, 0], run), [0, -1], -zBot), [0, 1], zTop);
-  const stringers = [0, W - ts].map((c, i) => A.part('Stair stringer (vangstycke)', section, poly.map(([a, z]) => [a, c, z]), [0, 1, 0], [going, 0, rise], { groups: [group], origin: 'rule:storey.stairs', element: `${pre}/stringer/${i}`, note: o.note }));
+  const stringers = [0, W - ts].map((c, i) => A.part('Stair stringer (vangstycke)', section, poly.map(([a, z]) => [a, c, z]), [0, 1, 0], [going, 0, rise], { groups: [group], role: ROLE.stringer, origin: 'rule:storey.stairs', element: `${pre}/stringer/${i}`, note: o.note }));
   const scr = (pos, dir, o2) => A.screw(pos, dir, o2);
   const along = (c0, c1) => { const m = Math.max(2, Math.ceil((c1 - c0) / 300)); return Array.from({ length: m }, (_, j) => c0 + ((j + 0.5) * (c1 - c0)) / m); };
   for (let i = 1; i < n; i++) {
     const zt = z0 + i * rise, a0 = (i - 1) * going;
-    A.box('Stair tread (plansteg)', T.tread, [a0 - nos, ts, zt - tt], [i * going, W - ts, zt], { groups: ['panels'], rip: depth, length: inner + 2 * gd, origin: 'rule:storey.stairs', element: `${pre}/tread/${i}`, note: `limfog furu, ripped to ${Math.round(depth)}, nosing rounded, ${gd} mm into the housing at each end` });
+    A.box('Stair tread (plansteg)', T.tread, [a0 - nos, ts, zt - tt], [i * going, W - ts, zt], { groups: ['panels'], role: ROLE.tread, rip: depth, length: inner + 2 * gd, origin: 'rule:storey.stairs', element: `${pre}/tread/${i}`, note: `limfog furu, ripped to ${Math.round(depth)}, nosing rounded, ${gd} mm into the housing at each end` });
     // glued in the housing, two screws through each stringer into the end of the tread (heads plugged)
     for (const [c, d] of [[0, 1], [W, -1]]) for (const a of [a0 + 40, i * going - 60]) scr([a, c, zt - tt / 2], [0, d, 0], { through: ts, receive: inner, penetration: 70, type: 'structural_screw_5', label: 'stair stringer – tread end, through the housing (+ glue), hole plugged' });
     if (sh > 0) {
-      A.box('Stair child-safety strip', T.strip, [a0, ts, zt - tt - sh], [a0 + strip[0], W - ts, zt - tt], { groups: ['structural'], rip: sh, origin: 'rule:storey.stairs', element: `${pre}/strip/${i}`, note: `under the nosing: the open rise ${Math.round(rise - tt - sh)} mm (≤ 100)` });
+      A.box('Stair child-safety strip', T.strip, [a0, ts, zt - tt - sh], [a0 + strip[0], W - ts, zt - tt], { groups: ['structural'], role: ROLE.childSafetyStrip, rip: sh, origin: 'rule:storey.stairs', element: `${pre}/strip/${i}`, note: `under the nosing: the open rise ${Math.round(rise - tt - sh)} mm (≤ 100)` });
       for (const c of along(ts, W - ts)) scr([a0 + strip[0] / 2, c, zt - tt - sh], [0, 0, 1], { through: sh, receive: tt, penetration: 30, type: 'structural_screw_5', label: 'stair strip – tread, from below (+ glue)' });
       // the strip ties the stringers too, a screw through each stringer into its end (hole plugged)
       for (const [c, d] of [[0, 1], [W, -1]]) scr([a0 + strip[0] / 2, c, zt - tt - sh / 2], [0, d, 0], { through: ts, receive: inner, penetration: 70, type: 'structural_screw_5', label: 'stair stringer – strip end (+ glue), hole plugged' });
@@ -86,7 +87,7 @@ export function stringerToWall(h, A, { run, W, ts, poly, label = 'stair stringer
     const frameQ = Math.max(...w.layers.filter((l) => l.kind === 'frame').map((l) => Math.abs(l.q)), ...w.layers.filter((l) => l.kind === 'frame').map((l) => Math.abs(l.p)));
     const gap = Math.max(...w.layers.map((l) => Math.abs(l.q)), ...w.layers.map((l) => Math.abs(l.p))) - frameQ;
     const wp = wallPoly(w), inWall = (d) => overlap([[d.mid[0] - 5, d.mid[1] - 5], [d.mid[0] + 5, d.mid[1] - 5], [d.mid[0] + 5, d.mid[1] + 5], [d.mid[0] - 5, d.mid[1] + 5]], wp, 0);
-    for (const d of h.b.parts.filter((x) => /stud/i.test(x.name) && inWall(x))) {
+    for (const d of h.b.parts.filter((x) => STUDS.has(x.role) && inWall(x))) {
       const a = (d.mid[0] - o[0]) * u[0] + (d.mid[1] - o[1]) * u[1], zs = [...d.bottom, ...d.top].map((x) => x[2]);
       if (a < 120 || a > run - 120) continue;
       // the stringer at a: the middle of its depth there (its outline in the plane of the flight, a and z)

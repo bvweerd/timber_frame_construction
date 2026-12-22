@@ -3,6 +3,7 @@
 // orthogonal plan of any shape is split into rectangles (the shapes must be convex). docs/plan.md §7.
 
 import { tributary } from './roofplan.js';
+import { ROLE } from '../../core/roles.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
 export function rectangles(poly) {
@@ -37,8 +38,8 @@ export function slab(h) {
   b.begin('Slab on ground', 'edge elements and EPS on compacted crushed stone, membrane, mesh, concrete');
   const concrete = b.cat.material('concrete_c25'), eps = b.cat.material('eps_s100_100');
   for (const [x0, y0, x1, y1] of rects) {
-    for (const [z0, z1, m, name] of [[-S.concrete_mm, 0, concrete, 'Concrete slab'], [-S.concrete_mm - S.eps_mm, -S.concrete_mm, eps, 'EPS under the slab']]) {
-      b.shape({ name, poly: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], n: [0, 0, 1], axis: [1, 0, 0], t: z1 - z0, colour: m.colour, layer: 'floor', kg: name.startsWith('Concrete') ? ((x1 - x0) * (y1 - y0) * (z1 - z0) * 2.4e-6) : 0 });
+    for (const [z0, z1, m, name, role] of [[-S.concrete_mm, 0, concrete, 'Concrete slab', ROLE.slab], [-S.concrete_mm - S.eps_mm, -S.concrete_mm, eps, 'EPS under the slab', ROLE.groundInsulation]]) {
+      b.shape({ name, role, poly: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], n: [0, 0, 1], axis: [1, 0, 0], t: z1 - z0, colour: m.colour, layer: 'floor', kg: role === ROLE.slab ? ((x1 - x0) * (y1 - y0) * (z1 - z0) * 2.4e-6) : 0 });
     }
   }
   const [bw, bd] = S.edge_beam;
@@ -88,12 +89,12 @@ export function thickenings(h) {
   };
   const pick = (list, fn) => { let r; for (const x of list) { r = fn(x); if (r.checks.every((c) => c.u <= 1)) return { ...r, ok: true }; } return { ...r, ok: false }; };
   const out = { strips: [], pads: [], volume: 0, depth };
-  const box = (name, poly) => b.shape({ name, poly: poly.map(([x, y]) => [x, y, -S.concrete_mm - depth]), n: [0, 0, 1], axis: [1, 0, 0], t: depth, colour: concrete.colour, layer: 'floor', kg: 0 });
+  const box = ([name, role], poly) => b.shape({ name, role, poly: poly.map(([x, y]) => [x, y, -S.concrete_mm - depth]), n: [0, 0, 1], axis: [1, 0, 0], t: depth, colour: concrete.colour, layer: 'floor', kg: 0 });
   for (const w of h.walls.filter((x) => !x.exterior && x.loadBearing)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), G = line.G + (St.dead_loads.wall * h.H) / 1000, Q = line.Q, t = frameT(w);
     const r = pick(S.strip_widths_mm, (B) => ({ B, checks: checks(G, Q, B / 1000, (B - t) / 2) }));
     const n = [-w.u[1], w.u[0]], o = (r.B / 2), p = (P, k) => [P[0] + n[0] * o * k, P[1] + n[1] * o * k];
-    box('Thickened strip under a load-bearing wall', [p(w.a, -1), p(w.b, -1), p(w.b, 1), p(w.a, 1)]);
+    box(['Thickened strip under a load-bearing wall', ROLE.thickenedStrip], [p(w.a, -1), p(w.b, -1), p(w.b, 1), p(w.a, 1)]);
     out.volume += (w.len / 1000) * (r.B / 1000) * (depth / 1000);
     out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok });
     report(b, `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`);
@@ -105,7 +106,7 @@ export function thickenings(h) {
     const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; return { B, G, Q, checks: checks(G, Q, (B / 1000) ** 2, w.exterior ? B - t : (B - t) / 2) }; });
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u], k = r.B / 2;
     const c = w.exterior && w.v ? [P[0] + w.v[0] * k, P[1] + w.v[1] * k] : P;   // at an exterior wall: inside the edge
-    box('Pad under a post', [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
+    box(['Pad under a post', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
     out.volume += (r.B / 1000) ** 2 * (depth / 1000);
     out.pads.push({ wall: w.id, post: p.wall, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
     report(b, `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`);

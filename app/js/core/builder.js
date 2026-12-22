@@ -5,6 +5,7 @@
 // checked); everything else (piers, roofing, flashing, hardware) is a `shape`: drawn and weighed, not cut.
 import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds, cellKey } from './geometry.js';
 import { parseSize } from './catalog.js';
+import { ROLE } from './roles.js';
 
 const EPS = 0.01;
 
@@ -23,7 +24,7 @@ export function makePart(o) {
   prof = prof.map(([u, v]) => [u - umin, v - vmin]);
   const part = {
     name: o.name,
-    role: o.role ?? o.name,
+    role: o.role,
     kind: o.kind ?? 'member',
     section: o.section,
     group: o.group,
@@ -159,7 +160,10 @@ export class Builder {
     return d;
   }
 
-  /** A timber part from a polygon. o: { name, section, poly, n, axis, length?, angleA?, angleB?, groups?, rip? } */
+  /**
+   * A timber part from a polygon. o: { name, role, section, poly, n, axis, length?, angleA?, angleB?, groups?, rip? };
+   * `role` from core/roles.js says what the part is, `name` is its label.
+   */
   part(o) {
     // across: the polygon is the side of the member (thickness × length) and it is extruded over its width – a
     // sloping top plate or a stud with a sloping top cut, drawn in the plane of its wall
@@ -187,7 +191,7 @@ export class Builder {
     return this.part({ ...o, poly: [P(0, 0), P(1, 0), P(1, 1), P(0, 1)], n: e(iT), axis: e(iL), length: o.length ?? m[iL] });
   }
 
-  /** A shape that is not cut from timber: pier, roofing, flashing. o: { name, poly, n, axis, t, colour, kg } */
+  /** A shape that is not cut from timber: pier, roofing, flashing. o: { name, role, poly, n, axis, t, colour, kg, layer? } */
   shape(o) {
     const d = makePart({ ...o, kind: 'shape', group: 'shape' });
     Object.assign(d, { colour: o.colour ?? '#333333', kg: o.kg ?? 0 });
@@ -300,7 +304,7 @@ export class Builder {
     const N = norm(n), A = norm(axis), B = cross(N, A), [l, w, t] = size;
     const c = (a, b) => add(pos, add(mul(A, (a * l) / 2), mul(B, (b * w) / 2)));
     const name = label || this.cat.item(id)?.name || id;
-    return this.shape({ name, poly: [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], n: N, axis: A, t, colour: '#3b3b3b', kg: 0, hardware: { id, label: name } });
+    return this.shape({ name, role: ROLE.hardware, poly: [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], n: N, axis: A, t, colour: '#3b3b3b', kg: 0, hardware: { id, label: name } });
   }
 
   /** Angle bracket: two legs, normals nA and nB, corner c. */

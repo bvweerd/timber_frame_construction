@@ -14,6 +14,7 @@ import { norm } from '../../core/geometry.js';
 import { crawlFrame, bands, wallAlong, frequency } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight, buildStairs } from './stairs.js';
+import { ROLE } from '../../core/roles.js';
 
 const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 const key = (p) => `${Math.round(p[0])},${Math.round(p[1])}`;
@@ -213,7 +214,7 @@ function squashBlocks(h, fl) {
       for (let k = 0; k < n; k++) {
         const ua = u0 + k * 45, A0 = G(ua, v0), A1 = G(ua + 45, v0 + t);
         const lo = [Math.min(A0[0], A1[0]), Math.min(A0[1], A1[1]), fl.z0], hi = [Math.max(A0[0], A1[0]), Math.max(A0[1], A1[1]), fl.z0 + fl.depth];
-        b.box({ name: 'Squash block', section: `45x${t}`, min: lo, max: hi, groups: ['structural'], origin: 'rule:storey.squashBlock', element: `storey/squash/${w.id}/${Math.round(p.u)}/${k}`, note: `under the ridge post on wall ${p.fromAbove}: grain vertical, carries the post through the floor onto wall ${w.id}` });
+        b.box({ name: 'Squash block', role: ROLE.squashBlock, section: `45x${t}`, min: lo, max: hi, groups: ['structural'], origin: 'rule:storey.squashBlock', element: `storey/squash/${w.id}/${Math.round(p.u)}/${k}`, note: `under the ridge post on wall ${p.fromAbove}: grain vertical, carries the post through the floor onto wall ${w.id}` });
         const c = G(ua + 22.5, v0 + t - 1);
         b.screw({ pos: [c[0], c[1], fl.z0 + 40], dir: norm([-w.v[0] * 0.6, -w.v[1] * 0.6, -0.8]), through: 50, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'squash block – top plate (toe screw)' });
       }
@@ -263,7 +264,7 @@ function rims(h, fl) {
     }
     for (const [k, [u0, u1]] of spans.entries()) {
       const c0 = at(u0, 0), c1 = at(u1, 45), lo = F.xy(Math.min(c0[0], c1[0]), Math.min(c0[1], c1[1]), z0), hi = F.xy(Math.max(c0[0], c1[0]), Math.max(c0[1], c1[1]), z0 + hj);
-      b.box({ name: 'Rim joist', section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.rim', element: `storey/rim/${i}/${k}`, note: 'on the top plate, outside face in the wall line; mineral wool on its inside, the vapour barrier lapped around it' });
+      b.box({ name: 'Rim joist', role: ROLE.rimJoist, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.rim', element: `storey/rim/${i}/${k}`, note: 'on the top plate, outside face in the wall line; mineral wool on its inside, the vapour barrier lapped around it' });
       for (const u of u1 - u0 < 400 ? [(u0 + u1) / 2] : Array.from({ length: Math.floor((u1 - u0 - 250) / 600) + 1 }, (_, j) => u0 + 150 + j * 600)) {
         const [a, c] = at(u, 45);
         b.screw({ pos: F.xy(a, c, z0 + 40), dir: norm(F.xy(-inw[0] * 0.25, -inw[1] * 0.25, -0.97)), through: 41, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'rim joist – top plate (toe screws)' });
@@ -338,7 +339,7 @@ function joists(h, fl, g) {
     // an edge joist on the top plate of a wall below stops at the squash blocks under a post
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
-    for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: k === 0 && x === c0 && !d0, last: k === n - 1 && y === c1 && !d1, name: 'Floor joist', element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
+    for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: k === 0 && x === c0 && !d0, last: k === n - 1 && y === c1 && !d1, name: 'Floor joist', role: ROLE.joist, element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
     if (k > 0) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: F.xy(a + side * 45, g.sup[k], zU + hj / 2), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
   }
   if (fl.tie) eavesBlocking(h, fl, g);
@@ -355,7 +356,7 @@ function floorHeader(h, fl, g, d) {
   const cIn = side ? g.c1 - 90 : g.c0 + 90, cOf = (x) => (side ? g.c1 - x : g.c0 + x);
   for (let j = 0; j < 2; j++) {
     const lo = F.xy(a0, cOf(45 * j), z0), hi = F.xy(a1, cOf(45 * (j + 1)), z0 + hj);
-    b.box({ name: 'Floor header (dormer)', section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `2 × 45 screwed together, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
+    b.box({ name: 'Floor header (dormer)', role: ROLE.dormerFloorHeader, section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `2 × 45 screwed together, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
     for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) b.screw({ pos: F.xy(a, cOf(45 * j + 22.5), z0 + hj / 2), dir: F.xy(dir, 0, 0), through: 90, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer joist – floor header (through the trimmer)' });
   }
   for (let a = a0 + 300; a < a1 - 100; a += 600) b.screw({ pos: F.xy(a, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'floor header – 2 × 45 together' });
@@ -383,14 +384,14 @@ function eavesBlocking(h, fl, g) {
       const a0 = top, a1 = occ[i + 1][0];
       if (a1 - a0 < 50) continue;
       const lo = F.xy(a0, c, z0), hi = F.xy(a1, c + 45, z0 + hj);
-      b.box({ name: 'Eaves blocking', section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.eavesBlocking', element: `storey/blocking/${side}/${Math.round(a0)}`, note: 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)' });
+      b.box({ name: 'Eaves blocking', role: ROLE.eavesBlocking, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.eavesBlocking', element: `storey/blocking/${side}/${Math.round(a0)}`, note: 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)' });
       for (const [x, d] of [[a0, 1], [a1, -1]]) b.screw({ pos: F.xy(x - d * 45, c + 22.5, z0 + hj / 2), dir: F.xy(d, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
     }
   }
 }
 
 /** One joist piece from c0 to c1 at a, with its screws: through the rim into an end, toe screws into the plate. */
-function piece(h, fl, g, a, c0, c1, { first, last, name, element, n = 1, section, hangers = [], plate = [false, false] }) {
+function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, section, hangers = [], plate = [false, false] }) {
   const { b } = h, { F } = fl, zU = fl.z0, hj = fl.depth, zJ = zU + hj;
   const lo = F.xy(a, c0, zU), hi = F.xy(a + 45 * n, c1, zJ);
   // under a tie roof the end past the wall is cut along the underside of the rafter foot (the heel)
@@ -398,8 +399,8 @@ function piece(h, fl, g, a, c0, c1, { first, last, name, element, n = 1, section
   for (let i = 0; i < n; i++) {
     const l2 = F.xy(a + 45 * i, c0, zU), h2 = F.xy(a + 45 * (i + 1), c1, zJ);
     const note = [n > 1 ? `${n} × 45 screwed together every 300` : '', heel.some(Boolean) ? 'end past the wall cut along the rafter foot (heel), a nail plate each side' : ''].filter(Boolean).join('; ') || undefined;
-    if (heel.some(Boolean)) b.part({ name, section: section ?? `45x${hj}`, poly: [[c0, zU], [c1, zU], [heel[1] ? g.c1 : c1, zJ], [heel[0] ? g.c0 : c0, zJ]].map(([c, z]) => F.xy(a + 45 * i, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
-    else b.box({ name, section: section ?? `45x${hj}`, min: l2.map((x, j) => Math.min(x, h2[j])), max: l2.map((x, j) => Math.max(x, h2[j])), groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
+    if (heel.some(Boolean)) b.part({ name, role, section: section ?? `45x${hj}`, poly: [[c0, zU], [c1, zU], [heel[1] ? g.c1 : c1, zJ], [heel[0] ? g.c0 : c0, zJ]].map(([c, z]) => F.xy(a + 45 * i, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
+    else b.box({ name, role, section: section ?? `45x${hj}`, min: l2.map((x, j) => Math.min(x, h2[j])), max: l2.map((x, j) => Math.max(x, h2[j])), groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
     if (i > 0) for (let c = (heel[0] ? g.c0 : c0) + 150; c < (heel[1] ? g.c1 : c1) - 100; c += 300) b.screw({ pos: F.xy(a + 45 * (i + 1), c, zU + hj / 2), dir: F.xy(-1, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: `${name.toLowerCase()} – ${n} × 45 together` });
   }
   void lo; void hi;
@@ -420,14 +421,14 @@ function opening(h, fl, st) {
   const first = st.k === 0, last = st.k === n - 1;
   const c0 = first ? ends(fl, g)[0] : st.cs, c1 = last ? ends(fl, g)[1] : st.ce;
   const ta = [st.sa0 - st.nt * 45, st.sa1];
-  for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', element: `storey/trimmer/${i}`, n: st.nt });
+  for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt });
   // on the side of a wall (st.onWall) one 45 as the edge of the floor: it carries no tail joists
   const wall = st.onWall ?? [null, null], nOf = (i) => (wall[i] ? 1 : st.nh);
   const hc = [st.sc0 - nOf(0) * 45, st.sc1];
   for (const [i, c] of hc.entries()) {
     for (let j = 0; j < nOf(i); j++) {
       const lo = F.xy(st.sa0, c + 45 * j, zU), hi = F.xy(st.sa1, c + 45 * (j + 1), zU + hj);
-      b.box({ name: wall[i] ? 'Edge header (opening on the wall)' : 'Header joist (växel)', section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: wall[i] ? `the edge of the floor along wall ${wall[i]}, in joist hangers on the trimmers; the boards are screwed to it` : `${st.nh} × 45 screwed together, in joist hangers on the trimmers` });
+      b.box({ name: wall[i] ? 'Edge header (opening on the wall)' : 'Header joist (växel)', role: wall[i] ? ROLE.edgeHeader : ROLE.headerJoist, section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: wall[i] ? `the edge of the floor along wall ${wall[i]}, in joist hangers on the trimmers; the boards are screwed to it` : `${st.nh} × 45 screwed together, in joist hangers on the trimmers` });
       // into the trimmers through their side (the hanger carries; the screws hold it in place)
       for (const [a, dir] of [[st.sa0 - st.nt * 45, 1], [st.sa1 + st.nt * 45, -1]]) b.screw({ pos: F.xy(a, c + 45 * j + 22.5, zU + hj / 2), dir: F.xy(dir, 0, 0), through: 45 * st.nt, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer – header (through the trimmer)' });
     }
@@ -436,8 +437,8 @@ function opening(h, fl, st) {
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
   const tails = positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5);
   for (const a of tails) {
-    if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
-    if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
+    if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
+    if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
     for (const c of [hc[0], hc[1] + 45 * st.nh].filter((x, i) => !wall[i])) {
       b.hardware({ id: 'joist_hanger', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], label: 'joist hanger', note: 'tail joist in the header' });
       const dir = c === hc[0] ? 1 : -1;
@@ -456,9 +457,9 @@ function surfaces(h, fl) {
   const rects = rectangles(outline).flatMap(([x0, y0, x1, y1]) => subtract([x0, x1, y0, y1], hole));
   const R = ([x0, x1, y0, y1], z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
   for (const r of rects) {
-    b.shape({ name: `Floor chipboard ${fl.board}`, poly: R(r, zU + hj), n: [0, 0, 1], axis: [1, 0, 0], t: fl.board, colour: '#d8c29a', layer: 'sheets' });
-    b.shape({ name: `Sound insulation ${C.sound_insulation_mm} between the joists`, poly: R(r, zU), n: [0, 0, 1], axis: [1, 0, 0], t: C.sound_insulation_mm, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
-    b.shape({ name: 'Ceiling below: plasterboard on battens', poly: R(r, zU - 28 - 13), n: [0, 0, 1], axis: [1, 0, 0], t: 13, colour: '#f2f2ee', layer: 'sheets' });
+    b.shape({ name: `Floor chipboard ${fl.board}`, role: ROLE.floorSheet, poly: R(r, zU + hj), n: [0, 0, 1], axis: [1, 0, 0], t: fl.board, colour: '#d8c29a', layer: 'sheets' });
+    b.shape({ name: `Sound insulation ${C.sound_insulation_mm} between the joists`, role: ROLE.insulation, poly: R(r, zU), n: [0, 0, 1], axis: [1, 0, 0], t: C.sound_insulation_mm, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
+    b.shape({ name: 'Ceiling below: plasterboard on battens', role: ROLE.ceiling, poly: R(r, zU - 28 - 13), n: [0, 0, 1], axis: [1, 0, 0], t: 13, colour: '#f2f2ee', layer: 'sheets' });
   }
   const A = rects.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6;
   b.quantity('floor_chipboard_22', A, 'intermediate floor, glued in the joints and to the joists, screwed');

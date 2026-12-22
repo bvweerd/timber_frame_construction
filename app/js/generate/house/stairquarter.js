@@ -9,6 +9,7 @@
 import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
+import { ROLE } from '../../core/roles.js';
 
 /** The plan of a quarter-landing stair for n1 risers below the landing and the lower flight on side −1 or +1. */
 function plan(h, o, n1, side) {
@@ -60,21 +61,21 @@ export function quarterStairs(h, fl, o) {
   report(b, 'Stair landing joist (vilplan)', joist, `${jt} × ${Math.round(dF)} C24, span ${Math.round(W - jt)} mm`);
   b.begin('Stair landing (vilplan)', `${Math.round(W)} × ${Math.round(W)} at ${Math.round(zL)} mm, after ${n1} riser${n1 > 1 ? 's' : ''}`);
   const fr = { groups: ['structural'], origin: 'rule:storey.stairs', ...(dF < jd ? { rip: dF } : {}) };
-  A2.box('Stair landing rim', T.landing_joist, [a1 - jt, 0, zb], [a1, W, zt], { ...fr, element: 'stairs/landing/rim/front' });
-  A2.box('Stair landing rim', T.landing_joist, [a0, 0, zb], [a0 + jt, W, zt], { ...fr, element: 'stairs/landing/rim/back' });
+  A2.box('Stair landing rim', T.landing_joist, [a1 - jt, 0, zb], [a1, W, zt], { ...fr, role: ROLE.landingRim, element: 'stairs/landing/rim/front' });
+  A2.box('Stair landing rim', T.landing_joist, [a0, 0, zb], [a0 + jt, W, zt], { ...fr, role: ROLE.landingRim, element: 'stairs/landing/rim/back' });
   const cj = [0, (W - jt) / 2, W - jt];
-  cj.forEach((c, i) => A2.box(i === 1 ? 'Stair landing joist' : 'Stair landing rim', T.landing_joist, [a0 + jt, c, zb], [a1 - jt, c + jt, zt], { ...fr, element: `stairs/landing/joist/${i}` }));
+  cj.forEach((c, i) => A2.box(i === 1 ? 'Stair landing joist' : 'Stair landing rim', T.landing_joist, [a0 + jt, c, zb], [a1 - jt, c + jt, zt], { ...fr, role: i === 1 ? ROLE.landingJoist : ROLE.landingRim, element: `stairs/landing/joist/${i}` }));
   for (const [a, d] of [[a1, -1], [a0, 1]]) for (const c of cj) for (const f of [1 / 3, 2 / 3]) A2.screw([a, c + jt / 2, zb + f * dF], [d, 0, 0], { through: jt, receive: W - 2 * jt, penetration: 70, type: 'structural_screw_5', label: 'stair landing: rim – joist end' });
   if (posts) for (const [pa, side] of [[a1 - jt - pw, 0], [a0 + jt, 0], [a1 - jt - pw, 1], [a0 + jt, 1]]) {
     const c0 = side ? W - jt - pt : jt, cf = side ? c0 : c0 + pt, d = side ? 1 : -1;
-    A2.box('Stair landing post', T.landing_post, [pa, c0, 0], [pa + pw, c0 + pt, zt], { groups: ['structural'], origin: 'rule:storey.stairs', element: `stairs/landing/post/${pa}/${side}`, note: 'beside the rim, on the floor' });
+    A2.box('Stair landing post', T.landing_post, [pa, c0, 0], [pa + pw, c0 + pt, zt], { groups: ['structural'], role: ROLE.landingPost, origin: 'rule:storey.stairs', element: `stairs/landing/post/${pa}/${side}`, note: 'beside the rim, on the floor' });
     for (const a of [pa + pw / 3, pa + (2 * pw) / 3]) A2.screw([a, cf, zb + dF / 2], [0, d, 0], { through: pt, receive: jt, penetration: 35, type: 'structural_screw_5', label: 'stair landing: post – rim' });
     b.angleBracket({ c: A2.p(pa + pw / 2, cf, 0), nA: A2.d(0, 0, 1), nB: A2.d(0, -d, 0), note: `landing post to the floor${slab ? ' (expansion anchor)' : ''}` });
   }
   else for (const [c, d] of [[jt, 1], [W - jt, -1]]) for (const a of [a0 + jt + 60, a1 - jt - 60]) b.angleBracket({ c: A2.p(a, c, 0), nA: A2.d(0, 0, 1), nB: A2.d(0, d, 0), note: `landing frame to the floor${slab ? ' (expansion anchor)' : ''}` });
   const m = Math.ceil(W / Number(String(T.tread).split('x')[1])), wd = W / m;
   for (let j = 0; j < m; j++) {
-    A2.box('Stair landing deck (vilplan)', T.tread, [a0, j * wd, zt], [a1, (j + 1) * wd, zL], { groups: ['panels'], rip: wd, origin: 'rule:storey.stairs', element: `stairs/landing/deck/${j}`, note: 'limfog furu, glued and screwed from above (holes plugged)' });
+    A2.box('Stair landing deck (vilplan)', T.tread, [a0, j * wd, zt], [a1, (j + 1) * wd, zL], { groups: ['panels'], role: ROLE.landingDeck, rip: wd, origin: 'rule:storey.stairs', element: `stairs/landing/deck/${j}`, note: 'limfog furu, glued and screwed from above (holes plugged)' });
     for (const a of [a0 + jt / 2, a1 - jt / 2]) for (const f of [0.25, 0.75]) A2.screw([a, (j + f) * wd, zL - 10], [0, 0, -1], { through: tt - 10, receive: dF, penetration: 40, type: 'structural_screw_5', label: 'stair landing deck – rim, from above, hole plugged (+ glue)' });
   }
   b.end();
