@@ -64,6 +64,11 @@ export class Viewer {
     this.dirty = true;
     this.controls.addEventListener('change', () => this.redraw());
     new ResizeObserver(() => this.resize()).observe(el);
+    // the selected object: its outline drawn over the model
+    this.markMat = new THREE.LineBasicMaterial({ color: '#d0461b', depthTest: false, transparent: true });
+    this.fillMat = new THREE.MeshBasicMaterial({ color: '#f08a3c', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthTest: false });
+    this.paneMat = new THREE.MeshBasicMaterial({ color: '#a9d3ea', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+    this.marks = new THREE.Group(); this.panes = new THREE.Group(); this.scene.add(this.marks, this.panes);
     const loop = () => {
       if (this.dirty) { this.dirty = false; this.renderer.render(this.scene, this.camera); el.dataset.calls = String(this.renderer.info.render.calls); }
       requestAnimationFrame(loop);
@@ -74,7 +79,8 @@ export class Viewer {
   redraw() { this.dirty = true; }
 
   resize() {
-    const w = this.el.clientWidth, h = this.el.clientHeight || 400;
+    const w = this.el.clientWidth, h = this.el.clientHeight;
+    if (!w || !h) return;   // the 3D view is hidden (only the plan shows)
     this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.redraw();
   }
@@ -146,18 +152,73 @@ export class Viewer {
    * @param {number} x @param {number} y
    */
   partAt(x, y) {
+    const hit = this.hit(this.ray(x, y));
+    return hit ? this.itemOf(hit) : null;
+  }
+
+  /** @param {number} x @param {number} y */
+  ray(x, y) {
     const r = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    return ray;
+  }
+
+  /** @param {any} ray */
+  hit(ray) {
     const hit = ray.intersectObjects(this.group.children.filter((m) => m.visible && /** @type {any} */ (m).isMesh), false)[0];
-    if (!hit || hit.faceIndex == null) return null;
+    return hit && hit.faceIndex != null ? hit : null;
+  }
+
+  /** @param {any} hit */
+  itemOf(hit) {
     const range = hit.object.userData.ranges.find(([s, n]) => hit.faceIndex >= s && hit.faceIndex < s + n);
     return range ? this.items[range[2]] : null;
+  }
+
+  /** A flat polygon (convex, or a plan outline drawn as a line only). @param {number[][]} P @param {any} mat */
+  face(P, mat) {
+    const g = new THREE.BufferGeometry(), pos = [];
+    for (let i = 1; i < P.length - 1; i++) pos.push(...P[0], ...P[i], ...P[i + 1]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return new THREE.Mesh(g, mat);
+  }
+
+  /** Outline the selected object over the model. @param {number[][][]} loops */
+  mark(loops) {
+    for (const m of this.marks.children) /** @type {any} */ (m).geometry.dispose();
+    this.marks.clear();
+    for (const P of loops) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3));
+      const line = new THREE.LineLoop(g, this.markMat); line.renderOrder = 3; this.marks.add(line);
+      if (P.length === 4) { const f = this.face(P, this.fillMat); f.renderOrder = 2; this.marks.add(f); }
+    }
+    this.el.dataset.marked = String(loops.length);
+    this.redraw();
+  }
+
+  /** A pane in every opening, so doors and windows can be seen and picked. @param {{ ref: any, loop: number[][] }[]} list */
+  setPanes(list) {
+    for (const m of this.panes.children) /** @type {any} */ (m).geometry.dispose();
+    this.panes.clear();
+    for (const { ref, loop } of list) { const m = this.face(loop, this.paneMat); m.userData = { ref }; this.panes.add(m); }
+    this.panes.visible = !this.hidden.has('other');
+    this.redraw();
+  }
+
+  /** The opening (its ref) or the part under a point of the canvas, whichever is nearest. @param {number} x @param {number} y */
+  pick(x, y) {
+    const ray = this.ray(x, y), pane = this.panes.visible ? ray.intersectObjects(this.panes.children, false)[0] : null;
+    const hit = this.hit(ray);
+    // a pane lies on the line of the framing: the cladding and frame parts right in front of it still count as the opening
+    if (pane && (!hit || pane.distance < hit.distance + 400)) return { ref: pane.object.userData.ref };
+    return hit ? { part: this.itemOf(hit) } : null;
   }
 
   /** @param {string} layer @param {boolean} visible */
   setLayer(layer, visible) {
     if (visible) this.hidden.delete(layer); else this.hidden.add(layer);
     for (const m of this.group.children) m.visible = !this.hidden.has(m.userData.layer);
+    this.panes.visible = !this.hidden.has('other');
     this.redraw();
   }
 }

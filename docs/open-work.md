@@ -98,7 +98,3 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 - The messages of the checks, the catalogue names and the drawings are English in every language
   ([architecture.md](architecture.md#translations-phase-11)).
-
-## 6. User interface
-
-- In Dutch the page is slightly wider than the window: the last tab is partly cut off.
