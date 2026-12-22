@@ -162,7 +162,7 @@ const TESTS = [
     await a.page.reload(); await a.idle(); equal(JSON.stringify(await a.project()), p, 'after a reload');
     const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.getByRole('button', { name: 'Save' }).click()]), file = await dl.path();
     await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => location.hash.startsWith('#p='));
-    const link = a.page.url();
+    await a.idle(); const link = a.page.url();
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
     await a.page.setInputFiles('#open', file); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); await a.page.goto(link); await a.page.reload(); await a.idle();
@@ -194,7 +194,7 @@ async function runTest([name, test, o = {}]) {
   page.setDefaultTimeout(10000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e.stack)));
-  page.on('dialog', (d) => d.accept());
+  page.on('dialog', (d) => d.accept().catch(() => {}));   // the page may have moved on (the prompt with the share link)
   try {
     await a.open(o.template ?? 'storeyhalftie'); await test(a);
     ok(!errors.length, `console: ${errors.join('; ')}`);
