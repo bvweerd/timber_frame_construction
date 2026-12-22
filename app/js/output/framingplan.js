@@ -1,8 +1,7 @@
-// The roof framing plan seen from above, and the build-up details (layers with their
-// thicknesses). SVG strings with data-s (px per mm) for the sheets.
+// The roof framing plan seen from above. SVG string with data-s (px per mm) for the sheets.
 import { viewFrame, project, bbox } from './project2d.js';
-import { resolveLayers } from '../core/buildups.js';
 import { ROLE, POSTS } from '../core/roles.js';
+import { colourOf } from '../core/model.js';
 import { esc, sec, template } from './svgkit.js';
 
 /** What the roof framing plan shows: trusses, rafters, beams, posts (and their pads), collars, the dormer framing. */
@@ -11,17 +10,10 @@ const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, R
   ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
   ROLE.cheekStud, ROLE.dormerFloorHeader]);
 
-/** A dimension line between two plan points with its length, offset to the left of a→b. */
-function dim(out, a, b, P, label) {
-  const [x1, y1] = P(a), [x2, y2] = P(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, up = ang > 90 || ang < -90 ? ang + 180 : ang;
-  out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="0.6"/>${[[x1, y1], [x2, y2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#333"/>`).join('')}`
-    + `<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${label}</text>`);
-}
 
 /**
  * Roof framing plan: the trusses or rafters, ridge beam and posts seen from above over the outline of the walls.
- * @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
+ * @param {any} model @param {(s: string) => string} [t] @param {{ s?: number, floor?: boolean | string }} [o]
  */
 export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false } = {}) {
   const L = model.layout, F = viewFrame('top');
@@ -58,7 +50,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor === 'storey' ? 'Floor framing plan (upper storey)' : floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
   out.push(`<polygon points="${L.outline.map(P).join(' ')}" fill="#f3f3f3" stroke="#555" stroke-width="1.5"/>`);
-  for (const x of items) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#5b4a2e" stroke-width="0.4"/>`);
+  for (const x of items) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${colourOf(model, x.d)}" stroke="#5b4a2e" stroke-width="0.4"/>`);
   // spacing: positions of the bottom chords / rafters along the ridge from the first one
   const chords = items.filter((x) => (floor ? [ROLE.joist] : [ROLE.trussBottomChord, ROLE.rafter]).includes(x.d.role));
   const span = (x) => { const [a, b, c, d] = bbox([x.poly]); return c - a > d - b ? 1 : 0; };   // the joists run along their longer side
@@ -127,144 +119,3 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   return out.join('');
 }
 
-/**
- * Foundation plan of a slab on ground: the outline with the thickened edge in its edge elements, the thickened strips
- * under load-bearing interior walls and the pads under posts (sized by calculation), the anchor bolts and the main
- * dimensions. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
- */
-export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
-  const L = model.layout, F = L?.slab;
-  if (!L?.outline?.length || !F || F.kind === 'crawl' || !F.edge) return '';
-  const tv = (k, v) => template(t, k, v);
-  const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], pads = F.pads ?? [];
-  const legend = [
-    tv('Thickened edge {w} × {d} in the edge elements', { w: F.edge[0], d: F.edge[1] }),
-    tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
-    ...strips.map((x) => tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width })),
-    ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: x.post.replace(/ \(from the upper storey\)/, '') })),
-    tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
-  ];
-  const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20;
-  const pad = 40, W = (x1 - x0) * s + 2 * pad + 50 + lw, H = Math.max((y1 - y0) * s, 13 * (legend.length + 1)) + 2 * pad + 60;
-  const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => [Number(X(p[0]).toFixed(1)), Number(Y(p[1]).toFixed(1))];
-  const pts = (poly) => poly.map((p) => P(p).join(',')).join(' ');
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="slab-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
-  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Foundation plan (slab on ground)'))}</text>`);
-  out.push(`<defs><clipPath id="slab-in"><polygon points="${pts(L.outline)}"/></clipPath><pattern id="slab-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#666" stroke-width="0.8"/></pattern></defs>`);
-  out.push(`<polygon points="${pts(L.outline)}" fill="#e6e6e3" stroke="none"/>`);
-  // the thickened edge: the outline stroked twice its width, clipped to the inside
-  out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#b9b9b4" stroke-width="${(2 * F.edge[0] * s).toFixed(1)}" clip-path="url(#slab-in)"/>`);
-  for (const x of strips) {
-    const u = [x.b[0] - x.a[0], x.b[1] - x.a[1]], l = Math.hypot(...u), n = [-u[1] / l * x.width / 2, u[0] / l * x.width / 2];
-    out.push(`<polygon points="${pts([[x.a[0] - n[0], x.a[1] - n[1]], [x.b[0] - n[0], x.b[1] - n[1]], [x.b[0] + n[0], x.b[1] + n[1]], [x.a[0] + n[0], x.a[1] + n[1]]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
-    const m = P([(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2]);
-    out.push(`<text x="${m[0]}" y="${m[1] - x.width * s / 2 - 4}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(x.wall)}: ${x.width}</text>`);
-  }
-  pads.forEach((x, i) => {
-    const k = x.size / 2, c = x.at;
-    out.push(`<polygon points="${pts([[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
-    const [cx, cy] = P(c);
-    out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">P${i + 1}</text>`);
-  });
-  for (const a of F.anchors ?? []) { const [ax, ay] = P(a); out.push(`<circle cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
-  out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);
-  dim(out, [x0, y0 - 800], [x1, y0 - 800], P, `${Math.round(x1 - x0)}`);
-  dim(out, [x1 + 800, y0], [x1 + 800, y1], P, `${Math.round(y1 - y0)}`);
-  const lx = X(x1) + 90, ly = Y(y1) + 10;
-  out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="bold">${esc(t('Foundation'))}</text>`);
-  legend.forEach((l, i) => out.push(`<text x="${lx.toFixed(1)}" y="${(ly + 13 * (i + 1)).toFixed(1)}" font-size="10">${esc(l)}</text>`));
-  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t('Seen from above; outside of the wall frames. Strips and pads sized by calculation (Structure tab); the engineer decides the reinforcement.'))}</text>`);
-  out.push('</svg>');
-  return out.join('');
-}
-
-const LAYER_FILL = { cladding: '#c8b48c', cavity: '#ffffff', sheet: '#e9e4da', frame: '#f3d36b', membrane: '#3a6fb0', insulation: '#f3d36b', concrete: '#c9c9c9', eps: '#eef3fa', stone: '#d8d0c4', loose: '#f3d36b' };
-
-/** Name of a build-up layer as a builder says it. */
-function layerName(l) {
-  if (l.kind === 'cladding') return `cladding ${l.board.replace('x', ' × ')}`;
-  if (l.kind === 'cavity') return `battens ${l.battens.replace('x', ' × ')}${l.ventilated ? ', ventilated cavity' : ''}`;
-  if (l.kind === 'frame') return `studs ${l.stud.replace('x', ' × ')} c/c ${l.spacing}${l.insulation ? ` + ${l.insulation.replace(/_/g, ' ')}` : ''} (${l.role})`;
-  if (l.kind === 'membrane') return `${l.material.replace(/_/g, ' ')} (ångspärr)`;
-  return `${(l.material ?? l.kind).replace(/_/g, ' ')}`;
-}
-
-/**
- * Layers of the ceiling and the floor to the ground (a slab, or a timber floor over a crawl space), as lists
- * [{ name, t, fill }] from the rules. @param {any} rules @param {any} [foundation] layout.slab of the model
- */
-export function horizontalBuildUps(rules, foundation, frame) {
-  const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, site = frame?.find((f) => f.site);
-  const ch = site?.chord ?? rules.framing.house_roof.truss.bottom_chord, sp = site?.spacing ?? rules.framing.roof.truss_spacing_mm;
-  return {
-    ceiling: [
-      { name: `loose-fill mineral wool (${site ? 'site-built trusses' : 'trusses'} ${ch.replace('x', ' × ')} c/c ${sp})`, t: C.insulation_mm, fill: LAYER_FILL.loose },
-      { name: 'vapour barrier PE (ångspärr)', t: 0.2, fill: LAYER_FILL.membrane },
-      { name: `ceiling battens ${C.batten.replace('x', ' × ')} c/c ${C.batten_spacing_mm} (glespanel)`, t: Number(C.batten.split('x')[0]), fill: LAYER_FILL.cavity },
-      { name: 'plasterboard', t: 13, fill: LAYER_FILL.sheet },
-    ],
-    slab: foundation?.kind === 'crawl' ? crawlFloor(rules.framing.house.crawl, foundation) : [
-      { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
-      { name: 'concrete, reinforced', t: S.concrete_mm, fill: LAYER_FILL.concrete },
-      { name: 'EPS S100', t: S.eps_mm, fill: LAYER_FILL.eps },
-      { name: 'crushed stone (makadam), compacted', t: 150, fill: LAYER_FILL.stone },
-    ],
-  };
-}
-
-/** Floor over a crawl space, top down to the ground. */
-function crawlFloor(C, f) {
-  const clear = C.floor_above_ground_mm - C.floor_board - f.joistDepth - C.wind_barrier - C.ground_eps_mm;
-  return [
-    { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
-    { name: 'floor chipboard, glued and screwed', t: C.floor_board, fill: LAYER_FILL.sheet },
-    { name: `joists 45 × ${f.joistDepth} c/c ${C.joist_spacing_mm} + mineral wool`, t: f.joistDepth, fill: LAYER_FILL.insulation },
-    { name: 'wind barrier board (asfaboard)', t: C.wind_barrier, fill: '#8a7356' },
-    { name: 'ventilated crawl space', t: Math.round(clear), fill: LAYER_FILL.cavity },
-    { name: 'EPS on a moisture barrier, on the ground', t: C.ground_eps_mm, fill: LAYER_FILL.eps },
-  ];
-}
-
-/**
- * A build-up detail: the layers drawn to scale with their thickness and name. Walls are drawn as a horizontal section
- * (outside left), ceilings and floors as a vertical one (top first). @param {string} title
- * @param {{ name: string, t: number, fill: string }[] | any} layers a list, or a build-up from rules/buildups.yaml
- * @param {{ s?: number, vertical?: boolean }} [o]
- */
-export function buildUpDrawing(title, layers, { vertical = false } = {}) {
-  // 1 px = 0.2 mm on paper at the intended scale (walls 1:5, ceilings and floors 1:10): 11 px text is 2.2 mm high
-  const s = vertical ? 0.5 : 1;
-  const list = Array.isArray(layers) ? layers : resolveLayers(layers).map((l) => ({ name: layerName(l), t: l.t, fill: LAYER_FILL[l.kind] ?? '#eee' }));
-  const T = list.reduce((a, l) => a + Math.max(l.t, 0), 0), lineH = 16, pad = 20;
-  const label = (l) => `${l.t < 1 ? l.t : Math.round(l.t)} ${l.name}`;
-  const textW = Math.max(...list.map((l) => label(l).length)) * 6.2;
-  const out = [];
-  if (!vertical) {
-    const band = 160, strip = T * s, xt = pad + strip + 14;
-    const W = xt + textW + pad, H = 46 + band + list.length * lineH + 20;
-    out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H}" class="buildup" data-s="${s}" font-family="sans-serif" font-size="11">`);
-    out.push(`<text x="4" y="16" font-size="13" font-weight="bold">${esc(title)}</text><text x="4" y="32">outside ← → inside · ${Math.round(T)} mm</text>`);
-    let x = pad;
-    // leaders: the outermost layer gets the lowest row, so no leader crosses another
-    list.forEach((l, i) => {
-      const w = Math.max(l.t * s, 1), cx = x + w / 2, ly = 46 + band + 14 + (list.length - 1 - i) * lineH;
-      out.push(`<rect x="${x}" y="46" width="${w}" height="${band}" fill="${l.fill}" stroke="#333" stroke-width="0.5"/>`
-        + `<polyline points="${cx},${46 + band} ${cx},${ly - 4} ${xt - 4},${ly - 4}" fill="none" stroke="#777" stroke-width="0.5"/><text x="${xt}" y="${ly}">${esc(label(l))}</text>`);
-      x += w;
-    });
-    out.push('</svg>');
-    return out.join('');
-  }
-  const W = pad + 160 + 14 + textW + pad, H = Math.max(T * s, list.length * lineH) + 2 * pad + 40;
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="buildup" data-s="${s}" font-family="sans-serif" font-size="11">`);
-  out.push(`<text x="4" y="16" font-size="13" font-weight="bold">${esc(title)}</text>`);
-  let y = 36, last = 0;
-  for (const l of list) {
-    const h = Math.max(l.t * s, 1), ly = Math.max(last + lineH, y + h / 2 + 4);
-    last = ly;
-    out.push(`<rect x="${pad}" y="${y}" width="160" height="${h}" fill="${l.fill}" stroke="#333" stroke-width="0.5"/><polyline points="${pad + 160},${y + h / 2} ${pad + 168},${ly - 4} ${pad + 172},${ly - 4}" fill="none" stroke="#777" stroke-width="0.5"/><text x="${pad + 174}" y="${ly}">${esc(label(l))}</text>`);
-    y += h;
-  }
-  out.push('</svg>');
-  return out.join('');
-}

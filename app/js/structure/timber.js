@@ -5,13 +5,15 @@
  * @param {any} S rules.structure
  * @param {{ cls: string, b: number, h: number, L: number, uls: number, ulsPermanent: number, G: number, Q: number,
  *   psi2: number, serviceClass: number, duration: string, limit: number, bearing: number, glulam?: boolean,
- *   below?: { b: number, cls: string }, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[] }} o
+ *   below?: { b: number, cls: string }, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[],
+ *   support?: string, moment?: number, shear?: number, reaction?: number }} o
+ *   moment, shear, reaction: governing effects (kNm, kN) of a continuous beam, in place of the simple span
  *   L: span (mm, between the centres of the supports) · uls/G/Q: line loads (kN/m) · limit: L/limit
  *   bearing: contact length at each support (mm); the beam ends flush outside and runs on inside (+30 mm one side)
  *   below: the member under the supports (a bottom plate on the floor, continuous support), checked for bearing too
  *   support: what the beam bears on, for the name of the check (default: the jack studs)
  *   points: point loads (kN) at a (mm from the left support), e.g. a post standing on a header
- * @returns {{ ok: boolean, utilisation: number, governs: string, checks: any[] }}
+ * @returns {{ ok: boolean, utilisation: number, governs: string, checks: any[], [k: string]: any }}
  */
 export function beam(S, o) {
   const T = S.timber, m = T[o.cls];
@@ -104,7 +106,7 @@ export function studPack(S, o) {
  * t1, t2 the thicknesses (mm), a1, a2 the angles of the force to the grain of each member (degrees), d the bolt (mm),
  * spacing along the grain 7 d for n_ef (8.34). Returns the design capacity of the row (kN) and its parts.
  * @param {any} S rules.structure @param {{ cls1: string, cls2: string, t1: number, t2: number, a1: number, a2: number,
- *   d: number, n: number, serviceClass: number, duration: string }} o
+ *   d: number, n: number, serviceClass: number, duration: string, planes?: number }} o
  */
 export function boltRow(S, o) {
   const T = S.timber, C = S.connections, d = o.d;

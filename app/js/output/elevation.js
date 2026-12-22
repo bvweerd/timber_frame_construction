@@ -5,6 +5,7 @@
 // SVG strings with data-s (px per mm) so the sheets can place them at a true scale.
 import { viewFrame, project, cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
 import { esc, sec, template, leader } from './svgkit.js';
 
@@ -75,13 +76,13 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const items = [...model.parts, ...(model.shapes ?? []).filter((d) => !SKIP(d))].map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length);
   const opens = openingQuads(model, F).map((q) => ({ q, mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40 }));
   if (!items.length) return '';
-  const [x0, z0, x1, z1] = bbox(items.map((x) => x.poly));
+  const [x0, , x1, z1] = bbox(items.map((x) => x.poly));
   const pad = 70, zg = L.groundZ ?? L.zF - SHED_GROUND, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
-  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.role === ROLE.cladding && x.d.layer === 'cladding' ? `url(#clad-${dir})` : x.d.colour ?? model.cat.colour(x.d.group)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
+  const all = [...items.map((x) => ({ mid: x.near, svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.role === ROLE.cladding && x.d.layer === 'cladding' ? `url(#clad-${dir})` : colourOf(model, x.d)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
     ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
   for (const a of all) out.push(a.svg);
   // ground: what lies under it is not seen
@@ -132,9 +133,9 @@ function roofLabels(out, L, items, X, Z, t) {
   if (!f) return;
   const tv = (k, v) => template(t, k, v);
   const box = (x) => bbox([x.poly]);
-  const label = (...a) => leader(out, ...a);
+  const label = (px, pz, tx, tz, text, anchor) => leader(out, px, pz, tx, tz, text, anchor);
   const beam = items.find((x) => x.d.role === ROLE.ridgeBeam);
-  if (beam) { const [a, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Z(d) - 24, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
+  if (beam) { const [, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Z(d) - 24, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
   // a rafter of the left slope: from its middle up and out over the roof
   const rafters = items.filter((x) => x.d.role === ROLE.rafter).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0];
@@ -175,7 +176,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   for (const x of beyond) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#f1f1f1" stroke="#b5b5b5" stroke-width="0.3"/>`);
   for (const x of cuts) {
     const ins = x.d.layer === 'insulation', hw = x.d.hardware;
-    out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${hw ? '#9aa3ad' : x.d.colour ?? model.cat.colour(x.d.group)}" fill-opacity="${ins ? 0.55 : 1}" stroke="#222" stroke-width="${ins || hw ? 0.3 : 0.7}"/>`);
+    out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${hw ? '#9aa3ad' : colourOf(model, x.d)}" fill-opacity="${ins ? 0.55 : 1}" stroke="#222" stroke-width="${ins || hw ? 0.3 : 0.7}"/>`);
   }
   if (detail) {
     boltsAt(out, model, F, c, X, Z);
@@ -228,7 +229,7 @@ function boltsAt(out, model, F, c, X, Z) {
 function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const tv = (k, v) => template(t, k, v);
   const box = (x) => bbox([x.poly]);
-  const label = (...a) => leader(out, ...a);
+  const label = (px, pz, tx, tz, text, anchor) => leader(out, px, pz, tx, tz, text, anchor);
   const of = (...roles) => cuts.filter((x) => roles.includes(x.d.role)).map((x) => ({ x, b: box(x) }));
   const rafters = of(ROLE.rafter).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0], r2 = rafters.at(-1);

@@ -51,7 +51,7 @@ export function netRoom(poly, walls) {
 
 /**
  * Pieces for one room. @param {any} room { type, name } @param {number[][]} poly its free floor (orthogonal)
- * @param {{ keep: number[][], low: number[][], stand?: number[][] | null }} zones boxes kept free: doors for everything, windows for tall pieces; stand: the boxes with headroom under a sloping ceiling
+ * @param {{ keep: number[][], low: number[][], stand?: number[][] | null, dining?: boolean }} zones boxes kept free: doors for everything, windows for tall pieces; stand: the boxes with headroom under a sloping ceiling
  * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any }[]} dir: from the wall into the room
  */
 export function furnish(room, poly, zones) {

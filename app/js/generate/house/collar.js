@@ -14,7 +14,7 @@ import { beamColumn, boltRow } from '../../structure/timber.js';
 
 /**
  * @param {{ S: any, loads: any, D: number, tan: number, ca: number, sp: number, ov: number, zu: number,
- *   rafterDepths: number[], collarDepths: number[], joistDepth: number, boltD: number, bolts: number[] }} o
+ *   rafterDepths: number[], collarDepths: number[], joistDepth: number, boltD: number, bolts: number[], pair?: boolean, qCollar?: any, [k: string]: any }} o
  *   D the span between the feet (mm, along the joist) · zu the underside of the collar above the top of the joists ·
  *   sp the spacing of the pairs · ov the eaves overhang in plan
  * @returns {any} { ok, rafter, collar, H, N, V, Vr } for the first rafter depth (with the first collar that passes)

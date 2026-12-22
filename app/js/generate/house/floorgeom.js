@@ -1,0 +1,108 @@
+// The geometry of an intermediate floor (storey.js sizes it, floorparts.js draws it): the positions and ends of its joists,
+// the wall lines and the cuts for the stairs opening and the dormers. The tie roof stands its rafters on these joists.
+import { spacedPositions } from '../common.js';
+import { wallAlong } from './crawl.js';
+
+/** A floor member passes when its calculation does and no check exceeds 100 %. */
+export const FLOOR = { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 };
+
+const key = (p) => `${Math.round(p[0])},${Math.round(p[1])}`;
+
+/** Do two outlines have the same corners? */
+export function sameOutline(p, q) {
+  const a = new Set(p.map(key)), c = new Set(q.map(key));
+  return a.size === c.size && [...a].every((x) => c.has(x));
+}
+
+/**
+ * Width of floor (mm) a wall of the lower storey carries: half the spans on each side where it is a support of the
+ * joists, half a spacing for a wall along the joists (the edge joist), nothing otherwise.
+ */
+export function floorWidth(fl, w) {
+  if (!fl) return 0;
+  const A = fl.F.ac(w.a), B = fl.F.ac(w.b);
+  if (Math.abs(A[1] - B[1]) > 1) return w.exterior ? fl.spacing / 2 : 0;
+  let width = 0;
+  for (const g of fl.groups) {
+    if (Math.max(A[0], B[0]) <= g.a0 + 1 || Math.min(A[0], B[0]) >= g.a1 - 1) continue;
+    const i = g.sup.findIndex((c) => Math.abs(c - A[1]) < 1);
+    if (i < 0) continue;
+    width = Math.max(width, ((i > 0 ? g.sup[i] - g.sup[i - 1] : 0) + (i < g.sup.length - 1 ? g.sup[i + 1] - g.sup[i] : 0)) / 2);
+  }
+  return width;
+}
+
+/** A wall of the upper storey on the same line as w (overlapping it), or null. */
+export function wallAbove(hU, w) {
+  const on = (x, p) => Math.abs((p[0] - x.a[0]) * x.u[1] - (p[1] - x.a[1]) * x.u[0]) < 1;
+  return hU.walls.find((x) => Math.abs(Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) - 1) < 1e-6 && on(x, w.a) && on(x, w.b)
+    && Math.min(...[x.a, x.b].map((p) => (p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1])) < w.len - 1
+    && Math.max(...[x.a, x.b].map((p) => (p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1])) > 1) ?? null;
+}
+
+/** Pieces of [c0, c1] at a..a+w outside the cut-outs. */
+export function around(cuts, a, w, c0, c1) {
+  let out = [[c0, c1]];
+  for (const k of cuts.filter((x) => !x.inner)) if (a + w > k.a0 + 0.5 && a < k.a1 - 0.5) out = out.flatMap(([x, y]) => (k.c1 <= x || k.c0 >= y ? [[x, y]] : [[x, k.c0], [k.c1, y]].filter(([p, q]) => q - p > 1)));
+  return out;
+}
+
+/** Pieces of [a0, a1] at c..c+w outside the cut-outs (a rim across c). */
+export function aroundA(cuts, c, w, a0, a1) {
+  let out = [[a0, a1]];
+  for (const k of cuts.filter((x) => !x.inner)) if (c + w > k.c0 + 0.5 && c < k.c1 - 0.5) out = out.flatMap(([x, y]) => (k.a1 <= x || k.a0 >= y ? [[x, y]] : [[x, k.a0], [k.a1, y]].filter(([p, q]) => q - p > 1)));
+  return out;
+}
+
+/**
+ * Where a joist of band g ends at the eaves: against the rim joist, or – under a tie roof (tieroof.js) – past the
+ * wall line, cut along the underside of the rafter foot. [start, end] in c.
+ */
+export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g.c0 + 45, g.c1 - 45]);
+
+/**
+ * The members of band g that reach the eaves on side 0 (c0) or 1 (c1): the regular joists, where the stairs bay
+ * touches that side the trimmers instead of the joists they replace. Under a tie roof each carries a rafter foot.
+ */
+export function eavesMembers(fl, g, side = 0) {
+  const st = fl.stairs?.g === g ? fl.stairs : null, bay = side ? g.sup.length - 2 : 0;
+  if (!st || st.k !== bay) return positions(fl, g);
+  const zone = [st.sa0 - st.nt * 45 - 5, st.sa1 + st.nt * 45 + 5];
+  return [...positions(fl, g).filter((a) => !(a + 45 > zone[0] && a < zone[1]) || (a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5)), st.sa0 - st.nt * 45, st.sa1].sort((x, y) => x - y);
+}
+
+/**
+ * Regular joist positions of a band (clear of the rim joists along the edges of the plan); a joist that would run
+ * into a squash block over an interior wall is replaced by one each side of it.
+ */
+export function positions(fl, g) {
+  const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
+  let out = spacedPositions(g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), 45, fl.spacing);
+  for (const k of (fl.cuts ?? []).filter((x) => x.inner && x.c0 > g.c0 && x.c1 < g.c1 && x.a1 > g.a0 && x.a0 < g.a1)) {
+    if (!out.some((a) => a + 45 > k.a0 - 1 && a < k.a1 + 1)) continue;
+    out = out.filter((a) => !(a + 45 > k.a0 - 1 && a < k.a1 + 1));
+    for (const a of [k.a0 - 45, k.a1]) if (out.every((x) => Math.abs(x - a) >= 45)) out.push(a);
+    out.sort((x, y) => x - y);
+  }
+  // under a tie roof a rafter stands on every joist end: a joist that would run into the trimmers of the stairs opening
+  // moves onto the nearest ply of the trimmer, so its rafter has a joist end (or the trimmer) under it at both eaves
+  const st = fl.tie && fl.stairs?.g === g ? fl.stairs : null;
+  if (st) {
+    const plies = [...Array.from({ length: st.nt }, (_, j) => st.sa0 - (st.nt - j) * 45), ...Array.from({ length: st.nt }, (_, j) => st.sa1 + j * 45)];
+    out = out.map((a) => (a + 45 > st.sa0 - st.nt * 45 - 5 && a < st.sa1 + st.nt * 45 + 5 && !(a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5) ? plies.reduce((p, q) => (Math.abs(q - a) < Math.abs(p - a) ? q : p)) : a));
+    out = [...new Set(out)].sort((x, y) => x - y);
+  }
+  // a dormer (dormer.js): a doubled joist under each trimmer rafter, the two plies centred on the cheek line
+  for (const d of fl.tie ? fl.dormers ?? [] : []) for (const ac of [d.aL, d.aR]) {
+    if (ac < g.a0 || ac > g.a1) continue;
+    out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
+    out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
+  }
+  return out;
+}
+
+/** The dormer whose opening joist a (between its trimmers) reaches the eaves on side 0 or 1 of band g, or null. */
+export function dormerAt(fl, g, a, side) {
+  const bay = side ? g.sup.length - 2 : 0;
+  return (fl.tie ? fl.dormers ?? [] : []).find((d) => (d.sd < 0 ? 0 : 1) === side && bay >= 0 && a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5) ?? null;
+}

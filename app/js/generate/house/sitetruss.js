@@ -18,7 +18,6 @@ import { ROLE } from '../../core/roles.js';
 import { hull } from '../../core/geom2d.js';
 
 export const SITE = 'site_truss';
-const TIMBER = '#d8b878';
 
 /**
  * The W truss in its plane, c from the outside of the framing at the left eaves (0) to D, z from the underside of
@@ -131,7 +130,7 @@ export function analyse(h, R, D, ht, hb, hw) {
   const midPanel = (k) => { const { i, j } = g.members[k]; return (i === 5 && j === 6) || (i === 6 && j === 5); };
   const K = g.kinds, sec = (k) => (K[k] === 'top' ? ht : K[k] === 'bottom' || K[k] === 'post' ? hb : hw), A = (k) => 45 * sec(k);
   const supports = [{ node: 0, x: true, z: true }, { node: 4, x: false, z: true }];
-  const solve = (w, E = m.E_0_mean, slip = () => 0) => solveTruss({ nodes: g.nodes, members: g.members.map((mm, k) => ({ ...mm, EA: E * A(k), slip: slip(k) })), supports, loads: nodeLoads(w) });
+  const solve = (w, E = m.E_0_mean, slip = (/** @type {number} */ k) => 0) => solveTruss({ nodes: g.nodes, members: g.members.map((mm, k) => ({ ...mm, EA: E * A(k), slip: slip(k) })), supports, loads: nodeLoads(w) });
   const res = cases.map((c) => ({ c, N: solve(c).N }));
   const Lm = g.members.map(({ i, j }) => Math.hypot(g.nodes[j][0] - g.nodes[i][0], g.nodes[j][1] - g.nodes[i][1]));
   const checks = [], worst = (list) => list.reduce((a, x) => (x.u > a.u ? x : a));
@@ -221,15 +220,15 @@ export function analyse(h, R, D, ht, hb, hw) {
  * through: the webs whose forces it takes), both (legs both ways along a chord running through) }.
  */
 function joints(g, topSplice, botSplice) {
-  const out = [], end = (node, k, webs) => out.push({ node, k, webs, dir: g.members[k].i === node ? 1 : -1 });
+  const out = /** @type {any[]} */ ([]), end = (node, k, webs) => out.push({ node, k, webs, dir: g.members[k].i === node ? 1 : -1 });
   end(0, 0); end(0, 4); end(4, 3); end(4, 6);                       // heels
   end(2, 1); end(2, 2); end(2, 8); end(2, 9);                       // ridge
-  for (const [node, kk, w] of [[1, [0, 1], 7], [3, [3, 2], 10]]) {   // quarter points
+  for (const [node, kk, w] of /** @type {[number, number[], number][]} */ ([[1, [0, 1], 7], [3, [3, 2], 10]])) {   // quarter points
     end(node, w);
     if (topSplice) kk.forEach((k) => end(node, k));
     else out.push({ node, k: kk[1], webs: [w], both: true, dir: g.members[kk[1]].i === node ? 1 : -1 });
   }
-  for (const [node, kk, ws] of [[5, [4, 5], [7, 8]], [6, [5, 6], [9, 10]]]) {   // third points
+  for (const [node, kk, ws] of /** @type {[number, number[], number[]][]} */ ([[5, [4, 5], [7, 8]], [6, [5, 6], [9, 10]]])) {   // third points
     ws.forEach((w) => end(node, w));
     if (botSplice) kk.forEach((k) => end(node, k));
     else out.push({ node, k: kk[1], webs: ws, both: true, dir: g.members[kk[1]].i === node ? 1 : -1 });
@@ -247,11 +246,11 @@ function heelJoints(g, topSplice, botSplice) {
     end(f, dg); end(f, w); through(f, bc2, [dg, w]);                // foot of the diagonal on the bottom chord
   }
   end(2, 1); end(2, 2); end(2, 8); end(2, 9);                       // ridge
-  for (const [node, kk, ws] of [[1, [0, 1], [7, 17]], [3, [3, 2], [10, 18]]]) {   // quarter points
+  for (const [node, kk, ws] of /** @type {[number, number[], number[]][]} */ ([[1, [0, 1], [7, 17]], [3, [3, 2], [10, 18]]])) {   // quarter points
     ws.forEach((w) => end(node, w));
     if (topSplice) kk.forEach((k) => end(node, k)); else through(node, kk[1], ws);
   }
-  for (const [node, kk, ws] of [[5, [4, 5], [7, 8]], [6, [5, 6], [9, 10]]]) {   // third points
+  for (const [node, kk, ws] of /** @type {[number, number[], number[]][]} */ ([[5, [4, 5], [7, 8]], [6, [5, 6], [9, 10]]])) {   // third points
     ws.forEach((w) => end(node, w));
     if (botSplice) kk.forEach((k) => end(node, k)); else through(node, kk[1], ws);
   }
@@ -410,7 +409,7 @@ function legGeometry(h, R, geo, d, e, sgn) {
  * cut to the faces of the chords, to the other web of P along the bisector of their directions and, at the ridge, to
  * the plumb line. o: the far node of the other web of P.
  */
-function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Truss web', role = ROLE.trussWeb, tag, note = 'on the system lines; cut to the faces of the chords' } = {}) {
+function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Truss web', role = ROLE.trussWeb, tag, note = 'on the system lines; cut to the faces of the chords' } = /** @type {any} */ ({})) {
   const { H } = h, { s, zU, cm } = geo, A = R.A, hb = R.site.get(s.id).hb;
   const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), u = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], p = [-u[1] * hw / 2, u[0] * hw / 2];
   const ext = 400;   // the bar runs past both nodes and is cut back to the faces

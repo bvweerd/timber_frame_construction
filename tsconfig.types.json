@@ -1,0 +1,2 @@
+{ "compilerOptions": { "allowJs": true, "checkJs": true, "noEmit": true, "target": "es2023", "lib": ["es2023", "dom", "dom.iterable", "webworker.importscripts"], "module": "esnext", "moduleResolution": "bundler", "strict": false, "noUnusedLocals": true, "skipLibCheck": true, "maxNodeModuleJsDepth": 0, "types": [] },
+  "include": ["app/js/**/*.js", "app/js/**/*.d.ts"], "exclude": ["app/js/vendor"] }

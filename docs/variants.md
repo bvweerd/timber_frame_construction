@@ -396,7 +396,7 @@ chooses them.
 Template *House, 1½ with purlins (åsar)* (`storeyAndHalfPurlins`): the storey and a half with one purlin per roof
 side – rafters 45 × 145 instead of a deep rafter, a lighter ridge beam – and three rooms along the back
 (family room, dining and living, kitchen) with open passages; the walls between them stand in line with the bedroom walls upstairs, which carry the purlin posts down to the slab.
-Roof structure `ridge_beam` with `roof.purlins` 1 or 2 (Roof → Purlins; `generate/house/roof.js`, continuous beam in
+Roof structure `ridge_beam` with `roof.purlins` 1 or 2 (Roof → Purlins; `generate/house/ridgebeam.js`, continuous beam in
 `structure/continuous.js`). Under the rafters of a ridge-beam roof one or two limträ purlins per roof side, from
 gable to gable on posts, shorten the span of the rafters: shallower rafters, and the ridge beam and the eaves walls
 carry less. The purlins need supports carried down to the foundation like the ridge beam – posts on the gable walls

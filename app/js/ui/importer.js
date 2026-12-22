@@ -38,7 +38,8 @@ export async function fileToCanvas(file, { page = 1 } = {}) {
   return c;
 }
 
-/** OCR words with their centre and height in pixels. Returns [] if Tesseract cannot be loaded. */
+/** OCR words with their centre and height in pixels. Returns [] if Tesseract cannot be loaded.
+ * @param {HTMLCanvasElement} canvas @param {(status: string, progress: number) => void} [onProgress] */
 export async function ocrLabels(canvas, onProgress = () => {}) {
   let T;
   try { T = (await import(TESSERACT)).default; } catch { return []; }

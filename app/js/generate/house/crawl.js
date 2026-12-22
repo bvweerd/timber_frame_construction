@@ -106,7 +106,7 @@ export function frequency(S, depth, L, spacing, density, g = S.dead_loads.floor)
 export function crawlSpace(h) {
   const { b, outline, rules } = h, C = rules.framing.house.crawl;
   if (outline.length < 4) return;
-  const F = crawlFrame(outline), P = outline.map(F.ac), cat = b.cat;
+  const F = crawlFrame(outline), P = outline.map(F.ac);
   // load-bearing interior walls across the joists: a beam line on piers under each (the joists bear on it)
   const S = rules.structure, walls = h.walls.filter((w) => !w.exterior && w.loadBearing).map((w) => {
     const A = F.ac(w.a), B = F.ac(w.b), line = h.lineLoads?.(w) ?? roofLine(h, w);

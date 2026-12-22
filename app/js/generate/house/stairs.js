@@ -21,7 +21,6 @@ import { sizeMember } from '../../structure/members.js';
 import { beam } from '../../structure/timber.js';
 import { lineLoad } from '../../structure/loads.js';
 import { axes } from '../../core/builder.js';
-import { clip } from '../../core/geometry.js';
 import { cutStringers } from './stairwall.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report, along } from './stairflight.js';
 import { quarterStairs } from './stairquarter.js';
@@ -52,7 +51,7 @@ export function flight(Htot, T) {
 function candidates(h, hU, st, F, T) {
   const [xa, ya, xb, yb] = st.rect, along = xb - xa >= yb - ya, out = [];
   const W = (along ? yb - ya : xb - xa) - 2 * T.clearance_mm, Lg = along ? xb - xa : yb - ya;
-  for (const [id, e] of along ? [['x0', [-1, 0]], ['x1', [1, 0]]] : [['y0', [0, -1]], ['y1', [0, 1]]]) {
+  for (const [id, e] of /** @type {[string, number[]][]} */ (along ? [['x0', [-1, 0]], ['x1', [1, 0]]] : [['y0', [0, -1]], ['y1', [0, 1]]])) {
     const v = along ? [0, 1] : [1, 0];
     const edge = id.endsWith('0') ? (along ? xa : ya) : (along ? xb : yb);
     const mid = along ? [edge, (ya + yb) / 2] : [(xa + xb) / 2, edge];

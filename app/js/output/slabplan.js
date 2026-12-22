@@ -1,0 +1,63 @@
+// The foundation plan of a house: the slab with its thickenings and pads, or the crawl space. SVG string with data-s (px
+// per mm) for the sheets.
+import { bbox } from './project2d.js';
+import { esc, template } from './svgkit.js';
+
+/** A dimension line between two plan points with its length, offset to the left of a→b. */
+function dim(out, a, b, P, label) {
+  const [x1, y1] = P(a), [x2, y2] = P(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, up = ang > 90 || ang < -90 ? ang + 180 : ang;
+  out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="0.6"/>${[[x1, y1], [x2, y2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#333"/>`).join('')}`
+    + `<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${label}</text>`);
+}
+
+/**
+ * Foundation plan of a slab on ground: the outline with the thickened edge in its edge elements, the thickened strips
+ * under load-bearing interior walls and the pads under posts (sized by calculation), the anchor bolts and the main
+ * dimensions. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
+ */
+export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
+  const L = model.layout, F = L?.slab;
+  if (!L?.outline?.length || !F || F.kind === 'crawl' || !F.edge) return '';
+  const tv = (k, v) => template(t, k, v);
+  const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], pads = F.pads ?? [];
+  const legend = [
+    tv('Thickened edge {w} × {d} in the edge elements', { w: F.edge[0], d: F.edge[1] }),
+    tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
+    ...strips.map((x) => tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width })),
+    ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: x.post.replace(/ \(from the upper storey\)/, '') })),
+    tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
+  ];
+  const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20;
+  const pad = 40, W = (x1 - x0) * s + 2 * pad + 50 + lw, H = Math.max((y1 - y0) * s, 13 * (legend.length + 1)) + 2 * pad + 60;
+  const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => [Number(X(p[0]).toFixed(1)), Number(Y(p[1]).toFixed(1))];
+  const pts = (poly) => poly.map((p) => P(p).join(',')).join(' ');
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="slab-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Foundation plan (slab on ground)'))}</text>`);
+  out.push(`<defs><clipPath id="slab-in"><polygon points="${pts(L.outline)}"/></clipPath><pattern id="slab-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#666" stroke-width="0.8"/></pattern></defs>`);
+  out.push(`<polygon points="${pts(L.outline)}" fill="#e6e6e3" stroke="none"/>`);
+  // the thickened edge: the outline stroked twice its width, clipped to the inside
+  out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#b9b9b4" stroke-width="${(2 * F.edge[0] * s).toFixed(1)}" clip-path="url(#slab-in)"/>`);
+  for (const x of strips) {
+    const u = [x.b[0] - x.a[0], x.b[1] - x.a[1]], l = Math.hypot(...u), n = [-u[1] / l * x.width / 2, u[0] / l * x.width / 2];
+    out.push(`<polygon points="${pts([[x.a[0] - n[0], x.a[1] - n[1]], [x.b[0] - n[0], x.b[1] - n[1]], [x.b[0] + n[0], x.b[1] + n[1]], [x.a[0] + n[0], x.a[1] + n[1]]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
+    const m = P([(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2]);
+    out.push(`<text x="${m[0]}" y="${m[1] - x.width * s / 2 - 4}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(x.wall)}: ${x.width}</text>`);
+  }
+  pads.forEach((x, i) => {
+    const k = x.size / 2, c = x.at;
+    out.push(`<polygon points="${pts([[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
+    const [cx, cy] = P(c);
+    out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">P${i + 1}</text>`);
+  });
+  for (const a of F.anchors ?? []) { const [ax, ay] = P(a); out.push(`<circle cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
+  out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);
+  dim(out, [x0, y0 - 800], [x1, y0 - 800], P, `${Math.round(x1 - x0)}`);
+  dim(out, [x1 + 800, y0], [x1 + 800, y1], P, `${Math.round(y1 - y0)}`);
+  const lx = X(x1) + 90, ly = Y(y1) + 10;
+  out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="bold">${esc(t('Foundation'))}</text>`);
+  legend.forEach((l, i) => out.push(`<text x="${lx.toFixed(1)}" y="${(ly + 13 * (i + 1)).toFixed(1)}" font-size="10">${esc(l)}</text>`));
+  out.push(`<text x="12" y="${H - 8}" font-size="10">${esc(t('Seen from above; outside of the wall frames. Strips and pads sized by calculation (Structure tab); the engineer decides the reinforcement.'))}</text>`);
+  out.push('</svg>');
+  return out.join('');
+}

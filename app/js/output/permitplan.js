@@ -27,7 +27,7 @@ export const footprintOf = (L) => grow(L.outline, Math.max(0, ...wallsOf(L, 0).f
 export function roomAreas(L, storey) {
   const st = L.storeys?.[storey] ?? {}, walls = wallsOf(L, storey), rooms = (storey ? st.rooms : L.rooms) ?? [], B = st.band, k = B?.axis === 'y' ? 1 : 0;
   const half = (q, i, lim, sg) => q.flatMap((a, j) => { const b = q[(j + 1) % q.length], da = sg * (a[i] - lim), db = sg * (b[i] - lim), f = da / (da - db), x = da * db < 0 ? [[a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])]] : []; return da >= 0 ? [a, ...x] : x; });
-  const clip = (q, [x0, y0, x1, y1]) => half(half(half(half(q, 0, x0, 1), 0, x1, -1), 1, y0, 1), 1, y1, -1), size = (q) => (q.length > 2 ? areaOf(q) : 0);
+  const clip = (q, /** @type {number[]} */ [x0, y0, x1, y1]) => half(half(half(half(q, 0, x0, 1), 0, x1, -1), 1, y0, 1), 1, y1, -1), size = (q) => (q.length > 2 ? areaOf(q) : 0);
   // the inner faces of the walls along the eaves (the knee walls, else the exterior walls)
   const E = B ? walls.filter((w) => !/cheek|front/.test(w.id) && Math.abs(w.u[1 - k]) > 0.99) : [], eaves = E.length ? [Math.min(...E.map((w) => w.o[k])), Math.max(...E.map((w) => w.o[k]))] : null;
   const tk = eaves ? Math.max(0, ...E.filter((w) => eaves.includes(w.o[k])).map((w) => w.hi)) : 0;

@@ -14,7 +14,7 @@ import { snow, lineLoad } from '../../structure/loads.js';
 import { sizeMember } from '../../structure/members.js';
 import { solveFrame } from '../../structure/frame.js';
 import { beamColumn } from '../../structure/timber.js';
-import { positions } from './storey.js';
+import { positions } from './floorgeom.js';
 import { add, mul, norm, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 

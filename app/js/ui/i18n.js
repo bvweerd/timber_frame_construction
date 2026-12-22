@@ -43,15 +43,15 @@ export function t(text, vars) {
 
 /** Translate the static HTML: elements with data-t (text), data-t-title, data-t-placeholder. */
 export function translateDom(root = document) {
-  for (const el of root.querySelectorAll('[data-t]')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t]'))) {
     el.dataset.key ??= el.textContent.trim();
     el.textContent = t(el.dataset.key);
   }
-  for (const el of root.querySelectorAll('[data-t-title]')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t-title]'))) {
     el.dataset.keyTitle ??= el.getAttribute('title');
     el.setAttribute('title', t(el.dataset.keyTitle));
   }
-  for (const el of root.querySelectorAll('[data-t-placeholder]')) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t-placeholder]'))) {
     el.dataset.keyPh ??= el.getAttribute('placeholder');
     el.setAttribute('placeholder', t(el.dataset.keyPh));
   }

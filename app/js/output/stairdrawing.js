@@ -17,7 +17,7 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   out.push(`<text x="12" y="18" font-size="13" font-weight="bold">${esc(tv('Stair, side view: {n} risers of {h} mm, going {d} mm, {a}°', { n: S.n, h: S.rise.toFixed(1), d: S.going, a: S.angle.toFixed(1) }))}</text>`);
   // the floors: the lower floor, the upper floor (joists, board) from the opening edge on, and under the flight
   out.push(`<rect x="${X(a0)}" y="${Y(0)}" width="${((a1 - a0) * s).toFixed(1)}" height="${(120 * s).toFixed(1)}" fill="#ddd" stroke="#555" stroke-width="0.6"/>`);
-  const fz0 = floor?.z ?? H - 242, fdep = floor?.depth ?? 220;
+  const fz0 = floor?.z ?? H - 242;
   out.push(`<rect x="${X(run)}" y="${Y(H)}" width="${((a1 - run) * s).toFixed(1)}" height="${((H - fz0) * s).toFixed(1)}" fill="#e6c88f" stroke="#5b4a2e" stroke-width="0.6"><title>${esc(t('header or trimmer of the opening'))}</title></rect>`);
   if (S.aEdge > -nos) out.push(`<rect x="${X(a0)}" y="${Y(H)}" width="${((S.aEdge - a0) * s).toFixed(1)}" height="${((H - S.zUnder) * s).toFixed(1)}" fill="#f1e3c3" stroke="#5b4a2e" stroke-width="0.6" stroke-dasharray="4 2"><title>${esc(t('floor beyond the opening'))}</title></rect>`);
   // the stud wall under a cut stringer (trappvägg), the stringer (the near one), treads, cleats and strips

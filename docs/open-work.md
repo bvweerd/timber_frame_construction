@@ -55,6 +55,8 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 3. Drawings
 
+- **Ground level of the shed**: the elevations of the shed draw the ground 200 mm under the floor frame (`SHED_GROUND`),
+  while its piers stand with z = 0 as the ground; the drawing should take the level from the model.
 - **Building permit**: the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
   from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the

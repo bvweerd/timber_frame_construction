@@ -6,13 +6,14 @@
 import { cut, project, bbox } from './project2d.js';
 import { esc } from './svgkit.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
+import { colourOf } from '../core/model.js';
 
 const WOOD = '#e6c88f', WARM = '#f8e6b0', BLUE = '#1f5fbf', RED = '#b3261e', GREEN = '#2e7d32';
 const WOOL = (d) => d.layer === 'insulation' && d.role !== ROLE.windDeflector;
 /** What a detail avoids: it cuts where the wall shows its whole insulation. */
 const FRAMING = new Set([...STUDS, ...TRUSS, ROLE.rafter, ROLE.header, ROLE.loftJoist, ROLE.loftRiser, ROLE.loftHatch, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.hatchWell, ROLE.cornerBoard]);
 /** Convex polygon cut to box [x0, z0, x1, z1]. */
-function inBox(p, [x0, z0, x1, z1]) {
+function inBox(p, /** @type {number[]} */ [x0, z0, x1, z1]) {
   for (const [k, lim, sg] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) {
     const q = []; const d = (a) => sg * (a[k] - lim);
     p.forEach((a, i) => { const b = p[(i + 1) % p.length], da = d(a), db = d(b); if (da >= 0) q.push(a); if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const f = da / (da - db); q.push([a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])]); } });
@@ -33,7 +34,7 @@ const dot = (p, v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
 
 /**
  * Crop of the model (geometry cut to the box) in a view frame F at depth c, to box [x0, z0, x1, z1]; marks (extra lines) and numbered notes.
- * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, under?: string,
+ * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, under?: (g: any) => string,
  *   hide?: (d: any) => boolean, marks?: (g: any) => string, notes: { at: number[], to: number[], text: string }[] }} D
  */
 function crop(model, D, s) {
@@ -61,7 +62,7 @@ function crop(model, D, s) {
 function poly({ d, poly: p }, P, model) {
   const ins = d.layer === 'insulation', w = ins && WOOL(d);
   if (p.length < 3) return '';
-  return `<polygon points="${p.map(P).join(' ')}" fill="${d.colour ?? model.cat.colour(d.group)}" fill-opacity="${w ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.4 : 0.8}"/>`;
+  return `<polygon points="${p.map(P).join(' ')}" fill="${colourOf(model, d)}" fill-opacity="${w ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.4 : 0.8}"/>`;
 }
 
 function wrap(text, n) {
@@ -107,7 +108,7 @@ function eaves(model, t) {
   const w = E && wallOn(L, E.across, E.c0); if (!w) return null;
   const F = frameAcross(L.wallAxes[w]), c = clearCut(model, w, F, 2400); if (c == null) return null;
   const { H, c0, hi, tan, ca, lift, hT, gap } = E, zU = (x) => H + lift + (x - c0) * tan, zT = (x) => zU(x) + hT / ca, zI = (x) => zT(x) - gap / ca;
-  const vb = layerAt(model, F, c, H - 200, ROLE.vapourBarrier, c0)?.[0] ?? c0 + hi, wb = layerAt(model, F, c, H - 200, ROLE.windBarrier, c0)?.[0] ?? c0, cl = layerAt(model, F, c, H - 200, ROLE.cladding, c0)?.[0] ?? c0 - 59;
+  const vb = layerAt(model, F, c, H - 200, ROLE.vapourBarrier, c0)?.[0] ?? c0 + hi, cl = layerAt(model, F, c, H - 200, ROLE.cladding, c0)?.[0] ?? c0 - 59;
   const tie = !!E.tie, ROOF = tie ? new Set([ROLE.rafter, ROLE.ceilingJoist, ROLE.heelBlock, ROLE.collar]) : TRUSS;      // rafter pairs on ceiling joists, or trusses
   const truss = [...model.shapes, ...model.parts].filter((d) => ROOF.has(d.role)).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m), near = truss[0]?.m;
   const x1 = c0 + (lift > 200 ? 620 : 1050), zTop = Math.max(zT(x1) + 160, H + E.ins + 120), zc = H + lift;

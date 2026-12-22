@@ -55,6 +55,24 @@ export function roofStrips(outline, ridge = 'x') {
 export const underside = (s, H, tan) => (c) => H + ((s.c1 - s.c0) / 2 - Math.abs(c - (s.c0 + s.c1) / 2)) * tan;
 
 /**
+ * The underside of the roof structure over a wall at a plan point, above the floor of the wall (Infinity outside the
+ * roof): the eaves come down over the walls. `u` is plain data on the wall (`w.roofUnder`): the roof strips, or the
+ * sloping plane of a dormer roof that rises from the line c in the direction dir across the ridge.
+ * @param {import('../../types').RoofUnder} u @param {number} x @param {number} y
+ */
+export function roofUnderAt(u, x, y) {
+  const [a, c] = frameOf(u.ridge).ac([x, y]);
+  if (u.plane) return u.plane.z + (c - u.plane.c) * u.plane.dir * u.plane.tan;
+  let z = Infinity;
+  for (const s of u.strips) {
+    // a little past the eaves too: a batten that reaches beyond the end of the top chord stops under that end
+    if (a < s.a0 - u.ovG - 1 || a > s.a1 + u.ovG + 1 || c < s.c0 - u.ov - 100 || c > s.c1 + u.ov + 100) continue;
+    z = Math.min(z, underside(s, u.H, u.tan)(Math.min(s.c1 + u.ov, Math.max(s.c0 - u.ov, c))));
+  }
+  return z;
+}
+
+/**
  * Load width on an exterior wall from the roof: an eaves wall carries half the span of its strip (trusses or
  * rafters on a structural ridge: a quarter) plus the overhang; a gable wall half a truss or rafter spacing plus the
  * overhang. @param {any} w resolved wall @param {any[]} strips @param {any} roof project roof @param {any} R rules.framing.roof

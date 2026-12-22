@@ -30,7 +30,7 @@ const insideFace = (h) => Math.max(0, ...h.walls.filter((w) => w.exterior).flatM
 /**
  * The floor of a storage loft (or, without one, the top of the insulation) above the top of the ceiling joists: the
  * loft stands on risers on the joists, as deep as keeps the floor at the top of the loose-fill (loft.js).
- * @returns {{ rel: number, riser: number|null }}
+ * @returns {{ rel: number, riser: number|null, warm?: boolean }}
  */
 export function atticFloor(h, d) {
   const HR = h.rules.framing.house_roof, L = HR.loft, ins = HR.ceiling.insulation_mm, jd = Number(L.joist.split('x')[1]);
@@ -62,11 +62,11 @@ export function sizeCeiling(h) {
     const A = F.ac(w.a), C = F.ac(w.b);
     return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null;
   }).filter((l) => l && l.c > s.c0 + 300 && l.c < s.c1 - 300 && l.w.userLoadBearing !== false);
-  const joists = xs.map((a) => {
+  const joists = /** @type {{ a: number, sup: number[], on: any[], joints?: number[], loft?: boolean }[]} */ (xs.map((a) => {
     const on = lines.filter((l) => l.a0 <= a + 1 && l.a1 >= a + 44);
     const cs = [...new Set(on.map((l) => Math.round(l.c)))].sort((p, q) => p - q);
     return { a, sup: [s.c0, ...cs, s.c1], on };
-  });
+  }));
   const span = (j) => Math.max(...j.sup.slice(1).map((c, i) => c - j.sup[i]));
   // the joists under the storage loft (its risers stand on them: loft.js) carry its floor and imposed load too; under
   // an insulated storage attic (warmattic.js) every joist whose span a joist of the deepest section carries with the
@@ -135,7 +135,6 @@ export function sizeCeiling(h) {
     const deeper = CT.joist_depths.filter((dd) => dd > d);
     if (!bad && rs.every((y) => tieU(d, y.r, y.x.L) <= 1) && (pieces(d) || !deeper.some(pieces)) && (fullIns(d) || !deeper.some((dd) => fullIns(dd) && (pieces(dd) || !pieces(d))))) break;
   }
-  const load = pick.x.load;
   // a joist piece in the usual stock length, or where the section comes in long lengths (45 × 220 in 6 m) in those
   const d = pick.d, maxL = jointLength(cat, d);
   const need = ins + 50 / ca - d - hi * tan;
@@ -180,7 +179,7 @@ export function sizeCeiling(h) {
  * @param {any} h ground storey (H at the top plate) @param {any} fl sizeCeiling @param {any} R the roof (prepareRoof)
  */
 export function buildCeiling(h, fl, R) {
-  const { b, rules } = h, { F } = fl, z0 = h.H, d = fl.depth, zT = z0 + d, foot = fl.foot, tan = R.tan, s = h.strips[0];
+  const { b, rules } = h, { F } = fl, z0 = h.H, d = fl.depth, zT = z0 + d, foot = fl.foot, s = h.strips[0];
   const CT = rules.framing.house_roof.ceiling_tie, cat = b.cat, maxL = cat.maxLengthOf('structural', `45x${d}`) - 2 * cat.endTrim - cat.kerf;
   const lo = s.c0 - fl.ej, hi = s.c1 + fl.ej;
   b.begin('Ceiling joists (ties)', `45 × ${d} c/c ${fl.spacing}${foot ? `, raised foot ${foot}` : ''}`);

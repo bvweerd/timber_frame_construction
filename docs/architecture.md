@@ -7,7 +7,7 @@ three.js from jsDelivr, js-yaml vendored in `app/vendor/`.
 
 ```
 project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes, fixings, items, messages)
-             ──check──▶ messages      ──lists──▶ parts list, cutting plan, shopping list, costs
+             ──check──▶ messages ──freezeModel──▶ model ──lists──▶ parts list, cutting plan, shopping list, costs
                                                    │
                          output/*  ◀───────────────┘  3D, wall drawings, tables
 ```
@@ -20,6 +20,15 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 - **Checks** never change the model; messages carry a `code` (`check.*`, `material.*`, `opening.*`, `strength.*`,
   `type.*`, `adjusted`). A generator never silently changes the user's choice: it rejects with an error or adjusts
   with a warning.
+- **The model** (`core/model.js freezeModel`) is what the outputs and the UI get: plain, frozen data without the
+  builder's methods or the catalogue, so a worker can post it as it is (`?worker=1`). The colour and the name of a timber
+  group are in `model.groups`. Nothing after `run()` adds to it; an edit goes into the project.
+- **Roles** (`core/roles.js`) say what a part is (`ROLE.rafter`) and in which layer it shows (`layerOf`). Drawings, checks and
+  lists select by role, never by the English name. The list is closed: `check.role` reports a part without a known role.
+- **Types** (`app/js/types.d.ts`): the project, the model, a part, a resolved wall and the house context, used from JSDoc;
+  `npm run types` checks them.
+- **Shared helpers**: `generate/common.js` (window heights, spacing, boards that fill a surface, header reports),
+  `output/svgkit.js` (escaping, section labels, templates, callouts), `core/geom2d.js`. Look there before writing one.
 - `analysis/index.js` `run()` is the whole pipeline; it runs without the DOM, so the Node tools use it directly.
 
 ## Layers
@@ -30,10 +39,10 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks and bolts, member sizing, a plane truss, a continuous beam and a plane frame (`frame.js`) – pure functions | core |
 | physics | `app/js/physics/` | U-values (EN ISO 6946, 13370), Glaser, the monthly energy method – pure functions | core |
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
-| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `storey` (intermediate floor, stairs opening), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (trusses, ridge beam, purlins, covering, gables, ceiling), `tieroof` with `collar`, `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
+| generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
-| output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, site plan, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
-| ui | `app/js/ui/` | the page (`main.js`), the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
+| output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
+| ui | `app/js/ui/` | the page (`main.js`), its form as an HTML string (`form.js`, pure), the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
 functions over 150 lines.
@@ -49,13 +58,14 @@ functions over 150 lines.
 | `npm run sheets` | the A3 drawing set of the reference house (every heated build-up, ridge beam, ridge along y), three generated houses and the shed: every view at one of its scales, and in Chromium nothing outside its view or the sheet border; the DXF has timber, openings and text; screenshots in `tools/out/sheets/` |
 | `npm run snapshot` | summaries of every template of `core/project.js` (found by itself: every function without arguments that returns a project) and variants of the shed and the houses (19 cases) against `tools/snapshots/`: messages, parts, fixings, items, cutting, costs, wall members and per group (a part's `origin`, a shape's name) a hash of the rounded geometry, so a part that moves is caught (`-- --update` for a deliberate change, own commit; a file without a case is reported, and removed by `--update`) |
 | `npm run reference` | the garden shed equals Buildplans' `tuinhuis` part for part (needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
-| `npm run layers` | the "may import" column of the table above for static `import`, `export … from` and `import()` (a computed `import()` only in `ui`), cycles, and the size of every function: at most 150 lines and 18 000 characters; the 10 largest are printed as a warning list, so the limits can come down as the code is split |
+| `npm run layers` | the "may import" column of the table above for static `import`, `export … from` and `import()` (a computed `import()` only in `ui`), cycles, and the size of every function: at most 150 lines and 15 000 characters; the 10 largest are printed as a warning list, so the limits can come down as the code is split |
+| `npm run types` | TypeScript over the JSDoc (no build, nothing emitted): wrong fields, wrong arguments, unused imports and names (`tsconfig.types.json`) |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
 | `npm run i18n` | the texts of the UI (literal `t('…')`, `data-t` in `index.html`, choice labels, the names in `rules/` and the part and member names of every template) against `app/i18n/sv.json` and `nl.json`: none missing, none unused, no lost `{placeholder}` |
 | `npm run gallery` | every template opened in the app by `?template=`, its 3D view cropped to the model and saved as `gallery/<template>.jpg` for the landing page (no errors in any) |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 
-GitHub Actions (`.github/workflows/check.yml`) runs `check`, `snapshot`, `i18n` and `reference` (with a checkout of
+GitHub Actions (`.github/workflows/check.yml`) runs `check`, `types`, `snapshot`, `i18n` and `reference` (with a checkout of
 Buildplans; skipped with a notice if it cannot be checked out) on Node 22 on every push and pull request. The browser
 tools (`ui`, `sheets`, `gallery`) and `detect` stay local.
 
@@ -104,7 +114,7 @@ own context: `h` (ground) and `hU = { ...h, ...plan, z, H, storey: 1, knee }` (u
 gets `hRoof` (base at the top of the upper walls). Order: plans → loads → `storey.js sizeFloor` (joists by calculation
 over the bands of `crawl.js`, the carrying walls become load-bearing, the stairs opening checked) → posts of the ridge
 beam carried down (`postsDown`) → openings and walls per level (upper walls with their axes at z = the top of the
-floor; raked interior walls of a 1½ storey get `w.top` from `roof.js ceilingLine`) → `storey.js buildFloor` → roof →
+floor; raked interior walls of a 1½ storey get `w.top` from `ceilingline.js`) → `floorparts.js buildFloor` → roof →
 stability and physics per level. The layout carries `storeys`, `storeyOf` and `floor` for the drawings
 (`planDrawing(..., { storey })`, level marks, sheet A-01-2, the floor framing plan). Editing: `core/planedit.js
 storeyView` gives the editor the plan of one storey with the ids of the others, `addStorey` puts an upper storey on the
@@ -135,7 +145,7 @@ drawings.
 `output/project2d.js` projects or cuts the model's convex prisms in a view frame (top, or a compass direction with
 `site.north`); the floor plan, the elevations and the section (`output/elevation.js`) and the DXF (`output/dxf.js`)
 use it, so every drawing shows exactly what the generators built. Windows and doors are bought units, not parts: the
-elevations draw them from the layout. `output/siteplan.js` holds the roof framing plan and the build-up details. Every view is an SVG
+elevations draw them from the layout. `output/framingplan.js` draws the roof framing plan, `slabplan.js` the foundation, `buildupdrawing.js` the build-ups. Every view is an SVG
 string with `data-s` (px per mm); `output/sheets.js` places it on an A3 sheet at the first of its scales that fits its
 cell and reports a view that fits at none (`problems`, shown in the Drawing set tab), never clipping it. The sheets
 print to PDF from one HTML page (A3 landscape, true scale).

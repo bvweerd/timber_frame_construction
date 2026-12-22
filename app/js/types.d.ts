@@ -1,0 +1,84 @@
+// The shapes of the data that passes between the layers, for `npm run types` (tsc over the JSDoc; no build step) and
+// for the editor. The project is what a user saves; the model is what run() returns (core/model.js); the house context
+// is what the stages of generate/house pass on. Lengths in mm unless a name says otherwise.
+
+export interface Opening {
+  id: string; wall: string; kind: string; centre: number; width: number;
+  height?: number | null; sill?: number | null; hinge?: string; header?: string; product?: string; jacks?: number;
+}
+export interface Wall { id: string; a: number[]; b: number[]; exterior: boolean; buildUp?: string; loadBearing?: boolean; existing?: boolean }
+export interface Room { id: string; name: string; type?: string; poly: number[][] }
+export interface Stairs { x0: number; y0: number; x1: number; y1: number; shape?: string; top?: string; [k: string]: any }
+export interface Dormer { id: string; [k: string]: any }
+export interface Storey {
+  wallHeight: number; walls: Wall[]; openings: Opening[]; rooms: Room[]; dormers?: Dormer[]; knee?: boolean; [k: string]: any;
+}
+export interface Roof {
+  shape: string; pitch: number; overhang: number; covering: string; ridge?: string;
+  structure?: string; purlins?: number; heel?: number; rafter?: string; loft?: any; [k: string]: any;
+}
+export interface Site {
+  snowLoad: number; windSpeed?: number; terrain?: string; municipality?: string; north?: number;
+  heating?: string; ventilation?: string; q50?: number;
+  /** what the building permit asks (docs/architecture.md, Building permit) */
+  property?: string; address?: string; builder?: string; designer?: string; revision?: string; road?: string;
+  colours?: { facade?: string; roof?: string; trim?: string }; floorLevel?: number;
+  plot?: { width?: number; depth?: number; x?: number; y?: number; levels?: { sw?: number; se?: number; ne?: number; nw?: number } };
+}
+export interface Building {
+  wallHeight: number; buildUps?: any; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
+  /** a house: the floor plan */
+  walls?: Wall[]; rooms?: Room[]; storeys?: Storey[]; stairs?: Stairs | null; headers?: string; electrical?: any;
+  /** a shed: a rectangle */
+  length?: number; depth?: number;
+}
+export interface Project {
+  version: number; kind?: string; name: string; template?: string;
+  settings: { buildingType: string; fastenerMaterial: string; safetyClass?: number };
+  site: Site; heated?: boolean; building: Building; pins: any[]; [k: string]: any;
+}
+
+export interface Rules { framing: any; buildingTypes: any; structure: any; buildUps?: any; climate?: any; physics?: any; electrical?: any; permit?: any }
+export interface Message { type: 'error' | 'warning' | 'info'; text: string; code: string }
+
+/** A part (timber: cut, fixed, counted) or a shape (drawn and weighed): a convex polygon with a thickness. */
+export interface Part {
+  name: string; role: string; kind: string; section?: string; group: string; t: number; w: number; length: number;
+  n: number[]; U: number[]; V: number[]; profile: number[][]; bottom: number[][]; top: number[][];
+  faces: { pts: number[][]; n: number[]; c: number[] }[]; mid: number[];
+  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; hardware?: any; kg?: number;
+  [k: string]: any;
+}
+/** The result of the generators: plain data, frozen (core/model.js). */
+export interface Model {
+  parts: Part[]; shapes: Part[]; fixings: any[]; items: any[]; messages: Message[]; steps: string[];
+  info: { label: string; value: string }[]; strength: any[]; dimensions: any[]; assemblies: any[];
+  quantities: Map<string, { id: string; amount: number; notes: Set<string> }>;
+  groups: Record<string, { name: string; colour: string }>;
+  /** walls, openings, storeys, roof frames and levels for the drawings; plain data */
+  layout?: any; members?: any; loads?: any; physics?: any; electrical?: any; gableMembers?: any; exception?: any;
+  [k: string]: any;
+}
+
+/** The underside of the roof over the walls (roofplan.js roofUnderAt), relative to the floor of the wall. */
+export interface RoofUnder {
+  ridge: 'x' | 'y';
+  strips?: { a0: number; a1: number; c0: number; c1: number }[]; H?: number; tan?: number; ov?: number; ovG?: number;
+  plane?: { c: number; dir: number; z: number; tan: number };
+}
+/** A wall with its layers and directions (plan.js), and what the roof and the floor above ask of it. */
+export interface ResolvedWall extends Wall {
+  len: number; u: number[]; v: number[]; layers: any[]; bu: any; buId: string; ref: any; posts?: any[]; backing: any[];
+  /** a raked wall: its top as a polyline [[u, z]] */
+  top?: number[][];
+  /** the outer layers run on over the floor above, this far */
+  topExtra?: number;
+  roofUnder?: RoofUnder;
+  [k: string]: any;
+}
+/** One storey while it is generated; the ground storey also carries what the storeys share (floor, foundation, loads). */
+export interface HouseContext {
+  project: Project; rules: any; b: any; H: number; z: number; walls: ResolvedWall[]; outline: number[][];
+  strips?: any[]; loads?: any; levels?: HouseContext[]; openings?: any; floor?: any; foundation?: any; lineLoads?: any;
+  ceilingTie?: any; [k: string]: any;
+}

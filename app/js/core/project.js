@@ -14,38 +14,15 @@ export const VERSION = 2;
 export const WALLS = ['front', 'back', 'left', 'right'];
 
 /**
- * Opening on a wall.
- * @typedef {{ id: string, wall: string, kind: 'door'|'window', centre: number, width: number, height?: number|null,
- *   sill?: number|null, hinge?: 'left'|'right', header?: 'auto'|'solid'|'glulam' }} Opening
- *   centre: offset of the centre from the middle of the wall (mm, along u); width/height: rough opening (mm);
- *   height null: the highest standard height that fits (door) · sill null: aligned with the door head (window).
- */
-
-/**
- * A wall of a house plan (mm). Exterior walls: the line is the outside face of the outermost framed layer and the
- * walls form a closed loop (in either direction); interior walls: the line is the centre line, ending on another wall.
- * @typedef {{ id: string, a: number[], b: number[], exterior: boolean, buildUp?: string, loadBearing?: boolean }} Wall
- * @typedef {{ id: string, name: string, type?: string, poly: number[][] }} Room
- * @typedef {{ version: number, kind: 'house', name: string,
- *   settings: { buildingType: string, fastenerMaterial: string, safetyClass?: number },
- *   site: { snowLoad: number }, heated: boolean,
- *   building: { wallHeight: number, buildUps: { exterior: string, interior: string },
- *     foundation: { kind: 'slab' },
- *     roof: { shape: 'gable', pitch: number, overhang: number, covering: string, ridge: 'x'|'y', structure: 'trusses' },
- *     walls: Wall[], openings: Opening[], rooms: Room[] },
- *   pins: any[] }} HouseProject
- */
-
-/**
- * @typedef {{ version: number, kind?: 'shed', name: string,
- *   settings: { buildingType: string, fastenerMaterial: string, safetyClass?: number },
- *   site: { snowLoad: number },
- *   heated?: boolean,
- *   building: { length: number, depth: number, wallHeight: number,
- *     foundation: { kind: 'piers' },
- *     roof: { shape: 'gable', pitch: number, overhang: number, covering: 'shingles' },
- *     openings: Opening[] },
- *   pins: any[] }} Project
+ * The types of the project are in types.d.ts. An opening: centre = offset of the centre from the middle of the wall (mm,
+ * along u); width/height = rough opening (mm); height null: the highest standard height that fits (door); sill null:
+ * aligned with the door head (window). A wall of a house plan: exterior walls are the outside face of the outermost
+ * framed layer and form a closed loop (in either direction); interior walls are the centre line, ending on another wall.
+ * @typedef {import('../types').Opening} Opening
+ * @typedef {import('../types').Wall} Wall
+ * @typedef {import('../types').Room} Room
+ * @typedef {import('../types').Project} Project
+ * @typedef {import('../types').Project} HouseProject
  */
 
 /** Limits of the settings in phase 1 (the UI uses them for its inputs; the generators warn outside them). */

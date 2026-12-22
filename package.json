@@ -14,10 +14,12 @@
     "calc-check": "node tools/calc-check.mjs",
     "sheets": "node tools/sheets.mjs",
     "i18n": "node tools/i18n.mjs",
+    "types": "tsc -p tsconfig.types.json",
     "gallery": "node tools/gallery.mjs"
   },
   "devDependencies": {
-    "js-yaml": "4.1.0"
+    "js-yaml": "4.1.0",
+    "typescript": "7.0.2"
   },
   "license": "UNLICENSED"
 }

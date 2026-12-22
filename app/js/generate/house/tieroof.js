@@ -12,7 +12,7 @@ import { lineLoad } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
-import { positions } from './storey.js';
+import { positions } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
 import { resolveLayers } from '../../core/buildups.js';
 import { collarFrame } from './collar.js';
@@ -96,7 +96,7 @@ export function prepareTie(h, R, fl) {
   const { b, rules, loads } = h, S = rules.structure, NP = S.connections, roof = R.roof;
   const s = h.strips[0];
   if (!s || !fl) return;
-  const cold = !!R.coldTie, JN = cold ? 'ceiling joist' : 'floor joist';
+  const cold = !!R.coldTie;
   if (fl.F.alongY !== ((roof.ridge ?? 'x') === 'x')) { b.message('error', 'Rafters with the floor as tie: the floor joists run along the ridge here (they span the short side of the plan); turn the ridge or choose the ridge beam.', 'roof.tie'); R.ok = false; return; }
   const e = fl.tie?.e ?? fl.depth / R.tan;                         // the joist end under the rafter foot (or the heel block)
   if (R.ov < e + 50) b.message('error', `Rafters with the ${cold ? 'ceiling' : 'floor'} as tie: the rafter foot needs the ${cold && fl.foot ? 'heel block' : 'joist'} to run ${Math.round(e)} mm past the wall; make the eaves overhang at least ${Math.ceil((e + 50) / 10) * 10} mm.`, 'roof.tie');

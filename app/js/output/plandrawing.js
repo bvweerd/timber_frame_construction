@@ -6,6 +6,7 @@
 
 import { cut, viewFrame, PLAN_CUT as CUT } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { colourOf } from '../core/model.js';
 import { esc } from './svgkit.js';
 
 /** Boards (cladding, corner, roof, barge and floor boards): drawn lighter than the framing in the cut. */
@@ -81,7 +82,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   // the cut parts, cladding lighter than framing
   for (const { d, poly } of cuts) {
     const clad = d.group === 'boards' || BOARDS.has(d.role);
-    out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : model.cat.colour(d.group)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
+    out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : colourOf(model, d)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
   }
   // rooms: name and area of the room polygon (to the wall lines), under the cut parts
   for (const r of rooms ?? []) {

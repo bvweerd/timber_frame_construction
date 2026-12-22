@@ -26,9 +26,9 @@ export function materialId(cat, l, depth = layerDepth(l)) {
 
 /**
  * @param {any} project house project @param {any} rules @param {any} b builder
- * @returns {{ walls: any[], outline: number[][], ccw: boolean }}
+ * @returns {any} { walls, outline, ccw, existing, area }: walls are types.d.ts ResolvedWall
  */
-export function resolvePlan(project, rules, b, { outline: given } = {}) {
+export function resolvePlan(project, rules, b, { outline: given } = /** @type {{ outline?: number[][] }} */ ({})) {
   const B = project.building;
   const walls = B.walls.map((w) => {
     const buId = w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior), bu = rules.buildUps[buId];

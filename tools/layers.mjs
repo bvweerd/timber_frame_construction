@@ -21,7 +21,7 @@ const ALLOW = {
 // dynamic import() of a computed specifier (a CDN URL in a constant) cannot be checked: only in these layers
 const DYNAMIC_COMPUTED = ['ui'];
 const LINES = 150;      // per function
-const CHARS = 18000;    // per function; today's largest is ui/main.js form() (see the warning list) – lower it as it is split
+const CHARS = 15000;    // per function; today's largest is prepareTie (see the warning list) – lower it as it is split
 
 const dir = path.join(ROOT, 'app/js');
 const files = [];

@@ -75,7 +75,7 @@ export function report(b, member, r, name) {
 /**
  * A stringer along a wall is screwed to it: through the stringer into each stud it crosses (c/c 600 along the
  * flight, two screws a stud), so the flight leans on the wall and does not rack (practice). Returns the walls used.
- * @param {any} h @param {any} A the axes of the flight (u up the run, v across) @param {{ run: number, W: number, ts: number, z0: number, zTop: number, label?: string }} o
+ * @param {any} h @param {any} A the axes of the flight (u up the run, v across) @param {{ run: number, W: number, ts: number, z0?: number, zTop?: number, label?: string, poly?: any }} o
  */
 export function stringerToWall(h, A, { run, W, ts, poly, label = 'stair stringer' }) {
   const used = [], o = A.p(0, 0, 0), u = A.d(1, 0, 0);

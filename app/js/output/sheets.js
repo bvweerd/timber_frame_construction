@@ -3,8 +3,9 @@
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
-import { viewFrame } from './project2d.js';
-import { roofFramingPlan, slabPlan, buildUpDrawing, horizontalBuildUps } from './siteplan.js';
+import { roofFramingPlan } from './framingplan.js';
+import { slabPlan } from './slabplan.js';
+import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
 import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { trussDrawing } from './trussdrawing.js';

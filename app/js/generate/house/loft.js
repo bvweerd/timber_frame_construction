@@ -18,7 +18,6 @@ import { underside } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';
 
-const TIMBER = '#d8b878';
 
 /**
  * Check what the roof allows before anything is built. @param {any} h @param {any} R (prepareRoof)

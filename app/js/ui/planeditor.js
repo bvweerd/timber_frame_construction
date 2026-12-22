@@ -32,7 +32,7 @@ export class PlanEditor {
    *   change: called before an edit (undo snapshot); commit: after it (regenerate)
    */
   constructor(el, o) {
-    Object.assign(this, o);
+    this.project = o.project; this.rules = o.rules; this.change = o.change; this.commit = o.commit; this.t = o.t;
     this.el = el; this.storey = 0; this.mode = 'select'; this.sel = null; this.draft = null; this.drag = null; this.view = null; this.background = null;
     el.innerHTML = `<div class="ed-tools">${MODES.map(([k, v]) => `<button data-mode="${k}">${o.t(v)}</button>`).join('')}
       <span class="sep"></span><button data-act="delete">${o.t('Delete')}</button><button data-act="fit">${o.t('Fit')}</button>
@@ -42,7 +42,7 @@ export class PlanEditor {
     el.querySelector('.ed-tools').addEventListener('click', (e) => this.tool(/** @type {HTMLElement} */ (e.target)));
     this.svg.addEventListener('pointerdown', (e) => this.down(e));
     this.svg.addEventListener('pointermove', (e) => this.move(e));
-    this.svg.addEventListener('pointerup', (e) => this.up(e));
+    this.svg.addEventListener('pointerup', () => this.up());
     this.svg.addEventListener('dblclick', () => { this.draft = null; this.render(); });
     this.keys = (e) => {
       if (!this.el.offsetParent || /INPUT|SELECT|TEXTAREA/.test(/** @type {HTMLElement} */ (e.target).tagName)) return;
@@ -156,7 +156,7 @@ export class PlanEditor {
     const n = this.project().building.storeys?.length ?? 0;
     if (this.storey > n) this.storey = 0;
     this.el.querySelector('.ed-storeys').innerHTML = n ? [t('Ground floor'), ...Array.from({ length: n }, () => t('Upper floor'))].map((x, k) => `<button data-storey="${k}" class="${k === this.storey ? 'on' : ''}">${esc(x)}</button>`).join('') : '';
-    for (const b of this.el.querySelectorAll('[data-mode]')) { b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.mode === this.mode); if (b.dataset.mode === 'stairs') /** @type {HTMLElement} */ (b).hidden = !this.storey; }
+    for (const b of this.el.querySelectorAll('[data-mode]')) { b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.mode === this.mode); if (/** @type {HTMLElement} */ (b).dataset.mode === 'stairs') /** @type {HTMLElement} */ (b).hidden = !this.storey; }
     const depth = (w) => span(this.rules.buildUps[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)] ?? { layers: [] });
     const pts = B.walls.flatMap((w) => [w.a, w.b]);
     if (!this.view || (!this.drag && !this.draft)) {

@@ -1,0 +1,61 @@
+// Where the interior walls stop under the roof: the line of the ceiling over a wall, flat, sloping or under a tie.
+import { underside } from './roofplan.js';
+import { beamTop } from './ridgebeam.js';
+
+/**
+ * The top of an interior wall under a sloping ceiling (a storey and a half): along the wall from u = −500 to its
+ * length + 500, the underside of the ceiling (rafters − battens − plasterboard) and under the ridge beam its
+ * underside; local z above zBase. A polyline [[u, z]] (a vertical step where the beam begins), or null.
+ */
+export function ceilingLine(h, R, w, zBase, off = 41) {
+  if (R.ok && R.tie) return tieLine(h, R, w, zBase, off);
+  if (!R.ok || !R.ridgeBeam) return null;
+  const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  const s = h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
+  if (!s || !info?.beam) return null;
+  const zU = (c) => underside(s, h.H, R.tan)(c) + R.lift;
+  // the low parts under the ridge beam and the purlins: as wide as the beam, or as the studs under its post when they
+  // are wider (the top plate under the beam runs over the whole pack, a step of the ceiling line beside the beam). A
+  // beam that only passes over the wall (no post of it here, the wall across it): 20 mm under the beam (it may
+  // deflect), a stud wider on each side with a backing stud under each end of the low part.
+  const across = Math.abs(A[1] - B[1]) >= 1;
+  const beams = info.lines.map((l) => {
+    const names = new Set(l.posts.map((p) => p.name)), pack = Math.max(0, ...(w.posts ?? []).filter((p) => names.has(p.wall)).map((p) => 2 * p.half));
+    const free = across && !pack, bw = free ? l.beam.width + 90 : Math.max(l.beam.width, pack), name = `${l.kind === 'ridge' ? 'the ridge beam' : `purlin ${l.letter}`} (passes over)`;
+    if (free && !w.backing.some((j) => j.wall === name)) w.backing.push({ u: Math.abs(l.c - A[1]), half: bw / 2, wall: name });
+    return { c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : 0), vertex: !free };
+  });
+  const under = (c) => beams.find((x) => Math.abs(c - x.c) < x.bw / 2 - 0.5);
+  const z = (c, at = c) => { const m = under(c); return (m ? m.zb : zU(at) - 41) - zBase; };
+  if (!across) return [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, cOf = (u) => A[1] + sg * u;
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...beams.flatMap((x) => [...(x.vertex ? [x.c] : []), x.c - x.bw / 2, x.c + x.bw / 2])].map(uOf).sort((p, q) => p - q);
+  const out = [];
+  for (const u of cs) {
+    const edge = beams.some((x) => Math.abs(Math.abs(cOf(u) - x.c) - x.bw / 2) < 0.5);
+    if (!edge) { out.push([u, z(cOf(u))]); continue; }
+    // a vertical step: the side before the edge, then the side after it (along the wall)
+    out.push([u, z(cOf(u - 1), cOf(u))], [u, z(cOf(u + 1), cOf(u))]);
+  }
+  return out.filter((p, i) => i === 0 || Math.abs(p[0] - out[i - 1][0]) > 0.01 || Math.abs(p[1] - out[i - 1][1]) > 0.01);
+}
+
+/**
+ * Under a tie roof: the top of a wall of the upper storey along the underside of the rafters less off (the ceiling,
+ * for an interior wall; 0 for a gable wall, which carries the gable rafter); an interior wall never lower than 150 mm (two plates and
+ * a short stud where the roof comes down to the floor).
+ */
+function tieLine(h, R, w, zBase, off) {
+  // a dormer: its front wall flat at its height, its cheeks up to the trimmer (as a gable wall up to the rafter)
+  if (w.dormerFront) return [[-500, w.frontHeight], [w.len + 500, w.frontHeight]];
+  if (w.cheek) off = 0;
+  // under collar ties an interior wall runs up to the flat ceiling under them (a gable wall on to the rafters)
+  const s = h.strips[0], zR = underside(s, h.H, R.tan), cap = off && R.collar ? h.H + R.collar.zu : Infinity;
+  const zU = (c) => Math.min(zR(c), cap), min = off ? 150 : 0, z = (c) => Math.max(min, zU(c) - off - zBase);
+  const A = R.F.ac(w.a), B = R.F.ac(w.b);
+  // along the ridge: flat; a knee wall (as high as the storey) is an ordinary wall with its plates in stock lengths
+  if (Math.abs(A[1] - B[1]) < 1) return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, dc = (min + off + zBase - h.H) / R.tan;
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...(cap < Infinity ? [s.c0 + (cap - h.H) / R.tan, s.c1 - (cap - h.H) / R.tan] : [(s.c0 + s.c1) / 2]), s.c0 + dc, s.c1 - dc].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
+  return [...new Set(cs.map((c) => Math.round(uOf(c))))].sort((p, q) => p - q).map((u) => [u, z(A[1] + sg * u)]);
+}

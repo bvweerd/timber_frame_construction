@@ -22,10 +22,10 @@ function roofOutline(b, zTop) {
  * @param {import('../core/project.js').Project} project
  * @param {import('../core/catalog.js').Catalog} cat
  * @param {{ framing: any, buildingTypes: any, structure: any }} rules
- * @returns {Builder}
+ * @returns {any} the builder with the results (types.d.ts Model once it is frozen)
  */
 export function generate(project, cat, rules) {
-  const b = new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial });
+  const b = /** @type {any} */ (new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial }));
   if (project.kind === 'house') {
     try {
       const r = generateHouse(project, rules, b);

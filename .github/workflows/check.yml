@@ -1,5 +1,5 @@
 # The checks of CLAUDE.md "Before every commit" that run without a browser: npm run check (feature checks, the random
-# sweep, calc-check, layers), npm run snapshot, npm run reference (against a checkout of Buildplans) and npm run i18n.
+# sweep, calc-check, layers), npm run types, npm run snapshot, npm run reference (against a checkout of Buildplans) and npm run i18n.
 # The browser tools (ui, sheets, gallery) and detect stay local.
 name: check
 
@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run types
       - run: npm run snapshot
       - run: npm run i18n
       # the reference test needs Buildplans next to this repository; if it cannot be checked out (private, renamed),

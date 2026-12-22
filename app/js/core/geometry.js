@@ -91,7 +91,7 @@ export function clip(poly, n, c) {
  */
 export function clipBox(poly, [x0, y0, x1, y1]) {
   let p = poly;
-  for (const [n, c] of [[[-1, 0], -x0], [[1, 0], x1], [[0, -1], -y0], [[0, 1], y1]]) if (Number.isFinite(c) && p.length) p = clip(p, n, c);
+  for (const [n, c] of /** @type {[number[], number][]} */ ([[[-1, 0], -x0], [[1, 0], x1], [[0, -1], -y0], [[0, 1], y1]])) if (Number.isFinite(c) && p.length) p = clip(p, n, c);
   return p.length >= 3 ? p : [];
 }
 

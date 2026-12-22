@@ -8,14 +8,18 @@ import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } fr
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
-import { roofStrips, frameOf, underside } from './roofplan.js';
+import { roofStrips, frameOf } from './roofplan.js';
 import { houseLoads } from './openings.js';
-import { prepareRoof, buildRoof, ceilingLine, postStuds } from './roof.js';
+import { prepareRoof, buildRoof } from './roof.js';
+import { ceilingLine } from './ceilingline.js';
+import { postStuds } from './ridgebeam.js';
 import { stability } from './stability.js';
 import { physics } from './physics.js';
 import { electrical } from './electrical.js';
 import { checkType, windowHeight } from '../common.js';
-import { upperStoreys, sizeFloor, lineLoads, buildFloor, sameOutline, wallAbove } from './storey.js';
+import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
+import { buildFloor } from './floorparts.js';
+import { sameOutline } from './floorgeom.js';
 import { tieStorey } from './tieroof.js';
 import { roomChecks, usableBand, dormerFloors } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
@@ -24,7 +28,7 @@ import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { ROLE } from '../../core/roles.js';
 
-/** @param {any} project house project @param {any} rules @param {any} b builder */
+/** @param {any} project house project @param {any} rules0 @param {any} b builder */
 export function generateHouse(project, rules0, b) {
   const B = project.building, H = B.wallHeight, rules = projectRules(project, rules0);
   insulationChoice(project, rules0, b);
@@ -65,10 +69,10 @@ export function generateHouse(project, rules0, b) {
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists
       if (lv === h && ct && w.exterior && !eavesLine(h, w)) w.topExtra = ct.depth;
       // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down
-      if (lv === top && (R.siteBuilt || R.ridgeBeam) && R.ok && w.exterior) { const f = roofUnder(hRoof, R), z0 = lv.z ?? 0; w.roofUnder = (x, y) => f(x, y) - z0; }
+      if (lv === top && (R.siteBuilt || R.ridgeBeam) && R.ok && w.exterior) w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', strips: hRoof.strips.map(({ a0, a1, c0, c1 }) => ({ a0, a1, c0, c1 })), H: hRoof.H + (R.lift ?? 0) - (lv.z ?? 0), tan: R.tan, ov: R.ov, ovG: R.ovG };
       // the front wall of a dormer: its outer layers stop under the dormer rafters
       const dm = w.dormerFront && (lv.dormers ?? []).find((d) => d.front === w.id && d.calc);
-      if (dm) { const s = hRoof.strips[0], z0 = lv.z ?? 0; w.roofUnder = (x, y) => { const c = R.F.ac([x, y])[1]; return dm.calc.G.zd(dm.sd < 0 ? c - s.c0 : s.c1 - c) - z0; }; }
+      if (dm) { const s = hRoof.strips[0], G = dm.calc.G; w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', plane: { c: dm.sd < 0 ? s.c0 : s.c1, dir: dm.sd < 0 ? 1 : -1, z: G.zf - (lv.z ?? 0), tan: G.tD } }; }
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
       axesOf[w.id] = A;
       members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
@@ -134,20 +138,6 @@ function postsDown(h, hU) {
 }
 
 /** Does wall w run along the ridge (an eaves wall)? */
-/** The underside of the roof structure at a plan point (Infinity outside the roof): the eaves come down over the walls. */
-function roofUnder(h, R) {
-  return (x, y) => {
-    let z = Infinity;
-    for (const s of h.strips) {
-      const [a, c] = R.F.ac([x, y]);
-      // a little past the eaves too: a batten that reaches beyond the end of the top chord stops under that end
-      if (a < s.a0 - R.ovG - 1 || a > s.a1 + R.ovG + 1 || c < s.c0 - R.ov - 100 || c > s.c1 + R.ov + 100) continue;
-      z = Math.min(z, underside(s, h.H, R.tan)(Math.min(s.c1 + R.ov, Math.max(s.c0 - R.ov, c))) + (R.lift ?? 0));
-    }
-    return z;
-  };
-}
-
 function eavesLine(h, w) {
   const F = frameOf(h.project.building.roof.ridge ?? 'x'), A = F.ac(w.a), C = F.ac(w.b);
   return Math.abs(A[1] - C[1]) < 1;
@@ -218,7 +208,7 @@ function wall(h, w, A, opens) {
 
 /** Screws at the junctions: exterior corners (end stud to end stud) and walls that join another wall (T). */
 function joints(h, axesOf, members) {
-  const { b, walls } = h;
+  const { walls } = h;
   for (const w of walls) {
     // a raked wall: screws up to its lower end, and no higher than the wall it joins
     const tgt = w.ends.map((J) => walls.find((x) => x.id === J.other));

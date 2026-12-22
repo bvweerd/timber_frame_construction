@@ -3,6 +3,7 @@
 // Generic: it finds the dormers from their parts (origin rule:roof.dormer) and cuts and projects the model.
 import { viewFrame, project, cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
+import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
 import { esc, sec } from './svgkit.js';
 
@@ -65,7 +66,7 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
   const c = dr.length ? dr.reduce((a, r) => (Math.abs(r - D.mid) < Math.abs(a - D.mid) ? r : a)) : D.mid;
   // the extent of the dormer in this view, with a margin of roof around it
   const own = D.parts.map((d) => project(d, F)).filter((x) => x.poly.length);
-  const [fx0, fz0, fx1, fz1] = bbox(own.map((x) => x.poly));
+  const [fx0, , fx1, fz1] = bbox(own.map((x) => x.poly));
   const zFloor = L.zF + (L.storeys?.[1]?.z ?? 0);
   const box = section ? [fx0 - 600, zFloor - 400, fx1 + 400, fz1 + 300] : [fx0 - 700, zFloor - 400, fx1 + 700, fz1 + 300];
   const raw = section
@@ -86,7 +87,7 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
     const poly = clipBox(x.poly, box);
     if (poly.length) out.push(`<polygon points="${poly.map(P).join(' ')}" fill="#f1f1f1" stroke="#b5b5b5" stroke-width="0.3"/>`);
   }
-  for (const x of shown) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.colour ?? model.cat.colour(x.d.group)}" stroke="${section ? '#222' : '#4d4d4d'}" stroke-width="${section ? 0.6 : 0.35}"/>`);
+  for (const x of shown) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="${colourOf(model, x.d)}" stroke="${section ? '#222' : '#4d4d4d'}" stroke-width="${section ? 0.6 : 0.35}"/>`);
   // the break lines where the drawing is cropped
   out.push(`<rect x="${X(x0).toFixed(1)}" y="${Z(z1).toFixed(1)}" width="${((x1 - x0) * s).toFixed(1)}" height="${((z1 - z0) * s).toFixed(1)}" fill="none" stroke="#888" stroke-width="0.5" stroke-dasharray="10 3 2 3"/>`);
   callouts(out, shown.filter((x) => IS(x.d) || NAMED.has(x.d.role) || (section && (x.d.role === ROLE.rafter || x.d.role === ROLE.joist))), X, Z, x1, z1, t);

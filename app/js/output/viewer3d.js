@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { layerOf } from '../core/roles.js';   // the layer of a part: its own, else its role's (core/roles.js)
+import { colourOf } from '../core/model.js';
 
 /** Unit normal of a polygon (Newell). @param {number[][]} P */
 function faceNormal(P) {
@@ -55,7 +56,7 @@ export class Viewer {
     this.group = new THREE.Group(); this.scene.add(this.group);
     this.hidden = new Set();
     // materials shared per colour and opacity, kept between models (a few dozen at most); one for every edge
-    /** @type {Map<string, THREE.MeshLambertMaterial>} */ this.mats = new Map();
+    /** @type {Map<string, any>} */ this.mats = new Map();
     this.edgeMat = new THREE.LineBasicMaterial({ color: '#6b5a3e', transparent: true, opacity: 0.35 });
     /** @type {any[]} the parts and shapes shown, in order: a picked triangle maps back through the ranges of its mesh */
     this.items = [];
@@ -82,7 +83,7 @@ export class Viewer {
   mat(c, o = 1) {
     const k = `${c}|${o}`;
     if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 }));
-    return /** @type {THREE.MeshLambertMaterial} */ (this.mats.get(k));
+    return /** @type {any} */ (this.mats.get(k));
   }
 
   /**
@@ -102,7 +103,7 @@ export class Viewer {
       let tris = 0;
       for (const f of d.faces) tris += Math.max(0, f.pts.length - 2);
       if (!tris) return;
-      const colour = d.kind === 'shape' ? d.colour : res.model.cat.colour(d.group), opacity = d.opacity ?? 1, layer = layerOf(d);
+      const colour = colourOf(res.model, d), opacity = d.opacity ?? 1, layer = layerOf(d);
       const key = `${layer}|${colour}|${opacity}`;
       if (!batches.has(key)) batches.set(key, { layer, colour, opacity, tris: 0, members: [] });
       const b = /** @type {any} */ (batches.get(key));

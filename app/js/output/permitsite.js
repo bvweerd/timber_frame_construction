@@ -70,7 +70,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   const rect = (q, o) => `<polygon points="${[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]].map(P).join(' ')}" ${o}/>`;
   out.push(rect([Q.x0, Q.y0, Q.x1, Q.y1], 'fill="none" stroke="#000" stroke-width="1.6" stroke-dasharray="16 4 3 4"'));
   if (site.property) out.push(text([(Q.x0 + Q.x1) / 2, Q.y1 - 1000 * u], site.property, 'font-weight="bold"', 12));
-  const g = site.plot?.levels; if (g) for (const [k, p, a] of [['sw', [Q.x0, Q.y0], 1], ['se', [Q.x1, Q.y0], -1], ['ne', [Q.x1, Q.y1], -1], ['nw', [Q.x0, Q.y1], 1]]) if (g[k] != null) out.push(text([p[0] + a * 1500 * u, p[1] + (k[0] === 's' ? 300 : -800) * u], `+${metres(g[k] * 1000)}`, '', 9));
+  const g = site.plot?.levels; if (g) for (const [k, p, a] of /** @type {[string, number[], number][]} */ ([['sw', [Q.x0, Q.y0], 1], ['se', [Q.x1, Q.y0], -1], ['ne', [Q.x1, Q.y1], -1], ['nw', [Q.x0, Q.y1], 1]])) if (g[k] != null) out.push(text([p[0] + a * 1500 * u, p[1] + (k[0] === 's' ? 300 : -800) * u], `+${metres(g[k] * 1000)}`, '', 9));
   // drive and parking, path, bins, stormwater
   if (en) {
     const road = site.road || (Math.abs(en.n[0]) > 0.5 ? (en.n[0] > 0 ? 'right' : 'left') : en.n[1] > 0 ? 'top' : 'bottom'), pk = parkingOf(F, Q, en, road, permit.parking);

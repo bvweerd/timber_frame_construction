@@ -11,7 +11,7 @@ import { lineLoad } from './loads.js';
  * (`45x195` solid, `90x270` glulam) the user pinned.
  * For each section from small to large, 1 to max_jacks jack studs under each end are tried: the result is the smallest
  * section and, for it, the fewest jack studs that pass.
- * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number },
+ * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number },
  *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string }, duration?: string, psi2?: number,
  *   points?: { u: number, G: number, Q: number }[], minJacks?: number }} o
  *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm), plus gLine/qLine kN/m from a storey
