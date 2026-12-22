@@ -43,10 +43,7 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   section through a thickening of the slab. The rafter pair is drawn at 1:50 (8 m span); a 1:20 detail of the heel
   and the ridge is still missing.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
-  (BFS 2024:12, docs/variants.md, Rooms). **Templates to change** (core/project.js; listed in `PENDING` in
-  `tools/check.mjs`, printed as a note until fixed): the attefallshus shower room is 1.27 m deep inside the walls
-  (accessible 1.7 × 1.9 m) behind an 800 door; in the two-storey and the three 1½ templates the doors d3 (hall →
-  living) and d6 (laundry) have 800 openings (± 0.69 m free passage, 0.76 m asked: a 9M door, ± 900). Not yet:
+  (BFS 2024:12, docs/variants.md, Rooms). Not yet:
   the free floor beside a door's handle side and in front of it (SS 91 42 21), the free space for help along a bed
   (BFS 2024:12 2 kap. 10 §), level differences on the entrance storey, a corridor that is not a rectangle (only the
   turning circle is checked there), a WC-only room as the accessible one, a suterräng house whose entrance is upstairs

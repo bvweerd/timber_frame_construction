@@ -178,22 +178,22 @@ export function attefallshus() {
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
     roof: { ...p.building.roof, pitch: 20, overhang: 400 },
-    walls: [...box(X, Y), int('i1', [200, -Y], [200, Y]), int('i2', [200, -850], [X, -850])],
+    walls: [...box(X, Y), int('i1', [-300, -Y], [-300, Y]), int('i2', [-300, -350], [X, -350])],   // i2: the shower room 1.95 m deep, accessible (BFS 2024:12)
     openings: [
-      opening('d1', 'south', 'door', -2000, 1000, 2100),
-      opening('w1', 'south', 'window', -550, 1000, 1300),
+      opening('d1', 'south', 'door', -2150, 1000, 2100),
+      opening('w1', 'south', 'window', -1000, 900, 1300),
       opening('w2', 'south', 'window', 1600, 600, 600, { sill: 1500 }),       // shower room
       opening('w3', 'west', 'window', 0, 1600, 1300),
       opening('w4', 'north', 'window', 1500, 1200, 1100),                    // kitchen (x = −1500)
       opening('w5', 'north', 'window', -1600, 1000, 1300),                   // bedroom (x = 1600)
       opening('w6', 'east', 'window', 800, 1000, 1300),                      // bedroom (y = 800)
-      opening('d2', 'i1', 'door', -1625, 800, 2100),                         // shower room (y = −1625)
-      opening('d3', 'i1', 'door', 0, 900, 2100),                             // bedroom
+      opening('d2', 'i1', 'door', -1375, 900, 2100),                         // shower room (y = −1375), a 9M door
+      opening('d3', 'i1', 'door', 600, 900, 2100),                           // bedroom
     ],
     rooms: [
-      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [200, -Y], [200, Y], [-X, Y]] },
-      { id: 'r2', name: 'Shower room', type: 'bathroom', poly: [[200, -Y], [X, -Y], [X, -850], [200, -850]] },
-      { id: 'r3', name: 'Bedroom', type: 'bedroom', poly: [[200, -850], [X, -850], [X, Y], [200, Y]] },
+      { id: 'r1', name: 'Living and kitchen', type: 'living', poly: [[-X, -Y], [-300, -Y], [-300, Y], [-X, Y]] },
+      { id: 'r2', name: 'Shower room', type: 'bathroom', poly: [[-300, -Y], [X, -Y], [X, -350], [-300, -350]] },
+      { id: 'r3', name: 'Bedroom', type: 'bedroom', poly: [[-300, -350], [X, -350], [X, Y], [-300, Y]] },
     ],
   });
   return p;

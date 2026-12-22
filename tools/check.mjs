@@ -18,9 +18,6 @@ const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.length)}|$
 // core/project.js (docs/open-work.md): printed as a note, not a failure, until the template is changed – then the
 // entry must go (an entry that no longer occurs is a failure, so the list cannot go stale).
 const PENDING = {
-  attefallshus: ['rooms.doorWidth', 'rooms.bathroomSize'],     // shower room: door 800, 1.27 m deep inside the walls
-  twoStorey: ['rooms.doorWidth'],                              // d3 hall → living and d6 laundry: 800 openings
-  storeyAndHalf: ['rooms.doorWidth'], storeyAndHalfPurlins: ['rooms.doorWidth'], storeyAndHalfTie: ['rooms.doorWidth'],
 };
 const pendingSeen = new Set(), notes = [];
 const pending = (t, m) => { if (!(PENDING[t] ?? []).includes(m.code)) return false; pendingSeen.add(`${t}|${m.code}`); notes.push(`${t}: [${m.type}] ${m.text}`); return true; };
@@ -111,7 +108,7 @@ for (const sk of [1.0, 2.0]) {
   if (!m || !/in line with wall j1 under \(-2450, \d+\)/.test(m.text)) fails.push(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
 }
 // the stair built on site (stairs.js): rise, going and step rule within the rules, headroom, the parts, no bought
-// stair; a bought stair is an item and no parts; a top end chosen by the user is kept and warned about, never moved
+// stair; a bought stair is an item and no parts; a top end chosen by the user is kept and named, never moved
 {
   // the straight flight is tested in the living room of the two-storey house (the template has a quarter landing in the hall)
   const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; return p; };
@@ -141,7 +138,7 @@ for (const sk of [1.0, 2.0]) {
   if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fails.push('stairs: a bought stair is not an item only');
   const q = straight(); q.building.storeys[0].stairs.top = 'x0';
   const rq = run(q, cat, rules).model;
-  if (rq.layout.stairs?.top !== 'x0' || !rq.messages.some((m) => m.code === 'storey.stairs' && m.type === 'warning')) fails.push('stairs: the top end chosen by the user is not kept with a warning');
+  if (rq.layout.stairs?.top !== 'x0' || !rq.messages.some((m) => m.code === 'storey.stairs' && /arriving at the x0 end/.test(m.text))) fails.push('stairs: the top end chosen by the user is not kept and named');
 }
 // a stairs opening at the face of the wall that carries the joists: an edge header, no tail joists on that side,
 // the stringer screwed to the studs; 150 mm from the wall (no room for a header with tail joists) is an error
