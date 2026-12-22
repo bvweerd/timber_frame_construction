@@ -6,7 +6,7 @@
   "[info] strength.header: Header w1 (south, opening 1200 mm): 2 × 45x145 C24 on 1 jack stud each side, utilisation 84 % (shear (medium); line load 19.46 kN/m ULS).",
   "[info] strength.header: Header w2 (south, opening 600 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 67 % (shear (medium); line load 19.44 kN/m ULS).",
   "[info] strength.header: Header w3 (south, opening 1200 mm): 2 × 45x145 C24 on 1 jack stud each side, utilisation 84 % (shear (medium); line load 19.46 kN/m ULS).",
-  "[info] strength.header: Header d2 (north, opening 2400 mm): limträ 190x225 GL30c on 1 jack stud each side, utilisation 60 % (bearing on the jack studs (medium); line load 19.59 kN/m ULS).",
+  "[info] strength.header: Header d2 (north, opening 2400 mm): 3 × 45x220 C24 on 2 jack studs each side, utilisation 96 % (final deflection; line load 19.55 kN/m ULS).",
   "[info] strength.header: Header w4 (north, opening 1600 mm): 2 × 45x195 C24 on 2 jack studs each side, utilisation 85 % (shear (medium); line load 19.49 kN/m ULS).",
   "[info] strength.header: Header w5 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 19 % (final deflection; line load 2.87 kN/m ULS).",
   "[info] strength.header: Header w6 (east, opening 1600 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 76 % (final deflection; line load 2.87 kN/m ULS).",
@@ -32,7 +32,7 @@
   "5 Cavity batten 28x70 800 ×13",
   "6 Cavity batten 28x70 400 ×9",
   "7 Cavity batten 28x70 381.1 ×14",
-  "8 Header (limträ) 190x225 2490 ×1",
+  "8 Header 45x220 2580 ×3",
   "9 Bottom plate 45x195 5210 ×1",
   "10 Bottom plate 45x195 5205 ×2",
   "11 Top plate 45x195 5205 ×2",
@@ -41,15 +41,15 @@
   "14 Bottom plate 45x195 4410 ×1",
   "15 Bottom plate 45x195 4405 ×2",
   "16 Top plate 45x195 4405 ×2",
-  "17 Bottom plate 45x195 2710 ×1",
+  "17 Bottom plate 45x195 2665 ×1",
   "18 King stud 45x195 2455 ×4",
   "19 End stud 45x195 2410 ×8",
   "20 King stud 45x195 2410 ×16",
   "21 Stud 45x195 2410 ×44",
   "22 Top plate 45x195 2400 ×2",
-  "23 Jack stud 45x195 2100 ×4",
+  "23 Jack stud 45x195 2100 ×6",
   "24 Jack stud 45x195 2055 ×18",
-  "25 Bottom plate 45x195 1910 ×1",
+  "25 Bottom plate 45x195 1865 ×1",
   "26 Header 45x195 1780 ×2",
   "27 Sill 45x195 1600 ×3",
   "28 Sill cripple 45x195 1410 ×1",
@@ -63,7 +63,7 @@
   "36 Cripple stud 45x195 235 ×2",
   "37 Cripple stud 45x195 210 ×4",
   "38 Cripple stud 45x195 160 ×3",
-  "39 Cripple stud 45x195 130 ×4",
+  "39 Cripple stud 45x195 135 ×4",
   "40 Truss top chord 45x170 3410.3 ×42",
   "41 Truss bottom chord 45x170 3333.3 ×63",
   "42 Truss top chord 45x170 2849.1 ×42",
@@ -145,7 +145,7 @@
   ],
   [
    "structural_screw_5×100",
-   575
+   583
   ],
   [
    "structural_screw_5×120",
@@ -153,11 +153,11 @@
   ],
   [
    "structural_screw_5×80",
-   571
+   573
   ],
   [
    "structural_screw_6×120",
-   156
+   180
   ],
   [
    "structural_screw_6×140",
@@ -181,11 +181,7 @@
   ],
   [
    "structural_screw_8×280",
-   34
-  ],
-  [
-   "structural_screw_8×300",
-   8
+   42
   ]
  ],
  "items": [
@@ -204,8 +200,8 @@
  ],
  "cutting": [
   "battens 28x70: 30×5400, 1×3000",
-  "glulam 190x225: 1×3000",
-  "structural 45x195: 27×5400, 39×5100, 1×2700",
+  "structural 45x220: 1×5400, 1×2700",
+  "structural 45x195: 27×5400, 40×5100, 1×2700",
   "structural 45x170: 105×3600, 42×3000",
   "structural 45x145: 1×5400",
   "structural 45x120: 1×2500",
@@ -213,26 +209,26 @@
   "structural 45x70: 63×5400, 23×5100, 2×4800, 1×4500, 1×3300"
  ],
  "costs": {
-  "timber": 76664,
-  "fixings": 6726,
+  "timber": 75556,
+  "fixings": 6654,
   "items": 10218,
   "units": 156672,
-  "materials": 271353,
-  "total": 521633
+  "materials": 270944,
+  "total": 520044
  },
- "weight": 43554,
+ "weight": 43562,
  "geometry": {
   "rule:roof.siteTruss": "251 57748883e38b",
   "rule:wall.backingStud": "6 07f4496ebe2b",
   "rule:wall.batten": "67 98d410fd5e9d",
-  "rule:wall.bottomPlate": "18 ed1f0b6856c4",
+  "rule:wall.bottomPlate": "18 d228b5f74b90",
   "rule:wall.cavityBatten": "95 cccc26f441df",
-  "rule:wall.crippleStud": "31 612a4bc552f9",
+  "rule:wall.crippleStud": "31 68ebf8bad7b4",
   "rule:wall.endStud": "16 def7483212bd",
   "rule:wall.head": "4 0d800270b487",
-  "rule:wall.header": "19 72a8b7537c4f",
-  "rule:wall.jackStud": "22 b0244277f670",
-  "rule:wall.kingStud": "20 b734ab679f17",
+  "rule:wall.header": "21 2090976c210b",
+  "rule:wall.jackStud": "24 a7f675f3b1d5",
+  "rule:wall.kingStud": "20 690ff5d71ecc",
   "rule:wall.lining": "38 1bb81023d8a4",
   "rule:wall.sill": "8 6f54f688f136",
   "rule:wall.sillCripple": "16 f1a092346f8e",
@@ -358,8 +354,8 @@
   ],
   "north": [
    "bottomPlate 0..4800 0..45",
-   "bottomPlate 4800..6710 0..45",
-   "bottomPlate 9290..12000 0..45",
+   "bottomPlate 4800..6665 0..45",
+   "bottomPlate 9335..12000 0..45",
    "topPlate 0..4800 2455..2500",
    "topPlate 4800..9600 2455..2500",
    "topPlate 9600..12000 2455..2500",
@@ -392,15 +388,19 @@
    "sillCripple 1777.5..1822.5 45..955",
    "sillCripple 2377.5..2422.5 45..955",
    "sillCripple 2977.5..3022.5 45..955",
-   "kingStud 6710..6755 0..2455",
+   "kingStud 6665..6710 0..2455",
    "jackStud 6755..6800 0..2100",
-   "kingStud 9245..9290 0..2455",
+   "jackStud 6710..6755 0..2100",
+   "kingStud 9290..9335 0..2455",
    "jackStud 9200..9245 0..2100",
-   "header 6755..9245 2100..2325",
-   "crippleStud 7177.5..7222.5 2325..2455",
-   "crippleStud 7777.5..7822.5 2325..2455",
-   "crippleStud 8377.5..8422.5 2325..2455",
-   "crippleStud 8977.5..9022.5 2325..2455"
+   "jackStud 9245..9290 0..2100",
+   "header 6710..9290 2100..2320",
+   "header 6710..9290 2100..2320",
+   "header 6710..9290 2100..2320",
+   "crippleStud 7177.5..7222.5 2320..2455",
+   "crippleStud 7777.5..7822.5 2320..2455",
+   "crippleStud 8377.5..8422.5 2320..2455",
+   "crippleStud 8977.5..9022.5 2320..2455"
   ],
   "west": [
    "bottomPlate 195..5400 0..45",
