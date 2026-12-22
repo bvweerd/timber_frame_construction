@@ -7,6 +7,7 @@
   "[info] strength.header: Header w4 (north, opening 1200 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 57 % (bending (medium); line load 9.81 kN/m ULS).",
   "[info] strength.header: Header w5 (north, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 66 % (final deflection; line load 9.80 kN/m ULS).",
   "[info] strength.header: Header w6 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 24 % (final deflection; line load 3.53 kN/m ULS).",
+  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 30 of 500 mm deep; a raised heel of about 480 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] strength.stud: Studs, wall south: 45 × 170 C24 c/c 600, 2410 mm between the plates, utilisation 17 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 170 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 170 C24 c/c 600, 2410 mm between the plates, utilisation 17 % (stud: bearing on the bottom plate (snow)).",
@@ -14,8 +15,8 @@
   "[info] strength.racking: Racking, wind along x: wind 10.3 kN (design) on 14.8 m²; sheathed walls along x, utilisation 36 % (racking: sheathed wall panels).",
   "[info] strength.racking: Racking, wind along y: wind 12.8 kN (design) on 21.5 m²; sheathed walls along y, utilisation 51 % (sliding: anchor bolts of the bottom plates).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.51 kN/m² (design, 0.9 × dead load), utilisation 0 % (uplift on a truss/rafter anchor).",
-  "[info] energy.um: Energy: Um 0.279 W/m²K, checked against ≤ 0.33 (BBR 9:4 (BFS 2020:4)).",
-  "[info] energy.ep: Energy: primary energy number 289 kWh/m² Atemp per year; a dwelling of at most 50 m² Atemp has no EP requirement, only Um (BBR 9:4 (BFS 2020:4)).",
+  "[info] energy.um: Energy: Um 0.294 W/m²K, checked against ≤ 0.33 (BBR 9:4 (BFS 2020:4)).",
+  "[info] energy.ep: Energy: primary energy number 300 kWh/m² Atemp per year; a dwelling of at most 50 m² Atemp has no EP requirement, only Um (BBR 9:4 (BFS 2020:4)).",
   "[info] type.info: Annex (attefallshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' consent). No bygglov, but a notification (bygganmälan) and a start notice (startbesked) are needed.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],

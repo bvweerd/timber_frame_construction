@@ -4,6 +4,7 @@
   "[info] strength.header: Header d1 (south, opening 1800 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 66 % (final deflection; line load 3.58 kN/m ULS).",
   "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
   "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 60 % (final deflection; line load 8.86 kN/m ULS).",
+  "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 86 of 500 mm deep; a raised heel of about 420 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 10 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall west: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 13 % (stud: bearing on the bottom plate (snow)).",
