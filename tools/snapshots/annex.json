@@ -23,6 +23,7 @@
   "[info] strength.racking: Racking, wind along y: wind 11.9 kN (design) on 21.5 m²; sheathed walls along y, utilisation 93 % (racking of wall west with the twist (the bracing walls 0.13 m out of the middle)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 14 hold-downs, the pull 6.1 kN at the ends of a panel of 985 mm in wall i1, utilisation 61 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.56 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.56 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] energy.ep: Energy: BFS 2026:9 does not apply below 50 m² Atemp (1 kap. 3 §): Um 0.283 W/m²K and 292 kWh/m² per year are for your own information.",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
@@ -131,8 +132,7 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×24",
-  "gypsum_screw ×1700",
+  "expansion_bolt_120 ×32",
   "truss_anchor ×12",
   "gable_truss:4800x1000 ×2",
   "roof_truss:4800x1000 ×4",
@@ -158,7 +158,14 @@
   "window_house:980x1280 ×2",
   "window_house:1180x1080 ×1",
   "window_house:1380x1280 ×1",
-  "door_interior:880x2080 ×2"
+  "door_interior:880x2080 ×2",
+  "panel_nail ×2077",
+  "gypsum_screw ×2348",
+  "staple ×885",
+  "wire_nail_75 ×1904",
+  "tile_screw ×288",
+  "roofing_nails ×2",
+  "frame_screw ×68"
  ],
  "cutting": [
   "battens 28x70: 16×5400, 1×3000",
@@ -172,10 +179,10 @@
  "costs": {
   "timber": 17553,
   "fixings": 1390,
-  "items": 16004,
+  "items": 19768,
   "units": 94112,
   "materials": 85540,
-  "total": 214599
+  "total": 218363
  },
  "weight": 10395,
  "geometry": {

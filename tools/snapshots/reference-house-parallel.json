@@ -22,7 +22,8 @@
   "[info] strength.stud: King and jack studs, wall east: 2 × 45 × 120 C24 beside opening w6, wind on 1100 mm, utilisation 20 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: King and jack studs, wall north: 3 × 45 × 120 C24 beside opening d2, wind on 1500 mm, utilisation 61 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 120 C24 beside opening w7, wind on 1100 mm, utilisation 20 % (stud: compression with buckling + wind bending (wind leading, snow)).",
-  "[info] strength.racking: Racking, wind along x: wind 25.2 kN (design) on 39.2 m²; sheathed walls along x, utilisation 74 % (racking of wall i5 with the twist (the bracing walls 0.22 m out of the middle)).",
+  "[info] strength.racking: Racking, wind along x: wind 25.2 kN (design) on 39.2 m²; sheathed walls along x, utilisation 78 % (sliding of wall i1 on its 11 fasteners).",
+  "[info] strength.anchors: Anchors: the wind along y needs more fasteners in the bottom plates than at their usual spacing: wall i2 6 instead of 5, wall i4 6 instead of 5; they are on the shopping list.",
   "[error] strength.racking: Strength: Racking, wind along y – wind 36.0 kN (design) on 64.1 m²; sheathed walls along y reaches 141 % in racking of wall i2 with the twist (the bracing walls 0.35 m out of the middle); choose OSB on the studs (Bracing of the exterior walls), more closed wall along that direction or more anchor bolts – ask the engineer.",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 10.1 kN at the ends of a panel of 2187 mm in wall i6, utilisation 50 % (pull at the end of a sheathed panel, 2 hold-downs).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.38 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
@@ -186,8 +187,7 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×48",
-  "gypsum_screw ×4530",
+  "expansion_bolt_120 ×82",
   "truss_anchor ×22",
   "gable_truss:10000x1000 ×2",
   "roof_truss:10000x1000 ×9",
@@ -215,7 +215,14 @@
   "window_house:1580x1280 ×2",
   "window_house:1580x1080 ×1",
   "patio_door:2380x2080 ×1",
-  "door_interior:980x2080 ×4"
+  "door_interior:980x2080 ×4",
+  "panel_nail ×4870",
+  "gypsum_screw ×7170",
+  "staple ×2431",
+  "wire_nail_75 ×7363",
+  "tile_screw ×567",
+  "roofing_nails ×7",
+  "frame_screw ×118"
  ],
  "cutting": [
   "battens 28x70: 33×5400, 1×3000",
@@ -231,10 +238,10 @@
  "costs": {
   "timber": 44225,
   "fixings": 2825,
-  "items": 31605,
+  "items": 41842,
   "units": 200122,
   "materials": 282554,
-  "total": 561331
+  "total": 571568
  },
  "weight": 41636,
  "geometry": {

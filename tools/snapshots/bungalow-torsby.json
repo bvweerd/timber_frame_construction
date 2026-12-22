@@ -48,10 +48,10 @@
   "[info] strength.stud: King and jack studs, wall i2: 2 × 45 × 95 C24 beside opening p1, wind on 1350 mm, utilisation 12 % (stud: bearing on the bottom plate (permanent)).",
   "[info] strength.stud: King and jack studs, wall i3: 2 × 45 × 95 C24 beside opening d5, wind on 750 mm, utilisation 15 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.racking: Racking, wind along x: wind 27.4 kN (design) on 39.2 m²; sheathed walls along x, utilisation 59 % (racking of wall south with the twist (the bracing walls 0.5 m out of the middle)).",
-  "[info] strength.anchors: Anchors: the wind along y needs 21 anchor bolts in the walls along y instead of 18 at 1200 c/c; the extra 3 are on the shopping list.",
-  "[info] strength.racking: Racking, wind along y: wind 52.4 kN (design) on 84.6 m²; sheathed walls along y, utilisation 100 % (sliding: anchor bolts of the bottom plates).",
+  "[info] strength.racking: Racking, wind along y: wind 52.4 kN (design) on 84.6 m²; sheathed walls along y, utilisation 78 % (racking of wall west with the twist (the bracing walls 0.3 m out of the middle)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 30 hold-downs, the pull 5.8 kN at the ends of a panel of 1245 mm in wall i5, utilisation 58 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.42 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] energy.um: Energy: Um 0.166 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 45 kWh/m² Atemp per year, checked against ≤ 103 (BFS 2026:9, Atemp 100 m²), monthly method at the site (Fgeo 1.1).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 36.7 W/m² Atemp (3.7 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -295,10 +295,9 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×51",
-  "gypsum_screw ×5043",
+  "expansion_bolt_120 ×93",
   "nail_plate_300 ×836",
-  "anchor_nail_40 ×10713",
+  "anchor_nail_40 ×10749",
   "truss_anchor ×46",
   "angle_bracket_70 ×4",
   "loft_ladder ×1",
@@ -328,7 +327,16 @@
   "window_passive:1580x1080 ×1",
   "door_interior:980x2080 ×4",
   "door_interior:880x2080 ×1",
-  "door_interior:780x2080 ×1"
+  "door_interior:780x2080 ×1",
+  "panel_nail ×5671",
+  "gypsum_screw ×7951",
+  "staple ×2220",
+  "wire_nail_75 ×10894",
+  "floor_screw ×701",
+  "osb_nail ×31",
+  "tile_screw ×597",
+  "roofing_nails ×7",
+  "frame_screw ×147"
  ],
  "cutting": [
   "battens 28x70: 31×5400, 1×4800",
@@ -344,10 +352,10 @@
  "costs": {
   "timber": 125648,
   "fixings": 9192,
-  "items": 58642,
+  "items": 71712,
   "units": 205248,
   "materials": 314410,
-  "total": 713140
+  "total": 726210
  },
  "weight": 46001,
  "geometry": {

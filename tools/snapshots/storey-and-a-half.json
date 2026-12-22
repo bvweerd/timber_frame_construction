@@ -40,9 +40,9 @@
   "[info] strength.stud: Studs under ridge post 1 on wall west2 (wall west2): 5 × 45 × 195 C24, N = 21.8 kN, utilisation 20 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 2 on wall j1 (wall j1): 6 × 45 × 95 C24, N = 58.0 kN, utilisation 96 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 3 on wall j3 (wall j3): 6 × 45 × 95 C24, N = 54.7 kN, utilisation 91 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.racking: Racking, wind along x, upper storey: wind 15.1 kN (design) on 20.5 m²; sheathed walls along x, utilisation 20 % (sliding: screws of the bottom plates into the rim joist).",
+  "[info] strength.racking: Racking, wind along x, upper storey: wind 15.1 kN (design) on 20.5 m²; sheathed walls along x, utilisation 16 % (sliding of wall j5 on its 9 fasteners).",
   "[info] strength.holdDown: Hold-down, wind along x, upper storey: the pull at the ends of the sheathed panels less the weight on them is at most 0.0 kN (EN 1995-1-1 9.2.4.2 (method A)); the edge fasteners of the sheathing and the anchor bolts hold it (practice).",
-  "[info] strength.racking: Racking, wind along y, upper storey: wind 32.5 kN (design) on 51.1 m²; sheathed walls along y, utilisation 68 % (sliding: screws of the bottom plates into the rim joist).",
+  "[info] strength.racking: Racking, wind along y, upper storey: wind 32.5 kN (design) on 51.1 m²; sheathed walls along y, utilisation 48 % (sliding of wall west2 on its 24 fasteners).",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 24 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 10 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 24 % (stud: bearing on the bottom plate (snow and floor)).",
@@ -56,12 +56,14 @@
   "[info] strength.stud: Studs under ridge post 1 on wall west2 (from the upper storey) (wall west): 5 × 45 × 195 C24, N = 22.0 kN, utilisation 21 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 2 on wall j1 (from the upper storey) (wall i1): 6 × 45 × 95 C24, N = 58.1 kN, utilisation 96 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 3 on wall j3 (from the upper storey) (wall i1): 6 × 45 × 95 C24, N = 54.9 kN, utilisation 91 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.racking: Racking, wind along x, ground storey: wind 29.6 kN (design) on 40.2 m²; sheathed walls along x, utilisation 54 % (sliding: anchor bolts of the bottom plates).",
-  "[info] strength.anchors: Anchors: the wind along y needs 23 anchor bolts in the walls along y instead of 14 at 1200 c/c; the extra 9 are on the shopping list.",
-  "[info] strength.racking: Racking, wind along y, ground storey: wind 55.5 kN (design) on 82.4 m²; sheathed walls along y, utilisation 97 % (sliding: anchor bolts of the bottom plates).",
+  "[info] strength.racking: Racking, wind along x, ground storey: wind 29.6 kN (design) on 40.2 m²; sheathed walls along x, utilisation 39 % (sliding of wall i1 on its 10 fasteners).",
+  "[info] strength.anchors: Anchors: the wind along y, ground storey needs more fasteners in the bottom plates than at their usual spacing: wall east 11 instead of 7, wall west 9 instead of 7; they are on the shopping list.",
+  "[info] strength.racking: Racking, wind along y, ground storey: wind 55.5 kN (design) on 82.4 m²; sheathed walls along y, utilisation 99 % (sliding of wall east on its 11 fasteners).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 14 hold-downs, the pull 7.6 kN at the ends of a panel of 1015 mm in wall west, utilisation 76 % (pull at the end of a sheathed panel).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 2 hold-downs, the pull 1.1 kN at the ends of a panel of 1000 mm in wall j3, utilisation 11 % (pull at the end of a sheathed panel).",
+  "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 43 % (header of the stairs opening on the trimmers).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.59 kN/m² (design, 0.9 × dead load), 0.26 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.59 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] energy.um: Energy: Um 0.239 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 143 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 29.0 W/m² Atemp (4.2 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -306,7 +308,7 @@
   ],
   [
    "structural_screw_6×80",
-   180
+   186
   ],
   [
    "structural_screw_8×160",
@@ -326,14 +328,14 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×59",
-  "gypsum_screw ×7052",
-  "osb_nail ×2396",
+  "expansion_bolt_120 ×73",
   "nail_plate_300 ×64",
-  "anchor_nail_40 ×512",
-  "joist_hanger ×11",
+  "anchor_nail_40 ×741",
+  "joist_hanger ×2",
+  "joist_hanger_45 ×9",
   "railing_indoor ×10",
-  "angle_bracket_70 ×22",
+  "angle_bracket_70 ×26",
+  "expansion_bolt ×8",
   "wood_glue_pu ×1",
   "stair_handrail ×7",
   "nail_plate ×80",
@@ -352,6 +354,7 @@
   "roof_ladder_tiles_2400 ×2",
   "ladder_guard ×1",
   "snow_guard_tiles ×1",
+  "plate_screw ×44",
   "hold_down ×16",
   "window_house:1180x1280 ×1",
   "door_house:980x2080 ×1",
@@ -363,7 +366,16 @@
   "door_interior:780x1980 ×2",
   "door_interior:880x1980 ×2",
   "door_interior:780x1680 ×1",
-  "window_house:880x1080 ×4"
+  "window_house:880x1080 ×4",
+  "panel_nail ×6029",
+  "gypsum_screw ×10819",
+  "osb_nail ×2631",
+  "staple ×2559",
+  "floor_screw ×2169",
+  "wire_nail_75 ×9439",
+  "tile_screw ×520",
+  "roofing_nails ×6",
+  "frame_screw ×153"
  ],
  "cutting": [
   "battens 28x70: 38×5400, 1×4800, 1×3600, 13×3000",
@@ -380,11 +392,11 @@
  ],
  "costs": {
   "timber": 133107,
-  "fixings": 5876,
-  "items": 49522,
+  "fixings": 5976,
+  "items": 62582,
   "units": 152628,
   "materials": 268518,
-  "total": 609651
+  "total": 622811
  },
  "weight": 34331,
  "geometry": {
@@ -443,7 +455,7 @@
   "shape: Thickened strip under a load-bearing wall": "1 fcb68fb3b7f0",
   "shape: Vapour barrier": "24 dc0bd98149b6",
   "shape: Wind barrier": "86 18b761bad5a7",
-  "shape: angle bracket 70": "44 bc3314cdb67f",
+  "shape: angle bracket 70": "52 f39de49f46eb",
   "shape: joist hanger": "11 f8cb3af78f7b",
   "shape: nailing plate": "144 d85eefd392e5",
   "shape: rafter anchor": "40 7809941bb258"

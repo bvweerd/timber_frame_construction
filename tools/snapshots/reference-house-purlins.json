@@ -48,10 +48,11 @@
   "[info] strength.stud: Studs under ridge post 2 on wall i1 (wall i1): 7 × 45 × 70 C24, N = 49.7 kN, utilisation 98 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under purlin post A2 on wall i1 (wall i1): 8 × 45 × 70 C24, N = 54.3 kN, utilisation 96 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under purlin post B2 on wall i1 (wall i1): 8 × 45 × 70 C24, N = 54.3 kN, utilisation 96 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.racking: Racking, wind along x: wind 34.8 kN (design) on 59.6 m²; sheathed walls along x, utilisation 66 % (racking of wall south with the twist (the bracing walls 0.14 m out of the middle)).",
-  "[info] strength.racking: Racking, wind along y: wind 34.4 kN (design) on 50.8 m²; sheathed walls along y, utilisation 69 % (sliding: anchor bolts of the bottom plates).",
+  "[info] strength.racking: Racking, wind along x: wind 34.8 kN (design) on 59.6 m²; sheathed walls along x, utilisation 74 % (sliding of wall i1 on its 11 fasteners).",
+  "[info] strength.racking: Racking, wind along y: wind 34.4 kN (design) on 50.8 m²; sheathed walls along y, utilisation 68 % (racking of wall west with the twist (the bracing walls 0.18 m out of the middle)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 4.4 kN at the ends of a panel of 1002 mm in wall i3, utilisation 44 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.40 kN/m², net -0.56 kN/m² (design, 0.9 × dead load), 0.26 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.56 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] energy.um: Energy: Um 0.238 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[warning] energy.ep: Energy: primary energy number 107 kWh/m² Atemp per year is above 95 (BFS 2026:9, Atemp 108 m²) – 12 too much; a heat pump, FTX or a better envelope.",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 32.7 W/m² Atemp (3.5 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -235,11 +236,10 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×47",
-  "gypsum_screw ×4597",
-  "angle_bracket_70 ×18",
+  "expansion_bolt_120 ×79",
+  "angle_bracket_70 ×36",
   "nail_plate_300 ×72",
-  "anchor_nail_40 ×576",
+  "anchor_nail_40 ×893",
   "truss_anchor ×36",
   "roof_underlay ×18",
   "downpipe_90_2500 ×4",
@@ -263,7 +263,14 @@
   "window_house:1580x1280 ×2",
   "window_house:1580x1080 ×1",
   "patio_door:2380x2080 ×1",
-  "door_interior:980x2080 ×4"
+  "door_interior:980x2080 ×4",
+  "panel_nail ×5101",
+  "gypsum_screw ×7667",
+  "staple ×2291",
+  "wire_nail_75 ×10865",
+  "tile_screw ×530",
+  "roofing_nails ×7",
+  "frame_screw ×118"
  ],
  "cutting": [
   "battens 28x70: 32×5400, 1×3000",
@@ -281,10 +288,10 @@
  "costs": {
   "timber": 104462,
   "fixings": 5550,
-  "items": 32484,
+  "items": 44710,
   "units": 156672,
   "materials": 257759,
-  "total": 556927
+  "total": 569153
  },
  "weight": 43967,
  "geometry": {
@@ -330,7 +337,7 @@
   "shape: Thickened strip under a load-bearing wall": "1 fd219f8cb0c6",
   "shape: Vapour barrier": "32 8f48ae610a44",
   "shape: Wind barrier": "76 aced3791af7a",
-  "shape: angle bracket 70": "36 aff40c340ea6",
+  "shape: angle bracket 70": "72 1f0483574265",
   "shape: nailing plate": "72 318d882237cb",
   "shape: rafter anchor": "36 11f56c6399dc"
  },

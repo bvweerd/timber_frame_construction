@@ -92,9 +92,11 @@
   "nail_plate ×18",
   "roof_underlay ×3",
   "shingles ×12",
-  "roofing_nails ×2",
+  "roofing_nails ×4",
   "drip_edge ×10",
-  "door_outbuilding ×1"
+  "door_outbuilding ×1",
+  "frame_screw ×8",
+  "anchor_nail_40 ×88"
  ],
  "cutting": [
   "boards 22x145: 2×5100, 2×4200",
@@ -110,10 +112,10 @@
  "costs": {
   "timber": 24507,
   "fixings": 2756,
-  "items": 8251,
+  "items": 8535,
   "units": 4990,
   "materials": 0,
-  "total": 40504
+  "total": 40788
  },
  "weight": 1939,
  "geometry": {

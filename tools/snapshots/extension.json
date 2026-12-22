@@ -17,6 +17,7 @@
   "[info] strength.racking: Racking, wind along y: wind 8.3 kN (design) on 13.4 m²; sheathed walls along y, utilisation 84 % (racking of wall east with the twist (the bracing walls 0.54 m out of the middle)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 8 hold-downs, the pull 7.5 kN at the ends of a panel of 1310 mm in wall west, utilisation 75 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.19 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
+  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] energy.ep: Energy: an extension is checked by its elements (BFS 2026:9 tabell 6): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.1 W/m²K; the existing wall is not envelope. Highest: 99 % of the limit.",
   "[info] type.info: Extension (tillbyggnad): up to 30 m²; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it stays under the ridge of the house and all permit-free extensions of it stay within 30 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
@@ -71,9 +72,7 @@
   ]
  ],
  "items": [
-  "expansion_bolt ×12",
-  "gypsum_screw ×565",
-  "osb_nail ×364",
+  "expansion_bolt_120 ×12",
   "truss_anchor ×8",
   "gable_truss:4200x1000 ×1",
   "roof_truss:4200x1000 ×3",
@@ -91,7 +90,16 @@
   "ladder_guard ×1",
   "hold_down ×8",
   "patio_door:1780x2080 ×1",
-  "window_house:980x1280 ×2"
+  "window_house:980x1280 ×2",
+  "panel_nail ×976",
+  "gypsum_screw ×843",
+  "osb_nail ×399",
+  "staple ×422",
+  "wire_nail_75 ×950",
+  "tile_screw ×150",
+  "sheet_screw ×25",
+  "roofing_nails ×2",
+  "frame_screw ×27"
  ],
  "cutting": [
   "battens 28x70: 8×5400, 1×3000",
@@ -102,10 +110,10 @@
  "costs": {
   "timber": 8646,
   "fixings": 633,
-  "items": 10577,
+  "items": 12473,
   "units": 59934,
   "materials": 46696,
-  "total": 126486
+  "total": 128382
  },
  "weight": 5059,
  "geometry": {
