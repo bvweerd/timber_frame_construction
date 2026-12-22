@@ -21,6 +21,7 @@ import { refOf } from './plan.js';
 import { ridgeSupports } from './ridgebeam.js';
 import { gableWindows, gableWindow, exposure, gables } from './roofgable.js';
 import { covering, chordDepth, ceiling, roofQuantities } from './rooflayers.js';
+import { HOLD, nailing, placePlate } from './nailplates.js';
 
 const TIMBER = '#d8b878';
 
@@ -105,7 +106,7 @@ function trussSupports(h, R) {
  */
 function frameSummary(h, R, s) {
   const rules = h.rules;
-  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
+  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord };
   const info = R.strip.get(s.id);
@@ -225,13 +226,13 @@ function seat(h, R, { s, zU }, a, sd) {
 
 /**
  * The rafter anchor (170 high) holds the seat to the plate; where it reaches less than 60 mm up the rafter (too few nails),
- * a nail plate on the side ties the rafter to the seat, on both sides when the anchor leaves room for it (wind uplift).
+ * a nailing plate on the side ties the rafter to the seat, on both sides when the anchor leaves room for it (wind uplift).
  */
 function seatPlates(h, R, { s, zU }, a, sd) {
   const { b, H } = h, c0 = sd < 0 ? s.c0 : s.c1, up = (d) => zU(c0 - sd * d) - H, t = b.parts.at(-1)?.role === ROLE.heelBlock ? b.parts.at(-1).length : 0;
   if (!t || 125 - up(60) >= 60) return;
   const at = Math.min(135, t - 50);
-  for (const side of at >= 130 ? [0, 1] : [0]) b.hardware({ id: 'nail_plate', pos: R.A.p(a + side * 45, c0 - sd * at, H + up(at)), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nail plate', note: 'rafter to its seat at the eaves (wind uplift)' });
+  for (const side of at >= 130 ? [0, 1] : [0]) b.hardware({ id: 'nail_plate', pos: R.A.p(a + side * 45, c0 - sd * at, H + up(at)), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nailing plate', note: 'rafter to its seat at the eaves (wind uplift)' });
 }
 
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */
@@ -282,7 +283,7 @@ function rafterRoof(h, R, g, info, members) {
       const c0 = cuts[k], first = k === 0, last = k === cuts.length - 2;
       A.part('Rafter', `45x${hr}`, [[a, c0, lo(c0)], [a, c1, lo(c1)], [a, c1, up(c1)], [a, c0, up(c0)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` });
     });
-    for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), size: [160, 100, 1.5], label: 'nail plate', note: 'butt joint of the rafter over the purlin' });
+    for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) placePlate(b, { pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), nails: HOLD, note: 'butt joint of the rafter over the purlin' });
     const cw = sd < 0 ? s.c0 + 60 : s.c1 - 60, hs = zU(cw) - H, cr = cm + sd * 20;
     A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: hr / R.ca, receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: 'rafter – seat (from above, + rafter anchor)' });
     A.screw([a + 22.5, cr, up(cr)], [0, 0, -1], { through: hr / R.ca + (zU(cr) - zb), receive: bd, penetration: 80, type: 'structural_screw_8', label: 'rafter – ridge beam' });

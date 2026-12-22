@@ -228,6 +228,7 @@ export function extension() {
     walls,
     openings: [
       opening('d1', 'south', 'door', 0, 1800, 2100),                           // patio door to the garden
+      // beside each window a piece of wall wide enough to brace the house, and U ≤ 0.18 (BFS 2026:9 tabell 6)
       opening('w1', 'east', 'window', -300, 1000, 1300),
       opening('w2', 'west', 'window', 300, 1000, 1300),
       opening('d2', 'north', 'door', 0, 1000, 2100),                           // through the existing wall (engineer)

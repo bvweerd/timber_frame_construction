@@ -45,12 +45,22 @@ export async function ocrLabels(canvas, onProgress = () => {}) {
   try { T = (await import(TESSERACT)).default; } catch { return []; }
   const worker = await T.createWorker(['swe', 'eng'], 1, { logger: (m) => m.progress != null && onProgress(m.status, m.progress) });
   try {
+    // sparse text: a plan has loose words between lines, not a page of text
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
     const { data } = await worker.recognize(canvas);
     const words = (data.words ?? []).filter((w) => w.confidence > 55 && /[\p{L}\d]/u.test(w.text));
     return words.map((w) => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }));
   } catch { return []; } finally {
     await worker.terminate();
   }
+}
+
+/** A copy of the plan with the walls found painted white: a wall beside a name is read as a letter ("laundry|"). */
+function withoutWalls(canvas, det) {
+  const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+  const ctx = c.getContext('2d'); ctx.drawImage(canvas, 0, 0); ctx.strokeStyle = '#fff'; ctx.lineCap = 'square';
+  for (const w of det.walls) { ctx.lineWidth = w.thickness * det.scale + 3; ctx.beginPath(); ctx.moveTo(w.a.x * det.scale, w.a.y * det.scale); ctx.lineTo(w.b.x * det.scale, w.b.y * det.scale); ctx.stroke(); }
+  return c;
 }
 
 /** Background image as a compact data URL (JPEG). */
@@ -75,7 +85,7 @@ export async function importImage(file, rules, { exterior, interior, ask, ocr = 
   if (!det.walls.length) return { project: null, messages: ['No walls were found in the image.'] };
   // room names: the text read in the image, in metres like the rooms (before the calibration scales both)
   if (ocr && det.rooms.length) {
-    const labels = await ocrLabels(canvas, onProgress);
+    const labels = await ocrLabels(withoutWalls(canvas, det), onProgress);
     nameRooms(det.rooms, labels.map((l) => ({ text: l.text, x: l.x / det.scale, y: l.y / det.scale, h: l.h / det.scale })));
   }
   // calibration: the detected scale assumes 0.85 m doors; the user gives the real width of the building

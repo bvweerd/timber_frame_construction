@@ -2,6 +2,8 @@
 // the strength result of a header and the limits of the building type. spacedPositions and fillBoards are ported
 // from Buildplans (`hoh`, `verdeelPlanken`; docs/provenance.md).
 
+import { HEADER_KINDS } from '../structure/members.js';
+
 /** Height of a window: the project's, else the default of the rules (house or outbuilding). @param {any} o @param {any} rules */
 export const windowHeight = (o, rules, shed = false) => o.height ?? rules.framing.opening[shed ? 'shed_window_height_mm' : 'window_height_mm'];
 
@@ -39,12 +41,12 @@ export function fillBoards(a0, a1, w, gap, min = 60) {
 /** Record the calculation of a header (b.strength) and report it: info when it passes, an error naming the check when not. */
 export function reportHeader(b, o, H, extra = '') {
   const pct = (u) => `${Math.round(u * 100)} %`;
-  const name = `${H.kind === 'solid' ? `${H.plies ?? 2} × ${H.section} ${H.cls}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
+  const name = `${H.kind === 'solid' ? `${H.plies ?? 2} × ${H.section} ${H.cls}${H.sandwich ? `, a sandwich with ${H.sandwich.core} mm mineral wool (1 outside, ${H.plies - 1} inside),` : ''}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
   b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });
   if (!H.result) return;
   if (H.ok) b.message('info', `Header ${o.id} (${o.wall}, opening ${o.width} mm): ${name}, utilisation ${pct(H.result.utilisation)} (${H.result.governs}; line load ${H.load.uls.toFixed(2)} kN/m ULS${extra}).`, 'strength.header');
-  else if (!['auto', 'solid', 'glulam', undefined].includes(o.header)) b.message('error', `Strength: header ${o.id} – the chosen section, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}; it is not replaced – choose another section or auto.`, 'strength.header');
-  else b.message('error', `Strength: header ${o.id} – no ${o.header === 'solid' ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${extra}${o.header === 'solid' ? ' – a narrower opening, more support (a post or a wall under the load) or a glulam (limträ) header' : ''}.`, 'strength.header');
+  else if (!HEADER_KINDS.includes(o.header ?? 'auto')) b.message('error', `Strength: header ${o.id} – the chosen section, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}; it is not replaced – choose another section or auto.`, 'strength.header');
+  else b.message('error', `Strength: header ${o.id} – no ${['solid', 'packed'].includes(o.header) ? 'solid' : o.header === 'glulam' ? 'glulam' : ''} section passes; the largest, ${name}, reaches ${pct(H.result.utilisation)} in ${H.result.governs}${extra}${['solid', 'packed'].includes(o.header) ? ' – a narrower opening, more support (a post or a wall under the load) or a glulam (limträ) header' : ''}.`, 'strength.header');
 }
 
 /**

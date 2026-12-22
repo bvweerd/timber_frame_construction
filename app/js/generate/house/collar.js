@@ -1,7 +1,7 @@
 // A collar tie (*hanbjälke*) on each rafter pair of a roof with the floor as tie (tieroof.js): one board on the side
 // of the pair, bolted to each rafter, carrying a flat ceiling. With the collar the pair is no longer three-hinged, so
 // it is solved as a plane frame (structure/frame.js): the feet on the joist (the tie, its axial stiffness counted),
-// the rafters continuous past the collar, hinged at the ridge (nail plates), the collar pinned at its bolts. Under
+// the rafters continuous past the collar, hinged at the ridge (nailing plates), the collar pinned at its bolts. Under
 // snow the rafters sag inwards and the collar takes them in compression – the rafter spans from the foot to the
 // collar and from the collar to the ridge instead of the whole slope; under snow on one side it ties or props the
 // pair. Checks: rafter segments in compression (or tension) and bending with buckling over the segment (6.3.2), shear

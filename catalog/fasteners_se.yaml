@@ -74,7 +74,11 @@ bolts:
 # Items with a fixed position (placed with b.hardware) and loose items (b.item).
 items:
   angle_bracket_70: {name: "Angle bracket, reinforced 70×70×55", name_sv: "Vinkelbeslag med förstärkning", price_each: 8.95, placed: true, source: "Byggmax 2026-11-30"}
-  nail_plate:       {name: "Nail plate 100 × 160, galvanised, with anchor nails", name_sv: "Spikplåt 100x160 förzinkad", price_each: 25, placed: true, source: "indicative", verify: true}
+  # nailing plates (*spikningsplåt, hålplåt*): 2 mm steel with holes ø5, nailed by hand with anchor nails – not the
+  # toothed *spikplåt* of a truss factory. The shops call both "spikplåt" or "hålplatta"
+  nail_plate_300:   {name: "Nailing plate (perforated) 100 × 300 × 2, hot-dip galvanised", name_sv: "Spikningsplåt/hålplåt 100x300x2 varmförzinkad", price_each: 16.95, placed: true, source: "Hornbach (Joma spikplåt 100x300x2), Bauhaus the same, 2026-12-22", verify: true}
+  anchor_nail_40:   {name: "Anchor nail 4.0 × 40", name_sv: "Ankarspik 4,0x40 (250-pack)", price_each: 0.26, source: "Hornbach (Joma, 250 for 65 kr) 2026-07-03", verify: true, note: "in every second hole of the nailing plates; the lines of holes shared out over the two faces"}
+  nail_plate:       {name: "Nailing plate (perforated) 100 × 160, galvanised, with anchor nails", name_sv: "Spikningsplåt/hålplåt 100x160 förzinkad med ankarspik", price_each: 25, placed: true, source: "indicative", verify: true}
   concrete_pier:    {name: "Concrete pier: form tube ø200 × 600 + 2 bags rapid concrete 25 kg", name_sv: "Plintrör 200 mm + snabbetong 2×25 kg", price_each: 239, source: "indicative", verify: true, note: "below the frost depth (Sweden 0.8–1.5 m)"}
   shingles:         {name: "Roof shingles, rectangular, black, 2 m² per pack", name_sv: "Takshingel Precit rektangulär svart 2 m²/pkt", price_each: 238, source: "Hornbach 2026-12-01", note: "minimum pitch 14°"}
   roof_underlay:    {name: "Roofing underlay YAP 2200, roll 0.67 × 15 m (approx. 10 m²)", name_sv: "Underlagspapp YAP 2200 0,67×15 m", price_each: 419, source: "Hornbach/Bauhaus 2026-12-01"}

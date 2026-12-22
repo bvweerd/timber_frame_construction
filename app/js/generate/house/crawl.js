@@ -204,7 +204,7 @@ function band(h, F, P, g, { zJ, zU }) {
     for (let k = 0; k < g.n; k++) {
       const c0 = k === 0 ? g.c0 + 45 : sup[k], c1 = k === g.n - 1 ? g.c1 - 45 : sup[k + 1];
       const lo = F.xy(a, c0, zU), hi = F.xy(a + 45, c1, zJ);
-      b.box({ name: 'Floor joist', role: ROLE.joist, section: `45x${g.depth}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:crawl.joist', element: `crawl/joist/${Math.round(a)}/${k}`, note: g.n > 1 ? 'butt joint over the beam, nail plate both sides' : 'end on the sill against the rim joist' });
+      b.box({ name: 'Floor joist', role: ROLE.joist, section: `45x${g.depth}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:crawl.joist', element: `crawl/joist/${Math.round(a)}/${k}`, note: g.n > 1 ? 'butt joint over the beam, nailing plate both sides' : 'end on the sill against the rim joist' });
       // through the rim joist into the end of the joist; over a beam toe-screwed into it
       for (const [end, cc, dir] of [[k === 0, g.c0, 1], [k === g.n - 1, g.c1, -1]]) {
         if (end) b.screw({ pos: F.xy(a + 22.5, cc, zU + g.depth / 2), dir: F.xy(0, dir, 0), through: 45, receive: 300, penetration: 80, type: 'structural_screw_6', label: 'rim joist – floor joist', pair: true });

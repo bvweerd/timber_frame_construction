@@ -202,7 +202,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   roofLabels(out, L, [...cuts, ...beyond], X, Z, t);
   if (tie) tieLabels(out, L, tie, cuts, X, Z, t, detail);
   notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
-  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}${tie ? `, ${esc(t('through a rafter pair'))}` : ''}; ${esc(t(detail ? 'parts in the cut only; nail plates grey, bolts as circles. Levels in mm above the top of the floor.' : 'beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
+  out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}${tie ? `, ${esc(t('through a rafter pair'))}` : ''}; ${esc(t(detail ? 'parts in the cut only; nailing plates grey, bolts as circles. Levels in mm above the top of the floor.' : 'beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');
   return out.join('');
 }
@@ -246,13 +246,13 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const r = rafters[0], r2 = rafters.at(-1);
   if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing }), 'end'); }
   const col = of(ROLE.collar)[0];
-  if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) + 50, Z(col.b[1]) + 30, f.collar.pair ? tv('Collar ties (hanbjälkar) 2 × {sec}, one on each face, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }) : tv('Collar tie (hanbjälke) {sec}, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }), 'start'); }
+  if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) - 60, Z(col.b[1]) + 30, f.collar.pair ? tv('Collar ties (hanbjälkar) 2 × {sec}, one on each face, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }) : tv('Collar tie (hanbjälke) {sec}, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }), 'start'); }
   const joist = of(ROLE.joist, ROLE.ceilingJoist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
   if (joist) { const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72; label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + 40, Z(joist.b[1]) + (detail ? 70 : 34), f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)'), 'start'); }
   const heel = of(ROLE.heelBlock).sort((p, q) => p.b[0] - q.b[0])[0];
   if (heel && detail && f.cold) label(X((heel.b[0] + heel.b[2]) / 2), Z((heel.b[1] + heel.b[3]) / 2), X(heel.b[0]) - 40, Z(heel.b[1]) + 38, tv('Heel block (fotklack) 45 × {h}: raised foot', { h: f.cold.foot }), 'end');
-  const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
-  if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nail plates on both faces at the heel'), 'end');
+  const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate_300').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
+  if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nailing plates on both faces at the heel'), 'end');
   if (!detail || !r || !r2) return;
   // the span between the rafter feet and the height of the ridge above the floor, the pitch
   const zf = L.floor ? L.floor.z + L.floor.depth : r.b[1], ya = Z(zFromOf(L, f)) + 26;

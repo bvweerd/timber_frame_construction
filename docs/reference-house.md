@@ -44,8 +44,8 @@ sill 1500), w4 1600 × 1100, w5/w8 1000 × 1300, w6/w7 1600 × 1300, interior do
 | `wall_double_parallel` | 612 | 565 | 2657 |
 
 All four generate without an error or a warning (`npm run check` keeps it so). Headers by calculation
-(docs/plan.md §8): over the 2400 patio door a limträ 190 × 225 GL30c, over the 1600 kitchen window 2 × 45 × 195 C24
-on two jack studs each side, the others 2 × 45 × 95…145 on one; each with its utilisation in the Structure tab.
+(docs/plan.md §8): over the 2400 patio door 3 × 45 × 220 C24, over the 1600 kitchen window a sandwich of 3 × 45 × 195 C24
+on two jack studs each side, the others sandwiches of 2 × 45 × 95…195 on one or two; each with its utilisation in the Structure tab.
 
 The roof (phase 4): 11 W trusses of 10 000 mm span (2 of them gable trusses with studs for the cladding) to order
 from a truss maker with the loads (sk 2.0, s = 1.6 kN/m², roof 0.65 kN/m², ceiling 0.5 kN/m²), a truss anchor at

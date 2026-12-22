@@ -60,7 +60,14 @@ export function otherLayers(h, w, A, opens, framed) {
       if (!l.insulation) continue;
       const id = materialId(cat, l), m = cat.material(id);
       if (!m) { b.message('error', `Insulation ${id} (${l.t} mm) is not in the catalogue.`, 'material.item'); continue; }
-      const timber = (framed.get(l) ?? []).reduce((s, x) => s + (x.u1 - x.u0) * (x.z1 - x.z0), 0) / 1e6;
+      // a member shallower than the layer has wool beside it; between the planks of a sandwich header it is a batt of its own
+      const sand = opens.filter((o) => l.role === 'loadbearing' && o.header?.sandwich), mm = framed.get(l) ?? [];
+      const inSand = (x) => x.role === 'header' && sand.some((o) => x.u0 < o.u1 && x.u1 > o.u0);
+      const timber = mm.reduce((s, x) => s + (x.u1 - x.u0) * (x.z1 - x.z0) * (inSand(x) ? 1 / mm.filter((y) => y.role === 'header' && y.u0 === x.u0).length : Math.min(1, (x.v1 - x.v0) / (l.q - l.p))), 0) / 1e6;
+      for (const o of sand) {
+        const th = [45, 70, 95, 120, 145].find((x) => x >= o.header.sandwich.core && cat.material(id.replace(/\d+$/, String(x)))), core = th && id.replace(/\d+$/, String(th));
+        if (core) b.quantity(core, (o.header.length * o.header.depth) / 1e6, `between the planks of header ${o.id}, pressed into ${o.header.sandwich.core} mm`);
+      }
       const rs = subtract(rect, holes);
       b.quantity(id, Math.max(0, area(rs, w) - timber), `${l.role} layer ${l.stud}, between the members`);
       for (const r of rs) plate(A, [`Insulation ${l.t}`, ROLE.insulation], r, l.p + 1, l.q - 1, m, { opacity: 0.25 }, w);

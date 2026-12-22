@@ -130,7 +130,7 @@ product, not built on site.
 Every generator is a function of the project, the rules and the pins; it builds with the builder ported from
 Buildplans, so lists, checks and drawings follow at once. In order: plan and junctions (three-stud or California
 corners, backing at T-junctions) → loads → the intermediate floor and the stair → openings (king and jack studs,
-header by calculation, cripples; rough opening = unit + 20 mm) → wall frames per framed layer (studs c/c 600 from the
+header by calculation tight under the top plate, a flat head at the opening, cripples; rough opening = unit + 20 mm) → wall frames per framed layer (studs c/c 600 from the
 reference corner so sheet joints land on studs, plates spliced over a stud) → slab or crawl space → roof (strips
 along the ridge: trusses ordered by span, rafters on a ridge beam, rafters with the floor as tie, site-built W
 trusses, purlins) → sheets, insulation, membranes, cladding → stability (racking, anchors) → physics → electrical

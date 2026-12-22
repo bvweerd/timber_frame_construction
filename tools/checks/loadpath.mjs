@@ -25,11 +25,11 @@ export const checks = [
       for (const d of m.parts.filter((x) => /(Ridge|Purlin) post/.test(x.name))) if (Number(d.section.split('x')[0]) < 90) fail(`${k}: ${d.name} ${d.section}, less than 90 along the beam`);
       if (!m.strength.some((x) => /^Posts under the ridge beam/.test(x.member))) fail(`${k}: the posts are not checked for buckling`);
     }
-    // the rafter is held against the wind: a screw down into its seat, and nail plates where the anchor does not reach it
+    // the rafter is held against the wind: a screw down into its seat, and nailing plates where the anchor does not reach it
     const m = model('storeyAndHalf'), n = m.parts.filter((d) => d.name === 'Rafter').length, held = m.fixings.filter((f) => /^rafter – seat/.test(f.label)).length;
     if (held < n) fail(`storey and a half: ${held} screws from a rafter into its seat for ${n} rafters`);
-    const seat = m.parts.filter((d) => /^Rafter seat/.test(d.name)), near = (/** @type {any} */ d, /** @type {any} */ q) => d.name === 'nail plate' && [0, 1, 2].every((i) => Math.abs(d.bottom[0][i] - q.bottom[0][i]) < 300);
-    if (seat.some((q) => !m.shapes.some((d) => d.hardware && near(d, q)))) fail('storey and a half: a rafter without a nail plate to its seat');
+    const seat = m.parts.filter((d) => /^Rafter seat/.test(d.name)), near = (/** @type {any} */ d, /** @type {any} */ q) => d.name === 'nailing plate' && [0, 1, 2].every((i) => Math.abs(d.bottom[0][i] - q.bottom[0][i]) < 300);
+    if (seat.some((q) => !m.shapes.some((d) => d.hardware && near(d, q)))) fail('storey and a half: a rafter without a nailing plate to its seat');
   }],
   ['every pier stands on a pad, every slab edge is checked on its EPS', (fail) => {
     const c = model('crawlHouse'), n = (name) => c.shapes.filter((d) => d.name === name).length;

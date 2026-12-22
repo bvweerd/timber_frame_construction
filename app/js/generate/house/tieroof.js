@@ -1,10 +1,10 @@
 // Rafters with the floor as tie (*sparrtak med bjälklaget som dragband*) over a storey and a half: the rafter foot
 // sits on the end of the floor joist of the upper storey, in its plane, like the heel of a truss – the joist end cut
-// along the underside of the rafter, a nail plate on each side – so the joist takes the outward thrust of the rafter
+// along the underside of the rafter, nailing plates on each side – so the joist takes the outward thrust of the rafter
 // pair as a tie and no ridge beam is needed. The rafter pairs are a three-hinged frame: thrust H = (W1 + W2) · D / 8r
 // (W1, W2 the loads on the two halves, D the span, r the rise), the rafter a strut under bending (EN 1995-1-1 6.3.2),
-// the joist in tension and bending (6.2.3), the nail plates at the heel and the butt joints in tension, at the ridge
-// in shear under unbalanced snow (EN 1991-1-3 5.3.3: one side half the snow). The eaves walls of the upper storey
+// the joist in tension and bending (6.2.3), the nailing plates at the heel, the butt joints and
+// the ridge nail by nail (nailplates.js), at the ridge in shear under unbalanced snow (EN 1991-1-3 5.3.3: one side half the snow). The eaves walls of the upper storey
 // move in as knee walls (partitions, not load-bearing) where the sloping ceiling is at the knee height; the gables
 // of the upper storey are walls up to the rafters. Generated for a rectangular plan (one roof strip). Practice:
 // Svenskt Trä (Träguiden, sparrtak), AMA Hus; the structural engineer checks the rafter foot and the floor as tie.
@@ -12,6 +12,7 @@ import { lineLoad } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
+import { pairPlates, placePlate, share } from './nailplates.js';
 import { positions } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
 import { resolveLayers } from '../../core/buildups.js';
@@ -94,7 +95,7 @@ export function tieStorey(S, h, k) {
  * fl: the floor of the upper storey. Fills R.tieInfo.
  */
 export function prepareTie(h, R, fl) {
-  const { b, rules, loads } = h, S = rules.structure, NP = S.connections, roof = R.roof;
+  const { b, rules, loads } = h, S = rules.structure, roof = R.roof;
   const s = h.strips[0];
   if (!s || !fl) return;
   const cold = !!R.coldTie;
@@ -161,25 +162,23 @@ export function prepareTie(h, R, fl) {
   const g = fl.groups.find((x) => x.c0 <= s.c0 + 1 && x.c1 >= s.c1 - 1) ?? fl.groups[0], d = fl.depth;
   const A = 45 * d, Wm = (45 * d * d) / 6, kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp));
   const ft = (kmod * kh * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M, sigT = (Hd * 1000) / A;
-  // with a heel block the thrust enters the top edge of the joist through the nail plates: its half depth as lever too
+  // with a heel block the thrust enters the top edge of the joist through the nailing plates: its half depth as lever too
   // A heel block is nailed and screwed to the joist end over block_inside_mm past the wall: over the wall plate the two
   // act as one deeper section; at the inner end of the block the thrust has gone into the joist at its top edge
   const foot = cold ? fl.foot ?? 0 : 0, Mf = ((g.joist.load?.uls ?? 0) * g.L ** 2) / 8, Me = V * 1000 * (e / 2);
   const df = d + foot, We = foot ? (45 * df * df) / 6 : Wm, khe = Math.min(m.kh_max, Math.max(1, (m.kh_ref / df) ** m.kh_exp));
   const xb = R.HR.ceiling_tie?.block_inside_mm ?? 600, Mb = foot ? Hd * 1000 * (d / 2) + (((g.joist.load?.uls ?? 0) * xb) / 2) * (g.L - xb) : 0;
   const what = cold ? 'the ceiling' : 'the floor';
-  // nail plates per face at the heel and at the butt joints: one, or two (side by side) where one does not carry it
-  const np = Hd <= 2 * NP.nail_plate_tension ? 1 : 2, pl = np === 1 ? 'one each side' : 'two each side';
-  R.heelPlates = np;
+  // the nailing plates at the heel, the heel block, the butt joints and the ridge, as many as the forces need
+  const NP = pairPlates(h, { pitch: R.pitch, foot, d, hr: rafter.depth, inside: xb, H: Hd, V, Vr });
+  R.plates = fl.plates = NP.plates;
   const tie = [
     { check: `joist as tie: tension + bending of ${what}`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Mf / Wm / fm, limit: 1, u: sigT / ft + Mf / Wm / fm, unit: '' },
     foot
       ? { check: `joist and heel block (45 × ${df} together) as tie: tension + bending from the rafter foot over the wall plate`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh), limit: 1, u: (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh), unit: '' }
       : { check: 'joist as tie: tension + bending from the rafter foot over the wall plate', ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Me / Wm / fm, limit: 1, u: sigT / ft + Me / Wm / fm, unit: '' },
     ...(foot ? [{ check: `joist as tie at the inner end of the heel block (${xb} mm in): tension + the thrust at its top edge + the ceiling`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Mb / Wm / fm, limit: 1, u: sigT / ft + Mb / Wm / fm, unit: '' }] : []),
-    ...(foot ? [{ check: 'nail plates heel block – joist (two each face), shear along the joist', ref: 'EN 1995-1-1 8.8, product data', value: Hd, limit: 4 * NP.nail_plate_tension, u: Hd / (4 * NP.nail_plate_tension), unit: 'kN' }] : []),
-    { check: `nail plates at the heel (${pl}), tension`, ref: 'EN 1995-1-1 8.8, product data', value: Hd, limit: 2 * np * NP.nail_plate_tension, u: Hd / (2 * np * NP.nail_plate_tension), unit: 'kN' },
-    { check: 'nail plates at the ridge (one each side), shear under unbalanced snow', ref: 'EN 1991-1-3 5.3.3, product data', value: Vr, limit: 2 * NP.nail_plate_shear, u: Vr / (2 * NP.nail_plate_shear), unit: 'kN' },
+    ...NP.checks,
   ];
   // the rafters over the stairs opening stand on tail joists: their thrust bends the headers sideways (between the
   // trimmers, which run on to the eaves as ties); the headers get as many plies as that needs (2…4)
@@ -191,10 +190,10 @@ export function prepareTie(h, R, fl) {
     if (n > st.nh) st.nh = n;
     tie.push({ check: `stairs opening: headers (${st.nh} × 45 × ${d}) bent sideways by the thrust of ${nT} rafter pairs on the tail joists`, ref: 'EN 1995-1-1 6.1.6', value: u(st.nh), limit: 1, u: u(st.nh), unit: '' });
   }
-  if (g.sup.length > 2) tie.push({ check: `nail plates at the butt joints of the joists (${pl}), tension`, ref: 'EN 1995-1-1 8.8, product data', value: Hd, limit: 2 * np * NP.nail_plate_tension, u: Hd / (2 * np * NP.nail_plate_tension), unit: 'kN' });
+  if (g.sup.length > 2) tie.push(NP.splice);
   const round = round2;
   push(b, cold ? 'Rafters with the ceiling joists as tie' : 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${fl.spacing ?? sp}${sp !== (fl.spacing ?? sp) ? ` (${sp} beside the hatch)` : ''} on the ${cold ? 'ceiling ' : ''}joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
-  push(b, cold ? 'Ceiling joists as tie, rafter foot and ridge' : 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${fl.spacing ?? sp}${foot ? `, heel block 45 × ${foot}` : ''}`, round(tie), 'a deeper joist, a closer spacing or larger nail plates – ask the engineer');
+  push(b, cold ? 'Ceiling joists as tie, rafter foot and ridge' : 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${fl.spacing ?? sp}${foot ? `, heel block 45 × ${foot}` : ''}`, round(tie), 'a deeper joist, a closer spacing or a collar tie – ask the engineer');
   R.tieInfo = { e, rafter, H: Hd, V, N, Vr, spacing: sp, group: g, fl };
   if (h.dormers?.length) prepareDormers(h, R, push);
   if (cold) b.message('info', `Rafters with the ceiling as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the ceiling joists take it as ties, so they must be complete before the roof is loaded, and a joist may never be cut later (not for a hatch or a duct). The structural engineer checks the rafter foot.`, 'roof.tie');
@@ -212,7 +211,7 @@ function push(b, member, section, checks, help) {
   else b.message('error', `Strength: ${member} – ${section} reaches ${Math.round(top.u * 100)} % in ${top.check}; ${help}.`, 'strength.roof');
 }
 
-/** The rafters of the tie roof on the joist ends, the gable rafters on the gable walls, nail plates, anchors. */
+/** The rafters of the tie roof on the joist ends, the gable rafters on the gable walls, nailing plates, anchors. */
 export function tieRafters(h, R, geo) {
   const { b } = h, { s, zU, cm } = geo, A = R.A, info = R.tieInfo, hr = info.rafter.depth, fl = info.fl;
   const STRUCT = { groups: R.rafterGroups ?? ['structural'] }, c0 = s.c0, c1 = s.c1, e = info.e;
@@ -232,11 +231,11 @@ export function tieRafters(h, R, geo) {
       }
       continue;
     }
-    // the heel: a nail plate on each side over the joist end and the rafter foot, a screw from above holds it in place
-    // (a ply of a trimmer pair: two plates on its outer face only, the plies are bolted together)
-    const ch = sd < 0 ? c0 - e / 2 : c1 + e / 2, zh = zU(ch) + 20, tp = trimmerPly(h, a), faces = tp ? [tp.outer] : [0, 1];
-    A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nail plates)' });
-    for (const side of faces) for (const k of tp || R.heelPlates === 2 ? [-1, 1] : [0]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, ch + k * sd * 60, zh + k * 30), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), size: [160, 100, 1.5], label: 'nail plate', note: tp ? `heel of the trimmer pair of dormer ${tp.d.id}: two plates on the outer face` : 'heel: rafter foot – joist end (the joist is the tie)' });
+    // the heel: nailing plates on each side across the bevel of the joist end and the rafter foot, a screw from above
+    // holds it in place (a ply of a trimmer pair: plates on its outer face only, the plies are bolted together)
+    const ch = sd < 0 ? c0 - e / 2 : c1 + e / 2, tip = sd < 0 ? c0 - e : c1 + e, tp = trimmerPly(h, a), faces = tp ? [tp.outer] : [0, 1], hp = tp ? tp.d.calc.heel : R.plates.heel;
+    A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nailing plates)' });
+    for (const side of faces) for (const { p: [x, z] } of hp.at) placePlate(b, { pos: A.p(a + side * 45, tip - sd * x, zU(tip) + z), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, sd * R.tan * R.ca, R.ca), nails: share(hp.nails, faces.length * hp.n, side), note: tp ? `heel of the trimmer pair of dormer ${tp.d.id}: ${hp.n} plates on the outer face, across the joint` : `heel: rafter foot – joist end (the joist is the tie): ${hp.n} on each face, across the joint` });
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });
     ridgeJoint(h, R, geo, a, sd, hr);
   }
@@ -247,11 +246,11 @@ export function tieRafters(h, R, geo) {
   b.infoLine(`Rafters, roof strip ${s.id + 1}`, `45 × ${hr} C24 c/c ${info.fl.spacing ?? info.spacing} with the ${R.coldTie ? 'ceiling' : 'floor'} joists as ties (sparrtak), ${xs.length} pairs + gable rafters; thrust ${info.H.toFixed(1)} kN per pair (design)`);
 }
 
-/** The ridge joint of a rafter pair: a screw through the rafters, a nail plate on each outer face (one per pair side). */
+/** The ridge joint of a rafter pair: a screw through the rafters, a nailing plate on each outer face (one per pair side). */
 function ridgeJoint(h, R, geo, a, sd, hr) {
   const { b } = h, A = R.A, { zU, cm } = geo, tp = trimmerPly(h, a);
-  if (sd < 0) A.screw([a + 22.5, cm - 80, zU(cm - 80) + hr / R.ca / 2], [0, 1, 0], { through: 80, receive: 150, penetration: 60, type: 'structural_screw_8', label: 'rafter – rafter at the ridge (with the nail plates)' });
-  if (sd > 0) for (const side of tp ? [tp.outer] : [0, 1]) b.hardware({ id: 'nail_plate', pos: A.p(a + side * 45, cm, zU(cm) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nail plate', note: 'ridge joint of the rafter pair' });
+  if (sd < 0) A.screw([a + 22.5, cm - 80, zU(cm - 80) + hr / R.ca / 2], [0, 1, 0], { through: 80, receive: 150, penetration: 60, type: 'structural_screw_8', label: 'rafter – rafter at the ridge (with the nailing plates)' });
+  if (sd > 0) for (const side of tp ? [tp.outer] : [0, 1]) placePlate(b, { pos: A.p(a + side * 45, cm, zU(cm) + R.plates.ridge.dz), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, 1, 0), nails: tp ? tp.d.calc.ridge.nails : share(R.plates.ridge.nails, 2, side), note: 'ridge joint of the rafter pair, level across the plumb joint' });
 }
 
 /**

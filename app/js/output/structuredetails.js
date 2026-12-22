@@ -32,24 +32,27 @@ function header(model, t) {
   const { w, o } = pick, H = o.header, A = L.wallAxes[w], F = frameAlong(A), base = A.o[2], o0 = dot(A.o, F.r);
   const mine = model.parts.filter((d) => d.role === ROLE.header && d.element.startsWith(`wall/${w}/`)).filter((d) => { const [a, b] = along(d, A); return a < o.u0 + 100 && b > o.u1 - 100; });
   if (!mine.length) return null;
-  const ds = mine.flatMap((d) => [...d.bottom, ...d.top].map((p) => dot(p, F.n))), c = (Math.min(...ds) + Math.max(...ds)) / 2 + 1;
+  // the cut in the innermost plank
+  const at = (d) => { const q = [...d.bottom, ...d.top].map((p) => dot(p, A.v)); return (Math.min(...q) + Math.max(...q)) / 2; }, ply = [...mine].sort((a, b) => at(b) - at(a))[0];
+  const ds = [...ply.bottom, ...ply.top].map((q) => dot(q, F.n)), c = (Math.min(...ds) + Math.max(...ds)) / 2 + 1, zo = base + o.z1;
   const hb = boxOf(mine[0], F), top = base + (L.storeys.find((s) => s.walls.includes(w))?.H ?? 2500), js = H.jacks ?? 1, x0 = o0 + o.u0, x1 = o0 + o.u1, W = x1 - x0;
   const lands = model.parts.concat(model.shapes).filter((d) => LANDS.includes(d.role)).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[2] - q[0] < 200 && q[1] > top - 5 && q[1] < top + 5 && q[0] > x0 - 150 && q[2] < x1 + 150);
-  const kg = lands[0], s = W > 3400 ? 0.16 : 0.2, box = [x0 - 420, hb[1] - 420, x1 + 420, top + 260], mid = (x0 + x1) / 2;
-  const cripple = model.parts.filter((d) => d.role === ROLE.crippleStud && d.element.startsWith(`wall/${w}/`)).map((d) => boxOf(d, F)).filter((q) => q[0] > x0 && q[2] < x1).sort((a, b) => Math.abs(a[0] - mid + 200) - Math.abs(b[0] - mid + 200))[0];
-  const solid = H.kind === 'solid', R = H.result;
+  const kg = lands[0], s = W > 3400 ? 0.16 : 0.2, box = [x0 - 420, zo - 420, x1 + 420, top + 260], mid = (x0 + x1) / 2;
+  const cripple = model.parts.filter((d) => d.role === ROLE.crippleStud && d.element.startsWith(`wall/${w}/`)).map((d) => boxOf(d, F)).filter((q) => q[0] > x0 && q[2] < x1 && q[1] > zo - 5).sort((a, b) => Math.abs(a[0] - mid + 200) - Math.abs(b[0] - mid + 200))[0];
+  const solid = H.kind === 'solid', R = H.result, head = hb[1] - zo > 20 ? model.parts.filter((d) => d.role === ROLE.head && d.element.startsWith(`wall/${w}/`)).map((d) => boxOf(d, F)).find((q) => q[0] > x0 - 100 && q[2] < x1 + 100 && Math.abs(q[1] - zo) < 5) : null;
   return { structure: true, s, scales: [s === 0.2 ? 20 : 25], title: `${tv('Header over opening {id} ({w} mm), seen from outside', { id: o.id, w: Math.round(W) })}`, F, c, box, hide: (d) => SHEETS.has(d.role) || d.layer === 'insulation',
-    fix: fixNear(F, c, 130, /header|king stud|jack stud|cripple/),
+    fix: fixNear(F, c, 130, /header|king stud|jack stud|cripple|head/),
     marks: (g) => [
-      dim(g, [x0, hb[1] - 130], [x1, hb[1] - 130], `${Math.round(W)}`), dim(g, [hb[0], hb[1] - 230], [hb[2], hb[1] - 230], tv('header {l}', { l: Math.round(hb[2] - hb[0]) })), dim(g, [hb[0], hb[1] - 60], [x0, hb[1] - 60], `${Math.round(x0 - hb[0])}`),
-      dim(g, [x1 - 60, hb[1]], [x1 - 60, hb[3]], `${Math.round(hb[3] - hb[1])}`), dim(g, [x0 + 70, top - 45], [x0 + 70, hb[3]]),
+      dim(g, [x0, zo - 130], [x1, zo - 130], `${Math.round(W)}`), dim(g, [hb[0], zo - 230], [hb[2], zo - 230], tv('header {l}', { l: Math.round(hb[2] - hb[0]) })), dim(g, [hb[0], zo - 60], [x0, zo - 60], `${Math.round(x0 - hb[0])}`),
+      dim(g, [x1 - 60, hb[1]], [x1 - 60, hb[3]], `${Math.round(hb[3] - hb[1])}`), hb[1] - zo > 60 ? dim(g, [x0 + 70, zo], [x0 + 70, hb[1]]) : '',
       ...lands.map((q) => `<path d="M ${g.P([(q[0] + q[2]) / 2, top + 215])} L ${g.P([(q[0] + q[2]) / 2, top + 100])}" stroke="${RED}" stroke-width="1.4"/><path d="M ${g.P([(q[0] + q[2]) / 2, top + 90])} l -3.5 -7 l 7 0 z" fill="${RED}"/>`),
     ].join(''),
     notes: [
-      { at: [mid + W * 0.16, (hb[1] + hb[3]) / 2], to: [mid + W * 0.16, hb[1] - 330], text: `${solid ? tv('header {n} × {s} {c} on edge, the plies screwed together, its inside flush with the studs', { n: H.plies ?? 2, s: sec(H.section), c: H.cls }) : tv('header of glulam {s} {c}', { s: sec(H.section), c: H.cls })}${tv(' – {u} % of its capacity ({ref}, planning basis)', { u: pct(R.utilisation), ref: R.checks?.find((x) => x.u === R.utilisation)?.ref ?? 'EN 1995-1-1' })}` },
-      { at: [x0 - 22, hb[1] - 180], to: [x0 - 250, hb[1] - 300], text: tv('jack studs: {n} on each side, from the bottom plate to the underside of the header – they carry it (bearing {l} mm)', { n: js, l: js * 45 }) },
-      { at: [hb[0] - 22, hb[3] + 40], to: [x0 - 320, top - 160], text: t('king stud, one piece from plate to plate, screwed to the jack stud and into the end of the header') },
-      ...(cripple && cripple[3] - cripple[1] > 30 ? [{ at: [(cripple[0] + cripple[2]) / 2, (cripple[1] + cripple[3]) / 2], to: [mid - W * 0.2, hb[1] - 330], text: t('cripple studs between the header and the top plate, also under a truss, joist or rafter that the plate alone does not carry') }] : []),
+      { at: [mid + W * 0.16, (hb[1] + hb[3]) / 2], to: [mid + W * 0.16, zo - 330], text: `${H.sandwich ? tv('header {n} × {s} {c} on edge as a sandwich, tight under the top plate: a plank flush with the outside, {w} mm mineral wool, {i} flush with the inside', { n: H.plies ?? 2, s: sec(H.section), c: H.cls, w: H.sandwich.core, i: (H.plies ?? 2) - 1 }) : solid ? tv('header {n} × {s} {c} on edge, the plies screwed together, its inside flush with the studs', { n: H.plies ?? 2, s: sec(H.section), c: H.cls }) : tv('header of glulam {s} {c}', { s: sec(H.section), c: H.cls })}${tv(' – {u} % of its capacity ({ref}, planning basis)', { u: pct(R.utilisation), ref: R.checks?.find((x) => x.u === R.utilisation)?.ref ?? 'EN 1995-1-1' })}` },
+      { at: [x0 - 22, zo - 180], to: [x0 - 250, zo - 300], text: tv('jack studs: {n} on each side, from the bottom plate to the underside of the header – they carry it (bearing {l} mm)', { n: js, l: js * 45 }) },
+      { at: [hb[0] - 22, zo - 20], to: [x0 - 320, zo + 60], text: t('king stud, one piece from plate to plate, screwed to the jack stud and into the end of the header') },
+      ...(cripple && cripple[3] - cripple[1] > 30 ? [{ at: [(cripple[0] + cripple[2]) / 2, (cripple[1] + cripple[3]) / 2], to: [mid - W * 0.2, zo - 330], text: t('short studs c/c 600 between the head and the header: they hold the sheets and carry no load') }] : []),
+      ...(head ? [{ at: [x0 + W * 0.12, (head[1] + head[3]) / 2], to: [x0 + W * 0.12, zo - 330], text: t('head on the flat between the jack studs: closes the opening and takes the frame, it carries no load') }] : []),
       ...(kg ? [{ at: [(kg[0] + kg[2]) / 2, Math.min(kg[1] + 60, top + 60)], to: [kg[2] + 170, top + 190], text: tv('what lands on the header (red arrows); together with the wall above {G} + {Q} kN (G + Q, characteristic)', { G: (H.sums?.G ?? 0).toFixed(1), Q: (H.sums?.Q ?? 0).toFixed(1) }) }] : []),
       { at: [x1 + 200, top - 22], to: [x1 + 330, top - 180], text: t('top plate, unbroken over the opening; a joint only over a stud') },
     ] };
@@ -68,7 +71,7 @@ function landing(model, t) {
       const S = model.strength.find((x) => x.member === `Studs, wall ${w}` && x.section.includes(`under a ${what}`)), kN = /\(([\d.]+) \+ ([\d.]+) kN/.exec(S?.section ?? '');
       const anchor = model.shapes.find((x) => x.hardware && hardNear(F, c, 130, /anchor/)(x) && Math.abs(boxOf(x, F)[0] - m) < 60);
       return { structure: true, s: 0.4, scales: [10], title: t('Truss or joist between the studs: a stud under it'), F, c, box: [m - 420, top - 480, m + 420, top + 230], hide: (x) => SHEETS.has(x.role) || x.layer === 'insulation',
-        hard: hardNear(F, c, 130, /anchor|nail plate/), fix: fixNear(F, c, 130, /stud|joist – top plate/),
+        hard: hardNear(F, c, 130, /anchor|nailing plate/), fix: fixNear(F, c, 130, /stud|joist – top plate/),
         marks: (g) => `<path d="M ${g.P([m, top + 215])} L ${g.P([m, top + 120])}" stroke="${RED}" stroke-width="2"/><path d="M ${g.P([m, top + 108])} l -4.5 -9 l 9 0 z" fill="${RED}"/>`,
         notes: [
           { at: [m, top + 70], to: [m + 210, top + 170], text: kN ? tv('the {what} brings {G} + {Q} kN (G + Q, characteristic) to one spot', { what: t(what), G: kN[1], Q: kN[2] }) : tv('the {what} brings its whole load to one spot', { what: t(what) }) },
@@ -175,12 +178,12 @@ function rafterSeat(model, t) {
   const c = x.m + 1, q = x.q, z = q[1], c0 = q[0], R = model.strength.find((y) => y.member.startsWith('Rafters, roof strip')), sp = L.roofFrame?.[0]?.spacing ?? 600;
   const F = F0, zr = (v) => E.H + E.lift + (v - E.c0) * E.tan;
   return { structure: true, s: 0.4, scales: [10], title: t('Rafter on the wall: the bevelled seat'), F, c, box: [c0 - 330, z - 330, c0 + 620, zr(c0 + 420) + E.hT / E.ca + 60], hide: (d) => d.layer === 'insulation' || [ROLE.roofLadder, ROLE.snowGuard, ROLE.windDeflector, ROLE.plasterboard, ROLE.vapourBarrier, ROLE.gutter, ROLE.downpipe].includes(d.role),
-    hard: hardNear(F, c, 60, /rafter anchor|nail plate/), fix: fixNear(F, c, 40, /rafter – seat|rafter seat/),
+    hard: hardNear(F, c, 60, /rafter anchor|nailing plate/), fix: fixNear(F, c, 40, /rafter – seat|rafter seat/),
     marks: (g) => `${dim(g, [q[0], z - 75], [q[2], z - 75])}${dim(g, [q[0] - 25, z], [q[0] - 25, zr(q[0])], `${Math.round(zr(q[0]) - z)}`)}${dim(g, [q[2] + 25, z], [q[2] + 25, zr(q[2])], `${Math.round(zr(q[2]) - z)}`)}`,
     notes: [
       { at: [(q[0] + q[2]) / 2, z + (zr(q[0]) - z) / 2 + 10], to: [c0 + 420, z + 40], text: tv('seat {s}, the top bevelled along the rafter: the whole load of the rafter goes through it into the plate; toe screws hold it', { s: sec(x.d.section) }) },
       { at: [c0 + 330, zr(c0 + 330) + E.hT / E.ca / 2], to: [c0 + 470, zr(c0 + 330) - 130], text: `${tv('rafter {s} c/c {c}, not notched', { s: sec(L.roofFrame?.[0]?.rafter ?? ''), c: sp })}${reaches(R, tv)}` },
-      { at: [q[2] - 60, zr(q[2] - 60) + E.hT / E.ca * 0.8], to: [c0 - 40, zr(c0) + E.hT / E.ca + 170], text: t('against the uplift of the wind: a screw from above through the rafter into the seat, the rafter anchor from the plate over the seat, and nail plates from the seat to the rafter where the anchor does not reach it') },
+      { at: [q[2] - 60, zr(q[2] - 60) + E.hT / E.ca * 0.8], to: [c0 - 40, zr(c0) + E.hT / E.ca + 170], text: t('against the uplift of the wind: a screw from above through the rafter into the seat, the rafter anchor from the plate over the seat, and nailing plates from the seat to the rafter where the anchor does not reach it') },
       { at: [c0 + 40, z - 22], to: [c0 - 200, z - 170], text: t('top plate; the underside of the rafter clears the cladding, so without the seat there is a gap under it') },
     ] };
 }

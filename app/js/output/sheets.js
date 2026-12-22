@@ -8,6 +8,7 @@ import { slabPlan } from './slabplan.js';
 import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
 import { projectRules } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
+import { nailingDrawing } from './nailing.js';
 import { trussDrawing } from './trussdrawing.js';
 import { stairSide, stairSection } from './stairdrawing.js';
 import { detailDrawings } from './details.js';
@@ -119,6 +120,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
     add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
+    if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Nailing plates of the rafter pair', [[nailingDrawing(M, t), [5, 10, 20], full[0]]]);
     for (const T of M.layout?.trusses ?? []) add(nextK(), 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
     for (const D of dormersOf(M)) add(nextK(), 'Dormer (takkupa)', [
       [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],

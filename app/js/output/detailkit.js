@@ -31,7 +31,7 @@ export const dot = (p, v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
 
 /**
  * Crop of the model (geometry cut to the box) in a view frame F at depth c, to box [x0, z0, x1, z1]; marks (extra lines) and numbered notes.
- * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, under?: (g: any) => string,
+ * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, beyondFill?: string, under?: (g: any) => string,
  *   hide?: (d: any) => boolean, hard?: (d: any) => boolean, fix?: (f: any) => boolean, marks?: (g: any) => string, notes: { at: number[], to: number[], text: string }[] }} D
  */
 export function crop(model, D, s) {
@@ -41,12 +41,14 @@ export function crop(model, D, s) {
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="detail" data-s="${s}" font-family="sans-serif" font-size="10">`];
   out.push(`<text x="12" y="18" font-size="13" font-weight="bold">${esc(D.title)}</text>`);
+  // the usual sign for mineral wool: a wavy line
+  out.push('<defs><pattern id="wool" width="16" height="22" patternUnits="userSpaceOnUse"><path d="M 0 5 C 5 5 5 16 8 16 C 11 16 11 5 16 5" fill="none" stroke="#b08d2e" stroke-width="0.6"/></pattern></defs>');
   if (D.under) out.push(D.under({ X, Z, P, box: D.box }));
   const things = [...model.parts, ...model.shapes].filter((d) => !d.hardware && !D.hide?.(d));
   // the insulation first, the timber and the sheets over it
   const cuts = things.map((d) => ({ d, poly: cut(d, D.F, D.c) })).filter((q) => q.poly.length);
   for (const q of cuts.filter((x) => WOOL(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
-  if (D.beyond) for (const d of things.filter(D.beyond)) { const q = project(d, D.F); out.push(`<polygon points="${inBox(q.poly, D.box).map(P).join(' ')}" fill="#fff" fill-opacity="0.35" stroke="#777" stroke-width="0.6" stroke-dasharray="5 3"/>`); }
+  if (D.beyond) for (const d of things.filter(D.beyond)) { const q = project(d, D.F); out.push(`<polygon points="${inBox(q.poly, D.box).map(P).join(' ')}" fill="${D.beyondFill ?? '#fff'}" fill-opacity="${D.beyondFill ? 0.9 : 0.35}" stroke="#777" stroke-width="0.6" stroke-dasharray="5 3"/>`); }
   for (const q of cuts.filter((x) => !WOOL(x.d))) out.push(poly({ d: q.d, poly: inBox(q.poly, D.box) }, P, model));
   // the hardware and the fasteners near the cut, projected
   if (D.hard) for (const d of model.shapes.filter((x) => x.hardware && D.hard?.(x))) out.push(plate(project(d, D.F).poly.length ? project(d, D.F).poly : edgeOf(d, D.F), D.box, P));
@@ -79,7 +81,8 @@ export function dim(g, a, b, text = `${Math.round(Math.hypot(b[0] - a[0], b[1] -
 function poly({ d, poly: p }, P, model) {
   const ins = d.layer === 'insulation', w = ins && WOOL(d);
   if (p.length < 3) return '';
-  return `<polygon points="${p.map(P).join(' ')}" fill="${colourOf(model, d)}" fill-opacity="${w ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.4 : 0.8}"/>`;
+  const pts = p.map(P).join(' ');
+  return `<polygon points="${pts}" fill="${colourOf(model, d)}" fill-opacity="${w ? 0.55 : 1}" stroke="#222" stroke-width="${ins ? 0.4 : 0.8}"/>${w ? `<polygon points="${pts}" fill="url(#wool)"/>` : ''}`;
 }
 
 function wrap(text, n) {

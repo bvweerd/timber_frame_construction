@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { ROOT, rules, project } from './lib.mjs';
 import { toFloor } from '../app/js/import/electrical.js';
+import { pointInPoly } from '../app/js/import/geom2d.js';
 
 /** A floor plan as a 24-bit BMP (white paper, black walls with gaps for the openings): the image to import. */
 function planBmp(floor, s = 50) {
@@ -37,13 +38,19 @@ function planBmp(floor, s = 50) {
 async function planPng(page, floor, s = 50) {
   const xs = floor.walls.flatMap((w) => [w.a.x, w.b.x]), ys = floor.walls.flatMap((w) => [w.a.y, w.b.y]);
   const x0 = Math.min(...xs) - 1.5, y0 = Math.min(...ys) - 1.5;
-  const mid = (r, k) => r.poly.reduce((a, q) => a + q[k], 0) / r.poly.length;
-  const names = floor.rooms.map((r) => ({ text: r.name, x: (mid(r, 'x') - x0) * s, y: (mid(r, 'y') - y0) * s }));
+  // as on a real plan: the name where the room is widest, clear of the walls, on two lines where it does not fit on one
+  const names = floor.rooms.map((r) => {
+    const q = r.poly, X = q.map((p) => p.x), Y = q.map((p) => p.y);
+    const clear = (p) => Math.min(...q.map((a, i) => { const b = q[(i + 1) % q.length], dx = b.x - a.x, dy = b.y - a.y, f = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - f * dx, p.y - a.y - f * dy); }));
+    let best = { x: 0, y: 0, d: -1 };
+    for (let x = Math.min(...X) + 0.1; x < Math.max(...X); x += 0.1) for (let y = Math.min(...Y) + 0.1; y < Math.max(...Y); y += 0.1) if (pointInPoly({ x, y }, q)) { const d = clear({ x, y }); if (d > best.d + 1e-6) best = { x, y, d }; }
+    return { text: r.name, x: (best.x - x0) * s, y: (best.y - y0) * s, w: 2 * best.d * s - 8 };
+  });
   const png = await page.evaluate(async ({ b64, names }) => {
     const img = new Image(); img.src = `data:image/bmp;base64,${b64}`; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
     const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.fillStyle = '#000'; g.textAlign = 'center';
-    for (const n of names) { g.font = '17px sans-serif'; g.fillText(n.text, n.x, n.y); g.font = '13px sans-serif'; g.fillText('12,5 m²', n.x, n.y + 20); }
+    for (const n of names) { g.font = '17px sans-serif'; const lines = ['']; for (const w of n.text.split(' ')) { const l = lines.at(-1); if (l && g.measureText(`${l} ${w}`).width > n.w) lines.push(w); else lines[lines.length - 1] = l ? `${l} ${w}` : w; } lines.forEach((l, i) => g.fillText(l, n.x, n.y + i * 20)); g.font = '13px sans-serif'; g.fillText('12,5 m²', n.x, n.y + lines.length * 20); }
     return c.toDataURL('image/png').split(',')[1];
   }, { b64: planBmp(floor, s).toString('base64'), names });
   return Buffer.from(png, 'base64');
@@ -139,8 +146,8 @@ try {
   await page.click('[data-frame="noggin"]'); await settle(300);
   const n1 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
   const pinRows = await page.$$eval('table.pins tbody tr', (rows) => rows.map((r) => r.textContent));
-  // the moved stud stood under a truss: a new stud goes there (landings.js), so the count stays
-  if (n1 !== n0 || pinRows.length !== 3 || !pinRows.every((r) => r.includes('applied'))) errors.push(`framing mode: studs ${n0} → ${n1}, pins ${JSON.stringify(pinRows)}`);
+  // one stud less; where the moved one stood under a truss a new one goes there (landings.js)
+  if (![n0 - 1, n0].includes(n1) || pinRows.length !== 3 || !pinRows.every((r) => r.includes('applied'))) errors.push(`framing mode: studs ${n0} → ${n1}, pins ${JSON.stringify(pinRows)}`);
   if (!(await page.$('svg.wall-drawing[data-wall="south"] rect[data-role="noggin"]'))) errors.push('framing mode: no noggin drawn');
   await page.screenshot({ path: path.join(out, 'app-house-walls.png'), fullPage: true });
   const pinned = await page.textContent('#status');
@@ -192,7 +199,7 @@ try {
     await page.click('.tabs button[data-tab="plan"]');
     const planHtml = await page.innerHTML('#tab-plan');
     const named = floor.rooms.filter((r) => planHtml.includes(`>${r.name}<`)).map((r) => r.name);
-    if (named.length < floor.rooms.length - 1) errors.push(`OCR of room names: ${named.length} of ${floor.rooms.length} rooms named (${named.join(', ')})`);
+    if (named.length < floor.rooms.length) errors.push(`OCR of room names: ${named.length} of ${floor.rooms.length} rooms named (${named.join(', ')})`);
     await page.screenshot({ path: path.join(out, 'app-import-ocr.png'), fullPage: true });
     console.log(`ui: OCR named ${named.length} of ${floor.rooms.length} rooms: ${named.join(', ')}`);
     await page.click('.tabs button[data-tab="checks"]');

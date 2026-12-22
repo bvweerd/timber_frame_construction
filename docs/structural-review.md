@@ -25,7 +25,7 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 
 | No | Sev. | Finding | Done |
 |---|---|---|---|
-| R1 | A | Trusses c/c 1200 and joists c/c 400–571 land between the studs c/c 600 on **one** 45 mm top plate; the calculation spread them as a line load. Plate up to 242 % (two storeys, eaves), 194 % (interior wall under the floor) | `landings.js`: every member is a point load. A stud, or over an opening a cripple stud, stands under it where the plate does not carry it (deflection limit L/150, practice). Taking one out with a pin gives a warning (`pin.landing`) |
+| R1 | A | Trusses c/c 1200 and joists c/c 400–571 land between the studs c/c 600 on **one** 45 mm top plate; the calculation spread them as a line load. Plate up to 242 % (two storeys, eaves), 194 % (interior wall under the floor) | `landings.js`: every member is a point load. A stud stands under it where the plate does not carry it, over an opening the header itself tight under the plate (deflection limit L/150, practice). Taking one out with a pin gives a warning (`pin.landing`) |
 | R2 | A | Studs were checked with an average load of 600 mm, not with the reaction of the truss on them (30 % became 59 %) | `stability.js studs()` |
 | R3 | A | Headers: point loads of trusses and joists over the opening were smeared out | `openings.js`; `beam()` superposes point loads exactly |
 | R4 | B | King and jack studs beside an opening were never checked (header reaction and the wind of half the opening) | `sideStuds()`; more jack studs until they pass |
@@ -46,7 +46,7 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 from `truss_spacing_close`, and always on a load-bearing interior wall |
 | R20 | B | `wall_double_parallel` has no board on its load-bearing frame: it does not brace the house (125–141 %) | an error that names OSB; no longer hidden by R13 |
 | R21 | C | The annex failed its racking by R13/R14 | its west window 1400 instead of 1600, out of the middle |
-| R22 | A | Rafters on seats: the screw from above ended at the top plate and the rafter anchor (170) reached the rafter only about 33 mm: next to nothing against wind uplift | the screw goes into the seat; nail plates tie the rafter to the seat where the anchor reaches less than 60 mm up it (practice; the engineer checks the capacity) |
+| R22 | A | Rafters on seats: the screw from above ended at the top plate and the rafter anchor (170) reached the rafter only about 33 mm: next to nothing against wind uplift | the screw goes into the seat; nailing plates tie the rafter to the seat where the anchor reaches less than 60 mm up it (practice; the engineer checks the capacity) |
 | R23 | B | A point load near one support was left out of the shear at **both** supports: a header with one truss near its end showed 0 % | per support (EN 1995-1-1 6.1.7 (3)) |
 | R24 | B | Rafter pairs on the floor joists: no wind barrier or cladding over the floor zone at the eaves | `eavescladding.js`: up to the rafters |
 | R25 | B | Crawl space: rim joist and sill stood outside the cladding and the wind barrier | both run down over the sill, 20 mm past it |

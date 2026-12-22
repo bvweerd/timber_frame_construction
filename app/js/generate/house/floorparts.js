@@ -8,6 +8,7 @@ import { buildStairs } from './stairs.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { around, aroundA, ends, eavesMembers, positions, dormerAt, FLOOR } from './floorgeom.js';
+import { HOLD, placePlate, share } from './nailplates.js';
 
 
 /** Build the intermediate floor: rim joists, joists, the stairs opening, boards, sound insulation, the ceiling below. */
@@ -89,7 +90,7 @@ function rims(h, fl) {
   }
 }
 
-/** Joists of one band: a piece per span, butt joint over a carrying wall with a nail plate each side. */
+/** Joists of one band: a piece per span, butt joint over a carrying wall with a nailing plate each side. */
 export function joists(h, fl, g) {
   const { b } = h, { F } = fl, zU = fl.z0, hj = fl.depth, st = fl.stairs?.g === g ? fl.stairs : null, n = g.sup.length - 1;
   const maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;
@@ -103,7 +104,7 @@ export function joists(h, fl, g) {
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
     for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: k === 0 && x === c0 && !d0, last: k === n - 1 && y === c1 && !d1, name: 'Floor joist', role: ROLE.joist, element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
-    if (k > 0) for (const side of [0, 1]) b.hardware({ id: 'nail_plate', pos: F.xy(a + side * 45, g.sup[k], zU + hj / 2), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
+    if (k > 0) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
   }
   if (fl.tie) eavesBlocking(h, fl, g);
   for (const d of fl.tie ? fl.dormers ?? [] : []) if (d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);
@@ -111,7 +112,7 @@ export function joists(h, fl, g) {
 
 /**
  * Under a dormer: the floor header in the facade between the trimmer joists, 2 × 45 on the top plate of the wall
- * below; the joists under the dormer end on it in joist hangers, a nail plate over and under each joint (the joist
+ * below; the joists under the dormer end on it in joist hangers, a nailing plate over and under each joint (the joist
  * pulls on it: the rafter on its other end pushes it out), into the trimmer joists in hangers (dormer.js checks it).
  */
 function floorHeader(h, fl, g, d) {
@@ -126,7 +127,7 @@ function floorHeader(h, fl, g, d) {
   for (const a of [a0, a1]) b.hardware({ id: 'joist_hanger', pos: F.xy(a, cOf(45), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [110, hj - 20, 2], label: 'joist hanger', note: 'floor header in the trimmer joist' });
   for (const a of positions(fl, g).filter((x) => dormerAt(fl, g, x, side) === d)) {
     b.hardware({ id: 'joist_hanger', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], label: 'joist hanger', note: 'joist under the dormer in the floor header' });
-    for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) b.hardware({ id: 'nail_plate', pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), size: [160, 100, 1.5], label: 'nail plate', note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
+    for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) placePlate(b, { pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: d.calc?.end.nails ?? HOLD, note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
     b.screw({ pos: F.xy(a + 22.5, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 90, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'floor header – joist (through the header)' });
   }
 }
@@ -161,7 +162,7 @@ function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, s
   const heel = [fl.tie && first && c0 < g.c0 - 1, fl.tie && last && c1 > g.c1 + 1];
   for (let i = 0; i < n; i++) {
     const l2 = F.xy(a + 45 * i, c0, zU), h2 = F.xy(a + 45 * (i + 1), c1, zJ);
-    const note = [n > 1 ? `${n} × 45 screwed together every 300` : '', heel.some(Boolean) ? 'end past the wall cut along the rafter foot (heel), a nail plate each side' : ''].filter(Boolean).join('; ') || undefined;
+    const note = [n > 1 ? `${n} × 45 screwed together every 300` : '', heel.some(Boolean) ? 'end past the wall cut along the rafter foot (heel), a nailing plate each side' : ''].filter(Boolean).join('; ') || undefined;
     if (heel.some(Boolean)) b.part({ name, role, section: section ?? `45x${hj}`, poly: [[c0, zU], [c1, zU], [heel[1] ? g.c1 : c1, zJ], [heel[0] ? g.c0 : c0, zJ]].map(([c, z]) => F.xy(a + 45 * i, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
     else b.box({ name, role, section: section ?? `45x${hj}`, min: l2.map((x, j) => Math.min(x, h2[j])), max: l2.map((x, j) => Math.max(x, h2[j])), groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
     if (i > 0) for (let c = (heel[0] ? g.c0 : c0) + 150; c < (heel[1] ? g.c1 : c1) - 100; c += 300) b.screw({ pos: F.xy(a + 45 * (i + 1), c, zU + hj / 2), dir: F.xy(-1, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: `${name.toLowerCase()} – ${n} × 45 together` });

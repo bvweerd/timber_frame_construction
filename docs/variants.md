@@ -29,7 +29,7 @@ the message that a structural engineer checks them.
 | Two storeys | factory trusses, limträ stair stringers | `site_truss`; the stringers stay limträ |
 | Storey and a half (with purlins) | limträ ridge beam, posts, stringers (and purlins) | rafters with the floor as tie (its own template) |
 | Storey and a half, rafters on the floor | limträ stair stringers | – |
-| Bungalow, Torsby | nothing: rafter pairs, sawn C24, nail plates and bolts | `site_truss` as the option |
+| Bungalow, Torsby | nothing: rafter pairs, sawn C24, nailing plates and bolts | `site_truss` as the option |
 
 Cut stringers of sawn timber (`stairs: cut`) only make a straight stair, which does not fit the openings of the
 templates (headroom, room in front of the bottom step). Headers are made on site in every template at its default site.
@@ -78,7 +78,7 @@ be rafters on a ridge beam or with the floor as tie.
   EN 1995-1-1 (bending, shear, bearing, deflection, vibration of 7.3.3) within a stock length; else an error that asks
   for a load-bearing wall.
 - Interior walls that carry the floor become load-bearing (an info message names them) and take the load from above.
-- Rim joists on the exterior walls; joists butt over interior walls with nail plates.
+- Rim joists on the exterior walls; joists butt over interior walls with nailing plates.
 - **Stairs opening**: width ≥ 900 (practice), 2000 mm headroom (BFS 2024:9 2 kap. 25 §). Trimmers and headers (*växlar*)
   by calculation, tail joists in hangers, a railing round the free edges.
 - A post of the ridge beam goes down through the floor on squash blocks to a wall below and to the foundation; without
@@ -112,13 +112,17 @@ Roof structure `rafter_tie` (`tieroof.js`), template *House, 1½ with rafters on
 a 1½ house, as strong as a truss because the triangle is closed: the rafter foot stands on the end of a floor joist,
 which takes the thrust. No ridge beam, no posts, no pads.
 
-- **Geometry.** The joists run past the eaves walls and are cut along the underside of the rafter; a nail plate on each
-  face at the heel and the ridge, blocking between the joists instead of a rim joist, a truss anchor at each end.
+- **Geometry.** The joists run past the eaves walls and are cut along the underside of the rafter; nailing plates on both
+  faces at the heel and the ridge, blocking between the joists instead of a rim joist, a truss anchor at each end.
 - **Upper storey** (`tieStorey`). The eaves walls move in to where the ceiling reaches the knee height: partitions, no
   windows in them (use a dormer). Interior walls across the ridge end on them; the gable walls run up to the rafters.
 - **Calculation.** A three-hinged frame: thrust H = (W1 + W2) D / 8r. The rafter as a strut with bending (EN 1995-1-1
-  6.3.2), the joist in tension with bending (6.2.3), the plates also under snow on one side (EN 1991-1-3 5.3.3; plate
-  values indicative, `verify`). At the stairs opening the headers are checked sideways and the trimmers tie the eaves.
+  6.3.2), the joist in tension with bending (6.2.3), the plates also under snow on one side (EN 1991-1-3 5.3.3). At the stairs opening the headers are checked sideways and the trimmers tie the eaves.
+- **Nailing plates** (*hålplåt* 100 × 300 × 2 with anchor nails, *ankarspik* 4.0 × 40; not the toothed *spikplåt* that
+  only a truss factory can press in; `structure/nailplate.js`, `generate/house/nailplates.js`): a nail in every second
+  hole with enough wood around it, the two faces staggered; 1.66 kN per nail (EN 1995-1-1 (8.10), characteristic, C24),
+  the group with n_ef and its eccentricity. The heel takes N = H cos + V sin along the bevel, not only the thrust. The
+  number of plates follows from the force; every nail pattern is on its own sheet (`output/nailing.js`).
 - **Collar ties** (*hanbjälkar*, `roof.collar`, `collar.js`): a board beside each pair, bolted (M12, by calculation),
   with a flat ceiling under it (`roof.collarCeiling`, default 2400, practice). The pair becomes a plane frame
   (`structure/frame.js`). It relieves the rafters but increases the thrust; the rafter stays 45 × 220 for its
@@ -188,8 +192,11 @@ element of its own in the energy balance. The templates keep the ordinary heel: 
 over their permitted ridge height and the racking of the larger houses over 100 %.
 
 **Details** (`output/details.js`, D-02 and D-03, 1:10): eaves, wall foot, gable and window, each a crop of the generated
-model with the membranes and flashings drawn on it. **Construction details** (`output/structuredetails.js`, the sheets
-after them): headers, seats, posts, piers and hold-downs, see [structural-review.md](structural-review.md#construction-drawings).
+model with the membranes and flashings drawn on it. The window follows *Fönster & Dörrar Montage Underhåll* and Nordiska
+Fönster: outer joint open and drained, strip insulation, sealant inside; the head flashing over the casing and behind
+the wind barrier, the cladding ending above it.
+**Construction details** (`output/structuredetails.js`, the sheets after them): headers, seats, posts, piers and hold-downs, see
+[structural-review.md](structural-review.md#construction-drawings).
 
 ## Purlins (åsar)
 
@@ -254,6 +261,17 @@ anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-an
 
 `auto` tries plies of 45 screwed together (2, 3, then 4 as the frame layer allows) before it buys glulam. `solid` refuses
 glulam: when nothing passes, an error names a narrower opening or more support. `glulam` asks for it.
+
+A header stands tight under the top plate on jack studs; a head on the flat closes the opening. In a raked wall it stays
+at the opening, with cripple studs above it.
+
+**Sandwich.** In an insulated outer wall the header is a plank flush with the outside of the frame, mineral wool, and one
+or two planks flush with the inside: no pocket that cannot be reached, no loose wool, something to fix the wind barrier
+to. The joists press more on the inner planks, so with 1 + 1 each plank is checked for 67 % of the load, with 1 + 2 for
+50 % (own estimate, reasoning in `rules/structure.yaml` `header.sandwich`, `verify`); the planks are therefore often one
+size deeper than together. Where no sandwich passes (wide patio doors) or fewer than 45 mm of wool fits, the planks stay
+together, flush with the inside, with wool outside them. `packed` always asks for that. TräGuiden ("Bärande väggar –
+generellt", 2026-12-22) shows the beam on support studs, not how it is divided over the depth.
 
 ## Load-bearing interior walls
 
