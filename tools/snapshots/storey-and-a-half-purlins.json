@@ -497,10 +497,10 @@
  "weight": 35240,
  "geometry": {
   "rule:railing": "3 363091728d7d",
-  "rule:roof.gableCripple": "4 729588374a5c",
+  "rule:roof.gableCripple": "4 4825e63cacb8",
   "rule:roof.gableHeader": "4 ea1cda3d993d",
-  "rule:roof.gableStud": "12 e18af0592cd6",
-  "rule:roof.gableTrimmer": "8 28bc8d88ffa3",
+  "rule:roof.gableStud": "12 ba320cebeed2",
+  "rule:roof.gableTrimmer": "8 94a1a015a3fd",
   "rule:roof.post": "6 ff0859abc189",
   "rule:roof.purlin": "6 a3867e30aa96",
   "rule:roof.rafter": "40 047346c53fa5",
