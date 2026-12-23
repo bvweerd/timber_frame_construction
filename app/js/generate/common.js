@@ -64,7 +64,7 @@ export function checkType(b, type, m2, ridge) {
 
 /**
  * Fire: the nearest other building (site.neighbour, only the user knows it) against rules/building_types.yaml
- * fire_distance. The app does not design the separation, it says what is asked.
+ * fire_distance: what is asked. The facing walls of a house are checked in house/fire.js.
  * @param {any} b @param {any} rules @param {any} project @param {number} m2 byggnadsarea of this building
  */
 export function checkNeighbour(b, rules, project, m2) {
@@ -75,7 +75,9 @@ export function checkNeighbour(b, rules, project, m2) {
   else if (N.small || own) b.message('info', `Fire: the nearest other building at ${m} m: an outbuilding of at most ${F.small_m2} m² beside a house needs no protection against fire between them (BFS 2024:7 6 kap. 10 §).`, 'fire.distance');
   else {
     const free = F.unrated.find(([lo, hi]) => d >= lo && d < hi)?.[2] ?? 0;
-    b.message('warning', `Fire: the nearest other building at ${m} m, nearer than ${F.free_mm / 1000} m: the facing walls need a fire separation, shared over both but at least ${F.rating} in one wall, with at most ${free} m² of windows and other parts without a fire class (BFS 2024:7 6 kap. 5 and 7 §§). The app does not design it: put the walls with windows elsewhere, move the house, or ask the fire consultant.`, 'fire.distance');
+    const text = `Fire: the nearest other building at ${m} m, nearer than ${F.free_mm / 1000} m: the facing walls need a fire separation, shared over both but at least ${F.rating} in each, with at most ${free} m² of windows and other parts without a fire class (BFS 2024:7 6 kap. 5 and 7 §§).`;
+    if (project.kind === 'house' && N.side) b.message('info', text, 'fire.distance');
+    else b.message('warning', `${text} ${project.kind === 'house' ? 'Say on which side of the plan it stands: the walls, windows and eaves on that side are then checked.' : 'The app does not design it for a shed: put the walls with windows elsewhere or move the shed.'}`, 'fire.distance');
   }
 }
 

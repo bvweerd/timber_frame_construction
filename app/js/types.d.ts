@@ -4,7 +4,7 @@
 
 export interface Opening {
   id: string; wall: string; kind: string; centre: number; width: number;
-  height?: number | null; sill?: number | null; hinge?: string; header?: string; product?: string; jacks?: number;
+  height?: number | null; sill?: number | null; hinge?: string; header?: string; product?: string; jacks?: number; fireRated?: boolean;
 }
 export interface Wall { id: string; a: number[]; b: number[]; exterior: boolean; buildUp?: string; sheathing?: 'osb' | 'none'; loadBearing?: boolean; existing?: boolean }
 export interface Room { id: string; name: string; type?: string; poly: number[][] }
@@ -24,7 +24,7 @@ export interface Site {
   property?: string; address?: string; builder?: string; designer?: string; revision?: string; road?: string;
   colours?: { facade?: string; roof?: string; trim?: string }; floorLevel?: number;
   /** the nearest other building: distance (mm); small: an outbuilding of at most 15 m² */
-  neighbour?: { distance?: number; small?: boolean };
+  neighbour?: { distance?: number; small?: boolean; side?: 'left' | 'right' | 'top' | 'bottom' };
   plot?: { width?: number; depth?: number; x?: number; y?: number; levels?: { sw?: number; se?: number; ne?: number; nw?: number } };
 }
 export interface Building {

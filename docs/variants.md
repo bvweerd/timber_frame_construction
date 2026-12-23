@@ -404,6 +404,17 @@ The bottom chord is the floor joist of the upper storey, the collar carries its 
 - **Stairs.** The opening lies between two doubled trusses, parallel to them and at most 1100 mm wide, with a header and tail
   joists by calculation. Stairs across the trusses are an error: a truss is never cut.
 
+## Fire separation towards another building
+
+`site.neighbour: {distance, side, small}` (`generate/house/fire.js`; 2026-12-23): a building nearer than 8 m on that side of the plan.
+
+- **Rule.** BFS 2024:7 6 kap. 5, 7 and 10 §§: the facing walls share the separation, at least EI 30 in each, with at most 1 m² of openings
+  without a fire class at 2–5 m and 4 m² at 5–8 m, none under 2 m. An outbuilding of at most 15 m² is free.
+- **Walls.** A build-up passes with 95 mm of stone wool between the studs and gypsum on both faces (rule `ei30`, `verify`); the proof is the
+  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count and has no price.
+- **Gable and eaves.** The triangle of a cold attic gets wool and plasterboard on the list; the step in the build sequence says how to
+  close the eaves. The other building is taken as a wall along the whole side; an angle is not calculated.
+
 ## Gutters, downpipes and roof safety
 
 Every house gets them; the roof plan A-05, the 3D view and the shopping list use the same data (`layout.drainage`,

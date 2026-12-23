@@ -46,4 +46,7 @@ fire_distance:
   small_m2: 15                    # 10 §: a complementary building of a one- or two-dwelling house up to this needs none
   rating: EI 30                   # 7 §: building classes 2 and 3 share the separation over both walls, none below this
   unrated: [[2000, 5000, 1], [5000, 8000, 4]]     # 7 §: from, to (mm), m² of surface without a fire class
+  # a wall that can be EI 30: 13 mm plasterboard + 95 mm stone wool between studs 45 × 95 is EI 30 in Paroc's product
+  # approval (read in a search summary, 2026-12-23); gypsum outside too, for a fire from the other building (practice)
+  ei30: {wool_mm: 95, outside_mm: 9, inside_mm: 13, source: "Paroc, technical approval of timber stud walls (search summary 2026-12-23); practice", verify: true}
   source: "BFS 2024:7 6 kap. 5, 7 and 10 §§, 10 § as changed by BFS 2025:10 (in force 2025-12-01), read 2026-12-23"

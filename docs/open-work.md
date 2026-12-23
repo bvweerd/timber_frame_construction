@@ -53,7 +53,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   baluster is an assumption; the infill along the flights is counted, not drawn.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them),
   and the attic counted in Atemp when it is heated. Windows in the gables are done; not under trusses.
-- **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards); fire separation of the eaves near another building.
+- **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); OSB on interior walls (per exterior wall is done, `wall.sheathing`); a hold-down in the 100 mm slab under an inner wall needs
   a short anchor or a thickening, which the app does not choose.
@@ -72,7 +72,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 3. Drawings
 
-- **Building permit**: the distance to other buildings (8 m, BFS 2024:7) is checked, but the fire separation it asks under 8 m is not designed;
+- **Building permit**: the fire separation under 8 m is checked for walls, openings, gable and eaves (`house/fire.js`), but a fire-rated window has no price
+  and the eaves vent and boards are chosen by their approval, not by the app;
   the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
   from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the

@@ -192,6 +192,7 @@ function permitGroup({ project, open }) {
     ${metre(t('House above the middle of the plot (m)'), 'site.plot.y', P.y, t('negative: below the middle'), -1000)}
     ${metre(t('Distance to the nearest other building (m)'), 'site.neighbour.distance', s.neighbour?.distance, t('on your plot or beside it, wall to wall; under 8 m the fire rules ask a separation'), 1000)}
     ${check(t('That building is an outbuilding of at most 15 m²'), !!s.neighbour?.small, { 'data-path': 'site.neighbour.small' })}
+    ${project.kind === 'house' && s.neighbour?.distance < 8000 && !s.neighbour?.small ? select(t('It stands on side'), [['', 'not set'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.neighbour?.side ?? '', { 'data-path': 'site.neighbour.side' }, { help: t('the side of the plan that faces the other building: its walls, windows, gable and eaves are checked as a fire separation (EI 30)') }) : ''}
     ${select(t('Road on side'), [['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.road ?? '', { 'data-path': 'site.road' })}
     ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
     ${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
