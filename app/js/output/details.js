@@ -3,6 +3,7 @@
 // built; the membranes, tapes and seals that the model holds as quantities only are drawn on it as lines, and numbered
 // balloons with a list under the detail name every part. Practice where the rules name no source (docs/variants.md,
 // Details); the engineer and the makers' instructions decide. Pure; SVG strings with data-s for the sheets.
+import { existingDetails } from './existingdetails.js';
 import { cut, project, bbox } from './project2d.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, crop, pl, area, rect, frameAcross, clearCut, layerAt, wallOn } from './detailkit.js';
@@ -257,7 +258,7 @@ function windowDetail(model, t) {
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
   if (!model.layout?.wallAxes) return [];
-  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
+  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ...existingDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
     const D = /** @type {any} */ (f)(model, t);
     return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
   });

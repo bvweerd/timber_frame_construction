@@ -107,6 +107,7 @@ generator or the drawing, checked with `npm run sheets` and the checks, and list
 | T8 | A | Chimney bay: the single header and the doubled trimmers were argued, not calculated; with two joists cut the argument fails | headers and trimmers sized like those of the stairs opening (tail joists and header reactions as point loads), a second header ply or a third trimmer ply where needed; both in the table of strength |
 | T9 | B | The stairs-opening detail took the headers of the chimney bay for its own | only the headers of the stairs |
 | T10 | B | No drawing of the chimney bay in the floor | a plan of the bay from above: headers, trimmers, tail joists, hangers and the clearance ring |
+| T11 | B | Extension: no detail of the roof against the existing building, where water and air get in first | a section at the existing wall: the abutment flashing under the existing cladding, the underlay turned up, the vapour barrier sealed to the existing wall, the snow drift |
 
 Looked at and found right (two storeys, storey and a half, crawl space): eaves over a cold attic and of the insulated
 roof, foot of the wall on the slab, gable and verge, window head and sill, ridge, the wall at the intermediate floor,
@@ -115,7 +116,10 @@ studs, the stairs opening, the railing post, the strip under a load-bearing wall
 Also looked at and found right: the storey and a half (insulated eaves, rafter seat, ridge with its beam, the load
 line under the ridge post, stairs opening, railing post, strip), the crawl space (window, door sill, groundwork of the
 footing, foot of the wall, pier, header), the chimney through the ceiling and the roof. The bearing of a header on
-its jack studs is calculated with the extra length of EN 1995-1-1 6.1.5 (`structure/timber.js`).
+its jack studs is calculated with the extra length of EN 1995-1-1 6.1.5 (`structure/timber.js`). Also right: the notch
+(hak) of a rafter (bearing at the angle to the grain and the shear at the notch calculated), the heel of a rafter pair
+on the floor, the load line under a purlin post. Still without a detail: where the new walls of an extension meet the
+existing wall (a plan detail), and the loft hatch of the bungalow.
 
 ## What the engineer still has to do
 

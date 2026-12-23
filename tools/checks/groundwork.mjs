@@ -91,3 +91,10 @@ export const checks = [
     }
   }],
 ];
+
+// an extension against an existing building: the roof joint with that building has its own detail
+checks.push(['extension: the roof against the existing wall drawn with its flashing (vägganslutning), the flashing on the list', (fail) => {
+  const res = run(project.extension(), cat, rules), m = res.model, set = drawingSet(res, rules, (x) => x, { date: '2026-01-01' });
+  if (!set.some((s) => s.id.startsWith('D-') && /vägganslutning/.test(s.svg))) fail('no detail of the roof against the existing building');
+  if (!(amount(m, 'abutment_flashing') > 0)) fail('no abutment flashing on the list');
+}]);
