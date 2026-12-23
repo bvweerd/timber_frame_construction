@@ -444,6 +444,19 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
   Where joist ends stick out past the wall (the floor or the ceiling as tie, a raised foot) the boards lie level under them on a
   frame of 45 × 70, with the fascia down to them.
 
+**Cladding: standing or lying** (`facade.js`, `nailers.js`, `building.cladding`): by default standing boards 22 × 120 with
+cover battens 22 × 45 (*stående lockläktspanel*). They are nailed to **level** battens 28 × 70 c/c 600 (*spikläkt*),
+screwed into every stud, the first and last about 110 mm from the ends of the boards and one over and under every window and
+door; upright battens on the studs give a standing board nothing to nail to. `lying` gives lying boards on upright
+battens. The model shows the cover battens (one rhythm over a whole side, storeys and gable alike) and the casings round windows
+and doors; the list has the boards by what they cover (125 mm), the cover battens per metre, nails 2.8 × 48 and 2.8 × 70
+(short enough to stay out of the wind barrier) and paint for the sides of the battens. Source: Svenskt Trä, *Lockläkt –
+monteringsanvisning* (after AMA Hus 18 HSD.16). Not done: a joint with a drip flashing where a wall is higher than a board is long.
+
+**Wind barrier: board or foil** (`building.windBarrier`): exterior gypsum 9 mm (default) or a vapour-open foil (*vindduk*,
+sd 0.02 m). The foil keeps wind out and lets moisture through, but does not brace: the racking check then counts
+only OSB on the studs (`building.sheathing`), and the fire separation (EI 30) asks for the board.
+
 **Cladding and paint** (`cornerboards.js`, `paint.js`): two corner boards 22 × 95 (*knutbrädor*) at every outer corner.
 `building.paint`: `primed` (default) or `falu`: falu red (*slamfärg*) on unprimed boards, sawn side out; the trim stays painted.
 

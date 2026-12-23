@@ -44,6 +44,7 @@ import { suctionChecks } from './suction.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { cornerBoards } from './cornerboards.js';
+import { claddingKind, facade, facadeAmounts } from './facade.js';
 import { fireSeparation } from './fire.js';
 import { ROLE } from '../../core/roles.js';
 
@@ -125,8 +126,9 @@ export function generateHouse(project, rules0, b) {
   kitchenChecks(h, furniture);
   h.heating = floorHeating(h, furniture);
   for (const lv of levels) houseUnits(lv);
-  if (drawn) cornerBoards(h);
-  paint(b, h.rules.framing, roof.eavesFinish, B.paint);
+  if (drawn) { cornerBoards(h); facade(h, layout(h, axesOf, slabInfo, roof, top)); }
+  paint(b, h.rules.framing, roof.eavesFinish, B.paint, claddingKind(project) === 'battens' ? h.rules.framing.facade.paint_factor : 1);
+  facadeAmounts(h, roof.eavesFinish);
   electrical(h, axesOf);
   buildSteps(h);
   addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge, closed: !!R.battenScrews });
@@ -328,7 +330,8 @@ function buildSteps(h) {
     ? 'Roof: order the trusses of the hip roof from the truss maker with the truss order (span, pitch, loads); set the girder truss of each hip first, plumb and braced, then the trusses between them, the jack trusses from the end walls in their joist hangers on the girder, the hip rafters from the corners to the ridge and the short jacks against them; a truss anchor at every bearing, two at the girders; temporary and permanent bracing as the truss maker prescribes.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
   b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
-  b.step('Cladding: cavity battens on the wind barrier, cladding from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
+  if (claddingKind(h.project) === 'battens') b.step('Cladding: level nailing battens (spikläkt) 28 × 70 c/c 600 on the wind barrier, screwed into every stud, one 100–150 mm from every end of the boards; an insect mesh at the bottom of the cavity; the bottom boards standing, heartwood side out, one nail in every batten; then the cover battens (lockläkt) over the joints, nailed between the boards; corner boards, window and door trims; seal and paint every sawn end.');
+  else b.step('Cladding: cavity battens on the studs over the wind barrier, the boards lying, from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
   b.step(`Insulation and vapour barrier: mineral wool in the walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, lapped onto the ceiling barrier${service ? ', then the service cavity (installationsskikt) battens with insulation – cables and boxes go here, not through the barrier' : ''}.`);
   b.step(ct ? 'Ceiling: vapour barrier under the ceiling joists, ceiling battens (glespanel), plasterboard; wind deflectors (vindavledare) between the rafters at the eaves, then the loose-fill on the ceiling by the installer (under the loft floor too), the eaves vents kept open.' : rb ? 'Sloping ceiling: insulation between the rafters with the ventilated gap above, vapour barrier, battens, plasterboard.' : 'Ceiling: vapour barrier under the trusses, ceiling battens (glespanel), plasterboard; loose-fill insulation in the attic by the installer, eaves vents kept open.');
   if (h.electricalStep) b.step(h.electricalStep);

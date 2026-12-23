@@ -77,6 +77,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | fascia | takfotsbräda | boeiboord |
 | barge board | vindskiva | windveer |
 | cladding | ytterpanel, fasadpanel | gevelbekleding |
+| standing boards with cover battens | lockläktspanel (bottenbräda, lockläkt) | verticale delen met deklatten |
+| nailing batten (behind the cladding) | spikläkt | regel achter de gevelbekleding |
+| wind barrier: board, foil | vindskyddsskiva, vindduk | winddichte plaat, dampopen folie |
 | battens (cavity) | spikläkt, luftspalt | regelwerk spouw |
 | wind barrier | vindskydd | windscherm |
 | vapour barrier | ångspärr, plastfolie | dampscherm |

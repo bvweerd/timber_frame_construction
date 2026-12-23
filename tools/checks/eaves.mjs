@@ -77,7 +77,7 @@ export const checks = [
       p.building.roof.eaves = 'boxed';
       const f = run(p, cat, rules).model;
       if (errors(f).length) fail(`${name}: ${errors(f)[0]}`);
-      if (amount(f, 'facade_paint') || !(amount(f, 'falu_red') > 0) || !(amount(f, 'cladding_sawn_22x120') > 0) || !(amount(f, 'cladding_panel_22x120') > 0)) fail(`${name}: falu red does not change the list`);
+      if (amount(f, 'facade_paint') || !(amount(f, 'falu_red') > 0) || !(amount(f, 'cladding_board_sawn_22x120') > 0) || !(amount(f, 'cladding_panel_22x120') > 0)) fail(`${name}: falu red does not change the list`);
     }
   }],
   ['level boards under the joist ends of a raised foot', (fail) => {

@@ -16,8 +16,8 @@ export const checks = [
   ['nails, screws and staples of boards, battens, sheets, windows and doors on the list', (fail) => {
     const m = model(project.referenceHouse());
     for (const id of ['wire_nail_75', 'panel_nail', 'gypsum_screw', 'staple', 'tile_screw', 'frame_screw', 'roofing_nails', 'expansion_bolt_120']) if (!count(m, id)) fail(`reference house: no ${id}`);
-    const q = m.quantities.get('cladding_panel_22x120').amount, n = count(m, 'panel_nail');
-    if (n < 35 * q || n > 35 * q * 1.3) fail(`reference house: ${n} cladding nails for ${q.toFixed(0)} m²`);
+    const q = m.quantities.get('cladding_board_22x120').amount, n = count(m, 'panel_nail') + count(m, 'panel_nail_70');
+    if (n < 53 * q || n > 53 * q * 1.3) fail(`reference house: ${n} cladding nails for ${q.toFixed(0)} m²`);
     // by hand: 1180 high, 880 between the outer screws → 3 a side; 580 → 2 a side; 2080 → 4 a side and 4 in the head of 2380
     for (const [w, h, x] of [[1180, 1180, 6], [580, 580, 4], [2380, 2080, 12]]) if (frameScrews(F.units, w, h) !== x) fail(`${w} × ${h}: ${frameScrews(F.units, w, h)} frame screws, by hand ${x}`);
     // the anchor through a 45 plate has at least 50 in the concrete

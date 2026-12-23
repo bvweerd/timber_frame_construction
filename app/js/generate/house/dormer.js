@@ -9,6 +9,7 @@
 // about both axes 6.1.6, the trimmer pair as a plane frame 6.3.2, the joist pair as tie 6.2.3). Snow on the dormer
 // roof for its own pitch (EN 1991-1-3 5.3.2); drift against the roof behind it is not counted (the engineer checks
 // it). Practice: Svenskt Trä Träguiden (takkupa), AMA Hus.
+import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
 import { snow, lineLoad } from '../../structure/loads.js';
@@ -367,7 +368,7 @@ function dormerShapes(h, R, geo, d, studs) {
   let cheek = 0;
   for (const [ac, dir] of [[d.aL, -1], [d.aR, 1]]) {
     const q = [[0, h.H + G.hm], [G.xm, G.zd(G.xm)], [0, G.zd(0)]];
-    b.shape({ name: 'Cheek cladding (dormer)', role: ROLE.cladding, poly: q.map(([t, z]) => A.p(ac + dir * 47.5 + (dir < 0 ? -lo : 0), x(t), z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+    cladShape(b, { name: 'Cheek cladding (dormer)', role: ROLE.cladding, poly: q.map(([t, z]) => A.p(ac + dir * 47.5 + (dir < 0 ? -lo : 0), x(t), z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, A.d(dir, 0, 0));
     cheek += Math.abs((G.xm * (G.zd(0) - h.H - G.hm)) / 2) / 1e6;
   }
   void studs;
@@ -375,7 +376,7 @@ function dormerShapes(h, R, geo, d, studs) {
   // over the end of the trimmer pair and the cheek, up to the dormer roof
   const flr = R.tieInfo.fl, out = (a) => A.p(a, x(-lo), 0), face = A.d(0, sd, 0);
   const box = (u, v, z0, z1) => [[u, z0], [v, z0], [v, z1], [u, z1]].map(([a, z]) => add(out(a), [0, 0, z]));
-  b.shape({ name: 'Cladding over the floor zone (dormer)', role: ROLE.cladding, poly: box(d.aL + HW, d.aR - HW, flr.z0, flr.zTop), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+  cladShape(b, { name: 'Cladding over the floor zone (dormer)', role: ROLE.cladding, poly: box(d.aL + HW, d.aR - HW, flr.z0, flr.zTop), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, face);
   for (const ac of [d.aL, d.aR]) b.shape({ name: 'Corner board (dormer)', role: ROLE.cornerBoard, poly: box(ac === d.aL ? ac - 47.5 - lo : ac - HW, ac === d.aL ? ac + HW : ac + 47.5 + lo, flr.z0, G.zd(0) + G.hd), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#f1ede4', layer: 'cladding' });
   // the ceiling under the dormer rafters (battens 28, plasterboard 13), between the cheeks, from the front wall to the header
   const x0 = d.extDepth, c0 = d.aL + 48, c1 = d.aR - 48, zc = (t) => G.zd(t) - 41;
@@ -392,7 +393,7 @@ function dormerShapes(h, R, geo, d, studs) {
   b.quantity('abutment_flashing', (2 * (G.xm + R.ov) / R.ca + (e1 - e0)) / 1000, `dormer ${d.id}: along both cheeks on the roof and where the dormer roof runs in under the roof covering`);
   const clad = ext?.layers.find((l) => l.kind === 'cladding');
   if (clad) b.quantity(`cladding_panel_${clad.board}`, cheek, `dormer ${d.id}: cheeks ${fl} m²`);
-  b.quantity('wind_barrier_gypsum_9', cheek, `dormer ${d.id}: cheeks`);
+  b.quantity(windBarrier(h.project).id, cheek, `dormer ${d.id}: cheeks`);
   b.quantity('batten_28x70', (cheek / 0.6) * 1.1, `dormer ${d.id}: cavity battens on the cheeks c/c 600`);
   if (b.cat.material('mineral_wool_95')) b.quantity('mineral_wool_95', cheek * 0.9, `dormer ${d.id}: between the cheek studs`);
   b.quantity('gypsum_13', cheek, `dormer ${d.id}: inside of the cheeks`);

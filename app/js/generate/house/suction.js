@@ -1,6 +1,7 @@
 // Wind suction on the outside: the nails and screws of the cladding, its battens, the roof boarding, the counter battens
 // and the tile battens, at the corner of a wall and the edge of a roof, where it is strongest (EN 1991-1-4 tables 7.1 and
 // 7.4, cpe,1). Boards and tiles let air through and take a part of it (7.2.10); what is behind them takes the whole.
+import { claddingKind } from './facade.js';
 import { entryOf } from '../fixings.js';
 import { pullOf } from '../../structure/screws.js';
 import { trussSpacing } from './roofplan.js';
@@ -21,7 +22,11 @@ export function suctionChecks(h, R) {
   const row = (what, F, perM2, Rd, table) => rows.push({ check: `suction on ${what}`, ref: `EN 1991-1-4 ${table}, EN 1995-1-1 8.3.2`, value: r2(Math.max(0, F)), limit: r2(perM2 * Rd), u: Math.max(0, F) / (perM2 * Rd), unit: 'kN/m²' });
   const ext = h.walls.find((w) => w.exterior), boards = ext?.layers.some((l) => l.material === 'cladding_panel_22x120');
   if (boards) {
-    row('the cladding boards: nails in the battens', wall * W.open_skin, entryOf(M, 'cladding_panel_22x120').per, pull('panel_nail', 22, 28), '7.1, 7.2.10');
+    if (claddingKind(project) === 'battens') {
+      const pitch = (rules.framing.facade.board_mm + rules.framing.facade.gap_mm) / 1000;
+      row('the bottom boards: nails in the nailing battens', wall * W.open_skin, entryOf(M, 'cladding_board_22x120').per, pull('panel_nail', 22, 28), '7.1, 7.2.10');
+      row('the cover battens: nails between the bottom boards in the nailing battens', wall * W.open_skin * 0.36, entryOf(M, 'cover_batten_22x45').per / pitch, pull('panel_nail_70', 44, 28), '7.1, 7.2.10');
+    } else row('the cladding boards: nails in the battens', wall * W.open_skin, entryOf(M, 'cladding_panel_22x120').per, pull('panel_nail', 22, 28), '7.1, 7.2.10');
     row('the battens of the cladding: nails in the studs', wall * W.open_skin, entryOf(M, 'batten_28x70').per / 0.6, pull('wire_nail_75', 28 + 9), '7.1, 7.2.10');
   }
   if (cov?.boarding) {

@@ -8,6 +8,8 @@ import { gridCentres, topSegments, topMin } from './frame.js';
 import { roofUnderAt } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { polygonArea } from '../../core/geometry.js';
+import { claddingKind } from './facade.js';
+import { nailers } from './nailers.js';
 
 /** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
 export function subtract(rect, holes) {
@@ -39,7 +41,7 @@ const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) =
 
 /** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. */
 function plate(A, [name, role], r, p, q, m, o = {}, w = {}) {
-  for (const poly of under(w, r)) A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o });
+  for (const poly of under(w, r)) A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }).outward = [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]];
 }
 
 /**
@@ -73,24 +75,24 @@ export function otherLayers(h, w, A, opens, framed) {
       for (const r of rs) plate(A, [`Insulation ${l.t}`, ROLE.insulation], r, l.p + 1, l.q - 1, m, { opacity: 0.25 }, w);
       continue;
     }
-    if (l.kind === 'cavity') { cavity(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l), low(l)); continue; }
+    if (l.kind === 'cavity') { (claddingKind(h.project) === 'battens' && w.layers.some((x) => x.kind === 'cladding') ? nailers : cavity)(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l), low(l)); continue; }
     const id = materialId(cat, l), m = cat.material(id);
     if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
     const rs = subtract(rect, holes);
-    const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : l.bracing || l.material === 'osb' ? ['OSB sheathing', ROLE.bracingSheet] : ['Wind barrier', ROLE.windBarrier], membrane: ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
+    const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : l.bracing || l.material === 'osb' ? ['OSB sheathing', ROLE.bracingSheet] : ['Wind barrier', ROLE.windBarrier], membrane: l.wind ? ['Wind barrier', ROLE.windBarrier] : ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
     b.quantity(id, area(rs, w), `wall ${w.id}`);
-    if (l.kind === 'membrane') {
+    if (l.kind === 'membrane' && !l.wind) {
       const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;
       b.quantity('vapour_barrier_tape', tape, 'laps, openings, connections to slab and ceiling');
     }
     // sheets in columns of the sheet width from the start of the wall: joints on the studs at 600 c/c
     const cols = l.kind === 'sheet' ? gridCentres(u0, u1, W).filter((x) => x > u0 && x < u1) : [];
     const edges = [u0, ...cols, u1];
-    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], low(l), top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' ? { opacity: 0.5 } : {}, w);
+    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], low(l), top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' && !l.wind ? { opacity: 0.5 } : {}, w);
   }
 }
 
-/** The ventilated cavity: vertical battens on the studs of the outermost frame, screwed through the wind barrier. */
+/** The ventilated cavity behind lying boards: battens on the studs of the outermost frame, screwed through the wind barrier. */
 function cavity(h, w, A, l, opens, frame, behind, H = h.H, z00 = 0) {
   const [t, wd] = l.battens.split('x').map(Number), sec = l.battens;
   const [u0, u1] = extent(w, l), sheet = w.layers.find((x) => x.kind === 'sheet' && x.q <= 0.01 && x.p < 0);

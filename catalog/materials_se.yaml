@@ -31,6 +31,17 @@ materials:
     colour: "#d9d4c4"
     source: "indicative (Gyproc GU9 2026)"
     verify: true
+  wind_barrier_foil:
+    name: "Wind barrier foil, vapour open (sd 0.02 m), roll 1.5 × 50 m"
+    name_sv: "Vindduk / vindskydd diffusionsöppen 1,5×50 m"
+    unit: m2
+    pack: 75
+    waste: 0.15          # laps of 150 mm, taped
+    price_each: 1068
+    layer: sheets
+    colour: "#e4e4e0"
+    source: "bauhaus.se, Vindskydd iCell ICE 1.5x50 m, 1068 kr, search result 2026-12-23"
+    verify: true
   osb_12:
     name: "OSB/3 12 mm, 1220 × 2440"
     name_sv: "OSB/3 12 mm 1220×2440"
@@ -119,6 +130,52 @@ materials:
     layer: cladding
     colour: "#c8b48c"
     source: "indicative (Byggmax ytterpanel 22x120 2026)"
+    verify: true
+
+  # standing boards with cover battens (facade.js): a board covers 125 mm of wall
+  cladding_board_22x120:
+    name: "Bottom board 22 × 120, primed, standing (8 m per m²)"
+    name_sv: "Bottenbräda ytterpanel 22×120 grundmålad"
+    unit: m2
+    pack: 0.125
+    waste: 0.10
+    price_each: 26.95
+    layer: cladding
+    colour: "#c8b48c"
+    source: "indicative (Byggmax ytterpanel 22x120 2026)"
+    verify: true
+  cladding_board_sawn_22x120:
+    name: "Bottom board 22 × 120, unprimed, sawn side out, standing (8 m per m²)"
+    name_sv: "Bottenbräda ytterpanel 22×120 obehandlad, ohyvlad utsida"
+    unit: m2
+    pack: 0.125
+    waste: 0.10
+    price_each: 26.95
+    layer: cladding
+    colour: "#8a3324"
+    source: "as cladding_sawn_22x120"
+    verify: true
+  cover_batten_22x45:
+    name: "Cover batten (lockläkt) 22 × 45, primed"
+    name_sv: "Lockläkt 22×45 grundmålad"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 14.9
+    layer: cladding
+    colour: "#bda77c"
+    source: "indicative, half a board 22 × 95 of the same maker (2026)"
+    verify: true
+  cover_batten_sawn_22x45:
+    name: "Cover batten (lockläkt) 22 × 45, unprimed, sawn side out"
+    name_sv: "Lockläkt 22×45 obehandlad, ohyvlad utsida"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 12.9
+    layer: cladding
+    colour: "#7c2d20"
+    source: "indicative (2026)"
     verify: true
 
   # ---- paint (generate/house/paint.js): the boards are bought primed ----

@@ -28,7 +28,7 @@ export interface Site {
   plot?: { width?: number; depth?: number; x?: number; y?: number; levels?: { sw?: number; se?: number; ne?: number; nw?: number } };
 }
 export interface Building {
-  wallHeight: number; buildUps?: any; sheathing?: 'osb'; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
+  wallHeight: number; buildUps?: any; sheathing?: 'osb'; cladding?: 'lying' | 'battens'; windBarrier?: 'foil'; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
   /** a house: the floor plan */
   walls?: Wall[]; rooms?: Room[]; storeys?: Storey[]; stairs?: Stairs | null; headers?: string; electrical?: any;
   /** a house: water floor heating (golvvärme) per storey; the manifolds by room id (empty: chosen by the generator) */

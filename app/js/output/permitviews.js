@@ -35,7 +35,7 @@ const BARRIERS = new Set([ROLE.vapourBarrier, ROLE.windBarrier, ROLE.windBarrier
 const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pier, ROLE.thickenedStrip, ROLE.postPad]);
 
 /** The parts of a building that are seen from outside; of a shed every board. */
-const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && ![ROLE.groundInsulation, ROLE.roofBoarding, ROLE.postPad].includes(d.role)) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
+const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && ![ROLE.groundInsulation, ROLE.roofBoarding, ROLE.postPad, ROLE.coverBatten].includes(d.role)) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
 /** What hangs on the house: not part of its width or height. */
 const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard, ROLE.hipCap]);
 const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : null);
@@ -85,7 +85,7 @@ function lineWork(model, F, P, id, { opens = [], from = -Infinity } = {}) {
 
 /** Board lines on the facade and rows on the roof. */
 const patterns = (id, s, vertical, F) => {
-  const b = 145 * s, r = 340 * s;
+  const b = (vertical ? 125 : 145) * s, r = 340 * s;
   return `<defs><pattern id="${id}-clad" patternUnits="userSpaceOnUse" width="${vertical ? b.toFixed(2) : 10}" height="${vertical ? 10 : b.toFixed(2)}"><rect width="20" height="20" fill="#fff"/><line x1="0" y1="0" x2="${vertical ? 0 : 10}" y2="${vertical ? 10 : 0}" stroke="#000" stroke-width="0.25"/></pattern>`
     + `<pattern id="${id}-roof" patternUnits="userSpaceOnUse" width="${F ? 10 : r.toFixed(2)}" height="${r.toFixed(2)}"><rect width="40" height="40" fill="#fff"/><line x1="0" y1="0" x2="${F ? 10 : 0}" y2="${F ? 0 : r.toFixed(2)}" stroke="#000" stroke-width="0.25"/></pattern></defs>`;
 };

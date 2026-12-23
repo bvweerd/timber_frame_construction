@@ -8,6 +8,7 @@ export function layerDepth(l) {
   if (l.kind === 'cladding') return Number(String(l.board).split('x')[0]);
   if (l.kind === 'cavity') return Number(String(l.battens).split('x')[0]);
   if (l.kind === 'frame') return Number(String(l.stud).split('x')[1]);
+  if (l.wind) return 1;
   if (l.kind === 'membrane') return 0.2;
   return Number(l.thickness ?? 0);
 }
@@ -38,11 +39,19 @@ export function span(bu) {
 /** OSB 12 on the inside of the load-bearing studs, against the vapour barrier side: it braces the wall (stability.js). */
 const OSB = { kind: 'sheet', material: 'osb', thickness: 12, bracing: true };
 
+/** The build-ups with the vapour-open foil (*vindduk*) instead of the wind barrier board (`building.windBarrier: foil`). */
+function withFoil(project, buildUps) {
+  if (project?.building?.windBarrier !== 'foil' || !buildUps) return buildUps;
+  const foil = { kind: 'membrane', material: 'wind_barrier_foil', wind: true };
+  return Object.fromEntries(Object.entries(buildUps).map(([id, bu]) => [id, bu?.layers ? { ...bu, layers: bu.layers.map((l) => (l.material === 'wind_barrier_gypsum' ? foil : l)) } : bu]));
+}
+
 /**
  * The wall build-ups of a project: with `building.sheathing: osb` every heated exterior one gets OSB on the inside of
- * its load-bearing frame, outside the vapour barrier. @param {any} project @param {any} buildUps rules/buildups.yaml
+ * its load-bearing frame, outside the vapour barrier. @param {any} project @param {any} given rules/buildups.yaml
  */
-export function projectBuildUps(project, buildUps) {
+export function projectBuildUps(project, given) {
+  const buildUps = withFoil(project, given);
   if (project?.building?.sheathing !== 'osb' || !buildUps) return buildUps;
   return Object.fromEntries(Object.entries(buildUps).map(([id, bu]) => {
     const i = bu?.layers && !bu.interior && bu.heated ? bu.layers.findIndex((l) => l.role === 'loadbearing') : -1;

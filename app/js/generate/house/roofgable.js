@@ -1,5 +1,6 @@
 // The gables of a roof: the windows above the gable walls, the exposed part of a gable (over a lower roof or an existing
 // building) and the cladding up to the roof.
+import { cladShape, windBarrier } from './facade.js';
 import { underside } from './roofplan.js';
 import { reportHeader, windowHeight } from '../common.js';
 import { sizeHeader } from '../../structure/members.js';
@@ -152,7 +153,7 @@ export function gables(h, R, g, out) {
         return [clipBox(q0, [cs[i], win ? win.z1 : -Infinity, c1, Infinity]), ...(win && win.z0 > h.H + 1 ? [clipBox(q0, [cs[i], -Infinity, c1, win.z0])] : [])];
       }).filter((q) => q.length && Math.max(...q.map((p) => p[0])) - Math.min(...q.map((p) => p[0])) > 1);
       for (const q of pieces) {
-        b.shape({ name: 'Gable cladding', role: ROLE.cladding, poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' });
+        cladShape(b, { name: 'Gable cladding', role: ROLE.cladding, poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, A.d(dir, 0, 0));
         for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
       }
     }
@@ -161,8 +162,8 @@ export function gables(h, R, g, out) {
     out.gable += m2;
     const clad = ext?.layers.find((l) => l.kind === 'cladding');
     if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'gables above the top plate');
-    b.quantity('wind_barrier_gypsum_9', m2, 'gables above the top plate');
-    b.quantity('batten_28x70', (m2 / 0.6) * 1.1, 'cavity battens on the gables c/c 600');
+    b.quantity(windBarrier(h.project).id, m2, 'gables above the top plate');
+    b.quantity('batten_28x70', (m2 / 0.6) * 1.1, 'nailing battens of the cladding on the gables c/c 600');
     if (R.ridgeBeam && s.ends[e]) b.quantity('gable_framing', m2, `stepped gable of roof strip ${s.id + 1} above the lower roof`);
   }
 }

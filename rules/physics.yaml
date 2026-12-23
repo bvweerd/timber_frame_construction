@@ -11,6 +11,7 @@ materials:
   eps_s100:            {lambda: 0.036, mu: 60}
   gypsum:              {lambda: 0.25,  mu: 10}
   wind_barrier_gypsum: {lambda: 0.25,  mu: 8}      # exterior gypsum (vindskydd), vapour open
+  wind_barrier_foil:   {lambda: 0.4,   sd: 0.02}   # vapour-open vindduk: iCell ICE, ISOCELL OMEGA WD sd 0.02 m, 2026-12-23
   osb:                 {lambda: 0.13,  mu: 50}
   plywood:             {lambda: 0.13,  mu: 70}
   concrete:            {lambda: 1.7,   mu: 130}

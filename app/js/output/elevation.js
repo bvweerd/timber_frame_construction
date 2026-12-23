@@ -9,7 +9,6 @@ import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
 import { esc, sec, template, leader } from './svgkit.js';
 
-const BOARD = 95;     // cover width of a horizontal cladding board, for the hatch
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const SKIP = (d) => d.hardware || d.layer === 'insulation' || d.role === ROLE.vapourBarrier;
 
@@ -91,9 +90,8 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const pad = 70, zg = L.groundZ, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
-  out.push(`<defs><pattern id="clad-${dir}" patternUnits="userSpaceOnUse" width="10" height="${(BOARD * s).toFixed(2)}"><rect width="10" height="${(BOARD * s).toFixed(2)}" fill="#c8b48c"/><line x1="0" y1="0" x2="10" y2="0" stroke="#9c8862" stroke-width="0.3"/></pattern></defs>`);
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
-  const all = [...items.map((x) => ({ mid: depthOf(x, F), svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.d.role === ROLE.cladding && x.d.layer === 'cladding' ? `url(#clad-${dir})` : colourOf(model, x.d)}" stroke="#4d4d4d" stroke-width="0.35"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
+  const all = [...items.map((x) => ({ mid: depthOf(x, F), svg: `<polygon points="${x.poly.map(P).join(' ')}" fill="${colourOf(model, x.d)}" stroke="#4d4d4d" stroke-width="${x.d.role === ROLE.coverBatten ? 0.15 : 0.35}"${x.d.opacity ? ` fill-opacity="${x.d.opacity}"` : ''}/>` })),
     ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
   for (const a of all) out.push(a.svg);
   // ground: what lies under it is not seen

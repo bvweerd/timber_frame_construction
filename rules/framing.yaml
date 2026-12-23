@@ -414,6 +414,23 @@ paint:
   source: "Beckers Exterio 6–8 m²/l (bauhaus.se, search summary 2026-12-23); two coats on a primed board: practice"
   # building.paint falu: falu red on unprimed boards, sawn side out; the first coat thinned with 10–20 % water
   falu: {coats: 2, m2_per_l: 2.5, source: "2–3 m²/l per coat, jula.se; 3 m²/l and the thinning, sekelskifte.com (search summaries 2026-12-23)", verify: true}
+# The outside of the walls (generate/house/facade.js, nailers.js). Standing boards with cover battens: nailing battens level,
+# 28 × 70 or 34 × 70 c/c 600, a ventilated gap of at least 25 mm, the board ends nailed 100–150 mm from the end; about
+# 18 nails 2.8 × 48 per m² in the bottom boards and 35 of 2.8 × 70 in the cover battens. An extra row of upright battens
+# behind them only where the wall is very exposed. The gap between the bottom boards is practice: room to swell, the
+# batten 20 mm over both.
+facade:
+  board_mm: 120
+  gap_mm: 5
+  overlap_mm: 20
+  cover: 22x45
+  nailer_spacing_mm: 600
+  end_mm: 110
+  lying_cover_mm: 105
+  casing_t_mm: 22
+  paint_factor: 1.35            # the two sides of a batten 22 per 125 mm of wall
+  source: "Svenskt Trä, Lockläkt – monteringsanvisning och slutbehandling (2018, after AMA Hus 18 HSD.16; media.hornbach.se), read 2026-12-23; gap and overlap: practice"
+  verify: true
 # Corner boards at the outer corners, over the cladding, one lapping the edge of the other
 corner_boards: {t: 22, width: 95, source: "practice (knutbrädor)"}
 opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, source: "practice", verify: true}
@@ -431,6 +448,11 @@ fixings:
     floor_chipboard_22:    {item: floor_screw, per: 25}       # c/c 150 at the joints, 300 in the field
     cladding_panel_22x120: {item: panel_nail, per: 35}
     cladding_sawn_22x120:  {item: panel_nail, per: 35}
+    cladding_board_22x120:      {item: panel_nail, per: 18}
+    cladding_board_sawn_22x120: {item: panel_nail, per: 18}
+    cover_batten_22x45:         {item: panel_nail_70, per: 4.4}     # 35 per m² of wall, a batten every 125 mm
+    cover_batten_sawn_22x45:    {item: panel_nail_70, per: 4.4}
+    wind_barrier_foil:     {item: staple, per: 10}
     batten_28x70:          {item: wire_nail_75, per: 3.4}     # 2 at every support c/c 600
     roof_boarding_23:      {item: wire_nail_75, per_support: 2, cover_mm: 87}   # råspont 95: two in every crossing
     counter_batten_25:     {item: wire_nail_75, per: 4}       # c/c 250; 75 long (the table has 40) to reach the rafter
@@ -470,7 +492,7 @@ fixings:
     floor_chipboard_grooved_22: {item: floor_screw, per: 25}   # as the plain board; between the grooves
     heating_pipe_17:       {none: "tied to the mesh, or pressed into the plates"}
     casing_outside:        {item: panel_nail, per: 4}
-    corner_board:          {item: panel_nail, per: 4}
+    corner_board:          {item: panel_nail_70, per: 4}     # through the cladding into the nailing batten
     casing_inside:         {item: trim_nail, per: 4}
     lining_board:          {item: trim_nail, per: 4}
     window_board:          {none: "glued on packers, held by the linings"}
@@ -525,7 +547,7 @@ fixings:
     loft_ladder:           {none: "sold with its fixings"}
     wood_glue_pu:          {none: "glue"}
     unit_packer:           {none: "clamped between the frame and the studs"}
-    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}

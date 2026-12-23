@@ -9,6 +9,7 @@ function layerName(l) {
   if (l.kind === 'cladding') return `cladding ${l.board.replace('x', ' × ')}`;
   if (l.kind === 'cavity') return `battens ${l.battens.replace('x', ' × ')}${l.ventilated ? ', ventilated cavity' : ''}`;
   if (l.kind === 'frame') return `studs ${l.stud.replace('x', ' × ')} c/c ${l.spacing}${l.insulation ? ` + ${l.insulation.replace(/_/g, ' ')}` : ''} (${l.role})`;
+  if (l.wind) return 'wind barrier foil, vapour open (vindduk)';
   if (l.kind === 'membrane') return `${l.material.replace(/_/g, ' ')} (ångspärr)`;
   return `${(l.material ?? l.kind).replace(/_/g, ' ')}`;
 }

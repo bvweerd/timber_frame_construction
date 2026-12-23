@@ -197,7 +197,7 @@ function windowDetail(model, t) {
   const BEHIND = new Set([ROLE.crippleStud, ROLE.sillCripple, ROLE.cavityBatten]), behind = (d) => { if (!BEHIND.has(d.role) || cut(d, F, c).length) return false; const q = project(d, F), x = q.mid - c; const zs = [...d.bottom, ...d.top].map((v) => v[2]); return x > 0 && x < 620 && !(Math.min(...zs) < z0 - 1 && Math.max(...zs) > z1 + 1) && q.poly.every(([u]) => u > cl - 5 && u < inn + 5); };
   const shifted = { ...model, parts: split(model.parts), shapes: split(model.shapes) };
   function split(list) {
-    return list.filter((d) => !d.hardware && (cut(d, F, c).length || behind(d))).map((d) => {
+    return list.filter((d) => !d.hardware && d.role !== ROLE.casing && d.role !== ROLE.coverBatten && (cut(d, F, c).length || behind(d))).map((d) => {
       const move = (p) => (p[2] > (z0 + z1) / 2 ? [p[0], p[1], p[2] - gone] : p);
       return { ...d, bottom: d.bottom.map(move), top: d.top.map(move) };
     });

@@ -26,7 +26,7 @@ export function calcLayers(PH, layers, fracOf = (l) => Number(String(l.stud).spl
     } else {
       const m = M[l.material];
       if (!m) throw new Error(`No thermal properties for ${l.material} in rules/physics.yaml`);
-      out.push({ name: l.material.replace(/_/g, ' '), d: l.t, lambda: m.lambda, mu: m.mu, sd: m.sd, membrane: l.kind === 'membrane', ...(l.kind === 'insulation' ? { insulation: true } : {}) });
+      out.push({ name: l.material.replace(/_/g, ' '), d: l.t, lambda: m.lambda, mu: m.mu, sd: m.sd, membrane: l.kind === 'membrane' && !l.wind, ...(l.kind === 'insulation' ? { insulation: true } : {}) });
     }
   }
   return { layers: out, ventilated: k >= 0 };

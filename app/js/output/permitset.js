@@ -1,5 +1,6 @@
 // The drawings of the building permit application (*bygglovshandlingar*): the A sheets, what they need that only the
 // user knows (plot, levels, colours, property), and the status in the title block. Views for output/sheets.js. Pure.
+import { claddingKind } from '../generate/house/facade.js';
 import { viewFrame } from './project2d.js';
 import { permitPlan } from './permitplan.js';
 import { permitElevation, permitRoofPlan, permitSection } from './permitviews.js';
@@ -21,7 +22,8 @@ export function permitMissing(prj, t = (x) => x) {
 export function finishesOf(prj, rules, t = (x) => x) {
   const c = prj.site?.colours ?? {}, open = t('colour: fill in'), board = rules.buildUps[prj.building.buildUps?.exterior]?.layers?.find((l) => l.kind === 'cladding')?.board;
   return {
-    facade: `${t('horizontal wooden boards')}${board ? ` ${board.replace('x', ' × ')} mm` : ''}, ${c.facade || open}`,
+    vertical: claddingKind(prj) === 'battens',
+    facade: `${t(claddingKind(prj) === 'battens' ? 'standing wooden boards with cover battens (lockläkt)' : 'horizontal wooden boards')}${board ? ` ${board.replace('x', ' × ')} mm` : ''}, ${c.facade || open}`,
     roof: `${t((prj.building.roof.covering ?? '').replace(/_/g, ' '))}, ${c.roof || open}`, trim: c.trim || open,
   };
 }

@@ -5,13 +5,13 @@ import { ROLE } from '../../core/roles.js';
 
 const PRIMED = 'cladding_panel_', SAWN = 'cladding_sawn_';
 
-/** @param {any} b builder, with the cladding and the trim on its list @param {any} rules rules.framing @param {any} finish roof.eavesFinish @param {string} [kind] building.paint */
-export function paint(b, rules, finish, kind) {
+/** @param {any} b builder, with the cladding and the trim on its list @param {any} rules rules.framing @param {any} finish roof.eavesFinish @param {string} [kind] building.paint @param {number} [relief] painted surface per m² of wall (the sides of cover battens) */
+export function paint(b, rules, finish, kind, relief = 1) {
   const P = rules.paint, sum = (test) => [...b.quantities.values()].filter((q) => test(q.id)).reduce((a, q) => a + q.amount, 0);
   if (kind && !['primed', 'falu'].includes(kind)) b.message('error', `Paint: ${kind} is not known; choose primed or falu.`, 'paint.kind');
   const falu = kind === 'falu', open = finish && !finish.boxed ? finish.m2 : 0, soffit = finish?.boxed ? finish.m2 : 0;
   if (falu) sawn(b, soffit);
-  const facade = sum((id) => id.startsWith(falu ? SAWN : PRIMED)), face = (mm) => (mm + P.edge_mm) / 1000;
+  const boards = sum((id) => id.startsWith(falu ? SAWN : PRIMED)), facade = (boards - (falu ? 0 : soffit)) * relief + (falu ? 0 : soffit), face = (mm) => (mm + P.edge_mm) / 1000;
   const trim = sum((id) => id === 'casing_outside') * face(rules.opening_trim.casing_mm) + sum((id) => id === 'fascia_board') * face(P.fascia_mm) + sum((id) => id === 'corner_board') * face(rules.corner_boards.width) + open + (falu ? soffit : 0);
   const litres = (m2, F = P) => (m2 * F.coats) / F.m2_per_l;
   if (falu) b.quantity('falu_red', litres(facade, P.falu), 'cladding: two coats on the sawn side of unprimed boards, the first thinned with water');

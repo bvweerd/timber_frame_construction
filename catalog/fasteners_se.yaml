@@ -157,7 +157,8 @@ items:
   wire_nail_75:     {name: "Wire nail, grooved, 2.8 × 75, hot-dip galvanised", name_sv: "Trådspik räfflad 2,8×75 varmförzinkad", price_each: 0.46, source: "Hornbach (Gunnebo, 250 for 115 kr) 2026-12-22"}
   trim_nail:        {name: "Trim nail (dyckert) 1.7 × 40, white", name_sv: "Dyckert 1,7×40 vit", price_each: 0.26, source: "Gunnebo 1,7×40 vit, 750 for 195 kr, bauhaus.se and hornbach.se (search summary 2026-12-23)"}
   unit_packer:      {name: "Packers and wedges for a window or door frame, set of 8", name_sv: "Karmkilar / distanser, 8 st", price_each: 27.98, source: "bauhaus.se, plastkilar Logoclic 20-pack, 69.95 kr, search result 2026-12-23"}
-  panel_nail:       {name: "Cladding nail (panelspik) 2.8 × 55, hot-dip galvanised", name_sv: "Panelspik 2,8×55 varmförzinkad", price_each: 0.6, source: "indicative (2026)", verify: true}
+  panel_nail:       {name: "Cladding nail (panelspik) 2.8 × 48, hot-dip galvanised", name_sv: "Panelspik 2,8×48 varmförzinkad", price_each: 0.6, source: "size: Svenskt Trä, Lockläkt – monteringsanvisning; price indicative (2026)", verify: true}
+  panel_nail_70:    {name: "Cladding nail (panelspik) 2.8 × 70, hot-dip galvanised, for cover battens", name_sv: "Panelspik 2,8×70 varmförzinkad, för lockläkt", price_each: 0.7, source: "size: Svenskt Trä, Lockläkt – monteringsanvisning; price indicative (2026)", verify: true}
   batten_screw:     {name: "Wood screw 5 × 90, battens under sheet metal", name_sv: "Träskruv 5×90, läkt under plåt", price_each: 1.2, source: "indicative (2026)", verify: true}
   top_screw:        {name: "Wood screw 6 × 120, top plate of an interior wall to the trusses, joists or noggins", name_sv: "Träskruv 6×120, hammarband till takstol, bjälke eller kortling", price_each: 2.5, source: "indicative (2026)", verify: true}
   floor_screw:      {name: "Floor chipboard screw 4.2 × 55", name_sv: "Golvspånskruv 4,2×55", price_each: 0.4, source: "indicative (2026)", verify: true}
