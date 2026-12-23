@@ -165,7 +165,7 @@ export class Viewer {
 
   /** @param {any} ray */
   hit(ray) {
-    const hit = ray.intersectObjects(this.group.children.filter((m) => m.visible && /** @type {any} */ (m).isMesh), false)[0];
+    const cut = this.renderer.clippingPlanes[0], hit = ray.intersectObjects(this.group.children.filter((m) => m.visible && /** @type {any} */ (m).isMesh), false).find((x) => !cut || cut.distanceToPoint(x.point) >= 0);
     return hit && hit.faceIndex != null ? hit : null;
   }
 
@@ -193,6 +193,28 @@ export class Viewer {
       if (P.length === 4) { const f = this.face(P, this.fillMat); f.renderOrder = 2; this.marks.add(f); }
     }
     this.el.dataset.marked = String(loops.length);
+    this.redraw();
+  }
+
+  /**
+   * Turn the camera to an object, far enough to see what is around it. @param {number[][][]} loops its outline
+   * @param {{ from: number[], cut: number | null }} look the direction to the eye, and the height above which nothing is drawn
+   */
+  focus(loops, { from, cut }) {
+    const P = loops.flat(); if (!P.length) return;
+    const lo = [0, 1, 2].map((k) => Math.min(...P.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...P.map((p) => p[k]))), c = lo.map((v, k) => (v + hi[k]) / 2);
+    const far = Math.max(8500, Math.hypot(...hi.map((v, k) => v - lo[k])) * 1.7) / Math.hypot(...from) / Math.min(1, this.camera.aspect);
+    this.controls.target.set(c[0], c[1], c[2]);
+    this.camera.position.set(c[0] + from[0] * far, c[1] + from[1] * far, c[2] + from[2] * far);
+    this.controls.update();
+    this.el.dataset.eye = this.camera.position.toArray().map(Math.round).join(' ');
+    this.cutAt(cut);
+  }
+
+  /** Leave out everything above z (mm), or show the whole house (null). @param {number | null} z */
+  cutAt(z) {
+    this.renderer.clippingPlanes = z == null ? [] : [new THREE.Plane(new THREE.Vector3(0, 0, -1), z)];
+    this.el.dataset.cut = z == null ? '' : String(Math.round(z));
     this.redraw();
   }
 

@@ -44,7 +44,7 @@ export class Fixer {
       const f = seen.get(k);
       if (!f) continue;
       const cost = f.brief.material - before.material;
-      li.append(' ', button('solve', `${t('Solve')}: ${fixText(f)}${Math.abs(cost) >= 50 ? ` (${kr(cost)})` : ''}`, () => this.take(f.project, [f])));
+      li.append(' ', button('solve', `${t('Solve')}: ${fixText(f)}${Math.abs(cost) >= 50 ? ` (${kr(cost)}${m.type === 'error' && /^opening\./.test(m.code) ? `, ${t('with the opening itself, now left out')}` : ''})` : ''}`, () => this.take(f.project, [f])));
     }
     if (before.messages.some((m) => m.type === 'error' && !seen.get(`error|${messageKey(m)}`))) await this.template(project, bar, evaluate, stopped);
     if (stopped()) return;

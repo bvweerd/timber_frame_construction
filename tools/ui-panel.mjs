@@ -198,6 +198,25 @@ const TESTS = [
     await a.page.getByRole('button', { name: 'Show Window, Bedroom 1' }).first().click();
     equal(await a.title(), 'Window, Bedroom 1', 'selected from the message');
   }, { template: 'house' }],
+  ['Show turns the 3D view to a window that was left out, and into the house for an inner wall', async (a) => {
+    // the bedroom window on the end of an inner wall: an error, the window is not in the model
+    const eye = () => a.page.evaluate(() => { const d = /** @type {HTMLElement} */ (document.querySelector('#view3d')).dataset; return { eye: d.eye ?? '', cut: d.cut ?? '', marked: d.marked }; });
+    const link = await a.page.evaluate(() => { const p = JSON.parse(localStorage.getItem('tfc-project') ?? '{}'), B = p.building, w = B.openings.find((x) => x.id === 'w1'), W = B.walls.find((x) => x.id === w.wall), k = W.a[1] === W.b[1] ? 0 : 1;
+      const i = B.walls.find((x) => !x.exterior && [x.a, x.b].some((q) => Math.abs(q[1 - k] - W.a[1 - k]) < 2)), at = [i.a, i.b].find((q) => Math.abs(q[1 - k] - W.a[1 - k]) < 2);
+      w.centre = (at[k] - (W.a[k] + W.b[k]) / 2) * Math.sign(W.b[k] - W.a[k]);
+      const d = B.openings.find((x) => !B.walls.find((y) => y.id === x.wall).exterior), D = B.walls.find((x) => x.id === d.wall); d.centre = Math.hypot(D.b[0] - D.a[0], D.b[1] - D.a[1]) / 2 - 300;
+      return [d.id, `p=${btoa(unescape(encodeURIComponent(JSON.stringify(p))))}`]; });
+    await a.page.goto('about:blank'); await a.page.goto(`${url}?lang=en#${link[1]}`); await a.idle(); await a.solved();
+    const line = a.page.locator('#tab-checks .msg.error').filter({ hasText: 'w1' }).first(), before = await eye();
+    ok(/with the opening itself/.test((await line.locator('button.solve').textContent()) ?? ''), `the price of the solution: ${await line.textContent()}`);
+    await line.locator('button.show').click(); const at = await eye();
+    ok(at.eye !== before.eye && at.marked === '1' && !at.cut, `the 3D view: ${JSON.stringify([before, at])}`);
+    await a.page.locator('.views').screenshot({ path: path.join(out, 'show-window.png') });
+    await a.page.locator('#tab-checks .msg.error').filter({ hasText: new RegExp(`\\b${link[0]}\\b`) }).first().locator('button.show').click(); const inside = await eye();
+    ok(inside.eye !== at.eye && Number(inside.cut) > 1500, `an inner door: ${JSON.stringify(inside)}`);
+    await a.page.locator('.views').screenshot({ path: path.join(out, 'show-inside.png') });
+    await a.page.getByRole('button', { name: 'Show the whole house' }).click(); ok(!(await eye()).cut, 'the cut stays');
+  }, { template: 'house' }],
   ['save, reload, share link and open keep the project', async (a) => {
     await a.pick('opening', 'w1'); await a.fill('Width', 1400);
     const p = JSON.stringify(await a.project());

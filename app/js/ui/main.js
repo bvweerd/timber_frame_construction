@@ -13,7 +13,7 @@ import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
 import { gablesOf, gableDrawing } from '../output/gabledrawing.js';
 import { Panel } from './panel.js';
-import { all, find, nameOf, outline3d, objectOfPart } from '../core/objects.js';
+import { all, find, nameOf, outline3d, objectOfPart, lookAt } from '../core/objects.js';
 import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
@@ -106,7 +106,7 @@ const panel = new Panel($('#form'), {
 
 const form = () => panel.render();
 /** Another project: nothing is selected and the 3D view fits it. */
-function openProject(p) { project = p; firstView = true; editor.view = null; editor.storey = 0; select(null); update(); }
+function openProject(p) { project = p; firstView = true; uncut(); editor.view = null; editor.storey = 0; select(null); update(); }
 
 // ---------- variants, fixes and the budget ----------
 const trial = new Trial({ timber, fasteners, materials, rules, cat });
@@ -140,6 +140,15 @@ function select(sel) {
   // on a phone the panel is a sheet over the lower half: bring the view with the object above it
   if (panel.sel && window.innerWidth < 900) document.querySelector($('.stage').dataset.show === '3d' ? '#view3d' : '.ed-svg')?.scrollIntoView({ block: 'start' });
 }
+/** Turn the 3D view to the selected object; an object inside the house shows with the roof cut away, until the user closes the cut or another project opens. */
+function lookAtSelected() {
+  const f = find(project, panel.sel), loops = f ? outline3d(f, res?.model.layout) : [];
+  if (!f || !loops.length) return;
+  const look = lookAt(f, res.model.layout);
+  viewer.focus(loops, look); $('#uncut').hidden = look.cut == null;
+}
+function uncut() { viewer.cutAt(null); $('#uncut').hidden = true; }
+$('#uncut').addEventListener('click', uncut);
 /** Outline the selected object in 3D and put a pane in every opening. */
 function mark() {
   const layout = res?.model.layout, f = find(project, panel.sel);
@@ -153,7 +162,7 @@ function panes() {
 let pressed = null;
 $('#view3d').addEventListener('pointerdown', (e) => { pressed = [e.clientX, e.clientY]; });
 $('#view3d').addEventListener('pointerup', (e) => {
-  if (!pressed || !res || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 5) return;
+  if (!pressed || !res || e.target === $('#uncut') || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 5) return;
   const hit = viewer.pick(e.clientX, e.clientY);
   select(hit?.ref ?? (hit?.part ? objectOfPart(project, res.model, hit.part) : null));
 });
@@ -301,7 +310,7 @@ function linkMessages() {
     if (!f || /** @type {HTMLElement} */ (li).classList.contains('info')) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'show'; b.textContent = t('Show'); b.setAttribute('aria-label', `${t('Show')} ${nameOf(f, t)}`);
-    b.addEventListener('click', () => { select({ kind: f.kind, id: f.id }); $('.views').scrollIntoView({ block: 'nearest' }); });
+    b.addEventListener('click', () => { select({ kind: f.kind, id: f.id }); lookAtSelected(); $('.views').scrollIntoView({ block: 'nearest' }); });
     li.append(' ', b);
   }
 }

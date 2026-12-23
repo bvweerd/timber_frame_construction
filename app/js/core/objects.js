@@ -222,7 +222,10 @@ export function outline3d(f, layout) {
   const box = (A, u0, u1, z0, z1) => [[u0, z0], [u1, z0], [u1, z1], [u0, z1]].map(([u, z]) => [A.o[0] + A.u[0] * u, A.o[1] + A.u[1] * u, A.o[2] + z]);
   if (f.kind === 'opening') {
     for (const [wall, list] of Object.entries(layout.openings ?? {})) { const o = list.find((x) => x.id === f.id); if (o && axis(wall)) return [box(axis(wall), o.u0, o.u1, o.z0, o.z1)]; }
-    return [];
+    // left out by the generators (it stands on a post, a wall end or another opening): where the user put it
+    const o = f.obj, w = f.view.walls.find((x) => x.id === o.wall); if (!w) return [];
+    const d = sub(w.b, w.a), L = len(d) || 1, c = L / 2 + (o.centre ?? 0), h = o.height ?? 2100, z0 = o.sill ?? (o.kind === 'window' ? Math.max(300, 2100 - h) : 0);
+    return [box({ o: [w.a[0], w.a[1], S?.z ?? 0], u: [d[0] / L, d[1] / L] }, c - o.width / 2, c + o.width / 2, z0, z0 + h)];
   }
   if (f.kind === 'wall') {
     const ids = Object.keys(layout.frames ?? {}).filter((id) => id === f.id || id.startsWith(`${f.id}-`));
@@ -234,6 +237,17 @@ export function outline3d(f, layout) {
   if (f.kind === 'room') return [f.obj.poly.map((p) => [p[0], p[1], z])];
   const s = f.obj;
   return [[[s.x0, s.y0, z], [s.x1, s.y0, z], [s.x1, s.y1, z], [s.x0, s.y1, z]]];
+}
+
+/**
+ * How the 3D view looks at an object: from outside, square to its facade, or from above into the house, everything over
+ * `cut` (z, mm) left out. @returns {{ from: number[], cut: number | null }} from: the direction from the object to the eye
+ */
+export function lookAt(f, layout) {
+  const w = f.kind === 'wall' ? f.obj : f.kind === 'opening' || f.kind === 'dormer' ? f.view.walls.find((x) => x.id === f.obj.wall) : null;
+  if (w?.exterior) { const [x, y] = normals(f.view).get(w.id) ?? [0, 1]; return { from: [-x + 0.35 * y, -y - 0.35 * x, f.kind === 'dormer' ? 0.6 : 0.25], cut: null }; }
+  const S = layout?.storeys?.[f.storey], top = (S?.z ?? 0) + (S?.H ?? layout?.zTop ?? 2400);
+  return { from: [-0.3, -0.75, 1.1], cut: f.kind === 'hatch' ? null : top - 250 };
 }
 
 /** The object a part of the 3D model belongs to: a selection, a settings group (roof, foundation), or null. */

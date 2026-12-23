@@ -73,7 +73,8 @@ button.solve, button.solve-all, button.start-from { background: #1b5e20; border-
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { border-bottom: 1px solid #ddd; padding: .2rem .35rem; text-align: left; vertical-align: top; }
 td.n { text-align: right; white-space: nowrap; }
-#view3d { height: 56vh; min-height: 320px; background: #eef1f4; border: 1px solid #ccd; }
+#uncut { position: absolute; top: 8px; left: 8px; z-index: 1; }
+#view3d { position: relative; height: 56vh; min-height: 320px; background: #eef1f4; border: 1px solid #ccd; }
 .layers { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; padding: .3rem 0; font-size: 13px; }
 #status { margin-left: auto; color: #555; }
 #other-tab { padding: .5rem .8rem; background: #fff3cd; color: #4d3800; border-bottom: 1px solid #e0c36a; } #other-tab button { margin-left: .5rem; }
