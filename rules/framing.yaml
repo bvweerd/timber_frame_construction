@@ -298,6 +298,9 @@ house_roof:
   # deflector (*vindavledare*) between the trusses, folded down to the wind barrier, with the ventilation gap between it
   # and the roof boarding; it reaches min_above_mm over the top of the loose-fill. gap_mm: the spacer of the product
   # (30–50 mm; 50 for low pitches – taken for every pitch).
+  # The outside of the eaves (eavesfinish.js): the gap for the air between the boarding under a boxed-in overhang and the
+  # cladding, with mesh over it, and how far the eaves flashing comes down in front of the fascia into the gutter.
+  eaves_finish: {vent_gap_mm: 20, flashing_drop_mm: 50, source: "practice (inklädd takfot, luftspalt 20 mm); fotplåt 145 × 50 (bauhaus.se, search summary 2026-12-23)", verify: true}
   eaves:
     gap_mm: 50
     min_above_mm: 150
@@ -358,6 +361,8 @@ house_roof:
   # gables up to the collars: wool between the gable studs (45 × 95) and the same cross-battened layer. The floor lies on the ceiling joists, no
   # insulation between the attic and the rooms. A storage attic, not a habitable room: no daylight or room height;
   # floor with usable_height_mm or more reported. collar_clear_mm: the clear height under the collar ceiling.
+  # railing in the storage loft beside the hatch: off the edge of the hatch, open over step_off_mm at the top of the ladder.
+  # (rules on falling, BFS 2024:9 2 kap. 10–11 §§, height as round a stairs opening; the layout is practice)
   warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, practice", verify: true}
   ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
   # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
@@ -377,7 +382,7 @@ house_roof:
   # The truss maker designs the bottom chords for the floor and its imposed load (rules/structure.yaml imposed.loft).
   # Practice: Svenskt Trä Träguiden (vindsbjälklag), truss makers' notes on storage over W trusses, Fakro product data
   # (LWT: hatch 600 × 1200 for a ceiling up to 2800, U 0.51 W/m²K), 2026-12-22.
-  loft: {joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {id: loft_ladder, width_mm: 600, length_mm: 1200, angle: 68, ladder_mm: 420, tread_mm: 260, free_at_foot_mm: 700, U: 0.51, well: osb_12}, min_free_height_mm: 600, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
+  loft: {railing: {height_mm: 900, off_mm: 40, step_off_mm: 600}, joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {id: loft_ladder, width_mm: 600, length_mm: 1200, angle: 68, ladder_mm: 420, tread_mm: 260, free_at_foot_mm: 700, U: 0.51, well: osb_12}, min_free_height_mm: 600, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
   # cold attic: ventilated at the eaves (both sides) and the gables
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true
@@ -421,6 +426,7 @@ fixings:
     ridge_tile:            {item: tile_screw, per: 3}
     ridge_cap:             {item: sheet_screw, per: 4}
     abutment_flashing:     {item: sheet_screw, per: 4}
+    eaves_flashing:        {item: sheet_screw, per: 4}
     eaves_vent:            {item: panel_nail, per: 3}
     vapour_barrier_pe:     {item: staple, per: 10}
     wind_deflector:        {item: staple, per: 8}

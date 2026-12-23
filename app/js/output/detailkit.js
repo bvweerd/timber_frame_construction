@@ -31,11 +31,11 @@ export const dot = (p, v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
 
 /**
  * Crop of the model (geometry cut to the box) in a view frame F at depth c, to box [x0, z0, x1, z1]; marks (extra lines) and numbered notes.
- * @param {any} model @param {{ title: string, F: any, c: number, box: number[], beyond?: (d: any) => boolean, beyondFill?: string, under?: (g: any) => string,
+ * @param {any} model @param {{ title: string, F: any, c: number, box: number[], minW?: number, beyond?: (d: any) => boolean, beyondFill?: string, under?: (g: any) => string,
  *   front?: (d: any) => boolean, hide?: (d: any) => boolean, hard?: (d: any) => boolean, fix?: (f: any) => boolean, marks?: (g: any) => string, notes: { at: number[], to: number[], text: string }[] }} D
  */
 export function crop(model, D, s) {
-  const [x0, z0, x1, z1] = D.box, pad = 34, top = 44, W = (x1 - x0) * s + 2 * pad, Hd = (z1 - z0) * s;
+  const [x0, z0, x1, z1] = D.box, pad = 34, top = 44, W = Math.max((x1 - x0) * s + 2 * pad, D.minW ?? 0), Hd = (z1 - z0) * s;
   const lines = D.notes.flatMap((n, i) => wrap(`${n.text}`, Math.floor((W - 2 * pad - 20) / 5)).map((l, k) => [k ? '' : String(i + 1), l]));
   const H = top + Hd + 34 + lines.length * 13;
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;

@@ -26,7 +26,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   // the roof: what the members are (labels; the posts as a legend right of the plan)
   const frame = floor ? [] : (L.roofFrame ?? []);
   const tv = (k, v) => template(t, k, v);
-  const loft = !floor && L.loftHatch ? [...(L.loftFloor?.length ? [t('Blue dashed: the floor of the storage loft')] : []), t('Red with a cross: the loft hatch with its ladder')] : [];
+  const loft = !floor && L.loftHatch ? [...(L.loftFloor?.length ? [t('Blue dashed: the floor of the storage loft')] : []), t('Red with a cross: the loft hatch with its ladder'), ...(L.loftHatch.rails?.length ? [t('Green: the railing beside the hatch, open where one steps off the ladder')] : [])] : [];
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
   // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
   const near = (x) => items.some((y) => y !== x && y.d.role === x.d.role && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
@@ -57,7 +57,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   if (!floor) {
     for (const p of L.loftFloor ?? []) out.push(`<polygon class="loft-floor" points="${p.map(P).join(' ')}" fill="#2e6da4" fill-opacity="0.13" stroke="#2e6da4" stroke-width="0.9" stroke-dasharray="6 3"/>`);
     const q = L.loftHatch?.hatch;
-    if (q) out.push(`<polygon class="loft-hatch" points="${q.map(P).join(' ')}" fill="#fff" stroke="#c0392b" stroke-width="1.4"/><path d="M ${P(q[0])} L ${P(q[2])} M ${P(q[1])} L ${P(q[3])}" stroke="#c0392b" stroke-width="0.6"/>`);
+    if (q) out.push(`<polygon class="loft-hatch" points="${q.map(P).join(' ')}" fill="#fff" stroke="#c0392b" stroke-width="1.4"/><path d="M ${P(q[0])} L ${P(q[2])} M ${P(q[1])} L ${P(q[3])}" stroke="#c0392b" stroke-width="0.6"/>`, ...(L.loftHatch.rails ?? []).map(([a, b]) => `<path class="loft-railing" d="M ${P(a)} L ${P(b)}" stroke="#2e7d32" stroke-width="2.4"/>`));
   }
   // spacing: positions of the bottom chords / rafters along the ridge from the first one
   const chords = items.filter((x) => (floor ? [ROLE.joist, ...(attic ? [ROLE.trussBottomChord] : [])] : [ROLE.trussBottomChord, ROLE.rafter]).includes(x.d.role));
@@ -109,6 +109,8 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     const m = q.of.map(c).reduce((a, p) => [a[0] + p[0] / q.of.length, a[1] + p[1] / q.of.length], [0, 0]);
     // many alike (rafters, collars): the one a third along, clear of the name in the middle; else the middle one
     const at = q.of.length > 4 ? q.of.map(c).sort((a, b) => a[0] - b[0] || a[1] - b[1])[Math.floor(q.of.length / 3)] : q.of.map(c).sort((a, b) => Math.hypot(a[0] - m[0], a[1] - m[1]) - Math.hypot(b[0] - m[0], b[1] - m[1]))[0];
+    // off the railing beside the loft hatch
+    for (const [p, r] of L.loftHatch?.rails ?? []) { const d = [at[0] - (p[0] + r[0]) / 2, at[1] - (p[1] + r[1]) / 2], l = Math.hypot(...d); if (l > 1 && l < 400) { at[0] += (d[0] / l) * 330; at[1] += (d[1] / l) * 330; } }
     out.push(`<circle cx="${X(at[0]).toFixed(1)}" cy="${Y(at[1]).toFixed(1)}" r="6.5" fill="#fff" stroke="#c0392b" stroke-width="0.9"/><text x="${X(at[0]).toFixed(1)}" y="${(Y(at[1]) + 3.3).toFixed(1)}" text-anchor="middle" font-size="9" fill="#c0392b">${q.no}</text>`);
   }
   let ly0 = Y(y1) + 10;

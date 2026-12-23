@@ -458,6 +458,14 @@ materials:
     price_each: 89
     source: "indicative (Plannja/Lindab anslutningsplåt via Byggmax/Bauhaus 2026)"
     verify: true
+  eaves_flashing:
+    name: "Eaves flashing 145 × 50, painted steel (fotplåt), 2 m"
+    name_sv: "Fotplåt svart 145×50 mm, 2 m"
+    unit: m
+    pack: 2
+    waste: 0.10
+    price_each: 169
+    source: "bauhaus.se, fotplåt svart 2000x145x50 mm, 169 kr; hornbach.se, Lindab 50x150x2000, 169 kr (search result, 2026-12-23)"
   wind_deflector:
     name: "Wind deflector for the eaves, 50 mm spacer, 1240 × 1242 mm for trusses c/c 1200 (cut in two for c/c 600)"
     name_sv: "Vindavledare med 50 mm distans, 1240 × 1242 mm, c1200"

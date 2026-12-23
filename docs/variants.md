@@ -156,6 +156,10 @@ which takes the thrust. No ridge beam, no posts, no pads.
 
 ### Option: an insulated storage attic (isolerat förråd, varm vind)
 
+The second layer of wool lies between cross battens on edge (c/c 600, `warmframe.js`) under the rafters and inside the gable
+studs. The floor runs between the heel blocks at the eaves, with a low lining (*fotskiva*) on their ends; wool between the
+joist ends closes the strip over the wall plate. D-02 draws these eaves.
+
 `roof.loft.kind: 'warm'`: the roof space up to the collars inside the envelope, for storage only – not heated, not in
 Atemp, no room checks. Rules `house_roof.warm_attic` (verify).
 
@@ -254,6 +258,9 @@ air/water heat pump, FTX and q50 0.3. **Structure**: racking across the house is
 anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-and-variants).
 
 ### Storage loft (`roof.loft`, `loft.js`)
+
+A **railing** 900 high stands at the edges where the floor touches the hatch, open over 600 mm where one steps off the
+ladder (practice); green on K-01. `roof.loft.railing: false` or the checkbox in the panel of the hatch leaves it out.
 
 - **Where**: between the inner webs of W trusses, or as wide as the rafters leave `min_free_height_mm`; beside the
   hatch, the joists in one stock length.
@@ -403,5 +410,11 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
   downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
 - **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
 
-Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.ladder`, `roof.snowGuard`. A gutter that is too small
+- **Outside of the eaves** (`roof.eaves`, `generate/house/eavesfinish.js`): `open` (default): the råspont and the rafter ends in
+  sight, painted; or `boxed` (*inklädd takfot*): boards 22 × 120 under the rafter ends, a second fascia board over their full
+  height, a 20 mm ventilation gap with mesh at the cladding. Both with an eaves flashing (*fotplåt*) from the råspont into
+  the gutter (shingles have their drip edge). On a raised foot the joist ends stick out below the boards, which are fitted
+  round them. The gap and the layout are practice.
+
+Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.eaves`, `roof.ladder`, `roof.snowGuard`. A gutter that is too small
 is kept, with a warning. A dormer or window that leaves no free wall for a downpipe gives a warning too.

@@ -112,6 +112,7 @@ function roofGroup({ project, rules, open }) {
 function gearFields(project) {
   const r = project.building.roof;
   return `${select(t('Gutters and downpipes'), [['auto', 'auto'], ['none', 'none'], ['100', '100 / 75 mm'], ['125', '125 / 90 mm'], ['150', '150 / 100 mm']], r.gutters ?? 'auto', { 'data-path': 'building.roof.gutters' }, { help: t('auto: the size follows the roof area that drains into one gutter') })}
+    ${select(t('Underside of the eaves'), [['open', 'open (råspont in sight)'], ['boxed', 'boxed in (inklädd takfot)']], r.eaves ?? 'open', { 'data-path': 'building.roof.eaves' }, { help: t('boxed in: boards under the rafter ends, with a ventilation gap and mesh at the cladding') })}
     ${project.heated ? check(t('Roof ladder (takstege)'), r.ladder !== false, { 'data-path': 'building.roof.ladder' }, { help: t('a fixed way up the roof to the ventilation hood, and a stop for a loose ladder at the eaves') })
       + check(t('Snow guard over the entrance (snörasskydd)'), r.snowGuard !== false, { 'data-path': 'building.roof.snowGuard' }, { help: t('where the entrance is under the eaves of a steep roof') }) : ''}`;
 }

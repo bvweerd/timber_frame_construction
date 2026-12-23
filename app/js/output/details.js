@@ -24,12 +24,13 @@ function eaves(model, t) {
   const truss = [...model.shapes, ...model.parts].filter((d) => ROOF.has(d.role)).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m), near = truss[0]?.m;
   const x1 = c0 + (lift > 200 ? 620 : 1050), zTop = Math.max(zT(x1) + 160, H + E.ins + 120), zc = H + lift;
   const cx = Math.min(c0 + 620, x1 - 420);
-  return { title: `${t('Eaves (takfot)')}`, F, c, box: [c0 - E.ov - 90, H - 330, x1, zTop], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => ROOF.has(d.role) && near != null && Math.abs(project(d, F).mid - near) < (tie ? 130 : 60),
+  const fin = finish(model, t, { E, zT, end: hT / ca, cl, low: H - 290 });
+  return { title: `${t('Eaves (takfot)')}`, F, c, minW: 700, box: [c0 - E.ov - 90, H - 330, x1, zTop], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => ROOF.has(d.role) && near != null && Math.abs(project(d, F).mid - near) < (tie ? 130 : 60),
     marks: (g) => [
       lift > 0 ? rect(g, c0 - 37, H, c0 - 9, zc, '#fff') + rect(g, c0 - 9, H, c0, zc, '#e9e4da') : '',
       pl(g, [[vb, H - 600], [vb, H], [x1 + 10, H]], BLUE, 2.2), pl(g, [[vb + 6, H - 206], [vb + 6, H - 7], [vb + 206, H - 7]], BLUE, 1.2, '4 2'),
       pl(g, [[c0 - E.ov - 20, zT(c0 - E.ov - 20) + 30], [x1 + 10, zT(x1 + 10) + 30]], GREEN, 1.4),
-      pl(g, [[cl, zc], [cl, zT(cl)]], RED, 2, '2 2'),
+      fin.marks(g), fin.boxed ? '' : pl(g, [[cl, zc], [cl, zT(cl)]], RED, 2, '2 2'),
       `<line x1="${g.X(cl - 90)}" y1="${g.Z(zT(cl - 90) - 40)}" x2="${g.X(c0 + 520)}" y2="${g.Z(zT(c0 + 520) - 26)}" stroke="${RED}" stroke-width="1" stroke-dasharray="6 3"/><path d="M ${g.P([c0 + 520, zT(c0 + 520) - 26])} l -8 0 l 5 7 z" fill="${RED}"/>`,
       // the depth of the loose-fill over the inside of the wall
       `<line x1="${g.X(c0 + hi)}" y1="${g.Z(H)}" x2="${g.X(c0 + hi)}" y2="${g.Z(Math.min(H + E.ins, zI(c0 + hi)))}" stroke="#222" stroke-width="0.7"/><text x="${g.X(c0 + hi) + 4}" y="${g.Z(H + 60)}" paint-order="stroke" stroke="#fff" stroke-width="3">${Math.round(Math.min(E.ins, zI(c0 + hi) - H))}</text>`,
@@ -39,7 +40,7 @@ function eaves(model, t) {
       { at: [c0 + 400, zT(c0 + 400) + 80], to: [c0 + 330, zT(c0 + 330) + 250], text: tv('roof covering on battens and counter battens, underlay (green) on råspont 23') },
       { at: [c0 + 140, zI(c0 + 140)], to: [c0 + 30, zT(c0 + 30) + 270], text: tie ? tv('wind deflector (vindavledare) between the rafters, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) : tv('wind deflector (vindavledare) between the trusses, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) },
       { at: [c0 - 2, H + lift + 40], to: [c0 - 230, zT(c0 - 230) + 220], text: lift > 0 && tie ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the heel blocks; the deflector folded down to it and taped – no air into the wool') : lift > 0 ? t('wind barrier and cladding carried up over the heel posts; the deflector folded down to it and taped – no air into the wool') : t('the deflector folded down to the wind barrier of the wall and taped to it – no air into the wool') },
-      { at: [cl, (zc + zT(cl)) / 2], to: [cl - 190, H - 40], text: tie ? t('eaves ventilation strip with insect mesh between the rafters (red: the air into the attic)') : t('eaves ventilation strip with insect mesh between the trusses (red: the air into the attic)') },
+      ...(fin.boxed ? [] : [{ at: [cl, (zc + zT(cl)) / 2], to: [cl - 190, H - 40], text: tie ? t('eaves ventilation strip with insect mesh between the rafters (red: the air into the attic)') : t('eaves ventilation strip with insect mesh between the trusses (red: the air into the attic)') }]), ...fin.notes,
       { at: [Math.min(c0 + hi + 330, x1 - 190), H + 110], to: [Math.min(c0 + hi + 420, x1 - 100), H + 230], text: tv('loose-fill mineral wool {ins} mm, out over the wall plate to the deflector', { ins: E.ins }) },
       { at: [vb + 120, H], to: [Math.min(vb + 330, x1 - 170), H - 130], text: t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the ceiling and taped, unbroken behind the service cavity') },
       { at: [Math.min(c0 + hi + 480, x1 - 60), H - 35], to: [Math.min(c0 + hi + 480, x1 - 60), H - 200], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') },
@@ -47,8 +48,23 @@ function eaves(model, t) {
     ] };
 }
 
+/** The outside finish of the eaves (eavesfinish.js): the flashing on the råspont, the mesh, and what the note says.
+ * @param {any} model @param {any} t @param {any} o the detail E, the top of the rafters zT(x), the height of their plumb end, the outside of the cladding cl, the lowest place of a note */
+function finish(model, t, { E, zT, end, cl, low }) {
+  const X = model.layout.eavesFinish, tv = mapped(t), ce = E.c0 - E.ov;
+  if (!X) return { marks: () => '', notes: [] };
+  const zb = (x) => zT(x) - end - 11;
+  return { boxed: X.boxed,
+    marks: (g) => (X.flashed ? pl(g, [[ce + 90, zT(ce + 90) + 30], [ce - 24, zT(ce - 24) + 30], [ce - 24, zT(ce) - 40]], '#111', 2.4) : '') + (X.boxed ? pl(g, [[cl - X.gap - 12, zb(cl - X.gap)], [cl, zb(cl)]], RED, 2.4, '2 2') : ''),
+    notes: [
+      ...(X.flashed ? [{ at: [ce - 24, zT(ce) - 10], to: [ce - 45, zT(ce) + 190], text: t('eaves flashing (fotplåt, black) on the råspont under the edge of the underlay, down into the gutter; fascia board 22 × 145') }] : []),
+      X.boxed ? { at: [ce + E.ov * 0.4, zb(ce + E.ov * 0.4)], to: [ce + 30, Math.max(low, zT(ce) - end - 200)], text: tv('boxed-in eaves: boards 22 × 120 under the rafter ends, fitted round what sticks out under them, {gap} mm ventilation gap with mesh at the cladding', { gap: X.gap }) }
+        : { at: [ce + E.ov * 0.4, zT(ce + E.ov * 0.4)], to: [ce + 30, Math.max(low, zT(ce) - end - 200)], text: t('open eaves: the råspont in sight, planed side down, painted with the rafter ends') },
+    ] };
+}
+
 /** What the eaves detail of a sloping ceiling is not cut through. */
-const SLOPE_FRAMING = new Set([...STUDS, ROLE.rafter, ROLE.dormerRafter, ROLE.dormerCovering, ROLE.purlin, ROLE.purlinPost, ROLE.collar, ROLE.collarBrace, ROLE.trimmer, ROLE.trimmerJoist, ROLE.header, ROLE.headerJoist, ROLE.joist, ROLE.tailJoist, ...TRUSS]);
+const SLOPE_FRAMING = new Set([...STUDS, ROLE.rafter, ROLE.dormerRafter, ROLE.dormerCovering, ROLE.purlin, ROLE.purlinPost, ROLE.collar, ROLE.collarBrace, ROLE.trimmer, ROLE.trimmerJoist, ROLE.header, ROLE.headerJoist, ROLE.joist, ROLE.ceilingJoist, ROLE.heelBlock, ROLE.tailJoist, ...TRUSS]);
 
 /** Eaves of a roof insulated between the rafters (a ridge beam or the floor as tie), cut between two rafters. */
 function slopingEaves(model, t) {
@@ -62,26 +78,34 @@ function slopingEaves(model, t) {
   if (c == null) return null;
   // the top of the wall: under the floor when that is the tie of the rafters
   const Hw = Math.max(...model.parts.filter((d) => d.role === ROLE.topPlate).map((d) => cut(d, F, c)).filter((p) => p.length).map((p) => bbox([p])).filter((b) => b[0] > c0 - 100 && b[0] < c0 + 100 && b[3] < H + 5).map((b) => b[3]), H - 600);
-  const zU = (x) => H + lift + (x - c0) * tan, zT = (x) => zU(x) + hT / ca, x1 = c0 + 900, vb = layerAt(model, F, c, Hw - 100, ROLE.vapourBarrier, c0)?.[0] ?? c0 + hi, inn = layerAt(model, F, c, Hw - 100, ROLE.plasterboard, c0)?.[1] ?? c0 + hi, cl = layerAt(model, F, c, Hw - 100, ROLE.cladding, c0)?.[0] ?? c0 - 59;
+  const zU = (x) => H + lift + (x - c0) * tan, zT = (x) => zU(x) + hT / ca, x1 = c0 + (E.attic ? 760 : 900), vb = layerAt(model, F, c, Hw - 100, ROLE.vapourBarrier, c0)?.[0] ?? c0 + hi, inn = layerAt(model, F, c, Hw - 100, ROLE.plasterboard, c0)?.[1] ?? c0 + hi, cl = layerAt(model, F, c, Hw - 100, ROLE.cladding, c0)?.[0] ?? c0 - 59;
   const sl = (d, a, b) => [[a, zU(a) - d / ca], [b, zU(b) - d / ca]];
   const chord = new Set([ROLE.rafter, ROLE.trussTopChord]), rafter = [...model.parts, ...model.shapes].filter((d) => chord.has(d.role)).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m)[0]?.m;
-  const wrapVb = [[vb, Hw - 600], [vb, zU(vb)], [x1 + 10, zU(x1 + 10)]];
-  return { title: t('Eaves of the insulated roof (takfot)'), F, c, box: [c0 - E.ov - 90, Hw - 330, x1, zT(x1) + 130], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => (chord.has(d.role) || d.role === ROLE.heelBlock || (E.tie && (d.role === ROLE.joist || d.role === ROLE.trussBottomChord))) && rafter != null && Math.abs(project(d, F).mid - rafter) < (E.tie ? 60 : 30),
+  // an insulated attic: the barrier lies under the cross-battened layer; where that comes down on the floor, on its sheet
+  const at = E.attic, zV = (x) => zU(x) - (at?.D2 ?? 0) / ca, xK = at ? c0 + at.edge : 0;
+  const wrapVb = at && zV(vb) < H ? [[vb, Hw - 600], [vb, H], [c0 + (at.D2 / ca - lift) / tan, H], [x1 + 10, zV(x1 + 10)]] : [[vb, Hw - 600], [vb, zV(vb)], [x1 + 10, zV(x1 + 10)]];
+  const fin = finish(model, t, { E, zT, end: hT / ca, cl, low: Hw - (at ? 190 : 290) });
+  return { title: t('Eaves of the insulated roof (takfot)'), F, c, minW: 700, box: [c0 - E.ov - 90, Hw - (at ? 230 : 330), x1, zT(x1) + (at ? 80 : 130)], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => (chord.has(d.role) || d.role === ROLE.heelBlock || (E.tie && (d.role === ROLE.joist || d.role === ROLE.ceilingJoist || d.role === ROLE.trussBottomChord))) && rafter != null && Math.abs(project(d, F).mid - rafter) < (E.tie ? 60 : 30),
     marks: (g) => [
-      E.tie ? rect(g, c0 + 45, Hw, vb, H, WARM) + area(g, [[c0, H], [vb, H], [vb, zU(vb)]], WARM, '#222', 0.4) : area(g, [...sl(28, inn, x1 + 10), ...sl(41, inn, x1 + 10).reverse()], '#f2f2ee'),
+      at ? area(g, [[c0 + 45, H], [vb, H], [vb, zU(vb)], [c0 + 45, zU(c0 + 45)]], WARM, '#222', 0.4) + rect(g, xK, H, x1 + 10, H + at.floor, '#d8c29a') : E.tie ? rect(g, c0 + 45, Hw, vb, H, WARM) + area(g, [[c0, H], [vb, H], [vb, zU(vb)]], WARM, '#222', 0.4) : area(g, [...sl(28, inn, x1 + 10), ...sl(41, inn, x1 + 10).reverse()], '#f2f2ee'),
       pl(g, wrapVb, BLUE, 2.2),
       pl(g, [[c0 - 4, Hw - 60], [c0 - 4, zU(c0) + (th + 2) / ca]], GREEN, 3), pl(g, [[c0 - 4, zU(c0) + (th + 2) / ca], [x1 + 10, zU(x1 + 10) + (th + 2) / ca]], GREEN, 1.6),
-      pl(g, [[cl, E.tie ? zU(cl) : H + lift], [cl, zT(cl)]], RED, 2, '2 2'),
+      fin.marks(g), fin.boxed ? '' : pl(g, [[cl, E.tie ? zU(cl) : H + lift], [cl, zT(cl)]], RED, 2, '2 2'),
       `<line x1="${g.X(cl - 90)}" y1="${g.Z(zT(cl - 90) - 22)}" x2="${g.X(c0 + 520)}" y2="${g.Z(zT(c0 + 520) - 22)}" stroke="${RED}" stroke-width="1" stroke-dasharray="6 3"/><path d="M ${g.P([c0 + 520, zT(c0 + 520) - 22])} l -8 0 l 5 7 z" fill="${RED}"/>`,
     ].join(''),
     notes: [
       { at: [c0 + 330, zT(c0 + 330) + 80], to: [c0 + 230, zT(c0 + 230) + 280], text: t('roof covering on battens and counter battens, underlay on råspont 23') },
       { at: [c0 + 420, zU(c0 + 420) + (th + 2) / ca], to: [c0 + 40, zT(c0 + 40) + 260], text: tv('wind-tight board or deflector (vindavledare, green) between the rafters over the wool, {gap} mm ventilation gap to the råspont, folded down to the wind barrier of the wall and taped', { gap }) },
-      { at: [c0 + 560, zU(c0 + 560) + th / 2 / ca], to: [c0 + 690, zU(c0 + 690) - 170], text: tv('mineral wool {th} mm between the rafters, over the wall plate to the wind barrier', { th }) },
-      { at: [vb + 130, zU(vb + 130)], to: [vb + 210, Hw - 170], text: E.tie ? t('vapour barrier (ångspärr, blue) under the rafters, strips between the joists at the end of the floor, inside the insulation there, taped to the joists, the wall and the roof') : t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the sloping ceiling and taped, unbroken behind the service cavity') },
-      { at: [cl, (zU(cl) + zT(cl)) / 2], to: [cl - 190, Hw - 60], text: t('eaves ventilation strip with insect mesh between the rafters (red: the air to the ridge)') },
-      ...(E.tie ? [] : [{ at: [x1 - 130, zU(x1 - 130) - 35 / ca], to: [x1 - 90, zU(x1 - 90) - 190], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') }]),
-      { at: [c0 + 60, Hw - 22], to: [c0 - 190, Hw - 230], text: E.tie ? t('top plate; a joist anchor at every joist (dashed: the joist and the rafter foot on its end, behind the cut); the cladding fitted round the joist ends up to the rafters') : E.notch ? t('top plate; every rafter notched (hak) on it, with a rafter anchor (drawn on its own under Construction details); the cladding fitted round the rafters') : t('top plate; at every rafter a bevelled seat and a rafter anchor (dashed: behind the cut; drawn on its own under Construction details)') },
+      { at: [c0 + 560, zU(c0 + 560) + th / 2 / ca], to: at ? [c0 + 470, zU(c0 + 470) - 215] : [c0 + 690, zU(c0 + 690) - 170], text: tv('mineral wool {th} mm between the rafters, over the wall plate to the wind barrier', { th }) },
+      { at: at ? [vb, H + 90] : [vb + 130, zU(vb + 130)], to: [vb + 210, Hw - (at ? 90 : 170)], text: at ? t('vapour barrier (ångspärr, blue) of the wall in strips between the joists, inside the wool at their ends, taped to the joists and the heel blocks; from there up under the cross-battened layer') : E.tie ? t('vapour barrier (ångspärr, blue) under the rafters, strips between the joists at the end of the floor, inside the insulation there, taped to the joists, the wall and the roof') : t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the sloping ceiling and taped, unbroken behind the service cavity') },
+      ...(fin.boxed ? [] : [{ at: [cl, (zU(cl) + zT(cl)) / 2], to: [cl - 190, Hw - 40], text: t('eaves ventilation strip with insect mesh between the rafters (red: the air to the ridge)') }]), ...fin.notes,
+      ...(at ? [
+        { at: [x1 - 130, zU(x1 - 130) - at.D2 / 2 / ca], to: [x1 - 60, zU(x1 - 60) - at.D2 / ca - 170], text: tv('cross battens 45 × {d} under the rafters with mineral wool between them, plasterboard 13 inside', { d: at.D2 }) },
+        { at: [c0 + 110, H - at.depth / 2], to: [c0 + 330, Hw - 185], text: t('mineral wool between the joist ends, from the eaves blocking to the inside of the wall: no cold strip over the wall plate') },
+        { at: [x1 - 60, H + at.floor / 2], to: [x1 - 40, H - 120], text: tv('floor chipboard {t} on the ceiling joists of the storage attic; the ceiling of the room under them without insulation', { t: at.floor }) },
+        ...(at.knee > 20 ? [{ at: [xK + 6, H + at.floor + at.knee / 2], to: [Math.min(xK + 150, x1 - 45), H + at.floor + 60], text: tv('low lining {k} mm high (fotskiva) on battens on the ends of the heel blocks: the floor starts there, warm air behind it', { k: Math.round(at.knee) }) }] : []),
+      ] : E.tie ? [] : [{ at: [x1 - 130, zU(x1 - 130) - 35 / ca], to: [x1 - 90, zU(x1 - 90) - 190], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') }]),
+      { at: [c0 + 60, Hw - 22], to: [c0 - 190, Hw - (at ? 185 : 230)], text: E.tie ? t('top plate; a joist anchor at every joist (dashed: the joist and the rafter foot on its end, behind the cut); the cladding fitted round the joist ends up to the rafters') : E.notch ? t('top plate; every rafter notched (hak) on it, with a rafter anchor (drawn on its own under Construction details); the cladding fitted round the rafters') : t('top plate; at every rafter a bevelled seat and a rafter anchor (dashed: behind the cut; drawn on its own under Construction details)') },
     ] };
 }
 

@@ -124,6 +124,7 @@ function hatchFields(c, f) {
   return `${place}
     <p class="small">${t(own ? 'Placed by you.' : 'Placed by the app: in a hall or landing, with floor in front of the ladder.')} ${t('The hatch lies between two joists or trusses, so the ladder always runs across the ridge: a joist that ties the roof together is never cut for it.')}</p>
     ${Number.isFinite(free) ? `<p class="small">${t('Free floor in front of the ladder')}: ${free > 9000 ? '> 9000' : Math.round(free)} mm (${t('at least {n} mm needed', { n: need })})</p>` : ''}
+    ${check(t('Railing beside the hatch'), f.obj.loft?.railing !== false, { 'data-f': 'hatchRail' }, { help: t('in the loft, at the edges where the floor touches the hatch; open where one steps off the ladder') })}
     ${own ? `<div class="actions">${button('hatch-auto', t('Let the app find a place'))}</div>` : ''}`;
 }
 
@@ -133,6 +134,11 @@ export function applyField(c, sel, key, value) {
   const f = find(c.project, sel);
   if (!f) return;
   const o = f.obj;
+  if (key === 'hatchRail') {
+    const { railing, ...rest } = o.loft && typeof o.loft === 'object' ? o.loft : /** @type {any} */ ({});
+    o.loft = value ? (Object.keys(rest).length ? rest : true) : { ...rest, railing: false };
+    return;
+  }
   if (key === 'hatchX' || key === 'hatchY') {
     const at = hatchAt(c, f), k = key === 'hatchX' ? 0 : 1;
     if (at) { at[k] = planCorner(f.view)[k] + value; setHatch(o, at); }

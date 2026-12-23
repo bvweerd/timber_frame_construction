@@ -32,13 +32,13 @@ const DEF = {
   purlinPost: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing,
   hipJack: L.framing, hipRafter: L.framing, hipCap: L.roof,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
-  roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, fascia: L.cladding, bargeBoard: L.cladding,
+  roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, soffit: L.cladding, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
   // cladding
   claddingBoard: L.cladding, cornerBoard: L.cladding, cladding: L.cladding,
   // storage loft
   loftJoist: L.framing, loftRiser: L.framing, hatchNoggin: L.framing, hatchTrimmer: L.framing, hatchWell: L.sheets,
-  loftHatch: L.other, loftLadder: L.other,
+  loftHatch: L.other, loftLadder: L.other, railing: L.other,
   // stairs
   stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, landingRim: L.framing, landingJoist: L.framing,
   landingPost: L.framing, landingDeck: L.framing, stairWallStud: L.framing, stairWallTopPlate: L.framing,
