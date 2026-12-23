@@ -34,7 +34,7 @@
   "[info] strength.railing: Railing posts, stairs opening: 45 × 95 C24 c/c 700, 2 bolts M12 each, 0.5 kN/m on the handrail, utilisation 89 % (two screws 6 mm from the handrail into each post).",
   "[info] services.stack: Sewage pipe up to the roof: on one storey its pipe shaft stands free in the room, because no wall of both storeys and no free bay meet nearer by. Drag it, or put a wall of the upper storey over one below.",
   "[info] services.lowered: Sewage of the upper storey: 3 of the 3 pipes would cross the joists. They go under the joists in a lowered ceiling: no hole of that size in a joist.",
-  "[info] services.joist: Sewage of the upper storey: a joist lies under WC. Shift the fixture a little, or trim the joist, before the joists are laid.",
+  "[info] services.joist: Sewage of the upper storey: a joist lies under the outlet of WC; the drain goes down beside it in the next bay (WC 20 mm across the joists), with an offset bend under the fixture. No joist is cut.",
   "[info] services.cooker:r6: Duct of the cooker hood: insulated to EI 15 against wood all the way out (BFS 2024:7 4 kap. 22 §), with a hatch to clean it.",
   "[info] services.cooker:r6: Cooker hood with a fan of its own: about 80 l/s through a duct Ø160 through the roof, with a damper that closes when it is off. That air has to come in again: open a window a little.",
   "[info] services.lowered: Ventilation: where no cold attic lies above, the ducts lie under the ceiling, in a lowered part of about 220 mm (hall, storage) or boxed in. No hole of that size in a joist.",
