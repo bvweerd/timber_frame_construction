@@ -30,19 +30,9 @@ export function electrical(h, axesOf) {
     if (!p.wall) { ceilingPts.push(p); continue; }
     const lv = levels[p.storey ?? 0] ?? h, w = lv.walls.find((x) => x.id === p.wall), A = axesOf[p.wall];
     if (!w || !A) { lost.push(p.id); continue; }
-    const frames = w.layers.filter((l) => l.kind === 'frame'), left = [-w.u[1], w.u[0]];
-    const toHigh = p.face * Math.sign(dot2(left, w.v)) > 0;          // facing +v (the inside of an exterior wall)
+    const toHigh = p.face * Math.sign(dot2([-w.u[1], w.u[0]], w.v)) > 0;          // facing +v (the inside of an exterior wall)
     if (w.exterior && !toHigh) { outside.push(p.id); continue; }
-    // the layer the box sits in: the innermost frame on its side; its depth from that face
-    const l = toHigh ? frames.reduce((a, c) => (c.q > a.q ? c : a)) : frames.reduce((a, c) => (c.p < a.p ? c : a));
-    const v0 = toHigh ? Math.max(l.p, l.q - E.box_depth_mm) : l.p, v1 = toHigh ? l.q : Math.min(l.q, l.p + E.box_depth_mm);
-    const parts = partsOf.get(p.wall) ?? [], openings = lv.openings.get(p.wall) ?? [];
-    const hits = (u, z) => {
-      for (const d of parts) for (const du of [-r - E.clearance_mm, 0, r + E.clearance_mm]) for (const dz of [-r - E.clearance_mm, 0, r + E.clearance_mm]) for (const v of [v0 + 2, v1 - 2]) {
-        if (inside(d, A.p(u + du, v, z + dz), 0.1)) return d;
-      }
-      return null;
-    };
+    const { l, v0, v1, hits } = placeIn(w, A, partsOf.get(p.wall) ?? [], toHigh, E), parts = partsOf.get(p.wall) ?? [], openings = lv.openings.get(p.wall) ?? [];
     const box = { id: p.id, type: p.type, wall: p.wall, storey: p.storey ?? 0, u: p.u, z: p.z, layer: l.role, v: [v0, v1], ok: true };
     boxes.push(box);
     const inOpening = openings.find((o) => p.u > o.u0 - r && p.u < o.u1 + r && p.z > o.z0 - r && p.z < o.z1 + r);
@@ -80,6 +70,29 @@ export function electrical(h, axesOf) {
   const bridges = ceiling.filter((x) => x.fix === 'bridge').length;
   h.electricalStep = (`Electrical rough-in (by the authorised electrician, before the plasterboard): ${boxes.length} wall boxes at the marked places, the conduits from above through the holes and notches of the wall drawings (Ø ${E.conduit_hole_mm})${fedSide ? ', under an opening sideways at the height of the box' : ''}; ${ceiling.length ? `${ceiling.length} ceiling boxes between the ceiling battens${bridges ? ` (${bridges} on a bridge of batten)` : ''}; ` : ''}${airtight.length ? 'airtight boxes and sealed conduits where they pass the vapour barrier; ' : ''}inspection before the walls and ceilings are closed.`);   // in the build sequence before the finishing (index.js buildSteps)
   b.electrical = { boxes, holes, ceiling };
+}
+
+/**
+ * Where a box sits in a wall: the innermost framed layer on its side, its depth from that face, and the member it hits
+ * at u, z (null: clear). @param {any} w @param {any} A its axes @param {any[]} parts of the wall @param {boolean} toHigh facing +v
+ */
+function placeIn(w, A, parts, toHigh, E) {
+  const frames = w.layers.filter((l) => l.kind === 'frame'), r = E.box_mm / 2;
+  const l = toHigh ? frames.reduce((a, c) => (c.q > a.q ? c : a)) : frames.reduce((a, c) => (c.p < a.p ? c : a));
+  const v0 = toHigh ? Math.max(l.p, l.q - E.box_depth_mm) : l.p, v1 = toHigh ? l.q : Math.min(l.q, l.p + E.box_depth_mm);
+  const hits = (u, z) => {
+    for (const d of parts) for (const du of [-r - E.clearance_mm, 0, r + E.clearance_mm]) for (const dz of [-r - E.clearance_mm, 0, r + E.clearance_mm]) for (const v of [v0 + 2, v1 - 2]) {
+      if (inside(d, A.p(u + du, v, z + dz), 0.1)) return d;
+    }
+    return null;
+  };
+  return { l, v0, v1, hits };
+}
+
+/** The same for a wall by its id and storey; null when the wall is not there. */
+export function boxPlace(h, axesOf, id, storey, toHigh) {
+  const w = h.levels[storey]?.walls.find((x) => x.id === id), A = axesOf[id];
+  return w && A ? placeIn(w, A, h.b.parts.filter((d) => d.element?.startsWith(`wall/${id}/`)), toHigh, h.rules.framing.house.electrical) : null;
 }
 
 /**

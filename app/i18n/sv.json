@@ -361,7 +361,6 @@
  "Terrain": "Terräng",
  "terrain": "terräng",
  "terrain category, SS-EN 1991-1-4 table 4.1": "terrängtyp, SS-EN 1991-1-4 tabell 4.1",
- "The floor plan as a home_electrical_plans project": "Planritningen som ett home_electrical_plans-projekt",
  "The stairs opening is drawn in the plan of the upper storey.": "Trapphålet ritas i övervåningens plan.",
  "The structural engineer, the kontrollansvarig and the municipality decide. Dimensions in mm.": "Konstruktören, kontrollansvarig och kommunen beslutar. Mått i mm.",
  "thermal bridge": "köldbrygga",
@@ -3593,5 +3592,6 @@
  "on the water and up to {0} W on its element": "på vattnet och upp till {0} W på elpatronen",
  "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Köksfläkt: ett fönster ligger bakom spisen i {0}. Gardiner och ett öppet fönster går inte ihop med en spis: lägg köket på en annan vägg (klicka på rummet), eller ta en takhängd kåpa.",
  "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list": "värmepumpen eller pannan, varmvattenberedaren och arbetet; rören, radiatorerna, handdukstorkarna och golvvärmen finns i materiallistan",
- "without the cooker hood: that is in the material list, with its duct": "utan köksfläkten: den finns i materiallistan, med sin kanal"
+ "without the cooker hood: that is in the material list, with its duct": "utan köksfläkten: den finns i materiallistan, med sin kanal",
+ "The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators": "Planritningen som projekt för home_electrical_plans, med anslutningarna för värmepump, ventilation, spiskåpa och elradiatorer"
 }

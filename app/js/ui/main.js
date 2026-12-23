@@ -372,10 +372,11 @@ $('#import').addEventListener('change', async (e) => {
   } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
   input.value = '';
 });
-$('#export-el').addEventListener('click', () => {
+$('#export-el').addEventListener('click', async () => {
   if (project.kind !== 'house') return;
+  await ready();
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps), null, 2)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps, res?.model?.layout), null, 2)], { type: 'application/json' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-electrical.json`; a.click();
 });
 $('#export-calc').addEventListener('click', async () => {

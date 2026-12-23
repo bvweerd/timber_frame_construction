@@ -2,7 +2,7 @@
 import { cat, rules, project, run, rng } from './shared.mjs';
 import { randomHouse } from '../../app/js/import/generate.js';
 import { rackingSheets } from '../../app/js/generate/house/bracing.js';
-import { toFloor, fromFloor, fromProject, toElectricalProject } from '../../app/js/import/electrical.js';
+import { toFloor, fromFloor, fromProject, toElectricalProject, withInstallations } from '../../app/js/import/electrical.js';
 import fs from 'node:fs';
 export const checks = [
   ['floor format round trips', (fail, ctx) => {
@@ -101,5 +101,32 @@ export const checks = [
         if (exterior === 'wall_double_crossed' ? !hor.length : hor.length) fail(`box under window ${o.id} (${exterior}): ${hor.length} holes for the horizontal run`);
       }
     }
+  }],
+  ['connections of the installations in the electrical export', (fail, ctx) => {
+    // heat source, ventilation, hood, towel radiators and electric radiators go along as fixed connections on a wall of
+    // their own room, clear of the timber; back here and out again they stay where the user put them there
+    for (const [name, heating, ventilation, want] of [['referenceHouse', 'exhaust_air_heat_pump', 'exhaust', ['heater', 'hood', 'towel:r3']], ['twoStorey', 'direct_electric', 'exhaust', ['unit', 'hood', 'radiator:r1', 'towel:r14']], ['twoStorey', 'ground_source_heat_pump', 'ftx', ['heater', 'unit']], ['bungalowTorsby', 'air_water_heat_pump', 'ftx', ['unit', 'hood']]]) {
+      const p = project[name](), t = `${name}, ${heating}`; Object.assign(p.site, { heating, ventilation });
+      const L = run(p, cat, rules).model.layout, P = L.services.power, doc = toElectricalProject(p, rules.buildUps, L), pts = doc.buildings[0].floors.flatMap((f) => f.points.map((q) => ({ ...q, floor: f })));
+      for (const k of want) if (!P.points.some((x) => x.key === k)) fail(`${t}: no connection for ${k}`);
+      if (P.points.some((x) => x.key === 'heater') === (heating === 'air_water_heat_pump' || heating === 'direct_electric')) fail(`${t}: heat source ${P.points.map((x) => x.key)}`);
+      if (doc.settings.heatPump !== (heating === 'air_water_heat_pump' ? 'air_water' : 'none')) fail(`${t}: outdoor unit ${doc.settings.heatPump}`);
+      if (pts.length !== P.points.length || new Set(pts.map((q) => q.id)).size !== pts.length) fail(`${t}: ${pts.length} points for ${P.points.length} connections`);
+      for (const q of pts) if (!q.floor.walls.some((w) => w.id === q.wallId) || !q.floor.rooms.some((r) => r.id === q.roomId) || !(q.load > 0) || !q.pinned) fail(`${t}: ${JSON.stringify({ ...q, floor: 0 })}`);
+      const heat = new Map(); for (const x of P.points) if (x.circuit) heat.set(x.circuit, (heat.get(x.circuit) ?? 0) + x.w);
+      if ([...heat.values()].some((w) => w > rules.services.electricity.group_w)) fail(`${t}: groups ${JSON.stringify([...heat])}`);
+      // back: a point moved there stays, an appliance moved here takes its point along, one that is gone loses it
+      const q = structuredClone(p), all = withInstallations([], P); q.building.electrical = { points: all };
+      for (const m of run(q, cat, rules).model.messages) if (/^electrical\./.test(m.code ?? '') && /Electrical point tf-/.test(m.text)) fail(`${t}: ${m.text}`);
+      const mine = { id: 'own', type: 'outlet', wall: null, x: 0, y: 0, data: {} }, moved = all.map((x) => (x.id === 'tf-hood' ? { ...x, u: x.u + 77 } : x)), again = withInstallations([mine, ...moved], P);
+      if (again.find((x) => x.id === 'tf-hood')?.u !== moved.find((x) => x.id === 'tf-hood')?.u || again[0] !== mine || again.length !== all.length + 1) fail(`${t}: the edits of the electrical plan are lost`);
+      const other = { ...P, points: P.points.filter((x) => x.key !== want[0]).map((x) => (x.key === 'hood' ? { ...x, at: [x.at[0] + 300, x.at[1]] } : x)) }, last = withInstallations(moved, other);
+      if (last.length !== all.length - 1 && want[0] !== 'hood') fail(`${t}: a point stays without its appliance`);
+      if (last.find((x) => x.id === 'tf-hood')?.u !== all.find((x) => x.id === 'tf-hood')?.u) fail(`${t}: the point does not follow a hood that moved`);
+    }
+  }],
+  ['rooms keep their id on the way back', (fail) => {
+    const p = project.twoStorey(), { project: q } = fromProject(toElectricalProject(p, rules.buildUps), { buildUps: rules.buildUps }), key = (B) => [B, ...B.storeys].flatMap((S) => S.rooms.map((r) => `${r.id} ${r.name}`)).join();
+    if (key(q.building) !== key(p.building)) fail(`${key(q.building)} instead of ${key(p.building)}`);
   }],
 ];

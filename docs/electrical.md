@@ -12,12 +12,31 @@ storey, level 1 the upper storey): the walls as centre lines with the thickness 
 rooms, and the points of that storey (`building.electrical.points`, `storey`) at the place they were drawn. Open it there with *Open*; its suggestion engine places
 the points on these walls.
 
+### The connections of the installations
+
+What this app places and needs electricity goes along as a point (`generate/house/consumers.js`, result
+`layout.services.power`; `withInstallations`): the heat source, the ventilation unit or exhaust fan, the cooker hood, the
+manifold of the floor heating, towel radiators with an element and electric radiators.
+
+- Each is a *fixed connection* (`tf-…`, pinned) on a wall of its room, clear of openings and timber when there is such a
+  place within 600 mm. Electric radiators are together on groups of at most 2000 W (`Heating 1`, …).
+- `load` holds the watts (`rules/services.yaml` `electricity`, `verify: true`). **home_electrical_plans does not read it
+  yet**: it knows the hood, the fan and the heat pump by `appliance`, but counts an electric radiator, a towel radiator,
+  a manifold, a boiler and district heating as 0 W, and a heat recovery unit as a fan of 30 W. Its estimate of the main
+  fuse is too low for a house with direct electric heating.
+- An air/water heat pump: that app places the outdoor unit itself (`settings.heatPump`); with another heat source none.
+- The shower, bathtub, WC, basin, machines, sink and hob go along as fixtures, so its bathroom zones and appliances are
+  where the pipes and the hood are. Its own extract fan per wet room is noted as taken away: the ventilation is here.
+- Opened here again, a point stays where the electrical plan put it (`data.from`), until its appliance moves here; one
+  whose appliance is gone is left out.
+- The panels, settings, routes and overrides of the electrical plan are still lost when it is opened here.
+
 ## Back: Open an electrical project
 
 *Open* takes a home_electrical_plans project (`fromProject`): the floors of its main building by level, the lowest
 becomes the plan of the ground storey, the next one the upper storey (`building.storeys[0]`, walls 2400 high; change
 it under *Storeys*). A wall id of the upper floor that is used downstairs gets a new one as `addStorey` gives it
-(`south` → `south2`); openings and rooms are numbered on. An upper floor without exterior walls of its own gets those
+(`south` → `south2`); openings are numbered on, rooms keep their id. An upper floor without exterior walls of its own gets those
 of the ground storey. A third floor is left out with a message. The floor format has no stairs opening and no
 build-up per wall; this app adds them as extra fields (`timberStairs` on the upper floor, `buildUp` on an interior wall),
 which home_electrical_plans keeps. In a plan drawn there both are missing: add them after opening. The points

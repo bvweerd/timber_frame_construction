@@ -23,6 +23,7 @@ import { roofSafety } from './roofsafety.js';
 import { stove } from './stove.js';
 import { services } from './services.js';
 import { heatingPipes } from './heatingpipes.js';
+import { consumers } from './consumers.js';
 import { stability, siteWind } from './stability.js';
 import { physics } from './physics.js';
 import { openingTrim } from './openingtrim.js';
@@ -137,6 +138,7 @@ export function generateHouse(project, rules0, b) {
   if (drawn) { cornerBoards(h); facade(h, layout(h, axesOf, slabInfo, roof, top)); }
   paint(b, h.rules.framing, roof.eavesFinish, B.paint, claddingKind(project) === 'battens' ? h.rules.framing.facade.paint_factor : 1);
   facadeAmounts(h, roof.eavesFinish);
+  consumers(h, layout(h, axesOf, slabInfo, roof, top), furniture, axesOf);
   electrical(h, axesOf);
   if (drawn && R.ok) h.ceilings = ceilingBattens(h, roof.hatch?.hatch);
   buildSteps(h);

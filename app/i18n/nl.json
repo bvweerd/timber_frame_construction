@@ -361,7 +361,6 @@
  "Terrain": "Terrein",
  "terrain": "terrein",
  "terrain category, SS-EN 1991-1-4 table 4.1": "terreincategorie, SS-EN 1991-1-4 tabel 4.1",
- "The floor plan as a home_electrical_plans project": "De plattegrond als home_electrical_plans-project",
  "The stairs opening is drawn in the plan of the upper storey.": "Het trapgat wordt getekend in de plattegrond van de verdieping.",
  "The structural engineer, the kontrollansvarig and the municipality decide. Dimensions in mm.": "De constructeur, de kontrollansvarig en de gemeente beslissen. Maten in mm.",
  "thermal bridge": "koudebrug",
@@ -3594,5 +3593,6 @@
  "on the water and up to {0} W on its element": "op het water en tot {0} W op het elektrische element",
  "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Afzuigkap: achter de kookplaat in {0} zit een raam. Gordijnen en een open raam gaan niet samen met een kookplaat: zet de keuken aan een andere wand (klik op de kamer), of neem een kap die aan het plafond hangt.",
  "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list": "de warmtepomp of ketel, de boiler en het werk; de leidingen, radiatoren, handdoekradiatoren en vloerverwarming staan in de materiaallijst",
- "without the cooker hood: that is in the material list, with its duct": "zonder de afzuigkap: die staat in de materiaallijst, met zijn afvoer"
+ "without the cooker hood: that is in the material list, with its duct": "zonder de afzuigkap: die staat in de materiaallijst, met zijn afvoer",
+ "The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators": "De plattegrond als project voor home_electrical_plans, met de aansluitingen van warmtepomp, ventilatie, afzuigkap en elektrische radiatoren"
 }

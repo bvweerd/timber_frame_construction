@@ -67,3 +67,11 @@ heating:                              # pipes from the heat source, radiators an
   riser_mm: 110                       # flow and return with their insulation, side by side
   source: "practice (installers); output by EN 442; 0.6 m from the shower: zone 2 of SS 436 40 00 part 701"
   verify: true
+electricity:                          # what of the installations needs a connection (generate/house/consumers.js), for the export to home_electrical_plans
+  # W per connection; the hood and the heat pumps have their load in home_electrical_plans itself (appliance)
+  watts: {hood: 250, ftx: 170, exhaust_fan: 40, floor_manifold: 20, district_heating: 100, pellets: 300, exhaust_air_heat_pump: 3000, ground_source_heat_pump: 3000}
+  height_mm: {hood: 2200, unit: 1800, heater: 1500, manifold: 700, radiator: 250, towel: 500}
+  group_w: 2000                       # electric radiators together on one group of 10 A: continuous load, some room left (practice)
+  search_mm: 600                      # look this far along the wall for a place clear of the timber and the openings
+  source: "practice (installers, order of size); the sheet of the appliance and the electrician decide"
+  verify: true

@@ -135,11 +135,11 @@ function houseOf(S, { exterior, interior, name }) {
 
 /**
  * The plan of one floor: walls, openings, rooms and points in mm. Openings are numbered on from `count` (shared by
- * the storeys, so their ids stay unique) and rooms from `room`. Null when the exterior walls do not close.
+ * the storeys, so their ids stay unique); a room keeps its id, which its points refer to, unless it is `taken`. Null when the exterior walls do not close.
  * @param {any} floor @param {{ buildUps: any, exterior: string }} o @param {string[]} messages
- * @param {{ count?: { door: number, window: number }, room?: number }} [ids]
+ * @param {{ count?: { door: number, window: number }, taken?: Set<string> }} [ids]
  */
-function planOf(floor, { buildUps, exterior }, messages, { count = { door: 0, window: 0 }, room = 0 } = {}) {
+function planOf(floor, { buildUps, exterior }, messages, { count = { door: 0, window: 0 }, taken = new Set() } = {}) {
   const [, hi] = span(buildUps[exterior]);
   const all = (floor.walls ?? []).map((w) => ({ id: String(w.id), a: toMM(w.a), b: toMM(w.b), t: Math.round((w.thickness ?? 0.12) * MM), exterior: !!w.exterior, ...(!w.exterior && Object.hasOwn(buildUps, w.buildUp ?? '') ? { buildUp: w.buildUp } : {}) }));
   const walls = all.filter((w) => {
@@ -183,7 +183,8 @@ function planOf(floor, { buildUps, exterior }, messages, { count = { door: 0, wi
     const height = o.height != null ? Math.round(o.height * MM) : kind === 'door' ? 2100 : 1200;
     openings.push({ id: `${kind === 'door' ? 'd' : 'w'}${++n[kind]}`, wall: w.id, kind, centre: Math.round(along - L / 2), width, height, sill: kind === 'window' && o.height != null && o.sill != null ? Math.round(o.sill * MM) : null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}) });
   }
-  const rooms = (floor.rooms ?? []).filter((r) => r.poly?.length >= 3).map((r, i) => ({ id: `r${room + i + 1}`, name: r.name ?? r.type ?? `Room ${room + i + 1}`, ...(r.type ? { type: r.type } : {}), poly: r.poly.map(toMM) }));
+  const roomId = (id) => { let x = /^[\w-]+$/.test(String(id ?? '')) ? String(id) : ''; for (let k = 1; !x || taken.has(x); k++) x = `r${k}`; taken.add(x); return x; };
+  const rooms = (floor.rooms ?? []).filter((r) => r.poly?.length >= 3).map((r, i) => ({ id: roomId(r.id), name: r.name ?? r.type ?? `Room ${i + 1}`, ...(r.type ? { type: r.type } : {}), poly: r.poly.map(toMM) }));
   const { points } = pointsOf(floor, [...ext, ...int], (id) => [...ext, ...int].find((x) => x.from.some((f) => f.id === String(id))), messages);
   return { walls: [...ext, ...int].map(({ from, ...w }) => w), openings, rooms, points };
 }
@@ -203,14 +204,14 @@ export function fromProject(doc, { buildUps, sheathing, exterior = 'wall_standar
   sheathing ??= floors.length > 1 ? 'osb' : undefined;   // two storeys: braced as in the templates
   buildUps = projectBuildUps({ building: { sheathing } }, buildUps);
   if (!floors.length) return { project: null, messages: ['The project has no floor.'] };
-  const count = { door: 0, window: 0 }, G = planOf(floors[0], { buildUps, exterior }, messages, { count });
+  const count = { door: 0, window: 0 }, taken = new Set(), G = planOf(floors[0], { buildUps, exterior }, messages, { count, taken });
   if (!G) return { project: null, messages };
   const project = houseOf(G, { exterior, interior, name }), B = project.building;
   if (sheathing) B.sheathing = sheathing;
   if (floors.length > 2) messages.push(`${floors.length} floors in the electrical project: the ground floor and the one above are read (two storeys are generated); ${floors.slice(2).map((f) => f.name ?? f.id).join(', ')} left out.`);
   const F = floors[1];
   if (!F) return { project, messages };
-  const own = (F.walls ?? []).some((w) => w.exterior), U = own ? planOf(F, { buildUps, exterior }, messages, { count, room: G.rooms.length }) : null;
+  const own = (F.walls ?? []).some((w) => w.exterior), U = own ? planOf(F, { buildUps, exterior }, messages, { count, taken }) : null;
   if (own && !U) return { project, messages: [...messages, `The upper floor (${F.name ?? F.id}) is left out.`] };
   const S = addStorey(B);
   if (U) {
@@ -323,11 +324,44 @@ export function toFloor(project, buildUps, { doorHead = 2100, storey = 0 } = {})
   return { id: `f${storey + 1}`, name: storey ? 'Upper floor' : 'Ground floor', level: storey, ceiling: null, background: null, walls, openings, rooms, fixtures: [], points: pointsBack(B, storey, S), panels: [], ...(storey && S.stairs ? { timberStairs: S.stairs } : {}) };
 }
 
-/** A whole home_electrical_plans project, one floor per storey (its own normalise fills in the settings). */
-export function toElectricalProject(project, buildUps) {
-  const n = (project.building.storeys ?? []).filter((s) => s && Array.isArray(s.walls)).length ? 1 : 0;
-  const floors = [0, ...(n ? [1] : [])].map((k) => toFloor(project, buildUps, { storey: k }));
-  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4 }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors }], overrides: {} };
+/** Points this app made from its installations (generate/house/consumers.js). */
+const ORIGIN = 'timber:installation';
+
+/**
+ * The electrical points of a project with those of its installations. One that came back from the electrical plan stays
+ * where it was put there, until its appliance moves here; one whose appliance is gone is left out. Pure.
+ * @param {any[]} points building.electrical.points @param {any} power model.layout.services.power
+ */
+export function withInstallations(points, power) {
+  const mine = (power?.points ?? []).map((c) => {
+    const from = `${c.appliance ?? '-'} ${c.wall} ${c.at.join(',')}`, old = points.find((p) => p.id === c.id);
+    if (old?.data?.from === from) return old;
+    const { id, storey, wall, u, n, z, face } = c;
+    return { id, type: 'fixed', wall, u, n, z, face, ...(storey ? { storey } : {}), data: {
+      ...(c.circuit ? { circuit: c.circuit } : {}), ...old?.data, label: c.label, load: Math.round(c.w), ...(c.appliance ? { appliance: c.appliance } : {}), ...(c.fixture ? { fixtureId: c.fixture } : {}),
+      roomId: c.room, origin: ORIGIN, from, pinned: true } };
+  });
+  return [...points.filter((p) => p.data?.origin !== ORIGIN), ...mine];
+}
+
+/** The pieces where the pipes go, in metres; `label`: the electrical app sets them against the nearest wall and keeps them. */
+const fixturesBack = (list, k) => list.filter((f) => f.storey === k).map((f) => ({ id: f.id, type: f.type, ...toM(f.at), w: f.w / MM, d: f.d / MM, rot: Math.round((Math.atan2(-f.dir[1], f.dir[0]) * 180) / Math.PI), roomId: f.room, origin: 'label:timber' }));
+
+/**
+ * A whole home_electrical_plans project, one floor per storey (its own normalise fills in the settings). With the
+ * layout of the model also the connections of the installations, the wet pieces, and the outdoor unit of the heat pump;
+ * the extract fan it proposes per wet room is noted as taken away, because the ventilation here has one for the house.
+ * @param {any} project @param {any} buildUps @param {any} [layout] model.layout
+ */
+export function toElectricalProject(project, buildUps, layout = null) {
+  const n = (project.building.storeys ?? []).filter((s) => s && Array.isArray(s.walls)).length ? 1 : 0, power = layout?.services?.power;
+  const B = power ? { ...project.building, electrical: { ...project.building.electrical, points: withInstallations(project.building.electrical?.points ?? [], power) } } : project.building;
+  const floors = [0, ...(n ? [1] : [])].map((k) => {
+    const f = toFloor({ ...project, building: B }, buildUps, { storey: k }); if (!power) return f;
+    const fans = layout.services.air ? f.rooms.map((r) => ({ of: 'points', origin: 'rule:appliance.fan', type: 'fixed', appliance: 'fan', roomId: r.id, x: r.poly[0].x, y: r.poly[0].y, moved: true })) : [];
+    return { ...f, fixtures: fixturesBack(power.fixtures, k), removed: fans };
+  });
+  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4, ...(power ? { heatPump: power.outdoorUnit } : {}) }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors }], overrides: {} };
 }
 
 /** Scale a floor (walls, openings, rooms) by k about the origin: calibration of an imported image. */
