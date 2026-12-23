@@ -18,7 +18,7 @@ import { frameOf } from './roofplan.js';
 import { pairPlates, placePlate, share } from './nailplates.js';
 import { positions } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
-import { resolveLayers } from '../../core/buildups.js';
+import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
 import { collarFrame } from './collar.js';
 import { atticFloor } from './ceilingtie.js';
 import { dormerWalls, prepareDormers, dormerOver, trimmerPly, shortRafter, buildDormer } from './dormer.js';
@@ -55,7 +55,7 @@ export function tieStorey(S, h, k) {
   const walls = [], knee = new Set(), dormers = [], extra = [], shift = new Map();
   // the walls across the ridge (a dormer may not stand on one) and the depth of the gable walls
   const cross = S.walls.filter((w) => !w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) >= 1).map((w) => ({ a: F.ac(w.a)[0], c: [F.ac(w.a)[1], F.ac(w.b)[1]] }));
-  const gableDepths = S.walls.filter((w) => w.exterior && Math.abs(F.ac(w.a)[0] - F.ac(w.b)[0]) < 1).map((w) => Math.max(...resolveLayers(rules.buildUps[w.buildUp ?? B.buildUps.exterior]).map((l) => l.q)));
+  const gableDepths = S.walls.filter((w) => w.exterior && Math.abs(F.ac(w.a)[0] - F.ac(w.b)[0]) < 1).map((w) => Math.max(...resolveLayers(wallBuildUp(B, rules.buildUps, w).bu).map((l) => l.q)));
   for (const d of S.dormers ?? []) if (!S.walls.some((w) => w.id === d.wall && w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) < 1)) b.message('error', `Dormer ${d.id}: wall ${d.wall} is not an eaves wall of the upper storey (a dormer stands in an eaves wall, along the ridge).`, 'roof.dormer');
   for (const w of S.walls) {
     const A = F.ac(w.a), C = F.ac(w.b), along = Math.abs(A[1] - C[1]) < 1;

@@ -65,6 +65,7 @@ function wallFields(c, f) {
   return `${f.view.fixed ? `<p class="small">${t('The size of the shed is in the settings of the whole building.')}</p>` : number(t('Length'), L, { min: 300, max: 30000, step: 10, 'data-f': 'length' }, { help: w.exterior ? t('Outside of the framing. The walls that join it move along.') : t('Between the lines of the walls it ends on. The walls that join it move along.') })}
     ${clear.length ? `<div class="pair">${clear.map((x) => number(side(x), x.mm, { min: 0, step: 10, 'data-f': `clear-${x.key}` }, { help: t('From the face of this wall to the face of the nearest wall opposite; changing it moves this wall.') })).join('')}</div>` : ''}
     ${w.exterior ? '' : select(t('Load-bearing'), [['', auto], ['yes', 'yes'], ['no', 'no']], w.loadBearing === true ? 'yes' : w.loadBearing === false ? 'no' : '', { 'data-f': 'loadBearing' }, { help: t('auto: the generators decide (a wall that carries the floor or a post becomes load-bearing); your choice is kept') })}
+    ${w.exterior && !w.existing && c.rules.buildUps[c.project.building.buildUps?.exterior]?.heated ? select(t('Bracing of this wall'), [['', `${t('as the house')} (${t(c.project.building.sheathing === 'osb' ? 'OSB' : 'wind barrier')})`], ['osb', 'wind barrier and OSB on the studs'], ['none', 'wind barrier']], w.sheathing ?? '', { 'data-f': 'sheathing' }, { help: t('OSB 12 mm on the inside of the load-bearing studs of this wall alone, for instance where big windows leave little closed wall; the inner layers of the wall lie 12 mm deeper') }) : ''}
     <h3>${t('Doors and windows')}</h3><ul class="objects">${list || `<li class="small">${t('None in this wall.')}</li>`}</ul>
     <div class="actions">${button('add-window', t('+ window'))}${button('add-door', t('+ door'))}${gableAllowed(c.project, f) ? button('add-gable', t('+ window in the gable')) : ''}</div>
     ${f.view.fixed ? '' : `<div class="actions">${button('delete', t('Delete wall with its openings'), 'danger')}</div>`}`;
@@ -156,6 +157,7 @@ export function applyField(c, sel, key, value) {
   if (key === 'length') { setWallLength(f.view, o, value); return; }
   if (key.startsWith('clear-')) { setClearance(c.project, c.rules, f, key.slice(6), value); return; }
   if (key === 'loadBearing') { if (value) o.loadBearing = value === 'yes'; else delete o.loadBearing; return; }
+  if (key === 'sheathing') { if (value) o.sheathing = value; else delete o.sheathing; return; }
   if (key === 'sizeX' || key === 'sizeY') { const k = key === 'sizeX' ? 0 : 1, now = k ? o.y1 - o.y0 : o.x1 - o.x0; moveStairs(f.view, k ? [0, value - now] : [value - now, 0], 2); return; }
   const at = key.split('.');
   if (at.length > 1) o[at[0]] = { ...(o[at[0]] ?? {}), [at[1]]: value }; else o[key] = value;

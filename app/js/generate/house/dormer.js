@@ -10,7 +10,7 @@
 // roof for its own pitch (EN 1991-1-3 5.3.2); drift against the roof behind it is not counted (the engineer checks
 // it). Practice: Svenskt Trä Träguiden (takkupa), AMA Hus.
 import { hanger } from './connections.js';
-import { resolveLayers } from '../../core/buildups.js';
+import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
 import { snow, lineLoad } from '../../structure/loads.js';
 import { sizeMember } from '../../structure/members.js';
 import { solveFrame } from '../../structure/frame.js';
@@ -34,7 +34,7 @@ export function dormerWalls(h, w, knee, ds, g) {
   const { b, project, rules } = h, B = project.building, HD = rules.framing.house_roof.dormer, { F, s, A, C, tan, inset } = g;
   const sd = Math.abs(A[1] - s.c0) < 1 ? -1 : 1, cF = A[1], cK = knee.a ? F.ac(knee.a)[1] : A[1] - sd * inset, dir = Math.sign(C[0] - A[0]) || 1;
   const board = rules.framing.house.storey.floor_board, xy = (a, c) => F.xy(a, c), mid = (A[0] + C[0]) / 2;
-  const extDepth = Math.max(...resolveLayers(rules.buildUps[w.buildUp ?? B.buildUps.exterior]).map((l) => l.q));
+  const extDepth = Math.max(...resolveLayers(wallBuildUp(B, rules.buildUps, w).bu).map((l) => l.q));
   const half = Math.max(...resolveLayers(rules.buildUps[B.buildUps.interior]).map((l) => l.q));
   const tw = Math.max(0, ...g.gableDepths);
   const lo = Math.min(A[0], C[0]) + tw, hi = Math.max(A[0], C[0]) - tw;
@@ -72,7 +72,7 @@ export function dormerWalls(h, w, knee, ds, g) {
     const [p, q] = dir > 0 ? [x.aL + HW, x.aR - HW] : [x.aR - HW, x.aL + HW];
     // the front wall carries the dormer rafters: half their span and the overhang (snow on the low pitch counted by
     // the ratio of the snow loads, the dead load of the roof as on the main roof)
-    walls.push({ id: `${id}-front`, a: xy(p, cF), b: xy(q, cF), exterior: true, ...(w.buildUp ? { buildUp: w.buildUp } : {}), loadBearing: true, dormer: id, dormerFront: true, frontHeight: fh, inward: F.xy(0, -sd), tributary: (xi / 2 + HD.overhang_mm) * Math.max(1, sD / sn) });
+    walls.push({ id: `${id}-front`, a: xy(p, cF), b: xy(q, cF), exterior: true, ...(w.buildUp ? { buildUp: w.buildUp } : {}), ...(w.sheathing ? { sheathing: w.sheathing } : {}), loadBearing: true, dormer: id, dormerFront: true, frontHeight: fh, inward: F.xy(0, -sd), tributary: (xi / 2 + HD.overhang_mm) * Math.max(1, sD / sn) });
     for (const [k, a] of [[1, x.aL], [2, x.aR]]) walls.push({ id: `${id}-cheek${k}`, a: xy(a, cF - sd * x0), b: xy(a, cK), exterior: false, loadBearing: false, dormer: id, cheek: true });
     openings.push({ id: win.id ?? `${id}-w`, wall: `${id}-front`, kind: 'window', centre: 0, width: win.width, height: win.height, sill: win.sill, header: 'auto' });
     dormers.push({ id, wall: w.id, sd, aL: x.aL, aR: x.aR, cF, cK, x0, fh, pitch, xi, win, front: `${id}-front`, extDepth });

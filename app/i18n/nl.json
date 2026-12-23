@@ -1928,7 +1928,7 @@
  "{0}, a sandwich with {1} mm mineral wool (1 outside, {2} inside),": "{0}, een sandwich met {1} mm minerale wol (1 buiten, {2} binnen),",
  "heel block {0}": "voetklos {0}",
  "Posts under the ridge beam and purlins, roof strip {0}": "Kolommen onder de nokbalk en gordingen, dakstrook {0}",
- "choose OSB on the studs (Bracing of the exterior walls), more closed wall along that direction or more anchor bolts – ask the engineer": "kies OSB op de stijlen (Stijfheid van de buitenwanden), meer gesloten wand in die richting of meer ankerbouten – vraag de constructeur",
+ "choose OSB on the studs (Bracing of the exterior walls, or of the walls along this direction alone), more closed wall along that direction or more anchor bolts – ask the engineer": "kies OSB op de stijlen (Stijfheid van de buitenwanden, of alleen van de wanden in deze richting), meer gesloten wand in die richting of meer ankerbouten – vraag de constructeur",
  "more closed wall along that direction or more anchor bolts – ask the engineer": "meer gesloten wand in die richting of meer ankerbouten – vraag de constructeur",
  "Site-built trusses": "Zelfgebouwde spanten",
  "{0} beside the hatch": "{0} naast het luik",
@@ -3091,5 +3091,11 @@
  "Sill above the attic floor": "Borstwering boven de zoldervloer",
  "Under the studs: the left edge from the outside of the framing; along them: the length to the long point (mm).": "Onder de stijlen: de linkerkant vanaf de buitenkant van het skelet; erlangs: de lengte tot de lange punt (mm).",
  "Batten round a gable window": "Lat rond een gevelraam",
- "Gable window sill": "Onderregel van het gevelraam"
+ "Gable window sill": "Onderregel van het gevelraam",
+ "OSB on the studs of the walls {walls}": "OSB op de stijlen van de wanden {walls}",
+ "Bracing of this wall": "Schoring van deze wand",
+ "as the house": "zoals het huis",
+ "OSB": "OSB",
+ "OSB 12 mm on the inside of the load-bearing studs of this wall alone, for instance where big windows leave little closed wall; the inner layers of the wall lie 12 mm deeper": "OSB 12 mm aan de binnenzijde van de dragende stijlen van alleen deze wand, bijvoorbeeld waar grote ramen weinig dichte wand overlaten; de binnenlagen van de wand liggen 12 mm dieper",
+ "Walls {walls}: with OSB on the studs": "Wanden {walls}: met OSB op de stijlen"
 }

@@ -64,6 +64,12 @@ function thicker(p, rules, ids) {
 }
 const osb = (p) => (p.kind === 'house' && !p.building.sheathing ? [change('osb', (q) => { q.building.sheathing = 'osb'; })] : []);
 
+/** OSB on the exterior walls of one direction only: the two or more walls that brace the house against that wind. */
+const osbAlong = (p, dir) => {
+  const on = (q) => views(q).flatMap((v) => v.walls).filter((w) => w.exterior && !w.existing && Math.abs(w.a[dir === 'x' ? 1 : 0] - w.b[dir === 'x' ? 1 : 0]) < 1), ids = on(p).filter((w) => w.sheathing !== 'osb').map((w) => w.id);
+  return p.kind !== 'house' || !ids.length || p.building.sheathing === 'osb' && !on(p).some((w) => w.sheathing === 'none') ? [] : [change('osbWalls', (q) => { for (const w of on(q)) w.sheathing = 'osb'; }, { walls: ids.join(', ') })];
+};
+
 /** An opening along its wall, step by step away from where it is. */
 const moved = (o) => [100, 200, 300, 400, 500, 700, 900, 1200, 1500, 2000].flatMap((d) => [d, -d]).map((d) => change('move', (q) => { openingIn(q, o.id).centre += d; }, { opening: o.id, mm: Math.abs(d) }));
 const sized = (o, key, values) => values.map((v) => change(key, (q) => { openingIn(q, o.id)[key] = v; }, { opening: o.id, value: v ?? 0 }));
@@ -112,7 +118,7 @@ export function candidates(project, m, rules) {
   if (code === 'roof.ladder') return B.roof.ladder === false ? [roof('ladder', 'ladder', true)] : [];
   if (/^(energy|moisture)\./.test(code)) return [...(code === 'energy.system' || code === 'energy.ep' ? [] : r('fill')), ...energy(p, rules)];
   if (/^heating\./.test(code)) return others(rules.physics.heating.systems, p.site.heating).map(([k, v]) => site('heating', 'heating', k, v.name));
-  if (code === 'strength.racking') return [...osb(p), ...r('structure')];
+  if (code === 'strength.racking') return [...osbAlong(p, /wind along y/.test(m.text) ? 'y' : 'x'), ...osb(p), ...r('structure')];
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
   if (code === 'strength.floor') return [...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
   if (code === 'roof.loft') return r('pitch', 'loft');

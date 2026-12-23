@@ -1928,7 +1928,7 @@
  "{0}, a sandwich with {1} mm mineral wool (1 outside, {2} inside),": "{0}, en sandwich med {1} mm mineralull (1 utvändigt, {2} invändigt),",
  "heel block {0}": "fotklack {0}",
  "Posts under the ridge beam and purlins, roof strip {0}": "Stolpar under nockbalk och åsar, taklängd {0}",
- "choose OSB on the studs (Bracing of the exterior walls), more closed wall along that direction or more anchor bolts – ask the engineer": "välj OSB på reglarna (Ytterväggarnas stabilisering), mer sluten vägg i den riktningen eller fler ankarbultar – fråga konstruktören",
+ "choose OSB on the studs (Bracing of the exterior walls, or of the walls along this direction alone), more closed wall along that direction or more anchor bolts – ask the engineer": "välj OSB på reglarna (Ytterväggarnas stabilisering, eller bara väggarna i den här riktningen), mer sluten vägg i den riktningen eller fler ankarbultar – fråga konstruktören",
  "more closed wall along that direction or more anchor bolts – ask the engineer": "mer sluten vägg i den riktningen eller fler ankarbultar – fråga konstruktören",
  "Site-built trusses": "Egenbyggda takstolar",
  "{0} beside the hatch": "{0} bredvid luckan",
@@ -3090,5 +3090,11 @@
  "Sill above the attic floor": "Bröstning över vindsgolvet",
  "Under the studs: the left edge from the outside of the framing; along them: the length to the long point (mm).": "Under reglarna: vänsterkanten från stommens utsida; längs dem: längden till långa spetsen (mm).",
  "Batten round a gable window": "Regel runt gavelfönster",
- "Gable window sill": "Gavelfönstrets underkantsregel"
+ "Gable window sill": "Gavelfönstrets underkantsregel",
+ "OSB on the studs of the walls {walls}": "OSB på reglarna i väggarna {walls}",
+ "Bracing of this wall": "Stabilisering av denna vägg",
+ "as the house": "som huset",
+ "OSB": "OSB",
+ "OSB 12 mm on the inside of the load-bearing studs of this wall alone, for instance where big windows leave little closed wall; the inner layers of the wall lie 12 mm deeper": "OSB 12 mm på insidan av de bärande reglarna bara i denna vägg, till exempel där stora fönster lämnar lite hel vägg; väggens inre skikt ligger 12 mm längre in",
+ "Walls {walls}: with OSB on the studs": "Väggarna {walls}: med OSB på reglarna"
 }

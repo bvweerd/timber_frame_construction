@@ -215,7 +215,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
         { check: timberFloor(h) ? 'sliding: screws of the bottom plates into the floor' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(hold), u: Fd / hold, unit: 'kN' },
         ...(weak ? [{ check: `sliding of wall ${weak.wall.id} on its ${weak.n} fasteners`, ref: 'EN 1995-1-1 8, product data', value: r2(weak.F), limit: r2(weak.n * weak.each), u: weak.F / (weak.n * weak.each), unit: 'kN' }] : []),
         ...(!upper && h.foundation?.kind === 'crawl' ? [sillAnchors(h, dir, Fd)] : [])],
-      `${h.project.heated && h.project.building.sheathing !== 'osb' ? 'choose OSB on the studs (Bracing of the exterior walls), ' : ''}more closed wall along that direction or more anchor bolts – ask the engineer.`, 'strength.racking');
+      `${on.some((l) => l.wall.exterior && l.wall.bu.heated && !l.wall.layers.some((x) => x.bracing)) ? 'choose OSB on the studs (Bracing of the exterior walls, or of the walls along this direction alone), ' : ''}more closed wall along that direction or more anchor bolts – ask the engineer.`, 'strength.racking');
     const over = h.levels?.[1] && !upper ? h.levels[1] : null;
     const pull = holdDown(h, braced, Fd * kE, (wall) => { const u = over && wallAbove(over, wall), T = u ? (over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.T) : []; return T.length ? Math.max(0, ...T) : null; });
     h.pulls = [...(h.pulls ?? []), ...pull.all];

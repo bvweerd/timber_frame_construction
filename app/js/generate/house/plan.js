@@ -4,7 +4,7 @@
 // the layer runs at each end (`ext`), so double framing and the service cavity close at the corners without overlap.
 // docs/plan.md §6 (build-ups) and §7.1 (junctions).
 
-import { layerDepth, resolveLayers } from '../../core/buildups.js';
+import { layerDepth, resolveLayers, wallBuildUp } from '../../core/buildups.js';
 
 /** The reference frame of a wall: its load-bearing (or partition) frame, else its first frame. @param {any} w */
 export const refOf = (w) => w.layers.find((l) => l.kind === 'frame' && (l.role === 'loadbearing' || l.role === 'partition')) ?? w.layers.find((l) => l.kind === 'frame');
@@ -31,7 +31,7 @@ export function materialId(cat, l, depth = layerDepth(l)) {
 export function resolvePlan(project, rules, b, { outline: given } = /** @type {{ outline?: number[][] }} */ ({})) {
   const B = project.building;
   const walls = B.walls.map((w) => {
-    const buId = w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior), bu = rules.buildUps[buId];
+    const { id: buId, bu } = wallBuildUp(B, rules.buildUps, w);
     if (!bu) throw new Error(`Build-up ${buId} of wall ${w.id} is not in rules/buildups.yaml`);
     const d = sub2(w.b, w.a), L = len2(d), u = [d[0] / L, d[1] / L];
     const layers = resolveLayers(bu);
@@ -76,6 +76,17 @@ function onWall(w, p) {
   return off < EPS && u > -EPS && u < w.len + EPS ? u : null;
 }
 
+/**
+ * The layer of the other wall that layer l meets at a corner: the same one, which lies deeper where only one of the
+ * two walls has OSB on its studs; the OSB of one wall ends on the frame of the other. @returns {{ p: number, q: number }}
+ */
+function mate(w, l, other) {
+  const own = w.layers.filter((x) => !x.bracing), its = other.layers.filter((x) => !x.bracing);
+  if (own.length !== its.length || w.layers.length === other.layers.length) return l;
+  if (l.bracing) { const f = other.layers.find((x) => x.role === 'loadbearing'); return { p: f.q, q: f.q }; }
+  return its[own.indexOf(l)];
+}
+
 /** Junctions at every wall end and the extension of each layer there. */
 function junctions(walls, ridge, b, open = false) {
   const alongRidge = (w) => Math.abs(ridge === 'x' ? w.u[0] : w.u[1]) > 0.5;
@@ -94,7 +105,7 @@ function junctions(walls, ridge, b, open = false) {
         // the other wall leaves P in direction d; convex when it goes to the inside of this wall
         const d = same(other.a, P) ? other.u : [-other.u[0], -other.u[1]];
         const convex = dot2(d, w.v) > 0, through = alongRidge(w);
-        w.ends[e] = { type: 'corner', other: other.id, convex, through, ext: (l) => (through ? (convex ? -l.p : l.q) : (convex ? -l.q : l.p)) };
+        w.ends[e] = { type: 'corner', other: other.id, convex, through, ext: (l) => { const m = mate(w, l, other); return through ? (convex ? -m.p : m.q) : (convex ? -m.q : m.p); } };
         continue;
       }
       if (other && !w.exterior && !other.exterior) {

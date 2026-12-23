@@ -233,7 +233,7 @@ const TESTS = [
     await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
     const before = JSON.stringify(await a.project());
     await a.page.locator('.msg.error button.solve').first().click(); await a.idle();
-    equal((await a.project()).building.sheathing, 'osb', 'the fix in the project');
+    const fixed = (await a.project()).building; ok(fixed.sheathing === 'osb' || fixed.walls.some((w) => w.sheathing === 'osb'), 'the fix is not in the project');
     await a.page.locator('.fixbar .done').waitFor();
     await a.page.getByRole('button', { name: 'Undo' }).click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
     await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor(); await a.idle(); await a.solved();

@@ -2,7 +2,7 @@
 // opening): find them, name them so a person recognises them (room and facade, not only the id), and read or set their
 // place as distances to the ends of their wall. Pure, on the views of core/planedit.js, so it runs in Node too.
 import { sub, dot, len, signedArea } from './geom2d.js';
-import { span, projectBuildUps } from './buildups.js';
+import { span, projectBuildUps, wallBuildUp } from './buildups.js';
 import { storeyView, shedView, moveWall, onWallAt } from './planedit.js';
 
 const r1 = (v) => Math.round(v);
@@ -78,7 +78,7 @@ export function normals(B) {
 export function wallSpan(project, rules, w) {
   if (project.kind === 'shed') return [0, 95];
   const B = project.building;
-  return span(projectBuildUps(project, rules.buildUps)[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)] ?? { layers: [] });
+  return span(wallBuildUp(B, projectBuildUps(project, rules.buildUps), w).bu ?? { layers: [] });
 }
 
 /**

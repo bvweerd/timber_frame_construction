@@ -224,7 +224,7 @@ export function storeyView(building, k) {
 export function addStorey(building, { knee = false, wallHeight = knee ? 1200 : 2400 } = {}) {
   const ids = new Set([...building.walls, ...(building.storeys ?? []).flatMap((x) => x.walls)].map((w) => w.id));
   const id = (w) => { let s = `${w.id}2`; while (ids.has(s)) s += '2'; ids.add(s); return s; };
-  const S = { id: `storey${(building.storeys?.length ?? 0) + 2}`, wallHeight, walls: building.walls.filter((w) => w.exterior).map((w) => ({ id: id(w), a: [...w.a], b: [...w.b], exterior: true, pinned: true })), openings: [], rooms: [], stairs: null };
+  const S = { id: `storey${(building.storeys?.length ?? 0) + 2}`, wallHeight, walls: building.walls.filter((w) => w.exterior).map((w) => ({ id: id(w), a: [...w.a], b: [...w.b], exterior: true, ...(w.sheathing ? { sheathing: w.sheathing } : {}), pinned: true })), openings: [], rooms: [], stairs: null };
   building.storeys = [...(building.storeys ?? []), S];
   return S;
 }

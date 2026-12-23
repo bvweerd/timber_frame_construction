@@ -3,7 +3,7 @@
 // the outside of the framing and interior walls on their centre line, in mm with y up. The conversion keeps the
 // rooms: the inside face of a drawn exterior wall stays where it is, and the wall line moves out by the depth of
 // the chosen build-up (its framing, service cavity and plasterboard). Pure functions, no DOM.
-import { projectBuildUps, span } from '../core/buildups.js';
+import { projectBuildUps, span, wallBuildUp } from '../core/buildups.js';
 import { referenceHouse } from '../core/project.js';
 import { addStorey } from '../core/planedit.js';
 import { sub, dot, len, unit, signedArea } from '../core/geom2d.js';
@@ -285,7 +285,7 @@ function pointsBack(B, k, S) {
  * @param {any} project house project @param {any} buildUps rules/buildups.yaml @param {{ doorHead?: number, storey?: number }} [o]
  */
 export function toFloor(project, buildUps, { doorHead = 2100, storey = 0 } = {}) {
-  const B = project.building, S = storey ? B.storeys[storey - 1] : B, own = projectBuildUps(project, buildUps), depth = (w) => span(own[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)]);
+  const B = project.building, S = storey ? B.storeys[storey - 1] : B, own = projectBuildUps(project, buildUps), depth = (w) => span(wallBuildUp(B, own, w).bu);
   const ext = S.walls.filter((w) => w.exterior), lines = new Map();
   // exterior: the loop moved inwards to the centre of the drawn wall
   const loop = [], order = [];

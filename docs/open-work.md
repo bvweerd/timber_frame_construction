@@ -55,7 +55,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   and the attic counted in Atemp when it is heated. Windows in the gables are done; not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards); fire separation of the eaves near another building.
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
-  OSB); a choice of OSB per wall; a hold-down in the 100 mm slab under an inner wall needs
+  OSB); OSB on interior walls (per exterior wall is done, `wall.sheathing`); a hold-down in the 100 mm slab under an inner wall needs
   a short anchor or a thickening, which the app does not choose.
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the prices and capacities of hold-downs and bearing plates, the core and head of the screws, the limits of
   the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and

@@ -6,7 +6,7 @@ export interface Opening {
   id: string; wall: string; kind: string; centre: number; width: number;
   height?: number | null; sill?: number | null; hinge?: string; header?: string; product?: string; jacks?: number;
 }
-export interface Wall { id: string; a: number[]; b: number[]; exterior: boolean; buildUp?: string; loadBearing?: boolean; existing?: boolean }
+export interface Wall { id: string; a: number[]; b: number[]; exterior: boolean; buildUp?: string; sheathing?: 'osb' | 'none'; loadBearing?: boolean; existing?: boolean }
 export interface Room { id: string; name: string; type?: string; poly: number[][] }
 export interface Stairs { x0: number; y0: number; x1: number; y1: number; shape?: string; top?: string; [k: string]: any }
 export interface Dormer { id: string; [k: string]: any }

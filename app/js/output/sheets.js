@@ -9,7 +9,7 @@ import { slabPlan } from './slabplan.js';
 import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
 import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
-import { projectRules } from '../core/buildups.js';
+import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { nailingDrawing } from './nailing.js';
 import { trussDrawing } from './trussdrawing.js';
@@ -78,7 +78,7 @@ function sheet(id, title, views, meta, t) {
   const rule = (y) => `<line x1="${tb.x}" y1="${tb.y + y}" x2="${tb.x + tb.w}" y2="${tb.y + y}" stroke="#000" stroke-width="0.2"/>`;
   // a scale bar for each scale on the sheet, so a print that is not at true size can still be measured
   const bars = [...new Set(placed.filter((p) => !p.text).map((p) => p.scale))].slice(0, 2).map((d, i) => {
-    const m = [0.5, 1, 2, 5, 10, 20, 50].find((x) => (x * 1000) / d >= 30) ?? 50, w = (m * 1000) / d, x = 24 + i * 95, y = tb.y + 29;
+    const m = [0.2, 0.5, 1, 2, 5, 10, 20, 50].find((x) => (x * 1000) / d >= 30) ?? 50, w = (m * 1000) / d, x = 24 + i * 95, y = tb.y + 29;
     return `<g stroke="#000" stroke-width="0.25">${[0, 1, 2, 3].map((k) => `<rect x="${(x + (k * w) / 4).toFixed(2)}" y="${y}" width="${(w / 4).toFixed(2)}" height="1.6" fill="${k % 2 ? '#fff' : '#000'}"/>`).join('')}</g><text x="${x}" y="${y - 1}" font-size="2.4">0</text><text x="${(x + w).toFixed(2)}" y="${y - 1}" font-size="2.4">${String(m).replace('.', ',')} m  (1:${d})</text>`;
   }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${A3.w} ${A3.h}" width="${A3.w}mm" height="${A3.h}mm" class="sheet" data-sheet="${esc(id)}" font-family="sans-serif">
@@ -144,14 +144,17 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     add(nextK(), 'Reinforcement of the foundation', [[reinforcementPlan(M, t), [50, 100, 200], full[0]]]);
     if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     for (const H of M.layout?.heating ?? []) add(nextK(), 'Floor heating plan', [[heatingPlan(M, H, t), [50, 100, 200], full[0]]]);
+    // OSB on some of the exterior walls only: each of the two build-ups with its walls
+    const own = M.layout?.sheathed ?? [], mixed = own.length ? ['none', 'osb'].map((k) => wallBuildUp(P.building, projectRules(P, rules).buildUps, { exterior: true, sheathing: k }).bu) : null;
     add('D-01', 'Build-ups', [
-      [buildUpDrawing(`${t('Exterior wall')}: ${t(ext?.name ?? '')}`, ext, { t }), [5, 10, 20], quad[0]],
+      [buildUpDrawing(`${t('Exterior wall')}: ${t(ext?.name ?? '')}`, mixed?.[0] ?? ext, { t }), [5, 10, 20], quad[0]],
       [buildUpDrawing(`${t('Interior wall')}: ${t(int?.name ?? '')}`, int, { t }), [5, 10, 20], quad[1]],
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true, t }), [10, 20], quad[2]],
       [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
     ]);
+    if (mixed) add('D-02', 'Build-ups', [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20], full[0]]]);
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
-    let n = 1;
+    let n = mixed ? 2 : 1;
     for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {
       for (const pr of pairs(/** @type {any[]} */ (list))) add(`D-${String(++n).padStart(2, '0')}`, title, pr.map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
     }
