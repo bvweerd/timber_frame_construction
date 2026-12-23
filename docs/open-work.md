@@ -38,7 +38,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   existing building.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
-- A beam in the intermediate floor longer than about 3.6 m or without a wall beside it (up to there: a wide passage in a load-bearing wall, docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
+- A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
   (R'w, L'n,w).
 - **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the 6 m rafters need the
   overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %

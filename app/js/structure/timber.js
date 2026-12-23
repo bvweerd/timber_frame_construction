@@ -8,13 +8,14 @@ import { lateral } from './notch.js';
  * @param {{ cls: string, b: number, h: number, L: number, uls: number, ulsPermanent: number, G: number, Q: number,
  *   psi2: number, serviceClass: number, duration: string, limit: number, bearing: number, glulam?: boolean,
  *   below?: { b: number, cls: string }, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[],
- *   support?: string, moment?: number, shear?: number, reaction?: number, held?: number, ply?: number }} o
+ *   support?: string, moment?: number, shear?: number, reaction?: number, held?: number, ply?: number, bb?: number }} o
  *   held: what lands on the beam holds its top edge sideways every held mm (lateral buckling, 6.3.3); ply: the width of
  *   one plank of a beam of planks, which buckles on its own (on the safe side)
  *   moment, shear, reaction: governing effects (kNm, kN) of a continuous beam, in place of the simple span
  *   L: span (mm, between the centres of the supports) · uls/G/Q: line loads (kN/m) · limit: L/limit
  *   bearing: contact length at each support (mm); the beam ends flush outside and runs on inside (+30 mm one side)
  *   below: the member under the supports (a bottom plate on the floor, continuous support), checked for bearing too
+ *   bb: the width in contact at a support when it is less than b (a beam wider than the studs under it)
  *   support: what the beam bears on, for the name of the check (default: the jack studs)
  *   points: point loads (kN) at a (mm from the left support), e.g. a post standing on a header
  * @returns {{ ok: boolean, utilisation: number, governs: string, checks: any[], [k: string]: any }}
@@ -42,7 +43,7 @@ export function beam(S, o) {
     reactions.push(Rb / 1000);
     const fmd = (k * kh * m.f_m_k) / m.gamma_M, fvd = (k * m.f_v_k) / m.gamma_M, fc90d = (k * m.f_c_90_k) / m.gamma_M;
     const sm = M / W, tau = (1.5 * V) / (T.k_cr * A);
-    const kc = T.k_c_90.discrete[o.glulam ? 'glulam' : 'solid'], sc90 = Rb / (o.b * (o.bearing + T.bearing_extra_mm));
+    const kc = T.k_c_90.discrete[o.glulam ? 'glulam' : 'solid'], sc90 = Rb / ((o.bb ?? o.b) * (o.bearing + T.bearing_extra_mm));
     checks.push(
       { check: `bending (${name})`, ref: 'EN 1995-1-1 6.1.6', value: sm, limit: fmd, u: sm / fmd },
       { check: `shear (${name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fvd, u: tau / fvd },

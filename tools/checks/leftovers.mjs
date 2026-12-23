@@ -57,6 +57,19 @@ export const checks = [
     if (pads.length !== 2 || pads.some((x) => !x.ok)) fail(`${pads.length} pads beside the passage`);
     for (const t of errors(m)) fail(t);
   }],
+  ['a passage of 4.6 m: a glulam beam wider than the wall, out of the face away from the stairs, its bearing on the studs only as wide as the wall, boxed in', (fail) => {
+    const m = build(project.twoStorey, ({ building: B }) => {
+      B.walls = B.walls.filter((x) => x.id !== 'i5'); B.openings = B.openings.filter((o) => !['i1', 'i5'].includes(o.wall)); B.rooms = [];
+      B.openings.push({ id: 'big', wall: 'i1', centre: 242, width: 4600, height: 2100, kind: 'door', product: 'passage' });
+    });
+    const o = m.layout.openings.i1.find((x) => x.id === 'big'), H = o?.header;
+    if (H?.kind !== 'glulam' || !(H.width > 95) || !H.ok) fail(`the header ${H?.section} ok ${H?.ok}`);
+    const bear = H.result.checks.find((c) => c.check.startsWith('bearing on the jack'));
+    if (!bear) fail('no bearing check');
+    if (!m.messages.some((x) => x.code === 'opening.wideBeam')) fail('the boxing is not said');
+    if (!m.parts.some((x) => x.name === 'Header (limträ)' && x.section === H.section && x.element?.startsWith('wall/i1/'))) fail('no beam in the model');
+    for (const t of errors(m)) fail(t);
+  }],
   ['the framing round a loft hatch: no joist cut, the ladder checked, the trimmer carried', (fail) => {
     for (const make of [project.bungalowTorsby, () => { const q = project.referenceHouse(); q.building.roof.loft = { hatch: [-1000, -700] }; return q; }]) {
       const m = build(make), H = m.layout.loftHatch.hatch, X = H.map((p) => p[0]), Y = H.map((p) => p[1]), x = m.strength.find((s) => s.member === 'Loft hatch framing');

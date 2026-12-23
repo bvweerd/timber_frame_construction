@@ -104,15 +104,16 @@ export function resolveOpenings(h) {
     // the trusses, rafters and joists over the opening stand on the header one by one (landings.js)
     const lands = (w.landings ?? []).filter((x) => x.u > uL - ts && x.u < uL + o.width + ts).map((x) => ({ u: x.u - uL, G: x.G, Q: x.Q }));
     const load = w.landings ? { g: 0, q: 0, width: 0, gLine: w.rest.G, qLine: w.rest.Q } : { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q };
+    const P = o.product === 'passage' && !w.exterior ? S.header.passage : null, maxJacks = P?.max_jacks ?? S.header.max_jacks;
     const size = (jacks) => {
-      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
+      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, ...(P ? { wide: P.wide_mm, maxJacks } : {}), choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
       const m = (x.L ?? 0) / 1000, t = (k) => (x.load?.[k] ?? 0) * m + all.reduce((a, y) => a + y[k], 0);
       Object.assign(x, { sums: { G: t('G'), Q: t('Q') } });   // everything on the header (kN), for the studs beside it
       return Object.assign(x, { screws: plyScrews(h, x, o.width, ts) });
     };
     // more jack studs where the king and jack studs do not carry the header and the wind on the opening
     const enough = (x) => !x.result || w.top || sideStuds(h, w, o, x, H - 2 * ts).ok;
-    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1; x.ok && j <= S.header.max_jacks && !enough(x); j++) x = size(j); return x; };
+    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1; x.ok && j <= maxJacks && !enough(x); j++) x = size(j); return x; };
     const header = lb
       ? sized(minJacks)
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
@@ -144,6 +145,15 @@ export function resolveOpenings(h) {
     const tee = [...w.backing, ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable)].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
     if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header, points.length ? `, with ${points.length > 1 ? `${points.length} posts` : 'a post'} on it (${(w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => p.wall.replace(/ on wall \S+/, '')).join(', ')})` : '');
+    if (lb && header.width > depth && header.kind === 'glulam') {
+      // it stands out of one face: away from the stairs when they run along this wall (their stringer is fixed to it)
+      const st = h.floor?.stairs?.rect, c = st && [(st[0] + st[2]) / 2, (st[1] + st[3]) / 2];
+      /** @type {any} */ (header).flip = !!c && (c[0] - w.a[0]) * w.v[0] + (c[1] - w.a[1]) * w.v[1] < 0;
+      // a beam wider than the wall: out of both faces, boxed in with plasterboard on its sides and underside
+      const out = Math.round((header.width - depth) / 2), len = (o.width + 2 * header.jacks * ts) / 1000;
+      b.message('info', `Opening ${o.id}: the glulam beam ${header.section} is wider than the ${depth} mm wall and stands ${2 * out} mm out of one face of the studs${h.floor?.stairs ? ' (away from the stairs)' : ''}; boxed in with plasterboard (sides and underside), the wall boards end against it (practice).`, 'opening.wideBeam');
+      b.quantity('gypsum_13', len * (2 * header.depth + header.width) / 1000, `boxing in the beam over opening ${o.id}`);
+    }
     out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);

@@ -308,7 +308,8 @@ function openingInLayer(h, A, o, c) {
   }
   if (Hd.kind === 'glulam') {
     // flush with the inner face, like the solid header: the linings of the inner layers are screwed into it
-    const v0 = q - Hd.width;
+    // a beam wider than the wall (an open passage) stands out of the face the header flips to (Hd.flip: out of the q face)
+    const v0 = Hd.width > q - p && Hd.flip ? p : q - Hd.width;
     box('Header (limträ)', 'header', [v0, v0 + Hd.width], e0, e1, zh0, zh1, Hd.section, { groups: Hd.groups });
   } else if (Hd.kind === 'solid') {
     // planks of 45 on edge: a sandwich (one flush with the outside, wool, the rest flush with the inside) or all together
@@ -321,8 +322,8 @@ function openingInLayer(h, A, o, c) {
   // the header is thinner than the wall: outside it a member on the flat closes the head of the opening, on the jack
   // studs like the header. It carries the insulation over the window and takes the edge of the wind barrier, the head
   // flashing and the lining (practice; without it the wool hangs loose over the frame)
-  if (tight) underHeader(A, o, c, { zh0, zh1, gap, e0, e1, Hd, inner: Hd.kind === 'glulam' ? Hd.width : (Hd.plies ?? 2) * ts });
-  const rest = depth - (Hd.kind === 'glulam' ? Hd.width : (Hd.plies ?? 2) * ts), closer = c.exterior && c.ref && !tight && !Hd.sandwich ? [145, 120, 95, 70, 45].find((x) => x <= rest) : null;
+  if (tight) underHeader(A, o, c, { zh0, zh1, gap, e0, e1, Hd, inner: Hd.kind === 'glulam' ? Math.min(Hd.width, depth) : (Hd.plies ?? 2) * ts });
+  const rest = depth - (Hd.kind === 'glulam' ? Math.min(Hd.width, depth) : (Hd.plies ?? 2) * ts), closer = c.exterior && c.ref && !tight && !Hd.sandwich ? [145, 120, 95, 70, 45].find((x) => x <= rest) : null;
   // a sandwich without a head under it: a member on the flat between the planks holds the wool
   const mid = Hd.sandwich && (!tight || gap < ts - 0.5) ? [145, 120, 95, 70, 45].find((x) => x <= Hd.sandwich.core) : null;
   if (mid) {

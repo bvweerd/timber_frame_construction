@@ -3695,5 +3695,10 @@
  "{0} beside the interior walls and openings, behind the edges of the plasterboard": "{0} vid innerväggarna och öppningarna, bakom gipsskivornas kanter",
  "battens and one layer of plasterboard": "glespanel och ett lager gips",
  "ceiling battens": "takläkt",
- "ceiling battens (glespanel)": "glespanel i tak"
+ "ceiling battens (glespanel)": "glespanel i tak",
+ "(away from the stairs)": "(bort från trappan)",
+ "Check: {0} pair(s) of parts overlap: {1}{2}.": "Kontroll: {0} par delar överlappar: {1}{2}.",
+ "Head packing": "Utfyllnad över öppningen",
+ "Opening {0}: the glulam beam {1} is wider than the {2} mm wall and stands {3} mm out of one face of the studs{4}; boxed in with plasterboard (sides and underside), the wall boards end against it (practice).": "Öppning {0}: limträbalken {1} är bredare än väggen på {2} mm och sticker ut {3} mm på ena sidan av reglarna{4}; inklädd med gips (sidor och undersida), väggskivorna slutar mot den (praxis).",
+ "boxing in the beam over opening {0}": "inklädnad av balken över öppning {0}"
 }

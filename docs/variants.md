@@ -491,7 +491,8 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   "Open passage, no door"). The header in the wall is then the glulam beam that carries the joists, sized with the joists as point loads: about
   3.6 m with 90 × 315 under a normal floor. From 2.0 m (`slab.opening_pad_from_mm`) the studs on each side stand on a pad of their own under
   the slab, sized as under a post, because the strip under the opening is unloaded there. Not covered: a beam from outer wall to outer wall
-  without any wall beside it, a beam hidden in the floor, and a beam longer than the catalogue sections in a 95 mm wall allow.
+  without any wall beside it, a beam hidden in the floor or hanging under it.
+- **A longer passage** (2026-12-23): in a load-bearing interior wall the glulam may be wider than the wall (up to 190, `header.passage.wide_mm`), flush with one face and standing out of the other – away from the stairs when they run along the wall – and boxed in with plasterboard (on the list). Up to 6 studs side by side under each end (a built-up post). The bearing on the studs counts only the width of the wall. In the two-storey house a passage of 4.6 m takes 190 × 315 GL30c on 3 jack studs, utilisation 89 % (deflection). Practice, `verify`: the engineer may ask for a glulam post with a steel base.
 - **Hold-downs of interior walls** (`holddowns.js holdDownPads`): the anchor does not fit in a slab of 100 mm, so the concrete is 200 mm deeper
   over 500 × 500 under each one that stands on no strip, edge or pad; on the foundation plan and in the concrete. Practice, `verify`.
 - **Ceiling batten plan** (`ceilingbattens.js`, `output/ceilingplan.js`): a sheet per flat ceiling with every batten (*glespanel*), the extra

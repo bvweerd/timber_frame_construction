@@ -27,11 +27,12 @@ export function plyPositions(H, p, q, ts) {
  * section and, for it, the fewest jack studs that pass.
  * @param {{ S: any, cat: any, choice: string, opening: number, wallDepth: number, ts: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number },
  *   snow: { psi2: number }, serviceClass: number, safetyClass?: number, plate?: { b: number, cls: string }, duration?: string, psi2?: number,
- *   points?: { u: number, G: number, Q: number }[], minJacks?: number, insulated?: boolean, held?: number }} o
+ *   points?: { u: number, G: number, Q: number }[], minJacks?: number, maxJacks?: number, wide?: number, insulated?: boolean, held?: number }} o
  *   opening: clear width (mm) · load: kN/m² of plan over a tributary width (mm), plus gLine/qLine kN/m from a storey
  *   above · plate: the bottom plate under the jack studs · duration, psi2: when an imposed floor load is on it ·
  *   points: posts standing on the header, u from the left edge of the opening (mm), G and Q (kN, characteristic) ·
  *   minJacks: at least this many jack studs (under a post the studs beside the opening carry it down) ·
+ *   maxJacks: more jack studs than the rules allow (an open passage) · wide: glulam up to this width, wider than the wall ·
  *   insulated: an insulated outer wall – first a sandwich header (rules header.sandwich), unless the choice is packed
  * @returns {{ kind: 'solid'|'glulam', depth: number, width: number, section: string, groups: string[], cls: string,
  *   jacks: number, L: number, length: number, result: any, ok: boolean, tried: number, load: any, plies?: number, sandwich?: { core: number, share: number } }}
@@ -40,10 +41,12 @@ export function sizeHeader(o) {
   const { S, cat, choice, opening, wallDepth, ts } = o, H = S.header;
   // solid: plies of 45 on edge nailed together – 2 (auto), and for a header made on site also 3 or 4 when they fit in the layer
   const plies = (n) => H.solid_depths.filter((h) => cat.findSection(`${ts}x${h}`, ['structural'])).map((h) => ({ kind: 'solid', plies: n, width: n * ts, depth: h, section: `${ts}x${h}`, groups: ['structural'], cls: 'C24' }));
-  const solid = plies(2), solidAll = [solid, ...[3, 4].filter((n) => n <= H.max_plies && n * ts <= wallDepth).map(plies)].flat();
-  const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w]) => w <= wallDepth);
-  const best = Math.max(0, ...glulam.map(([w]) => w));
-  const gl = glulam.filter(([w]) => w === best).sort((a, b) => a[1] - b[1]).map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const solid = plies(2 * ts <= wallDepth ? 2 : 1), solidAll = [solid, ...[3, 4].filter((n) => n <= H.max_plies && n * ts <= wallDepth).map(plies)].flat();
+  const all = cat.sections(['glulam']).map((x) => x.split('x').map(Number)), glulam = all.filter(([w]) => w <= wallDepth);
+  const best = Math.max(0, ...glulam.map(([w]) => w)), glc = ([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' });
+  // o.wide: a beam in an open passage may be wider than the wall (out of both faces): after the widest that fits, by size
+  const wider = o.wide ? all.filter(([w]) => w > wallDepth && w <= o.wide).sort((a, b) => a[0] * a[1] - b[0] * b[1] || a[1] - b[1]) : [];
+  const gl = [...glulam.filter(([w]) => w === best).sort((a, b) => a[1] - b[1]), ...wider].map(glc);
   // a sandwich: a plank outside, the wool, one or two planks inside
   const SW = H.sandwich, sandwich = o.insulated && choice !== 'packed' ? Object.keys(SW.ply_share).map(Number).filter((n) => wallDepth - n * ts >= SW.min_core)
     .flatMap((n) => plies(n).map((c) => ({ ...c, sandwich: { core: wallDepth - n * ts, share: SW.ply_share[n] } }))) : [];
@@ -52,7 +55,7 @@ export function sizeHeader(o) {
   const anyGl = glulam.map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
   const candidates = choice === 'solid' || choice === 'packed' ? [...sandwich, ...solidAll] : choice === 'glulam' ? gl : fixed ? [...sandwich, ...solid, ...anyGl].filter((c) => c.section === choice) : [...sandwich, ...solidAll, ...gl];
   let last = null, tried = 0;
-  for (const c of candidates) for (let jacks = o.minJacks ?? 1; jacks <= Math.max(H.max_jacks, o.minJacks ?? 1); jacks++) {
+  for (const c of candidates) for (let jacks = o.minJacks ?? 1; jacks <= Math.max(o.maxJacks ?? H.max_jacks, o.minJacks ?? 1); jacks++) {
     tried++;
     const L = opening + jacks * ts, length = opening + 2 * jacks * ts;     // span between the centres of the jack groups
     const density = cat.density(c.groups[0]), gSelf = (c.width * c.depth * 1e-6 * density * 9.81) / 1000;   // kN/m
@@ -60,7 +63,7 @@ export function sizeHeader(o) {
     // a post on the header (o.points: u from the left edge of the opening, G and Q in kN): at u + half a jack group
     const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u + (jacks * ts) / 2, o.safetyClass));
     // one plank with its share of the load = the whole load on a width of ts / share
-    const result = beam(S, { held: o.held, ...(c.kind === 'solid' ? { ply: ts } : {}), cls: c.cls, b: c.sandwich ? ts / c.sandwich.share : c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate, points });
+    const result = beam(S, { held: o.held, ...(c.kind === 'solid' ? { ply: ts } : {}), ...(c.width > wallDepth ? { bb: wallDepth } : {}), cls: c.cls, b: c.sandwich ? ts / c.sandwich.share : c.width, h: c.depth, L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: S.deflection.header, bearing: jacks * ts, glulam: c.kind === 'glulam', below: o.plate, points });
     last = { ...c, jacks, L, length, result, ok: result.ok, tried, load };
     if (result.ok) return last;
     // more jack studs only help the bearing: stop adding them when something else fails

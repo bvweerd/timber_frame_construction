@@ -110,6 +110,7 @@ generator or the drawing, checked with `npm run sheets` and the checks, and list
 | T11 | B | Extension: no detail of the roof against the existing building, where water and air get in first | a section at the existing wall: the abutment flashing under the existing cladding, the underlay turned up, the vapour barrier sealed to the existing wall, the snow drift |
 | T12 | B | Extension: no detail of where the new walls meet the existing wall | a plan detail: the end stud held in line only, a fogband in the joint, the wind barrier lapped onto the existing one, a cover board outside, the vapour barrier sealed inside |
 | T13 | B | Storage loft: no detail of the hatch, the weakest place of the ceiling for air and heat | a section through the hatch: the insulated lid with its U value, the vapour barrier taped to the frame, the well holding back the loose-fill, the framing with its utilisation |
+| T14 | A | Header in a 70 mm interior wall: a double header 2 × 45 = 90 mm was chosen and stood 20 mm out of the wall, and its bearing counted the 90 mm on studs of 70 | one ply on edge where two do not fit (else glulam 56 wide); the bearing of a beam wider than the studs counts only their width; up to 4 jack studs each side (a purlin post on a header in a 70 wall now takes 56 × 225 GL30c on 4) |
 
 Looked at and found right (two storeys, storey and a half, crawl space): eaves over a cold attic and of the insulated
 roof, foot of the wall on the slab, gable and verge, window head and sill, ridge, the wall at the intermediate floor,

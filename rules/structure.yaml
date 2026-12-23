@@ -128,8 +128,13 @@ deflection:
 header:
   # candidates, from small to large: solid 2 × 45 on edge (C24), then glulam GL30c as wide as fits in the wall
   solid_depths: [95, 120, 145, 170, 195, 220]
-  # jack studs (*hjälpreglar*) under each end: 1 to max_jacks side by side; more jack studs give more bearing
-  max_jacks: 3
+  # jack studs (*hjälpreglar*) under each end: 1 to max_jacks side by side; more jack studs give more bearing (4: review T14)
+  max_jacks: 4
+  # an open passage in a load-bearing interior wall (a beam instead of a wall): the glulam may be wider than the wall,
+  # centred in it and standing out of both faces, boxed in with plasterboard; and up to max_jacks studs side by side
+  # under each end (a built-up post, screwed together). Practice (Svenskt Trä, Limträhandboken: a beam on a post of
+  # studs or glulam), verify: the structural engineer may ask for a glulam post with a steel base instead.
+  passage: {max_jacks: 6, wide_mm: 190, verify: true}
   # plies of a solid header made on site (building.headers or an opening's header: solid): 2, then 3 or 4 screwed
   # together, as many as fit in the frame layer (3 × 45 = 135 in a 145 layer, 4 × 45 = 180 in a 195 layer); auto tries
   # them too before glulam, so glulam is bought only where no solid header passes (practice, not
