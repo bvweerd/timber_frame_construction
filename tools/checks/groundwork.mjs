@@ -93,8 +93,12 @@ export const checks = [
 ];
 
 // an extension against an existing building: the roof joint with that building has its own detail
-checks.push(['extension: the roof against the existing wall drawn with its flashing (vägganslutning), the flashing on the list', (fail) => {
+checks.push(['extension: the roof and the walls against the existing building drawn (vägganslutning, fogband); the loft hatch drawn', (fail) => {
   const res = run(project.extension(), cat, rules), m = res.model, set = drawingSet(res, rules, (x) => x, { date: '2026-01-01' });
   if (!set.some((s) => s.id.startsWith('D-') && /vägganslutning/.test(s.svg))) fail('no detail of the roof against the existing building');
   if (!(amount(m, 'abutment_flashing') > 0)) fail('no abutment flashing on the list');
+  if (!set.some((s) => s.id.startsWith('D-') && /fogband/.test(s.svg))) fail('no detail of the new wall against the existing wall');
+  // a storage loft: the hatch drawn with its well and the airtight joint
+  const lo = run(project.bungalowTorsby(), cat, rules), ls = drawingSet(lo, rules, (x) => x, { date: '2026-01-01' });
+  if (!ls.some((s) => /Loft hatch \(vindslucka\)/.test(s.svg) && /U 0\.\d+ W\/m²K/.test(s.svg))) fail('no detail of the loft hatch with its U value');
 }]);

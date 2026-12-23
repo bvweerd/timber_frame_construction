@@ -2,7 +2,7 @@
 // wall (vägganslutning). The existing building is not part of the work; only what the new work does to it is drawn.
 import { cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
-import { mapped, dot, pl, rect, RED, GREEN, BLUE } from './detailkit.js';
+import { mapped, dot, pl, rect, WOOD, RED, GREEN, BLUE } from './detailkit.js';
 
 /** The roof against the existing wall, cut parallel to the ridge halfway up the slope. */
 export function abutment(model, t) {
@@ -30,4 +30,27 @@ export function abutment(model, t) {
     ] };
 }
 
-export const existingDetails = [['abutment', abutment]];
+/** Where a new wall meets the existing wall, a plan section at half the height of the wall. */
+export function wallJoint(model, t) {
+  const ex = model.shapes.find((d) => d.role === ROLE.existing); if (!ex) return null;
+  const n = ex.n, along = [n[1], -n[0], 0], y0 = dot(ex.bottom[0], n), F = { r: along, up: n, n: [0, 0, 1] }, c = 1200;
+  // the end stud of a new wall against the existing one, the last along it (the outside then lies beyond it)
+  const ends = model.parts.filter((d) => d.role === ROLE.endStud && Math.abs(Math.max(...[...d.bottom, ...d.top].map((p) => dot(p, n))) - y0) < 2).map((d) => bbox([[...d.bottom, ...d.top].map((p) => [dot(p, along), dot(p, n)])])).sort((a, b) => b[2] - a[2]);
+  const e = ends[0]; if (!e) return null;
+  const clad = model.shapes.filter((d) => d.role === ROLE.cladding).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[0] > e[2] - 5 && q[0] < e[2] + 200 && q[3] > y0 - 400);
+  const out = clad.length ? Math.max(...clad.map((q) => q[2])) : e[2] + 60, x0 = e[0] - 190, x1 = out + 190, inner = e[0] - 90;
+  return { title: t('New wall against the existing building, seen from above'), s: 0.5, scales: [5, 10], F, c, box: [x0, y0 - 380, x1, y0 + 140],
+    hide: (d) => d.layer === 'roof' || d.role === ROLE.batten,
+    marks: (g) => `${rect(g, out + 26, y0, x1, y0 + 22, '#d9cfbf')}${rect(g, x0, y0 + 22, x1, y0 + 31, '#8a7356')}${rect(g, e[2] + 4, y0 - 12, out + 26, y0 - 2, '#6b4fa0', 'none')}`
+      + `${rect(g, out, y0 - 90, out + 22, y0 + 40, WOOD)}${pl(g, [[e[2] + 9, y0 - 300], [e[2] + 9, y0 - 4], [e[2] + 90, y0 - 4]], GREEN, 2.2)}${pl(g, [[inner + 75, y0 - 300], [inner + 75, y0 - 4], [inner - 40, y0 - 4]], BLUE, 2.2)}`,
+    notes: [
+      { at: [(e[0] + e[2]) / 2, y0 - 25], to: [x0 + 60, y0 - 380], text: t('end stud of the new wall against the existing wall, screwed to its studs c/c 600 only to hold it in line: the extension is braced by its own walls and stands on its own foundation') },
+      { at: [e[2] + 60, y0 - 7], to: [x1 - 40, y0 - 380], text: t('expanding sealing strip (fogband, purple) in the joint over the whole height: the two buildings may move a little against each other') },
+      { at: [e[2] + 9, y0 - 150], to: [x1 - 40, y0 - 250], text: t('wind barrier (green) of the new wall lapped and taped onto the wind barrier of the existing wall; the existing cladding cut back to the new wall') },
+      { at: [out + 11, y0 - 40], to: [x1 - 40, y0 + 120], text: t('outside: a cover board over the joint, its edge free of the existing cladding by a few mm, painted') },
+      { at: [inner + 75, y0 - 120], to: [x0 + 60, y0 - 230], text: t('inside: the vapour barrier (blue) taped to the existing wall with a sealing strip; the plasterboard with a flexible joint at the existing wall') },
+      { at: [x0 + 200, y0 + 80], to: [x0 + 60, y0 + 120], text: t('the existing building, not part of the work; inside the extension its cladding comes off, its wind barrier stays') },
+    ] };
+}
+
+export const existingDetails = [['abutment', abutment], ['wallJoint', wallJoint]];
