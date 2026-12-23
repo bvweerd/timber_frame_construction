@@ -50,6 +50,7 @@
   "[info] services.towel:r3: Heating of Bathroom and laundry: it needs about 202 W on the coldest day, the towel radiator gives 178 W on the water and up to 300 W on its element. Floor heating there is comfortable on tiles, or add a radiator: click the room.",
   "[info] services.heating: Heating pipes: from the heat source to 6 radiators and 1 towel radiators, about 3.5 kW at -13.3 °C outside. Radiators are sized for water of 45/35 °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
+  "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
