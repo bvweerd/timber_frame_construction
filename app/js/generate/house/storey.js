@@ -148,7 +148,8 @@ function stairsOf(h, hU, fl) {
 
 /**
  * Line loads (kN/m) from above on a wall of the lower storey: the floor, the walls of the upper storey on its line
- * and the roof they carry. G permanent, Q variable (snow and imposed floor load together, on the safe side).
+ * and the roof they carry. G permanent, Q variable (snow and imposed floor load together, on the safe side); up: the part
+ * of G that stands on the wall of the upper storey.
  */
 export function lineLoads(h, hU, fl) {
   const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
@@ -158,10 +159,10 @@ export function lineLoads(h, hU, fl) {
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
     const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
-    const roofW = carrier ? roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof) / 1000 : mid;
-    const G = S.dead_loads.floor_intermediate * wf + (up ? S.dead_loads.wall * hU.H / 1000 : 0) + loads.gRoof * roofW;
+    const onWall = carrier ? roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof) / 1000 : 0, roofW = onWall || mid;
+    const over = (up ? S.dead_loads.wall * hU.H / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW;
-    return { G, Q, floor: wf > 0, roof: roofW };
+    return { G, Q, floor: wf > 0, roof: roofW, up: over };
   };
 }
 

@@ -54,6 +54,10 @@ export const checks = [
       }
     }
   }],
+  ['the outline of a shed wall runs from its floor to its top', (fail) => {
+    const p = project.gardenShed(), { layout } = run(p, cat, rules).model, z = outline3d(all(p).find((f) => f.kind === 'wall'), layout).flat().map((q) => q[2]);
+    if (Math.min(...z) !== layout.zF || Math.max(...z) !== layout.zTop) fail(`${Math.min(...z)} to ${Math.max(...z)} instead of ${layout.zF} to ${layout.zTop}`);
+  }],
   ['duplicate, centre, add and delete change only that object', (fail) => {
     const p = project.referenceHouse(), c = { project: p, rules }, n = p.building.openings.length, rest = JSON.stringify([p.building.walls, p.building.rooms]);
     const copy = applyAction(c, { kind: 'opening', id: 'w1' }, 'duplicate'), added = applyAction(c, { kind: 'wall', id: 'south' }, 'add-window');

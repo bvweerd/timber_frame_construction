@@ -194,7 +194,7 @@ export function outline3d(f, layout) {
   }
   if (f.kind === 'wall') {
     const ids = Object.keys(layout.frames ?? {}).filter((id) => id === f.id || id.startsWith(`${f.id}-`));
-    return ids.map((id) => box(axis(id), layout.frames[id][0], layout.frames[id][1], S ? 0 : layout.zF ?? 0, S ? S.H : layout.zTop ?? 2400));
+    return ids.map((id) => box(axis(id), layout.frames[id][0], layout.frames[id][1], 0, S ? S.H : (layout.zTop ?? 2400) - (layout.zF ?? 0)));
   }
   if (f.kind === 'dormer') { const id = `${f.id}-front`; return axis(id) && S ? [box(axis(id), 0, layout.lengths[id], 0, S.H + 1000)] : []; }
   const z = (S?.z ?? 0) + 30;

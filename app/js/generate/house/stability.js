@@ -120,16 +120,18 @@ function studs(h, q, members) {
 /**
  * The pull at the ends of the sheathed panels of one direction (EN 1995-1-1 9.2.4.2 (method A): F = Fv · h / b), the wind
  * shared over the panels by their capacity, less the weight that stands on the panel (0.9 × permanent, half at each end).
- * The pull of the storey above on the same wall comes on top. Returns the largest and all of them (all).
+ * The pull of the storey above on the same wall comes on top; the weight on that wall is already taken off it, so it does
+ * not count again here. Returns the largest and all of them (all).
  * @param {any} h storey @param {{ wall: any, a?: number, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
- * @param {(wall: any) => number} [above] the pull from the storey above (kN)
+ * @param {(wall: any) => number | null} [above] the pull from the storey above (kN), null without a sheathed panel there
  */
-export function holdDown(h, list, Fd, above = () => 0) {
+export function holdDown(h, list, Fd, above = () => null) {
   const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0), H = h.H / 1000;
   const all = list.map(({ wall, a, p, r }) => {
     const roof = () => (loads.gRoof * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
-    const g = (h.lineLoads ? h.lineLoads(wall)?.G ?? 0 : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
-    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + above(wall) };
+    const line = h.lineLoads?.(wall), pull = above(wall);
+    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
+    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + (pull ?? 0) };
   });
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };
 }
@@ -216,7 +218,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
         ...(!upper && h.foundation?.kind === 'crawl' ? [sillAnchors(h, dir, Fd)] : [])],
       `${h.project.heated && h.project.building.sheathing !== 'osb' ? 'choose OSB on the studs (Bracing of the exterior walls), ' : ''}more closed wall along that direction or more anchor bolts – ask the engineer.`, 'strength.racking');
     const over = h.levels?.[1] && !upper ? h.levels[1] : null;
-    const pull = holdDown(h, braced, Fd * kE, (wall) => { const u = over && wallAbove(over, wall); return u ? Math.max(0, ...(over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.T)) : 0; });
+    const pull = holdDown(h, braced, Fd * kE, (wall) => { const u = over && wallAbove(over, wall), T = u ? (over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.T) : []; return T.length ? Math.max(0, ...T) : null; });
     h.pulls = [...(h.pulls ?? []), ...pull.all];
     if (braced.length && pull.T <= S.anchors.hold_down_from_kn) b.message('info', `Hold-down, wind along ${dir}${label}: the pull at the ends of the sheathed panels less the weight on them is at most ${Math.max(0, pull.T).toFixed(1)} kN (EN 1995-1-1 9.2.4.2 (method A)); the edge fasteners of the sheathing and the anchor bolts hold it (practice).`, 'strength.holdDown');
   }

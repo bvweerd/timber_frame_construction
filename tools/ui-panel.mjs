@@ -63,6 +63,15 @@ const TESTS = [
     equal(opening(await a.project(), 'w1').width, 1500, 'width');
     ok(await a.page.evaluate(() => document.activeElement?.closest('#form')), 'the focus left the panel after Tab');
   }],
+  ['a value that is being typed stays when the calculation of the change before it ends', async (a) => {
+    await a.pick('opening', 'w1');
+    const width = a.field('Width'), height = a.field('Height');
+    await width.fill('1500'); await width.press('Tab');
+    await height.focus(); await height.fill('11'); await a.idle();
+    equal(await height.inputValue(), '11', 'the half-typed height');
+    await a.fill('Height', 1150);
+    equal(opening(await a.project(), 'w1').height, 1150, 'height');
+  }],
   ['drag a window, then resize it by its handle', async (a) => {
     const before = opening(await a.project(), 'w1');
     await a.pick('opening', 'w1');

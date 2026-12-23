@@ -21,7 +21,7 @@ export function morph(a, b) {
     for (const { name, value } of [...n.attributes]) if (o.getAttribute(name) !== value && !keep(name)) o.setAttribute(name, value);
     if (o.nodeName === 'INPUT') {
       if (/^(radio|checkbox)$/.test(o.type)) o.checked = n.hasAttribute('checked');
-      else if (o.type !== 'search' && o.value !== (n.getAttribute('value') ?? '')) o.value = n.getAttribute('value') ?? '';
+      else if (o.type !== 'search' && !(o.typing && o === document.activeElement) && o.value !== (n.getAttribute('value') ?? '')) o.value = n.getAttribute('value') ?? '';
       return;
     }
     morph(o, n);
@@ -43,7 +43,10 @@ export class Panel {
     this.host = host; this.o = o; this.sel = null; this.open = new Set(['house']); this.last = null;
     host.addEventListener('change', (e) => this.edit(/** @type {HTMLInputElement} */ (e.target)));
     host.addEventListener('click', (e) => this.click(/** @type {HTMLElement} */ (e.target)));
-    host.addEventListener('input', (e) => { if (/** @type {HTMLElement} */ (e.target).id === 'find') this.filter(); });
+    host.addEventListener('input', (e) => {
+      const el = /** @type {any} */ (e.target);
+      if (el.id === 'find') this.filter(); else el.typing = true;   // a run that ends now leaves the half-typed value (morph)
+    });
     host.addEventListener('toggle', (e) => {
       const d = /** @type {HTMLDetailsElement} */ (e.target), k = d.dataset.group;
       if (k && d.isConnected) { if (d.open) this.open.add(k); else this.open.delete(k); }
@@ -97,6 +100,7 @@ export class Panel {
 
   edit(el) {
     const o = this.o, d = el.dataset;
+    el.typing = false;
     if (!el.isConnected || el.type === 'search') return;
     if (el.id === 'template') { o.template(el.value); return; }
     const value = this.value(el);
