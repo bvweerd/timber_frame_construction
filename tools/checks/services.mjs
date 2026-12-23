@@ -154,3 +154,11 @@ checks.push(['tap water: the pressure at every tap from the connection, the fric
   // 0.2 l/s through 10 m of PEX 16 (11.6 inside): about 4 kPa per m by the tables of the makers
   const kpa = friction(0.2, 11.6, 10000) / 10; if (kpa < 3 || kpa > 5.5) fail(`${kpa.toFixed(1)} kPa/m`);
 }]);
+
+checks.push(['sound between rooms: estimates for the walls and the floor; a bedroom beside a bathroom behind a 70 mm wall is said, not behind a 95 mm one', (fail) => {
+  const p = project.twoStorey(), m = run(p, cat, rules).model;
+  const w = m.messages.find((x) => x.code === 'sound.wall'); if (!w) fail('no word about the 70 mm wall beside the bathroom');
+  if (!m.messages.some((x) => x.code === 'sound.floor')) fail('no word about footsteps through the floor');
+  const q = project.twoStorey(); q.building.buildUps.interior = 'interior_95'; for (const s of q.building.storeys ?? []) for (const x of s.walls) delete x.buildUp; for (const x of q.building.walls) if (!x.exterior) delete x.buildUp;
+  if (run(q, cat, rules).model.messages.some((x) => x.code === 'sound.wall')) fail('95 mm walls still called light');
+}]);

@@ -1,6 +1,7 @@
 // The house generators: plan → roof strips and loads → roof supports (posts of a ridge beam) → openings (headers by
 // calculation) → slab → per wall its framed layers and the other layers → junctions (corner and T screws) → roof
 // (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
+import { soundChecks } from './sound.js';
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent, refOf } from './plan.js';
 import { resolveOpenings, postOverOpening } from './openings.js';
@@ -134,6 +135,7 @@ export function generateHouse(project, rules0, b) {
   // the rooms with their furnishing proposal: the pipes of a floor heating stay out from under the kitchen
   const furniture = levels.map((_, k) => furnished(layout(h, axesOf, slabInfo, roof, top), k).rooms);
   kitchenChecks(h, furniture);
+  if (drawn) h.sound = soundChecks(h);
   h.heating = floorHeating(h, furniture);
   heatingPipes(h, layout(h, axesOf, slabInfo, roof, top), furniture);
   for (const lv of levels) houseUnits(lv);

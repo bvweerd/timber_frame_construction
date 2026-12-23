@@ -3676,5 +3676,13 @@
  "shower and bathtub": "douche en bad",
  "Tap water pressure": "Waterdruk bij de tappunten",
  "Tap water: the {0} gets about {1} kPa at {2} l/s, less than the {3} kPa a mixer needs (SS-EN 806-3) – ask the municipality for the pressure at the connection; a larger pipe to that tap or a pressure booster.": "Tapwater: de {0} krijgt ongeveer {1} kPa bij {2} l/s, minder dan de {3} kPa die een mengkraan nodig heeft (SS-EN 806-3) – vraag de gemeente naar de druk bij de aansluiting; een grotere leiding naar dat tappunt of een drukverhoger.",
- "{0} kPa assumed at the connection; {1} kPa lost in the service pipe at {2} l/s; lowest at the {3}: {4} kPa at {5} l/s (at least {6} kPa, SS-EN 806-3)": "{0} kPa aangenomen bij de aansluiting; {1} kPa verlies in de aansluitleiding bij {2} l/s; laagst bij de {3}: {4} kPa bij {5} l/s (minstens {6} kPa, SS-EN 806-3)"
+ "{0} kPa assumed at the connection; {1} kPa lost in the service pipe at {2} l/s; lowest at the {3}: {4} kPa at {5} l/s (at least {6} kPa, SS-EN 806-3)": "{0} kPa aangenomen bij de aansluiting; {1} kPa verlies in de aansluitleiding bij {2} l/s; laagst bij de {3}: {4} kPa bij {5} l/s (minstens {6} kPa, SS-EN 806-3)",
+ "; floor between the storeys R'w ≈ {0} dB, L'n,w ≈ {1} dB (on a resilient channel ≈ {2} / {3} dB)": "; verdiepingsvloer R'w ≈ {0} dB, L'n,w ≈ {1} dB (op een veerregel ≈ {2} / {3} dB)",
+ "Sound between rooms (estimate)": "Geluid tussen ruimtes (schatting)",
+ "Sound: a bedroom beside a bathroom, WC, kitchen or living room behind a 70 mm wall ({0}): about R'w {1} dB. The 95 mm interior wall, or a second layer of plasterboard on one side, makes it quieter (practice; BBR asks nothing between rooms of one dwelling).": "Geluid: een slaapkamer naast een badkamer, wc, keuken of woonkamer achter een wand van 70 mm ({0}): ongeveer R'w {1} dB. De binnenwand van 95 mm, of een tweede laag gipsplaat aan één kant, maakt het stiller (praktijk; BBR stelt geen eisen tussen ruimtes van één woning).",
+ "Sound: footsteps upstairs come through a light floor (L'n,w ≈ {0} dB). A resilient channel (ljudprofil) under the joists instead of the battens, or a floating floor, gives about {1} dB (practice; BBR asks nothing between rooms of one dwelling).": "Geluid: voetstappen boven komen door een lichte vloer (L'n,w ≈ {0} dB). Een veerregel (ljudprofil) onder de balken in plaats van de regels, of een zwevende vloer, geeft ongeveer {1} dB (praktijk; BBR stelt geen eisen tussen ruimtes van één woning).",
+ "walls": "wanden",
+ "walls: {0}{1} – tabled build-ups, not a calculation; BBR asks nothing between the rooms of one dwelling": "wanden: {0}{1} – tabelwaarden van vergelijkbare opbouwen, geen berekening; BBR stelt geen eisen tussen ruimtes van één woning",
+ "wall{0}": "wand{0}",
+ "{0} mm studs R'w ≈ {1} dB": "stijlen {0} mm R'w ≈ {1} dB"
 }

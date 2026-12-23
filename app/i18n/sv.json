@@ -3675,5 +3675,13 @@
  "shower and bathtub": "dusch och badkar",
  "Tap water pressure": "Vattentryck vid tapparna",
  "Tap water: the {0} gets about {1} kPa at {2} l/s, less than the {3} kPa a mixer needs (SS-EN 806-3) – ask the municipality for the pressure at the connection; a larger pipe to that tap or a pressure booster.": "Tappvatten: {0} får ungefär {1} kPa vid {2} l/s, mindre än de {3} kPa en blandare behöver (SS-EN 806-3) – fråga kommunen om trycket vid förbindelsepunkten; ett större rör till den tappen eller en tryckstegring.",
- "{0} kPa assumed at the connection; {1} kPa lost in the service pipe at {2} l/s; lowest at the {3}: {4} kPa at {5} l/s (at least {6} kPa, SS-EN 806-3)": "{0} kPa antaget vid förbindelsepunkten; {1} kPa förlust i servisledningen vid {2} l/s; lägst vid {3}: {4} kPa vid {5} l/s (minst {6} kPa, SS-EN 806-3)"
+ "{0} kPa assumed at the connection; {1} kPa lost in the service pipe at {2} l/s; lowest at the {3}: {4} kPa at {5} l/s (at least {6} kPa, SS-EN 806-3)": "{0} kPa antaget vid förbindelsepunkten; {1} kPa förlust i servisledningen vid {2} l/s; lägst vid {3}: {4} kPa vid {5} l/s (minst {6} kPa, SS-EN 806-3)",
+ "; floor between the storeys R'w ≈ {0} dB, L'n,w ≈ {1} dB (on a resilient channel ≈ {2} / {3} dB)": "; bjälklaget mellan våningarna R'w ≈ {0} dB, L'n,w ≈ {1} dB (på akustikprofil ≈ {2} / {3} dB)",
+ "Sound between rooms (estimate)": "Ljud mellan rum (uppskattning)",
+ "Sound: a bedroom beside a bathroom, WC, kitchen or living room behind a 70 mm wall ({0}): about R'w {1} dB. The 95 mm interior wall, or a second layer of plasterboard on one side, makes it quieter (practice; BBR asks nothing between rooms of one dwelling).": "Ljud: ett sovrum bredvid badrum, WC, kök eller vardagsrum bakom en 70 mm vägg ({0}): ungefär R'w {1} dB. Innerväggen 95 mm, eller ett andra lager gips på ena sidan, gör det tystare (praxis; BBR ställer inga krav mellan rum i samma bostad).",
+ "Sound: footsteps upstairs come through a light floor (L'n,w ≈ {0} dB). A resilient channel (ljudprofil) under the joists instead of the battens, or a floating floor, gives about {1} dB (practice; BBR asks nothing between rooms of one dwelling).": "Ljud: steg på övervåningen hörs genom ett lätt bjälklag (L'n,w ≈ {0} dB). Akustikprofil (ljudprofil) under bjälkarna i stället för glespanelen, eller ett flytande golv, ger ungefär {1} dB (praxis; BBR ställer inga krav mellan rum i samma bostad).",
+ "walls": "väggar",
+ "walls: {0}{1} – tabled build-ups, not a calculation; BBR asks nothing between the rooms of one dwelling": "väggar: {0}{1} – tabellvärden för liknande uppbyggnader, ingen beräkning; BBR ställer inga krav mellan rum i samma bostad",
+ "wall{0}": "vägg{0}",
+ "{0} mm studs R'w ≈ {1} dB": "reglar {0} mm R'w ≈ {1} dB"
 }

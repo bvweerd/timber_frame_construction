@@ -199,3 +199,17 @@ moisture:
   outside_open: 10           # sd inside the insulation ≥ 10 × sd outside it (practice: 'five to ten times')
   source: "Svenskt Trä Träguiden 'Fukt' and ByggaF; BFS 2024:8 7 kap. (moisture safety)"
   verify: true
+
+# Sound insulation between the rooms of one dwelling (generate/house/sound.js). BBR asks nothing between the rooms of
+# one dwelling; these are estimates from tabled build-ups of the same kind (laboratory Rw, the field value R'w a few
+# dB lower for the flanking paths), for comparing and choosing – not a calculation by SS-EN ISO 12354.
+sound:
+  flanking_db: 4                      # R'w ≈ Rw − 4 in a light timber frame (practice)
+  walls: {interior_70: 39, interior_95: 41}       # Rw dB, 13 gypsum + studs c/c 600 + mineral wool + 13 gypsum
+  floor: {Rw: 40, Lnw: 75, channel: {Rw: 50, Lnw: 65}}   # 22 chipboard, joists with 95 wool, battens or a resilient channel, 13 gypsum
+  wanted: {step: 70}                              # L'n,w a family upstairs is usually content with (practice, not a rule)
+  quiet: [bedroom, bedroom_large]
+  loud: [bathroom, bathroom_laundry, wc, laundry, living, kitchen, kitchen_living, technical]
+  source: "Gyproc handbook and Svenskt Trä, Träguiden (ljudisolering i trähus): tabled Rw and Ln,w of light build-ups of this kind; the wanted values practice"
+  date: 2026-12-23
+  verify: true
