@@ -11,10 +11,10 @@ export function heatingPlan(model, H, t = (x) => x, { s = 0.05 } = {}) {
   const legend = [
     [line('#c0392b', 1.6), t(cover ? 'pipe 17 × 2.0 tied under the mesh, one colour per loop; each loop in one piece' : 'pipe 17 × 2.0 in the grooves of the chipboard with aluminium plates, across the joists; each loop in one piece')],
     [patch('#f3cfae'), t('supply and return of the loops on their way to the manifold, through the doorways only: they heat the floor they pass, so spread them over the whole strip')],
-    [patch('#222'), tv('manifold (fördelare) with mixing unit in a cabinet, in {r}', { r: H.manifold.room })],
+    [patch('#222'), tv('manifold (fördelare) with mixing unit in a cabinet, in {r}', { r: t(H.manifold.room) })],
     [patch('#d2cfc8'), t('walls: no pipe under them, and at least 100 mm clear of them – the bolts and plugs of the bottom plates meet no pipe')],
     ...(H.fixed.length ? [[patch('#efe6f5'), t('kitchen units, fridge and bathtub at the place of the furnishing proposal: no pipes under them')]] : []),
-    ...(H.zones.some((z) => z.rooms.length > 1) ? [['', tv('one thermostat for: {z}', { z: H.zones.filter((z) => z.rooms.length > 1).map((z) => `${z.main.name} + ${z.rooms.filter((r) => r !== z.main).map((r) => r.name).join(' + ')}`).join('; ') })]] : []),
+    ...(H.zones.some((z) => z.rooms.length > 1) ? [['', tv('one thermostat for: {z}', { z: H.zones.filter((z) => z.rooms.length > 1).map((z) => `${t(z.main.name)} + ${z.rooms.filter((r) => r !== z.main).map((r) => t(r.name)).join(' + ')}`).join('; ') })]] : []),
     ['', tv('pump: {q} l/min against {p} kPa; close the valves of the short loops until every loop gets its flow', { q: H.pump.flow.toFixed(1), p: Math.round(H.pump.head) })],
     ['', tv(W.down > 50 ? 'water {a} / {b} °C at {te} °C outside; {kw} kW, of which {d} kW downwards' : 'water {a} / {b} °C at {te} °C outside; {kw} kW', { a: Math.round(W.supply), b: Math.round(W.supply - W.drop), te: H.Te, kw: ((W.need + W.down) / 1000).toFixed(1), d: (W.down / 1000).toFixed(1) })],
   ];

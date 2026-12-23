@@ -41,6 +41,7 @@ export function t(text, vars) {
   let s = String(text);
   if (lang !== 'en' && /\p{L}{2}/u.test(s)) {
     if (book[s]) s = book[s];
+    else if (!vars && tm(s) !== s) return tm(s);   // a text made with its numbers: Wall drawings south, east
     else absent.add(s);
   }
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
@@ -109,10 +110,17 @@ export function tm(text) {
   if (made != null) return before + made + after;
   const n = s.match(/^(.*?\p{L})( \d+| [a-z]+\d+)$/u);   // a name with its number: Bedroom 2, wall i3
   if (n && book[n[1]]) return before + book[n[1]] + n[2] + after;
+  // a name of the catalogue with its size: Window … 880 × 1280, Structural screw 5 mm 5×80
+  const size = s.match(/^(.*?) (M?\d+(?:[.,]\d+)?(?: ?× ?\d+(?:[.,]\d+)?)*(?: \(large\))?)$/);
+  for (let i = size ? s.length : -1; i > 0; i = s.lastIndexOf(' ', i - 1)) {
+    if (!/^[M\d.,×]*( [M\d.,×]+)*( \(large\))?$/.test(s.slice(i + 1))) { if (!/\(large\)$/.test(s)) break; else continue; }
+    if (book[s.slice(0, i)]) return before + book[s.slice(0, i)] + s.slice(i).replace('(large)', `(${book.large ?? 'large'})`) + after;
+  }
   unknown.add(s);
   for (const sep of [': ', '; ', ', ', ' + ', ' and ']) {
     const parts = split(s, sep);
-    if (parts.length > 1) return before + parts.map(tm).join(sep === ' and ' ? ` ${book.and ?? 'and'} ` : sep) + after;
+    // no sentence half in one language: an 'and' splits only what is known on both sides
+    if (parts.length > 1 && (sep !== ' and ' || parts.every((x) => tm(x) !== x))) return before + parts.map(tm).join(sep === ' and ' ? ` ${book.and ?? 'and'} ` : sep) + after;
   }
   const b = bracket(s);
   if (b > 0 || (b === 0 && s.length > 2)) return `${before}${tm(s.slice(0, b))}${book[s.slice(b)] ?? `(${tm(s.slice(b + 1, -1))})`}${after}`;

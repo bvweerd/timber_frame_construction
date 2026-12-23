@@ -122,7 +122,7 @@ $('#view3d').addEventListener('pointerup', (e) => {
 let sheets = [];
 function drawings() {
   if (!res) return;
-  sheets = drawingSet(res, rules, t);
+  sheets = drawingSet(res, rules, t, { tm });
   const problems = sheets.flatMap((s) => s.problems);
   const miss = project.kind === 'house' ? permitMissing(project, t) : [];
   $('#tab-drawings').innerHTML = `<p>${project.kind === 'house' ? `<button id="permit-set">${t('Permit drawings in Swedish (bygglov, A3)')}</button> <button id="permit-doc">${t('Permit document in Swedish')}</button> ` : ''}<button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button></p>`
@@ -233,7 +233,7 @@ const TABS = {
   drawings: () => drawings(),
   parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
   cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
-  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t); },
+  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm); },
 };
 const stale = new Set(Object.keys(TABS));
 const activeTab = () => /** @type {HTMLElement | null} */ (document.querySelector('.tabs button.on'))?.dataset.tab ?? 'checks';

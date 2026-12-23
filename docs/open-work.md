@@ -27,11 +27,11 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
    carried by a wall along it (*mellanvägg* under the purlin).
 
-I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
+A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 
 ## 2. Structure and variants
 
-- A smaller or overhanging upper storey, a third storey, hip and valley roofs, a lean-to roof against an
+- A smaller or overhanging upper storey, hip and valley roofs, a lean-to roof against an
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
@@ -97,5 +97,5 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 5. Translations
 
-- The building steps, the catalogue names and part of the drawings are English in every language
+- The notes on the shopping list and some labels in the drawings are English in every language
   ([architecture.md](architecture.md#translations-phase-11)).

@@ -100,7 +100,7 @@ ${bars}
 
 /**
  * The drawing set of a project. @param {any} res the result of run() @param {any} rules
- * @param {(s: string) => string} [t] @param {{ date?: string, version?: string, only?: string }} [o] only: the sheets whose id starts with it ('A': the permit set)
+ * @param {(s: string) => string} [t] @param {{ date?: string, version?: string, only?: string, tm?: (s: string) => string }} [o] only: the sheets whose id starts with it ('A': the permit set)
  * @returns {{ id: string, title: string, scales: string, svg: string, problems: string[] }[]}
  */
 export function drawingSet(res, rules, t = (x) => x, o = {}) {
@@ -117,7 +117,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     // the A sheets are the drawings of the building permit; K and D are for the builder and the engineer
     for (const [id, title, views] of permitSheets(M, P, rules, t, { full: full[0], quad })) add(id, title, views);
     const ext = projectRules(P, rules).buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(projectRules(P, rules), M.layout?.slab, M.layout?.roofFrame), crawl = M.layout?.slab?.kind === 'crawl';
-    const notes = [`${t('Roof')}: ${P.building.roof.covering.replace(/_/g, ' ')} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : (P.building.roof.loft?.kind === 'warm' ? 'rafter pairs with the ceiling joists as tie (sparrtak), insulated storage attic up to the collar ties' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic'))  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${ext?.name ?? ''}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${l.name.replace(/ \(.*\)|,.*$| on a .*$/, '')}`).join(' · ')}`];
+    const notes = [`${t('Roof')}: ${t(P.building.roof.covering.replace(/_/g, ' '))} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : (P.building.roof.loft?.kind === 'warm' ? 'rafter pairs with the ceiling joists as tie (sparrtak), insulated storage attic up to the collar ties' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic'))  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${t(ext?.name ?? '')}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${t(l.name.replace(/ \(.*\)|,.*$| on a .*$/, ''))}`).join(' · ')}`];
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
     for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
     add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
@@ -139,10 +139,10 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     for (const H of M.layout?.heating ?? []) add(nextK(), 'Floor heating plan', [[heatingPlan(M, H, t), [50, 100, 200], full[0]]]);
     add('D-01', 'Build-ups', [
-      [buildUpDrawing(`${t('Exterior wall')}: ${ext?.name ?? ''}`, ext), [5, 10, 20], quad[0]],
-      [buildUpDrawing(`${t('Interior wall')}: ${int?.name ?? ''}`, int), [5, 10, 20], quad[1]],
-      vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true }), [10, 20], quad[2]],
-      [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true }), [10, 20], quad[3]],
+      [buildUpDrawing(`${t('Exterior wall')}: ${t(ext?.name ?? '')}`, ext, { t }), [5, 10, 20], quad[0]],
+      [buildUpDrawing(`${t('Interior wall')}: ${t(int?.name ?? '')}`, int, { t }), [5, 10, 20], quad[1]],
+      vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true, t }), [10, 20], quad[2]],
+      [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
     ]);
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
     let n = 1;
@@ -155,7 +155,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     const k = String(k0 + 1 + i / 2).padStart(2, '0');
     add(`K-${k}`, `Wall drawings ${walls.slice(i, i + 2).join(', ')}`, walls.slice(i, i + 2).map((w, j) => [wallDrawing(w, M, t), [50, 100], two[j]]));
   }
-  if (M.steps?.length) add('G-01', 'Build sequence', [[stepsText(M.steps, t), null, full[0]]]);
+  if (M.steps?.length) add('G-01', 'Build sequence', [[stepsText(M.steps, o.tm ?? t), null, full[0]]]);
   const kept = list.filter(([, , views]) => views.length);      // a roof the generator rejected has no framing plan
   list.length = 0; list.push(...kept);
   const missing = house ? permitMissing(P, t) : [];
@@ -177,9 +177,9 @@ function ceilingNote(M, P, H, t) {
   const roofBu = ['ridge_beam', 'rafter_tie'].includes(P.building.roof.structure) && M.physics?.buildUps.find((x) => x.element === 'roof' && /^Sloping ceiling/.test(x.name));
   // the ceiling joists of a one-storey tie roof: the layers of the energy calculation (not the truss build-up of the rules)
   const cold = !roofBu && P.building.roof.structure === 'rafter_tie' && M.physics?.buildUps.find((x) => x.element === 'roof' && x.name === 'Ceiling under the cold attic');
-  if (cold) return `${t('Ceiling')}: ${cold.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${l.name}` : l.name)).join(' · ')}`;
-  if (!roofBu) return `${t('Ceiling')}: ${H.ceiling[0].t} ${H.ceiling[0].name}`;
-  return `${t('Sloping ceiling under the rafters')}: ${roofBu.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${l.name}` : l.name)).join(' · ')}`;
+  if (cold) return `${t('Ceiling')}: ${cold.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${t(l.name)}` : t(l.name))).join(' · ')}`;
+  if (!roofBu) return `${t('Ceiling')}: ${H.ceiling[0].t} ${t(H.ceiling[0].name)}`;
+  return `${t('Sloping ceiling under the rafters')}: ${roofBu.layers.map((l) => (l.d >= 1 ? `${Math.round(l.d)} ${t(l.name)}` : t(l.name))).join(' · ')}`;
 }
 
 function vaulted(M, P, t, cell) {
@@ -187,7 +187,7 @@ function vaulted(M, P, t, cell) {
   if (!b) return null;
   const fill = (n) => (/wool|rafters/.test(n) ? '#f3d36b' : /vapour/.test(n) ? '#3a6fb0' : /batten/.test(n) ? '#ffffff' : '#e9e4da');
   const layers = [{ name: 'ventilated gap under the roof boarding', t: 50, fill: '#ffffff' }, ...b.layers.map((l) => ({ name: l.name, t: l.d, fill: fill(l.name) }))];
-  return [buildUpDrawing(t('Sloping ceiling under the rafters'), layers, { vertical: true }), [10, 20], cell];
+  return [buildUpDrawing(t('Sloping ceiling under the rafters'), layers, { vertical: true, t }), [10, 20], cell];
 }
 
 /** The build sequence as a text block in paper mm, wrapped to the width of the drawing area. */

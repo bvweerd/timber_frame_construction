@@ -25,7 +25,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
     tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
     ...strips.map((x) => tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width })),
-    ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: x.post.replace(/ \(from the upper storey\)/, '') })),
+    ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
   ];
   const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20;

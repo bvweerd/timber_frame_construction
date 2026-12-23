@@ -53,21 +53,21 @@ function crawlFloor(C, f, heated) {
  * A build-up detail: the layers drawn to scale with their thickness and name. Walls are drawn as a horizontal section
  * (outside left), ceilings and floors as a vertical one (top first). @param {string} title
  * @param {{ name: string, t: number, fill: string }[] | any} layers a list, or a build-up from rules/buildups.yaml
- * @param {{ s?: number, vertical?: boolean }} [o]
+ * @param {{ s?: number, vertical?: boolean, t?: (s: string) => string }} [o]
  */
-export function buildUpDrawing(title, layers, { vertical = false } = {}) {
+export function buildUpDrawing(title, layers, { vertical = false, t = (x) => x } = {}) {
   // 1 px = 0.2 mm on paper at the intended scale (walls 1:5, ceilings and floors 1:10): 11 px text is 2.2 mm high
   const s = vertical ? 0.5 : 1;
   const list = Array.isArray(layers) ? layers : resolveLayers(layers).map((l) => ({ name: layerName(l), t: l.t, fill: LAYER_FILL[l.kind] ?? '#eee' }));
   const T = list.reduce((a, l) => a + Math.max(l.t, 0), 0), lineH = 16, pad = 20;
-  const label = (l) => `${l.t < 1 ? l.t : Math.round(l.t)} ${l.name}`;
+  const label = (l) => `${l.t < 1 ? l.t : Math.round(l.t)} ${t(l.name)}`;
   const textW = Math.max(...list.map((l) => label(l).length)) * 6.2;
   const out = [];
   if (!vertical) {
     const band = 160, strip = T * s, xt = pad + strip + 14;
     const W = xt + textW + pad, H = 46 + band + list.length * lineH + 20;
     out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H}" class="buildup" data-s="${s}" font-family="sans-serif" font-size="11">`);
-    out.push(`<text x="4" y="16" font-size="13" font-weight="bold">${esc(title)}</text><text x="4" y="32">outside ← → inside · ${Math.round(T)} mm</text>`);
+    out.push(`<text x="4" y="16" font-size="13" font-weight="bold">${esc(title)}</text><text x="4" y="32">${esc(t('outside'))} ← → ${esc(t('inside'))} · ${Math.round(T)} mm</text>`);
     let x = pad;
     // leaders: the outermost layer gets the lowest row, so no leader crosses another
     list.forEach((l, i) => {
