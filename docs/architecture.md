@@ -31,6 +31,12 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   `npm run types` checks them.
 - **Shared helpers**: `generate/common.js` (window heights, spacing, boards that fill a surface, header reports),
   `output/svgkit.js` (escaping, section labels, templates, callouts), `core/geom2d.js`. Look there before writing one.
+- **Fixes** (`analysis/fixes.js`): per message code a short list of changes a user could make. Each is tried on a copy with a
+  whole run; it is offered only when its message is gone and no new error came. The user clicks; nothing is changed by itself.
+  `brief.js` is the summary of a run that fixes, budget and the comparison share; `ui/trial.js` runs them in a worker of their own.
+- **Variants** (`ui/store.js`): every project in the browser has its own place (`tfc-variant:<id>`); a tab remembers which it has
+  open. **Budget** (`analysis/budget.js`, `rules/budget.yaml`): `project.budget` holds only what the user filled in; a suggestion
+  comes from the rules with its source, and a post without either is reported as empty, never counted as 0 in silence.
 - `analysis/index.js` `run()` is the whole pipeline; it runs without the DOM, so the Node tools use it directly.
 
 ## Layers
@@ -42,9 +48,9 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | physics | `app/js/physics/` | U-values (EN ISO 6946, 13370), Glaser, the monthly energy method – pure functions | core |
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
 | generate | `app/js/generate/` | the generators; they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `groundwork` (digging, drain, bars, frost insulation of both), `floorheating` with `heatinglayout` (loops and their way) and `heatedfloors`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `drainage` (gutters, downpipes), `roofsafety` (roof ladder, snow guard), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `nailplates` (the nailing plates and their nails), `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
-| analysis | `app/js/analysis/` | checks, lists, the pipeline | core, structure, generate |
+| analysis | `app/js/analysis/` | checks, lists, the pipeline, fixes, budget | core, structure, generate |
 | output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
-| ui | `app/js/ui/` | the page (`main.js`), the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`) | everything |
+| ui | `app/js/ui/` | the page (`main.js`), the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`); fixes (`fixer.js`), `budgettab.js`, `variants.js` | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
 functions over 150 lines.

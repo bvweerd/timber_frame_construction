@@ -1,0 +1,43 @@
+# The posts of a whole building project, for the Budget tab (analysis/budget.js). The app calculates only the material of
+# the shell; every other post is the user's to fill in. A suggestion stands only where a public source gives a number
+# (all of them verify: true: a model or an average, not a quote); a post without one stays empty and is counted as not
+# filled in, so the total never looks complete when it is not.
+#   per_m2   kr per m² of the ground storey   amount  kr   percent_of  share of another post, plus a fee
+#   types    the building types a suggestion is meant for (a garage has no groundwork of a villa)
+# All amounts in kr as a private person pays them. The source does not say whether VAT is in its model amounts.
+source: "https://hurbra.se/bygga-nytt-hus-2026-kommunranking/ (2026-08-25, model of a 120 m² one-storey house on an 800 m² plot, prices of 2025), read 2026-12-23; https://www.lantmateriet.se/sv/fastighet-och-mark/kopa-aga-salja-eller-ge-bort/Stampelskatt-och-avgifter/, read 2026-12-23"
+verify: true
+
+groups:
+  build: "Building the shell"
+  install: "Installations and interior"
+  ground: "Ground and connections"
+  paper: "Permit, design and fees"
+  plot: "Plot and other costs"
+
+posts:
+  - {id: labour, group: build, kind: hours, name: "Carpentry (hours × rate)", rate: 707, note: "your own work: leave the hours empty or at 0", source: "byggahus.se, survey of March 2026: average 707 kr an hour incl. VAT before any tax deduction (from the search result; the page itself could not be read)", verify: true}
+  - {id: scaffold, group: build, name: "Scaffolding, tools, crane and transport"}
+  - {id: extras, group: build, name: "Stairs, chimney and other things the app does not price"}
+  - {id: electricity, group: install, name: "Electrical installation", note: "home_electrical_plans makes a priced list of the material (Import and export)"}
+  - {id: plumbing, group: install, name: "Water and sewage in the house (VVS)"}
+  - {id: heating, group: install, name: "Heating and hot water"}
+  - {id: ventilation, group: install, name: "Ventilation"}
+  - {id: kitchen, group: install, name: "Kitchen with appliances"}
+  - {id: bathroom, group: install, name: "Bathrooms and laundry (waterproofing, tiles, sanitary ware)"}
+  - {id: finishes, group: install, name: "Floors, painting, inner doors and trim"}
+  - {id: groundwork, group: ground, name: "Groundwork (excavation, drainage, base)", per_m2: 8500, types: [house], note: "depends most of all on the plot: rock, clay and slope", source: "Hurbra: 1 020 000 kr for 120 m²", verify: true}
+  - {id: water_connection, group: ground, name: "Connection to water and sewage, or a well and treatment plant", note: "a fee of the municipality: from 44 000 to 422 890 kr", source: "Hurbra, municipal fees 2026", verify: true}
+  - {id: power_connection, group: ground, name: "Connection to the electricity grid", amount: 53750, types: [house], source: "Hurbra", verify: true}
+  - {id: site_power, group: ground, name: "Building electricity, water, containers and waste"}
+  - {id: garden, group: ground, name: "Driveway, terrace and garden"}
+  - {id: permit, group: paper, name: "Building permit and technical control", amount: 27670, types: [house], note: "a fee of the municipality; this is the median", source: "Hurbra, median of the municipalities 2025", verify: true}
+  - {id: design, group: paper, name: "Drawings, engineer, inspection manager (KA), survey and setting out", amount: 178000, types: [house], source: "Hurbra", verify: true}
+  - {id: insurance, group: paper, name: "Insurance and completion guarantee"}
+  - {id: plot, group: plot, name: "Plot"}
+  - {id: title, group: plot, name: "Registration of title (lagfart)", percent_of: {post: plot, percent: 1.5, plus: 825}, note: "1.5 % of the price of the plot plus 825 kr", source: "Lantmäteriet"}
+  - {id: finance, group: plot, name: "Mortgage deeds and interest while building", note: "new mortgage deeds (pantbrev) cost 2 % plus 375 kr each", source: "Lantmäteriet"}
+
+contingency: {name: "Unforeseen", note: "a share of everything except the plot; 10 to 15 % is usual (practice)", verify: true}
+# to compare with: a house contract (turnkey), without groundwork, connections, fees and plot
+turnkey: {per_m2: 32000, types: [house], source: "Hurbra: 3 840 000 kr for 120 m²", verify: true}

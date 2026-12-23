@@ -44,6 +44,8 @@ for (const v of [...Object.values(rules.buildingTypes), ...Object.values(rules.b
   ...Object.values(rules.physics.heating.systems), ...Object.values(rules.physics.ventilation.systems)]) add(v.name);
 // the permit document: checklists, inspection plan and waste plan (rules/permit.yaml)
 for (const list of ['drawings', 'technical', 'control', 'waste']) for (const x of rules.permit[list]) for (const k of ['name', 'note', 'what', 'who', 'how', 'against']) add(x[k]);
+// the budget (rules/budget.yaml)
+for (const x of [...Object.values(rules.budget.groups).map((name) => ({ name })), ...rules.budget.posts, rules.budget.contingency, rules.budget.turnkey]) for (const k of ['name', 'note', 'source']) add(x[k]);
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
 // texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
 for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);

@@ -30,6 +30,8 @@ class App {
   idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 30000 }); }
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
+  /** The search for fixes has ended. */
+  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 30000 }); }
   title() { return this.page.locator('#form h2').textContent(); }
   field(label) { return this.page.locator('#form').getByLabel(this.t(label), { exact: true }); }
   async fill(label, value) { const f = this.field(label); await f.fill(String(value)); await f.press('Tab'); await this.idle(); }
@@ -213,16 +215,62 @@ const TESTS = [
     await a.fill('Width', 1200); await a.page.reload(); await a.idle();
     equal(opening(await a.project(), 'w1').width, 1200, 'a change after opening a link');
   }],
-  ['another tab with another project: both tabs say so, and nothing is lost unseen', async (a) => {
+  ['two tabs: another project keeps its own place, the same variant in both tabs says so', async (a) => {
     const alert = a.page.locator('#other-tab'), page = await a.page.context().newPage(), b = new App(page, 'en');
-    page.on('dialog', (d) => d.accept().catch(() => {}));
-    ok(!(await alert.isVisible()), 'the message shows without another tab');
-    await b.open('shed');
+    page.setDefaultTimeout(10000);
+    await b.open('shed'); await b.pick('opening', 'w1'); await b.fill('Distance to the left corner', 400);
+    ok(!(await alert.isVisible()), 'a message about another project');
+    await a.page.reload(); await a.idle(); equal(await a.page.locator('#project-name').inputValue(), 'Storey and a half, rafters on the floor (sparrtak, 1½-plan)', 'this tab after a reload');
+    await b.page.locator('#variant').selectOption({ index: 0 }); await b.idle();
+    await b.pick('opening', 'w1'); await b.fill('Width', 1500);
     await alert.waitFor({ state: 'visible' });
-    const [file] = await Promise.all([a.page.waitForEvent('download'), a.page.locator('#other-save').click()]);
-    ok(/\.json$/.test(file.suggestedFilename()) && !(await alert.isVisible()), 'the project is not saved to a file');
+    await a.page.locator('#other-copy').click(); await a.idle();
+    ok(!(await alert.isVisible()), 'the message stays'); equal(await a.page.locator('#variant option').count(), 3, 'variants after keeping mine');
+    ok(opening(await a.project(), 'w1').width !== 1500, 'mine is replaced');
     await page.close();
   }],
+  ['a fix: the button changes the house, Undo takes it back, solve all goes on to the end', async (a) => {
+    await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
+    const before = JSON.stringify(await a.project());
+    await a.page.locator('.msg.error button.solve').first().click(); await a.idle();
+    equal((await a.project()).building.sheathing, 'osb', 'the fix in the project');
+    await a.page.locator('.fixbar .done').waitFor();
+    await a.page.getByRole('button', { name: 'Undo' }).click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
+    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor(); await a.idle(); await a.solved();
+    ok(/ 2 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
+    await a.axe(); await a.noOverflow();
+    await a.page.locator('.start-from').click(); await a.idle();
+    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'the template has errors'); equal(await a.page.locator('#variant option').count(), 2, 'the first plan is kept');
+  }, { template: 'house' }],
+  ['a fix that was offered is gone as soon as something changes', async (a) => {
+    await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
+    ok(await a.page.locator('button.solve').count() > 0, 'no fix');
+    const left = await a.page.evaluate(() => { const f = /** @type {HTMLInputElement} */ (document.querySelector('[data-path="building.wallHeight"]')); f.value = '2600'; f.dispatchEvent(new Event('change', { bubbles: true })); return document.querySelectorAll('button.solve, .solve-all, .start-from').length; });
+    equal(left, 0, 'buttons with the old project');
+  }, { template: 'house' }],
+  ['variants: name, copy, compare, open, delete', async (a) => {
+    const name = a.page.locator('#project-name');
+    await name.fill('Our <b>house</b>'); await name.press('Tab'); equal((await a.project()).name, 'Our <b>house</b>', 'name');
+    await a.page.locator('#variant-copy').click(); await a.idle(); equal((await a.project()).name, 'Our <b>house</b> (2)', 'copy');
+    await a.pick('opening', 'w1'); await a.fill('Width', 2000);
+    await a.page.locator('#variant-compare').click(); await a.page.locator('.compare').waitFor();
+    equal(await a.page.locator('.compare thead th').count(), 3, 'columns'); equal(await a.page.locator('.compare thead b').count(), 0, 'markup in a name');
+    await a.axe(); await a.noOverflow();
+    await a.page.locator('.compare [data-do=open]').click(); await a.idle(); ok(opening(await a.project(), 'w1').width !== 2000, 'the first variant changed');
+    await a.page.locator('#tab-compare [data-do=delete]').click(); await a.page.waitForFunction(() => document.querySelectorAll('.compare thead th').length === 2);
+    await a.page.reload(); await a.idle(); equal((await a.project()).name, 'Our <b>house</b>', 'after a reload');
+  }],
+  ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`budget, ${lang}, ${size.width} px: amounts, own posts, kept after a reload`, async (a) => {
+    await a.page.locator('[data-tab=budget]').click();
+    const total = async () => Number((await a.page.locator('.budget-total strong').textContent() ?? '').replace(/\D/g, '')), was = await total();
+    const fill = async (key, v) => { const f = a.page.locator(`[data-b="${key}"]`); await f.fill(String(v)); await f.press('Tab'); };
+    await fill('kitchen.amount', 100000); equal(await total(), was + 100000, 'with a kitchen');
+    ok(await a.page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.dataset.b === 'kitchen.off'), 'the focus is lost after Tab');
+    await fill('labour.hours', 100); equal(await total(), was + 170700, 'with 100 hours');
+    await a.page.locator('#budget-add').click(); await fill('own.p1.name', 'Bastu'); await fill('own.p1.amount', 50000); equal(await total(), was + 220700, 'with an own post');
+    await a.axe(); await a.noOverflow(); await a.page.screenshot({ path: path.join(out, `budget-${lang}-${size.width}.png`) });
+    await a.page.reload(); await a.idle(); await a.page.locator('[data-tab=budget]').click(); equal(await total(), was + 220700, 'after a reload');
+  }, { lang, size }]))),
   ['the shed has the same plan', async (a) => {
     await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');
     await a.fill('Distance to the left corner', 400); equal(opening(await a.project(), 'w1').centre, -1050, 'centre');

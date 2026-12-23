@@ -40,9 +40,15 @@
   </header>
   <main>
     <section class="views">
-      <div id="other-tab" role="alert" hidden><span data-t>Another tab has saved a different project. The browser keeps only one: a change here replaces that one, and a reload here opens it.</span>
-        <button type="button" id="other-save" data-t>Save this one to a file</button>
+      <div id="other-tab" role="alert" hidden><span data-t>This variant was changed in another tab too. A change here replaces that one; a reload here opens it.</span>
+        <button type="button" id="other-copy" data-t>Keep mine as a variant of its own</button>
         <button type="button" id="other-close" data-t>Close</button></div>
+      <div class="variants">
+        <label><span data-t>Name</span> <input id="project-name" type="text" maxlength="80" autocomplete="off"></label>
+        <label hidden><span data-t>Open variant</span> <select id="variant"></select></label>
+        <button type="button" id="variant-copy" title="A copy beside this one, to try something" data-t-title><span data-t>Make a variant</span></button>
+        <button type="button" id="variant-compare" title="Every variant side by side: size, cost, energy, errors" data-t-title>Compare</button>
+      </div>
       <div class="viewbar" role="group">
         <button type="button" data-view="plan" aria-pressed="false" data-t>Floor plan</button>
         <button type="button" data-view="3d" aria-pressed="false" data-t>3D</button>
@@ -77,6 +83,8 @@
         <button role="tab" id="tabbtn-parts" data-tab="parts" aria-controls="tab-parts" aria-selected="false" data-t>Parts list</button>
         <button role="tab" id="tabbtn-cutting" data-tab="cutting" aria-controls="tab-cutting" aria-selected="false" data-t>Cutting plan</button>
         <button role="tab" id="tabbtn-shopping" data-tab="shopping" aria-controls="tab-shopping" aria-selected="false" data-t>Shopping list</button>
+        <button role="tab" id="tabbtn-budget" data-tab="budget" aria-controls="tab-budget" aria-selected="false" data-t>Budget</button>
+        <button role="tab" id="tabbtn-compare" data-tab="compare" aria-controls="tab-compare" aria-selected="false" data-t>Compare variants</button>
       </div>
       <div id="tab-checks" class="tab on" role="tabpanel" aria-labelledby="tabbtn-checks"></div>
       <div id="tab-plan" class="tab" role="tabpanel" aria-labelledby="tabbtn-plan"></div>
@@ -87,6 +95,8 @@
       <div id="tab-parts" class="tab" role="tabpanel" aria-labelledby="tabbtn-parts"></div>
       <div id="tab-cutting" class="tab" role="tabpanel" aria-labelledby="tabbtn-cutting"></div>
       <div id="tab-shopping" class="tab" role="tabpanel" aria-labelledby="tabbtn-shopping"></div>
+      <div id="tab-budget" class="tab" role="tabpanel" aria-labelledby="tabbtn-budget"></div>
+      <div id="tab-compare" class="tab" role="tabpanel" aria-labelledby="tabbtn-compare"></div>
     </section>
   </main>
   <footer data-t>A planning basis, not an approved design: the structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. © 2026 bvweerd – see LICENSE.</footer>
