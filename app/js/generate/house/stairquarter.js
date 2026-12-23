@@ -9,6 +9,7 @@
 import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
+import { flightPosts } from './railing.js';
 import { ROLE } from '../../core/roles.js';
 
 /** The plan of a quarter-landing stair for n1 risers below the landing and the lower flight on side −1 or +1. */
@@ -107,6 +108,7 @@ export function quarterStairs(h, fl, o) {
     ...(n1 > 1 ? [[atL(-nos, 0), atL(run1, 0), neg(vL), (run1 + nos) * slope], [atL(-nos, W), atL(run1, W), vL, (run1 + nos) * slope]] : [])];
   const openM = edges.filter(([p, q, nr]) => edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000, wallM = edges.filter(([p, q, nr]) => !edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000;
   if (openM) b.item('railing_indoor', Math.ceil(openM), 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
+  flightPosts(h, edges.filter(([p, q, nr]) => edge(p, q, nr)).map((x) => x[3]), { depth: str.depth, width: ts });
   if (wallM) b.item('stair_handrail', Math.ceil(wallM), 'm on the walls beside the stair, with brackets');
   b.end();
   b.message('info', `Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers ${mat} ${str.section}): ${n} risers of ${rise.toFixed(1)} mm, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°; ${n1} riser${n1 > 1 ? 's' : ''} to the landing ${Math.round(W)} × ${Math.round(W)} at ${Math.round(zL)} mm, turning ${Q.turn}, ${n2} to the floor; arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(Q.hr) ? `${Math.round(Q.hr)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}, landing as wide as the stair) and the step rule (practice).`, 'storey.stairs');

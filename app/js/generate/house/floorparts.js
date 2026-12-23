@@ -215,9 +215,6 @@ export function opening(h, fl, st) {
       b.screw({ pos: F.xy(a + 22.5, c + dir * (45 * st.nh), zU + hj / 2), dir: F.xy(0, -dir, 0), through: 45 * st.nh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
     }
   }
-  // the sides open to fall from: three (the stair at the fourth), less a long side along a wall
-  const free = 2 * (st.sa1 - st.sa0) + (st.sc1 - st.sc0) - wall.filter(Boolean).length * (st.sa1 - st.sa0);
-  b.item('railing_indoor', Math.ceil(free / 1000), 'm around the stairs opening, 900 high (protection against falling, BFS 2024:9 2 kap. 10–11 §§; the height is practice)');
 }
 
 /** Boards, sound insulation and the ceiling of the room below, as layers per rectangle minus the stairs opening. */

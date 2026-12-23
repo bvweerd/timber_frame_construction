@@ -24,6 +24,7 @@ import { axes } from '../../core/builder.js';
 import { cutStringers } from './stairwall.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report, along } from './stairflight.js';
 import { quarterStairs } from './stairquarter.js';
+import { flightPosts } from './railing.js';
 import { ROLE } from '../../core/roles.js';
 
 const ceil5 = (x) => Math.ceil(x / 5 - 1e-9) * 5;
@@ -160,6 +161,7 @@ export function buildStairs(h, fl, hU) {
   const sides = [[-120, 0], [W, W + 120]].map(([c0, c1]) => h.walls.some((w) => overlap([K.at(-nos, c0), K.at(run, c0), K.at(run, c1), K.at(-nos, c1)], wallPoly(w))));
   const open = sides.filter((x) => !x).length;
   if (open) b.item('railing_indoor', Math.ceil(open * slope), `m along the open side${open > 1 ? 's' : ''} of the flight, with the handrail (BFS 2024:9 2 kap. 10–13 §§)`);
+  flightPosts(h, sides.filter((x) => !x).map(() => slope * 1000), cut ? { depth: cut.throat + h.rules.framing.railing.down_wall_mm, width: ts, wall: true } : { depth: D, width: ts });
   if (open < 2) b.item('stair_handrail', Math.ceil((2 - open) * slope), 'm on the wall beside the flight, with brackets');
   b.end();
   b.message('info', `Stairs: built on site (stringers ${mat} ${str.section}), ${n} risers of ${rise.toFixed(1)} mm and ${n - 1} treads, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°, run ${Math.round(run)} mm, free width ${Math.round(inner)} mm, arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(headroom) ? `${Math.round(headroom)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}) and the step rule (practice).`, 'storey.stairs');

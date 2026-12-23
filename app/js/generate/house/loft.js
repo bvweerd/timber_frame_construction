@@ -279,6 +279,13 @@ export function buildLoft(h, R, out) {
   panel([ga, c0h - t], [ta, c0h - t], [0, 1]);
   panel([ga, c1h], [ta, c1h], [0, 1]);
   loftLadder(h, R, { ga, W, c0h, c1h, H }, out);
+  // the edge of the floor beside the hatch: noggins between the ends of the loft joists, on the riser, for the railing posts
+  if (h.project.building.roof.loft?.railing !== false) for (const [x, near] of [[a0, a0 - ga - W], [a1 - 45, ga - a1]]) if (near > -5 && near < 200) for (let j = 0; j + 1 < cs.length; j++) {
+    const p = cs[j] + jt, q = cs[j + 1];
+    if (q < c0h || p > c1h) continue;
+    A.box('Loft edge noggin', L.joist, [x, p, zR], [x + 45, q, zJ], { ...fr, role: ROLE.hatchNoggin, element: `loft/edge/${Math.round(x)}/${j}`, note: 'the railing posts are bolted to it' });
+    for (const z of [zR + 60, zJ - 60]) for (const [c, d] of [[cs[j], 1], [q + jt, -1]]) A.screw([x + 22.5, c, z], [0, d, 0], { through: jt, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'loft joist – edge noggin' });
+  }
   hatchRailing(h, R, out, zF);
   b.quantity(L.hatch.well, (2 * (W + 10 + Lh) * wellH) / 1e6, `hatch well (sarg) around the loft hatch, ${wellH} mm high: keeps the loose-fill back`);
   b.item(L.hatch.id, 1, `in the ceiling at (${Math.round(hx)}, ${Math.round(hy)}), the vapour barrier taped to its frame`);

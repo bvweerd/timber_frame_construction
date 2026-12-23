@@ -3,6 +3,7 @@
 // where it comes down.
 import { ROLE } from '../../core/roles.js';
 import { norm } from '../../core/geometry.js';
+import { edgeRailing } from './railing.js';
 
 const TIMBER = '#d9b36c';
 
@@ -37,24 +38,18 @@ export function loftLadder(h, R, { ga, W, c0h, c1h, H }, out) {
  * (roof.loft.railing: false). Adds hatch.rails for the plan. @param {any} h @param {any} R @param {any} out the roof result (hatch, loftFloor) @param {number} zF top of the loft floor
  */
 export function hatchRailing(h, R, out, zF) {
-  const { b } = h, q = out.hatch, L = R.HR.loft.railing, loft = h.project.building.roof.loft;
+  const q = out.hatch, L = R.HR.loft.railing, loft = h.project.building.roof.loft;
   if (!q || !L || loft?.railing === false) return;
   const floors = (out.loftFloor ?? []).map((p) => { const k = p.map(R.F.ac), as = k.map((x) => x[0]), cs = k.map((x) => x[1]); return [Math.min(...as), Math.max(...as), Math.min(...cs), Math.max(...cs)]; });
   const floor = (a, c) => floors.some((f) => a > f[0] && a < f[1] && c > f[2] && c < f[3]);
   const mid = [(q.a0 + q.a1) / 2, (q.c0 + q.c1) / 2], top = q.sd > 0 ? q.c0 : q.c1, foot = q.sd > 0 ? q.c1 : q.c0, over = floor(mid[0], top - q.sd * 200);
-  const sides = [q.a1, q.a0].map((a, i) => ({ a: a + (i ? -1 : 1) * L.off_mm, on: floor(a + (i ? -200 : 200), mid[1]) })).filter((x) => x.on);
-  const runs = sides.map(({ a }, i) => [[a, over || i ? top : top + q.sd * L.step_off_mm], [a, foot]]);
-  if (floor(mid[0], foot + q.sd * 200)) runs.push([[q.a0 - L.off_mm, foot + q.sd * L.off_mm], [q.a1 + L.off_mm, foot + q.sd * L.off_mm]]);
+  const run = (p, r, n) => ({ p: R.F.xy(...p).slice(0, 2), q: R.F.xy(...r).slice(0, 2), n: R.F.xy(...n).slice(0, 2) });
+  const sides = [q.a1, q.a0].map((a, i) => ({ a, n: [i ? -1 : 1, 0], on: floor(a + (i ? -200 : 200), mid[1]) })).filter((x) => x.on);
+  const runs = sides.map(({ a, n }, i) => run([a, over || i ? top : top + q.sd * L.step_off_mm], [a, foot], n));
+  if (floor(mid[0], foot + q.sd * 200)) runs.push(run([q.a0, foot], [q.a1, foot], [0, q.sd]));
   if (!runs.length) return;
-  q.rails = runs.map((r) => r.map(([a, c]) => R.F.xy(a, c).slice(0, 2)));
-  const len = runs.reduce((x, [p, r]) => x + Math.hypot(p[0] - r[0], p[1] - r[1]), 0) / 1000;
-  const bar = (a0, a1, c0, c1, z0, z1) => b.shape({ name: 'Railing beside the loft hatch', role: ROLE.railing, poly: [[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => R.A.p(a, c, z0)), n: [0, 0, 1], axis: R.F.along, t: z1 - z0, colour: TIMBER, layer: 'other' });
-  for (const [p, r] of runs) {
-    const [a0, a1] = [Math.min(p[0], r[0]), Math.max(p[0], r[0])], [c0, c1] = [Math.min(p[1], r[1]), Math.max(p[1], r[1])], w = 22;
-    for (const z of [0.5, 1]) bar(a0 - w, a1 + w, c0 - w, c1 + w, zF + L.height_mm * z - 45, zF + L.height_mm * z);
-    for (const x of [p, r]) bar(x[0] - w, x[0] + w, x[1] - w, x[1] + w, zF, zF + L.height_mm - 45);
-  }
-  b.item('railing_indoor', Math.ceil(len), `m beside the loft hatch, ${L.height_mm} high, open where one steps off the ladder (practice); its posts into the trimmer or a joist, not only the floor sheet`);
+  const made = edgeRailing(h, 'loft hatch', zF, runs);
+  Object.assign(q, { rails: made.lines, post: made.detail });
 }
 
 /** The floor (mm) before the foot of a ladder under a hatch with its middle at (a, c), in a room of the usual height: to choose a place. */

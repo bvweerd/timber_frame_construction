@@ -178,6 +178,10 @@ items:
   protective_pipe: {name: "Protective pipe 25 mm for a heating pipe through a joint or wall, 0.3 m", name_sv: "Skyddsrör 25 mm, 0,3 m", price_each: 9, source: "indicative (2026)", verify: true}
   stair_straight:   {name: "Straight stair, pine, ready to fit, 13–15 steps, with handrail", name_sv: "Rak trappa furu, färdig att montera, med handledare", price_each: 14900, source: "indicative (Bauhaus / Hornbach trappor 2026)", verify: true}
   railing_indoor:   {name: "Railing around a stairs opening or along a stair, pine, 900 high, per m", name_sv: "Trappräcke / galleri furu 900 mm, per m", price_each: 1290, source: "indicative (Bauhaus 2026)", verify: true}
+  railing_bolt_120: {name: "Bolt M12 × 120 with nut and two large washers 37 mm", name_sv: "Skruv M12×120 med mutter och två stora brickor 37 mm", price_each: 28, source: "indicative (2026)", verify: true}
+  railing_bolt_160: {name: "Bolt M12 × 160 with nut and two large washers 37 mm", name_sv: "Skruv M12×160 med mutter och två stora brickor 37 mm", price_each: 34, source: "indicative (2026)", verify: true}
+  railing_bolt_200: {name: "Bolt M12 × 200 with nut and two large washers 37 mm", name_sv: "Skruv M12×200 med mutter och två stora brickor 37 mm", price_each: 42, source: "indicative (2026)", verify: true}
+  railing_bolt_250: {name: "Bolt M12 × 250 with nut and two large washers 37 mm", name_sv: "Skruv M12×250 med mutter och två stora brickor 37 mm", price_each: 52, source: "indicative (2026)", verify: true}
   stair_handrail:   {name: "Handrail (ledstång) pine on wall brackets, per m", name_sv: "Ledstång furu med väggkonsoler, per m", price_each: 249, source: "indicative (Bauhaus / Byggmax 2026)", verify: true}
   loft_ladder:      {name: "Loft ladder with an insulated airtight hatch (vindstrappa), 600 × 1200, U ≈ 0.5 (e.g. Fakro LWT)", name_sv: "Vindstrappa med isolerad lucka 60×120, U 0,5 (t.ex. Fakro LWT)", price_each: 6490, source: "indicative (Fakro LWT, Bauhaus/Byggmax 2026)", verify: true}
   expansion_bolt:   {name: "Expansion anchor M10 × 80 for concrete", name_sv: "Expanderbult M10x80", price_each: 12, source: "indicative", verify: true}

@@ -4,6 +4,7 @@
 // fascia as high as the rafter ends). The choice is roof.eaves: 'open' (default) or 'boxed'.
 import { ROLE } from '../../core/roles.js';
 import { facadeOf } from './drainage.js';
+import { verge } from './verge.js';
 
 /** @param {any} h the ground storey @param {any} top the context the roof stands on @param {any} R @param {any} roof the result of buildRoof (eavesRuns); gets roof.eavesFinish */
 export function eavesFinish(h, top, R, roof) {
@@ -37,7 +38,8 @@ export function eavesFinish(h, top, R, roof) {
     if (extra) b.quantity('fascia_board', extra, 'lower boards of the fascia, over the full height of the rafter ends');
     if (!h.project.heated) b.quantity('eaves_vent', roof.eaves, 'mesh over the ventilation gap in the boarding under the eaves');
   }
+  m2 += verge(top, R, roof, { lo, boxed, E });
   b.end();
   roof.eavesFinish = { boxed, m2, gap: E.vent_gap_mm, flashed: !!flashed, drop: E.flashing_drop_mm };
-  b.infoLine('Outside of the eaves', `${boxed ? `boxed in: ${m2.toFixed(1)} m² of boards under the rafter ends, ${E.vent_gap_mm} mm ventilation gap with mesh at the cladding` : `open: ${m2.toFixed(1)} m² of råspont in sight, painted with the rafter ends`}${flashed ? ', eaves flashing (fotplåt) into the gutter' : ''}`);
+  b.infoLine('Outside of the eaves', `${boxed ? `boxed in: ${m2.toFixed(1)} m² of boards under the rafter ends and the verges, ${E.vent_gap_mm} mm ventilation gap with mesh at the cladding` : `open: ${m2.toFixed(1)} m² of råspont in sight, painted with the rafter ends`}${flashed ? ', eaves flashing (fotplåt) into the gutter' : ''}`);
 }

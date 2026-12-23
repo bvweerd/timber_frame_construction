@@ -260,7 +260,8 @@ anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-an
 ### Storage loft (`roof.loft`, `loft.js`)
 
 A **railing** 900 high stands at the edges where the floor touches the hatch, open over 600 mm where one steps off the
-ladder (practice); green on K-01. `roof.loft.railing: false` or the checkbox in the panel of the hatch leaves it out.
+ladder (practice); green on K-01. Its posts are bolted to the joist and checked (`railing.js`), like
+those round the stairs opening. `roof.loft.railing: false` or the checkbox in the panel of the hatch leaves it out.
 
 - **Where**: between the inner webs of W trusses, or as wide as the rafters leave `min_free_height_mm`; beside the
   hatch, the joists in one stock length.

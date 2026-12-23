@@ -263,4 +263,24 @@ function crawlFoot(model, t) {
 }
 
 /** id and builder of every construction detail. @type {[string, (model: any, t: (s: string) => string) => any][]} */
-export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['innerStrip', innerStrip], ['holdDown', holdDownDetail]];
+/** A post of the railing round the stairs opening or beside the loft hatch, bolted to the joist at the edge. */
+function railingPost(model, t) {
+  const Q = model.layout.railingPost, tv = mapped(t); if (!Q) return null;
+  const F = { r: [Q.n[0], Q.n[1], 0], up: [0, 0, 1], n: [Q.e[0], Q.e[1], 0] }, P = [Q.at[0], Q.at[1], 0], o = dot(P, F.r), c = dot(P, F.n) + 1;
+  const X = (d) => o + d, d1 = Q.d1, zb = Q.zT - Q.depth, top = Q.zF + 900, S = model.strength.find((x) => x.member.startsWith(`Railing posts, ${Q.where}`));
+  const bolt = (g, z) => `${pl(g, [[X(Q.d0 - 14), z], [X(d1 + 59), z]], '#222', 2.6)}${[[Q.d0 - 3, Q.d0], [d1 + 45, d1 + 48]].map(([a, b]) => rect(g, X(a), z - 18, X(b), z + 18, '#222')).join('')}`;
+  return { structure: true, s: 0.4, scales: [10], title: t('Post of the railing on the joist at the edge'), F, c, minW: 700, box: [X(-330), zb - 110, X(Math.max(d1 + 420, Math.min((Q.next ?? 0) + 90, 780))), top + 130], hide: (d) => d.layer === 'insulation' || d.layer === 'roof' || (SHEETS.has(d.role) && d.role !== ROLE.ceiling) || /^stairs\//.test(d.element ?? ''),
+    beyond: (d) => d.element?.startsWith('railing/') && Math.abs(project(d, F).mid - c) < 90, beyondFill: '#ead9b0',
+    marks: (g) => [bolt(g, Q.zT - 45), bolt(g, zb + 45), `<path d="M ${g.P([X(d1 + 170), top - 22])} L ${g.P([X(d1 + 62), top - 22])}" stroke="${RED}" stroke-width="2"/><path d="M ${g.P([X(d1 + 48), top - 22])} l 9 -4.5 l 0 9 z" fill="${RED}"/>`,
+      dim(g, [X(-120), Q.zF], [X(-120), top]), dim(g, [X(-60), zb + 45], [X(-60), Q.zT - 45])].join(''),
+    notes: [
+      { at: [X(d1 + 120), top - 22], to: [X(d1 + 230), top - 120], text: tv('someone leans on the handrail: 0.5 kN/m (BFS 2024:6 18 §, tabell 4:2), outwards or inwards, {F} kN on a post (design)', { F: Q.F.toFixed(2) }) },
+      { at: [X(d1 + 22), Q.zF + 450], to: [X(d1 + 200), Q.zF + 560], text: `${tv('post 45 × 95 C24, 95 along the edge, at most {s} apart, on the floor side of the joist; the floor sheet fitted round it', { s: Q.s })}${reaches(S, tv)}` },
+      { at: [X(d1 + 54), zb + 45], to: [X(d1 + 190), zb - 60], text: tv('two bolts M12 through post and joist, a washer 37 mm on both sides, 45 mm from the edges of the joist; the pull on one is {T} kN (design). Screws alone do not hold it', { T: Q.T.toFixed(1) }) },
+      { at: [X((Q.d0 + d1) / 2), Q.zT - 100], to: [X(-210), Q.zT - 160], text: tv('the joist, trimmer or header at the edge, {t} × {h}', { t: Math.round(d1 - Q.d0), h: Math.round(Q.depth) }) },
+      { at: [X(d1 + 170), Q.zT + 11], to: [X(d1 + 290), Q.zF + 160], text: t('floor sheet glued and screwed c/c 75 to this joist: it holds the top of the joist when it wants to twist') },
+      ...(Q.next ? [{ at: [X(Math.min(d1 + 230, (d1 + Q.next) / 2 + 40)), Q.zT - 110], to: [X(d1 + 330), zb - 50], text: t('noggin beside the post to the next joist, two screws in each end: the joist cannot twist') }] : []),
+    ] };
+}
+
+export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail]];

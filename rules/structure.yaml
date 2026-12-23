@@ -78,6 +78,8 @@ imposed:
   # https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/barformaga-stadga-bestandighet/laster/nyttiga-laster/);
   # g: the floor chipboard 22 and the joists (0.15 kN/m², practice)
   loft: {q: 1.0, Q: 1.5, g: 0.15, psi0: 0.7, psi2: 0.3, duration: medium}   # psi: category A (BFS 2024:6 tabell 3:5)
+  # a roof reached only for maintenance: 1.0 kN at one place (BFS 2024:6 4 kap. 17 §, read 2026-12-23)
+  roof_access: {Q: 1.0, duration: short}
   # floor vibration (EN 1995-1-1 7.3.3): fundamental frequency at least 8 Hz (otherwise a special study)
   min_frequency_hz: 8
   # and the deflection under a 1 kN point load at most 1.5 mm (Svenskt Trä, Dimensionering av träkonstruktioner del 3,
@@ -87,6 +89,11 @@ imposed:
   point: {limit_mm: 1.5, sheet_t: 22, sheet_E: 2700}
   source: "SS-EN 1991-1-1 table 6.1, 6.2 and 6.3.1.2 (8); BFS 2024:6 tabell 3:5 and 4:1; SS-EN 1995-1-1 7.3"
   verify: true
+
+# the horizontal line load on railings in dwellings, category A (BFS 2024:6 4 kap. 18 §, tabell 4:2: 0.5 kN/m, read
+# 2026-12-23, https://rinfo.boverket.se/BFS2024-6/pdf/BFS2024-6.pdf), at the height of the handrail; the duration like
+# the floor load of category A
+railing: {line: 0.5, duration: medium, source: "BFS 2024:6 18 §, tabell 4:2"}
 
 timber:
   # characteristic values, N/mm² (EN 338 for C, EN 14080 for GL); gamma_M from BFS 2024:6 tabell 3:14

@@ -1,6 +1,7 @@
 // The outside of the eaves (open or boxed in, the flashing) and the railing beside the loft hatch.
 import { cat, rules, project, run } from './shared.mjs';
 import { applyField } from '../../app/js/ui/objectpanel.js';
+import { postCheck } from '../../app/js/generate/house/railing.js';
 import { ROLE } from '../../app/js/core/roles.js';
 import { norm, cross, sub } from '../../app/js/core/geometry.js';
 
@@ -36,6 +37,28 @@ export const checks = [
     applyField({ project: p, rules, layout: run(p, cat, rules).model.layout }, { kind: 'hatch', id: 'hatch' }, 'hatchRail', false);
     const off = run(p, cat, rules).model;
     if (p.building.roof.loft?.railing !== false || off.items.some((i) => i.id === 'railing_indoor') || off.layout.loftHatch.rails.length) fail('switched off, still a railing');
+  }],
+  ['the posts of the railings: bolts, noggins and the load', (fail) => {
+    const P = rules.framing.railing, S = rules.structure;
+    const at = (s, depth = 220) => postCheck(S, P, { s, depth, over: 922, gd: 0.91, serviceClass: 1, sheet: true });
+    if (!(at(700).u < at(900).u) || !(at(700).u < at(700, 145).u) || at(700, 90).ok) fail('the check does not follow the spacing or the depth');
+    for (const [name, roof] of [['twoStorey', {}], ['storeyAndHalfAttic', {}], ['storeyAndHalfTie', {}], ['bungalowTorsby', { loft: true }], ['bungalowTorsby', { loft: { kind: 'warm' } }]]) {
+      const m = make(name, roof), posts = m.shapes.filter((d) => d.name === 'Railing: post'), n = m.items.filter((i) => i.id.startsWith('railing_bolt_')).reduce((x, i) => x + i.count, 0);
+      if (errors(m).length) fail(`${name}: ${errors(m)[0]}`);
+      if (!posts.length || n < 2 * posts.length) fail(`${name}: ${posts.length} posts, ${n} bolts`);
+      if (!m.strength.some((x) => x.member.startsWith('Railing posts') && x.ok)) fail(`${name}: the railing is not checked`);
+      if (!m.layout.railingPost) fail(`${name}: no post for the detail`);
+      // no post through a joist
+      const box = (d) => [0, 1, 2].map((i) => { const v = [...d.bottom, ...d.top].map((q) => q[i]); return [Math.min(...v), Math.max(...v)]; });
+      for (const p of posts.map(box)) for (const d of m.parts) if (box(d).every(([a, c], i) => a < p[i][1] - 2 && c > p[i][0] + 2) && ![ROLE.rafter, ROLE.trussTopChord].includes(d.role)) fail(`${name}: a railing post runs into ${d.name}`);
+    }
+  }],
+  ['the verge: barge board, battens and boards', (fail) => {
+    for (const name of ['referenceHouse', 'bungalowTorsby', 'garage', 'storeyAndHalf']) {
+      const open = make(name, {}), boxed = make(name, { eaves: 'boxed' });
+      for (const m of [open, boxed]) if (m.shapes.filter((d) => d.role === ROLE.bargeBoard).length < 4 || !m.strength.some((x) => x.member === 'Overhang of the roof at the gables')) fail(`${name}: no barge boards or no check`);
+      if (!(amount(boxed, 'verge_batten_45x70') > amount(open, 'verge_batten_45x70')) || !boxed.shapes.some((d) => d.name === 'Boarding under the verge') || open.shapes.some((d) => d.name === 'Boarding under the verge')) fail(`${name}: the verge does not follow the choice`);
+    }
   }],
   ['the insulated storage attic: cross battens and its eaves detail', (fail) => {
     const m = make('bungalowTorsby', { loft: { kind: 'warm' } }), E = m.layout.eavesDetail;

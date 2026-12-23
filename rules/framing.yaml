@@ -300,7 +300,7 @@ house_roof:
   # (30–50 mm; 50 for low pitches – taken for every pitch).
   # The outside of the eaves (eavesfinish.js): the gap for the air between the boarding under a boxed-in overhang and the
   # cladding, with mesh over it, and how far the eaves flashing comes down in front of the fascia into the gutter.
-  eaves_finish: {vent_gap_mm: 20, flashing_drop_mm: 50, source: "practice (inklädd takfot, luftspalt 20 mm); fotplåt 145 × 50 (bauhaus.se, search summary 2026-12-23)", verify: true}
+  eaves_finish: {vent_gap_mm: 20, flashing_drop_mm: 50, verge: {batten: 45x70, edge_kn_m: 0.05, spread_mm: 600}, source: "practice (inklädd takfot, luftspalt 20 mm); fotplåt 145 × 50 (bauhaus.se, search summary 2026-12-23)", verify: true}
   eaves:
     gap_mm: 50
     min_above_mm: 150
@@ -361,7 +361,7 @@ house_roof:
   # gables up to the collars: wool between the gable studs (45 × 95) and the same cross-battened layer. The floor lies on the ceiling joists, no
   # insulation between the attic and the rooms. A storage attic, not a habitable room: no daylight or room height;
   # floor with usable_height_mm or more reported. collar_clear_mm: the clear height under the collar ceiling.
-  # railing in the storage loft beside the hatch: off the edge of the hatch, open over step_off_mm at the top of the ladder.
+  # railing in the storage loft beside the hatch: open over step_off_mm at the top of the ladder.
   # (rules on falling, BFS 2024:9 2 kap. 10–11 §§, height as round a stairs opening; the layout is practice)
   warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, practice", verify: true}
   ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
@@ -382,7 +382,7 @@ house_roof:
   # The truss maker designs the bottom chords for the floor and its imposed load (rules/structure.yaml imposed.loft).
   # Practice: Svenskt Trä Träguiden (vindsbjälklag), truss makers' notes on storage over W trusses, Fakro product data
   # (LWT: hatch 600 × 1200 for a ceiling up to 2800, U 0.51 W/m²K), 2026-12-22.
-  loft: {railing: {height_mm: 900, off_mm: 40, step_off_mm: 600}, joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {id: loft_ladder, width_mm: 600, length_mm: 1200, angle: 68, ladder_mm: 420, tread_mm: 260, free_at_foot_mm: 700, U: 0.51, well: osb_12}, min_free_height_mm: 600, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
+  loft: {railing: {step_off_mm: 600}, joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {id: loft_ladder, width_mm: 600, length_mm: 1200, angle: 68, ladder_mm: 420, tread_mm: 260, free_at_foot_mm: 700, U: 0.51, well: osb_12}, min_free_height_mm: 600, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
   # cold attic: ventilated at the eaves (both sides) and the gables
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true
@@ -434,6 +434,8 @@ fixings:
     roof_sheet:            {none: "sold with its screws"}
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
+    verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
+    railing_post_45x95:    {none: "bolted: railing_bolt_*"}
     gable_framing:         {none: "an allowance that includes its fixings"}
     vapour_barrier_tape:   {none: "tape"}
     concrete_c25:          {none: "cast"}
@@ -500,6 +502,7 @@ fixings:
     protective_pipe:       {none: "slid over the pipe"}
     stair_straight:        {none: "brackets, counted with the stair"}
     railing_indoor:        {none: "sold with its fixings"}
+    railing_bolt_*:        {none: "a bolt with its nut and washers"}
     stair_handrail:        {none: "sold with its brackets"}
     loft_ladder:           {none: "sold with its fixings"}
     wood_glue_pu:          {none: "glue"}
@@ -519,4 +522,18 @@ fixings:
   # under a closed covering (sheet metal) the counter battens and the battens are screwed
   closed_covering: {batten: batten_screw}
   source: "Svenskt Trä, Lathunden 2021 (Spikåtgång, p. 88–92); Benders branschstandard tak (tiles); Essve and Ahlsell (frame screws: at least 2 per side, more in larger units); spacing of the frame screws, plugs and brackets is practice; read 2026-12-22"
+  verify: true
+
+# The posts of the railings (generate/house/railing.js): 45 x 95 on the flat, bolted to the floor side of the joist at the
+# edge or to the side of a stringer; the widest spacing that passes. edge: from the bolts to the edges of the joist,
+# rest: the post bears on the last mm of the joist; sheet_screw: floor chipboard screw 4.2 x 55 (core about 2.8) along
+# that joist. The height 900 is practice.
+railing:
+  post: 45x95
+  height_mm: 900
+  spacings_mm: [1000, 900, 800, 700, 600, 500, 400]
+  bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250]}   # large washers ISO 7093, outside 37
+  down_wall_mm: 200     # beside a cut stringer the post runs on down its stud wall, the lower bolt in a stud
+  sheet_screw: {d_ef: 3.1, fu: 900, t1: 22, L: 55, spacing_mm: 75}
+  source: "practice: bolted posts, noggins between the joists; washers SS-EN ISO 7093"
   verify: true

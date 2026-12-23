@@ -34,7 +34,10 @@ export function covering(h, R, g, out) {
     // the lines the water leaves the roof over, for the gutters and the roof safety (drainage.js, roofsafety.js)
     for (const p of pieces.filter((x) => x.ce === ce)) out.eavesRuns.push({ sd, u: p.u, v: p.v, c: ce, z: zT(ce), depth: g.hT, tan: R.tan, build: R.build, reach: Math.abs(cm - ce), covering: R.roof.covering });
     out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
-    for (const e of [0, 1]) if (!s.ends[e]) out.barge += slope / 1000; else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
+    for (const e of [0, 1]) if (!s.ends[e]) {
+      out.barge += slope / 1000;
+      if (bt && !s.hip) (out.vergeRuns ??= []).push({ a: e ? a1 : a0, dir: e ? 1 : -1, cm, ce, zT, bt, depth: g.hT, wall: sd < 0 ? s.c0 : s.c1 });
+    } else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
   out.ridge += (a1 - a0) / 1000;
 }
