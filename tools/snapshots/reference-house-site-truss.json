@@ -35,6 +35,7 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 4.8 kN at the ends of a panel of 2277 mm in wall i6, utilisation 48 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] slab.holdDownPads: Slab: 7 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i5, i2, i3, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 11 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.um: Energy: Um 0.195 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 85 kWh/m² Atemp per year, checked against ≤ 95 (BFS 2026:9, Atemp 108 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
@@ -259,7 +260,7 @@
   "door_interior:980x2080 ×4",
   "gypsum_screw ×7315",
   "staple ×2498",
-  "wire_nail_75 ×10691",
+  "wire_nail_75 ×10748",
   "tile_screw ×567",
   "panel_nail ×2864",
   "sheet_screw ×210",
@@ -282,10 +283,10 @@
  "costs": {
   "timber": 79299,
   "fixings": 6970,
-  "items": 53910,
+  "items": 53936,
   "units": 156672,
-  "materials": 367505,
-  "total": 664356
+  "materials": 367725,
+  "total": 664602
  },
  "weight": 43882,
  "geometry": {
@@ -308,6 +309,7 @@
   "rule:wall.trimmer": "10 852c66259c22",
   "shape: Barge board (vindskiva)": "4 da41928ca6ae",
   "shape: Casing outside (foder)": "38 c1da057428b5",
+  "shape: Cavity batten": "20 b75e2df514c0",
   "shape: Ceiling: plasterboard on battens": "1 cf93404582f6",
   "shape: Cladding": "32 690db3299630",
   "shape: Concrete slab": "1 08baa607cba7",
@@ -328,6 +330,7 @@
   "shape: Roof ladder (takstege)": "2 97bdd0212be3",
   "shape: Roof ladder (takstege): rung": "20 b3df253e3d27",
   "shape: Snow guard (snörasskydd)": "2 cdd9fbdfd34e",
+  "shape: Thickening of the slab under a hold-down": "7 c76559c43e04",
   "shape: Truss gusset (plywood)": "280 7b1056dad2b8",
   "shape: Vapour barrier": "32 6d2a8e1c0a3c",
   "shape: Verge batten (vindskiveläkt)": "4 b96065430708",

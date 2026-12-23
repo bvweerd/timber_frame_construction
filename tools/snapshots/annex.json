@@ -30,6 +30,7 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 14 hold-downs, the pull 6.1 kN at the ends of a panel of 985 mm in wall i1, utilisation 61 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.56 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.56 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] slab.holdDownPads: Slab: 6 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i1: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.ep: Energy: BFS 2026:9 does not apply below 50 m² Atemp (1 kap. 3 §): Um 0.283 W/m²K and 292 kWh/m² per year are for your own information.",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
@@ -187,7 +188,7 @@
   "door_interior:880x2080 ×2",
   "gypsum_screw ×2348",
   "staple ×885",
-  "wire_nail_75 ×1904",
+  "wire_nail_75 ×1927",
   "tile_screw ×288",
   "panel_nail ×1276",
   "sheet_screw ×116",
@@ -209,10 +210,10 @@
  "costs": {
   "timber": 17708,
   "fixings": 1690,
-  "items": 25392,
+  "items": 25403,
   "units": 94112,
-  "materials": 128005,
-  "total": 266907
+  "materials": 128082,
+  "total": 266995
  },
  "weight": 10412,
  "geometry": {
@@ -234,6 +235,7 @@
   "rule:wall.trimmer": "4 80f43b4dad9a",
   "shape: Barge board (vindskiva)": "4 c99346436b18",
   "shape: Casing outside (foder)": "27 efcdce63b25c",
+  "shape: Cavity batten": "12 d604c118dd03",
   "shape: Ceiling: plasterboard on battens": "1 3a8b9ed8e388",
   "shape: Cladding": "24 77788b5bcb0d",
   "shape: Concrete slab": "1 417c2a193e3f",
@@ -256,6 +258,7 @@
   "shape: Roof ladder (takstege)": "2 457b1eb45d69",
   "shape: Roof ladder (takstege): rung": "8 1e3215dc5c3c",
   "shape: Snow guard (snörasskydd)": "2 825056750b4e",
+  "shape: Thickening of the slab under a hold-down": "6 327d09de2bc2",
   "shape: Truss bottom chord": "6 fdf9f94932a3",
   "shape: Truss top chord": "12 fd1eb862c0ab",
   "shape: Truss web": "24 e2bce62c0bb8",

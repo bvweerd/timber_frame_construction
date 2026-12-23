@@ -47,6 +47,7 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 12 hold-downs, the pull 3.2 kN at the ends of a panel of 1002 mm in wall i3, utilisation 32 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] slab.holdDownPads: Slab: 6 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i5, i2, i3, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.um: Energy: Um 0.197 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 86 kWh/m² Atemp per year, checked against ≤ 95 (BFS 2026:9, Atemp 108 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
@@ -260,7 +261,7 @@
   "door_interior:980x2080 ×4",
   "gypsum_screw ×6832",
   "staple ×2815",
-  "wire_nail_75 ×7149",
+  "wire_nail_75 ×7206",
   "tile_screw ×818",
   "panel_nail ×2498",
   "sheet_screw ×310",
@@ -282,10 +283,10 @@
  "costs": {
   "timber": 43494,
   "fixings": 3430,
-  "items": 61188,
+  "items": 61215,
   "units": 213878,
-  "materials": 359878,
-  "total": 681868
+  "materials": 360085,
+  "total": 682102
  },
  "weight": 41604,
  "geometry": {
@@ -331,6 +332,7 @@
   "shape: Roof ladder (takstege)": "2 6d839393bab6",
   "shape: Roof ladder (takstege): rung": "19 03451d1e8221",
   "shape: Snow guard (snörasskydd)": "2 142b904c58a4",
+  "shape: Thickening of the slab under a hold-down": "6 eedc1dd106ee",
   "shape: Truss bottom chord": "7 ae148178df31",
   "shape: Truss flat top chord": "6 19a3d0a44d06",
   "shape: Truss top chord": "14 91a927a43bad",
