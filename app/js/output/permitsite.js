@@ -3,6 +3,7 @@
 // out), the finished floor and ground levels, the entrance, the drive with the parking, the bins and the stormwater.
 // The parking, path and bins are a proposal. SVG strings with data-s for the sheets. Pure.
 import { bbox } from './project2d.js';
+import { plotOf as plotOfOutline } from '../core/plot.js';
 import { esc } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf, northArrow } from './permitplan.js';
@@ -10,16 +11,11 @@ import { wallsOf } from '../core/furnishplan.js';
 import { existingGround, groundZ, heights, metres, sectionCut } from './permitviews.js';
 import { sectionPlace } from './elevation.js';
 
-const DEFAULT_PLOT = { width: 25000, depth: 32000, x: 0, y: 0 };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 
 /** The plot in plan coordinates: { x0, y0, x1, y1, assumed }. */
-export function plotOf(L, prj) {
-  const p = { ...DEFAULT_PLOT, ...(prj.site?.plot ?? {}) }, [a, b, c, d] = bbox([L.outline]), cx = (a + c) / 2 + p.x, cy = (b + d) / 2 + p.y;
-  return { x0: cx - p.width / 2, x1: cx + p.width / 2, y0: cy - p.depth / 2, y1: cy + p.depth / 2, assumed: !(prj.site?.plot?.width && prj.site?.plot?.depth) };
-}
+export const plotOf = (L, prj) => plotOfOutline(L.outline, prj);
 
-/** The four distances to the boundaries, each from the corner of the house nearest to it: { side, from, to, d }. */
 export function boundaryDistances(L, prj) {
   const F = footprintOf(L), Q = plotOf(L, prj), by = (f) => F.reduce((m, p) => (f(p) < f(m) ? p : m));
   // left and bottom from one corner, right and top from the opposite one when they reach that far
@@ -61,7 +57,8 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
     t('Distances square to the boundary from the outside of the cladding. Parking, path, bins and stormwater are a proposal.'),
     ...(D.some((x) => x.d < permit.boundary_mm) ? [t('Nearer than 4.5 m to the boundary: check the detailed plan and ask the neighbours\' consent in writing.')] : []),
   ];
-  const H = (Q.y1 - Q.y0) * s + 2 * pad + 10 + notes.length * 13;
+  const height = () => (Q.y1 - Q.y0) * s + 2 * pad + 10 + notes.length * 13;
+  let H = height();
   const X = (x) => pad + (x - Q.x0) * s, Y = (y) => pad + 10 + (Q.y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="permit-site" data-s="${s}" font-family="sans-serif" font-size="11">`, `<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Site plan'))}</text>`];
   const u = 0.02 / s;            // texts and dimension lines keep their distance on paper: mm at 1:200 × u
@@ -73,11 +70,13 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   if (site.property) out.push(text([(Q.x0 + Q.x1) / 2, Q.y1 - 1000 * u], site.property, 'font-weight="bold"', 12));
   const g = site.plot?.levels; if (g) for (const [k, p, a] of /** @type {[string, number[], number][]} */ ([['sw', [Q.x0, Q.y0], 1], ['se', [Q.x1, Q.y0], -1], ['ne', [Q.x1, Q.y1], -1], ['nw', [Q.x0, Q.y1], 1]])) if (g[k] != null) out.push(text([p[0] + a * 1500 * u, p[1] + (k[0] === 's' ? 300 : -800) * u], `+${metres(g[k] * 1000)}`, '', 9));
   // drive and parking, path, bins, stormwater
+  let park = null;
   if (en) {
     const road = site.road || (Math.abs(en.n[0]) > 0.5 ? (en.n[0] > 0 ? 'right' : 'left') : en.n[1] > 0 ? 'top' : 'bottom'), pk = parkingOf(F, Q, en, road, permit.parking);
     const mid = { left: [Q.x0 - 1000 * u, (Q.y0 + Q.y1) / 2], right: [Q.x1 + 1700 * u, (Q.y0 + Q.y1) / 2], top: [(Q.x0 + Q.x1) / 2, Q.y1 + 900 * u], bottom: [(Q.x0 + Q.x1) / 2, Q.y0 - 1900 * u] }[road];
     out.push(text(mid, t('road'), Math.abs(mid[1] - (Q.y0 + Q.y1) / 2) < 1 ? `transform="rotate(-90 ${X(mid[0]).toFixed(1)} ${Y(mid[1]).toFixed(1)})"` : ''));
     if (pk) {
+      park = pk.box;
       const b = pk.box, far = pk.edge, n = permit.parking.cars, drive = pk.k ? [b[0], Math.min(far, b[1]), b[2], Math.max(far, b[3])] : [Math.min(far, b[0]), b[1], Math.max(far, b[2]), b[3]];
       out.push(rect(drive, 'fill="none" stroke="#000" stroke-width="0.6" stroke-dasharray="5 3"'), rect(b, 'fill="#fff" stroke="#000" stroke-width="0.8"'));
       for (let i = 1; i < n; i++) { const m = b[pk.k ? 0 : 1] + (i * (b[pk.k ? 2 : 3] - b[pk.k ? 0 : 1])) / n; out.push(line(pk.k ? [m, b[1]] : [b[0], m], pk.k ? [m, b[3]] : [b[2], m], 0.6)); }
@@ -103,12 +102,14 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   out.push(...((up, rt) => [dim([a, up], [c, up], metres(c - a)), dim([rt, b], [rt, d], metres(d - b))])(en && en.n[1] > 0.5 ? b - 700 * u : d + 700 * u, en && en.n[0] > 0.5 ? a - 700 * u : c + 700 * u));
   for (const x of D) if (x.d > 300) out.push(dim(x.from, x.to, `${metres(x.d)}`));
   if (en) { const q = [en.p[0] + en.n[0] * 300, en.p[1] + en.n[1] * 300], r = [q[0] + en.n[0] * 900, q[1] + en.n[1] * 900], w = [en.n[1] * 350, -en.n[0] * 350]; out.push(`<polygon points="${[q, [r[0] + w[0], r[1] + w[1]], [r[0] - w[0], r[1] - w[1]]].map(P).join(' ')}" fill="#000"/>`); }
+  const own = model.layout.services?.own; if (own) out.push(...ownOnSite(own, { P, X, Y, text, s, u, t, park, notes, truck: own.truck ?? 10000, dim }));
   // stormwater: to a soakaway on the lowest side of the plot
   const low = g && ['sw', 'se', 'ne', 'nw'].every((k) => g[k] != null) ? Object.entries(g).sort((p, q) => p[1] - q[1])[0][0] : 'sw', sx = low[1] === 'w' ? Q.x0 + 4500 : Q.x1 - 4500, sy = low[0] === 's' ? Q.y0 + 4500 : Q.y1 - 4500;
   out.push(`<circle cx="${X(sx).toFixed(1)}" cy="${Y(sy).toFixed(1)}" r="${(700 * s).toFixed(1)}" fill="none" stroke="#000" stroke-dasharray="3 2"/>`, text([sx, sy - 700 - 500 * u], t('stormwater'), '', 8));
   const by = Q.y0 - 700 * u, rx = Q.x1 + 700 * u;
   out.push(dim([Q.x0, by], [Q.x1, by], metres(Q.x1 - Q.x0)), dim([rx, Q.y0], [rx, Q.y1], metres(Q.y1 - Q.y0)));
   out.push(northArrow(W - 40, 60, site.north, t));
+  H = height(); out[0] = out[0].replace(/viewBox="0 0 (\S+) \S+"/, (m, w) => `viewBox="0 0 ${w} ${H.toFixed(0)}"`);   // notes added on the way
   notes.forEach((n, i) => out.push(`<text x="12" y="${(H - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');
@@ -136,4 +137,23 @@ export function groundSection(model, prj, t = (x) => x, { s = 0.03 } = {}) {
   notes.forEach((n, i) => out.push(`<text x="12" y="${(Hh - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');
+}
+
+/** The own sewage and the well on the site plan (generate/house/ownsupply.js): the tank, the infiltration bed, the well. */
+function ownOnSite(own, { P, X, Y, text, s, u, t, park, notes, truck, dim }) {
+  const out = [], near = (p, poly) => poly.reduce((m, q) => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(m[0] - p[0], m[1] - p[1]) ? q : m));
+  // the distance from the well to the infiltration, and from the tank to the drive of the sludge truck
+  if (own.well && own.bed) { const q = near(own.well.at, own.bed.poly); out.push(dim(own.well.at, q, (Math.hypot(q[0] - own.well.at[0], q[1] - own.well.at[1]) / 1000).toFixed(1).replace('.', ','))); }
+  if (own.tank && park) {
+    const q = [Math.max(park[0], Math.min(park[2], own.tank.at[0])), Math.max(park[1], Math.min(park[3], own.tank.at[1]))], d = Math.hypot(q[0] - own.tank.at[0], q[1] - own.tank.at[1]);
+    if (d > truck) notes.push(fill(t('The septic tank is {d} m from the drive: the sludge truck reaches about {m} m with its hose – a hard standing nearer the tank, or ask the municipality.'), { d: (d / 1000).toFixed(0), m: (truck / 1000).toFixed(0) }));
+  }
+  if (own.tank || own.well) notes.push(t('Own sewage and well: a proposal; the municipality gives the permit and the distances.'));
+  if (own.bed) {
+    const c = own.bed.poly.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0]);
+    out.push(`<polygon points="${own.bed.poly.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>`, text([c[0], c[1] - 150 * u], fill(t('infiltration {a} m²'), { a: own.bed.area }), '', 8));
+  }
+  if (own.tank) out.push(`<rect x="${(X(own.tank.at[0]) - 1000 * s).toFixed(1)}" y="${(Y(own.tank.at[1]) - 600 * s).toFixed(1)}" width="${(2000 * s).toFixed(1)}" height="${(1200 * s).toFixed(1)}" fill="#fff" stroke="#000" stroke-width="0.8"/>`, text([own.tank.at[0], own.tank.at[1] - 1100 - 400 * u], fill(t('septic tank {v} m³'), { v: own.tank.m3 }), '', 8));
+  if (own.well) out.push(`<circle cx="${X(own.well.at[0]).toFixed(1)}" cy="${Y(own.well.at[1]).toFixed(1)}" r="${Math.max(2.5, 500 * s).toFixed(1)}" fill="#fff" stroke="#000" stroke-width="1.2"/>`, text([own.well.at[0], own.well.at[1] - 700 - 400 * u], t('drilled well'), '', 8));
+  return out;
 }

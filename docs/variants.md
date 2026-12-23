@@ -544,3 +544,20 @@ balance and test.
   vents in the outer walls. The ducts lie in the cold attic on a line clear of the trusses, elsewhere in a lowered ceiling.
 - **Drawings**: K sheets "Water and sewage" and "Ventilation" per storey with the list of all points; the detail of the roof hood; the hoods in
   the elevations and on the roof plan; layer "pipes and ducts" in 3D. The pipes are in `layout.services.shapes`, not in `model.shapes`.
+
+## Own sewage and well, hot water, tap pressure, sound (2026-12-23)
+
+- **Own sewage and well** (`building.services.sewage: own`, `building.services.water: well`; `ownsupply.js`,
+  rules/services.yaml `own`): a septic tank of 2 m³ (3 m³ over five people) 3 m beyond the end of the sewer and an
+  infiltration bed of 6 m² a person beyond it; a drilled well in the corner of the plot farthest from the bed. On the
+  site plan with the distance well–bed, the tank's distance to the drive of the sludge truck, and on the shopping list
+  as installed units with the permit fee and a water analysis (all `verify`). A warning where the bed leaves the plot or
+  the well lies nearer than 50 m (the municipality decides: often 30–50 m). On the assumed plot of 25 × 32 m neither
+  fits – which is the truth for a plot of that size. The tap pressure then starts from the pump (200 kPa).
+- **Hot water tank**: a peak of 40 l at 60 °C a person (one more than the bedrooms) and 100 l for a bathtub, against
+  the tank of the heat source (180 l in a heat pump, 300 l for direct electric heating); advice when it is smaller.
+- **Tap pressure** (`waterpressure.js`): the street pressure (250 kPa assumed), the loss in the service pipe at the two
+  largest taps together and in the PEX 16 to each tap (Darcy–Weisbach, Blasius), less the height; at least 100 kPa.
+- **Sound** (`sound.js`): R'w of the interior walls and R'w / L'n,w of the floor between the storeys from tabled
+  build-ups; a word where a bedroom lies beside a wet room or kitchen behind 70 mm studs, and about the footsteps
+  through the floor – resilient channels with two boards (`building.floorCeiling: channel`) take it away.

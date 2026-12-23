@@ -3,6 +3,7 @@
 // the primary energy number of BFS 2026:9 or BBR 9:2 by the monthly method; moisture checks of every build-up (vapour barrier in the warm third, a
 // vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
 // energy.* and moisture.*.
+import { peopleOf } from '../../core/plot.js';
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
@@ -320,9 +321,8 @@ function moisture(h, PH, buildUps) {
 
 /** The hot water tank: its size by the people the bedrooms sleep and a bathtub, against what the heat source holds. @param {any} h @param {string} hsId */
 function hotWaterTank(h, hsId) {
-  const T = h.rules.physics.heating.hot_water_tank, B = h.project.building; if (!T) return;
-  const rooms = [...(B.rooms ?? []), ...(B.storeys ?? []).flatMap((s) => s.rooms ?? [])], beds = rooms.filter((r) => /^bedroom/.test(r.type ?? '')).length;
-  const people = Math.max(2, beds + 1), tub = rooms.some((r) => /tub|both/.test(r.bath ?? '')), need = people * T.per_person_l + (tub ? T.tub_l : 0), has = T.built_in_l[hsId];
+  const T = h.rules.physics.heating.hot_water_tank; if (!T) return;
+  const { rooms, people } = peopleOf(h.project), tub = rooms.some((r) => /tub|both/.test(r.bath ?? '')), need = people * T.per_person_l + (tub ? T.tub_l : 0), has = T.built_in_l[hsId];
   if (has == null) { h.b.infoLine('Hot water', `${people} people${tub ? ' and a bathtub' : ''}; the substation heats the water as it runs, no tank`); return; }
   h.b.infoLine('Hot water', `a peak of about ${need} l at 60 °C for ${people} people${tub ? ' and a bathtub' : ''}; the ${hsId === 'direct_electric' ? 'water heater' : 'heat source'} holds ${has} l; it stands in the room with the heat source, beside its floor drain (Säker Vatten)`);
   if (need > has) h.b.message('info', `Hot water: ${people} people${tub ? ' and a bathtub' : ''} draw about ${need} l at 60 °C at a peak, more than the ${has} l the tank of the heat source usually holds – a model with a larger tank or an extra water heater (ask the installer).`, 'energy.hotWater');

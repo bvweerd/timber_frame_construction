@@ -27,6 +27,19 @@ water:
   pressure: {street_kpa: 250, street_m: 10, service_inner_mm: 26, at_tap_kpa: 100, fittings: 1.5, source: "SS-EN 806-3 (flow pressure at a tap); Svenskt Vatten P83 (pressure in the network); PE 32 inner 26 mm; the street pressure assumed until the municipality gives it", date: 2026-12-23, verify: true}
   source: "Säker Vatten 2026:1 B4.1 (joints only in a cabinet or in sight, no pipes in cold spaces, the service exchangeable in a protective pipe); the rest practice"
   verify: true
+own:                                  # building.services.sewage 'own', building.services.water 'well' (ownsupply.js)
+  tank_m3: [[5, 2], [10, 3]]          # [up to people, m³]: a septic tank (slamavskiljare, three chambers) of at least 2 m³ for a household
+  infiltration_m2_per_person: 6       # an infiltration bed (infiltrationsbädd) about 30 m² for five people; the percolation test decides
+  bed_width_mm: 4000
+  tank_from_house_mm: 3000
+  bed_from_tank_mm: 2000
+  truck_mm: 10000                     # the tank within this of the hard standing of the sludge truck (practice, ask the municipality)
+  well_to_bed_mm: 50000               # the well this far from the infiltration (practice: the municipality asks 30-50 m, more down-slope)
+  inset_mm: 2000                      # the well this far inside the boundary (a drill rig and the neighbour's ground)
+  pump_kpa: 200                       # the well pump starts at this pressure (pressostat 2.0-3.5 bar)
+  source: "HaV 2016:17 (allmänna råd om små avloppsanordningar) and the HaV guidance on the size of a septic tank and an infiltration; the distances practice of the municipalities (miljöförvaltning), SGU Om brunnar (a drilled well)"
+  date: 2026-12-23
+  verify: true
 shaft:                                # pipe shaft (rörschakt) where pipes go up through a room
   stud_mm: 45
   board_mm: 13

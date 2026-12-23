@@ -1,5 +1,6 @@
 // Water, sewage and ventilation (generate/house/services.js, risers.js, pipes.js, ducts.js).
 import { cat, project, rules, run } from './shared.mjs';
+import { permitSitePlan } from '../../app/js/output/permitsite.js';
 import { friction } from '../../app/js/generate/house/waterpressure.js';
 import { all, find, outline3d, setPoint } from '../../app/js/core/objects.js';
 import { applyAction, applyField, objectHtml } from '../../app/js/ui/objectpanel.js';
@@ -188,4 +189,18 @@ checks.push(['hot water tank: sized by the people and a bathtub against what the
   const p = project.referenceHouse(); for (const r of p.building.rooms) if (/^bathroom/.test(r.type)) r.bath = 'tub';
   p.building.rooms.push({ id: 'rx', name: 'Bedroom x', type: 'bedroom', poly: [[0, 0], [1, 0], [1, 1]] }, { id: 'ry', name: 'Bedroom y', type: 'bedroom', poly: [[0, 0], [1, 0], [1, 1]] });
   if (!run(p, cat, rules).model.messages.some((x) => x.code === 'energy.hotWater')) fail('five people and a bathtub on 180 l says nothing');
+}]);
+
+checks.push(['own sewage and a well: tank and bed sized by the people, on the list and the site plan, the distance to the well said', (fail) => {
+  const p = project.bungalowTorsby(); p.building.services = { ...(p.building.services ?? {}), sewage: 'own', water: 'well' };
+  p.site = { ...p.site, plot: { width: 60000, depth: 70000 } };
+  const res = run(p, cat, rules), m = res.model, O = m.layout.services.own;
+  if (!O?.tank || O.bed.area !== O.people * rules.services.own.infiltration_m2_per_person || !O.well) fail(`own ${JSON.stringify(O)}`);
+  for (const id of ['own_sewage_installed', 'own_sewage_permit', 'well_drilled_installed', 'well_water_test']) if (!m.items?.some?.((x) => x.id === id) && !m.quantities.get(id)) fail(`${id} not on the list`);
+  if (m.messages.some((x) => x.type === 'warning' && /services\.(own|well)/.test(x.code))) fail('a 60 × 70 m plot still too small');
+  if (m.layout.services.water.pressure.street !== rules.services.own.pump_kpa) fail('the pressure does not start from the pump');
+  const svg = permitSitePlan(m, p, rules.permit, (x) => x);
+  if (!/septic tank/.test(svg) || !/drilled well/.test(svg) || !/infiltration/.test(svg)) fail('not on the site plan');
+  const small = project.bungalowTorsby(); small.building.services = { sewage: 'own', water: 'well' };
+  if (!run(small, cat, rules).model.messages.some((x) => x.code === 'services.well' && x.type === 'warning')) fail('the well 27 m from the bed says nothing');
 }]);
