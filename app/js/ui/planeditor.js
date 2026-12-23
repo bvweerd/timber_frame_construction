@@ -14,7 +14,7 @@ import { esc } from '../output/svgkit.js';
 export const MODES = [['select', 'Select'], ['exterior', 'Exterior wall'], ['interior', 'Interior wall'], ['door', 'Door'], ['window', 'Window'], ['room', 'Room'], ['stairs', 'Stairs opening']];
 
 /** The colours of the points of the services. */
-const COLOUR = { stack: '#7a4a2c', drain: '#7a4a2c', hood: '#8c6d46', unit: '#444', manifold: '#2f6fb0', intake: '#3a9383', vent: '#3a9383', supply: '#2b78ad', exhaust: '#c97a18', riser: '#8c6d46' };
+const COLOUR = { stack: '#7a4a2c', drain: '#7a4a2c', hood: '#8c6d46', unit: '#444', manifold: '#2f6fb0', intake: '#3a9383', vent: '#3a9383', supply: '#2b78ad', exhaust: '#c97a18', riser: '#8c6d46', cooker: '#7d6b8a', radiator: '#c0392b', towel: '#c0392b', heater: '#c0392b', heatmanifold: '#c0392b' };
 
 export class PlanEditor {
   /**
@@ -63,7 +63,7 @@ export class PlanEditor {
 
   remove() {
     if (!this.sel || (this.sel.kind === 'wall' && this.B.fixed)) return;
-    this.change('delete'); if (this.sel.kind === 'hatch') this.project().building.roof.loft = false; else if (this.sel.kind === 'stove') delete this.project().building.stove; else if (this.sel.kind === 'service') setPoint(this.project().building, this.sel.id, /^(supply|exhaust|vent):/.test(this.sel.id) ? { off: true, on: undefined } : { at: undefined }); else if (this.sel.kind === 'stairs') this.B.stairs = null; else E.deleteIds(this.B, [this.sel.id]);
+    this.change('delete'); if (this.sel.kind === 'hatch') this.project().building.roof.loft = false; else if (this.sel.kind === 'stove') delete this.project().building.stove; else if (this.sel.kind === 'service') setPoint(this.project().building, this.sel.id, /^(supply|exhaust|vent|radiator|towel):/.test(this.sel.id) ? { off: true, on: undefined } : { at: undefined }); else if (this.sel.kind === 'stairs') this.B.stairs = null; else E.deleteIds(this.B, [this.sel.id]);
     this.select(null); this.commit();
   }
 
@@ -260,7 +260,7 @@ export class PlanEditor {
     for (const x of S.shafts) if (x.storey === this.storey) { const [a, b, c, d] = x.box; out.push(`<rect x="${a}" y="${-d}" width="${c - a}" height="${d - b}" fill="#efe9dc" stroke="#7a4a2c" stroke-width="${k}" pointer-events="none"/>`); }
     for (const x of S.points) {
       if (x.storey !== this.storey && !(x.id === 'stack' && this.storey < 2)) continue;
-      const at = this.point(x.id), on = this.sel?.kind === 'service' && this.sel.id === x.id, kind = x.id.split(':')[0], colour = COLOUR[kind] ?? '#555', big = ['unit', 'manifold'].includes(kind), r = kind === 'drain' ? 55 : 85, look = `fill="${on ? '#f7c86a' : kind === 'drain' ? colour : '#fff'}" stroke="${on ? '#d0461b' : colour}" stroke-width="${(on ? 3 : 2) * k}" data-k="service" data-id="${esc(x.id)}"`, name = `<title>${esc(this.t(serviceName(x.id)))}${x.room ? ` – ${esc(this.t(x.room))}` : ''}${x.q ? ` – ${Math.round(x.q)} l/s` : ''}</title>`;
+      const at = this.point(x.id), on = this.sel?.kind === 'service' && this.sel.id === x.id, kind = x.id.split(':')[0], colour = COLOUR[kind] ?? '#555', big = ['unit', 'manifold', 'heatmanifold', 'heater'].includes(kind), r = kind === 'drain' ? 55 : 85, look = `fill="${on ? '#f7c86a' : kind === 'drain' ? colour : '#fff'}" stroke="${on ? '#d0461b' : colour}" stroke-width="${(on ? 3 : 2) * k}" data-k="service" data-id="${esc(x.id)}"`, name = `<title>${esc(this.t(serviceName(x.id)))}${x.room ? ` – ${esc(this.t(x.room))}` : ''}${x.q ? ` – ${Math.round(x.q)} l/s` : ''}</title>`;
       out.push(big ? `<rect x="${at[0] - (kind === 'unit' ? 200 : 130)}" y="${-at[1] - (kind === 'unit' ? 200 : 80)}" width="${kind === 'unit' ? 400 : 260}" height="${kind === 'unit' ? 400 : 160}" ${look}>${name}</rect>` : `<circle cx="${at[0]}" cy="${-at[1]}" r="${r}" ${look}>${name}</circle>`);
     }
   }

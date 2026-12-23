@@ -65,6 +65,6 @@ export function zones(L, storey) {
 
 /** The rooms of a storey with their pieces of furniture, and the floor kept free. @param {any} L model.layout @param {number} storey */
 export function furnished(L, storey) {
-  const Z = zones(L, storey), rooms = roomAreas(L, storey), dining = rooms.some((r) => r.room.type === 'kitchen' && r.m2 > 12);       // the table stands in the kitchen when it is large enough, else in the living room
-  return { ...Z, rooms: rooms.map((r) => ({ ...r, pieces: furnish(r.room, r.net, { ...Z, stand: r.stand, dining }).filter((q) => !(storey && q.kind === 'coats')) })) };
+  const C = L.services?.cooker, Z = zones(L, storey), rooms = roomAreas(L, storey), dining = rooms.some((r) => r.room.type === 'kitchen' && r.m2 > 12);       // the table stands in the kitchen when it is large enough, else in the living room
+  return { ...Z, rooms: rooms.map((r) => ({ ...r, pieces: furnish(r.room, r.net, { ...Z, stand: r.stand, dining }).filter((q) => !(storey && q.kind === 'coats')).map((q) => (q.kind === 'kitchen' && C?.storey === storey && C.room.id === r.room.id && C.part != null ? { ...q, hob: C.part } : q)) })) };
 }

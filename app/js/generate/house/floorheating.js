@@ -14,7 +14,7 @@ import { areaOf, crossings, doorways, feeds, freeFloor, lengthOf, loopsIn, PITCH
 const coveringOf = (FH, F, r) => (FH.bathroom.types.includes(r.type) ? FH.bathroom.covering : FH.coverings[F.covering] ? F.covering : 'wood');
 
 /** Heat need (W) of a room at the design winter temperature: its share of walls, openings, roof, bridges and air. */
-function needOf(h, lv, k, r, Ti, Te) {
+export function needOf(h, lv, k, r, Ti, Te) {
   const P = h.b.physics, el = P.elements, top = k === (h.levels ?? [h]).length - 1, outer = lv.walls.filter((x) => x.exterior);
   const list = ((k ? lv.src?.openings : h.project.building.openings) ?? []), high = el.filter((x) => x.kind === 'wall' && /^Gables/.test(x.name)).reduce((s, x) => s + x.A * x.U, 0);
   // the gables above the wall plate count for the rooms at the walls under them

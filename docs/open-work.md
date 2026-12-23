@@ -84,8 +84,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop.
-- **Pipes and ducts** (`services.js`): no pressure drop, no pipe sizes from a calculation, no sound calculation; the cooker hood, the pipes of the
-  heating and the electrical conduits are not drawn; the ducts take right angles; no own septic tank or well; a moved drain does not move the
+- **Pipes and ducts** (`services.js`): no pressure drop, no pipe sizes from a calculation, no sound calculation; the electrical conduits
+  are not drawn; the heating pipes get no pump or balancing calculation, and the heat source itself is not chosen or priced; the ducts take right angles; no own septic tank or well; a moved drain does not move the
   furniture in the plan; the floor joists are not trimmed for a WC.
 - **Wood stove** (`stove.js`): no bay is trimmed for the chimney, so floors with joists c/c 400 (most houses of two storeys) give
   "no place found"; one stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend); no

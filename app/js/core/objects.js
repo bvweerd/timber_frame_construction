@@ -49,11 +49,11 @@ const stoveOf = (project, all) => (project.kind !== 'shed' && project.building.s
 
 /**
  * A point of the water, sewage or ventilation (generate/house/services.js): stack, hood, unit, manifold, intake, riser:…,
- * supply:<room>, exhaust:<room>, vent:<room>:n, drain:<room>:<what>. Its settings are in building.services.points (obj: the building).
+ * supply:<room>, exhaust:<room>, vent:<room>:n, drain:<room>:<what>, cooker:<room>, radiator:<room>[:n], towel:<room>, heater, heatmanifold. Its settings are in building.services.points (obj: the building).
  */
 function serviceOf(project, all, id) {
   if (project.kind === 'shed' || !project.heated || project.building.installations === false || !all.length || !id) return null;
-  const room = /^(supply|exhaust|vent|drain):/.test(id) ? id.split(':')[1] : null, storey = room ? all.findIndex((v) => (v.rooms ?? []).some((r) => r.id === room)) : /^(hood|riser)/.test(id) ? all.length - 1 : 0;
+  const room = /^(supply|exhaust|vent|drain|cooker|radiator|towel):/.test(id) ? id.split(':')[1] : null, storey = room ? all.findIndex((v) => (v.rooms ?? []).some((r) => r.id === room)) : /^(hood|riser:(?!heating))/.test(id) ? all.length - 1 : 0;
   return storey < 0 ? null : { kind: 'service', id, obj: project.building, view: all[storey], storey };
 }
 
@@ -69,8 +69,8 @@ export function setPoint(building, id, change) {
 }
 
 /** The name of a point of the services. @param {string} id */
-export const serviceName = (id) => ({ stack: 'Sewage pipe up to the roof', hood: 'Exhaust hood on the roof', unit: 'Ventilation unit', manifold: 'Water manifold and meter', intake: 'Outdoor air intake', 'riser:exhaust': 'Exhaust air duct up', 'riser:supply': 'Supply air duct up' })[id]
-  ?? ({ supply: 'Supply air valve', exhaust: 'Exhaust air valve', vent: 'Outdoor air vent', drain: 'Drain' })[id.split(':')[0]] ?? id;
+export const serviceName = (id) => ({ stack: 'Sewage pipe up to the roof', hood: 'Exhaust hood on the roof', unit: 'Ventilation unit', manifold: 'Water manifold and meter', intake: 'Outdoor air intake', 'riser:exhaust': 'Exhaust air duct up', 'riser:supply': 'Supply air duct up', 'riser:cooker': 'Cooker hood duct up', 'riser:heating': 'Heating pipes up', heater: 'Heat source', heatmanifold: 'Radiator manifold' })[id]
+  ?? ({ supply: 'Supply air valve', exhaust: 'Exhaust air valve', vent: 'Outdoor air vent', drain: 'Drain', cooker: 'Cooker hood', radiator: 'Radiator', towel: 'Towel radiator' })[id.split(':')[0]] ?? id;
 
 /** Put the chimney of the stove at a point of the plan (mm, with the way the stove faces), or (null) let the generator find a place. @param {any} building @param {number[] | null} at @param {string} [dir] */
 export function setStove(building, at, dir) {
@@ -292,6 +292,12 @@ export function lookAt(f, layout) {
   return { from: [-0.3, -0.75, 1.1], cut: f.kind === 'hatch' ? null : top - 250 };
 }
 
+/** The point of the services a radiator or hood in 3D belongs to: the nearest one of its kind on that storey. */
+function nearPoint(model, d) {
+  const L = model.layout, p = d.bottom[0], k = (L?.storeys?.[1]?.z ?? 1e9) < p[2] ? 1 : 0, l = (L?.services?.points ?? []).filter((x) => x.storey === k && (d.role === 'cookerHood' ? /^cooker:/ : /^(radiator|towel):/).test(x.id));
+  return l.map((x) => ({ id: x.id, mm: Math.hypot(x.at[0] - p[0], x.at[1] - p[1]) })).sort((a, b) => a.mm - b.mm)[0]?.id ?? null;
+}
+
 /** The object a part of the 3D model belongs to: a selection, a settings group (roof, foundation), or null. */
 export function objectOfPart(project, model, d) {
   const el = d.element ?? '', asm = model.assemblies?.find((a) => a.id === (Array.isArray(d.assembly) ? d.assembly[0] : d.assembly))?.name ?? '';
@@ -300,7 +306,8 @@ export function objectOfPart(project, model, d) {
   const opening = el.match(/^opening\/([^/]+)/)?.[1] ?? d.name?.match(/^(?:Door|Window) (\S+)$/)?.[1];
   if (opening && find(project, { kind: 'opening', id: opening })) return { kind: 'opening', id: opening };
   if (/^loft(Hatch|Ladder)$/.test(d.role) && find(project, { kind: 'hatch', id: 'hatch' })) return { kind: 'hatch', id: 'hatch' };
-  const point = d.role === 'sewer' && /stack|vent/i.test(d.name) || d.role === 'pipeShaft' ? 'stack' : d.role === 'serviceUnit' ? 'unit' : d.role === 'roofHood' ? (/vent through/.test(d.name) ? 'stack' : 'hood') : d.role === 'wallVent' && /intake/.test(d.name) ? 'intake' : null;
+  const point = d.role === 'sewer' && /stack|vent/i.test(d.name) || d.role === 'pipeShaft' ? 'stack' : d.role === 'serviceUnit' ? 'unit' : d.role === 'roofHood' ? (/vent through/.test(d.name) ? 'stack' : /cooker/.test(d.name) ? 'riser:cooker' : 'hood') : d.role === 'wallVent' && /intake/.test(d.name) ? 'intake' : null;
+  const near = d.role === 'radiator' || d.role === 'cookerHood' ? nearPoint(model, d) : null; if (near) return { kind: 'service', id: near };
   if (point && find(project, { kind: 'service', id: point })) return { kind: 'service', id: point };
   if (/^(stove|hearthPlate|chimney)$/.test(d.role) && find(project, { kind: 'stove', id: 'stove' })) return { kind: 'stove', id: 'stove' };
   if (/^stairs\//.test(el)) return { kind: 'stairs', id: 'stairs' };

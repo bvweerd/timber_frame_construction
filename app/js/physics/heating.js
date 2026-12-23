@@ -35,3 +35,6 @@ export function pressureLoss(P, q, L) {
   if (!(Re > 0)) return 0;
   return (Math.max(64 / Re, 0.3164 / Re ** 0.25) * (L / 1000 / d) * ((P.rho * v * v) / 2) * P.bends) / 1000;
 }
+
+/** Output (W) of a radiator that gives w watts at `at` K over the room, at another excess temperature dT (EN 442). */
+export const radiatorOutput = (w, at, exponent, dT) => (dT > 0 ? w * (dT / at) ** exponent : 0);

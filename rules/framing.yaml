@@ -595,6 +595,11 @@ fixings:
     duct_*:                {none: "self-drilling screws and hanging strap of the ventilation contractor"}
     air_*:                 {none: "clamped in the duct or sold with its screws"}
     condensate_trap:       {none: "push-fit"}
+    cooker_*:              {none: "sold with its screws or its flashing"}
+    radiator_*:            {none: "sold with its brackets; put a noggin of 45 × 120 in the wall behind them, or fix them in the studs"}
+    towel_*:               {none: "sold with its brackets; fixed in the plywood or a noggin behind the tiles, every hole sealed"}
+    heating_main_m:        {none: "pipe clips, counted by the plumber"}
+    heating_rir_50:        {none: "clips, counted by the plumber"}
     shaft_hatch:           {none: "sold with its screws"}
     outdoor_vent:          {none: "sold with its screws"}
     chimney_*:             {none: "module chimney, plate and platform, sold with their clamps, brackets and screws"}

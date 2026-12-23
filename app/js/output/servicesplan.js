@@ -1,10 +1,10 @@
-// The plans of the installations of a storey: sewage with tap water, and ventilation. From layout.services
+// The plans of the installations of a storey: sewage with tap water, ventilation with the cooker hood, and heating. From layout.services
 // (generate/house/services.js), over the walls and the proposed furnishing.
 import { esc, template } from './svgkit.js';
 import { line, patch, dot, planFrame } from './planframe.js';
 import { furnished } from '../core/furnishplan.js';
 
-const C = { sewer: '#7a4a2c', cold: '#2f6fb0', hot: '#c0392b', supply: '#2b78ad', exhaust: '#c97a18', grey: '#8c6d46' };
+const C = { sewer: '#7a4a2c', cold: '#2f6fb0', hot: '#c0392b', supply: '#2b78ad', exhaust: '#c97a18', grey: '#8c6d46', cook: '#7d6b8a' };
 const box = (/** @type {number[]} */ [a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]];
 
 /** Walls and furniture of a storey, grey behind the pipes. */
@@ -49,7 +49,7 @@ export function sewagePlan(model, k, t = (x) => x, { s = 0.05 } = {}) {
 function pointTable(L, t, title, list, last) {
   const x0 = Math.min(...L.outline.map((p) => p[0])), y0 = Math.min(...L.outline.map((p) => p[1])), cols = [0, 22, 232, 288, 322, 372], room = (x) => (x.room ? `, ${t(x.room)}` : '');
   return (x, y) => {
-    const out = [`<text x="${x}" y="${y}" font-size="11" font-weight="bold">${esc(title)}</text>`, ...['', t('point'), t(last), 'Ø', t('from left'), t('from front')].map((h, i) => `<text x="${x + cols[i]}" y="${y + 15}" font-size="9" font-style="italic">${esc(h)}</text>`)];
+    const out = [`<text x="${x}" y="${y}" font-size="11" font-weight="bold">${esc(title)}</text>`, ...['', t('point'), t(last), last === 'output' ? '' : 'Ø', t('from left'), t('from front')].map((h, i) => `<text x="${x + cols[i]}" y="${y + 15}" font-size="9" font-style="italic">${esc(h)}</text>`)];
     list.forEach((p, i) => { const yy = y + 29 + i * 13; [String(i + 1), `${t(p.name)}${room(p)}`.slice(0, 48), p.note ?? '', p.d ?? '', mm(p.at[0] - x0), mm(p.at[1] - y0)].forEach((v, k) => out.push(`<text x="${x + cols[k]}" y="${yy}" font-size="9"${k ? '' : ' font-weight="bold"'}>${esc(v)}</text>`)); });
     return { svg: out.join(''), h: 44 + list.length * 13, w: 420 };
   };
@@ -73,7 +73,7 @@ function marks(g, points, colour) {
 
 /** The ventilation of a storey. @param {any} model @param {number} k @param {(s: string) => string} [t] */
 export function airPlan(model, k, t = (x) => x, { s = 0.05 } = {}) {
-  const L = model.layout, V = L.services, A = V.air, tv = (q, v = {}) => template(t, q, v), nets = A.nets.filter((n) => n.storey === k), above = nets.some((n) => n.above), has = (kind) => nets.some((n) => n.kind === kind), points = V.points.filter((x) => !/^(drain|manifold|stack)/.test(x.id) && x.storey === k).map((x) => ({ ...x, note: x.q ? `${Math.round(x.q)} l/s` : '' }));
+  const L = model.layout, V = L.services, A = V.air, H = V.cooker, tv = (q, v = {}) => template(t, q, v), nets = A.nets.filter((n) => n.storey === k), above = nets.some((n) => n.above), has = (kind) => nets.some((n) => n.kind === kind), points = V.points.filter((x) => !/^(drain|manifold|stack|radiator|towel|heater|heatmanifold|riser:heating)/.test(x.id) && x.storey === k).map((x) => ({ ...x, note: x.q ? `${Math.round(x.q)} l/s` : '' }));
   const legend = [
     ...(has('supply') ? [[line(C.supply, 3), t('supply air: to the bedrooms and the living room')]] : []), ...(has('exhaust') ? [[line(C.exhaust, 3), t('exhaust air: from the kitchen, the bathrooms and the laundry')]] : []),
     ['', t(above ? 'on the ceiling joists or bottom chords in the cold attic, under and in the loose-fill, insulated; every passage of the vapour barrier with a collar' : 'under the ceiling, in a lowered part or boxed in; through the walls between the studs')],
@@ -81,15 +81,18 @@ export function airPlan(model, k, t = (x) => x, { s = 0.05 } = {}) {
     ['', t('valves in the ceiling; leave 10–15 mm under the inner doors, so the air can pass')],
     ...(k ? [] : [[patch('#222'), tv(A.ftx ? 'ventilation unit (FTX), in {r}' : A.pump ? 'exhaust air heat pump, in {r}' : 'exhaust fan, in {r}', { r: t(A.unit.room) })], ['', t(A.ftx ? 'connections on the unit: U outdoor air (uteluft), T supply (tilluft), F exhaust (frånluft), A used air (avluft), Ø160 each; condensate to the floor drain; a socket of its own' : 'connections: F exhaust (frånluft), A used air (avluft), Ø160 each; a socket of its own')]]),
     ...(A.hood ? [[line(C.grey, 4), t('used air straight up to the hood on the roof')]] : []), ...(A.intake && !k ? [[line('#3a9383', 4), t('outdoor air from the intake in the wall')]] : []),
+    ...(H && H.storey === k ? [[line(C.cook, 4), t(H.out === 'recirculate' ? 'cooker hood with a carbon filter, no duct' : H.out === 'unit' ? 'cooker hood on its own connection K of the unit, Ø125, insulated to EI 15' : 'cooker hood with its own duct Ø160 through the roof, insulated to EI 15')]] : []),
     ['', tv('about {q} l/s for {m} m²', { q: Math.round(A.total), m: Math.round(A.area) })],
   ];
   return planFrame({ title: t(k ? 'Ventilation, upper storey' : 'Ventilation, ground storey'), cls: 'services-plan', around: L.outline, margin: 300, s, legend: [...legend, ...shaftRow(V, k, t)], extra: pointTable(L, t, t('Connection points and valves'), points, 'flow'),
-    foot: t('An estimate of the flows and the ways: the ventilation contractor designs and balances the system; an inspection (OVK) comes before use. The cooker hood gets its own way out or its own connection to the unit, as the maker writes.'),
+    foot: t('An estimate of the flows and the ways: the ventilation contractor designs and balances the system; an inspection (OVK) comes before use. The duct of the cooker hood is a fire matter: EI 15 all the way out.'),
     draw: (g) => {
-      const out = [...ground(g, L, k), ...shafts(g, V, k)], colour = (id) => (/^supply|supply$/.test(id) ? C.supply : /^exhaust|exhaust$/.test(id) ? C.exhaust : id === 'hood' ? C.grey : id === 'unit' ? '#222' : '#3a9383');
+      const out = [...ground(g, L, k), ...shafts(g, V, k)], colour = (id) => (/^supply|supply$/.test(id) ? C.supply : /^exhaust|exhaust$/.test(id) ? C.exhaust : id === 'hood' ? C.grey : /cooker/.test(id) ? C.cook : id === 'unit' ? '#222' : '#3a9383');
       for (const n of nets) { const c = C[n.kind]; out.push(poly(g, n.trunk, c, 6), poly(g, n.link, c, 6)); for (const r of n.runs) out.push(poly(g, [...r.pts, r.at], c, 3.6)); }
+      if (H && H.storey === k && H.up) out.push(poly(g, [H.at, H.up.at], C.cook, 5));
+      if (H?.net && H.storey === k) { out.push(poly(g, H.net.trunk, C.cook, 4), poly(g, H.net.link, C.cook, 4)); for (const r of H.net.runs) out.push(poly(g, [...r.pts, r.at], C.cook, 4)); }
       if (!k) {
-        const X = A.unit.connections, [x, y] = g.P(A.unit.at), names = { outdoor: 'U', supply: 'T', exhaust: 'F', used: 'A' };
+        const X = A.unit.connections, [x, y] = g.P(A.unit.at), names = { outdoor: 'U', supply: 'T', exhaust: 'F', used: 'A', cooker: 'K' };
         if (A.intake) out.push(poly(g, [X.outdoor, A.intake.at], '#3a9383', 4));
         if (A.hood) out.push(poly(g, [X.used, A.hood], C.grey, 4));
         for (const id of ['exhaust', 'supply']) { const r = V.points.find((q) => q.id === `riser:${id}`); if (r && X[id]) out.push(poly(g, [X[id], r.at], C[id], 6)); }
@@ -97,6 +100,29 @@ export function airPlan(model, k, t = (x) => x, { s = 0.05 } = {}) {
         for (const [id, p] of Object.entries(X)) { const [u, v] = g.P(p); out.push(`<text x="${u}" y="${v + 3}" text-anchor="middle" font-size="8.5" font-weight="bold">${names[id]}</text>`); }
       }
       out.push(...marks(g, points, colour));
+      return out;
+    } });
+}
+
+/** The heating of a storey: heat source, mains, manifolds, radiators and towel radiators. @param {any} model @param {number} k @param {(s: string) => string} [t] */
+export function radiatorPlan(model, k, t = (x) => x, { s = 0.05 } = {}) {
+  const L = model.layout, V = L.services, H = V.heating, tv = (q, v = {}) => template(t, q, v), of = (l) => (l ?? []).filter((x) => x.storey === k), bodies = [...of(H.radiators), ...of(H.towels)], mains = of(H.mains), pipes = of(H.runs);
+  const points = V.points.filter((x) => /^(radiator|towel|heater|heatmanifold)/.test(x.id) && x.storey === k || x.id === 'riser:heating').map((x) => ({ ...x, d: '', note: x.w ? `${Math.round(x.w)} W, ${H.electric && x.id.startsWith('radiator') ? '' : `${x.len} mm`}`.replace(/, $/, '') : '' }));
+  const legend = [
+    ...(of(H.radiators).length ? [[patch('#f3c9c2', '#c0392b'), t(H.electric ? 'electric radiator, 100 mm above the floor' : 'panel radiator type 22, 500 high, 100 mm above the floor')]] : []),
+    ...(of(H.towels).length ? [[patch('#fff', '#c0392b'), t('towel radiator about 500 × 1200, at least 600 mm outside the shower')]] : []),
+    ...(pipes.length ? [[line(C.hot, 1.4), t('flow, pipe in pipe 16 mm: every radiator its own two pipes without joints')], [line(C.cold, 1.4), t('return')]] : []),
+    ...[...new Set(mains.map((x) => `${x.d}|${x.what}`))].map((x) => [line(C.hot, 4), `${tv('mains Ø{d}, flow and return, insulated', { d: x.split('|')[0] })}: ${t(x.split('|')[1])}`]),
+    ...(H.electric ? [] : [['', tv('water {a} / {b} °C', { a: H.supply, b: H.return })]]), ['', tv('heat need of the house about {p} kW at {te} °C outside', { p: (H.power / 1000).toFixed(1), te: H.Te })],
+  ];
+  return planFrame({ title: t(k ? 'Heating, upper storey' : 'Heating, ground storey'), cls: 'services-plan', around: L.outline, margin: 300, s, legend: [...legend, ...shaftRow(V, k, t)], extra: pointTable(L, t, t('Radiators and connection points'), points, 'output'),
+    foot: t('A proposal: the installer designs the pipes, balances the radiators and tests the system under pressure. Put noggins in the walls behind the radiators before the boards go on. The loops of a floor heating have a plan of their own.'),
+    draw: (g) => {
+      const out = [...ground(g, L, k), ...shafts(g, V, k)], off = (pts, d) => pts.map((p) => [p[0] + d, p[1] + d]);
+      for (const x of mains) if (x.pts.length > 1) out.push(poly(g, off(x.pts, -35), C.hot, 2.6), poly(g, off(x.pts, 35), C.cold, 2.6));
+      for (const x of pipes) out.push(poly(g, off(x.pts, -20), C.hot, 0.9), poly(g, off(x.pts, 20), C.cold, 0.9));
+      for (const x of bodies) { const e = x.water === undefined && H.electric ? 1000 : x.len, at = (u, v) => [0, 1].map((i) => x.at[i] + (x.t[i] * u * e) / 2 + x.n[i] * v * 50); out.push(`<polygon points="${g.pts([at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)])}" fill="${x.id.startsWith('towel') ? '#fff' : '#f3c9c2'}" stroke="#c0392b" stroke-width="1"/>`); }
+      out.push(...marks(g, points, () => C.hot));
       return out;
     } });
 }

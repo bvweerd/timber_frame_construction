@@ -43,3 +43,27 @@ air:
   lowered_mm: 220                     # a lowered ceiling where the ducts cross the joists
   source: "practice (FEBY, installers); BFS 2024:8 3 kap. for the flow over the floor"
   verify: true
+cooker:                               # cooker hood (spiskåpa) and its duct (imkanal), generate/house/cooker.js
+  hood: {width_mm: 600, depth_mm: 500, height_mm: 250, z_mm: 1450}   # 550 above a worktop of 900: at least 500 over an electric hob, 650 over gas (Franke, read 2026-12-23)
+  duct_mm: {roof: 160, unit: 125}     # 160 for a hood with its own fan, 125 on the ventilation unit (makers)
+  flow_l_s: {roof: 80, unit: 40}      # boost while cooking (practice)
+  insulation_mm: 30                   # net-bound mineral wool for EI 15; the sheet of the insulation decides (practice)
+  fire_class: "EI 15"
+  source: "BFS 2024:7 4 kap. 22 § (BFS 2025:10): a duct from a household hob at least EI 15 all the way out, E 15 inside the kitchen itself; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/brandskydd/uppkomst-brand/imkanaler/, read 2026-12-23"
+  verify: true
+heating:                              # pipes from the heat source, radiators and towel radiators (generate/house/heatingpipes.js)
+  supply_c: 45                        # radiators sized for a heat pump: water 45/35 °C (practice)
+  return_c: 35
+  # panel radiator type 22, 500 high: W per m of length at 50 K over the room (EN 442) and its exponent (Purmo Compact C22, onninen.fi, read 2026-12-23)
+  radiator: {w_per_m: 1470, exponent: 1.327, height_mm: 500, depth_mm: 100, from_floor_mm: 100, sill_gap_mm: 50, lengths_mm: [600, 800, 1000, 1400, 1800], most: 3}
+  electric: {watts: [500, 1000], w_per_m: 1000, length_mm: 1000}
+  # towel radiator about 500 × 1200: W at 30 K over the room (0.76 m gives 246 W, hornbach.se, Duschbyggarna Bone, read 2026-12-23; scaled by height)
+  towel: {w_at_30: 390, exponent: 1.25, width_mm: 500, height_mm: 1200, depth_mm: 100, from_floor_mm: 600, element_w: 300, from_shower_mm: 600}
+  skip_rooms: [garage, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
+  least_w: 100                        # a room that needs less gets its heat from the rooms beside it
+  pipe_mm: 25                         # pipe in pipe 16 mm to every radiator
+  mains_mm: [18, 22, 28]              # outside, copper or multilayer
+  velocity_max: 0.7                   # m/s in the mains, against noise (practice)
+  riser_mm: 110                       # flow and return with their insulation, side by side
+  source: "practice (installers); output by EN 442; 0.6 m from the shower: zone 2 of SS 436 40 00 part 701"
+  verify: true

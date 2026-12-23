@@ -22,6 +22,7 @@ import { stairsRailing } from './railing.js';
 import { roofSafety } from './roofsafety.js';
 import { stove } from './stove.js';
 import { services } from './services.js';
+import { heatingPipes } from './heatingpipes.js';
 import { stability, siteWind } from './stability.js';
 import { physics } from './physics.js';
 import { openingTrim } from './openingtrim.js';
@@ -131,6 +132,7 @@ export function generateHouse(project, rules0, b) {
   const furniture = levels.map((_, k) => furnished(layout(h, axesOf, slabInfo, roof, top), k).rooms);
   kitchenChecks(h, furniture);
   h.heating = floorHeating(h, furniture);
+  heatingPipes(h, layout(h, axesOf, slabInfo, roof, top), furniture);
   for (const lv of levels) houseUnits(lv);
   if (drawn) { cornerBoards(h); facade(h, layout(h, axesOf, slabInfo, roof, top)); }
   paint(b, h.rules.framing, roof.eavesFinish, B.paint, claddingKind(project) === 'battens' ? h.rules.framing.facade.paint_factor : 1);

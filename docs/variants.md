@@ -518,6 +518,18 @@ balance and test.
 - **Places are the user's.** Every point (stack, roof hood, unit, manifold, intake, ducts up, each valve, vent and drain) is in
   `building.services.points[<id>]`: `at` (place), `q` (flow in l/s), `off`, `on` (a valve in a room that had none). Drag it in the plan or
   fill in the distances; a click on a room adds or removes its valves. A chosen place is never moved; a collision is a warning.
+- **Cooker hood** (`building.services.cooker`, `cooker.js`): over the hob of the furnishing proposal. Default: a hood with its own fan and
+  a duct Ø160 straight up through the roof, in the pipe shaft where it passes a room upstairs. `unit`: a hood without a fan on its own
+  connection of the ventilation unit (a warning with an exhaust air heat pump: its makers do not allow it). `recirculate`: a carbon filter,
+  no duct. `none`. The duct is insulated to EI 15 all the way out (BFS 2024:7 4 kap. 22 §).
+- **Heating** (`heatingpipes.js`, after the energy calculation): the heat need of a room on the coldest day sets the radiators, for water of
+  45/35 °C (EN 442); under a window where one fits. A room with floor heating gets none. Mains run from the heat source to the manifold of the
+  floor heating and to that of the radiators; from there two pipes in one piece to each radiator. The pipes to the upper storey share the
+  shaft of the stack. With direct electric heating the radiators are electric and there are no pipes.
+- **Towel radiator** (`building.services.towel`) in every bathroom: on the heating water with an electric element for the summer (default),
+  `water`, `electric` or `none`; at least 600 mm outside the shower. Where it does not cover the heat need, a message says so.
+- Points for these: `cooker:<room>`, `radiator:<room>[:n]` (`len`: the length chosen), `towel:<room>`, `heater`, `heatmanifold`,
+  `riser:cooker`, `riser:heating`.
 - **Sewage**: a main Ø110 under the floor to the side with the least pipe (or the chosen side), fall 15 mm per m, branches at 45°, floor
   drains, one vent through the roof. The upper storey goes to a stack; drains that cross the joists go under them in a lowered ceiling.
 - **Pipe shaft (rörschakt)**: where a pipe goes up through a room, studs, mineral wool and plasterboard, against a wall and clear of

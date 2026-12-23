@@ -10,6 +10,7 @@ import { boxOf, coveringAt } from './stove.js';
 import { fixturesOf, sewer, water } from './pipes.js';
 import { ventilation } from './ducts.js';
 import { risers } from './risers.js';
+import { cooker } from './cooker.js';
 
 /** @param {any} h ground storey @param {any} R the roof @param {any} L the layout so far */
 export function services(h, R, L) {
@@ -24,11 +25,21 @@ export function services(h, R, L) {
   const tech = techRoom(h, S, rooms[0]), high = fixtures.some((x) => x.storey), wcs = fixtures.filter((x) => x.kind === 'wc' && !!x.storey === high), near = (wcs.length ? wcs : fixtures.filter((x) => !!x.storey === high)).map((x) => x.at);
   const stack = riser.find({ id: 'stack', name: 'Sewage pipe up to the roof', d: V.sewer.main_mm, near: near[0], all: near, storeys: [...h.levels.keys()], roof: true, across: high ? 1.5 : 0, extra: high ? 40 : 0 });
   if (!stack && !high) b.message('warning', 'Sewage: no place found where the vent goes straight up between the joists and rafters. At least one vent goes through the roof (Säker Vatten 2026:1 B4.4.4): the plumber leads it aside with a fall.', 'services.stack');
-  const sew = sewer(h, S, fixtures, stack), wat = water(h, S, fixtures, tech, sew, stack), air = ventilation(h, S, rooms, tech, riser);
+  const sew = sewer(h, S, fixtures, stack), wat = water(h, S, fixtures, tech, sew, stack), ftx = (project.site?.ventilation ?? rules.physics.heating.systems[project.site?.heating]?.ventilation) === 'ftx', hob = cooker(h, S, rooms, riser, ftx), air = ventilation(h, S, rooms, tech, riser, hob);
+  const heat = heatRiser(h, riser, tech, stack);
   riser.build();
   report(h, V, { sew, wat, air, shafts: S.shafts });
   b.end();
-  h.services = { shapes: S.shapes, hoods: S.hoods, points: S.points, sewer: sew, water: wat, air, shafts: S.shafts, stack: stack ? { at: stack.at } : null };
+  h.servicesKit = { S, tech, rooms, heat, stack };       // heatingpipes.js draws on, once the heat need of the rooms is known
+  h.services = { shapes: S.shapes, hoods: S.hoods, points: S.points, sewer: sew, water: wat, air, cooker: hob, heating: null, shafts: S.shafts, stack: stack ? { at: stack.at } : null };
+}
+
+/** The heating pipes to the upper storey: a place for them in the pipe shaft, beside the stack. */
+function heatRiser(h, riser, tech, stack) {
+  if (h.levels.length < 2 || !tech || (h.project.site?.heating ?? '') === 'direct_electric') return null;
+  const x = riser.find({ id: 'riser:heating', name: 'Heating pipes up', d: h.rules.services.heating.riser_mm, near: stack?.at ?? tech.manifold, storeys: [...h.levels.keys()], z1: h.levels[1].z + h.levels[1].H - 200 });
+  if (!x) h.b.message('warning', 'Heating pipes: no place found for the pipes to the upper storey, clear of the joists, doors and furniture. Choose their place, or lead them up in a wall.', 'services.riser:heating');
+  return x;
 }
 
 /** What pipes.js, risers.js and ducts.js draw with, and the geometry they ask: the timber, a free bay, the attic, the points of the user. */
@@ -53,7 +64,7 @@ function collector(h) {
       b.shape({ name, role: ROLE.roofHood, poly: poly(d / 2, z - (d / 2) * tan), n: [0, 0, 1], axis: [1, 0, 0], t: over + (d / 2) * tan, colour: '#2f3133', layer: 'roof', kg: 2 });
       b.shape({ name, role: ROLE.roofHood, poly: poly(d / 2 + 35, z + over), n: [0, 0, 1], axis: [1, 0, 0], t: 70, colour: '#2f3133', layer: 'roof', kg: 1 });
       for (const x of b.shapes.slice(-2)) x.slope = coveringAt(b, at)?.n;
-      hoods.push({ at, vent: /vent through/.test(name) });
+      hoods.push({ at, vent: /vent through/.test(name), cooker: /cooker/.test(name) });
     },
     wallVent: (w, u, z, size, name) => {
       const v = Math.min(...w.layers.map((l) => l.p)), P = (x, y) => [0, 1].map((k) => w.a[k] + w.u[k] * x + w.v[k] * (v - 2)).concat(y), s = size / 2;
@@ -67,8 +78,8 @@ function techRoom(h, S, rooms) {
   const r = rooms.find((x) => x.room.id === wish) ?? order.map((t) => rooms.find((x) => x.room.type === t)).find(Boolean); if (!r) return null;
   const f = ['washer', 'dryer', 'pump', 'coats', 'shelf', 'basin', 'kitchen'].map((k) => r.pieces.find((x) => x.kind === k)).find(Boolean), b = f?.box ?? boxOf(r.net), at = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2].map(Math.round), dir = f?.dir ?? [0, 1];
   // the manifold hangs beside the unit, on the side with the most room
-  const U = h.rules.services.air.unit, B = boxOf(r.net), side = [-dir[1], dir[0]], k = side[0] ? 0 : 1, off = U.width_mm / 2 + 300, s = B[k + 2] - at[k] > at[k] - B[k] ? 1 : -1, beside = at.map((x, i) => (i === k ? Math.min(B[k + 2] - 150, Math.max(B[k] + 150, x + s * off)) : x));
-  return { room: r.room, at: S.at('unit') ?? at, manifold: S.at('manifold') ?? beside, dir };
+  const U = h.rules.services.air.unit, B = boxOf(r.net), side = [-dir[1], dir[0]], k = side[0] ? 0 : 1, off = U.width_mm / 2 + 300, pump = rooms.flatMap((x) => x.pieces).find((x) => x.kind === 'pump')?.box, s = B[k + 2] - at[k] > at[k] - B[k] ? 1 : -1, beside = at.map((x, i) => (i === k ? Math.min(B[k + 2] - 150, Math.max(B[k] + 150, x + s * off)) : x));
+  return { room: r.room, at: S.at('unit') ?? at, manifold: S.at('manifold') ?? beside, dir, net: r.net, heater: pump ? [(pump[0] + pump[2]) / 2, (pump[1] + pump[3]) / 2].map(Math.round) : null };
 }
 
 const WAY = { n: 'the back of the plan', e: 'the right', s: 'the front of the plan', w: 'the left' };

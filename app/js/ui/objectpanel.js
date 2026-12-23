@@ -151,22 +151,35 @@ export const ABOUT = {
   hood: 'The used air goes out here. At least 3 m from the outdoor air intake (practice).', unit: 'The ducts start on top of it; a floor drain for the condensate, a socket and room to change the filters.',
   manifold: 'In a watertight cabinet with a drain, in a room with a floor drain: from here every tap has its own pipe.', intake: 'On the shady side, away from the exhaust hood, the sewage vent, the chimney and parked cars. It stays on the nearest outer wall.',
   riser: 'From the unit up to the attic or the upper storey, in a pipe shaft where it passes a room.', supply: 'Fresh air for a bedroom or living room: away from the door, so the air crosses the room, and not over the bed.',
-  exhaust: 'Takes the air out of a kitchen, bathroom, WC or laundry: near the shower or the hob, away from the door.', vent: 'High in the outer wall, above a radiator or window. It stays on the nearest outer wall.', drain: 'The place where the pipe comes up through the floor: from the drawing of the WC, the cabinet or the machine.' };
+  exhaust: 'Takes the air out of a kitchen, bathroom, WC or laundry: near the shower or the hob, away from the door.', vent: 'High in the outer wall, above a radiator or window. It stays on the nearest outer wall.', drain: 'The place where the pipe comes up through the floor: from the drawing of the WC, the cabinet or the machine.',
+  cooker: 'Over the middle of the hob, at least 500 mm above an electric hob and 650 mm above gas (the sheet of the hood decides). Under Energy you choose: a duct of its own through the roof, the ventilation unit, or a carbon filter.',
+  radiator: 'Under a window it stops the cold air that falls off the glass. It stays on the nearest wall of the room; its length follows the heat need on the coldest day.', towel: 'Near the shower and at least 600 mm outside it, on a wall with a noggin behind it. It stays on the nearest wall of the bathroom.',
+  heater: 'The heat pump, the boiler or the district heating unit: from here the heating pipes go to the manifolds.', heatmanifold: 'In a watertight cabinet beside the heat source: from here every radiator has its own two pipes.' };
 
 /** A point of the water, sewage or ventilation: its place, the flow of a valve. */
 function serviceFields(c, f) {
   const p = pointOf(c, f), o = planCorner(f.view), set = f.obj.services?.points?.[f.id] ?? {}, kind = f.id.split(':')[0], valve = kind === 'supply' || kind === 'exhaust';
   return `${p ? `<div class="pair">${number(t('Middle from the left facade'), Math.round(p.at[0] - o[0]), { min: 0, max: 40000, step: 10, 'data-f': 'pointX' })}${number(t('Middle from the front facade'), Math.round(p.at[1] - o[1]), { min: 0, max: 40000, step: 10, 'data-f': 'pointY' })}</div>` : ''}
     ${valve && p ? number(t('Flow'), Math.round(p.q), { min: 1, max: 60, step: 1, 'data-f': 'pointQ' }, { unit: 'l/s', help: t('your flow stays; the app shares the rest over the other valves') }) : ''}
+    ${kind === 'radiator' && p?.w ? radiatorSize(c, p, set) : ''}
     <p class="small">${t(set.at ? 'Placed by you.' : 'Placed by the app; drag it in the plan or fill in a distance.')} ${t(ABOUT[kind] ?? '')}</p>
-    <div class="actions">${set.at || set.q ? button('point-auto', t('Let the app find a place')) : ''}${valve || kind === 'vent' ? button('point-off', t('Delete'), 'danger') : ''}</div>`;
+    <div class="actions">${set.at || set.q || set.len ? button('point-auto', t('Let the app find a place')) : ''}${valve || ['vent', 'radiator', 'towel'].includes(kind) ? button('point-off', t('Delete'), 'danger') : ''}</div>`;
 }
 
-/** The valves of a room: on or off. */
-function valveFields(c, f) {
-  const P = c.layout?.services; if (!P?.air) return '';
-  return ['supply', 'exhaust'].filter((k) => k === 'exhaust' || P.air.ftx).map((k) => check(t(k === 'supply' ? 'Supply air valve in this room' : 'Exhaust air valve in this room'), P.points.some((x) => x.id === `${k}:${f.id}`), { 'data-f': `valve-${k}` })).join('');
+/** The size of a radiator: from the heat need, or chosen; what it gives. */
+function radiatorSize(c, p, set) {
+  const V = c.rules.services.heating, el = c.layout.services.heating?.electric;
+  return select(t(el ? 'Power' : 'Length'), [['', 'auto'], ...(el ? V.electric.watts : V.radiator.lengths_mm).map((x) => [String(x), `${x} ${el ? 'W' : 'mm'}`])], String(set.len ?? ''), { 'data-f': 'pointLen' })
+    + `<p class="small">${t('{l}: about {w} W', { l: `${p.len} ${el ? 'W' : 'mm'}`, w: Math.round(p.w) })}</p>`;
 }
+
+/** The valves and radiators of a room: on or off. */
+function valveFields(c, f) {
+  const P = c.layout?.services; if (!P) return ''; const has = (k) => P.points.some((x) => x.id === `${k}:${f.id}` || (k === 'radiator' && x.id.startsWith(`${k}:${f.id}:`))), bath = /^bathroom/.test(f.obj.type ?? '');
+  return heatFields(has, bath) + (!P.air ? '' : ['supply', 'exhaust'].filter((k) => k === 'exhaust' || P.air.ftx).map((k) => check(t(k === 'supply' ? 'Supply air valve in this room' : 'Exhaust air valve in this room'), has(k), { 'data-f': `valve-${k}` })).join(''));
+}
+
+const heatFields = (has, bath) => check(t('Radiator in this room'), has('radiator'), { 'data-f': 'valve-radiator' }) + (bath ? check(t('Towel radiator in this room'), has('towel'), { 'data-f': 'valve-towel' }) : '');
 
 /** The middle of the chimney as generated, else where the project puts it. */
 const stoveAt = (c, f) => { const own = f.obj.stove?.at; return Array.isArray(own) ? own.map(Number) : c.layout?.stove?.at.slice() ?? null; };
@@ -200,8 +213,9 @@ export function applyField(c, sel, key, value) {
   }
   if (key === 'stoveAir') { const { air, ...rest } = typeof o.stove === 'object' ? o.stove : /** @type {any} */ ({}); o.stove = value ? (Object.keys(rest).length ? rest : true) : { ...rest, air: false }; return; }
   if (key === 'pointX' || key === 'pointY') { const p = pointOf(c, f), k = key === 'pointX' ? 0 : 1; if (p) { const at = p.at.slice(); at[k] = planCorner(f.view)[k] + value; setPoint(o, f.id, { at }); } return; }
+  if (key === 'pointLen') { setPoint(o, f.id, { len: Number(value) || undefined }); return; }
   if (key === 'pointQ') { setPoint(o, f.id, { q: value }); return; }
-  if (key.startsWith('valve-')) { const id = `${key.slice(6)}:${f.id}`; setPoint(c.project.building, id, value ? { off: undefined, on: true } : { off: true, on: undefined }); return; }
+  if (key.startsWith('valve-')) { for (const x of key === 'valve-radiator' ? ['', ':2', ':3'] : ['']) setPoint(c.project.building, `${key.slice(6)}:${f.id}${x}`, value ? { off: undefined, on: x ? undefined : true } : { off: true, on: undefined }); return; }
   if (key === 'stoveX' || key === 'stoveY' || key === 'stoveDir') {
     const at = stoveAt(c, f), k = key === 'stoveX' ? 0 : 1;
     if (!at) return;
@@ -230,7 +244,7 @@ export function applyAction(c, sel, act) {
   const f = find(c.project, sel);
   if (!f) return null;
   if (act === 'hatch-auto') { setHatch(f.obj, null); return sel; }
-  if (act === 'point-auto') { setPoint(f.obj, f.id, { at: undefined, q: undefined }); return sel; }
+  if (act === 'point-auto') { setPoint(f.obj, f.id, { at: undefined, q: undefined, len: undefined }); return sel; }
   if (act === 'point-off') { setPoint(f.obj, f.id, { off: true, on: undefined }); return null; }
   if (act === 'stove-auto') { setStove(f.obj, null); return sel; }
   if (act === 'delete') { if (f.kind === 'stove') delete f.obj.stove; else if (f.kind === 'stairs') f.view.stairs = null; else deleteIds(f.view, [f.id]); return null; }

@@ -138,6 +138,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | pipe shaft, water manifold, pipe in pipe | rörschakt, fördelarskåp, rör-i-rör | leidingkoker, verdeler, buis-in-buis |
 | supply, exhaust, outdoor, used air | tilluft, frånluft, uteluft, avluft | toevoer, afzuiging, buitenlucht, afblaaslucht |
 | heat recovery ventilation, valve | FTX, till-/frånluftsdon | balansventilatie met warmteterugwinning, ventiel |
+| cooker hood, its duct | spiskåpa / köksfläkt, imkanal | afzuigkap, afvoer van de afzuigkap |
+| towel radiator, electric element | handdukstork, elpatron | handdoekradiator, elektrisch element |
+| radiator manifold, flow and return | radiatorfördelare, tillopp och retur | radiatorverdeler, aanvoer en retour |
 | steel module chimney | modulskorsten | stalen moduleschoorsteen |
 | notification to the municipality, chimney sweep | anmälan, skorstensfejare | melding bij de gemeente, schoorsteenveger |
 | snow guard | snörasskydd | sneeuwvanger |

@@ -31,7 +31,8 @@ export function risers(h, S, L) {
   const enclose = (k, box, name) => { const x = S.shafts.find((q) => q.storey === k && meets([q.box[0] - G.join_mm, q.box[1] - G.join_mm, q.box[2] + G.join_mm, q.box[3] + G.join_mm], box)); if (x) { x.box = joined(x.box, box); if (!x.pipes.includes(name)) x.pipes.push(name); } else S.shafts.push({ storey: k, box, pipes: [name] }); };
   // the shafts of the places the user chose come first: the furniture goes around them
   const own = S.at('stack'); if (own) for (const k of h.levels.keys()) enclose(k, chosenBox(own, k, h.rules.services.sewer.main_mm, last ? 40 : 0), 'Sewage pipe up to the roof');
-  for (const id of last ? ['hood', 'riser:exhaust', 'riser:supply'] : []) { const p = S.at(id); if (p) enclose(last, chosenBox(p, last, h.rules.services.air.duct.main_mm, 0), NAMES[id]); }
+  const C = h.rules.services.cooker, wide = { 'riser:cooker': C.duct_mm.roof + 2 * C.insulation_mm, 'riser:heating': h.rules.services.heating.riser_mm };
+  for (const id of last ? ['hood', 'riser:exhaust', 'riser:supply', 'riser:cooker', 'riser:heating'] : []) { const p = S.at(id); if (p) for (const k of id === 'riser:heating' ? h.levels.keys() : [last]) enclose(k, chosenBox(p, k, wide[id] ?? h.rules.services.air.duct.main_mm, 0), NAMES[id]); }
 
   /**
    * A pipe going up: `storeys` are the storeys it passes (it needs a shaft there), z0–z1 where timber is in its way.
@@ -48,7 +49,7 @@ export function risers(h, S, L) {
       const loose = storeys.filter((q) => !wallBoxes[q].some((x) => meets([x[0] - 5, x[1] - 5, x[2] + 5, x[3] + 5], box))).length;      // a column in the middle of a room
       const cost = dist(p) + 2500 * loose + in_.reduce((s, x) => s + (RANK[x.room.type] ?? 3000), 0) - (beside ? 1500 : 0);
       if ((best && cost >= best.cost) || storeys.some((q) => [...levels[q].keep, ...levels[q].low].some((x) => meets(x, box)) || levels[q].rooms.some((x) => x.pieces.some((f) => f.kind !== 'turn' && meets(f.box, box))) || wallBoxes[q].some((x) => meets(x, square(p, d / 2 + 5)))) || blocked(p)) continue;
-      best = { p, cost, box, loose };
+      best = { p, cost, box, loose: beside ? 0 : loose };
     }
     else for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) { const p = [near[0] + i * 50, near[1] + j * 50], cost = Math.hypot(i, j); if ((best && cost >= best.cost) || blocked(p)) continue; best = { p, cost }; }
     if (!best) return null;
@@ -74,4 +75,4 @@ export function risers(h, S, L) {
   };
   return { find, build, know: (x) => { levels = x; } };
 }
-export const NAMES = { hood: 'Exhaust hood on the roof', 'riser:exhaust': 'Exhaust air duct up', 'riser:supply': 'Supply air duct up' };
+export const NAMES = { hood: 'Exhaust hood on the roof', 'riser:exhaust': 'Exhaust air duct up', 'riser:supply': 'Supply air duct up', 'riser:cooker': 'Cooker hood duct up', 'riser:heating': 'Heating pipes up' };

@@ -8,8 +8,10 @@ import { insidePoly } from '../../core/furnishplan.js';
 import { boxOf, hull, away } from './stove.js';
 import { tube, lengthOf } from './pipes.js';
 import { NAMES } from './risers.js';
+import { bought } from './cooker.js';
 
-const SUPPLY = '#4a90c2', EXHAUST = '#d58a2a';
+const SUPPLY = '#4a90c2', EXHAUST = '#d58a2a', COOK = '#7d6b8a';
+const DUCT = { supply: 'Supply air duct', exhaust: 'Exhaust air duct', cooker: 'Cooker hood duct' };
 const centre = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 
 /** The rooms with their flow in l/s, brought up to the least flow over the floor, supply and exhaust in balance. */
@@ -56,9 +58,9 @@ function lineFor(polys, cs, D, zBase, span, taken) {
   return best;
 }
 
-/** One system (supply or exhaust) of a storey: a main along the ridge or the hall, a branch to every valve. */
-function network(h, S, { list, from, colour, kind, attic, taken, k }) {
-  const V = h.rules.services.air.duct, F = S.F, z0 = k ? h.levels[k].z + h.levels[k].H : h.H, pts = list.map((x) => ({ x, ac: F.ac(x.at) })), A0 = F.ac(from.at), cs = [...pts.map((p) => p.ac[1]), A0[1]];
+/** One system (supply, exhaust or the cooker hood) of a storey: a main along the ridge or the hall, a branch to every valve. */
+function network(h, S, { list, from, colour, kind, attic, taken, k, V = h.rules.services.air.duct }) {
+  const F = S.F, z0 = k ? h.levels[k].z + h.levels[k].H : h.H, pts = list.map((x) => ({ x, ac: F.ac(x.at) })), A0 = F.ac(from.at), cs = [...pts.map((p) => p.ac[1]), A0[1]];
   const main = V.main_mm, branch = V.branch_mm, runs = []; let line = null, lost = false;
   if (attic) {
     attic.polys ??= profile(h.b, F, attic.zBase, attic.zBase + 700);
@@ -68,13 +70,14 @@ function network(h, S, { list, from, colour, kind, attic, taken, k }) {
   if (!line) { const s = [...cs].sort((p, q) => p - q), c = s[Math.floor(s.length / 2)]; line = { c: taken.some((t) => Math.abs(t - c) < main + 60) ? c + main + 80 : c, z: z0 - main / 2 - 20 }; }
   taken.push(line.c);
   const above = !!attic && !lost, as = [A0[0], ...pts.map((p) => (p.a = above ? S.bay(p.ac[0], branch / 2 + V.free_mm, attic.zBase, p.ac[1], line.c) : p.ac[0]))], P = (a, c, z) => [...F.xy(a, c), z];
-  const trunk = [P(Math.min(...as), line.c, line.z), P(Math.max(...as), line.c, line.z)], name = kind === 'supply' ? 'Supply air duct' : 'Exhaust air duct';
+  const trunk = [P(Math.min(...as), line.c, line.z), P(Math.max(...as), line.c, line.z)], name = DUCT[kind];
   tube(S, ROLE.airDuct, `${name}: main`, trunk, main, colour);
   tube(S, ROLE.airDuct, `${name}: to the unit`, [P(A0[0], line.c, line.z), [...from.at, line.z], [...from.at, from.z]], main, colour);
   let m = 0;
   for (const p of pts) {
     const lift = above && taken.some((t) => Math.abs(t - line.c) > 1 && (t - line.c) * (t - p.ac[1]) < 0) ? main + 20 : 0, z = line.z + lift, a1 = p.x.mine ? p.ac[0] : p.a, end = [P(p.a, line.c, z), P(p.a, p.ac[1], z), ...(p.x.mine ? [P(a1, p.ac[1], z)] : []), P(a1, p.ac[1], z0 - (above ? 41 : main + 40))], at = end.at(-1).slice(0, 2);
     tube(S, ROLE.airDuct, `${name}: branch`, end, branch, colour); m += lengthOf(end);
+    if (kind === 'cooker') { const y = end.at(-1), low = z0 - main / 2 - 20, d = [[...y.slice(0, 2), Math.min(y[2], z0)], [...y.slice(0, 2), low], [...p.x.at, low], [...p.x.at, p.x.top]]; tube(S, ROLE.airDuct, `${name}: branch`, d, branch, colour); runs.push({ id: p.x.id, pts: end.map((q) => q.slice(0, 2)), at: p.x.at }); m += lengthOf(d); continue; }
     if (p.x.mine && above && S.near(at, z0, z0 + 150) < branch / 2) h.b.message('info', `Ventilation: a joist or bottom chord lies over the valve in ${p.x.room.name} at the place you chose. Shift it a little when you mount it.`, `services.${p.x.id}`);
     S.solid({ role: ROLE.airDuct, name: kind === 'supply' ? 'Supply air valve' : 'Exhaust air valve', poly: Array.from({ length: 12 }, (_, i) => [at[0] + 85 * Math.cos((i * Math.PI) / 6), at[1] + 85 * Math.sin((i * Math.PI) / 6), z0 - (above ? 61 : main + 60)]), n: [0, 0, 1], axis: [1, 0, 0], t: 20, colour: '#fff' });
     S.mark({ id: p.x.id, name: kind === 'supply' ? 'Supply air valve' : 'Exhaust air valve', at, storey: k, d: branch, q: p.x.q, room: p.x.room.name });
@@ -91,13 +94,13 @@ function connections(tech, ftx, U) {
 
 /**
  * The ventilation. @param {any} h @param {any} S collector and geometry of services.js @param {any[]} furniture rooms per storey
- * @param {any} tech where the unit stands @param {any} riser risers.js
+ * @param {any} tech where the unit stands @param {any} riser risers.js @param {any} [hob] the cooker hood (cooker.js)
  */
-export function ventilation(h, S, furniture, tech, riser) {
+export function ventilation(h, S, furniture, tech, riser, hob = null) {
   const { b } = h, V = h.rules.services.air, D = V.duct, site = h.project.site ?? {}, hs = h.rules.physics.heating.systems[site.heating] ?? {}, kind = site.ventilation ?? hs.ventilation ?? 'exhaust', ftx = kind === 'ftx', Q = flows(furniture, V, h.rules.physics.ventilation.min_flow, S);
   if (!tech || !Q.list.some((x) => x.kind === 'exhaust')) return null;
   for (const x of Q.list) if (!x.mine && !x.storey && Math.hypot(x.at[0] - tech.at[0], x.at[1] - tech.at[1]) < 900) { const p = tech.at.map((c, k) => c + 900 * tech.dir[k]); if (insidePoly(p, x.net)) x.at = p; }   // beside the unit, not in it
-  const top = h.levels.length - 1, U = V.unit, zu = U.z_mm + U.height_mm, C = connections(tech, ftx, U), systems = ftx ? ['exhaust', 'supply'] : ['exhaust'], nets = [], taken = [], lostUp = [], pump = !ftx && /exhaust_air/.test(site.heating ?? ''), zc = h.H - 120;
+  const top = h.levels.length - 1, U = V.unit, zu = U.z_mm + U.height_mm, C = connections(tech, ftx, U), systems = ftx ? ['exhaust', 'supply'] : ['exhaust'], nets = [], taken = hob?.up ? [S.F.ac(hob.up.at)[1]] : [], lostUp = [], pump = !ftx && /exhaust_air/.test(site.heating ?? ''), zc = h.H - 120;
   /** From a connection of the unit to a free bay beside it, and up. */
   const up = (id, conn, colour, name, o) => {
     const x = riser.find({ id, name: NAMES[id], d: D.main_mm, near: conn, storeys: top ? [top] : [], z0: h.H - 30, free: D.free_mm, ...o });
@@ -112,6 +115,7 @@ export function ventilation(h, S, furniture, tech, riser) {
     if (over) { const zEnd = attic ? attic.zBase : h.levels[k].z + h.levels[k].H - 100, x = up(`riser:${s}`, C[s], colour, s === 'supply' ? 'Supply air duct up' : 'Exhaust air duct up', { z: zEnd, z1: zEnd + (attic ? 300 : 0) }); from = { at: x?.at ?? C[s], z: x ? zEnd : zu }; }
     nets.push(network(h, S, { list, from, colour, kind: s, attic, taken: k === top ? taken : [], k }));
   }
+  if (hob?.out === 'unit') hoodOnUnit(h, S, hob, { C, tech, U, up, zu, top, taken });
   if (hood) { S.hood(hood.at, hood.zRoof, 330, 450, 'Exhaust hood of the ventilation (avluftshuv)'); b.item('air_hood_160', 1, 'for the covering you choose'); }
   if (lostUp.length) b.message('warning', `Ventilation: no free place between the joists and rafters near the unit for ${lostUp.length} of its ducts up. Move the unit, or put the duct where you want it; the ventilation contractor chooses the way.`, 'services.hood');
   unit(S, tech, U, ftx, pump);
@@ -126,11 +130,21 @@ export function ventilation(h, S, furniture, tech, riser) {
   b.item('duct_silencer', ftx ? 2 : 1, 'between the unit and the rooms');
   if (cold > 0) b.item('duct_insulation_m', Math.ceil(cold / 1000), 'ducts in the cold attic, besides the loose-fill over them');
   b.item('duct_collar', nets.filter((n) => n.above).reduce((s, n) => s + n.runs.length + 1, 0) + (hood ? 1 : 0), 'where a duct goes through the vapour barrier');
-  const vents = ftx ? [] : outdoorVents(h, S, Q, V), bad = [...(hood ? [hood.at] : []), ...S.hoods.filter((x) => x.vent).map((x) => x.at), ...(h.stove ? [h.stove.at] : [])];
+  const vents = ftx ? [] : outdoorVents(h, S, Q, V), bad = [...(hood ? [hood.at] : []), ...S.hoods.filter((x) => x.vent || x.cooker).map((x) => x.at), ...(h.stove ? [h.stove.at] : [])];
   const intake = ftx ? intakeAt(h, S, tech, bad, V) : null;
   if (intake) { tube(S, ROLE.airDuct, 'Outdoor air to the unit', [[...C.outdoor, zu], [...C.outdoor, intake.z], [...intake.at, intake.z]], D.main_mm, '#7fb3a6'); b.item('air_intake_160', 1, `in wall ${intake.wall}`); }
   notes(h, S, Q, nets, V, ftx);
   return { system: kind, ftx, pump, total: Q.total, area: Q.area, unit: { at: tech.at, room: tech.room.name, connections: C }, nets, hood: hood?.at ?? null, intake, vents, rooms: Q.list.map((x) => ({ room: x.room.name, storey: x.storey, kind: x.kind, q: x.q })) };
+}
+
+/** The cooker hood on a connection of its own in the middle of the unit: over the attic or under the ceiling, insulated. */
+function hoodOnUnit(h, S, hob, { C, tech, U, up, zu, top, taken }) {
+  const V = h.rules.services.cooker, k = hob.storey, attic = k === top ? S.attic : null, D = hob.D + 2 * V.insulation_mm; let from = { at: tech.at, z: zu };
+  if (attic || k) { const z = attic ? attic.zBase : h.levels[k].z + h.levels[k].H - 100, x = up('riser:cooker', tech.at, COOK, 'Cooker hood duct up', { d: D, z, z1: z + (attic ? 300 : 0) }); if (!x) return; from = { at: x.at, z }; }
+  C.cooker = tech.at.slice();
+  const n = network(h, S, { list: [{ ...hob, mine: false }], from, colour: COOK, kind: 'cooker', attic, taken: k === top ? taken : [], k, V: { ...h.rules.services.air.duct, main_mm: D, branch_mm: D } });
+  hob.net = { trunk: n.trunk, link: n.link, runs: n.runs }; hob.length = n.main + n.branches + from.z - U.z_mm - U.height_mm;
+  bought(h.b, hob, hob.D, V); if (attic) h.b.item('duct_collar', 2, 'the duct of the cooker hood through the vapour barrier');
 }
 
 /** The unit on the wall in 3D, with its connections. */

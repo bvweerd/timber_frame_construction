@@ -3,7 +3,7 @@ import { cat, project, rules, run } from './shared.mjs';
 import { all, find, outline3d, setPoint } from '../../app/js/core/objects.js';
 import { applyAction, applyField, objectHtml } from '../../app/js/ui/objectpanel.js';
 import { furnished, insidePoly } from '../../app/js/core/furnishplan.js';
-import { airPlan, sewagePlan } from '../../app/js/output/servicesplan.js';
+import { airPlan, radiatorPlan, sewagePlan } from '../../app/js/output/servicesplan.js';
 
 const V = rules.services, HOUSES = ['bungalowTorsby', 'referenceHouse', 'crawlHouse', 'hipHouse', 'annex', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'storeyAndHalfAttic'];
 const build = (make, change = (/** @type {any} */ _p) => {}) => { const p = project[make](); change(p); const r = run(p, cat, rules); return { p, m: r.model, s: r.model.layout.services }; };
@@ -75,5 +75,53 @@ export const checks = [
     applyAction(c, { kind: 'service', id: 'stack' }, 'point-auto'); if (P.building.services?.points?.stack) fail('the app does not find its own place again');
     const side = build('bungalowTorsby', (p) => { p.building.services = { side: 'n' }; }).s.sewer.side; if (side !== 'n') fail(`the sewage leaves at ${side}`);
     if (build('bungalowTorsby', (p) => { p.building.installations = false; }).s) fail('installations: false is not respected');
+  }],
+  ['services: the cooker hood hangs over the hob; its duct goes clear of the timber through the roof, to the unit, or is left out', (fail) => {
+    for (const make of HOUSES) for (const mode of ['', 'unit', 'recirculate', 'none']) {
+      const { m, s } = build(make, (p) => { p.building.services = { cooker: mode || undefined }; if (mode === 'unit') p.site.ventilation = 'ftx'; }), X = s.cooker, name = `${make} ${mode || 'roof'}`;
+      if (m.messages.some((x) => x.type === 'error')) fail(`${name}: ${m.messages.find((x) => x.type === 'error').text}`);
+      if (mode === 'none') { if (X || count(m, /^cooker_/)) fail(`${name}: a hood all the same`); continue; }
+      const k = X.storey, f = furnished(m.layout, k).rooms.find((r) => r.room.id === X.room.id).pieces.find((x) => x.kind === 'kitchen').box;
+      if (X.at[0] < f[0] - 1 || X.at[0] > f[2] + 1 || X.at[1] < f[1] - 1 || X.at[1] > f[3] + 1) fail(`${name}: the hood is not over the kitchen units`);
+      const roofs = m.shapes.filter((x) => x.role === 'roofHood' && /cooker/.test(x.name)).length;
+      if (mode === '') {
+        if (!X.up || !roofs || !count(m, /^cooker_roof_hood$/) || !count(m, /^duct_fire_insulation_m$/)) { fail(`${name}: no duct through the roof`); continue; }
+        const q = nearest(m, X.up.at, (m.layout.storeys[k].z ?? 0) + m.layout.storeys[k].H, 1e5); if (q.mm < X.up.d / 2) fail(`${name}: the duct is ${Math.round(q.mm)} mm from ${q.name}`);
+        if (k < m.layout.storeys.length - 1 && !s.shafts.some((x) => x.storey > k && meets(x.box, [X.up.at[0] - 5, X.up.at[1] - 5, X.up.at[0] + 5, X.up.at[1] + 5]))) fail(`${name}: no shaft upstairs`);
+        if (s.air.hood && Math.hypot(...[0, 1].map((i) => s.air.hood[i] - X.up.at[i])) < 250) fail(`${name}: two hoods on one place`);
+      } else if (roofs || (mode === 'unit') !== !!X.net) fail(`${name}: roof hoods ${roofs}, duct to the unit ${!!X.net}`);
+      if (mode === 'unit' && /NaN|undefined/.test(airPlan(m, k))) fail(`${name}: a plan with NaN`);
+    }
+    const warn = build('referenceHouse', (p) => { p.building.services = { cooker: 'unit' }; }).m.messages; if (!warn.some((x) => x.type === 'warning' && /exhaust air heat pump/.test(x.text))) fail('a hood on an exhaust air heat pump is not named');
+  }],
+  ['services: heating: every room gets its heat, radiators on a free wall, a towel radiator in every bathroom, pipes to all of them', (fail) => {
+    for (const make of HOUSES) for (const floor of [false, true]) {
+      const { p, m, s } = build(make, (q) => { if (floor) q.building.floorHeating = { ground: true, upper: true }; }), H = s.heating, name = `${make}${floor ? ' floor heating' : ''}`, el = p.site.heating === 'direct_electric';
+      if (!H) { fail(`${name}: no heating`); continue; }
+      for (const k of m.layout.storeys.keys()) {
+        const warm = new Set(m.layout.heating.filter((x) => x.storey === k).flatMap((x) => x.rooms.map((r) => r.id)));
+        for (const r of furnished(m.layout, k).rooms) {
+          const l = H.radiators.filter((x) => x.room === r.room.id), t = H.towels.filter((x) => x.room === r.room.id), said = m.messages.some((x) => x.code === `services.radiator:${r.room.id}`);
+          if (warm.has(r.room.id) && l.length) fail(`${name}: a radiator on a heated floor, ${r.room.name}`);
+          if (!warm.has(r.room.id) && /bedroom|living|office/.test(r.room.type) && !l.length && !said) fail(`${name}: ${r.room.name} is cold`);
+          if (l.length && l.reduce((q, x) => q + x.w, 0) < l.reduce((q, x) => q + x.need, 0) * 0.94 && !said) fail(`${name}: ${r.room.name} gets too little and nobody says so`);
+          if (/^bathroom/.test(r.room.type) && t.length !== 1 && !m.messages.some((x) => x.code === `services.towel:${r.room.id}`)) fail(`${name}: no towel radiator in ${r.room.name}`);
+          for (const x of [...l, ...t]) {
+            if (!insidePoly(x.at, r.net)) fail(`${name}: ${x.id} is outside its room`);
+            const e = (el && x.id.startsWith('radiator') ? 1000 : x.len) / 2 - 5, box = [0, 1].map((i) => x.at[i] - Math.abs(x.t[i]) * e).concat([0, 1].map((i) => x.at[i] + Math.abs(x.t[i]) * e));
+            for (const f of r.pieces) if (['shower', 'tub', 'kitchen', 'basin', 'fridge', 'wardrobe'].includes(f.kind) && meets(f.box, box, 0)) fail(`${name}: ${x.id} hangs in the ${f.kind}`);
+          }
+        }
+      }
+      if (el ? H.runs || count(m, /^heating_(rir|main)/) : [...H.radiators, ...H.towels].some((x) => !H.runs.some((r) => r.id === x.id)) || !count(m, /^heating_main_m$/)) fail(`${name}: pipes`);
+      if (floor && !el && m.layout.heating.some((x) => !H.mains.some((q) => q.what === `floor heating, ${x.where}`))) fail(`${name}: no mains to the floor heating`);
+      if (count(m, /^radiator_(22|el)_/) !== H.radiators.length || count(m, /^towel_radiator/) !== H.towels.length) fail(`${name}: the list`);
+      for (const k of m.layout.storeys.keys()) if (/NaN|undefined/.test(radiatorPlan(m, k))) fail(`${name}: a plan with NaN`);
+    }
+    const P = project.bungalowTorsby(), c = { project: P, rules, lang: 'en', open: new Set(), layout: run(P, cat, rules).model.layout }, first = c.layout.services.heating.radiators[0], sel = { kind: 'service', id: first.id }, again = () => (c.layout = run(P, cat, rules).model.layout).services.heating;
+    applyField(c, sel, 'pointLen', '1000'); if (again().radiators.find((x) => x.id === first.id).len !== 1000) fail('the length of the user is not kept');
+    applyField(c, { kind: 'room', id: first.room }, 'valve-radiator', false); if (again().radiators.some((x) => x.room === first.room)) fail('the radiators of the room did not go'); applyField(c, { kind: 'room', id: first.room }, 'valve-radiator', true); if (!again().radiators.some((x) => x.room === first.room)) fail('the radiator did not come back');
+    const tow = again().towels[0]; setPoint(P.building, tow.id, { at: tow.at.map((x, i) => x + 200 * tow.t[i]) }); const now = again().towels[0]; if (Math.abs(now.at[0] - tow.at[0] - 200 * tow.t[0]) > 2 || Math.abs(now.at[1] - tow.at[1] - 200 * tow.t[1]) > 2) fail(`the towel radiator is at ${now.at}`);
+    applyAction(c, { kind: 'service', id: tow.id }, 'point-off'); if (again().towels.length) fail('the towel radiator is still there');
   }],
 ];

@@ -239,4 +239,26 @@ units:
   air_intake_160: {name: "Outdoor air intake grille 160 mm", name_sv: "Uteluftsgaller 160 mm", price_each: 390, source: "indicative (2026)", verify: true}
   outdoor_vent: {name: "Outdoor air vent through the wall with a filter", name_sv: "Väggventil för uteluft med filter", price_each: 490, source: "indicative (2026)", verify: true}
   shaft_hatch: {name: "Access hatch for a pipe shaft, 300 × 300", name_sv: "Inspektionslucka 300×300", price_each: 249, source: "indicative (2026)", verify: true}
+  # ---- cooker hood, heating pipes and radiators: generate/house/cooker.js and heatingpipes.js ----
+  cooker_hood_fan: {name: "Cooker hood 600 mm with its own fan and a damper", name_sv: "Köksfläkt 60 cm med egen motor och backspjäll", price_each: 3990, source: "indicative (2026)", verify: true}
+  cooker_hood: {name: "Cooker hood 600 mm without a fan, with a damper, for the ventilation unit", name_sv: "Spiskåpa 60 cm med spjäll för centralventilation, villa", price_each: 3847, source: "elgiganten.se, Franke 300.0724.772 (search result 2026-12-23)", verify: true}
+  cooker_hood_filter: {name: "Cooker hood 600 mm with a fan and a carbon filter", name_sv: "Kolfilterfläkt 60 cm", price_each: 4490, source: "indicative (2026)", verify: true}
+  cooker_roof_hood: {name: "Roof hood 160 mm for a cooker hood, with the roof passage", name_sv: "Takhuv 160 mm för imkanal med takgenomföring", price_each: 2490, source: "indicative (2026)", verify: true}
+  duct_fire_insulation_m: {name: "Fire insulation EI 15 for a cooker hood duct, net-bound 30 mm, per m", name_sv: "Brandisolering imkanal EI 15, nätmatta 30 mm, per m", price_each: 149, source: "indicative (2026)", verify: true}
+  radiator_22_500_600: {name: "Panel radiator type 22, 500 × 600", name_sv: "Panelradiator typ 22, 500×600", price_each: 1890, source: "indicative (2026)", verify: true}
+  radiator_22_500_800: {name: "Panel radiator type 22, 500 × 800", name_sv: "Panelradiator typ 22, 500×800", price_each: 2190, source: "indicative (2026)", verify: true}
+  radiator_22_500_1000: {name: "Panel radiator type 22, 500 × 1000", name_sv: "Panelradiator typ 22, 500×1000", price_each: 2490, source: "pricerunner.se, Purmo Compact C22 from 2378 (search result 2026-12-23, an old listing)", verify: true}
+  radiator_22_500_1400: {name: "Panel radiator type 22, 500 × 1400", name_sv: "Panelradiator typ 22, 500×1400", price_each: 3190, source: "indicative (2026)", verify: true}
+  radiator_22_500_1800: {name: "Panel radiator type 22, 500 × 1800", name_sv: "Panelradiator typ 22, 500×1800", price_each: 3890, source: "indicative (2026)", verify: true}
+  radiator_valves: {name: "Radiator thermostat with its valve and return valve", name_sv: "Radiatortermostat med ventil och returventil", price_each: 590, source: "indicative (2026)", verify: true}
+  radiator_box: {name: "Wall box for two radiator pipes", name_sv: "Radiatoranslutning, väggdosa för två rör", price_each: 249, source: "indicative (2026)", verify: true}
+  radiator_el_500: {name: "Electric radiator 500 W with a thermostat", name_sv: "Elradiator 500 W med termostat", price_each: 1290, source: "indicative (2026)", verify: true}
+  radiator_el_1000: {name: "Electric radiator 1000 W with a thermostat", name_sv: "Elradiator 1000 W med termostat", price_each: 1690, source: "indicative (2026)", verify: true}
+  radiator_manifold_loop: {name: "Radiator manifold with shut-off valves, per radiator", name_sv: "Radiatorfördelare med avstängning, per radiator", price_each: 390, source: "indicative (2026)", verify: true}
+  radiator_cabinet: {name: "Cabinet for a radiator manifold, watertight with a drain hole", name_sv: "Fördelarskåp radiator, tätt med skvallerrör", price_each: 1990, source: "indicative (2026)", verify: true}
+  towel_radiator_water: {name: "Towel radiator 500 × 1200 for the heating water", name_sv: "Handdukstork vattenburen 500×1200", price_each: 3490, source: "between 899 and 8299 on hornbach.se (search result 2026-12-23)", verify: true}
+  towel_element: {name: "Electric element 300 W with a thermostat for a towel radiator", name_sv: "Elpatron 300 W med termostat till handdukstork", price_each: 1290, source: "indicative (2026)", verify: true}
+  towel_radiator_electric: {name: "Electric towel radiator with a timer", name_sv: "Elektrisk handdukstork med timer", price_each: 2990, source: "indicative (2026)", verify: true}
+  heating_rir_50: {name: "Pipe in pipe PEX 16 mm for heating (oxygen barrier), 50 m", name_sv: "Rör-i-rör PEX 16 mm värme, syrediffusionstätt, 50 m", price_each: 1690, source: "indicative (2026)", verify: true}
+  heating_main_m: {name: "Heating main 18–28 mm, insulated, per m", name_sv: "Värmerör 18–28 mm isolerat, per m", price_each: 139, source: "indicative (2026)", verify: true}
   condensate_trap: {name: "Condensate drain with a water lock for the ventilation unit", name_sv: "Kondensavlopp med vattenlås till FTX", price_each: 390, source: "indicative (2026)", verify: true}

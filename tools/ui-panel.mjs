@@ -99,6 +99,17 @@ const TESTS = [
     await a.pick('room', id.split(':')[1]); await a.page.locator('#form [data-f="valve-supply"]').check(); await a.idle();
     equal(await a.page.locator(sel).count(), 1, 'the valve is back');
   }, { template: 'bungalow' }],
+  ['heating and cooker hood: a radiator gets a length and goes, the towel radiator is dragged, the hood goes on the unit', async (a) => {
+    const id = await a.page.locator('.ed-svg [data-k="service"][data-id^="radiator:"]').first().getAttribute('data-id'), sel = `.ed-svg [data-k="service"][data-id="${id}"]`;
+    await a.page.locator(sel).click(); await a.idle(); equal(await a.title(), 'Radiator', 'name');
+    await a.field('Length').selectOption('1400'); await a.idle(); equal((await a.project()).building.services.points[id].len, 1400, 'the length');
+    await a.page.screenshot({ path: path.join(out, 'panel-radiator.png') });
+    await a.button('Delete').click(); await a.idle(); equal(await a.page.locator(sel).count(), 0, 'the radiator is gone');
+    const tow = await a.page.locator('.ed-svg [data-k="service"][data-id^="towel:"]').first().getAttribute('data-id'); await a.drag(await a.at('service', tow), [0, 15]); await a.idle();
+    ok(Array.isArray((await a.project()).building.services.points[tow].at), 'the towel radiator has no place in the project');
+    await a.page.keyboard.press('Escape'); await a.idle(); await a.unfold('Energy'); await a.field('Cooker hood').selectOption('unit'); await a.idle();
+    equal((await a.project()).building.services.cooker, 'unit', 'the cooker hood'); equal(await a.page.locator('.ed-svg [data-k="service"][data-id^="cooker:"]').count(), 1, 'the hood in the plan');
+  }, { template: 'bungalow' }],
   ['a window selected in the plan: its name, both distances, only its fields', async (a) => {
     await a.pick('opening', 'w1');
     equal(await a.title(), 'Window, Office', 'name');
