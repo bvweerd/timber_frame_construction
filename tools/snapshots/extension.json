@@ -6,6 +6,7 @@
   "[info] strength.header: Header w1 (east, opening 1000 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 79 % (bending (medium); line load 0.06 kN/m ULS).",
   "[info] strength.header: Header w2 (west, opening 1000 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 79 % (bending (medium); line load 0.06 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 300 × 300 mm on EPS S100 all round, wall east 4.3 + 4.0 kN/m (G + Q), utilisation 87 %.",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] foundation.existing: Groundwork beside the existing building: dig no deeper than the underside of its foundation, and never along its whole length at once – in short sections, filled again before the next (practice). Its foundation, its drain and its own frost insulation are not known here: uncover them first and let the engineer decide. No excavation, drain or frost insulation is drawn on that side.",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 254 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
@@ -100,14 +101,16 @@
   "ladder_guard ×1",
   "hold_down ×8",
   "patio_door:1780x2080 ×1",
+  "unit_packer ×3",
   "window_house:980x1280 ×2",
-  "panel_nail ×976",
+  "panel_nail ×1047",
   "gypsum_screw ×843",
   "osb_nail ×399",
   "staple ×422",
   "wire_nail_75 ×950",
   "tile_screw ×150",
-  "sheet_screw ×25",
+  "sheet_screw ×50",
+  "trim_nail ×118",
   "roofing_nails ×2",
   "frame_screw ×27"
  ],
@@ -120,10 +123,10 @@
  "costs": {
   "timber": 8646,
   "fixings": 633,
-  "items": 16061,
+  "items": 16298,
   "units": 59934,
-  "materials": 56499,
-  "total": 141773
+  "materials": 62074,
+  "total": 147585
  },
  "weight": 5059,
  "geometry": {

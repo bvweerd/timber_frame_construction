@@ -11,6 +11,7 @@
   "[info] strength.header: Header w7 (west, opening 1600 mm): 2 × 45x120 C24 on 1 jack stud each side, utilisation 51 % (final deflection; line load 3.93 kN/m ULS).",
   "[info] strength.header: Header w8 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 26 % (final deflection; line load 3.92 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 500 × 300 mm on EPS S100 all round, wall south 8.0 + 8.8 kN/m (G + Q), utilisation 97 %.",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 294 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] roof.safety: Roof safety: a roof ladder of 6 m to the ridge. The eaves are 2.6 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
@@ -219,6 +220,7 @@
   "top_screw ×74",
   "hold_down ×18",
   "window_house:1180x1280 ×2",
+  "unit_packer ×14",
   "door_house:980x2080 ×1",
   "window_house:580x580 ×1",
   "window_house:980x1280 ×2",
@@ -226,11 +228,13 @@
   "window_house:1580x1080 ×1",
   "patio_door:2380x2080 ×1",
   "door_interior:980x2080 ×4",
-  "panel_nail ×4870",
+  "panel_nail ×5107",
   "gypsum_screw ×7170",
   "staple ×2431",
   "wire_nail_75 ×7363",
   "tile_screw ×567",
+  "sheet_screw ×99",
+  "trim_nail ×363",
   "roofing_nails ×7",
   "frame_screw ×118"
  ],
@@ -248,10 +252,10 @@
  "costs": {
   "timber": 44225,
   "fixings": 2975,
-  "items": 47703,
+  "items": 48655,
   "units": 200122,
-  "materials": 324735,
-  "total": 619760
+  "materials": 343622,
+  "total": 639599
  },
  "weight": 41636,
  "geometry": {

@@ -43,6 +43,7 @@
   "[info] strength.foundation: Slab: pad under purlin post A3 on wall j3 (from the upper storey) (beside opening d5, end side): 1000 × 1000 × 200 mm under the slab, 12.6 + 11.7 kN (G + Q), utilisation 80 %.",
   "[info] strength.foundation: Slab: pad under purlin post B3 on wall j3 (from the upper storey): 1000 × 1000 × 200 mm under the slab, 15.9 + 15.3 kN (G + Q), utilisation 94 %.",
   "[info] strength.foundation: Slab: pad under purlin post B2 on wall j1 (from the upper storey): 1000 × 1000 × 200 mm under the slab, 16.7 + 16.2 kN (G + Q), utilisation 98 %.",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stairs: Stair stringers (vangstycken): 2 × limträ 56 × 270 GL30c, 3530 mm horizontal at 36.2°, utilisation 32 % (final deflection).",
   "[info] strength.stairs: Stair treads (plansteg): limfog furu 40 × 280 (taken as C14), span 930 mm, 2 kN at midspan, utilisation 77 % (bending (medium)).",
@@ -435,6 +436,7 @@
   "top_screw ×104",
   "hold_down ×18",
   "window_house:1180x1280 ×1",
+  "unit_packer ×19",
   "door_house:980x2080 ×1",
   "window_house:580x580 ×1",
   "window_house:1580x1080 ×1",
@@ -445,13 +447,15 @@
   "door_interior:880x1980 ×2",
   "door_interior:780x1680 ×1",
   "window_house:880x1080 ×4",
-  "panel_nail ×6089",
+  "panel_nail ×6303",
   "gypsum_screw ×11173",
   "osb_nail ×2631",
   "staple ×2588",
   "floor_screw ×2169",
   "wire_nail_75 ×9683",
   "tile_screw ×523",
+  "sheet_screw ×85",
+  "trim_nail ×333",
   "roofing_nails ×6",
   "frame_screw ×153"
  ],
@@ -474,10 +478,10 @@
  "costs": {
   "timber": 154627,
   "fixings": 6283,
-  "items": 69298,
+  "items": 70403,
   "units": 152628,
-  "materials": 305118,
-  "total": 687954
+  "materials": 322009,
+  "total": 705950
  },
  "weight": 35237,
  "geometry": {

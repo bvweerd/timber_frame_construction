@@ -4,6 +4,7 @@
   "[info] strength.header: Header d1 (east, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 13 % (bending (medium); line load 2.52 kN/m ULS).",
   "[info] strength.header: Header w1 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 16 % (bending (medium); line load 2.52 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 200 × 300 mm on EPS S100 all round, wall south 1.9 + 4.6 kN/m (G + Q), utilisation 81 %.",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] foundation.frostCold: Frost: the rule for the frost insulation counts on at least 17 °C in the building; this one is not heated – on ground that heaves dig it out to 1.6 m and fill with crushed stone, or let the engineer design insulation under and around it.",
   "[info] strength.stud: Studs, wall south: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
@@ -99,13 +100,14 @@
   "hold_down ×10",
   "garage_door:2480x2080 ×1",
   "door_unheated:880x1980 ×1",
+  "unit_packer ×2",
   "window_unheated:980x580 ×1",
-  "panel_nail ×2006",
+  "panel_nail ×2074",
   "gypsum_screw ×812",
   "osb_nail ×919",
   "wire_nail_75 ×1064",
   "batten_screw ×493",
-  "sheet_screw ×29",
+  "sheet_screw ×51",
   "roofing_nails ×2",
   "frame_screw ×14"
  ],
@@ -117,10 +119,10 @@
  "costs": {
   "timber": 6546,
   "fixings": 1170,
-  "items": 15986,
+  "items": 16131,
   "units": 37346,
-  "materials": 80792,
-  "total": 141840
+  "materials": 82501,
+  "total": 143694
  },
  "weight": 8235,
  "geometry": {

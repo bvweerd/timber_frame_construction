@@ -27,6 +27,7 @@
   "[info] strength.foundation: Slab: pad under ridge post 2 on wall i1: 1200 × 1200 × 200 mm under the slab, 19.5 + 22.0 kN (G + Q), utilisation 86 %.",
   "[info] strength.foundation: Slab: pad under purlin post A2 on wall i1: 1200 × 1200 × 200 mm under the slab, 21.2 + 24.0 kN (G + Q), utilisation 92 %.",
   "[info] strength.foundation: Slab: pad under purlin post B2 on wall i1: 1200 × 1200 × 200 mm under the slab, 21.2 + 24.0 kN (G + Q), utilisation 92 %.",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stud: Posts under the ridge beam and purlins, roof strip 1: worst ridge post 2 on wall i1: limträ 90 × 180 GL30c, 2730 mm, N = 49.7 kN, kc 0.36, utilisation 54 % (post: buckling about its weak axis).",
   "[info] roof.safety: Roof safety: a roof ladder of 7.2 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
@@ -267,6 +268,7 @@
   "top_screw ×64",
   "hold_down ×18",
   "window_house:1180x1280 ×2",
+  "unit_packer ×14",
   "door_house:980x2080 ×1",
   "window_house:580x580 ×1",
   "window_house:980x1280 ×2",
@@ -274,11 +276,13 @@
   "window_house:1580x1080 ×1",
   "patio_door:2380x2080 ×1",
   "door_interior:980x2080 ×4",
-  "panel_nail ×5101",
+  "panel_nail ×5338",
   "gypsum_screw ×7667",
   "staple ×2291",
   "wire_nail_75 ×10865",
   "tile_screw ×530",
+  "sheet_screw ×99",
+  "trim_nail ×363",
   "roofing_nails ×7",
   "frame_screw ×118"
  ],
@@ -298,10 +302,10 @@
  "costs": {
   "timber": 104462,
   "fixings": 5550,
-  "items": 50366,
+  "items": 51318,
   "units": 156672,
-  "materials": 301542,
-  "total": 618592
+  "materials": 320429,
+  "total": 638431
  },
  "weight": 43967,
  "geometry": {
