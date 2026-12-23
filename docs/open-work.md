@@ -38,7 +38,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   existing building.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
-- A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
+- A beam in the intermediate floor longer than about 3.6 m or without a wall beside it (up to there: a wide passage in a load-bearing wall, docs/variants.md); sound insulation by calculation
   (R'w, L'n,w).
 - **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the 6 m rafters need the
   overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %
@@ -55,15 +55,13 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   and the attic counted in Atemp when it is heated. Windows in the gables are done; not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
-  OSB); a hold-down in the 100 mm slab under an inner wall needs
-  a short anchor or a thickening, which the app does not choose.
+  OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the prices and capacities of hold-downs and bearing plates, the core and head of the screws, the limits of
   the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Cladding**: a joint with a drip flashing where a wall is higher than a board is long (5.4 m); the level battens of gables, dormers and
-  the raised eaves are on the list, not drawn; the price of the cover battens is an estimate (`verify`).
+- **Cladding**: the prices of the cover battens and the drip flashing are estimates (`verify`).
 - **Paint**: the price of unprimed 22 × 120 is that of 22 × 145 (`verify`); the downpipes are not moved for the corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
@@ -87,7 +85,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop.
 - **Stairs**: straight, with a quarter landing or with winding treads, built on site (docs/variants.md, Stairs). Not yet: a half
-  landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
+  landing, a quarter landing with cut stringers, a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs; the side of its wall an interior door opens to is
   fixed (the drawn one), only the hinge side is a choice.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
@@ -99,6 +97,5 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 4. Electrical points
 
-- The ceiling battens are a quantity, not parts: no ceiling batten plan yet.
 - A sloping ceiling (rafters on a ridge beam, rafters on the floor) is not checked against its battens; a third
   floor of an electrical project is left out (two storeys are generated).

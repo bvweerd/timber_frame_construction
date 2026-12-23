@@ -42,12 +42,16 @@ export function facade(h, L) {
   for (const list of dirs.values()) {
     const [ox, oy] = list[0].outward, e = Math.abs(ox) > Math.abs(oy) ? [0, 1] : [1, 0], U = (p) => p[0] * e[0] + p[1] * e[1], N = (p) => p[0] * ox + p[1] * oy;
     const from = Math.min(...list.flatMap((d) => [...d.bottom, ...d.top].map(U)));     // one rhythm over the whole side, storeys and gables
+    const joints = kind === 'battens' ? boardJoints(b, F, list, U) : [];
     for (const d of list) {
       const V = [...d.bottom, ...d.top], face = Math.max(...V.map(N)), rows = [d.bottom, d.top].map((q) => ({ q, m: q.reduce((s, p) => s + N(p), 0) / q.length }));
       const poly = rows[0].m > rows[1].m ? rows[0].q : rows[1].q, uz = poly.map((p) => [U(p), p[2]]);
       const P = ([u, z]) => [e[0] * u + ox * face, e[1] * u + oy * face, z];
       const near = trims.filter((t) => Math.hypot(t.out[0] - ox, t.out[1] - oy) < 0.1 && Math.abs(N(t.p) - face) < 60).map((t) => { const x = [t.u0, t.u1].map((u) => U([t.p[0] + t.u[0] * u, t.p[1] + t.u[1] * u])); return { u0: Math.min(...x), u1: Math.max(...x), z0: t.z0, z1: t.z1 }; });
-      if (kind === 'battens') coverBattens(b, F, { uz, from, near, corners, P, n: [ox, oy, 0], falu });
+      const bottom = Math.min(...uz.map((p) => p[1])), joint = joints.find((z) => Math.abs(z - bottom) < 2);
+      if (joint != null) flashing(b, F, { uz, P, n: [ox, oy, 0], z: joint });
+      if (d.name !== 'Cladding') hiddenBattens(b, F, { uz, base: Math.min(...list.filter((x) => x.name !== 'Cladding').flatMap((x) => [...x.bottom, ...x.top]).filter((v) => Math.abs(N(v) - face) < 80).map((v) => v[2])), P: ([u, z], back) => { const p = P([u, z]); return [p[0] - ox * back, p[1] - oy * back, p[2]]; }, n: [ox, oy, 0], level: kind === 'battens' });
+      if (kind === 'battens') coverBattens(b, F, { uz, from, near, corners, P, n: [ox, oy, 0], falu, joints });
       else lyingJoints(b, F, { uz, near, P, n: [ox, oy, 0], falu });
     }
   }
@@ -55,7 +59,7 @@ export function facade(h, L) {
 }
 
 /** The battens over the joints between the bottom boards on one plate of the cladding, clear of casings and corner boards. */
-function coverBattens(b, F, { uz, from, near, corners, P, n, falu }) {
+function coverBattens(b, F, { uz, from, near, corners, P, n, falu, joints }) {
   const [t, w] = F.cover.split('x').map(Number), pitch = F.board_mm + F.gap_mm, us = uz.map((p) => p[0]), lo = Math.min(...us), hi = Math.max(...us);
   for (let k = Math.max(0, Math.floor((lo - from) / pitch) - 1); from + k * pitch < hi + w; k++) {
     const u = from + k * pitch + F.board_mm + F.gap_mm / 2;
@@ -63,6 +67,7 @@ function coverBattens(b, F, { uz, from, near, corners, P, n, falu }) {
     const hit = near.filter((x) => u + w / 2 > x.u0 && u - w / 2 < x.u1), z = uz.map((p) => p[1]);
     let spans = [[Math.min(...z), Math.max(...z)]];
     for (const x of hit) spans = spans.flatMap(([a, c]) => (a < x.z1 && c > x.z0 ? [[a, x.z0], [x.z1, c]] : [[a, c]]));
+    for (const j of joints) spans = spans.flatMap(([a, c]) => (a < j - 1 && c > j + F.joint.gap_mm ? [[a, j], [j + F.joint.gap_mm, c]] : [[a > j - 1 && a < j + F.joint.gap_mm ? j + F.joint.gap_mm : a, c]]));
     const mid = P([u, 0]);
     for (const [a, c] of spans) {
       if (c - a < 40 || corners.some((q) => mid[0] > q[0][0] - 24 && mid[0] < q[0][1] + 24 && mid[1] > q[1][0] - 24 && mid[1] < q[1][1] + 24 && a < q[2][1] && c > q[2][0])) continue;
@@ -70,6 +75,45 @@ function coverBattens(b, F, { uz, from, near, corners, P, n, falu }) {
       if (q.length < 3 || Math.max(...q.map((p) => p[1])) - Math.min(...q.map((p) => p[1])) < 40) continue;
       b.shape({ name: 'Cover batten (lockläkt)', role: ROLE.coverBatten, poly: q.map(P), n, axis: [0, 0, 1], t, colour: falu ? '#7c2d20' : '#bda77c', layer: 'cladding' });
     }
+  }
+}
+
+/**
+ * The heights of the level joints in the boards of one side: where it is higher than a board is long, at the foot of the
+ * storey or gable above, where the walls have a nailing batten under and over it. @param {any} b @param {any} F rules facade @param {any[]} list plates @param {(p: number[]) => number} U along the side
+ */
+function boardJoints(b, F, list, U) {
+  const zs = list.map((d) => { const z = [...d.bottom, ...d.top].map((v) => v[2]); return [Math.min(...z), Math.max(...z)]; }), top = Math.max(...zs.map((z) => z[1])), out = [];
+  // a foot over (nearly) the whole width there, not the piece over a gable window
+  const wide = (list2) => list2.reduce((a, d) => { const u = [...d.bottom, ...d.top].map(U); return a + Math.max(...u) - Math.min(...u); }, 0);
+  const feet = [...new Set(zs.map((z) => Math.round(z[0])))].sort((p, q) => p - q).filter((z) => wide(list.filter((_, i) => Math.abs(zs[i][0] - z) < 2)) > 0.8 * wide(list.filter((_, i) => zs[i][0] < z + 2 && zs[i][1] > z + 2)));
+  let from = feet[0];
+  while (top - from > F.joint.board_max_mm) {
+    const next = feet.filter((z) => z > from + 600 && z - from <= F.joint.board_max_mm).pop();
+    if (next == null) { b.message('info', `Cladding: a side of ${Math.round(top - from)} mm high needs a level joint in the boards (at most ${F.joint.board_max_mm} mm long), with a drip flashing; place it on site between two nailing battens.`, 'cladding.joint'); break; }
+    out.push(next); from = next;
+  }
+  return out;
+}
+
+/** The drip flashing (*droppbleck*) over the top of the lower boards along the foot of one plate. */
+function flashing(b, F, { uz, P, n, z }) {
+  const foot = uz.filter((p) => p[1] < z + 2).map((p) => p[0]), a = Math.min(...foot), c = Math.max(...foot);
+  if (c - a < 50) return;
+  b.shape({ name: 'Drip flashing in the cladding (droppbleck)', role: ROLE.facadeFlashing, poly: [[a, z], [c, z], [c, z + F.joint.gap_mm], [a, z + F.joint.gap_mm]].map(P), n, axis: P([1, 0]).map((v, i) => v - P([0, 0])[i]), t: F.joint.out_mm, colour: '#4a4f54', layer: 'cladding' });
+  b.quantity('facade_flashing', (c - a) / 1000, 'over the level joints in the cladding, up behind the boards above');
+}
+
+/** The battens behind the cladding of gables, raised eaves and dormers, as shapes: their amount is counted with that part. */
+function hiddenBattens(b, F, { uz, base, P, n, level }) {
+  const [t, w] = F.nailer.split('x').map(Number), board = 22, k = level ? 1 : 0, all = uz.map((p) => p[k]), lo = Math.min(...all), hi = Math.max(...all), start = level ? base + F.end_mm : lo + w / 2;
+  const rows = [];
+  for (let x = start; x < hi - 40; x += F.nailer_spacing_mm) if (x > lo + 30) rows.push(x);
+  if (level && hi - (rows.at(-1) ?? lo) > 2 * F.end_mm + w) rows.push(hi - F.end_mm);
+  for (const x of rows) {
+    const e = level ? [0, 1] : [1, 0], q = clip(clip(uz, e.map((v) => -v), -(x - w / 2)), e, x + w / 2);
+    if (q.length < 3 || Math.max(...q.map((p) => p[1 - k])) - Math.min(...q.map((p) => p[1 - k])) < 150) continue;
+    b.shape({ name: 'Cavity batten', role: ROLE.cavityBatten, poly: q.map((p) => P(p, board + t)), n, axis: level ? P([1, 0], 0).map((v, i) => v - P([0, 0], 0)[i]) : [0, 0, 1], t, colour: '#d9bd85', layer: 'framing' });
   }
 }
 

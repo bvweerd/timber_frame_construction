@@ -2,6 +2,8 @@
 // of its panel: a steel angle on the face of the stud that looks into the panel. Their places are in layout.holdDowns
 // (at: u along the wall per end) for the wall drawing, the construction details and the 3D view.
 
+import { ROLE } from '../../core/roles.js';
+
 const HEIGHT = 340, WIDTH = 60;
 
 /** The free face of the end stud(s) of a panel that ends at u: past the studs that stand against each other. */
@@ -26,4 +28,32 @@ export function placeHoldDowns(h, axesOf, members) {
       h.b.hardware({ id: 'hold_down', count: x.n, pos: A.p(f + dir, (l.p + l.q) / 2, 50 + HEIGHT / 2), n: A.d(dir, 0, 0), axis: [0, 0, 1], size: [HEIGHT, WIDTH, 3], label: 'hold-down', note: x.note });
     }
   }
+}
+
+/**
+ * The thickening of a slab of 100 mm under the anchor bolt of every hold-down in an interior wall that stands on no strip
+ * (rules slab.hold_down_pad_mm): the anchor of a hold-down does not fit in 100 mm. Added to the pads of the foundation plan,
+ * after placeHoldDowns. @param {any} h ground storey @param {Record<string, any>} axesOf per wall
+ */
+export function holdDownPads(h, axesOf) {
+  const { b } = h, F = h.foundation, S = h.rules.framing.house.slab, B = S.hold_down_pad_mm;
+  if (!F?.edge || !B) return;
+  const pads = [], near = (p, a, c) => { const u = [c[0] - a[0], c[1] - a[1]], l2 = u[0] ** 2 + u[1] ** 2 || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / l2)); return Math.hypot(p[0] - a[0] - t * u[0], p[1] - a[1] - t * u[1]); };
+  for (const x of h.holdDowns ?? []) {
+    if (h.walls.find((w) => w.id === x.wall)?.exterior) continue;             // on the thickened edge
+    (x.at ?? []).forEach((f, i) => {
+      const p = axesOf[x.wall].p(f + (i ? -42 : 42), 0, 0).slice(0, 2);      // the bolt, beside the stud
+      if ((F.strips ?? []).some((s) => near(p, s.a, s.b) < s.width / 2 - 100)) return;
+      if (h.walls.some((w) => w.exterior && near(p, w.a, w.b) < F.edge[0] - 100)) return;
+      if ([...(F.pads ?? []), ...pads].some((q) => Math.max(Math.abs(q.at[0] - p[0]), Math.abs(q.at[1] - p[1])) < q.size / 2 - 100)) return;
+      pads.push({ wall: x.wall, post: `hold-down of wall ${x.wall}`, at: p, size: B, holdDown: true, ok: true });
+    });
+  }
+  if (!pads.length) return;
+  const d = F.thickening ?? S.strip_depth_mm, k = B / 2, m3 = pads.length * (B / 1000) ** 2 * (d / 1000), colour = b.cat.material('concrete_c25').colour;
+  for (const { at: [x, y] } of pads) b.shape({ name: 'Thickening of the slab under a hold-down', role: ROLE.postPad, poly: [[x - k, y - k], [x + k, y - k], [x + k, y + k], [x - k, y + k]].map(([p, q]) => [p, q, -S.concrete_mm - d]), n: [0, 0, 1], axis: [1, 0, 0], t: d, colour, layer: 'floor', kg: 0 });
+  b.quantity('concrete_c25', m3, `${pads.length} thickenings ${B} × ${B} under the hold-downs of interior walls`);
+  b.quantity('eps_s100_100', -m3 / 0.1, 'cut out under them');
+  F.pads = [...(F.pads ?? []), ...pads];
+  b.message('info', `Slab: ${pads.length} × a thickening of ${B} × ${B} × ${d} mm under the hold-downs of the interior walls ${[...new Set(pads.map((p) => p.wall))].join(', ')}: the anchor of a hold-down does not fit in ${S.concrete_mm} mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.`, 'slab.holdDownPads');
 }

@@ -74,7 +74,7 @@ export function sizeFloor(h, hU) {
   const last = options.at(-1);
   if (!pick) {
     pick = { ...last, res: groups.map((g) => { const sup = g.sets.at(-1); return { sup, ...tryBand(g, sup, last) }; }) };
-    for (const [i, r] of pick.res.entries()) if (!r.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s} passes over ${Math.round(r.L)} mm${r.fits ? '' : ' (longer than a stock length)'} in band ${i + 1} – put a load-bearing wall under it or ask the engineer for a glulam beam.`, 'strength.floor');
+    for (const [i, r] of pick.res.entries()) if (!r.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s} passes over ${Math.round(r.L)} mm${r.fits ? '' : ' (longer than a stock length)'} in band ${i + 1} – put a load-bearing wall under it (a wide open passage in that wall makes its header the glulam beam, up to about 3.6 m) or ask the engineer for a longer beam.`, 'strength.floor');
   }
   const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits }));
   // the walls that carry the floor are load-bearing from now on (their headers and studs are checked with it)

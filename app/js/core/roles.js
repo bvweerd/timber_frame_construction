@@ -35,12 +35,12 @@ const DEF = {
   roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, soffit: L.cladding, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
   // cladding
-  claddingBoard: L.cladding, cornerBoard: L.cladding, cladding: L.cladding, coverBatten: L.cladding, casing: L.cladding,
+  claddingBoard: L.cladding, cornerBoard: L.cladding, cladding: L.cladding, coverBatten: L.cladding, casing: L.cladding, facadeFlashing: L.cladding,
   // storage loft
   loftJoist: L.framing, loftRiser: L.framing, hatchNoggin: L.framing, hatchTrimmer: L.framing, hatchWell: L.sheets,
   loftHatch: L.other, loftLadder: L.other, railing: L.other,
   // stairs
-  stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, landingRim: L.framing, landingJoist: L.framing,
+  stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, riserBoard: L.framing, landingRim: L.framing, landingJoist: L.framing,
   landingPost: L.framing, landingDeck: L.framing, stairWallStud: L.framing, stairWallTopPlate: L.framing,
   stairWallBottomPlate: L.framing,
   // shapes: foundations, layers, bought units
@@ -70,7 +70,7 @@ export const STUDS = new Set([ROLE.stud, ROLE.endStud, ROLE.kingStud, ROLE.jackS
 
 /** The outer skin: boards on the outside of the walls and on the roof (no cladding screws go into these). */
 export const SKIN = new Set([ROLE.roofBoarding, ROLE.bargeBoard, ROLE.bargeFiller, ROLE.claddingBoard, ROLE.cornerBoard,
-  ROLE.fascia, ROLE.cladding, ROLE.coverBatten, ROLE.casing]);
+  ROLE.fascia, ROLE.cladding, ROLE.coverBatten, ROLE.casing, ROLE.facadeFlashing]);
 
 /** Posts that stand under a beam or a truss heel: drawn as a legend, not numbered, on the roof framing plan. */
 export const POSTS = new Set([ROLE.postStud, ROLE.ridgePost, ROLE.purlinPost, ROLE.trussHeelPost, ROLE.landingPost,

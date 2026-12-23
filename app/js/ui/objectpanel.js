@@ -38,6 +38,8 @@ function gapFields(c, f) {
 
 const wallChoice = (f, list) => list.map((w) => [w.id, `${nameOf({ kind: 'wall', id: w.id, obj: w, view: f.view }, t)} · ${w.id}`]);
 
+const wallOf = (f, o) => f.view.walls.find((w) => w.id === o.wall);
+
 function openingFields(c, f) {
   const o = f.obj, done = Object.values(c.layout?.openings ?? {}).flat().find((x) => x.id === o.id), door = o.kind === 'door';
   const auto = (v) => (v == null ? t('auto') : `${t('auto')}: ${Math.round(v)}`);
@@ -48,6 +50,7 @@ function openingFields(c, f) {
     ${door ? '' : number(t(o.gable && attic ? 'Sill above the attic floor' : 'Sill above the floor'), o.sill, { min: 0, max: 2400, step: 50, 'data-f': 'sill', 'data-empty': true, placeholder: auto(o.gable ? (attic ? c.rules.framing.house_roof.gable_window.sill_mm : 0) : done?.z0) }, { help: t('Leave empty for the automatic value.') })}
     ${gapFields(c, f)}
     ${door ? select(t('Hinges'), [['left', 'left'], ['right', 'right']], o.hinge ?? 'left', { 'data-f': 'hinge' }, { help: t('The side the door hangs on, in the direction of the wall.') }) : ''}
+    ${door && wallOf(f, o)?.exterior === false ? check(t('Open passage, no door'), o.product === 'passage', { 'data-f': 'passage' }, { help: t('a beam instead of a wall: in a load-bearing wall the header over a wide passage is the glulam beam that carries the floor, sized by calculation up to about 3.6 m; its studs stand on their own pads') }) : ''}
     ${more('opening-more', `${select(t('Kind'), [['door', 'door'], ['window', 'window']], o.kind, { 'data-f': 'kind' })}
       ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
       ${select(t('Header'), c.headerChoices.map((k) => [k, header(k)]), o.header ?? 'auto', { 'data-f': 'header' }, { help: t('auto: the smallest section that passes the calculation, solid timber before glulam') })}
@@ -118,6 +121,7 @@ function stairsFields(c, f) {
   return `<div class="pair">${number(t('Size left – right'), st.x1 - st.x0, { min: 300, max: 8000, step: 10, 'data-f': 'sizeX' })}${number(t('Size front – back'), st.y1 - st.y0, { min: 300, max: 8000, step: 10, 'data-f': 'sizeY' })}</div>
     ${shape}${top}${turn}${railingFields(c)}
     ${select(t('Stairs'), [['site', 'built on site, housed treads (limträ)'], ['cut', 'built on site, cut stringers (konstruktionsvirke)'], ['bought', 'bought, ready to fit']], kind, { 'data-path': 'building.stairs' }, { cls: 'wide', help: t('built on site: two stringers with treads of limfog, rise and going from the storey height; limträ stringers with the treads housed in routed grooves, as a joiner does it, or cut stringers of konstruktionsvirke 45 × 220 on stud walls; bought: a ready-made stair as an item') })}
+    ${kind === 'bought' ? '' : select(t('Risers'), [['', 'open, with child-safety strips'], ['closed', 'closed: a riser (sättsteg) under every tread']], B.stairRisers ?? '', { 'data-path': 'building.stairRisers' }, { cls: 'wide', help: t('a closed stair keeps dust and dropped things out of the space under it, for instance over a cupboard; an open one lets light through') })}
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }
 
@@ -158,6 +162,7 @@ export function applyField(c, sel, key, value) {
   if (key === 'left' || key === 'right') { setGap(c.project, c.rules, f, key, value); return; }
   if (key === 'length') { setWallLength(f.view, o, value); return; }
   if (key.startsWith('clear-')) { setClearance(c.project, c.rules, f, key.slice(6), value); return; }
+  if (key === 'passage') { if (value) o.product = 'passage'; else delete o.product; o.pinned = true; return; }
   if (key === 'loadBearing') { if (value) o.loadBearing = value === 'yes'; else delete o.loadBearing; return; }
   if (key === 'sheathing') { if (value) o.sheathing = value; else delete o.sheathing; return; }
   if (key === 'sizeX' || key === 'sizeY') { const k = key === 'sizeX' ? 0 : 1, now = k ? o.y1 - o.y0 : o.x1 - o.x0; moveStairs(f.view, k ? [0, value - now] : [value - now, 0], 2); return; }

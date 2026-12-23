@@ -10,13 +10,13 @@ export const along = (c0, c1) => { const m = Math.max(2, Math.ceil((c1 - c0) / 3
 /**
  * @param {any} A axes of the flight
  * @param {{ T: any, n: number, rise: number, going: number, nos: number, W: number, ts: number, tt: number, gd: number,
- *   depth: number, inner: number, strip: number[], sh: number, k: number, vD: number, section: string, group: string,
+ *   depth: number, inner: number, strip: number[], sh: number, riser?: number | null, k: number, vD: number, section: string, group: string,
  *   note: string, z0?: number, zBot?: number, zTop: number, pre?: string }} o
  *   n: risers of the flight (n − 1 treads) · z0: the level it starts from · zBot/zTop: level cuts of the stringers
  * @returns {{ stringers: any[], poly: number[][], run: number }}
  */
 export function housedFlight(A, o) {
-  const { T, n, rise, going, nos, W, ts, tt, gd, depth, inner, strip, sh, k, vD, section, group, z0 = 0, zBot = 0, zTop, pre = 'stairs' } = o;
+  const { T, n, rise, going, nos, W, ts, tt, gd, depth, inner, strip, sh, k, vD, section, group, riser = null, z0 = 0, zBot = 0, zTop, pre = 'stairs' } = o;
   const run = (n - 1) * going;
   const top = (a) => z0 + rise + T.stringer_above_nosing_mm + (a + nos) * k;
   let poly = [[-nos - 2000, top(-nos - 2000)], [run + 2000, top(run + 2000)], [run + 2000, top(run + 2000) - vD], [-nos - 2000, top(-nos - 2000) - vD]];
@@ -28,6 +28,13 @@ export function housedFlight(A, o) {
     A.box('Stair tread (plansteg)', T.tread, [a0 - nos, ts, zt - tt], [i * going, W - ts, zt], { groups: ['panels'], role: ROLE.tread, rip: depth, length: inner + 2 * gd, origin: 'rule:storey.stairs', element: `${pre}/tread/${i}`, note: `limfog furu, ripped to ${Math.round(depth)}, nosing rounded, ${gd} mm into the housing at each end` });
     // glued in the housing, two screws through each stringer into the end of the tread (heads plugged)
     for (const [c, d] of [[0, 1], [W, -1]]) for (const a of [a0 + 40, i * going - 60]) scr([a, c, zt - tt / 2], [0, d, 0], { through: ts, receive: inner, penetration: 70, type: 'structural_screw_5', label: 'stair stringer – tread end, through the housing (+ glue), hole plugged' });
+    if (riser) {
+      // a riser behind the back edge of the tread below, up to the underside of this one: glued, two screws a side
+      const zr = i > 1 ? zt - rise - tt : z0, hr = zt - tt - zr;
+      A.box('Stair riser (sättsteg)', T.riser, [a0, ts, zr], [a0 + riser, W - ts, zt - tt], { groups: ['panels'], role: ROLE.riserBoard, rip: hr, origin: 'rule:storey.stairs', element: `${pre}/riser/${i}`, note: `limfog furu, ripped to ${Math.round(hr)}` });
+      if (i > 1) for (const c of along(ts, W - ts)) scr([a0 + riser, c, zt - rise - tt / 2], [-1, 0, 0], { through: riser, receive: depth, penetration: 40, type: 'structural_screw_5', label: 'stair riser – back edge of the tread below (+ glue)' });
+      for (const c of along(ts, W - ts)) scr([a0 + riser / 2, c, zt], [0, 0, -1], { through: tt, receive: hr, penetration: 30, type: 'structural_screw_5', label: 'stair tread – riser, from above, hole plugged (+ glue)' });
+    }
     if (sh > 0) {
       A.box('Stair child-safety strip', T.strip, [a0, ts, zt - tt - sh], [a0 + strip[0], W - ts, zt - tt], { groups: ['structural'], role: ROLE.childSafetyStrip, rip: sh, origin: 'rule:storey.stairs', element: `${pre}/strip/${i}`, note: `under the nosing: the open rise ${Math.round(rise - tt - sh)} mm (≤ 100)` });
       for (const c of along(ts, W - ts)) scr([a0 + strip[0] / 2, c, zt - tt - sh], [0, 0, 1], { through: sh, receive: tt, penetration: 30, type: 'structural_screw_5', label: 'stair strip – tread, from below (+ glue)' });

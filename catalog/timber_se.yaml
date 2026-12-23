@@ -157,4 +157,6 @@ groups:
     lengths: [3010]
     sections:
       - {size: 40x625, confidence: medium, class: C14, price_per_m: 829}
+      # risers of a closed stair (sättsteg)
+      - {size: 18x200, confidence: medium, class: C14, price_per_m: 89}
 

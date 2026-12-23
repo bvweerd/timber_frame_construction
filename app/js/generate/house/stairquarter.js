@@ -147,7 +147,7 @@ export function quarterStairs(h, fl, o) {
     lower: Lw ? { length: Math.round(Lw.stringers[0].length), n: n1 } : null,
     landing: { size: W, dF, zb, posts, joist: T.landing_joist, post: T.landing_post, poly: Q.land, strips: boards, stripWidth: wd, a0, a1, joistLength: Math.round(W - 2 * jt) },
     cut: { stringer: [T.stringer_above_nosing_mm + (o.depth / 2) * k - vD, T.stringer_above_nosing_mm + (o.depth / 2) * k], tread: [ts - gd, W - ts + gd] },
-    tread: { t: tt, depth: o.depth, length: o.inner + 2 * gd, board: T.tread }, housing: gd, strip: o.sh ? { section: T.strip, h: o.sh } : null,
+    tread: { t: tt, depth: o.depth, length: o.inner + 2 * gd, board: T.tread }, housing: gd, strip: o.sh ? { section: T.strip, h: o.sh } : null, riser: o.riser ? { t: o.riser, section: T.riser, h: rise, at: 0 } : null,
     treads: treads.map((x) => x.poly), treadZ: treads.map((x) => x.z), walk,
     footprint: [Q.up, Q.land, Q.low].filter(Boolean), strength: { stringer: str.result?.utilisation, tread: o.tr.utilisation, landing: joist.result?.utilisation },
   };

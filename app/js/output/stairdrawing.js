@@ -31,6 +31,7 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   for (let i = 1; i < nUp; i++) {
     const zt = z0f + i * S.rise, b0 = (i - 1) * S.going;
     out.push(`<rect x="${X(b0 - nos).toFixed(1)}" y="${Y(zt).toFixed(1)}" width="${(S.tread.depth * s).toFixed(1)}" height="${(ts * s).toFixed(1)}" fill="#e8c98e" stroke="#5b4a2e" stroke-width="0.6"/>`);
+    if (S.riser) { const z1 = zt - ts, h = S.riser.at || i > 1 ? S.riser.h : S.rise - ts; out.push(`<rect x="${X(b0 + S.riser.at).toFixed(1)}" y="${Y(z1).toFixed(1)}" width="${(S.riser.t * s).toFixed(1)}" height="${(h * s).toFixed(1)}" fill="#f0dcb4" stroke="#5b4a2e" stroke-width="0.5"/>`); }
     if (S.strip) out.push(`<rect x="${X(b0).toFixed(1)}" y="${Y(zt - ts).toFixed(1)}" width="${(45 * s).toFixed(1)}" height="${(S.strip.h * s).toFixed(1)}" fill="#e6c88f" stroke="#5b4a2e" stroke-width="0.5"/>`);
   }
   // goings along the top, rises on the right
@@ -77,6 +78,9 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
       ? tv('Treads {t} mm at {r} mm rise: nosing {n} mm, on the seats of the stringers; each stringer on a stud wall (trappvägg) {w} c/c 600 with a sloping top plate; child-safety strips under the nosings leave {g} mm open.', { t: ts, r: S.rise.toFixed(1), n: nos, w: sec(S.wallSection ?? '45x95'), g: S.strip ? f0(S.rise - ts - S.strip.h) : f0(S.rise - ts) })
       : tv('Treads {t} mm at {r} mm rise: nosing {n} mm; housed {h} mm into each stringer (routed with a template), glued; child-safety strips under the nosings leave {g} mm open.', { t: ts, r: S.rise.toFixed(1), n: nos, h: S.housing, g: S.strip ? f0(S.rise - ts - S.strip.h) : f0(S.rise - ts) }),
   ];
+  if (S.riser) notes[1] = solid
+    ? tv('Treads {t} mm at {r} mm rise: nosing {n} mm, on the seats of the stringers; each stringer on a stud wall (trappvägg) {w} c/c 600 with a sloping top plate; a riser (sättsteg) of {h} mm limfog in front of every tooth: a closed stair.', { t: ts, r: S.rise.toFixed(1), n: nos, w: sec(S.wallSection ?? '45x95'), h: S.riser.t })
+    : tv('Treads {t} mm at {r} mm rise: nosing {n} mm; housed {h} mm into each stringer (routed with a template), glued; a riser (sättsteg) of {g} mm limfog behind every tread: a closed stair.', { t: ts, r: S.rise.toFixed(1), n: nos, h: S.housing, g: S.riser.t });
   if (S.winders) notes.push(tv('{m} winding treads (vridna steg) in a square of {w} mm from {z} mm up, after {n} risers, turning {t}: the landing frame {j} and on it boxes one rise high, their risers on lines of {a}° through the inner corner; headroom {h} mm.', { m: S.winders.length, w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), a: f0(90 / S.winders.length), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   else if (Ld) notes.push(tv('Quarter landing (vilplan) {w} × {w} at {z} mm after {n} risers, turning {t}: rims and joist {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   notes.forEach((n, i) => out.push(`<text x="${pad}" y="${yN + i * 13}" font-size="9">${esc(n)}</text>`));
@@ -96,6 +100,7 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
     [2, t('Stair stringer (vangstycke)'), `${solid ? t('cut') : 'limträ'} ${sec(S.stringer.section)} ${S.stringer.cls ?? ''}`.trim(), S.stringer.length],
     ...(S.lower ? [[2, t('Stair stringer (vangstycke)'), `${t('lower flight')}, limträ ${sec(S.stringer.section)} ${S.stringer.cls ?? ''}`.trim(), S.lower.length]] : []),
     [S.treads.length, t('Stair tread (plansteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.tread.depth) }), Math.round(S.tread.length)],
+    ...(S.riser ? [[S.treads.length, t('Stair riser (sättsteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.riser.section), d: f0(S.riser.h) }), Math.round(solid ? S.width : S.inner)]] : []),
     ...(S.strip ? [[S.treads.length, t('Stair child-safety strip'), tv('{s} C14, ripped to {h}', { s: sec(S.strip.section), h: S.strip.h }), Math.round(solid ? S.inner - 2 * ts : S.inner)]] : []),
     ...(S.landing ? [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${S.landing.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(S.landing.dF) })}` : ''}`, `${f0(S.landing.size)} / ${S.landing.joistLength}`], [1, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
       ...(S.landing.posts ? [[4, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(S.zL - S.tread.t)]] : []), [S.landing.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.landing.stripWidth) }), f0(S.landing.size)]] : []),

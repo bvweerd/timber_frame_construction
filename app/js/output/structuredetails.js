@@ -101,14 +101,14 @@ function holdDownDetail(model, t) {
         marks: (g) => [
       ext ? rect(g, x - 430, -edge, x + 430, 0, '#c9c9c9') : '', pl(g, [[x - 430, 3], [x + 430, 3]], GREEN, 2.5),
       // the angle on the side of the stud, its anchor into the concrete beside it
-      rect(g, face, 48, face + dir * 4, 390, '#444'), rect(g, face, 45, face + dir * 75, 50, '#444'), pl(g, [[face + dir * 42, 75], [face + dir * 42, ext ? -110 : -75]], '#222', 3),
+      rect(g, face, 48, face + dir * 4, 390, '#444'), rect(g, face, 45, face + dir * 75, 50, '#444'), pl(g, [[face + dir * 42, 75], [face + dir * 42, -110]], '#222', 3),
       ...[110, 160, 210, 260, 310, 360].map((z) => pl(g, [[face + dir * 6, z], [face - dir * 40, z]], RED, 1.2)),
       `<path d="M ${g.P([x, 415])} L ${g.P([x, 455])}" stroke="${RED}" stroke-width="2"/><path d="M ${g.P([x, 468])} l -4.5 9 l 9 0 z" fill="${RED}"/>`,
     ].join(''),
     notes: [
       { at: [x, 440], to: [x - dir * 220, 430], text: tv('the wind pulls the end of the panel up: {T} kN here (design, EN 1995-1-1 9.2.4.2), the storey above counted', { T: ground.T.toFixed(1) }) },
       { at: [face + dir * 2, 330], to: [face + dir * 230, 380], text: tv('hold-down (förankringsbeslag) on the side of the end stud, {n} at each end of this panel, all nail holes filled – type and capacity by the maker', { n: ground.n }) },
-      { at: [face + dir * 42, -60], to: [face + dir * 230, -170], text: ext ? t('its own anchor bolt into the thickened edge, beside the bolts of the bottom plate; depth and distance to the edge by the maker') : t('its own anchor bolt into the slab (100 mm: a short anchor or a thickening; the engineer decides), beside the bolts of the bottom plate') },
+      { at: [face + dir * 42, -60], to: [face + dir * 230, -170], text: ext ? t('its own anchor bolt into the thickened edge, beside the bolts of the bottom plate; depth and distance to the edge by the maker') : t('its own anchor bolt into a thickening of the slab (foundation plan), beside the bolts of the bottom plate; depth by the maker of the anchor') },
       { at: [x + dir * 330, 22], to: [x - dir * 250, 160], text: t('bottom plate on the sill seal; the sheet is fixed to the end stud and the plate along its whole edge') },
       { at: [face + dir * 2, 130], to: [face + dir * 270, 130], text: `${t('where')}: ${[...by].map(([w, hs]) => `${tv('wall {w}', { w })} ${hs.map((h) => `${Math.max(0, Math.round(h.u0))}–${Math.round(h.u1)}${h.n > 1 ? ` (${h.n}×)` : ''}`).join(', ')}`).join('; ')} ${t('(mm from the start of the wall, both ends of each panel)')}` },
     ] };

@@ -126,6 +126,16 @@ export function thickenings(h) {
     out.volume += (w.len / 1000) * (r.B / 1000) * (depth / 1000);
     out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok });
     b.strengthResult('foundation', `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`, FOOTING);
+    // beside a wide opening the header brings half of its load down on one spot: a pad under the studs there, the opening's own
+    // stretch of the strip counted as nothing (rules slab.opening_pad_from_mm)
+    for (const o of (h.openings?.get(w.id) ?? []).filter((x) => x.width >= S.opening_pad_from_mm && x.header?.sums)) for (const [side, u] of [['left', o.u0 - o.k / 2], ['right', o.u1 + o.k / 2]]) {
+      const pad = pick(S.pad_sizes_mm, (B) => { const m = B / 2000, Gp = o.header.sums.G / 2 + G * m, Qp = o.header.sums.Q / 2 + Q * m, A = (B / 1000) ** 2; return reinforced({ B, G: Gp, Q: Qp, checks: checks(Gp, Qp, A, (B - t) / 2, 'S100', B, true) }, (B - t) / 2, A); });
+      const c = [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u], k = pad.B / 2;
+      box(['Pad beside a wide opening', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
+      out.volume += (pad.B / 1000) * (Math.max(0, pad.B - r.B) / 1000) * (depth / 1000);
+      out.pads.push({ wall: w.id, post: `opening ${o.id}, ${side} side`, at: c, size: pad.B, G: pad.G, Q: pad.Q, ok: pad.ok });
+      b.strengthResult('foundation', `Slab: pad under the studs beside opening ${o.id}, ${side}`, pad, `${pad.B} × ${pad.B} × ${depth} mm under the slab${pad.bars ? ' with its bars' : ''}, ${pad.G.toFixed(1)} + ${pad.Q.toFixed(1)} kN (G + Q)`, FOOTING);
+    }
   }
   // a post on a header carries down beside the opening (its jack entries): no pad under the post itself
   for (const w of h.walls) for (const p of (w.posts ?? []).filter((x) => !x.header)) {

@@ -289,6 +289,15 @@ materials:
     waste: 0.1
     price_each: 209
     source: "beijerbygg.se, överbleck vit 60/2000 GCR, 209 kr, search result, 2026-12-23"
+  facade_flashing:
+    name: "Drip flashing for a level joint in the cladding, painted steel, 100 mm, 2 m"
+    name_sv: "Droppbleck för panelskarv 100 mm, 2 m"
+    unit: m
+    pack: 2
+    waste: 0.1
+    price_each: 249
+    source: "indicative: between head_flashing 60 mm and a bent flashing to measure (2026)"
+    verify: true
   sill_flashing:
     name: "Sill flashing (fönsterbleck) painted steel, 2 m"
     name_sv: "Fönsterbleck vitt 100 mm, 2 m"

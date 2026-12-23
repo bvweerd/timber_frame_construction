@@ -18,6 +18,8 @@ house:
     # square pad: the concrete runs this much deeper into the EPS, as wide as the checks of the EPS and the concrete
     # ask (the first that passes; rules/structure.yaml foundation). Practice (Sundolitt/Jackon slab guides).
     strip_depth_mm: 200
+    hold_down_pad_mm: 500           # square under the anchor of a hold-down in an interior wall without a strip (practice, verify; the engineer decides)
+    opening_pad_from_mm: 2000       # from this width an opening in a load-bearing interior wall gets a pad under the studs of its header (practice)
     strip_widths_mm: [300, 400, 500, 600, 800, 1000, 1200]
     pad_sizes_mm: [600, 800, 1000, 1200, 1500, 1800]
   # a thicker slab insulation or ceiling chosen in the project (building.foundation.eps, building.roof.insulation):
@@ -112,6 +114,7 @@ house:
       landing_joist: 45x220         # C24 rims and joist (ripped when the landing is low), checked by calculation
       landing_post: 45x145          # C24 post beside the rim at each corner, on the floor with an angle bracket
       strip: 45x70                  # child-safety strip (barnsäkerhetslist) under the nosing, ripped to the height needed
+      riser: 18x200                 # closed stair (building.stairRisers): limfog behind the nosing, ripped to the rise
       open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (BFS 2024:9 2 kap. 6 §: child safety)
       dead_load_kn_m2: 0.5          # treads, cleats and strips per m² of the stair plan (40 mm pine ≈ 0.2 + cleats; on the safe side)
     source: "Svenskt Trä Träguiden (bjälklag, trapphål – växlar), BFS 2024:9 2 kap. 5–13 §§ (trappor), practice; verify per project"
@@ -424,10 +427,14 @@ facade:
   gap_mm: 5
   overlap_mm: 20
   cover: 22x45
+  nailer: 28x70
   nailer_spacing_mm: 600
   end_mm: 110
   lying_cover_mm: 105
   casing_t_mm: 22
+  # a side higher than a board is long: a level joint over a drip flashing falling at least 14° outwards, the boards above it
+  # at least 25 mm clear of the flashing (same source); 5400 mm is the longest board of the building trade
+  joint: {board_max_mm: 5400, gap_mm: 25, out_mm: 35}
   paint_factor: 1.35            # the two sides of a batten 22 per 125 mm of wall
   source: "Svenskt Trä, Lockläkt – monteringsanvisning och slutbehandling (2018, after AMA Hus 18 HSD.16; media.hornbach.se), read 2026-12-23; gap and overlap: practice"
   verify: true
@@ -453,6 +460,7 @@ fixings:
     cover_batten_22x45:         {item: panel_nail_70, per: 4.4}     # 35 per m² of wall, a batten every 125 mm
     cover_batten_sawn_22x45:    {item: panel_nail_70, per: 4.4}
     wind_barrier_foil:     {item: staple, per: 10}
+    facade_flashing:       {item: sheet_screw, per: 4}
     batten_28x70:          {item: wire_nail_75, per: 3.4}     # 2 at every support c/c 600
     roof_boarding_23:      {item: wire_nail_75, per_support: 2, cover_mm: 87}   # råspont 95: two in every crossing
     counter_batten_25:     {item: wire_nail_75, per: 4}       # c/c 250; 75 long (the table has 40) to reach the rafter

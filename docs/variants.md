@@ -95,6 +95,8 @@ be rafters on a ridge beam or with the floor as tie.
 - **Stringers** as inclined beams (qk 2.0 kN/m²): `site` (default), limträ with treads housed 12 mm deep, 56 × 270
   because a 45 × 220 leaves too little wood round the housing; `cut`, 45 × 220 with a throat of ± 72 mm, so each stands
   on a stud wall (AWC DCA 6: free-spanning needs 127 mm); or `bought`.
+- **Closed stair** (`building.stairRisers: closed`): a riser (*sättsteg*) of 18 mm limfog behind every tread between housed stringers, or in front of
+  every tooth of cut stringers, glued and screwed; no child-safety strips then.
 - **Treads** 40 mm from limfog boards, checked for qk and a point load of 2.0 kN; a child-safety strip keeps the open
   rise under 100 mm.
 - **Quarter landing** (*kvartsvilplan*, `stairs.shape: 'quarter'`, with `site`; `stairquarter.js`): a landing as wide
@@ -451,7 +453,9 @@ door; upright battens on the studs give a standing board nothing to nail to. `ly
 battens. The model shows the cover battens (one rhythm over a whole side, storeys and gable alike) and the casings round windows
 and doors; the list has the boards by what they cover (125 mm), the cover battens per metre, nails 2.8 × 48 and 2.8 × 70
 (short enough to stay out of the wind barrier) and paint for the sides of the battens. Source: Svenskt Trä, *Lockläkt –
-monteringsanvisning* (after AMA Hus 18 HSD.16). Not done: a joint with a drip flashing where a wall is higher than a board is long.
+monteringsanvisning* (after AMA Hus 18 HSD.16). Where a side is higher than a
+board is long (5.4 m), the boards get a level joint at the foot of the storey or gable above, with a drip flashing (*droppbleck*): the ends sawn
+slanting, 25 mm between the flashing and the upper boards. The battens behind gables, raised eaves and dormers are drawn too.
 
 **OSB on interior walls** (`wall.sheathing: osb` on an interior wall): OSB 12 on one side of the studs, under the
 plasterboard, which keeps the studs on the line of the wall. It braces along that wall (the board on the studs counts, the plasterboard over it
@@ -466,3 +470,15 @@ only OSB on the studs (`building.sheathing`), and the fire separation (EI 30) as
 
 Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.eaves`, `roof.ladder`, `roof.snowGuard`. A gutter that is too small
 is kept, with a warning. A dormer or window that leaves no free wall for a downpipe gives a warning too.
+
+## Beam instead of a wall, hold-downs in the slab, ceiling battens (2026-12-23)
+
+- **A beam in the intermediate floor instead of a wall**: keep the wall line and make a wide *open passage* in it (panel of a door:
+  "Open passage, no door"). The header in the wall is then the glulam beam that carries the joists, sized with the joists as point loads: about
+  3.6 m with 90 × 315 under a normal floor. From 2.0 m (`slab.opening_pad_from_mm`) the studs on each side stand on a pad of their own under
+  the slab, sized as under a post, because the strip under the opening is unloaded there. Not covered: a beam from outer wall to outer wall
+  without any wall beside it, a beam hidden in the floor, and a beam longer than the catalogue sections in a 95 mm wall allow.
+- **Hold-downs of interior walls** (`holddowns.js holdDownPads`): the anchor does not fit in a slab of 100 mm, so the concrete is 200 mm deeper
+  over 500 × 500 under each one that stands on no strip, edge or pad; on the foundation plan and in the concrete. Practice, `verify`.
+- **Ceiling batten plan** (`ceilingbattens.js`, `output/ceilingplan.js`): a sheet per flat ceiling with every batten (*glespanel*), the extra
+  ones beside walls and openings, the stairs opening or loft hatch, and the ceiling boxes with their place. Not for sloping ceilings.

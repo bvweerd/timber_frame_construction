@@ -8,6 +8,7 @@ import { roofFramingPlan } from './framingplan.js';
 import { slabPlan } from './slabplan.js';
 import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
+import { ceilingPlan } from './ceilingplan.js';
 import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
@@ -144,6 +145,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     add(nextK(), 'Reinforcement of the foundation', [[reinforcementPlan(M, t), [50, 100, 200], full[0]]]);
     if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     for (const H of M.layout?.heating ?? []) add(nextK(), 'Floor heating plan', [[heatingPlan(M, H, t), [50, 100, 200], full[0]]]);
+    for (const C of M.layout?.ceilings ?? []) add(nextK(), 'Ceiling batten plan', [[ceilingPlan(M, C, t), [50, 100, 200], full[0]]]);
     // OSB on some of the exterior walls only: each of the two build-ups with its walls
     const own = M.layout?.sheathed ?? [], mixed = own.length ? ['none', 'osb'].map((k) => wallBuildUp(P.building, projectRules(P, rules).buildUps, { exterior: true, sheathing: k }).bu) : null;
     add('D-01', 'Build-ups', [
@@ -164,7 +166,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     const k = String(k0 + 1 + i / 2).padStart(2, '0');
     add(`K-${k}`, `Wall drawings ${walls.slice(i, i + 2).join(', ')}`, walls.slice(i, i + 2).map((w, j) => [wallDrawing(w, M, t), [50, 100], two[j]]));
   }
-  if (M.steps?.length) add('G-01', 'Build sequence', [[stepsText(M.steps, o.tm ?? t), null, full[0]]]);
+  stepsText(M.steps ?? [], o.tm ?? t).forEach((svg, i) => add(`G-${String(i + 1).padStart(2, '0')}`, 'Build sequence', [[svg, null, full[0]]]));
   const kept = list.filter(([, , views]) => views.length);      // a roof the generator rejected has no framing plan
   list.length = 0; list.push(...kept);
   const missing = house ? permitMissing(P, t) : [];
@@ -201,15 +203,20 @@ function vaulted(M, P, t, cell) {
 
 /** The build sequence as a text block in paper mm, wrapped to the width of the drawing area. */
 function stepsText(steps, t) {
-  const W = AREA.w, size = 3.2, per = Math.floor(W / (size * 0.5)), lines = [];
+  const W = AREA.w, size = 3.2, per = Math.floor(W / (size * 0.5)), rows = Math.floor((AREA.h - 14) / (size * 1.45)), pages = [[]];
   steps.forEach((s, i) => {
-    const words = `${i + 1}. ${t(s)}`.split(' ');
+    const lines = [], words = `${i + 1}. ${t(s)}`.split(' ');
     let line = '';
     for (const w of words) { if ((line + ' ' + w).length > per) { lines.push(line); line = '    ' + w; } else line = line ? `${line} ${w}` : w; }
     lines.push(line, '');
+    // a step that does not fit starts the next sheet
+    if (pages.at(-1).length + lines.length > rows && pages.at(-1).length) pages.push([]);
+    pages.at(-1).push(...lines);
   });
-  const H = Math.min(AREA.h, 12 + lines.length * size * 1.45);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(1)}" data-s="1" font-family="sans-serif"><text x="0" y="6" font-size="5" font-weight="bold">${esc(t('Build sequence'))}</text>${lines.map((l, i) => `<text x="0" y="${(14 + i * size * 1.45).toFixed(1)}" font-size="${size}" xml:space="preserve">${esc(l)}</text>`).join('')}</svg>`;
+  return !steps.length ? [] : pages.map((lines) => {
+    const H = Math.min(AREA.h, 12 + lines.length * size * 1.45);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(1)}" data-s="1" font-family="sans-serif"><text x="0" y="6" font-size="5" font-weight="bold">${esc(t('Build sequence'))}</text>${lines.map((l, i) => `<text x="0" y="${(14 + i * size * 1.45).toFixed(1)}" font-size="${size}" xml:space="preserve">${esc(l)}</text>`).join('')}</svg>`;
+  });
 }
 
 /** All sheets as one HTML document that prints as A3 landscape pages (the browser's print to PDF). */
