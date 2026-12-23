@@ -23,7 +23,7 @@ import { drawingSet, printableSet } from '../output/sheets.js';
 import { permitDocument } from '../output/permitdoc.js';
 import { permitMissing } from '../output/permitset.js';
 import { planDxf } from '../output/dxf.js';
-import { t, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
+import { t, tm, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
@@ -222,9 +222,9 @@ function present() {
 // ---------- tabs: drawn when open ----------
 /** @type {Record<string, () => void>} */
 const TABS = {
-  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t); linkMessages(); },
+  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t, tm); linkMessages(); },
   plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
-  structure: () => { $('#tab-structure').innerHTML = structureTable(res, t); },
+  structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm); },
   energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
   walls: () => {
     $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
@@ -299,9 +299,9 @@ $('#open').addEventListener('change', async (e) => {
       // a home_electrical_plans project: its floors become the storeys of a house (ground floor and the one above)
       const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
       const r = fromProject(doc, { buildUps: rules.buildUps, sheathing: project.building.sheathing || undefined, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
-      if (!r.project) throw new Error(r.messages.join(' '));
+      if (!r.project) throw new Error(r.messages.map(tm).join(' '));
       openProject(normalise(r.project));
-      if (r.messages.length) alert(r.messages.join('\n'));
+      if (r.messages.length) alert(r.messages.map(tm).join('\n'));
     } else openProject(normalise(doc));
   } catch (err) { undo.pop(); alert(`${t('Could not open the project')}: ${err.message}`); }
 });
@@ -313,10 +313,10 @@ $('#import').addEventListener('change', async (e) => {
     const bu = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
     const ocr = confirm(t('Read the room names in the image (OCR)? The first time this downloads about 20 MB.'));
     const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
-    if (!r.project) throw new Error(r.messages.join(' '));
+    if (!r.project) throw new Error(r.messages.map(tm).join(' '));
     change(); editor.background = /** @type {any} */ (r).background; openProject(r.project);
     if ($('.stage').dataset.show === '3d') showView('plan');
-    if (r.messages.length) alert(r.messages.join('\n'));
+    if (r.messages.length) alert(r.messages.map(tm).join('\n'));
   } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
   input.value = '';
 });
@@ -330,7 +330,7 @@ $('#export-calc').addEventListener('click', async () => {
   await ready();
   if (!res) return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([calcReport(res, t)], { type: 'text/html' }));
+  a.href = URL.createObjectURL(new Blob([calcReport(res, t, { tm })], { type: 'text/html' }));
   a.download = `${project.name.replace(/[^\w-]+/g, '_')}-calculations.html`; a.click();
 });
 $('#tab-drawings').addEventListener('click', async (e) => {

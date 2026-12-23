@@ -154,9 +154,12 @@ ceiling battens of its storey (`ceilingBoxes`). Result `model.electrical` (`boxe
 `ui/i18n.js` (from home_electrical_plans): the English text is the key, `t(text, vars)` looks it up in
 `app/i18n/<lang>.json`, `translateDom` fills the elements marked `data-t`. The language comes from `?lang=`, the
 saved choice or the browser; the select in the header saves it and reloads. Pass a literal to `t()` (not
-`t(a ? 'x' : 'y')`), so `npm run i18n` finds it. What stays English for now: the messages of the checks (they carry
-their numbers and rule references), the catalogue names (the shopping list has a Swedish name column) and the
-drawings.
+`t(a ? 'x' : 'y')`), so `npm run i18n` finds it. The messages, the summary and
+the strength checks are made by the engine with their numbers in them: `tm(text)` finds the pattern a text was made from
+(`{0} mm …`, the numbers in order) and translates what stands on its places the same way. `tools/messagekeys.mjs` reads
+those patterns from the source, so `npm run i18n` fails when a new message has no translation, and it runs the templates
+through `tm()` to find parts that stayed English. What stays English for now: the building steps, the catalogue names
+(the shopping list has a Swedish name column) and part of the texts in the drawings.
 
 ## Drawings (phase 8)
 

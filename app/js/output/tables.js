@@ -4,12 +4,15 @@ import { esc } from './svgkit.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
 
-/** @param {any} res result of run() @param {(s: string) => string} t */
-export function messagesTable(res, t) {
+/**
+ * @param {any} res result of run() @param {(s: string) => string} t
+ * @param {(s: string) => string} [tm] translates a text made with its numbers in it (ui/i18n.js)
+ */
+export function messagesTable(res, t, tm = (s) => s) {
   const order = { error: 0, warning: 1, info: 2 };
   const ms = [...res.model.messages].sort((a, b) => order[a.type] - order[b.type]);
-  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}"><b>${esc(t(m.type))}</b> ${esc(m.text)}</li>`).join('')}</ul>`
-    + `<dl class="info">${res.model.info.map((i) => `<dt>${esc(t(i.label))}</dt><dd>${esc(i.value)}</dd>`).join('')}<dt>${esc(t('Weight'))}</dt><dd>${Math.round(res.weight).toLocaleString('sv-SE')} kg</dd></dl>`;
+  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}"><b>${esc(t(m.type))}</b> ${esc(tm(m.text))}</li>`).join('')}</ul>`
+    + `<dl class="info">${res.model.info.map((i) => `<dt>${esc(tm(i.label))}</dt><dd>${esc(tm(i.value))}</dd>`).join('')}<dt>${esc(t('Weight'))}</dt><dd>${Math.round(res.weight).toLocaleString('sv-SE')} kg</dd></dl>`;
 }
 
 /** @param {any} res @param {(s: string) => string} t */
@@ -39,7 +42,7 @@ export function shoppingTable(res, t) {
  * The structural calculations: the loads, then per member the chosen section and every check (value, limit,
  * utilisation, clause of the standard). @param {any} res @param {(s: string) => string} t
  */
-export function structureTable(res, t) {
+export function structureTable(res, t, tm = (s) => s) {
   const L = res.model.loads, f = (x, d = 2) => (x == null ? '' : Number(x).toFixed(d));
   const head = L ? `<dl class="info">
     <dt>${t('Snow load on the ground')} s<sub>k</sub></dt><dd>${f(L.sk, 1)} kN/m²</dd>
@@ -50,10 +53,10 @@ export function structureTable(res, t) {
     <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
     <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
   const title = (s) => (s.kind === 'beam'
-    ? `${esc(s.member)}: ${esc(s.section)} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %`
-    : `${esc(s.member)}: ${esc(s.section)} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
+    ? `${esc(tm(s.member))}: ${esc(tm(s.section))} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %`
+    : `${esc(tm(s.member))}: ${esc(tm(s.section))} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
   const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>
-    <table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(t(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`);
+    <table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`);
   return head + members.join('') + `<p class="small">${t('Loads per BFS 2024:6 with SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }
 

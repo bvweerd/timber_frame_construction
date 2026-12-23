@@ -11,15 +11,21 @@ export const LANGUAGES = { en: 'English', sv: 'Svenska', nl: 'Nederlands' };
 let lang = 'en';
 let book = {};
 const absent = new Set();
+/** @type {{ re: RegExp, to: string, sentence: boolean, named: boolean, order: number[] }[] | null} the texts with numbers in them ({0}, {1} …), made at the first message */
+let patterns = null;
 
 export function setLanguage(code, dict = {}) {
   lang = code in LANGUAGES ? code : 'en';
   book = {};
   for (const [k, v] of Object.entries(dict)) if (!k.startsWith('//') && typeof v === 'string' && v) book[k] = v;
   absent.clear();
+  patterns = null; unknown.clear();
 }
 export const language = () => lang;
 export const missing = () => [...absent];
+/** Parts of messages without a translation as a whole (tools/i18n.mjs). */
+const unknown = new Set();
+export const unknownParts = () => [...unknown];
 
 /** Pick a language: ?lang=, then the saved choice, then the browser, else English. */
 export function chooseLanguage(asked, saved, browser = []) {
@@ -39,6 +45,78 @@ export function t(text, vars) {
   }
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
   return s;
+}
+
+/** The keys with {0}, {1} … as patterns, the one with the most fixed text first. */
+function compile() {
+  const fixed = (k) => k.replace(/\{\d+\}/g, '').length;
+  return Object.keys(book).filter((k) => /\{\d+\}/.test(k)).sort((a, b) => fixed(b) - fixed(a)).map((k) => ({
+    re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&').replace(/\\\{\d+\\\}/g, '([^]*?)')}$`),
+    to: book[k], sentence: k.endsWith('.'), named: k.startsWith('{0}: '), order: [...k.matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1])),
+  }));
+}
+
+/** Split at a separator that is not inside brackets. @param {string} s @param {string} sep */
+function split(s, sep) {
+  const out = []; let from = 0, depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (depth <= 0 && s.startsWith(sep, i)) { out.push(s.slice(from, i)); from = i + sep.length; i = from - 1; continue; }
+    if (s[i] === '(') depth++; else if (s[i] === ')') depth--;
+  }
+  return [...out, s.slice(from)];
+}
+
+const balanced = (s) => { let d = 0; for (const c of s) { if (c === '(') d++; else if (c === ')' && --d < 0) return false; } return d === 0; };
+/** Where the bracket opens that closes at the end of the text, or -1. @param {string} s */
+function bracket(s) {
+  if (!s.endsWith(')')) return -1;
+  for (let i = s.length - 1, d = 0; i >= 0; i--) { if (s[i] === ')') d++; else if (s[i] === '(' && --d === 0) return i; }
+  return -1;
+}
+
+/** The text made from the pattern it fits, or null. @param {string} s @returns {string | null} */
+function fromPattern(s) {
+  patterns ??= compile();
+  const fill = (p, m) => { const v = Object.fromEntries(p.order.map((n, i) => [n, tm(m[i + 1])])); return p.to.replace(/\{(\d+)\}/g, (x, n) => v[n] ?? x); };
+  const known = (x) => book[x] != null || (patterns ?? []).some((p) => !p.named && p.re.test(x));
+  // a sentence: first the sentences, then the parts that could swallow one
+  const order = s.endsWith('.') ? [...patterns.filter((p) => p.sentence), ...patterns.filter((p) => !p.sentence)] : patterns;
+  for (const p of order) {
+    const m = s.match(p.re);
+    if (!m || m.slice(1).some((x) => !balanced(x))) continue;
+    // "{0}: {1} …" where the name has a colon of its own: the longest name that is known
+    if (p.named) for (let i = s.lastIndexOf(': '); i > m[1].length; i = s.lastIndexOf(': ', i - 1)) {
+      const rest = known(s.slice(0, i)) ? `x${s.slice(i)}`.match(p.re) : null;
+      if (rest) { rest[1] = s.slice(0, i); return fill(p, rest); }
+    }
+    return fill(p, m);
+  }
+  return null;
+}
+
+/**
+ * Translate a text the engine made with its numbers and names in it (a message, a check, a member): the whole text,
+ * else the pattern it was made from, and then what stands on the places of the pattern; else a list part by part.
+ * What is not known stays English.
+ * @param {string} text @returns {string}
+ */
+export function tm(text) {
+  if (lang !== 'en' && text === 's') return '';   // the English plural: joint{0}
+  if (lang === 'en' || text == null || !/\p{L}{2}/u.test(text)) return text ?? '';
+  const [, before, s, after] = /** @type {RegExpMatchArray} */ (String(text).match(/^(\s*)([^]*?)(\s*)$/));
+  if (book[s]) return before + book[s] + after;
+  const made = fromPattern(s);
+  if (made != null) return before + made + after;
+  const n = s.match(/^(.*?\p{L})( \d+| [a-z]+\d+)$/u);   // a name with its number: Bedroom 2, wall i3
+  if (n && book[n[1]]) return before + book[n[1]] + n[2] + after;
+  unknown.add(s);
+  for (const sep of [': ', '; ', ', ', ' + ', ' and ']) {
+    const parts = split(s, sep);
+    if (parts.length > 1) return before + parts.map(tm).join(sep === ' and ' ? ` ${book.and ?? 'and'} ` : sep) + after;
+  }
+  const b = bracket(s);
+  if (b > 0 || (b === 0 && s.length > 2)) return `${before}${tm(s.slice(0, b))}${book[s.slice(b)] ?? `(${tm(s.slice(b + 1, -1))})`}${after}`;
+  return text;
 }
 
 /** Translate the static HTML: elements with data-t (text), data-t-title, data-t-placeholder. */

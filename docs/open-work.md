@@ -97,5 +97,5 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 
 ## 5. Translations
 
-- The messages of the checks, the catalogue names and the drawings are English in every language
+- The building steps, the catalogue names and part of the drawings are English in every language
   ([architecture.md](architecture.md#translations-phase-11)).

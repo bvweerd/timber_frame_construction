@@ -5,11 +5,11 @@ import { esc } from './svgkit.js';
 
 
 /**
- * @param {any} res the result of run() @param {(s: string) => string} t @param {{ date?: string, version?: string }} [o]
+ * @param {any} res the result of run() @param {(s: string) => string} t @param {{ date?: string, version?: string, tm?: (s: string) => string }} [o]
  * @returns {string} a complete HTML document
  */
 export function calcReport(res, t, o = {}) {
-  const P = res.project, M = res.model, site = P.site ?? {};
+  const tm = o.tm ?? ((s) => s), P = res.project, M = res.model, site = P.site ?? {};
   const date = o.date ?? new Date().toISOString().slice(0, 10);
   const strength = (M.strength ?? []).filter((s) => s.kind && s.checks);
   const failing = strength.filter((s) => !s.ok);
@@ -19,11 +19,11 @@ export function calcReport(res, t, o = {}) {
     [t('Date'), date],
     site.municipality ? [t('Municipality'), site.municipality] : null,
     [t('Building type'), P.kind === 'house' ? t('House') : t('Small building')],
-    ...['Plan', 'Outside size', 'Slab', 'Floor', 'Walls', 'Roof', 'Ceiling', 'Wind'].flatMap((l) => M.info.filter((i) => i.label === l)).map((i) => [t(i.label), i.value]),
+    ...['Plan', 'Outside size', 'Slab', 'Floor', 'Walls', 'Roof', 'Ceiling', 'Wind'].flatMap((l) => M.info.filter((i) => i.label === l)).map((i) => [tm(i.label), tm(i.value)]),
   ].filter(Boolean);
   const summary = strength.length
     ? `<p class="${failing.length ? 'fail' : 'ok'}">${failing.length
-      ? `${failing.length} ${t('of')} ${strength.length} ${t('checked members exceed 100 %')}: ${failing.map((s) => esc(s.member)).join(', ')}.`
+      ? `${failing.length} ${t('of')} ${strength.length} ${t('checked members exceed 100 %')}: ${failing.map((s) => esc(tm(s.member))).join(', ')}.`
       : `${t('All')} ${strength.length} ${t('checked members are at or below 100 %')}; ${t('highest')} ${Math.round(Math.max(...strength.map((s) => s.utilisation ?? 0)) * 100)} %.`}</p>`
     : `<p>${t('No strength checks for this project.')}</p>`;
   return `<!DOCTYPE html>
@@ -43,9 +43,9 @@ td.n { text-align: right; white-space: nowrap; } .fail { color: #b00020; } tr.fa
 <dl class="info">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
 <h2>${esc(t('Summary'))}</h2>
 ${summary}
-${structural.length ? `<ul>${structural.map((m) => `<li class="${m.type}">${esc(m.text)}</li>`).join('')}</ul>` : ''}
+${structural.length ? `<ul>${structural.map((m) => `<li class="${m.type}">${esc(tm(m.text))}</li>`).join('')}</ul>` : ''}
 <h2>${esc(t('Loads and checks'))}</h2>
-${structureTable(res, t)}
+${structureTable(res, t, tm)}
 ${M.physics ? `<h2>${esc(t('Energy and moisture'))}</h2>
 ${physicsTable(res, t)}` : ''}
 <h2>${esc(t('Basis'))}</h2>

@@ -6,10 +6,13 @@
 //  - the names of the parts and the tab names the tables pass through t(): every part, shape and member name of the
 //    templates, as the generators make them
 //   node tools/i18n.mjs --list   all keys as JSON (to start a translation)   --all   every missing key   -v   unused keys
-// The messages of the checks stay English for now: they are made with their numbers in them (docs/plan.md phase 11).
+//  - the messages, the summary and the checks (tools/messagekeys.mjs): patterns with {0}, {1} … for their numbers, and what
+//    the messages of the templates still have in English after tm()
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, cat, rules, project, run } from './lib.mjs';
+import { messageKeys, engineTexts, sourcesOf } from './messagekeys.mjs';
+import { setLanguage, tm, unknownParts } from '../app/js/ui/i18n.js';
 
 const keys = new Set();
 // not a text: an identifier (kingStud, wall_standard_195) or a name with a project id in it (Door d1)
@@ -67,13 +70,26 @@ for (const make of [project.gardenShed, project.referenceHouse, project.crawlHou
   const m = run(p, cat, rules).model;
   for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
 }
+for (const m of Object.values(messageKeys())) for (const k of m.keys()) keys.add(k.trim());
+const made = new Set();
+for (const make of [project.gardenShed, project.referenceHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
+  const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
+  const m = run(p, cat, rules).model;
+  for (const x of m.messages) made.add(x.text);
+  for (const x of m.info) { made.add(x.label); made.add(x.value); }
+  for (const x of m.strength ?? []) { made.add(x.member); made.add(x.section); for (const c of x.checks ?? []) made.add(c.check); }
+}
+const engine = engineTexts(rules);
 const all = [...keys].sort((a, b) => a.localeCompare(b));
 if (process.argv.includes('--list')) { console.log(JSON.stringify(Object.fromEntries(all.map((k) => [k, ''])), null, 1)); process.exit(0); }
+const NAMES = /^(Torsby|\w+2|\{0\}-front|s\{0\}wall\{1\})$/;   // a town and the ids of walls
 let bad = 0;
 for (const lang of ['sv', 'nl']) {
   const f = path.join(ROOT, `app/i18n/${lang}.json`);
   const dict = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
-  const miss = all.filter((k) => !dict[k]);
+  setLanguage(lang, dict); for (const x of made) tm(x);
+  const inside = [...sourcesOf(unknownParts(), engine).keys()].filter((k) => !dict[k] && !NAMES.test(k));
+  const miss = [...new Set([...all.filter((k) => !dict[k]), ...inside])];
   const extra = Object.keys(dict).filter((k) => !k.startsWith('//') && !keys.has(k));
   const ph = Object.entries(dict).filter(([k, v]) => !k.startsWith('//') && v && [...k.matchAll(/\{\w+\}/g)].some((m) => !v.includes(m[0])));
   console.log(`${lang}: ${all.length} texts · ${miss.length} missing · ${extra.length} unused · ${ph.length} with lost placeholders`);
