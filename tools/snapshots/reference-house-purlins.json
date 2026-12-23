@@ -15,7 +15,7 @@
   "[info] strength.header: Header w6 (east, opening 1600 mm): 2 × 45x145 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 84 % (bending (medium); line load 0.08 kN/m ULS).",
   "[info] strength.header: Header w7 (west, opening 1600 mm): 2 × 45x145 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 71 % (bending (medium); line load 0.08 kN/m ULS).",
   "[info] strength.header: Header w8 (west, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 67 % (bending (medium); line load 0.05 kN/m ULS).",
-  "[info] strength.header: Header d3 (i1, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (bending (permanent); line load 0.05 kN/m ULS).",
+  "[info] strength.header: Header d3 (i1, opening 1000 mm): 1 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (bending (permanent); line load 0.02 kN/m ULS).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 300 × 300 mm on EPS S100 all round, wall east 4.1 + 3.7 kN/m (G + Q), utilisation 84 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i1: 300 × 200 mm under the slab, line load 1.3 + 0.0 kN/m (G + Q), utilisation 40 %.",
   "[info] strength.foundation: Slab: pad under ridge post 1 on wall south: 1000 × 1000 × 200 mm under the slab, 11.2 + 12.3 kN (G + Q), utilisation 95 %.",
@@ -164,7 +164,7 @@
   "81 Gable stud 45x95 1417.2 ×4",
   "82 Header 45x95 1290 ×4",
   "83 Gable stud 45x95 1111.5 ×4",
-  "84 Header 45x95 1090 ×8",
+  "84 Header 45x95 1090 ×7",
   "85 Gable stud 45x95 805.8 ×4",
   "86 Header 45x95 690 ×2",
   "87 Gable stud 45x95 500.1 ×4",
@@ -249,7 +249,7 @@
   ],
   [
    "structural_screw_6×120",
-   208
+   204
   ],
   [
    "structural_screw_6×140",
@@ -257,7 +257,7 @@
   ],
   [
    "structural_screw_6×80",
-   178
+   172
   ],
   [
    "structural_screw_8×160",
@@ -369,18 +369,18 @@
   "structural 45x195: 45×5400, 34×5100, 1×2700",
   "structural 45x145: 2×4200, 1×3600",
   "structural 45x120: 1×3600",
-  "structural 45x95: 14×5400, 1×3900",
+  "structural 45x95: 14×5400, 1×3000",
   "structural 45x70: 65×5400, 40×5100, 1×4800, 1×4500, 1×3300"
  ],
  "costs": {
-  "timber": 104974,
+  "timber": 104946,
   "fixings": 6150,
   "items": 57173,
   "units": 389137,
   "materials": 351387,
-  "total": 908821
+  "total": 908793
  },
- "weight": 44105,
+ "weight": 44103,
  "geometry": {
   "rule:roof.gableStud": "40 5b72d593564c",
   "rule:roof.post": "9 f934976b15f2",
@@ -395,7 +395,7 @@
   "rule:wall.crippleStud": "30 5d13dd09bb31",
   "rule:wall.endStud": "20 ac3e84d49103",
   "rule:wall.head": "15 fb756911fdce",
-  "rule:wall.header": "22 82508d2f36b8",
+  "rule:wall.header": "21 6a7049ab0cc4",
   "rule:wall.jackStud": "22 e170983115ce",
   "rule:wall.kingStud": "22 4a3e48c41ac3",
   "rule:wall.lining": "38 396bd2d34093",
@@ -718,7 +718,6 @@
    "jackStud 4455..4500 0..2360",
    "kingStud 5545..5590 0..2455",
    "jackStud 5500..5545 0..2360",
-   "header 4455..5545 2360..2455",
    "header 4455..5545 2360..2455",
    "head 4500..5500 2100..2145",
    "crippleStud 4777.5..4822.5 2145..2360",
