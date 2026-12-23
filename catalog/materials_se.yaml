@@ -587,6 +587,15 @@ materials:
     price_each: 12.95
     source: "indicative (Byggmax läkt 28×70 2026)"
     verify: true
+  conduit_prewired_16:
+    name: "Pre-wired conduit 16 mm, 3G1.5 (förtrådat VP-rör), for the electrician"
+    name_sv: "Förtrådat VP-rör 16 mm 3G1,5"
+    unit: m
+    pack: 1
+    waste: 0.05
+    price_each: 11
+    source: "indicative 2026 (100 m rings about 1 000-1 200 kr at Swedish builders' merchants)"
+    verify: true
   resilient_channel:
     name: "Resilient channel 25 mm (akustikprofil, e.g. Gyproc AP 25 or Knauf AP), steel, in 3.6 m lengths"
     name_sv: "Akustikprofil AP 25"

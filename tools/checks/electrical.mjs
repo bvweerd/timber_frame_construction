@@ -31,6 +31,10 @@ export const checks = [
         if (res.model.exception) { fail(`electrical plan, ${exterior}: exception ${res.model.exception.stack}`); continue; }
         for (const m of res.model.messages) if (m.type === 'error') fail(`electrical plan, ${exterior}: ${m.text}`);
         if (!res.model.electrical?.boxes.length) fail(`electrical plan, ${exterior}: no boxes in the framing`);
+        const K = res.model.electrical?.conduits, nBox = res.model.electrical.boxes.filter((x) => x.ok).length + res.model.electrical.ceiling.filter((x) => x.ok && x.fix !== 'sloping').length;
+        const reached = K?.runs.reduce((t, r) => t + r.pts.length - 1, 0) / 2;
+        if (!K || reached !== nBox || !(res.model.quantities.get('conduit_prewired_16')?.amount > K.runs.length * 3)) fail(`electrical plan, ${exterior}: conduits ${K?.metres} m reach ${reached} of ${nBox} boxes`);
+        if (K && K.runs.some((r) => !r.room)) fail(`electrical plan, ${exterior}: boxes outside every room in the conduit runs`);
         const back = toFloor(q, rules.buildUps).points, mm = (x) => (x == null ? '' : Math.round(x * 1000)), key = (p) => [p.id, p.type, mm(p.x), mm(p.y), mm(p.h), p.wallId, p.roomId].join(',');
         const lost = floor.points.filter((p) => !back.some((x) => key(x) === key(p) && Math.abs((((p.angle ?? 0) - (x.angle ?? 0)) % 360 + 360) % 360 % 359) < 1));
         if (lost.length) fail(`electrical plan, ${exterior}: ${lost.length} points changed on the way back (${lost.slice(0, 3).map((p) => p.id).join(', ')})`);

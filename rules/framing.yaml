@@ -137,6 +137,8 @@ house:
     # (TräGuiden håltagning i bjälkar, as quoted on Byggahus.se, read 2026-12-22; Svenskt Trä: avoid unplanned holes in
     # load-bearing members, tell the designer)
     max_hole_ratio: 0.33
+    # the conduits from the consumer unit (conduits.js): pre-wired 16 mm (förtrådat VP-rör 3G1.5), a loop at each box
+    conduit: {item: conduit_prewired_16, wall_box: electrical_wall_box, ceiling_box: electrical_ceiling_box, loop_mm: 300, waste: 0.10, source: practice, verify: true}
     # a box under an opening: a horizontal run at the height of the box through the studs beside the opening to the
     # first stud bay clear of it, at most this far; a run along a member longer than side_member_max_mm (a sill or a
     # horizontal batten) is not drilled, the run moves half a box up or down (practice)
@@ -509,6 +511,7 @@ fixings:
     wind_deflector:        {item: staple, per: 8}
     concrete_tile:         {none: "the tiles along the edges, counted by the edges (tiles below)"}
     roof_sheet:            {none: "sold with its screws"}
+    conduit_prewired_16:   {none: "clipped by the electrician with the clips of the conduit"}
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
     stud_45x45_shaft:      {item: batten_screw, per: 4}        # the frame of a pipe shaft, two screws in every joint

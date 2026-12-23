@@ -11,6 +11,7 @@
 // of a batten or to a bridge of batten between two of them; a box that hits a batten is a warning with the nearest free
 // place. Nothing is moved: the electrical plan decides where a point goes (rule 3).
 // Results: b.electrical { boxes, holes, ceiling }, drawn in the wall drawings and the floor plan.
+import { conduits } from './conduits.js';
 import { storeyCeiling } from './floorceiling.js';
 import { inside, partBounds } from '../../core/geometry.js';
 import { frameOf } from './roofplan.js';
@@ -70,7 +71,7 @@ export function electrical(h, axesOf) {
   b.infoLine('Electrical', `${boxes.length} wall boxes from the electrical plan (${inService} in the service cavity${levelsUsed > 1 ? `, on ${levelsUsed} storeys` : ''}${fedSide ? `, ${fedSide} fed sideways under an opening` : ''}), ${holes.filter((x) => x.kind === 'hole').length} holes Ø ${E.conduit_hole_mm} and ${holes.filter((x) => x.kind === 'notch').length} notches for the conduits; ${ceiling.length} ceiling boxes; see the wall drawings`);
   const bridges = ceiling.filter((x) => x.fix === 'bridge').length;
   h.electricalStep = (`Electrical rough-in (by the authorised electrician, before the plasterboard): ${boxes.length} wall boxes at the marked places, the conduits from above through the holes and notches of the wall drawings (Ø ${E.conduit_hole_mm})${fedSide ? ', under an opening sideways at the height of the box' : ''}; ${ceiling.length ? `${ceiling.length} ceiling boxes between the ceiling battens${bridges ? ` (${bridges} on a bridge of batten)` : ''}; ` : ''}${airtight.length ? 'airtight boxes and sealed conduits where they pass the vapour barrier; ' : ''}inspection before the walls and ceilings are closed.`);   // in the build sequence before the finishing (index.js buildSteps)
-  b.electrical = { boxes, holes, ceiling };
+  b.electrical = { boxes, holes, ceiling, conduits: conduits(h, { boxes, ceiling }, axesOf) };
 }
 
 /**
