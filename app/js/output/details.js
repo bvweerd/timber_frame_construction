@@ -48,7 +48,7 @@ function eaves(model, t) {
 }
 
 /** What the eaves detail of a sloping ceiling is not cut through. */
-const SLOPE_FRAMING = new Set([...STUDS, ROLE.rafter, ROLE.dormerRafter, ROLE.dormerCovering, ROLE.purlin, ROLE.purlinPost, ROLE.collar, ROLE.collarBrace, ROLE.trimmer, ROLE.trimmerJoist, ROLE.header, ROLE.headerJoist, ROLE.joist, ROLE.tailJoist]);
+const SLOPE_FRAMING = new Set([...STUDS, ROLE.rafter, ROLE.dormerRafter, ROLE.dormerCovering, ROLE.purlin, ROLE.purlinPost, ROLE.collar, ROLE.collarBrace, ROLE.trimmer, ROLE.trimmerJoist, ROLE.header, ROLE.headerJoist, ROLE.joist, ROLE.tailJoist, ...TRUSS]);
 
 /** Eaves of a roof insulated between the rafters (a ridge beam or the floor as tie), cut between two rafters. */
 function slopingEaves(model, t) {
@@ -64,9 +64,9 @@ function slopingEaves(model, t) {
   const Hw = Math.max(...model.parts.filter((d) => d.role === ROLE.topPlate).map((d) => cut(d, F, c)).filter((p) => p.length).map((p) => bbox([p])).filter((b) => b[0] > c0 - 100 && b[0] < c0 + 100 && b[3] < H + 5).map((b) => b[3]), H - 600);
   const zU = (x) => H + lift + (x - c0) * tan, zT = (x) => zU(x) + hT / ca, x1 = c0 + 900, vb = layerAt(model, F, c, Hw - 100, ROLE.vapourBarrier, c0)?.[0] ?? c0 + hi, inn = layerAt(model, F, c, Hw - 100, ROLE.plasterboard, c0)?.[1] ?? c0 + hi, cl = layerAt(model, F, c, Hw - 100, ROLE.cladding, c0)?.[0] ?? c0 - 59;
   const sl = (d, a, b) => [[a, zU(a) - d / ca], [b, zU(b) - d / ca]];
-  const rafter = model.parts.filter((d) => d.role === ROLE.rafter).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m)[0]?.m;
+  const chord = new Set([ROLE.rafter, ROLE.trussTopChord]), rafter = [...model.parts, ...model.shapes].filter((d) => chord.has(d.role)).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m)[0]?.m;
   const wrapVb = [[vb, Hw - 600], [vb, zU(vb)], [x1 + 10, zU(x1 + 10)]];
-  return { title: t('Eaves of the insulated roof (takfot)'), F, c, box: [c0 - E.ov - 90, Hw - 330, x1, zT(x1) + 130], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => (d.role === ROLE.rafter || d.role === ROLE.heelBlock || (E.tie && d.role === ROLE.joist)) && rafter != null && Math.abs(project(d, F).mid - rafter) < (E.tie ? 60 : 30),
+  return { title: t('Eaves of the insulated roof (takfot)'), F, c, box: [c0 - E.ov - 90, Hw - 330, x1, zT(x1) + 130], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => (chord.has(d.role) || d.role === ROLE.heelBlock || (E.tie && (d.role === ROLE.joist || d.role === ROLE.trussBottomChord))) && rafter != null && Math.abs(project(d, F).mid - rafter) < (E.tie ? 60 : 30),
     marks: (g) => [
       E.tie ? rect(g, c0 + 45, Hw, vb, H, WARM) + area(g, [[c0, H], [vb, H], [vb, zU(vb)]], WARM, '#222', 0.4) : area(g, [...sl(28, inn, x1 + 10), ...sl(41, inn, x1 + 10).reverse()], '#f2f2ee'),
       pl(g, wrapVb, BLUE, 2.2),
@@ -179,7 +179,7 @@ function windowDetail(model, t) {
     });
   }
   // under a cold attic the vapour barrier of the wall joins that of the ceiling; under an upper floor it goes on up
-  const zh = z1 - gone, cap = inn + 12, flat = (L.storeys?.length ?? 1) < 2 && !['ridge_beam', 'rafter_tie'].includes(L.roofFrame?.[0]?.kind), top = base + (L.storeys?.[0]?.H ?? 2500) - gone;
+  const zh = z1 - gone, cap = inn + 12, flat = (L.storeys?.length ?? 1) < 2 && !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(L.roofFrame?.[0]?.kind), top = base + (L.storeys?.[0]?.H ?? 2500) - gone;
   // the cladding (cl … cb), the ventilated cavity (cb … cw) and the drained channel of the joint outside the strip
   // insulation (k0 … kd); cladding and battens end above the head flashing, a casing board closes the joint under it
   const cb = cl + 22, cw = out - 9, kd = k0 + 28, zc = zh + 104;

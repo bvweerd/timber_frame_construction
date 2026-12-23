@@ -20,9 +20,9 @@ import { collarFrame } from './collar.js';
 import { atticFloor } from './ceilingtie.js';
 import { dormerWalls, prepareDormers, dormerOver, trimmerPly, shortRafter, buildDormer } from './dormer.js';
 import { carryUp, outsideDepth } from './eavescladding.js';
+import { prepareAttic, atticTrusses, onFloor, ATTIC } from './attictruss.js';
 import { ROLE } from '../../core/roles.js';
 
-const TIE = 'rafter_tie';
 
 /**
  * A rafter pair as a three-hinged frame (feet and ridge hinged, the feet tied): W1, W2 the loads on the two halves
@@ -32,7 +32,7 @@ const TIE = 'rafter_tie';
 export function threeHinged({ W1, W2, D, r }) {
   return { H: ((W1 + W2) * D) / (8 * r), VA: (3 * W1 + W2) / 4, VB: (W1 + 3 * W2) / 4, Vc: (W2 - W1) / 4 };
 }
-export const isTie = (project) => project.building.roof.structure === TIE;
+export const isTie = (project) => onFloor(project.building.roof.structure);
 
 /**
  * The walls of the upper storey under a tie roof: the eaves walls move inwards as knee walls (interior, not
@@ -45,6 +45,7 @@ export function tieStorey(S, h, k) {
   const { b, project, rules } = h, B = project.building, F = frameOf(B.roof.ridge ?? 'x');
   if (h.strips.length !== 1 || h.outline.length !== 4) { b.message('error', 'Rafters with the floor as tie: generated for a rectangular plan (one roof strip) so far; choose the ridge beam for this plan.', 'roof.tie'); return null; }
   const s = h.strips[0], tan = Math.tan(rad(B.roof.pitch));
+  if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
   const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
   const lo = s.c0 + inset, hi = s.c1 - inset, xy = (a, c) => F.xy(a, c);
@@ -96,6 +97,7 @@ export function tieStorey(S, h, k) {
  */
 export function prepareTie(h, R, fl) {
   const { b, rules, loads } = h, S = rules.structure, roof = R.roof;
+  if (R.attic) { prepareAttic(h, R, fl); return; }
   const s = h.strips[0];
   if (!s || !fl) return;
   const cold = !!R.coldTie;
@@ -214,6 +216,7 @@ function push(b, member, section, checks, help) {
 
 /** The rafters of the tie roof on the joist ends, the gable rafters on the gable walls, nailing plates, anchors. */
 export function tieRafters(h, R, geo) {
+  if (R.attic) { atticTrusses(h, R, geo); return; }
   const { b } = h, { s, zU, cm } = geo, A = R.A, info = R.tieInfo, hr = info.rafter.depth, fl = info.fl;
   const STRUCT = { groups: R.rafterGroups ?? ['structural'] }, c0 = s.c0, c1 = s.c1, e = info.e;
   const xs = (fl.xs ?? positions(fl, info.group)).map((a) => R.F.ac(fl.F.xy(a, 0))[0]);

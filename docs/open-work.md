@@ -18,7 +18,7 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    foot does not give the full depth (today only a warning and an info line);
    plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
-2. **Site-built trusses – what is left**: an attic truss (*vindsstol*) with a room in the roof, spans that need
+2. **Site-built trusses – what is left**: spans that need
    more panels (a double W), a truss on an interior support.
    A raised heel as the default of the templates needs more bracing first (docs/variants.md, the eaves of every truss
    roof): `building.sheathing: osb` with more anchor bolts.
@@ -33,6 +33,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 - A smaller or overhanging upper storey, hip roofs over an L-shaped plan or on site-built rafters, valley roofs, a lean-to roof against an
   existing building.
+- Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
+  a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).
 - **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the 6 m rafters need the
@@ -44,7 +46,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
-  the whole attic, attic trusses (*vindsstol*) with a room in the roof, the loft on the roof framing plan (K-01) with
+  the whole attic, the loft on the roof framing plan (K-01) with
   its floor and hatch, a railing at the open edge by the hatch.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
   eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),

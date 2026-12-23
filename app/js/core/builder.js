@@ -295,8 +295,8 @@ export class Builder {
     const price = this.cat.unitPrice(id, (w * h) / 1e6), u = this.cat.materials.units?.[id];
     if (price == null) { this.message('error', `Unit ${id} is not in the catalogue.`, 'material.item'); return; }
     const key = `${id}:${w}x${h}`, found = this.items.find((x) => x.id === key);
-    if (found) { found.count++; found.note = [...new Set([...found.note.split(', '), note])].join(', '); return; }
-    this.items.push({ id: key, unit: true, name: `${u.name} ${label ?? `${w} × ${h}`}`, nameSv: u.name_sv, count: 1, priceEach: price, note, verify: !!u.verify });
+    if (found) { found.count++; if (!found.notes.includes(note)) { found.notes.push(note); found.note = found.notes.join(', '); } return; }
+    this.items.push({ id: key, unit: true, name: `${u.name} ${label ?? `${w} × ${h}`}`, nameSv: u.name_sv, count: 1, priceEach: price, note, notes: [note], verify: !!u.verify });
   }
 
   /** Hardware with a position: drawn as a thin plate, counted in the shopping list. */

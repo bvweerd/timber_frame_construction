@@ -504,6 +504,20 @@ units:
     price_per_m2: 420
     source: "indicative 2026"
     verify: true
+  attic_truss:
+    name: "Attic truss (vindsstol, ramverkstakstol) with a room, by the truss maker –"
+    name_sv: "Ramverkstakstol (vindsstol) med rum"
+    price_base: 900
+    price_per_m2: 300    # per metre of span (h = 1000)
+    source: "indicative: factory trusses 1 500–3 500 kr each excl. VAT (hantverkstips.se/tak/takstolar, September 2026, search summary 2026-12-23); the truss maker quotes per project"
+    verify: true
+  attic_gable_rafters:
+    name: "Pair of loose gable rafters (gaveltakfot) with the attic trusses, by the truss maker –"
+    name_sv: "Lösa gavelöverramar, par"
+    price_base: 400
+    price_per_m2: 100
+    source: "estimate (no public price found, 2026-12-23); the truss maker quotes per project"
+    verify: true
   hip_truss:
     name: "Truss with a flat top (avkapad takstol) for a hip roof, by the truss maker –"
     name_sv: "Avkapad takstol till valmat tak"

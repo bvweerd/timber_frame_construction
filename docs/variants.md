@@ -12,6 +12,7 @@ practice or still to check).
 | House with a hip roof | as the reference house, 22° | *valmat tak*: four roof planes on factory trusses (girder, flat-topped and jack trusses, hip rafters), gutters all round |
 | House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump, living room and kitchen with a passage; four bedrooms, bathroom and storage round a landing upstairs |
 | House, storey and a half | 11.4 × 7.2 m, 82 + 82 m² | *1½-plansvilla*: the same ground floor; knee walls of 1200 mm, sloping ceiling; two bedrooms, office, bathroom in the corners, all with gable windows |
+| Storey and a half on attic trusses | 12.0 × 8.4 m, 42° | *vindsstolar* (*ramverkstakstolar*): the floor, the knee walls and the roof come in one truss, free span, no wall needed on the ground floor; the stairs between two doubled trusses |
 | Bungalow with a storage loft, Torsby | 13.2 × 8.8 m, 100 m² | *enplansvilla med förvaringsvind* towards passive-house level for Torsby (sk 3.5): walls 360 mm of wool, 600 mm loose-fill, 400 mm EPS, windows U 0.8, q50 0.3, FTX and an air/water heat pump; built on site with collar ties, no factory trusses; a storage floor with a loft ladder from the hall; three bedrooms, accessible bathroom, laundry off the hall ([below](#bungalow-with-a-storage-loft-torsby)) |
 | Annex to live in | 5.9 × 4.8 m, 29.6 m² | *komplementbostadshus* without a permit: *byggnadsarea* ≤ 30 m² (45 m² with the other ones on the plot), ridge ≤ 4.0 m (PBL 9:4, since 1 December 2025) |
 | Garage | 5.8 × 4.9 m | unheated (service class 2), walls 45 × 95, sectional door under a header by calculation |
@@ -371,6 +372,20 @@ A bathtub (`room.bath: tub`) keeps the pipes out as well. Rooms can share a ther
   with the bars it gets anyway (EN 1992-1-1 6.1, 6.2.2). Two truss anchors at each girder bearing.
 - **Around it.** Tiles on ridge and hips, fascia, ventilation and gutters on four sides with corner pieces, the loose-fill thinner
   along all four eaves, wind on the hip instead of a gable. Prices of the hip trusses are indicative (`verify`).
+
+## Attic trusses (vindsstolar)
+
+`building.roof.structure: 'attic_truss'` (`generate/house/attictruss.js`; 2026-12-23): factory trusses with a room in them.
+The bottom chord is the floor joist of the upper storey, the collar carries its ceiling. Rule `house_roof.attic_truss`.
+
+- **Where.** A storey and a half on a rectangular plan, the trusses across the short side, pitch 27–55°, at most 10 m between
+  bearings (a load-bearing wall along the ridge may stand under them). A dormer is refused: it cuts through several trusses.
+- **Order.** The shopping list has the truss with its span, pitch, room, loads and spacing, and the loose rafters of the gables. The chord
+  sizes are a proposal; the truss maker designs the truss and gives the reactions. Prices are indicative (`verify`).
+- **Loads.** The app checks what stands under the trusses: walls, headers and slab. How much of the roof goes to an interior support
+  depends on the truss; the app takes a quarter (estimate, `roof_on_support`, `verify`).
+- **Stairs.** The opening lies between two doubled trusses, parallel to them and at most 1100 mm wide, with a header and tail
+  joists by calculation. Stairs across the trusses are an error: a truss is never cut.
 
 ## Gutters, downpipes and roof safety
 

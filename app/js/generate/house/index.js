@@ -30,6 +30,7 @@ import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
 import { tieStorey } from './tieroof.js';
+import { onFloor, ATTIC } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
@@ -135,9 +136,9 @@ export function generateHouse(project, rules0, b) {
 function upperContext(h, S) {
   const { b, project, rules } = h, structure = project.building.roof.structure;
   const H = S.wallHeight ?? project.building.wallHeight, knee = H <= rules.framing.house.storey.knee_wall_max_mm;
-  if (knee && !['ridge_beam', 'rafter_tie'].includes(structure)) b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam" or "rafters with the floor as tie".`, 'storey.knee');
+  if (knee && !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(structure)) b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam", "rafters with the floor as tie" or "attic trusses".`, 'storey.knee');
   // under a tie roof the eaves walls move in as knee walls and the gables run up to the rafters (tieroof.js)
-  const T = knee && structure === 'rafter_tie' ? tieStorey(S, h, H) : null;
+  const T = knee && onFloor(structure) ? tieStorey(S, h, H) : null;
   const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: h.outline } : {});
   if (!T && !sameOutline(h.outline, plan.outline)) b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a smaller upper storey is not generated yet).', 'storey.outline');
   const ids = new Set(h.walls.map((w) => w.id));
@@ -299,6 +300,8 @@ function buildSteps(h) {
   if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nailing plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
   b.step(ct
     ? `Roof: the ceiling joists first (they are the ties: no joist cut or left out later) on the eaves walls and the load-bearing walls along the ridge, butt joints over a wall with nailing plates on both faces, edge joists on the gable walls, eaves blocking${h.ceilingTie.foot ? `, a heel block 45 × ${h.ceilingTie.foot} on each joist end with nailing plates on both faces` : ''}; then the rafter pairs on the joist ends – foot on the bevel with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns${B.roof.collar ? ', the collar ties bolted to the rafters and the collar brace' : ''}, temporary bracing until the boarding is on; the gable studs on the edge joists.`
+    : tie && B.roof.structure === ATTIC
+    ? 'Roof: order the attic trusses (vindsstolar) from the truss maker with the truss order (span, pitch, room, loads) and check the drawing against this one before the walls are built; lift them on with a crane, doubled beside the stairs opening, plumb and braced as the truss maker prescribes, an anchor at every bearing; then the header and tail joists of the opening, the eaves blocking, the floor boards, the gable walls with their loose rafters and the knee walls.'
     : tie
     ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns, temporary bracing until the boarding is on; the knee walls after the roof.'
     : rb && B.roof.purlins > 0

@@ -56,8 +56,15 @@ export function sizeFloor(h, hU) {
     const sets = [marked, across].filter((x, i, arr) => i === 0 || x.length > arr[0].length);
     return { ...g, sets: sets.map((ls) => [g.c0, ...[...new Set(ls.map((l) => l.c))].sort((x, y) => x - y), g.c1]), across };
   });
+  // attic trusses (attictruss.js) are the floor: their bottom chord by the truss maker, on the walls the user marked or free
+  const T = hU.tie && h.project.building.roof.structure === 'attic_truss' ? rules.framing.house_roof.attic_truss : null;
   let pick = null;
-  for (const k of [0, 1]) {
+  if (T) {
+    const o = { s: T.spacing_mm, d: Number(T.bottom_chord.split('x')[1]) };
+    pick = { ...o, res: groups.map((g) => ({ sup: g.sets[0], ...tryBand(g, g.sets[0], o), fits: true })) };
+    for (const r of pick.res) if (r.L > T.max_span_mm) b.message('error', `Attic trusses: ${Math.round(r.L)} mm between the bearings is more than the ${T.max_span_mm} mm truss makers recommend; mark a wall along the ridge as load-bearing, or make the house narrower.`, 'roof.attic');
+  }
+  for (const k of T ? [] : [0, 1]) {
     for (const o of options) {
       const res = groups.map((g) => { const sup = g.sets[Math.min(k, g.sets.length - 1)]; return { sup, ...tryBand(g, sup, o) }; });
       if (res.every((r) => r.ok)) { pick = { ...o, res }; break; }
@@ -77,7 +84,7 @@ export function sizeFloor(h, hU) {
     if (!w.loadBearing) b.message('info', `Interior wall ${w.id} carries the floor of the upper storey (the joists span too far without it): it is load-bearing – its headers and studs are checked with the floor load.`, 'storey.carrying');
     w.loadBearing = true; w.carriesFloor = true;
   }
-  const fl = { F, P, groups: out, depth: pick.d, spacing: pick.s, z0: h.H, board: C.floor_board };
+  const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, z0: h.H, board: C.floor_board };
   fl.zTop = fl.z0 + fl.depth + fl.board;
   fl.stairs = stairsOf(h, hU, fl);
   return fl;
@@ -107,6 +114,7 @@ function stairsOf(h, hU, fl) {
   }
   for (const w of onWall.filter(Boolean)) b.message('info', `Stairs opening: its edge lies at the face of wall ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).`, 'storey.stairs');
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
+  if (fl.attic && sa1 - sa0 > rules.framing.house_roof.attic_truss.max_opening_mm) { b.message('error', `Stairs opening: ${Math.round(sa1 - sa0)} mm across the attic trusses – it must lie between two trusses, parallel to them, at most ${rules.framing.house_roof.attic_truss.max_opening_mm} mm wide (a truss is not cut); turn the stairs or choose rafters with the floor as tie.`, 'roof.attic'); return null; }
   const W = Math.min(sa1 - sa0, sc1 - sc0), Lg = Math.max(sa1 - sa0, sc1 - sc0);
   const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm, run: undefined }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
   if (W < T.min_width_mm) b.message('warning', `Stairs opening ${Math.round(W)} mm wide: a stair in a dwelling needs a free width of at least ${T.min_width_mm} mm (practice, former BBR 8:232).`, 'storey.stairs');
@@ -125,10 +133,17 @@ function stairsOf(h, hU, fl) {
   const kN = (g, m2) => (g * m2) / 1e6, near = Math.abs(L0 - Lt / 2) < Math.abs(Lt - L1 - Lt / 2) ? 0 : 1, m2 = along ? (span / 2) * half : W * half;
   const points = [[L0, L0], [Lt - L1, L1]].map(([u, L], i) => ({ u, G: kN(q.g, (span / 2) * (L / 2) + (i === near ? m2 : 0)), Q: kN(q.q, (span / 2) * (L / 2)) + (i === near ? kN(I.q, m2) : 0) }));
   const trimmer = sizeMember({ ...common, candidates: [2, 3, 4].map((n) => struct(fl.depth, n)), L: Lt, points, load: { ...q, width: fl.spacing / 2 }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
-  const nt = trimmer.width / 45;
+  const nt = fl.attic ? 2 : trimmer.width / 45;                  // attic trusses: a doubled truss each side, by the truss maker
   b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers${along ? ', with half of the stair' : ''}`, FLOOR);
-  b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm, with half of the stair`, FLOOR);
-  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
+  let tails;
+  if (fl.attic) {
+    // as many tail joists side by side as pass
+    const least = Math.ceil((span + 45) / fl.spacing) - 1, size = (n) => sizeMember({ ...common, candidates: [struct(fl.depth)], L: Math.max(L0, L1), load: { ...q, width: (span + 45) / (n + 1) }, limit: S.deflection.joist, bearing: 45, support: 'the top plate and joist hangers' });
+    tails = [least, least + 1, least + 2].find((n) => size(n).ok) ?? least + 2;
+    const tail = size(tails);
+    b.strengthResult('beam', 'Stairs opening: tail joists between the attic trusses', tail, `${tails} × 45 × ${fl.depth} C24 side by side, span ${Math.round(Math.max(L0, L1))} mm`, FLOOR);
+  } else b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm, with half of the stair`, FLOOR);
+  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, tails, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
 /**
@@ -141,7 +156,9 @@ export function lineLoads(h, hU, fl) {
     const wf = floorWidth(fl, w) / 1000, up = wallAbove(hU, w);
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
-    const roofW = carrier ? roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof) / 1000 : 0;
+    // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
+    const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
+    const roofW = carrier ? roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof) / 1000 : mid;
     const G = S.dead_loads.floor_intermediate * wf + (up ? S.dead_loads.wall * hU.H / 1000 : 0) + loads.gRoof * roofW;
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW;
     return { G, Q, floor: wf > 0, roof: roofW };

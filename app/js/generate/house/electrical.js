@@ -137,7 +137,7 @@ function sideways({ p, w, A, parts, openings, v, r, E }) {
  */
 function ceilingBoxes(h, pts) {
   const { b, project, rules } = h, E = rules.framing.house.electrical, out = [], levels = h.levels ?? [h], R = E.ceiling_box_mm / 2;
-  const roof = project.building.roof, vault = ['ridge_beam', 'rafter_tie'].includes(roof.structure), heated = !!h.walls.find((x) => x.exterior)?.bu?.heated;
+  const roof = project.building.roof, vault = ['ridge_beam', 'rafter_tie', 'attic_truss'].includes(roof.structure), heated = !!h.walls.find((x) => x.exterior)?.bu?.heated;
   const sloping = [], outside = [], inStairs = [], airtight = [], hits = [], noStorey = [];
   const name = (k) => (k ? 'upper storey' : 'ground storey');
   for (const p of pts) {

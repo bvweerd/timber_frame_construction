@@ -6,7 +6,7 @@
 //   4. every part can be bought: section in the catalogue and not longer than the longest stock length
 //   5. every part and shape has a role (core/roles.js)
 import { add, mul, inside, partBounds, penetration, cellKey } from '../core/geometry.js';
-import { isRole } from '../core/roles.js';
+import { isRole, ROLE } from '../core/roles.js';
 
 /** Grid index over parts for fast point queries. @param {any[]} parts @param {number} cell */
 function index(parts, cell = 300) {
@@ -43,11 +43,13 @@ export function check(b) {
   for (const [p, q] of idx.pairs()) { const d = penetration(p, q); if (d > 1) clashes.push(`${p.name} / ${q.name} (${Math.round(d)} mm)`); }
   if (clashes.length) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes)].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
   // 2 + 3. fixings in timber; parts fixed
+  // (the chords of a bought truss are timber too: a header or a blocking is screwed to them)
+  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord));
   const fixed = new Set(), badStart = [], badTip = [];
   for (const f of b.fixings) {
-    const head = idx.at(add(f.pos, mul(f.dir, 1)), 0.6)[0];
+    const headP = add(f.pos, mul(f.dir, 1)), head = idx.at(headP, 0.6)[0] ?? truss.at(headP, 0.6)[0];
     const tipP = add(f.pos, mul(f.dir, (f.kind === 'bolt' ? f.grip : f.L) - 2));
-    const tip = idx.at(tipP, 0.6).find((d) => d !== head);
+    const tip = [...idx.at(tipP, 0.6), ...truss.at(tipP, 0.6)].find((d) => d !== head);
     for (const d of [head, tip]) if (d) { fixed.add(d); if (d.of) fixed.add(d.of); }
     if (!head) badStart.push(f.label);
     else if (!tip && f.kind === 'screw') badTip.push(f.label);

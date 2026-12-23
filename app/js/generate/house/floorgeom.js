@@ -65,6 +65,7 @@ export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g
  * touches that side the trimmers instead of the joists they replace. Under a tie roof each carries a rafter foot.
  */
 export function eavesMembers(fl, g, side = 0) {
+  if (fl.attic) return atticMembers(fl, g);
   const st = fl.stairs?.g === g ? fl.stairs : null, bay = side ? g.sup.length - 2 : 0;
   if (!st || st.k !== bay) return positions(fl, g);
   const zone = [st.sa0 - st.nt * 45 - 5, st.sa1 + st.nt * 45 + 5];
@@ -76,6 +77,7 @@ export function eavesMembers(fl, g, side = 0) {
  * into a squash block over an interior wall is replaced by one each side of it.
  */
 export function positions(fl, g) {
+  if (fl.attic) return atticMembers(fl, g);
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
   let out = spacedPositions(g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), 45, fl.spacing);
   for (const k of (fl.cuts ?? []).filter((x) => x.inner && x.c0 > g.c0 && x.c1 < g.c1 && x.a1 > g.a0 && x.a0 < g.a1)) {
@@ -99,6 +101,20 @@ export function positions(fl, g) {
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
   return out;
+}
+
+/** Attic trusses (attictruss.js): the regular ones clear of the stairs opening, two on each side of it, none across it. */
+export function atticMembers(fl, g) {
+  const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1), st = fl.stairs?.g === g ? fl.stairs : null;
+  const run = (p, q) => (q - p < 45 ? [] : spacedPositions(p, q, 45, fl.spacing)), a0 = g.a0 + (e0 ? 45 : 0), a1 = g.a1 - (e1 ? 45 : 0);
+  return st ? [...run(a0, st.sa0 - 45), st.sa0 - 45, st.sa1, ...run(st.sa1 + 45, a1)].sort((x, y) => x - y) : run(a0, a1);
+}
+
+/** The tail joists beside the stairs opening: the regular joists in its width, between attic trusses evenly spaced. */
+export function tails(fl, g, st) {
+  if (!fl.attic) return positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5);
+  const w = st.sa1 - st.sa0, n = st.tails;
+  return Array.from({ length: n }, (_, i) => st.sa0 + ((i + 1) * (w + 45)) / (n + 1) - 45);
 }
 
 /** The dormer whose opening joist a (between its trimmers) reaches the eaves on side 0 or 1 of band g, or null. */

@@ -131,6 +131,10 @@ function cutPlace(model, F) {
 /** Where section A–A goes and its view frame. Under a roof with the floor as tie it goes through a rafter pair (with its collar), not between two. */
 export function sectionPlace(model, ridge = 'x') {
   const F = viewFrame(ridge === 'x' ? 'E' : 'N'), tie = (model.layout.roofFrame ?? []).find((f) => f.kind === 'rafter_tie');
+  // attic trusses: through one of them, not between two
+  const attic = (model.layout.roofFrame ?? []).some((f) => f.attic), at = attic ? cutPlace(model, F) : 0;
+  const truss = attic ? model.shapes.filter((d) => d.role === ROLE.trussBottomChord).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]) : [];
+  if (truss.length) return { F, tie, c: truss.reduce((a, x) => (Math.abs(x - at) < Math.abs(a - at) ? x : a)) };
   return { F, tie, c: tie ? pairPlace(model, F, cutPlace(model, F)) : cutPlace(model, F) };
 }
 

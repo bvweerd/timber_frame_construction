@@ -40,7 +40,9 @@ export function prepareRoof(h) {
   R.hip = roof.shape === 'hip';
   if (R.hip) { R.ovG = R.ov; if (!hipAllowed(h, R)) { R.ok = false; return R; } }
   R.ridgeBeam = roof.structure === 'ridge_beam';
-  R.tie = roof.structure === 'rafter_tie';
+  R.attic = roof.structure === 'attic_truss';                 // factory trusses with a room, on the geometry of the tie roof
+  R.tie = roof.structure === 'rafter_tie' || R.attic;
+  if (R.attic && !h.tie) { b.message('error', 'Attic trusses (vindsstolar) are generated over a storey and a half (an upper storey with knee walls) on a rectangular plan; choose that, or trusses.', 'roof.attic'); R.ok = false; return R; }
   R.siteBuilt = roof.structure === SITE;
   // one storey: the ceiling joists are the ties (ceilingtie.js), the attic above cold
   R.coldTie = R.tie && !h.tie && !!h.ceilingTie;
@@ -114,6 +116,7 @@ function trussSupports(h, R) {
  */
 function frameSummary(h, R, s) {
   const rules = h.rules;
+  if (R.attic) return { strip: s.id + 1, kind: 'trusses', attic: true, spacing: R.tieInfo.spacing, chord: R.HR.attic_truss.top_chord };
   if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord, ...(R.hip ? { hip: hipPlan(h, R, s).labels } : {}) };
@@ -144,7 +147,7 @@ export function buildRoof(h, R, members) {
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;
     const hT = chordDepth(R, s);
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
-    b.begin(`Roof strip ${s.id + 1}`, R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
+    b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else if (R.hip) hipTrusses(h, R, geo); else trusses(h, R, geo);

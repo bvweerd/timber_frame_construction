@@ -9,7 +9,7 @@ import { wallAlong } from './crawl.js';
 import { buildStairs } from './stairs.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { around, aroundA, ends, eavesMembers, positions, dormerAt, FLOOR } from './floorgeom.js';
+import { around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
 import { HOLD, placePlate, share } from './nailplates.js';
 
 
@@ -27,7 +27,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.stairs) fl.flight = buildStairs(h, fl, hU);
   surfaces(h, fl);
   b.end();
-  for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**
@@ -94,6 +94,7 @@ function rims(h, fl) {
 
 /** Joists of one band: a piece per span, butt joint over a carrying wall with a nailing plate each side. */
 export function joists(h, fl, g) {
+  if (fl.attic) { eavesBlocking(h, fl, g); return; }              // the bottom chords of the trusses are the joists (attictruss.js)
   const { b } = h, { F } = fl, zU = fl.z0, hj = fl.depth, st = fl.stairs?.g === g ? fl.stairs : null, n = g.sup.length - 1;
   const maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;
   for (const a of positions(fl, g)) for (let k = 0; k < n; k++) {
@@ -188,9 +189,10 @@ const joistEnd = (g, L) => ((g.joist.load?.uls ?? 0) * L) / 2000;
 export function opening(h, fl, st) {
   const { b } = h, { F } = fl, g = st.g, zU = fl.z0, hj = fl.depth, n = g.sup.length - 1;
   const first = st.k === 0, last = st.k === n - 1;
-  const c0 = first ? ends(fl, g)[0] : st.cs, c1 = last ? ends(fl, g)[1] : st.ce;
+  // between attic trusses the tail joists stop on the top plate, behind the eaves blocking
+  const c0 = first ? (fl.attic ? g.c0 + 45 : ends(fl, g)[0]) : st.cs, c1 = last ? (fl.attic ? g.c1 - 45 : ends(fl, g)[1]) : st.ce, plate = [!!fl.attic && first, !!fl.attic && last];
   const ta = [st.sa0 - st.nt * 45, st.sa1];
-  for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt });
+  if (!fl.attic) for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt });
   // on the side of a wall (st.onWall) one 45 as the edge of the floor: it carries no tail joists
   const wall = st.onWall ?? [null, null], nOf = (i) => (wall[i] ? 1 : st.nh);
   const hc = [st.sc0 - nOf(0) * 45, st.sc1];
@@ -204,10 +206,9 @@ export function opening(h, fl, st) {
     for (const a of [st.sa0, st.sa1]) hanger(h, { plies: nOf(i), depth: hj, F: st.header.result?.reaction ?? 0, duration: h.rules.structure.imposed.floor.duration, what: 'header of the stairs opening on the trimmers', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], note: 'header in the trimmer', ...(st.nt > 1 ? { second: { along: F.xy(0, i ? -1 : 1, 0) } } : {}) });
   }
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
-  const tails = positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5);
-  for (const a of tails) {
-    if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first, last: false, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
-    if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last, name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
+  for (const a of tails(fl, g, st)) {
+    if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first: first && !fl.attic, last: false, plate: [plate[0], false], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
+    if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last: last && !fl.attic, plate: [false, plate[1]], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
     for (const c of [hc[0], hc[1] + 45 * st.nh].filter((x, i) => !wall[i])) {
       hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header', ...(st.nh > 1 ? { second: {} } : {}) });
       const dir = c === hc[0] ? 1 : -1;

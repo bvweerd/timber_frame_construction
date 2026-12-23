@@ -52,6 +52,7 @@ const PICTURES = {
   half: '<path d="M10 30V17M38 30V17M5 20L24 2L43 20M10 20H38M4 30H44"/>',
   trusses: '<path d="M3 26L24 6L45 26ZM17 26L13.5 16L24 26L34.500 16L31 26M24 26V6"/>',
   ridge_beam: '<path d="M3 26L24 8L45 26"/><rect x="21.500" y="10" width="5" height="9" fill="currentColor"/>',
+  attic_truss: '<path d="M3 27L24 5L45 27M3 27H45M13 27V17M35 27V17M16 13H32"/>',
   rafter_tie: '<path d="M3 26L24 6L45 26ZM14 15.500H34"/>',
   site_truss: '<path d="M3 26L24 6L45 26ZM17 26L13.5 16M31 26L34.500 16M17 26L24 6L31 26"/><circle cx="17" cy="26" r="2.500" fill="currentColor"/><circle cx="31" cy="26" r="2.500" fill="currentColor"/><circle cx="24" cy="7" r="2.500" fill="currentColor"/>',
   gable: '<path d="M4 22L12 6H44L36 22ZM4 22V31H36V22M36 22L44 6M36 31L44 22V6"/>',

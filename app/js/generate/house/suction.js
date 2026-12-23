@@ -14,7 +14,7 @@ export const closedCovering = (roof) => roof.covering === 'sheet_metal';
 /** @param {any} h ground storey @param {any} R prepared roof */
 export function suctionChecks(h, R) {
   const { b, rules, project, loads } = h, S = rules.structure, W = S.wind, M = rules.framing.fixings.materials, gd = S.safety.gamma_d[loads.safetyClass] * S.combination.q;
-  const qp = loads.wind.qp, cov = R.cov, support = R.ridgeBeam || R.tie ? rules.framing.roof.rafter_spacing_mm : trussSpacing(rules.framing.roof, project.building.roof);
+  const qp = loads.wind.qp, cov = R.cov, support = R.ridgeBeam || R.tie ? Math.max(rules.framing.roof.rafter_spacing_mm, R.atticBay ?? 0) : trussSpacing(rules.framing.roof, project.building.roof);
   const wall = gd * qp * Math.abs(W.cpe_1.wall), roof = gd * qp * Math.abs(W.cpe_1.roof), inside = gd * qp * W.cpi.pressure, rows = [];
   const pull = (item, through, thick) => { const f = S.fasteners[item]; return pullOf(S, { ...f, d: f.thread ?? f.d, pen: Math.min(f.L - through, thick ?? 200), serviceClass: 2, duration: W.duration }); };
   // perM2: fasteners per m² of the surface; F: kN/m² on them

@@ -278,6 +278,10 @@ house_roof:
   # and a 50 mm ventilated gap under the boarding need a rafter of 220, or the house misses Um 0.30; a
   # deeper calculation result stands, a chosen rafter is kept (the energy check reports it)
   vault_rafter_min_depth: 220
+  # Attic trusses (*vindsstol*, *ramverkstakstol*, roof.structure 'attic_truss', generate/house/attictruss.js) over a storey
+  # and a half: chords and collar are a proposal for the drawing, the truss maker designs them. A stairs opening lies between
+  # two trusses (max_opening_mm clear). roof_on_support: share of the roof load on an interior support (estimate).
+  attic_truss: {top_chord: 45x220, bottom_chord: 45x220, collar: 45x145, web: 45x95, spacing_mm: 600, min_pitch: 27, max_pitch: 55, max_span_mm: 10000, max_opening_mm: 1100, roof_on_support: 0.25, source: "pitch 27–55°: uppsalatra.se/ramverkstakstol; span up to 10 m, bottom chord 45 × 220: supplier examples (search summary 2026-12-23); the rest practice or estimate", verify: true}
   # Hip roof (*valmat tak*, roof.shape 'hip', generate/house/hiproof.js) on factory trusses: the girder truss that carries the
   # jack trusses stands setback_mm from the end wall (two bays c/c 1200; half the span when that is less), flat-topped
   # trusses up to the ridge, a ridge of at least min_ridge_mm.

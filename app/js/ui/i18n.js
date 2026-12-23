@@ -106,6 +106,8 @@ export function tm(text) {
   if (lang === 'en' || text == null || !/\p{L}{2}/u.test(text)) return text ?? '';
   const [, before, s, after] = /** @type {RegExpMatchArray} */ (String(text).match(/^(\s*)([^]*?)(\s*)$/));
   if (book[s]) return before + book[s] + after;
+  const list = split(s, '; ');   // a list of known names, before a pattern can swallow it
+  if (list.length > 1 && list.every((x) => book[x])) return before + list.map((x) => book[x]).join('; ') + after;
   const made = fromPattern(s);
   if (made != null) return before + made + after;
   const n = s.match(/^(.*?\p{L})( \d+| [a-z]+\d+)$/u);   // a name with its number: Bedroom 2, wall i3
@@ -116,6 +118,9 @@ export function tm(text) {
     if (!/^[M\d.,×]*( [M\d.,×]+)*( \(large\))?$/.test(s.slice(i + 1))) { if (!/\(large\)$/.test(s)) break; else continue; }
     if (book[s.slice(0, i)]) return before + book[s.slice(0, i)] + s.slice(i).replace('(large)', `(${book.large ?? 'large'})`) + after;
   }
+  // a joint (stud – top plate): by its members, when every one is known
+  const joint = split(s, ' – ');
+  if (joint.length > 1 && joint.every((x) => tm(x) !== x)) return before + joint.map(tm).join(' – ') + after;
   unknown.add(s);
   for (const sep of [': ', '; ', ', ', ' + ', ' and ']) {
     const parts = split(s, sep);

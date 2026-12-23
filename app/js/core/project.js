@@ -425,6 +425,63 @@ export function storeyAndHalfTie() {
 }
 
 /**
+ * A storey and a half on attic trusses (*vindsstolar*, docs/variants.md): 12.0 × 8.4 m, 42°. The trusses span free from
+ * eaves to eaves, so no wall of the ground storey carries the floor; the stair runs up between two trusses, parallel
+ * to them. The bathroom upstairs lies under the ridge, where there is headroom.
+ * @returns {HouseProject}
+ */
+export function storeyAndHalfAttic() {
+  const p = storeyAndHalfTie(), X = 6000, Y = 4200, W = -1500, E = 1300, int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  p.name = 'Storey and a half on attic trusses (vindsstolar, 1½-plan)';
+  p.building.roof = { ...p.building.roof, pitch: 42, overhang: 400, structure: 'attic_truss' };
+  delete p.building.roof.collar;
+  p.building.walls = [...box(X, Y), int('i1', [W, -Y], [W, 600]), int('i2', [E, -Y], [E, 600]), int('i3', [-X, 600], [E, 600]), int('i4', [E, -1900], [X, -1900]), int('i5', [E, -200], [3700, -200]), int('i6', [3700, -200], [3700, -1900])];
+  p.building.openings = [
+    opening('d1', 'south', 'door', 500, 1000, 2100),                          // front door into the hall
+    opening('w1', 'south', 'window', -3750, 1600, 1300),                     // bedroom 1
+    opening('w2', 'south', 'window', 3650, 600, 600, { sill: 1500 }),        // bathroom
+    opening('d2', 'north', 'door', 2600, 2400, 2100),                        // patio door from the living room (x = -2600)
+    opening('w3', 'north', 'window', -3400, 1600, 1100),                     // kitchen (x = 3400)
+    opening('w4', 'west', 'window', -2500, 1400, 1300),                      // living (y = 2500)
+    opening('w5', 'east', 'window', 200, 1200, 1100),                          // kitchen
+    opening('d3', 'i3', 'door', 2600, 900, 2100),                             // hall → living (x = 250)
+    opening('w7', 'west', 'window', 1800, 1200, 1300),                       // bedroom 1 (y = -1800)
+    opening('d4', 'i1', 'door', 1750, 900, 2100),                             // bedroom 1 (y = -50), behind the top of the flight
+    opening('d5', 'i2', 'door', -900, 900, 2100),                             // bathroom (y = -2700)
+    opening('d7', 'i2', 'door', 750, 900, 2100),                              // laundry (y = -1050)
+  ];
+  p.building.rooms = [
+    { id: 'r1', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, 600], [-X, 600]] },
+    { id: 'r2', name: 'Hall', type: 'hall', poly: [[W, -Y], [E, -Y], [E, 600], [W, 600]] },
+    { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [X, -Y], [X, -1900], [E, -1900]] },
+    { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1900], [3700, -1900], [3700, -200], [E, -200]] },
+    { id: 'r4', name: 'Living room', type: 'living', poly: [[-X, 600], [800, 600], [800, Y], [-X, Y]] },
+    { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[3700, -1900], [X, -1900], [X, Y], [800, Y], [800, 600], [E, 600], [E, -200], [3700, -200]] },
+  ];
+  p.building.storeys = [{
+    id: 'upper', wallHeight: 1200,
+    walls: [...box(X, Y).map((w) => ({ ...w, id: `${w.id}2` })), int('j1', [W, -Y], [W, Y]), int('j2', [E, -Y], [E, Y]), int('j3', [E, 700], [3500, 700]), int('j4', [3500, 700], [3500, -Y])],
+    openings: [
+      opening('w21', 'west2', 'window', -900, 1000, 1100),     // bedroom 2, gable windows
+      opening('w22', 'west2', 'window', 900, 1000, 1100),
+      opening('w23', 'east2', 'window', -900, 1000, 1100),     // bedroom 3
+      opening('w24', 'east2', 'window', 900, 1000, 1100),
+      opening('d21', 'j1', 'door', 900, 900, 2000),            // bedroom 2 (y = 900), beside the top of the stair
+      opening('d22', 'j2', 'door', 1240, 800, 2000),           // bedroom 3 (y = 1240)
+      opening('d23', 'j2', 'door', -100, 800, 2000),           // bathroom (y = -100)
+    ],
+    rooms: [
+      { id: 'r21', name: 'Bedroom 2', type: 'bedroom', poly: [[-X, -Y], [W, -Y], [W, Y], [-X, Y]] },
+      { id: 'r22', name: 'Landing', type: 'hall', poly: [[W, -Y], [E, -Y], [E, Y], [W, Y]] },
+      { id: 'r23', name: 'Bathroom', type: 'bathroom', poly: [[E, -Y], [3500, -Y], [3500, 700], [E, 700]] },
+      { id: 'r24', name: 'Bedroom 3', type: 'bedroom', poly: [[3500, -Y], [X, -Y], [X, Y], [E, Y], [E, 700], [3500, 700]] },
+    ],
+    stairs: { x0: -1452, y0: -2830, x1: -412, y1: 340, top: 'y1' },
+  }];
+  return p;
+}
+
+/**
  * The reference house on a crawl space (krypgrund) instead of a slab: a timber floor 800 mm above the ground.
  * @returns {HouseProject}
  */
@@ -451,6 +508,7 @@ const TEMPLATE_NAMES = new Set([
   'Garage (30 m², unheated)',
   'Extension against an existing house (15 m²)',
   'Two-storey house (2 × 82 m²)',
+  'Storey and a half on attic trusses (vindsstolar, 1½-plan)',
   'Storey and a half (1½-plan, 82 + 82 m²)',
   'Storey and a half with purlins (åsar, 1½-plan)',
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
