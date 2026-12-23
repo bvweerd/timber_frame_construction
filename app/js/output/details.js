@@ -136,6 +136,7 @@ function gable(model, t) {
       { at: [vb + 120, H], to: [vb + 330, H - 130], text: t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the ceiling and taped, unbroken behind the service cavity') },
       { at: [verge - 11, zv - 100], to: [verge - 60, zv - 220], text: L.eavesFinish?.boxed ? t('barge board (vindskiva) 22 × 145 with the drip edge over it, on a batten 45 × 70 under the råspont; boards 22 × 120 under the overhang to a second batten, 20 mm ventilation gap with mesh at the cladding') : t('barge board (vindskiva) 22 × 145 with the drip edge over it, on a batten 45 × 70 under the råspont; the råspont in sight under the overhang, painted') },
       { at: [x0 + 80, H - 22], to: [x0 - 260, H - 180], text: t('top plate and wall as in the detail of the eaves') },
+      ...model.shapes.filter((d) => d.role === ROLE.facadeFlashing).map((d) => cut(d, F, c)).filter((q) => q.length && Math.abs(bbox([q])[0] - x0) < 250 && Math.abs(bbox([q])[1] - H) < 400).slice(0, 1).map((q) => { const [bx0, by0, , by1] = bbox([q]); return { at: [bx0 + 4, (by0 + by1) / 2], to: [x0 - 330, H + 140], text: t('drip flashing (droppbleck) over the level joint between the wall and the gable cladding, up behind the boards above') }; }),
     ] };
 }
 

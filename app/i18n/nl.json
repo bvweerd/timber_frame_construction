@@ -3624,5 +3624,21 @@
  "Wood stove: no place found along the walls of the living room, the kitchen or the hall where the chimney (Ø{0} and {1} mm on every side) goes up between the rafters and the ceiling joists, or through a trimmed bay in the floor between the storeys. Put it where you want it.": "Houtkachel: geen plek gevonden langs de wanden van de woonkamer, de keuken of de hal waar de schoorsteen (Ø{0} en {1} mm rondom) omhoog gaat tussen de spanten en de plafondbalken, of door een raveling in de verdiepingsvloer. Zet hem waar u hem wilt.",
  "Wood stove: not counted in the energy number or the heat source: how often it burns is up to you, so the house is heated and checked without it.": "Houtkachel: niet meegeteld in het energiegetal of de warmtebron: hoe vaak hij brandt bepaalt u, dus het huis wordt zonder kachel verwarmd en gecontroleerd.",
  "Wood stove: the floor between the storeys cannot be trimmed for the chimney here: {0}. Move the stove along the wall.": "Houtkachel: de verdiepingsvloer kan hier niet geraveeld worden voor de schoorsteen: {0}. Schuif de kachel langs de wand.",
- "{0}: about {1} kW at {2} °C (DVUT) for the house, plus hot water – the installer sizes it": "{0}: ongeveer {1} kW bij {2} °C (DVUT) voor het huis, plus warm water – de installateur bepaalt de grootte"
+ "{0}: about {1} kW at {2} °C (DVUT) for the house, plus hot water – the installer sizes it": "{0}: ongeveer {1} kW bij {2} °C (DVUT) voor het huis, plus warm water – de installateur bepaalt de grootte",
+ "EPS under the thickened edge, as at the foot of the wall (by calculation)": "EPS onder de verdikte rand, zoals aan de voet van de wand (volgens berekening)",
+ "Floor between the storeys": "Verdiepingsvloer",
+ "radon and moisture membrane, laps taped": "radon- en vochtfolie, overlappen afgeplakt",
+ "mineral wool 95 between the joists (sound)": "minerale wol 95 tussen de balken (geluid)",
+ "ceiling battens 28 × 70 c/c 300 (glespanel)": "plafondregels 28 × 70 h.o.h. 300 (glespanel)",
+ "joists 45 × 170 c/c 300, the air between them": "balken 45 × 170 h.o.h. 300, lucht ertussen",
+ "joists 45 × 170 c/c 400, the air between them": "balken 45 × 170 h.o.h. 400, lucht ertussen",
+ "joists 45 × 170 c/c 600, the air between them": "balken 45 × 170 h.o.h. 600, lucht ertussen",
+ "joists 45 × 195 c/c 300, the air between them": "balken 45 × 195 h.o.h. 300, lucht ertussen",
+ "joists 45 × 195 c/c 400, the air between them": "balken 45 × 195 h.o.h. 400, lucht ertussen",
+ "joists 45 × 195 c/c 600, the air between them": "balken 45 × 195 h.o.h. 600, lucht ertussen",
+ "joists 45 × 220 c/c 300, the air between them": "balken 45 × 220 h.o.h. 300, lucht ertussen",
+ "joists 45 × 220 c/c 400, the air between them": "balken 45 × 220 h.o.h. 400, lucht ertussen",
+ "joists 45 × 220 c/c 600, the air between them": "balken 45 × 220 h.o.h. 600, lucht ertussen",
+ "drip flashing (droppbleck) over the level joint between the wall and the gable cladding, up behind the boards above": "druiplijst (droppbleck) over de horizontale naad tussen de wand- en de gevelbekleding, omhoog achter de planken erboven",
+ "mineral wool between the joists (sound)": "minerale wol tussen de balken (geluid)"
 }

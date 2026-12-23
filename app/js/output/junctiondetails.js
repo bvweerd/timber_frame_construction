@@ -90,6 +90,8 @@ function doorSill(model, t) {
     under: (g) => rect(g, o - 640, -440, o + 640, zg, '#e7dfd0', 'none') + rect(g, o - e, -440, o, -5, '#dfe9f7'),
     marks: (g) => [
       rect(g, o, -ed, o + ew, 0, '#c9c9c9'), rect(g, o + ew, -100, o + 640, 0, '#c9c9c9'), area(g, [[o + ew, -100], [o + ew, -430], [o + 640, -430], [o + 640, -100]], '#dfe9f7'),
+      // the edge stands on the EPS too (S200 or S300 by calculation), as at the foot of the wall: not on the ground
+      area(g, [[o, -ed], [o, -430], [o + ew, -430], [o + ew, -ed]], '#dfe9f7', '#999', 0.5),
       rect(g, k1 + 2, 0, o + 640, floor, '#efe3c8'),
       // the sill of the frame on packers and a bed of sealant, its top at most 15 above the floor; the leaf on it
       rect(g, k0, 8, k1, floor + 13, '#b9a27a'), rect(g, k0 + 30, floor + 17, k0 + 85, 340, WOOD), rect(g, k0 + 48, floor + 40, k0 + 68, 340, WARM, 'none'),
@@ -110,6 +112,7 @@ function doorSill(model, t) {
       { at: [o - 300, zg], to: [o - 480, -330], text: tv('the ground {z} mm under the floor beside it; a ramp of at most 1:12 falls away from the grating', { z: Math.round(-zg) }) },
       { at: [o + 420, 7], to: [o + 540, -60], text: t('floor finish') },
       { at: [o + ew / 2, -200], to: [o + ew - 90, -360], text: t('the thickened edge runs on under the door; no bottom plate here') },
+      { at: [o + ew / 2, -ed - 60], to: [o + ew + 200, -380], text: t('EPS under the thickened edge, as at the foot of the wall (by calculation)') },
     ] };
 }
 

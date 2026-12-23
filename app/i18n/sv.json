@@ -3623,5 +3623,21 @@
  "Wood stove: no place found along the walls of the living room, the kitchen or the hall where the chimney (Ø{0} and {1} mm on every side) goes up between the rafters and the ceiling joists, or through a trimmed bay in the floor between the storeys. Put it where you want it.": "Braskamin: ingen plats hittades längs väggarna i vardagsrummet, köket eller hallen där skorstenen (Ø{0} och {1} mm runt om) går upp mellan sparrar och takbjälkar, eller genom en växling i bjälklaget. Placera den där du vill ha den.",
  "Wood stove: not counted in the energy number or the heat source: how often it burns is up to you, so the house is heated and checked without it.": "Braskamin: inte medräknad i energitalet eller värmekällan: hur ofta den eldas bestämmer du, så huset värms och kontrolleras utan den.",
  "Wood stove: the floor between the storeys cannot be trimmed for the chimney here: {0}. Move the stove along the wall.": "Braskamin: bjälklaget kan inte växlas för skorstenen här: {0}. Flytta kaminen längs väggen.",
- "{0}: about {1} kW at {2} °C (DVUT) for the house, plus hot water – the installer sizes it": "{0}: cirka {1} kW vid {2} °C (DVUT) för huset, plus varmvatten – installatören dimensionerar"
+ "{0}: about {1} kW at {2} °C (DVUT) for the house, plus hot water – the installer sizes it": "{0}: cirka {1} kW vid {2} °C (DVUT) för huset, plus varmvatten – installatören dimensionerar",
+ "EPS under the thickened edge, as at the foot of the wall (by calculation)": "EPS under kantbalken, som vid väggens fot (enligt beräkning)",
+ "Floor between the storeys": "Bjälklag mellan våningarna",
+ "radon and moisture membrane, laps taped": "radon- och fuktspärr, skarvar tejpade",
+ "mineral wool 95 between the joists (sound)": "mineralull 95 mellan bjälkarna (ljud)",
+ "ceiling battens 28 × 70 c/c 300 (glespanel)": "glespanel 28 × 70 c/c 300",
+ "joists 45 × 170 c/c 300, the air between them": "bjälkar 45 × 170 c/c 300, luft mellan dem",
+ "joists 45 × 170 c/c 400, the air between them": "bjälkar 45 × 170 c/c 400, luft mellan dem",
+ "joists 45 × 170 c/c 600, the air between them": "bjälkar 45 × 170 c/c 600, luft mellan dem",
+ "joists 45 × 195 c/c 300, the air between them": "bjälkar 45 × 195 c/c 300, luft mellan dem",
+ "joists 45 × 195 c/c 400, the air between them": "bjälkar 45 × 195 c/c 400, luft mellan dem",
+ "joists 45 × 195 c/c 600, the air between them": "bjälkar 45 × 195 c/c 600, luft mellan dem",
+ "joists 45 × 220 c/c 300, the air between them": "bjälkar 45 × 220 c/c 300, luft mellan dem",
+ "joists 45 × 220 c/c 400, the air between them": "bjälkar 45 × 220 c/c 400, luft mellan dem",
+ "joists 45 × 220 c/c 600, the air between them": "bjälkar 45 × 220 c/c 600, luft mellan dem",
+ "drip flashing (droppbleck) over the level joint between the wall and the gable cladding, up behind the boards above": "droppbleck över den horisontella skarven mellan väggens och gavelns panel, uppvikt bakom brädorna ovanför",
+ "mineral wool between the joists (sound)": "mineralull mellan bjälkarna (ljud)"
 }

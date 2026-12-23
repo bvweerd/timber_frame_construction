@@ -87,6 +87,31 @@ Checked and found right: timber classes, kmod, kh, buckling factors, bolt and gu
 rafter pairs, the W truss by the method of sections, snow shape coefficients, qp(z). Kept on the safe side: the full
 wall height in the racking wind, k_cr 0.67, wind and snow both counted on the studs beside an opening.
 
+## Detail review 2: building physics and construction, detail by detail (2026-12-23)
+
+**Plan.** Every detail and build-up sheet (D sheets) of the reference set, one house type at a time, looked at as a
+building engineer (water, air, vapour, heat, fire, ventilation of the cavities, what the builder has to make) and as a
+structural engineer (what carries, what fixes, does the drawing match the calculated model). Order: two storeys (slab),
+storey and a half, crawl space, bungalow with a loft, the variants (stove, extension, garage). A finding is fixed in the
+generator or the drawing, checked with `npm run sheets` and the checks, and listed here.
+
+| No | Sev. | Finding | Done |
+|---|---|---|---|
+| T1 | A | Wood stove in a house of two storeys: the pipe and its 50 mm to timber do not fit between joists c/c 400; the app gave up | a trimmed bay in the floor: the joist cut, headers in hangers, the joists beside it doubled (`chimneybay.js`) |
+| T2 | B | The headroom over the stairs under a sloping ceiling upstairs was not checked | every tread against the face of the roof or ceiling member over it, less the lining (`stairheadroom.js`) |
+| T3 | B | A drain of the upper storey whose outlet lies over a joist went through the joist | shifted across the joists into the next bay with an offset bend |
+| T4 | B | Door sill on the slab (D sheet): the thickened edge was drawn standing on the ground, while the model and the foot of the wall put it on EPS | EPS drawn and named under it |
+| T5 | B | No build-up of the floor between the storeys | its own build-up drawing (chipboard, joists with the air and the sound insulation, battens, plasterboard) |
+| T6 | C | The build-up of the slab left out the radon and moisture membrane the groundwork detail shows | added between the EPS and the stone |
+| T7 | C | Gable detail: the drip flashing at the level joint of the cladding was drawn but not named | named |
+
+Looked at and found right (two storeys, storey and a half, crawl space): eaves over a cold attic and of the insulated
+roof, foot of the wall on the slab, gable and verge, window head and sill, ridge, the wall at the intermediate floor,
+groundwork with bars and frost insulation, the corner bars, a drain through the slab, the header, a truss between the
+studs, the stairs opening, the railing post, the strip under a load-bearing wall, the hold-down, the exhaust duct.
+Still to look at the same way: the crawl space details after the eaves, the knee wall, collar and purlin details of
+the storey and a half, the loft of the bungalow, the stove, the extension and the garage.
+
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.

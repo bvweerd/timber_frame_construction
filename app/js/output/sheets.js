@@ -10,7 +10,7 @@ import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
 import { airPlan, radiatorPlan, sewagePlan } from './servicesplan.js';
 import { ceilingPlan } from './ceilingplan.js';
-import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
+import { buildUpDrawing, horizontalBuildUps, intermediateFloor } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
 import { nailingDrawing } from './nailing.js';
@@ -159,9 +159,13 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true, t }), [10, 20], quad[2]],
       [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
     ]);
-    if (mixed) add('D-02', 'Build-ups', [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20], full[0]]]);
+    const fl = M.layout?.floor, pair = grid(2, 1), extra = [
+      ...(mixed ? [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20]]] : []),
+      ...(fl ? [[buildUpDrawing(t('Floor between the storeys'), intermediateFloor(rules, fl), { vertical: true, t }), [10, 20]]] : []),
+    ];
+    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 1 ? pair[j] : full[0]]));
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
-    let n = mixed ? 2 : 1;
+    let n = extra.length ? 2 : 1;
     for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {
       for (const pr of pairs(/** @type {any[]} */ (list))) add(`D-${String(++n).padStart(2, '0')}`, title, pr.map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
     }
