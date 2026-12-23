@@ -219,6 +219,13 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const x = holdDown(h, [{ wall: { id: 'a' }, p: 2400, r: 6 }, { wall: { id: 'b' }, p: 1200, r: 2 }], 10);
   near('hold-down of a panel 2.4 m wide (kN)', x.T, 7.5 * 2.4 / 2.4 - 0.9 * g * 1.2, 1e-9, 'EN 1995-1-1 9.2.4.2: F = Fv h / b, less 0.9 × half the weight; the narrow one: 2.5 × 2 − 0.9 g 0.6');
 }
+// two storeys: the upper wall weighs 1.4 kN/m with its roof and pulls 3 kN net of it (or 0 when it is held down); the lower
+// panel of 2 m, 10 kN, 2.4 m high, carries that weight and 1 kN/m of floor. The upper weight counts once, in the 3 kN
+{
+  const g = rules.structure.dead_loads.wall * 2.4, h = { H: 2400, rules, project: {}, loads: {}, lineLoads: () => ({ G: 2.4, up: 1.4 }) }, list = [{ wall: { id: 'a' }, p: 2000, r: 1 }];
+  near('hold-down of the ground storey under a pulled wall (kN)', holdDown(h, list, 10, () => 3).T, 10 * 2.4 / 2 + 3 - 0.9 * (1 + g) * 1, 1e-9, 'moments about the end of the panel: F h / b + 3 − 0.9 (floor + own wall) b / 2');
+  near('hold-down of the ground storey without a panel above (kN)', holdDown(h, list, 10, () => null).T, 10 * 2.4 / 2 - 0.9 * (2.4 + g) * 1, 1e-9, 'the whole weight on the panel holds it down');
+}
 // a beam with two point loads (a truss lands off the middle): by hand, L = 2 m, 10 kN at 0.5 m and 6 kN at 1.5 m:
 // R = 7.5 + 1.5 = 9.0 kN, M under the first load 9.0 · 0.5 = 4.5 kNm
 {
