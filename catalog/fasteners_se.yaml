@@ -91,6 +91,7 @@ items:
   gutter_hook_100:        {name: "Gutter bracket 100 mm, adjustable", name_sv: "Rännkrok 100 mm ställbar", price_each: 59.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_end_100:         {name: "Gutter end cap 100 mm, universal", name_sv: "Ränngavel 100 mm universal", price_each: 49.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_joint_100:       {name: "Gutter joint 100 mm with rubber seal", name_sv: "Rännskarv 100 mm", price_each: 54.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
+  gutter_corner_100:      {name: "Gutter corner 100 mm, outer corner 90°", name_sv: "Rännvinkel 100 mm ytterhörn 90°", price_each: 269, source: "taken as the 125 mm one (no price found for 100)", verify: true}
   gutter_outlet_100:      {name: "Gutter outlet 100/75 mm", name_sv: "Omvikningskupa 100/75 mm", price_each: 99.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_125_2500:        {name: "Gutter 125 mm, steel, 2.5 m", name_sv: "Hängränna 125 mm stål 2.5 m", price_each: 189, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_125_3000:        {name: "Gutter 125 mm, steel, 3 m", name_sv: "Hängränna 125 mm stål 3 m", price_each: 229, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
@@ -98,6 +99,7 @@ items:
   gutter_hook_125:        {name: "Gutter bracket 125 mm, adjustable", name_sv: "Rännkrok 125 mm ställbar", price_each: 49.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_end_125:         {name: "Gutter end cap 125 mm, universal", name_sv: "Ränngavel 125 mm universal", price_each: 49.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_joint_125:       {name: "Gutter joint 125 mm with rubber seal", name_sv: "Rännskarv 125 mm", price_each: 54.9, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
+  gutter_corner_125:      {name: "Gutter corner 125 mm, outer corner 90°", name_sv: "Rännvinkel 125 mm ytterhörn 90°", price_each: 269, source: "Wijo Y 125 90°, bygghemma.se; Icopal 125 90°, bauhaus.se (search summary 2026-12-23)"}
   gutter_outlet_125:      {name: "Gutter outlet 125/90 mm", name_sv: "Omvikningskupa 125/90 mm", price_each: 99.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_150_2000:        {name: "Gutter 150 mm, steel, 2 m", name_sv: "Hängränna 150 mm stål 2 m", price_each: 299, source: "platonline.se 2026-12-22 (Lindab)"}
   gutter_150_3000:        {name: "Gutter 150 mm, steel, 3 m", name_sv: "Hängränna 150 mm stål 3 m", price_each: 450, source: "platonline.se 2026-12-22 (Lindab)"}
@@ -105,6 +107,7 @@ items:
   gutter_hook_150:        {name: "Gutter bracket 150 mm, adjustable", name_sv: "Rännkrok 150 mm ställbar", price_each: 55, source: "platonline.se 2026-12-22"}
   gutter_end_150:         {name: "Gutter end cap 150 mm, universal", name_sv: "Ränngavel 150 mm universal", price_each: 111.97, source: "platonline.se 2026-12-22"}
   gutter_joint_150:       {name: "Gutter joint 150 mm with rubber seal", name_sv: "Rännskarv 150 mm", price_each: 88, source: "platonline.se 2026-12-22"}
+  gutter_corner_150:      {name: "Gutter corner 150 mm, outer corner 90°", name_sv: "Rännvinkel 150 mm ytterhörn 90°", price_each: 410, source: "Plannja from 410 kr, bygghemma.se, for 100–125 mm (search summary 2026-12-23); 150 taken as that", verify: true}
   gutter_outlet_150:      {name: "Gutter outlet 150/100 mm", name_sv: "Omvikningskupa 150/100 mm", price_each: 163, source: "platonline.se 2026-12-22"}
   downpipe_75_3000:       {name: "Downpipe 75 mm, steel, 3 m", name_sv: "Stuprör 75 mm stål 3 m", price_each: 335, source: "platonline.se 2026-12-22"}
   downpipe_bend_75:       {name: "Downpipe bend 70°, 75 mm", name_sv: "Rörböj 70° 75 mm", price_each: 119, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
@@ -152,7 +155,7 @@ items:
   hammer_plug:      {name: "Hammer-in plug 8 × 100, bottom plate of an interior wall to the slab", name_sv: "Spikplugg 8×100", price_each: 3.5, source: "indicative (2026)", verify: true}
   plate_screw:      {name: "Wood screw 6 × 120, bottom plate to a timber floor", name_sv: "Träskruv 6×120, syll till bjälklag", price_each: 2.5, source: "indicative (2026)", verify: true}
   wire_nail_75:     {name: "Wire nail, grooved, 2.8 × 75, hot-dip galvanised", name_sv: "Trådspik räfflad 2,8×75 varmförzinkad", price_each: 0.46, source: "Hornbach (Gunnebo, 250 for 115 kr) 2026-12-22"}
-  trim_nail:        {name: "Trim nail (dyckert) 1.7 × 50, white", name_sv: "Dyckert 1,7×50 vit", price_each: 0.4, source: "indicative (2026)", verify: true}
+  trim_nail:        {name: "Trim nail (dyckert) 1.7 × 40, white", name_sv: "Dyckert 1,7×40 vit", price_each: 0.26, source: "Gunnebo 1,7×40 vit, 750 for 195 kr, bauhaus.se and hornbach.se (search summary 2026-12-23)"}
   unit_packer:      {name: "Packers and wedges for a window or door frame, set of 8", name_sv: "Karmkilar / distanser, 8 st", price_each: 27.98, source: "bauhaus.se, plastkilar Logoclic 20-pack, 69.95 kr, search result 2026-12-23"}
   panel_nail:       {name: "Cladding nail (panelspik) 2.8 × 55, hot-dip galvanised", name_sv: "Panelspik 2,8×55 varmförzinkad", price_each: 0.6, source: "indicative (2026)", verify: true}
   batten_screw:     {name: "Wood screw 5 × 90, battens under sheet metal", name_sv: "Träskruv 5×90, läkt under plåt", price_each: 1.2, source: "indicative (2026)", verify: true}

@@ -30,6 +30,7 @@ const DEF = {
   rafter: L.framing, dormerRafter: L.framing, shortRafter: L.framing, upperHeader: L.framing, cheekStud: L.framing,
   collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing,
   purlinPost: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing,
+  hipJack: L.framing, hipRafter: L.framing, hipCap: L.roof,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
   roofBoarding: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
@@ -37,7 +38,7 @@ const DEF = {
   claddingBoard: L.cladding, cornerBoard: L.cladding, cladding: L.cladding,
   // storage loft
   loftJoist: L.framing, loftRiser: L.framing, hatchNoggin: L.framing, hatchTrimmer: L.framing, hatchWell: L.sheets,
-  loftHatch: L.sheets,
+  loftHatch: L.other, loftLadder: L.other,
   // stairs
   stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, landingRim: L.framing, landingJoist: L.framing,
   landingPost: L.framing, landingDeck: L.framing, stairWallStud: L.framing, stairWallTopPlate: L.framing,
@@ -76,4 +77,4 @@ export const POSTS = new Set([ROLE.postStud, ROLE.ridgePost, ROLE.purlinPost, RO
   ROLE.postPad]);
 
 /** The members of a truss (drawn as shapes: the truss maker's, or the parts of a site-built one). */
-export const TRUSS = new Set([ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussHeelPost, ROLE.trussHeelDiagonal, ROLE.gusset]);
+export const TRUSS = new Set([ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussHeelPost, ROLE.trussHeelDiagonal, ROLE.gusset, ROLE.hipJack, ROLE.hipRafter]);

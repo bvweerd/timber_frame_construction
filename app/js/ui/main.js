@@ -6,7 +6,7 @@
 // whole building.
 import * as yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { gardenShed, referenceHouse, crawlHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, annex, garage, extension, bungalowTorsby, normalise } from '../core/project.js';
+import { gardenShed, referenceHouse, crawlHouse, hipHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, annex, garage, extension, bungalowTorsby, normalise } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
@@ -57,8 +57,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, annex, garage, extension, shed: gardenShed };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['shed', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, hip: hipHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, bungalow: bungalowTorsby, annex, garage, extension, shed: gardenShed };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['hip', 'House with a hip roof (valmat tak)'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['shed', 'Garden shed']];
 
 // a project from a link is not saved until it is changed, and the user's own project stays one Undo away
 let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;

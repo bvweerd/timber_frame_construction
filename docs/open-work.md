@@ -31,7 +31,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 2. Structure and variants
 
-- A smaller or overhanging upper storey, hip and valley roofs, a lean-to roof against an
+- A smaller or overhanging upper storey, hip roofs over an L-shaped plan or on site-built rafters, valley roofs, a lean-to roof against an
   existing building.
 - A beam in the intermediate floor instead of a wall (glulam by calculation); sound insulation by calculation
   (R'w, L'n,w).

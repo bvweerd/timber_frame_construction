@@ -117,7 +117,9 @@ function cutPlace(model, F) {
     else across.push(c0);
   }
   const ds = model.parts.map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
-  const lo = Math.min(...ds) + 800, hi = Math.max(...ds) - 800;
+  // under a hip roof through the ridge, not through a hip
+  const rg = (L.roofRects ?? []).filter((r) => r.hips).flatMap((r) => r.ridge.map((p) => p[0] * F.n[0] + p[1] * F.n[1]));
+  const lo = rg.length ? Math.min(...rg) + 100 : Math.min(...ds) + 800, hi = rg.length ? Math.max(...rg) - 100 : Math.max(...ds) - 800;
   let best = (lo + hi) / 2, score = -Infinity;
   for (let c = lo; c <= hi; c += 50) {
     const sc = ranges.filter(([, a, b]) => c > a - 100 && c < b + 100).reduce((x, [w, a, b]) => x + (c > a + 100 && c < b - 100 ? w : -20), 0) - (across.some((x) => Math.abs(x - c) < 250) ? 100 : 0) - Math.abs(c - (lo + hi) / 2) / 1e4;

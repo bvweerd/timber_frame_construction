@@ -25,12 +25,13 @@ export function roofSafety(h, top, R, roof) {
 }
 
 function ladder(h, top, R, roof, S) {
-  const { b } = h, L = S.ladder, holes = R.dormerOut ?? [], pipes = roof.drainage?.runs.flatMap((r) => r.at.map((a) => ({ a, sd: r.sd }))) ?? [];
+  const { b } = h, L = S.ladder, holes = R.dormerOut ?? [], pipes = roof.drainage?.runs.filter((r) => !r.hip).flatMap((r) => r.at.map((a) => ({ a, sd: r.sd }))) ?? [];
   // a place on the main roof, clear of the dormers, of the doors and windows below and of the downpipes
   let pick = null;
-  for (const r of [...roof.eavesRuns].sort((p, q) => q.reach - p.reach || p.sd - q.sd)) {
+  for (const r of roof.eavesRuns.filter((r) => !r.hip).sort((p, q) => q.reach - p.reach || p.sd - q.sd)) {
     const busy = openingsAlong(h, R, facadeOf(top, r)).map((x) => x.a);
-    for (let a = r.u + 700; a <= r.v - 700 && !pick; a += 100) {
+    const [lo, hi] = r.clear ?? [r.u + 700, r.v - 700];        // under the ridge, not under a hip
+    for (let a = lo; a <= hi && !pick; a += 100) {
       if (holes.some((d) => d.sd === r.sd && a > d.a0 - 800 && a < d.a1 + 800) || pipes.some((p) => p.sd === r.sd && Math.abs(p.a - a) < 500) || busy.some(([p, q]) => a > p - 350 && a < q + 350)) continue;
       pick = { r, a };
     }
@@ -55,16 +56,16 @@ function ladder(h, top, R, roof, S) {
 
 function snowGuards(h, top, R, roof, S) {
   const { b } = h, C = S.snow_guard, runs = [...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves)], seen = new Set();
-  for (const r of runs) for (const { a: [p, q], o, ground } of openingsAlong(h, R, facadeOf(top, r))) {
+  for (const r of runs) for (const { a: [p, q], o, ground } of openingsAlong(h, r.hip?.R ?? R, facadeOf(r.hip?.top ?? top, r))) {
     const mid = (p + q) / 2;
     // an entrance: a door on the ground storey; not a passage, a patio door or a garage door
     if (!ground || o.kind !== 'door' || o.width >= 1500 || o.product === 'passage' || mid < r.u || mid > r.v || seen.has(o.id)) continue;
     if (r.tan < Math.tan((C.min_pitch * Math.PI) / 180)) continue;
     seen.add(o.id);
     const n = Math.ceil((q - p + 2 * C.beyond_door_mm) / C.kit_mm), L = Math.min(n * C.kit_mm, r.v - r.u), u = Math.min(r.v - L, Math.max(r.u, mid - L / 2)), t = C.up_slope_mm / Math.hypot(1, r.tan);
-    for (const off of [60, 130]) bar(b, R, r, 'Snow guard (snörasskydd)', ROLE.snowGuard, [u, u + L], [t, t + 30], off, 30);
+    for (const off of [60, 130]) bar(b, r.hip?.R ?? R, r, 'Snow guard (snörasskydd)', ROLE.snowGuard, [u, u + L], [t, t + 30], off, 30);
     b.item(`snow_guard_${S.kits[r.covering]}`, n, `over the entrance ${o.id}`);
-    roof.safety.guards.push({ door: o.id, line: [R.F.xy(u, r.c - r.sd * t), R.F.xy(u + L, r.c - r.sd * t)] });
+    roof.safety.guards.push({ door: o.id, line: [u, u + L].map((x) => (r.hip?.R ?? R).F.xy(x, r.c - r.sd * t)) });
   }
   if (roof.safety.guards.length) b.message('info', `Snow guard over the entrance ${roof.safety.guards.map((g) => g.door).join(', ')}: under the eaves of a roof steeper than ${C.min_pitch}° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.`, 'roof.snowGuard');
 }

@@ -17,6 +17,7 @@ import { spacedPositions } from '../common.js';
 import { underside } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';
+import { loftLadder } from './loftladder.js';
 import { HOLD, placePlate } from './nailplates.js';
 
 
@@ -79,7 +80,7 @@ function warmLoft(h, R, out, cfg) {
   b.end();
   b.begin('Loft hatch (vindslucka)', `${W} × ${Lh} in the bay of joists ${g + 1}–${g + 2}, a loft ladder`);
   hatchFraming(h, R, { ga, gb, ta, c0h, c1h, H, hb, chord: `45x${hb}`, ct: true });
-  b.shape({ name: 'Loft ladder hatch', role: ROLE.loftHatch, poly: [[ga, c0h, H - 41], [ga + W, c0h, H - 41], [ga + W, c1h, H - 41], [ga, c1h, H - 41]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 66, colour: '#8a6d4a', layer: 'sheets', hardware: { id: L.hatch.id, label: 'loft ladder' } });
+  loftLadder(h, R, { ga, W, c0h, c1h, H }, out);
   b.item(L.hatch.id, 1, `in the ceiling at (${Math.round(cfg.hatch[0])}, ${Math.round(cfg.hatch[1])}) – into the insulated storage attic (inside the envelope)`);
   b.end();
   hatchClear(h, R, ga, W, c0h, c1h);
@@ -264,7 +265,7 @@ export function buildLoft(h, R, out) {
   panel([ta, c0h - t], [ta, c1h + t], [1, 0]);
   panel([ga, c0h - t], [ta, c0h - t], [0, 1]);
   panel([ga, c1h], [ta, c1h], [0, 1]);
-  b.shape({ name: 'Loft ladder hatch', role: ROLE.loftHatch, poly: [[ga, c0h, H - 41], [ga + W, c0h, H - 41], [ga + W, c1h, H - 41], [ga, c1h, H - 41]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: 66, colour: '#8a6d4a', layer: 'sheets', hardware: { id: L.hatch.id, label: 'loft ladder' } });
+  loftLadder(h, R, { ga, W, c0h, c1h, H }, out);
   b.quantity(L.hatch.well, (2 * (W + 10 + Lh) * wellH) / 1e6, `hatch well (sarg) around the loft hatch, ${wellH} mm high: keeps the loose-fill back`);
   b.item(L.hatch.id, 1, `in the ceiling at (${Math.round(hx)}, ${Math.round(hy)}), the vapour barrier taped to its frame`);
   b.end();

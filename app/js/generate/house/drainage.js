@@ -10,7 +10,7 @@ const STEEL = '#3a3d40', SIDES = 8;
 function joined(runs) {
   const out = [];
   for (const r of [...runs].sort((p, q) => p.u - q.u)) {
-    const l = out.find((x) => !x.dormer && !r.dormer && x.sd === r.sd && Math.abs(x.c - r.c) < 1 && Math.abs(x.z - r.z) < 1 && Math.abs(x.v - r.u) < 1);
+    const l = out.find((x) => !x.dormer && !r.dormer && !x.corner && !r.corner && x.sd === r.sd && Math.abs(x.c - r.c) < 1 && Math.abs(x.z - r.z) < 1 && Math.abs(x.v - r.u) < 1);
     if (l) { l.m2 += r.m2; l.v = r.v; } else out.push({ ...r });
   }
   return out;
@@ -73,7 +73,7 @@ export function drainage(h, top, R, roof) {
   const { b } = h, G = R.HR.drainage, choice = R.roof.gutters ?? 'auto';
   if (!G || choice === 'none') { if (G) b.infoLine('Gutters', 'none chosen: no gutters or downpipes in the shopping list'); return; }
   const slope = (r) => r.reach * Math.hypot(1, r.tan), area = (r) => (slope(r) * (r.v - r.u)) / 1e6;
-  const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves)].map((r) => ({ ...r, m2: area(r) })));
+  const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves)].map((r) => ({ ...r, m2: r.area ?? area(r) })));
   if (!runs.length) return;
   // a dormer drains into the smaller of the gutters beside it (no pipe over the windows below)
   for (const r of runs.filter((x) => x.dormer)) {
@@ -89,15 +89,17 @@ export function drainage(h, top, R, roof) {
   let m = 0, pipesN = 0;
   roof.drainage = { gutter: D, pipe: P, runs: [] };
   for (const r of runs) {
-    const { centre, rim } = placeOf(r, D), len = r.v - r.u;
-    gutter(b, R, r, centre, rim, D);
-    const at = r.into ? [dormerPipe(c, r)] : wallPipes(c, r);
+    // the eaves of a hip end run across the ridge: their own frame; the gutters round the corner meet in a corner piece
+    const { centre, rim } = placeOf(r, D), Q = r.hip?.R ?? R, on = r.hip ? { ...c, R: Q, top: r.hip.top } : c, past = r.corner ? 30 + D / 2 : 0, len = r.v - r.u + 2 * past;
+    gutter(b, Q, { ...r, u: r.u - past, v: r.v + past }, centre, rim, D);
+    const at = r.into ? [dormerPipe(on, r)] : wallPipes(on, r);
     const pieces = cover(len, G.lengths[D], (x) => c.price(`gutter_${D}_${x}`));
     for (const l of pieces) c.item(`gutter_${D}_${l}`, 1, `falls ≥ ${G.fall_mm_per_m} mm/m to the downpipe`);
-    c.item(`gutter_joint_${D}`, pieces.length - 1); c.item(`gutter_end_${D}`, 2);
+    c.item(`gutter_joint_${D}`, pieces.length - 1 + (r.corner ? 2 : 0));
+    if (r.corner) c.item(`gutter_corner_${D}`, 1, 'one at each corner of the hip roof'); else c.item(`gutter_end_${D}`, 2);
     c.item(`gutter_hook_${D}`, Math.ceil((len - 2 * G.bracket_end_mm) / G.bracket_spacing_mm) + 1, `c/c ${G.bracket_spacing_mm}, ${G.bracket_end_mm} mm from the ends`);
     m += len / 1000; pipesN += at.length;
-    roof.drainage.runs.push({ line: [R.F.xy(r.u, centre), R.F.xy(r.v, centre)], pipes: at.map((a) => R.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null });
+    roof.drainage.runs.push({ line: [Q.F.xy(r.u - past, centre), Q.F.xy(r.v + past, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
   }
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);

@@ -182,8 +182,9 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     // walls: windward + leeward with the lack of correlation; the roof across the ridge its own net coefficient,
     // along the ridge the gable triangles like the walls
     const face = dir === 'x' ? Ly : Lx, across = (dir === 'x') !== ridgeX, wallArea = face * Hf / 1000;
-    const roofArea = across ? face * hr : (face * hr) / 2;
-    const cw = (W.cpe.D - W.cpe.E) * W.correlation, F = q.qp * (cw * wallArea + (across ? roofPush(W, h.project.building.roof.pitch) : cw) * roofArea);
+    // (a hip roof has a slope on every side: the trapezium of the long one, the triangle of the hip)
+    const hip = !!h.strips[0]?.hip, D = Math.min(Lx, Ly), roofArea = across ? (hip ? face - D / 2 : face) * hr : (face * hr) / 2;
+    const cw = (W.cpe.D - W.cpe.E) * W.correlation, F = q.qp * (cw * wallArea + (across || hip ? roofPush(W, h.project.building.roof.pitch) : cw) * roofArea);
     const Fd = gd * S.combination.q * F, roofFace = roofArea;
     // an extension: along an existing wall the house takes the wind through the connection (ceiling and wall plate)
     const along = (h.existing ?? []).find((w) => Math.abs(dir === 'x' ? w.u[0] : w.u[1]) > 0.5);
@@ -231,11 +232,13 @@ function uplift(h, q, gd) {
   const tie = !!h.tie, sp = (tie ? h.levels[0].floor.spacing : project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : trussSpacing(rules.framing.roof, project.building.roof)) / 1000;
   const D = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 1000, ov = project.building.roof.overhang / 1000;
   const half = project.building.roof.structure === 'ridge_beam' ? Math.max(0, ...h.strips.flatMap((s) => s.eavesShare ?? [(s.c1 - s.c0) / 4])) / 1000 : D / 2;
-  const F = Math.max(0, net * half + netO * ov) * sp, per = F > A.truss_anchor_uplift ? 2 : 1;                                 // per anchor
+  const F = Math.max(0, net * half + netO * ov) * sp, g = (h.strips[0]?.hip?.g ?? 0) / 1000, Fg = (F * (sp + g)) / (2 * sp), per = F > A.truss_anchor_uplift ? 2 : 1;                                 // per anchor
   const wallLine = Math.max(0, net * half + netO * ov - 0.9 * S.dead_loads.wall * h.H / 1000);
   const perBolt = wallLine * rules.framing.house.anchor_spacing_mm / 1000, crawl = (h.levels?.[0] ?? h).foundation?.kind === 'crawl', bolt = crawl ? A.chemical_anchor_tension : A.expansion_bolt_tension;
+  // the girder trusses of a hip roof have two from the start (hiproof.js)
+  const H0 = h.strips[0]?.hip && b.items.find((x) => x.id === 'truss_anchor'), girder = (y) => !!H0 && b.shapes.some((q) => q !== y && q.hardware?.id === 'truss_anchor' && Math.hypot(...[0, 1, 2].map((k) => q.bottom[0][k] - y.bottom[0][k])) < 80);
   if (per > 1) {
-    for (const x of b.shapes.filter((y) => y.hardware?.id === 'truss_anchor')) {
+    for (const x of b.shapes.filter((y) => y.hardware?.id === 'truss_anchor' && !girder(y))) {
       const pos = [0, 1, 2].map((k) => x.bottom.reduce((a, p) => a + p[k], 0) / x.bottom.length - 47 * x.n[k]);
       b.hardware({ id: 'truss_anchor', pos, n: x.n.map((v) => -v), axis: x.U, size: [170, 40, 2], label: x.hardware.label, note: 'the second anchor, on the other side of the bearing (wind uplift)' });
     }
@@ -243,6 +246,7 @@ function uplift(h, q, gd) {
   }
   result(b, 'anchor', 'Anchors against roof uplift', `wind uplift ${up.toFixed(2)} kN/m², net ${net.toFixed(2)} kN/m² (design, 0.9 × dead load), ${netO.toFixed(2)} kN/m² on the overhang`,
     [{ check: per > 1 ? 'uplift on two truss/rafter anchors per bearing' : 'uplift on a truss/rafter anchor', ref: 'EN 1991-1-4 7.2.5, product data', value: r2(F), limit: per * A.truss_anchor_uplift, u: F / (per * A.truss_anchor_uplift), unit: 'kN' },
+      ...(g ? [{ check: 'uplift on the two truss anchors of a girder truss', ref: 'EN 1991-1-4 7.2.5, product data', value: r2(Fg), limit: 2 * A.truss_anchor_uplift, u: Fg / (2 * A.truss_anchor_uplift), unit: 'kN' }] : []),
       { check: `uplift on an anchor ${crawl ? 'of the sill' : 'bolt of an eaves wall'}`, ref: 'EN 1991-1-4, product data', value: r2(perBolt), limit: bolt, u: perBolt / bolt, unit: 'kN' }],
     `anchors rated for ${Math.ceil(F)} kN; for the walls closer anchor bolts.`, 'strength.anchor');
   upliftPath(h, { net, line: Math.max(0, net * half + netO * ov), wallLine });

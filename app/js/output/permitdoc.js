@@ -2,6 +2,7 @@
 // still missing, the areas, a technical description, and drafts of the inspection plan (*kontrollplan*) and the waste
 // plan (rules/permit.yaml). One HTML document to print or complete. A planning basis: the kontrollansvarig, the
 // engineer and the municipality decide. Pure.
+import { projectName } from '../core/project.js';
 import { esc } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf } from './permitplan.js';
@@ -37,12 +38,12 @@ export function permitDocument(res, rules, t = (x) => x, o = {}) {
   const layers = (E?.buildUps ?? []).filter((b, i, a) => a.findIndex((x) => x.name === b.name && x.element === b.element) === i).map((b) => [t(b.name), b.layers.filter((l) => l.d >= 1).map((l) => `${Math.round(l.d)} ${tn(l.name)}`).join(' · '), (b.u?.U ?? b.U)?.toFixed?.(3) ?? '']);
   const floor = (E?.elements ?? []).filter((e) => e.kind === 'floor').map((e) => [t(e.name), e.detail, e.U.toFixed(3)]);
   const sys = (k, id) => t(rules.physics[k]?.systems?.[id]?.name ?? id ?? '');
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t('Permit document'))} – ${esc(P.name)}</title>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t('Permit document'))} – ${esc(projectName(P.name, t))}</title>
 <style>@page { size: A4; margin: 16mm; } body { font: 11pt/1.4 sans-serif; max-width: 178mm; margin: 0 auto; padding: 6mm; color: #000; } h1 { font-size: 17pt; margin: 0 0 2mm; } h2 { font-size: 13pt; margin: 8mm 0 2mm; break-after: avoid; } table { border-collapse: collapse; width: 100%; font-size: 9.5pt; } th, td { border: 0.3mm solid #999; padding: 1mm 1.6mm; text-align: left; vertical-align: top; } tr { break-inside: avoid; } .facts th { width: 38%; font-weight: normal; } .box { border: 0.5mm solid #000; padding: 2mm 3mm; } @media print { body { padding: 0; } }</style></head><body>
 <h1>${esc(t('Permit document'))}</h1>
 <p class="box">${esc(t('Draft and planning basis. The municipality decides what it asks; the certified inspection manager (kontrollansvarig) completes the inspection plan and the structural engineer checks the construction.'))}</p>
 ${miss.length ? `<p><strong>${esc(t('Still to fill in under Building permit in the app'))}:</strong> ${esc(miss.join('; '))}.</p>` : ''}
-${facts([[t('Project'), P.name], [t('Property'), site.property], [t('Address'), site.address], [t('Builder (byggherre)'), site.builder], [t('Drawn by'), site.designer], [t('Municipality'), site.municipality], [t('Date'), date]])}
+${facts([[t('Project'), projectName(P.name, t)], [t('Property'), site.property], [t('Address'), site.address], [t('Builder (byggherre)'), site.builder], [t('Drawn by'), site.designer], [t('Municipality'), site.municipality], [t('Date'), date]])}
 <h2>1. ${esc(t('The application for a building permit'))}</h2>${list(R.drawings)}
 <h2>2. ${esc(t('For the technical consultation (tekniskt samråd)'))}</h2>${list(R.technical)}
 <h2>3. ${esc(t('Areas and heights'))}</h2>

@@ -9,6 +9,8 @@ import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
 import { roofStrips, frameOf, trussSpacing } from './roofplan.js';
+import { markHip } from './hiproof.js';
+import { hipPosts } from './hipposts.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
@@ -47,6 +49,7 @@ export function generateHouse(project, rules0, b) {
   const h = { project, rules, b, H, z: 0, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
   const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
   h.strips = rs.strips; h.stripError = rs.error;
+  markHip(h);
   const up = upperStoreys(project, b);
   if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
   if (!up.length) againstExisting(h);
@@ -64,6 +67,7 @@ export function generateHouse(project, rules0, b) {
   h.ceilingTieTried = !hU && B.roof.structure === 'rafter_tie';
   const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.tie ? fl.z0 + fl.depth : hU.z + hU.H } : ct ? { ...h, H: h.H + ct.depth } : h;
   const R = prepareRoof(hRoof);                     // before the walls: a ridge beam puts posts on them
+  hipPosts(hRoof, R, top);
   if (hU) postsDown(h, hU);
   // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
   // walls up to the rafters too
@@ -154,7 +158,7 @@ function postsDown(h, hU) {
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u];
     const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < 1 && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };
     const cands = h.walls.filter((x) => at(x) != null), below = cands.find((x) => Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99) ?? cands[0];
-    if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey, or choose trusses.`, 'storey.post'); continue; }
+    if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : /^girder/.test(p.wall) ? 'Hip roof' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey, or choose trusses.`, 'storey.post'); continue; }
     if (below.userLoadBearing === false) h.b.message('warning', `Wall ${below.id} is marked not load-bearing, but the post on wall ${w.id} of the upper storey stands on it: it is checked as load-bearing – mark it load-bearing, or move the wall above.`, 'storey.notBearing');
     const N = (p.N ?? 0) + dw * (2 * p.half) / 1000, n = postStuds(h, below, N, Math.round((2 * p.half) / 45), h.H - 90);
     const { L: _L, ...rest } = p;
@@ -303,6 +307,8 @@ function buildSteps(h) {
     ? 'Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters ' + (B.roof.seat === 'notch' ? 'notched (hak) on the wall plate and' : 'on their bevelled seats on the wall plate and') + ' on the beam, with the anchors and screws as drawn; gable framing.'
     : B.roof.structure === 'site_truss'
     ? 'Roof: the truss drawing checked by the structural engineer first; build a jig on a flat floor (blocks on the outline of the truss drawing), cut all members to the cut list, lay each truss in the jig, glue and nail the plywood gussets on one face, turn it and do the other face (nails staggered, the number per member end as drawn); stack the trusses flat and dry. Lift them on, set them at c/c 600, plumb and brace them (temporary bracing, then diagonal bracing under the råspont), a truss anchor at every bearing; the gable trusses on the gable walls.'
+    : B.roof.shape === 'hip'
+    ? 'Roof: order the trusses of the hip roof from the truss maker with the truss order (span, pitch, loads); set the girder truss of each hip first, plumb and braced, then the trusses between them, the jack trusses from the end walls in their joist hangers on the girder, the hip rafters from the corners to the ridge and the short jacks against them; a truss anchor at every bearing, two at the girders; temporary and permanent bracing as the truss maker prescribes.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
   b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
   b.step('Cladding: cavity battens on the wind barrier, cladding from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
@@ -365,5 +371,5 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
   // the storeys: base, wall height, walls and rooms (the plan of each storey is drawn on its own)
   const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
-  return { kind: 'house', storeys, storeyOf, heating: h.heating ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
+  return { kind: 'house', storeys, storeyOf, heating: h.heating ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, ladder: roof.hatch.ladder, storey: levels.length - 1 } : null, trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })) };
 }

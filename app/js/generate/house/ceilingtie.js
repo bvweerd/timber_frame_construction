@@ -9,6 +9,7 @@
 // depth there. Sizing: the joists for the ceiling, the insulation and a storage loft (EN 1995-1-1 6.1, deflection),
 // with the thrust of the rafters in tension and bending (6.2.3, in tieroof.js). Practice: Svenskt Trä Träguiden
 // (sparrtak, kallvind), AMA Hus; the engineer checks the heel and the joists as ties.
+import { flatCeiling } from './loftladder.js';
 import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../common.js';
@@ -255,7 +256,7 @@ export function coldCeiling(h, R, out, inside) {
   // the loose-fill itself (shape, volume, wind deflectors, eaves detail): eavesInsulation in roof.js
   for (const s of h.strips) {
     const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
-    b.shape({ name: 'Ceiling: plasterboard on battens', role: ROLE.ceiling, poly: [[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => R.A.p(a, c, H0 - 28 - 13)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+    flatCeiling(b, R, [a0, a1, c0, c1], H0 - 28 - 13, out.hatch);
   }
   const under = out.loft ? out.loft.floor * (ins - out.loft.insulation) / 1000 : 0;
   b.quantity('loose_fill_wool', (out.looseFill ?? 0) / 1e9 - under, `ceiling ${inside.toFixed(1)} m² × ${ins} mm between the ceiling joists and out over the wall plates (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);

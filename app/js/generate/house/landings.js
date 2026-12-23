@@ -3,6 +3,7 @@
 // headers are checked with the reaction where it lands (docs/structural-review.md). Known before the walls are framed.
 import { spacedPositions } from '../common.js';
 import { frameOf, tributary } from './roofplan.js';
+import { hipLandings } from './hiproof.js';
 import { trussPositions } from './loft.js';
 import { eavesMembers, positions, floorWidth } from './floorgeom.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -47,6 +48,8 @@ export function setLandings(h, hRoof, R, top) {
     } else if (ct && R.ok) {
       const c = ct.F.ac(w.a)[1];
       if (Math.abs(ct.F.ac(w.b)[1] - c) < 1) { used = { G: line.G, Q: line.Q }; add(ct.F, c, ct.xs, line.G, line.Q, 'ceiling joist', !!line.floor); }
+    } else if (top && R.ok && R.hip) {
+      out.push(...hipLandings(hRoof, R, w).filter((x) => x.what !== 'girder truss'));   // those stand on posts (hipPosts)
     } else if (top && R.ok && !R.tie) {
       const c = F.ac(w.a)[1], across = Math.abs(F.ac(w.b)[1] - c) < 1, t = w.dormer ? 0 : tributary(w, h.strips, roof, rules.framing.roof) / 1000;
       if (across && t > 0) for (const s of hRoof.strips) {

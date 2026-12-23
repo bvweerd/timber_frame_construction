@@ -13,7 +13,7 @@ const PIECE = {
   washer: { n: 'washing machine', w: 600, d: 650, mark: 'TM', front: 700 }, dryer: { n: 'tumble dryer', w: 600, d: 650, mark: 'TT', front: 700 },
   pump: { n: 'heat pump', w: 600, d: 650, tall: true, mark: 'VP', front: 600 }, desk: { n: 'desk', w: 1400, d: 700, front: 600 },
   sofa: { n: 'sofa', w: 2200, d: 900, mark: 'sofa' }, kitchen: { n: 'kitchen', w: 3600, d: 600, mark: 'kitchen', front: 1100 }, fridge: { n: 'fridge and freezer', w: 1200, d: 600, tall: true, mark: 'K/F', front: 900 },
-  coats: { n: 'coats', w: 1000, d: 600, tall: true, mark: 'KPR' }, shelf: { n: 'shelves', w: 1500, d: 400, tall: true },
+  coats: { n: 'coats', w: 1000, d: 600, front: 900, tall: true, mark: 'KPR' }, shelf: { n: 'shelves', w: 1500, d: 400, tall: true },
 };
 const SETS = {
   bedroom: (a) => [a >= 8e6 ? 'bed2' : 'bed1', 'wardrobe'], bathroom: () => ['shower', 'wc', 'basin'], bathroom_laundry: () => ['shower', 'wc', 'basin', 'washer', 'dryer', 'pump'],
@@ -92,7 +92,7 @@ function place(list, poly, zones, room) {
   const within = (b, tol) => !zones.stand || zones.stand.some((z) => b[0] >= z[0] - tol && b[1] >= z[1] - tol && b[2] <= z[2] + tol && b[3] <= z[3] + tol);
   for (const kind of list) {
     let best = null;
-    for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'tub' ? [{ ...PIECE.tub, w: 1500 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
+    for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'tub' ? [{ ...PIECE.tub, w: 1500 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'coats' ? [{ ...PIECE.coats, front: 300 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
       // the kitchen on the wall the user chose (room.kitchen: front, back, left or right in the plan)
       const E = kind === 'kitchen' && room.kitchen ? edges.filter((e) => sideOf([-e.u[1], e.u[0]]) === room.kitchen) : edges;
       for (const e of E) for (let s = 0; s + P.w <= e.L + 1; s += 50) {

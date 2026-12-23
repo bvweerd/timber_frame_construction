@@ -97,6 +97,16 @@ export function thickenings(h) {
   };
   const top = (r) => Math.max(...r.checks.map((c) => c.u));   // the first that passes, else the one that comes nearest
   const pick = (list, fn) => { let near = null; for (const x of list) { const r = fn(x); if (top(r) <= 1) return { ...r, ok: true }; if (!near || top(r) < top(near)) near = r; } return { ...near, ok: false }; };
+  // a pad that cracks without bars counts the bars it gets anyway (groundwork.js: ø12 c/c 200 both ways at the bottom)
+  const reinforced = (r, a, area) => {
+    const c = r.checks.at(-1), R = F.reinforced, br = rules.framing.house.groundwork.bars;
+    if (c.u <= 1 || a <= 0) return r;
+    const d = hF - br.cover_mm - 1.5 * br.d, As = (Math.PI * br.d ** 2 / 4) * (1000 / br.strip_cc_mm), sg = uls(r.G, r.Q) / area, m = (sg * (a / 1000) ** 2) / 2, mR = (As * R.f_yd * 0.9 * d) / 1e6;
+    const v = sg * Math.max(0, a - d) / 1000, k = Math.min(2, 1 + Math.sqrt(200 / d)), vR = 0.035 * k ** 1.5 * Math.sqrt(R.f_ck) * d;
+    return { ...r, bars: true, checks: [...r.checks.slice(0, -1),
+      { check: `concrete with bars ø${br.d} c/c ${br.strip_cc_mm} both ways at the bottom: bending`, ref: 'SS-EN 1992-1-1 6.1, 9.8.2', value: m, limit: mR, u: m / mR, unit: 'kNm/m' },
+      { check: 'concrete with bars at the bottom: shear at d from the post', ref: 'SS-EN 1992-1-1 6.2.2', value: v, limit: vR, u: v / vR, unit: 'kN/m' }] };
+  };
   const out = { edge: S.edge_beam, edgeEps: 'S100', strips: [], pads: [], volume: 0, depth };
   const box = ([name, role], poly) => b.shape({ name, role, poly: poly.map(([x, y]) => [x, y, -S.concrete_mm - depth]), n: [0, 0, 1], axis: [1, 0, 0], t: depth, colour: concrete.colour, layer: 'floor', kg: 0 });
   // the edge under the exterior walls: the wall with the heaviest line decides the width all round
@@ -119,15 +129,16 @@ export function thickenings(h) {
   }
   // a post on a header carries down beside the opening (its jack entries): no pad under the post itself
   for (const w of h.walls) for (const p of (w.posts ?? []).filter((x) => !x.header)) {
-    const line = h.lineLoads?.(w) ?? roofLine(h, w), lg = line.G + (St.dead_loads.wall * h.H) / 1000;
+    // the roof beside a girder truss of a hip roof is in its reaction
+    const on = h.lineLoads?.(w) ?? roofLine(h, w), own = /^girder/.test(p.wall) ? roofLine(h, w) : { G: 0, Q: 0 }, line = { G: Math.max(0, on.G - own.G), Q: Math.max(0, on.Q - own.Q) }, lg = line.G + (St.dead_loads.wall * h.H) / 1000;
     const G0 = p.G ?? p.N / (gd * 1.35), Q0 = p.Q ?? 0, t = frameT(w);
-    const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; return { B, G, Q, checks: checks(G, Q, (B / 1000) ** 2, w.exterior ? B - t : (B - t) / 2, 'S100', B, true) }; });
+    const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; const a = w.exterior ? B - t : (B - t) / 2, A = (B / 1000) ** 2; return reinforced({ B, G, Q, checks: checks(G, Q, A, a, 'S100', B, true) }, a, A); });
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u], k = r.B / 2;
     const c = w.exterior && w.v ? [P[0] + w.v[0] * k, P[1] + w.v[1] * k] : P;   // at an exterior wall: inside the edge
     box(['Pad under a post', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
     out.volume += (r.B / 1000) ** 2 * (depth / 1000);
     out.pads.push({ wall: w.id, post: p.wall, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
-    b.strengthResult('foundation', `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
+    b.strengthResult('foundation', `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab${r.bars ? ' with its bars' : ''}, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
   }
   return out;
 }

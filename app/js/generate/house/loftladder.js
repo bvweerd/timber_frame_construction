@@ -1,0 +1,54 @@
+// The loft ladder (*vindstrappa*) folded out, as it hangs in the room under its hatch: the lid open, two stringers and
+// the treads down to the floor. One bought unit (rules house_roof.loft.hatch); drawn so that the views and the plans show
+// where it comes down.
+import { ROLE } from '../../core/roles.js';
+import { norm } from '../../core/geometry.js';
+
+const TIMBER = '#d9b36c';
+
+/**
+ * @param {any} h top storey (z its floor) @param {any} R @param {{ ga: number, W: number, c0h: number, c1h: number, H: number }} o
+ *   the hatch: along ga–ga + W, across c0h–c1h, H the underside of the joists @param {any} out the roof result: out.hatch
+ */
+export function loftLadder(h, R, { ga, W, c0h, c1h, H }, out) {
+  const { b } = h, A = R.A, hatch = R.HR.loft.hatch, z0 = h.z ?? 0, zL = H - 41, tan = Math.tan((hatch.angle * Math.PI) / 180), cos = Math.cos(Math.atan(tan));
+  const run = (zL - z0) / tan, reach = 60 + run + 80 * cos / tan;
+  // folded out towards the side with the most room to stand in front of the foot
+  const room = [1, -1].map((k) => clearance(h, R, ga, W, k > 0 ? c0h + 60 : c1h - 60, k) - (reach - 60)), sd = room[1] > room[0] + 50 ? -1 : 1, free = Math.max(...room);
+  const c0 = sd > 0 ? c0h + 60 : c1h - 60, P = (d, z) => [c0 + sd * d, z], down = norm(A.d(0, sd, -tan)), on = (d) => zL - d * tan;
+  // the lid, hinged at the end the ladder starts from, against the back of the ladder
+  const lid = Math.min(c1h - c0h, run / cos) * cos;
+  b.shape({ name: 'Loft ladder hatch', role: ROLE.loftHatch, poly: [P(0, on(0) - 60), P(lid, on(lid) - 60), P(lid, on(lid) - 24), P(0, on(0) - 24)].map(([c, z]) => A.p(ga, c, z)), n: R.F.along, axis: down, t: W, colour: '#8a6d4a', layer: 'other', hardware: { id: hatch.id, label: 'loft ladder' } });
+  const side = (W - hatch.ladder_mm) / 2, depth = 80 / cos;
+  for (const a of [ga + side, ga + W - side - 22]) b.shape({ name: 'Loft ladder (vindstrappa): stringer', role: ROLE.loftLadder, poly: [P(0, on(0)), P(run, z0), P(run + 80 * cos / tan, z0), P(0, on(0) + depth)].map(([c, z]) => A.p(a, c, z)), n: R.F.along, axis: down, t: 22, colour: TIMBER, layer: 'other' });
+  const n = Math.max(2, Math.round((zL - z0) / hatch.tread_mm));
+  for (let k = 1; k < n; k++) {
+    const z = z0 + ((zL - z0) * k) / n, c = run * (1 - k / n);
+    b.shape({ name: 'Loft ladder (vindstrappa): tread', role: ROLE.loftLadder, poly: [P(c, z), P(c + 78, z), P(c + 78, z + 20), P(c, z + 20)].map(([x, y]) => A.p(ga + side + 22, x, y)), n: R.F.along, axis: R.F.across, t: hatch.ladder_mm - 44, colour: TIMBER, layer: 'other' });
+  }
+  const rect = (a0, a1, p, q) => [[a0, p], [a1, p], [a1, q], [a0, q]].map(([a, c]) => R.F.xy(a, c));
+  out.hatch = { a0: ga, a1: ga + W, c0: c0h, c1: c1h, hatch: rect(ga, ga + W, c0h, c1h), ladder: rect(ga + side, ga + W - side, c0, c0 + sd * (reach - 60)), free };
+  if (free < hatch.free_at_foot_mm) b.message('warning', `Loft ladder: folded out it leaves ${Math.max(0, Math.round(free))} mm in front of its foot, ${hatch.free_at_foot_mm} mm is needed to step on it (practice) – move the hatch to a place with more room across the ridge.`, 'roof.loft');
+}
+
+/** The free length (mm) from the hinge at c in direction sd to the first wall in the width of the hatch. */
+function clearance(h, R, ga, W, c, sd) {
+  let free = 1e5;
+  for (const w of h.walls) {
+    const v = w.layers.flatMap((l) => [l.p, l.q]), q = [0, w.len].flatMap((u) => [Math.min(...v), Math.max(...v)].map((x) => R.F.ac([w.a[0] + u * w.u[0] + x * w.v[0], w.a[1] + u * w.u[1] + x * w.v[1]])));
+    const as = q.map((p) => p[0]), cs = q.map((p) => (p[1] - c) * sd);
+    if (Math.max(...as) > ga && Math.min(...as) < ga + W && Math.max(...cs) > 0) free = Math.min(free, Math.max(0, Math.min(...cs)));
+  }
+  return free;
+}
+
+/** The ceiling a0–a1 × c0–c1 in pieces around the hatch. @returns {number[][]} [a0, a1, c0, c1][] */
+export function aroundHatch([a0, a1, c0, c1], q) {
+  if (!q || q.a0 >= a1 || q.a1 <= a0 || q.c0 >= c1 || q.c1 <= c0) return [[a0, a1, c0, c1]];
+  return [[a0, q.a0, c0, c1], [q.a1, a1, c0, c1], [q.a0, q.a1, c0, q.c0], [q.a0, q.a1, q.c1, c1]].filter(([p, r, s, t]) => r - p > 5 && t - s > 5);
+}
+
+/** The flat ceiling as shapes (plasterboard on battens), open at the hatch of a loft ladder. */
+export function flatCeiling(b, R, rect, z, hatch) {
+  for (const [a0, a1, c0, c1] of aroundHatch(rect, hatch)) b.shape({ name: 'Ceiling: plasterboard on battens', role: ROLE.ceiling, poly: [[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => R.A.p(a, c, z)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+}

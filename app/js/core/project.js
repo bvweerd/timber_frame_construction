@@ -435,6 +435,32 @@ export function crawlHouse() {
   return p;
 }
 
+/** The reference house under a hip roof (valmat tak). @returns {HouseProject} */
+export function hipHouse() {
+  const p = referenceHouse();
+  p.name = 'House with a hip roof (valmat tak)';
+  p.building.roof.shape = 'hip'; p.building.roof.pitch = 22;
+  return p;
+}
+
+/** The names of the templates: shown in the language of the app; a name the user gave stays as it is. */
+const TEMPLATE_NAMES = new Set([
+  'Garden shed',
+  'Reference house (1 storey, 120 m²)',
+  'Annex to live in (komplementbostadshus, 30 m²)',
+  'Garage (30 m², unheated)',
+  'Extension against an existing house (15 m²)',
+  'Two-storey house (2 × 82 m²)',
+  'Storey and a half (1½-plan, 82 + 82 m²)',
+  'Storey and a half with purlins (åsar, 1½-plan)',
+  'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
+  'House on a crawl space (krypgrund)',
+  'House with a hip roof (valmat tak)',
+  'Bungalow with a storage loft, Torsby (passive-house level, 100 m²)',
+]);
+/** @param {string} name @param {(s: string) => string} t */
+export const projectName = (name, t) => (TEMPLATE_NAMES.has(name) ? t(name) : name);
+
 /**
  * Bring a loaded document to the current version and fill in what is missing. Never drops user data: unknown
  * fields stay where they are.
@@ -487,7 +513,7 @@ function normaliseShed(doc) {
  * 45 × 195 + 45 × 95 crossed + service cavity 45 × 70 (360 mm of mineral wool), 600 mm loose-fill on the ceiling,
  * 400 mm EPS under the slab, windows and doors U 0.8, q50 0.3, FTX and an air/water heat pump. Snow and wind of
  * Torsby (rules/climate.yaml, verify), the main windows to the south. Interior doors 10M (a free passage over
- * 0.8 m for accessibility, BFS 2024:12); the loft hatch in the ceiling of the hall (y −200 … 1000).
+ * 0.8 m for accessibility, BFS 2024:12); the loft hatch in the ceiling of the hall (y 800 … 2000), its ladder down towards the corridor.
  * @returns {HouseProject}
  */
 export function bungalowTorsby() {
@@ -505,14 +531,14 @@ export function bungalowTorsby() {
     // built by the owner, no plywood and no factory trusses: rafter pairs on the ceiling joists (sparrtak, the joists are
     // the ties) with bolted collar ties, a cold attic with the loose-fill on the ceiling, a raised foot (heel blocks,
     // chosen by the generator) so it keeps its depth over the eaves walls; rafters of 6 m, so the eaves overhang 350
-    roof: { shape: 'gable', pitch: 35, overhang: 350, covering: 'concrete_tiles', ridge: 'x', structure: 'rafter_tie', collar: true, insulation: 600, loft: { hatch: [1700, 0] } },   // the hatch in the corridor
+    roof: { shape: 'gable', pitch: 35, overhang: 350, covering: 'concrete_tiles', ridge: 'x', structure: 'rafter_tie', collar: true, insulation: 600, loft: { hatch: [850, 1400] } },   // the hatch in the hall: across the corridor there is no room to stand before the ladder
     walls: [
       ...box(X, Y),
       // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,
       // i2 from the west gable to the hall (the kitchen opens to the living room through a passage), i3
       int('i1', [W.hall, W.cS], [X, W.cS], { buildUp: 'interior_95' }),      // living (a short piece) and bedrooms 1, 2 | corridor
       int('i2', [-X, W.cN], [W.hall, W.cN], { buildUp: 'interior_95' }),     // kitchen and laundry | living and hall
-      int('i3', [W.bath, W.cN], [X, W.cN], { buildUp: 'interior_95' }),      // bathroom, bedroom 3 | corridor
+      int('i3', [W.bath - 130, W.cN], [X, W.cN], { buildUp: 'interior_95' }),   // bathroom, bedroom 3 | corridor; 130 mm past i6, so that it carries the joist beside the loft hatch
       int('i4', [W.kitchen, W.cN], [W.kitchen, Y]),            // kitchen | laundry
       int('i5', [W.hall, W.cN], [W.hall, Y]),                  // laundry | hall
       int('i6', [W.bath, W.cN], [W.bath, Y]),                  // hall | bathroom
@@ -535,7 +561,7 @@ export function bungalowTorsby() {
       ext('w9', 'east', 'window', -2550, 1000, 1300),                       // bedroom 2 (y = −2550)
       opening('d3', 'i5', 'door', 0, 1000, 2100),                            // laundry, from the hall (y = 2550)
       opening('d4', 'i6', 'door', 0, 1000, 2100),                            // bathroom, from the hall
-      opening('d5', 'i3', 'door', 400, 900, 2100),                           // bedroom 3, from the corridor (x = 4325, between i7 and i10; 9M: the load-bearing wall needs room for the jack studs)
+      opening('d5', 'i3', 'door', 465, 900, 2100),                           // bedroom 3, from the corridor (x = 4325, between i7 and i10; 9M: the load-bearing wall needs room for the jack studs)
       opening('d6', 'i1', 'door', -2300, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
       opening('d7', 'i1', 'door', 1500, 1000, 2100),                         // bedroom 2 (x = 4300)
       opening('d8', 'i10', 'door', 0, 800, 2100),                            // storage

@@ -7,6 +7,7 @@
 // to the collars insulated between the gable studs with the same cross-battened layer inside. The floor lies on the
 // ceiling joists (loft.js), with no insulation between the attic and the rooms below. A storage room, not a habitable
 // room: no daylight or room-height check; the floor with usable_height_mm or more is reported.
+import { flatCeiling } from './loftladder.js';
 import { uValue } from '../../physics/thermal.js';
 import { underside } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
@@ -52,7 +53,7 @@ export function warmAttic(h, R, out) {
   for (const s of h.strips) {
     const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), len = a1 - a0;
     // the room ceiling under the joists (inside the envelope)
-    b.shape({ name: 'Ceiling: plasterboard on battens', role: ROLE.ceiling, poly: [[a0, s.c0 + hi], [a1, s.c0 + hi], [a1, s.c1 - hi], [a0, s.c1 - hi]].map(([a, c]) => R.A.p(a, c, H0 - 28 - 13)), n: [0, 0, 1], axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
+    flatCeiling(b, R, [a0, a1, s.c0 + hi, s.c1 - hi], H0 - 28 - 13, out.hatch);
     const zU = (c) => underside(s, h.H, tan)(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     const zc = C.flat?.z ?? zU(s.c0) + C.zu - 41;                                           // underside of the collar ceiling
     const cL = Math.min(cm, s.c0 + (zc + (W.D2 + 13) / ca - zU(s.c0)) / tan), cR = s.c0 + s.c1 - cL;

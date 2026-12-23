@@ -4,6 +4,7 @@
 // and dimension chains per wall: openings and the overall size. Generic: it cuts the parts, so it shows any wall
 // build-up and any plan the generators make. Returns SVG as a string.
 
+import { hatchSymbol } from './hatchsymbol.js';
 import { cut, viewFrame, PLAN_CUT as CUT } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
@@ -70,6 +71,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     for (const r of L.roofRects) {
       out.push(`<rect x="${X(r.x0).toFixed(1)}" y="${Y(r.y1).toFixed(1)}" width="${((r.x1 - r.x0) * s).toFixed(1)}" height="${((r.y1 - r.y0) * s).toFixed(1)}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
       out.push(`<line x1="${X(r.ridge[0][0]).toFixed(1)}" y1="${Y(r.ridge[0][1]).toFixed(1)}" x2="${X(r.ridge[1][0]).toFixed(1)}" y2="${Y(r.ridge[1][1]).toFixed(1)}" stroke="#777" stroke-dasharray="14 4 2 4"><title>${esc(t('ridge'))}</title></line>`);
+      for (const [p, q] of r.hips ?? []) out.push(`<line x1="${X(p[0]).toFixed(1)}" y1="${Y(p[1]).toFixed(1)}" x2="${X(q[0]).toFixed(1)}" y2="${Y(q[1]).toFixed(1)}" stroke="#777" stroke-dasharray="14 4 2 4"><title>${esc(t('hip'))}</title></line>`);
     }
   } else if (L.roofPolygon) out.push(`<polygon points="${L.roofPolygon.map(P).join(' ')}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></polygon>`);
   else if (roof) out.push(`<rect x="${X(roof[0])}" y="${Y(roof[3])}" width="${(roof[2] - roof[0]) * s}" height="${(roof[3] - roof[1]) * s}" fill="none" stroke="#777" stroke-dasharray="8 5"><title>${esc(t('roof outline'))}</title></rect>`);
@@ -163,6 +165,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     dim(...left(f0, f1), off2, true);
   }
   out.push(`<text x="12" y="${(H - 10).toFixed(0)}" font-size="10">${esc(t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'))}</text>`);
+  out.push(...hatchSymbol(L, storey, { P, X, Y, t }));
   out.push('</svg>');
   return out.join('');
 }

@@ -9,6 +9,7 @@ practice or still to check).
 |---|---|---|
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
+| House with a hip roof | as the reference house, 22° | *valmat tak*: four roof planes on factory trusses (girder, flat-topped and jack trusses, hip rafters), gutters all round |
 | House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump, living room and kitchen with a passage; four bedrooms, bathroom and storage round a landing upstairs |
 | House, storey and a half | 11.4 × 7.2 m, 82 + 82 m² | *1½-plansvilla*: the same ground floor; knee walls of 1200 mm, sloping ceiling; two bedrooms, office, bathroom in the corners, all with gable windows |
 | Bungalow with a storage loft, Torsby | 13.2 × 8.8 m, 100 m² | *enplansvilla med förvaringsvind* towards passive-house level for Torsby (sk 3.5): walls 360 mm of wool, 600 mm loose-fill, 400 mm EPS, windows U 0.8, q50 0.3, FTX and an air/water heat pump; built on site with collar ties, no factory trusses; a storage floor with a loft ladder from the hall; three bedrooms, accessible bathroom, laundry off the hall ([below](#bungalow-with-a-storage-loft-torsby)) |
@@ -258,6 +259,8 @@ anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-an
 - **Building it**: risers (*påbyggnad*) on the bottom chords up to the top of the insulation, joists 45 × 220 along the
   ridge, 22 mm chipboard, the loose-fill blown under it. Storage load qk 1.0 kN/m², Qk 1.5 kN.
 - **Hatch**: an insulated loft ladder in a hall or landing, clear of walls, with noggins, a trimmer and a well of OSB.
+  The ladder is drawn folded out (3D and floor plans), towards the side with the most room; less than 700 mm of floor before its
+  foot is a warning. It runs across the ridge, between the joists: in the bungalow it comes down in the hall, not across the corridor.
 - **Trusses**: site-built ones carry the loft in their design, and the two beside the hatch move apart (a truss is never
   cut); for factory trusses the order names the loads. More than one roof strip is an error.
 
@@ -353,6 +356,21 @@ of the room (`heatingfill.js`). A bare spot over 1.5 m² is named. No pipes unde
 (`core/furnishplan.js` proposes where they stand; the user picks the wall, or asks for pipes there too). The pressure loss
 of each loop (Darcy–Weisbach, Blasius) gives the flow and head of the pump.
 A bathtub (`room.bath: tub`) keeps the pipes out as well. Rooms can share a thermostat (`room.thermostat`: the id of the other room).
+
+## Hip roof (valmat tak)
+
+`building.roof.shape: 'hip'` (`generate/house/hiproof.js`, `hipposts.js`; 2026-12-23): the same pitch on four sides, no gables.
+
+- **Where.** A rectangular plan (four exterior walls), one or two storeys, factory trusses, the ridge along the long side and at
+  least 600 mm long. Another structure, a raised heel, a storage loft or an interior truss support is refused with the reason.
+- **Trusses.** W trusses between the hips; from 2400 mm inside the end wall (rule `house_roof.hip`) trusses with a flat top as high
+  as the hip plane, the first of them the girder; jack trusses from the end wall in joist hangers on the girder; short jacks and
+  a hip rafter at each corner. A proposal: the truss maker designs the set and may divide it otherwise.
+- **Loads.** Every truss and jack brings its reaction to the wall under it. The girders stand on posts of two or more studs, beside
+  or over an opening, down through a lower storey to a pad in the slab; a pad that would crack as plain concrete is checked
+  with the bars it gets anyway (EN 1992-1-1 6.1, 6.2.2). Two truss anchors at each girder bearing.
+- **Around it.** Tiles on ridge and hips, fascia, ventilation and gutters on four sides with corner pieces, the loose-fill thinner
+  along all four eaves, wind on the hip instead of a gable. Prices of the hip trusses are indicative (`verify`).
 
 ## Gutters, downpipes and roof safety
 

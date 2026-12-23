@@ -1,6 +1,7 @@
 // The drawing set on A3 sheets (420 × 297 mm, landscape): every view at a true scale chosen from the scales a builder
 // expects (the first one that fits its cell), a frame and a title block. A view that does not fit at any of its scales
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
+import { projectName } from '../core/project.js';
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { roofFramingPlan } from './framingplan.js';
@@ -159,7 +160,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const kept = list.filter(([, , views]) => views.length);      // a roof the generator rejected has no framing plan
   list.length = 0; list.push(...kept);
   const missing = house ? permitMissing(P, t) : [];
-  const meta = { project: P.name, site: P.site ?? {}, permit: house && !missing.length && !M.messages.some((m) => m.type === 'error'), missing, date: o.date ?? new Date().toISOString().slice(0, 10), version: o.version, of: list.length };
+  const meta = { project: projectName(P.name, t), site: P.site ?? {}, permit: house && !missing.length && !M.messages.some((m) => m.type === 'error'), missing, date: o.date ?? new Date().toISOString().slice(0, 10), version: o.version, of: list.length };
   if (o.only) { const k = list.filter(([id]) => id.startsWith(o.only)); list.length = 0; list.push(...k); meta.of = list.length; }
   return list.map(([id, title, views], i) => sheet(id, title, views, { ...meta, n: i + 1 }, t));
 }

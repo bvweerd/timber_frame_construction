@@ -57,6 +57,7 @@ function zones(L, storey) {
   }
   const S = L.storeys?.[1]?.stairs, F = L.stairs;
   if (S && storey < 2) keep.push(boxOf([[S.x0, S.y0], [S.x1, S.y1], ...(F && !storey ? [...F.treads.flat(), ...(F.landing?.poly ?? [])] : [])]));
+  if (L.loftHatch?.storey === storey) keep.push(boxOf([...L.loftHatch.hatch, ...L.loftHatch.ladder]));   // the loft ladder folded out
   return { keep, low };
 }
 

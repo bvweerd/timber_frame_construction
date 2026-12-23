@@ -11,7 +11,7 @@ import { result } from './bracing.js';
 import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
-import { norm, rad } from '../../core/geometry.js';
+import { rad } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters } from './tieroof.js';
 import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
@@ -23,9 +23,9 @@ import { prepareNotch, rafterBoard, screwAt, seatOf } from './rafternotch.js';
 import { peakPressure, roofWind } from '../../structure/loads.js';
 import { gableWindows, gableWindow, exposure, gables } from './roofgable.js';
 import { covering, chordDepth, ceiling, roofQuantities } from './rooflayers.js';
+import { trussShapes } from './trussshape.js';
+import { hipAllowed, hipTrusses, hipCovering, hipPlan } from './hiproof.js';
 import { HOLD, nailing, placePlate } from './nailplates.js';
-
-const TIMBER = '#d8b878';
 
 /** Everything the roof needs before the walls are framed: geometry, checks and, for a ridge beam, its posts. */
 export function prepareRoof(h) {
@@ -37,6 +37,8 @@ export function prepareRoof(h) {
   if (!cov) { b.message('error', `Roof covering ${roof.covering} is not in rules/framing.yaml (house_roof.coverings).`, 'roof.covering'); R.ok = false; return R; }
   if (pitch < cov.min_pitch) b.message('error', `Roof: ${roof.covering.replace(/_/g, ' ')} needs a pitch of at least ${cov.min_pitch}° (product data); this roof has ${pitch}°.`, 'roof.pitch');
   if (h.stripError) { b.message('error', `Roof: ${h.stripError}. Only gable roofs over strips along the ridge are generated so far; change the ridge direction or the plan.`, 'roof.shape'); R.ok = false; return R; }
+  R.hip = roof.shape === 'hip';
+  if (R.hip) { R.ovG = R.ov; if (!hipAllowed(h, R)) { R.ok = false; return R; } }
   R.ridgeBeam = roof.structure === 'ridge_beam';
   R.tie = roof.structure === 'rafter_tie';
   R.siteBuilt = roof.structure === SITE;
@@ -114,7 +116,7 @@ function frameSummary(h, R, s) {
   const rules = h.rules;
   if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
-  if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord };
+  if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord, ...(R.hip ? { hip: hipPlan(h, R, s).labels } : {}) };
   const info = R.strip.get(s.id);
   if (!info?.beam) return { strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info?.rafter?.depth}`, spacing: rules.framing.roof.rafter_spacing_mm, beam: null, posts: [] };
   const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
@@ -145,12 +147,12 @@ export function buildRoof(h, R, members) {
     b.begin(`Roof strip ${s.id + 1}`, R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
-    else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else trusses(h, R, geo);
-    covering(h, R, geo, out);
+    else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else if (R.hip) hipTrusses(h, R, geo); else trusses(h, R, geo);
+    (R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
-    if (!R.tie || R.coldTie) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
+    if (!R.hip && (!R.tie || R.coldTie)) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
     const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - R.ov), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + R.ov);
-    out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)] });
+    out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip ? { hips: hipPlan(h, R, s).hips } : {}) });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
@@ -170,11 +172,7 @@ export function trusses(h, R, g) {
   const hb = Number(T.bottom_chord.split('x')[1]), tw = Number(T.web.split('x')[1]), cE = R.ov;
   const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
   if (rules.framing.roof.trussesClose) b.message('info', `Trusses c/c ${rules.framing.roof.truss_spacing_mm} mm: c/c 1200 the reaction of a truss crushes the top plate under it (EN 1995-1-1 6.1.5) with this snow, span or interior support (rules/framing.yaml truss_spacing_close).`, 'roof.trussSpacing');
-  const shape = ([name, role], a, pts) => b.shape({ name, role, poly: pts.map(([c, z]) => A.p(a, c, z)), n: R.F.along, axis: norm(A.d(0, pts[1][0] - pts[0][0], pts[1][1] - pts[0][1])), t: 45, colour: TIMBER, layer: 'framing', kg: 0 });
-  const bar = (what, a, p, q) => {
-    const d = norm([0, q[0] - p[0], q[1] - p[1]]), n = [-d[2] * tw / 2, d[1] * tw / 2];
-    shape(what, a, [[p[0] + n[0], p[1] + n[1]], [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]], [p[0] - n[0], p[1] - n[1]]]);
-  };
+  const { shape, bar } = trussShapes(h, R);
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
   xs.forEach((a, i) => {
     const gable = (i === 0 && exposed[0]) || (i === xs.length - 1 && exposed[1]);

@@ -35,9 +35,9 @@ const BARRIERS = new Set([ROLE.vapourBarrier, ROLE.windBarrier, ROLE.windBarrier
 const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pier, ROLE.thickenedStrip, ROLE.postPad]);
 
 /** The parts of a building that are seen from outside; of a shed every board. */
-const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && d.role !== ROLE.groundInsulation && d.role !== ROLE.roofBoarding) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
+const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && ![ROLE.groundInsulation, ROLE.roofBoarding, ROLE.postPad].includes(d.role)) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
 /** What hangs on the house: not part of its width or height. */
-const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard]);
+const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard, ROLE.hipCap]);
 const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : null);
 
 /**
@@ -257,10 +257,18 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   for (const w of wallsOf(L, 0).filter((q) => q.exterior)) out.push(line([w.o[0] + w.v[0] * w.lo, w.o[1] + w.v[1] * w.lo], [w.o[0] + w.v[0] * w.lo + w.u[0] * w.len, w.o[1] + w.v[1] * w.lo + w.u[1] * w.len], 0.5, 'stroke-dasharray="6 4"'));
   for (const r of L.roofRects) {
     const [a, b] = r.ridge, k = Math.abs(b[0] - a[0]) > 1 ? 0 : 1, m = 1 - k, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ends = k ? [r.x0, r.x1] : [r.y0, r.y1];
-    out.push(line(a, b, 1.6));
+    out.push(line(a, b, 1.6), ...(r.hips ?? []).map(([p, q]) => line(p, q, 1.1)));
     for (const e of ends) {
       const at = (al, ac) => (k ? [ac, al] : [al, ac]), sg = Math.sign(e - mid[m]), al = mid[k] + (r === L.roofRects[0] ? 1500 : 0), p = at(al, mid[m] + sg * 900), q = at(al, e - sg * 700);
       out.push(line(p, q, 0.7), `<polygon points="${[q, at(al - 110, q[m] - sg * 260), at(al + 110, q[m] - sg * 260)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X(at(al, (p[m] + q[m]) / 2)[0]) + 8).toFixed(1)}" y="${(Y(at(al, (p[m] + q[m]) / 2)[1]) + (k ? -6 : 4)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
+    }
+  }
+  // a hip roof falls to its ends as well: an arrow in each end, the other way round
+  for (const r of L.roofRects.filter((x) => x.hips)) {
+    const k = Math.abs(r.ridge[1][0] - r.ridge[0][0]) > 1 ? 0 : 1, at = (al, ac) => (k ? [ac, al] : [al, ac]), c = r.ridge[0][1 - k], pts = r.ridge.map((p) => p[k]).sort((p, q) => p - q), ends = k ? [r.y0, r.y1] : [r.x0, r.x1];
+    for (const e of [0, 1]) {
+      const sg = e ? 1 : -1, p = at(pts[e] + sg * 700, c), q = at(ends[e] - sg * 700, c), h = ends[e] - sg * 960;
+      out.push(line(p, q, 0.7), `<polygon points="${[q, at(h, c - 110), at(h, c + 110)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X((p[0] + q[0]) / 2) + (k ? 8 : 0)).toFixed(1)}" y="${(Y((p[1] + q[1]) / 2) - (k ? 0 : 6)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
     }
   }
   out.push(...roofGear(L, X, Y, line));

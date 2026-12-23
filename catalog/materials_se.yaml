@@ -504,6 +504,34 @@ units:
     price_per_m2: 420
     source: "indicative 2026"
     verify: true
+  hip_truss:
+    name: "Truss with a flat top (avkapad takstol) for a hip roof, by the truss maker –"
+    name_sv: "Avkapad takstol till valmat tak"
+    price_base: 550
+    price_per_m2: 350
+    source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
+    verify: true
+  hip_girder_truss:
+    name: "Girder truss (bärande valmtakstol) for a hip roof, by the truss maker –"
+    name_sv: "Bärande valmtakstol"
+    price_base: 900
+    price_per_m2: 700
+    source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
+    verify: true
+  jack_truss:
+    name: "Jack truss (stickstol) for a hip roof, by the truss maker –"
+    name_sv: "Stickstol till valmat tak"
+    price_base: 250
+    price_per_m2: 280
+    source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
+    verify: true
+  hip_rafter:
+    name: "Hip rafter (gradsparre), by the truss maker –"
+    name_sv: "Gradsparre"
+    price_base: 200
+    price_per_m2: 110
+    source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
+    verify: true
   window_house:
     name: "Window, triple glazed U ≈ 1.0, with frame (wood/aluminium)"
     name_sv: "Fönster 3-glas U 1,0 trä/aluminium"
