@@ -3683,5 +3683,17 @@
  "walls": "väggar",
  "walls: {0}{1} – tabled build-ups, not a calculation; BBR asks nothing between the rooms of one dwelling": "väggar: {0}{1} – tabellvärden för liknande uppbyggnader, ingen beräkning; BBR ställer inga krav mellan rum i samma bostad",
  "wall{0}": "vägg{0}",
- "{0} mm studs R'w ≈ {1} dB": "reglar {0} mm R'w ≈ {1} dB"
+ "{0} mm studs R'w ≈ {1} dB": "reglar {0} mm R'w ≈ {1} dB",
+ "(on resilient channels ≈ {0} / {1} dB)": "(på akustikprofil ≈ {0} / {1} dB)",
+ "; floor between the storeys R'w ≈ {0} dB, L'n,w ≈ {1} dB {2}": "; bjälklaget mellan våningarna R'w ≈ {0} dB, L'n,w ≈ {1} dB {2}",
+ "Ceiling under the floor between the storeys": "Tak under bjälklaget mellan våningarna",
+ "Resilient channels (akustikprofil) across the joists hold the ceiling loose from them: footsteps upstairs are heard much less below. The plasterboard is screwed to the channels only": "Akustikprofiler tvärs bjälkarna håller taket fritt från dem: steg på övervåningen hörs mycket mindre nedanför. Gipsskivorna skruvas bara i profilerna",
+ "Room {0}: no place found for the floor drain the washing machine or heat pump needs (Säker Vatten) – place one in the plan.": "Rum {0}: ingen plats hittades för golvbrunnen som tvättmaskinen eller värmepumpen behöver (Säker Vatten) – placera en i planen.",
+ "Sound: footsteps upstairs come through a light floor (L'n,w ≈ {0} dB). Resilient channels (akustikprofil) under the joists instead of the battens (Building: ceiling under the floor), or a floating floor, give about {1} dB (practice; BBR asks nothing between rooms of one dwelling).": "Ljud: steg på övervåningen hörs genom ett lätt bjälklag (L'n,w ≈ {0} dB). Akustikprofiler under bjälkarna i stället för glespanelen (Byggnad: tak under bjälklaget), eller ett flytande golv, ger ungefär {1} dB (praxis; BBR ställer inga krav mellan rum i samma bostad).",
+ "on resilient channels": "på akustikprofil",
+ "resilient channels and two layers of plasterboard (quieter)": "akustikprofil och två lager gips (tystare)",
+ "{0} beside the interior walls and openings, behind the edges of the plasterboard": "{0} vid innerväggarna och öppningarna, bakom gipsskivornas kanter",
+ "battens and one layer of plasterboard": "glespanel och ett lager gips",
+ "ceiling battens": "takläkt",
+ "ceiling battens (glespanel)": "glespanel i tak"
 }

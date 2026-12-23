@@ -162,3 +162,22 @@ checks.push(['sound between rooms: estimates for the walls and the floor; a bedr
   const q = project.twoStorey(); q.building.buildUps.interior = 'interior_95'; for (const s of q.building.storeys ?? []) for (const x of s.walls) delete x.buildUp; for (const x of q.building.walls) if (!x.exterior) delete x.buildUp;
   if (run(q, cat, rules).model.messages.some((x) => x.code === 'sound.wall')) fail('95 mm walls still called light');
 }]);
+
+checks.push(['the ceiling under the intermediate floor on resilient channels: channels and two boards on the list, the build-up says it, the sound estimate follows', (fail) => {
+  const p = project.twoStorey(); p.building.floorCeiling = 'channel';
+  const res = run(p, cat, rules), m = res.model, base = run(project.twoStorey(), cat, rules).model;
+  const q = (mm, id) => mm.quantities.get(id)?.amount ?? 0;
+  if (!(q(m, 'resilient_channel') > 0)) fail('no resilient channels on the list');
+  if (!(q(m, 'gypsum_13') > q(base, 'gypsum_13') + 20)) fail('no second layer of plasterboard');
+  if (m.messages.some((x) => x.code === 'sound.floor')) fail('still a word about footsteps');
+}]);
+
+checks.push(['a laundry: the washing machine on its own outlet and a floor drain in the room', (fail) => {
+  for (const k of ['twoStorey', 'bungalowTorsby', 'referenceHouse']) {
+    const p = project[k](), V = run(p, cat, rules).model.layout.services;
+    for (const r of p.building.rooms.concat(...(p.building.storeys ?? []).map((s) => s.rooms ?? [])).filter((x) => /laundry/.test(x.type))) {
+      const ids = V.points.filter((x) => x.id.startsWith(`drain:${r.id}:`)).map((x) => x.id.split(':')[2]);
+      if (!ids.includes('washer') || !ids.includes('floor-drain')) fail(`${k} ${r.name}: ${ids.join(', ')}`);
+    }
+  }
+}]);

@@ -3684,5 +3684,17 @@
  "walls": "wanden",
  "walls: {0}{1} – tabled build-ups, not a calculation; BBR asks nothing between the rooms of one dwelling": "wanden: {0}{1} – tabelwaarden van vergelijkbare opbouwen, geen berekening; BBR stelt geen eisen tussen ruimtes van één woning",
  "wall{0}": "wand{0}",
- "{0} mm studs R'w ≈ {1} dB": "stijlen {0} mm R'w ≈ {1} dB"
+ "{0} mm studs R'w ≈ {1} dB": "stijlen {0} mm R'w ≈ {1} dB",
+ "(on resilient channels ≈ {0} / {1} dB)": "(op veerregels ≈ {0} / {1} dB)",
+ "; floor between the storeys R'w ≈ {0} dB, L'n,w ≈ {1} dB {2}": "; verdiepingsvloer R'w ≈ {0} dB, L'n,w ≈ {1} dB {2}",
+ "Ceiling under the floor between the storeys": "Plafond onder de verdiepingsvloer",
+ "Resilient channels (akustikprofil) across the joists hold the ceiling loose from them: footsteps upstairs are heard much less below. The plasterboard is screwed to the channels only": "Veerregels dwars op de balken houden het plafond los ervan: voetstappen boven hoor je beneden veel minder. De gipsplaat wordt alleen in de veerregels geschroefd",
+ "Room {0}: no place found for the floor drain the washing machine or heat pump needs (Säker Vatten) – place one in the plan.": "Ruimte {0}: geen plek gevonden voor het vloerputje dat de wasmachine of warmtepomp nodig heeft (Säker Vatten) – plaats er een in de plattegrond.",
+ "Sound: footsteps upstairs come through a light floor (L'n,w ≈ {0} dB). Resilient channels (akustikprofil) under the joists instead of the battens (Building: ceiling under the floor), or a floating floor, give about {1} dB (practice; BBR asks nothing between rooms of one dwelling).": "Geluid: voetstappen boven komen door een lichte vloer (L'n,w ≈ {0} dB). Veerregels onder de balken in plaats van de regels (Gebouw: plafond onder de vloer), of een zwevende vloer, geven ongeveer {1} dB (praktijk; BBR stelt geen eisen tussen ruimtes van één woning).",
+ "on resilient channels": "op veerregels",
+ "resilient channels and two layers of plasterboard (quieter)": "veerregels en twee lagen gipsplaat (stiller)",
+ "{0} beside the interior walls and openings, behind the edges of the plasterboard": "{0} langs de binnenwanden en openingen, achter de randen van de gipsplaat",
+ "battens and one layer of plasterboard": "regels en één laag gipsplaat",
+ "ceiling battens": "plafondregels",
+ "ceiling battens (glespanel)": "plafondregels (glespanel)"
 }

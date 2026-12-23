@@ -5,6 +5,7 @@
 // extra edges on the shopping list (the grid itself is counted by the area, rooflayers.js and floorparts.js).
 import { frameOf } from './roofplan.js';
 import { refOf } from './plan.js';
+import { storeyCeiling } from './floorceiling.js';
 
 /** Are the ceilings of the top storey sloping (no flat battens)? @param {any} roof */
 const sloping = (roof) => ['ridge_beam', 'rafter_tie', 'attic_truss'].includes(roof.structure);
@@ -27,7 +28,7 @@ export function ceilingBattens(h, hatch) {
   levels.forEach((lv, k) => {
     const top = k === levels.length - 1;
     if ((top && sloping(roof) && !h.ceilingTie) || !lv.walls.some((w) => w.exterior)) return;
-    const S = rules.framing.house.storey, C = top ? rules.framing.house_roof.ceiling : { batten: S.ceiling_battens, batten_spacing_mm: S.ceiling_batten_spacing_mm };
+    const C = top ? { ...rules.framing.house_roof.ceiling, item: `batten_${rules.framing.house_roof.ceiling.batten}`, name: 'ceiling battens' } : storeyCeiling(rules, project);
     const bw = Number(C.batten.split('x')[1]), sp = C.batten_spacing_mm, F = top ? frameOf(roof.ridge ?? 'x') : h.floor.F, O = h.outline.map(F.ac);
     const D = Math.max(...lv.walls.find((w) => w.exterior).layers.filter((l) => l.kind === 'frame').map((l) => l.q)), cs = O.map((p) => p[1]), c0 = Math.min(...cs) + D, c1 = Math.max(...cs) - D;
     const walls = lv.walls.filter((w) => !w.exterior || w.dormerFront).map((w) => { const A = F.ac(w.a), B = F.ac(w.b), t = refOf(w).t / 2; return { along: Math.abs(A[1] - B[1]) < 1, a: [Math.min(A[0], B[0]) - (Math.abs(A[1] - B[1]) < 1 ? 0 : t), Math.max(A[0], B[0]) + (Math.abs(A[1] - B[1]) < 1 ? 0 : t)], c: [Math.min(A[1], B[1]) - (Math.abs(A[1] - B[1]) < 1 ? t : 0), Math.max(A[1], B[1]) + (Math.abs(A[1] - B[1]) < 1 ? t : 0)] }; });
@@ -47,7 +48,7 @@ export function ceilingBattens(h, hatch) {
     for (const w of walls.filter((x) => x.along)) for (const c of [w.c[0] - bw / 2, w.c[1] + bw / 2]) if (c > c0 && c < c1) add(c, w.a[0], w.a[1], true);
     if (hole) for (const c of [hole.c[0] - bw / 2, hole.c[1] + bw / 2]) if (c > c0 && c < c1) add(c, hole.a[0] - sp, hole.a[1] + sp, true);
     const extra = rows.filter((r) => r.edge).reduce((s, r) => s + r.a1 - r.a0, 0) / 1000;
-    if (extra > 0.1) b.quantity(`batten_${C.batten}`, extra, 'ceiling battens beside the interior walls and openings, behind the edges of the plasterboard');
+    if (extra > 0.1) b.quantity(C.item, extra, `${C.name} beside the interior walls and openings, behind the edges of the plasterboard`);
     out.push({ storey: k, size: C.batten, spacing: sp, under: top ? 'roof' : 'floor', rows: rows.map((r) => ({ p: F.xy(r.a0, r.c, 0).slice(0, 2), q: F.xy(r.a1, r.c, 0).slice(0, 2), edge: r.edge })), hole: st });
   });
   return out;

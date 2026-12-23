@@ -587,6 +587,15 @@ materials:
     price_each: 12.95
     source: "indicative (Byggmax läkt 28×70 2026)"
     verify: true
+  resilient_channel:
+    name: "Resilient channel 25 mm (akustikprofil, e.g. Gyproc AP 25 or Knauf AP), steel, in 3.6 m lengths"
+    name_sv: "Akustikprofil AP 25"
+    unit: m
+    pack: 1
+    waste: 0.08
+    price_each: 35
+    source: "estimate 2026-12 from Nordic retail (about 125 kr per 3.6 m length); Gyproc/Knauf product sheets for the use"
+    verify: true
   loose_fill_wool:
     name: "Loose-fill mineral wool, blown in (per m³ settled)"
     name_sv: "Lösull mineralull, inblåst"

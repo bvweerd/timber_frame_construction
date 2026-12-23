@@ -27,10 +27,10 @@ export function soundChecks(h) {
     const quiet = [A, C].some((r) => S.quiet.includes(r.type)), loud = [A, C].some((r) => S.loud.includes(r.type));
     if (quiet && loud && Rw < Math.max(...Object.values(S.walls))) weak.push(`${w.id} (${A.name ?? A.id} | ${C.name ?? C.id})`);
   }
-  const fl = h.floor && !h.floor.attic ? S.floor : null, out = { walls: weak, floor: fl ? { Rw: fl.Rw - S.flanking_db, Lnw: fl.Lnw + 3 } : null };
+  const ch = project.building.floorCeiling === 'channel', fl0 = h.floor && !h.floor.attic ? S.floor : null, fl = fl0 && ch ? { ...fl0, ...fl0.channel } : fl0, out = { walls: weak, floor: fl ? { Rw: fl.Rw - S.flanking_db, Lnw: fl.Lnw + 3 } : null };
   const wallTxt = Object.entries(S.walls).map(([k, v]) => `${k.replace('interior_', '')} mm studs R'w ≈ ${v - S.flanking_db} dB`).join(', ');
-  b.infoLine('Sound between rooms (estimate)', `walls: ${wallTxt}${out.floor ? `; floor between the storeys R'w ≈ ${out.floor.Rw} dB, L'n,w ≈ ${out.floor.Lnw} dB (on a resilient channel ≈ ${fl.channel.Rw - S.flanking_db} / ${fl.channel.Lnw + 3} dB)` : ''} – tabled build-ups, not a calculation; BBR asks nothing between the rooms of one dwelling`);
+  b.infoLine('Sound between rooms (estimate)', `walls: ${wallTxt}${out.floor ? `; floor between the storeys R'w ≈ ${out.floor.Rw} dB, L'n,w ≈ ${out.floor.Lnw} dB ${ch ? ' on resilient channels' : ` (on resilient channels ≈ ${fl0.channel.Rw - S.flanking_db} / ${fl0.channel.Lnw + 3} dB)`}` : ''} – tabled build-ups, not a calculation; BBR asks nothing between the rooms of one dwelling`);
   if (weak.length) b.message('info', `Sound: a bedroom beside a bathroom, WC, kitchen or living room behind a 70 mm wall (${weak.join(', ')}): about R'w ${S.walls.interior_70 - S.flanking_db} dB. The 95 mm interior wall, or a second layer of plasterboard on one side, makes it quieter (practice; BBR asks nothing between rooms of one dwelling).`, 'sound.wall');
-  if (out.floor && out.floor.Lnw > S.wanted.step) b.message('info', `Sound: footsteps upstairs come through a light floor (L'n,w ≈ ${out.floor.Lnw} dB). A resilient channel (ljudprofil) under the joists instead of the battens, or a floating floor, gives about ${fl.channel.Lnw + 3} dB (practice; BBR asks nothing between rooms of one dwelling).`, 'sound.floor');
+  if (out.floor && out.floor.Lnw > S.wanted.step) b.message('info', `Sound: footsteps upstairs come through a light floor (L'n,w ≈ ${out.floor.Lnw} dB). Resilient channels (akustikprofil) under the joists instead of the battens (Building: ceiling under the floor), or a floating floor, give about ${fl0.channel.Lnw + 3} dB (practice; BBR asks nothing between rooms of one dwelling).`, 'sound.floor');
   return out;
 }

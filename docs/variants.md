@@ -395,7 +395,9 @@ hall to other rooms are drawn one by one and count as its heating; what is left 
 of the room (`heatingfill.js`). A bare spot over 1.5 m² is named. No pipes under kitchen units and the fridge
 (`core/furnishplan.js` proposes where they stand; the user picks the wall, or asks for pipes there too). The pressure loss
 of each loop (Darcy–Weisbach, Blasius) gives the flow and head of the pump.
-A bathtub (`room.bath: tub`, or `both` for a shower and a bathtub) keeps the pipes out as well. The bathtub has its own outlet and trap at its end on a branch of its own (50 mm), and its own hot and cold pipe; the floor drain of the room lies in the shower, or in front of the tub when there is none. A room too small for both gets a warning. Rooms can share a thermostat (`room.thermostat`: the id of the other room).
+A bathtub (`room.bath: tub`, or `both` for a shower and a bathtub) keeps the pipes out as well. The bathtub has its own outlet and trap at its end on a branch of its own (50 mm), and its own hot and cold pipe; the floor drain of the room lies in the shower, or in front of the tub when there is none. A room too small for both gets a warning. A washing machine likewise has its own outlet (50 mm, with a trap), and a room with a washing machine or a heat pump gets a floor drain of its own in front of it (Säker Vatten), unless a shower in the same room already has one.
+
+The ceiling under the intermediate floor (`building.floorCeiling`): battens (glespanel) c/c 300 with one layer of plasterboard, or `channel`: resilient channels (akustikprofil) c/c 400 screwed to every joist with two layers of plasterboard screwed only to the channels – the footsteps from upstairs much less heard below (`sound.js` estimates both from tabled build-ups). Rooms can share a thermostat (`room.thermostat`: the id of the other room).
 
 ## Hip roof (valmat tak)
 

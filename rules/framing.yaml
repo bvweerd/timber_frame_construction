@@ -80,6 +80,10 @@ house:
     sound_insulation_mm: 95         # mineral wool between the joists (practice, Svenskt Trä bjälklag)
     ceiling_battens: 28x70          # glespanel under the joists, c/c 300, for the plasterboard of the ceiling below
     ceiling_batten_spacing_mm: 300
+    # building.floorCeiling 'channel': the ceiling under the intermediate floor on resilient channels instead of the
+    # battens, with two layers of plasterboard – quieter footsteps (Gyproc and Knauf: channels across the joists c/c 400,
+    # screwed to every joist, the boards screwed only to the channels, never to the joists)
+    ceiling_channel: {size: 25x60, spacing_mm: 400, boards: 2, source: "Gyproc Handbok (Gyproc AP 25 under bjälklag), Knauf AP", verify: true}
     plate_screw_spacing_mm: 300     # bottom plates of the upper exterior walls into the rim joist (racking: sliding)
     knee_wall_max_mm: 1600          # an upper storey with walls up to this height is a storey and a half (knee walls)
     # walls of a new upper storey (the plan editor): full walls for a ceiling of 2400 (practice, former BBR 3:311: 2400 in a
@@ -490,6 +494,7 @@ fixings:
     wind_barrier_foil:     {item: staple, per: 10}
     facade_flashing:       {item: sheet_screw, per: 4}
     batten_28x70:          {item: wire_nail_75, per: 3.4}     # 2 at every support c/c 600
+    resilient_channel:     {item: gypsum_screw, per: 2}       # one coarse screw into every joist it crosses (Gyproc AP 25), c/c 600 and the ends
     roof_boarding_23:      {item: wire_nail_75, per_support: 2, cover_mm: 87}   # råspont 95: two in every crossing
     counter_batten_25:     {item: wire_nail_75, per: 4}       # c/c 250; 75 long (the table has 40) to reach the rafter
     tile_batten_38:        {item: wire_nail_75, per: 2}       # one in every counter batten c/c 600, two at the joints

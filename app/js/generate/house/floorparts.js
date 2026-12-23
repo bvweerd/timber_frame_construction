@@ -1,5 +1,6 @@
 // The parts of an intermediate floor (*mellanbjälklag*) sized by storey.js: rim joists, joists, headers and trimmers of the
 // stairs opening, squash blocks under posts, the floor board, the ceiling below and the insulation.
+import { storeyCeiling } from './floorceiling.js';
 import { hanger } from './connections.js';
 import { rectangles } from './slab.js';
 import { floorBoardOf } from './heatedfloors.js';
@@ -234,8 +235,9 @@ function surfaces(h, fl) {
   const A = rects.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6;
   b.quantity(floorBoardOf(h, 1), A, 'intermediate floor, glued in the joints and to the joists, screwed');
   b.quantity(`mineral_wool_${C.sound_insulation_mm}`, A * 0.93, 'sound insulation between the joists of the intermediate floor');
-  b.quantity('batten_28x70', A / (C.ceiling_batten_spacing_mm / 1000), `ceiling battens (glespanel) under the joists, c/c ${C.ceiling_batten_spacing_mm}`);
-  b.quantity('gypsum_13', A, 'ceiling of the ground storey');
+  const K = storeyCeiling(h.rules, h.project);
+  b.quantity(K.item, A / (K.batten_spacing_mm / 1000), `${K.name} under the joists, c/c ${K.batten_spacing_mm}${K.channel ? ', screwed to every joist' : ''}`);
+  b.quantity('gypsum_13', A * K.boards, K.boards > 1 ? 'ceiling of the ground storey, two layers on the resilient channels, the joints staggered' : 'ceiling of the ground storey');
   const perim = outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => outline[(i + 1) % outline.length][k] - p[k])), 0) / 1000;
   b.quantity(`mineral_wool_${C.sound_insulation_mm}`, perim * hj / 1000, 'on the inside of the rim joists (insulation in the wall line)');
   b.quantity('vapour_barrier_pe', perim * 0.6, 'strip around the rim joists, lapped to the vapour barrier of the walls below and above');

@@ -10,8 +10,8 @@ const man = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
 export const SIDES = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] };
 export const lengthOf = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(...p.map((x, k) => x - pts[i][k])), 0);
 
-/** The drains and taps of the rooms of a storey, from its furnishing. @param {any[]} rooms furnished(...).rooms @param {any} S rules.services.sewer @param {any} C the collector: places of the user, points */
-export function fixturesOf(rooms, S, storey, C) {
+/** The drains and taps of the rooms of a storey, from its furnishing. @param {any[]} rooms furnished(...).rooms @param {any} S rules.services.sewer @param {any} [b] the builder, for a warning @param {any} C the collector: places of the user, points */
+export function fixturesOf(rooms, S, storey, C, b = null) {
   const out = [];
   for (const { room, net, pieces } of rooms) {
     const add = (kind, at, size, tap = kind) => {
@@ -35,9 +35,16 @@ export function fixturesOf(rooms, S, storey, C) {
       else if (f.kind === 'kitchen') add('sink', at(60, -0.22 * w), 'sink');
       else if (f.kind === 'washer') add('washer', at(60), 'washer');
     }
-    // a floor drain where a washing machine or a heat pump stands (Säker Vatten 4.5)
+    // a floor drain where a washing machine or a heat pump stands (Säker Vatten 4.5): in front of it, else in the
+    // middle of the free floor; the washing machine keeps its own outlet (a 50 mm branch with a trap) beside it
     const wet = pieces.find((f) => f.kind === 'washer' || f.kind === 'pump');
-    if (wet && !drain) { const c = mid(wet.box), k = 250 + (wet.dir[0] ? wet.box[2] - wet.box[0] : wet.box[3] - wet.box[1]) / 2, p = [c[0] + wet.dir[0] * k, c[1] + wet.dir[1] * k]; if (insidePoly(p, net)) add('floor drain', p, 'floor_drain', null); }
+    if (wet && !drain) {
+      const c = mid(wet.box), k = 250 + (wet.dir[0] ? wet.box[2] - wet.box[0] : wet.box[3] - wet.box[1]) / 2, p = [c[0] + wet.dir[0] * k, c[1] + wet.dir[1] * k];
+      const m = net.reduce((s, q) => [s[0] + q[0] / net.length, s[1] + q[1] / net.length], [0, 0]);
+      const at = [p, m].find((q) => insidePoly(q, net));
+      if (at) add('floor drain', at, 'floor_drain', null);
+      else b?.message('warning', `Room ${room.name}: no place found for the floor drain the washing machine or heat pump needs (Säker Vatten) – place one in the plan.`, 'services.floorDrain');
+    }
   }
   return out;
 }

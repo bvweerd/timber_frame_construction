@@ -17,6 +17,7 @@
 // EN 1991-1-1 cat. A). The flight runs from the edge of the opening where it arrives, along the long side of the
 // opening, and down beyond it: it is checked against the walls of the ground storey and for headroom under the floor
 // edge (BFS 2024:9 2 kap. 25 §). With building.stairs 'bought' a ready-made stair is an item instead. docs/variants.md (Stairs).
+import { storeyCeiling } from './floorceiling.js';
 import { sizeMember } from '../../structure/members.js';
 import { beam } from '../../structure/timber.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -96,7 +97,7 @@ export function buildStairs(h, fl, hU) {
   if (depth > tread[1]) b.message('error', `Stairs: a tread of ${Math.round(depth)} mm does not come out of a ${T.tread} board.`, 'storey.stairs');
   const k = rise / going, cosA = going / Math.hypot(rise, going), angle = (Math.atan(k) * 180) / Math.PI;
   // headroom under the edge of the floor at the bottom end of the opening (ceiling battens and plasterboard below)
-  const zUnder = fl.z0 - Number(String(C.ceiling_battens).split('x')[0]) - 13;
+  const CE = storeyCeiling(h.rules, h.project), zUnder = fl.z0 - CE.depth - 13 * CE.boards;
   const aEdge = run - Lg, headroom = aEdge > -nos ? zUnder - (rise + (aEdge + nos) * k) : Infinity;
   if (straight && headroom < T.headroom_mm) b.message('warning', `Stairs: ${Math.round(headroom)} mm headroom under the floor edge at the bottom end of the opening; BFS 2024:9 2 kap. 25 § asks ${T.headroom_mm} mm – lengthen the opening by ${Math.round((T.headroom_mm - headroom) / k)} mm.`, 'storey.stairs');
   // --- strength: the stringers (inclined beams: the load per horizontal m, cos² α across the member) and a tread

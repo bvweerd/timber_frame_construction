@@ -11,6 +11,7 @@
 // of a batten or to a bridge of batten between two of them; a box that hits a batten is a warning with the nearest free
 // place. Nothing is moved: the electrical plan decides where a point goes (rule 3).
 // Results: b.electrical { boxes, holes, ceiling }, drawn in the wall drawings and the floor plan.
+import { storeyCeiling } from './floorceiling.js';
 import { inside, partBounds } from '../../core/geometry.js';
 import { frameOf } from './roofplan.js';
 
@@ -164,7 +165,7 @@ function ceilingBoxes(h, pts) {
     out.push(box);
     if (top && vault) { box.fix = 'sloping'; sloping.push(p.id); if (heated) airtight.push(p.id); continue; }
     // the battens: across the joists of the floor above, or across the bottom chords of the trusses
-    const C = top ? rules.framing.house_roof.ceiling : { batten: rules.framing.house.storey.ceiling_battens, batten_spacing_mm: rules.framing.house.storey.ceiling_batten_spacing_mm };
+    const C = top ? rules.framing.house_roof.ceiling : storeyCeiling(rules, h.project);
     const [bt, bw] = C.batten.split('x').map(Number), sp = C.batten_spacing_mm;
     const F = top ? frameOf(roof.ridge ?? 'x') : h.floor.F;          // battens along a, spaced in c
     const cs = h.outline.map((q) => F.ac(q)[1]), D = innerDepth(h), c0 = Math.min(...cs) + D, c1 = Math.max(...cs) - D, c = F.ac(P)[1];
@@ -186,7 +187,7 @@ function ceilingBoxes(h, pts) {
   }
   const bridges = out.filter((x) => x.fix === 'bridge').length;
   if (hits.length) b.message('warning', `${hits.length} ceiling boxes hit a ceiling batten (glespanel, the first against the inside of the exterior wall, then c/c of the rules) – the nearest free place against the side of the batten: ${hits.join('; ')}. Move the points in the electrical plan.`, 'electrical.ceilingBox');
-  if (bridges) b.quantity('batten_28x70', (bridges * rules.framing.house.storey.ceiling_batten_spacing_mm) / 1000, `${bridges} bridges between the ceiling battens for ceiling boxes`);
+  if (bridges) b.quantity('batten_28x70', (bridges * storeyCeiling(rules, h.project).batten_spacing_mm) / 1000, `${bridges} bridges between the ceiling battens for ceiling boxes`);
   if (noStorey.length) b.message('warning', `Ceiling points of a storey this house does not have: ${noStorey.join(', ')} – add the storey, or remove them in the electrical plan.`, 'electrical.ceilingStorey');
   if (outside.length) b.message('warning', `Ceiling points outside the plan of their storey: ${outside.join(', ')} – move them in the electrical plan.`, 'electrical.ceilingOutside');
   if (inStairs.length) b.message('warning', `Ceiling points in the stairs opening: ${inStairs.join(', ')} – there is no ceiling there; move them in the electrical plan (a pendant over the stairs hangs from the ceiling of the upper storey).`, 'electrical.ceilingStairs');

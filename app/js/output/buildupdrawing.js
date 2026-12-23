@@ -1,4 +1,5 @@
 // The build-up details: the layers of walls, floors and roof with their thicknesses, as SVG strings with data-s (px per mm).
+import { storeyCeiling } from '../generate/house/floorceiling.js';
 import { resolveLayers } from '../core/buildups.js';
 import { esc } from './svgkit.js';
 
@@ -39,14 +40,17 @@ export function horizontalBuildUps(rules, foundation, frame = undefined) {
 }
 
 /** The floor between the storeys, top down: { z, depth, board, spacing } of the layout. */
-export function intermediateFloor(rules, fl) {
-  const C = rules.framing.house.storey, [bt] = C.ceiling_battens.split('x').map(Number);
+export function intermediateFloor(rules, fl, project) {
+  const C = rules.framing.house.storey, K = storeyCeiling(rules, project);
   return [
     { name: 'floor finish (by the owner)', t: 15, fill: '#ffffff' },
     { name: 'floor chipboard, glued and screwed', t: fl.board ?? C.floor_board, fill: LAYER_FILL.sheet },
     { name: `joists 45 × ${fl.depth} c/c ${fl.spacing}, the air between them`, t: fl.depth - C.sound_insulation_mm, fill: LAYER_FILL.cavity },
     { name: "mineral wool between the joists (sound)", t: C.sound_insulation_mm, fill: LAYER_FILL.insulation },
-    { name: `ceiling battens ${C.ceiling_battens.replace('x', ' × ')} c/c ${C.ceiling_batten_spacing_mm} (glespanel)`, t: bt, fill: LAYER_FILL.cavity },
+    K.channel
+      ? { name: `resilient channels ${K.depth} mm c/c ${K.batten_spacing_mm} (akustikprofil), screwed to every joist`, t: K.depth, fill: LAYER_FILL.cavity }
+      : { name: `ceiling battens ${K.batten.replace('x', ' × ')} c/c ${K.batten_spacing_mm} (glespanel)`, t: K.depth, fill: LAYER_FILL.cavity },
+    ...(K.boards > 1 ? [{ name: 'plasterboard, screwed to the channels only, the joints staggered', t: 13, fill: LAYER_FILL.sheet }] : []),
     { name: 'plasterboard', t: 13, fill: LAYER_FILL.sheet },
   ];
 }

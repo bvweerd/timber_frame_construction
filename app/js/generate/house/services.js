@@ -18,7 +18,7 @@ export function services(h, R, L) {
   if (!V || !project.heated || B.installations === false) return;
   const S = collector(h), riser = risers(h, S, L);
   L.services = { shafts: S.shafts };       // the furniture keeps clear of the shafts the user placed
-  const levels = h.levels.map((_, k) => furnished(L, k)), rooms = levels.map((x) => x.rooms), fixtures = rooms.flatMap((r, k) => fixturesOf(r, V.sewer, k, S));
+  const levels = h.levels.map((_, k) => furnished(L, k)), rooms = levels.map((x) => x.rooms), fixtures = rooms.flatMap((r, k) => fixturesOf(r, V.sewer, k, S, b));
   if (!fixtures.length) return;
   b.begin('Water, sewage and ventilation', 'a proposal: the installers design, build and test the systems');
   riser.know(levels);
