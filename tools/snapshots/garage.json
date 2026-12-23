@@ -7,6 +7,7 @@
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] foundation.frostCold: Frost: the rule for the frost insulation counts on at least 17 °C in the building; this one is not heated – on ground that heaves dig it out to 1.6 m and fill with crushed stone, or let the engineer design insulation under and around it.",
+  "[info] strength.verge: Overhang of the roof at the gables: råspont 23 mm cantilevering 300 mm from the gable truss or rafter, utilisation 61 % (bending under a person at the edge (1 kN, spread over 600 mm by the batten)).",
   "[info] strength.stud: Studs, wall south: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 95 C24 c/c 600, 2310 mm between the plates, utilisation 30 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 95 C24 c/c 600, 2310 mm between the plates, under a truss (0.9 + 5.2 kN, G + Q), utilisation 49 % (stud: compression with buckling + wind bending (wind leading, snow)).",
@@ -106,7 +107,7 @@
   "gypsum_screw ×812",
   "osb_nail ×919",
   "wire_nail_75 ×1064",
-  "batten_screw ×493",
+  "batten_screw ×538",
   "sheet_screw ×107",
   "roofing_nails ×2",
   "frame_screw ×14"
@@ -119,10 +120,10 @@
  "costs": {
   "timber": 6546,
   "fixings": 1170,
-  "items": 16176,
+  "items": 16230,
   "units": 37346,
-  "materials": 89152,
-  "total": 150390
+  "materials": 89506,
+  "total": 150798
  },
  "weight": 8235,
  "geometry": {
@@ -138,6 +139,7 @@
   "rule:wall.sillCripple": "1 08f9183ef6bf",
   "rule:wall.stud": "27 66d3e24fb358",
   "rule:wall.topPlate": "6 14bc332c16f9",
+  "shape: Barge board (vindskiva)": "4 811a623fd2de",
   "shape: Cladding": "11 d5fdb03ebe6b",
   "shape: Concrete slab": "1 3fedd78a9d05",
   "shape: Downpipe 75 mm": "6 7b465fdfa689",
@@ -153,6 +155,7 @@
   "shape: Truss bottom chord": "6 efeb93de5fb6",
   "shape: Truss top chord": "12 54ad703fa41b",
   "shape: Truss web": "24 e6761000ff94",
+  "shape: Verge batten (vindskiveläkt)": "4 6dfc065be814",
   "shape: Wind barrier": "30 f564d21d469a",
   "shape: hold-down": "10 4d3b41854d9e",
   "shape: truss anchor": "12 bc6f408b97d1"

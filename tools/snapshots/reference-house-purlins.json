@@ -30,6 +30,7 @@
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stud: Posts under the ridge beam and purlins, roof strip 1: worst ridge post 2 on wall i1: limträ 90 × 180 GL30c, 2730 mm, N = 49.7 kN, kc 0.36, utilisation 54 % (post: buckling about its weak axis).",
+  "[info] strength.verge: Overhang of the roof at the gables: råspont 23 mm cantilevering 300 mm from the gable truss or rafter, utilisation 59 % (bending under a person at the edge (1 kN, spread over 600 mm by the batten)).",
   "[info] roof.safety: Roof safety: a roof ladder of 7.2 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 9 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 12 % (stud: bearing on the bottom plate (snow)).",
@@ -282,6 +283,7 @@
   "wire_nail_75 ×10865",
   "tile_screw ×530",
   "sheet_screw ×192",
+  "batten_screw ×110",
   "trim_nail ×363",
   "roofing_nails ×7",
   "frame_screw ×118"
@@ -302,10 +304,10 @@
  "costs": {
   "timber": 104462,
   "fixings": 5550,
-  "items": 51267,
+  "items": 51399,
   "units": 156672,
-  "materials": 330915,
-  "total": 648866
+  "materials": 332397,
+  "total": 650480
  },
  "weight": 43967,
  "geometry": {
@@ -332,6 +334,7 @@
   "rule:wall.stud": "72 4552e56ec605",
   "rule:wall.topPlate": "18 8985d624ac1e",
   "rule:wall.trimmer": "8 648e82696344",
+  "shape: Barge board (vindskiva)": "4 29f9ba04bd1f",
   "shape: Cladding": "32 ae8a28ac08db",
   "shape: Concrete slab": "1 08baa607cba7",
   "shape: Downpipe 90 mm": "12 93647ada81e0",
@@ -351,6 +354,7 @@
   "shape: Roof ladder (takstege): rung": "24 0227765b12f5",
   "shape: Thickened strip under a load-bearing wall": "1 fd219f8cb0c6",
   "shape: Vapour barrier": "32 8f48ae610a44",
+  "shape: Verge batten (vindskiveläkt)": "4 75c0fa30581e",
   "shape: Wind barrier": "76 aced3791af7a",
   "shape: angle bracket 70": "72 1f0483574265",
   "shape: hold-down": "18 83886bb877c8",

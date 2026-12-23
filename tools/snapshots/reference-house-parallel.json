@@ -14,6 +14,7 @@
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 294 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
+  "[info] strength.verge: Overhang of the roof at the gables: råspont 23 mm cantilevering 300 mm from the gable truss or rafter, utilisation 59 % (bending under a person at the edge (1 kN, spread over 600 mm by the batten)).",
   "[info] roof.safety: Roof safety: a roof ladder of 6 m to the ridge. The eaves are 2.6 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] roof.snowGuard: Snow guard over the entrance d1: under the eaves of a roof steeper than 18° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.",
   "[info] strength.stud: Studs, wall south: 45 × 120 C24 c/c 600, 2410 mm between the plates, under a truss (8.1 + 10.5 kN, G + Q), utilisation 96 % (stud: bearing on the bottom plate (snow)).",
@@ -234,6 +235,7 @@
   "wire_nail_75 ×7363",
   "tile_screw ×567",
   "sheet_screw ×210",
+  "batten_screw ×93",
   "trim_nail ×363",
   "roofing_nails ×7",
   "frame_screw ×118"
@@ -252,10 +254,10 @@
  "costs": {
   "timber": 44225,
   "fixings": 2975,
-  "items": 48583,
+  "items": 48695,
   "units": 200122,
-  "materials": 353549,
-  "total": 649454
+  "materials": 354905,
+  "total": 650922
  },
  "weight": 41636,
  "geometry": {
@@ -275,6 +277,7 @@
   "rule:wall.stud": "135 f2fced87b013",
   "rule:wall.topPlate": "28 188adc58c398",
   "rule:wall.trimmer": "30 2048db7daf57",
+  "shape: Barge board (vindskiva)": "4 9fad89bf4eb6",
   "shape: Ceiling: plasterboard on battens": "1 0f58354740fc",
   "shape: Cladding": "32 690db3299630",
   "shape: Concrete slab": "1 08baa607cba7",
@@ -299,6 +302,7 @@
   "shape: Truss top chord": "22 659d3486db0d",
   "shape: Truss web": "44 898b07a37a77",
   "shape: Vapour barrier": "32 de96c8be375b",
+  "shape: Verge batten (vindskiveläkt)": "4 c58cbdae1ec5",
   "shape: Wind barrier": "78 18e36cc31d6c",
   "shape: Wind deflector (vindavledare)": "2 381581428db3",
   "shape: Wind deflector (vindavledare), folded down": "2 f7bdcf62d525",
