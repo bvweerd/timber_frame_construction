@@ -8,6 +8,7 @@ import { roofFramingPlan } from './framingplan.js';
 import { slabPlan } from './slabplan.js';
 import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
+import { airPlan, sewagePlan } from './servicesplan.js';
 import { ceilingPlan } from './ceilingplan.js';
 import { buildUpDrawing, horizontalBuildUps } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
@@ -145,6 +146,9 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     add(nextK(), 'Reinforcement of the foundation', [[reinforcementPlan(M, t), [50, 100, 200], full[0]]]);
     if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
     for (const H of M.layout?.heating ?? []) add(nextK(), 'Floor heating plan', [[heatingPlan(M, H, t), [50, 100, 200], full[0]]]);
+    const Sv = M.layout?.services;
+    for (let k = 0; k < storeys; k++) if (k ? Sv?.sewer?.upper.length : Sv?.sewer) add(nextK(), 'Water and sewage', [[sewagePlan(M, k, t), [50, 100, 200], full[0]]]);
+    for (let k = 0; k < storeys; k++) if (Sv?.air?.nets.some((n) => n.storey === k)) add(nextK(), 'Ventilation ducts', [[airPlan(M, k, t), [50, 100, 200], full[0]]]);
     for (const C of M.layout?.ceilings ?? []) add(nextK(), 'Ceiling batten plan', [[ceilingPlan(M, C, t), [50, 100, 200], full[0]]]);
     // OSB on some of the exterior walls only: each of the two build-ups with its walls
     const own = M.layout?.sheathed ?? [], mixed = own.length ? ['none', 'osb'].map((k) => wallBuildUp(P.building, projectRules(P, rules).buildUps, { exterior: true, sheathing: k }).bu) : null;

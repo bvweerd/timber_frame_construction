@@ -2,7 +2,7 @@
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
 import { hasBath, hasKitchen } from '../core/furnish.js';
-import { gableAllowed, find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, setStove, planCorner } from '../core/objects.js';
+import { gableAllowed, find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, setPoint, setStove, planCorner } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
@@ -20,7 +20,7 @@ const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kit
 export function objectHtml(c, sel) {
   const f = find(c.project, sel);
   if (!f) return null;
-  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields, hatch: hatchFields, stove: stoveFields }[f.kind](c, f);
+  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields, hatch: hatchFields, stove: stoveFields, service: serviceFields }[f.kind](c, f);
   const place = placeOf(f, t, 1 + (c.project.building.storeys?.length ?? 0));
   return `<div class="object" data-object="${f.kind}:${esc(f.id)}"><button type="button" class="back" data-act="close">← ${t('All settings')}</button>
     <h2 tabindex="-1">${esc(nameOf(f, t))}</h2><p class="place">${esc(place)}</p>${body}</div>`;
@@ -87,6 +87,7 @@ function roomFields(c, f) {
     ${hasKitchen(f.obj) ? select(t('Kitchen against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], f.obj.kitchen ?? '', { 'data-f': 'kitchen' }, { help: t('the wall in the plan the kitchen units stand against; the permit plan draws them there and a floor heating keeps its pipes out from under them') }) : ''}
     ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
     ${heated(c, f) ? select(t('Thermostat of the floor heating'), [['', 'its own'], ...others(c, f)], f.obj.thermostat ?? '', { 'data-f': 'thermostat' }, { help: t('rooms on one thermostat get warm and cool together; fewer thermostats, less control') }) : ''}
+    ${valveFields(c, f)}
     <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }
@@ -143,6 +144,30 @@ function hatchFields(c, f) {
     ${own ? `<div class="actions">${button('hatch-auto', t('Let the app find a place'))}</div>` : ''}`;
 }
 
+/** A point of the services as generated or as the user placed it. */
+const pointOf = (c, f) => c.layout?.services?.points.find((x) => x.id === f.id) ?? null;
+export const ABOUT = {
+  stack: 'Ø110, straight up through the roof in a pipe shaft: it takes the water of the upper storey and lets air into the sewage pipe, so the water locks are not sucked empty.',
+  hood: 'The used air goes out here. At least 3 m from the outdoor air intake (practice).', unit: 'The ducts start on top of it; a floor drain for the condensate, a socket and room to change the filters.',
+  manifold: 'In a watertight cabinet with a drain, in a room with a floor drain: from here every tap has its own pipe.', intake: 'On the shady side, away from the exhaust hood, the sewage vent, the chimney and parked cars. It stays on the nearest outer wall.',
+  riser: 'From the unit up to the attic or the upper storey, in a pipe shaft where it passes a room.', supply: 'Fresh air for a bedroom or living room: away from the door, so the air crosses the room, and not over the bed.',
+  exhaust: 'Takes the air out of a kitchen, bathroom, WC or laundry: near the shower or the hob, away from the door.', vent: 'High in the outer wall, above a radiator or window. It stays on the nearest outer wall.', drain: 'The place where the pipe comes up through the floor: from the drawing of the WC, the cabinet or the machine.' };
+
+/** A point of the water, sewage or ventilation: its place, the flow of a valve. */
+function serviceFields(c, f) {
+  const p = pointOf(c, f), o = planCorner(f.view), set = f.obj.services?.points?.[f.id] ?? {}, kind = f.id.split(':')[0], valve = kind === 'supply' || kind === 'exhaust';
+  return `${p ? `<div class="pair">${number(t('Middle from the left facade'), Math.round(p.at[0] - o[0]), { min: 0, max: 40000, step: 10, 'data-f': 'pointX' })}${number(t('Middle from the front facade'), Math.round(p.at[1] - o[1]), { min: 0, max: 40000, step: 10, 'data-f': 'pointY' })}</div>` : ''}
+    ${valve && p ? number(t('Flow'), Math.round(p.q), { min: 1, max: 60, step: 1, 'data-f': 'pointQ' }, { unit: 'l/s', help: t('your flow stays; the app shares the rest over the other valves') }) : ''}
+    <p class="small">${t(set.at ? 'Placed by you.' : 'Placed by the app; drag it in the plan or fill in a distance.')} ${t(ABOUT[kind] ?? '')}</p>
+    <div class="actions">${set.at || set.q ? button('point-auto', t('Let the app find a place')) : ''}${valve || kind === 'vent' ? button('point-off', t('Delete'), 'danger') : ''}</div>`;
+}
+
+/** The valves of a room: on or off. */
+function valveFields(c, f) {
+  const P = c.layout?.services; if (!P?.air) return '';
+  return ['supply', 'exhaust'].filter((k) => k === 'exhaust' || P.air.ftx).map((k) => check(t(k === 'supply' ? 'Supply air valve in this room' : 'Exhaust air valve in this room'), P.points.some((x) => x.id === `${k}:${f.id}`), { 'data-f': `valve-${k}` })).join('');
+}
+
 /** The middle of the chimney as generated, else where the project puts it. */
 const stoveAt = (c, f) => { const own = f.obj.stove?.at; return Array.isArray(own) ? own.map(Number) : c.layout?.stove?.at.slice() ?? null; };
 
@@ -174,6 +199,9 @@ export function applyField(c, sel, key, value) {
     return;
   }
   if (key === 'stoveAir') { const { air, ...rest } = typeof o.stove === 'object' ? o.stove : /** @type {any} */ ({}); o.stove = value ? (Object.keys(rest).length ? rest : true) : { ...rest, air: false }; return; }
+  if (key === 'pointX' || key === 'pointY') { const p = pointOf(c, f), k = key === 'pointX' ? 0 : 1; if (p) { const at = p.at.slice(); at[k] = planCorner(f.view)[k] + value; setPoint(o, f.id, { at }); } return; }
+  if (key === 'pointQ') { setPoint(o, f.id, { q: value }); return; }
+  if (key.startsWith('valve-')) { const id = `${key.slice(6)}:${f.id}`; setPoint(c.project.building, id, value ? { off: undefined, on: true } : { off: true, on: undefined }); return; }
   if (key === 'stoveX' || key === 'stoveY' || key === 'stoveDir') {
     const at = stoveAt(c, f), k = key === 'stoveX' ? 0 : 1;
     if (!at) return;
@@ -202,6 +230,8 @@ export function applyAction(c, sel, act) {
   const f = find(c.project, sel);
   if (!f) return null;
   if (act === 'hatch-auto') { setHatch(f.obj, null); return sel; }
+  if (act === 'point-auto') { setPoint(f.obj, f.id, { at: undefined, q: undefined }); return sel; }
+  if (act === 'point-off') { setPoint(f.obj, f.id, { off: true, on: undefined }); return null; }
   if (act === 'stove-auto') { setStove(f.obj, null); return sel; }
   if (act === 'delete') { if (f.kind === 'stove') delete f.obj.stove; else if (f.kind === 'stairs') f.view.stairs = null; else deleteIds(f.view, [f.id]); return null; }
   if (act === 'duplicate') return { kind: 'opening', id: duplicateOpening(f.view, f.obj).id };

@@ -598,6 +598,15 @@ materials:
     colour: "#f3d36b"
     source: "indicative 2026 (installed price of blowing contractors; varies)"
     verify: true
+  stud_45x45_shaft:
+    name: "Stud 45 × 45 for pipe shafts"
+    name_sv: "Regel 45×45 till rörschakt"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 17.45
+    source: "catalog/timber_se.yaml, 45×45 in short lengths"
+
   verge_batten_45x70:
     name: "Batten 45 × 70 along the verges (vindskiveläkt)"
     name_sv: "Regel 45×70 längs gavelsprång (vindskiveläkt)"

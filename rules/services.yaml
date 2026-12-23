@@ -1,0 +1,45 @@
+# Water, sewage and ventilation of a house (generate/house/services.js, pipes.js, ducts.js): a proposal of where the pipes
+# and ducts go, so the slab, the floors and the roof have room for them. The installers design and test the systems.
+# Säker Vatten = "Byggtekniska förutsättningar för Säker Vatteninstallation 2026:1" (sakervatten.se, read 2026-12-23).
+sewer:
+  bend_max_deg: 45                    # branches into a lying pipe at 45° at most (Säker Vatten B4.4.1)
+  fall: 0.015                         # 10–17 ‰ in a building (Säker Vatten B4.4.1)
+  fall_range: [0.010, 0.017]
+  main_mm: 110
+  sizes: {wc: 110, floor_drain: 75, basin: 50, sink: 50, washer: 50}   # practice
+  wc_from_wall_mm: 230                # outlet of a floor-standing WC, middle to the wall: the sheet of the WC decides (practice)
+  under_mm: 50                        # sand between the insulation and the top of the pipe (practice)
+  outside_mm: 1000                    # the pipe ends this far outside the facade in the material list
+  stack_to_wc_mm: 3500                # Säker Vatten B4.4.1, for a floor 200 mm deep
+  stack_to_other_mm: 5000
+  stack: {pipe_mm: 110, free_mm: 20, to_wall_mm: 25}
+  vent_over_roof_mm: 400              # practice: over the snow that stays on the roof
+  source: "Säker Vatten 2026:1 B4.4.1–B4.4.4 (fall, 45°, distances to the stack, at least one vent through the roof), 4.5 (floor drains); the rest practice"
+  verify: true
+water:
+  service_mm: 32
+  pipe: {outer_mm: 16, inner_mm: 11.6, duct_mm: 25}
+  flow_l_s: {shower: 0.2, tub: 0.3, sink: 0.2, basin: 0.1}
+  hot_wait_s: 10                      # practice (advice of the former BBR); a longer wait asks for a circulation pipe
+  rise_mm: 800                        # up to a tap, at both ends
+  source: "Säker Vatten 2026:1 B4.1 (joints only in a cabinet or in sight, no pipes in cold spaces, the service exchangeable in a protective pipe); the rest practice"
+  verify: true
+shaft:                                # pipe shaft (rörschakt) where pipes go up through a room
+  stud_mm: 45
+  board_mm: 13
+  rail_cc_mm: 600
+  join_mm: 150                        # shafts nearer than this become one
+  source: practice
+  verify: true
+air:
+  # l/s: supply per sleeping place and room, exhaust per wet room; at least physics.ventilation.min_flow over the floor
+  supply: {bedroom: 4, bedroom_large: 8, living: 8, office: 4}
+  exhaust: {kitchen: 10, kitchen_living: 10, bathroom: 15, bathroom_laundry: 15, laundry: 15, wc: 10, technical: 5}
+  # a laundry like a bathroom: washing that dries indoors gives off litres of water
+  duct: {branch_mm: 125, main_mm: 160, insulation_mm: 50, free_mm: 15, velocity_max: 4}
+  outdoor_vent_l_s: 6                 # one vent in the outer wall of a bedroom or living room (exhaust ventilation)
+  apart_mm: 3000                      # intake to the exhaust hood, the sewage vent and the chimney
+  unit: {width_mm: 600, depth_mm: 550, height_mm: 800, z_mm: 1450}
+  lowered_mm: 220                     # a lowered ceiling where the ducts cross the joists
+  source: "practice (FEBY, installers); BFS 2024:8 3 kap. for the flow over the floor"
+  verify: true

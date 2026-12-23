@@ -8,6 +8,8 @@
 //   node tools/i18n.mjs --list   all keys as JSON (to start a translation)   --all   every missing key   -v   unused keys
 //  - the messages, the summary and the checks (tools/messagekeys.mjs): patterns with {0}, {1} … for their numbers, and what
 //    the messages of the templates still have in English after tm()
+import { serviceName } from '../app/js/core/objects.js';
+import { ABOUT } from '../app/js/ui/objectpanel.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, cat, rules, project, run } from './lib.mjs';
@@ -49,6 +51,12 @@ for (const x of [...Object.values(rules.budget.groups).map((name) => ({ name }))
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
 // texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
 for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);
+// the points of the installations (core/objects.js serviceName, ui/objectpanel.js ABOUT) and their plans (output/servicesplan.js)
+for (const id of ['stack', 'hood', 'unit', 'manifold', 'intake', 'riser:exhaust', 'riser:supply', 'supply:x', 'exhaust:x', 'vent:x', 'drain:x']) add(serviceName(id));
+for (const x of Object.values(ABOUT)) add(x);
+for (const k of ['cold', 'cold + hot', 'water', 'point', 'from left', 'from front', 'Exhaust fan', 'Ventilation unit (FTX)', 'Connections of the exhaust air heat pump', 'Drains and taps', 'Connection points and valves', 'connections on the unit: U outdoor air (uteluft), T supply (tilluft), F exhaust (frånluft), A used air (avluft), Ø160 each; condensate to the floor drain; a socket of its own', 'connections: F exhaust (frånluft), A used air (avluft), Ø160 each; a socket of its own']) add(k);
+for (const k of ['drain in the floor, along the joists', 'drain under the joists, in a lowered ceiling', 'ventilation unit (FTX), in {r}', 'exhaust air heat pump, in {r}', 'exhaust fan, in {r}', 'WC', 'basin', 'kitchen sink', 'washing machine', 'floor drain', 'stack Ø110 with its vent through the roof, boxed in and with an access point 400 mm above the floor', 'vent Ø110 straight up through the roof, boxed in', 'the back of the plan', 'the front of the plan', 'the left', 'the right',
+  'on the ceiling joists or bottom chords in the cold attic, under and in the loose-fill, insulated; every passage of the vapour barrier with a collar', 'under the ceiling, in a lowered part or boxed in; through the walls between the studs']) add(k);
 for (const k of ['door', 'window', 'auto', 'solid', 'one storey', 'two storeys', 'storey and a half (1½)', 'slab on ground (platta på mark)', 'crawl space (krypgrund)']) add(k);
 // the foundation and floor heating plans and details: texts chosen by a condition or from a table
 for (const k of ['edge all round: {low} at the bottom, 2 at the top', 'corner bars, legs 750 × 750, one for every bar at every corner', 'strip under wall {wall}, at the bottom, tied to the edge bars it meets', 'pad {size} × {size}, at the bottom, half of them each way', 'strip footing all round, at the bottom',
@@ -61,7 +69,7 @@ for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', '
 for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   add(make().name);
-  for (const d of [...m.parts, ...(m.shapes ?? [])]) add(d.name);
+  for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) add(d.name);
   for (const st of m.layout?.storeys ?? []) for (const r of st.rooms ?? []) add(r.name);
   for (const b of m.physics?.buildUps ?? []) { add(b.name); for (const l of b.layers) if (l.d >= 1) add(l.name.replace(/\d+/g, '#')); }
   for (const e of m.physics?.elements ?? []) if (e.kind === 'floor') add(e.name);
@@ -80,6 +88,7 @@ for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse
   const r = run(p, cat, rules), m = r.model;
   for (const l of r.shopping) for (const x of l.notes ?? [l.note]) if (x) made.add(x);
   for (const x of m.messages) made.add(x.text);
+  for (const x of m.steps ?? []) made.add(x.text ?? x);
   for (const x of m.info) { made.add(x.label); made.add(x.value); }
   for (const x of m.strength ?? []) { made.add(x.member); made.add(x.section); for (const c of x.checks ?? []) made.add(c.check); }
 }

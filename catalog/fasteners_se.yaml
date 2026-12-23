@@ -213,3 +213,30 @@ units:
     price_each: 1890
     source: "indicative (Byggmax/Bauhaus förrådsfönster 2026)"
     verify: true
+  # ---- water, sewage and ventilation: generate/house/pipes.js and ducts.js ----
+  sewer_110_3000: {name: "Sewage pipe 110 mm, 3 m", name_sv: "Avloppsrör PP 110 mm, 3 m", price_each: 349, source: "k-bygg.se, markavloppsrör SN8 (search result 2026-12-23)", verify: true}
+  sewer_75_3000: {name: "Sewage pipe 75 mm, 3 m", name_sv: "Avloppsrör PP 75 mm, 3 m", price_each: 249, source: "indicative (2026)", verify: true}
+  sewer_50_3000: {name: "Sewage pipe 50 mm, 3 m", name_sv: "Avloppsrör PP 50 mm, 3 m", price_each: 169, source: "indicative (2026)", verify: true}
+  sewer_branch: {name: "Branch 45° with a bend 45°, sewage", name_sv: "Grenrör 45° med böj 45°, avlopp", price_each: 159, source: "indicative (2026)", verify: true}
+  sewer_access: {name: "Access point for cleaning, 110 mm", name_sv: "Rensanordning 110 mm", price_each: 390, source: "indicative (2026)", verify: true}
+  floor_drain_75: {name: "Floor drain 75 mm with a clamping ring", name_sv: "Golvbrunn 75 mm med klämring", price_each: 890, source: "indicative (2026)", verify: true}
+  sewer_vent_hood: {name: "Sewage vent through the roof, 110 mm, with the roof passage", name_sv: "Avloppsluftare 110 mm med takgenomföring", price_each: 2090, source: "norosteel.se, Vilpe 110P with a passage for concrete tiles (search result 2026-12-23)", verify: true}
+  water_service_32: {name: "Water service PEM 32 mm in a protective pipe, per m", name_sv: "Servisledning PEM 32 mm i skyddsrör, per m", price_each: 95, source: "indicative (2026)", verify: true}
+  pex_roll_50: {name: "Pipe in pipe PEX 16 mm for tap water, 50 m", name_sv: "Rör-i-rör PEX 16 mm tappvatten, 50 m", price_each: 1839, source: "rinkabyror.se, Uponor Combi Pipe RIR (search result 2026-12-23)", verify: true}
+  water_manifold: {name: "Tap water manifold with valves in a watertight cabinet", name_sv: "Tappvattenfördelare med ventiler i tätt fördelarskåp", price_each: 4900, source: "indicative (2026)", verify: true}
+  tap_box: {name: "Wall box for a tap water pipe, watertight", name_sv: "Väggdosa / rörgenomföring tappvatten", price_each: 189, source: "indicative (2026)", verify: true}
+  outdoor_tap: {name: "Frost-proof outdoor tap", name_sv: "Frostfri vattenutkastare", price_each: 990, source: "indicative (2026)", verify: true}
+  ftx_unit: {name: "Ventilation unit with heat recovery (FTX) for a house", name_sv: "FTX-aggregat villa", price_each: 43590, source: "bygghemma.se, Flexit Nordic S3 (search result 2026-12-23)", verify: true}
+  exhaust_fan: {name: "Exhaust fan for a house", name_sv: "Frånluftsfläkt villa", price_each: 4990, source: "indicative (2026)", verify: true}
+  duct_125_3000: {name: "Spiral duct 125 mm, 3 m", name_sv: "Spirorör 125 mm, 3 m", price_each: 350, source: "ventilation.se (search result 2026-12-23)", verify: true}
+  duct_160_3000: {name: "Spiral duct 160 mm, 3 m", name_sv: "Spirorör 160 mm, 3 m", price_each: 445, source: "ventilation.se (search result 2026-12-23)", verify: true}
+  duct_fitting: {name: "Duct bend or branch with rubber seals", name_sv: "Böj / T-stycke spiro med gummitätning", price_each: 129, source: "indicative (2026)", verify: true}
+  duct_insulation_m: {name: "Duct insulation 50 mm (sleeve), per m", name_sv: "Isolerstrumpa ventilationskanal 50 mm, per m", price_each: 79, source: "indicative (2026)", verify: true}
+  air_valve_125: {name: "Supply or exhaust valve 125 mm", name_sv: "Till-/frånluftsdon 125 mm", price_each: 149, source: "indicative (2026)", verify: true}
+  duct_silencer: {name: "Duct silencer 160 mm", name_sv: "Ljuddämpare 160 mm", price_each: 890, source: "indicative (2026)", verify: true}
+  duct_collar: {name: "Airtight collar for a duct or pipe through the vapour barrier", name_sv: "Tätmanschett för genomföring i ångspärr", price_each: 149, source: "indicative (2026)", verify: true}
+  air_hood_160: {name: "Exhaust hood 160 mm, insulated, with the roof passage", name_sv: "Takhuv 160 mm isolerad med takgenomföring", price_each: 2990, source: "indicative (2026)", verify: true}
+  air_intake_160: {name: "Outdoor air intake grille 160 mm", name_sv: "Uteluftsgaller 160 mm", price_each: 390, source: "indicative (2026)", verify: true}
+  outdoor_vent: {name: "Outdoor air vent through the wall with a filter", name_sv: "Väggventil för uteluft med filter", price_each: 490, source: "indicative (2026)", verify: true}
+  shaft_hatch: {name: "Access hatch for a pipe shaft, 300 × 300", name_sv: "Inspektionslucka 300×300", price_each: 249, source: "indicative (2026)", verify: true}
+  condensate_trap: {name: "Condensate drain with a water lock for the ventilation unit", name_sv: "Kondensavlopp med vattenlås till FTX", price_each: 390, source: "indicative (2026)", verify: true}

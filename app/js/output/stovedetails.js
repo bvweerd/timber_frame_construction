@@ -39,3 +39,21 @@ export function chimneyRoof(model, t) {
       { at: [m - K.r - 25, z(m - K.r) - 160], to: [left, z(m) - 420 * tan * g0 - (g0 > 0 ? 300 : 460)], text: tv('at least {n} mm to timber; the boarding (råspont) is sawn that far away and rests on a noggin on both sides', { n: Math.round(K.need - K.r) }) },
     ] };
 }
+
+/** A pipe or duct through the ceiling and the roof, seen along the ridge: the exhaust hood, else the vent of the sewage. */
+export function hoodRoof(model, t) {
+  const L = model.layout, V = L.services, tv = mapped(t), air = V?.air?.hood, at = air ?? V?.stack?.at; if (!at || !L.roofRects?.length) return null;
+  const E = L.roofRects[0].ridge, k = Math.abs(E[1][0] - E[0][0]) > 1 ? 1 : 0, F = k ? { r: [0, 1, 0], up: [0, 0, 1], n: [-1, 0, 0] } : { r: [1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] }, c = at[1 - k] * F.n[1 - k], m = at[k], r = air ? 80 : 55, ins = r + 50;
+  const hit = model.shapes.filter((d) => d.role === ROLE.roofCovering).map((d) => cut(d, F, c)).find((q) => q.length && Math.min(...q.map((p) => p[0])) < m && Math.max(...q.map((p) => p[0])) > m); if (!hit) return null;
+  const topAt = (x) => Math.max(...hit.flatMap((p, i) => { const q = hit[(i + 1) % hit.length]; return Math.abs(p[0] - q[0]) > 1 && (p[0] - x) * (q[0] - x) <= 0 ? [p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])] : []; })), z = topAt(m), g = (topAt(m + 100) - topAt(m - 100)) / 200, deep = z - Math.min(...hit.flatMap((p, i) => { const q = hit[(i + 1) % hit.length]; return Math.abs(p[0] - q[0]) > 1 && (p[0] - m) * (q[0] - m) <= 0 ? [p[1] + ((q[1] - p[1]) * (m - p[0])) / (q[0] - p[0])] : []; }));
+  const low = z - 700;
+  return { structure: true, s: 0.25, scales: [20], title: t(air ? 'Exhaust duct through the roof' : 'Sewage vent through the roof'), F, c, box: [m - 620, low, m + 620, z + 640],
+    marks: (G) => `${rect(G, m - ins, low, m - r, z - 40, '#f3d9a0')}${rect(G, m + r, low, m + ins, z - 40, '#f3d9a0')}${rect(G, m - r, low, m + r, z + 10, '#fff')}${pl(G, [[m - ins - 90, z - deep - 8 - (ins + 90) * g], [m - ins, z - deep - 8 - ins * g], [m - ins, z - deep + 50 - ins * g]], GREEN, 2.4)}${pl(G, [[m + ins + 90, z - deep - 8 + (ins + 90) * g], [m + ins, z - deep - 8 + ins * g], [m + ins, z - deep + 50 + ins * g]], GREEN, 2.4)}${pl(G, [[m - 140, z + 70], [m - 300, z - 300 * g + 6]], RED, 2.6)}${pl(G, [[m + 140, z + 70], [m + 300, z + 300 * g + 6]], RED, 2.6)}${dim(G, [m - r, low + 60], [m + r, low + 60])}`,
+    notes: [
+      { at: [m + 100, z + 330], to: [m + 400, z + 420], text: t(air ? 'exhaust hood (avluftshuv), insulated, above the snow that stays on the roof' : 'vent hood (avloppsluftare), above the snow that stays on the roof; no valve in it') },
+      { at: [m + 220, z + 40 + 220 * g], to: [m + 480, z + 200 + 200 * Math.max(0, g)], text: t('roof passage made for this covering (red), its upper edge under the covering above it') },
+      { at: [m - ins - 40, z - deep - 8 - (ins + 40) * g], to: [m - 480, z - deep - 160 - 480 * Math.max(0, g) + 480 * Math.max(0, -g)], text: t('collar on the underlay (green), taped to the pipe: the second layer against water') },
+      { at: [m + r + 25, low + 230], to: [m + 430, low + 160], text: tv('pipe Ø{d} with 50 mm insulation all the way through the cold attic: no condensation runs back', { d: 2 * r }) },
+      { at: [m - r, low + 20], to: [m - 430, low + 90], text: t('at the ceiling: a collar on the vapour barrier, airtight; the pipe goes up in the bay, no member is cut') },
+    ] };
+}

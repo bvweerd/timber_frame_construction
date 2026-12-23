@@ -7,7 +7,7 @@ import { cut, project, bbox } from './project2d.js';
 import { ROLE, STUDS } from '../core/roles.js';
 import { mapped, dot, dim, pl, rect, frameAcross, clearCut, RED, GREEN } from './detailkit.js';
 import { sec } from './svgkit.js';
-import { chimneyCeiling, chimneyRoof } from './stovedetails.js';
+import { chimneyCeiling, chimneyRoof, hoodRoof } from './stovedetails.js';
 
 const SHEETS = new Set([ROLE.cladding, ROLE.plasterboard, ROLE.windBarrier, ROLE.vapourBarrier, ROLE.bracingSheet, ROLE.roofLadder, ROLE.snowGuard, ROLE.window, ROLE.door]);
 const LANDS = [ROLE.trussBottomChord, ROLE.joist, ROLE.ceilingJoist, ROLE.rafter];
@@ -303,4 +303,4 @@ function railingPost(model, t) {
     ] };
 }
 
-export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail], ['chimneyCeiling', chimneyCeiling], ['chimneyRoof', chimneyRoof]];
+export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail], ['chimneyCeiling', chimneyCeiling], ['chimneyRoof', chimneyRoof], ['hoodRoof', hoodRoof]];

@@ -134,6 +134,10 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | loft ladder | vindstrappa | vlizotrap |
 | roof ladder, ladder stop | takstege, glidskydd | dakladder, ladderstop |
 | wood stove, hearth plate | braskamin, eldstadsplan | houtkachel, vloerplaat |
+| sewage, vent, stack, floor drain | spillvatten, luftning / avloppsluftare, stamledning, golvbrunn | riool, ontluchting, standleiding, vloerput |
+| pipe shaft, water manifold, pipe in pipe | rörschakt, fördelarskåp, rör-i-rör | leidingkoker, verdeler, buis-in-buis |
+| supply, exhaust, outdoor, used air | tilluft, frånluft, uteluft, avluft | toevoer, afzuiging, buitenlucht, afblaaslucht |
+| heat recovery ventilation, valve | FTX, till-/frånluftsdon | balansventilatie met warmteterugwinning, ventiel |
 | steel module chimney | modulskorsten | stalen moduleschoorsteen |
 | notification to the municipality, chimney sweep | anmälan, skorstensfejare | melding bij de gemeente, schoorsteenveger |
 | snow guard | snörasskydd | sneeuwvanger |

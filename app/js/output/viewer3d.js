@@ -101,7 +101,7 @@ export class Viewer {
   show(res, keepView = false) {
     for (const m of this.group.children) { /** @type {any} */ (m).geometry.dispose(); }
     this.group.clear();
-    this.items = [...res.model.parts, ...res.model.shapes];
+    this.items = [...res.model.parts, ...res.model.shapes, ...(res.model.layout?.services?.shapes ?? [])];
     // first pass: the batch of each part and the number of triangles, so every batch fills typed arrays once
     /** @type {Map<string, { layer: string, colour: string, opacity: number, tris: number, members: number[] }>} */
     const batches = new Map();

@@ -38,7 +38,7 @@ class App {
   button(label) { return this.page.locator('#form').getByRole('button', { name: this.t(label), exact: true }); }
   async unfold(title) { const s = this.page.locator('#form summary').filter({ hasText: this.t(title) }).first(); if (!(await s.evaluate((x) => /** @type {any} */ (x.parentElement).open))) await s.click(); }
   /** The middle of an object in the plan, on the screen. */
-  async at(kind, id) { return this.page.evaluate(([k, i]) => { const el = document.querySelector(`.ed-svg polygon[data-k="${k}"][data-id="${i}"], .ed-svg rect[data-k="${k}"]`); el?.scrollIntoView({ block: 'nearest' }); const r = el?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; }, [kind, id]); }
+  async at(kind, id) { return this.page.evaluate(([k, i]) => { const el = document.querySelector(`.ed-svg :is(polygon, circle)[data-k="${k}"][data-id="${i}"]`) ?? document.querySelector(`.ed-svg rect[data-k="${k}"]`); el?.scrollIntoView({ block: 'nearest' }); const r = el?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; }, [kind, id]); }
   async pick(kind, id) { const [x, y] = await this.at(kind, id); await this.page.mouse.click(x, y); }
   async drag(from, by) { await this.page.mouse.move(from[0], from[1]); await this.page.mouse.down(); await this.page.mouse.move(from[0] + by[0] / 2, from[1] + by[1] / 2); await this.page.mouse.move(from[0] + by[0], from[1] + by[1]); await this.page.mouse.up(); await this.idle(); }
   async noOverflow() { const w = await this.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(w <= 0, `the page is ${w} px wider than the window`); }
@@ -85,6 +85,19 @@ const TESTS = [
     await a.button('Let the app find a place').click(); await a.idle();
     equal((await a.project()).building.stove, true, 'back to the app');
     equal(Number(await a.field('Chimney from the left facade').inputValue()), x0, 'the place of the app');
+  }, { template: 'bungalow' }],
+  ['pipes and ducts: a valve dragged in the plan stays there with its own flow, is taken away and comes back from the room', async (a) => {
+    const id = await a.page.locator('.ed-svg [data-k="service"][data-id^="supply:"]').first().getAttribute('data-id'), sel = `.ed-svg [data-k="service"][data-id="${id}"]`;
+    await a.page.locator(sel).click(); await a.idle();
+    equal(await a.title(), 'Supply air valve', 'name');
+    const x0 = Number(await a.field('Middle from the left facade').inputValue()); await a.drag(await a.at('service', id), [40, 0]); await a.idle();
+    const at = (await a.project()).building.services.points[id].at; ok(Array.isArray(at), 'the place is not in the project');
+    ok(Number(await a.field('Middle from the left facade').inputValue()) > x0 + 100, 'it did not move');
+    await a.fill('Flow', 7); await a.idle(); equal((await a.project()).building.services.points[id].q, 7, 'the flow');
+    await a.page.screenshot({ path: path.join(out, 'panel-valve.png') });
+    await a.button('Delete').click(); await a.idle(); equal(await a.page.locator(sel).count(), 0, 'the valve is gone');
+    await a.pick('room', id.split(':')[1]); await a.page.locator('#form [data-f="valve-supply"]').check(); await a.idle();
+    equal(await a.page.locator(sel).count(), 1, 'the valve is back');
   }, { template: 'bungalow' }],
   ['a window selected in the plan: its name, both distances, only its fields', async (a) => {
     await a.pick('opening', 'w1');

@@ -59,6 +59,7 @@ export function zones(L, storey) {
   if (S && storey < 2) keep.push(boxOf([[S.x0, S.y0], [S.x1, S.y1], ...(F && !storey ? [...F.treads.flat(), ...(F.landing?.poly ?? [])] : [])]));
   if (L.loftHatch?.storey === storey) keep.push(boxOf([...L.loftHatch.hatch, ...L.loftHatch.ladder]));   // the loft ladder folded out
   if (L.stove?.storey === storey) keep.push(L.stove.box); else if (L.stove && storey) keep.push([-1, 1].flatMap((k) => L.stove.at.map((c) => c + k * L.stove.need)));   // the wood stove with its distances, its chimney upstairs
+  for (const x of L.services?.shafts ?? []) if (x.storey === storey) keep.push(x.box);   // the pipe shafts
   return { keep, low };
 }
 

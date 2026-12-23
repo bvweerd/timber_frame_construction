@@ -155,6 +155,14 @@ function siteGroup({ project, rules, open }) {
     ${more('site-more', loads, open)}`, open);
 }
 
+/** Water, sewage and ventilation: on or off, where the sewage leaves, the technical room, the stack. @param {any} project */
+function servicesFields(project) {
+  const B = project.building, S = B.services ?? {}, on = B.installations !== false, rooms = (B.rooms ?? []).filter((r) => r.poly).map((r) => [r.id, t(r.name ?? r.id)]);
+  return check(t('Pipes and ducts: sewage, water and ventilation'), on, { 'data-path': 'building.installations' }, { help: t('the app draws where the sewage, its vent through the roof, the tap water and the ventilation ducts go, and puts the material in the list – the installers design the systems') + '. ' + t('Every point is a circle in the plan: drag it, or click it for its distances; click a room to add or remove a valve.') })
+    + (on ? select(t('Sewage leaves at'), [['', 'auto'], ['n', 'the back of the plan'], ['e', 'the right'], ['s', 'the front of the plan'], ['w', 'the left']], S.side ?? '', { 'data-path': 'building.services.side' }, { help: t('auto: the shortest way; choose the side of the connection in the street or of the treatment plant') })
+      + select(t('Technical room'), [['', 'auto'], ...rooms], S.room ?? '', { 'data-path': 'building.services.room' }, { help: t('water meter and manifold, ventilation unit; auto: the laundry') }) : '');
+}
+
 /** Water floor heating (golvvärme) per storey, its covering and the rooms of the manifolds. @param {any} project */
 function floorHeatingFields(project, rules) {
   const B = project.building, F = B.floorHeating ?? {}, U = B.storeys?.[0], crawl = B.foundation?.kind === 'crawl', on = F.ground || (U && F.upper);
@@ -171,6 +179,7 @@ function energyGroup({ project, rules, open }) {
   const s = project.site, P = rules.physics, list = (o) => Object.entries(o).filter(([, v]) => v.name).map(([k, v]) => [k, v.name]), heating = s.heating ?? P.heating.default;
   return group('energy', t('Energy'), t(P.heating.systems[heating]?.name ?? ''), `${select(t('Heating'), list(P.heating.systems), heating, { 'data-path': 'site.heating' }, { cls: 'wide' })}
     ${floorHeatingFields(project, rules)}
+    ${servicesFields(project)}
     ${check(t('Wood stove with a steel chimney (braskamin)'), project.building.stove, { 'data-path': 'building.stove' }, { help: t('a free-standing stove in the living room, a module chimney straight up between the joists and rafters; click it in the plan to move or turn it. Not counted in the energy calculation') })}
     ${project.building.stove ? `<div class="actions"><button type="button" data-pick="stove:stove">${t('Change the wood stove')}</button></div>` : ''}
     ${select(t('Ventilation'), list(P.ventilation.systems), s.ventilation ?? 'exhaust', { 'data-path': 'site.ventilation' }, { cls: 'wide' })}

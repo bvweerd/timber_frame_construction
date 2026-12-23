@@ -9,7 +9,7 @@
 /** 3D layers (the toggles of the viewer); a shape may also carry its own `layer`. */
 export const LAYER = Object.freeze({
   framing: 'framing', cladding: 'cladding', roof: 'roof', floor: 'floor', sheets: 'sheets', insulation: 'insulation',
-  existing: 'existing', other: 'other',
+  existing: 'existing', other: 'other', services: 'services',
 });
 
 const L = LAYER;
@@ -40,6 +40,7 @@ const DEF = {
   loftJoist: L.framing, loftRiser: L.framing, hatchNoggin: L.framing, hatchTrimmer: L.framing, hatchWell: L.sheets,
   loftHatch: L.other, loftLadder: L.other, railing: L.other,
   // wood stove and chimney
+  sewer: L.services, waterPipe: L.services, airDuct: L.services, pipeShaft: L.services, serviceUnit: L.services, roofHood: L.roof, wallVent: L.cladding,
   stove: L.other, hearthPlate: L.other, chimney: L.other, chimneyNoggin: L.framing,
   // stairs
   stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, riserBoard: L.framing, landingRim: L.framing, landingJoist: L.framing,

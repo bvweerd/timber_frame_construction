@@ -17,16 +17,16 @@ const CARRY = new Set([ROLE.joist, ROLE.ceilingJoist, ROLE.edgeJoist, ROLE.truss
 export const FRONT = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] };
 
 const corners = (d) => [...d.bottom, ...d.bottom.map((p) => add(p, mul(d.n, d.t)))];
-const boxOf = (q) => [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))];
-const meets = (a, b) => a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1;
+export const boxOf = (q) => [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))];
+export const meets = (a, b) => a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1;
 
 /** The convex outline of points in the plan. */
-function hull(pts) {
+export function hull(pts) {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list) => { const o = []; for (const q of list) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (q[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (q[0] - o.at(-2)[0]) <= 0) o.pop(); o.push(q); } return o.slice(0, -1); };
   return [...half(p), ...half([...p].reverse())];
 }
 /** Distance from a point to an outline, 0 inside it. */
-function away(p, poly) {
+export function away(p, poly) {
   if (poly.length > 2 && insidePoly(p, poly)) return 0;
   return Math.min(...poly.map((a, i) => { const b = poly[(i + 1) % poly.length], d = [b[0] - a[0], b[1] - a[1]], l = d[0] ** 2 + d[1] ** 2 || 1, s = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l)); return Math.hypot(p[0] - a[0] - s * d[0], p[1] - a[1] - s * d[1]); }));
 }
@@ -39,20 +39,20 @@ export function stoveBoxes(V, p, dir) {
 }
 
 /** The top of the roof covering over a point: { z, tan } or null. */
-function coveringAt(b, p) {
+export function coveringAt(b, p) {
   let best = null;
   for (const d of b.shapes) {
     if (d.role !== ROLE.roofCovering && d.role !== ROLE.dormerCovering) continue;
     const n = d.n[2] < 0 ? mul(d.n, -1) : d.n, base = d.n[2] < 0 ? add(d.bottom[0], [0, 0, 0]) : add(d.bottom[0], mul(d.n, d.t));
     if (n[2] < 0.1 || !insidePoly(p, d.bottom)) continue;
     const z = base[2] - (n[0] * (p[0] - base[0]) + n[1] * (p[1] - base[1])) / n[2];
-    if (!best || z > best.z) best = { z, tan: Math.hypot(n[0], n[1]) / n[2] };
+    if (!best || z > best.z) best = { z, tan: Math.hypot(n[0], n[1]) / n[2], n };
   }
   return best;
 }
 
 /** Everything over the stove that the pipe must stay clear of, as outlines in the plan. */
-function blockers(b, z0) {
+export function blockers(b, z0) {
   const out = [];
   for (const d of [...timber(b).filter((x) => !SKIP.has(x.role)), ...b.shapes.filter((x) => SOLID.has(x.role))]) {
     const c = corners(d);

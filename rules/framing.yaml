@@ -506,6 +506,7 @@ fixings:
     roof_sheet:            {none: "sold with its screws"}
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
+    stud_45x45_shaft:      {item: batten_screw, per: 4}        # the frame of a pipe shaft, two screws in every joint
     verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
     ridge_batten_45x70:    {item: batten_screw, per: 3.4}      # into the holders and the counter battens, c/c 300
     railing_rail_45x70:    {item: top_screw, per: 3}                # two in every post
@@ -582,6 +583,20 @@ fixings:
     railing_bolt_*:        {none: "a bolt with its nut and washers"}
     stair_handrail:        {none: "sold with its brackets"}
     loft_ladder:           {none: "sold with its fixings"}
+    sewer_*:               {none: "push-fit joints; bedded in sand or held by its pipe clips"}
+    floor_drain_75:        {none: "cast in, or sold with its brackets for a timber floor"}
+    water_service_32:      {none: "laid in the ground"}
+    pex_roll_50:           {none: "clips, counted by the plumber"}
+    water_manifold:        {none: "four screws in the studs, sold with it"}
+    tap_box:               {none: "sold with its screws"}
+    outdoor_tap:           {none: "sold with its screws"}
+    ftx_unit:              {none: "sold with its wall bracket"}
+    exhaust_fan:           {none: "sold with its bracket"}
+    duct_*:                {none: "self-drilling screws and hanging strap of the ventilation contractor"}
+    air_*:                 {none: "clamped in the duct or sold with its screws"}
+    condensate_trap:       {none: "push-fit"}
+    shaft_hatch:           {none: "sold with its screws"}
+    outdoor_vent:          {none: "sold with its screws"}
     chimney_*:             {none: "module chimney, plate and platform, sold with their clamps, brackets and screws"}
     wood_stove:            {none: "stands on its hearth plate"}
     hearth_plate:          {none: "lies on the finished floor"}

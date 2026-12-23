@@ -5,13 +5,16 @@
 // core/planedit.js; this module only turns pointer events into those operations. After the canvas editor of
 // home_electrical_plans (docs/provenance.md), in SVG and much smaller.
 import * as E from '../core/planedit.js';
-import { normals, wallSpan, views, gaps, startIsLeft, clearances, find, setHatch, setStove } from '../core/objects.js';
+import { normals, wallSpan, views, gaps, startIsLeft, clearances, find, setHatch, setPoint, setStove, serviceName } from '../core/objects.js';
 import { stoveBoxes } from '../generate/house/stove.js';
 import { roomAt } from '../import/rooms.js';
 import { toFloor } from '../import/electrical.js';
 import { esc } from '../output/svgkit.js';
 
 export const MODES = [['select', 'Select'], ['exterior', 'Exterior wall'], ['interior', 'Interior wall'], ['door', 'Door'], ['window', 'Window'], ['room', 'Room'], ['stairs', 'Stairs opening']];
+
+/** The colours of the points of the services. */
+const COLOUR = { stack: '#7a4a2c', drain: '#7a4a2c', hood: '#8c6d46', unit: '#444', manifold: '#2f6fb0', intake: '#3a9383', vent: '#3a9383', supply: '#2b78ad', exhaust: '#c97a18', riser: '#8c6d46' };
 
 export class PlanEditor {
   /**
@@ -60,7 +63,7 @@ export class PlanEditor {
 
   remove() {
     if (!this.sel || (this.sel.kind === 'wall' && this.B.fixed)) return;
-    this.change('delete'); if (this.sel.kind === 'hatch') this.project().building.roof.loft = false; else if (this.sel.kind === 'stove') delete this.project().building.stove; else if (this.sel.kind === 'stairs') this.B.stairs = null; else E.deleteIds(this.B, [this.sel.id]);
+    this.change('delete'); if (this.sel.kind === 'hatch') this.project().building.roof.loft = false; else if (this.sel.kind === 'stove') delete this.project().building.stove; else if (this.sel.kind === 'service') setPoint(this.project().building, this.sel.id, /^(supply|exhaust|vent):/.test(this.sel.id) ? { off: true, on: undefined } : { at: undefined }); else if (this.sel.kind === 'stairs') this.B.stairs = null; else E.deleteIds(this.B, [this.sel.id]);
     this.select(null); this.commit();
   }
 
@@ -72,6 +75,7 @@ export class PlanEditor {
     if (f.kind === 'wall') E.moveWall(f.view, f.obj, d);
     else if (f.kind === 'stairs') E.moveStairs(f.view, d);
     else if (f.kind === 'hatch') { const q = this.hatch(); if (q) setHatch(f.obj, [q.at[0] + d[0], q.at[1] + d[1]]); }
+    else if (f.kind === 'service') { const p = this.point(f.id); if (p) setPoint(f.obj, f.id, { at: [p[0] + d[0], p[1] + d[1]] }); }
     else if (f.kind === 'stove') { const q = this.stove(); if (q) setStove(f.obj, [q.at[0] + d[0], q.at[1] + d[1]], q.dir); }
     else { const w = f.view.walls.find((x) => x.id === f.obj.wall), v = [w.b[0] - w.a[0], w.b[1] - w.a[1]], L = Math.hypot(v[0], v[1]) || 1; f.obj.centre = Math.round((f.obj.centre ?? 0) + (v[0] * d[0] + v[1] * d[1]) / L); f.obj.pinned = true; }
     this.commit();
@@ -89,7 +93,7 @@ export class PlanEditor {
     if (this.mode === 'select') {
       const kind = tag.getAttribute('data-k'), id = tag.getAttribute('data-id');
       if (!kind) { this.select(null); return; }
-      this.drag = { kind, id, from: p, at: tag.hasAttribute('data-p') ? JSON.parse(tag.getAttribute('data-p')) : null, snap: JSON.stringify(this.project().building), moved: false, hatch: this.hatch()?.at, stove: this.stove() };
+      this.drag = { kind, id, from: p, at: tag.hasAttribute('data-p') ? JSON.parse(tag.getAttribute('data-p')) : null, snap: JSON.stringify(this.project().building), moved: false, hatch: this.hatch()?.at, stove: this.stove(), point: kind === 'service' ? this.point(id) : null };
       this.svg.setPointerCapture(e.pointerId);
       // a corner or a handle keeps the selection
       if (kind !== 'joint' && kind !== 'size' && kind !== 'corner' && (this.sel?.id !== id || this.sel?.kind !== kind)) this.select({ kind, id }); else this.render();
@@ -146,6 +150,7 @@ export class PlanEditor {
     if (d.kind === 'stairs') E.moveStairs(B0, delta);
     if (d.kind === 'corner') E.moveStairs(B0, delta, d.at);
     if (d.kind === 'hatch' && d.hatch) setHatch(P.building.roof, [d.hatch[0] + delta[0], d.hatch[1] + delta[1]]);
+    if (d.kind === 'service' && d.point) setPoint(P.building, d.id, { at: [d.point[0] + delta[0], d.point[1] + delta[1]] });
     if (d.kind === 'stove' && d.stove) setStove(P.building, [d.stove.at[0] + delta[0], d.stove.at[1] + delta[1]], d.stove.dir);
     this.render();
   }
@@ -213,6 +218,7 @@ export class PlanEditor {
     if (this.mode === 'select' && !B.fixed) for (const p of [...new Map(B.walls.flatMap((w) => [w.a, w.b]).map((p) => [p.join(','), p])).values()]) out.push(handle(p, k, `data-k="joint" data-p="${JSON.stringify(p)}"`, 'move'));
     this.drawHatch(k, out);
     this.drawStove(k, out);
+    this.drawServices(k, out);
     this.drawSelection(B, k, out);
     const a = this.draft?.a, b = this.draft?.b;
     if (this.draft && !this.draft.rect) out.push(`<line x1="${a[0]}" y1="${-a[1]}" x2="${b[0]}" y2="${-b[1]}" stroke="#d0461b" stroke-width="${2 * k}" stroke-dasharray="${6 * k} ${4 * k}"/><text x="${(a[0] + b[0]) / 2}" y="${-(a[1] + b[1]) / 2 - 8 * k}" font-size="${11 * k}" text-anchor="middle" fill="#b3390f">${Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))}</text>`);
@@ -243,6 +249,20 @@ export class PlanEditor {
     const tread = (f) => [[a, e], [b, c]].map(([p, r]) => P([p[0] + (r[0] - p[0]) * f + d[0], p[1] + (r[1] - p[1]) * f + d[1]])).join(' ');
     out.push(`<polygon points="${at(q.ladder)}" fill="${on ? '#fde9b8' : '#fff'}" stroke="#7a5ea8" stroke-width="${k}" ${data}/>`, ...[1, 2, 3, 4, 5].map((i) => `<polyline points="${tread(i / 6)}" stroke="#7a5ea8" stroke-width="${0.8 * k}" pointer-events="none"/>`),
       `<polygon points="${at(q.hatch)}" fill="transparent" stroke="${on ? '#d0461b' : '#7a5ea8'}" stroke-width="${(on ? 2.5 : 1.2) * k}" stroke-dasharray="${5 * k} ${3 * k}" ${data}><title>${esc(this.t('Loft hatch with ladder'))}</title></polygon>`);
+  }
+
+  /** A point of the services: where the project puts it, else where the generator did. @param {string} id */
+  point(id) { const own = this.project().building.services?.points?.[id]?.at; return Array.isArray(own) ? own.map(Number) : this.layout()?.services?.points.find((x) => x.id === id)?.at ?? null; }
+
+  /** The pipe shafts and every point of the water, sewage and ventilation on this storey. */
+  drawServices(k, out) {
+    const S = this.project().building.installations === false ? null : this.layout()?.services; if (!S) return;
+    for (const x of S.shafts) if (x.storey === this.storey) { const [a, b, c, d] = x.box; out.push(`<rect x="${a}" y="${-d}" width="${c - a}" height="${d - b}" fill="#efe9dc" stroke="#7a4a2c" stroke-width="${k}" pointer-events="none"/>`); }
+    for (const x of S.points) {
+      if (x.storey !== this.storey && !(x.id === 'stack' && this.storey < 2)) continue;
+      const at = this.point(x.id), on = this.sel?.kind === 'service' && this.sel.id === x.id, kind = x.id.split(':')[0], colour = COLOUR[kind] ?? '#555', big = ['unit', 'manifold'].includes(kind), r = kind === 'drain' ? 55 : 85, look = `fill="${on ? '#f7c86a' : kind === 'drain' ? colour : '#fff'}" stroke="${on ? '#d0461b' : colour}" stroke-width="${(on ? 3 : 2) * k}" data-k="service" data-id="${esc(x.id)}"`, name = `<title>${esc(this.t(serviceName(x.id)))}${x.room ? ` – ${esc(this.t(x.room))}` : ''}${x.q ? ` – ${Math.round(x.q)} l/s` : ''}</title>`;
+      out.push(big ? `<rect x="${at[0] - (kind === 'unit' ? 200 : 130)}" y="${-at[1] - (kind === 'unit' ? 200 : 80)}" width="${kind === 'unit' ? 400 : 260}" height="${kind === 'unit' ? 400 : 160}" ${look}>${name}</rect>` : `<circle cx="${at[0]}" cy="${-at[1]}" r="${r}" ${look}>${name}</circle>`);
+    }
   }
 
   /** The wood stove: where the project puts it, else where the generator found a place. */

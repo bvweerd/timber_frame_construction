@@ -24,6 +24,7 @@ export function find(project, sel) {
   const all = views(project);
   if (sel.kind === 'hatch') return hatchOf(project, all);
   if (sel.kind === 'stove') return stoveOf(project, all);
+  if (sel.kind === 'service') return serviceOf(project, all, sel.id);
   for (let storey = 0; storey < all.length; storey++) {
     const view = all[storey], obj = sel.kind === 'stairs' ? view.stairs : (view[LISTS[sel.kind]] ?? []).find((x) => x.id === sel.id);
     if (obj) return { kind: sel.kind, id: sel.id, obj, view, storey };
@@ -45,6 +46,31 @@ export function setHatch(roof, at) {
 
 /** The wood stove with its chimney, on the ground storey (obj: the building). */
 const stoveOf = (project, all) => (project.kind !== 'shed' && project.building.stove && all.length ? { kind: 'stove', id: 'stove', obj: project.building, view: all[0], storey: 0 } : null);
+
+/**
+ * A point of the water, sewage or ventilation (generate/house/services.js): stack, hood, unit, manifold, intake, riser:…,
+ * supply:<room>, exhaust:<room>, vent:<room>:n, drain:<room>:<what>. Its settings are in building.services.points (obj: the building).
+ */
+function serviceOf(project, all, id) {
+  if (project.kind === 'shed' || !project.heated || project.building.installations === false || !all.length || !id) return null;
+  const room = /^(supply|exhaust|vent|drain):/.test(id) ? id.split(':')[1] : null, storey = room ? all.findIndex((v) => (v.rooms ?? []).some((r) => r.id === room)) : /^(hood|riser)/.test(id) ? all.length - 1 : 0;
+  return storey < 0 ? null : { kind: 'service', id, obj: project.building, view: all[storey], storey };
+}
+
+/** Change a point of the services: its place (at), flow (q), away (off) or added (on); undefined takes a setting away. @param {any} building @param {string} id @param {any} change */
+export function setPoint(building, id, change) {
+  const S = building.services ?? {}, now = { ...S.points?.[id], ...change }, points = { ...S.points };
+  if (Array.isArray(now.at)) now.at = now.at.map(Math.round);
+  for (const k of Object.keys(now)) if (now[k] === undefined || now[k] === null || now[k] === false) delete now[k];
+  if (Object.keys(now).length) points[id] = now; else delete points[id];
+  building.services = { ...S, points };
+  if (!Object.keys(points).length) delete building.services.points;
+  if (!Object.keys(building.services).length) delete building.services;
+}
+
+/** The name of a point of the services. @param {string} id */
+export const serviceName = (id) => ({ stack: 'Sewage pipe up to the roof', hood: 'Exhaust hood on the roof', unit: 'Ventilation unit', manifold: 'Water manifold and meter', intake: 'Outdoor air intake', 'riser:exhaust': 'Exhaust air duct up', 'riser:supply': 'Supply air duct up' })[id]
+  ?? ({ supply: 'Supply air valve', exhaust: 'Exhaust air valve', vent: 'Outdoor air vent', drain: 'Drain' })[id.split(':')[0]] ?? id;
 
 /** Put the chimney of the stove at a point of the plan (mm, with the way the stove faces), or (null) let the generator find a place. @param {any} building @param {number[] | null} at @param {string} [dir] */
 export function setStove(building, at, dir) {
@@ -133,6 +159,7 @@ export function nameOf(f, t) {
   if (kind === 'stairs') return t('Stairs opening');
   if (kind === 'hatch') return t('Loft hatch with ladder');
   if (kind === 'stove') return t('Wood stove with chimney');
+  if (kind === 'service') return t(serviceName(f.id));
   const w = kind === 'wall' ? obj : view.walls.find((x) => x.id === obj.wall);
   if (kind === 'dormer') return `${t('Dormer')}${w ? `, ${t(facade(view, w))}` : ''}`;
   if (kind === 'wall') {
@@ -147,10 +174,12 @@ export function nameOf(f, t) {
   return rooms.length ? `${what}, ${rooms.map((r) => t(r.name)).join(' – ')}` : what;
 }
 
+const serviceRoom = (f, t) => { const r = f.id.includes(':') ? (f.view.rooms ?? []).find((x) => x.id === f.id.split(':')[1]) : null; return r ? t(r.name ?? r.id) : null; };
+
 /** Where it is, next to the name: facade, storey and id. */
 export function placeOf(f, t, storeys = 1) {
   const w = f.kind === 'opening' || f.kind === 'dormer' ? f.view.walls.find((x) => x.id === f.obj.wall) : null;
-  return [w?.exterior ? t(facade(f.view, w)) : null, storeys > 1 ? t(f.storey ? 'Upper floor' : 'Ground floor') : null, ['stairs', 'hatch', 'stove'].includes(f.kind) ? null : f.id].filter(Boolean).join(' · ');
+  return [w?.exterior ? t(facade(f.view, w)) : null, storeys > 1 ? t(f.storey ? 'Upper floor' : 'Ground floor') : null, ['stairs', 'hatch', 'stove'].includes(f.kind) ? null : f.kind === 'service' ? serviceRoom(f, t) : f.id].filter(Boolean).join(' · ');
 }
 
 // ---------- places as distances ----------
@@ -245,6 +274,7 @@ export function outline3d(f, layout) {
   if (f.kind === 'dormer') { const id = `${f.id}-front`; return axis(id) && S ? [box(axis(id), 0, layout.lengths[id], 0, S.H + 1000)] : []; }
   const z = (S?.z ?? 0) + 30;
   if (f.kind === 'hatch') { const q = layout.loftHatch; return q ? [q.hatch.map((p) => [p[0], p[1], (S?.z ?? 0) + (S?.H ?? 2400) - 30]), q.ladder.map((p) => [p[0], p[1], z])] : []; }
+  if (f.kind === 'service') { const q = layout.services?.points.find((x) => x.id === f.id), z = f.storey ? layout.storeys?.[f.storey]?.z ?? 0 : 0; return q ? [[0, 1].map((e) => [q.at[0], q.at[1], z + e * 2400])] : []; }
   if (f.kind === 'stove') { const q = layout.stove; return q ? [q.plate.map((p) => [p[0], p[1], z]), q.body.map((p) => [p[0], p[1], q.zStove])] : []; }
   if (f.kind === 'room') return [f.obj.poly.map((p) => [p[0], p[1], z])];
   const s = f.obj;
@@ -270,6 +300,8 @@ export function objectOfPart(project, model, d) {
   const opening = el.match(/^opening\/([^/]+)/)?.[1] ?? d.name?.match(/^(?:Door|Window) (\S+)$/)?.[1];
   if (opening && find(project, { kind: 'opening', id: opening })) return { kind: 'opening', id: opening };
   if (/^loft(Hatch|Ladder)$/.test(d.role) && find(project, { kind: 'hatch', id: 'hatch' })) return { kind: 'hatch', id: 'hatch' };
+  const point = d.role === 'sewer' && /stack|vent/i.test(d.name) || d.role === 'pipeShaft' ? 'stack' : d.role === 'serviceUnit' ? 'unit' : d.role === 'roofHood' ? (/vent through/.test(d.name) ? 'stack' : 'hood') : d.role === 'wallVent' && /intake/.test(d.name) ? 'intake' : null;
+  if (point && find(project, { kind: 'service', id: point })) return { kind: 'service', id: point };
   if (/^(stove|hearthPlate|chimney)$/.test(d.role) && find(project, { kind: 'stove', id: 'stove' })) return { kind: 'stove', id: 'stove' };
   if (/^stairs\//.test(el)) return { kind: 'stairs', id: 'stairs' };
   const wall = (el.match(/^wall\/([^/]+)/)?.[1] ?? asm.match(/^Wall (.+)$/)?.[1])?.replace(/-\d+$/, '');

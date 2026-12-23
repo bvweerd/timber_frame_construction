@@ -43,8 +43,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
 const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text()));
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -306,7 +306,7 @@ function showTab(name) {
 function linkMessages() {
   const known = all(project).filter((f) => !['stairs', 'hatch', 'stove'].includes(f.kind)), hatch = find(project, { kind: 'hatch', id: 'hatch' }), stove = find(project, { kind: 'stove', id: 'stove' });
   for (const li of document.querySelectorAll('#tab-checks .msg')) {
-    const m = /** @type {HTMLElement} */ (li), words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = (m.dataset.rule === 'roof.loft' ? hatch : m.dataset.rule?.startsWith('stove') ? stove : null) ?? known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
+    const m = /** @type {HTMLElement} */ (li), words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = (m.dataset.rule === 'roof.loft' ? hatch : m.dataset.rule?.startsWith('stove') ? stove : m.dataset.rule?.startsWith('services.') ? find(project, { kind: 'service', id: m.dataset.rule.slice(9) in { hot: 1, water: 1 } ? 'manifold' : /^(stack|hood|intake|riser:|supply:|exhaust:)/.test(m.dataset.rule.slice(9)) ? m.dataset.rule.slice(9) : '' }) : null) ?? known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
     if (!f || /** @type {HTMLElement} */ (li).classList.contains('info')) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'show'; b.textContent = t('Show'); b.setAttribute('aria-label', `${t('Show')} ${nameOf(f, t)}`);

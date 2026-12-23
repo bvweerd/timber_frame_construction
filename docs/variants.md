@@ -508,3 +508,24 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   with OSB, count in the racking check. The partition walls then need no hold-downs and no thicker slab. On the Torsby bungalow the gables
   need OSB for that (`wall.sheathing: osb`), and the hold-downs go from 30 to 18. OSB sits on the inside of the studs, behind the
   vapour barrier and the service battens, so the finish of the room stays the same.
+
+## Pipes and ducts: sewage, water, ventilation (2026-12-23)
+
+`generate/house/services.js` with `risers.js`, `pipes.js` and `ducts.js`; numbers in `rules/services.yaml`. On for a heated house with
+drains; `building.installations: false` leaves everything out. It is a proposal: the plumber and the ventilation contractor design,
+balance and test.
+
+- **Places are the user's.** Every point (stack, roof hood, unit, manifold, intake, ducts up, each valve, vent and drain) is in
+  `building.services.points[<id>]`: `at` (place), `q` (flow in l/s), `off`, `on` (a valve in a room that had none). Drag it in the plan or
+  fill in the distances; a click on a room adds or removes its valves. A chosen place is never moved; a collision is a warning.
+- **Sewage**: a main Ø110 under the floor to the side with the least pipe (or the chosen side), fall 15 mm per m, branches at 45°, floor
+  drains, one vent through the roof. The upper storey goes to a stack; drains that cross the joists go under them in a lowered ceiling.
+- **Pipe shaft (rörschakt)**: where a pipe goes up through a room, studs, mineral wool and plasterboard, against a wall and clear of
+  doors, windows and furniture; shafts beside each other become one; a hatch. A house of two storeys has a shaft for the stack and the water
+  over both storeys, and one for the ducts upstairs.
+- **Water**: the service in a protective pipe, a manifold, every tap its own pipe in pipe; the wait for hot water.
+- **Ventilation**: heat recovery (FTX): a unit with its four connections, supply to bedrooms and living room, exhaust from the kitchen,
+  bathrooms, WC and laundry (a laundry like a bathroom, 15 l/s before balancing), an intake and a roof hood; else exhaust ventilation with
+  vents in the outer walls. The ducts lie in the cold attic on a line clear of the trusses, elsewhere in a lowered ceiling.
+- **Drawings**: K sheets "Water and sewage" and "Ventilation" per storey with the list of all points; the detail of the roof hood; the hoods in
+  the elevations and on the roof plan; layer "pipes and ducts" in 3D. The pipes are in `layout.services.shapes`, not in `model.shapes`.
