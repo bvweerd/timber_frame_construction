@@ -59,6 +59,7 @@ td.n { text-align: right; white-space: nowrap; }
 #view3d { height: 56vh; min-height: 320px; background: #eef1f4; border: 1px solid #ccd; }
 .layers { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; padding: .3rem 0; font-size: 13px; }
 #status { margin-left: auto; color: #555; }
+#other-tab { padding: .5rem .8rem; background: #fff3cd; color: #4d3800; border-bottom: 1px solid #e0c36a; } #other-tab button { margin-left: .5rem; }
 .tabs { display: flex; flex-wrap: wrap; gap: .2rem; border-bottom: 1px solid #ccc; margin-top: .5rem; }
 .tabs button { border-radius: 4px 4px 0 0; border-bottom: none; }
 .tabs button.on { background: #3b2f22; color: #fff; }

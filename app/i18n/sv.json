@@ -2427,5 +2427,8 @@
  "Truss with a flat top (avkapad takstol) for a hip roof, by the truss maker – span {0} mm, {1}°": "Avkapad takstol till valmat tak, från takstolstillverkaren – spännvidd {0} mm, {1}°",
  "Girder truss (bärande valmtakstol) for a hip roof, by the truss maker – span {0} mm, {1}°": "Bärande valmtakstol, från takstolstillverkaren – spännvidd {0} mm, {1}°",
  "Jack truss (stickstol) for a hip roof, by the truss maker – span {0} mm, {1}°": "Stickstol till valmat tak, från takstolstillverkaren – spännvidd {0} mm, {1}°",
- "Hip rafter (gradsparre), by the truss maker – span {0} mm, {1}°": "Gradsparre, från takstolstillverkaren – spännvidd {0} mm, {1}°"
+ "Hip rafter (gradsparre), by the truss maker – span {0} mm, {1}°": "Gradsparre, från takstolstillverkaren – spännvidd {0} mm, {1}°",
+ "Another tab has saved a different project. The browser keeps only one: a change here replaces that one, and a reload here opens it.": "En annan flik har sparat ett annat projekt. Webbläsaren sparar bara ett: en ändring här ersätter det, och om du laddar om sidan öppnas det här.",
+ "Save this one to a file": "Spara det här till en fil",
+ "Close": "Stäng"
 }

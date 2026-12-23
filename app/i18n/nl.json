@@ -2428,5 +2428,8 @@
  "Truss with a flat top (avkapad takstol) for a hip roof, by the truss maker – span {0} mm, {1}°": "Spant met platte bovenkant (avkapad takstol) voor een schilddak, van de spantenmaker – overspanning {0} mm, {1}°",
  "Girder truss (bärande valmtakstol) for a hip roof, by the truss maker – span {0} mm, {1}°": "Draagspant (bärande valmtakstol) voor een schilddak, van de spantenmaker – overspanning {0} mm, {1}°",
  "Jack truss (stickstol) for a hip roof, by the truss maker – span {0} mm, {1}°": "Aanloopspant (stickstol) voor een schilddak, van de spantenmaker – lengte {0} mm, {1}°",
- "Hip rafter (gradsparre), by the truss maker – span {0} mm, {1}°": "Hoekkeper (gradsparre), van de spantenmaker – lengte {0} mm, {1}°"
+ "Hip rafter (gradsparre), by the truss maker – span {0} mm, {1}°": "Hoekkeper (gradsparre), van de spantenmaker – lengte {0} mm, {1}°",
+ "Another tab has saved a different project. The browser keeps only one: a change here replaces that one, and a reload here opens it.": "Een ander tabblad heeft een ander project opgeslagen. De browser bewaart er maar één: een wijziging hier vervangt dat project, en bij herladen wordt het hier geopend.",
+ "Save this one to a file": "Sla dit project op als bestand",
+ "Close": "Sluiten"
 }
