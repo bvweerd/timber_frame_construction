@@ -85,7 +85,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop.
-- **Pipes and ducts** (`services.js`): no pressure drop, no pipe sizes from a calculation, no sound calculation; the electrical conduits
+- **Pipes and ducts** (`services.js`): the pressure at every tap is calculated (`waterpressure.js`, SS-EN 806-3: the street pressure assumed at 250 kPa until the municipality gives it, `verify`), but the pipe sizes are not chosen by it (PEX 16 to every tap); no sound calculation; the electrical conduits
   are not drawn; the heating pipes get no pump or balancing calculation, the heat source is chosen under Energy and priced as one installed unit (`heat_source_*`, `verify`) with the heat loss at DVUT, but not sized; the ducts take right angles; no own septic tank or well; a moved drain does not move the
   furniture in the plan; a drain over a floor joist goes down in the next bay with an offset bend (no joist is cut).
 - **Wood stove** (`stove.js`, `chimneybay.js`): a floor joist between the storeys in the way is cut in a trimmed bay (headers in

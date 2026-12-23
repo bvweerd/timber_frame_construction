@@ -19,9 +19,12 @@ sewer:
 water:
   service_mm: 32
   pipe: {outer_mm: 16, inner_mm: 11.6, duct_mm: 25}
-  flow_l_s: {shower: 0.2, tub: 0.3, sink: 0.2, basin: 0.1}
+  flow_l_s: {shower: 0.2, tub: 0.3, sink: 0.2, basin: 0.1, wc: 0.1, washer: 0.2}   # normal flows (normflöden), SS-EN 806-3 table 2
   hot_wait_s: 10                      # practice (advice of the former BBR); a longer wait asks for a circulation pipe
   rise_mm: 800                        # up to a tap, at both ends
+  # the pressure at the taps (waterpressure.js): the municipality gives the pressure at the connection (often 250-500 kPa;
+  # Svenskt Vatten P83 asks the network for at least 150 kPa above the highest tap); a mixer wants about 100 kPa flowing
+  pressure: {street_kpa: 250, street_m: 10, service_inner_mm: 26, at_tap_kpa: 100, fittings: 1.5, source: "SS-EN 806-3 (flow pressure at a tap); Svenskt Vatten P83 (pressure in the network); PE 32 inner 26 mm; the street pressure assumed until the municipality gives it", date: 2026-12-23, verify: true}
   source: "Säker Vatten 2026:1 B4.1 (joints only in a cabinet or in sight, no pipes in cold spaces, the service exchangeable in a protective pipe); the rest practice"
   verify: true
 shaft:                                # pipe shaft (rörschakt) where pipes go up through a room

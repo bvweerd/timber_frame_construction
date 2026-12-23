@@ -3,6 +3,7 @@
 // tap. A proposal that keeps the pipes clear of the timber; the plumber designs the system.
 import { ROLE } from '../../core/roles.js';
 import { insidePoly } from '../../core/furnishplan.js';
+import { tapPressure } from './waterpressure.js';
 
 const mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const man = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
@@ -190,5 +191,6 @@ export function water(h, S, fixtures, tech, sew, stack) {
   b.item('outdoor_tap', 1, 'on the facade, beside a tap indoors');
   if (slow.length) b.message('info', `Hot water: a long wait at ${slow.join(', ')} (practice: at most ${V.hot_wait_s} s). Put the water heater nearer, or let the plumber add a circulation pipe.`, 'services.hot');
   S.mark({ id: 'manifold', name: 'Water manifold and meter', at: tech.manifold, storey: 0, room: tech.room.name });
-  return { manifold: tech.manifold, room: tech.room.name, runs, service, length: m };
+  const pressure = tapPressure(h, runs, service ? lengthOf(service) : 0);
+  return { manifold: tech.manifold, room: tech.room.name, runs, service, length: m, pressure };
 }

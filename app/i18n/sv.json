@@ -3672,5 +3672,8 @@
  "well (sarg) of OSB 12 round the opening up to the top of the loose-fill: it holds the wool back from the hatch": "sarg av OSB 12 runt öppningen upp till lösullens överkant: den håller ullen borta från luckan",
  "well (sarg) of OSB 12 round the opening, on the framing": "sarg av OSB 12 runt öppningen, på avväxlingen",
  "Room {0}: the bathtub fits, a shower of 800 × 800 mm beside it does not – a larger room, or a shower over the bathtub.": "Rum {0}: badkaret får plats, en dusch på 800 × 800 mm bredvid inte – ett större rum, eller dusch över badkaret.",
- "shower and bathtub": "dusch och badkar"
+ "shower and bathtub": "dusch och badkar",
+ "Tap water pressure": "Vattentryck vid tapparna",
+ "Tap water: the {0} gets about {1} kPa at {2} l/s, less than the {3} kPa a mixer needs (SS-EN 806-3) – ask the municipality for the pressure at the connection; a larger pipe to that tap or a pressure booster.": "Tappvatten: {0} får ungefär {1} kPa vid {2} l/s, mindre än de {3} kPa en blandare behöver (SS-EN 806-3) – fråga kommunen om trycket vid förbindelsepunkten; ett större rör till den tappen eller en tryckstegring.",
+ "{0} kPa assumed at the connection; {1} kPa lost in the service pipe at {2} l/s; lowest at the {3}: {4} kPa at {5} l/s (at least {6} kPa, SS-EN 806-3)": "{0} kPa antaget vid förbindelsepunkten; {1} kPa förlust i servisledningen vid {2} l/s; lägst vid {3}: {4} kPa vid {5} l/s (minst {6} kPa, SS-EN 806-3)"
 }

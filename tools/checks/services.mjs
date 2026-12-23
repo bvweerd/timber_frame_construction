@@ -1,5 +1,6 @@
 // Water, sewage and ventilation (generate/house/services.js, risers.js, pipes.js, ducts.js).
 import { cat, project, rules, run } from './shared.mjs';
+import { friction } from '../../app/js/generate/house/waterpressure.js';
 import { all, find, outline3d, setPoint } from '../../app/js/core/objects.js';
 import { applyAction, applyField, objectHtml } from '../../app/js/ui/objectpanel.js';
 import { furnished, insidePoly } from '../../app/js/core/furnishplan.js';
@@ -142,4 +143,14 @@ checks.push(['a bathroom with a shower and a bathtub: both placed, one floor dra
   if (tub.length !== 1 || !tub[0].hot || !shower.length) fail(`taps: ${tub.length} to the tub, ${shower.length} to the shower`);
   const small = project.twoStorey(); for (const r of small.building.rooms) if (/^bathroom/.test(r.type)) r.bath = 'both';
   if (!run(small, cat, rules).model.messages.some((x) => x.code === 'room.bath')) fail('a bathroom too small for both says nothing');
+}]);
+
+checks.push(['tap water: the pressure at every tap from the connection, the friction of the pipes and the height; a low pressure is said', (fail) => {
+  const m = run(project.twoStorey(), cat, rules).model, P = m.layout.services.water.pressure;
+  if (!P || !(P.lowest > 0 && P.lowest < P.street)) fail(`pressure ${JSON.stringify(P)}`);
+  const r = structuredClone(rules); r.services.water.pressure.street_kpa = 120;
+  const low = run(project.twoStorey(), cat, r).model;
+  if (!low.messages.some((x) => x.code === 'services.pressure')) fail('120 kPa in the street gives no warning');
+  // 0.2 l/s through 10 m of PEX 16 (11.6 inside): about 4 kPa per m by the tables of the makers
+  const kpa = friction(0.2, 11.6, 10000) / 10; if (kpa < 3 || kpa > 5.5) fail(`${kpa.toFixed(1)} kPa/m`);
 }]);

@@ -3673,5 +3673,8 @@
  "well (sarg) of OSB 12 round the opening up to the top of the loose-fill: it holds the wool back from the hatch": "opstand (sarg) van OSB 12 rond de opening tot boven de losse wol: die houdt de wol weg van het luik",
  "well (sarg) of OSB 12 round the opening, on the framing": "opstand (sarg) van OSB 12 rond de opening, op de raveling",
  "Room {0}: the bathtub fits, a shower of 800 × 800 mm beside it does not – a larger room, or a shower over the bathtub.": "Ruimte {0}: het bad past, een douche van 800 × 800 mm ernaast niet – een grotere ruimte, of een douche boven het bad.",
- "shower and bathtub": "douche en bad"
+ "shower and bathtub": "douche en bad",
+ "Tap water pressure": "Waterdruk bij de tappunten",
+ "Tap water: the {0} gets about {1} kPa at {2} l/s, less than the {3} kPa a mixer needs (SS-EN 806-3) – ask the municipality for the pressure at the connection; a larger pipe to that tap or a pressure booster.": "Tapwater: de {0} krijgt ongeveer {1} kPa bij {2} l/s, minder dan de {3} kPa die een mengkraan nodig heeft (SS-EN 806-3) – vraag de gemeente naar de druk bij de aansluiting; een grotere leiding naar dat tappunt of een drukverhoger.",
+ "{0} kPa assumed at the connection; {1} kPa lost in the service pipe at {2} l/s; lowest at the {3}: {4} kPa at {5} l/s (at least {6} kPa, SS-EN 806-3)": "{0} kPa aangenomen bij de aansluiting; {1} kPa verlies in de aansluitleiding bij {2} l/s; laagst bij de {3}: {4} kPa bij {5} l/s (minstens {6} kPa, SS-EN 806-3)"
 }
