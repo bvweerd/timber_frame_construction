@@ -3607,5 +3607,21 @@
  "Link copied. Share the file in Google Drive with the people who should open it, then send them the link.": "Länken är kopierad. Dela filen i Google Drive med dem som ska öppna den och skicka sedan länken till dem.",
  "Updated from Google Drive: {who} saved it.": "Uppdaterad från Google Drive: {who} sparade den.",
  "{who} saved a newer version in Google Drive. Save to choose.": "{who} sparade en nyare version i Google Drive. Spara för att välja.",
- "In Google Drive": "I Google Drive"
+ "In Google Drive": "I Google Drive",
+ ", Stockholm: no municipality chosen": ", Stockholm: ingen kommun vald",
+ "{0} cut for it, in a trimmed bay: headers in joist hangers, the joists beside it doubled": "{0} kapade för den, i en växling: växlar i balkskor, bjälklagsbalkarna bredvid dubblerade",
+ "{0} floor joists": "{0} bjälklagsbalkar",
+ "Energy: the heat loss at the design winter temperature {0} °C (DVUT{1}) is about {2} kW ({3} W/m² Atemp), without the wood stove and without hot water; {4} is priced in the budget. Its size is the installer's choice.": "Energi: värmeförlusten vid dimensionerande vintertemperatur {0} °C (DVUT{1}) är cirka {2} kW ({3} W/m² Atemp), utan braskamin och utan varmvatten; {4} är prissatt i budgeten. Storleken väljer installatören.",
+ "none is cut": "ingen kapas",
+ "one floor joist": "en bjälklagsbalk",
+ "Sewage of the upper storey: a joist lies under the outlet of {0}; the drain goes down beside it in the next bay ({1} across the joists), with an offset bend under the fixture. No joist is cut.": "Avlopp på övre planet: en bjälklagsbalk ligger under utloppet för {0}; avloppet går ner bredvid den i nästa fack ({1} tvärs balkarna), med en förskjutningsböj under porslinet. Ingen balk kapas.",
+ "Stairs: {0} mm headroom over a tread under {1} (its plasterboard on battens); BFS 2024:9 2 kap. 25 § asks {2} mm. Turn the stairs to come up where the roof is higher, or move the opening towards the ridge.": "Trappa: {0} mm fri höjd över ett steg under {1} (dess gips på glespanel); BFS 2024:9 2 kap. 25 § kräver {2} mm. Vänd trappan så att den kommer upp där taket är högre, eller flytta öppningen mot nocken.",
+ "the bay in the floor trimmed first: the second plies of the trimmers, the headers and the tail joists in their hangers;": "växlingen i bjälklaget först: de andra balkarna i växlingen, växlarna och de kapade balkarna i sina balkskor;",
+ "the sloping ceiling": "det snedställda taket",
+ "Wood stove: {0}, the chimney {1} m straight up between the joists and rafters ({2}), its mouth {3} m above the roof beside it: at least {4} m square to the covering (BFS 2024:7 4 kap. 16 §).": "Braskamin: {0}, skorstenen {1} m rakt upp mellan bjälkar och takstolar/sparrar ({2}), mynningen {3} m över taket bredvid: minst {4} m vinkelrätt mot taktäckningen (BFS 2024:7 4 kap. 16 §).",
+ "Wood stove: {0}the hearth plate on the finished floor, the chimney from the stove up through the ceiling and the roof ({1}{2}the vapour barrier taped to its collar, the roof collar worked into the roofing), inspected by the chimney sweep before the first fire.": "Braskamin: {0}eldstadsplanet på det färdiga golvet, skorstenen från kaminen upp genom taket och yttertaket ({1}{2}ångspärren tejpad mot dess krage, takgenomföringen inarbetad i taktäckningen), besiktad av sotaren före första eldningen.",
+ "Wood stove: no place found along the walls of the living room, the kitchen or the hall where the chimney (Ø{0} and {1} mm on every side) goes up between the rafters and the ceiling joists, or through a trimmed bay in the floor between the storeys. Put it where you want it.": "Braskamin: ingen plats hittades längs väggarna i vardagsrummet, köket eller hallen där skorstenen (Ø{0} och {1} mm runt om) går upp mellan sparrar och takbjälkar, eller genom en växling i bjälklaget. Placera den där du vill ha den.",
+ "Wood stove: not counted in the energy number or the heat source: how often it burns is up to you, so the house is heated and checked without it.": "Braskamin: inte medräknad i energitalet eller värmekällan: hur ofta den eldas bestämmer du, så huset värms och kontrolleras utan den.",
+ "Wood stove: the floor between the storeys cannot be trimmed for the chimney here: {0}. Move the stove along the wall.": "Braskamin: bjälklaget kan inte växlas för skorstenen här: {0}. Flytta kaminen längs väggen.",
+ "{0}: about {1} kW at {2} °C (DVUT) for the house, plus hot water – the installer sizes it": "{0}: cirka {1} kW vid {2} °C (DVUT) för huset, plus varmvatten – installatören dimensionerar"
 }
