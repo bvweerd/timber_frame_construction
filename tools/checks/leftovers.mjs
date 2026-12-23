@@ -7,6 +7,14 @@ const errors = (m) => m.messages.filter((x) => x.type === 'error').map((x) => x.
 const zs = (d) => [...d.bottom, ...d.top].map((v) => v[2]);
 
 export const checks = [
+  ['the ridge is closed: ridge tiles or a folded cap along its whole length, on a batten', (fail) => {
+    for (const make of ['referenceHouse', 'bungalowTorsby', 'hipHouse', 'twoStorey', 'storeyAndHalf', 'annex']) for (const covering of ['concrete_tiles', 'sheet_metal']) {
+      const m = build(project[make], (p) => { p.building.roof.covering = covering; }), tiles = covering === 'concrete_tiles', caps = m.shapes.filter((d) => d.role === 'ridgeCap');
+      const reach = caps.reduce((x, d) => x + Math.hypot(...[0, 1, 2].map((k) => d.top[0][k] - d.bottom[0][k])), 0), R = m.layout.roofRects[0], need = Math.hypot(R.ridge[1][0] - R.ridge[0][0], R.ridge[1][1] - R.ridge[0][1]);
+      if (reach < need - 1) fail(`${make}, ${covering}: ${Math.round(reach)} mm of caps on a ridge of ${Math.round(need)}`);
+      if (tiles !== (m.quantities.has('ridge_batten_45x70') && m.shapes.some((d) => d.role === 'ridgeBatten'))) fail(`${make}, ${covering}: the ridge batten`);
+    }
+  }],
   ['a facade higher than a board is long gets a level joint with a drip flashing', (fail) => {
     const two = build(project.twoStorey), one = build(project.hipHouse), max = rules.framing.facade.joint.board_max_mm;
     if (!(two.quantities.get('facade_flashing')?.amount > 10)) fail('two storeys: no drip flashing on the list');

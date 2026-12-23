@@ -35,6 +35,7 @@ export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
       if (g0.trench) out.push(poly(g, g0.trench, 'fill="#fff" stroke="#8a5a00" stroke-width="1" stroke-dasharray="8 4"'));
       if (F) out.push(...F.boxes.map((q) => poly(g, q, 'fill="#cfe3f5" stroke="#6b8fb0" stroke-width="0.7"')), poly(g, F.ring, 'fill="#cfe3f5" stroke="#6b8fb0" stroke-width="0.7"'), ...F.boxes.map((q) => poly(g, q, 'fill="#cfe3f5" stroke="none"')));
       out.push(poly(g, O, 'fill="#f4f3ef" stroke="#222" stroke-width="1.4"'));
+      for (const q of g0.more ?? []) out.push(poly(g, q, 'fill="#e9e4d8" stroke="#8a5a00" stroke-width="1" stroke-dasharray="8 4"'));
       out.push(poly(g, g0.edge, 'fill="none" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="8 4"'), D.open ? `<polyline points="${g.pts(D.line)}" fill="none" stroke="#1f5fbf" stroke-width="2.2"/>` : poly(g, D.line, 'fill="none" stroke="#1f5fbf" stroke-width="2.2"'));
       // the sides against an existing building: no batter boards there, the strings end at its wall
       const old = g0.existing.flatMap((x, i) => (x ? [[O[i], O[(i + 1) % O.length]]] : [])), hit = (k, c) => old.some((q) => q.every((p) => Math.abs(p[k] - c) < 1)), end = (k, c, d) => (hit(k, c) ? c : c + d);
@@ -85,8 +86,8 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     foot: t('Customary bars for a small house on ground that carries well; the strips and the edge pass as unreinforced concrete in the calculation. The engineer decides the reinforcement.'),
     draw: (g) => {
       const out = [poly(g, crawl ? grow(O, 105) : O, `fill="${crawl ? '#d9d9d3' : '#d9d9d3'}" stroke="#222" stroke-width="1.2"`), poly(g, grow(O, crawl ? -395 : -w), `fill="${crawl ? '#fff' : '#eeeeea'}" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"`)];
-      for (const x of S.strips ?? []) {
-        const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), u = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], at = (a, v) => [x.a[0] + u[0] * a - u[1] * v, x.a[1] + u[1] * a + u[0] * v], h = x.width / 2, r = rows.find((q) => q.wall === x.wall), n = r?.n ?? 2;
+      for (const x of S.strips ?? S.inner ?? []) {
+        const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), u = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], at = (a, v) => [x.a[0] + u[0] * a - u[1] * v, x.a[1] + u[1] * a + u[0] * v], h = x.width / 2, r = rows.find((q) => q.kind === 'strip' && q.wall === (x.wall ?? x.name)), n = r?.n ?? 2;
         out.push(poly(g, [at(0, -h), at(l, -h), at(l, h), at(0, h)], 'fill="#d9d9d3" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"'));
         for (let i = 0; i < n; i++) { const v = -h + 60 + ((x.width - 120) * i) / (n - 1), [p, q] = [g.P(at(40, v)), g.P(at(l - 40, v))]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="1"/>`); }
         out.push(tag(g, at(l * 0.35, 0), r?.mark));

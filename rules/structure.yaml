@@ -279,6 +279,9 @@ foundation:
       sigma10_kpa: 300
       long_term_kpa: 67      # as S200: 0.225 σ10 (assumed from its product data; verify)
       gamma_M: 1.2
+  # lightweight aggregate blocks type 3: f_b 3 MPa, f_k 2.0 MPa (Benders, Projekteringsanvisning Leca block 2026, EN 1996);
+  # gamma_M assumed on the safe side (2026-12-23, read in a search summary: verify in the declaration of the block)
+  block_masonry: {f_k: 2.0, gamma_M: 2.7, verify: true}
   reinforced: {f_ck: 25, f_yd: 435}   # a pad with bars K500C: bending and shear, EN 1992-1-1 6.1, 6.2.2 (vmin = 0.035 k^1.5 √fck), f_yd = 500 / 1.15
   concrete:
     C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1

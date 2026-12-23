@@ -16,7 +16,7 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
+const VARIANTS = ['floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -31,6 +31,7 @@ const CASES = [
   ['garage', project.garage()],
   ['extension', project.extension()],
   ['crawl space', project.crawlHouse()],
+  ['crawl space with a wall under the middle', (() => { const p = project.crawlHouse(); p.building.foundation.support = 'wall'; return p; })()],
   house('floor heating in the slab', (p) => { p.building.floorHeating = { ground: true, covering: 'wood' }; }),
   ...[['floor heating on a crawl space', project.crawlHouse()], ['floor heating on two storeys', project.twoStorey()]].map(([name, p]) => { p.building.floorHeating = { ground: true, upper: true, covering: 'wood' }; return [name, p]; }),
   ['two storeys', project.twoStorey()],

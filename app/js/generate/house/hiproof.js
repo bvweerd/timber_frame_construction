@@ -3,6 +3,7 @@
 // (*avkapade takstolar*), the first of them the girder (*bärande valmtakstol*); jack trusses (*stickstolar*) from the end
 // wall to the girder, short jacks from the eaves walls to the hip rafter (*gradsparre*). The truss maker designs the
 // set and may divide it otherwise; here it is drawn, ordered and its loads brought to the walls.
+import { ridgeCaps } from './ridgecaps.js';
 import { ROLE } from '../../core/roles.js';
 import { axes } from '../../core/builder.js';
 import { norm, add, mul } from '../../core/geometry.js';
@@ -148,6 +149,7 @@ export function hipCovering(h, R, g, out) {
     const dir = norm(R.A.d(i, j, R.tan)), side = norm(R.A.d(-j, i, 0)), P = (x) => R.A.p(a + i * (x - R.ov), c + j * (x - R.ov), zR(x) - 15);
     b.shape({ name: 'Cap on the hip (nockpanna på graten)', role: ROLE.hipCap, poly: [add(P(0), mul(side, -110)), add(P(reach), mul(side, -110)), add(P(reach), mul(side, 110)), add(P(0), mul(side, 110))], n: norm(R.A.d(-i * R.tan / 2, -j * R.tan / 2, 1)), axis: dir, t: 45, colour: cov.colour, layer: 'roof' });
   }
+  ridgeCaps(h, R, { a0: s.a0 + D / 2, a1: s.a1 - D / 2, c: (s.c0 + s.c1) / 2, z: zT((s.c0 + s.c1) / 2) }, bt);
   out.ridge += (L - D + 4 * hip) / 1000;
   out.hips = (4 * hip) / 1000;
 }

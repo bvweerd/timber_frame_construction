@@ -88,6 +88,7 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | slab on ground | platta på mark | vloer op zand / plaatfundering |
 | crawl space | krypgrund | kruipruimte |
 | pier | plint, plintrör | poer |
+| wall under the middle of a crawl space | hjärtmur | muur in de kruipruimte |
 | crushed stone (capillary-breaking) | makadam | steenslag, drainagegrind |
 | geotextile | geotextil, fiberduk | geotextiel, worteldoek |
 | drain around the house | dräneringsrör, dränering | drainagebuis |

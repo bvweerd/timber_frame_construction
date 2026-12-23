@@ -51,6 +51,23 @@ export const checks = [
     // by hand: 500 wide with 60 kPa through 150 of stone 2 : 1 → 60 · 500 / 650 + 1.35 · 18 · 0.15 = 49.8
     if (Math.abs(onGround(rules, 60, 500) - 49.80) > 0.01) fail('pressure through the stone differs from the calculation by hand');
   }],
+  ['crawl space with a wall under the middle: footing, sill, an opening clear of joists and posts, no piers', (fail) => {
+    for (const n of ['crawlHouse', 'referenceHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'bungalowTorsby', 'annex', 'garage']) {
+      const p = project[n](); p.building.foundation = { kind: 'crawl', support: 'wall' };
+      const m = model(p), G = m.layout.slab, bad = m.messages.find((x) => x.type === 'error' || /^crawl\.(wall|inner)/.test(x.code)), box = (d) => { const q = [...d.bottom, ...d.top]; return [0, 1, 2].map((k) => [Math.min(...q.map((x) => x[k])), Math.max(...q.map((x) => x[k]))]); };
+      if (bad) { fail(`${n}: ${bad.text}`); continue; }
+      if (!G.inner.length || m.parts.some((d) => d.origin === 'rule:crawl.beam')) fail(`${n}: ${G.inner.length} walls, or a beam as well`);
+      if (m.strength.filter((x) => /footing of the inner/.test(x.member)).length !== G.inner.length) fail(`${n}: a footing is not checked`);
+      const joists = m.parts.filter((d) => d.role === 'joist' && d.element.startsWith('crawl/')).map(box), walls = m.shapes.filter((d) => d.role === 'foundationWall').map(box), sills = m.parts.filter((d) => /^crawl\/innersill/.test(d.element)).map(box);
+      for (const w of G.inner) {
+        const k = Math.abs(w.a[0] - w.b[0]) > 1 ? 0 : 1, o = w.opening, c = o[1 - k];
+        if (walls.some((q) => q[k][0] < o[k] && q[k][1] > o[k] && q[1 - k][0] < c && q[1 - k][1] > c && q[2][1] > G.zSill - 390)) fail(`${n} ${w.name}: the opening is not free`);
+        if (!sills.some((q) => q[k][0] < o[k] - w.gap / 2 && q[k][1] > o[k] + w.gap / 2 && q[1 - k][0] < c && q[1 - k][1] > c)) fail(`${n} ${w.name}: no sill in one piece over the opening`);
+        // every joist end on the wall stands on blocks, not over the opening
+        for (const j of joists.filter((q) => q[1 - k][0] <= c + 1 && q[1 - k][1] >= c - 1)) if (j[k][1] > o[k] - w.gap / 2 && j[k][0] < o[k] + w.gap / 2) fail(`${n} ${w.name}: a joist over the opening`);
+      }
+    }
+  }],
   ['crawl space: every load-bearing wall stands on joists or a beam of its own', (fail) => {
     for (const n of ['storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'twoStorey', 'bungalowTorsby']) {
       const p = project[n](); p.building.foundation = { kind: 'crawl' };

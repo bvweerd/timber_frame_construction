@@ -10,7 +10,7 @@ import { structureDetails } from './structuredetails.js';
 import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
 
-const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard]);      // further along the roof: not part of a detail
+const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard, ROLE.ridgeCap, ROLE.ridgeBatten]);      // further along the roof: not part of a detail
 
 /** Eaves (takfot) of a cold attic over trusses. */
 function eaves(model, t) {

@@ -243,6 +243,25 @@ function pier(model, t) {
     ] };
 }
 
+/** The wall of blocks under the middle of a crawl space, cut across it at a joist. */
+function crawlInner(model, t) {
+  const L = model.layout, tv = mapped(t), K = L.slab?.kind === 'crawl' ? L.slab.inner?.[0] : null; if (!K) return null;
+  const k = Math.abs(K.b[0] - K.a[0]) > 1 ? 0 : 1, F = k ? { r: [1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] } : { r: [0, 1, 0], up: [0, 0, 1], n: [-1, 0, 0] }, m = K.a[1 - k];
+  const want = K.a[k] + (K.b[k] - K.a[k]) * 0.3, J = model.parts.filter((d) => d.origin === 'rule:crawl.joist').sort((a, b) => Math.abs(a.mid[k] - want) - Math.abs(b.mid[k] - want))[0]; if (!J) return null;
+  const c = J.mid[k] * F.n[k], at = (r) => model.shapes.concat(model.parts).filter((d) => d.role === r).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).find((q) => q[0] < m && q[2] > m);
+  const fw = at(ROLE.foundationWall), ft = at(ROLE.footing), sill = at(ROLE.sillPlate); if (!fw || !ft || !sill) return null;
+  const S = model.strength.find((x) => /footing of the inner foundation wall K1\b/.test(x.member)), ge = groundEps(model, F, c), zg = L.slab.zGround;
+  return { structure: true, s: 0.2, scales: [20], title: t('Foundation wall under the middle of the crawl space (hjärtmur)'), F, c, box: [m - 900, ft[1] - 110, m + 900, 250], hide: (d) => d.role === ROLE.groundInsulation,
+    under: (g) => rect(g, m - 1400, ft[1] - 120, m + 1400, zg, '#e7dfd0', 'none') + (ge ? rect(g, m - 1400, ge[1], fw[0], ge[3], '#ececec') + rect(g, fw[2], ge[1], m + 1400, ge[3], '#ececec') : ''),
+    fix: fixNear(F, c, 330, /inner wall/), marks: (g) => `${pl(g, [[sill[0], sill[1]], [sill[2], sill[1]]], GREEN, 3)}${pl(g, [[m, sill[3] - 8], [m, sill[1] - 150]], '#222', 2.4)}${dim(g, [ft[0], ft[1] - 45], [ft[2], ft[1] - 45])}${dim(g, [fw[0], ft[3] + 60], [fw[2], ft[3] + 60])}`,
+    notes: [
+      { at: [m - 250, -120], to: [m - 420, 110], text: t('joists meet on the sill, a nailing plate on both sides, each end screwed to the sill') },
+      { at: [sill[2] - 20, (sill[1] + sill[3]) / 2], to: [m + 420, sill[1] - 90], text: t('the same sill on a sill seal (green) as on the wall around the house, anchor bolts at most 1200 c/c and beside the opening') },
+      { at: [fw[2] - 40, (fw[1] + fw[3]) / 2], to: [m + 440, (fw[1] + fw[3]) / 2 + 40], text: `${t('blocks of light clinker (lättklinker) 290, bonded into the wall around the house; vents through it')}${K.opening ? tv('; one opening {w} wide to crawl through, between two joists and up to the sill, {h} high', { w: K.gap, h: Math.round(K.clear) }) : ''}` },
+      { at: [ft[0] + 70, (ft[1] + ft[3]) / 2], to: [m - 480, ft[3] + 180], text: `${tv('strip footing {b} × {h} on compacted, drained ground', { b: Math.round(ft[2] - ft[0]), h: Math.round(ft[3] - ft[1]) })}${S ? tv(' – {u} % (assumed bearing capacity of the ground)', { u: pct(S.utilisation) }) : ''}` },
+    ] };
+}
+
 /** The foot of the exterior wall over a crawl space. */
 function crawlFoot(model, t) {
   const L = model.layout, tv = mapped(t); if (L.slab?.kind !== 'crawl') return null;
@@ -283,4 +302,4 @@ function railingPost(model, t) {
     ] };
 }
 
-export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail]];
+export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail]];

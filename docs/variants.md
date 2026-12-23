@@ -322,6 +322,9 @@ every post, the narrowest that passes the long-term pressure on the EPS S100 (�
 the concrete as an unreinforced footing (SS-EN 1992-1-1 12.9.3). Values in `rules/structure.yaml` `foundation`
 (`verify`). The foundation plan shows strips, pads and anchor bolts; the engineer decides the reinforcement.
 
+**Ridge** (`ridgecaps.js`): ridge tiles one by one on a ridge batten (*nockläkt*), or a folded cap on a sheet roof; in 3D since 2026-12-23,
+bought by the metre as before, the batten new on the list.
+
 **Crawl space** (`crawl.js` `sizeBand`): a wall across the joists becomes a beam line with piers, a post gets its own
 pier; a wall along the joists is a warning (a doubled joist, by the engineer).
 
@@ -363,6 +366,13 @@ proposed on ground that heaves or is not known and left out on rock, gravel and 
 also when the wall covers a part of it. Along the joists (`crawlwalls.js`) two or three joists right under it, screwed together, sized
 with its line load, on piers of their own where the bay is too long or a post stands on them. Where they end on a beam line the
 beam gets a pier; on the foundation wall their reaction counts in the check of the footing. Pads up to 1200 × 1200 × 400.
+
+**A wall under the floor instead of beams on piers** (2026-12-23, `building.foundation.support: wall`, `crawlinner.js`): under every
+line where joists meet, the blocks, courses and sill of the wall around the house, on a strip footing of 500 to 1000 mm, the narrowest
+that passes (ground, unreinforced concrete, masonry with f_k 2.0 N/mm², Benders Leca type 3). One opening of 440–500 mm between two
+joists and up to the sill, so it needs no lintel; vents every 4 m. Under a post the top course is a cast block. The number of lines
+stays the same: it follows from the span of the joists, about 3.3 m for 45 × 220 c/c 600, where the 1.5 mm under 1 kN governs. A
+load-bearing wall along the joists keeps its pack of joists, on piers where the bay is too long.
 
 ## Floor heating (golvvärme)
 

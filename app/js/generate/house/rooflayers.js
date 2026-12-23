@@ -7,6 +7,7 @@ import { turned, hipFill } from './hiproof.js';
 import { norm, add, mul } from '../../core/geometry.js';
 import { warmAttic } from './warmattic.js';
 import { coldCeiling } from './ceilingtie.js';
+import { ridgeCaps } from './ridgecaps.js';
 import { ROLE } from '../../core/roles.js';
 
 /** The roof planes: boarding and covering as shapes, from the ridge to the eaves. */
@@ -40,6 +41,7 @@ export function covering(h, R, g, out) {
     } else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
   out.ridge += (a1 - a0) / 1000;
+  ridgeCaps(h, R, { a0, a1, c: cm, z: zT(cm) }, bt);
 }
 
 /** Depth of the rafters or top chords of a strip. */

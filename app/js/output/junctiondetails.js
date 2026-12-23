@@ -26,7 +26,7 @@ function ridge(model, t) {
   if (!tops.length) return null;
   const x = tops.reduce((a, p) => a + p[0], 0) / tops.length, zb = Math.max(...tops.map((p) => p[1])), tan = E.tan, tiles = !/sheet/.test(model.quantities.has('roof_sheet') ? 'sheet' : 'tile'), m = behind(frame, F, c), beam = things(model).some((d) => d.role === ROLE.ridgeBeam || (d.role === ROLE.purlin && cut(d, F, c).some((p) => Math.abs(p[0] - x) < 60)));
   const warm = !!E.sloping && !E.attic, kind = L.roofFrame[0]?.kind, on = (d) => [[x - 700, zb + d - 700 * tan], [x, zb + d], [x + 700, zb + d - 700 * tan]], up = zb + 78 / E.ca, gapMid = (23 + (E.gap ?? 50) / 2) / E.ca;
-  return { title: t('Ridge (nock)'), F, c, box: [x - 560, zb - (beam ? 620 : 430), x + 560, zb + 250], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => ROOF_FRAME.has(d.role) && m != null && Math.abs(project(d, F).mid - m) < 60,
+  return { title: t('Ridge (nock)'), F, c, box: [x - 560, zb - (beam ? 620 : 430), x + 560, zb + 250], hide: (d) => ON_ROOF.has(d.role) || d.role === ROLE.ridgeCap || d.role === ROLE.ridgeBatten, beyond: (d) => ROOF_FRAME.has(d.role) && m != null && Math.abs(project(d, F).mid - m) < 60,
     marks: (g) => [
       pl(g, on(4), GREEN, 2), pl(g, [[x + 260, zb + 12 - 260 * tan], [x, zb + 12], [x - 40, zb + 12 - 40 * tan]], GREEN, 1.4, '5 3'),
       rect(g, x - 22, zb + 8, x + 22, up + 8, WOOD),

@@ -606,6 +606,14 @@ materials:
     waste: 0.10
     price_each: 25.25
     source: "Byggmax 45×70, 2026-11-30 (catalog/timber_se.yaml)"
+  ridge_batten_45x70:
+    name: "Ridge batten 45 × 70 (nockläkt)"
+    name_sv: "Nockläkt 45×70"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 25.25
+    source: "Byggmax 45×70, 2026-11-30 (catalog/timber_se.yaml)"
   railing_rail_45x70:
     name: "Handrail 45 × 70, planed"
     name_sv: "Handledare 45×70 hyvlad"

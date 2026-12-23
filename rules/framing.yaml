@@ -61,6 +61,9 @@ house:
     # rules/structure.yaml foundation.ground (docs/structural-review.md F4); sizes and thickness: practice
     pier_pads_mm: [400, 500, 600, 700, 800, 1000, 1200]
     pier_pad_thickness_mm: [200, 300, 400]   # thicker where the concrete without bars would crack (EN 1992-1-1 12.9.3)
+    # building.foundation.support: wall – a block wall under the middle (*hjärtmur*) instead of beams on piers
+    inner_footings_mm: [500, 600, 700, 800, 1000]   # width of its strip footing, the narrowest that passes
+    inner_opening_mm: [500, 440]    # one opening to crawl through, between two joists c/c 600: this wide, at least the second (practice; verify)
     floor_board: 22                 # golvspånskiva 22 mm, tongue and groove, glued
     wind_barrier: 12                # porous wood-fibre board (asfaboard) under the joists
     ground_eps_mm: 100              # EPS on the moisture barrier on the ground
@@ -295,6 +298,13 @@ house_roof:
     concrete_tiles: {min_pitch: 14, boarding: 23x95, counter_batten: 25, batten: 38, batten_spacing_mm: 340, tile_mm: 30, colour: "#5a4b46"}
     sheet_metal:    {min_pitch: 6,  boarding: 23x95, counter_batten: 25, batten: 38, batten_spacing_mm: 400, tile_mm: 25, colour: "#3d4247"}
     shingles:       {min_pitch: 14, boarding: 23x95, counter_batten: 0,  batten: 0,  batten_spacing_mm: 0,   tile_mm: 6,  colour: "#2f3033"}
+  # the ridge outside: ridge tiles on a batten on edge, or a folded cap on a sheet roof (sizes of a common tile and cap, practice)
+  ridge:
+    tile: {width_mm: 230, over_mm: 75, cover_mm: 400, kg_m: 8}
+    cap: {width_mm: 320, cover_mm: 1900, kg_m: 2}
+    batten: 45x70
+    source: "about 2.5 ridge tiles per m (catalog/materials_se.yaml ridge_tile); batten on edge in holders: practice, 2026-12-23"
+    verify: true
   # ceiling under the trusses: glespanel (ceiling battens) 28 × 70 c/c 300, vapour barrier above, plasterboard 13;
   # loose-fill insulation on top (practice 400–500 mm in a cold attic)
   ceiling: {batten: 28x70, batten_spacing_mm: 300, insulation_mm: 500}
@@ -479,6 +489,7 @@ fixings:
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
     verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
+    ridge_batten_45x70:    {item: batten_screw, per: 3.4}      # into the holders and the counter battens, c/c 300
     railing_rail_45x70:    {item: top_screw, per: 3}                # two in every post
     railing_timber_45x45:  {item: batten_screw, per: 2.5}      # one in each end of a baluster
     railing_post_45x95:    {none: "bolted: railing_bolt_*"}
