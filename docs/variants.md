@@ -195,7 +195,12 @@ engineer (*konstruktör*) checks site-built ones – a warning says so.
 - **Raised heel** (*förhöjd takfot*, `building.roof.heel`, 300–900 mm): a heel post and a diagonal per end lift the
   roof, so the loose-fill keeps its depth over the eaves wall. Without the diagonal the pinned heel would be a
   mechanism. Factory trusses take the same setting; their maker designs it.
-- **Limits.** Free span from eaves to eaves up to about 12 m, pitch 14–45°.
+- **Double W.** Where no W truss passes, or a piece would be longer than the stock, the app takes a truss with nodes at the
+  sixth points of the top chord and the fifth points of the bottom chord, eight webs. Where it still fails on the webs,
+  their middle is held by a brace 45 × 95 along the house with a diagonal at each end (N / 50 per web). Not with a raised
+  heel or a storage loft: those need the W.
+- **Limits.** Free span from eaves to eaves up to about 13 m with a W and 15 m with a double W (27°, snow 2.5 kN/m²; less
+  under more snow), pitch 14–45°.
 
 **The eaves of every truss roof.** A wind deflector (*vindavledare*) holds the loose-fill under the 50 mm gap
 (`house_roof.eaves`, `verify`). The app reports the depth over the inside of the wall and counts the thin strip as an

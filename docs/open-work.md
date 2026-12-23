@@ -18,8 +18,8 @@ choice under Roof structure, sized by calculation, with its connections, drawing
    foot does not give the full depth (today only a warning and an info line);
    plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
-2. **Site-built trusses – what is left**: spans that need
-   more panels (a double W), a truss on an interior support.
+2. **Site-built trusses – what is left**: a truss on an interior
+   support (another truss: its webs would change sign; today an error that names the wall).
    A raised heel as the default of the templates needs more bracing first (docs/variants.md, the eaves of every truss
    roof): `building.sheathing: osb` with more anchor bolts.
 3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a

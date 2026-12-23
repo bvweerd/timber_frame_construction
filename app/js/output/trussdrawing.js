@@ -25,10 +25,11 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
   const W = (c1 - c0) * s + 2 * pad, Hd = (z1 - z0) * s, tableY = top + Hd + 70, H = tableY + 16 + rows.length * 14 + 100;
   const X = (c) => pad + (c - c0) * s, Y = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="truss-drawing" data-s="${s}" font-family="sans-serif" font-size="10">`];
-  out.push(`<text x="12" y="16" font-size="13" font-weight="bold">${esc(tv('Site-built W truss, roof strip {n}: span {D} mm, {p}°, rise {r} mm to the underside of the top chord, c/c {sp}, {k} pieces', { n: T.strip, D: Math.round(T.D), p: T.pitch, r: Math.round((T.D / 2) * Math.tan((T.pitch * Math.PI) / 180)), sp: T.spacing, k: T.count }))}</text>`);
+  out.push(`<text x="12" y="16" font-size="13" font-weight="bold">${esc(tv(T.type === 'WW' ? 'Site-built double W truss, roof strip {n}: span {D} mm, {p}°, rise {r} mm to the underside of the top chord, c/c {sp}, {k} pieces' : 'Site-built W truss, roof strip {n}: span {D} mm, {p}°, rise {r} mm to the underside of the top chord, c/c {sp}, {k} pieces', { n: T.strip, D: Math.round(T.D), p: T.pitch, r: Math.round((T.D / 2) * Math.tan((T.pitch * Math.PI) / 180)), sp: T.spacing, k: T.count }))}</text>`);
   for (const m of T.members) out.push(`<polygon points="${m.poly.map(P).join(' ')}" fill="#e6c88f" stroke="#5b4a2e" stroke-width="0.6"><title>${esc(t(m.name))} ${sec(m.section)} L ${m.length}</title></polygon>`);
   for (const g of T.gussets) out.push(`<polygon points="${g.poly.map(P).join(' ')}" fill="#d9b87a" fill-opacity="0.35" stroke="#7a5a20" stroke-width="0.8" stroke-dasharray="4 2"/>`);
   for (const g of T.gussets) for (const n of g.nails) out.push(`<text x="${X(n.at[0]).toFixed(1)}" y="${(Y(n.at[1]) + 3).toFixed(1)}" text-anchor="middle" font-size="9" fill="#8a2b0c" paint-order="stroke" stroke="#fff" stroke-width="2">${n.n}</text>`);
+  for (const [c, z] of T.braces ?? []) out.push(`<path d="M${(X(c) - 5).toFixed(1)} ${(Y(z) - 5).toFixed(1)}l10 10m0 -10l-10 10" stroke="#8a2b0c" stroke-width="1.4" fill="none"/>`);
   // member labels: section and cut length along the member
   T.members.forEach((m) => {
     const cx = m.poly.reduce((a, p) => a + p[0], 0) / m.poly.length, cz = m.poly.reduce((a, p) => a + p[1], 0) / m.poly.length;
@@ -46,9 +47,9 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
     });
   };
   const D = T.D;
-  dims(Y(z0) + 14, [0, D / 3, (2 * D) / 3, D], true);
+  dims(Y(z0) + 14, [0, ...T.panels.bottom, D], true);
   dims(Y(z0) + 34, [0, D], true);
-  dims(top - 6, [-T.ov, 0, D / 4, D / 2, (3 * D) / 4, D, D + T.ov], false);
+  dims(top - 6, [-T.ov, 0, ...T.panels.top, D / 2, D, D + T.ov].sort((p, q) => p - q), false);
   // a raised heel: its height from the top plate to the underside of the top chord at the outside of the framing
   if (T.heel > 0) {
     const x = X(0) - 10;
@@ -64,6 +65,7 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
     tv('Gussets: plywood {t} mm (konstruktionsplywood P30) on both faces, glued and nailed; the numbers are ring-shank nails 2.8 × 50 per member end and face, {a} in all per truss, staggered from the two faces.', { t: T.gusset, a: T.nailsPerTruss }),
     t('Build every truss in one jig on a flat floor; the joints on the system lines as drawn. The gable trusses stand on the gable walls and have studs instead of webs.'),
     ...(T.heel > 0 ? [tv('Raised heel: the underside of the top chord {e} mm above the top plate at the outside of the framing. The heel post stands on the end of the bottom chord over the wall plate; the heel diagonal from the top of the post to the bottom chord makes the heel a triangle. One gusset on each face covers the post, the diagonal and the chord ends.', { e: T.heel })] : []),
+    ...(T.braces?.length ? [t('× A web brace 45 × 95 along the house at the middle of the compression webs, flat on their edge, two screws per truss, with a diagonal at each end of the row.')] : []),
     t('Planning basis: a structural engineer (konstruktör) designs or checks the trusses before they are built.'),
   ];
   const per = Math.max(60, Math.floor((W - 2 * pad) / 4.8)), lines = notes.flatMap((n) => n.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > per) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']));

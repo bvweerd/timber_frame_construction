@@ -6,7 +6,7 @@ import { esc, sec, template } from './svgkit.js';
 
 /** What the roof framing plan shows: trusses, rafters, beams, posts (and their pads), collars, the dormer framing. */
 const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, ROLE.purlin, ROLE.ridgePost, ROLE.purlinPost,
-  ROLE.postStud, ROLE.postPad, ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussHeelPost,
+  ROLE.postStud, ROLE.postPad, ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussWebBrace, ROLE.trussHeelPost,
   ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
   ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.hatchNoggin, ROLE.hatchTrimmer]);
 

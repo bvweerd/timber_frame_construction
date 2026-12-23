@@ -393,6 +393,7 @@ site_truss:
   max_gusset_mm: 700             # longest leg of a gusset along a member (practice: a 1220 sheet gives two)
   chord_depths: [145, 170, 195, 220]
   web_depths: [95, 120, 145]
+  web_brace: 45x95               # along the house on the compression webs of a double W truss, at their middle (practice)
   deflection: 300                # L/300 for the bottom chord under the ceiling (practice, as for beams under a ceiling)
   # Raised heel (*förhöjd takfot*, a heel post – *klack* – at each end) for the full depth of the loose-fill at the
   # eaves (building.roof.heel: the underside of the top chord above the top plate at the outside of the framing; 0 =

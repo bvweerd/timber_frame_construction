@@ -38,6 +38,23 @@ export const checks = [
     if (!m0.messages.some((m) => m.code === 'roof.eavesInsulation') || m1.messages.some((m) => m.code === 'roof.eavesInsulation')) fail('factory trusses: the thin loose-fill at the eaves is not reported without a heel (or still with one)');
     if (!(strip(m0) > 2 * strip(m1))) fail(`factory trusses: the eaves strip in the energy balance does not shrink with the heel (${strip(m0).toFixed(1)} → ${strip(m1).toFixed(1)} m²)`);
   }],
+  ['the double W truss takes over where the W truss fails, its compression webs braced', (fail) => {
+    // a hall of 14 × 14 m without inner walls
+    const hall = (D) => {
+      const p = project.referenceHouse(), w = (id, a, b) => ({ id, a, b, exterior: true }), x = 7000, y = D / 2;
+      Object.assign(p.building, { rooms: [], sheathing: 'osb', walls: [w('south', [-x, -y], [x, -y]), w('east', [x, -y], [x, y]), w('north', [x, y], [-x, y]), w('west', [-x, y], [-x, -y])] });
+      p.building.openings = [{ id: 'd1', wall: 'south', kind: 'door', centre: 0, width: 1000, height: 2100, sill: null, header: 'auto', hinge: 'left' }];
+      p.building.roof.structure = 'site_truss'; p.site.snowLoad = 2.5; delete p.site.municipality;
+      return run(p, cat, rules).model;
+    };
+    const m = hall(14000), T = m.layout.trusses?.[0], w12 = hall(12000).layout.trusses?.[0];
+    if (w12?.type !== 'W') fail('12 m, sk 2.5: the W truss passes and is not kept');
+    if (T?.type !== 'WW' || m.strength.some((x) => /Site-built trusses/.test(x.member) && !x.ok)) fail('14 m, sk 2.5: no double W truss that passes');
+    const count = (n) => T.members.filter((x) => x.name === n).length;
+    if (count('Truss web') !== 8 || T.gussets.length !== 11) fail(`double W: ${count('Truss web')} webs and ${T.gussets.length} gussets instead of 8 and 11`);
+    if (!T.braces.length || m.parts.filter((d) => /^Web brace, diagonal/.test(d.name)).length !== 2 * T.braces.length) fail('double W: the braces of the compression webs miss a diagonal at an end');
+    for (const x of m.messages) if (x.type === 'error') fail(`double W, 14 m: ${x.text}`);
+  }],
 ];
 // site-built trusses (docs/variants.md): from light to heavy snow without an error; only the message that the
 // structural engineer checks them; timber members, gussets, nails and the truss drawing. One check per template.

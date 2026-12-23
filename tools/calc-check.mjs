@@ -10,7 +10,7 @@ import { tributary } from '../app/js/generate/house/roofplan.js';
 import { threeHinged } from '../app/js/generate/house/tieroof.js';
 import { solveTruss } from '../app/js/structure/truss.js';
 import { continuousBeam } from '../app/js/structure/continuous.js';
-import { finkGeometry } from '../app/js/generate/house/sitetruss.js';
+import { doubleWGeometry, finkGeometry } from '../app/js/generate/house/sitetruss.js';
 import { pointDeflection } from '../app/js/generate/house/crawl.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../app/js/physics/energy.js';
 import { holdDown } from '../app/js/generate/house/stability.js';
@@ -183,6 +183,16 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   near('W truss, heel 450: end panel of the bottom chord', r.N[11], 0, 1e-6, 'node 0: the only horizontal member');
   const ux = (k, n) => { const m = g.members[k], o = g.nodes[m.i === n ? m.j : m.i], p = g.nodes[n]; return (o[0] - p[0]) / Math.hypot(o[0] - p[0], o[1] - p[1]); };
   near('W truss, heel 450: heel diagonal takes the thrust of the top chord', r.N[15] * ux(15, 7), -r.N[0] * ux(0, 7), 1e-6, 'node 7 (top of the post): the post is vertical, Σ H = 0 between top chord and diagonal');
+}
+// the double W truss, 12 m, 30°, unit load per panel point: the middle panel of the bottom chord by a section beside the
+// ridge (moment about the ridge node), and a web that ends alone under the top chord by equilibrium across the chord
+{
+  const g = doubleWGeometry({ D: 12000, tan: Math.tan(Math.PI / 6), ca: Math.cos(Math.PI / 6), ht: 170, hb: 170 }), P = 1000;
+  const r = solveTruss({ nodes: g.nodes, members: g.members.map((m) => ({ ...m, EA: 1e8 })), supports: [{ node: 0, x: true, z: true }, { node: 6, x: false, z: true }], loads: [1, 2, 3, 4, 5].map((n) => [n, 0, -P]) });
+  const [cr, zr] = g.nodes[3], arm = (n) => cr - g.nodes[n][0], want = (2.5 * P * arm(0) - P * (arm(1) + arm(2))) / (zr - g.nodes[8][1]);
+  near('double W truss 12 m, 30°: middle panel of the bottom chord', r.N[8], want, 1e-6, 'method of sections: (VA a0 − P (a1 + a2)) / (zr − zb), VA = 2.5 P');
+  const [p, q] = [g.nodes[1], g.nodes[7]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), across = ((q[0] - p[0]) * -0.5 + (q[1] - p[1]) * Math.cos(Math.PI / 6)) / L;
+  near('double W truss: the first web', r.N[11], (P * Math.cos(Math.PI / 6)) / across, 1e-6, 'node 1, Σ F across the top chord: P cos 30° against the web');
 }
 // the straight stair: 2742 mm floor to floor; 14 risers (195.9) need a going of 250 and give 2h + d = 641.8 > 630,
 // so 15 risers of 182.8 with the shortest going 250 (2h + d = 615.6) – hand calculation with the rules of stairs.js
