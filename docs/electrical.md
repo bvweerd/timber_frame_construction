@@ -28,7 +28,9 @@ manifold of the floor heating, towel radiators with an element and electric radi
   extract fan it would put in every wet room.
 - Opened here again, a point stays where the electrical plan put it (`data.from`), until its appliance moves here; one
   whose appliance is gone is left out.
-- The panels, settings, routes and overrides of the electrical plan are still lost when it is opened here.
+- What only the electrical plan knows (its settings, panels, removed suggestions, own fixtures, circuit choices, details,
+  test protocol and other buildings) is kept with the project under `building.electrical.data` when it is opened here,
+  and given back by the export. It is not shown or edited here; its routes are made again there from the points.
 
 ## Back: Open an electrical project
 

@@ -28,7 +28,7 @@ approach (project JSON with `origin`/`pinned`, rules as YAML, layer tool, vendor
 
 | Here | home_electrical_plans source | Notes |
 |---|---|---|
-| `app/js/import/detect.js` | `app/js/import/detect.js` | same behaviour; `detectPlan` split into `extendEnds` and `classify` (functions ≤ 150 lines) |
+| `app/js/import/detect.js` | `app/js/import/detect.js` | same behaviour; `detectPlan` split into `extendEnds` and `classify` (functions ≤ 150 lines); `clearText` (large lettering out of the drawing) taken over from home_electrical_plans `app/js/import/detect.js` on 2026-12-23, unchanged |
 | `app/js/import/rooms.js` | `app/js/import/rooms.js` | unchanged (`roomAt`) |
 | `app/js/import/geom2d.js` | `app/js/core/geom.js` | only the helpers the import and editor use |
 | `app/js/ui/importer.js` | `app/js/ui/importer.js` | `fileToCanvas`, `canvasToDataUrl`, `ocrLabels` (Tesseract, swe + eng); **changed**: calibration by the outside width; the words name the rooms by `nameRooms` in `import/rooms.js` (reading order, areas and sizes left out) instead of the room-type dictionary; Tesseract reads sparse text (page segmentation 11) from a copy of the plan without the walls |

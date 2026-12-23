@@ -208,6 +208,7 @@ export function fromProject(doc, { buildUps, sheathing, exterior = 'wall_standar
   if (!G) return { project: null, messages };
   const project = houseOf(G, { exterior, interior, name }), B = project.building;
   if (sheathing) B.sheathing = sheathing;
+  keepElectrical(B, doc, floors);
   if (floors.length > 2) messages.push(`${floors.length} floors in the electrical project: the ground floor and the one above are read (two storeys are generated); ${floors.slice(2).map((f) => f.name ?? f.id).join(', ')} left out.`);
   const F = floors[1];
   if (!F) return { project, messages };
@@ -232,6 +233,21 @@ export function fromProject(doc, { buildUps, sheathing, exterior = 'wall_standar
   if (!S.stairs) messages.push('The electrical project has no stairs opening: add it to the upper storey in the plan.');
   return { project, messages };
 }
+
+/**
+ * What only the electrical plan knows (its settings, panels, removed suggestions, own fixtures, circuit choices, test
+ * protocol, other buildings) kept with the project under building.electrical.data, so an export gives it back
+ * (toElectricalProject). Data: not read here.
+ */
+function keepElectrical(B, doc, floors) {
+  if (!doc?.buildings) return;
+  const main = doc.buildings.find((x) => (x.kind ?? 'main') === 'main') ?? doc.buildings[0];
+  const floor = (f) => ({ id: f.id, name: f.name, ceiling: f.ceiling ?? null, panels: f.panels ?? [], removed: f.removed ?? [], fixtures: (f.fixtures ?? []).filter((x) => x.origin !== 'label:timber'), ...Object.fromEntries(Object.entries(f).filter(([k]) => !FLOOR.has(k))) });
+  const data = { settings: doc.settings ?? {}, overrides: doc.overrides ?? {}, building: { id: main.id, name: main.name, offset: main.offset }, floors: floors.slice(0, 2).map(floor), others: doc.buildings.filter((x) => x !== main), ...Object.fromEntries(Object.entries(doc).filter(([k]) => !DOC.has(k))) };
+  B.electrical = { ...B.electrical, data };
+}
+/** Fields this app makes itself (the rest is carried as it is). */
+const FLOOR = new Set('id name level ceiling background walls openings rooms fixtures points panels removed timberStairs'.split(' ')), DOC = new Set('version name settings buildings overrides'.split(' '));
 
 /** The floors of the main building of a home_electrical_plans project by level (a single floor: itself). */
 export function floorsOf(doc) {
@@ -356,11 +372,13 @@ const fixturesBack = (list, k) => list.filter((f) => f.storey === k).map((f) => 
 export function toElectricalProject(project, buildUps, layout = null) {
   const n = (project.building.storeys ?? []).filter((s) => s && Array.isArray(s.walls)).length ? 1 : 0, power = layout?.services?.power;
   const B = power ? { ...project.building, electrical: { ...project.building.electrical, points: withInstallations(project.building.electrical?.points ?? [], power) } } : project.building;
+  const kept = project.building.electrical?.data ?? {}, { settings = {}, overrides = {}, building = {}, floors: was = [], others = [], ...rest } = kept;
   const floors = [0, ...(n ? [1] : [])].map((k) => {
-    const f = toFloor({ ...project, building: B }, buildUps, { storey: k });
-    return power ? { ...f, fixtures: fixturesBack(power.fixtures, k) } : f;
+    const f = toFloor({ ...project, building: B }, buildUps, { storey: k }), { fixtures: own = [], ...old } = was[k] ?? {};
+    return { ...old, ...f, id: old.id ?? f.id, name: old.name ?? f.name, ceiling: old.ceiling ?? f.ceiling, panels: old.panels ?? [], removed: old.removed ?? [], fixtures: [...own, ...(power ? fixturesBack(power.fixtures, k) : [])] };
   });
-  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4, ...(power ? { heatPump: power.outdoorUnit, ventilation: layout.services.air ? 'central' : 'room' } : {}) }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors }], overrides: {} };
+  const mine = power ? { heatPump: power.outdoorUnit, ventilation: layout.services.air ? 'central' : 'room' } : {};
+  return { ...rest, version: 1, name: project.name, settings: { ...settings, construction: 'timber', ceilingHeight: settings.ceilingHeight ?? 2.4, ...mine }, buildings: [{ id: building.id ?? 'b1', name: building.name ?? 'House', kind: 'main', offset: building.offset ?? { x: 0, y: 0 }, floors }, ...others], overrides };
 }
 
 /** Scale a floor (walls, openings, rooms) by k about the origin: calibration of an imported image. */

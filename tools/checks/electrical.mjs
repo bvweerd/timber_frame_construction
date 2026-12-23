@@ -129,4 +129,16 @@ export const checks = [
     const p = project.twoStorey(), { project: q } = fromProject(toElectricalProject(p, rules.buildUps), { buildUps: rules.buildUps }), key = (B) => [B, ...B.storeys].flatMap((S) => S.rooms.map((r) => `${r.id} ${r.name}`)).join();
     if (key(q.building) !== key(p.building)) fail(`${key(q.building)} instead of ${key(p.building)}`);
   }],
+  ['what only the electrical plan knows comes back: settings, panels, own fixtures, circuit choices, other buildings', (fail) => {
+    const doc = toElectricalProject(project.twoStorey(), rules.buildUps), f = doc.buildings[0].floors[0];
+    Object.assign(doc, { settings: { ...doc.settings, supply: '3x25', wiring: 'surface' }, overrides: { 'c1': { protection: 'B10' } }, details: { person: 'Anna' } });
+    Object.assign(f, { id: 'fx', name: 'Bottenplan', panels: [{ id: 'P1', x: 1, y: 1 }], removed: ['rule:outlet.kitchen.3'], fixtures: [{ id: 'my-bed', type: 'bed', x: 2, y: 2 }], ceiling: 2.5, note: 'mine' });
+    doc.buildings.push({ id: 'b2', name: 'Garage', kind: 'outbuilding', floors: [] });
+    const { project: q } = fromProject(doc, { buildUps: rules.buildUps }), back = toElectricalProject(JSON.parse(JSON.stringify(q)), rules.buildUps), g = back.buildings[0].floors[0];
+    if (back.settings.supply !== '3x25' || back.settings.wiring !== 'surface' || back.settings.construction !== 'timber') fail(`settings ${JSON.stringify(back.settings)}`);
+    if (back.overrides.c1?.protection !== 'B10' || back.details?.person !== 'Anna') fail('circuit choices or details lost');
+    if (g.id !== 'fx' || g.name !== 'Bottenplan' || g.panels[0]?.id !== 'P1' || g.removed[0] !== 'rule:outlet.kitchen.3' || g.ceiling !== 2.5 || g.note !== 'mine') fail(`floor ${JSON.stringify({ ...g, walls: 0, points: 0, rooms: 0, openings: 0 })}`);
+    if (!g.fixtures.some((x) => x.id === 'my-bed')) fail('its own fixture lost');
+    if (back.buildings.length !== 2 || back.buildings[1].name !== 'Garage') fail('the other building lost');
+  }],
 ];
