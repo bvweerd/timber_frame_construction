@@ -188,6 +188,16 @@ const TESTS = [
     await a.fill('Width', 1200); await a.page.reload(); await a.idle();
     equal(opening(await a.project(), 'w1').width, 1200, 'a change after opening a link');
   }],
+  ['another tab with another project: both tabs say so, and nothing is lost unseen', async (a) => {
+    const alert = a.page.locator('#other-tab'), page = await a.page.context().newPage(), b = new App(page, 'en');
+    page.on('dialog', (d) => d.accept().catch(() => {}));
+    ok(!(await alert.isVisible()), 'the message shows without another tab');
+    await b.open('shed');
+    await alert.waitFor({ state: 'visible' });
+    const [file] = await Promise.all([a.page.waitForEvent('download'), a.page.locator('#other-save').click()]);
+    ok(/\.json$/.test(file.suggestedFilename()) && !(await alert.isVisible()), 'the project is not saved to a file');
+    await page.close();
+  }],
   ['the shed has the same plan', async (a) => {
     await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');
     await a.fill('Distance to the left corner', 400); equal(opening(await a.project(), 'w1').centre, -1050, 'centre');
@@ -210,9 +220,9 @@ const TESTS = [
 
 const only = process.argv[2], list = TESTS.filter(([n]) => !only || n.includes(only)), browser = await chromium.launch(), failed = [];
 async function runTest([name, test, o = {}]) {
-  const page = await browser.newPage({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), errors = [], a = new App(page, o.lang ?? 'en');
+  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), errors = [], a = new App(page, o.lang ?? 'en');
   page.setDefaultTimeout(10000);
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e.stack)));
   page.on('dialog', (d) => d.accept().catch(() => {}));   // the page may have moved on (the prompt with the share link)
@@ -223,7 +233,7 @@ async function runTest([name, test, o = {}]) {
   } catch (e) {
     failed.push(name); console.log(`FAIL ${name}\n     ${/** @type {Error} */ (e).message.slice(0, 600)}${errors.length ? `\n     console: ${errors.join('; ').slice(0, 400)}` : ''}`);
     await page.screenshot({ path: path.join(out, `fail-${failed.length}.png`) }).catch(() => {});
-  } finally { await page.close(); }
+  } finally { await context.close(); }
 }
 const queue = [...list];
 await Promise.all(Array.from({ length: 4 }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await runTest(x); }));

@@ -75,6 +75,10 @@ if (TEMPLATES[params.get('template') ?? '']) {
   undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key }; shared = false;
   const u = new URL(location.href); u.searchParams.delete('template'); history.replaceState(null, '', u.href);
 }
+// one place to keep a project, and another tab wrote to it: say so before either of the two is lost
+window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !shared) $('#other-tab').hidden = e.newValue === JSON.stringify(project); });
+$('#other-save').addEventListener('click', () => { $('#save').click(); $('#other-tab').hidden = true; });
+$('#other-close').addEventListener('click', () => { $('#other-tab').hidden = true; });
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
 const change = () => { own(); undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
