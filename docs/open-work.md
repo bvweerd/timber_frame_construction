@@ -49,11 +49,11 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
-  the whole attic; the posts of the railings are calculated with their bolts, the infill and the handrail between them (bought) not, nor the posts at a quarter landing on their own.
+  the whole attic. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
+  baluster is an assumption; the infill along the flights is counted, not drawn.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
-- **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out below the rafter ends (raised foot) stay in sight, cut flush they need
-  another fixing of the heel; fire separation of the eaves near another building.
+- **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards); fire separation of the eaves near another building.
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); a choice of OSB per wall; a hold-down in the 100 mm slab under an inner wall needs
   a short anchor or a thickening, which the app does not choose.
@@ -62,7 +62,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Paint**: the boards are counted as primed; no choice of falu red (*slamfärg*) on unprimed boards, and no corner boards.
+- **Paint**: the price of unprimed 22 × 120 is that of 22 × 145 (`verify`); the downpipes are not moved for the corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 

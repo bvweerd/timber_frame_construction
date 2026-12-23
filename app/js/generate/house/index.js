@@ -43,6 +43,7 @@ import { addFixings } from '../fixings.js';
 import { suctionChecks } from './suction.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
+import { cornerBoards } from './cornerboards.js';
 import { ROLE } from '../../core/roles.js';
 
 /** @param {any} project house project @param {any} rules0 @param {any} b builder */
@@ -122,7 +123,8 @@ export function generateHouse(project, rules0, b) {
   kitchenChecks(h, furniture);
   h.heating = floorHeating(h, furniture);
   for (const lv of levels) houseUnits(lv);
-  paint(b, h.rules.framing, roof.eavesFinish && !roof.eavesFinish.boxed ? roof.eavesFinish.m2 : 0);
+  if (drawn) cornerBoards(h);
+  paint(b, h.rules.framing, roof.eavesFinish, B.paint);
   electrical(h, axesOf);
   buildSteps(h);
   addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge, closed: !!R.battenScrews });

@@ -402,7 +402,16 @@ cladding:
 # Round a window or door in an exterior wall (generate/house/openingtrim.js): widths of the casings, how far a flashing
 # and the window board run past the opening on each side (practice; the maker of the window decides)
 # Paint outside on primed boards: two coats; the area of the cladding, the face and one edge of the trim
-paint: {coats: 2, m2_per_l: 7, fascia_mm: 145, edge_mm: 22, source: "Beckers Exterio 6–8 m²/l (bauhaus.se, search summary 2026-12-23); two coats on a primed board: practice"}
+paint:
+  coats: 2
+  m2_per_l: 7
+  fascia_mm: 145
+  edge_mm: 22
+  source: "Beckers Exterio 6–8 m²/l (bauhaus.se, search summary 2026-12-23); two coats on a primed board: practice"
+  # building.paint falu: falu red on unprimed boards, sawn side out; the first coat thinned with 10–20 % water
+  falu: {coats: 2, m2_per_l: 2.5, source: "2–3 m²/l per coat, jula.se; 3 m²/l and the thinning, sekelskifte.com (search summaries 2026-12-23)", verify: true}
+# Corner boards at the outer corners, over the cladding, one lapping the edge of the other
+corner_boards: {t: 22, width: 95, source: "practice (knutbrädor)"}
 opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, source: "practice", verify: true}
 
 # What fixes the parts that are counted by area or length and not drawn screw by screw (generate/fixings.js): every
@@ -417,6 +426,7 @@ fixings:
     osb_12:                {item: osb_nail, per: 20}
     floor_chipboard_22:    {item: floor_screw, per: 25}       # c/c 150 at the joints, 300 in the field
     cladding_panel_22x120: {item: panel_nail, per: 35}
+    cladding_sawn_22x120:  {item: panel_nail, per: 35}
     batten_28x70:          {item: wire_nail_75, per: 3.4}     # 2 at every support c/c 600
     roof_boarding_23:      {item: wire_nail_75, per_support: 2, cover_mm: 87}   # råspont 95: two in every crossing
     counter_batten_25:     {item: wire_nail_75, per: 4}       # c/c 250; 75 long (the table has 40) to reach the rafter
@@ -435,6 +445,8 @@ fixings:
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
     verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
+    railing_rail_45x70:    {item: top_screw, per: 3}                # two in every post
+    railing_timber_45x45:  {item: batten_screw, per: 2.5}      # one in each end of a baluster
     railing_post_45x95:    {none: "bolted: railing_bolt_*"}
     gable_framing:         {none: "an allowance that includes its fixings"}
     vapour_barrier_tape:   {none: "tape"}
@@ -454,6 +466,7 @@ fixings:
     floor_chipboard_grooved_22: {item: floor_screw, per: 25}   # as the plain board; between the grooves
     heating_pipe_17:       {none: "tied to the mesh, or pressed into the plates"}
     casing_outside:        {item: panel_nail, per: 4}
+    corner_board:          {item: panel_nail, per: 4}
     casing_inside:         {item: trim_nail, per: 4}
     lining_board:          {item: trim_nail, per: 4}
     window_board:          {none: "glued on packers, held by the linings"}
@@ -463,6 +476,7 @@ fixings:
     backing_strip:         {none: "pressed into the joint"}
     joint_sealant:         {none: "sealant"}
     facade_paint:          {none: "paint"}
+    falu_red:              {none: "paint"}
     trim_paint:            {none: "paint"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
@@ -530,7 +544,11 @@ fixings:
 # that joist. The height 900 is practice.
 railing:
   post: 45x95
-  height_mm: 900
+  height_mm: 900        # BFS 2024:9 2 kap. 11 § names no height: by the use and the height of the fall; 900 is practice in dwellings
+  heights_mm: [900, 1000, 1100]
+  # BFS 2024:9 2 kap. 11 §: vertical openings at most 100, at most 50 under the railing of a stair, 0.8 m that cannot be climbed
+  infill: {gap_mm: 100, under_mm: 50}
+  deck_screw: {what: the deck, d_ef: 3.6, fu: 900, L: 100, spacing_mm: 60}      # structural screws 5 mm in the rim of a landing
   spacings_mm: [1000, 900, 800, 700, 600, 500, 400]
   bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250]}   # large washers ISO 7093, outside 37
   down_wall_mm: 200     # beside a cut stringer the post runs on down its stud wall, the lower bolt in a stud

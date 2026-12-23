@@ -7,14 +7,42 @@ import { shearOf } from '../../structure/screws.js';
 import { result } from './bracing.js';
 import { wallPoly } from './stairflight.js';
 
+/** The choice of the user (building.railing): the height, and the infill bought or built on site. @param {any} h */
+export function railOf(h) {
+  const P = h.rules.framing.railing, o = h.project.building.railing ?? {}, H = Number(o.height ?? P.height_mm);
+  if (!P.heights_mm.includes(H) && !h.b.messages.some((m) => m.code === 'railing.height')) h.b.message('error', `Railing: a height of ${o.height} mm is not one of ${P.heights_mm.join(', ')} mm.`, 'railing.height');
+  return { height: P.heights_mm.includes(H) ? H : P.height_mm, built: o.infill === 'built' };
+}
+
+/** The railing itself on the list: per metre bought, or its handrail, bottom rail and balusters. @param {any} h @param {number} m metres @param {string} note where */
+export function railFill(h, m, note) {
+  const { b } = h, P = h.rules.framing.railing, { height, built } = railOf(h), I = P.infill;
+  if (!built) { b.item('railing_indoor', Math.ceil(m), note); return; }
+  b.quantity('railing_rail_45x70', m, `handrail ${note}`);
+  b.quantity('railing_timber_45x45', m * (1 + ((height - 45 - 45 - I.under_mm) / (45 + I.gap_mm))), `bottom rail and balusters ${note}, at most ${I.gap_mm} mm between them`);
+}
+
+/** The handrail between the posts, and a baluster of a railing built on site. @returns {any[]} rows for result() */
+function fillRows(h, s) {
+  const S = h.rules.structure, P = h.rules.framing.railing, m = S.timber.C14, sc = h.loads.serviceClass, dur = S.railing.duration, k = S.timber.kmod[sc][dur], { height, built } = railOf(h);
+  const q = S.railing.line * S.combination.q * S.safety.gamma_d[h.loads.safetyClass], fm = (d) => (k * Math.min(m.kh_max, (m.kh_ref / d) ** m.kh_exp) * m.f_m_k) / m.gamma_M;
+  const row = (check, ref, value, limit, unit) => ({ check, ref, value: r2(value), limit: r2(limit), u: value / limit, unit }), d = built ? 70 : 45, f = S.fasteners.structural_screw_6;
+  return [
+    row(`bending of the handrail between the posts (45 × ${d}${built ? '' : ' at least'})`, 'EN 1995-1-1 6.1.6', (((q * s * s) / 8) / 1000) * 1000 / ((45 * d * d) / 6), fm(d), 'N/mm²'),
+    row('two screws 6 mm from the handrail into each post', 'EN 1995-1-1 8.7.1', (q * s) / 1000, 2 * shearOf(S, { d: f.d, fu: f.fu, t1: 45, t2: f.L - 45, serviceClass: sc, duration: dur, end: true }), 'kN'),
+    // no value for one baluster in the rules: the load of 1 m of handrail in its middle (an assumption)
+    ...(built ? [row('bending of a baluster 45 × 45, the load of 1 m in its middle (assumption)', 'EN 1995-1-1 6.1.6', (q * 1000 * (height - 90 - P.infill.under_mm)) / 4 / (45 ** 3 / 6), fm(45), 'N/mm²')] : []),
+  ];
+}
+
 const r2 = (x) => Math.round(x * 100) / 100, TIMBER = '#d9b36c';
 
 /**
  * A post on the side of a joist or stringer. Moments about where the post bears on the joist, `rest` from its edge.
  * @param {any} S rules.structure @param {any} P rules.framing.railing
- * @param {{ s: number, depth: number, over: number, gd: number, serviceClass: number, sheet?: boolean }} o
- *   s the spacing of the posts · depth of the joist · over: the handrail above the top of the joist · sheet: a floor
- *   sheet screwed to the top of the joist holds it there
+ * @param {{ s: number, depth: number, over: number, gd: number, serviceClass: number, sheet?: any }} o
+ *   s the spacing of the posts · depth of the joist · over: the handrail above the top of the joist · sheet: the
+ *   screws (P.sheet_screw) of a floor sheet that holds the top of the joist
  */
 export function postCheck(S, P, { s, depth, over, gd, serviceClass, sheet }) {
   const m = S.timber.C24, k = S.timber.kmod[serviceClass][S.railing.duration], [t, w] = P.post.split('x').map(Number), B = P.bolt;
@@ -26,8 +54,8 @@ export function postCheck(S, P, { s, depth, over, gd, serviceClass, sheet }) {
   const row = (check, ref, value, limit, unit) => ({ check, ref, value: r2(value), limit: r2(limit), u: value / limit, unit });
   const rows = [row('bending of the post at the upper bolt', 'EN 1995-1-1 6.1.6', (M * 1000) / W, fm, 'N/mm²'), row('pull on a bolt: the washer on the wood', 'EN 1995-1-1 8.5.2 (2)', T, washer, 'kN')];
   if (sheet) {
-    const c = P.sheet_screw, one = shearOf(S, { d: c.d_ef, fu: c.fu, t1: c.t1, t2: c.L - c.t1, serviceClass, duration: S.railing.duration });
-    rows.push(row(`the floor sheet holds the top of the joist: screws c/c ${c.spacing_mm}`, 'EN 1995-1-1 8.3.1', out + F, (one * s) / c.spacing_mm, 'kN'));
+    const c = sheet, one = shearOf(S, { d: c.d_ef, fu: c.fu, t1: c.t1, t2: c.L - c.t1, serviceClass, duration: S.railing.duration });
+    rows.push(row(`${c.what ?? 'the floor sheet'} holds the top of the joist: screws c/c ${c.spacing_mm}`, 'EN 1995-1-1 8.3.1', out + F, (one * s) / c.spacing_mm, 'kN'));
   }
   const u = Math.max(...rows.map((x) => x.u));
   return { ok: u <= 1, u, a, rows, F, T };
@@ -36,7 +64,10 @@ export function postCheck(S, P, { s, depth, over, gd, serviceClass, sheet }) {
 /** The widest spacing of the rules that passes, else the closest one with its result. */
 function spacingOf(h, o) {
   const S = h.rules.structure, P = h.rules.framing.railing, base = { ...o, gd: S.safety.gamma_d[h.loads.safetyClass], serviceClass: h.loads.serviceClass };
-  const all = P.spacings_mm.map((s) => ({ s, ...postCheck(S, P, { s, ...base }) }));
+  const all = P.spacings_mm.map((s) => {
+    const c = postCheck(S, P, { s, ...base }), rows = c.rows.length ? [...c.rows, ...fillRows(h, s)] : [];
+    return { ...c, s, rows, ok: c.ok && rows.every((x) => x.u <= 1) };
+  });
   return all.find((x) => x.ok) ?? all.at(-1);
 }
 
@@ -53,8 +84,18 @@ function count(h, where, pick, n, { depth, plies, length }) {
 /** The posts of open flights, on the side of the stringer. @param {any} h @param {number[]} sides length of each open side (mm) @param {{ depth: number, width: number, wall?: boolean }} str wall: cut stringers on a stud wall, the lower bolt in its studs */
 export function flightPosts(h, sides, str) {
   if (!sides.length || !(str.depth > 0)) return;
-  const over = h.rules.framing.railing.height_mm, pick = spacingOf(h, { depth: str.depth, over });
+  const over = railOf(h).height, pick = spacingOf(h, { depth: str.depth, over });
   count(h, str.wall ? 'flight of the stairs, down to the studs of its wall' : 'flight of the stairs', pick, sides.reduce((n, l) => n + Math.max(1, Math.ceil(l / pick.s)) + 1, 0), { depth: str.depth, plies: str.width, length: over + str.depth });
+}
+
+/**
+ * The posts of the open sides of a quarter landing, outside its rims. @param {any} h @param {number} W length of a side
+ * @param {number} n open sides @param {{ depth: number, rim: number, deck: number, screw: any }} o screw: of the deck in the rims
+ */
+export function landingPosts(h, W, n, { depth, rim, deck, screw }) {
+  if (!n) return;
+  const over = railOf(h).height + deck, pick = spacingOf(h, { depth, over, sheet: screw });
+  count(h, 'landing of the stairs', pick, n * (Math.max(1, Math.ceil(W / pick.s)) + 1), { depth, plies: rim, length: over + depth });
 }
 
 /**
@@ -64,7 +105,7 @@ export function flightPosts(h, sides, str) {
  * @returns {{ lines: number[][][], detail: any }} the middle lines of the railings, and one post for the detail
  */
 export function edgeRailing(h, where, zF, runs) {
-  const { b } = h, P = h.rules.framing.railing, [t, w] = P.post.split('x').map(Number), board = P.sheet_screw.t1, zT = zF - board, half = w / 2;
+  const { b } = h, P = h.rules.framing.railing, height = railOf(h).height, [t, w] = P.post.split('x').map(Number), board = P.sheet_screw.t1, zT = zF - board, half = w / 2;
   const at = (r, u, d) => [0, 1].map((i) => r.p[i] + r.e[i] * u + r.n[i] * d), frames = runs.map((r) => { const l = Math.hypot(r.q[0] - r.p[0], r.q[1] - r.p[1]); return { ...r, l, e: [(r.q[0] - r.p[0]) / l, (r.q[1] - r.p[1]) / l] }; }).filter((r) => r.l > 150);
   // the joists as boxes, in the level of the floor frame
   const chords = b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.joist);
@@ -77,22 +118,25 @@ export function edgeRailing(h, where, zF, runs) {
   const probe = frames.map((r) => [0.5, 0.3, 0.7, 0.1, 0.9].map((f) => edge(r, r.l * f)).find(Boolean) ?? null);
   const found = probe.filter((x) => x != null);
   if (!found.length) { b.message('error', `Railing, ${where}: no joist along the edge to bolt the posts to.`, 'strength.railing'); return { lines: [], detail: null }; }
-  const depth = Math.min(...found.map((x) => x.depth)), plies = Math.max(...found.map((x) => x.d1 - x.d0)), pick = spacingOf(h, { depth, over: P.height_mm + board, sheet: true });
-  const shape = (r, u0, u1, d0, d1, z0, z1) => { const q = [[u0, d0], [u1, d0], [u1, d1], [u0, d1]].map(([u, d]) => [...at(r, u, d), z0]); b.shape({ name: `Railing: ${z1 - z0 > 200 ? 'post' : 'rail'}`, role: ROLE.railing, poly: q, n: [0, 0, 1], axis: [r.e[0], r.e[1], 0], t: z1 - z0, colour: TIMBER, layer: 'other' }); };
+  const depth = Math.min(...found.map((x) => x.depth)), plies = Math.max(...found.map((x) => x.d1 - x.d0)), pick = spacingOf(h, { depth, over: height + board, sheet: P.sheet_screw });
+  const shape = (r, u0, u1, d0, d1, z0, z1, what = 'post') => { const q = [[u0, d0], [u1, d0], [u1, d1], [u0, d1]].map(([u, d]) => [...at(r, u, d), z0]); b.shape({ name: `Railing: ${what}`, role: ROLE.railing, poly: q, n: [0, 0, 1], axis: [r.e[0], r.e[1], 0], t: z1 - z0, colour: TIMBER, layer: 'other' }); };
   const lines = []; let posts = 0, detail = null;
   for (const [i, r] of frames.entries()) {
     const J = probe[i]; if (!J) { b.message('warning', `Railing, ${where}: no joist along ${Math.round(r.l)} mm of the edge to bolt its posts to; put one there.`, 'strength.railing'); continue; }
     const mid = J.d1 + t / 2, n = Math.max(1, Math.ceil((r.l - w) / pick.s - 0.01)), step = (r.l - w) / n;
     lines.push([at(r, 0, mid), at(r, r.l, mid)]);
-    for (const f of [0.5, 1]) shape(r, 0, r.l, mid - 22, mid + 22, zF + P.height_mm * f - 45, zF + P.height_mm * f);
+    // nothing to climb on: a bottom rail, balusters and the handrail (BFS 2024:9 2 kap. 11 §)
+    const lowest = zF + P.infill.under_mm, set = [];
+    shape(r, 0, r.l, mid - 35, mid + 35, zF + height - 45, zF + height, 'handrail');
     for (let k = 0; k <= n; k++) {
       // clear of a tail joist or noggin that meets the joist there: beside it
       const u0 = half + k * step, u = [0, 30, -30, 60, -60, 90, -90, 120, -120].map((x) => u0 + x).find((x) => x >= half - 1 && x <= r.l - half + 1 && !hits(r, x - half, x + half, J.d1 + 1, J.d1 + t, zT - J.depth + 5).length) ?? u0;
       posts++;
-      shape(r, u - half, u + half, J.d1, J.d1 + t, zT - J.depth, zF + P.height_mm - 45);
+      shape(r, u - half, u + half, J.d1, J.d1 + t, zT - J.depth, zF + height - 45);
+      set.push([u - half, u + half]);
       // the noggin beside it to the next joist, where that runs along: it carries the twist away
       const E = edge(r, u);
-      if (E && (!detail || r.l > detail.l)) detail = { l: r.l, at: at(r, u, 0), e: r.e, n: r.n, d0: E.d0, d1: E.d1, next: E.next, depth: J.depth, zT, zF, s: pick.s, where, T: pick.T, F: pick.F };
+      if (E && (!detail || r.l > detail.l)) detail = { l: r.l, at: at(r, u, 0), e: r.e, n: r.n, d0: E.d0, d1: E.d1, next: E.next, depth: J.depth, zT, zF, height, s: pick.s, where, T: pick.T, F: pick.F };
       if (!E || E.next == null || E.next - E.d1 < 80 || E.depth < J.depth - 1) continue;
       const v = [u + half, u - half - 45].find((x) => x > 0 && x + 45 < r.l && !hits(r, x, x + 45, E.d1 + 1, E.next - 1, zT - J.depth + 1).length);
       if (v == null) continue;
@@ -106,11 +150,19 @@ export function edgeRailing(h, where, zF, runs) {
         b.screw({ pos: [...at(r, v + 22.5, E.next + 45), z + 25], dir: [-r.n[0], -r.n[1], 0], through: 45, receive: grip, penetration: pen, type: 'structural_screw_6', label: 'joist – noggin at a railing post' });
       }
     }
+    set.sort((p, q) => p[0] - q[0]);
+    for (const [k, u1] of [...set.map((x) => x[0]), r.l].entries()) {
+      const u0 = k ? set[k - 1][1] : 0, G = u1 - u0;
+      if (G < 20) continue;
+      shape(r, u0, u1, mid - 22, mid + 22, lowest, lowest + 45, 'bottom rail');
+      const c = Math.max(0, Math.ceil((G - P.infill.gap_mm) / (45 + P.infill.gap_mm))), gap = (G - 45 * c) / (c + 1);
+      for (let x = 0; x < c; x++) { const v = u0 + gap + x * (45 + gap); shape(r, v, v + 45, mid - 22, mid + 22, lowest + 45, zF + height - 45, 'baluster'); }
+    }
   }
-  count(h, where, pick, posts, { depth, plies, length: P.height_mm + board + depth });
+  count(h, where, pick, posts, { depth, plies, length: height + board + depth });
   const len = frames.filter((r, i) => probe[i]).reduce((x, r) => x + r.l, 0) / 1000;
   b.item('floor_screw', Math.ceil((len * 1000) / P.sheet_screw.spacing_mm), `the floor sheet along the railing posts, c/c ${P.sheet_screw.spacing_mm}`);
-  b.item('railing_indoor', Math.ceil(len), `m ${where === 'stairs opening' ? 'around the stairs opening' : 'beside the loft hatch, open where one steps off the ladder (practice)'}, ${P.height_mm} high, between the bolted posts (protection against falling, BFS 2024:9 2 kap. 10–11 §§; the height is practice)`);
+  railFill(h, len, `m ${where === 'stairs opening' ? 'around the stairs opening' : 'beside the loft hatch, open where one steps off the ladder (practice)'}, ${height} high, between the bolted posts (protection against falling, BFS 2024:9 2 kap. 10–11 §§, which name no height)`);
   return { lines, detail };
 }
 

@@ -98,6 +98,13 @@ function dormerFields(c, f) {
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }
 
+/** The railings of the house: their height and the infill. */
+function railingFields(c) {
+  const P = c.rules.framing.railing, o = c.project.building.railing ?? {};
+  return `<div class="pair">${select(t('Height of the railings'), P.heights_mm.map((x) => [String(x), `${x} mm`]), String(o.height ?? P.height_mm), { 'data-path': 'building.railing.height' }, { help: t('the rules name no height: it follows from the use and the height of the fall; 900 is practice in a dwelling, higher where one can fall far') })}
+    ${select(t('Infill of the railings'), [['bought', 'bought per metre'], ['built', 'built on site: balusters 45 × 45']], o.infill ?? 'bought', { 'data-path': 'building.railing.infill' }, { help: t('openings of at most 100 mm and nothing to climb on; the posts are bolted to the joists in both cases') })}</div>`;
+}
+
 /** The stairs opening of the upper storey and the stair in it. */
 function stairsFields(c, f) {
   const st = f.obj, B = c.project.building, kind = B.stairs ?? c.rules.framing.house.storey.stairs.kind, along = Math.abs(st.x1 - st.x0) >= Math.abs(st.y1 - st.y0);
@@ -106,7 +113,7 @@ function stairsFields(c, f) {
   const turn = kind !== 'site' || st.shape !== 'quarter' ? '' : select(t('Turn'), [['auto', 'auto'], ['left', 'left'], ['right', 'right']], st.turn ?? 'auto', { 'data-path': 'building.storeys.0.stairs.turn' }, { help: t('auto: the turn with room in front of the bottom step and headroom over the landing') })
     + select(t('Risers below the landing'), [['auto', 'auto'], ...[1, 2, 3, 4, 5, 6].map((k) => [String(k), String(k)])], st.landing ?? 'auto', { 'data-path': 'building.storeys.0.stairs.landing' }, { help: t('the number of risers below the landing; auto: the highest landing with headroom and room in front of the bottom step') });
   return `<div class="pair">${number(t('Size left – right'), st.x1 - st.x0, { min: 300, max: 8000, step: 10, 'data-f': 'sizeX' })}${number(t('Size front – back'), st.y1 - st.y0, { min: 300, max: 8000, step: 10, 'data-f': 'sizeY' })}</div>
-    ${shape}${top}${turn}
+    ${shape}${top}${turn}${railingFields(c)}
     ${select(t('Stairs'), [['site', 'built on site, housed treads (limträ)'], ['cut', 'built on site, cut stringers (konstruktionsvirke)'], ['bought', 'bought, ready to fit']], kind, { 'data-path': 'building.stairs' }, { cls: 'wide', help: t('built on site: two stringers with treads of limfog, rise and going from the storey height; limträ stringers with the treads housed in routed grooves, as a joiner does it, or cut stringers of konstruktionsvirke 45 × 220 on stud walls; bought: a ready-made stair as an item') })}
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }
@@ -125,6 +132,7 @@ function hatchFields(c, f) {
     <p class="small">${t(own ? 'Placed by you.' : 'Placed by the app: in a hall or landing, with floor in front of the ladder.')} ${t('The hatch lies between two joists or trusses, so the ladder always runs across the ridge: a joist that ties the roof together is never cut for it.')}</p>
     ${Number.isFinite(free) ? `<p class="small">${t('Free floor in front of the ladder')}: ${free > 9000 ? '> 9000' : Math.round(free)} mm (${t('at least {n} mm needed', { n: need })})</p>` : ''}
     ${check(t('Railing beside the hatch'), f.obj.loft?.railing !== false, { 'data-f': 'hatchRail' }, { help: t('in the loft, at the edges where the floor touches the hatch; open where one steps off the ladder') })}
+    ${f.obj.loft?.railing !== false ? railingFields(c) : ''}
     ${own ? `<div class="actions">${button('hatch-auto', t('Let the app find a place'))}</div>` : ''}`;
 }
 

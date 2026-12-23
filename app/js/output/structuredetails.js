@@ -267,7 +267,7 @@ function crawlFoot(model, t) {
 function railingPost(model, t) {
   const Q = model.layout.railingPost, tv = mapped(t); if (!Q) return null;
   const F = { r: [Q.n[0], Q.n[1], 0], up: [0, 0, 1], n: [Q.e[0], Q.e[1], 0] }, P = [Q.at[0], Q.at[1], 0], o = dot(P, F.r), c = dot(P, F.n) + 1;
-  const X = (d) => o + d, d1 = Q.d1, zb = Q.zT - Q.depth, top = Q.zF + 900, S = model.strength.find((x) => x.member.startsWith(`Railing posts, ${Q.where}`));
+  const X = (d) => o + d, d1 = Q.d1, zb = Q.zT - Q.depth, top = Q.zF + Q.height, S = model.strength.find((x) => x.member.startsWith(`Railing posts, ${Q.where}`));
   const bolt = (g, z) => `${pl(g, [[X(Q.d0 - 14), z], [X(d1 + 59), z]], '#222', 2.6)}${[[Q.d0 - 3, Q.d0], [d1 + 45, d1 + 48]].map(([a, b]) => rect(g, X(a), z - 18, X(b), z + 18, '#222')).join('')}`;
   return { structure: true, s: 0.4, scales: [10], title: t('Post of the railing on the joist at the edge'), F, c, minW: 700, box: [X(-330), zb - 110, X(Math.max(d1 + 420, Math.min((Q.next ?? 0) + 90, 780))), top + 130], hide: (d) => d.layer === 'insulation' || d.layer === 'roof' || (SHEETS.has(d.role) && d.role !== ROLE.ceiling) || /^stairs\//.test(d.element ?? ''),
     beyond: (d) => d.element?.startsWith('railing/') && Math.abs(project(d, F).mid - c) < 90, beyondFill: '#ead9b0',

@@ -122,6 +122,26 @@ materials:
     verify: true
 
   # ---- paint (generate/house/paint.js): the boards are bought primed ----
+  cladding_sawn_22x120:
+    name: "Cladding board 22 × 120, unprimed, sawn side out, vertical (approx. 9.5 m per m²)"
+    name_sv: "Ytterpanel 22×120 obehandlad, ohyvlad utsida, stående"
+    unit: m2
+    pack: 0.105
+    waste: 0.10
+    price_each: 26.95
+    layer: cladding
+    colour: "#8a3324"
+    source: "Hornbach ytterpanel obehandlad 22x145, 26.95 kr/m (search summary 2026-12-23), used for 22 × 120"
+    verify: true
+  falu_red:
+    name: "Falu red (slamfärg), 10 l"
+    name_sv: "Falu Rödfärg Original 10 l"
+    unit: l
+    pack: 10
+    waste: 0.05
+    price_each: 609
+    source: "Falu Rödfärg Original ljusröd 10 l, about 609 kr in several shops, pricerunner.se (search summary 2026-12-23)"
+    verify: true
   facade_paint:
     name: "Facade paint, water-based acrylic, semi-matt, 10 l"
     name_sv: "Fasadfärg akrylat halvmatt 10 l"
@@ -143,6 +163,14 @@ materials:
   casing_outside:
     name: "Casing outside (foder) 22 × 95, primed"
     name_sv: "Foder utvändigt 22×95 grundmålad"
+    unit: m
+    pack: 1
+    waste: 0.12
+    price_each: 30.9
+    source: "beijerbygg.se, 22x95 ytterpanel grund vit 5.4 m, 166.85 kr = 30.90 kr/m, search result, 2026-12-23"
+  corner_board:
+    name: "Corner board (knutbräda) 22 × 95, primed"
+    name_sv: "Knutbräda 22×95 grundmålad"
     unit: m
     pack: 1
     waste: 0.12
@@ -512,6 +540,22 @@ materials:
     waste: 0.10
     price_each: 25.25
     source: "Byggmax 45×70, 2026-11-30 (catalog/timber_se.yaml)"
+  railing_rail_45x70:
+    name: "Handrail 45 × 70, planed"
+    name_sv: "Handledare 45×70 hyvlad"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 25.25
+    source: "Byggmax 45×70, 2026-11-30 (catalog/timber_se.yaml); plane and sand it"
+  railing_timber_45x45:
+    name: "Balusters and bottom rail 45 × 45, planed"
+    name_sv: "Spjälor och underliggare 45×45 hyvlad"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 16.45
+    source: "Byggmax 45×45, 2026-11-30 (catalog/timber_se.yaml); plane and sand it"
   railing_post_45x95:
     name: "Railing post 45 × 95 C24, planed"
     name_sv: "Räckesstolpe 45×95 C24 hyvlad"

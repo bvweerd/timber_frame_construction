@@ -261,7 +261,9 @@ anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-an
 
 A **railing** 900 high stands at the edges where the floor touches the hatch, open over 600 mm where one steps off the
 ladder (practice); green on K-01. Its posts are bolted to the joist and checked (`railing.js`), like
-those round the stairs opening. `roof.loft.railing: false` or the checkbox in the panel of the hatch leaves it out.
+those round the stairs opening. `building.railing: {height, infill}`: BFS 2024:9 2 kap. 11 § names no height (it follows from the
+use and the height of the fall), so 900, 1000 or 1100 can be chosen; `infill: built` lists a handrail 45 × 70, a bottom rail and
+balusters 45 × 45 with at most 100 mm between them instead of a railing per metre. `roof.loft.railing: false` or the checkbox in the panel of the hatch leaves it out.
 
 - **Where**: between the inner webs of W trusses, or as wide as the rafters leave `min_free_height_mm`; beside the
   hatch, the joists in one stock length.
@@ -414,8 +416,12 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
 - **Outside of the eaves** (`roof.eaves`, `generate/house/eavesfinish.js`): `open` (default): the råspont and the rafter ends in
   sight, painted; or `boxed` (*inklädd takfot*): boards 22 × 120 under the rafter ends, a second fascia board over their full
   height, a 20 mm ventilation gap with mesh at the cladding. Both with an eaves flashing (*fotplåt*) from the råspont into
-  the gutter (shingles have their drip edge). On a raised foot the joist ends stick out below the boards, which are fitted
-  round them. The gap and the layout are practice.
+  the gutter (shingles have their drip edge). The gap and the layout are practice.
+  Where joist ends stick out past the wall (the floor or the ceiling as tie, a raised foot) the boards lie level under them on a
+  frame of 45 × 70, with the fascia down to them.
+
+**Cladding and paint** (`cornerboards.js`, `paint.js`): two corner boards 22 × 95 (*knutbrädor*) at every outer corner.
+`building.paint`: `primed` (default) or `falu`: falu red (*slamfärg*) on unprimed boards, sawn side out; the trim stays painted.
 
 Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.eaves`, `roof.ladder`, `roof.snowGuard`. A gutter that is too small
 is kept, with a warning. A dormer or window that leaves no free wall for a downpipe gives a warning too.

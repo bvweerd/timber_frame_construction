@@ -8,10 +8,11 @@ import { result } from './bracing.js';
 const WHITE = '#f1ede4', r2 = (x) => Math.round(x * 100) / 100;
 
 /**
- * @param {any} h @param {any} R @param {any} out the result of buildRoof: vergeRuns (rooflayers.js) @param {{ lo: number, boxed: boolean, E: any }} o
- *   lo the thickness of the layers outside the framing · E rules house_roof.eaves_finish @returns {number} m² of underside
+ * @param {any} h @param {any} R @param {any} out the result of buildRoof: vergeRuns (rooflayers.js) @param {{ lo: number, boxed: boolean, E: any, level: number | null }} o
+ *   lo the thickness of the layers outside the framing · E rules house_roof.eaves_finish · level: the height of level boards under the eaves
+ * @returns {number} m² of underside
  */
-export function verge(h, R, out, { lo, boxed, E }) {
+export function verge(h, R, out, { lo, boxed, E, level }) {
   const { b } = h, A = R.A, ca = R.ca, V = E.verge, [bw, bd] = V.batten.split('x').map(Number);
   let m2 = 0, battens = 0, closing = 0;
   for (const r of out.vergeRuns ?? []) {
@@ -31,9 +32,13 @@ export function verge(h, R, out, { lo, boxed, E }) {
     battens += Math.abs(cm - cw) / ca;
     b.shape({ name: 'Boarding under the verge', role: ROLE.soffit, poly: [[a, cm], [a, cw], [xi, cw], [xi, cm]].map(([x, c]) => A.p(x, c, zT(c) - bd / ca)), n: A.d(0, -sd * R.tan * ca, -ca), axis: A.d(0, sd * ca, -sd * R.tan * ca), t: 22, colour: WHITE, layer: 'cladding' });
     // the box of the eaves closed at the gable: beside the overhang, and on the wall line up to the boards of the verge
-    if (end > 145 - r.bt) strip('Closing board of the boxed eaves', ROLE.soffit, a, 22, 145 - r.bt - 20, end + 22, cw, ce, WHITE);
-    b.shape({ name: 'Closing board of the boxed eaves', role: ROLE.soffit, poly: [[a, bd], [xi, bd], [xi, end], [a, end]].map(([x, d]) => A.p(x, cw, zT(cw) - d / ca)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: WHITE, layer: 'cladding' });
-    closing += ((Math.max(0, end + 22 - 145 + r.bt) * Math.abs(ce - cw)) / ca + w * (end - bd)) / 1e6;
+    const top = (c) => zT(c) - (145 - r.bt - 20) / ca, low = (c) => (level ?? zT(c) - end / ca) - 22, x0 = a - (dir > 0 ? 22 : 0);
+    const board = (poly, n, axis) => b.shape({ name: 'Closing board of the boxed eaves', role: ROLE.soffit, poly, n, axis, t: 22, colour: WHITE, layer: 'cladding' });
+    const side = [[cw, low(cw)], [ce, low(ce)], [ce, Math.max(low(ce) + 1, top(ce))], [cw, top(cw)]];
+    if (top(cw) > low(cw) + 10) board(side.map(([c, z]) => A.p(x0, c, z)), R.F.along, A.d(0, sd, 0));
+    const zv = zT(cw) - bd / ca;
+    board([[a, zv], [xi, zv], [xi, low(cw)], [a, low(cw)]].map(([x, z]) => A.p(x, cw, z)), A.d(0, sd, 0), R.F.along);
+    closing += ((Math.abs(ce - cw) * (Math.max(0, top(cw) - low(cw)) + Math.max(0, top(ce) - low(ce)))) / 2 + w * (zv - low(cw))) / 1e6;
   }
   if (!battens) return 0;
   b.quantity('verge_batten_45x70', battens / 1000, boxed ? 'under the råspont along the verges for the barge board, and at the wall for the boards under the verge' : 'under the råspont along the verges, for the barge board');

@@ -53,12 +53,12 @@ function eaves(model, t) {
 function finish(model, t, { E, zT, end, cl, low }) {
   const X = model.layout.eavesFinish, tv = mapped(t), ce = E.c0 - E.ov;
   if (!X) return { marks: () => '', notes: [] };
-  const zb = (x) => zT(x) - end - 11;
+  const zb = (x) => (X.level ?? zT(x) - end) - 11;
   return { boxed: X.boxed,
     marks: (g) => (X.flashed ? pl(g, [[ce + 90, zT(ce + 90) + 30], [ce - 24, zT(ce - 24) + 30], [ce - 24, zT(ce) - 40]], '#111', 2.4) : '') + (X.boxed ? pl(g, [[cl - X.gap - 12, zb(cl - X.gap)], [cl, zb(cl)]], RED, 2.4, '2 2') : ''),
     notes: [
       ...(X.flashed ? [{ at: [ce - 24, zT(ce) - 10], to: [ce - 45, zT(ce) + 190], text: t('eaves flashing (fotplåt, black) on the råspont under the edge of the underlay, down into the gutter; fascia board 22 × 145') }] : []),
-      X.boxed ? { at: [ce + E.ov * 0.4, zb(ce + E.ov * 0.4)], to: [ce + 30, Math.max(low, zT(ce) - end - 200)], text: tv('boxed-in eaves: boards 22 × 120 under the rafter ends, fitted round what sticks out under them, {gap} mm ventilation gap with mesh at the cladding', { gap: X.gap }) }
+      X.boxed ? { at: [ce + E.ov * 0.4, zb(ce + E.ov * 0.4)], to: [ce + 30, Math.max(low, zT(ce) - end - 200)], text: X.level != null ? tv('boxed-in eaves, level: boards 22 × 120 on a frame 45 × 70 under the joist ends that stick out past the wall, the fascia down to them, {gap} mm ventilation gap with mesh at the cladding', { gap: X.gap }) : tv('boxed-in eaves: boards 22 × 120 under the rafter ends, fitted round what sticks out under them, {gap} mm ventilation gap with mesh at the cladding', { gap: X.gap }) }
         : { at: [ce + E.ov * 0.4, zT(ce + E.ov * 0.4)], to: [ce + 30, Math.max(low, zT(ce) - end - 200)], text: t('open eaves: the råspont in sight, planed side down, painted with the rafter ends') },
     ] };
 }

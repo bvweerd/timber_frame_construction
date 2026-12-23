@@ -40,7 +40,7 @@ export const checks = [
   }],
   ['the posts of the railings: bolts, noggins and the load', (fail) => {
     const P = rules.framing.railing, S = rules.structure;
-    const at = (s, depth = 220) => postCheck(S, P, { s, depth, over: 922, gd: 0.91, serviceClass: 1, sheet: true });
+    const at = (s, depth = 220) => postCheck(S, P, { s, depth, over: 922, gd: 0.91, serviceClass: 1, sheet: P.sheet_screw });
     if (!(at(700).u < at(900).u) || !(at(700).u < at(700, 145).u) || at(700, 90).ok) fail('the check does not follow the spacing or the depth');
     for (const [name, roof] of [['twoStorey', {}], ['storeyAndHalfAttic', {}], ['storeyAndHalfTie', {}], ['bungalowTorsby', { loft: true }], ['bungalowTorsby', { loft: { kind: 'warm' } }]]) {
       const m = make(name, roof), posts = m.shapes.filter((d) => d.name === 'Railing: post'), n = m.items.filter((i) => i.id.startsWith('railing_bolt_')).reduce((x, i) => x + i.count, 0);
@@ -52,6 +52,38 @@ export const checks = [
       const box = (d) => [0, 1, 2].map((i) => { const v = [...d.bottom, ...d.top].map((q) => q[i]); return [Math.min(...v), Math.max(...v)]; });
       for (const p of posts.map(box)) for (const d of m.parts) if (box(d).every(([a, c], i) => a < p[i][1] - 2 && c > p[i][0] + 2) && ![ROLE.rafter, ROLE.trussTopChord].includes(d.role)) fail(`${name}: a railing post runs into ${d.name}`);
     }
+  }],
+  ['railings built on site: balusters, height, the quarter landing', (fail) => {
+    const p = project.twoStorey();
+    p.building.railing = { infill: 'built', height: '1100' };
+    const m = run(p, cat, rules).model, I = rules.framing.railing.infill;
+    if (errors(m).length) fail(errors(m)[0]);
+    if (m.items.some((i) => i.id === 'railing_indoor') || !(amount(m, 'railing_timber_45x45') > 20) || !(amount(m, 'railing_rail_45x70') > 5)) fail('no rails and balusters on the list');
+    // free width between the uprights of one side: sort them along it
+    const box = (d) => [0, 1, 2].map((i) => { const v = [...d.bottom, ...d.top].map((q) => q[i]); return [Math.min(...v), Math.max(...v)]; });
+    const up = m.shapes.filter((d) => ['Railing: post', 'Railing: baluster'].includes(d.name)).map(box);
+    for (const r of m.shapes.filter((d) => d.name === 'Railing: bottom rail').map(box)) {
+      const ax = r[0][1] - r[0][0] > r[1][1] - r[1][0] ? 0 : 1, on = up.filter((x) => x[1 - ax][0] < r[1 - ax][1] + 60 && x[1 - ax][1] > r[1 - ax][0] - 60 && x[ax][1] >= r[ax][0] - 1 && x[ax][0] <= r[ax][1] + 1).map((x) => x[ax]).sort((a, c) => a[0] - c[0]);
+      for (let i = 1; i < on.length; i++) if (on[i][0] - on[i - 1][1] > I.gap_mm + 1) fail(`an opening of ${Math.round(on[i][0] - on[i - 1][1])} mm`);
+    }
+    p.building.railing.height = 850;
+    if (!run(p, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'railing.height')) fail('a height outside the rules is not refused');
+  }],
+  ['corner boards and falu red', (fail) => {
+    for (const [name, n] of [['bungalowTorsby', 8], ['twoStorey', 8], ['extension', 4]]) {
+      const p = project[name](), m = run(p, cat, rules).model, got = m.shapes.filter((d) => d.name === 'Corner board').length;
+      if (got !== n) fail(`${name}: ${got} corner boards, not ${n}`);
+      p.building.paint = 'falu';
+      p.building.roof.eaves = 'boxed';
+      const f = run(p, cat, rules).model;
+      if (errors(f).length) fail(`${name}: ${errors(f)[0]}`);
+      if (amount(f, 'facade_paint') || !(amount(f, 'falu_red') > 0) || !(amount(f, 'cladding_sawn_22x120') > 0) || !(amount(f, 'cladding_panel_22x120') > 0)) fail(`${name}: falu red does not change the list`);
+    }
+  }],
+  ['level boards under the joist ends of a raised foot', (fail) => {
+    const m = make('bungalowTorsby', { eaves: 'boxed' }), z = (d) => [...d.bottom, ...d.top].map((q) => q[2]);
+    const soffit = m.shapes.filter((d) => d.name.startsWith('Boarding under the eaves')), joists = m.parts.filter((d) => d.name === 'Ceiling joist (tie)');
+    if (!soffit.length || Math.max(...soffit.flatMap(z)) > Math.min(...joists.flatMap(z)) + 1) fail('joist ends stick out under the boards');
   }],
   ['the verge: barge board, battens and boards', (fail) => {
     for (const name of ['referenceHouse', 'bungalowTorsby', 'garage', 'storeyAndHalf']) {

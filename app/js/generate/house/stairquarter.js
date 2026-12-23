@@ -9,7 +9,7 @@
 import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, report } from './stairflight.js';
-import { flightPosts } from './railing.js';
+import { flightPosts, landingPosts, railFill } from './railing.js';
 import { ROLE } from '../../core/roles.js';
 
 /** The plan of a quarter-landing stair for n1 risers below the landing and the lower flight on side −1 or +1. */
@@ -107,8 +107,21 @@ export function quarterStairs(h, fl, o) {
     [at2(a0, 0), at2(a0, W), neg(K.e), W], Q.side < 0 ? [at2(a0, W), at2(a1, W), K.v, W] : [at2(a0, 0), at2(a1, 0), neg(K.v), W],
     ...(n1 > 1 ? [[atL(-nos, 0), atL(run1, 0), neg(vL), (run1 + nos) * slope], [atL(-nos, W), atL(run1, W), vL, (run1 + nos) * slope]] : [])];
   const openM = edges.filter(([p, q, nr]) => edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000, wallM = edges.filter(([p, q, nr]) => !edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000;
-  if (openM) b.item('railing_indoor', Math.ceil(openM), 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
-  flightPosts(h, edges.filter(([p, q, nr]) => edge(p, q, nr)).map((x) => x[3]), { depth: str.depth, width: ts });
+  if (openM) railFill(h, openM, 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
+  const free = edges.map(([p, q, nr]) => edge(p, q, nr));
+  flightPosts(h, edges.filter((x, i) => free[i] && i !== 2 && i !== 3).map((x) => x[3]), { depth: str.depth, width: ts });
+  // the open sides of the landing: posts through the rims, the deck screwed closer there, a noggin behind the side rim
+  if (free[2] || free[3]) {
+    const P = rules.framing.railing.deck_screw, c = Q.side < 0 ? W - jt / 2 : jt / 2, row = (/** @type {(u: number) => number[]} */ at, u0, u1) => { for (let u = u0 + 75; u < u1 - 40; u += P.spacing_mm) A2.screw(at(u), [0, 0, -1], { through: tt - 10, receive: dF, penetration: 40, type: 'structural_screw_5', label: 'stair landing deck – rim at a railing, from above, hole plugged (+ glue)' }); };
+    if (free[2]) row((u) => [a0 + jt / 2 + 12, u, zL - 10], 0, W);
+    if (free[3]) {
+      row((u) => [u, c, zL - 10], a0 + jt, a1 - jt);
+      const [p, q] = Q.side < 0 ? [(W + jt) / 2, W - jt] : [jt, (W - jt) / 2], m = (a0 + a1) / 2;
+      A2.box('Stair landing noggin', T.landing_joist, [m - jt / 2, p, zb], [m + jt / 2, q, zt], { ...fr, role: ROLE.landingJoist, element: 'stairs/landing/noggin', note: 'behind the railing posts: the rim cannot twist' });
+      for (const [x, d] of [[p - jt, 1], [q + jt, -1]]) for (const f of [1 / 3, 2 / 3]) A2.screw([m, x, zb + f * dF], [0, d, 0], { through: jt, receive: q - p, penetration: 70, type: 'structural_screw_6', label: 'stair landing: rim – noggin' });
+    }
+    landingPosts(h, W, [free[2], free[3]].filter(Boolean).length, { depth: dF, rim: jt, deck: tt, screw: { ...P, t1: tt } });
+  }
   if (wallM) b.item('stair_handrail', Math.ceil(wallM), 'm on the walls beside the stair, with brackets');
   b.end();
   b.message('info', `Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers ${mat} ${str.section}): ${n} risers of ${rise.toFixed(1)} mm, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°; ${n1} riser${n1 > 1 ? 's' : ''} to the landing ${Math.round(W)} × ${Math.round(W)} at ${Math.round(zL)} mm, turning ${Q.turn}, ${n2} to the floor; arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(Q.hr) ? `${Math.round(Q.hr)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}, landing as wide as the stair) and the step rule (practice).`, 'storey.stairs');
