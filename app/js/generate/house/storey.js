@@ -133,7 +133,8 @@ function stairsOf(h, hU, fl) {
 
 /**
  * Line loads (kN/m) from above on a wall of the lower storey: the floor, the walls of the upper storey on its line
- * and the roof they carry. G permanent, Q variable (snow and imposed floor load together, on the safe side).
+ * and the roof they carry. G permanent, Q variable (snow and imposed floor load together, on the safe side); up: the part
+ * of G that stands on the wall of the upper storey.
  */
 export function lineLoads(h, hU, fl) {
   const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
@@ -142,9 +143,9 @@ export function lineLoads(h, hU, fl) {
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
     const roofW = carrier ? roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof) / 1000 : 0;
-    const G = S.dead_loads.floor_intermediate * wf + (up ? S.dead_loads.wall * hU.H / 1000 : 0) + loads.gRoof * roofW;
+    const over = (up ? S.dead_loads.wall * hU.H / 1000 : 0) + loads.gRoof * roofW, G = S.dead_loads.floor_intermediate * wf + over;
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW;
-    return { G, Q, floor: wf > 0, roof: roofW };
+    return { G, Q, floor: wf > 0, roof: roofW, up: over };
   };
 }
 

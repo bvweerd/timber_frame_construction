@@ -67,7 +67,7 @@
   "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 0 % (screws ø6 between the planks, two every 300 (opening d21, wall j1)).",
   "[info] strength.stud: Stud ends, upper storey: the screws through the top and bottom plates, utilisation 61 % (end of a stud under the wind on two screws ø5 (wall south2)).",
   "[info] strength.racking: Tops of the bracing interior walls, upper storey: screws into the trusses, joists or noggins above, utilisation 37 % (wind into the top of wall j3 on 13 screws).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 14 hold-downs, the pull 7.6 kN at the ends of a panel of 1015 mm in wall west, utilisation 76 % (pull at the end of a sheathed panel).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 18 hold-downs, the pull 8.3 kN at the ends of a panel of 1015 mm in wall west, utilisation 83 % (pull at the end of a sheathed panel).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 2 hold-downs, the pull 1.1 kN at the ends of a panel of 1000 mm in wall j3, utilisation 11 % (pull at the end of a sheathed panel).",
   "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 81 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.59 kN/m² (design, 0.9 × dead load), 0.26 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
@@ -369,7 +369,7 @@
   "snow_guard_tiles ×1",
   "plate_screw ×44",
   "top_screw ×96",
-  "hold_down ×16",
+  "hold_down ×20",
   "window_house:1180x1280 ×1",
   "unit_packer ×19",
   "door_house:980x2080 ×1",
@@ -410,10 +410,10 @@
  "costs": {
   "timber": 133107,
   "fixings": 5976,
-  "items": 69106,
+  "items": 70102,
   "units": 152628,
   "materials": 318512,
-  "total": 679329
+  "total": 680325
  },
  "weight": 34331,
  "geometry": {
