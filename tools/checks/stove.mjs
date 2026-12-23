@@ -35,8 +35,18 @@ export const checks = [
     if (bad(go()).length) fail(`the way out does not work: ${bad(go())[0]}`);
     p.building.stove = { at: [-1000, 2550], dir: 'e' };
     if (!bad(go()).some((x) => /in the way of a door/.test(x))) fail('a stove in a doorway gives no error');
-    // two storeys with joists c/c 400: said, not built
-    if (!bad(build('twoStorey')).some((x) => /^Wood stove: no place found/.test(x))) fail('no word about joists too close for the chimney');
+  }],
+  ['two storeys with joists c/c 400: the floor joist in the way is cut, in a trimmed bay clear of the pipe', (fail) => {
+    for (const make of ['twoStorey', 'storeyAndHalf']) {
+      const m = build(make), q = m.layout.stove;
+      if (!q) { fail(`${make}: no place found: ${bad(m)[0]}`); continue; }
+      if (bad(m).length) fail(`${make}: ${bad(m)[0]}`);
+      const c = clearance(m); if (c.mm < V.pipe.to_timber_mm - 1) fail(`${make}: ${Math.round(c.mm)} mm to ${c.what}`);
+      const of = (re) => m.parts.filter((d) => re.test(d.element ?? '')), tails = of(/^stove\/tail/), heads = of(/^stove\/header/), trims = of(/^stove\/trimmer/);
+      if (make === 'twoStorey' && (!tails.length || heads.length !== 2 || trims.length !== 2)) fail(`${make}: bay ${tails.length} tails, ${heads.length} headers, ${trims.length} trimmers`);
+      if (tails.length && !m.messages.some((x) => /floor joists? cut for it/.test(x.text))) fail(`${make}: the cut is not said`);
+      if (tails.length !== 2 * (tails.length / 2) || m.items.filter((x) => /hanger/.test(x.id)).length === 0) fail(`${make}: no joist hangers`);
+    }
   }],
   ['the stove as an object: found, moved, turned, without outside air, given back to the app, deleted', (fail) => {
     const p = project.bungalowTorsby(), sel = { kind: 'stove', id: 'stove' };

@@ -1,11 +1,13 @@
 // A wood stove (*braskamin*) with a steel module chimney (*modulskorsten av stål*, rules house_roof.stove). The pipe
-// goes straight up from the stove, between the joists and the rafters, so no member is cut: its place is tested
+// goes straight up from the stove, between the joists and the rafters; only a floor joist between the storeys may be cut
+// for it (a trimmed bay, chimneybay.js): its place is tested
 // against everything the other generators made. Without a chosen place the app looks along the walls of the living
 // room for one near the ridge (a short pipe outside). A chosen place is never moved: what does not fit is reported.
 // Noggins beside the pipe carry the ends of the ceiling battens and the roof boarding that are cut for it.
 import { ROLE, LAYER, layerOf } from '../../core/roles.js';
 import { add, mul, dot, cross } from '../../core/geometry.js';
 import { zones, wallsOf, insidePoly } from '../../core/furnishplan.js';
+import { floorJoists, planBay, trimBay } from './chimneybay.js';
 
 const SKIP = new Set([ROLE.roofBoarding, ROLE.floorBoard, ROLE.floorSheet, ROLE.stove, ROLE.chimney]);
 /** Timber: the parts, and the shapes of the framing (a factory truss is bought, not cut). */
@@ -74,7 +76,9 @@ function judge(ctx, p, dir, quick = false) {
   // the timber last: it is the slow part, and a place that is wrong already needs no answer in a search
   let near = Infinity, what = null;
   if (!quick || !texts.length) for (const x of block) { const a = away(p, x.poly); if (a < near) { near = a; what = x.d; } }
-  return { r, near, what, wall, room, texts, window: low.some((x) => meets(x, box.body)) };
+  const bay = planBay(ctx.h, r, p, ctx.fj);
+  if (bay.error) texts.push('bay');
+  return { r, near, what, wall, room, texts, bay, window: low.some((x) => meets(x, box.body)) };
 }
 
 /** The best place along the walls of the living room (else the kitchen or the hall): close to the ridge, in the middle of a bay. */
@@ -90,7 +94,7 @@ function findPlace(ctx) {
       if (ridge(p) < V.from_ridge_mm) continue;
       const score = rank * 20000 + (w.exterior ? 1500 : 0) + ridge(p);
       if (best && score >= best.score + 300) continue;
-      const j = judge(ctx, p, dir, true), total = score + 3 * Math.max(0, 90 - (j.near - j.r)) + (j.window ? 2500 : 0);
+      const j = judge(ctx, p, dir, true), total = score + 3 * Math.max(0, 90 - (j.near - j.r)) + (j.window ? 2500 : 0) + 1500 * (j.bay.cut?.length ?? 0);
       if (j.near < j.r || j.texts.length || !coveringAt(ctx.b, p) || (best && total >= best.score)) continue;
       best = { score: total, at: p.map(Math.round), dir };
     }
@@ -108,9 +112,9 @@ export function stove(h, R, L) {
   if (!cfg || !V) return;
   const rect = (w) => { const q = [[0, w.lo], [w.len, w.lo], [w.len, w.hi], [0, w.hi]].map(([u, v]) => [0, 1].map((k) => w.o[k] + w.u[k] * u + w.v[k] * v)); return { ...w, box: boxOf(q) }; };
   const cs = h.strips.map((s) => (s.c0 + s.c1) / 2), ridge = (p) => Math.min(...cs.map((c) => Math.abs(R.F.ac(p)[1] - c)));
-  const ctx = { b, L, V, ridge, block: blockers(b, V.body.height_mm + 20), walls: wallsOf(L, 0).map(rect), ...zones(L, 0), upper: L.storeys?.[1] ? { walls: wallsOf(L, 1).map(rect), keep: zones(L, 1).keep } : null };
+  const fj = floorJoists(h), ctx = { h, b, L, V, ridge, fj, block: blockers(b, V.body.height_mm + 20).filter((x) => !fj.includes(x.d)), walls: wallsOf(L, 0).map(rect), ...zones(L, 0), upper: L.storeys?.[1] ? { walls: wallsOf(L, 1).map(rect), keep: zones(L, 1).keep } : null };
   const chosen = Array.isArray(cfg.at), at = chosen ? { at: cfg.at.map(Number), dir: FRONT[cfg.dir] ? cfg.dir : 's' } : findPlace(ctx);
-  if (!at) { b.message('error', `Wood stove: no place found along the walls of the living room, the kitchen or the hall where the chimney (Ø${V.pipe.outer_mm} and ${V.pipe.to_timber_mm} mm on every side) goes up between the joists and rafters. Put it where you want it; a bay cut and trimmed for a chimney is not generated, so floor joists closer than about ${V.pipe.outer_mm + 2 * V.pipe.to_timber_mm + 45} mm c/c leave no room.`, 'stove.place'); return; }
+  if (!at) { b.message('error', `Wood stove: no place found along the walls of the living room, the kitchen or the hall where the chimney (Ø${V.pipe.outer_mm} and ${V.pipe.to_timber_mm} mm on every side) goes up between the rafters and the ceiling joists, or through a trimmed bay in the floor between the storeys. Put it where you want it.`, 'stove.place'); return; }
   const p = at.at, j = judge(ctx, p, at.dir), cover = coveringAt(b, p);
   if (j.near < j.r) {
     const to = shift(ctx, p, at.dir), close = Math.round(Math.max(0, j.near - V.pipe.outer_mm / 2)), need = V.pipe.to_timber_mm;
@@ -121,8 +125,9 @@ export function stove(h, R, L) {
   if (j.texts.includes('way')) b.message('error', 'Wood stove: it stands in the way of a door, the stairs or the loft ladder.', 'stove.room');
   if (j.texts.includes('upper')) b.message('error', 'Wood stove: on the upper floor the chimney comes up in a wall, before a door or in the stairs opening.', 'stove.room');
   if (j.texts.includes('room')) b.message('warning', 'Wood stove: it does not stand in one room.', 'stove.room');
+  if (j.bay.error) b.message('error', `Wood stove: the floor between the storeys cannot be trimmed for the chimney here: ${j.bay.error}. Move the stove along the wall.`, 'stove.timber');
   if (!cover) { b.message('error', 'Wood stove: there is no roof above it to take the chimney through.', 'stove.place'); return; }
-  build(h, R, V, { p, dir: at.dir, chosen, cover, cfg, ctx, hits: j.near < j.r });
+  build(h, R, V, { p, dir: at.dir, chosen, cover, cfg, ctx, hits: j.near < j.r, bay: j.bay });
 }
 
 /** The nearest place in the four directions where the chimney and the stove fit: { d (mm), k }, or null. */
@@ -137,7 +142,7 @@ function pipe(b, p, z0, z1, d, o) {
   b.shape({ role: ROLE.chimney, poly, n: [0, 0, 1], axis: [1, 0, 0], t: z1 - z0, colour: '#2f3133', ...o });
 }
 
-function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits }) {
+function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits, bay }) {
   const { b } = h, D = V.pipe, q = stoveBoxes(V, p, dir), z0 = 0, zS = V.body.height_mm, H = h.H, ca = 1 / Math.hypot(1, cover.tan), slab = h.foundation?.kind !== 'crawl';
   const over = V.over_roof_mm / ca + (D.outer_mm / 2) * cover.tan, mouth = Math.ceil((cover.z + over) / 10) * 10, len = mouth - zS, kg = V.body.kg + (D.kg_m * len) / 1000, up = mouth - cover.z;
   b.begin('Wood stove and chimney', `a free-standing wood stove (braskamin) with a straight steel module chimney, ${(len / 1000).toFixed(1)} m`);
@@ -152,7 +157,7 @@ function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits }) {
   pipe(b, p, cover.z - (D.outer_mm / 2) * cover.tan, mouth, D.outer_mm, { name: 'Steel module chimney over the roof', layer: 'roof', kg: (D.kg_m * up) / 1000 });
   pipe(b, p, cover.z + (D.outer_mm / 2) * cover.tan, cover.z + (D.outer_mm / 2) * cover.tan + 60, D.outer_mm + 70, { name: 'Roof collar of the chimney', layer: 'roof' });
   pipe(b, p, mouth, mouth + 60, D.outer_mm + 60, { name: 'Chimney cap', layer: 'roof' });
-  const nog = hits ? 0 : noggins(h, V, p);
+  const cut = hits || bay.error ? 0 : trimBay(h, bay), nog = hits ? 0 : noggins(h, V, p);
   // bought: the shortest package that reaches, else the longest with metres added
   const sizes = Object.keys(V.packages).map(Number).sort((x, y) => x - y), size = sizes.find((x) => x >= len) ?? sizes.at(-1), more = Math.max(0, Math.ceil((len - size) / 1000));
   b.item('wood_stove', 1, 'chosen by you: the size follows the heat need, the distances its CE sheet');
@@ -163,15 +168,16 @@ function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits }) {
   const air = cfg.air !== false;
   if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : 'through the crawl space');
   if (up > V.platform_from_mm) b.item('chimney_platform', 1, `the mouth is ${(up / 1000).toFixed(1)} m above the roof beside it`);
-  report(h, V, { p, ridge: ctx.ridge(p), len, up, mouth, kg, air, slab, chosen, zr: Math.max(...ctx.block.filter((x) => SLOPE.has(x.d.role)).flatMap((x) => corners(x.d).map((c) => c[2])), 0) });
-  b.step(`Wood stove: ${air && slab ? 'the air duct laid under the slab before the pour; ' : ''}the hearth plate on the finished floor, the chimney from the stove up through the ceiling and the roof (${nog ? 'noggins beside it, ' : ''}the vapour barrier taped to its collar, the roof collar worked into the roofing), inspected by the chimney sweep before the first fire.`);
+  report(h, V, { cut, p, ridge: ctx.ridge(p), len, up, mouth, kg, air, slab, chosen, zr: Math.max(...ctx.block.filter((x) => SLOPE.has(x.d.role)).flatMap((x) => corners(x.d).map((c) => c[2])), 0) });
+  b.step(`Wood stove: ${air && slab ? 'the air duct laid under the slab before the pour; ' : ''}the hearth plate on the finished floor, the chimney from the stove up through the ceiling and the roof (${cut ? 'the bay in the floor trimmed first: the second plies of the trimmers, the headers and the tail joists in their hangers; ' : ''}${nog ? 'noggins beside it, ' : ''}the vapour barrier taped to its collar, the roof collar worked into the roofing), inspected by the chimney sweep before the first fire.`);
   b.end();
   h.stove = { storey: 0, at: p, dir, chosen, body: q.body, plate: q.plate, box: boxOf([...q.beside, ...q.before]), r: D.outer_mm / 2, need: D.outer_mm / 2 + D.to_timber_mm, zStove: zS, zRoof: cover.z, mouth, length: len, kg, air, duct: V.air_duct_mm, tan: cover.tan };
 }
 
 function report(h, V, x) {
   const { b } = h, P = V.pipe;
-  b.message('info', `Wood stove: ${x.chosen ? 'where you put it' : 'placed by the app near the ridge – drag it in the plan'}, the chimney ${(x.len / 1000).toFixed(1)} m straight up between the joists and rafters (none is cut), its mouth ${(x.up / 1000).toFixed(2)} m above the roof beside it: at least ${V.over_roof_mm / 1000} m square to the covering (BFS 2024:7 4 kap. 16 §).`, 'stove');
+  b.message('info', `Wood stove: ${x.chosen ? 'where you put it' : 'placed by the app near the ridge – drag it in the plan'}, the chimney ${(x.len / 1000).toFixed(1)} m straight up between the joists and rafters (${x.cut ? `${x.cut === 1 ? 'one floor joist' : `${x.cut} floor joists`} cut for it, in a trimmed bay: headers in joist hangers, the joists beside it doubled` : 'none is cut'}), its mouth ${(x.up / 1000).toFixed(2)} m above the roof beside it: at least ${V.over_roof_mm / 1000} m square to the covering (BFS 2024:7 4 kap. 16 §).`, 'stove');
+  b.message('info', 'Wood stove: not counted in the energy number or the heat source: how often it burns is up to you, so the house is heated and checked without it.', 'stove.energy');
   b.message('info', 'Wood stove: notify the municipality before the work (anmälan) and let the chimney sweep (skorstensfejare) inspect the stove and the chimney before the first fire.', 'stove.notify');
   if (x.len < P.min_length_mm) b.message('warning', `Wood stove: a chimney of ${(x.len / 1000).toFixed(1)} m is shorter than the ${P.min_length_mm / 1000} m its maker recommends for the draught.`, 'stove.draught');
   if (x.ridge < V.from_ridge_mm) b.message('warning', `Wood stove: the chimney comes through the roof ${Math.round(x.ridge)} mm from the ridge; within ${V.from_ridge_mm} mm the roof collar cannot be tucked under the ridge tiles. Move it down the slope, or ask the maker for a collar over the ridge.`, 'stove.ridge');

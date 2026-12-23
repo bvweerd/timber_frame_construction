@@ -36,3 +36,13 @@ export const checks = [
     if (!Number.isFinite(b.total) || b.percent !== 100) fail(`total ${b.total}, share ${b.percent}`);
   }],
 ];
+
+checks.push(['the heat source chosen is priced, with the heat loss at the design winter temperature', (fail) => {
+  for (const [heating, id] of [[undefined, 'heat_source_exhaust_air_heat_pump'], ['ground_source_heat_pump', 'heat_source_ground_source_heat_pump'], ['district_heating', 'heat_source_district_heating']]) {
+    const p = project.referenceHouse(); if (heating) p.site = { ...p.site, heating };
+    const m = run(p, cat, rules).model, item = m.items.find((x) => x.id === id), msg = m.messages.find((x) => x.code === 'energy.design');
+    if (!item || item.count !== 1 || !(item.priceEach > 0)) fail(`${heating}: ${id} not on the list`);
+    if (m.items.filter((x) => /^heat_source_/.test(x.id)).length !== 1) fail(`${heating}: more than one heat source`);
+    const kw = Number(/about ([\d.]+) kW/.exec(msg?.text ?? '')?.[1]); if (!(kw > 2 && kw < 15)) fail(`${heating}: heat loss ${kw} kW`);
+  }
+}]);

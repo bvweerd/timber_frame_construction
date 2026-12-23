@@ -265,7 +265,13 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   const dhw = U.hot_water * Atemp, fan = (vs.sfp * (q / 1000) * 8760);
   // BFS 2026:9 looks at the energy at the site, BBR at the reference climate (rules/physics.yaml energy_rules)
   const local = ruleId !== 'bbr', pe = primaryEnergy({ heat: need.total * (local ? fgeo : 1), dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
-  const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+  const Te = muni?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15, design = ((HT + HV + HF) * (U.indoor_temperature - Te)) / 1000;
+  const hsId = PH.heating.systems[heatId] ? heatId : PH.heating.default;
+  if (!h.existing?.length && typeof b.item === 'function') {   // not in a trial run of the physics alone
+    b.item(`heat_source_${hsId}`, 1, `${hs.name}: about ${design.toFixed(1)} kW at ${Te} °C (DVUT) for the house, plus hot water – the installer sizes it`);
+    b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${muni ? '' : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
+  }
+  const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
   if (h.existing?.length && Bb.extension) return { ...out, ...extensionCheck(h, Bb.extension, elements), limit: null };
   const exempt = Bb.exempt_below != null && Atemp < Bb.exempt_below, small = Bb.small && Atemp <= Bb.small.max_atemp;
   if (exempt) {
