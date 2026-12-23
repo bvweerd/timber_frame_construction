@@ -20,11 +20,11 @@ export function consumers(h, L, furniture, axesOf) {
     if (p) out.push({ ...o, id: `tf-${o.key.replace(/:/g, '-')}`, storey: k, room: room.room.id, at: at.map(Math.round), z, ...p });
   };
   if (H?.heater && heating !== 'air_water_heat_pump') add({ key: 'heater', label: 'Heat source', w: W[heating] ?? 0, ...(HEATERS.test(heating) ? { appliance: 'heat_pump' } : {}) }, H.heater, 0, Z.heater, { aside: 400 });
-  if (s.air && !s.air.pump) add({ key: 'unit', label: s.air.ftx ? 'Ventilation unit (FTX)' : 'Exhaust fan', w: s.air.ftx ? W.ftx : W.exhaust_fan, appliance: 'fan' }, s.air.unit.at, 0, Z.unit, { aside: U.width_mm / 2 + 100 });
+  if (s.air && !s.air.pump) add({ key: 'unit', label: s.air.ftx ? 'Ventilation unit (FTX)' : 'Exhaust fan', w: s.air.ftx ? W.ftx : W.exhaust_fan, appliance: s.air.ftx ? 'ftx' : 'fan' }, s.air.unit.at, 0, Z.unit, { aside: U.width_mm / 2 + 100 });
   if (s.cooker) add({ key: 'hood', label: 'Cooker hood', w: W.hood, appliance: 'hood', fixture: 'tf-hob' }, s.cooker.at, s.cooker.storey, Z.hood);
   for (const F of h.heating ?? []) if (F.manifold?.at) add({ key: `floorheating:${F.storey}`, label: 'Floor heating manifold', w: W.floor_manifold }, F.manifold.at, F.storey, Z.manifold);
-  for (const t of H?.towels ?? []) if (t.kind !== 'water') add({ key: t.id, label: 'Towel radiator', w: h.rules.services.heating.towel.element_w }, t.at, t.storey, Z.towel, { wall: t.wall, aside: t.len / 2 - 50 });
-  if (H?.electric) groups(H.radiators, V.group_w).forEach(([x, n]) => add({ key: x.id, label: 'Electric radiator', w: x.w, circuit: `Heating ${n}` }, x.at, x.storey, Z.radiator, { wall: x.wall, aside: h.rules.services.heating.electric.length_mm / 2 }));
+  for (const t of H?.towels ?? []) if (t.kind !== 'water') add({ key: t.id, label: 'Towel radiator', w: h.rules.services.heating.towel.element_w, appliance: 'towel_radiator' }, t.at, t.storey, Z.towel, { wall: t.wall, aside: t.len / 2 - 50 });
+  if (H?.electric) groups(H.radiators, V.group_w).forEach(([x, n]) => add({ key: x.id, label: 'Electric radiator', w: x.w, appliance: 'radiator', circuit: `Heating ${n}` }, x.at, x.storey, Z.radiator, { wall: x.wall, aside: h.rules.services.heating.electric.length_mm / 2 }));
   s.power = { points: out, outdoorUnit: outdoorUnit(heating), fixtures: fixtures(s, furniture) };
 }
 

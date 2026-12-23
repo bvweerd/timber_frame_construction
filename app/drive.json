@@ -1,0 +1,6 @@
+{
+ "//": "Google Drive for this site (docs/drive.md): the OAuth client ID, an API key for the Picker and the project number. Empty: no Drive menu.",
+ "clientId": "",
+ "apiKey": "",
+ "appId": ""
+}

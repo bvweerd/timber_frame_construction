@@ -18,6 +18,7 @@ import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { importImage } from './importer.js';
+import { driveMenu } from './drivemenu.js';
 import { fromProject, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
@@ -411,6 +412,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); restore(undo, redo); }
   if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
+// Google Drive, when this site has its keys (app/drive.json)
+driveMenu({ $, t, variant: () => store.id, keep, project: () => project, open: (p) => newVariant(normalise(p)),
+  replace: (p) => { change(); project = normalise(p); if (!find(project, panel.sel)) select(null); panel.render(); update(); } }).catch((e) => console.warn('Google Drive', e));
 $('#share').addEventListener('click', async () => {
   const url = `${location.origin}${location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
   history.replaceState(null, '', url);

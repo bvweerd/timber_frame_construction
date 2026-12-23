@@ -104,13 +104,9 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 4. Electrical points
 
-- home_electrical_plans does not read the watts of a connection (`load`) yet, and its panels, settings and routes are lost
-  when its project is opened here ([electrical.md](electrical.md)). Its suggestions, circuits and lists run without the
-  DOM (tried on five houses, 2026-12-23), so they can be used here from a fixed version instead of being copied.
-- For home_electrical_plans, found here (its commit `33ee9f7`, 2026-12-23): count `load` and know a heat recovery unit,
-  electric and towel radiators and the floor heating manifold; keep the hob away from a window (22 of 175 hobs in 200
-  generated houses stand under one; `besideWindows` in `cooker.js`); no fan per wet room when the house has central
-  ventilation.
+- The panels, settings and routes of an electrical plan are lost when its project is opened here
+  ([electrical.md](electrical.md)). Its suggestions, circuits and lists run without the DOM (tried on five houses,
+  2026-12-23), so they can be used here from a fixed version instead of being copied.
 - From home_electrical_plans, not here yet: its `import/detect.js` takes large lettering out of a drawing before it looks
   for walls (`clearText`).
 - A sloping ceiling (rafters on a ridge beam, rafters on the floor) is not checked against its battens; a third

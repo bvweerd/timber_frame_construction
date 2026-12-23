@@ -13,7 +13,7 @@ export function morph(a, b) {
   to.forEach((n, i) => {
     const o = from[i];
     if (!o) { a.appendChild(n); return; }
-    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || o.dataset?.object !== n.dataset?.object || o.dataset?.group !== n.dataset?.group) { a.replaceChild(n, o); return; }
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || o.dataset?.object !== n.dataset?.object || o.dataset?.group !== n.dataset?.group) { if (o.parentNode === a) a.replaceChild(n, o); else a.appendChild(n); return; }
     if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
     // what the user unfolded stays: `open` of a group, `hidden` and `aria-expanded` of an explanation
     const keep = (k) => (o.nodeName === 'DETAILS' && k === 'open') || (o.id === n.id && k === 'hidden') || (k === 'aria-expanded' && o.getAttribute('aria-controls') === n.getAttribute('aria-controls'));
@@ -53,7 +53,15 @@ export class Panel {
     }, true);
   }
 
+  /** Draw the panel again; a call while it is being drawn (a field that loses the focus as it goes) draws once more after it. */
   render() {
+    if (this.drawing) { this.again = true; return; }
+    this.drawing = true;
+    try { this.draw(); } finally { this.drawing = false; }
+    if (this.again) { this.again = false; this.render(); }
+  }
+
+  draw() {
     const o = this.o, project = o.project(), c = { project, rules: o.rules, headerChoices: o.headerChoices, templates: o.templates, open: this.open, layout: o.layout() };
     if (this.sel && !find(project, this.sel)) this.sel = null;
     const html = this.sel ? objectHtml(c, this.sel) : formHtml(c), next = document.createElement('div');

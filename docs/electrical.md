@@ -20,13 +20,12 @@ manifold of the floor heating, towel radiators with an element and electric radi
 
 - Each is a *fixed connection* (`tf-…`, pinned) on a wall of its room, clear of openings and timber when there is such a
   place within 600 mm. Electric radiators are together on groups of at most 2000 W (`Heating 1`, …).
-- `load` holds the watts (`rules/services.yaml` `electricity`, `verify: true`). **home_electrical_plans does not read it
-  yet**: it knows the hood, the fan and the heat pump by `appliance`, but counts an electric radiator, a towel radiator,
-  a manifold, a boiler and district heating as 0 W, and a heat recovery unit as a fan of 30 W. Its estimate of the main
-  fuse is too low for a house with direct electric heating.
+- `load` holds the watts (`rules/services.yaml` `electricity`, `verify: true`); home_electrical_plans counts it before the
+  rated power of the appliance (from its commit `7557f29`), and knows `ftx`, `radiator` and `towel_radiator`.
 - An air/water heat pump: that app places the outdoor unit itself (`settings.heatPump`); with another heat source none.
 - The shower, bathtub, WC, basin, machines, sink and hob go along as fixtures, so its bathroom zones and appliances are
-  where the pipes and the hood are. Its own extract fan per wet room is noted as taken away: the ventilation is here.
+  where the pipes and the hood are. With the ventilation of this app its setting `ventilation: central` leaves out the
+  extract fan it would put in every wet room.
 - Opened here again, a point stays where the electrical plan put it (`data.from`), until its appliance moves here; one
   whose appliance is gone is left out.
 - The panels, settings, routes and overrides of the electrical plan are still lost when it is opened here.

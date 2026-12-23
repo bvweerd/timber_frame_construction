@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import { ROOT } from './lib.mjs';
+import { fakeDrive } from './fakedrive.mjs';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
@@ -48,6 +49,24 @@ class App {
     ok(!bad.length, `accessibility: ${bad.join('; ')}`);
   }
 }
+/** Google in the page: the sign-in, the Picker (it picks the file it is given, or window.__pick) and a Drive in memory; the user is window.__user. */
+async function google(context) {
+  const D = fakeDrive(), js = (body) => (r) => r.fulfill({ contentType: 'text/javascript', body });
+  await context.route('**/app/drive.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ clientId: 'test', apiKey: 'test', appId: '1' }) }));
+  await context.route('https://accounts.google.com/gsi/client', js(`window.google = window.google || {}; google.accounts = { oauth2: { initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => o.callback({ access_token: window.__user || 'Anna', expires_in: 3600 }), 0) }) } };`));
+  await context.route('https://apis.google.com/js/api.js', js(`window.gapi = { load: (n, cb) => cb() }; window.google = window.google || {};
+    google.picker = { ViewId: { DOCS: 'docs' }, Action: { PICKED: 'picked', CANCEL: 'cancel' },
+      DocsView: class { setMimeTypes() { return this; } setFileIds(i) { this.ids = i; return this; } },
+      PickerBuilder: class { addView(v) { this.v = v; return this; } setOAuthToken() { return this; } setDeveloperKey() { return this; } setAppId() { return this; } setCallback(f) { this.f = f; return this; }
+        build() { const s = this; return { setVisible: () => setTimeout(() => s.f({ action: 'picked', docs: [{ id: s.v.ids ?? window.__pick }] }), 0) }; } } };`));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PATCH' };
+  await context.route('https://www.googleapis.com/**', (r) => {
+    const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const x = D.handle(q.method(), q.url(), q.headers(), q.postData() ?? ''); return r.fulfill({ status: x.status, headers: cors, contentType: 'application/json', body: x.body });
+  });
+  return D;
+}
+
 const opening = (p, id) => [p.building, ...(p.building.storeys ?? [])].flatMap((s) => s.openings).find((o) => o.id === id);
 
 /** @type {[string, (a: App) => Promise<void>, any?][]} name, test, { template, size, lang } */
@@ -276,6 +295,32 @@ const TESTS = [
     await a.fill('Width', 1200); await a.page.reload(); await a.idle();
     equal(opening(await a.project(), 'w1').width, 1200, 'a change after opening a link');
   }],
+  ['Google Drive: saved, opened by a second person from the link, a save over theirs is refused and theirs opens', async (a) => {
+    const D = a.drive, menu = async (pg, name) => { const m = pg.locator('#drive'); if (!(await m.evaluate((x) => /** @type {any} */ (x).open))) await m.locator('summary').click(); await pg.getByRole('button', { name, exact: true }).click(); };
+    await menu(a.page, 'Save to Drive');
+    await a.page.waitForFunction(() => /Google Drive/.test(document.querySelector('#drive-state')?.textContent ?? ''));
+    const file = [...D.files.values()][0]; equal(JSON.parse(file.text).name, (await a.project()).name, 'the file in Drive');
+    await menu(a.page, 'Copy link for others'); const link = await a.page.evaluate(() => navigator.clipboard.readText());
+    ok(link.endsWith(`?drive=${file.id}`), `link ${link}`);
+    // Bo opens it from the link and saves a change
+    const page = await a.page.context().newPage(), b = new App(page, 'en'); page.setDefaultTimeout(10000); page.on('dialog', (d) => d.accept().catch(() => {}));
+    await page.addInitScript(() => { /** @type {any} */ (window).__user = 'Bo'; }); await page.goto(link); await b.idle();
+    await page.getByRole('button', { name: 'Open the shared file from Google Drive' }).click();
+    await page.waitForFunction(() => /Google Drive/.test(document.querySelector('#drive-state')?.textContent ?? '')); await b.idle();
+    await page.waitForFunction(() => !document.querySelector('#drive-shared:not([hidden])')); await a.idle(); await b.idle();   // both pages done
+    await b.pick('opening', 'w1'); await b.fill('Width', 1300); await menu(page, 'Save to Drive');
+    for (let i = 0; i < 100 && file.rev < 2; i++) await page.waitForTimeout(50);   // the Drive in memory is in this process
+    ok(file.rev === 2 && file.by === 'Bo', `Bo saved: rev ${file.rev} by ${file.by}`);
+    await page.close();
+    // Anna changed the same window: her save is refused, Bo's version opens beside hers
+    await a.page.bringToFront(); await a.page.reload(); await a.idle(); await a.pick('opening', 'w1'); await a.fill('Width', 1100);
+    const before = await a.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tfc-variant:')).length);
+    await menu(a.page, 'Save to Drive');
+    await a.page.waitForFunction(() => (localStorage.getItem('tfc-project') ?? '').includes('"width":1300')); await a.idle();
+    equal(opening(await a.project(), 'w1').width, 1300, 'the version of Bo opened'); equal(file.by, 'Bo', 'the file in Drive');
+    const kept = await a.page.evaluate(() => Object.values(localStorage).filter((v) => v.includes('"width":1100')).length);
+    ok(kept >= 1 && (await a.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tfc-variant:')).length)) > before, 'the version of Anna stays as a variant');
+  }, { drive: true }],
   ['two tabs: another project keeps its own place, the same variant in both tabs says so', async (a) => {
     const alert = a.page.locator('#other-tab'), page = await a.page.context().newPage(), b = new App(page, 'en');
     page.setDefaultTimeout(10000);
@@ -362,6 +407,7 @@ async function runTest([name, test, o = {}]) {
   page.on('pageerror', (e) => errors.push(String(e.stack)));
   page.on('dialog', (d) => d.accept().catch(() => {}));   // the page may have moved on (the prompt with the share link)
   try {
+    if (o.drive) a.drive = await google(context);
     await a.open(o.template ?? 'storeyhalftie'); await test(a);
     ok(!errors.length, `console: ${errors.join('; ')}`);
     console.log(`ok   ${name}`);

@@ -55,7 +55,7 @@ npm run gallery      # the pictures of the landing page
 - [CLAUDE.md](CLAUDE.md): working agreements
 - [docs/plan.md](docs/plan.md): goal, outputs, rules, data model, phases, decisions
 - [docs/variants.md](docs/variants.md): the templates, storeys, stairs and roofs beyond the reference house
-- [docs/reference-house.md](docs/reference-house.md), [docs/electrical.md](docs/electrical.md)
+- [docs/reference-house.md](docs/reference-house.md), [docs/electrical.md](docs/electrical.md), [docs/drive.md](docs/drive.md) (Google Drive)
 - [docs/open-work.md](docs/open-work.md): what is missing or next
 - [docs/architecture.md](docs/architecture.md): layers, data flow, tools
 - [docs/provenance.md](docs/provenance.md): what was ported from Buildplans

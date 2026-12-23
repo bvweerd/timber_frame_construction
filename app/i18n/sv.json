@@ -3593,5 +3593,19 @@
  "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Köksfläkt: ett fönster ligger bakom spisen i {0}. Gardiner och ett öppet fönster går inte ihop med en spis: lägg köket på en annan vägg (klicka på rummet), eller ta en takhängd kåpa.",
  "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list": "värmepumpen eller pannan, varmvattenberedaren och arbetet; rören, radiatorerna, handdukstorkarna och golvvärmen finns i materiallistan",
  "without the cooker hood: that is in the material list, with its duct": "utan köksfläkten: den finns i materiallistan, med sin kanal",
- "The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators": "Planritningen som projekt för home_electrical_plans, med anslutningarna för värmepump, ventilation, spiskåpa och elradiatorer"
+ "The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators": "Planritningen som projekt för home_electrical_plans, med anslutningarna för värmepump, ventilation, spiskåpa och elradiatorer",
+ "Google Drive": "Google Drive",
+ "Open the shared file from Google Drive": "Öppna den delade filen från Google Drive",
+ "Save to Drive": "Spara i Drive",
+ "Open from Drive": "Öppna från Drive",
+ "Copy link for others": "Kopiera länk till andra",
+ "Share in Google Drive": "Dela i Google Drive",
+ "Google Drive: {error}": "Google Drive: {error}",
+ "someone": "någon",
+ "{who} saved {name} in Google Drive after it was opened here. Open that version? Yours stays here as a variant.": "{who} sparade {name} i Google Drive efter att den öppnades här. Öppna den versionen? Din blir kvar här som en variant.",
+ "Save yours as a new file in Google Drive?": "Spara din som en ny fil i Google Drive?",
+ "Link copied. Share the file in Google Drive with the people who should open it, then send them the link.": "Länken är kopierad. Dela filen i Google Drive med dem som ska öppna den och skicka sedan länken till dem.",
+ "Updated from Google Drive: {who} saved it.": "Uppdaterad från Google Drive: {who} sparade den.",
+ "{who} saved a newer version in Google Drive. Save to choose.": "{who} sparade en nyare version i Google Drive. Spara för att välja.",
+ "In Google Drive": "I Google Drive"
 }

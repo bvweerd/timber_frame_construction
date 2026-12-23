@@ -110,7 +110,7 @@ export const checks = [
       const L = run(p, cat, rules).model.layout, P = L.services.power, doc = toElectricalProject(p, rules.buildUps, L), pts = doc.buildings[0].floors.flatMap((f) => f.points.map((q) => ({ ...q, floor: f })));
       for (const k of want) if (!P.points.some((x) => x.key === k)) fail(`${t}: no connection for ${k}`);
       if (P.points.some((x) => x.key === 'heater') === (heating === 'air_water_heat_pump' || heating === 'direct_electric')) fail(`${t}: heat source ${P.points.map((x) => x.key)}`);
-      if (doc.settings.heatPump !== (heating === 'air_water_heat_pump' ? 'air_water' : 'none')) fail(`${t}: outdoor unit ${doc.settings.heatPump}`);
+      if (doc.settings.heatPump !== (heating === 'air_water_heat_pump' ? 'air_water' : 'none') || doc.settings.ventilation !== 'central') fail(`${t}: settings ${JSON.stringify(doc.settings)}`);
       if (pts.length !== P.points.length || new Set(pts.map((q) => q.id)).size !== pts.length) fail(`${t}: ${pts.length} points for ${P.points.length} connections`);
       for (const q of pts) if (!q.floor.walls.some((w) => w.id === q.wallId) || !q.floor.rooms.some((r) => r.id === q.roomId) || !(q.load > 0) || !q.pinned) fail(`${t}: ${JSON.stringify({ ...q, floor: 0 })}`);
       const heat = new Map(); for (const x of P.points) if (x.circuit) heat.set(x.circuit, (heat.get(x.circuit) ?? 0) + x.w);

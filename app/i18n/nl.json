@@ -3594,5 +3594,19 @@
  "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Afzuigkap: achter de kookplaat in {0} zit een raam. Gordijnen en een open raam gaan niet samen met een kookplaat: zet de keuken aan een andere wand (klik op de kamer), of neem een kap die aan het plafond hangt.",
  "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list": "de warmtepomp of ketel, de boiler en het werk; de leidingen, radiatoren, handdoekradiatoren en vloerverwarming staan in de materiaallijst",
  "without the cooker hood: that is in the material list, with its duct": "zonder de afzuigkap: die staat in de materiaallijst, met zijn afvoer",
- "The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators": "De plattegrond als project voor home_electrical_plans, met de aansluitingen van warmtepomp, ventilatie, afzuigkap en elektrische radiatoren"
+ "The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators": "De plattegrond als project voor home_electrical_plans, met de aansluitingen van warmtepomp, ventilatie, afzuigkap en elektrische radiatoren",
+ "Google Drive": "Google Drive",
+ "Open the shared file from Google Drive": "Het gedeelde bestand uit Google Drive openen",
+ "Save to Drive": "Opslaan in Drive",
+ "Open from Drive": "Openen uit Drive",
+ "Copy link for others": "Link voor anderen kopiëren",
+ "Share in Google Drive": "Delen in Google Drive",
+ "Google Drive: {error}": "Google Drive: {error}",
+ "someone": "iemand",
+ "{who} saved {name} in Google Drive after it was opened here. Open that version? Yours stays here as a variant.": "{who} heeft {name} in Google Drive opgeslagen nadat het hier werd geopend. Die versie openen? Die van u blijft hier als variant.",
+ "Save yours as a new file in Google Drive?": "Uw versie als nieuw bestand in Google Drive opslaan?",
+ "Link copied. Share the file in Google Drive with the people who should open it, then send them the link.": "Link gekopieerd. Deel het bestand in Google Drive met wie het moet openen en stuur hun daarna de link.",
+ "Updated from Google Drive: {who} saved it.": "Bijgewerkt uit Google Drive: {who} heeft het opgeslagen.",
+ "{who} saved a newer version in Google Drive. Save to choose.": "{who} heeft een nieuwere versie in Google Drive opgeslagen. Sla op om te kiezen.",
+ "In Google Drive": "In Google Drive"
 }

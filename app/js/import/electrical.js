@@ -349,19 +349,18 @@ const fixturesBack = (list, k) => list.filter((f) => f.storey === k).map((f) => 
 
 /**
  * A whole home_electrical_plans project, one floor per storey (its own normalise fills in the settings). With the
- * layout of the model also the connections of the installations, the wet pieces, and the outdoor unit of the heat pump;
- * the extract fan it proposes per wet room is noted as taken away, because the ventilation here has one for the house.
+ * layout of the model also the connections of the installations, the wet pieces, the outdoor unit of the heat pump, and
+ * central ventilation when the house has it (no extract fan per wet room there).
  * @param {any} project @param {any} buildUps @param {any} [layout] model.layout
  */
 export function toElectricalProject(project, buildUps, layout = null) {
   const n = (project.building.storeys ?? []).filter((s) => s && Array.isArray(s.walls)).length ? 1 : 0, power = layout?.services?.power;
   const B = power ? { ...project.building, electrical: { ...project.building.electrical, points: withInstallations(project.building.electrical?.points ?? [], power) } } : project.building;
   const floors = [0, ...(n ? [1] : [])].map((k) => {
-    const f = toFloor({ ...project, building: B }, buildUps, { storey: k }); if (!power) return f;
-    const fans = layout.services.air ? f.rooms.map((r) => ({ of: 'points', origin: 'rule:appliance.fan', type: 'fixed', appliance: 'fan', roomId: r.id, x: r.poly[0].x, y: r.poly[0].y, moved: true })) : [];
-    return { ...f, fixtures: fixturesBack(power.fixtures, k), removed: fans };
+    const f = toFloor({ ...project, building: B }, buildUps, { storey: k });
+    return power ? { ...f, fixtures: fixturesBack(power.fixtures, k) } : f;
   });
-  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4, ...(power ? { heatPump: power.outdoorUnit } : {}) }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors }], overrides: {} };
+  return { version: 1, name: project.name, settings: { construction: 'timber', ceilingHeight: 2.4, ...(power ? { heatPump: power.outdoorUnit, ventilation: layout.services.air ? 'central' : 'room' } : {}) }, buildings: [{ id: 'b1', name: 'House', kind: 'main', offset: { x: 0, y: 0 }, floors }], overrides: {} };
 }
 
 /** Scale a floor (walls, openings, rooms) by k about the origin: calibration of an imported image. */
