@@ -22,6 +22,7 @@ export function views(project) {
 export function find(project, sel) {
   if (!sel) return null;
   const all = views(project);
+  if (sel.kind === 'hatch') return hatchOf(project, all);
   for (let storey = 0; storey < all.length; storey++) {
     const view = all[storey], obj = sel.kind === 'stairs' ? view.stairs : (view[LISTS[sel.kind]] ?? []).find((x) => x.id === sel.id);
     if (obj) return { kind: sel.kind, id: sel.id, obj, view, storey };
@@ -29,11 +30,30 @@ export function find(project, sel) {
   return null;
 }
 
+/** The loft hatch with its ladder: in the ceiling of the top storey, its settings are those of the storage loft (obj: the roof). */
+function hatchOf(project, all) {
+  const roof = project.building.roof;
+  return project.kind !== 'shed' && roof?.loft && all.length ? { kind: 'hatch', id: 'hatch', obj: roof, view: all[all.length - 1], storey: all.length - 1 } : null;
+}
+
+/** Put the middle of the loft hatch at a point of the plan (mm), or (null) let the generator find its place. @param {any} roof @param {number[] | null} at */
+export function setHatch(roof, at) {
+  const { hatch, ...rest } = roof.loft && typeof roof.loft === 'object' ? roof.loft : /** @type {any} */ ({});
+  roof.loft = at ? { ...rest, hatch: at.map(Math.round) } : Object.keys(rest).length ? rest : true;
+}
+
+/** The left and front facade line of a plan: where the place of the hatch is measured from. */
+export function planCorner(view) {
+  const p = view.walls.filter((w) => w.exterior).flatMap((w) => [w.a, w.b]);
+  return p.length ? [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1]))] : [0, 0];
+}
+
 /** Every object, in the order of the overview list. */
 export function all(project) {
-  return views(project).flatMap((view, storey) => [
+  const hatch = hatchOf(project, views(project));
+  return [...views(project).flatMap((view, storey) => [
     ...['opening', 'wall', 'room', 'dormer'].flatMap((kind) => (view[LISTS[kind]] ?? []).map((obj) => ({ kind, id: obj.id, obj, view, storey }))),
-    ...(view.stairs ? [{ kind: 'stairs', id: 'stairs', obj: view.stairs, view, storey }] : [])]);
+    ...(view.stairs ? [{ kind: 'stairs', id: 'stairs', obj: view.stairs, view, storey }] : [])]), ...(hatch ? [hatch] : [])];
 }
 
 const inPoly = (p, poly) => { let s = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) s = !s; } return s; };
@@ -90,6 +110,7 @@ export function nameOf(f, t) {
   const { kind, obj, view } = f;
   if (kind === 'room') return t(obj.name ?? 'Room');
   if (kind === 'stairs') return t('Stairs opening');
+  if (kind === 'hatch') return t('Loft hatch with ladder');
   const w = kind === 'wall' ? obj : view.walls.find((x) => x.id === obj.wall);
   if (kind === 'dormer') return `${t('Dormer')}${w ? `, ${t(facade(view, w))}` : ''}`;
   if (kind === 'wall') {
@@ -107,7 +128,7 @@ export function nameOf(f, t) {
 /** Where it is, next to the name: facade, storey and id. */
 export function placeOf(f, t, storeys = 1) {
   const w = f.kind === 'opening' || f.kind === 'dormer' ? f.view.walls.find((x) => x.id === f.obj.wall) : null;
-  return [w?.exterior ? t(facade(f.view, w)) : null, storeys > 1 ? t(f.storey ? 'Upper floor' : 'Ground floor') : null, f.kind === 'stairs' ? null : f.id].filter(Boolean).join(' · ');
+  return [w?.exterior ? t(facade(f.view, w)) : null, storeys > 1 ? t(f.storey ? 'Upper floor' : 'Ground floor') : null, f.kind === 'stairs' || f.kind === 'hatch' ? null : f.id].filter(Boolean).join(' · ');
 }
 
 // ---------- places as distances ----------
@@ -198,6 +219,7 @@ export function outline3d(f, layout) {
   }
   if (f.kind === 'dormer') { const id = `${f.id}-front`; return axis(id) && S ? [box(axis(id), 0, layout.lengths[id], 0, S.H + 1000)] : []; }
   const z = (S?.z ?? 0) + 30;
+  if (f.kind === 'hatch') { const q = layout.loftHatch; return q ? [q.hatch.map((p) => [p[0], p[1], (S?.z ?? 0) + (S?.H ?? 2400) - 30]), q.ladder.map((p) => [p[0], p[1], z])] : []; }
   if (f.kind === 'room') return [f.obj.poly.map((p) => [p[0], p[1], z])];
   const s = f.obj;
   return [[[s.x0, s.y0, z], [s.x1, s.y0, z], [s.x1, s.y1, z], [s.x0, s.y1, z]]];
@@ -210,6 +232,7 @@ export function objectOfPart(project, model, d) {
   if (dormer && find(project, { kind: 'dormer', id: dormer })) return { kind: 'dormer', id: dormer };
   const opening = el.match(/^opening\/([^/]+)/)?.[1] ?? d.name?.match(/^(?:Door|Window) (\S+)$/)?.[1];
   if (opening && find(project, { kind: 'opening', id: opening })) return { kind: 'opening', id: opening };
+  if (/^loft(Hatch|Ladder)$/.test(d.role) && find(project, { kind: 'hatch', id: 'hatch' })) return { kind: 'hatch', id: 'hatch' };
   if (/^stairs\//.test(el)) return { kind: 'stairs', id: 'stairs' };
   const wall = (el.match(/^wall\/([^/]+)/)?.[1] ?? asm.match(/^Wall (.+)$/)?.[1])?.replace(/-\d+$/, '');
   if (wall && find(project, { kind: 'wall', id: wall })) return { kind: 'wall', id: wall };

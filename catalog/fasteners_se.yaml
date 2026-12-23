@@ -91,7 +91,7 @@ items:
   gutter_hook_100:        {name: "Gutter bracket 100 mm, adjustable", name_sv: "Rännkrok 100 mm ställbar", price_each: 59.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_end_100:         {name: "Gutter end cap 100 mm, universal", name_sv: "Ränngavel 100 mm universal", price_each: 49.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_joint_100:       {name: "Gutter joint 100 mm with rubber seal", name_sv: "Rännskarv 100 mm", price_each: 54.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
-  gutter_corner_100:      {name: "Gutter corner 100 mm, outer corner 90°", name_sv: "Rännvinkel 100 mm ytterhörn 90°", price_each: 269, source: "taken as the 125 mm one (no price found for 100)", verify: true}
+  gutter_corner_100:      {name: "Gutter corner 100 mm, outer corner 90°", name_sv: "Rännvinkel 100 mm ytterhörn 90°", price_each: 403, source: "Lindab RVY 100 90°, half-round, hornbach.se (search summary 2026-12-23)"}
   gutter_outlet_100:      {name: "Gutter outlet 100/75 mm", name_sv: "Omvikningskupa 100/75 mm", price_each: 99.95, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_125_2500:        {name: "Gutter 125 mm, steel, 2.5 m", name_sv: "Hängränna 125 mm stål 2.5 m", price_each: 189, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
   gutter_125_3000:        {name: "Gutter 125 mm, steel, 3 m", name_sv: "Hängränna 125 mm stål 3 m", price_each: 229, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
@@ -107,7 +107,7 @@ items:
   gutter_hook_150:        {name: "Gutter bracket 150 mm, adjustable", name_sv: "Rännkrok 150 mm ställbar", price_each: 55, source: "platonline.se 2026-12-22"}
   gutter_end_150:         {name: "Gutter end cap 150 mm, universal", name_sv: "Ränngavel 150 mm universal", price_each: 111.97, source: "platonline.se 2026-12-22"}
   gutter_joint_150:       {name: "Gutter joint 150 mm with rubber seal", name_sv: "Rännskarv 150 mm", price_each: 88, source: "platonline.se 2026-12-22"}
-  gutter_corner_150:      {name: "Gutter corner 150 mm, outer corner 90°", name_sv: "Rännvinkel 150 mm ytterhörn 90°", price_each: 410, source: "Plannja from 410 kr, bygghemma.se, for 100–125 mm (search summary 2026-12-23); 150 taken as that", verify: true}
+  gutter_corner_150:      {name: "Gutter corner 150 mm, outer corner 90°", name_sv: "Rännvinkel 150 mm ytterhörn 90°", price_each: 613, source: "Wijo Y 150 90° steel, bygghemma.se (search summary 2026-12-23)"}
   gutter_outlet_150:      {name: "Gutter outlet 150/100 mm", name_sv: "Omvikningskupa 150/100 mm", price_each: 163, source: "platonline.se 2026-12-22"}
   downpipe_75_3000:       {name: "Downpipe 75 mm, steel, 3 m", name_sv: "Stuprör 75 mm stål 3 m", price_each: 335, source: "platonline.se 2026-12-22"}
   downpipe_bend_75:       {name: "Downpipe bend 70°, 75 mm", name_sv: "Rörböj 70° 75 mm", price_each: 119, source: "Bauhaus (Areco), bauhaus.se 2026-12-22"}
@@ -145,7 +145,7 @@ items:
   gypsum_screw:     {name: "Drywall / wind barrier board screw 3.9 × 30–41", name_sv: "Gipsskruv 3,9×30–41", price_each: 0.25, source: "indicative (boxes of 1000, 2026)", verify: true}
   osb_nail:         {name: "Ring-shank nail 2.8 × 65 or screw 4.2 × 55 for OSB", name_sv: "Kamspik 2,8×65 / skruv 4,2×55 för OSB", price_each: 0.35, source: "indicative (2026)", verify: true}
   bearing_plate:    {name: "Steel bearing plate 10 × 150 × beam width, S235, on a post under a glulam beam", name_sv: "Upplagsplåt stål 10×150 mm, S235", price_each: 179, placed: true, source: "assumed (cut to size at a steel dealer), 2026-12-22", verify: true}
-  hold_down:        {name: "Hold-down (förankringsbeslag) for a stud, with anchor screws and an M12/M16 anchor, design capacity ≥ 10 kN", name_sv: "Förankringsbeslag för regel (typ HTT) med ankarskruv och ankarbult", price_each: 249, source: "assumed price, no Swedish shop price found 2026-12-22 (type Simpson HTT4)", verify: true}
+  hold_down:        {name: "Hold-down (förankringsbeslag) for a stud, with anchor screws and an M12/M16 anchor, design capacity ≥ 10 kN", name_sv: "Förankringsbeslag för regel (typ HTT) med ankarskruv och ankarbult", price_each: 249, source: "assumed price, no Swedish shop price found 2026-12-22 (type Simpson HTT4)", verify: true, placed: true}
   joist_hanger:     {name: "Joist hanger (balksko) for 2 × 45, galvanised, with anchor nails 4.0 × 60", name_sv: "Balksko 90 mm förzinkad med ankarspik 4,0×60", price_each: 69, placed: true, source: "indicative (Simpson Strong-Tie BSNN90)", verify: true}
   joist_hanger_45:  {name: "Joist hanger (balksko) for one joist of 45, galvanised, with anchor nails", name_sv: "Balksko 45 mm förzinkad med ankarspik", price_each: 45, placed: true, source: "indicative (Simpson Strong-Tie BSNN45)", verify: true}
   joist_hanger_140: {name: "Joist hanger (balksko) 140 for 3 × 45 with 5 mm packing, galvanised, with anchor nails 4.0 × 60", name_sv: "Balksko 140 mm förzinkad med ankarspik 4,0×60", price_each: 89, placed: true, source: "indicative (Simpson Strong-Tie BSNN140)", verify: true}

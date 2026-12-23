@@ -46,21 +46,19 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
-  the whole attic, the loft on the roof framing plan (K-01) with
-  its floor and hatch, a railing at the open edge by the hatch.
+  the whole attic, a railing at the open edge by the hatch.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): its eaves detail (D-02 draws the cold
-  eaves only), the attic floor on K-01, more floor where the joists span too far (a beam or a wall under them),
+  eaves only), more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
-  OSB); a choice of OSB per wall; the place of each hold-down on the wall
-  drawings and in 3D (the construction details list the places); a hold-down in the 100 mm slab under an inner wall needs
+  OSB); a choice of OSB per wall; a hold-down in the 100 mm slab under an inner wall needs
   a short anchor or a thickening, which the app does not choose.
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the prices and capacities of hold-downs and bearing plates, the core and head of the screws, the limits of
   the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Around windows and doors**: the paint is not on the list.
+- **Paint**: the boards are counted as primed; no choice of falu red (*slamfärg*) on unprimed boards, and no corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
@@ -70,7 +68,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 3. Drawings
 
-- **Building permit**: the distance to other buildings on or beside the plot (8 m, BFS 2024:7) is a note, not a check;
+- **Building permit**: the distance to other buildings (8 m, BFS 2024:7) is checked, but the fire separation it asks under 8 m is not designed;
   the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
   from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
@@ -96,8 +94,3 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - The ceiling battens are a quantity, not parts: no ceiling batten plan yet.
 - A sloping ceiling (rafters on a ridge beam, rafters on the floor) is not checked against its battens; a third
   floor of an electrical project is left out (two storeys are generated).
-
-## 5. Translations
-
-- The notes on the shopping list and some labels in the drawings are English in every language
-  ([architecture.md](architecture.md#translations-phase-11)).

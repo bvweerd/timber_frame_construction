@@ -396,6 +396,8 @@ cladding:
 
 # Round a window or door in an exterior wall (generate/house/openingtrim.js): widths of the casings, how far a flashing
 # and the window board run past the opening on each side (practice; the maker of the window decides)
+# Paint outside on primed boards: two coats; the area of the cladding, the face and one edge of the trim
+paint: {coats: 2, m2_per_l: 7, fascia_mm: 145, edge_mm: 22, source: "Beckers Exterio 6–8 m²/l (bauhaus.se, search summary 2026-12-23); two coats on a primed board: practice"}
 opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, source: "practice", verify: true}
 
 # What fixes the parts that are counted by area or length and not drawn screw by screw (generate/fixings.js): every
@@ -452,6 +454,8 @@ fixings:
     joint_wool:            {none: "pressed into the joint"}
     backing_strip:         {none: "pressed into the joint"}
     joint_sealant:         {none: "sealant"}
+    facade_paint:          {none: "paint"}
+    trim_paint:            {none: "paint"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}

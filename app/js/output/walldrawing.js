@@ -50,6 +50,12 @@ export function wallDrawing(wall, model, t = (s) => s) {
     out.push(x.kind === 'hole' ? `<circle cx="${X(x.u)}" cy="${Z(zF + cz)}" r="${rr}" fill="#fff" stroke="#c0392b" stroke-width="0.8"><title>${esc(t('hole'))} Ø ${x.d} ${esc(t('in the'))} ${esc(t(x.member.toLowerCase()))}</title></circle>`
       : `<rect x="${X(x.u) - rr}" y="${Z(zF + cz) - rr}" width="${2 * rr}" height="${2 * rr}" fill="#c0392b"><title>${esc(t('notch'))} ${x.d} ${esc(t('in the'))} ${esc(t(x.member.toLowerCase()))}</title></rect>`);
   }
+  // the hold-downs at the ends of the braced panels (generate/house/holddowns.js)
+  const holds = (model.layout.holdDowns ?? []).filter((x) => x.wall === wall).flatMap((x) => (x.at ?? []).map((u, i) => ({ u, dir: i ? -1 : 1, n: x.n })));
+  for (const x of holds) {
+    out.push(`<path class="hold-down" d="M ${X(x.u).toFixed(1)} ${Z(zF + 390).toFixed(1)} V ${Z(zF + 48).toFixed(1)} h ${(x.dir * 9).toFixed(1)}" fill="none" stroke="#c0392b" stroke-width="2.4"><title>${esc(t('hold-down'))}${x.n > 1 ? ` × ${x.n}` : ''}</title></path>`);
+    if (x.n > 1) out.push(`<text x="${(X(x.u) + x.dir * 7).toFixed(1)}" y="${Z(zF + 260).toFixed(1)}" font-size="9" fill="#c0392b" text-anchor="${x.dir > 0 ? 'start' : 'end'}">${x.n}×</text>`);
+  }
   // stud positions from the start of the wall (left edge of each vertical member)
   const verticals = [...new Set(members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0).map((m) => Math.round(m.u0 - f0)))].sort((a, b) => a - b);
   const yDim = Z(zF) + 22;
@@ -65,6 +71,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
     out.push(`<text transform="translate(${(x + 3).toFixed(1)},${y + 2}) rotate(90)" font-size="9">${u}</text>`);
   });
   out.push(`<text x="${pad}" y="${yDim + 104}" font-size="10">${esc(t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.'))}</text>`);
+  if (holds.length) out.push(`<text x="${pad}" y="35" font-size="10" fill="#c0392b">${esc(t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, with its own anchor; see the construction details.'))}</text>`);
   if (E?.boxes?.some((x) => x.wall === wall)) out.push(`<text x="${pad}" y="${yDim + 118}" font-size="10" fill="#c0392b">${esc(t('Red: electrical boxes from the electrical plan (filled: hits the framing; in an exterior wall in the service cavity, in front of this frame), holes ○ and notches ■ for the conduits from above.'))}</text>`);
   out.push('</svg>');
   return out.join('');

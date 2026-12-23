@@ -188,6 +188,8 @@ function permitGroup({ project, open }) {
     ${metre(t('Plot depth (m)'), 'site.plot.depth', P.depth, t('bottom to top in the plan'), 1000)}
     ${metre(t('House right of the middle of the plot (m)'), 'site.plot.x', P.x, t('negative: left of the middle'), -1000)}
     ${metre(t('House above the middle of the plot (m)'), 'site.plot.y', P.y, t('negative: below the middle'), -1000)}
+    ${metre(t('Distance to the nearest other building (m)'), 'site.neighbour.distance', s.neighbour?.distance, t('on your plot or beside it, wall to wall; under 8 m the fire rules ask a separation'), 1000)}
+    ${check(t('That building is an outbuilding of at most 15 m²'), !!s.neighbour?.small, { 'data-path': 'site.neighbour.small' })}
     ${select(t('Road on side'), [['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.road ?? '', { 'data-path': 'site.road' })}
     ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
     ${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}

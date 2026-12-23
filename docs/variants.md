@@ -262,6 +262,8 @@ anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-an
 - **Hatch**: an insulated loft ladder in a hall or landing, clear of walls, with noggins, a trimmer and a well of OSB.
   The ladder is drawn folded out (3D and floor plans), towards the side with the most room; less than 700 mm of floor before its
   foot is a warning. It runs across the ridge, between the joists: in the bungalow it comes down in the hall, not across the corridor.
+  In the plan the hatch is an object like a door: drag it, type its place, or let the app find one (a hall, with floor before
+  the ladder, beside joists that can carry the floor). A place of the user is never moved; K-01 shows the floor and the hatch.
 - **Trusses**: site-built ones carry the loft in their design, and the two beside the hatch move apart (a truss is never
   cut); for factory trusses the order names the loads. More than one roof strip is an error.
 

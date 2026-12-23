@@ -82,7 +82,7 @@ $('#other-close').addEventListener('click', () => { $('#other-tab').hidden = tru
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
 const change = () => { own(); undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
-const editor = new PlanEditor($('#plan'), { project: () => project, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel) });
+const editor = new PlanEditor($('#plan'), { project: () => project, layout: () => res?.model.layout ?? null, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel) });
 const panel = new Panel($('#form'), {
   project: () => project, layout: () => res?.model.layout ?? null, rules, headerChoices, templates: TEMPLATE_NAMES,
   template: (key) => {
@@ -216,6 +216,7 @@ function present() {
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
   panel.render();   // the automatic values the generators chose
+  editor.render();  // the loft hatch in the plan is where the generators put it
   panes(); mark();
   for (const k of Object.keys(TABS)) stale.add(k);
   // the checks are always current: they are short, and they are what a change is checked against
@@ -256,9 +257,9 @@ function showTab(name) {
 
 /** A message that names a door, window, wall, room or dormer gets a button that selects it. */
 function linkMessages() {
-  const known = all(project).filter((f) => f.kind !== 'stairs');
+  const known = all(project).filter((f) => f.kind !== 'stairs' && f.kind !== 'hatch'), hatch = find(project, { kind: 'hatch', id: 'hatch' });
   for (const li of document.querySelectorAll('#tab-checks .msg')) {
-    const words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
+    const m = /** @type {HTMLElement} */ (li), words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = (m.dataset.rule === 'roof.loft' ? hatch : null) ?? known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
     if (!f || /** @type {HTMLElement} */ (li).classList.contains('info')) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'show'; b.textContent = t('Show'); b.setAttribute('aria-label', `${t('Show')} ${nameOf(f, t)}`);

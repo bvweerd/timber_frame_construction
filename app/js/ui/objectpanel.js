@@ -2,7 +2,7 @@
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
 import { hasBath, hasKitchen } from '../core/furnish.js';
-import { find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea } from '../core/objects.js';
+import { find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, planCorner } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
@@ -20,7 +20,7 @@ const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kit
 export function objectHtml(c, sel) {
   const f = find(c.project, sel);
   if (!f) return null;
-  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields }[f.kind](c, f);
+  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields, hatch: hatchFields }[f.kind](c, f);
   const place = placeOf(f, t, 1 + (c.project.building.storeys?.length ?? 0));
   return `<div class="object" data-object="${f.kind}:${esc(f.id)}"><button type="button" class="back" data-act="close">← ${t('All settings')}</button>
     <h2 tabindex="-1">${esc(nameOf(f, t))}</h2><p class="place">${esc(place)}</p>${body}</div>`;
@@ -111,12 +111,33 @@ function stairsFields(c, f) {
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }
 
+/** The middle of the loft hatch as it is generated (in a bay between the joists), else where the project puts it. */
+function hatchAt(c, f) {
+  const q = c.layout?.loftHatch?.hatch, own = f.obj.loft?.hatch;
+  return q ? [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2] : Array.isArray(own) ? own.map(Number) : null;
+}
+
+/** The loft hatch: its place from the facades, or found by the app; the floor in front of the ladder. */
+function hatchFields(c, f) {
+  const at = hatchAt(c, f), o = planCorner(f.view), own = Array.isArray(f.obj.loft?.hatch), free = c.layout?.loftHatch?.free, need = c.rules.framing.house_roof.loft.hatch.free_at_foot_mm;
+  const place = at ? `<div class="pair">${number(t('Middle from the left facade'), Math.round(at[0] - o[0]), { min: 0, max: 40000, step: 50, 'data-f': 'hatchX' })}${number(t('Middle from the front facade'), Math.round(at[1] - o[1]), { min: 0, max: 40000, step: 50, 'data-f': 'hatchY' })}</div>` : '';
+  return `${place}
+    <p class="small">${t(own ? 'Placed by you.' : 'Placed by the app: in a hall or landing, with floor in front of the ladder.')} ${t('The hatch lies between two joists or trusses, so the ladder always runs across the ridge: a joist that ties the roof together is never cut for it.')}</p>
+    ${Number.isFinite(free) ? `<p class="small">${t('Free floor in front of the ladder')}: ${free > 9000 ? '> 9000' : Math.round(free)} mm (${t('at least {n} mm needed', { n: need })})</p>` : ''}
+    ${own ? `<div class="actions">${button('hatch-auto', t('Let the app find a place'))}</div>` : ''}`;
+}
+
 // ---------- edits ----------
 /** Set one field of the selected object. @param {any} c { project, rules } @param {any} sel @param {string} key @param {any} value */
 export function applyField(c, sel, key, value) {
   const f = find(c.project, sel);
   if (!f) return;
   const o = f.obj;
+  if (key === 'hatchX' || key === 'hatchY') {
+    const at = hatchAt(c, f), k = key === 'hatchX' ? 0 : 1;
+    if (at) { at[k] = planCorner(f.view)[k] + value; setHatch(o, at); }
+    return;
+  }
   if (key === 'left' || key === 'right') { setGap(c.project, c.rules, f, key, value); return; }
   if (key === 'length') { setWallLength(f.view, o, value); return; }
   if (key.startsWith('clear-')) { setClearance(c.project, c.rules, f, key.slice(6), value); return; }
@@ -136,6 +157,7 @@ export function applyField(c, sel, key, value) {
 export function applyAction(c, sel, act) {
   const f = find(c.project, sel);
   if (!f) return null;
+  if (act === 'hatch-auto') { setHatch(f.obj, null); return sel; }
   if (act === 'delete') { if (f.kind === 'stairs') f.view.stairs = null; else deleteIds(f.view, [f.id]); return null; }
   if (act === 'duplicate') return { kind: 'opening', id: duplicateOpening(f.view, f.obj).id };
   if (act === 'centre') {

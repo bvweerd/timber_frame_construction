@@ -280,7 +280,7 @@ foundation:
     stone_kn_m3: 18            # crushed stone; the pressure spreads 2 : 1 through it to the ground, not through EPS (practice, byggahus.se thread 360894, search summary 2026-12-23; verify)
     # by kind of ground (building.foundation.ground), for footings in geotechnical category 1; `wet`: sand and silt count for
     # half when the groundwater stands higher than one footing width under the foundation. Firm clay: undrained shear
-    # strength over 50 kPa. heaves: frost lifts it (frost insulation proposed); moraine is taken as silty
+    # strength over 50 kPa. heaves: frost lifts it (frost insulation proposed); moraine is taken as silty (sandy or gravelly till heaves little or not: a survey tells)
     kinds:
       rock:      {name: "rock (berg)", kpa: 400, heaves: false}
       moraine:   {name: "till (morän)", kpa: 200, heaves: true}
@@ -289,7 +289,7 @@ foundation:
       firm_clay: {name: "firm clay (fast lera)", kpa: 100, heaves: true}
       silt:      {name: "silt (silt)", kpa: 50, heaves: true, wet: 0.5}
       soft:      {name: "soft clay, mud, peat or fill (lös lera, gyttja, torv, fyllning)", kpa: null, heaves: true}
-    source: "Design values for footings in geotechnical category 1 of the former EKS (BFS 2015:6, § 20, tabell I-2; until EKS 12), as printed by TräGuiden (Bärförmåga och förankring, updated 2020-03-31) and BEWI Siroc GreenLine tabell 4, read 2026-12-23: for footings at least 0.4 m wide and founded at least 0.4 m deep. The halving for groundwater: IEG Rapport 7:2008, Plattgrundläggning: for sand and silt fd is limited to half the table value where the groundwater stands higher than one footing width under the foundation (search summary 2026-12-23). To verify: the heaving by kind – practice (tjälfarlighetsklasser of AMA); the Norwegian frost classes agree on the ends (Bane NOR, Teknisk regelverk: sand and gravel T1 not, sandy or gravelly till T2 a little)"
+    source: "Design values for footings in geotechnical category 1 of the former EKS (BFS 2015:6, § 20, tabell I-2; until EKS 12), as printed by TräGuiden (Bärförmåga och förankring, updated 2020-03-31) and BEWI Siroc GreenLine tabell 4, read 2026-12-23: for footings at least 0.4 m wide and founded at least 0.4 m deep. The halving for groundwater: IEG Rapport 7:2008, Plattgrundläggning: for sand and silt fd is limited to half the table value where the groundwater stands higher than one footing width under the foundation (search summary 2026-12-23). The heaving by kind: Trafikverket, TRVK Väg (TDOK 2011:264), tabell 4.3-1 and 4.3-2, read 2026-12-23: gravel, sand and their tills class 1 (icke tjällyftande), silty sand and gravel and their tills class 2, clay and clay till class 3, silt and silty till class 4; peat is class 1, but soft counts as heaving for the clay and mud in it. To verify: the halving for groundwater in the text itself"
     verify: true
   block_wall_kn_m2: 2.6      # lightweight concrete block 290 with mortar (about 900 kg/m³, product data)
   concrete_kn_m3: 24         # own weight of the strip, pad or edge and of the slab over it (EN 1991-1-1 table A.1)

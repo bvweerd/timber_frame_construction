@@ -143,9 +143,8 @@ function holdDowns(h) {
     const pulled = (lv.pulls ?? []).filter((x) => x.T > A.hold_down_from_kn);
     if (!pulled.length) continue;
     const per = (x) => Math.min(A.max_hold_downs, Math.ceil(x.T / A.hold_down)), n = pulled.reduce((a, x) => a + 2 * per(x), 0), w = pulled.reduce((a, x) => (x.T > a.T ? x : a));
-    lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x) }));     // for the drawing
     const at = (h.levels?.length ?? 1) > 1 ? (lv.onFloor ? ', upper storey' : ', ground storey') : '';
-    b.item('hold_down', n, `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((x) => x.wall))].join(', ')}`);
+    lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x), note: `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((y) => y.wall))].join(', ')}` }));     // placed by holddowns.js
     result(b, 'anchor', `Hold-downs of the sheathed panels${at}`, `${n} hold-downs, the pull ${w.T.toFixed(1)} kN at the ends of a panel of ${Math.round(w.p)} mm in wall ${w.wall}`,
       [{ check: `pull at the end of a sheathed panel${per(w) > 1 ? `, ${per(w)} hold-downs` : ''}`, ref: 'EN 1995-1-1 9.2.4.2, product data', value: r2(w.T), limit: per(w) * A.hold_down, u: w.T / (per(w) * A.hold_down), unit: 'kN' }],
       'longer closed walls along the wind or a stronger hold-down – ask the engineer.', 'strength.holdDown');

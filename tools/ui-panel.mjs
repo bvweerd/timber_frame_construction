@@ -50,6 +50,22 @@ const opening = (p, id) => [p.building, ...(p.building.storeys ?? [])].flatMap((
 
 /** @type {[string, (a: App) => Promise<void>, any?][]} name, test, { template, size, lang } */
 const TESTS = [
+  ['the loft hatch: dragged in the plan it stays there, and the app finds its own place again', async (a) => {
+    await a.pick('hatch', 'hatch');
+    equal(await a.title(), 'Loft hatch with ladder', 'name');
+    const x0 = await a.field('Middle from the left facade').inputValue();
+    const from = await a.at('hatch', 'hatch');
+    await a.drag(from, [60, 0]); await a.idle();
+    const now = await a.at('hatch', 'hatch');
+    ok(Math.abs(now[0] - from[0] - 60) < 12, `drawn ${Math.round(now[0] - from[0])} px from its old place, dragged 60`);   // the middle of the bay
+    const p = await a.project(), moved = p.building.roof.loft.hatch;
+    ok(Array.isArray(moved) && (await a.field('Middle from the left facade').inputValue()) !== x0, `the hatch did not move: ${JSON.stringify(p.building.roof.loft)}`);
+    await a.page.screenshot({ path: path.join(out, 'panel-hatch.png') });
+    await a.button('Let the app find a place').click(); await a.idle();
+    ok(!Array.isArray((await a.project()).building.roof.loft.hatch), 'the place of the user is still there');
+    ok(Math.abs((await a.at('hatch', 'hatch'))[0] - from[0]) < 3, 'the plan does not draw the place of the app');
+    await a.page.screenshot({ path: path.join(out, 'panel-hatch-auto.png') });
+  }, { template: 'bungalow' }],
   ['a window selected in the plan: its name, both distances, only its fields', async (a) => {
     await a.pick('opening', 'w1');
     equal(await a.title(), 'Window, Office', 'name');

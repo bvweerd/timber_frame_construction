@@ -2,7 +2,7 @@
 // dormer and stairs opening of every template has a name, a place that can be set and read back, a panel without an
 // unnamed choice, and an outline in 3D.
 import { rules, project, run, cat } from './shared.mjs';
-import { all, nameOf, placeOf, gaps, setGap, clearances, setClearance, outline3d } from '../../app/js/core/objects.js';
+import { all, nameOf, placeOf, gaps, setGap, clearances, setClearance, setHatch, outline3d } from '../../app/js/core/objects.js';
 import { formHtml } from '../../app/js/ui/form.js';
 import { objectHtml, applyAction } from '../../app/js/ui/objectpanel.js';
 
@@ -57,6 +57,32 @@ export const checks = [
   ['the outline of a shed wall runs from its floor to its top', (fail) => {
     const p = project.gardenShed(), { layout } = run(p, cat, rules).model, z = outline3d(all(p).find((f) => f.kind === 'wall'), layout).flat().map((q) => q[2]);
     if (Math.min(...z) !== layout.zF || Math.max(...z) !== layout.zTop) fail(`${Math.min(...z)} to ${Math.max(...z)} instead of ${layout.zF} to ${layout.zTop}`);
+  }],
+  ['the loft hatch can be found, moved and given back to the app, and has floor in front of its ladder', (fail) => {
+    const p = project.bungalowTorsby(), at = () => run(p, cat, rules).model, q = { kind: 'hatch', id: 'hatch' }, need = rules.framing.house_roof.loft.hatch.free_at_foot_mm;
+    p.building.roof.loft = true;
+    const auto = at().layout.loftHatch, f = all(p).find((x) => x.kind === 'hatch');
+    if (!f || !auto || auto.free < need) fail(`placed by the app: ${JSON.stringify(auto)}`);
+    // across the corridor the ladder has no floor in front of it: the user's place is kept, with a warning
+    setHatch(p.building.roof, [1700, 0]);
+    const moved = at();
+    if (JSON.stringify(p.building.roof.loft.hatch) !== '[1700,0]' || !moved.messages.some((m) => m.type === 'warning' && m.code === 'roof.loft')) fail('a hatch across the corridor gives no warning');
+    if (!outline3d(f, moved.layout).length) fail('the hatch has no outline in 3D');
+    applyAction({ project: p, rules, layout: moved.layout }, q, 'hatch-auto');
+    if (JSON.stringify(at().layout.loftHatch) !== JSON.stringify(auto)) fail('the app does not find its own place back');
+  }],
+  ['hold-downs stand at both ends of every panel that is pulled up', (fail) => {
+    for (const [name, p] of templates()) {
+      const { model } = run(p, cat, rules), list = model.layout.holdDowns ?? [], n = model.shapes.filter((d) => d.hardware?.id === 'hold_down').length;
+      if (list.some((x) => x.at?.length !== 2) || n !== 2 * list.length) fail(`${name}: ${n} hold-downs placed for ${list.length} panels`);
+    }
+  }],
+  ['the distance to another building is checked against 8 m, a small outbuilding is free', (fail) => {
+    for (const [d, small, type] of /** @type {[number | undefined, boolean, string | undefined][]} */ ([[undefined, false, undefined], [9000, false, 'info'], [6000, false, 'warning'], [0, false, 'warning'], [6000, true, 'info']])) {
+      const p = project.referenceHouse(); p.site.neighbour = { distance: d, small };
+      const m = run(p, cat, rules).model.messages.find((x) => x.code === 'fire.distance');
+      if (m?.type !== type) fail(`${d} mm${small ? ', small' : ''}: ${m?.type} instead of ${type}`);
+    }
   }],
   ['duplicate, centre, add and delete change only that object', (fail) => {
     const p = project.referenceHouse(), c = { project: p, rules }, n = p.building.openings.length, rest = JSON.stringify([p.building.walls, p.building.rooms]);

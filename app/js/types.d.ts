@@ -23,6 +23,8 @@ export interface Site {
   /** what the building permit asks (docs/architecture.md, Building permit) */
   property?: string; address?: string; builder?: string; designer?: string; revision?: string; road?: string;
   colours?: { facade?: string; roof?: string; trim?: string }; floorLevel?: number;
+  /** the nearest other building: distance (mm); small: an outbuilding of at most 15 m² */
+  neighbour?: { distance?: number; small?: boolean };
   plot?: { width?: number; depth?: number; x?: number; y?: number; levels?: { sw?: number; se?: number; ne?: number; nw?: number } };
 }
 export interface Building {

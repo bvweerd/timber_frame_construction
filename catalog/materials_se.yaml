@@ -121,6 +121,24 @@ materials:
     source: "indicative (Byggmax ytterpanel 22x120 2026)"
     verify: true
 
+  # ---- paint (generate/house/paint.js): the boards are bought primed ----
+  facade_paint:
+    name: "Facade paint, water-based acrylic, semi-matt, 10 l"
+    name_sv: "Fasadfärg akrylat halvmatt 10 l"
+    unit: l
+    pack: 10
+    waste: 0.05
+    price_each: 1895
+    source: "Beckers Exterio 10 l, bauhaus.se, 6–8 m²/l (search summary 2026-12-23)"
+  trim_paint:
+    name: "Trim paint for casings, fascia and barge boards, water-based acrylic, 3 l"
+    name_sv: "Fasadfärg till foder och vindskivor 3 l"
+    unit: l
+    pack: 3
+    waste: 0.05
+    price_each: 649
+    source: "Beckers Exterio 3 l, ordinary price 649 kr, bauhaus.se (search summary 2026-12-23)"
+
   # ---- round windows and doors (generate/house/openingtrim.js) ----
   casing_outside:
     name: "Casing outside (foder) 22 × 95, primed"

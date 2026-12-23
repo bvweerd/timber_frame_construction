@@ -11,7 +11,7 @@ const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
 export function messagesTable(res, t, tm = (s) => s) {
   const order = { error: 0, warning: 1, info: 2 };
   const ms = [...res.model.messages].sort((a, b) => order[a.type] - order[b.type]);
-  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}"><b>${esc(t(m.type))}</b> ${esc(tm(m.text))}</li>`).join('')}</ul>`
+  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}" data-rule="${esc(m.code ?? '')}"><b>${esc(t(m.type))}</b> ${esc(tm(m.text))}</li>`).join('')}</ul>`
     + `<dl class="info">${res.model.info.map((i) => `<dt>${esc(tm(i.label))}</dt><dd>${esc(tm(i.value))}</dd>`).join('')}<dt>${esc(t('Weight'))}</dt><dd>${Math.round(res.weight).toLocaleString('sv-SE')} kg</dd></dl>`;
 }
 

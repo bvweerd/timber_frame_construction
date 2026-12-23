@@ -114,7 +114,7 @@ export class Panel {
     if ('storeys' in d) this.setStoreys(el.value);
     else if (el.id === 'municipality') this.setMunicipality(el.value);
     else if ('loftkind' in d) { const r = project.building.roof; r.loft = { ...(typeof r.loft === 'object' && r.loft ? r.loft : {}), kind: el.value }; if (el.value === 'cold') delete r.loft.kind; }
-    else if (d.f) applyField({ project, rules: o.rules }, this.sel, d.f, value);
+    else if (d.f) applyField({ project, rules: o.rules, layout: o.layout() }, this.sel, d.f, value);
     else if (d.path) setPath(project, d.path, value);
     this.render();
     if (TYPED(el)) o.later(); else o.update();

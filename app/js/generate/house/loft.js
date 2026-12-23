@@ -17,7 +17,7 @@ import { spacedPositions } from '../common.js';
 import { underside } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';
-import { loftLadder } from './loftladder.js';
+import { floorBefore, loftLadder } from './loftladder.js';
 import { HOLD, placePlate } from './nailplates.js';
 
 
@@ -71,7 +71,7 @@ function warmLoft(h, R, out, cfg) {
   for (let k = 0; k < xs.length; k++) if (on[k]) { if (runs.length && runs.at(-1)[1] === k - 1) runs.at(-1)[1] = k; else runs.push([k, k]); }
   b.begin('Storage attic floor', `floor chipboard ${L.floor_mm} on the ceiling joists, ${Math.round(hi - lo)} mm wide from eaves wall to eaves wall`);
   let floorA = 0;
-  const rect = (a0, a1, c0, c1) => { if (a1 - a0 < 20 || c1 - c0 < 20) return; floorA += ((a1 - a0) * (c1 - c0)) / 1e6; b.shape({ name: `Attic floor: floor chipboard ${L.floor_mm}`, role: ROLE.floorSheet, poly: [[a0, c0, zJ], [a1, c0, zJ], [a1, c1, zJ], [a0, c1, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' }); };
+  const rect = (a0, a1, c0, c1) => { if (a1 - a0 < 20 || c1 - c0 < 20) return; floorA += ((a1 - a0) * (c1 - c0)) / 1e6; (out.loftFloor ??= []).push([[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => A.p(a, c, 0).slice(0, 2))); b.shape({ name: `Attic floor: floor chipboard ${L.floor_mm}`, role: ROLE.floorSheet, poly: [[a0, c0, zJ], [a1, c0, zJ], [a1, c1, zJ], [a0, c1, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' }); };
   for (const [k0, k1] of runs) {
     const a0 = k0 === 0 ? s.a0 + ct.insideFace : xs[k0], a1 = k1 === xs.length - 1 ? s.a1 - ct.insideFace : xs[k1] + 45;
     if (g >= k0 && g + 1 <= k1) { rect(a0, a1, lo, c0h); rect(a0, a1, c1h, hi); rect(a0, ga, c0h, c1h); rect(ta + 45, a1, c0h, c1h); } else rect(a0, a1, lo, hi);
@@ -85,6 +85,7 @@ function warmLoft(h, R, out, cfg) {
   b.end();
   hatchClear(h, R, ga, W, c0h, c1h);
   const n = on.filter(Boolean).length;
+  if (!on[g] && !on[g + 1]) b.message('warning', `Storage attic: no floor beside the loft hatch – the joists on both sides of it (${g + 1}–${g + 2}) span too far to carry it. Move the hatch to a joist with a floor, or put a load-bearing wall under them.`, 'roof.loft');
   if (n < xs.length) b.message('info', `Storage attic: ${xs.length - n} of ${xs.length} ceiling joists span too far for the storage load (no wall under them close enough) and are not floored.`, 'roof.loft');
   b.step(`Storage attic: floor chipboard ${L.floor_mm} glued and screwed to the ceiling joists from eaves wall to eaves wall (before the sloping ceiling), the hatch framed with noggins and a trimmer, the loft ladder.`);
   out.loft = { hatch: null, floor: floorA, insulation: 0, free: null, riser: null, bays: n, warm: true };
@@ -120,7 +121,7 @@ export function loftSection(h, R, s, hb, tw) {
  */
 export function trussPositions(h, R, s) {
   const { rules, project } = h, F = rules.framing.roof, sp = R.siteBuilt ? F.site_truss_spacing_mm : F.truss_spacing_mm;
-  const xs = spacedPositions(s.a0, s.a1, 45, sp), cfg = project.building.roof.loft && loftConfig(h, R.F, s, project.building.roof.loft);
+  const xs = spacedPositions(s.a0, s.a1, 45, sp), cfg = project.building.roof.loft && loftConfig(h, R.F, s, project.building.roof.loft, xs);
   if (cfg && R.siteBuilt && R.HR.loft && h.strips.length === 1 && xs.length > 3) widenForHatch(R, s, xs, cfg, R.HR.loft);
   const trib = Math.max(...xs.map((a, i) => ((xs[i + 1] ?? a) - (xs[i - 1] ?? a)) / (i === 0 || i === xs.length - 1 ? 1 : 2)));
   return { xs, trib: Math.max(sp, trib) };
@@ -157,30 +158,38 @@ export function loftBays(R, s, xs, cfg, rules, c600) {
 /**
  * The loft settings with the hatch resolved: where the project puts it (chosen: never moved), else in a hall or
  * landing of the top storey – the point nearest the ridge and the middle of that room whose hatch (with 50 mm around
- * it) is clear of every interior wall and inside the room – else in the middle of the house as before.
+ * it) is clear of every interior wall and inside the room, with floor to stand on before the folded-out ladder – else in the middle of the house as before.
  * @param {any} h top storey @param {any} F strip frame (ac, xy) @param {any} s strip @param {any} cfg roof.loft
+ * @param {number[] | null} [xs] the joists or trusses: the hatch goes to the middle of a bay. The first call has them; the place it finds stays.
+ * @param {(a: number) => number} [cost] what a bay costs besides its distance to the middle (mm)
  * @returns {any} { ...cfg, hatch: [x, y], chosen }
  */
-export function loftConfig(h, F, s, cfg) {
+export function loftConfig(h, F, s, cfg, xs = null, cost = (/** @type {number} */ _a) => 0) {
   const base = cfg && typeof cfg === 'object' ? cfg : {};
   if (Array.isArray(base.hatch)) return { ...base, chosen: true };
+  if (h.hatchPlace) return { ...base, hatch: h.hatchPlace, chosen: false };
   const L = h.rules.framing.house_roof.loft, hw = L.hatch.width_mm / 2 + 50, hl = L.hatch.length_mm / 2 + 50, cm = (s.c0 + s.c1) / 2;
   const rooms = ((h.rooms?.length ? h.rooms : h.project.building.rooms) ?? []).filter((r) => r.type === 'hall' && r.poly?.length > 2);
   const inside = (poly, [x, y]) => { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) k = !k; } return k; };
   const walls = h.walls.filter((w) => !w.exterior);
   let best = null;
   for (const r of rooms) {
-    const xs = r.poly.map((p) => p[0]), ys = r.poly.map((p) => p[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
-    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 50) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 50) {
-      const [a, c] = F.ac([x, y]), corners = [[a - hw, c - hl], [a + hw, c - hl], [a + hw, c + hl], [a - hw, c + hl]].map((q) => F.xy(q[0], q[1], 0));
+    const px = r.poly.map((p) => p[0]), ys = r.poly.map((p) => p[1]), mx = (Math.min(...px) + Math.max(...px)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const ps = r.poly.map(F.ac), lim = (k, f) => f(...ps.map((p) => p[k])), [aLo, aHi, cLo, cHi] = [lim(0, Math.min), lim(0, Math.max), lim(1, Math.min), lim(1, Math.max)];
+    const at = xs ? xs.slice(0, -1).map((x, i) => (x + 45 + xs[i + 1]) / 2).filter((a) => a > aLo && a < aHi) : Array.from({ length: Math.floor((aHi - aLo) / 50) + 1 }, (_, i) => aLo + i * 50);
+    for (const a of at) for (let c = cLo, extra = cost(a); c <= cHi; c += 50) {
+      const [x, y] = F.xy(a, c, 0), corners = [[a - hw, c - hl], [a + hw, c - hl], [a + hw, c + hl], [a - hw, c + hl]].map((q) => F.xy(q[0], q[1], 0));
       if (!corners.every((q) => inside(r.poly, q))) continue;
       const bx = [Math.min(...corners.map((q) => q[0])), Math.min(...corners.map((q) => q[1])), Math.max(...corners.map((q) => q[0])), Math.max(...corners.map((q) => q[1]))];
       if (walls.some((w) => [0, 1].every((k) => Math.max(w.a[k], w.b[k]) >= bx[k] && Math.min(w.a[k], w.b[k]) <= bx[k + 2]))) continue;
-      const score = Math.abs(c - cm) * 2 + Math.hypot(x - mx, y - my);
+      let score = Math.abs(c - cm) * 2 + Math.hypot(x - mx, y - my) + extra;
+      if (best && score >= best.score) continue;
+      if (floorBefore(h, F, L.hatch, a, c) < L.hatch.free_at_foot_mm) score += 1e6;   // only when no hall has the room
       if (!best || score < best.score) best = { score, at: [x, y] };
     }
   }
-  return { ...base, hatch: best ? best.at : F.xy((s.a0 + s.a1) / 2, cm), chosen: false };
+  h.hatchPlace = best ? best.at : F.xy((s.a0 + s.a1) / 2, cm);
+  return { ...base, hatch: h.hatchPlace, chosen: false };
 }
 
 /** The bay (index of its first truss) that holds the hatch: the one whose middle is nearest to it. */
@@ -250,6 +259,7 @@ export function buildLoft(h, R, out) {
   });
   const floorA = ((a1 - a0) * (hi - lo)) / 1e6;
   b.shape({ name: 'Loft floor: floor chipboard 22', role: ROLE.floorSheet, poly: [[a0, lo, zJ], [a1, lo, zJ], [a1, hi, zJ], [a0, hi, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' });
+  out.loftFloor = [[[a0, lo], [a1, lo], [a1, hi], [a0, hi]].map(([a, c]) => A.p(a, c, 0).slice(0, 2))];
   b.quantity(L.floor, floorA, `loft floor ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the joists`);
   b.end();
 

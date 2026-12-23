@@ -1,6 +1,7 @@
 # Limits per building type (Sweden), after the change of the plan- och bygglag on 1 December 2025 (lag 2025:974). The
 # friggebod, attefallshus and attefallstillbyggnad are gone: a complementary building (komplementbyggnad) or dwelling
 # (komplementbostadshus) and an extension within the limits below need no permit. Every limit has a source.
+# fire_distance (at the end): distance to other buildings, for every type.
 # replaces: keys of older projects (core/project.js moves them).
 complement:
   name: "Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus)"
@@ -36,3 +37,13 @@ house:
   permit: "Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work."
   source: "PBL 9 kap., 10 kap.; Boverket, Tekniskt samråd and Startbesked (search summary 2026-12-22)"
   verify: true
+
+# Fire between buildings: not a building type, read by generate/common.js checkNeighbour
+fire_distance:
+  name: "Distance to other buildings"
+  kinds: []
+  free_mm: 8000                   # 5 §: at least this, or a fire separation in the facing parts within it
+  small_m2: 15                    # 10 §: a complementary building of a one- or two-dwelling house up to this needs none
+  rating: EI 30                   # 7 §: building classes 2 and 3 share the separation over both walls, none below this
+  unrated: [[2000, 5000, 1], [5000, 8000, 4]]     # 7 §: from, to (mm), m² of surface without a fire class
+  source: "BFS 2024:7 6 kap. 5, 7 and 10 §§, 10 § as changed by BFS 2025:10 (in force 2025-12-01), read 2026-12-23"

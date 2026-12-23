@@ -31,6 +31,12 @@ export function loftLadder(h, R, { ga, W, c0h, c1h, H }, out) {
   if (free < hatch.free_at_foot_mm) b.message('warning', `Loft ladder: folded out it leaves ${Math.max(0, Math.round(free))} mm in front of its foot, ${hatch.free_at_foot_mm} mm is needed to step on it (practice) – move the hatch to a place with more room across the ridge.`, 'roof.loft');
 }
 
+/** The floor (mm) before the foot of a ladder under a hatch with its middle at (a, c), in a room of the usual height: to choose a place. */
+export function floorBefore(h, F, hatch, a, c) {
+  const W = hatch.width_mm, half = hatch.length_mm / 2 - 60, reach = 2600 / Math.tan((hatch.angle * Math.PI) / 180);
+  return Math.max(...[1, -1].map((k) => clearance(h, { F }, a - W / 2, W, c - k * half, k))) - reach;
+}
+
 /** The free length (mm) from the hinge at c in direction sd to the first wall in the width of the hatch. */
 function clearance(h, R, ga, W, c, sd) {
   let free = 1e5;

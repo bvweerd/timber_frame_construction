@@ -55,22 +55,25 @@ export function sizeCeiling(h) {
   const ridge = roof.ridge ?? 'x', R0 = frameOf(ridge), s = h.strips[0];
   const F = ridge === 'x' ? { alongY: true, ac: (p) => [p[0], p[1]], xy: (a, c, z) => [a, c, z] } : { alongY: false, ac: (p) => [p[1], p[0]], xy: (a, c, z) => [c, a, z] };
   const P = outline.map(F.ac), tan = Math.tan(rad(roof.pitch)), ca = Math.cos(rad(roof.pitch)), sp = CT.joist_spacing_mm;
-  const loft = roof.loft && project.heated ? loftConfig(h, F, h.strips[0], roof.loft) : null;
   // the joists: c/c the rafter spacing between the edge joists on the gable walls; the bay of a loft hatch widened
   const xs = spacedPositions(s.a0 + 45, s.a1 - 45, 45, sp);
-  if (loft && HR.loft && xs.length > 3) widenForHatch({ F: R0 }, s, xs, loft, HR.loft);
-  const trib = Math.ceil(Math.max(sp, ...xs.map((a, i) => (i === 0 || i === xs.length - 1 ? 0 : (xs[i + 1] - xs[i - 1]) / 2))) / 10) * 10;
   // the walls along the ridge that can carry a joist: interior, not marked "not load-bearing", clear of the eaves
   const lines = h.walls.filter((w) => !w.exterior).map((w) => {
     const A = F.ac(w.a), C = F.ac(w.b);
     return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null;
   }).filter((l) => l && l.c > s.c0 + 300 && l.c < s.c1 - 300 && l.w.userLoadBearing !== false);
-  const joists = /** @type {{ a: number, sup: number[], on: any[], joints?: number[], loft?: boolean }[]} */ (xs.map((a) => {
-    const on = lines.filter((l) => l.a0 <= a + 1 && l.a1 >= a + 44);
-    const cs = [...new Set(on.map((l) => Math.round(l.c)))].sort((p, q) => p - q);
-    return { a, sup: [s.c0, ...cs, s.c1], on };
-  }));
+  const supports = (a) => { const on = lines.filter((l) => l.a0 <= a + 1 && l.a1 >= a + 44); return { on, sup: [s.c0, ...[...new Set(on.map((l) => Math.round(l.c)))].sort((p, q) => p - q), s.c1] }; };
   const span = (j) => Math.max(...j.sup.slice(1).map((c, i) => c - j.sup[i]));
+  // a hatch the app places itself: where the joists under the storage floor beside it span least
+  const under = (a) => { const k = loftBays({ F: R0, coldTie: true }, s, xs, { ...(typeof roof.loft === 'object' ? roof.loft : {}), hatch: F.xy(a, 0, 0) }, rules, true); return k.k0 < 0 || k.k1 >= xs.length ? 1e5 : 2 * Math.max(...xs.slice(k.k0, k.k1 + 1).map((x) => span(supports(x)))); };
+  // an insulated attic is floored on the joists that can carry it: the hatch beside one of those, to step off the ladder
+  const beside = (a) => { const [x, y] = [xs.filter((q) => q < a).at(-1), xs.find((q) => q > a)].map((q) => (q == null ? 1e5 : span(supports(q)))); return 2 * Math.min(x, y) + Math.max(x, y); };
+  const loft = roof.loft && project.heated ? loftConfig(h, F, h.strips[0], roof.loft, xs, loftKind(roof.loft) === 'warm' ? beside : under) : null;
+  if (loft && HR.loft && xs.length > 3) widenForHatch({ F: R0 }, s, xs, loft, HR.loft);
+  const trib = Math.ceil(Math.max(sp, ...xs.map((a, i) => (i === 0 || i === xs.length - 1 ? 0 : (xs[i + 1] - xs[i - 1]) / 2))) / 10) * 10;
+  const joists = /** @type {{ a: number, sup: number[], on: any[], joints?: number[], loft?: boolean }[]} */ (xs.map((a) => {
+    return { a, ...supports(a) };
+  }));
   // the joists under the storage loft (its risers stand on them: loft.js) carry its floor and imposed load too; under
   // an insulated storage attic (warmattic.js) every joist whose span a joist of the deepest section carries with the
   // storage load gets the floor (the others are not floored), and the ceiling has no loose-fill on it
