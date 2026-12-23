@@ -70,8 +70,8 @@ function candidates(h, hU, st, F, T) {
 /** Build the stair in the stairs opening of the floor; returns its layout for the drawings, or null. */
 export function buildStairs(h, fl, hU) {
   const { b, rules, project } = h, C = rules.framing.house.storey, T = C.stairs, st = fl.stairs, src = hU.src.stairs ?? {};
-  const kind = project.building.stairs ?? T.kind, solid = kind === 'cut', quarter = src.shape === 'quarter';
-  if (quarter && solid) b.message('warning', 'Stairs: a quarter landing is built with housed limträ stringers only; with cut stringers the stair stays straight – choose housed treads for the landing.', 'storey.stairs');
+  const kind = project.building.stairs ?? T.kind, solid = kind === 'cut', quarter = src.shape === 'quarter' || src.shape === 'winder';
+  if (quarter && solid) b.message('warning', 'Stairs: a quarter turn (landing or winding treads) is built with housed limträ stringers only; with cut stringers the stair stays straight – choose housed treads for the turn.', 'storey.stairs');
   if (kind === 'bought') {
     b.item('stair_straight', 1, `straight stair in the opening ${Math.round(st.sa1 - st.sa0)} × ${Math.round(st.sc1 - st.sc0)}; the stair maker measures on site`);
     return null;

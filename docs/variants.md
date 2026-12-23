@@ -100,6 +100,9 @@ be rafters on a ridge beam or with the floor as tie.
 - **Quarter landing** (*kvartsvilplan*, `stairs.shape: 'quarter'`, with `site`; `stairquarter.js`): a landing as wide
   as the stair with a short lower flight at 90°. Auto takes the highest landing with 2000 mm headroom, no wall in the
   way and 700 mm before the bottom step.
+- **Winding treads** (*vridna steg*, `stairs.shape: 'winder'`; `stairwinder.js`): two or three treads turn in the square
+  of the landing, three where the walking line (the middle of the stair) keeps a going of 250 mm. The lowest tread is the
+  landing frame, the next ones are boxes one rise high, stacked on it. One or two treads fewer in the upper flight.
 - **Against a wall**: an edge of the opening may lie at the face of the wall that carries the joists: no tail joists, a
   single edge header, the stringer screwed to the studs. Between the face and 300 mm is an error.
 - Sheet K-0n shows the stair with section and cut list.

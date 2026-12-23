@@ -118,7 +118,7 @@ function stairsOf(h, hU, fl) {
   const W = Math.min(sa1 - sa0, sc1 - sc0), Lg = Math.max(sa1 - sa0, sc1 - sc0);
   const t = fl.depth + fl.board + 28 + 13, F = flight(fl.zTop, T) ?? { h: T.rise_mm[1], d: T.going_min_mm, run: undefined }, need = (T.headroom_mm + t) / (F.h / F.d) + T.nosing_mm;
   if (W < T.min_width_mm) b.message('warning', `Stairs opening ${Math.round(W)} mm wide: a stair in a dwelling needs a free width of at least ${T.min_width_mm} mm (practice, former BBR 8:232).`, 'storey.stairs');
-  if (Lg < need && s.shape !== 'quarter') b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${F.h.toFixed(0)}, going ${F.d}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BFS 2024:9 2 kap. 25 §); lengthen it or plan a winding stair.`, 'storey.stairs');
+  if (Lg < need && s.shape !== 'quarter' && s.shape !== 'winder') b.message('warning', `Stairs opening ${Math.round(Lg)} mm long: a straight stair (rise ${F.h.toFixed(0)}, going ${F.d}) needs about ${Math.round(need)} mm for ${T.headroom_mm} mm headroom under the floor edge (BFS 2024:9 2 kap. 25 §); lengthen it or plan a winding stair.`, 'storey.stairs');
   // headers (*växlar*) across the opening carry the tail joists; trimmers along it carry the headers (two point
   // loads, replaced by the uniform load with the same mid-span moment: on the safe side)
   const S = rules.structure, I = S.imposed.floor, common = { S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };

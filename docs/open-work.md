@@ -84,8 +84,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop.
-- **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
-  stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
+- **Stairs**: straight, with a quarter landing or with winding treads, built on site (docs/variants.md, Stairs). Not yet: a half
+  landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
   (BFS 2024:12, docs/variants.md, Rooms). Not yet:

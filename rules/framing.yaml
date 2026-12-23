@@ -107,7 +107,8 @@ house:
       housing_below_mm: 15          # wood left under the back corner of a tread (perpendicular to the stringer), practice
       # quarter landing (kvartsvarvstrappa, stairs.shape: quarter): a square landing as wide as the stair (practice, former BBR 8:232),
       # a frame of rims and a middle joist on four posts, decked with limfog; risers below it and the turn chosen
-      # for headroom and walls unless the user sets stairs.landing / stairs.turn
+      # for headroom and walls unless the user sets stairs.landing / stairs.turn. stairs.shape: winder puts two or
+      # three winding treads (vridna steg) in that square, on boxes; their going counts on the walking line in the middle
       landing_joist: 45x220         # C24 rims and joist (ripped when the landing is low), checked by calculation
       landing_post: 45x145          # C24 post beside the rim at each corner, on the floor with an angle bracket
       strip: 45x70                  # child-safety strip (barnsäkerhetslist) under the nosing, ripped to the height needed

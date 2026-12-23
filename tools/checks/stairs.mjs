@@ -48,6 +48,21 @@ export const checks = [
       if (rq.layout.stairs?.top !== 'x0' || !rq.messages.some((m) => m.code === 'storey.stairs' && /arriving at the x0 end/.test(m.text))) fail('stairs: the top end chosen by the user is not kept and named');
     }
   }],
+  ['a stair with winding treads instead of the landing', (fail) => {
+    for (const [longer, width] of [[300, 0], [600, 0], [600, -70]]) for (const turn of ['auto', 'right']) {
+      const p = project.twoStorey(), s = p.building.storeys[0].stairs;
+      Object.assign(s, { shape: 'winder', turn, x0: s.x0 - longer, y0: s.y0 - width });
+      const m = run(p, cat, rules).model, S = m.layout.stairs, bad = m.messages.filter((x) => x.type === 'error' || (x.type === 'warning' && x.code === 'storey.stairs' && !/free width/.test(x.text)));
+      if (S?.shape !== 'winder') { fail('no winding stair'); continue; }
+      for (const x of bad) fail(`winding stair, opening ${longer} mm longer, ${width}: ${x.text}`);
+      const N = S.winders.length;
+      if (S.n1 + (N - 1) + S.n2 !== S.n) fail(`the risers do not add up: ${S.n1} + ${N - 1} + ${S.n2} of ${S.n}`);
+      if ((Math.PI * S.width) / 4 / N < rules.framing.house.storey.stairs.going_min_mm) fail('the going on the walking line is under the least');
+      const area = (q) => Math.abs(q.reduce((t, a, i) => { const b = q[(i + 1) % q.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+      if (Math.abs(S.winders.reduce((t, w) => t + area(w.poly), 0) - S.width ** 2) > 10) fail('the winding treads do not fill the square of the turn');
+      if (m.parts.filter((d) => d.name === 'Stair winder rim' && /riser$/.test(d.element ?? '')).length !== N - 1) fail('a winding tread without a riser rim');
+    }
+  }],
   ['a stairs opening at the face of the carrying wall', (fail, ctx) => {
     // a stairs opening at the face of the wall that carries the joists: an edge header, no tail joists on that side,
     // the stringer screwed to the studs; 150 mm from the wall (no room for a header with tail joists) is an error

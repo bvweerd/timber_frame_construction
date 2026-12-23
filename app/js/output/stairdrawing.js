@@ -52,9 +52,11 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
     const tt = S.tread.t, zt = S.zL - tt;
     out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(zt).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(Ld.dF * s).toFixed(1)}" fill="#e6c88f" stroke="#5b4a2e" stroke-width="0.6"/>`);
     out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(S.zL).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(tt * s).toFixed(1)}" fill="#e8c98e" stroke="#5b4a2e" stroke-width="0.6"/>`);
+    // the winding treads: the boxes on it, each rise a deck and a rim
+    for (const w of (S.winders ?? []).slice(1)) for (const [z, d, fill] of [[w.z - tt, S.rise - tt, '#e6c88f'], [w.z, tt, '#e8c98e']]) out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(z).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(d * s).toFixed(1)}" fill="${fill}" stroke="#5b4a2e" stroke-width="0.6"/>`);
     if (Ld.posts) for (const pa of [Ld.a0 + 45, Ld.a1 - 45 - 145]) out.push(`<rect x="${X(pa).toFixed(1)}" y="${Y(zt).toFixed(1)}" width="${(145 * s).toFixed(1)}" height="${(zt * s).toFixed(1)}" fill="#c9a26a" stroke="#5b4a2e" stroke-width="0.6"/>`);
     for (let j = 1; j < (S.n1 ?? 1); j++) out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(j * S.rise).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(tt * s).toFixed(1)}" fill="none" stroke="#5b4a2e" stroke-width="0.6" stroke-dasharray="4 2"/>`);
-    out.push(`<text x="${((X(Ld.a0) + X(Ld.a1)) / 2).toFixed(1)}" y="${(Y(S.zL) - 6).toFixed(1)}" text-anchor="middle" font-size="9">${esc(t('landing (vilplan)'))}</text>`);
+    out.push(`<text x="${((X(Ld.a0) + X(Ld.a1)) / 2).toFixed(1)}" y="${(Y(S.zS ?? S.zL) - 6).toFixed(1)}" text-anchor="middle" font-size="9">${esc(S.winders ? t('winding treads (vridna steg)') : t('landing (vilplan)'))}</text>`);
   }
   if (!Ld && Number.isFinite(S.headroom)) {
     const zN = S.rise + (S.aEdge + nos) * (S.rise / S.going);
@@ -75,7 +77,8 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
       ? tv('Treads {t} mm at {r} mm rise: nosing {n} mm, on the seats of the stringers; each stringer on a stud wall (trappvägg) {w} c/c 600 with a sloping top plate; child-safety strips under the nosings leave {g} mm open.', { t: ts, r: S.rise.toFixed(1), n: nos, w: sec(S.wallSection ?? '45x95'), g: S.strip ? f0(S.rise - ts - S.strip.h) : f0(S.rise - ts) })
       : tv('Treads {t} mm at {r} mm rise: nosing {n} mm; housed {h} mm into each stringer (routed with a template), glued; child-safety strips under the nosings leave {g} mm open.', { t: ts, r: S.rise.toFixed(1), n: nos, h: S.housing, g: S.strip ? f0(S.rise - ts - S.strip.h) : f0(S.rise - ts) }),
   ];
-  if (Ld) notes.push(tv('Quarter landing (vilplan) {w} × {w} at {z} mm after {n} risers, turning {t}: rims and joist {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
+  if (S.winders) notes.push(tv('{m} winding treads (vridna steg) in a square of {w} mm from {z} mm up, after {n} risers, turning {t}: the landing frame {j} and on it boxes one rise high, their risers on lines of {a}° through the inner corner; headroom {h} mm.', { m: S.winders.length, w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), a: f0(90 / S.winders.length), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
+  else if (Ld) notes.push(tv('Quarter landing (vilplan) {w} × {w} at {z} mm after {n} risers, turning {t}: rims and joist {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   notes.forEach((n, i) => out.push(`<text x="${pad}" y="${yN + i * 13}" font-size="9">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');

@@ -174,11 +174,11 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
  *  arrow up; upstairs only what is seen through the opening. A quarter landing adds the landing and the lower flight. */
 export function flightPlan(F, { a, b, c, d, storey, P, X, Y }) {
   const o = [];
-  if (F?.shape === 'quarter') {
+  if (F?.shape === 'quarter' || F?.shape === 'winder') {
     // a quarter-landing stair: the treads of both flights and the landing; upstairs only what lies in the opening
     const inOpen = (q) => { const m = [q.reduce((t, p) => t + p[0], 0) / q.length, q.reduce((t, p) => t + p[1], 0) / q.length]; return m[0] > a && m[0] < b && m[1] > c && m[1] < d; };
-    for (const [j, q] of [...F.treads.map((q, j) => [j, q]), [-1, F.landing.poly]]) {
-      const z = j < 0 ? F.zL : F.treadZ[j];
+    for (const [j, q, z0] of [...F.treads.map((q, j) => [j, q]), ...(F.winders ? F.winders.map((w) => [-1, w.poly, w.z]) : [[-1, F.landing.poly, F.zL]])]) {
+      const z = j < 0 ? z0 : F.treadZ[j];
       if (storey && !inOpen(q)) continue;
       o.push(`<polygon points="${q.map(P).join(' ')}" fill="none" stroke="#555" stroke-width="${j < 0 ? 0.7 : 0.5}"${!storey && z > CUT ? ' stroke-dasharray="4 3"' : ''}/>`);
     }
