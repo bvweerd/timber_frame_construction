@@ -150,10 +150,10 @@ materials:
     unit: m2
     pack: 0.125
     waste: 0.10
-    price_each: 26.95
+    price_each: 22.95
     layer: cladding
     colour: "#8a3324"
-    source: "as cladding_sawn_22x120"
+    source: "Bauhaus SCA ytterpanel obehandlad 22x120 22.95 kr/m, Hornbach 21.95 kr/m (shop pages, search summary 2026-12-23)"
     verify: true
   cover_batten_22x45:
     name: "Cover batten (lockläkt) 22 × 45, primed"
@@ -161,10 +161,10 @@ materials:
     unit: m
     pack: 1
     waste: 0.10
-    price_each: 14.9
+    price_each: 13.95
     layer: cladding
     colour: "#bda77c"
-    source: "indicative, half a board 22 × 95 of the same maker (2026)"
+    source: "Hornbach lockläkt fasad grundmålad vit 22x45 13.95 kr/m (shop page, search summary 2026-12-23)"
     verify: true
   cover_batten_sawn_22x45:
     name: "Cover batten (lockläkt) 22 × 45, unprimed, sawn side out"
@@ -172,10 +172,10 @@ materials:
     unit: m
     pack: 1
     waste: 0.10
-    price_each: 12.9
+    price_each: 10.95
     layer: cladding
     colour: "#7c2d20"
-    source: "indicative (2026)"
+    source: "Bauhaus lockläkt Moelven/SCA obehandlad 22x45 10.95 kr/m (shop pages, search summary 2026-12-23)"
     verify: true
 
   # ---- paint (generate/house/paint.js): the boards are bought primed ----
@@ -185,10 +185,10 @@ materials:
     unit: m2
     pack: 0.105
     waste: 0.10
-    price_each: 26.95
+    price_each: 22.95
     layer: cladding
     colour: "#8a3324"
-    source: "Hornbach ytterpanel obehandlad 22x145, 26.95 kr/m (search summary 2026-12-23), used for 22 × 120"
+    source: "Bauhaus SCA ytterpanel obehandlad 22x120 22.95 kr/m, Hornbach 21.95 kr/m (shop pages, search summary 2026-12-23)"
     verify: true
   falu_red:
     name: "Falu red (slamfärg), 10 l"

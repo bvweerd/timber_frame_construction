@@ -56,13 +56,14 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
-- **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the prices and capacities of hold-downs and bearing plates, the core and head of the screws, the limits of
+- **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the capacities of hold-downs and bearing plates and their prices (a hold-down from a Danish shop price, a bearing plate assumed), the core and head of the screws, the limits of
   the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Cladding**: the prices of the cover battens and the drip flashing are estimates (`verify`).
-- **Paint**: the price of unprimed 22 × 120 is that of 22 × 145 (`verify`); the downpipes are not moved for the corner boards.
+- **Cladding**: the cover battens, the boards 22 × 120 and the drip edge are priced from shop pages (2026-12-23); the drip flashing of 100 mm
+  for a level joint is still an estimate (`verify`).
+- **Paint**: the downpipes are not moved for the corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
