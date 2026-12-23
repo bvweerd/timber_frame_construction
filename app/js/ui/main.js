@@ -24,6 +24,12 @@ import { permitDocument } from '../output/permitdoc.js';
 import { permitMissing } from '../output/permitset.js';
 import { planDxf } from '../output/dxf.js';
 import { t, tm, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
+import { brief } from '../analysis/brief.js';
+import { Trial } from './trial.js';
+import { Fixer } from './fixer.js';
+import { Store } from './store.js';
+import { Variants } from './variants.js';
+import { BudgetTab } from './budgettab.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
@@ -33,20 +39,20 @@ setLanguage(lang, lang === 'en' ? {} : await fetch(new URL(`../../i18n/${lang}.j
 document.documentElement.lang = lang;
 translateDom();
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
-const KEY = 'tfc-project';
+const store = new Store();
 
 const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text()));
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
-/** Project from the share link, else the autosave, else the template. */
+/** Project from the share link, else the variant this tab had open or the one worked on last, else the template. */
 function initial() {
   try {
     if (location.hash.startsWith('#p=')) return normalise(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));
-    const saved = localStorage.getItem(KEY);
-    if (saved) return normalise(JSON.parse(saved));
+    const saved = store.start();
+    if (saved) return normalise(saved);
   } catch (e) { console.warn('Could not read the saved project', e); }
   return referenceHouse();
 }
@@ -60,32 +66,37 @@ function blankHouse() {
 const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, hip: hipHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, extension, shed: gardenShed };
 const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['hip', 'House with a hip roof (valmat tak)'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['shed', 'Garden shed']];
 
-// a project from a link is not saved until it is changed, and the user's own project stays one Undo away
+// a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
 let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d'));
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
-if (shared) try { const own = localStorage.getItem(KEY); if (own && own !== JSON.stringify(project)) undo.push(own); } catch { /* no storage */ }
 /** From now on the project is the user's own: saved, and no longer read from the link after a reload. */
 const own = () => { shared = false; if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
-// ?template=… (the gallery): start from that template; the project there was before stays one Undo away
+// ?template=… (the gallery): a new variant from that template, or the one there is when it was never changed
 if (TEMPLATES[params.get('template') ?? '']) {
   const key = /** @type {string} */ (params.get('template'));
-  undo.push(JSON.stringify(project)); project = { ...TEMPLATES[key](), template: key }; shared = false;
+  project = { ...TEMPLATES[key](), template: key }; shared = false;
+  store.id = null;
+  const same = store.list().find((v) => JSON.stringify(v.project) === JSON.stringify(project));
+  if (same) store.use(same.id);
   const u = new URL(location.href); u.searchParams.delete('template'); history.replaceState(null, '', u.href);
 }
-// one place to keep a project, and another tab wrote to it: say so before either of the two is lost
-window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !shared) $('#other-tab').hidden = e.newValue === JSON.stringify(project); });
-$('#other-save').addEventListener('click', () => { $('#save').click(); $('#other-tab').hidden = true; });
+// every variant has its own place; the same one changed in another tab: say so before either of the two is lost
+window.addEventListener('storage', (e) => {
+  if (store.mine(e) && e.newValue && !shared) $('#other-tab').hidden = JSON.stringify(JSON.parse(e.newValue).project) === JSON.stringify(project);
+  variants.render();
+});
+$('#other-copy').addEventListener('click', () => { $('#other-tab').hidden = true; variants.copy(project); });
 $('#other-close').addEventListener('click', () => { $('#other-tab').hidden = true; });
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
-const change = () => { own(); undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
+const change = () => { own(); fixer.stop(); fixer.said = null; undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
 const editor = new PlanEditor($('#plan'), { project: () => project, layout: () => res?.model.layout ?? null, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel) });
 const panel = new Panel($('#form'), {
   project: () => project, layout: () => res?.model.layout ?? null, rules, headerChoices, templates: TEMPLATE_NAMES,
-  template: (key) => {
+  template: (key) => {   // in the variant that is open
     if (!confirm(t('Start again from the template? The current project is replaced.'))) { form(); return; }
     change(); openProject({ ...TEMPLATES[key](), template: key });
   },
@@ -95,6 +106,30 @@ const panel = new Panel($('#form'), {
 const form = () => panel.render();
 /** Another project: nothing is selected and the 3D view fits it. */
 function openProject(p) { project = p; firstView = true; editor.view = null; editor.storey = 0; select(null); update(); }
+
+// ---------- variants, fixes and the budget ----------
+const trial = new Trial({ timber, fasteners, materials, rules, cat });
+/** The steps back of every variant, while the page is open. @type {Map<string, [string[], string[]]>} */
+const steps = new Map();
+/** Leave the variant that is open (it is saved) and take the steps back of another. @param {string | null} id */
+function leave(id) {
+  if (store.id) steps.set(store.id, [[...undo], [...redo]]);
+  const [u, r] = (id && steps.get(id)) || [[], []];
+  undo.splice(0, undo.length, ...u); redo.splice(0, redo.length, ...r);
+  own(); store.id = null; if (id) store.use(id);
+  $('#other-tab').hidden = true;
+}
+/** Another project beside the ones there are. */
+function newVariant(p) { leave(null); openProject(p); }
+function openVariant(id) { const d = store.get(id); if (!d) return; const p = normalise(d.project); leave(id); openProject(p); }
+/** Keep the project in this browser. */
+function keep() {
+  if (shared) return;
+  try { store.save(project); } catch (e) { console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); }
+}
+const variants = new Variants({ bar: $('.variants'), tab: $('#tab-compare'), store, trial, rules, project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => { showTab('compare'); $('.output').scrollIntoView({ block: 'start' }); } });
+const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
+const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
 
 /** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
 function select(sel) {
@@ -191,7 +226,7 @@ function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 2
 
 function update() {
   clearTimeout(timer); timer = 0;
-  if (!shared) localStorage.setItem(KEY, JSON.stringify(project));
+  fixer.stop(); keep(); variants.render();
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   editor.render();   // the plan editor draws the project itself: at once, without waiting for the run
   busy(true);
@@ -214,7 +249,7 @@ function update() {
 function present() {
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
-  $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
+  $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr ${t('material')} · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
   panel.render();   // the automatic values the generators chose
   editor.render();  // the loft hatch in the plan is where the generators put it
   panes(); mark();
@@ -227,7 +262,7 @@ function present() {
 // ---------- tabs: drawn when open ----------
 /** @type {Record<string, () => void>} */
 const TABS = {
-  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t, tm); linkMessages(); },
+  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t, tm); linkMessages(); fixer.show(res); },
   plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm); },
   energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
@@ -239,6 +274,8 @@ const TABS = {
   parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
   cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
   shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm); },
+  budget: () => budgetTab.render(),
+  compare: () => { variants.compare(); },
 };
 const stale = new Set(Object.keys(TABS));
 const activeTab = () => /** @type {HTMLElement | null} */ (document.querySelector('.tabs button.on'))?.dataset.tab ?? 'checks';
@@ -288,7 +325,7 @@ $('.tabs').addEventListener('keydown', (e) => {
   b.focus(); showTab(b.dataset.tab ?? 'checks');
 });
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
-$('#new').addEventListener('click', () => { if (confirm(t('Start again from the template? The current project is replaced.'))) { change(); openProject(project.kind === 'house' ? referenceHouse() : gardenShed()); } });
+$('#new').addEventListener('click', () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()));
 $('#save').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));
@@ -298,17 +335,17 @@ $('#open').addEventListener('change', async (e) => {
   const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
   if (!f) return;
   try {
-    const doc = JSON.parse(await f.text());
-    change();
+    const doc = JSON.parse(await f.text());   // beside the projects there are: nothing is replaced
     if (doc.buildings) {
       // a home_electrical_plans project: its floors become the storeys of a house (ground floor and the one above)
       const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
       const r = fromProject(doc, { buildUps: rules.buildUps, sheathing: project.building.sheathing || undefined, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
       if (!r.project) throw new Error(r.messages.map(tm).join(' '));
-      openProject(normalise(r.project));
+      newVariant(normalise(r.project));
       if (r.messages.length) alert(r.messages.map(tm).join('\n'));
-    } else openProject(normalise(doc));
-  } catch (err) { undo.pop(); alert(`${t('Could not open the project')}: ${err.message}`); }
+    } else newVariant(normalise(doc));
+  } catch (err) { alert(`${t('Could not open the project')}: ${err.message}`); }
+  /** @type {HTMLInputElement} */ (e.target).value = '';   // the same file can be opened again
 });
 $('#import').addEventListener('change', async (e) => {
   const input = /** @type {HTMLInputElement} */ (e.target), f = input.files?.[0];

@@ -31,6 +31,9 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 2. Structure and variants
 
+- **Budget**: the carpenter's rate (`verify: true`) comes from a search result; groundwork, connections and design are one public
+  model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
+- **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - A smaller or overhanging upper storey, hip roofs over an L-shaped plan or on site-built rafters, valley roofs, a lean-to roof against an
   existing building.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
