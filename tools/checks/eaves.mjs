@@ -42,5 +42,13 @@ export const checks = [
     if (errors(m).length) fail(errors(m)[0]);
     if (!E?.attic || !(E.attic.edge > 0)) fail('no eaves detail');
     if (!m.parts.some((d) => d.name === 'Cross batten of the sloping ceiling') || !m.parts.some((d) => d.name === 'Cross batten of the gable')) fail('no cross battens');
+    // every piece on two rafters or studs at least, no screw nearer than 10 d to an end
+    for (const d of m.parts.filter((x) => x.name.startsWith('Cross batten'))) {
+      const V = [...d.bottom, ...d.top], ax = Math.abs(d.U[0]) > 0.5 ? 0 : 1, ends = [Math.min(...V.map((q) => q[ax])), Math.max(...V.map((q) => q[ax]))];
+      const box = [0, 1, 2].map((i) => [Math.min(...V.map((q) => q[i])) - 1, Math.max(...V.map((q) => q[i])) + 1]);
+      const S = m.fixings.filter((f) => f.label.startsWith('cross batten') && box.every(([p, q], i) => f.pos[i] >= p && f.pos[i] <= q)).filter((f) => { const w = [0, 1, 2].map((i) => f.pos[i] - d.bottom[0][i]); return Math.abs(w[0] * d.n[0] + w[1] * d.n[1] + w[2] * d.n[2] - 22.5) < 2; });
+      if (S.length < 2) fail(`${d.name}: ${S.length} screw(s)`);
+      if (S.some((f) => Math.min(f.pos[ax] - ends[0], ends[1] - f.pos[ax]) < 79)) fail(`${d.name}: a screw too near its end`);
+    }
   }],
 ];

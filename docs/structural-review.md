@@ -66,6 +66,9 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R39 | B | Not checked: lateral buckling of deep headers and beams (6.3.3), wind across a header (6.1.6), wind pressing on rafters and top chords, the screws at the ends of the studs, splitting at the collar bolts (8.1.4), shear and bearing of site-built trusses | checked; none of them decides a size in the sample houses |
 | R40 | B | Snow drifting against a higher roof or an existing building | EN 1991-1-3 5.3.6 on the whole roof, on the safe side; for an extension the user enters how much higher the building is |
 | R41 | C | The shear of an anchor in lättklinker was assumed (1.5 kN) | product data: 1.6 kN (Hilti HIT-HY 270, "Sweden Leca typ 3"); 1.5 kept |
+| R42 | B | Insulated storage attic (2026-12-23): the cross battens met end to end on one rafter of 45 mm, the 8 mm screws 10 mm from their ends: the wood splits | the pieces lap side by side, 150 mm past the rafter; every screw at least 80 mm (10 d) from an end; checked in `tools/checks/eaves.mjs` |
+| R43 | B | The cladding carried up over heel blocks, joist ends and floor zones: no cavity battens on the shopping list, drawn as one solid layer | battens counted; cladding, cavity and wind barrier drawn apart |
+| R44 | – | Weight of the insulated slope (cross battens, wool, plasterboard: about 0.25 kN/m² of slope) on the rafters | covered: the rafters and collars are sized with 0.50 kN/m² for the ceiling |
 
 ## Construction drawings
 

@@ -2854,7 +2854,6 @@
  "eaves flashing (fotplåt, black) on the råspont under the edge of the underlay, down into the gutter; fascia board 22 × 145": "druipplaat (fotplåt, zwart) op de råspont onder de rand van de onderlaag, tot in de goot; boeiplank 22 × 145",
  "floor chipboard {t} on the ceiling joists of the storage attic; the ceiling of the room under them without insulation": "vloerspaanplaat {t} op de plafondbalken van de bergzolder; het plafond van de kamer eronder zonder isolatie",
  "low lining {k} mm high (fotskiva) on battens on the ends of the heel blocks: the floor starts there, warm air behind it": "laag schot (fotskiva) van {k} mm hoog op latten op de koppen van de hielblokken: daar begint de vloer, warme lucht erachter",
- "m beside the loft hatch, {0} high, screwed to the floor joists, open where one steps off the ladder (practice)": "m naast het zolderluik, {0} hoog, vastgeschroefd aan de vloerbalken, open waar je van de trap stapt (praktijk)",
  "mineral wool between the joist ends, from the eaves blocking to the inside of the wall: no cold strip over the wall plate": "minerale wol tussen de balkkoppen, van de klossen bij de dakrand tot de binnenkant van de wand: geen koude strook boven de muurregel",
  "on the råspont along the eaves under the edge of the underlay, down into the gutter": "op de råspont langs de dakrand onder de rand van de onderlaag, tot in de goot",
  "open (råspont in sight)": "open (råspont in het zicht)",
@@ -2996,5 +2995,8 @@
  "Whole project": "Hele project",
  "Your amount (kr)": "Jouw bedrag (kr)",
  "Your own posts": "Eigen posten",
- "your own work: leave the hours empty or at 0": "eigen werk: laat de uren leeg of op 0"
+ "your own work: leave the hours empty or at 0": "eigen werk: laat de uren leeg of op 0",
+ "Wind barrier (eaves)": "Windscherm (dakrand)",
+ "cavity battens {0}": "spouwlatten {0}",
+ "m beside the loft hatch, {0} high, open where one steps off the ladder (practice); its posts into the trimmer or a joist, not only the floor sheet": "m naast het zolderluik, {0} hoog, open waar je van de trap stapt (praktijk); de staanders in de raveelbalk of een balk, niet alleen in de vloerplaat"
 }

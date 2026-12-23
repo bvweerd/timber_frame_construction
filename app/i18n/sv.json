@@ -2853,7 +2853,6 @@
  "eaves flashing (fotplåt, black) on the råspont under the edge of the underlay, down into the gutter; fascia board 22 × 145": "fotplåt (svart) på råsponten under underlagets kant, ner i hängrännan; takfotsbräda 22 × 145",
  "floor chipboard {t} on the ceiling joists of the storage attic; the ceiling of the room under them without insulation": "golvspånskiva {t} på förrådsvindens takbjälkar; innertaket i rummet under dem utan isolering",
  "low lining {k} mm high (fotskiva) on battens on the ends of the heel blocks: the floor starts there, warm air behind it": "låg skiva (fotskiva) {k} mm hög på läkt på fotklackarnas ändar: golvet börjar där, varm luft bakom",
- "m beside the loft hatch, {0} high, screwed to the floor joists, open where one steps off the ladder (practice)": "m vid vindsluckan, {0} högt, skruvat i golvbjälkarna, öppet där man kliver av stegen (praxis)",
  "mineral wool between the joist ends, from the eaves blocking to the inside of the wall: no cold strip over the wall plate": "mineralull mellan bjälkändarna, från kortlingen vid takfoten till väggens insida: ingen kall remsa över hammarbandet",
  "on the råspont along the eaves under the edge of the underlay, down into the gutter": "på råsponten längs takfoten under underlagets kant, ner i hängrännan",
  "open (råspont in sight)": "öppen (synlig råspont)",
@@ -2995,5 +2994,8 @@
  "Whole project": "Hela projektet",
  "Your amount (kr)": "Ditt belopp (kr)",
  "Your own posts": "Egna poster",
- "your own work: leave the hours empty or at 0": "eget arbete: lämna timmarna tomma eller 0"
+ "your own work: leave the hours empty or at 0": "eget arbete: lämna timmarna tomma eller 0",
+ "Wind barrier (eaves)": "Vindskydd (takfot)",
+ "cavity battens {0}": "spaltläkt {0}",
+ "m beside the loft hatch, {0} high, open where one steps off the ladder (practice); its posts into the trimmer or a joist, not only the floor sheet": "m vid vindsluckan, {0} högt, öppet där man kliver av stegen (praxis); stolparna i växeln eller en bjälke, inte bara i golvskivan"
 }

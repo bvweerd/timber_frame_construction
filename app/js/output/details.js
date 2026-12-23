@@ -82,12 +82,12 @@ function slopingEaves(model, t) {
   const sl = (d, a, b) => [[a, zU(a) - d / ca], [b, zU(b) - d / ca]];
   const chord = new Set([ROLE.rafter, ROLE.trussTopChord]), rafter = [...model.parts, ...model.shapes].filter((d) => chord.has(d.role)).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m)[0]?.m;
   // an insulated attic: the barrier lies under the cross-battened layer; where that comes down on the floor, on its sheet
-  const at = E.attic, zV = (x) => zU(x) - (at?.D2 ?? 0) / ca, xK = at ? c0 + at.edge : 0;
+  const at = E.attic, zV = (x) => zU(x) - (at?.D2 ?? 0) / ca, xK = at ? c0 + at.edge : 0, xL = Math.max(vb, c0 + (22 + 41 / ca - lift) / tan);      // the lining of the slope, inside the barrier, over the floor sheet
   const wrapVb = at && zV(vb) < H ? [[vb, Hw - 600], [vb, H], [c0 + (at.D2 / ca - lift) / tan, H], [x1 + 10, zV(x1 + 10)]] : [[vb, Hw - 600], [vb, zV(vb)], [x1 + 10, zV(x1 + 10)]];
   const fin = finish(model, t, { E, zT, end: hT / ca, cl, low: Hw - (at ? 190 : 290) });
   return { title: t('Eaves of the insulated roof (takfot)'), F, c, minW: 700, box: [c0 - E.ov - 90, Hw - (at ? 230 : 330), x1, zT(x1) + (at ? 80 : 130)], hide: (d) => ON_ROOF.has(d.role), beyond: (d) => (chord.has(d.role) || d.role === ROLE.heelBlock || (E.tie && (d.role === ROLE.joist || d.role === ROLE.ceilingJoist || d.role === ROLE.trussBottomChord))) && rafter != null && Math.abs(project(d, F).mid - rafter) < (E.tie ? 60 : 30),
     marks: (g) => [
-      at ? area(g, [[c0 + 45, H], [vb, H], [vb, zU(vb)], [c0 + 45, zU(c0 + 45)]], WARM, '#222', 0.4) + rect(g, xK, H, x1 + 10, H + at.floor, '#d8c29a') : E.tie ? rect(g, c0 + 45, Hw, vb, H, WARM) + area(g, [[c0, H], [vb, H], [vb, zU(vb)]], WARM, '#222', 0.4) : area(g, [...sl(28, inn, x1 + 10), ...sl(41, inn, x1 + 10).reverse()], '#f2f2ee'),
+      at ? area(g, [[c0 + 45, H], [vb, H], [vb, zU(vb)], [c0 + 45, zU(c0 + 45)]], WARM, '#222', 0.4) + rect(g, xK, H, x1 + 10, H + at.floor, '#d8c29a') : E.tie ? rect(g, c0 + 45, Hw, vb, H, WARM) + area(g, [[c0, H], [vb, H], [vb, zU(vb)]], WARM, '#222', 0.4) + area(g, [...sl(28, xL, x1 + 10), ...sl(41, xL, x1 + 10).reverse()], '#f2f2ee') + (zU(xL) - 41 / ca > H + 60 ? rect(g, xL, H + 22, xL + 13, zU(xL) - 41 / ca, '#f2f2ee') : '') : area(g, [...sl(28, inn, x1 + 10), ...sl(41, inn, x1 + 10).reverse()], '#f2f2ee'),
       pl(g, wrapVb, BLUE, 2.2),
       pl(g, [[c0 - 4, Hw - 60], [c0 - 4, zU(c0) + (th + 2) / ca]], GREEN, 3), pl(g, [[c0 - 4, zU(c0) + (th + 2) / ca], [x1 + 10, zU(x1 + 10) + (th + 2) / ca]], GREEN, 1.6),
       fin.marks(g), fin.boxed ? '' : pl(g, [[cl, E.tie ? zU(cl) : H + lift], [cl, zT(cl)]], RED, 2, '2 2'),
@@ -104,7 +104,7 @@ function slopingEaves(model, t) {
         { at: [c0 + 110, H - at.depth / 2], to: [c0 + 330, Hw - 185], text: t('mineral wool between the joist ends, from the eaves blocking to the inside of the wall: no cold strip over the wall plate') },
         { at: [x1 - 60, H + at.floor / 2], to: [x1 - 40, H - 120], text: tv('floor chipboard {t} on the ceiling joists of the storage attic; the ceiling of the room under them without insulation', { t: at.floor }) },
         ...(at.knee > 20 ? [{ at: [xK + 6, H + at.floor + at.knee / 2], to: [Math.min(xK + 150, x1 - 45), H + at.floor + 60], text: tv('low lining {k} mm high (fotskiva) on battens on the ends of the heel blocks: the floor starts there, warm air behind it', { k: Math.round(at.knee) }) }] : []),
-      ] : E.tie ? [] : [{ at: [x1 - 130, zU(x1 - 130) - 35 / ca], to: [x1 - 90, zU(x1 - 90) - 190], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') }]),
+      ] : [{ at: [x1 - 130, zU(x1 - 130) - 35 / ca], to: [x1 - 90, zU(x1 - 90) - 190], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') }]),
       { at: [c0 + 60, Hw - 22], to: [c0 - 190, Hw - (at ? 185 : 230)], text: E.tie ? t('top plate; a joist anchor at every joist (dashed: the joist and the rafter foot on its end, behind the cut); the cladding fitted round the joist ends up to the rafters') : E.notch ? t('top plate; every rafter notched (hak) on it, with a rafter anchor (drawn on its own under Construction details); the cladding fitted round the rafters') : t('top plate; at every rafter a bevelled seat and a rafter anchor (dashed: behind the cut; drawn on its own under Construction details)') },
     ] };
 }

@@ -54,7 +54,7 @@ export function hatchRailing(h, R, out, zF) {
     for (const z of [0.5, 1]) bar(a0 - w, a1 + w, c0 - w, c1 + w, zF + L.height_mm * z - 45, zF + L.height_mm * z);
     for (const x of [p, r]) bar(x[0] - w, x[0] + w, x[1] - w, x[1] + w, zF, zF + L.height_mm - 45);
   }
-  b.item('railing_indoor', Math.ceil(len), `m beside the loft hatch, ${L.height_mm} high, screwed to the floor joists, open where one steps off the ladder (practice)`);
+  b.item('railing_indoor', Math.ceil(len), `m beside the loft hatch, ${L.height_mm} high, open where one steps off the ladder (practice); its posts into the trimmer or a joist, not only the floor sheet`);
 }
 
 /** The floor (mm) before the foot of a ladder under a hatch with its middle at (a, c), in a room of the usual height: to choose a place. */

@@ -49,7 +49,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
-  the whole attic.
+  the whole attic; the railings (hatch, stairs) are bought items: the horizontal load on their posts is not calculated.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them),
   windows in the gables, and the attic counted in Atemp when it is heated.
 - **Outside of the eaves – what is left** (docs/variants.md): the underside of the overhang at the gables (the verge) stays
