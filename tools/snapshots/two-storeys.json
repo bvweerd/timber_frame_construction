@@ -321,7 +321,7 @@
   "floor_screw ×2169",
   "wire_nail_75 ×6208",
   "tile_screw ×508",
-  "sheet_screw ×137",
+  "sheet_screw ×243",
   "trim_nail ×504",
   "roofing_nails ×5",
   "frame_screw ×195"
@@ -341,10 +341,10 @@
  "costs": {
   "timber": 108541,
   "fixings": 5120,
-  "items": 71499,
+  "items": 71626,
   "units": 248584,
-  "materials": 372130,
-  "total": 805874
+  "materials": 375145,
+  "total": 809016
  },
  "weight": 32678,
  "geometry": {
@@ -374,6 +374,7 @@
   "shape: Concrete slab": "1 8bf6a5b0d47b",
   "shape: Downpipe 90 mm": "12 97eb93d8910b",
   "shape: EPS under the slab": "1 9ccbe6e00ddd",
+  "shape: Eaves flashing (fotplåt)": "2 7aec08594b88",
   "shape: Fascia": "2 1da43868e4a0",
   "shape: Floor chipboard 22": "4 a88e96b42446",
   "shape: Gable cladding": "4 a92646b1a400",

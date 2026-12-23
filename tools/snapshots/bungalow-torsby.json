@@ -312,6 +312,7 @@
   "anchor_nail_40 ×10749",
   "truss_anchor ×46",
   "angle_bracket_70 ×4",
+  "railing_indoor ×1",
   "loft_ladder ×1",
   "roof_underlay ×19",
   "downpipe_90_4000 ×4",
@@ -349,7 +350,7 @@
   "floor_screw ×701",
   "osb_nail ×31",
   "tile_screw ×597",
-  "sheet_screw ×109",
+  "sheet_screw ×231",
   "trim_nail ×384",
   "roofing_nails ×7",
   "frame_screw ×147"
@@ -368,10 +369,10 @@
  "costs": {
   "timber": 125939,
   "fixings": 9340,
-  "items": 78598,
+  "items": 80034,
   "units": 205248,
-  "materials": 379880,
-  "total": 799005
+  "materials": 383233,
+  "total": 803794
  },
  "weight": 46017,
  "geometry": {
@@ -406,6 +407,7 @@
   "shape: Downpipe 90 mm": "12 20d60eacacc6",
   "shape: EPS under the slab": "1 e785e9860be3",
   "shape: Eaves cladding (over the joist ends)": "2 0e6871a79d53",
+  "shape: Eaves flashing (fotplåt)": "2 1cc402bf52e5",
   "shape: Fascia": "2 63f573a57b9a",
   "shape: Gable cladding": "4 ad081f9db5ae",
   "shape: Gutter 125 mm": "8 65b050640386",
@@ -419,6 +421,7 @@
   "shape: Loft ladder hatch": "1 deb063036c1c",
   "shape: Loose-fill insulation 600": "1 b390c28b9e5f",
   "shape: Plasterboard": "184 17fdb5c859b1",
+  "shape: Railing beside the loft hatch": "4 d5f5d8b47e17",
   "shape: Roof boarding (råspont)": "2 653a1c257d5b",
   "shape: Roof covering: concrete tiles": "2 97d4c2930d43",
   "shape: Roof ladder (takstege)": "2 0d599fbf2a92",

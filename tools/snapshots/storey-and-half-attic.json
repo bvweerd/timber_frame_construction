@@ -338,14 +338,14 @@
   "window_house:980x1080 ×4",
   "door_interior:880x1980 ×1",
   "door_interior:780x1980 ×2",
-  "panel_nail ×5114",
+  "panel_nail ×5197",
   "gypsum_screw ×11013",
   "osb_nail ×2395",
   "staple ×2764",
   "floor_screw ×2682",
   "wire_nail_75 ×11854",
   "tile_screw ×567",
-  "sheet_screw ×115",
+  "sheet_screw ×226",
   "trim_nail ×408",
   "anchor_nail_40 ×53",
   "frame_screw ×625",
@@ -366,10 +366,10 @@
  "costs": {
   "timber": 72092,
   "fixings": 4224,
-  "items": 75430,
+  "items": 75613,
   "units": 259092,
-  "materials": 358181,
-  "total": 769019
+  "materials": 362249,
+  "total": 773270
  },
  "weight": 38248,
  "geometry": {
@@ -402,6 +402,7 @@
   "shape: Concrete slab": "1 686bac7776e4",
   "shape: Downpipe 90 mm": "12 21ccc288768f",
   "shape: EPS under the slab": "1 cf4130756066",
+  "shape: Eaves flashing (fotplåt)": "2 66ead5d728ce",
   "shape: Fascia": "2 fc9def1dbab6",
   "shape: Floor chipboard 22": "4 b569a7e17f14",
   "shape: Gable rafter": "4 b1cdefb7aa3c",

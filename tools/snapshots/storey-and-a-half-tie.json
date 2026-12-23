@@ -461,13 +461,13 @@
   "window_house:580x680 ×1",
   "door_interior:780x1980 ×3",
   "door_interior:880x1980 ×1",
-  "panel_nail ×5041",
+  "panel_nail ×5107",
   "gypsum_screw ×9883",
   "osb_nail ×2203",
   "staple ×2388",
   "floor_screw ×2169",
   "wire_nail_75 ×9497",
-  "sheet_screw ×183",
+  "sheet_screw ×290",
   "tile_screw ×463",
   "trim_nail ×377",
   "roofing_nails ×6",
@@ -486,10 +486,10 @@
  "costs": {
   "timber": 133125,
   "fixings": 8436,
-  "items": 77689,
+  "items": 77857,
   "units": 164040,
-  "materials": 312053,
-  "total": 695343
+  "materials": 315887,
+  "total": 699345
  },
  "weight": 34379,
  "geometry": {
@@ -532,6 +532,7 @@
   "shape: Dormer roof: sheet metal": "2 fdf68e274bef",
   "shape: Downpipe 75 mm": "22 e1624c0480e8",
   "shape: EPS under the slab": "1 9ccbe6e00ddd",
+  "shape: Eaves flashing (fotplåt)": "4 21b6a5e573b4",
   "shape: Fascia": "4 1528a88e27f1",
   "shape: Fascia (dormer)": "2 d217bf181e72",
   "shape: Floor chipboard 22": "4 a88e96b42446",

@@ -276,12 +276,12 @@
   "window_house:1580x1080 ×1",
   "patio_door:2380x2080 ×1",
   "door_interior:980x2080 ×4",
-  "panel_nail ×5338",
+  "panel_nail ×5408",
   "gypsum_screw ×7667",
   "staple ×2291",
   "wire_nail_75 ×10865",
   "tile_screw ×530",
-  "sheet_screw ×99",
+  "sheet_screw ×192",
   "trim_nail ×363",
   "roofing_nails ×7",
   "frame_screw ×118"
@@ -302,10 +302,10 @@
  "costs": {
   "timber": 104462,
   "fixings": 5550,
-  "items": 51113,
+  "items": 51267,
   "units": 156672,
-  "materials": 327341,
-  "total": 645138
+  "materials": 330915,
+  "total": 648866
  },
  "weight": 43967,
  "geometry": {
@@ -336,6 +336,7 @@
   "shape: Concrete slab": "1 08baa607cba7",
   "shape: Downpipe 90 mm": "12 93647ada81e0",
   "shape: EPS under the slab": "1 2dfbd82107e5",
+  "shape: Eaves flashing (fotplåt)": "2 65c1af222cbd",
   "shape: Fascia": "2 92f6d07bd1cd",
   "shape: Gable cladding": "4 f81978616c77",
   "shape: Gutter 125 mm": "8 f753d521d917",

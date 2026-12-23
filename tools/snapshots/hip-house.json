@@ -245,7 +245,7 @@
   "staple ×2815",
   "wire_nail_75 ×7149",
   "tile_screw ×818",
-  "sheet_screw ×99",
+  "sheet_screw ×310",
   "trim_nail ×363",
   "anchor_nail_40 ×71",
   "roofing_nails ×7",
@@ -263,10 +263,10 @@
  "costs": {
   "timber": 42943,
   "fixings": 2830,
-  "items": 59415,
+  "items": 59668,
   "units": 213878,
-  "materials": 343481,
-  "total": 662547
+  "materials": 349342,
+  "total": 668661
  },
  "weight": 41563,
  "geometry": {
@@ -293,6 +293,7 @@
   "shape: Concrete slab": "1 08baa607cba7",
   "shape: Downpipe 75 mm": "24 a80ec761835e",
   "shape: EPS under the slab": "1 2dfbd82107e5",
+  "shape: Eaves flashing (fotplåt)": "4 09cb882ffaea",
   "shape: Fascia": "4 a88b3b6bb8d1",
   "shape: Gutter 100 mm": "16 04bf1ce612df",
   "shape: Hip rafter (gradsparre)": "4 bc378368582f",
