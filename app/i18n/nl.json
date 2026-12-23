@@ -3592,5 +3592,7 @@
  "Radiators": "Radiatoren",
  "and the manifold of the floor heating": "en de verdeler van de vloerverwarming",
  "on the water and up to {0} W on its element": "op het water en tot {0} W op het elektrische element",
- "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Afzuigkap: achter de kookplaat in {0} zit een raam. Gordijnen en een open raam gaan niet samen met een kookplaat: zet de keuken aan een andere wand (klik op de kamer), of neem een kap die aan het plafond hangt."
+ "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Afzuigkap: achter de kookplaat in {0} zit een raam. Gordijnen en een open raam gaan niet samen met een kookplaat: zet de keuken aan een andere wand (klik op de kamer), of neem een kap die aan het plafond hangt.",
+ "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list": "de warmtepomp of ketel, de boiler en het werk; de leidingen, radiatoren, handdoekradiatoren en vloerverwarming staan in de materiaallijst",
+ "without the cooker hood: that is in the material list, with its duct": "zonder de afzuigkap: die staat in de materiaallijst, met zijn afvoer"
 }

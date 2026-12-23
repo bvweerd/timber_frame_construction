@@ -21,9 +21,9 @@ posts:
   - {id: extras, group: build, name: "Other things the app does not price"}
   - {id: electricity, group: install, name: "Electrical installation", note: "home_electrical_plans makes a priced list of the material (Import and export)"}
   - {id: plumbing, group: install, name: "Water and sewage in the house (VVS)", note: "labour and sanitary ware; the pipes, drains and the manifold are in the material list"}
-  - {id: heating, group: install, name: "Heating and hot water"}
+  - {id: heating, group: install, name: "Heating and hot water", note: "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list"}
   - {id: ventilation, group: install, name: "Ventilation", note: "labour, balancing and the inspection (OVK); the unit, ducts and valves are in the material list"}
-  - {id: kitchen, group: install, name: "Kitchen with appliances"}
+  - {id: kitchen, group: install, name: "Kitchen with appliances", note: "without the cooker hood: that is in the material list, with its duct"}
   - {id: bathroom, group: install, name: "Bathrooms and laundry (waterproofing, tiles, sanitary ware)"}
   - {id: finishes, group: install, name: "Floors, painting, inner doors and trim"}
   - {id: groundwork, group: ground, name: "Groundwork (excavation, drainage, base)", per_m2: 8500, types: [house], note: "depends most of all on the plot: rock, clay and slope", source: "Hurbra: 1 020 000 kr for 120 m²", verify: true}

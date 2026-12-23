@@ -3591,5 +3591,7 @@
  "Radiators": "Radiatorer",
  "and the manifold of the floor heating": "och golvvärmens fördelare",
  "on the water and up to {0} W on its element": "på vattnet och upp till {0} W på elpatronen",
- "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Köksfläkt: ett fönster ligger bakom spisen i {0}. Gardiner och ett öppet fönster går inte ihop med en spis: lägg köket på en annan vägg (klicka på rummet), eller ta en takhängd kåpa."
+ "Cooker hood: a window lies behind the hob in {0}. Curtains and an open window do not go with a hob: put the kitchen on another wall (click the room), or take a hood that hangs from the ceiling.": "Köksfläkt: ett fönster ligger bakom spisen i {0}. Gardiner och ett öppet fönster går inte ihop med en spis: lägg köket på en annan vägg (klicka på rummet), eller ta en takhängd kåpa.",
+ "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list": "värmepumpen eller pannan, varmvattenberedaren och arbetet; rören, radiatorerna, handdukstorkarna och golvvärmen finns i materiallistan",
+ "without the cooker hood: that is in the material list, with its duct": "utan köksfläkten: den finns i materiallistan, med sin kanal"
 }
