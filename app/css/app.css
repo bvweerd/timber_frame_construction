@@ -25,6 +25,11 @@ button.solve, button.solve-all, button.start-from { background: #1b5e20; border-
 .budget { max-width: 1000px; } .budget th { font-weight: 400; } .budget thead th, .budget .head th, .budget .total :is(th, td), .compare thead th { font-weight: 600; } .budget .head th { background: #f1ece4; }
 .budget .place, .compare .place { display: block; margin: 0; } .budget .in { white-space: nowrap; } .budget input:not([type=checkbox]) { font: inherit; padding: .25rem .35rem; border: 1px solid #8a8a8a; border-radius: 4px; width: 7.5rem; } .budget th input:not([type=checkbox]) { width: 100%; }
 .budget input[data-b$=hours], .budget input[data-b$=rate] { width: 5rem; } .budget tr.off { color: #666; } .budget label.off { white-space: nowrap; font-size: 12.5px; }
+/* a phone: the name of a post above its amount, so it stays in view while typing */
+@media (max-width: 640px) {
+  .budget, .budget tbody { display: block; } .budget thead { display: none; } .budget tr { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; border-bottom: 1px solid #ddd; }
+  .budget :is(th, td) { border: 0; } .budget th, .budget [colspan] { flex: 1 0 100%; } .budget td:empty { display: none; } .budget td.n { margin-left: auto; } .budget .total th { flex: 1; }
+}
 .compare { width: auto; } .compare :is(td, th) { min-width: 11rem; } .compare :is(td, th):first-child { min-width: 9rem; } .compare .open { background: #f6efe4; }
 
 /* the views: plan and 3D */

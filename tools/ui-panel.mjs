@@ -268,6 +268,7 @@ const TESTS = [
     ok(await a.page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.dataset.b === 'kitchen.off'), 'the focus is lost after Tab');
     await fill('labour.hours', 100); equal(await total(), was + 170700, 'with 100 hours');
     await a.page.locator('#budget-add').click(); await fill('own.p1.name', 'Bastu'); await fill('own.p1.amount', 50000); equal(await total(), was + 220700, 'with an own post');
+    ok(await a.page.locator('.budget').evaluate((x) => x.scrollWidth <= x.parentElement.clientWidth + 1), 'the table is wider than the screen');
     await a.axe(); await a.noOverflow(); await a.page.screenshot({ path: path.join(out, `budget-${lang}-${size.width}.png`) });
     await a.page.reload(); await a.idle(); await a.page.locator('[data-tab=budget]').click(); equal(await total(), was + 220700, 'after a reload');
   }, { lang, size }]))),
