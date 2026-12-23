@@ -83,4 +83,10 @@ export const checks = [
       if (!run(p, cat, rules).model.messages.some((m) => m.type === 'error' && /at the face of wall i1/.test(m.text))) fail('stairs: an opening 150 mm from the carrying wall is not an error that names the face of the wall');
     }
   }],
+  ['the headroom over the stairs under the sloping ceiling of a storey and a half', (fail) => {
+    const go = (dy) => { const p = project.storeyAndHalf(), st = p.building.storeys[0].stairs; st.y0 += dy; st.y1 += dy; return run(p, cat, rules).model.messages.filter((x) => x.code === 'stairs.headroom'); };
+    if (go(0).length) fail(`under the ridge: ${go(0)[0].text}`);
+    const low = go(-2000);
+    if (!low.length || !/^Stairs: 1\d{3} mm headroom over a tread under the sloping ceiling/.test(low[0].text)) fail(`near the eaves: ${low[0]?.text ?? 'nothing said'}`);
+  }],
 ];

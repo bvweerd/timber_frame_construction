@@ -124,4 +124,9 @@ export const checks = [
     const tow = again().towels[0]; setPoint(P.building, tow.id, { at: tow.at.map((x, i) => x + 200 * tow.t[i]) }); const now = again().towels[0]; if (Math.abs(now.at[0] - tow.at[0] - 200 * tow.t[0]) > 2 || Math.abs(now.at[1] - tow.at[1] - 200 * tow.t[1]) > 2) fail(`the towel radiator is at ${now.at}`);
     applyAction(c, { kind: 'service', id: tow.id }, 'point-off'); if (again().towels.length) fail('the towel radiator is still there');
   }],
+  ['a drain upstairs over a joist goes down beside it, in the next bay', (fail) => {
+    const m = run(project.twoStorey(), cat, rules).model, said = m.messages.filter((x) => x.code === 'services.joist');
+    if (!said.some((x) => /goes down beside it in the next bay \(WC \d+ mm/.test(x.text))) fail(`not shifted: ${said.map((x) => x.text).join(' | ')}`);
+    if (said.some((x) => /Shift the fixture/.test(x.text))) fail('still over a joist');
+  }],
 ];

@@ -21,6 +21,7 @@ import { eavesFinish } from './eavesfinish.js';
 import { stairsRailing } from './railing.js';
 import { roofSafety } from './roofsafety.js';
 import { stove } from './stove.js';
+import { headroomUnderRoof } from './stairheadroom.js';
 import { services } from './services.js';
 import { heatingPipes } from './heatingpipes.js';
 import { consumers } from './consumers.js';
@@ -115,6 +116,7 @@ export function generateHouse(project, rules0, b) {
   }
   const roof = buildRoof(hRoof, R, members);
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
+  if (fl?.stairs && R.ok) headroomUnderRoof(h);      // after the roof: the sloping ceiling over the stairs
   // an empty or half-drawn plan has no areas to calculate with: say so instead of errors about numbers without meaning
   const drawn = h.walls.some((w) => w.exterior) && !b.messages.some((m) => m.code === 'plan.loop');
   if (!drawn) b.message('info', 'Wind, strength of the walls and energy are calculated once the exterior walls form one closed loop.', 'plan.unfinished');

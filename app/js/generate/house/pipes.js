@@ -129,20 +129,31 @@ function upper(h, S, list, stack, V) {
   const m = { 110: 0, 75: 0, 50: 0 }, runs = [], { b } = h;
   if (!list.length) return { m, runs };
   if (!stack) { b.message('error', 'Sewage: no place found for the stack of the upper storey, clear of the joists, doors and furniture of both storeys. Choose its place, or move the bathrooms over each other.', 'services.stack'); return { m, runs }; }
-  const fl = h.floor, k = S.joistAxis, cross = [], far = [], onJoist = [];
-  for (const x of list) {
+  const fl = h.floor, k = S.joistAxis, cross = [], far = [], onJoist = [], moved = [];
+  for (const x0 of list) {
+    // a drain over a joist goes down beside it: shifted across the joists into the nearer bay, an offset bend under the fixture
+    const hit = (p) => S.near(p, fl.z0 + 20, fl.z0 + fl.depth) < x0.d / 2 + 5, shift = hit(x0.at) ? bayBeside(x0.at, 1 - k, hit, fl.spacing) : 0;
+    const x = shift ? { ...x0, at: x0.at.map((v, i) => (i === 1 - k ? v + shift : v)) } : x0;
+    if (shift) moved.push(`${NAMES[x.kind]} ${Math.abs(Math.round(shift))} mm`);
     const d = [stack.at[0] - x.at[0], stack.at[1] - x.at[1]], over = Math.abs(d[1 - k]), corner = k ? [x.at[0], stack.at[1]] : [stack.at[0], x.at[1]], L = Math.abs(d[0]) + over * 0 + Math.abs(d[1]);
     const crosses = over > fl.spacing / 2, zIn = fl.z0 + fl.depth / 2, zUn = crosses ? fl.z0 - x.d / 2 - 10 : zIn, pts = [x.at, corner, stack.at].filter((p, i, a) => !i || man(p, a[i - 1]) > 1);
     tube(S, ROLE.sewer, 'Drain of the upper storey', [[...x.at, fl.zTop], ...pts.map((p, i) => [...p, zUn + V.fall * lengthOf(pts.slice(i))])], x.d, GREY);
     m[x.d] += L + 500; runs.push({ kind: x.kind, name: NAMES[x.kind], at: x.at, d: x.d, pts, under: crosses, room: x.room.name });
     if (crosses) cross.push(x);
     if (L > (x.kind === 'wc' ? V.stack_to_wc_mm : V.stack_to_other_mm)) far.push(`${NAMES[x.kind]} ${(L / 1000).toFixed(1)} m`);
-    if (S.near(x.at, fl.z0 + 20, fl.z0 + fl.depth) < x.d / 2 + 5) onJoist.push(NAMES[x.kind]);
+    if (hit(x.at)) onJoist.push(NAMES[x.kind]);
   }
   if (cross.length) b.message('info', `Sewage of the upper storey: ${cross.length} of the ${list.length} pipes would cross the joists. They go under the joists in a lowered ceiling: no hole of that size in a joist.`, 'services.lowered');
   if (far.length) b.message('warning', `Sewage of the upper storey: far from the stack (${far.join(', ')}). Säker Vatten 2026:1 gives at most ${V.stack_to_wc_mm / 1000} m for a WC and ${V.stack_to_other_mm / 1000} m for the rest in a floor 200 mm deep: put the bathroom nearer to the stack, or choose another place for it.`, 'services.far');
+  if (moved.length) b.message('info', `Sewage of the upper storey: a joist lies under the outlet of ${moved.map((t) => t.replace(/ \d+ mm$/, '')).join(', ')}; the drain goes down beside it in the next bay (${moved.join(', ')} across the joists), with an offset bend under the fixture. No joist is cut.`, 'services.joist');
   if (onJoist.length) b.message('info', `Sewage of the upper storey: a joist lies under ${onJoist.join(', ')}. Shift the fixture a little, or trim the joist, before the joists are laid.`, 'services.joist');
   return { m, runs };
+}
+
+/** How far to shift a point across the joists (axis a) to the nearest place where hit() is false, up to one spacing; 0 if none. */
+function bayBeside(p, a, hit, spacing) {
+  for (let d = 10; d <= spacing; d += 10) for (const sg of [1, -1]) { const q = [...p]; q[a] += sg * d; if (!hit(q)) return sg * d; }
+  return 0;
 }
 
 /** The tap water: the service, the manifold and a cold and a hot pipe to every tap. */
