@@ -96,11 +96,16 @@ export function generateHouse(project, rules0, b) {
     if (lv === h && ct && R.ok) buildCeiling(h, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
-  if (R.ok) { drainage(h, hRoof, R, roof); roofSafety(h, hRoof, R, roof); }
+  // an empty or half-drawn plan has no areas to calculate with: say so instead of errors about numbers without meaning
+  const drawn = h.walls.some((w) => w.exterior) && !b.messages.some((m) => m.code === 'plan.loop');
+  if (!drawn) b.message('info', 'Wind, strength of the walls and energy are calculated once the exterior walls form one closed loop.', 'plan.unfinished');
+  if (R.ok && drawn) { drainage(h, hRoof, R, roof); roofSafety(h, hRoof, R, roof); }
   siteClimate(b, h.rules, h.project.site ?? {}, true);
-  stability(h, roof, members);
-  if (R.ok) suctionChecks(h, R);
-  physics(h, roof, members);
+  if (drawn) {
+    stability(h, roof, members);
+    if (R.ok) suctionChecks(h, R);
+    physics(h, roof, members);
+  }
   // the rooms with their furnishing proposal: the pipes of a floor heating stay out from under the kitchen
   const furniture = levels.map((_, k) => furnished(layout(h, axesOf, slabInfo, roof, top), k).rooms);
   kitchenChecks(h, furniture);
