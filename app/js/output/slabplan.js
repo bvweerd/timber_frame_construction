@@ -20,12 +20,13 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const L = model.layout, F = L?.slab;
   if (!L?.outline?.length || !F || F.kind === 'crawl' || !F.edge) return '';
   const tv = (k, v) => template(t, k, v);
-  const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], pads = F.pads ?? [];
+  const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], all = F.pads ?? [], pads = all.filter((x) => !x.holdDown), holds = all.filter((x) => x.holdDown);
   const legend = [
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
     tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
     ...strips.map((x) => tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width })),
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
+    ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: 'H', n: holds.length, w: holds[0].size })] : []),
     tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
   ];
   const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20;
@@ -44,11 +45,11 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     const m = P([(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2]);
     out.push(`<text x="${m[0]}" y="${m[1] - x.width * s / 2 - 4}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(x.wall)}: ${x.width}</text>`);
   }
-  pads.forEach((x, i) => {
+  [...pads, ...holds].forEach((x, i) => {
     const k = x.size / 2, c = x.at;
     out.push(`<polygon points="${pts([[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
     const [cx, cy] = P(c);
-    out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">P${i + 1}</text>`);
+    out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">${x.holdDown ? 'H' : `P${i + 1}`}</text>`);
   });
   for (const a of F.anchors ?? []) { const [ax, ay] = P(a); out.push(`<circle cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);

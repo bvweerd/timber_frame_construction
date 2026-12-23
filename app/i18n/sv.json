@@ -3203,5 +3203,8 @@
  "over the level joints in the cladding, up behind the boards above": "över panelens vågräta skarvar, upp bakom brädorna ovanför",
  "Open passage, no door": "Öppen passage, ingen dörr",
  "a beam instead of a wall: in a load-bearing wall the header over a wide passage is the glulam beam that carries the floor, sized by calculation up to about 3.6 m; its studs stand on their own pads": "en balk i stället för en vägg: i en bärande vägg är överliggaren över en bred passage limträbalken som bär bjälklaget, dimensionerad genom beräkning upp till ca 3,6 m; reglarna står på egna förtjockningar",
- "Slab: pad under the studs beside opening {0}, {1}": "Platta: förtjockning under reglarna bredvid öppning {0}, {1}"
+ "Slab: pad under the studs beside opening {0}, {1}": "Platta: förtjockning under reglarna bredvid öppning {0}, {1}",
+ "{no}: {n} × {w} × {w} under the anchor of a hold-down": "{no}: {n} st {w} × {w} under ankaret till ett förankringsbeslag",
+ "opening {0}, left side": "öppning {0}, vänster sida",
+ "opening {0}, right side": "öppning {0}, höger sida"
 }

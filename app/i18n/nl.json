@@ -3204,5 +3204,8 @@
  "over the level joints in the cladding, up behind the boards above": "over de horizontale naden in de gevelbekleding, omhoog achter de planken erboven",
  "Open passage, no door": "Open doorgang, geen deur",
  "a beam instead of a wall: in a load-bearing wall the header over a wide passage is the glulam beam that carries the floor, sized by calculation up to about 3.6 m; its studs stand on their own pads": "een balk in plaats van een muur: in een draagmuur is de latei boven een brede doorgang de limträbalk die de vloer draagt, berekend tot ongeveer 3,6 m; de stijlen ernaast staan op hun eigen poer",
- "Slab: pad under the studs beside opening {0}, {1}": "Vloerplaat: poer onder de stijlen naast opening {0}, {1}"
+ "Slab: pad under the studs beside opening {0}, {1}": "Vloerplaat: poer onder de stijlen naast opening {0}, {1}",
+ "{no}: {n} × {w} × {w} under the anchor of a hold-down": "{no}: {n} × {w} × {w} onder de bout van een trekanker",
+ "opening {0}, left side": "opening {0}, linkerkant",
+ "opening {0}, right side": "opening {0}, rechterkant"
 }

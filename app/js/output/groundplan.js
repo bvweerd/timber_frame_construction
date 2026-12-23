@@ -94,7 +94,8 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
       const padRows = rows.filter((r) => r.kind === 'pad');
       (S.pads ?? []).forEach((x, i) => {
         const k = x.size / 2, [X, Y] = x.at, n = (padRows[i]?.n ?? 4) / 2;
-        out.push(poly(g, [[X - k, Y - k], [X + k, Y - k], [X + k, Y + k], [X - k, Y + k]], 'fill="#d9d9d3" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"'));
+        out.push(poly(g, [[X - k, Y - k], [X + k, Y - k], [X + k, Y + k], [X - k, Y + k]], `fill="${x.holdDown ? 'none' : '#d9d9d3'}" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"`));
+        if (x.holdDown) return;                       // only the anchor and the mesh over it, no bars of its own
         for (let j = 0; j < n; j++) { const v = -k + 60 + ((x.size - 120) * j) / (n - 1); for (const [a, b] of [[[X - k + 40, Y + v], [X + k - 40, Y + v]], [[X + v, Y - k + 40], [X + v, Y + k - 40]]]) { const [p, q] = [g.P(a), g.P(b)]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="0.8"/>`); } }
         out.push(tag(g, [X, Y], padRows[i]?.mark));
       });
