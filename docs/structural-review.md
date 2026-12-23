@@ -104,13 +104,18 @@ generator or the drawing, checked with `npm run sheets` and the checks, and list
 | T5 | B | No build-up of the floor between the storeys | its own build-up drawing (chipboard, joists with the air and the sound insulation, battens, plasterboard) |
 | T6 | C | The build-up of the slab left out the radon and moisture membrane the groundwork detail shows | added between the EPS and the stone |
 | T7 | C | Gable detail: the drip flashing at the level joint of the cladding was drawn but not named | named |
+| T8 | A | Chimney bay: the single header and the doubled trimmers were argued, not calculated; with two joists cut the argument fails | headers and trimmers sized like those of the stairs opening (tail joists and header reactions as point loads), a second header ply or a third trimmer ply where needed; both in the table of strength |
+| T9 | B | The stairs-opening detail took the headers of the chimney bay for its own | only the headers of the stairs |
+| T10 | B | No drawing of the chimney bay in the floor | a plan of the bay from above: headers, trimmers, tail joists, hangers and the clearance ring |
 
 Looked at and found right (two storeys, storey and a half, crawl space): eaves over a cold attic and of the insulated
 roof, foot of the wall on the slab, gable and verge, window head and sill, ridge, the wall at the intermediate floor,
 groundwork with bars and frost insulation, the corner bars, a drain through the slab, the header, a truss between the
 studs, the stairs opening, the railing post, the strip under a load-bearing wall, the hold-down, the exhaust duct.
-Still to look at the same way: the crawl space details after the eaves, the knee wall, collar and purlin details of
-the storey and a half, the loft of the bungalow, the stove, the extension and the garage.
+Also looked at and found right: the storey and a half (insulated eaves, rafter seat, ridge with its beam, the load
+line under the ridge post, stairs opening, railing post, strip), the crawl space (window, door sill, groundwork of the
+footing, foot of the wall, pier, header), the chimney through the ceiling and the roof. The bearing of a header on
+its jack studs is calculated with the extra length of EN 1995-1-1 6.1.5 (`structure/timber.js`).
 
 ## What the engineer still has to do
 

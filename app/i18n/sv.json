@@ -3639,5 +3639,15 @@
  "joists 45 × 220 c/c 400, the air between them": "bjälkar 45 × 220 c/c 400, luft mellan dem",
  "joists 45 × 220 c/c 600, the air between them": "bjälkar 45 × 220 c/c 600, luft mellan dem",
  "drip flashing (droppbleck) over the level joint between the wall and the gable cladding, up behind the boards above": "droppbleck över den horisontella skarven mellan väggens och gavelns panel, uppvikt bakom brädorna ovanför",
- "mineral wool between the joists (sound)": "mineralull mellan bjälkarna (ljud)"
+ "mineral wool between the joists (sound)": "mineralull mellan bjälkarna (ljud)",
+ "{0} × 45 × {1} C24, span {2} mm": "{0} × 45 × {1} C24, spännvidd {2} mm",
+ "{0} × 45 × {1} C24, span {2} mm, in joist hangers": "{0} × 45 × {1} C24, spännvidd {2} mm, i balkskor",
+ "Chimney bay: headers (växlar)": "Avväxling för skorstenen: växlar",
+ "Chimney bay: trimmers": "Avväxling för skorstenen: avväxlingsbjälkar",
+ "Chimney through the floor between the storeys: the trimmed bay, from above": "Skorsten genom bjälklaget mellan våningarna: avväxlingen, sedd ovanifrån",
+ "header (växel) {s} across the bay, in joist hangers on the trimmers": "växel {s} tvärs över facket, i balkskor på avväxlingsbjälkarna",
+ "insulated chimney Ø{d} through a fire-rated floor passage by the maker of the chimney": "isolerad skorsten Ø{d} genom en brandklassad bjälklagsgenomföring från skorstenstillverkaren",
+ "red: at least {n} mm to timber all round (the sheet of the chimney decides); stone wool that does not burn in the gap, no floor sheet in it": "rött: minst {n} mm till trä runt om (skorstenens produktblad avgör); obrännbar stenull i spalten, ingen golvskiva i den",
+ "the cut joist: a tail joist in a joist hanger on the header": "den kapade bjälken: en kortbjälke i balksko på växeln",
+ "trimmer: the joist beside the bay doubled over its whole length, screwed c/c 300 – {s}": "avväxlingsbjälke: bjälken bredvid facket dubblerad i hela sin längd, skruvad c/c 300 – {s}"
 }

@@ -1,4 +1,5 @@
 // The wood stove with its steel chimney (generate/house/stove.js), and the partition walls that carry no wind.
+import { detailDrawings } from '../../app/js/output/details.js';
 import { cat, project, rules, run } from './shared.mjs';
 import { all, find, lookAt, outline3d } from '../../app/js/core/objects.js';
 import { applyAction, applyField, objectHtml } from '../../app/js/ui/objectpanel.js';
@@ -46,6 +47,11 @@ export const checks = [
       if (make === 'twoStorey' && (!tails.length || heads.length !== 2 || trims.length !== 2)) fail(`${make}: bay ${tails.length} tails, ${heads.length} headers, ${trims.length} trimmers`);
       if (tails.length && !m.messages.some((x) => /floor joists? cut for it/.test(x.text))) fail(`${make}: the cut is not said`);
       if (tails.length !== 2 * (tails.length / 2) || m.items.filter((x) => /hanger/.test(x.id)).length === 0) fail(`${make}: no joist hangers`);
+      if (tails.length) {
+        // the headers and trimmers are calculated, and drawn on their own detail
+        for (const re of [/^Chimney bay: headers/, /^Chimney bay: trimmers/]) { const r = m.strength.find((x) => re.test(x.member)); if (!r) fail(`${make}: no strength check ${re}`); else if (r.utilisation > 1) fail(`${make}: ${r.member} ${Math.round(r.utilisation * 100)} %`); }
+        if (!detailDrawings(m).some((d) => /trimmed bay/.test(d.title))) fail(`${make}: no detail of the bay`);
+      }
     }
   }],
   ['the stove as an object: found, moved, turned, without outside air, given back to the app, deleted', (fail) => {

@@ -7,7 +7,7 @@ import { cut, project, bbox } from './project2d.js';
 import { ROLE, STUDS } from '../core/roles.js';
 import { mapped, dot, dim, pl, rect, frameAcross, clearCut, RED, GREEN } from './detailkit.js';
 import { sec } from './svgkit.js';
-import { chimneyCeiling, chimneyRoof, hoodRoof } from './stovedetails.js';
+import { chimneyCeiling, chimneyRoof, hoodRoof, chimneyBay } from './stovedetails.js';
 
 const SHEETS = new Set([ROLE.cladding, ROLE.plasterboard, ROLE.windBarrier, ROLE.vapourBarrier, ROLE.bracingSheet, ROLE.roofLadder, ROLE.snowGuard, ROLE.window, ROLE.door]);
 const LANDS = [ROLE.trussBottomChord, ROLE.joist, ROLE.ceilingJoist, ROLE.rafter];
@@ -117,7 +117,7 @@ function holdDownDetail(model, t) {
 
 /** The stairs opening in the floor, from above: trimmers, headers, tail joists and hangers. */
 function stairsOpening(model, t) {
-  const tv = mapped(t), P = (r) => model.parts.filter((d) => d.role === r), trim = P(ROLE.trimmerJoist).filter((d) => d.element.startsWith('storey/')), heads = [...P(ROLE.headerJoist), ...P(ROLE.edgeHeader)];
+  const tv = mapped(t), P = (r) => model.parts.filter((d) => d.role === r), trim = P(ROLE.trimmerJoist).filter((d) => d.element.startsWith('storey/')), heads = [...P(ROLE.headerJoist), ...P(ROLE.edgeHeader)].filter((d) => !d.element?.startsWith('stove/'));
   if (!trim.length || !heads.length) return null;
   const F = { r: [1, 0, 0], up: [0, 1, 0], n: [0, 0, 1] }, z = heads[0].bottom.concat(heads[0].top).map((p) => p[2]), c = (Math.min(...z) + Math.max(...z)) / 2;
   const hb = bbox(heads.map((d) => { const q = boxOf(d, F); return [[q[0], q[1]], [q[2], q[3]]]; })), X = hb[2] - hb[0], Y = hb[3] - hb[1];
@@ -303,4 +303,4 @@ function railingPost(model, t) {
     ] };
 }
 
-export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail], ['chimneyCeiling', chimneyCeiling], ['chimneyRoof', chimneyRoof], ['hoodRoof', hoodRoof]];
+export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail], ['chimneyBay', chimneyBay], ['chimneyCeiling', chimneyCeiling], ['chimneyRoof', chimneyRoof], ['hoodRoof', hoodRoof]];

@@ -2,6 +2,33 @@
 import { cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { mapped, dim, pl, rect, area, RED, GREEN } from './detailkit.js';
+import { sec } from './svgkit.js';
+
+/** The trimmed bay in the floor between the storeys, from above: headers, trimmers, tail joists, the clearance ring. */
+export function chimneyBay(model, t) {
+  const L = model.layout, K = L.stove, tv = mapped(t); if (!K) return null;
+  const mine = (re) => model.parts.filter((d) => re.test(d.element ?? '')), heads = mine(/^stove\/header\//), trims = mine(/^stove\/trimmer\//), tails = mine(/^stove\/tail\//);
+  if (!heads.length || !trims.length) return null;
+  const F = { r: [1, 0, 0], up: [0, 1, 0], n: [0, 0, 1] }, zs = heads[0].bottom.concat(heads[0].top).map((p) => p[2]), c = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const q = (d) => bbox([[...d.bottom, ...d.top].map((p) => [p[0], p[1]])]), hb = bbox(heads.concat(trims).map((d) => { const b = q(d); return [[b[0], b[1]], [b[2], b[3]]]; }));
+  const [mx, my] = K.at, ring = (g, r, colour, w, dash) => pl(g, Array.from({ length: 49 }, (_, i) => [mx + r * Math.cos((i * Math.PI) / 24), my + r * Math.sin((i * Math.PI) / 24)]), colour, w, dash);
+  const T = model.strength.find((x) => x.member === 'Chimney bay: trimmers'), H = model.strength.find((x) => x.member.startsWith('Chimney bay: headers'));
+  const pct = (r) => (r ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: Math.round(r.utilisation * 100), ref: r.checks?.find((x) => x.u === r.utilisation)?.ref ?? 'EN 1995-1-1' }) : '');
+  const hq = q(heads[0]), tq = q(trims[0]), lq = tails.length ? q(tails[0]) : null, mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  // along the joists only the bay and a little either side; across them the trimmers and one joist beyond
+  const k = Math.abs(trims[0].U[0]) > 0.5 ? 0 : 1, reach = K.need + 600, box = k ? [hb[0] - 380, my - reach, hb[2] + 380, my + reach] : [mx - reach, hb[1] - 380, mx + reach, hb[3] + 380];
+  return { structure: true, s: 0.4, scales: [10, 20], title: t('Chimney through the floor between the storeys: the trimmed bay, from above'), F, c, box,
+    hide: (d) => d.role === ROLE.floorSheet || d.layer === 'insulation' || /^stairs\//.test(d.element ?? ''),
+    hard: (d) => d.hardware?.label === 'joist hanger' && Math.abs(d.bottom[0][2] - c) < 200,
+    marks: (g) => `${area(g, Array.from({ length: 48 }, (_, i) => [mx + K.r * Math.cos((i * Math.PI) / 24), my + K.r * Math.sin((i * Math.PI) / 24)]), '#333')}${ring(g, K.need, RED, 1.4, '6 4')}${dim(g, [mx + K.r, my], [mx + K.need, my])}`,
+    notes: [
+      { at: [mx, my], to: [box[0] + 120, box[3] - 120], text: tv('insulated chimney Ø{d} through a fire-rated floor passage by the maker of the chimney', { d: Math.round(2 * K.r) }) },
+      { at: [mx + K.need * 0.7, my - K.need * 0.7], to: [box[2] - 100, box[3] - 80], text: tv('red: at least {n} mm to timber all round (the sheet of the chimney decides); stone wool that does not burn in the gap, no floor sheet in it', { n: Math.round(K.need - K.r) }) },
+      { at: mid(hq), to: [box[0] + 90, mid(hq)[1]], text: `${tv('header (växel) {s} across the bay, in joist hangers on the trimmers', { s: H?.section.split(',')[0] ?? sec(heads[0].section) })}${pct(H)}` },
+      { at: k ? [mid(tq)[0], my - K.need - 250] : [mx - K.need - 250, mid(tq)[1]], to: [box[0] + 90, box[1] + 90], text: `${tv('trimmer: the joist beside the bay doubled over its whole length, screwed c/c 300 – {s}', { s: T?.section.split(',')[0] ?? '' })}${pct(T)}` },
+      ...(lq ? [{ at: k ? [mid(lq)[0], Math.min(lq[3], my + reach - 60) - 80] : [Math.min(lq[2], mx + reach - 60) - 80, mid(lq)[1]], to: [box[2] - 90, box[1] + 90], text: t('the cut joist: a tail joist in a joist hanger on the header') }] : []),
+    ] };
+}
 
 /** Through the ceiling, seen along the joists: the clear space to the timber, the insulation round the pipe, the vapour barrier. */
 export function chimneyCeiling(model, t) {
