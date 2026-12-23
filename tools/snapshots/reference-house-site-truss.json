@@ -266,10 +266,10 @@
  "costs": {
   "timber": 78768,
   "fixings": 6670,
-  "items": 51725,
+  "items": 51674,
   "units": 156672,
   "materials": 341176,
-  "total": 635011
+  "total": 634960
  },
  "weight": 43850,
  "geometry": {
