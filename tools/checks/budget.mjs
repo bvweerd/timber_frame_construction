@@ -1,0 +1,38 @@
+// The budget of the whole project (analysis/budget.js, rules/budget.yaml).
+import { cat, rules, project, run } from './shared.mjs';
+import { brief } from '../../app/js/analysis/brief.js';
+import { budget } from '../../app/js/analysis/budget.js';
+
+const near = (a, b) => Math.abs(a - b) < 0.5;
+
+export const checks = [
+  ['every post has a group, and an amount only with a source', (fail) => {
+    const R = rules.budget, ids = new Set();
+    for (const p of [...R.posts, R.turnkey]) {
+      if (p !== R.turnkey && (!R.groups[p.group] || ids.has(p.id))) fail(`post ${p.id}: group or id`);
+      ids.add(p.id);
+      if ((p.amount || p.per_m2 || p.rate || p.percent_of) && !p.source) fail(`post ${p.id}: an amount without a source`);
+    }
+  }],
+  ['the total: shell, suggestions, own amounts, share for the unforeseen', (fail) => {
+    const p = project.referenceHouse(), res = run(p, cat, rules), b = brief(res), first = budget(p, b, rules), row = (x, id) => x.rows.find((r) => r.id === id);
+    if (first.shell !== res.costs.total) fail('the shell is not the total of the shopping list');
+    if (!first.empty || row(first, 'kitchen').state !== 'empty' || row(first, 'groundwork').state !== 'suggested') fail('empty posts or suggestions are not reported');
+    p.budget = { posts: { kitchen: { amount: 100000 }, labour: { hours: 10, rate: 500 }, groundwork: { off: true }, permit: { amount: 0 }, plot: { amount: 400000 } }, own: [{ id: 'p1', name: 'Bastu', amount: 50000 }, { id: 'p2', name: '', amount: null }], contingency: 10 };
+    const x = budget(p, b, rules), design = row(x, 'design').amount, power = row(x, 'power_connection').amount, title = 400000 * 0.015 + 825;
+    const base = first.shell + 100000 + 5000 + design + power + 50000 + title;
+    if (!near(row(x, 'title').amount, title)) fail(`lagfart ${row(x, 'title').amount}`);
+    if (!near(x.total, base * 1.1 + 400000)) fail(`total ${x.total} instead of ${base * 1.1 + 400000}`);
+    if (row(x, 'permit').state !== 'own' || row(x, 'groundwork').amount !== null) fail('an amount of 0 or "not needed" is replaced by the suggestion');
+  }],
+  ['groundwork follows the ground storey, and a garage gets no suggestions of a villa', (fail) => {
+    const sum = (p) => { const b = brief(run(p, cat, rules)); return { b, x: budget(p, b, rules) }; }, two = sum(project.twoStorey()), g = sum(project.garage());
+    if (!near(two.b.ground * 2, two.b.area) || !(two.x.rows.find((r) => r.id === 'groundwork').amount < 8500 * two.b.area * 0.6)) fail('groundwork counts the upper storey');
+    if (g.x.suggested || g.x.turnkey) fail('suggestions of a villa for a garage');
+    for (const make of [project.gardenShed, project.garage, project.extension, project.twoStorey]) { const a = sum(make()).b.area; if (!(a > 5 && a < 300)) fail(`floor area ${a}`); }
+  }],
+  ['a broken budget from a file does not break the total', (fail) => {
+    const p = project.normalise({ ...project.referenceHouse(), budget: { posts: { kitchen: { amount: 'abc' }, heating: { amount: -5 } }, own: 'x', contingency: 1e9 } }), b = budget(p, brief(run(p, cat, rules)), rules);
+    if (!Number.isFinite(b.total) || b.percent !== 100) fail(`total ${b.total}, share ${b.percent}`);
+  }],
+];

@@ -10,8 +10,8 @@ const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
  */
 export function messagesTable(res, t, tm = (s) => s) {
   const order = { error: 0, warning: 1, info: 2 };
-  const ms = [...res.model.messages].sort((a, b) => order[a.type] - order[b.type]);
-  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}" data-rule="${esc(m.code ?? '')}"><b>${esc(t(m.type))}</b> ${esc(tm(m.text))}</li>`).join('')}</ul>`
+  const ms = res.model.messages.map((m, i) => ({ ...m, i })).sort((a, b) => order[a.type] - order[b.type]);
+  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}" data-rule="${esc(m.code ?? '')}" data-m="${m.i}"><b>${esc(t(m.type))}</b> ${esc(tm(m.text))}</li>`).join('')}</ul>`
     + `<dl class="info">${res.model.info.map((i) => `<dt>${esc(tm(i.label))}</dt><dd>${esc(tm(i.value))}</dd>`).join('')}<dt>${esc(t('Weight'))}</dt><dd>${Math.round(res.weight).toLocaleString('sv-SE')} kg</dd></dl>`;
 }
 
@@ -35,6 +35,7 @@ export function shoppingTable(res, t, tm = (s) => s) {
   const rows = res.shopping.map((l) => `<tr><td>${esc(tm(l.name))}${l.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td><i>${esc(l.nameSv)}</i></td><td>${esc(l.mat)}</td><td>${esc(l.buy)}</td><td class="n">${kr(l.price)}</td><td>${esc((l.notes ?? [l.note ?? '']).map(tm).join(', '))}</td></tr>`);
   return `<table><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Sheets, insulation, membranes, slab')}</td><td class="n">${kr(c.materials ?? 0)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
+    + `<p class="small">${t('This is only the material of the shell. Labour, groundwork, installations, kitchen, bathroom and fees are not in it: see the Budget tab.')}</p>`
     + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified.')}</p>`;
 }
 

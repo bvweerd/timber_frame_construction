@@ -3,6 +3,7 @@
 // result goes back as plain data (structured clone).
 import { Catalog } from '../core/catalog.js';
 import { run } from '../analysis/index.js';
+import { brief } from '../analysis/brief.js';
 
 /** @type {Catalog | null} */ let cat = null;
 /** @type {any} */ let rules = null;
@@ -12,6 +13,7 @@ self.onmessage = (e) => {
   if (m.init) { cat = new Catalog(m.init.timber, m.init.fasteners, m.init.materials); rules = m.init.rules; return; }
   try {
     const res = run(m.project, /** @type {Catalog} */ (cat), rules);
+    if (m.brief) { self.postMessage({ id: m.id, res: brief(res) }); return; }   // the fixes and the comparison: a few numbers
     // the model is plain data (core/model.js); the project is the page's own: not sent back
     self.postMessage({ id: m.id, res: { ...res, project: null } });
   } catch (err) {

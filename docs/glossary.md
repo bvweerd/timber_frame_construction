@@ -130,3 +130,6 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | loft ladder | vindstrappa | vlizotrap |
 | roof ladder, ladder stop | takstege, glidskydd | dakladder, ladderstop |
 | snow guard | snörasskydd | sneeuwvanger |
+| registration of title | lagfart | inschrijving van het eigendom |
+| mortgage deed | pantbrev | hypotheekakte |
+| inspection manager | kontrollansvarig (KA) | kwaliteitscontroleur |
