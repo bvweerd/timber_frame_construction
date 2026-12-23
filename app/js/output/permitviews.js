@@ -37,7 +37,7 @@ const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pie
 /** The parts of a building that are seen from outside; of a shed every board. */
 const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && ![ROLE.groundInsulation, ROLE.roofBoarding, ROLE.postPad, ROLE.coverBatten, ROLE.cavityBatten].includes(d.role)) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
 /** What hangs on the house: not part of its width or height. */
-const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard, ROLE.hipCap, ROLE.ridgeCap, ROLE.ridgeBatten]);
+const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard, ROLE.hipCap, ROLE.ridgeCap, ROLE.ridgeBatten, ROLE.chimney]);
 const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : null);
 
 /**
@@ -239,6 +239,7 @@ function roofGear(L, X, Y, line) {
     const [p, q] = l.rails, n = Math.max(1, Math.round(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) / 350)), at = ([a, b], i) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i) / n);
     out.push(line(...p, 0.6), line(...q, 0.6), ...Array.from({ length: n + 1 }, (_, i) => line(at(p, i), at(q, i), 0.4)), dot(l.hood, 6, '#fff'), dot(l.hood, 2.5, '#000'));
   }
+  if (L.stove) out.push(dot(L.stove.at, Math.max(5, L.stove.r * Math.abs(X(1) - X(0))), '#fff'), dot(L.stove.at, 3, '#fff'));
   for (const g of S?.guards ?? []) out.push(line(...g.line, 2.2, 'stroke-dasharray="7 2"'));
   return out;
 }
@@ -275,6 +276,7 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   out.push(dimH(X(x0), X(x1), Y(y0) + 34, Math.round(x1 - x0)), dimV(X(x0) - 34, Y(y0), Y(y1), Math.round(y1 - y0)), northArrow(W - 40, 60, prj.site?.north, t));
   const D = L.drainage, S = L.roofSafety;
   const notes = [`${t('Roof')}: ${finishes.roof ?? ''}`, `${D ? `${fill(t('Line outside the eaves: gutter (hängränna) {g} mm, black dots: downpipes (stuprör) {p} mm.'), { g: D.gutter, p: D.pipe })} ` : ''}${t('Dashed: the walls below.')}`,
+    ...(L.stove ? [fill(t('Double circle: the chimney of the wood stove, its mouth {h} m above the roof beside it.'), { h: metres(L.stove.mouth - L.stove.zRoof) })] : []),
     ...(S?.guards.length ? [t('Thick dashed line above an entrance: snow guard (snörasskydd).')] : []),
     ...(S?.ladder ? [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')] : [])];
   notes.forEach((n, i) => out.push(`<text x="12" y="${(Hh - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));

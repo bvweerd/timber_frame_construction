@@ -1,0 +1,41 @@
+// The details of the chimney of a wood stove: through the ceiling and through the roof (sheets D, "Construction details").
+import { cut, bbox } from './project2d.js';
+import { ROLE } from '../core/roles.js';
+import { mapped, dim, pl, rect, area, RED, GREEN } from './detailkit.js';
+
+/** Through the ceiling, seen along the joists: the clear space to the timber, the insulation round the pipe, the vapour barrier. */
+export function chimneyCeiling(model, t) {
+  const L = model.layout, K = L.stove, tv = mapped(t); if (!K) return null;
+  const nog = model.parts.filter((d) => d.role === ROLE.chimneyNoggin && Math.abs(d.V?.[2] ?? 0) > 0.99).sort((a, b) => a.mid[2] - b.mid[2])[0]; if (!nog) return null;
+  const k = Math.abs(nog.U[0]) > 0.5 ? 0 : 1, F = k ? { r: [0, 1, 0], up: [0, 0, 1], n: [-1, 0, 0] } : { r: [1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] }, c = K.at[1 - k] * F.n[1 - k], m = K.at[k], H = Math.min(...nog.bottom.map((p) => p[2]));
+  const wood = model.parts.concat(model.shapes.filter((d) => d.role === ROLE.trussBottomChord)).filter((d) => [ROLE.ceilingJoist, ROLE.joist, ROLE.trussBottomChord].includes(d.role)).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[1] < H + 60 && q[3] > H);
+  const l = wood.filter((q) => q[2] < m).sort((a, b) => b[2] - a[2])[0], r = wood.filter((q) => q[0] > m).sort((a, b) => a[0] - b[0])[0]; if (!l || !r) return null;
+  const x0 = m - K.r, x1 = m + K.r, top = l[3];
+  return { structure: true, s: 0.35, scales: [10, 20], title: t('Chimney through the ceiling'), F, c, box: [Math.min(l[0], m - 480) - 60, H - 330, Math.max(r[2], m + 480) + 60, Math.max(top, H + 200) + 160],
+    marks: (g) => `${rect(g, l[2], H, x0 - 1, top, '#f3d9a0')}${rect(g, x1 + 1, H, r[0], top, '#f3d9a0')}${pl(g, [[l[2] - 60, H - 4], [x0 - 2, H - 4], [x0 - 2, H + 45]], GREEN, 2.4)}${pl(g, [[r[0] + 60, H - 4], [x1 + 2, H - 4], [x1 + 2, H + 45]], GREEN, 2.4)}${dim(g, [l[2], top + 70], [x0, top + 70])}${dim(g, [x0, top + 70], [x1, top + 70])}${dim(g, [x1, top + 70], [r[0], top + 70])}`,
+    notes: [
+      { at: [l[2] - 10, H + 60], to: [l[2] - 170, H + 190], text: t('the joists or bottom chords are not cut: the chimney goes up in the bay') },
+      { at: [(x1 + r[0]) / 2, H + 80], to: [r[0] + 150, H + 230], text: tv('mineral wool that does not burn, round the pipe; at least {n} mm to timber (the sheet of the chimney decides)', { n: Math.round(K.need - K.r) }) },
+      { at: [x1 + 2, H + 20], to: [r[0] + 160, H - 90], text: t('vapour barrier (green) taped to the collar that comes with the chimney: airtight') },
+      { at: [m + 90, H - 200], to: [r[0] + 130, H - 230], text: t('half insulated pipe only in the room of the stove; from the ceiling up fully insulated') },
+      { at: [l[2] + 20, H + 40], to: [l[2] - 190, H - 120], text: tv('a noggin {s} on both sides (behind the cut) carries the ceiling battens that stop beside the pipe', { s: nog.section.replace('x', ' × ') }) },
+    ] };
+}
+
+/** Through the roof, seen along the ridge: the height of the mouth square to the covering, the collar, the noggins. */
+export function chimneyRoof(model, t) {
+  const L = model.layout, K = L.stove, tv = mapped(t); if (!K || !L.roofRects?.length) return null;
+  const E = L.roofRects[0].ridge, k = Math.abs(E[1][0] - E[0][0]) > 1 ? 1 : 0, F = k ? { r: [0, 1, 0], up: [0, 0, 1], n: [-1, 0, 0] } : { r: [1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] }, c = K.at[1 - k] * F.n[1 - k], m = K.at[k];
+  const cov = model.shapes.filter((d) => d.role === ROLE.roofCovering).map((d) => ({ q: cut(d, F, c), up: d.n, t: d.t })).find((x) => x.q.length && Math.min(...x.q.map((p) => p[0])) < m && Math.max(...x.q.map((p) => p[0])) > m); if (!cov) return null;
+  const g0 = -Math.sign(cov.up[k] * (cov.up[2] < 0 ? -1 : 1)) || 1, tan = K.tan, z = (x) => K.zRoof + (x - m) * tan * g0, xu = m + g0 * K.r, ca = 1 / Math.hypot(1, tan), sa = tan * ca;
+  const foot = [xu + g0 * (K.mouth - z(xu)) * ca * sa, 0]; foot[1] = z(foot[0]);
+  const deep = cov.t / ca, gap = (g, sd) => area(g, [[m + sd * (K.r + 1), 0], [m + sd * K.need, 0], [m + sd * K.need, -26 / ca], [m + sd * (K.r + 1), -26 / ca]].map(([x, d]) => [x, z(x) - deep - 1 + d]), '#fff', '#fff');
+  const x0 = m - 750, x1 = m + 750, right = m + 420, left = m - 420;
+  return { structure: true, s: 0.2, scales: [20], title: t('Chimney through the roof'), F, c, box: [x0, K.zRoof - 800, x1, K.mouth + 130],
+    marks: (g) => `${gap(g, 1)}${gap(g, -1)}${pl(g, [[xu, z(xu)], [foot[0] - 30 * -g0, z(foot[0] - 30 * -g0)]], '#222', 0.9, '5 4')}${dim(g, [xu, K.mouth], foot)}${pl(g, [[m - K.r, z(m - K.r) + 60], [m - K.r - 90, z(m - K.r - 90) + 6]], RED, 2.6)}${pl(g, [[m + K.r, z(m + K.r) + 60], [m + K.r + 90, z(m + K.r + 90) + 6]], RED, 2.6)}${area(g, [[m - 1, K.mouth - 1], [m + 1, K.mouth - 1], [m, K.mouth]], '#222')}`,
+    notes: [
+      { at: [m, K.mouth - 60], to: [g0 > 0 ? left : right, K.mouth - 40], text: tv('the mouth at least 1.0 m above the covering (BFS 2024:7 4 kap. 16 §), here measured square to the roof; {h} m straight up', { h: ((K.mouth - K.zRoof) / 1000).toFixed(2) }) },
+      { at: [m + K.r + 60, z(m + K.r + 60) + 25], to: [right, z(m) + 420 * tan * g0 + (g0 > 0 ? -380 : 260)], text: t('roof collar for this pitch and covering (red), worked into the roofing and the underlay, its upper edge under the tiles above it; rubber collar under it') },
+      { at: [m - K.r - 25, z(m - K.r) - 160], to: [left, z(m) - 420 * tan * g0 - (g0 > 0 ? 300 : 460)], text: tv('at least {n} mm to timber; the boarding (råspont) is sawn that far away and rests on a noggin on both sides', { n: Math.round(K.need - K.r) }) },
+    ] };
+}

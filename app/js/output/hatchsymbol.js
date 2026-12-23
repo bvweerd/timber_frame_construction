@@ -2,6 +2,16 @@
 // its treads and the arrow up. SVG strings, used by the floor plan and the floor plan of the building permit.
 import { esc } from './svgkit.js';
 
+/** The wood stove on its hearth plate with the chimney; upstairs the chimney alone. */
+export function stoveSymbol(L, storey, { P, X, Y, t }) {
+  const q = L.stove;
+  if (!q || storey < q.storey) return [];
+  const [x, y] = [X(q.at[0]), Y(q.at[1])], s = Math.abs(X(1000) - X(0)) / 1000, r = q.r * s, pipe = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="#333" stroke-width="0.9"/><path d="M ${(x - r).toFixed(1)} ${y.toFixed(1)} h ${(2 * r).toFixed(1)} M ${x.toFixed(1)} ${(y - r).toFixed(1)} v ${(2 * r).toFixed(1)}" stroke="#333" stroke-width="0.5"/>`;
+  if (storey > q.storey) return [`<g class="chimney"><title>${esc(t('chimney'))}</title>${pipe}</g>`];
+  const ys = q.plate.map((p) => Y(p[1])), xs = q.plate.map((p) => X(p[0]));
+  return [`<g class="stove"><title>${esc(t('wood stove (braskamin) on its hearth plate'))}</title><polygon points="${q.plate.map(P).join(' ')}" fill="#fff" stroke="#333" stroke-width="0.6" stroke-dasharray="4 2"/><polygon points="${q.body.map(P).join(' ')}" fill="#fff" stroke="#333" stroke-width="1.1"/>${pipe}<text x="${((Math.min(...xs) + Math.max(...xs)) / 2).toFixed(1)}" y="${(Math.max(...ys) + 9).toFixed(1)}" font-size="8" text-anchor="middle" stroke="#fff" stroke-width="2.5" paint-order="stroke">${esc(t('wood stove'))}</text></g>`];
+}
+
 /** @param {any} L layout @param {number} storey @param {{ P: (p: number[]) => string, X: (x: number) => number, Y: (y: number) => number, t: (s: string) => string }} o @returns {string[]} */
 export function hatchSymbol(L, storey, { P, X, Y, t }) {
   const q = L.loftHatch;

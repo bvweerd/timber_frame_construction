@@ -68,6 +68,24 @@ const TESTS = [
     ok(Math.abs((await a.at('hatch', 'hatch'))[0] - from[0]) < 3, 'the plan does not draw the place of the app');
     await a.page.screenshot({ path: path.join(out, 'panel-hatch-auto.png') });
   }, { template: 'bungalow' }],
+  ['a wood stove: switched on, dragged in the plan it stays there, turned, and the app finds its own place again', async (a) => {
+    const box = a.page.locator('#form [data-path="building.stove"]');
+    await box.evaluate((x) => { for (let d = x.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
+    await box.check(); await a.idle();
+    await a.page.locator('#form .actions [data-pick="stove:stove"]').first().click(); await a.idle();
+    equal(await a.title(), 'Wood stove with chimney', 'name');
+    const from = await a.at('stove', 'stove'), x0 = Number(await a.field('Chimney from the left facade').inputValue());
+    await a.drag(from, [0, 60]); await a.idle();
+    const now = await a.at('stove', 'stove');
+    ok(Math.abs(now[1] - from[1] - 60) < 12, `drawn ${Math.round(now[1] - from[1])} px from its old place, dragged 60`);
+    ok(Array.isArray((await a.project()).building.stove.at), 'the place of the user is not in the project');
+    await a.page.locator('#form [data-f="stoveDir"]').selectOption('e'); await a.idle();
+    equal((await a.project()).building.stove.dir, 'e', 'the way it faces');
+    await a.page.screenshot({ path: path.join(out, 'panel-stove.png') });
+    await a.button('Let the app find a place').click(); await a.idle();
+    equal((await a.project()).building.stove, true, 'back to the app');
+    equal(Number(await a.field('Chimney from the left facade').inputValue()), x0, 'the place of the app');
+  }, { template: 'bungalow' }],
   ['a window selected in the plan: its name, both distances, only its fields', async (a) => {
     await a.pick('opening', 'w1');
     equal(await a.title(), 'Window, Office', 'name');

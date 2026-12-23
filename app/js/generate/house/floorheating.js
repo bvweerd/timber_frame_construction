@@ -58,7 +58,7 @@ function storeyHeating(h, lv, k, type, F, FH, furniture) {
   if (!list.length) { b.message('warning', `Floor heating, ${where}: no rooms are drawn, and every room gets loops of its own – draw the rooms in the plan first.`, 'heating.rooms'); return null; }
   const St = k ? lv.src?.stairs : null, holes = St ? [[Math.min(St.x0, St.x1), Math.max(St.x0, St.x1), Math.min(St.y0, St.y1), Math.max(St.y0, St.y1)]] : [];
   // no pipes under the kitchen units and the fridge: no heat needed there, food keeps badly and the units are screwed down
-  const fixed = furniture.flatMap((r) => r.pieces.filter((q) => FH.pipe_free.includes(q.kind) && (q.kind === 'tub' || !F.underKitchen)).map(({ kind, box: [x0, y0, x1, y1] }) => ({ kind, box: [x0, x1, y0, y1] }))), units = fixed.map((x) => x.box);
+  const fixed = furniture.flatMap((r) => r.pieces.filter((q) => FH.pipe_free.includes(q.kind) && (q.kind === 'tub' || !F.underKitchen)).map(({ kind, box: [x0, y0, x1, y1] }) => ({ kind, box: [x0, x1, y0, y1] }))).concat(h.stove && !k ? [{ kind: 'stove', box: plateBox(h.stove.plate) }] : []), units = fixed.map((x) => x.box);
   const rooms = list.map((r) => ({ id: r.id, name: r.name ?? r.id, type: r.type, poly: r.poly, follows: r.thermostat, area: areaOf(freeFloor(lv, r.poly, 0, holes)), free: freeFloor(lv, r.poly, FH.wall_gap_mm, holes, units) }));
   const walls = lv.walls.map((w) => wallBox(w, FH.wall_gap_mm - PITCH)).concat(holes, units), boxes = lv.walls.map((w) => wallBox(w, FH.bolt_gap_mm)).concat(holes, units), doors = doorways(lv, rooms, k ? lv.openingList ?? [] : B.openings ?? [], FH.wall_gap_mm);
   const heat = rooms.filter((r) => !FH.skip_rooms.includes(r.type) && r.free.length), Te = municipalityOf(h.rules, project.site)?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15;
@@ -94,6 +94,8 @@ function storeyHeating(h, lv, k, type, F, FH, furniture) {
   buy(b, out);
   return out;
 }
+
+const plateBox = (q) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
 
 /**
  * The loops of one room: snakes in its rectangles, or, where those leave floor bare, loops that follow its shape. The

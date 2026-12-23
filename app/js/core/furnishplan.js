@@ -46,7 +46,7 @@ export function roomAreas(L, storey) {
 export const insidePoly = (p, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > p[1]) !== (d > p[1]) && p[0] < ((c - a) * (p[1] - b)) / (d - b) + a) r = !r; } return r; };
 
 /** The floor that furniture leaves free: before doors and passages (`keep`) and, for tall pieces, before windows (`low`). */
-function zones(L, storey) {
+export function zones(L, storey) {
   const keep = [], low = [], at = (w, u, v) => [w.o[0] + u * w.u[0] + v * w.v[0], w.o[1] + u * w.u[1] + v * w.v[1]];
   const boxOf = (q) => [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))], box = (w, u0, u1, v0, v1) => boxOf([at(w, u0, v0), at(w, u1, v1)]);
   for (const w of wallsOf(L, storey)) for (const o of (L.openings[w.id] ?? []).filter((x) => !x.gable || L.storeys?.[storey]?.band)) {
@@ -58,6 +58,7 @@ function zones(L, storey) {
   const S = L.storeys?.[1]?.stairs, F = L.stairs;
   if (S && storey < 2) keep.push(boxOf([[S.x0, S.y0], [S.x1, S.y1], ...(F && !storey ? [...F.treads.flat(), ...(F.landing?.poly ?? [])] : [])]));
   if (L.loftHatch?.storey === storey) keep.push(boxOf([...L.loftHatch.hatch, ...L.loftHatch.ladder]));   // the loft ladder folded out
+  if (L.stove?.storey === storey) keep.push(L.stove.box); else if (L.stove && storey) keep.push([-1, 1].flatMap((k) => L.stove.at.map((c) => c + k * L.stove.need)));   // the wood stove with its distances, its chimney upstairs
   return { keep, low };
 }
 

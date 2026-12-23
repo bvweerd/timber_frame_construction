@@ -14,7 +14,7 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 - **Structure**, every load-bearing member by calculation (BFS 2024:6/Eurocode 5): slab on ground or crawl space; wall
   frames with a service cavity or double framing; headers of solid timber or limträ; load-bearing interior walls;
   an intermediate floor; a roof on trusses, rafters on a limträ ridge beam (with purlins), rafters with the floor as
-  tie or site-built trusses; a storage loft with a loft ladder over trusses; wind, racking, anchors.
+  tie or site-built trusses; a storage loft with a loft ladder over trusses; a wood stove with a steel chimney; wind, racking, anchors.
 - **Stairs**: built on site – housed treads in limträ stringers or cut stringers on stud walls, straight or with a
   quarter landing – or bought.
 - **Groundwork**: excavation, drain, reinforcement and frost insulation for self-builders, with plans and details.

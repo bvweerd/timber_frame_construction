@@ -133,6 +133,9 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | attic truss (with a room) | vindsstol, ramverkstakstol | zolderspant (met kamer) |
 | loft ladder | vindstrappa | vlizotrap |
 | roof ladder, ladder stop | takstege, glidskydd | dakladder, ladderstop |
+| wood stove, hearth plate | braskamin, eldstadsplan | houtkachel, vloerplaat |
+| steel module chimney | modulskorsten | stalen moduleschoorsteen |
+| notification to the municipality, chimney sweep | anmälan, skorstensfejare | melding bij de gemeente, schoorsteenveger |
 | snow guard | snörasskydd | sneeuwvanger |
 | registration of title | lagfart | inschrijving van het eigendom |
 | mortgage deed | pantbrev | hypotheekakte |

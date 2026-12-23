@@ -18,7 +18,7 @@ groups:
 posts:
   - {id: labour, group: build, kind: hours, name: "Carpentry (hours × rate)", rate: 707, note: "your own work: leave the hours empty or at 0", source: "byggahus.se, survey of March 2026: average 707 kr an hour incl. VAT before any tax deduction (from the search result; the page itself could not be read)", verify: true}
   - {id: scaffold, group: build, name: "Scaffolding, tools, crane and transport"}
-  - {id: extras, group: build, name: "Stairs, chimney and other things the app does not price"}
+  - {id: extras, group: build, name: "Other things the app does not price"}
   - {id: electricity, group: install, name: "Electrical installation", note: "home_electrical_plans makes a priced list of the material (Import and export)"}
   - {id: plumbing, group: install, name: "Water and sewage in the house (VVS)"}
   - {id: heating, group: install, name: "Heating and hot water"}

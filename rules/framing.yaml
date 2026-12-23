@@ -342,6 +342,24 @@ house_roof:
   # Roof safety (*taksäkerhet*), generate/house/roofsafety.js, BFS 2024:9 15-24 §§: a fixed way over the roof where it has to
   # be walked on (a heated house has a ventilation hood); a loose ladder only where the climb is low and with a stop
   # against sliding, else a fixed wall ladder; protection against falling snow at the entrances with a special risk.
+  # Wood stove (*braskamin*) on a steel module chimney (*modulskorsten*, generate/house/stove.js). The pipe goes up
+  # straight between the joists and rafters: none is cut. Hearth plate, height over the roof and clearances from the
+  # rules; the sizes of the stove are those of an ordinary free-standing one, every stove has its own CE sheet.
+  stove:
+    body: {width_mm: 500, depth_mm: 430, height_mm: 930, outlet_from_back_mm: 193, kg: 130}
+    clear: {back_mm: 150, side_mm: 450, front_mm: 1000}     # to combustible material: the sheet of the stove decides
+    plate: {front_mm: 300, side_mm: 100}                    # BFS 2024:7 4 kap. 10 §, a closed stove
+    pipe: {inner_mm: 150, outer_mm: 280, room_mm: 226, to_timber_mm: 50, kg_m: 12.5, min_length_mm: 3500, free_over_roof_mm: 2000}
+    over_roof_mm: 1000                                      # BFS 2024:7 4 kap. 16 §; taken square to the roof, as the maker draws it
+    from_ridge_mm: 290                                      # nearer, and the collar has no slope left under the ridge tiles (practice)
+    platform_from_mm: 1200                                  # higher than this where one stands on the roof: a sweep's platform
+    floor_max_kg: 400                                       # stove and chimney on an ordinary timber floor, as the maker of the chimney writes
+    air_duct_mm: 100
+    noggin: 45x95
+    rooms: [living, kitchen, hall]
+    packages: {3540: chimney_3540, 3790: chimney_3790, 5250: chimney_5250, 6210: chimney_6210, 7160: chimney_7160, 7620: chimney_7620}
+    source: "BFS 2024:7 4 kap. 8-21 §§ (rinfo.boverket.se, read 2026-12-23); Contura/NIBE, Installationsanvisning Premodul (150/280, G50, 12.5 kg/m, at most 2 m free over the last support, 400 kg on a timber floor; contura.eu, read 2026-12-23); Aduro 9-1 (150 behind, 450 beside, outlet 193 from the back at 928; bygghemma.se 2026-12-23); weight Contura 310 (product sheet, search summary)"
+    verify: true
   roof_safety:
     ladder: {sections_mm: [1200, 2400], from_eaves_mm: 300, below_ridge_mm: 150}
     loose_ladder_max_eaves_mm: 5000   # the maker's limit for the stop (K-Bygg / CW Lundberg: facade height at most 5 m)
@@ -564,6 +582,10 @@ fixings:
     railing_bolt_*:        {none: "a bolt with its nut and washers"}
     stair_handrail:        {none: "sold with its brackets"}
     loft_ladder:           {none: "sold with its fixings"}
+    chimney_*:             {none: "module chimney, plate and platform, sold with their clamps, brackets and screws"}
+    wood_stove:            {none: "stands on its hearth plate"}
+    hearth_plate:          {none: "lies on the finished floor"}
+    stove_air_duct:        {none: "laid in the ground or hung with its own clips"}
     wood_glue_pu:          {none: "glue"}
     unit_packer:           {none: "clamped between the frame and the studs"}
     fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]

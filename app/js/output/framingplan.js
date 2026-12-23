@@ -8,7 +8,7 @@ import { esc, sec, template } from './svgkit.js';
 const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, ROLE.purlin, ROLE.ridgePost, ROLE.purlinPost,
   ROLE.postStud, ROLE.postPad, ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussWebBrace, ROLE.trussHeelPost,
   ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
-  ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.hatchNoggin, ROLE.hatchTrimmer]);
+  ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.chimneyNoggin]);
 
 
 /**
@@ -56,6 +56,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   // the storage loft: its floor over the joists or bottom chords, and the hatch with the ladder
   if (!floor) {
     for (const p of L.loftFloor ?? []) out.push(`<polygon class="loft-floor" points="${p.map(P).join(' ')}" fill="#2e6da4" fill-opacity="0.13" stroke="#2e6da4" stroke-width="0.9" stroke-dasharray="6 3"/>`);
+    if (L.stove) out.push(`<circle class="chimney" cx="${X(L.stove.at[0]).toFixed(1)}" cy="${Y(L.stove.at[1]).toFixed(1)}" r="${(L.stove.r * s).toFixed(1)}" fill="#fff" stroke="#8a4b2a" stroke-width="1.6"><title>${esc(t('chimney'))}</title></circle>`);
     const q = L.loftHatch?.hatch;
     if (q) out.push(`<polygon class="loft-hatch" points="${q.map(P).join(' ')}" fill="#fff" stroke="#c0392b" stroke-width="1.4"/><path d="M ${P(q[0])} L ${P(q[2])} M ${P(q[1])} L ${P(q[3])}" stroke="#c0392b" stroke-width="0.6"/>`, ...(L.loftHatch.rails ?? []).map(([a, b]) => `<path class="loft-railing" d="M ${P(a)} L ${P(b)}" stroke="#2e7d32" stroke-width="2.4"/>`));
   }

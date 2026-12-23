@@ -171,7 +171,9 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   const Lx = (Math.max(...xs) - Math.min(...xs)) / 1000, Ly = (Math.max(...ys) - Math.min(...ys)) / 1000;
   const ridgeX = (h.project.building.roof.ridge ?? 'x') === 'x', hr = zr - zTop / 1000;
   // the capacity of every sheathed piece, both directions: the walls across the wind hold the twist of the building
-  const lines = h.walls.map((wall) => {
+  // building.innerBracing false: partition walls without load or OSB carry no wind, and need no hold-downs
+  const counts = (w) => h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb';
+  const lines = h.walls.filter(counts).map((wall) => {
     const fs = rackingSheets(wall.layers).map((l) => perM(l.material)).sort((p, q2) => q2 - p), faces = (fs[0] ?? 0) + fs.slice(1).reduce((a, c) => a + RK.other_face * c, 0);
     const ps = panels(h, wall, RK.min_panel_mm), alongX = Math.abs(wall.u[0]) >= 0.5;
     return { wall, dir: alongX ? 'x' : 'y', at: (alongX ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * faces })).filter((x) => x.r > 0) };

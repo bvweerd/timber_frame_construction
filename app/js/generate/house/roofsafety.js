@@ -28,16 +28,23 @@ function ladder(h, top, R, roof, S) {
   const { b } = h, L = S.ladder, holes = R.dormerOut ?? [], pipes = roof.drainage?.runs.filter((r) => !r.hip).flatMap((r) => r.at.map((a) => ({ a, sd: r.sd }))) ?? [];
   // a place on the main roof, clear of the dormers, of the doors and windows below and of the downpipes
   let pick = null;
-  for (const r of roof.eavesRuns.filter((r) => !r.hip).sort((p, q) => q.reach - p.reach || p.sd - q.sd)) {
+  // beside the chimney of a wood stove: the sweep climbs to it
+  const ch = h.stove && R.F.ac(h.stove.at), climbs = (r) => !!ch && (r.c - ch[1]) * r.sd >= 0 && (r.c - ch[1]) * r.sd <= r.reach + 50 && ch[0] > r.u && ch[0] < r.v;
+  for (const r of roof.eavesRuns.filter((r) => !r.hip).sort((p, q) => Number(climbs(q)) - Number(climbs(p)) || q.reach - p.reach || p.sd - q.sd)) {
     const busy = openingsAlong(h, R, facadeOf(top, r)).map((x) => x.a);
     const [lo, hi] = r.clear ?? [r.u + 700, r.v - 700];        // under the ridge, not under a hip
-    for (let a = lo; a <= hi && !pick; a += 100) {
+    const here = climbs(r), steps = Array.from({ length: Math.max(0, Math.floor((hi - lo) / 100) + 1) }, (_, i) => lo + 100 * i);
+    if (here) steps.sort((p, q) => Math.abs(Math.abs(p - ch[0]) - 550) - Math.abs(Math.abs(q - ch[0]) - 550));
+    for (const a of steps) {
+      if (pick) break;
+      if (here && Math.abs(a - ch[0]) < 450) continue;
       if (holes.some((d) => d.sd === r.sd && a > d.a0 - 800 && a < d.a1 + 800) || pipes.some((p) => p.sd === r.sd && Math.abs(p.a - a) < 500) || busy.some(([p, q]) => a > p - 350 && a < q + 350)) continue;
       pick = { r, a };
     }
     if (pick) break;
   }
   if (!pick) { b.message('warning', 'Roof ladder: no place on the roof clear of dormers with a free wall below it; choose the way up to the roof with the roofer.', 'roof.ladder'); return; }
+  if (ch && (!climbs(pick.r) || Math.abs(pick.a - ch[0]) > 1200)) b.message('info', 'Roof ladder: it cannot stand beside the chimney of the wood stove (doors, windows or downpipes below). Ask the roofer for a walkway (takbrygga) from the ladder to the chimney; it is not in the shopping list.', 'roof.ladder');
   const { r, a } = pick, k = Math.hypot(1, r.tan), room = r.reach * k - L.from_eaves_mm - L.below_ridge_mm, [short, long] = L.sections_mm;
   const n = Math.max(1, Math.round(room / short)), kit = S.kits[r.covering], len = Math.min(n * short, r.reach * k - L.below_ridge_mm), t1 = r.reach - L.below_ridge_mm / k, t0 = Math.max(0, t1 - len / k);
   for (const d of [-200, 200]) bar(b, R, r, 'Roof ladder (takstege)', ROLE.roofLadder, [a + d - 15, a + d + 15], [t0, t1], 50);
@@ -51,7 +58,7 @@ function ladder(h, top, R, roof, S) {
     : `The eaves are ${(eaves / 1000).toFixed(1)} m above the ground, too high for a loose ladder (maker's limit ${S.loose_ladder_max_eaves_mm / 1000} m): a fixed wall ladder (väggstege) with fall protection is needed. It is not in the shopping list (no public price found), so the total is too low by it: ask the roofer`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.safety');
   if (!low) b.infoLine('Not in the total', 'fixed wall ladder (väggstege) with fall protection to the eaves: ask the roofer for a price');
   roof.safety.ladder = { rails: [-200, 200].map((d) => [R.F.xy(a + d, r.c - r.sd * t0), R.F.xy(a + d, r.c - r.sd * t1)]), at: R.F.xy(a, r.c - r.sd * t1), length: n * short, wallLadder: !low,
-    hood: R.F.xy(a + (a < (r.u + r.v) / 2 ? 650 : -650), r.c - r.sd * Math.max(t0, r.reach - 900)) };
+    hood: R.F.xy(a + ((ch && climbs(r) ? a > ch[0] : a < (r.u + r.v) / 2) ? 650 : -650), r.c - r.sd * Math.max(t0, r.reach - 900)) };
 }
 
 function snowGuards(h, top, R, roof, S) {

@@ -27,6 +27,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     ...strips.map((x) => tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width })),
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: 'H', n: holds.length, w: holds[0].size })] : []),
+    ...(L.stove ? [tv(L.stove.air ? 'K: the wood stove, about {k} kg; outside air to it in a duct Ø{d} under the slab, laid before the pour' : 'K: the wood stove, about {k} kg', { k: Math.round(L.stove.kg), d: L.stove.duct })] : []),
     tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
   ];
   const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20;
@@ -51,6 +52,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     const [cx, cy] = P(c);
     out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">${x.holdDown ? 'H' : `P${i + 1}`}</text>`);
   });
+  if (L.stove) { const [kx, ky] = P(L.stove.at); out.push(`<polygon points="${pts(L.stove.plate)}" fill="#fff" stroke="#8a4b2a" stroke-width="1"/><circle cx="${kx}" cy="${ky}" r="8" fill="#fff" stroke="#8a4b2a"/><text x="${kx}" y="${ky + 3.5}" text-anchor="middle" font-size="9">K</text>`); }
   for (const a of F.anchors ?? []) { const [ax, ay] = P(a); out.push(`<circle cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);
   dim(out, [x0, y0 - 800], [x1, y0 - 800], P, `${Math.round(x1 - x0)}`);

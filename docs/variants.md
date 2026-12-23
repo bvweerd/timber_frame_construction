@@ -494,3 +494,17 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   over 500 × 500 under each one that stands on no strip, edge or pad; on the foundation plan and in the concrete. Practice, `verify`.
 - **Ceiling batten plan** (`ceilingbattens.js`, `output/ceilingplan.js`): a sheet per flat ceiling with every batten (*glespanel*), the extra
   ones beside walls and openings, the stairs opening or loft hatch, and the ceiling boxes with their place. Not for sloping ceilings.
+
+## Wood stove with a steel chimney, partition walls without wind (2026-12-23)
+
+- **Wood stove** (`building.stove`, `generate/house/stove.js`): `true` lets the app find a place (living room first, against a wall, near the
+  ridge); `{ at: [x, y], dir, air }` is the user's, the middle of the chimney, and is never moved: a member above it is an error that says how
+  far to move. The chimney (*modulskorsten*, Ø150/280) goes straight up between joists and rafters, 50 mm clear of timber, with a noggin on
+  both sides in ceiling and roof; its mouth is 1.0 m over the covering, measured square to the roof (BFS 2024:7 4 kap. 16 §). Hearth plate
+  300 mm in front and 100 mm beside (10 §), outside air through a duct (9 §, `air: false` leaves it out). On the list: stove, plate, chimney
+  package with metres on top, air duct, platform for the sweep. The roof ladder moves beside the chimney; furniture and floor heating
+  keep clear. Drawn on the floor plan, foundation plan, roof plan, elevations, roof framing plan and in two construction details.
+- **Partition walls that carry no wind** (`building.innerBracing: false`, default: they do): only exterior and load-bearing walls, and interior walls
+  with OSB, count in the racking check. The partition walls then need no hold-downs and no thicker slab. On the Torsby bungalow the gables
+  need OSB for that (`wall.sheathing: osb`), and the hold-downs go from 30 to 18. OSB sits on the inside of the studs, behind the
+  vapour barrier and the service battens, so the finish of the room stays the same.

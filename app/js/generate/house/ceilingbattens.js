@@ -34,9 +34,11 @@ export function ceilingBattens(h, hatch) {
     const up = h.floor?.stairs?.rect, hx = hatch?.map((p) => p[0]) ?? [], hy = hatch?.map((p) => p[1]) ?? [];
     const st = top ? (hatch ? [Math.min(...hx), Math.min(...hy), Math.max(...hx), Math.max(...hy)] : null) : up ?? null;
     const [p0, q0] = st ? [F.ac([st[0], st[1]]), F.ac([st[2], st[3]])] : [], hole = st ? { a: [Math.min(p0[0], q0[0]), Math.max(p0[0], q0[0])], c: [Math.min(p0[1], q0[1]), Math.max(p0[1], q0[1])] } : null;
+    // the chimney of a wood stove: the battens stop beside it
+    const K = h.stove && F.ac(h.stove.at), flue = K ? { a: [K[0] - h.stove.need, K[0] + h.stove.need], c: [K[1] - h.stove.need, K[1] + h.stove.need] } : null;
     const rows = [], add = (c, from, to, edge) => {
       let parts = inside(O, c).map(([p, q]) => [Math.max(p + D, from), Math.min(q - D, to)]);
-      for (const x of [...walls, ...(hole ? [hole] : [])]) if (c + bw / 2 > x.c[0] + 1 && c - bw / 2 < x.c[1] - 1) parts = parts.flatMap(([p, q]) => (p < x.a[1] && q > x.a[0] ? [[p, x.a[0]], [x.a[1], q]] : [[p, q]]));
+      for (const x of [...walls, ...(hole ? [hole] : []), ...(flue ? [flue] : [])]) if (c + bw / 2 > x.c[0] + 1 && c - bw / 2 < x.c[1] - 1) parts = parts.flatMap(([p, q]) => (p < x.a[1] && q > x.a[0] ? [[p, x.a[0]], [x.a[1], q]] : [[p, q]]));
       if (edge) for (const r of rows.filter((x) => !x.edge && Math.abs(x.c - c) < bw + 30)) parts = parts.flatMap(([p, q]) => (p < r.a1 && q > r.a0 ? [[p, r.a0], [r.a1, q]] : [[p, q]]));
       for (const [p, q] of parts) if (q - p > 100) rows.push({ c, a0: p, a1: q, edge });
     };

@@ -32,6 +32,7 @@ const CASES = [
   ['extension', project.extension()],
   ['crawl space', project.crawlHouse()],
   ['crawl space with a wall under the middle', (() => { const p = project.crawlHouse(); p.building.foundation.support = 'wall'; return p; })()],
+  ['bungalow with a wood stove', (() => { const p = project.bungalowTorsby(); p.building.stove = true; return p; })()],
   house('floor heating in the slab', (p) => { p.building.floorHeating = { ground: true, covering: 'wood' }; }),
   ...[['floor heating on a crawl space', project.crawlHouse()], ['floor heating on two storeys', project.twoStorey()]].map(([name, p]) => { p.building.floorHeating = { ground: true, upper: true, covering: 'wood' }; return [name, p]; }),
   ['two storeys', project.twoStorey()],

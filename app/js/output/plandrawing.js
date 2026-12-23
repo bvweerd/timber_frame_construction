@@ -4,7 +4,7 @@
 // and dimension chains per wall: openings and the overall size. Generic: it cuts the parts, so it shows any wall
 // build-up and any plan the generators make. Returns SVG as a string.
 
-import { hatchSymbol } from './hatchsymbol.js';
+import { hatchSymbol, stoveSymbol } from './hatchsymbol.js';
 import { cut, viewFrame, PLAN_CUT as CUT } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
@@ -165,7 +165,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     dim(...left(f0, f1), off2, true);
   }
   out.push(`<text x="12" y="${(H - 10).toFixed(0)}" font-size="10">${esc(t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'))}</text>`);
-  out.push(...hatchSymbol(L, storey, { P, X, Y, t }));
+  out.push(...hatchSymbol(L, storey, { P, X, Y, t }), ...stoveSymbol(L, storey, { P, X, Y, t }));
   out.push('</svg>');
   return out.join('');
 }

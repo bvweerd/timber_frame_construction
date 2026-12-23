@@ -2,7 +2,7 @@
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
 import { hasBath, hasKitchen } from '../core/furnish.js';
-import { gableAllowed, find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, planCorner } from '../core/objects.js';
+import { gableAllowed, find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, setStove, planCorner } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
@@ -20,7 +20,7 @@ const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kit
 export function objectHtml(c, sel) {
   const f = find(c.project, sel);
   if (!f) return null;
-  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields, hatch: hatchFields }[f.kind](c, f);
+  const body = { opening: openingFields, wall: wallFields, room: roomFields, dormer: dormerFields, stairs: stairsFields, hatch: hatchFields, stove: stoveFields }[f.kind](c, f);
   const place = placeOf(f, t, 1 + (c.project.building.storeys?.length ?? 0));
   return `<div class="object" data-object="${f.kind}:${esc(f.id)}"><button type="button" class="back" data-act="close">← ${t('All settings')}</button>
     <h2 tabindex="-1">${esc(nameOf(f, t))}</h2><p class="place">${esc(place)}</p>${body}</div>`;
@@ -143,6 +143,20 @@ function hatchFields(c, f) {
     ${own ? `<div class="actions">${button('hatch-auto', t('Let the app find a place'))}</div>` : ''}`;
 }
 
+/** The middle of the chimney as generated, else where the project puts it. */
+const stoveAt = (c, f) => { const own = f.obj.stove?.at; return Array.isArray(own) ? own.map(Number) : c.layout?.stove?.at.slice() ?? null; };
+
+/** The wood stove: the place of its chimney, the way it faces, outside air. */
+function stoveFields(c, f) {
+  const at = stoveAt(c, f), o = planCorner(f.view), own = Array.isArray(f.obj.stove?.at), q = c.layout?.stove, V = c.rules.framing.house_roof.stove;
+  return `${at ? `<div class="pair">${number(t('Chimney from the left facade'), Math.round(at[0] - o[0]), { min: 0, max: 40000, step: 10, 'data-f': 'stoveX' })}${number(t('Chimney from the front facade'), Math.round(at[1] - o[1]), { min: 0, max: 40000, step: 10, 'data-f': 'stoveY' })}</div>
+    ${select(t('The stove faces'), [['n', 'the back of the plan'], ['e', 'the right'], ['s', 'the front of the plan'], ['w', 'the left']], f.obj.stove?.dir ?? q?.dir ?? 's', { 'data-f': 'stoveDir' })}` : ''}
+    <p class="small">${t(own ? 'Placed by you.' : 'Placed by the app: near the ridge, against a wall, the chimney between the rafters.')} ${t('The chimney goes straight up between the joists and rafters; none is cut. An ordinary stove needs {b} mm behind it, {s} mm beside it and {f} mm in front of it to anything that burns: the sheet of the stove you buy decides.', { b: V.clear.back_mm, s: V.clear.side_mm, f: V.clear.front_mm })}</p>
+    ${q ? `<p class="small">${t('Chimney: {l} m, {r} m above the roof beside it. Stove and chimney weigh about {k} kg.', { l: (q.length / 1000).toFixed(1), r: ((q.mouth - q.zRoof) / 1000).toFixed(2), k: Math.round(q.kg) })}</p>` : ''}
+    ${check(t('Outside air to the stove'), f.obj.stove?.air !== false, { 'data-f': 'stoveAir' }, { help: t('a duct from outside to the stove: an airtight house with a ventilation unit does not let a fire draw air from the room') })}
+    <div class="actions">${own ? button('stove-auto', t('Let the app find a place')) : ''}${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
 // ---------- edits ----------
 /** Set one field of the selected object. @param {any} c { project, rules } @param {any} sel @param {string} key @param {any} value */
 export function applyField(c, sel, key, value) {
@@ -158,6 +172,13 @@ export function applyField(c, sel, key, value) {
     const at = hatchAt(c, f), k = key === 'hatchX' ? 0 : 1;
     if (at) { at[k] = planCorner(f.view)[k] + value; setHatch(o, at); }
     return;
+  }
+  if (key === 'stoveAir') { const { air, ...rest } = typeof o.stove === 'object' ? o.stove : /** @type {any} */ ({}); o.stove = value ? (Object.keys(rest).length ? rest : true) : { ...rest, air: false }; return; }
+  if (key === 'stoveX' || key === 'stoveY' || key === 'stoveDir') {
+    const at = stoveAt(c, f), k = key === 'stoveX' ? 0 : 1;
+    if (!at) return;
+    if (key !== 'stoveDir') at[k] = planCorner(f.view)[k] + value;
+    setStove(o, at, key === 'stoveDir' ? value : o.stove?.dir ?? c.layout?.stove?.dir); return;
   }
   if (key === 'left' || key === 'right') { setGap(c.project, c.rules, f, key, value); return; }
   if (key === 'length') { setWallLength(f.view, o, value); return; }
@@ -181,7 +202,8 @@ export function applyAction(c, sel, act) {
   const f = find(c.project, sel);
   if (!f) return null;
   if (act === 'hatch-auto') { setHatch(f.obj, null); return sel; }
-  if (act === 'delete') { if (f.kind === 'stairs') f.view.stairs = null; else deleteIds(f.view, [f.id]); return null; }
+  if (act === 'stove-auto') { setStove(f.obj, null); return sel; }
+  if (act === 'delete') { if (f.kind === 'stove') delete f.obj.stove; else if (f.kind === 'stairs') f.view.stairs = null; else deleteIds(f.view, [f.id]); return null; }
   if (act === 'duplicate') return { kind: 'opening', id: duplicateOpening(f.view, f.obj).id };
   if (act === 'centre') {
     const g = gaps(c.project, c.rules, f);

@@ -304,9 +304,9 @@ function showTab(name) {
 
 /** A message that names a door, window, wall, room or dormer gets a button that selects it. */
 function linkMessages() {
-  const known = all(project).filter((f) => f.kind !== 'stairs' && f.kind !== 'hatch'), hatch = find(project, { kind: 'hatch', id: 'hatch' });
+  const known = all(project).filter((f) => !['stairs', 'hatch', 'stove'].includes(f.kind)), hatch = find(project, { kind: 'hatch', id: 'hatch' }), stove = find(project, { kind: 'stove', id: 'stove' });
   for (const li of document.querySelectorAll('#tab-checks .msg')) {
-    const m = /** @type {HTMLElement} */ (li), words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = (m.dataset.rule === 'roof.loft' ? hatch : null) ?? known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
+    const m = /** @type {HTMLElement} */ (li), words = new Set((li.textContent ?? '').match(/[\w-]+/g)), f = (m.dataset.rule === 'roof.loft' ? hatch : m.dataset.rule?.startsWith('stove') ? stove : null) ?? known.find((x) => words.has(x.id)) ?? known.find((x) => x.kind === 'room' && x.obj.name && li.textContent?.includes(`Room ${x.obj.name}`));
     if (!f || /** @type {HTMLElement} */ (li).classList.contains('info')) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'show'; b.textContent = t('Show'); b.setAttribute('aria-label', `${t('Show')} ${nameOf(f, t)}`);

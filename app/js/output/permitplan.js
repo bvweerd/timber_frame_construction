@@ -6,7 +6,7 @@ import { esc } from './svgkit.js';
 import { grow } from '../core/geometry.js';
 import { flightPlan } from './plandrawing.js';
 import { sectionPlace } from './elevation.js';
-import { hatchSymbol } from './hatchsymbol.js';
+import { hatchSymbol, stoveSymbol } from './hatchsymbol.js';
 import { furnished, insidePoly, wallsOf } from '../core/furnishplan.js';
 
 /** The outline of the house outside the cladding. */
@@ -76,7 +76,7 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
     if (L.stairs) out.push(...flightPlan(L.stairs, { a, b, c, d, storey, P, X, Y }));
   }
   const plan = furnished(L, storey), keep = plan.keep;
-  out.push(...hatchSymbol(L, storey, { P, X, Y, t }));
+  out.push(...hatchSymbol(L, storey, { P, X, Y, t }), ...stoveSymbol(L, storey, { P, X, Y, t }));
   for (const { room, net, m2: a, pieces } of plan.rooms) {
     for (const f of pieces) out.push(piece(f, { X, Y, s, t }));
     // name and area: at the freest place of the room

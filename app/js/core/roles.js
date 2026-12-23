@@ -39,6 +39,8 @@ const DEF = {
   // storage loft
   loftJoist: L.framing, loftRiser: L.framing, hatchNoggin: L.framing, hatchTrimmer: L.framing, hatchWell: L.sheets,
   loftHatch: L.other, loftLadder: L.other, railing: L.other,
+  // wood stove and chimney
+  stove: L.other, hearthPlate: L.other, chimney: L.other, chimneyNoggin: L.framing,
   // stairs
   stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, riserBoard: L.framing, landingRim: L.framing, landingJoist: L.framing,
   landingPost: L.framing, landingDeck: L.framing, stairWallStud: L.framing, stairWallTopPlate: L.framing,
