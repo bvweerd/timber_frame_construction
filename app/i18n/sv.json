@@ -3206,5 +3206,20 @@
  "Slab: pad under the studs beside opening {0}, {1}": "Platta: förtjockning under reglarna bredvid öppning {0}, {1}",
  "{no}: {n} × {w} × {w} under the anchor of a hold-down": "{no}: {n} st {w} × {w} under ankaret till ett förankringsbeslag",
  "opening {0}, left side": "öppning {0}, vänster sida",
- "opening {0}, right side": "öppning {0}, höger sida"
+ "opening {0}, right side": "öppning {0}, höger sida",
+ "Loft hatch framing": "Avväxling runt vindsluckan",
+ "angle bracket of a noggin on the joist": "vinkelbeslag mellan kortling och bjälke",
+ "hatch trimmer – the joist or chord beside it": "avväxling vid luckan – bjälken eller underramen bredvid",
+ "joist beside the hatch as tie: pull of the rafters + bending with the ladder": "bjälken bredvid luckan som dragband: takstolarnas drag + böjning med stegen",
+ "joist beside the hatch: {0}": "bjälken bredvid luckan: {0}",
+ "noggin": "kortling",
+ "noggin: {0}": "kortling: {0}",
+ "noggins 45 × {0} over {1} mm between {2}, a loft ladder with a person on it ({3} + {4} kN)": "kortlingar 45 × {0} över {1} mm mellan {2}, en vindstrappa med en person på ({3} + {4} kN)",
+ "uncut ceiling joists": "hela takbjälkar",
+ "uncut bottom chords": "hela underramar",
+ "move the hatch nearer to a wall under the joists, or ask the engineer.": "flytta luckan närmare en vägg under bjälkarna eller fråga konstruktören.",
+ "Doubled joist beside the hatch": "Dubblerad bjälke bredvid luckan",
+ "final deflection, doubled beside the hatch": "slutlig nedböjning, dubblerad bredvid luckan",
+ "joist beside the hatch – 2 × 45 together": "bjälken bredvid luckan – 2 × 45 ihop",
+ "screwed to the ceiling joist beside the hatch: the ladder makes it bend too much alone": "skruvad i takbjälken bredvid luckan: med stegen böjer den ut för mycket ensam"
 }

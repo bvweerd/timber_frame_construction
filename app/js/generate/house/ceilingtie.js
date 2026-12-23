@@ -176,7 +176,7 @@ export function sizeCeiling(h) {
   const res = pick.r.result;
   b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} C24 c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
   if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${Math.round(res.utilisation * 100)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
-  return { F, P, groups: [g], depth: d, spacing: sp, trib, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
+  return { F, P, groups: [g], depth: d, spacing: sp, trib, gC, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
 }
 
 /**

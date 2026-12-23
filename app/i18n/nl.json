@@ -3207,5 +3207,20 @@
  "Slab: pad under the studs beside opening {0}, {1}": "Vloerplaat: poer onder de stijlen naast opening {0}, {1}",
  "{no}: {n} × {w} × {w} under the anchor of a hold-down": "{no}: {n} × {w} × {w} onder de bout van een trekanker",
  "opening {0}, left side": "opening {0}, linkerkant",
- "opening {0}, right side": "opening {0}, rechterkant"
+ "opening {0}, right side": "opening {0}, rechterkant",
+ "Loft hatch framing": "Raveling rond het zolderluik",
+ "angle bracket of a noggin on the joist": "hoekanker van een klos aan de balk",
+ "hatch trimmer – the joist or chord beside it": "raveelbalk bij het luik – de balk of onderregel ernaast",
+ "joist beside the hatch as tie: pull of the rafters + bending with the ladder": "balk naast het luik als trekband: trek van de spanten + buiging met de trap",
+ "joist beside the hatch: {0}": "balk naast het luik: {0}",
+ "noggin": "klos",
+ "noggin: {0}": "klos: {0}",
+ "noggins 45 × {0} over {1} mm between {2}, a loft ladder with a person on it ({3} + {4} kN)": "klossen 45 × {0} over {1} mm tussen {2}, een vlizotrap met een persoon erop ({3} + {4} kN)",
+ "uncut ceiling joists": "doorgaande plafondbalken",
+ "uncut bottom chords": "doorgaande onderregels",
+ "move the hatch nearer to a wall under the joists, or ask the engineer.": "zet het luik dichter bij een muur onder de balken of vraag de constructeur.",
+ "Doubled joist beside the hatch": "Dubbele balk naast het luik",
+ "final deflection, doubled beside the hatch": "einddoorbuiging, verdubbeld naast het luik",
+ "joist beside the hatch – 2 × 45 together": "balk naast het luik – 2 × 45 aan elkaar",
+ "screwed to the ceiling joist beside the hatch: the ladder makes it bend too much alone": "vastgeschroefd aan de plafondbalk naast het luik: met de trap buigt die alleen te veel door"
 }

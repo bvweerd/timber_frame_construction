@@ -49,6 +49,14 @@ export const checks = [
     if (pads.length !== 2 || pads.some((x) => !x.ok)) fail(`${pads.length} pads beside the passage`);
     for (const t of errors(m)) fail(t);
   }],
+  ['the framing round a loft hatch: no joist cut, the ladder checked, the trimmer carried', (fail) => {
+    for (const make of [project.bungalowTorsby, () => { const q = project.referenceHouse(); q.building.roof.loft = { hatch: [-1000, -700] }; return q; }]) {
+      const m = build(make), H = m.layout.loftHatch.hatch, X = H.map((p) => p[0]), Y = H.map((p) => p[1]), x = m.strength.find((s) => s.member === 'Loft hatch framing');
+      if (!x?.ok) fail(`the framing of the hatch is not checked or fails (${x?.governs})`);
+      for (const d of m.parts.filter((p) => ['Ceiling joist (tie)'].includes(p.name))) { const V = [...d.bottom, ...d.top]; if (Math.max(...V.map((v) => v[0])) > Math.min(...X) + 1 && Math.min(...V.map((v) => v[0])) < Math.max(...X) - 1 && Math.max(...V.map((v) => v[1])) > Math.min(...Y) + 1 && Math.min(...V.map((v) => v[1])) < Math.max(...Y) - 1) fail('a ceiling joist runs through the hatch'); }
+      if (!m.fixings.some((f) => /hatch trimmer – the joist/.test(f.label ?? '')) && !(m.items.find((k) => k.id === 'angle_bracket_70')?.count >= 6)) fail('the trimmer hangs on end-grain screws alone');
+    }
+  }],
   ['the ceiling battens: every flat ceiling, no gap over the spacing, clear of openings', (fail) => {
     for (const make of [project.referenceHouse, project.twoStorey, project.bungalowTorsby]) {
       const m = build(make);

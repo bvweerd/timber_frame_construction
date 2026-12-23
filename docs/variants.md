@@ -284,7 +284,9 @@ balusters 45 × 45 with at most 100 mm between them instead of a railing per met
   hatch, the joists in one stock length.
 - **Building it**: risers (*påbyggnad*) on the bottom chords up to the top of the insulation, joists 45 × 220 along the
   ridge, 22 mm chipboard, the loose-fill blown under it. Storage load qk 1.0 kN/m², Qk 1.5 kN.
-- **Hatch**: an insulated loft ladder in a hall or landing, clear of walls, with noggins, a trimmer and a well of OSB.
+- **Hatch**: an insulated loft ladder in a hall or landing, clear of walls, with noggins, a trimmer and a well of OSB. No joist or truss is cut: the two beside
+  the hatch move apart. Checked (`hatchframe.js`): the ladder (0.35 kN) with a person on it (2.0 kN) on one noggin, its angle brackets, and the
+  ceiling joists beside the hatch with their own load and the pull of the rafters (the person or the storage load, not both: EN 1991-1-1 6.2.1 (4)). Where such a joist bends too much it gets a second plank; under trusses the truss maker or the truss design does the chords.
   The ladder is drawn folded out (3D and floor plans), towards the side with the most room; less than 700 mm of floor before its
   foot is a warning. It runs across the ridge, between the joists: in the bungalow it comes down in the hall, not across the corridor.
   In the plan the hatch is an object like a door: drag it, type its place, or let the app find one (a hall, with floor before

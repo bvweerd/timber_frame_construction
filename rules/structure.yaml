@@ -242,6 +242,9 @@ anchors:
   # a bracket 70 with 4 + 4 anchor nails under a beam: the nails in the beam in withdrawal, EN 1995-1-1 (8.23) f_ax,k
   # 7.8 · 4 · 26.8 = 0.84 kN each, · 0.9 / 1.3 · 4 = 2.3 kN, less than half of it for the prying of the leg
   angle_bracket_uplift: 1.0
+  # the same bracket in a corner, load along the corner: 4 anchor nails in shear, 1.66 kN each (8.10), · 0.8 / 1.3 · 4 = 4.1 kN,
+  # half of it for the nails off the line of the load
+  angle_bracket_shear: 2.0
   # a perforated strap 40 × 2 with 6 anchor nails 4.0 × 40 at each end: 6 · 1.66 · 0.9 / 1.3 = 6.9 kN (8.10), its net
   # section (4 holes ø5 out of 40, S250) more; taken lower for the end of the plate
   tension_strap: 5.0
