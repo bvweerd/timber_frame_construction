@@ -117,6 +117,15 @@ heating:
     pellets:                 {name: "Pellet boiler",                              scop: 0.85, carrier: bio}
     direct_electric:         {name: "Direct electric heating",                    scop: 1.0, carrier: el}
   default: exhaust_air_heat_pump
+  # the hot water tank (varmvattenberedare) of the heat source, or a tank of its own (direct electric; district
+  # heating heats the water in the substation as it runs, no tank): litres at 60 °C by the number of people
+  hot_water_tank:
+    per_person_l: 40                  # the peak draw a person (a shower) at 60 °C, before the tank has heated again (practice: 180 l serves 4 people)
+    tub_l: 100                        # a bathtub fills 150-200 l of mixed water
+    built_in_l: {exhaust_air_heat_pump: 180, ground_source_heat_pump: 180, air_water_heat_pump: 180, pellets: 200, direct_electric: 300}
+    source: "practice: makers' sheets (NIBE F730/F750 and S1155/S1255 180 l, VVM indoor modules 180 l), 180 l for up to 4 people, 300 l for more or with a bathtub; Säker Vatten 2026:1: the water heater stands in a room with a floor drain or on a tray with a pipe to one"
+    date: 2026-12-23
+    verify: true
   source: "practice (Energimyndigheten heat pump tests, seasonal factors for heating and hot water combined)"
   verify: true
 

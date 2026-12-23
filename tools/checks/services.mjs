@@ -181,3 +181,11 @@ checks.push(['a laundry: the washing machine on its own outlet and a floor drain
     }
   }
 }]);
+
+checks.push(['hot water tank: sized by the people and a bathtub against what the heat source holds', (fail) => {
+  const ok = run(project.referenceHouse(), cat, rules).model;
+  if (ok.messages.some((x) => x.code === 'energy.hotWater')) fail('three people and 180 l is called too small');
+  const p = project.referenceHouse(); for (const r of p.building.rooms) if (/^bathroom/.test(r.type)) r.bath = 'tub';
+  p.building.rooms.push({ id: 'rx', name: 'Bedroom x', type: 'bedroom', poly: [[0, 0], [1, 0], [1, 1]] }, { id: 'ry', name: 'Bedroom y', type: 'bedroom', poly: [[0, 0], [1, 0], [1, 1]] });
+  if (!run(p, cat, rules).model.messages.some((x) => x.code === 'energy.hotWater')) fail('five people and a bathtub on 180 l says nothing');
+}]);

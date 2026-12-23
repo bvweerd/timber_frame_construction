@@ -269,6 +269,7 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   const hsId = PH.heating.systems[heatId] ? heatId : PH.heating.default;
   if (!h.existing?.length && typeof b.item === 'function') {   // not in a trial run of the physics alone
     b.item(`heat_source_${hsId}`, 1, `${hs.name}: about ${design.toFixed(1)} kW at ${Te} °C (DVUT) for the house, plus hot water – the installer sizes it`);
+    hotWaterTank(h, hsId);
     b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${muni ? '' : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
   }
   const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
@@ -315,4 +316,14 @@ function moisture(h, PH, buildUps) {
     bu.glaser = g;
     if (g.condensation) b.message('warning', `Moisture: in ${bu.name} vapour condenses at the ${g.worst.at} in January (Glaser, SS-EN ISO 13788; ${U.moisture_supplement} g/m³ moisture supplement).`, 'moisture.condensation');
   }
+}
+
+/** The hot water tank: its size by the people the bedrooms sleep and a bathtub, against what the heat source holds. @param {any} h @param {string} hsId */
+function hotWaterTank(h, hsId) {
+  const T = h.rules.physics.heating.hot_water_tank, B = h.project.building; if (!T) return;
+  const rooms = [...(B.rooms ?? []), ...(B.storeys ?? []).flatMap((s) => s.rooms ?? [])], beds = rooms.filter((r) => /^bedroom/.test(r.type ?? '')).length;
+  const people = Math.max(2, beds + 1), tub = rooms.some((r) => /tub|both/.test(r.bath ?? '')), need = people * T.per_person_l + (tub ? T.tub_l : 0), has = T.built_in_l[hsId];
+  if (has == null) { h.b.infoLine('Hot water', `${people} people${tub ? ' and a bathtub' : ''}; the substation heats the water as it runs, no tank`); return; }
+  h.b.infoLine('Hot water', `a peak of about ${need} l at 60 °C for ${people} people${tub ? ' and a bathtub' : ''}; the ${hsId === 'direct_electric' ? 'water heater' : 'heat source'} holds ${has} l; it stands in the room with the heat source, beside its floor drain (Säker Vatten)`);
+  if (need > has) h.b.message('info', `Hot water: ${people} people${tub ? ' and a bathtub' : ''} draw about ${need} l at 60 °C at a peak, more than the ${has} l the tank of the heat source usually holds – a model with a larger tank or an extra water heater (ask the installer).`, 'energy.hotWater');
 }

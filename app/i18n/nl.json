@@ -3701,5 +3701,11 @@
  "Check: {0} pair(s) of parts overlap: {1}{2}.": "Controle: {0} paar onderdelen overlappen: {1}{2}.",
  "Head packing": "Opvulling boven de opening",
  "Opening {0}: the glulam beam {1} is wider than the {2} mm wall and stands {3} mm out of one face of the studs{4}; boxed in with plasterboard (sides and underside), the wall boards end against it (practice).": "Opening {0}: de gelamineerde ligger {1} is breder dan de wand van {2} mm en steekt {3} mm uit aan één kant van de stijlen{4}; ingekist met gipsplaat (zijkanten en onderkant), de wandplaten eindigen ertegen (praktijk).",
- "boxing in the beam over opening {0}": "inkisting van de ligger boven opening {0}"
+ "boxing in the beam over opening {0}": "inkisting van de ligger boven opening {0}",
+ "Hot water: {0} people{1} draw about {2} l at 60 °C at a peak, more than the {3} l the tank of the heat source usually holds – a model with a larger tank or an extra water heater (ask the installer).": "Warm water: {0} personen{1} tappen op een piekmoment ongeveer {2} l van 60 °C, meer dan de {3} l die het vat van de warmtebron meestal bevat – een model met een groter vat of een extra boiler (vraag de installateur).",
+ "a peak of about {0} l at 60 °C for {1} people{2}; the {3} holds {4} l; it stands in the room with the heat source, beside its floor drain (Säker Vatten)": "een piek van ongeveer {0} l van 60 °C voor {1} personen{2}; de {3} bevat {4} l; die staat in de ruimte met de warmtebron, bij het vloerputje (Säker Vatten)",
+ "and a bathtub": " en een bad",
+ "heat source": "warmtebron",
+ "water heater": "boiler",
+ "{0} people{1}; the substation heats the water as it runs, no tank": "{0} personen{1}; het afleverset verwarmt het water doorstromend, geen vat"
 }
