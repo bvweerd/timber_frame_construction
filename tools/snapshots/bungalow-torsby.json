@@ -346,7 +346,7 @@
   "panel_nail ×5926",
   "gypsum_screw ×7958",
   "staple ×2220",
-  "wire_nail_75 ×10894",
+  "wire_nail_75 ×10969",
   "floor_screw ×701",
   "osb_nail ×31",
   "tile_screw ×597",
@@ -369,10 +369,10 @@
  "costs": {
   "timber": 125939,
   "fixings": 9340,
-  "items": 80034,
+  "items": 80069,
   "units": 205248,
-  "materials": 383233,
-  "total": 803794
+  "materials": 383518,
+  "total": 804114
  },
  "weight": 46017,
  "geometry": {
@@ -406,7 +406,7 @@
   "shape: Concrete slab": "1 1d712b95bee9",
   "shape: Downpipe 90 mm": "12 20d60eacacc6",
   "shape: EPS under the slab": "1 e785e9860be3",
-  "shape: Eaves cladding (over the joist ends)": "2 0e6871a79d53",
+  "shape: Eaves cladding (over the joist ends)": "2 0e63a62be649",
   "shape: Eaves flashing (fotplåt)": "2 1cc402bf52e5",
   "shape: Fascia": "2 63f573a57b9a",
   "shape: Gable cladding": "4 ad081f9db5ae",
@@ -430,6 +430,7 @@
   "shape: Thickened strip under a load-bearing wall": "3 0f47090a17b8",
   "shape: Vapour barrier": "35 c7d60949bf2c",
   "shape: Wind barrier": "84 8f8ec718ff4d",
+  "shape: Wind barrier (eaves)": "2 f8a51bf7ba53",
   "shape: Wind deflector (vindavledare)": "2 34072096ade9",
   "shape: Wind deflector (vindavledare), folded down": "2 194f70adca09",
   "shape: angle bracket 70": "8 4530ba1b6df8",

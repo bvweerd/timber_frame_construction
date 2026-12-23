@@ -466,7 +466,7 @@
   "osb_nail ×2203",
   "staple ×2388",
   "floor_screw ×2169",
-  "wire_nail_75 ×9497",
+  "wire_nail_75 ×9519",
   "sheet_screw ×290",
   "tile_screw ×463",
   "trim_nail ×377",
@@ -486,10 +486,10 @@
  "costs": {
   "timber": 133125,
   "fixings": 8436,
-  "items": 77857,
+  "items": 77868,
   "units": 164040,
-  "materials": 315887,
-  "total": 699345
+  "materials": 315978,
+  "total": 699447
  },
  "weight": 34379,
  "geometry": {
@@ -525,7 +525,7 @@
   "shape: Cheek cladding (dormer)": "4 0c6f4d1f35de",
   "shape: Cladding": "44 f1107568aba3",
   "shape: Cladding over the floor zone (dormer)": "2 d1120005e8ca",
-  "shape: Cladding over the floor zone (eaves)": "4 f93faf06b6c2",
+  "shape: Cladding over the floor zone (eaves)": "4 506434554105",
   "shape: Concrete slab": "1 8bf6a5b0d47b",
   "shape: Corner board (dormer)": "4 9a1a213e742b",
   "shape: Dormer roof boarding (råspont)": "2 7c9058ee5b00",
@@ -552,6 +552,7 @@
   "shape: Thickened strip under a load-bearing wall": "1 fcb68fb3b7f0",
   "shape: Vapour barrier": "44 9adace298e4b",
   "shape: Wind barrier": "91 1c73fbb4f45f",
+  "shape: Wind barrier (eaves)": "4 720cd361eb0c",
   "shape: angle bracket 70": "28 b96925fd998f",
   "shape: hold-down": "10 0a216c61f239",
   "shape: joist anchor": "66 c1c024b012c9",

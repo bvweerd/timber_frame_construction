@@ -343,7 +343,7 @@
   "osb_nail ×2395",
   "staple ×2764",
   "floor_screw ×2682",
-  "wire_nail_75 ×11854",
+  "wire_nail_75 ×11881",
   "tile_screw ×567",
   "sheet_screw ×226",
   "trim_nail ×408",
@@ -366,10 +366,10 @@
  "costs": {
   "timber": 72092,
   "fixings": 4224,
-  "items": 75613,
+  "items": 75625,
   "units": 259092,
-  "materials": 362249,
-  "total": 773270
+  "materials": 362353,
+  "total": 773386
  },
  "weight": 38248,
  "geometry": {
@@ -398,7 +398,7 @@
   "shape: Ceiling below: plasterboard on battens": "4 bc8878f2c6e5",
   "shape: Ceiling under the collar ties: plasterboard on battens": "1 08513e0775f6",
   "shape: Cladding": "42 b624e6da2a22",
-  "shape: Cladding over the floor zone (eaves)": "2 78b5248f52ee",
+  "shape: Cladding over the floor zone (eaves)": "2 dc829d5d9b71",
   "shape: Concrete slab": "1 686bac7776e4",
   "shape: Downpipe 90 mm": "12 21ccc288768f",
   "shape: EPS under the slab": "1 cf4130756066",
@@ -425,6 +425,7 @@
   "shape: Truss web": "23 087e4cb5eac9",
   "shape: Vapour barrier": "42 8e64cfca30cc",
   "shape: Wind barrier": "96 9b23d4e03cbb",
+  "shape: Wind barrier (eaves)": "2 95588268c67b",
   "shape: angle bracket 70": "12 f62dbd300a92",
   "shape: hold-down": "22 492a5a670f7d",
   "shape: joist hanger": "8 9d94f9ca7d72",
