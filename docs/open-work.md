@@ -98,7 +98,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   fixed (the drawn one), only the hinge side is a choice.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
   (BFS 2024:12, docs/variants.md, Rooms). Not yet:
-  the free floor beside a door's handle side and in front of it (SS 91 42 21), the free space for help along a bed
+  the free floor in front of a door (the handle side is checked as an info, 0.5 m after practice, `verify`; the reference house keeps one door in the corner of its corridor), the free space for help along a bed
   (BFS 2024:12 2 kap. 10 §), level differences on the entrance storey, a corridor that is not a rectangle (only the
   turning circle is checked there), a WC-only room as the accessible one, a suterräng house whose entrance is upstairs
   (the ground storey is taken as the entrance storey).

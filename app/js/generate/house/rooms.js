@@ -8,6 +8,7 @@
 // user decides, the app says what it checked.
 import { hasBath, hasKitchen } from '../../core/furnish.js';
 import { polygonArea } from '../../core/geometry.js';
+import { insidePoly } from '../../core/furnishplan.js';
 
 /** The axis-aligned box of a polygon [x0, y0, x1, y1]. */
 const box = (poly) => [Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))];
@@ -126,6 +127,7 @@ function accessChecks(h, R, perLevel) {
     if (k) return;
     // doors on the entrance storey: every room reached through a door needs one with the free passage
     const passage = (o) => o.width - (R.door_frame_loss_mm ?? 0);
+    handleSide(b, R, rooms, opens, storey);
     for (const r of rooms.filter((x) => !(R.access_exempt_types ?? []).includes(x.type))) {
       const doors = opens.filter((o) => o.kind === 'door' && toEdge(o.at.p, r.poly) < R.edge_tolerance_mm && o.at.w.exterior === false);
       if (doors.length && !doors.some((o) => passage(o) >= R.door_free_passage_mm)) {
@@ -230,4 +232,21 @@ export function kitchenChecks(h, furniture) {
   for (const { room, pieces } of furniture.flat()) if (/tub|both/.test(room.bath ?? '') && hasBath(room) && !pieces.some((q) => q.kind === 'tub')) h.b.message('warning', `Room ${room.name ?? room.id}: a bathtub of 1500 × 700 mm with 0.7 m free floor in front of it does not fit there with the doors – choose a shower, or a larger room.`, 'room.bath');
   for (const { room, pieces } of furniture.flat()) if (room.bath === 'both' && hasBath(room) && pieces.some((q) => q.kind === 'tub') && !pieces.some((q) => q.kind === 'shower')) h.b.message('warning', `Room ${room.name ?? room.id}: the bathtub fits, a shower of 800 × 800 mm beside it does not – a larger room, or a shower over the bathtub.`, 'room.bath');
   for (const { room, pieces } of furniture.flat()) if (room.kitchen && hasKitchen(room) && !pieces.some((q) => q.kind === 'kitchen')) h.b.message('warning', `Room ${room.name ?? room.id}: a kitchen of 2.4 m with 1.1 m free floor in front of it does not fit against the ${room.kitchen} wall, clear of the doors; the plans show none – choose another wall.`, 'room.kitchen');
+}
+
+/**
+ * Free floor beside the handle side of the interior doors of the entrance storey, on the side each opens towards
+ * (the left of its wall, as drawn): a point door_handle_free_mm beyond the edge of the opening, 600 mm into the room,
+ * still on the floor of that room. Practice, verify: an info.
+ */
+function handleSide(b, R, rooms, opens, storey) {
+  const F = R.door_handle_free_mm; if (!F) return;
+  const tight = [];
+  for (const o of opens.filter((x) => x.kind === 'door' && x.at.w.exterior === false && x.product !== 'passage' && x.width < 1500)) {
+    const { p, w } = o.at, n = [-w.u[1], w.u[0]], s = o.hinge === 'right' ? -1 : 1, at = (a, c) => [p[0] + w.u[0] * a + n[0] * c, p[1] + w.u[1] * a + n[1] * c];
+    const room = rooms.find((r) => insidePoly(at(0, 600), r.poly)), behind = rooms.find((r) => insidePoly(at(0, -600), r.poly));
+    if (!room || [room, behind].some((r) => (R.access_exempt_types ?? []).includes(r?.type))) continue;   // a door to a storage room or the like
+    if (!insidePoly(at(s * (o.width / 2 + F - 50), 600), room.poly)) tight.push(`${o.id} (${room.name ?? room.id})`);
+  }
+  if (tight.length) b.message('info', `Doors with less than ${F} mm of free floor beside the handle side, on the side they open towards: ${tight.join(', ')}${storey} – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).`, 'rooms.handle');
 }

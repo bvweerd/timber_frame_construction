@@ -267,7 +267,7 @@ export function twoStorey() {
       opening('d3', 'i1', 'door', 2180, 900, 2100),                            // hall → kitchen, east of the top of the flight
       opening('d4', 'i2', 'door', -950, 900, 2100),                            // office (y = −2750)
       opening('d5', 'i3', 'door', -800, 900, 2100),                            // bathroom (y = −2600)
-      opening('d6', 'i3', 'door', 1050, 900, 2100),                            // laundry (y = −750)
+      opening('d6', 'i3', 'door', 1050, 900, 2100, { hinge: 'right' }),                            // laundry (y = −750)
     ],
     rooms: [
       { id: 'r1', name: 'Office', type: 'office', poly: [[-X, -Y], [W, -Y], [W, 0], [-X, 0]] },
@@ -377,7 +377,7 @@ export function storeyAndHalfPurlins() {
     { id: 'r7', name: 'Family room', type: 'living', poly: [[-X, 0], [W, 0], [W, Y], [-X, Y]] },
     { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[E, 0], [X, 0], [X, Y], [E, Y]] }];
   // the purlin posts stand on the hall walls: the office is entered from the family room, clear of them
-  p.building.openings = p.building.openings.map((o) => (o.id === 'd4' ? { ...o, wall: 'i1', centre: -4050 } : o.id === 'd2' ? { ...o, centre: 0 } : o));
+  p.building.openings = p.building.openings.map((o) => (o.id === 'd4' ? { ...o, wall: 'i1', centre: -4050 } : o.id === 'd2' ? { ...o, centre: 0 } : o.id === 'd3' ? { ...o, hinge: 'right' } : o));   // d3: room beside its handle (rooms.handle)
   // the bathroom door 100 mm towards the hall: the heavier header for sk 3 then still fits beside the post
   p.building.openings = p.building.openings.map((o) => (o.id === 'd5' ? { ...o, centre: -700 } : o));
   return p;
@@ -444,9 +444,9 @@ export function storeyAndHalfAttic() {
     opening('w3', 'north', 'window', -3400, 1600, 1100),                     // kitchen (x = 3400)
     opening('w4', 'west', 'window', -2500, 1400, 1300),                      // living (y = 2500)
     opening('w5', 'east', 'window', 200, 1200, 1100),                          // kitchen
-    opening('d3', 'i3', 'door', 2600, 900, 2100),                             // hall → living (x = 250)
+    opening('d3', 'i3', 'door', 2600, 900, 2100, { hinge: 'right' }),                             // hall → living (x = 250)
     opening('w7', 'west', 'window', 1800, 1200, 1300),                       // bedroom 1 (y = -1800)
-    opening('d4', 'i1', 'door', 1750, 900, 2100),                             // bedroom 1 (y = -50), behind the top of the flight
+    opening('d4', 'i1', 'door', 1750, 900, 2100, { hinge: 'right' }),                             // bedroom 1 (y = -50), behind the top of the flight
     opening('d5', 'i2', 'door', -900, 900, 2100),                             // bathroom (y = -2700)
     opening('d7', 'i2', 'door', 750, 900, 2100),                              // laundry (y = -1050)
   ];
@@ -621,7 +621,7 @@ export function bungalowTorsby() {
       opening('d4', 'i6', 'door', 0, 1000, 2100),                            // bathroom, from the hall
       opening('d5', 'i3', 'door', 465, 900, 2100),                           // bedroom 3, from the corridor (x = 4325, between i7 and i10; 9M: the load-bearing wall needs room for the jack studs)
       opening('d6', 'i1', 'door', -2300, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
-      opening('d7', 'i1', 'door', 1500, 1000, 2100),                         // bedroom 2 (x = 4300)
+      opening('d7', 'i1', 'door', 1500, 1000, 2100, { hinge: 'right' }),                         // bedroom 2 (x = 4300)
       opening('d8', 'i10', 'door', 0, 800, 2100),                            // storage
       opening('p1', 'i2', 'door', -950, 2100, 2100, { product: 'passage' }),  // kitchen | living: an open passage (x = −4750), no door
     ],

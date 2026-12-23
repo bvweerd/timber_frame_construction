@@ -204,6 +204,10 @@ house:
     turning_circle_mm: 1300
     door_free_passage_mm: 760
     door_frame_loss_mm: 110
+    # free floor beside the handle side of a door on the side it opens towards, so a wheelchair gets beside the leaf
+    # to pull it open: practice after SS 91 42 21 and the Handisam guidance (neither read for the figure; often given as
+    # 0.5-0.7 m) – verify; an info, not a warning
+    door_handle_free_mm: 500
     access_exempt_types: [storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]

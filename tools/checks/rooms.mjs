@@ -37,9 +37,20 @@ export const checks = [
       if (ref((p, B) => { p.settings.holidayHome = true; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: a holiday home is asked for an accessible bathroom');
       if (codes((p) => { p.building.rooms.find((r) => r.type === 'bathroom').type = 'laundry'; }).filter((c) => c === 'rooms.bathroomEntrance').length !== 1) fail('rooms: a two-storey home with its only bathroom upstairs is not reported once (rooms.bathroomEntrance)');
       for (const t of ['referenceHouse', 'annex', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'bungalowTorsby']) {
-        const m = run(project[t](), cat, rules).model.messages.filter((x) => /^rooms\./.test(x.code) && !(PENDING[t] ?? []).includes(x.code));
+        // d4 of the reference house (and the crawl house on its plan) sits at the end of the 1.35 m corridor: no 0.5 m
+        // beside its handle on either hinge (rooms.handle, an info after practice); the plan is kept as it is
+        const keep = (x) => x.code === 'rooms.handle' && ['referenceHouse', 'crawlHouse'].includes(t) && /^[^:]*: d4 \(Hall\) –/.test(x.text.replace(/^Doors with less than \d+ mm of free floor beside the handle side, on the side they open towards/, ''));
+        const m = run(project[t](), cat, rules).model.messages.filter((x) => /^rooms\./.test(x.code) && !(PENDING[t] ?? []).includes(x.code) && !keep(x));
         if (m.length) fail(`rooms: the ${t} template is not clean: ${m[0].text}`);
       }
     }
   }],
 ];
+
+checks.push(['the handle side of a door: free floor beside it on the side it opens towards, the hinge on the other side clears it', (fail) => {
+  const p = project.twoStorey(); p.building.openings.find((o) => o.id === 'd6').hinge = 'left';
+  if (!run(p, cat, rules).model.messages.some((x) => x.code === 'rooms.handle' && /d6/.test(x.text))) fail('d6 with its handle in the corner is not said');
+  if (run(project.twoStorey(), cat, rules).model.messages.some((x) => x.code === 'rooms.handle')) fail('d6 hinged on the other side still said');
+  const q = project.bungalowTorsby(); q.building.openings.find((o) => o.id === 'd8').hinge = 'left';
+  if (run(q, cat, rules).model.messages.some((x) => x.code === 'rooms.handle' && /d8/.test(x.text))) fail('the door of a storage room is asked for it');
+}]);
