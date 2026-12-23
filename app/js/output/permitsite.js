@@ -4,8 +4,9 @@
 // The parking, path and bins are a proposal. SVG strings with data-s for the sheets. Pure.
 import { bbox } from './project2d.js';
 import { esc } from './svgkit.js';
-import { areaOf } from './furnish.js';
-import { footprintOf, northArrow, wallsOf } from './permitplan.js';
+import { areaOf } from '../core/furnish.js';
+import { footprintOf, northArrow } from './permitplan.js';
+import { wallsOf } from '../core/furnishplan.js';
 import { existingGround, groundZ, heights, metres, sectionCut } from './permitviews.js';
 import { sectionPlace } from './elevation.js';
 

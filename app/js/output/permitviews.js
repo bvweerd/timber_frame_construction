@@ -6,7 +6,8 @@ import { viewFrame, project, cut, bbox, seams } from './project2d.js';
 import { esc } from './svgkit.js';
 import { ROLE } from '../core/roles.js';
 import { depthOf, openingQuads, sectionPlace } from './elevation.js';
-import { footprintOf, northArrow, wallsOf, insidePoly } from './permitplan.js';
+import { footprintOf, northArrow } from './permitplan.js';
+import { insidePoly, wallsOf } from '../core/furnishplan.js';
 
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);

@@ -121,6 +121,85 @@ materials:
     source: "indicative (Byggmax ytterpanel 22x120 2026)"
     verify: true
 
+  # ---- round windows and doors (generate/house/openingtrim.js) ----
+  casing_outside:
+    name: "Casing outside (foder) 22 × 95, primed"
+    name_sv: "Foder utvändigt 22×95 grundmålad"
+    unit: m
+    pack: 1
+    waste: 0.12
+    price_each: 19.95
+    source: "indicative (Byggmax/Hornbach planed board 22×95 at 15.95, primed; 2026)"
+    verify: true
+  casing_inside:
+    name: "Casing inside (foder) 12 × 56, white, 2.2 m"
+    name_sv: "Foder 12×56 vit, 2,2 m"
+    unit: m
+    pack: 2.2
+    waste: 0.12
+    price_each: 77.9
+    source: "hornbach.se, foder furu 12x56x2200 kritvit, 10-pack at 77.90 each, 2026-12-23"
+  lining_board:
+    name: "Lining board round windows and doors inside, 21 × 160, white"
+    name_sv: "Smygbräda 21×160 vit"
+    unit: m
+    pack: 1
+    waste: 0.12
+    price_each: 129
+    source: "indicative (2026)"
+    verify: true
+  window_board:
+    name: "Window board (fönsterbänk) pine 21 × 160, white"
+    name_sv: "Fönsterbänk furu 21×160 vit"
+    unit: m
+    pack: 1.25
+    waste: 0.05
+    price_each: 469
+    source: "bauhaus.se, fönsterbänk Wilma vit 21x160x1250, 469 kr, 2026-12-23"
+  joint_wool:
+    name: "Strip insulation (drevremsa) glass wool 30 × 60, 10 m"
+    name_sv: "Drevremsa glasull 30×60 mm, 10 m"
+    unit: m
+    pack: 10
+    waste: 0.1
+    price_each: 99.9
+    source: "bauhaus.se and hornbach.se, Isover drevremsa 30x60x10000, 99.90 kr, 2026-12-23"
+  backing_strip:
+    name: "Backing strip (bottningslist) PE 10 mm, 5.5 m"
+    name_sv: "Bottningslist PE 10 mm, 5,5 m"
+    unit: m
+    pack: 5.5
+    waste: 0.05
+    price_each: 59.9
+    source: "hornbach.se, bottningslist Sika PE 10mm x 5.5m, 59.90 kr, 2026-12-23"
+  joint_sealant:
+    name: "Sealant for windows, airtight, 300 ml (about 8 m of joint)"
+    name_sv: "Fogmassa fönster, lufttät, 300 ml"
+    unit: m
+    pack: 8
+    waste: 0.1
+    price_each: 79
+    source: "indicative (2026); 5 × 7 mm bead"
+    verify: true
+  head_flashing:
+    name: "Head flashing (droppbleck) painted steel"
+    name_sv: "Droppbleck / överbleck lackerat stål"
+    unit: m
+    pack: 1
+    waste: 0.1
+    price_each: 99
+    source: "indicative (2026)"
+    verify: true
+  sill_flashing:
+    name: "Sill flashing (fönsterbleck) painted steel with ends"
+    name_sv: "Fönsterbleck lackerat stål med gavlar"
+    unit: m
+    pack: 1
+    waste: 0.1
+    price_each: 189
+    source: "indicative (2026)"
+    verify: true
+
   # ---- slab on ground (*platta på mark*) ----
   concrete_c25:
     name: "Ready-mix concrete C25/30, delivered"

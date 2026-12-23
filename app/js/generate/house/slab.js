@@ -5,7 +5,7 @@
 import { tributary } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { slabGround } from './groundwork.js';
+import { groundOf, onGround, slabGround } from './groundwork.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
 export function rectangles(poly) {
@@ -83,13 +83,15 @@ export function thickenings(h) {
   // pressures (kPa) on the EPS and the footing check for a width B (mm) carrying G, Q (kN per m, or kN on a pad of B²)
   // (with the concrete's own weight and the floor load on the slab over it, kN/m²; not in the bending of the footing)
   const own = (F.concrete_kn_m3 * hF) / 1000, I = St.imposed.floor;
-  const checks = (G, Q, area, a, grade = 'S100') => {
+  const ground = groundOf(St, h.project.building.foundation), kpa = ground.kpa;
+  const checks = (G, Q, area, a, grade = 'S100', B = area * 1000, square = false) => {
     const E = F.eps[grade];
-    const sq = (G + psi2 * Q) / area + own + I.psi2 * I.q, su = uls(G, Q) / area + uls(own, I.q), fcd = E.sigma10_kpa / E.gamma_M;
+    const sq = (G + psi2 * Q) / area + own + I.psi2 * I.q, su = uls(G, Q) / area + uls(own, I.q), fcd = E.sigma10_kpa / E.gamma_M, sg = onGround(rules, su, B, square);
     const need = Math.sqrt((3 * uls(G, Q) / area / 1000) / fctd), have = a > 0 ? (0.85 * hF) / a : Infinity;
     return [
       { check: `EPS ${grade} under the thickening: long-term pressure (G + ψ2·Q)`, ref: 'SS-EN 13163 (creep)', value: sq, limit: E.long_term_kpa, u: sq / E.long_term_kpa, unit: 'kPa' },
       { check: `EPS ${grade} under the thickening: pressure in the ultimate limit state`, ref: 'SS-EN 13163, σ10 / γM', value: su, limit: fcd, u: su / fcd, unit: 'kPa' },
+      { check: 'the ground under the EPS: pressure in the ultimate limit state', ref: 'SS-EN 1997-1, table value of the ground (rules foundation.ground)', value: sg, limit: kpa, u: sg / kpa, unit: 'kPa' },
       { check: 'concrete as unreinforced footing: 0.85·hF/a ≥ √(3σgd/fctd)', ref: 'SS-EN 1992-1-1 12.9.3', value: have, limit: need, u: need / have, unit: '' },
     ];
   };
@@ -119,7 +121,7 @@ export function thickenings(h) {
   for (const w of h.walls) for (const p of (w.posts ?? []).filter((x) => !x.header)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), lg = line.G + (St.dead_loads.wall * h.H) / 1000;
     const G0 = p.G ?? p.N / (gd * 1.35), Q0 = p.Q ?? 0, t = frameT(w);
-    const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; return { B, G, Q, checks: checks(G, Q, (B / 1000) ** 2, w.exterior ? B - t : (B - t) / 2) }; });
+    const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; return { B, G, Q, checks: checks(G, Q, (B / 1000) ** 2, w.exterior ? B - t : (B - t) / 2, 'S100', B, true) }; });
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u], k = r.B / 2;
     const c = w.exterior && w.v ? [P[0] + w.v[0] * k, P[1] + w.v[1] * k] : P;   // at an exterior wall: inside the edge
     box(['Pad under a post', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);

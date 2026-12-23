@@ -12,22 +12,28 @@ export function wallBox(w, gap = 0) {
   return [Math.min(...xs) - gap, Math.max(...xs) + gap, Math.min(...ys) - gap, Math.max(...ys) + gap];
 }
 const areaOf = (rs) => rs.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6;
-/** The floor of a room clear of the walls (and the stairs opening), as boxes [x0, x1, y0, y1]. */
-export function freeFloor(lv, poly, gap, holes = []) {
-  const cut = [...lv.walls.map((w) => wallBox(w, gap)), ...holes.map(([x0, x1, y0, y1]) => [x0 - gap, x1 + gap, y0 - gap, y1 + gap])];
+/** The floor of a room clear of the walls (and the stairs opening), and of the `fixed` units on it, as boxes [x0, x1, y0, y1]. */
+export function freeFloor(lv, poly, gap, holes = [], fixed = []) {
+  const cut = [...fixed, ...lv.walls.map((w) => wallBox(w, gap)), ...holes.map(([x0, x1, y0, y1]) => [x0 - gap, x1 + gap, y0 - gap, y1 + gap])];
   return rectangles(poly).flatMap(([x0, y0, x1, y1]) => subtract([x0, x1, y0, y1], cut));
 }
 
-/** Join boxes that share a whole side: fewer, larger fields. */
-function merge(rs) {
-  const out = rs.map((r) => [...r]), near = (a, b) => Math.abs(a - b) < 1;
-  for (let again = true; again;) {
-    again = false;
-    for (let i = 0; i < out.length && !again; i++) for (let j = 0; j < out.length; j++) {
-      const a = out[i], b = out[j]; if (i === j) continue;
-      if (near(a[2], b[2]) && near(a[3], b[3]) && near(a[1], b[0])) a[1] = b[1]; else if (near(a[0], b[0]) && near(a[1], b[1]) && near(a[3], b[2])) a[3] = b[3]; else continue;
-      out.splice(j, 1); again = true; break;
+/** The largest box in a floor of boxes, then the largest in what is left, and so on, down to `least` wide. @param {number[][]} rs @param {number} least */
+export function largest(rs, least) {
+  const out = [];
+  for (let left = rs; left.length;) {
+    const xs = [...new Set(left.flatMap((r) => [r[0], r[1]]))].sort((p, q) => p - q), ys = [...new Set(left.flatMap((r) => [r[2], r[3]]))].sort((p, q) => p - q);
+    const full = xs.slice(1).map((x, i) => ys.slice(1).map((y, j) => { const c = [(x + xs[i]) / 2, (y + ys[j]) / 2]; return left.some((r) => c[0] > r[0] && c[0] < r[1] && c[1] > r[2] && c[1] < r[3]); }));
+    let best = null;
+    for (let i = 0; i < full.length; i++) {
+      const open = ys.slice(1).map(() => true);
+      for (let k = i; k < full.length; k++) {
+        for (const j of open.keys()) open[j] &&= full[k][j];
+        for (let j = 0, from = 0; j <= open.length; j++) if (!open[j]) { const w = xs[k + 1] - xs[i], h = ys[j] - ys[from]; if (Math.min(w, h) >= least && (!best || w * h > best.a)) best = { a: w * h, box: [xs[i], xs[k + 1], ys[from], ys[j]] }; from = j + 1; }
+      }
     }
+    if (!best) break;
+    const { box } = best; out.push(box); left = left.flatMap((r) => subtract(r, [box]));
   }
   return out;
 }
@@ -102,16 +108,14 @@ export function feeds(rooms, doors, start, from, boxes) {
       const to = d.rooms[1 - k], way = route(here.pts.at(-1), d.ends[k], boxes, rooms[i].free); if (!way) continue;
       const pts = [...here.pts, ...way.slice(1), d.ends[1 - k]], len = lengthOf(pts);
       if (best.has(to) && best.get(to).len <= len) continue;
-      best.set(to, { pts, len, doors: here.doors + (d.wall ? 1 : 0), legs: [...here.legs, { room: i, pts: way, before: here.pts }] });
+      best.set(to, { pts, len, doors: here.doors + (d.wall ? 1 : 0), legs: [...here.legs, { room: i, pts: way, before: here.pts, door: [d.ends[k], d.ends[1 - k]], width: d.width }] });
       if (!todo.includes(to)) todo.push(to);
     }
   }
   return best;
 }
 
-const PITCH = 50;                      // pipes on their way lie this far apart
-/** The strip of floor that `pipes` pipes side by side take along a polyline, as boxes. */
-export const strips = (pts, pipes) => pts.slice(1).map((q, i) => { const p = pts[i], h = (pipes * PITCH) / 2 + PITCH / 2; return [Math.min(p[0], q[0]) - h, Math.max(p[0], q[0]) + h, Math.min(p[1], q[1]) - h, Math.max(p[1], q[1]) + h]; });
+export const PITCH = 50;                      // pipes on their way lie this far apart
 /** The point of a box nearest to a polyline, the nearest to its start first; with the pipe up to there. */
 function nearest([x0, x1, y0, y1], leg) {
   let best = null;
@@ -130,14 +134,14 @@ export const clean = (pts) => pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i
  * The parts of a room for loops, clear of the pipes that pass through it, each with the point where its pipes come in.
  * `legs`: the pipes in the room [{ pts, before, pipes }]; the last point of `own` is the entry of the room itself.
  */
-export function regions(free, legs, own, spacing, boxes) {
-  const least = 2 * spacing + 150, big = (rs) => merge(rs).filter(([x0, x1, y0, y1]) => Math.min(x1 - x0, y1 - y0) >= least), at = own.at(-1);
-  const all = [...legs], first = big(free), far = first.length ? first.filter((r) => nearest(r, { pts: [at], before: own }).d > 5) : [];
+export function regions(free, legs, own, spacing, boxes, bandsOf) {
+  const least = 2 * spacing + 150, big = (rs) => largest(rs, least), at = own.at(-1);
+  const all = [...legs], first = big(free), far = first.length ? first.filter((r) => nearest(r, { pts: [at], before: own }).d > 5 && areaOf([r]) >= 1.5) : [];
   // a part of the room away from its entry: a link of its own through the room
   if (far.length < first.length || !legs.length) for (const r of far.sort((p, q) => nearest(p, { pts: [at], before: own }).d - nearest(q, { pts: [at], before: own }).d)) {
     const to = nearest(r, { pts: [at], before: own }).at, way = route(at, to, boxes, free); if (way && way.length > 1) all.push({ pts: way, before: own.slice(0, -1), pipes: 4 });
   }
-  const cut = free.flatMap((r) => subtract(r, all.flatMap((l) => strips(l.pts, l.pipes))));
+  const cut = free.flatMap((r) => subtract(r, bandsOf(all).map((b) => b.box)));
   const from = legs.length && !legs.some((l) => l.own) ? all : [...all, { pts: [at], before: own.slice(0, -1) }];
   return { links: all.slice(legs.length), parts: big(cut).map((box) => ({ box, ...from.map((l) => nearest(box, l)).sort((p, q) => p.d - q.d)[0] })) };
 }

@@ -195,6 +195,10 @@ over their permitted ridge height and the racking of the larger houses over 100 
 model with the membranes and flashings drawn on it. The window follows *Fönster & Dörrar Montage Underhåll* and Nordiska
 Fönster: outer joint open and drained, strip insulation, sealant inside; the head flashing over the casing and behind
 the wind barrier, the cladding ending above it.
+**Junctions** (`output/junctiondetails.js`, 1:10): the ridge, the exterior wall at the intermediate floor and the sill of an
+outside door on the slab. **Round windows and doors** (`generate/house/openingtrim.js`): casings, flashings, strip insulation,
+backing strip, sealant, linings, window boards and packers are on the shopping list as amounts.
+
 **Construction details** (`output/structuredetails.js`, the sheets after them): headers, seats, posts, piers and hold-downs, see
 [structural-review.md](structural-review.md#construction-drawings).
 
@@ -316,6 +320,12 @@ drawings, the shopping list and the build sequence. Rules: `rules/framing.yaml` 
 - **Drawings**: K "Setting out, excavation and drain", K "Reinforcement of the foundation" with its bar list, and
   the details of the edge, its corner, a drain through the radon membrane and the footing (`foundationdetails.js`).
 
+**Kind of ground** (2026-12-23, `building.foundation.ground` and `groundwater`): the design pressure comes from
+`rules/structure.yaml` `foundation.ground.kinds` (former EKS, BFS 2015:6 table I-2; halved for sand and silt under high
+groundwater). Not chosen: 100 kPa assumed, as before, and a message says so. The pressure spreads 2 : 1 through
+the crushed stone, whose weight counts; for the footings of a crawl space only on a chosen ground (not known: no spread). Soft ground is an error: it needs a geotechnical engineer. Frost insulation is
+proposed on ground that heaves or is not known and left out on rock, gravel and sand; the user's own choice always wins.
+
 ## Floor heating (golvvärme)
 
 `building.floorHeating: { ground, upper, covering, manifold, manifoldUpper }`; off by default. Water in 17 mm pipes, in
@@ -331,6 +341,12 @@ aluminium plates, across the joists. Rules and sources: `rules/physics.yaml` `fl
 - **Energy**: the extra loss of the warmer floor to the ground or the crawl space counts in the heating need.
 - **Not done**: no pipes are left out under a kitchen or a bath, the pump and the pressure loss are not sized, and the pipes
   are not in the 3D model. The installer designs, balances and tests the system.
+
+**Layout, pump and kitchen** (2026-12-23): every heated room gets pipes, halls and landings too. Pipes that pass through a
+hall to other rooms are drawn one by one and count as its heating; what is left is filled with loops that follow the shape
+of the room (`heatingfill.js`). A bare spot over 1.5 m² is named. No pipes under kitchen units and the fridge
+(`core/furnishplan.js` proposes where they stand; the user picks the wall, or asks for pipes there too). The pressure loss
+of each loop (Darcy–Weisbach, Blasius) gives the flow and head of the pump.
 
 ## Gutters, downpipes and roof safety
 

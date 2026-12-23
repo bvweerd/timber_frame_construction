@@ -18,7 +18,9 @@ import { drainage } from './drainage.js';
 import { roofSafety } from './roofsafety.js';
 import { stability, siteWind } from './stability.js';
 import { physics } from './physics.js';
+import { openingTrim } from './openingtrim.js';
 import { floorHeating } from './floorheating.js';
+import { furnished } from '../../core/furnishplan.js';
 import { heatedFloors } from './heatedfloors.js';
 import { electrical } from './electrical.js';
 import { checkType, windowHeight, siteClimate } from '../common.js';
@@ -26,7 +28,7 @@ import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
 import { tieStorey } from './tieroof.js';
-import { roomChecks, usableBand, dormerFloors } from './rooms.js';
+import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
 import { dormerFloorCheck } from './dormer.js';
@@ -99,7 +101,10 @@ export function generateHouse(project, rules0, b) {
   stability(h, roof, members);
   if (R.ok) suctionChecks(h, R);
   physics(h, roof, members);
-  h.heating = floorHeating(h);
+  // the rooms with their furnishing proposal: the pipes of a floor heating stay out from under the kitchen
+  const furniture = levels.map((_, k) => furnished(layout(h, axesOf, slabInfo, roof, top), k).rooms);
+  kitchenChecks(h, furniture);
+  h.heating = floorHeating(h, furniture);
   for (const lv of levels) houseUnits(lv);
   electrical(h, axesOf);
   buildSteps(h);
@@ -325,8 +330,10 @@ function houseUnits(h) {
     const heated = h.project.heated;
     const id = o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house');
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
+    if (o.product !== 'garage_door') b.item('unit_packer', 1, 'round every window and door frame');
+    if (o.exterior) openingTrim(b, h.rules.framing, o, o.width, Math.round(o.height), heated);
   }
-  for (const o of (h.gableList ?? []).filter((x) => x.placed)) b.unit(h.project.heated ? 'window_house' : 'window_unheated', o.width - 20, windowHeight(o, h.rules) - 20, `${o.id} in the gable of wall ${o.wall}`);
+  for (const o of (h.gableList ?? []).filter((x) => x.placed)) b.unit(h.project.heated ? 'window_house' : 'window_unheated', o.width - 20, windowHeight(o, h.rules) - 20, `${o.id} in the gable of wall ${o.wall}`), b.item('unit_packer', 1, ''), openingTrim(b, h.rules.framing, { ...o, kind: 'window' }, o.width, windowHeight(o, h.rules), h.project.heated);
 }
 
 const rules0 = (h) => h.rules.framing.house;

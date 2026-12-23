@@ -8,7 +8,7 @@ import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions, struct } from '../common.js';
 import { rectangles, roofLine } from './slab.js';
-import { crawlGround } from './groundwork.js';
+import { crawlGround, groundOf, onGround } from './groundwork.js';
 import { floorBoardOf } from './heatedfloors.js';
 import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
@@ -277,11 +277,12 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
 }
 
 /** The pressure on the ground (design, kPa) and the concrete as an unreinforced footing (EN 1992-1-1 12.9.3). */
-function groundChecks(S, su, a, hF) {
-  const D = S.foundation, fctd = (D.concrete.alpha_ct_pl * D.concrete.C25.f_ctk_005) / D.concrete.gamma_c, lim = D.ground.sigma_Rd_kpa;
+function groundChecks(h, su, a, hF, B, square = false) {
+  const S = h.rules.structure, g = groundOf(S, h.project.building.foundation), sg = g.kind ? onGround(h.rules, su, B, square) : su;   // ground not known: no spread, the safe side
+  const D = S.foundation, fctd = (D.concrete.alpha_ct_pl * D.concrete.C25.f_ctk_005) / D.concrete.gamma_c, lim = g.kpa;
   const need = Math.sqrt((3 * su) / 1000 / fctd), have = a > 0 ? (0.85 * hF) / a : Infinity;
   return [
-    { check: 'pressure on the ground', ref: 'SS-EN 1997-1, assumed ground (rules foundation.ground)', value: su, limit: lim, u: su / lim, unit: 'kPa' },
+    { check: 'pressure on the ground', ref: 'SS-EN 1997-1, table value of the ground (rules foundation.ground)', value: sg, limit: lim, u: sg / lim, unit: 'kPa' },
     { check: 'concrete as unreinforced footing: 0.85·hF/a ≥ √(3σgd/fctd)', ref: 'SS-EN 1992-1-1 12.9.3', value: have, limit: need, u: need / have, unit: '' },
   ];
 }
@@ -290,7 +291,7 @@ function groundChecks(S, su, a, hF) {
 function pierPad(h, N) {
   const S = h.rules.structure, C = h.rules.framing.house.crawl, t = C.pier_pad_thickness_mm, own = lineLoad(S, { g: (S.foundation.concrete_kn_m3 * t) / 1000, q: 0, width: 1000, safetyClass: h.loads.safetyClass }).uls;
   let r;
-  for (const B of C.pier_pads_mm) { const checks = groundChecks(S, N / (B / 1000) ** 2 + own, (B - 200) / 2, t); r = { B, checks, ok: checks.every((x) => x.u <= 1) }; if (r.ok) break; }
+  for (const B of C.pier_pads_mm) { const checks = groundChecks(h, N / (B / 1000) ** 2 + own, (B - 200) / 2, t, B, true); r = { B, checks, ok: checks.every((x) => x.u <= 1) }; if (r.ok) break; }
   return r;
 }
 
@@ -301,14 +302,14 @@ function footingCheck(h, groups, wallHeight) {
   const lines = h.walls.filter((w) => w.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + (S.dead_loads.wall * h.H) / 1000 + S.dead_loads.floor * half + D.block_wall_kn_m2 * wallHeight + (D.concrete_kn_m3 * B * t) / 1e6, Q: l.Q + (I.q + I.partitions) * half }; });
   if (!lines.length) return;
   const uls = (x) => lineLoad(S, { g: 0, q: 0, width: 0, gLine: x.G, qLine: x.Q, safetyClass: loads.safetyClass }).uls, x = lines.reduce((p, q) => (uls(q) > uls(p) ? q : p));
-  const checks = groundChecks(S, uls(x) / (B / 1000), (B - C.block.width) / 2, t);
+  const checks = groundChecks(h, uls(x) / (B / 1000), (B - C.block.width) / 2, t, B);
   b.strengthResult('foundation', 'Crawl space: strip footing under the foundation wall', { B, checks, ok: checks.every((y) => y.u <= 1) }, `${B} × ${t} mm, wall ${x.w.id} ${x.G.toFixed(1)} + ${x.Q.toFixed(1)} kN/m (G + Q)`, GROUND);
 }
 
 /** The texts of the strength result of a footing on the ground. */
 const GROUND = {
   code: 'strength.foundation',
-  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % – on the assumed ground (rules/structure.yaml foundation.ground); clay, silt or fill need a geotechnical engineer.`,
+  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (the ground: see the message foundation.ground).`,
   error: (top, r, member) => `Strength: ${member} – ${r.B} mm wide reaches ${Math.round(top.u * 100)} % in ${top.check}; ask the engineer (a wider, reinforced footing, or piers closer together).`,
 };
 

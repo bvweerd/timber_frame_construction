@@ -274,7 +274,22 @@ foundation:
     gamma_c: 1.5             # BFS 2024:6 tabell 3:7
   # design bearing pressure of the ground under footings (kPa): a low value for firm friction soil or moraine at a shallow
   # depth (practice, geotechnical category 1); clay, silt or fill need a geotechnical engineer. Not from a standard
-  ground: {sigma_Rd_kpa: 100}
+  ground:
+    sigma_Rd_kpa: 100          # not known: assumed
+    stone_kn_m3: 18            # crushed stone; the pressure spreads 2 : 1 through it to the ground, not through EPS (practice, byggahus.se thread 360894, search summary 2026-12-23; verify)
+    # by kind of ground (building.foundation.ground), for footings in geotechnical category 1; `wet`: sand and silt count for
+    # half when the groundwater stands higher than one footing width under the foundation. Firm clay: undrained shear
+    # strength over 50 kPa. heaves: frost lifts it (frost insulation proposed); moraine is taken as silty
+    kinds:
+      rock:      {name: "rock (berg)", kpa: 400, heaves: false}
+      moraine:   {name: "till (morän)", kpa: 200, heaves: true}
+      gravel:    {name: "gravel (grus)", kpa: 150, heaves: false}
+      sand:      {name: "sand (sand)", kpa: 100, heaves: false, wet: 0.5}
+      firm_clay: {name: "firm clay (fast lera)", kpa: 100, heaves: true}
+      silt:      {name: "silt (silt)", kpa: 50, heaves: true, wet: 0.5}
+      soft:      {name: "soft clay, mud, peat or fill (lös lera, gyttja, torv, fyllning)", kpa: null, heaves: true}
+    source: "Design values for footings in geotechnical category 1 of the former EKS (BFS 2015:6, § 20, tabell I-2; until EKS 12), as reprinted by BEWI, Siroc GreenLine L300/L400 tabell 4, read 2026-12-23; heaving by kind: practice (tjälfarlighetsklasser of AMA)"
+    verify: true
   block_wall_kn_m2: 2.6      # lightweight concrete block 290 with mortar (about 900 kg/m³, product data)
   concrete_kn_m3: 24         # own weight of the strip, pad or edge and of the slab over it (EN 1991-1-1 table A.1)
   # the wall stands near the outside of the thickened edge, the EPS pushes back over its whole width: the slab holds

@@ -35,6 +35,32 @@ export function between(T, x) {
   return T.at(-1)[1];
 }
 
+/**
+ * The ground the user chose (building.foundation.ground): its design pressure (kPa), and whether frost lifts it. Not
+ * known, or ground that carries no footing: the assumed value of the rules. @param {any} St rules.structure @param {any} F building.foundation
+ */
+export function groundOf(St, F) {
+  const G = St.foundation.ground, K = G.kinds[F?.ground], half = K?.wet && F.groundwater ? K.wet : 1;
+  return { kind: K ? F.ground : null, name: K?.name ?? null, kpa: (K?.kpa ?? G.sigma_Rd_kpa) * half, heaves: K?.heaves ?? null, wet: half < 1, soft: !!K && K.kpa == null };
+}
+
+/**
+ * Pressure (kPa, design) on the ground under a footing of B mm (square: B × B) that brings `su`: through the crushed stone
+ * it spreads 2 : 1, and the stone adds its weight.
+ */
+export function onGround(rules, su, B, square = false) {
+  const S = rules.framing.house.groundwork.stone_mm, k = B / (B + S);
+  return su * (square ? k * k : k) + (1.35 * rules.structure.foundation.ground.stone_kn_m3 * S) / 1000;
+}
+
+/** Says which ground the foundation is checked on. */
+function groundMessage(h) {
+  const { b, rules } = h, g = groundOf(rules.structure, h.project.building.foundation), survey = 'a geotechnical survey says what the ground really is';
+  if (g.soft) b.message('error', `Ground: ${g.name} carries no footing or slab edge by a table value – a geotechnical engineer has to design the foundation (piles, other ground instead of it, or lighter fill). The checks here go on with the ${g.kpa} kPa of ground that is not known.`, 'foundation.ground');
+  else if (!g.kind) b.message('info', `Ground: not known, ${g.kpa} kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – ${survey}.`, 'foundation.ground');
+  else b.message('info', `Ground: ${g.name}, design pressure ${g.kpa} kPa${g.wet ? ', half the table value for the high groundwater' : ''} – table value for footings in geotechnical category 1 (former EKS, tabell I-2); with several layers the weakest counts; ${survey}.${g.kind === 'rock' ? ' On rock: clean it, the crushed stone levels it, and the digging depth is what the soil on it gives.' : ''}`, 'foundation.ground');
+}
+
 /** Frost insulation outside a shallow foundation (rule of Grundboken p. 56–57). @param {any} R foundation.frost @param {number} fgeo */
 export function frostInsulation(R, fgeo) {
   const H0 = between(R.H0_by_fgeo, fgeo), layers = Math.max(1, Math.ceil((R.R * H0 * R.lambda * 1000) / R.layer_mm - 1e-9));
@@ -54,13 +80,15 @@ function dig(h, { bottom, ground, over, wide = 0, inner = 0 }) {
   // nothing is dug, drained or insulated on the side of an existing building
   const old = againstExisting(h), n = outline.length, some = old.some(Boolean), out = (d) => (some ? growSides(outline, old.map((x) => (x ? 0 : d))) : grow(outline, d)), open = (Q) => Q.reduce((t, p, i) => (old[i] ? t : t + Math.hypot(Q[(i + 1) % n][0] - p[0], Q[(i + 1) % n][1] - p[1])), 0);
   const edge = out(wide + over), trench = inner ? grow(outline, -inner) : null, area = (Math.abs(polygonArea(edge)) - (trench ? Math.abs(polygonArea(trench)) : 0)) / 1e6, off = wide + Math.min(G.drain.from_edge_mm, over - 200), ring = out(off), first = old.indexOf(true), line = some ? ring.map((_, i) => ring[(first + 1 + i) % n]) : ring, loop = open(ring) / 1000;
-  const frost = B.frostInsulation === false ? null : frostInsulation(FR, municipalityOf(rules, h.project.site)?.fgeo ?? 1);
+  groundMessage(h);
+  const gr = groundOf(rules.structure, B);
+  const frost = !(B.frostInsulation ?? gr.heaves !== false) ? null : frostInsulation(FR, municipalityOf(rules, h.project.site)?.fgeo ?? 1);
   if (frost) {
     const cs = cornersOf(outline).filter((c) => { const i = outline.indexOf(c.p); return !old[i] && !old[(i + n - 1) % n]; }), P = open(outline) / 1000, [s, c, l] = [frost.side, frost.corner, frost.cornerLength].map((x) => x / 1000);
     frost.area = P * s + cs.reduce((t, x) => t + (x.out ? c * c + 2 * l * (c - s) : -s * s), 0);
     Object.assign(frost, { ring: out(frost.side), corners: cs.filter((x) => x.out).map((x) => x.p) });
     b.quantity('ground_insulation_100', frost.area * frost.layers, `frost insulation around the foundation: ${frost.side} wide, ${frost.corner} at the corners`);
-    b.message('info', `Frost: for ground that heaves (silt, clay, silty till) with frost to ${frost.H0.toFixed(1)} m, ${frost.t} mm insulation lies around the house, ${frost.side} mm wide and ${frost.corner} mm at the outward corners over ${frost.cornerLength} mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.`, 'foundation.frost');
+    b.message('info', `Frost: for ground that heaves (silt, clay, silty till) with frost to ${frost.H0.toFixed(1)} m, ${frost.t} mm insulation lies around the house, ${frost.side} mm wide and ${frost.corner} mm at the outward corners over ${frost.cornerLength} mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). ${gr.kind ? (gr.heaves ? `You chose ${gr.name}: ground that frost can lift.` : `You chose ${gr.name}: normally it needs no frost insulation.`) : 'On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.'}`, 'foundation.frost');
     if (!h.project.heated) b.message('info', `Frost: the rule for the frost insulation counts on at least 17 °C in the building; this one is not heated – on ground that heaves dig it out to ${frost.H0.toFixed(1)} m and fill with crushed stone, or let the engineer design insulation under and around it.`, 'foundation.frostCold');
   }
   if (some) b.message('info', `Groundwork beside the existing building: dig no deeper than the underside of its foundation, and never along its whole length at once – in short sections, filled again before the next (practice). Its foundation, its drain and its own frost insulation are not known here: uncover them first and let the engineer decide. No excavation, drain or frost insulation is drawn on that side.`, 'foundation.existing');
@@ -71,8 +99,10 @@ function dig(h, { bottom, ground, over, wide = 0, inner = 0 }) {
   b.quantity('geotextile', area, 'on the ground under the crushed stone');
   b.quantity('drain_pipe_110', loop, `around the house, ${off} outside it, fall at least ${G.drain.fall * 1000} mm per m`);
   b.item('inspection_well', 2, 'at the highest point of the drain and before its outlet');
-  const volume = (area * (ground - zDig)) / 1000;
-  b.infoLine('Groundwork', `dig out ${area.toFixed(0)} m² to ${ground - zDig} mm below the ground outside: about ${volume.toFixed(0)} m³; crushed stone ${stone} mm, drain ${loop.toFixed(0)} m${frost ? `, frost insulation ${frost.area.toFixed(1)} m²` : ''}`);
+  // the shallow ledge of the frost insulation outside the excavation, as the detail draws it
+  const ledge = frost ? Math.max(0, frost.area - (Math.abs(polygonArea(edge)) - Math.abs(polygonArea(outline))) / 1e6) * (ground - Math.min(ground - 200, bottom + 250)) / 1000 : 0;
+  const volume = (area * (ground - zDig)) / 1000 + ledge;
+  b.infoLine('Groundwork', `dig out ${area.toFixed(0)} m² to ${ground - zDig} mm below the ground outside: about ${volume.toFixed(0)} m³${ledge ? ` with the ledge of the frost insulation (${ledge.toFixed(0)} m³)` : ''}; crushed stone ${stone} mm, drain ${loop.toFixed(0)} m${frost ? `, frost insulation ${frost.area.toFixed(1)} m²` : ''}`);
   return { stone, zDig, ground, bottom, over: wide + over, edge, trench, existing: old, drain: { line, high, low, open: some, off, length: loop, drop, fall: G.drain.fall }, frost, volume, area };
 }
 

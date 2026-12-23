@@ -147,10 +147,17 @@ floor_heating:
   bathroom: {types: [bathroom, bathroom_laundry], indoor: 24, surface: 33, covering: tile}
   water: {mean_max: 35, drop: 5, target_mean: 34}   # °C: mean water temperature at most, drop over a loop (Wavin p. 13)
   loop_max_mm: 100000                     # 17 mm pipe: 100 m a loop, the feed included (Wavin p. 14; practice)
+  loop_min_mm: 12000                      # a shorter loop beside pipes that pass is left out: they heat its floor (practice)
+  bare_max_m2: 1.5                        # more floor than this without a pipe near it is reported
   wall_gap_mm: 100                        # pipes at least this far from the finished walls: no bolt or plug hits one
   bolt_gap_mm: 60                         # from an anchor in the slab to the nearest pipe
   manifold_rooms: [technical, laundry, storage, hall, bathroom_laundry]
   skip_rooms: [garage]
+  pipe_free: [kitchen, fridge]            # pieces of the furnishing proposal (core/furnish.js) without pipes under them (practice)
+  # 17 × 2.0; water of about 35 °C; bends of a snake add about a tenth to its friction (practice)
+  pipe: {inner_mm: 13, nu_m2_s: 7.2e-7, rho: 994, bends: 1.1}
+  # practice: manifold with flow meters and valves plus the mixing unit; more than 20 kPa in one loop is hard to balance
+  pump: {fixed_kpa: 10, loop_max_kpa: 20}
   source: "Uponor TI Klett UFH/C SE 1137688 and TI Tignum 17 SE 1118756; Wavin Golvvärme produktguide p. 12–14 (loop length, drop, one loop per room); EN 1264-2 (surface, covering factor), read 2026-12-22"
   verify: true
 

@@ -6,53 +6,10 @@ import { esc } from './svgkit.js';
 import { grow } from '../core/geometry.js';
 import { flightPlan } from './plandrawing.js';
 import { sectionPlace } from './elevation.js';
-import { furnish, netRoom, areaOf } from './furnish.js';
-
-/** The walls of a storey with their faces: { id, o, u, v, len, lo, hi, exterior }. */
-export function wallsOf(L, storey) {
-  return Object.entries(L.wallAxes).filter(([k]) => (L.storeyOf?.[k] ?? 0) === storey).map(([id, A]) => {
-    const [lo, hi] = L.spans?.[id] ?? [0, L.wallDepth ?? 95];
-    return { id, o: A.o, u: A.u, v: A.v, len: L.lengths?.[id] ?? L.frames?.[id]?.[1] ?? 0, lo, hi, exterior: L.exterior?.[id] ?? true };
-  });
-}
+import { furnished, insidePoly, wallsOf } from '../core/furnishplan.js';
 
 /** The outline of the house outside the cladding. */
 export const footprintOf = (L) => grow(L.outline, Math.max(0, ...wallsOf(L, 0).filter((w) => w.exterior).map((w) => -w.lo)));
-
-/**
- * The rooms of a storey: the floor inside the finished walls (under a sloping roof up to the knee walls, with the bays
- * of the dormers), its area where one can stand (SS 21054: 1.9 m, plus 0.6 m of the lower floor), and the boxes with
- * that headroom (null: everywhere). @returns {{ room: any, net: number[][], m2: number, stand: number[][] | null }[]}
- */
-export function roomAreas(L, storey) {
-  const st = L.storeys?.[storey] ?? {}, walls = wallsOf(L, storey), rooms = (storey ? st.rooms : L.rooms) ?? [], B = st.band, k = B?.axis === 'y' ? 1 : 0;
-  const half = (q, i, lim, sg) => q.flatMap((a, j) => { const b = q[(j + 1) % q.length], da = sg * (a[i] - lim), db = sg * (b[i] - lim), f = da / (da - db), x = da * db < 0 ? [[a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])]] : []; return da >= 0 ? [a, ...x] : x; });
-  const clip = (q, /** @type {number[]} */ [x0, y0, x1, y1]) => half(half(half(half(q, 0, x0, 1), 0, x1, -1), 1, y0, 1), 1, y1, -1), size = (q) => (q.length > 2 ? areaOf(q) : 0);
-  // the inner faces of the walls along the eaves (the knee walls, else the exterior walls)
-  const E = B ? walls.filter((w) => !/cheek|front/.test(w.id) && Math.abs(w.u[1 - k]) > 0.99) : [], eaves = E.length ? [Math.min(...E.map((w) => w.o[k])), Math.max(...E.map((w) => w.o[k]))] : null;
-  const tk = eaves ? Math.max(0, ...E.filter((w) => eaves.includes(w.o[k])).map((w) => w.hi)) : 0;
-  const strip = (lo, hi) => (k ? [-1e9, lo, 1e9, hi] : [lo, -1e9, hi, 1e9]);
-  return rooms.filter((r) => r.poly?.length >= 3).map((r) => {
-    let net = netRoom(r.poly, walls);
-    if (!B || !eaves) return { room: r, net, m2: size(net) / 1e6, stand: null };
-    const full = net, low = 600;
-    net = clip(net, strip(eaves[0] + tk, eaves[1] - tk));
-    let m = size(clip(net, strip(B.lo - low, B.hi + low)));
-    const stand = [strip(B.lo, B.hi)];
-    for (const d of st.dormers ?? []) {
-      const c = [(d[0] + d[2]) / 2, (d[1] + d[3]) / 2]; if (!insidePoly(c, full)) continue;
-      const hi = c[k] > (eaves[0] + eaves[1]) / 2, line = hi ? eaves[1] - tk : eaves[0] + tk, i = net.findIndex((a, j) => { const b = net[(j + 1) % net.length]; return Math.abs(a[k] - line) < 2 && Math.abs(b[k] - line) < 2 && Math.min(a[1 - k], b[1 - k]) < d[1 - k] && Math.max(a[1 - k], b[1 - k]) > d[3 - k]; });
-      stand.push(d); if (i < 0) continue;
-      const far = hi ? d[2 + k] : d[k], pt = (al, ac) => (k ? [al, ac] : [ac, al]), up = net[(i + 1) % net.length][1 - k] > net[i][1 - k], [p, q] = up ? [d[1 - k], d[3 - k]] : [d[3 - k], d[1 - k]];
-      net = [...net.slice(0, i + 1), pt(p, line), pt(p, far), pt(q, far), pt(q, line), ...net.slice(i + 1)];
-      m += Math.max(0, hi ? d[2 + k] - (B.hi + low) : B.lo - low - d[k]) * (d[3 - k] - d[1 - k]);
-    }
-    return { room: r, net, m2: m / 1e6, stand };
-  });
-}
-
-/** A point inside a polygon. */
-export const insidePoly = (p, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > p[1]) !== (d > p[1]) && p[0] < ((c - a) * (p[1] - b)) / (d - b) + a) r = !r; } return r; };
 
 /** Net area as text: one decimal. */
 const m2 = (x) => `${x.toFixed(1).replace('.', ',')} m²`;
@@ -89,30 +46,25 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
   }
   // the walls filled; the openings cut out of them (all walls first: a corner covers no opening)
   for (const w of walls) { const e = w.exterior ? w.lo : 0; out.push(pg(quad(w, e, w.len - e, w.lo, w.hi), '#222', 'stroke="#222" stroke-width="0.4"')); }
-  const keep = [], low = [];
-  const boxOf = (q) => [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))];
   let entrance = null;
   for (const w of walls) for (const o of opens(w.id)) {
     out.push(pg(quad(w, o.u0, o.u1, w.lo - 5, w.hi + 5), '#fff'), line(at(w, o.u0, w.lo), at(w, o.u0, w.hi)), line(at(w, o.u1, w.lo), at(w, o.u1, w.hi)));
     const M = Math.round((o.u1 - o.u0) / 100), mid = (o.u0 + o.u1) / 2;
     if (o.kind === 'window') {
       for (const f of [0, 0.4, 0.6, 1]) { const v = w.lo + f * (w.hi - w.lo); out.push(line(at(w, o.u0, v), at(w, o.u1, v), 0.6)); }
-      low.push(boxOf(quad(w, o.u0, o.u1, 0, w.hi + 700)));
       const p = at(w, mid, w.lo - 260 * u), v = Math.abs(w.u[1]) > 0.9;
       out.push(`<text transform="translate(${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)})${v ? ' rotate(-90)' : ''}" y="3" text-anchor="middle" font-size="9" stroke="#fff" stroke-width="3" paint-order="stroke">${M} × ${Math.round((o.z1 - o.z0) / 100)}</text>`);
       continue;
     }
     // an open passage without a door: only the opening
-    if (o.product === 'passage') { keep.push(boxOf(quad(w, o.u0, o.u1, w.lo - 900, w.hi + 900))); continue; }
+    if (o.product === 'passage') continue;
     const face = w.exterior ? w.lo : w.hi, d = w.exterior ? -1 : 1;
-    if (o.product === 'garage_door') { out.push(line(at(w, o.u0, 0), at(w, o.u1, 0), 1.6), pg(quad(w, o.u0, o.u1, w.hi, w.hi + 2400), 'none', 'stroke="#000" stroke-width="0.5" stroke-dasharray="6 3"')); keep.push(boxOf(quad(w, o.u0, o.u1, w.hi, w.hi + 5000))); }
+    if (o.product === 'garage_door') { out.push(line(at(w, o.u0, 0), at(w, o.u1, 0), 1.6), pg(quad(w, o.u0, o.u1, w.hi, w.hi + 2400), 'none', 'stroke="#000" stroke-width="0.5" stroke-dasharray="6 3"')); }
     else for (const [h, e] of o.u1 - o.u0 >= 1500 ? [[o.u0, mid], [o.u1, mid]] : [o.hinge === 'right' ? [o.u1, o.u0] : [o.u0, o.u1]]) {
       const r = Math.abs(e - h), a = at(w, h, face), tip = at(w, h, face + d * r), end = at(w, e, face), c = (tip[0] - a[0]) * (end[1] - a[1]) - (tip[1] - a[1]) * (end[0] - a[0]);
       out.push(line(a, tip, 1.4), `<path d="M ${P(tip)} A ${r * s} ${r * s} 0 0 ${c > 0 ? 0 : 1} ${P(end)}" fill="none" stroke="#000" stroke-width="0.5"/>`);
     }
-    // the free floor before and behind a door; its label beside the opening
-    const leaf = Math.min(950, o.u1 - o.u0);   // the leaf is a little narrower than the opening
-    keep.push(boxOf(quad(w, o.u0 - 50, o.u1 + 50, w.lo - leaf, w.hi + leaf)));
+    // its label beside the opening
     if (o.product !== 'garage_door') { const p = at(w, mid, (w.lo + w.hi) / 2), v = Math.abs(w.u[1]) > 0.9; out.push(`<text transform="translate(${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)})${v ? ' rotate(-90)' : ''}" y="3" text-anchor="middle" font-size="9">${M}M</text>`); }
     if (w.exterior && !storey && o.product !== 'garage_door' && (!entrance || (o.u1 - o.u0 < 1500 && entrance.wide))) entrance = { w, mid, wide: o.u1 - o.u0 >= 1500 };
   }
@@ -121,13 +73,9 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
     const [a, b] = [Math.min(stairs.x0, stairs.x1), Math.max(stairs.x0, stairs.x1)], [c, d] = [Math.min(stairs.y0, stairs.y1), Math.max(stairs.y0, stairs.y1)];
     out.push(pg([[a, c], [b, c], [b, d], [a, d]], 'none', `stroke="#000" stroke-width="0.8"${storey ? '' : ' stroke-dasharray="6 3"'}`));
     if (L.stairs) out.push(...flightPlan(L.stairs, { a, b, c, d, storey, P, X, Y }));
-    const F = L.stairs, pts = F && !storey ? [...F.treads.flat(), ...(F.landing?.poly ?? [])] : [];
-    keep.push(boxOf([[a, c], [b, d], ...pts]));
   }
-  // the table stands in the kitchen when it is large enough, else in the living room
-  const eatIn = roomAreas(L, storey).some((r) => r.room.type === 'kitchen' && r.m2 > 12);
-  for (const { room, net, m2: a, stand } of roomAreas(L, storey)) {
-    const pieces = furnish(room, net, { keep, low, stand, dining: eatIn }).filter((q) => !(storey && q.kind === 'coats'));
+  const plan = furnished(L, storey), keep = plan.keep;
+  for (const { room, net, m2: a, pieces } of plan.rooms) {
     for (const f of pieces) out.push(piece(f, { X, Y, s, t }));
     // name and area: at the freest place of the room
     const xs = net.map((p) => p[0]), ys = net.map((p) => p[1]), c = labelPlace(net, [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2], [...pieces.filter((f) => f.kind !== 'turn').map((f) => f.box)], keep);

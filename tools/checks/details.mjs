@@ -20,7 +20,7 @@ export const checks = [
     }
   }],
   ['construction details of what the house has', (fail) => {
-    const need = { twoStorey: ['header', 'landing', 'stairsOpening', 'innerStrip', 'holdDown'], storeyAndHalf: ['header', 'rafterSeat', 'ridgePost', 'stairsOpening'], storeyAndHalfPurlins: ['rafterSeat', 'ridgePost'], crawlHouse: ['header', 'crawlFoot', 'pier'], garage: ['header', 'holdDown'] };
+    const need = { twoStorey: ['storeyJunction', 'header', 'landing', 'stairsOpening', 'innerStrip', 'holdDown'], storeyAndHalf: ['storeyJunction', 'header', 'rafterSeat', 'ridgePost', 'stairsOpening'], storeyAndHalfPurlins: ['rafterSeat', 'ridgePost'], crawlHouse: ['header', 'crawlFoot', 'pier'], garage: ['header', 'holdDown'] };
     for (const [k, ids] of Object.entries(need)) {
       const list = detailDrawings(run(project[k](), cat, rules).model);
       for (const id of ids) if (!list.some((d) => d.id === id)) fail(`${k}: no ${id} drawing`);
@@ -39,7 +39,7 @@ export const checks = [
   ['junction details of every heated house', (fail) => {
     for (const k of ALL) {
       const res = run(project[k](), cat, rules), ids = detailDrawings(res.model).map((d) => d.id);
-      const need = ['eaves', 'window', ...(res.model.layout.slab?.kind === 'crawl' ? [] : ['foot'])];
+      const need = ['eaves', 'window', 'ridge', ...(res.model.layout.slab?.kind === 'crawl' ? [] : ['foot', 'doorSill'])];
       for (const id of need) if (!ids.includes(id)) fail(`${k}: no ${id} detail`);
     }
   }],

@@ -13,7 +13,7 @@ house:
     edge_beam: [200, 300]         # thickened edge: least width × depth (mm), in the edge element
     # the edge is as wide as the EPS under it asks for (the first that passes, one width all round; the check of
     # docs/structural-review.md F1). Edge elements and EPS cut to these widths are practice (Sundolitt/Jackon slab guides)
-    edge_widths_mm: [200, 300, 400, 500, 600, 800]
+    edge_widths_mm: [200, 300, 350, 400, 500, 600, 800]
     # under a load-bearing interior wall a thickened strip (*förstärkning under bärande innervägg*), under a post a
     # square pad: the concrete runs this much deeper into the EPS, as wide as the checks of the EPS and the concrete
     # ask (the first that passes; rules/structure.yaml foundation). Practice (Sundolitt/Jackon slab guides).
@@ -386,6 +386,10 @@ cladding:
   source: "practice (Buildplans tuinhuis)"
   verify: true
 
+# Round a window or door in an exterior wall (generate/house/openingtrim.js): widths of the casings, how far a flashing
+# and the window board run past the opening on each side (practice; the maker of the window decides)
+opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, source: "practice", verify: true}
+
 # What fixes the parts that are counted by area or length and not drawn screw by screw (generate/fixings.js): every
 # material and item of the catalogue has an entry here, either its fasteners or the reason why it needs none
 # (tools/checks/fixings.mjs). per: pieces per unit of the material (m², m or piece); per_support: pieces per crossing with
@@ -431,6 +435,15 @@ fixings:
     ground_insulation_100: {none: "lies loose under the backfill"}
     floor_chipboard_grooved_22: {item: floor_screw, per: 25}   # as the plain board; between the grooves
     heating_pipe_17:       {none: "tied to the mesh, or pressed into the plates"}
+    casing_outside:        {item: panel_nail, per: 4}
+    casing_inside:         {item: trim_nail, per: 4}
+    lining_board:          {item: trim_nail, per: 4}
+    window_board:          {none: "glued on packers, held by the linings"}
+    head_flashing:         {item: sheet_screw, per: 3}
+    sill_flashing:         {item: sheet_screw, per: 4}
+    joint_wool:            {none: "pressed into the joint"}
+    backing_strip:         {none: "pressed into the joint"}
+    joint_sealant:         {none: "sealant"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
@@ -472,7 +485,8 @@ fixings:
     stair_handrail:        {none: "sold with its brackets"}
     loft_ladder:           {none: "sold with its fixings"}
     wood_glue_pu:          {none: "glue"}
-    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+    unit_packer:           {none: "clamped between the frame and the studs"}
+    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}

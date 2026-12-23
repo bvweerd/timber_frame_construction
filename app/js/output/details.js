@@ -7,6 +7,7 @@ import { cut, project, bbox } from './project2d.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, crop, pl, area, rect, frameAcross, clearCut, layerAt, wallOn } from './detailkit.js';
 import { structureDetails } from './structuredetails.js';
+import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
 
 const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard]);      // further along the roof: not part of a detail
@@ -231,7 +232,7 @@ function windowDetail(model, t) {
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
   if (!model.layout?.wallAxes) return [];
-  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
+  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
     const D = /** @type {any} */ (f)(model, t);
     return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
   });

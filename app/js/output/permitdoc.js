@@ -3,8 +3,9 @@
 // plan (rules/permit.yaml). One HTML document to print or complete. A planning basis: the kontrollansvarig, the
 // engineer and the municipality decide. Pure.
 import { esc } from './svgkit.js';
-import { areaOf } from './furnish.js';
-import { footprintOf, roomAreas } from './permitplan.js';
+import { areaOf } from '../core/furnish.js';
+import { footprintOf } from './permitplan.js';
+import { roomAreas } from '../core/furnishplan.js';
 import { heights, metres } from './permitviews.js';
 import { boundaryDistances } from './permitsite.js';
 import { finishesOf, permitMissing } from './permitset.js';

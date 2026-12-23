@@ -1,6 +1,7 @@
 // Everything on the shopping list is fixed: each material and item of the catalogue has its fasteners or a reason why it
 // needs none (rules/framing.yaml, fixings), and the connections that are calculated show up with their result.
 import { cat, rules, project, run } from './shared.mjs';
+import { trimOf } from '../../app/js/generate/house/openingtrim.js';
 import { entryOf, frameScrews } from '../../app/js/generate/fixings.js';
 
 const F = rules.framing.fixings, model = (/** @type {any} */ p) => run(p, cat, rules).model;
@@ -22,6 +23,14 @@ export const checks = [
     // the anchor through a 45 plate has at least 50 in the concrete
     if (count(m, 'expansion_bolt')) fail('reference house: a short expansion anchor in a bottom plate');
     if (count(model(project.gardenShed()), 'frame_screw') < 4) fail('garden shed: no frame screws');
+  }],
+  ['round windows and doors: casings, flashings, the joint and the inside', (fail) => {
+    // by hand, a window 1200 × 1200: joint 4.8 m; casings outside 2.4 + 2 · 1.39; flashing over 1.39 + 0.08, under 1.28; inside 3.6
+    const w = trimOf(rules.framing.opening_trim, { kind: 'window' }, 1200, 1200, true), want = { joint_wool: 4.8, casing_outside: 5.18, head_flashing: 1.47, sill_flashing: 1.28, lining_board: 3.6, casing_inside: 3.712, window_board: 1.3 };
+    for (const [k, v] of Object.entries(want)) if (Math.abs(w[k] - v) > 0.001) fail(`${k}: ${w[k]} m, by hand ${v}`);
+    const m = model(project.referenceHouse()), cold = model(project.garage());
+    for (const id of Object.keys(want)) if (!(m.quantities.get(id)?.amount > 0)) fail(`reference house: no ${id} on the list`);
+    if (cold.quantities.get('window_board')) fail('garage: window boards in an unheated building');
   }],
   ['walls that join are held by at least two screws', (fail) => {
     for (const k of ['twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'annex']) {

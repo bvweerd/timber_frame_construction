@@ -1,6 +1,7 @@
 // The panel of one selected object (wall, door or window, room, dormer, stairs opening): its fields as an HTML string
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
+import { hasKitchen } from '../core/furnish.js';
 import { find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
@@ -72,6 +73,7 @@ function wallFields(c, f) {
 function roomFields(c, f) {
   return `${text(t('Name'), f.obj.name, { 'data-f': 'name' })}
     ${select(t('Use'), ROOM_TYPES, f.obj.type ?? '', { 'data-f': 'type' }, { help: t('The use decides the checks (size, daylight, door width) and the furniture in the plan.') })}
+    ${hasKitchen(f.obj) ? select(t('Kitchen against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], f.obj.kitchen ?? '', { 'data-f': 'kitchen' }, { help: t('the wall in the plan the kitchen units stand against; the permit plan draws them there and a floor heating keeps its pipes out from under them') }) : ''}
     <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }
@@ -116,7 +118,7 @@ export function applyField(c, sel, key, value) {
   const at = key.split('.');
   if (at.length > 1) o[at[0]] = { ...(o[at[0]] ?? {}), [at[1]]: value }; else o[key] = value;
   if (key === 'kind' && value === 'door') { o.sill = null; delete o.gable; }
-  if (key === 'type' && !value) delete o.type;
+  if ((key === 'type' || key === 'kitchen') && !value) delete o[key];
   o.pinned = true;
 }
 

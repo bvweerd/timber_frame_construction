@@ -3,7 +3,7 @@
 // only shows that the rooms work; it is not part of the model and buys nothing. Sizes are the usual ones of the
 // Swedish furnishing practice (SS 91 42 21 names them; the values here are practice, not copied from it). Pure; mm.
 
-import { corners } from '../core/geometry.js';
+import { corners } from './geometry.js';
 
 /** @type {Record<string, { n: string, w: number, d: number, tall?: boolean, mark?: string, front?: number, sides?: number }>} w along the wall, d from it, front and sides: free floor before and beside it */
 const PIECE = {
@@ -20,6 +20,11 @@ const SETS = {
   laundry: () => ['washer', 'dryer', 'pump'], wc: () => ['wc', 'basin'], kitchen: () => ['kitchen', 'fridge'], living: (a, r) => (/kitchen|kök|keuken/i.test(r.name ?? '') ? ['kitchen', 'fridge', 'sofa'] : /dining|mat(sal|rum|plats)|eet/i.test(r.name ?? '') ? [] : ['sofa']),
   hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'],
 };
+
+/** Rooms whose furnishing holds a kitchen. @param {any} room */
+export const hasKitchen = (room) => (SETS[room.type]?.(2e7, room) ?? []).includes('kitchen');
+/** The wall of the plan an edge of a room lies on, by the direction into the room. @param {number[]} d */
+const sideOf = ([x, y]) => (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'left' : 'right') : y > 0 ? 'front' : 'back');
 
 export const areaOf = (poly) => Math.abs(poly.reduce((t, p, i) => { const q = poly[(i + 1) % poly.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
 const inside = (p, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > p[1]) !== (d > p[1]) && p[0] < ((c - a) * (p[1] - b)) / (d - b) + a) r = !r; } return r; };
@@ -86,7 +91,9 @@ function place(list, poly, zones, room) {
   for (const kind of list) {
     let best = null;
     for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
-      for (const e of edges) for (let s = 0; s + P.w <= e.L + 1; s += 50) {
+      // the kitchen on the wall the user chose (room.kitchen: front, back, left or right in the plan)
+      const E = kind === 'kitchen' && room.kitchen ? edges.filter((e) => sideOf([-e.u[1], e.u[0]]) === room.kitchen) : edges;
+      for (const e of E) for (let s = 0; s + P.w <= e.L + 1; s += 50) {
         const b = boxAt(e, s, P.w, P.d), g = P.sides ?? 0, f = boxAt(e, s - g, P.w + 2 * g, P.front ?? 300, P.d);
         // room to walk on both sides of a double bed
         const sides = g ? [boxAt(e, s - g, g, P.d), boxAt(e, s + P.w, g, P.d)] : [];

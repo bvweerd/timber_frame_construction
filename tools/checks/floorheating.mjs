@@ -4,6 +4,7 @@
 import { cat, rules, project, run, rng } from './shared.mjs';
 import { randomHouse } from '../../app/js/import/generate.js';
 import { addStorey } from '../../app/js/core/planedit.js';
+import { hasKitchen } from '../../app/js/core/furnish.js';
 import { crossings, lengthOf, meets, wallBox } from '../../app/js/generate/house/heatinglayout.js';
 
 const FH = rules.physics.floor_heating, HOUSES = ['referenceHouse', 'twoStorey', 'crawlHouse', 'bungalowTorsby', 'storeyAndHalf', 'storeyAndHalfTie', 'storeyAndHalfPurlins'];
@@ -29,6 +30,8 @@ function layoutOk(m, name, fail) {
       if (l.length > FH.loop_max_mm + 1) fail(`${where}: loop ${l.no} is ${Math.round(l.length)} mm`);
       if (Math.abs(l.length - lengthOf(l.pts) - 2 * lengthOf(l.feed)) > 1) fail(`${where}: loop ${l.no}: the length on the list is not the length drawn`);
       for (const pts of [l.pts, l.feed]) for (let i = 1; i < pts.length; i++) for (const w of walls) if (meets(pts[i - 1], pts[i], w.box)) { fail(`${where}: loop ${l.no} (${l.name}) meets wall ${w.id} at ${pts[i - 1].map(Math.round)} – ${pts[i].map(Math.round)}`); i = pts.length; break; }
+      for (const x of H.fixed) for (const pts of [l.pts, l.feed]) if (pts.some((p, i) => i && meets(pts[i - 1], p, x.box))) fail(`${where}: loop ${l.no} runs under the ${x.kind}`);
+      if (!(l.loss > 0 && l.loss < 40)) fail(`${where}: loop ${l.no} loses ${l.loss} kPa`);
       if (H.hole && l.pts.some((p, i) => i && meets(l.pts[i - 1], p, H.hole))) fail(`${where}: loop ${l.no} runs over the stairs opening`);
       if (!(l.flow > 0 && l.flow < 5)) fail(`${where}: loop ${l.no} flows ${l.flow} l/min`);
     }
@@ -44,6 +47,7 @@ export const checks = [
     if (!H.length) { fail('no floor heating'); return; }
     layoutOk(m, n, fail);
     for (const x of H) for (const r of x.rooms) if (!x.loops.some((l) => l.room === r.id) && !m.messages.some((y) => /^heating\.(passing|loop|route)$/.test(y.code) && y.text.includes(r.name))) fail(`${x.where}: ${r.name} has no loop and no message says so`);
+    for (const x of H) for (const r of x.rooms) if (r.bare > FH.bare_max_m2) fail(`${x.where}: ${r.bare.toFixed(1)} m² of ${r.name} has no pipe near it`);
     const drawn = H.flatMap((x) => x.loops).reduce((s, l) => s + l.length, 0) / 1000;
     if (Math.abs(amount(m, 'heating_pipe_17') - drawn) > 0.1) fail(`list ${amount(m, 'heating_pipe_17')} m of pipe, drawn ${drawn}`);
     // the rooms together against the envelope of the house, without the floor: only the floor under inner walls is missing
@@ -64,6 +68,10 @@ export const checks = [
     if (H.manifold.room !== (room.name ?? room.id)) fail(`the manifold stands in ${H.manifold.room}, asked was ${room.name}`);
     const mean = (covering) => model(heated(project.crawlHouse(), { covering })).layout.heating[0].rooms.find((r) => r.type === 'bedroom').mean;
     if (!(mean('vinyl') < mean('wood'))) fail('vinyl does not need cooler water than wood');
+    const at = (k, o = {}) => { const q = project.referenceHouse(); Object.assign(q.building.rooms.find((r) => hasKitchen(r)), k ? { kitchen: k } : {}); return model(heated(q, o)); };
+    const L = at('front'), R = at('back'), fx = (x) => x.layout.heating[0].fixed.find((u) => u.kind === 'kitchen')?.box;
+    if (!fx(L) || !fx(R) || !(fx(L)[3] < fx(R)[2])) fail(`room.kitchen: the kitchen does not follow the wall chosen: ${fx(L)} – ${fx(R)}`);
+    if (at(null, { underKitchen: true }).layout.heating[0].fixed.length) fail('pipes under the kitchen asked, still kept out');
     const cold = project.referenceHouse(); cold.heated = false; cold.building.buildUps.exterior = 'wall_unheated_95';
     if (!model(heated(cold)).messages.some((x) => x.code === 'heating.unheated')) fail('an unheated building with floor heating gives no message');
   }],
@@ -74,6 +82,7 @@ export const checks = [
       if (i % 3 === 1) p.building.foundation = { kind: 'crawl' };
       if (i % 5 === 4) addStorey(p.building, { knee: false, wallHeight: 2400 });
       const m = model(p); layoutOk(m, `house ${i}`, fail);
+      for (const x of m.layout.heating) for (const q of x.rooms) if (q.bare > Math.max(3, q.area * 0.3) && !m.messages.some((y) => /^heating\.(loop|route)$/.test(y.code) && y.text.includes(q.name))) fail(`house ${i}, ${x.where}: ${q.bare.toFixed(1)} of ${q.area.toFixed(1)} m² of ${q.name} has no pipe near it`);
       if (m.messages.some((x) => x.type === 'error' && x.code.startsWith('heating.'))) fail(`house ${i}: an error of the floor heating`);
       for (const l of m.layout.heating.flatMap((x) => x.loops)) if (![l.length, l.flow, ...l.pts.flat()].every(Number.isFinite)) fail(`house ${i}: loop ${l.no} is not a number`);
     }

@@ -25,3 +25,13 @@ export const extraLoss = (Uf, Hup, K) => (Uf * Hup) / K;
 
 /** Water flow (l/min) that carries P watts with a drop of dT K. */
 export const flow = (P, dT) => (P / (4186 * dT)) * 60;
+
+/**
+ * Pressure loss (kPa) of a loop: Darcy–Weisbach in a smooth pipe, the friction factor of Blasius (64/Re below it; the
+ * larger of the two, the safe side in between), bends included. @param {any} P rules floor_heating.pipe @param {number} q l/min @param {number} L mm
+ */
+export function pressureLoss(P, q, L) {
+  const d = P.inner_mm / 1000, v = q / 60000 / ((Math.PI * d * d) / 4), Re = (v * d) / P.nu_m2_s;
+  if (!(Re > 0)) return 0;
+  return (Math.max(64 / Re, 0.3164 / Re ** 0.25) * (L / 1000 / d) * ((P.rho * v * v) / 2) * P.bends) / 1000;
+}

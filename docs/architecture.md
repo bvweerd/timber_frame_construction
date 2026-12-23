@@ -164,13 +164,13 @@ drawings.
 `site.north`); the floor plan, the elevations and the section (`output/elevation.js`) and the DXF (`output/dxf.js`)
 use it, so every drawing shows exactly what the generators built. Windows and doors are bought units, not parts: the
 elevations draw them from the layout. `output/framingplan.js` draws the roof framing plan, `slabplan.js` the foundation, `groundplan.js` the excavation and the reinforcement, `heatingplan.js` the floor heating (both in the frame of `planframe.js`), `buildupdrawing.js` the build-ups. `details.js` (junctions) and
-`structuredetails.js` (headers, posts, piers …) and `foundationdetails.js` (groundwork, bars, heating pipes: drawn from the layout, not from parts) crop and annotate the model with the helpers of `detailkit.js`. Every view is an SVG
+`junctiondetails.js` (ridge, storey junction, door sill), `structuredetails.js` (headers, posts, piers …) and `foundationdetails.js` (groundwork, bars, heating pipes: drawn from the layout, not from parts) crop and annotate the model with the helpers of `detailkit.js`. Every view is an SVG
 string with `data-s` (px per mm); `output/sheets.js` places it on an A3 sheet at the first of its scales that fits its
 cell and reports a view that fits at none (`problems`, shown in the Drawing set tab), never clipping it. The sheets
 print to PDF from one HTML page (A3 landscape, true scale).
 
 **Building permit** (*bygglov*, `rules/permit.yaml`). The A sheets are line drawings for the municipality, apart from the
-framing drawings (K, D): `permitplan.js` (black walls, furnishing from `furnish.js`, dimensions, net areas), `permitviews.js`
+framing drawings (K, D): `permitplan.js` (black walls, furnishing from `core/furnish.js` and `core/furnishplan.js`, dimensions, net areas), `permitviews.js`
 (elevations with material, colour and ground; section with room, building and ridge height; roof plan), `permitsite.js`
 (site plan, ground section) and `permitset.js` (the list of sheets, what is still missing). The furnishing is a proposal
 and no part of the model. What only the user knows is in `project.site`: `property`, `address`, `builder`, `designer`,

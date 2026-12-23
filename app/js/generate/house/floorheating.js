@@ -4,9 +4,11 @@
 // with their way from the manifold, and what to buy. The pipes stay out from under the walls (heatinglayout.js).
 // Checked against EN 1264 (surface temperature) and the makers' loop length; the installer sizes and balances it.
 import { municipalityOf } from '../common.js';
-import { outputPerK, surfaceTemperature, flow } from '../../physics/heating.js';
+import { outputPerK, surfaceTemperature, flow, pressureLoss } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
-import { areaOf, crossings, doorways, feeds, freeFloor, lengthOf, loopsIn, regions, wallBox } from './heatinglayout.js';
+import { bandsOf, bare, fill, size, spread } from './heatingfill.js';
+import { subtract } from './layers.js';
+import { areaOf, crossings, doorways, feeds, freeFloor, lengthOf, loopsIn, PITCH, regions, wallBox } from './heatinglayout.js';
 
 /** The covering of a room: tiles in a bathroom, else what the project chose. */
 const coveringOf = (FH, F, r) => (FH.bathroom.types.includes(r.type) ? FH.bathroom.covering : FH.coverings[F.covering] ? F.covering : 'wood');
@@ -39,24 +41,26 @@ function freeTouch(poly, w) {
 }
 const near = (p, poly) => { const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]); return p[0] > Math.min(...xs) - 60 && p[0] < Math.max(...xs) + 60 && p[1] > Math.min(...ys) - 60 && p[1] < Math.max(...ys) + 60; };
 
-/** @param {any} h house context, after physics() @returns {any[]} one entry per heated storey, for the drawings */
-export function floorHeating(h) {
+/** @param {any} h house context, after physics() @param {any[][]} furniture the rooms with their furniture per storey @returns {any[]} one entry per heated storey, for the drawings */
+export function floorHeating(h, furniture = []) {
   const { b, project } = h, F = project.building.floorHeating, FH = h.rules.physics?.floor_heating;
   if (!F || !(F.ground || F.upper) || !FH) return [];
   if (!project.heated) { b.message('warning', 'Floor heating: this building is not heated – no floor heating generated.', 'heating.unheated'); return []; }
   const kinds = heatedFloors(h);
   if (F.upper && kinds.length < 2) b.message('info', 'Floor heating: there is no upper storey to heat.', 'heating.upper');
   if (/^direct_electric$/.test(project.site.heating ?? '')) b.message('warning', 'Floor heating: water in the pipes needs a heat source that heats water (a heat pump, district heating, a pellet boiler); the project has direct electric heating – choose another one under Energy.', 'heating.source');
-  return kinds.flatMap((type, k) => (type ? [storeyHeating(h, h.levels?.[k] ?? h, k, type, F, FH)].filter(Boolean) : []));
+  return kinds.flatMap((type, k) => (type ? [storeyHeating(h, h.levels?.[k] ?? h, k, type, F, FH, furniture[k] ?? [])].filter(Boolean) : []));
 }
 
-function storeyHeating(h, lv, k, type, F, FH) {
+function storeyHeating(h, lv, k, type, F, FH, furniture) {
   const { b, project } = h, where = k ? 'upper storey' : 'ground storey', B = project.building;
   const list = ((k ? lv.rooms : B.rooms) ?? []).filter((r) => r.poly?.length >= 4 && r.poly.every((p, i) => { const q = r.poly[(i + 1) % r.poly.length]; return Math.abs(p[0] - q[0]) < 1 || Math.abs(p[1] - q[1]) < 1; }));
   if (!list.length) { b.message('warning', `Floor heating, ${where}: no rooms are drawn, and every room gets loops of its own – draw the rooms in the plan first.`, 'heating.rooms'); return null; }
   const St = k ? lv.src?.stairs : null, holes = St ? [[Math.min(St.x0, St.x1), Math.max(St.x0, St.x1), Math.min(St.y0, St.y1), Math.max(St.y0, St.y1)]] : [];
-  const rooms = list.map((r) => ({ id: r.id, name: r.name ?? r.id, type: r.type, poly: r.poly, area: areaOf(freeFloor(lv, r.poly, 0, holes)), free: freeFloor(lv, r.poly, FH.wall_gap_mm, holes) }));
-  const boxes = lv.walls.map((w) => wallBox(w, FH.bolt_gap_mm)).concat(holes), doors = doorways(lv, rooms, k ? lv.openingList ?? [] : B.openings ?? [], FH.wall_gap_mm);
+  // no pipes under the kitchen units and the fridge: no heat needed there, food keeps badly and the units are screwed down
+  const fixed = F.underKitchen ? [] : furniture.flatMap((r) => r.pieces.filter((q) => FH.pipe_free.includes(q.kind)).map(({ kind, box: [x0, y0, x1, y1] }) => ({ kind, box: [x0, x1, y0, y1] }))), units = fixed.map((x) => x.box);
+  const rooms = list.map((r) => ({ id: r.id, name: r.name ?? r.id, type: r.type, poly: r.poly, area: areaOf(freeFloor(lv, r.poly, 0, holes)), free: freeFloor(lv, r.poly, FH.wall_gap_mm, holes, units) }));
+  const walls = lv.walls.map((w) => wallBox(w, FH.wall_gap_mm - PITCH)).concat(holes, units), boxes = lv.walls.map((w) => wallBox(w, FH.bolt_gap_mm)).concat(holes, units), doors = doorways(lv, rooms, k ? lv.openingList ?? [] : B.openings ?? [], FH.wall_gap_mm);
   const heat = rooms.filter((r) => !FH.skip_rooms.includes(r.type) && r.free.length), Te = municipalityOf(h.rules, project.site)?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15;
   if (!heat.length) return null;
   const M = manifoldOf(lv, rooms, k ? F.manifoldUpper : F.manifold, FH, k ? lv.openings : h.openings), ways = feeds(rooms, doors, M.at, M.room, boxes);
@@ -67,26 +71,53 @@ function storeyHeating(h, lv, k, type, F, FH) {
   const order = heat.map((r) => ({ r, i: rooms.indexOf(r), way: ways.get(rooms.indexOf(r)) })).sort((p, q) => (q.way?.legs.length ?? 0) - (p.way?.legs.length ?? 0) || p.i - q.i);
   for (const { r, i, way } of order) {
     if (!way) { b.message('warning', `Floor heating, ${where}: ${r.name} has no door or open side to the rest of the storey – its pipes would have to cross a wall; no loops drawn there.`, 'heating.route'); continue; }
-    const legs = [...passing.get(i).values()], { links, parts } = regions(r.free, legs, way.pts, r.spacing, boxes), mine = [];
-    for (const p of parts) mine.push(...loopsOf(p, r, way, axis, FH.loop_max_mm));
-    // a corner of less than a square metre is left to the loops and the pipes beside it
-    if (mine.some((l) => l.area >= 1)) mine.splice(0, mine.length, ...mine.filter((l) => l.area >= 1));
-    r.passing = legs.reduce((s, l) => s + l.pipes, 0); r.links = links.map((l) => l.pts);
+    const legs = [...passing.get(i).values()], mine = loopsFor(r, legs, way, { walls, boxes, axis, FH, type });
+    r.passing = legs.reduce((s, l) => s + l.pipes, 0); r.bare = size(bare(r.free, mine.map((l) => l.pts), r.bands.map((b) => b.box)));
     if (!mine.length && r.passing) { b.message('info', `Floor heating, ${where}: ${r.name} gets no loop of its own – the ${r.passing} pipes that pass through it heat it.`, 'heating.passing'); continue; }
     if (!mine.length) { b.message('warning', `Floor heating, ${where}: no loop fits in ${r.name}${way.len > FH.loop_max_mm / 3 ? ` – it lies ${Math.round(way.len / 1000)} m of pipe from the manifold; choose a manifold room nearer to the middle` : ' – it is too narrow between its walls; a radiator or an electric mat'}.`, 'heating.loop'); continue; }
     for (const g of way.legs) { const m = passing.get(g.room), key = JSON.stringify(g.pts), l = m.get(key) ?? { ...g, pipes: 0 }; l.pipes += 2 * mine.length; m.set(key, l); }
-    loops.push(...mine.map((l) => ({ ...l, room: r.id, name: r.name, spacing: r.spacing })));
+    loops.push(...mine.map((l) => ({ ...l, room: r.id, name: r.name, spacing: l.spacing ?? r.spacing })));
   }
+  for (const { r } of order) if (r.bare > FH.bare_max_m2) b.message('info', `Floor heating, ${where}: about ${r.bare.toFixed(1)} m² of ${r.name} lies more than 250 mm from a pipe – the drawn loops do not reach it; the installer shifts them, or put a wardrobe there.`, 'heating.bare');
   loops.sort((p, q) => rooms.findIndex((r) => r.id === p.room) - rooms.findIndex((r) => r.id === q.room)).forEach((l, i) => { l.no = i + 1; });
+  // the pipes between two rooms, in the doorway itself
+  const doorBands = [...passing.values()].flatMap((m) => [...m.values()]).flatMap((l) => bandsOf([{ pts: l.door, pipes: l.pipes }], []));
   const cross = crossings(loops.map((l) => l.pts));
   if (cross) b.message('info', `Floor heating, ${where}: ${cross} place(s) where the drawn pipes cross; the installer lays them round each other.`, 'heating.cross');
   if (!loops.length) return null;
   for (const r of heat) { const mine = loops.filter((l) => l.room === r.id), A = mine.reduce((s, l) => s + l.area, 0); for (const l of mine) l.flow = flow(((r.need + r.down) * l.area) / A, FH.water.drop); }
-  const out = { hole: holes[0] ?? null, storey: k, type, where, rooms: heat.map(({ free, ...r }) => r), loops, manifold: { at: M.at, room: rooms[M.room].name }, water, Te, doors: doors.filter((d) => d.wall) };
+  for (const l of loops) l.loss = pressureLoss(FH.pipe, l.flow, l.length);
+  const worst = Math.max(...loops.map((l) => l.loss)), pump = { flow: loops.reduce((s, l) => s + l.flow, 0), loss: worst, head: worst + FH.pump.fixed_kpa };
+  const out = { bands: [...heat.flatMap((r) => r.bands ?? []), ...doorBands], fixed, pump, hole: holes[0] ?? null, storey: k, type, where, rooms: heat.map(({ free, bands, ...r }) => r), loops, manifold: { at: M.at, room: rooms[M.room].name }, water, Te, doors: doors.filter((d) => d.wall) };
   report(h, out, FH);
   buy(b, out);
   return out;
 }
+
+/**
+ * The loops of one room: snakes in its rectangles, or, where those leave floor bare, loops that follow its shape. The
+ * strips of the pipes that pass (r.bands) are spread over the floor that stays free.
+ */
+function loopsFor(r, legs, way, { walls, boxes, axis, FH, type }) {
+  const own = { pts: [way.pts.at(-1)], before: way.pts.slice(0, -1) }, big = (ls) => (ls.some((l) => l.area >= 1) ? ls.filter((l) => l.area >= 1) : ls);       // a corner of less than a square metre is left to the pipes beside it
+  const { links, parts } = regions(r.free, legs, way.pts, r.spacing, boxes, (x) => bandsOf(x, walls));
+  const snakes = big(parts.flatMap((p) => loopsOf(p, r, way, axis, FH.loop_max_mm)));
+  const of = (loops, ls) => { const bands = spread(bandsOf(ls, walls), r.free, loops.flatMap((l) => l.cells ?? [boxOf(l.pts)])); return { loops, bands, bare: size(bare(r.free, loops.map((l) => l.pts), bands.map((b) => b.box))) }; };
+  // a link that no loop uses is not laid
+  const used = links.filter((k) => snakes.some((l) => k.pts.slice(1).some((p) => l.feed.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1)) || l.feed.slice(-2).some((q, i, a) => i && onLine(q, k.pts) && Math.hypot(q[0] - k.pts[0][0], q[1] - k.pts[0][1]) > 1)));
+  let best = of(snakes, [...legs, ...used]);
+  const strips = bandsOf(legs, walls).map((b) => b.box), floor = r.free.flatMap((x) => subtract(x, strips));
+  for (const s of type === 'timber' ? [r.spacing] : FH.slab.spacings_mm.filter((x) => x <= r.spacing)) for (const a of axis ? [axis] : ['x', 'y']) {
+    const loops = fill(floor, [...legs, own], { s, axis: a, boxes, max: FH.loop_max_mm, least: 1 }).map((l) => ({ ...l, doors: way.doors, spacing: s })), x = of(loops, legs);
+    if (x.bare < best.bare - 0.4 && loops.length) best = x;
+  }
+  // a loop of a few metres beside the pipes that pass is not worth a place on the manifold: those pipes take its floor
+  if (legs.length) { const x = of(best.loops.filter((l) => lengthOf(l.pts) >= FH.loop_min_mm), legs); if (x.loops.length < best.loops.length && x.bare < best.bare + 0.7) best = x; }
+  r.bands = best.bands;
+  return best.loops;
+}
+const onLine = (q, pts) => pts.slice(1).some((b, i) => { const a = pts[i]; return Math.abs(Math.hypot(a[0] - q[0], a[1] - q[1]) + Math.hypot(b[0] - q[0], b[1] - q[1]) - Math.hypot(a[0] - b[0], a[1] - b[1])) < 1; });
+const boxOf = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
 
 /** The manifold: the chosen room, else a room for pipes and machines, beside an inner wall clear of the doors. */
 function manifoldOf(lv, rooms, chosen, FH, openings) {
@@ -135,7 +166,9 @@ function report(h, H, FH) {
   const { b } = h, W = H.water, L = H.loops.reduce((s, l) => s + l.length, 0) / 1000, longest = Math.max(...H.loops.map((l) => l.length)) / 1000, title = `Floor heating, ${H.where}`;
   const A = H.rooms.reduce((s, r) => s + r.area, 0);
   b.infoLine(title, `${H.loops.length} loops, ${Math.round(L)} m of pipe 17 × 2.0, longest ${Math.round(longest)} m, manifold in ${H.manifold.room}; ${Math.round((W.need + W.down) / 100) / 10} kW at ${H.Te} °C outside, water ${Math.round(W.supply)}/${Math.round(W.supply - W.drop)} °C`);
-  b.message('info', `${title}: ${H.type === 'slab' ? 'pipes tied under the mesh in the slab' : 'grooved chipboard with aluminium plates, c/c 200'}; heat need ${Math.round(W.need / A)} W/m² at the design winter temperature ${H.Te} °C (one day, SMHI 1991–2020), covered with water of ${Math.round(W.supply)} °C; loops at most ${FH.loop_max_mm / 1000} m, one room per loop. The installer sizes the pump, the flows and the heat source.`, 'heating.floor');
+  b.message('info', `${title}: ${H.type === 'slab' ? 'pipes tied under the mesh in the slab' : 'grooved chipboard with aluminium plates, c/c 200'}; heat need ${Math.round(W.need / A)} W/m² at the design winter temperature ${H.Te} °C (one day, SMHI 1991–2020), covered with water of ${Math.round(W.supply)} °C; loops at most ${FH.loop_max_mm / 1000} m, one room per loop.${H.fixed.length ? ' No pipes under the kitchen units, at the place of the furnishing proposal: move the kitchen with the wall in the panel of the room, or shift the pipes on site.' : ''} The installer sizes the flows and the heat source.`, 'heating.floor');
+  b.message('info', `${title}: the pump of the mixing unit has to move ${H.pump.flow.toFixed(1)} l/min against ${Math.round(H.pump.head)} kPa (${(H.pump.head / 9.81).toFixed(1)} m): ${H.pump.loss.toFixed(1)} kPa in the longest way through a loop, calculated for a smooth pipe (Blasius) with ${Math.round((FH.pipe.bends - 1) * 100)} % for bends, and ${FH.pump.fixed_kpa} kPa for the manifold, its valves and the mixing unit (practice); compare it with the pump curve of the maker.`, 'heating.pump');
+  for (const l of H.loops) if (l.loss > FH.pump.loop_max_kpa) b.message('warning', `${title}: loop ${l.no} (${l.name}) loses ${Math.round(l.loss)} kPa at ${l.flow.toFixed(1)} l/min, above the ${FH.pump.loop_max_kpa} kPa that keeps a manifold in balance (practice): a manifold room nearer to it or a smaller heat need.`, 'heating.pressure');
   for (const r of H.rooms) {
     if (r.surface > r.limit + 0.05) b.message('warning', `${title}: ${r.name} needs ${Math.round(r.q)} W/m², a floor surface of ${r.surface.toFixed(1)} °C – above ${r.limit} °C (${r.wet ? 'bathroom' : FH.coverings[r.covering].name}, EN 1264 and the floor makers): add a radiator, better windows or more insulation.`, 'heating.surface');
     if (r.mean > FH.water.mean_max + 0.05) b.message('warning', `${title}: ${r.name} needs ${Math.round(r.q)} W/m² through ${FH.coverings[r.covering].name} – water of ${r.mean.toFixed(1)} °C on average, above the ${FH.water.mean_max} °C a heat pump gives efficiently: a floor covering that lets more heat through, a radiator or less heat loss.`, 'heating.water');

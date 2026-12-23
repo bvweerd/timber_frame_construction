@@ -6,6 +6,7 @@
 // floor where the ceiling is at least `usable_height_mm` counts (the way Swedish practice measures a room under a
 // roof). The values are practice and named rules (rules/framing.yaml house.rooms); everything is a warning: the
 // user decides, the app says what it checked.
+import { hasKitchen } from '../../core/furnish.js';
 import { polygonArea } from '../../core/geometry.js';
 
 /** The axis-aligned box of a polygon [x0, y0, x1, y1]. */
@@ -222,4 +223,9 @@ export function roomChecks(h) {
   const heat = project.site?.heating ?? '', needs = (R.heat_pump_heating ?? []).includes(heat);
   if (needs && project.heated !== false && !h.existing?.length && all.length && !all.some((r) => (R.heat_pump_types ?? []).includes(r.type)))
     b.message('warning', `Rooms: the heating (${heat.replace(/_/g, ' ')}) needs a place for the heat pump – a laundry or a technical room (tvätt/teknik) with a floor drain; none of the rooms is one (practice, the manufacturer's installation space).`, 'rooms.heatPump');
+}
+
+/** The wall the user chose for a kitchen has to have room for it. @param {any} h @param {any[][]} furniture per storey, core/furnishplan.js */
+export function kitchenChecks(h, furniture) {
+  for (const { room, pieces } of furniture.flat()) if (room.kitchen && hasKitchen(room) && !pieces.some((q) => q.kind === 'kitchen')) h.b.message('warning', `Room ${room.name ?? room.id}: a kitchen of 2.4 m with 1.1 m free floor in front of it does not fit against the ${room.kitchen} wall, clear of the doors; the plans show none – choose another wall.`, 'room.kitchen');
 }

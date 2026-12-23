@@ -17,7 +17,7 @@ import { holdDown } from '../app/js/generate/house/stability.js';
 import { panels } from '../app/js/generate/house/bracing.js';
 import { notchFactor, splitting, lateral, compressionAt } from '../app/js/structure/notch.js';
 import { shearOf, pullOf } from '../app/js/structure/screws.js';
-import { outputPerK, surfaceTemperature, extraLoss, flow } from '../app/js/physics/heating.js';
+import { outputPerK, surfaceTemperature, extraLoss, flow, pressureLoss } from '../app/js/physics/heating.js';
 import { frostInsulation, lapped } from '../app/js/generate/house/groundwork.js';
 import { drift, roofWind } from '../app/js/structure/loads.js';
 import { flight } from '../app/js/generate/house/stairs.js';
@@ -259,6 +259,7 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   near('floor surface at 100 W/m² in a room of 20 °C', surfaceTemperature(100, 20), 29, 0.02, 'EN 1264-2: the limit of 100 W/m² belongs to 9 K');
   near('extra loss of a heated floor (W/K)', extraLoss(0.1, 100, 4), 2.5, 1e-9, 'by hand: 0.1 · 100 / 4');
   near('flow for 1000 W and a drop of 5 K (l/min)', flow(1000, 5), 2.866, 0.001, 'by hand: 1000 / (4186 · 5) · 60');
+  near('pressure loss of 100 m of pipe 17 × 2.0 at 2 l/min, without bends (kPa)', pressureLoss({ ...FH.pipe, bends: 1 }, 2, 100000), 9.30, 0.01, 'by hand: v 0.2511 m/s, Re 4535, λ 0.3164 / Re^0.25 = 0.03856, 0.03856 · 7692 · 994 · 0.251² / 2');
   const f = frostInsulation({ ...FR, H0_by_fgeo: [[0, 1.6], [2, 1.6]] }, 1);
   near('frost insulation, H0 1.6 m: width along the sides (mm)', f.side, 800, 1e-9, 'Grundboken p. 56–57: H0 / 2');
   near('frost insulation, H0 1.6 m: width at the corners (mm)', f.corner, 1200, 1e-9, 'Grundboken p. 56–57: 0.75 H0');

@@ -1,6 +1,7 @@
 // The groundwork of a foundation (generate/house/groundwork.js): what is drawn is what is on the list, the frost
 // insulation follows the climate of the site, and the user can leave it out.
 import { cat, rules, project, run } from './shared.mjs';
+import { onGround } from '../../app/js/generate/house/groundwork.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
 
 const model = (p) => run(p, cat, rules).model, amount = (m, id) => m.quantities.get(id)?.amount ?? 0;
@@ -36,6 +37,19 @@ export const checks = [
   ['groundwork: frost insulation left out on request', (fail) => {
     const p = project.referenceHouse(); p.building.foundation.frostInsulation = false; const m = model(p);
     if (m.layout.slab.ground.frost || amount(m, 'ground_insulation_100') || m.messages.some((x) => x.code.startsWith('foundation.frost'))) fail('frost insulation although the user left it out');
+  }],
+  ['groundwork: the kind of ground counts', (fail) => {
+    const at = (ground, o = {}, n = 'crawlHouse') => { const p = project[n](); Object.assign(p.building.foundation, { ground }, o); return model(p); }, bad = (m) => m.messages.some((x) => x.type === 'error');
+    const pad = (m) => Number(/(\d+) ×/.exec(m.strength.find((x) => /pads under the piers/.test(x.member)).section)?.[1]);
+    if (!(pad(at('silt')) > pad(at('moraine')))) fail('pads on silt are not larger than on till');
+    for (const k of ['rock', 'gravel', 'sand']) if (at(k).layout.slab.ground.frost) fail(`frost insulation proposed on ${k}`);
+    for (const k of ['silt', 'firm_clay', 'moraine']) if (!at(k).layout.slab.ground.frost) fail(`no frost insulation proposed on ${k}`);
+    if (!at('sand', { frostInsulation: true }).layout.slab.ground.frost) fail('the user asked for frost insulation on sand and got none');
+    if (at('silt', { frostInsulation: false }).layout.slab.ground.frost) fail('the user left the frost insulation out on silt and got it');
+    if (!bad(at('soft')) || !bad(at('soft', {}, 'referenceHouse'))) fail('soft ground gives no error');
+    for (const n of ['referenceHouse', 'crawlHouse', 'twoStorey']) for (const k of ['rock', 'moraine', 'gravel', 'sand', 'firm_clay']) if (bad(at(k, {}, n))) fail(`${n} on ${k}: an error`);
+    // by hand: 500 wide with 60 kPa through 150 of stone 2 : 1 → 60 · 500 / 650 + 1.35 · 18 · 0.15 = 49.8
+    if (Math.abs(onGround(rules, 60, 500) - 49.80) > 0.01) fail('pressure through the stone differs from the calculation by hand');
   }],
   ['groundwork: plans and details in the drawing set', (fail) => {
     for (const [n, want] of [['referenceHouse', ['Setting out, excavation and drain', 'Bar list', 'Corner of the slab edge', 'A drain through the slab']], ['crawlHouse', ['Setting out, excavation and drain', 'Bar list', 'at the footing of the crawl space']]]) {

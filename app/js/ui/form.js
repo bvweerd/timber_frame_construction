@@ -83,10 +83,12 @@ function houseGroup(c) {
 }
 
 function foundationGroup({ project, rules, open }) {
-  const F = project.building.foundation, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)' };
+  const F = project.building.foundation, ground = rules.structure.foundation.ground, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)' };
   return group('foundation', t('Foundation'), t(names[kind] ?? kind), `${cards(t('Foundation'), [['slab', names.slab, 'slab'], ['crawl', names.crawl, 'crawl']], kind, { 'data-path': 'building.foundation.kind' }, { help: t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents') })}
     ${kind === 'slab' ? number(t('EPS under the slab (mm)'), F?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100, 'data-path': 'building.foundation.eps' }, { unit: '' }) : ''}
-    ${check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
+    ${select(t('Ground'), [['', 'not known (100 kPa assumed)'], ...Object.entries(ground.kinds).map(([k, x]) => [k, x.name])], F?.ground ?? '', { 'data-path': 'building.foundation.ground' }, { cls: 'wide', help: t('the kind of ground under the foundation, from the geotechnical survey: it decides how much the footings may press on it and whether frost lifts it; with several layers the weakest') })}
+    ${ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
+    ${check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation ?? ground.kinds[F?.ground]?.heaves !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
 }
 
 /** Pitch, overhang, covering, structure and ridge of the roof. */
@@ -152,7 +154,7 @@ function floorHeatingFields(project, rules) {
   const manifold = (path, list, v) => select(t(path === 'manifold' ? 'Manifold in (fördelare)' : 'Manifold upstairs in'), rooms(list), v ?? '', { 'data-path': `building.floorHeating.${path}` }, { help: t('auto: a room for machines, laundry or storage; the pipes of every room run from here through the doorways') });
   return check(t(crawl ? 'Floor heating on the timber floor (golvvärme)' : 'Floor heating in the slab (golvvärme)'), F.ground, { 'data-path': 'building.floorHeating.ground' }, { help: t('water in 17 mm pipes; the app draws the loops per room, sizes the spacing and checks the floor temperature – the installer designs and tests the system') })
     + (U ? check(t('Floor heating on the intermediate floor'), F.upper, { 'data-path': 'building.floorHeating.upper' }, { help: t('grooved floor chipboard with aluminium plates on the joists') }) : '')
-    + (on ? select(t('Floor covering over the pipes'), Object.entries(rules.physics.floor_heating.coverings).map(([k, c]) => [k, t(c.name)]), F.covering ?? 'wood', { 'data-path': 'building.floorHeating.covering' }, { help: t('bathrooms count with tiles') }) : '')
+    + (on ? select(t('Floor covering over the pipes'), Object.entries(rules.physics.floor_heating.coverings).map(([k, c]) => [k, t(c.name)]), F.covering ?? 'wood', { 'data-path': 'building.floorHeating.covering' }, { help: t('bathrooms count with tiles') }) + check(t('Pipes under the kitchen units too'), F.underKitchen, { 'data-path': 'building.floorHeating.underKitchen' }, { help: t('normally not: the floor under the units gives little heat and the units are fixed to it') }) : '')
     + (F.ground ? manifold('manifold', B.rooms, F.manifold) : '') + (U && F.upper ? manifold('manifoldUpper', U.rooms, F.manifoldUpper) : '');
 }
 
