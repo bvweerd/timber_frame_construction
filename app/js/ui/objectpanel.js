@@ -85,7 +85,7 @@ function roomFields(c, f) {
   return `${text(t('Name'), f.obj.name, { 'data-f': 'name' })}
     ${select(t('Use'), ROOM_TYPES, f.obj.type ?? '', { 'data-f': 'type' }, { help: t('The use decides the checks (size, daylight, door width) and the furniture in the plan.') })}
     ${hasKitchen(f.obj) ? select(t('Kitchen against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], f.obj.kitchen ?? '', { 'data-f': 'kitchen' }, { help: t('the wall in the plan the kitchen units stand against; the permit plan draws them there and a floor heating keeps its pipes out from under them') }) : ''}
-    ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
+    ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub'], ['both', 'shower and bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
     ${heated(c, f) ? select(t('Thermostat of the floor heating'), [['', 'its own'], ...others(c, f)], f.obj.thermostat ?? '', { 'data-f': 'thermostat' }, { help: t('rooms on one thermostat get warm and cool together; fewer thermostats, less control') }) : ''}
     ${valveFields(c, f)}
     <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>

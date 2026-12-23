@@ -130,3 +130,14 @@ export const checks = [
     if (said.some((x) => /Shift the fixture/.test(x.text))) fail('still over a joist');
   }],
 ];
+
+checks.push(['a bathroom with a shower and a bathtub: both placed, one floor drain at the shower, hot and cold water to the tub too', (fail) => {
+  const p = project.referenceHouse(); for (const r of p.building.rooms) if (/^bathroom/.test(r.type)) r.bath = 'both';
+  const m = run(p, cat, rules).model, V = m.layout.services, bath = p.building.rooms.find((r) => /^bathroom/.test(r.type));
+  const drains = V.sewer.fixtures?.filter((x) => x.room?.id === bath.id && x.kind === 'floor drain') ?? V.points.filter((x) => x.id.startsWith(`drain:${bath.id}:floor-drain`));
+  if (drains.length !== 1) fail(`${drains.length} floor drains in the bathroom`);
+  const tub = V.water.runs.filter((r) => r.tap === 'tub'), shower = V.water.runs.filter((r) => r.tap === 'shower');
+  if (tub.length !== 1 || !tub[0].hot || !shower.length) fail(`taps: ${tub.length} to the tub, ${shower.length} to the shower`);
+  const small = project.twoStorey(); for (const r of small.building.rooms) if (/^bathroom/.test(r.type)) r.bath = 'both';
+  if (!run(small, cat, rules).model.messages.some((x) => x.code === 'room.bath')) fail('a bathroom too small for both says nothing');
+}]);

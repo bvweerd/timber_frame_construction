@@ -227,6 +227,7 @@ export function roomChecks(h) {
 
 /** The wall the user chose for a kitchen has to have room for it. @param {any} h @param {any[][]} furniture per storey, core/furnishplan.js */
 export function kitchenChecks(h, furniture) {
-  for (const { room, pieces } of furniture.flat()) if (room.bath === 'tub' && hasBath(room) && !pieces.some((q) => q.kind === 'tub')) h.b.message('warning', `Room ${room.name ?? room.id}: a bathtub of 1500 × 700 mm with 0.7 m free floor in front of it does not fit there with the doors – choose a shower, or a larger room.`, 'room.bath');
+  for (const { room, pieces } of furniture.flat()) if (/tub|both/.test(room.bath ?? '') && hasBath(room) && !pieces.some((q) => q.kind === 'tub')) h.b.message('warning', `Room ${room.name ?? room.id}: a bathtub of 1500 × 700 mm with 0.7 m free floor in front of it does not fit there with the doors – choose a shower, or a larger room.`, 'room.bath');
+  for (const { room, pieces } of furniture.flat()) if (room.bath === 'both' && hasBath(room) && pieces.some((q) => q.kind === 'tub') && !pieces.some((q) => q.kind === 'shower')) h.b.message('warning', `Room ${room.name ?? room.id}: the bathtub fits, a shower of 800 × 800 mm beside it does not – a larger room, or a shower over the bathtub.`, 'room.bath');
   for (const { room, pieces } of furniture.flat()) if (room.kitchen && hasKitchen(room) && !pieces.some((q) => q.kind === 'kitchen')) h.b.message('warning', `Room ${room.name ?? room.id}: a kitchen of 2.4 m with 1.1 m free floor in front of it does not fit against the ${room.kitchen} wall, clear of the doors; the plans show none – choose another wall.`, 'room.kitchen');
 }

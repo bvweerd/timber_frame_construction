@@ -395,7 +395,7 @@ hall to other rooms are drawn one by one and count as its heating; what is left 
 of the room (`heatingfill.js`). A bare spot over 1.5 m² is named. No pipes under kitchen units and the fridge
 (`core/furnishplan.js` proposes where they stand; the user picks the wall, or asks for pipes there too). The pressure loss
 of each loop (Darcy–Weisbach, Blasius) gives the flow and head of the pump.
-A bathtub (`room.bath: tub`) keeps the pipes out as well. Rooms can share a thermostat (`room.thermostat`: the id of the other room).
+A bathtub (`room.bath: tub`, or `both` for a shower and a bathtub) keeps the pipes out as well. With both, the room has one floor drain, at the shower; the outlet of the tub is piped to it (Säker Vatten), and the tub gets its own hot and cold pipe. A room too small for both gets a warning. Rooms can share a thermostat (`room.thermostat`: the id of the other room).
 
 ## Hip roof (valmat tak)
 

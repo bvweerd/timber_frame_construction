@@ -62,18 +62,20 @@ export function netRoom(poly, walls) {
  * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any }[]} dir: from the wall into the room
  */
 export function furnish(room, poly, zones) {
-  const list = (SETS[room.type]?.(areaOf(poly), room) ?? []).map((k) => (k === 'shower' && room.bath === 'tub' ? 'tub' : k)), all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
+  const list = (SETS[room.type]?.(areaOf(poly), room) ?? []).flatMap((k) => (k !== 'shower' ? [k] : room.bath === 'tub' ? ['tub'] : room.bath === 'both' ? ['tub', 'shower'] : [k])), all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
   // a double bed that leaves no place for a wardrobe: a single bed and a wardrobe instead
   if (!list.includes('bed2') || all.some((x) => x.kind === 'wardrobe')) return all;
   const single = place(list.map((k) => (k === 'bed2' ? 'bed1' : k)), poly, zones, room);
   return single.some((x) => x.kind === 'wardrobe') ? single : all;
 }
 
-/** A bathroom is small: the order of shower, WC and basin that places the most, then one with the turning circle. */
+/** A bathroom is small: the order of shower (and bathtub), WC and basin that places the most, then one with the turning circle. */
 function bathroom(list, poly, zones, room) {
   let best = null;
-  for (const [a, b, c] of [[0, 1, 2], [0, 2, 1], [2, 0, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0]]) {
-    const out = place([list[a], list[b], list[c], ...list.slice(3)], poly, zones, room);
+  const k = list.indexOf('basin') + 1 || Math.min(3, list.length), perms = (a) => (a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
+  const orders = k === 3 ? [[0, 1, 2], [0, 2, 1], [2, 0, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0]].map((o) => o.map((i) => list[i])) : perms(list.slice(0, k));
+  for (const order of orders) {
+    const out = place([...order, ...list.slice(k)], poly, zones, room);
     if (!best || out.length > best.length) best = out;
     if (out.length > list.length) break;      // all of it and the circle
   }
