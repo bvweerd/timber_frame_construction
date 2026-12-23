@@ -488,8 +488,8 @@
   "fixings": 8436,
   "items": 77689,
   "units": 164040,
-  "materials": 303175,
-  "total": 686465
+  "materials": 312053,
+  "total": 695343
  },
  "weight": 34379,
  "geometry": {
@@ -552,6 +552,7 @@
   "shape: Vapour barrier": "44 9adace298e4b",
   "shape: Wind barrier": "91 1c73fbb4f45f",
   "shape: angle bracket 70": "28 b96925fd998f",
+  "shape: hold-down": "10 0a216c61f239",
   "shape: joist anchor": "66 c1c024b012c9",
   "shape: joist hanger": "47 c2481f368fdf",
   "shape: nailing plate": "396 5852fb6762c1"

@@ -304,8 +304,8 @@
   "fixings": 5550,
   "items": 51113,
   "units": 156672,
-  "materials": 318463,
-  "total": 636260
+  "materials": 327341,
+  "total": 645138
  },
  "weight": 43967,
  "geometry": {
@@ -352,6 +352,7 @@
   "shape: Vapour barrier": "32 8f48ae610a44",
   "shape: Wind barrier": "76 aced3791af7a",
   "shape: angle bracket 70": "72 1f0483574265",
+  "shape: hold-down": "18 83886bb877c8",
   "shape: nailing plate": "72 318d882237cb",
   "shape: rafter anchor": "36 11f56c6399dc"
  },

@@ -121,8 +121,8 @@
   "fixings": 1170,
   "items": 16109,
   "units": 37346,
-  "materials": 82712,
-  "total": 143883
+  "materials": 87151,
+  "total": 148322
  },
  "weight": 8235,
  "geometry": {
@@ -153,6 +153,7 @@
   "shape: Truss top chord": "12 54ad703fa41b",
   "shape: Truss web": "24 e6761000ff94",
   "shape: Wind barrier": "30 f564d21d469a",
+  "shape: hold-down": "10 4d3b41854d9e",
   "shape: truss anchor": "12 bc6f408b97d1"
  },
  "wallMembers": {

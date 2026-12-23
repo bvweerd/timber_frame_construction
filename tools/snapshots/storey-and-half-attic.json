@@ -368,8 +368,8 @@
   "fixings": 4224,
   "items": 75430,
   "units": 259092,
-  "materials": 349303,
-  "total": 760141
+  "materials": 358181,
+  "total": 769019
  },
  "weight": 38248,
  "geometry": {
@@ -425,6 +425,7 @@
   "shape: Vapour barrier": "42 8e64cfca30cc",
   "shape: Wind barrier": "96 9b23d4e03cbb",
   "shape: angle bracket 70": "12 f62dbd300a92",
+  "shape: hold-down": "22 492a5a670f7d",
   "shape: joist hanger": "8 9d94f9ca7d72",
   "shape: truss anchor": "46 d52931e5727d"
  },

@@ -238,8 +238,8 @@
   "fixings": 2705,
   "items": 53749,
   "units": 198614,
-  "materials": 345877,
-  "total": 645092
+  "materials": 356650,
+  "total": 655865
  },
  "weight": 43453,
  "geometry": {
@@ -284,6 +284,7 @@
   "shape: Wind barrier": "69 bfaded72b8ea",
   "shape: Wind deflector (vindavledare)": "4 fb8483a2fefa",
   "shape: Wind deflector (vindavledare), folded down": "4 850ce19a5662",
+  "shape: hold-down": "18 34773b8103a7",
   "shape: truss anchor": "50 61c7c6c907e7"
  },
  "wallMembers": {

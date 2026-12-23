@@ -269,8 +269,8 @@
   "fixings": 3088,
   "items": 54185,
   "units": 200122,
-  "materials": 327664,
-  "total": 655300
+  "materials": 336542,
+  "total": 664178
  },
  "weight": 14091,
  "geometry": {
@@ -325,6 +325,7 @@
   "shape: Wind barrier board 12 under the joists": "1 4acb473e9387",
   "shape: Wind deflector (vindavledare)": "2 381581428db3",
   "shape: Wind deflector (vindavledare), folded down": "2 f7bdcf62d525",
+  "shape: hold-down": "14 a54603f923c4",
   "shape: pier bracket": "12 0b5b392ed57d",
   "shape: truss anchor": "22 a503e51ac270"
  },

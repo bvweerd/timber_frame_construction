@@ -263,10 +263,10 @@
  "costs": {
   "timber": 42943,
   "fixings": 2830,
-  "items": 58879,
+  "items": 59415,
   "units": 213878,
-  "materials": 336498,
-  "total": 655028
+  "materials": 343481,
+  "total": 662547
  },
  "weight": 41563,
  "geometry": {
@@ -317,6 +317,7 @@
   "shape: Wind deflector (vindavledare)": "4 8f84754a015d",
   "shape: Wind deflector (vindavledare), folded down": "4 35ba400ae913",
   "shape: angle bracket 70": "16 0b2257313753",
+  "shape: hold-down": "12 108824e6e281",
   "shape: joist hanger": "16 62e1c9584643",
   "shape: truss anchor": "38 16e9132fdefc"
  },

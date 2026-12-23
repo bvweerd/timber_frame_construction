@@ -343,8 +343,8 @@
   "fixings": 5120,
   "items": 71499,
   "units": 248584,
-  "materials": 359462,
-  "total": 793206
+  "materials": 372130,
+  "total": 805874
  },
  "weight": 32678,
  "geometry": {
@@ -400,6 +400,7 @@
   "shape: Wind deflector (vindavledare)": "2 18993b18b3ab",
   "shape: Wind deflector (vindavledare), folded down": "2 9946a443a75f",
   "shape: angle bracket 70": "28 b96925fd998f",
+  "shape: hold-down": "38 dca5965e8a88",
   "shape: joist hanger": "11 f8cb3af78f7b",
   "shape: nailing plate": "60 1a3ec268e5c8",
   "shape: truss anchor": "22 1259910c9793"
