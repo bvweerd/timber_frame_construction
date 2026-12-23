@@ -104,7 +104,7 @@
   "patio_door:1780x2080 ×1",
   "unit_packer ×3",
   "window_house:980x1280 ×2",
-  "panel_nail ×1047",
+  "panel_nail ×1094",
   "gypsum_screw ×843",
   "osb_nail ×399",
   "staple ×422",
@@ -125,10 +125,10 @@
  "costs": {
   "timber": 8646,
   "fixings": 633,
-  "items": 16311,
+  "items": 16339,
   "units": 59934,
-  "materials": 65078,
-  "total": 150602
+  "materials": 65449,
+  "total": 151001
  },
  "weight": 5059,
  "geometry": {
@@ -150,6 +150,7 @@
   "shape: Ceiling: plasterboard on battens": "1 770d4bfa3259",
   "shape: Cladding": "11 cc121111e8a9",
   "shape: Concrete slab": "1 85a37cff6c13",
+  "shape: Corner board": "4 bf81c754dcd7",
   "shape: Downpipe 75 mm": "6 83e211382320",
   "shape: EPS under the slab": "1 5651f0d42518",
   "shape: Eaves flashing (fotplåt)": "2 d0bbf0d4541b",

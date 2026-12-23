@@ -244,7 +244,7 @@
   "door_interior:980x2080 ×4",
   "floor_screw ×3300",
   "wire_nail_75 ×8157",
-  "panel_nail ×5546",
+  "panel_nail ×5649",
   "gypsum_screw ×7493",
   "staple ×2498",
   "tile_screw ×567",
@@ -269,10 +269,10 @@
  "costs": {
   "timber": 70241,
   "fixings": 3088,
-  "items": 54430,
+  "items": 54492,
   "units": 200122,
-  "materials": 340913,
-  "total": 668794
+  "materials": 341747,
+  "total": 669690
  },
  "weight": 14091,
  "geometry": {
@@ -300,6 +300,7 @@
   "shape: Ceiling: plasterboard on battens": "1 cf93404582f6",
   "shape: Cladding": "34 1675baaf89ef",
   "shape: Concrete pier": "12 913809df8eb2",
+  "shape: Corner board": "8 8f210120e75e",
   "shape: Downpipe 90 mm": "12 121fdeacf84b",
   "shape: EPS on the ground of the crawl space": "1 e74023d03593",
   "shape: Eaves flashing (fotplåt)": "2 508da52af6a6",

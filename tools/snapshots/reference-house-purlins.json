@@ -277,7 +277,7 @@
   "window_house:1580x1080 ×1",
   "patio_door:2380x2080 ×1",
   "door_interior:980x2080 ×4",
-  "panel_nail ×5408",
+  "panel_nail ×5497",
   "gypsum_screw ×7667",
   "staple ×2291",
   "wire_nail_75 ×10865",
@@ -304,10 +304,10 @@
  "costs": {
   "timber": 104462,
   "fixings": 5550,
-  "items": 51399,
+  "items": 51452,
   "units": 156672,
-  "materials": 332397,
-  "total": 650480
+  "materials": 333108,
+  "total": 651244
  },
  "weight": 43967,
  "geometry": {
@@ -337,6 +337,7 @@
   "shape: Barge board (vindskiva)": "4 29f9ba04bd1f",
   "shape: Cladding": "32 ae8a28ac08db",
   "shape: Concrete slab": "1 08baa607cba7",
+  "shape: Corner board": "8 d2e6de58f2f0",
   "shape: Downpipe 90 mm": "12 93647ada81e0",
   "shape: EPS under the slab": "1 2dfbd82107e5",
   "shape: Eaves flashing (fotplåt)": "2 65c1af222cbd",

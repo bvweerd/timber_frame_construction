@@ -216,7 +216,7 @@
   "window_house:1180x580 ×1",
   "window_house:1580x1280 ×1",
   "door_interior:980x2080 ×3",
-  "panel_nail ×5944",
+  "panel_nail ×6062",
   "gypsum_screw ×7018",
   "staple ×2532",
   "wire_nail_75 ×11498",
@@ -238,10 +238,10 @@
  "costs": {
   "timber": 44147,
   "fixings": 2705,
-  "items": 53998,
+  "items": 54068,
   "units": 198614,
-  "materials": 360491,
-  "total": 659955
+  "materials": 361418,
+  "total": 660952
  },
  "weight": 43453,
  "geometry": {
@@ -265,6 +265,7 @@
   "shape: Ceiling: plasterboard on battens": "2 bff8cf325bc0",
   "shape: Cladding": "25 b169b9d08789",
   "shape: Concrete slab": "2 93a94ee176a6",
+  "shape: Corner board": "10 9890ec113c43",
   "shape: Downpipe 90 mm": "15 13d47d978b4e",
   "shape: EPS under the slab": "2 a22e8811214b",
   "shape: Eaves flashing (fotplåt)": "4 49bfbf89ac2c",
