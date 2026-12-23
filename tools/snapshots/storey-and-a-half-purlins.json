@@ -476,10 +476,10 @@
   "osb_nail ×2631",
   "staple ×2588",
   "wire_nail_75 ×9770",
+  "batten_screw ×123",
   "tile_screw ×523",
   "panel_nail ×3492",
   "sheet_screw ×238",
-  "batten_screw ×79",
   "trim_nail ×333",
   "panel_nail_70 ×6125",
   "roofing_nails ×6",
@@ -504,12 +504,12 @@
  "costs": {
   "timber": 155551,
   "fixings": 6966,
-  "items": 79933,
+  "items": 79985,
   "units": 152628,
-  "materials": 357374,
-  "total": 752452
+  "materials": 357728,
+  "total": 752858
  },
- "weight": 35296,
+ "weight": 35392,
  "geometry": {
   "rule:railing": "3 363091728d7d",
   "rule:roof.gableCripple": "4 4825e63cacb8",
@@ -570,6 +570,8 @@
   "shape: Railing: bottom rail": "13 0d425318ac38",
   "shape: Railing: handrail": "3 b0c742630429",
   "shape: Railing: post": "15 2c27e412a8cf",
+  "shape: Ridge batten (nockläkt)": "1 b85d478b54ca",
+  "shape: Ridge tile (nockpanna)": "30 17d8311469a6",
   "shape: Roof boarding (råspont)": "2 3c985f5bdd06",
   "shape: Roof covering: concrete tiles": "2 c1fe17d0f573",
   "shape: Roof ladder (takstege)": "2 ec91400e43de",

@@ -188,11 +188,11 @@
   "door_interior:880x2080 ×2",
   "gypsum_screw ×2348",
   "staple ×885",
+  "batten_screw ×69",
   "wire_nail_75 ×1927",
   "tile_screw ×288",
   "panel_nail ×1276",
   "sheet_screw ×116",
-  "batten_screw ×45",
   "trim_nail ×225",
   "panel_nail_70 ×2060",
   "roofing_nails ×2",
@@ -210,12 +210,12 @@
  "costs": {
   "timber": 17708,
   "fixings": 1690,
-  "items": 25403,
+  "items": 25431,
   "units": 94112,
-  "materials": 128082,
-  "total": 266995
+  "materials": 128284,
+  "total": 267225
  },
- "weight": 10412,
+ "weight": 10464,
  "geometry": {
   "rule:wall.backingStud": "2 657cc03c429d",
   "rule:wall.batten": "45 c3ae6d6f6176",
@@ -253,6 +253,8 @@
   "shape: Insulation 70": "6 8995f6438ebe",
   "shape: Loose-fill insulation 500": "1 13598b0b2048",
   "shape: Plasterboard": "65 1f81a79f343f",
+  "shape: Ridge batten (nockläkt)": "1 6ed151c9a621",
+  "shape: Ridge tile (nockpanna)": "17 0e8117074e44",
   "shape: Roof boarding (råspont)": "2 2faaafda4650",
   "shape: Roof covering: concrete tiles": "2 18a4a78c578b",
   "shape: Roof ladder (takstege)": "2 457b1eb45d69",
