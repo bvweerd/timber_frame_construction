@@ -58,7 +58,7 @@ function groundMessage(h) {
   const { b, rules } = h, g = groundOf(rules.structure, h.project.building.foundation), survey = 'a geotechnical survey says what the ground really is';
   if (g.soft) b.message('error', `Ground: ${g.name} carries no footing or slab edge by a table value – a geotechnical engineer has to design the foundation (piles, other ground instead of it, or lighter fill). The checks here go on with the ${g.kpa} kPa of ground that is not known.`, 'foundation.ground');
   else if (!g.kind) b.message('info', `Ground: not known, ${g.kpa} kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – ${survey}.`, 'foundation.ground');
-  else b.message('info', `Ground: ${g.name}, design pressure ${g.kpa} kPa${g.wet ? ', half the table value for the high groundwater' : ''} – table value for footings in geotechnical category 1 (former EKS, tabell I-2); with several layers the weakest counts; ${survey}.${g.kind === 'rock' ? ' On rock: clean it, the crushed stone levels it, and the digging depth is what the soil on it gives.' : ''}`, 'foundation.ground');
+  else b.message('info', `Ground: ${g.name}, design pressure ${g.kpa} kPa${g.wet ? ', half the table value for the high groundwater' : ''} – table value for footings in geotechnical category 1 (former EKS, tabell I-2), for footings at least 0.4 m wide and founded at least 0.4 m deep; with several layers the weakest counts; ${survey}.${g.kind === 'rock' ? ' On rock: clean it, the crushed stone levels it, and the digging depth is what the soil on it gives.' : ''}`, 'foundation.ground');
 }
 
 /** Frost insulation outside a shallow foundation (rule of Grundboken p. 56–57). @param {any} R foundation.frost @param {number} fgeo */

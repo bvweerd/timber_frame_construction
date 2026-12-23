@@ -1,7 +1,7 @@
 // The panel of one selected object (wall, door or window, room, dormer, stairs opening): its fields as an HTML string
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
-import { hasKitchen } from '../core/furnish.js';
+import { hasBath, hasKitchen } from '../core/furnish.js';
 import { find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
@@ -70,10 +70,17 @@ function wallFields(c, f) {
     ${f.view.fixed ? '' : `<div class="actions">${button('delete', t('Delete wall with its openings'), 'danger')}</div>`}`;
 }
 
+/** The storey of a room: is its floor heated, and its other rooms. */
+const storeyOf = (c, f) => { const B = c.project.building, U = (B.storeys ?? []).find((s) => (s.rooms ?? []).includes(f.obj)); return { on: U ? B.floorHeating?.upper : B.floorHeating?.ground, rooms: U ? U.rooms : B.rooms ?? [] }; };
+const heated = (c, f) => !!storeyOf(c, f).on && f.obj.type !== 'garage';
+const others = (c, f) => storeyOf(c, f).rooms.filter((r) => r !== f.obj && r.poly && r.type !== 'garage' && r.thermostat !== f.obj.id).map((r) => [r.id, r.name ?? r.id]);
+
 function roomFields(c, f) {
   return `${text(t('Name'), f.obj.name, { 'data-f': 'name' })}
     ${select(t('Use'), ROOM_TYPES, f.obj.type ?? '', { 'data-f': 'type' }, { help: t('The use decides the checks (size, daylight, door width) and the furniture in the plan.') })}
     ${hasKitchen(f.obj) ? select(t('Kitchen against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], f.obj.kitchen ?? '', { 'data-f': 'kitchen' }, { help: t('the wall in the plan the kitchen units stand against; the permit plan draws them there and a floor heating keeps its pipes out from under them') }) : ''}
+    ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
+    ${heated(c, f) ? select(t('Thermostat of the floor heating'), [['', 'its own'], ...others(c, f)], f.obj.thermostat ?? '', { 'data-f': 'thermostat' }, { help: t('rooms on one thermostat get warm and cool together; fewer thermostats, less control') }) : ''}
     <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }

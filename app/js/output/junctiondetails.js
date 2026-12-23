@@ -81,9 +81,9 @@ function storeyJunction(model, t) {
 
 /** The sill of an outside door on the slab: no step, water kept out. */
 function doorSill(model, t) {
-  const L = model.layout, S = L.slab, tv = mapped(t); if (!S?.edge || !model.shapes.some((d) => d.role === ROLE.slab)) return null;
-  const doors = L.storeys[0].walls.filter((k) => L.exterior[k]).flatMap((k) => (L.openings[k] ?? []).filter((o) => o.kind === 'door' && o.product !== 'garage_door').map((o) => ({ k, o }))), { k: w, o: d } = doors.sort((a, b) => (a.o.u1 - a.o.u0) - (b.o.u1 - b.o.u0))[0] ?? {};
-  if (!w) return null;
+  const L = model.layout, S = L.slab, tv = mapped(t); if (S?.kind === 'crawl') return crawlSill(model, t);
+  if (!S?.edge || !model.shapes.some((d) => d.role === ROLE.slab)) return null;
+  const { w, d } = outsideDoor(L); if (!w) return null;
   const A = L.wallAxes[w], F = frameAcross(A), o = dot(A.o, F.r), c = dot(A.o, F.n) + (d.u0 + d.u1) / 2 + 40, [ew, ed] = S.edge, zg = L.groundZ, k0 = o - 10, k1 = k0 + 105, floor = 15, e = 100;
   const HIDE = new Set([ROLE.door, ROLE.cladding, ROLE.cavityBatten, ROLE.window, ROLE.groundInsulation]);
   return { title: t('Sill of an outside door (tröskel) on the slab'), F, c, box: [o - 620, -430, o + 620, 330], hide: (q) => HIDE.has(q.role) || ON_ROOF.has(q.role),
@@ -113,4 +113,60 @@ function doorSill(model, t) {
     ] };
 }
 
-export const junctionDetails = [['ridge', ridge], ['storeyJunction', storeyJunction], ['doorSill', doorSill]];
+/** The narrowest outside door of the ground storey: { w, d }. */
+function outsideDoor(L) {
+  return L.storeys[0].walls.filter((k) => L.exterior[k]).flatMap((w) => (L.openings[w] ?? []).filter((o) => o.kind === 'door' && o.product !== 'garage_door').map((d) => ({ w, d }))).sort((a, b) => (a.d.u1 - a.d.u0) - (b.d.u1 - b.d.u0))[0] ?? {};
+}
+
+/** The sill of an outside door over a crawl space: on the rim joist, a deck before it. */
+function crawlSill(model, t) {
+  const L = model.layout, S = L.slab, tv = mapped(t), { w, d } = outsideDoor(L); if (!w) return null;
+  const A = L.wallAxes[w], F = frameAcross(A), o = dot(A.o, F.r), n0 = dot(A.o, F.n), zS = S.zSill, k0 = o - 10, k1 = k0 + 105, floor = 15;
+  const framing = model.parts.filter((q) => q.role === ROLE.joist), c = clear(framing, F, n0 + d.u0 + 150, n0 + d.u1 - 150, (b) => b[0] < o + 600 && b[2] > o + 60) ?? n0 + (d.u0 + d.u1) / 2 + 40;
+  const HIDE = new Set([ROLE.door, ROLE.window, ROLE.cladding, ROLE.cavityBatten]), cl = layerAt(model, F, n0 + d.u0 - 200, -60, ROLE.cladding, o)?.[0] ?? o - 59;
+  return { title: t('Sill of an outside door (tröskel) over the crawl space'), F, c, box: [o - 620, zS - 330, o + 620, 330], hide: (q) => HIDE.has(q.role) || ON_ROOF.has(q.role) || (q.role === ROLE.windBarrier && Math.max(...[...q.bottom, ...q.top].map((p) => p[2])) > 60),
+    marks: (g) => [
+      rect(g, o - 9, zS - 20, o, -2, '#e9e4da'), rect(g, cl, zS - 20, cl + 22, -45, WOOD),
+      rect(g, k1 + 2, 0, o + 640, floor, '#efe3c8'), rect(g, k0, 8, k1, floor + 13, '#b9a27a'), rect(g, k0 + 30, floor + 17, k0 + 85, 340, WOOD), rect(g, k0 + 48, floor + 40, k0 + 68, 340, WARM, 'none'),
+      pl(g, [[k0 + 8, 4], [k1 - 8, 4]], '#8a5fb0', 4), pl(g, [[k0 + 20, floor + 15], [k0 + 95, floor + 15]], '#222', 1.6),
+      pl(g, [[k1 + 40, 2], [o - 12, 2], [o - 12, -130]], GREEN, 2.4), pl(g, [[k0 + 4, 8], [cl - 25, -12], [cl - 25, -40]], RED, 2.2),
+      ...[0, 1, 2, 3].map((i) => rect(g, cl - 40 - (i + 1) * 125, -43, cl - 45 - i * 125, -15, WOOD)), rect(g, o - 640, -43 - 145, cl - 40, -43, WOOD),
+      dim(g, [k1 + 130, floor], [k1 + 130, floor + 13], '13'),
+    ].join(''),
+    notes: [
+      { at: [k0 + 55, 250], to: [o + 260, 285], text: t('door leaf, opening outwards; seals and lock by the maker') },
+      { at: [k0 + 60, floor + 6], to: [o + 330, 190], text: tv('sill of the frame on packers over the whole width, level, screwed as the maker says; at most {n} mm above the finished floor (practice for an accessible entrance), bevelled', { n: 15 }) },
+      { at: [k0 + 80, 4], to: [o + 420, 95], text: t('two beads of sealant (purple) under the sill: airtight to the floor sheet, joined to the vapour barrier at both sides') },
+      { at: [o - 12, -100], to: [o - 330, 200], text: t('waterproof strip (green) under the sill and down over the wind barrier, up at both ends: no water gets into the rim joist') },
+      { at: [cl - 10, -9], to: [o - 230, 260], text: t('sill flashing (tröskelplåt, red) sloping out, over the top edge of the cladding') },
+      { at: [cl - 250, -29], to: [o - 480, 110], text: t('deck boards 28 × 120 with open joints, 10 mm clear of the wall and just under the sill flashing; steps or a ramp of at most 1:12 up to it') },
+      { at: [cl - 300, -130], to: [o - 500, -330], text: t('the deck stands on its own posts and footings, not on the rim joist: nothing is screwed through the wind barrier and the air under the floor stays open') },
+      { at: [o + 22, -110], to: [o + 330, -90], text: t('rim joist: a blocking behind it under the door carries the step on the sill') },
+      { at: [o + 90, zS + 22], to: [o + 400, zS - 60], text: t('sill on sill seal, bolted to the foundation wall') },
+    ] };
+}
+
+/** The heel of a rafter pair with the floor or the ceiling joists as tie, cut through the rafter. */
+function heel(model, t) {
+  const L = model.layout, E = L.eavesDetail, tv = mapped(t), fr = (L.roofFrame ?? []).find((f) => f.kind === 'rafter_tie'); if (!E?.tie || !fr) return null;
+  const F = { r: E.across, up: [0, 0, 1], n: E.along }, J = new Set([ROLE.joist, ROLE.ceilingJoist]), mid = (d) => project(d, F).mid, near = (d, c) => cut(d, F, c).some((p) => p[0] < E.c0 + 900 && p[0] > E.c0 - 500);
+  const rafter = model.parts.filter((d) => d.role === ROLE.rafter && mid(d) > E.a0 + 1500 && near(d, mid(d))).sort((a, b) => mid(a) - mid(b))[0]; if (!rafter) return null;
+  const cr = mid(rafter), joist = model.parts.filter((d) => J.has(d.role) && Math.abs(mid(d) - cr) < 70 && near(d, mid(d))).sort((a, b) => Math.abs(mid(a) - cr) - Math.abs(mid(b) - cr))[0]; if (!joist) return null;
+  const zj = [...joist.bottom, ...joist.top].map((p) => p[2]), jt = Math.max(...zj), jb = Math.min(...zj), up = (x) => E.H + E.lift + (x - E.c0) * E.tan, x1 = E.c0 + 760, block = model.parts.find((d) => d.role === ROLE.heelBlock && Math.abs(mid(d) - cr) < 70 && near(d, mid(d)));
+  const plates = model.shapes.filter((d) => d.hardware?.id === 'nail_plate_300' && Math.abs(mid(d) - cr) < 80 && project(d, F).poly.some((p) => p[0] < E.c0 + 700 && p[0] > E.c0 - 300)), pb = plates.length ? bbox(plates.map((d) => project(d, F).poly)) : null, n = plates.length;
+  const shown = new Set([rafter, joist, block]), H = model.strength.find((x) => /^(Rafter pairs?|Rafters?).*heel|heel/i.test(x.member));
+  return { structure: true, s: 0.4, scales: [10], title: t('Heel of the rafter pair (sparrfot), cut through the rafter'), F, c: cr, box: [E.c0 - E.ov - 60, jb - 260, x1, up(x1) + E.hT / E.ca + 90], hide: (d) => ON_ROOF.has(d.role) || d.layer === 'insulation' || (ROOF_FRAME.has(d.role) && !shown.has(d)) || (J.has(d.role) && d !== joist),
+    beyond: (d) => d === joist && !cut(d, F, cr).length,
+    hard: (d) => plates.includes(d) || (d.hardware?.id === 'truss_anchor' && Math.abs(mid(d) - cr) < 90),
+    marks: (g) => [dim(g, [x1 - 60, jb], [x1 - 60, jt])].join(''),
+    notes: [
+      { at: [E.c0 + 420, up(E.c0 + 420) + E.hT / E.ca / 2], to: [E.c0 + 160, up(E.c0 + 420) + E.hT / E.ca + 60], text: tv(block ? 'rafter 45 × {h} in one plane with the joist, bearing on the sloping top of the heel block' : 'rafter 45 × {h} in one plane with the joist, whose end is cut to the slope of the roof: the rafter bears on it', { h: Math.round(E.hT) }) },
+      { at: [E.c0 + 560, (jb + jt) / 2], to: [E.c0 + 560, jb - 130], text: t(joist.role === ROLE.joist ? 'floor joist: the tie that takes the thrust of the rafter pair, in one piece or joined for that force' : 'ceiling joist: the tie that takes the thrust of the rafter pair, in one piece or joined for that force') },
+      ...(block ? [{ at: [(boxAt(block, F)[0] + boxAt(block, F)[2]) / 2, (boxAt(block, F)[1] + boxAt(block, F)[3]) / 2], to: [E.c0 - 230, jb - 60], text: t('heel block (fotklack) on the joist: the raised foot leaves room for the insulation') }] : []),
+      ...(pb ? [{ at: [(pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2], to: [E.c0 + 360, jb - 190], text: tv('nailing plates (hålplåt) on both faces, {n} at this heel; the nails and their places are on the sheet with the nailing plates', { n }) }] : []),
+      { at: [E.c0 + 60, jb - 22], to: [E.c0 - 230, jb - 190], text: `${t('top plate of the wall, an anchor at every joist')}${H ? tv(' – the joint of the heel: {u} % of its capacity (planning basis)', { u: Math.round(H.utilisation * 100) }) : ''}` },
+    ] };
+}
+const boxAt = (d, F) => bbox([[...d.bottom, ...d.top].map((p) => [dot(p, F.r), dot(p, F.up)])]);
+
+export const junctionDetails = [['ridge', ridge], ['heel', heel], ['storeyJunction', storeyJunction], ['doorSill', doorSill]];

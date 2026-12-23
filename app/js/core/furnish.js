@@ -9,7 +9,7 @@ import { corners } from './geometry.js';
 const PIECE = {
   bed2: { n: 'bed', w: 1800, d: 2100, mark: 'bed2', sides: 600, front: 700 }, bed1: { n: 'bed', w: 900, d: 2100, mark: 'bed1' },
   wardrobe: { n: 'wardrobe', w: 1200, d: 600, tall: true, mark: 'G' }, wc: { n: 'wc', w: 400, d: 700, mark: 'wc', front: 700 },
-  basin: { n: 'basin', w: 600, d: 450, mark: 'basin', front: 600 }, shower: { n: 'shower', w: 900, d: 900, mark: 'shower' },
+  basin: { n: 'basin', w: 600, d: 450, mark: 'basin', front: 600 }, shower: { n: 'shower', w: 900, d: 900, mark: 'shower' }, tub: { n: 'bathtub', w: 1600, d: 700, mark: 'tub', front: 700 },
   washer: { n: 'washing machine', w: 600, d: 650, mark: 'TM', front: 700 }, dryer: { n: 'tumble dryer', w: 600, d: 650, mark: 'TT', front: 700 },
   pump: { n: 'heat pump', w: 600, d: 650, tall: true, mark: 'VP', front: 600 }, desk: { n: 'desk', w: 1400, d: 700, front: 600 },
   sofa: { n: 'sofa', w: 2200, d: 900, mark: 'sofa' }, kitchen: { n: 'kitchen', w: 3600, d: 600, mark: 'kitchen', front: 1100 }, fridge: { n: 'fridge and freezer', w: 1200, d: 600, tall: true, mark: 'K/F', front: 900 },
@@ -21,6 +21,8 @@ const SETS = {
   hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'],
 };
 
+/** Rooms with a place to wash: a shower, or the bathtub the user chose (room.bath). @param {any} room */
+export const hasBath = (room) => /^bathroom/.test(room.type ?? '');
 /** Rooms whose furnishing holds a kitchen. @param {any} room */
 export const hasKitchen = (room) => (SETS[room.type]?.(2e7, room) ?? []).includes('kitchen');
 /** The wall of the plan an edge of a room lies on, by the direction into the room. @param {number[]} d */
@@ -60,7 +62,7 @@ export function netRoom(poly, walls) {
  * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any }[]} dir: from the wall into the room
  */
 export function furnish(room, poly, zones) {
-  const list = SETS[room.type]?.(areaOf(poly), room) ?? [], all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
+  const list = (SETS[room.type]?.(areaOf(poly), room) ?? []).map((k) => (k === 'shower' && room.bath === 'tub' ? 'tub' : k)), all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
   // a double bed that leaves no place for a wardrobe: a single bed and a wardrobe instead
   if (!list.includes('bed2') || all.some((x) => x.kind === 'wardrobe')) return all;
   const single = place(list.map((k) => (k === 'bed2' ? 'bed1' : k)), poly, zones, room);
@@ -90,7 +92,7 @@ function place(list, poly, zones, room) {
   const within = (b, tol) => !zones.stand || zones.stand.some((z) => b[0] >= z[0] - tol && b[1] >= z[1] - tol && b[2] <= z[2] + tol && b[3] <= z[3] + tol);
   for (const kind of list) {
     let best = null;
-    for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
+    for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'tub' ? [{ ...PIECE.tub, w: 1500 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
       // the kitchen on the wall the user chose (room.kitchen: front, back, left or right in the plan)
       const E = kind === 'kitchen' && room.kitchen ? edges.filter((e) => sideOf([-e.u[1], e.u[0]]) === room.kitchen) : edges;
       for (const e of E) for (let s = 0; s + P.w <= e.L + 1; s += 50) {
@@ -99,7 +101,7 @@ function place(list, poly, zones, room) {
         const sides = g ? [boxAt(e, s - g, g, P.d), boxAt(e, s + P.w, g, P.d)] : [];
         if (g && (s < g || s + P.w + g > e.L + 1 || sides.some((q) => !fits(q, poly) || out.some((o) => hits(o.box, q))))) continue;
         if (!fits(b, poly) || !fits(f, poly) || out.some((o) => hits(o.box, b) || hits(o.box, f)) || free.some((x) => hits(x, b)) || zones.keep.some((z) => hits(z, b)) || ((P.tall || kind === 'shower') && zones.low.some((z) => hits(z, b)))) continue;
-        if (((P.tall || /shower|basin|kitchen|desk/.test(kind)) && !within(b, 200)) || (kind === 'wc' && !within(f, 200))) continue;
+        if (((P.tall || /shower|tub|basin|kitchen|desk/.test(kind)) && !within(b, 200)) || (kind === 'wc' && !within(f, 200))) continue;
         // in a corner first; a bed or a kitchen rather on a long wall; near what was placed before (kitchen and fridge, washer and dryer)
         const corner = Math.min(s, e.L - s - P.w), last = out.at(-1)?.box, near = last ? Math.hypot((last[0] + last[2] - b[0] - b[2]) / 2, (last[1] + last[3] - b[1] - b[3]) / 2) : 0;
         const wet = /fridge|dryer|pump|basin/.test(kind) ? near : 0, away = kind === 'sofa' ? -near / 2 : 0;

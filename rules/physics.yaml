@@ -153,7 +153,7 @@ floor_heating:
   bolt_gap_mm: 60                         # from an anchor in the slab to the nearest pipe
   manifold_rooms: [technical, laundry, storage, hall, bathroom_laundry]
   skip_rooms: [garage]
-  pipe_free: [kitchen, fridge]            # pieces of the furnishing proposal (core/furnish.js) without pipes under them (practice)
+  pipe_free: [kitchen, fridge, tub]            # pieces of the furnishing proposal (core/furnish.js) without pipes under them (practice)
   # 17 × 2.0; water of about 35 °C; bends of a snake add about a tenth to its friction (practice)
   pipe: {inner_mm: 13, nu_m2_s: 7.2e-7, rho: 994, bends: 1.1}
   # practice: manifold with flow meters and valves plus the mixing unit; more than 20 kPa in one loop is hard to balance

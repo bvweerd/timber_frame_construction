@@ -58,15 +58,13 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Around windows and doors**: the sealant, packers, flashings, lining boards and outer casings have indicative prices
-  (`verify`); the paint is not on the list.
-- A load-bearing wall along the joists of a crawl space (a doubled joist; today a warning); a reinforced ground
+- **Around windows and doors**: the paint is not on the list.
+- A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
-- **Floor heating – what is left**: pipes round a bath tub or shower cabinet, a room per
-  thermostat zone chosen by the user, and comparing the heat need with the power of the heat source.
+- **Floor heating – what is left**: a shower cabinet (shifted on site), and comparing the heat need with the power of the heat source.
 
 ## 3. Drawings
 
@@ -84,10 +82,6 @@ I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, 
 - **Stairs**: straight or with a quarter landing, built on site (docs/variants.md, Stairs). Not yet: a winding
   stair, a half landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
   changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
-- Junction details still missing: a door sill over a crawl space, the storey junction of rafters on the floor (the eaves
-  detail shows part of it), the heel of a rafter pair at 1:10 (the construction details have the header, the seat, the post, the stairs
-  opening, the strip, the pier, the crawl-space foot and the hold-down). The rafter pair is drawn at 1:50 (8 m span); a 1:20 detail of its heel
-  is still missing.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
   (BFS 2024:12, docs/variants.md, Rooms). Not yet:
   the free floor beside a door's handle side and in front of it (SS 91 42 21), the free space for help along a bed

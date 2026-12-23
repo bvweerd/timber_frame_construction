@@ -51,6 +51,21 @@ export const checks = [
     // by hand: 500 wide with 60 kPa through 150 of stone 2 : 1 → 60 · 500 / 650 + 1.35 · 18 · 0.15 = 49.8
     if (Math.abs(onGround(rules, 60, 500) - 49.80) > 0.01) fail('pressure through the stone differs from the calculation by hand');
   }],
+  ['crawl space: every load-bearing wall stands on joists or a beam of its own', (fail) => {
+    for (const n of ['storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'twoStorey', 'bungalowTorsby']) {
+      const p = project[n](); p.building.foundation = { kind: 'crawl' };
+      const m = model(p), G = m.layout.slab.groups, bad = m.messages.filter((x) => x.type === 'error' || /^crawl\.wall/.test(x.code));
+      if (bad.length) fail(`${n} on a crawl space: ${bad[0].text}`);
+      // no two joists in one place
+      const J = m.parts.filter((d) => d.role === 'joist' && d.element.startsWith('crawl/')).map((d) => { const q = [...d.bottom, ...d.top]; return [0, 1].flatMap((k) => [Math.min(...q.map((x) => x[k])), Math.max(...q.map((x) => x[k]))]); });
+      if (J.some((a, i) => J.some((b, k) => k > i && a[0] < b[1] - 1 && a[1] > b[0] + 1 && a[2] < b[3] - 1 && a[3] > b[2] + 1))) fail(`${n} on a crawl space: joists overlap`);
+      if (n !== 'storeyAndHalfPurlins') continue;
+      const P = G.flatMap((g) => g.packs); if (!P.length) fail('walls along the joists: no joists under them');
+      // under each wall over its whole length, and a pier where a pack asks for one
+      for (const w of p.building.walls.filter((x) => ['i2', 'i3', 'i5', 'i6'].includes(x.id))) if (!P.some((q) => q.wall.split(' + ').includes(w.id) && q.a0 < w.a[0] && q.a1 > w.a[0])) fail(`wall ${w.id}: no joists under it`);
+      const row = m.strength.find((x) => /^Joists under wall/.test(x.member)); if (!row?.ok || !row.checks.length) fail('walls along the joists: no calculation of the joists under them');
+    }
+  }],
   ['groundwork: plans and details in the drawing set', (fail) => {
     for (const [n, want] of [['referenceHouse', ['Setting out, excavation and drain', 'Bar list', 'Corner of the slab edge', 'A drain through the slab']], ['crawlHouse', ['Setting out, excavation and drain', 'Bar list', 'at the footing of the crawl space']]]) {
       const svg = drawingSet(run(project[n](), cat, rules), rules, (x) => x, { date: '2026-01-01' }).map((s) => s.svg).join('');

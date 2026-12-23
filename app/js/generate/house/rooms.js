@@ -6,7 +6,7 @@
 // floor where the ceiling is at least `usable_height_mm` counts (the way Swedish practice measures a room under a
 // roof). The values are practice and named rules (rules/framing.yaml house.rooms); everything is a warning: the
 // user decides, the app says what it checked.
-import { hasKitchen } from '../../core/furnish.js';
+import { hasBath, hasKitchen } from '../../core/furnish.js';
 import { polygonArea } from '../../core/geometry.js';
 
 /** The axis-aligned box of a polygon [x0, y0, x1, y1]. */
@@ -227,5 +227,6 @@ export function roomChecks(h) {
 
 /** The wall the user chose for a kitchen has to have room for it. @param {any} h @param {any[][]} furniture per storey, core/furnishplan.js */
 export function kitchenChecks(h, furniture) {
+  for (const { room, pieces } of furniture.flat()) if (room.bath === 'tub' && hasBath(room) && !pieces.some((q) => q.kind === 'tub')) h.b.message('warning', `Room ${room.name ?? room.id}: a bathtub of 1500 × 700 mm with 0.7 m free floor in front of it does not fit there with the doors – choose a shower, or a larger room.`, 'room.bath');
   for (const { room, pieces } of furniture.flat()) if (room.kitchen && hasKitchen(room) && !pieces.some((q) => q.kind === 'kitchen')) h.b.message('warning', `Room ${room.name ?? room.id}: a kitchen of 2.4 m with 1.1 m free floor in front of it does not fit against the ${room.kitchen} wall, clear of the doors; the plans show none – choose another wall.`, 'room.kitchen');
 }

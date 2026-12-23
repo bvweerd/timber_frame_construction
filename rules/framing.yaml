@@ -57,8 +57,8 @@ house:
     pier_spacings_mm: [2400, 2100, 1800, 1500, 1200]   # the widest that lets a glulam beam pass
     # a pier stands on a cast pad (*plintplatta*), the smallest that keeps the pressure on the ground within
     # rules/structure.yaml foundation.ground (docs/structural-review.md F4); sizes and thickness: practice
-    pier_pads_mm: [400, 500, 600, 700, 800, 1000]
-    pier_pad_thickness_mm: 200
+    pier_pads_mm: [400, 500, 600, 700, 800, 1000, 1200]
+    pier_pad_thickness_mm: [200, 300, 400]   # thicker where the concrete without bars would crack (EN 1992-1-1 12.9.3)
     floor_board: 22                 # golvspånskiva 22 mm, tongue and groove, glued
     wind_barrier: 12                # porous wood-fibre board (asfaboard) under the joists
     ground_eps_mm: 100              # EPS on the moisture barrier on the ground

@@ -87,4 +87,16 @@ export const checks = [
       for (const l of m.layout.heating.flatMap((x) => x.loops)) if (![l.length, l.flow, ...l.pts.flat()].every(Number.isFinite)) fail(`house ${i}: loop ${l.no} is not a number`);
     }
   }],
+  ['floor heating: no pipes under a bathtub, rooms on one thermostat', (fail) => {
+    const p = project.referenceHouse(), R = p.building.rooms, bath = R.find((r) => /^bathroom/.test(r.type)), beds = R.filter((r) => r.type === 'bedroom');
+    p.building.floorHeating = { ground: true };
+    const count = (m) => m.items.find((x) => x.id === 'room_thermostat').count, one = count(run(p, cat, rules).model);
+    bath.bath = 'tub'; beds[1].thermostat = beds[0].id;
+    const m = run(p, cat, rules).model, H = m.layout.heating[0], tub = H.fixed.find((x) => x.kind === 'tub');
+    if (count(m) !== one - 1) fail(`${count(m)} thermostats, ${one - 1} expected`);
+    if (!tub && !m.messages.some((x) => x.code === 'room.bath')) fail('a bathtub that is neither drawn nor refused');
+    if (tub) { const [a, b, c, d] = tub.box; for (const l of H.loops) for (const q of l.pts) if (q[0] > a + 1 && q[0] < b - 1 && q[1] > c + 1 && q[1] < d - 1) fail('a pipe under the bathtub'); }
+    // rooms that follow each other in a ring keep their own
+    beds[0].thermostat = beds[1].id; if (count(run(p, cat, rules).model) !== one) fail('a ring of thermostats loses one');
+  }],
 ];

@@ -128,9 +128,8 @@ materials:
     unit: m
     pack: 1
     waste: 0.12
-    price_each: 19.95
-    source: "indicative (Byggmax/Hornbach planed board 22×95 at 15.95, primed; 2026)"
-    verify: true
+    price_each: 30.9
+    source: "beijerbygg.se, 22x95 ytterpanel grund vit 5.4 m, 166.85 kr = 30.90 kr/m, search result, 2026-12-23"
   casing_inside:
     name: "Casing inside (foder) 12 × 56, white, 2.2 m"
     name_sv: "Foder 12×56 vit, 2,2 m"
@@ -140,14 +139,13 @@ materials:
     price_each: 77.9
     source: "hornbach.se, foder furu 12x56x2200 kritvit, 10-pack at 77.90 each, 2026-12-23"
   lining_board:
-    name: "Lining board round windows and doors inside, 21 × 160, white"
-    name_sv: "Smygbräda 21×160 vit"
+    name: "Window lining (fönstersmyg) MDF, white"
+    name_sv: "Fönstersmyg MDF vit"
     unit: m
     pack: 1
     waste: 0.12
-    price_each: 129
-    source: "indicative (2026)"
-    verify: true
+    price_each: 84.02
+    source: "beijerbygg.se, fönstersmyg MDF vit, 84.02 kr/m, search result, 2026-12-23; its width follows the depth of the wall"
   window_board:
     name: "Window board (fönsterbänk) pine 21 × 160, white"
     name_sv: "Fönsterbänk furu 21×160 vit"
@@ -178,27 +176,24 @@ materials:
     unit: m
     pack: 8
     waste: 0.1
-    price_each: 79
-    source: "indicative (2026); 5 × 7 mm bead"
-    verify: true
-  head_flashing:
-    name: "Head flashing (droppbleck) painted steel"
-    name_sv: "Droppbleck / överbleck lackerat stål"
-    unit: m
-    pack: 1
-    waste: 0.1
-    price_each: 99
-    source: "indicative (2026)"
-    verify: true
-  sill_flashing:
-    name: "Sill flashing (fönsterbleck) painted steel with ends"
-    name_sv: "Fönsterbleck lackerat stål med gavlar"
-    unit: m
-    pack: 1
-    waste: 0.1
     price_each: 189
-    source: "indicative (2026)"
-    verify: true
+    source: "bauhaus.se, fönsterfog Cascosil vit 300 ml, 189 kr, search result, 2026-12-23; 5 × 7 mm bead"
+  head_flashing:
+    name: "Head flashing (överbleck) painted steel, 2 m"
+    name_sv: "Överbleck vitt 60 mm, 2 m"
+    unit: m
+    pack: 2
+    waste: 0.1
+    price_each: 209
+    source: "beijerbygg.se, överbleck vit 60/2000 GCR, 209 kr, search result, 2026-12-23"
+  sill_flashing:
+    name: "Sill flashing (fönsterbleck) painted steel, 2 m"
+    name_sv: "Fönsterbleck vitt 100 mm, 2 m"
+    unit: m
+    pack: 2
+    waste: 0.1
+    price_each: 139
+    source: "jemfix.se, underbleck vit 100x2000, 139 kr, search result, 2026-12-23"
 
   # ---- slab on ground (*platta på mark*) ----
   concrete_c25:

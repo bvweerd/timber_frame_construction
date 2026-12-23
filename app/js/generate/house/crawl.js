@@ -8,7 +8,9 @@ import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions, struct } from '../common.js';
 import { rectangles, roofLine } from './slab.js';
-import { crawlGround, groundOf, onGround } from './groundwork.js';
+import { crawlGround } from './groundwork.js';
+import { GROUND, groundChecks, pierPad, piers } from './piers.js';
+import { addPack, packs, wallsAlong } from './crawlwalls.js';
 import { floorBoardOf } from './heatedfloors.js';
 import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
@@ -125,18 +127,21 @@ export function crawlSpace(h) {
   if (outline.length < 4) return;
   const F = crawlFrame(outline), P = outline.map(F.ac);
   // load-bearing interior walls across the joists: a beam line on piers under each (the joists bear on it)
-  const S = rules.structure, walls = h.walls.filter((w) => !w.exterior && w.loadBearing).map((w) => {
+  const S = rules.structure, along = wallsAlong(h, F), lines = h.walls.filter((w) => !w.exterior && w.loadBearing).map((w) => {
     const A = F.ac(w.a), B = F.ac(w.b), line = h.lineLoads?.(w) ?? roofLine(h, w);
-    if (Math.abs(A[1] - B[1]) > 1) { b.message('warning', `Crawl space: load-bearing wall ${w.id} runs along the joists – put a doubled joist under it (the engineer checks it); beam lines on piers are generated only under walls across the joists.`, 'crawl.wallAlong'); return null; }
+    if (Math.abs(A[1] - B[1]) > 1) return null;      // along the joists: a pack of joists under it (crawlwalls.js)
     const standing = (w.posts ?? []).filter((p) => !p.header), posts = standing.map((p) => F.ac([w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u])[0]);
     return { id: w.id, c: A[1], a0: Math.min(A[0], B[0]), a1: Math.max(A[0], B[0]), G: line.G + (S.dead_loads.wall * h.H) / 1000, Q: line.Q, posts, postLoad: Math.max(0, ...standing.map((p) => p.N ?? 0)) };
   }).filter(Boolean);
-  const groups = bands(P).map((g) => ({ ...g, ...sizeBand(h, g, walls.filter((l) => l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1)) }));
-  for (const l of walls) if (!groups.some((g) => g.lines?.some((x) => x.wall === l))) b.message('warning', `Crawl space: load-bearing wall ${l.id} does not run across a whole band of the floor – no beam line under it; ask the engineer (a doubled joist or a beam on its own piers).`, 'crawl.wallPart');
+  // walls on one line share a beam; a wall over a part of the band gets a beam over the whole band, with its load all along
+  const walls = lines.reduce((/** @type {any[]} */ out, l) => { const o = out.find((x) => Math.abs(x.c - l.c) < 1); if (!o) return [...out, { ...l, ids: [l.id], spans: [[l.a0, l.a1]] }]; Object.assign(o, { id: `${o.id} + ${l.id}`, G: Math.max(o.G, l.G), Q: Math.max(o.Q, l.Q), posts: [...o.posts, ...l.posts], postLoad: Math.max(o.postLoad, l.postLoad) }); o.ids.push(l.id); o.spans.push([l.a0, l.a1]); return out; }, []);
+  const groups = bands(P).map((g) => ({ ...g, ...sizeBand(h, g, walls.filter((l) => l.spans.some(([a0, a1]) => Math.min(a1, g.a1) - Math.max(a0, g.a0) > 100))) }));
+  for (const l of walls) if (!groups.some((g) => g.lines?.some((x) => x.wall === l))) b.message('warning', `Crawl space: load-bearing wall ${l.id} stands too near a foundation wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).`, 'crawl.wallPart');
   for (const g of groups) if (g.error) b.message('error', `Crawl space: ${g.error} – add a load-bearing line or ask the engineer.`, 'strength.floor');
   // one joist depth for the whole floor (the deepest any band needs), so the floor is flat on one sill level
   const hj = Math.max(...groups.map((g) => g.depth ?? C.joist_depths.at(-1)));
   for (const g of groups) if (g.depth && g.depth < hj) { g.needed = g.depth; g.depth = hj; }
+  const reactions = packs(h, groups, along, hj);
   const zJ = -C.floor_board, zU = zJ - hj, zS = zU - Number(C.sill.split('x')[0]), zG = -C.floor_above_ground_mm;
   const courses = Math.ceil((zS - (zG - C.footing_below_ground_mm)) / (C.block.height + 10)), zF = zS - courses * (C.block.height + 10);
   const A = h.area / 1e6, Pm = outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => outline[(i + 1) % outline.length][k] - p[k])), 0) / 1000;
@@ -144,7 +149,7 @@ export function crawlSpace(h) {
   perimeter(h, F, P, { zS, zU, zJ, zF, hj });
   for (const g of groups) if (!g.error) band(h, F, P, g, { zJ, zU });
   layers(h, F, { zJ, zU, zG, hj, A });
-  footingCheck(h, groups, (zS - zF) / 1000);
+  footingCheck(h, groups, (zS - zF) / 1000, reactions, F);
   b.end();
   const sill = Number(C.sill.split('x')[1]);
   b.quantity('lightweight_block_290', Pm * (zS - zF) / 1000, `foundation wall, ${courses} courses of ${C.block.height} + joint`);
@@ -158,7 +163,7 @@ export function crawlSpace(h) {
   b.infoLine('Crawl space', `${A.toFixed(1)} m², foundation wall ${Pm.toFixed(1)} m of block 290 (${courses} courses), floor ${C.floor_above_ground_mm} mm above the ground, ${Math.round(clear)} mm to crawl in; joists 45 × ${hj} c/c ${C.joist_spacing_mm}${n ? `, ${n} glulam beam line(s) on piers` : ''}`);
   const ground = crawlGround(h, { zF, zG });
   b.step(`Crawl space: the foundation vents in the block wall, one per ${C.vent_spacing_mm / 1000} m; cast the piers; moisture barrier and ${C.ground_eps_mm} mm EPS on the ground; the sill ${C.sill} on sill seal with anchor bolts, rim joists, glulam beams on the pier brackets, joists at the marked c/c; wind barrier board under, mineral wool between, chipboard glued and screwed on top. A dehumidifier is advisable in a crawl space (Fuktcentrum).`);
-  return { kind: 'crawl', grooved: floorBoardOf(h, 0) !== 'floor_chipboard_22', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).map((x) => x.wall.id) })), sill, frame: F.alongY ? 'y' : 'x', ground };
+  return { kind: 'crawl', grooved: floorBoardOf(h, 0) !== 'floor_chipboard_22', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).flatMap((x) => x.wall.ids), packs: (g.packs ?? []).map((p) => ({ wall: p.wall.id, a0: p.a0, a1: p.a1, n: p.n, piers: p.piers })) })), sill, frame: F.alongY ? 'y' : 'x', ground };
 }
 
 /** Block wall, footing, sill and rim joists along every edge of the outline. Edges across the joists run through. */
@@ -205,6 +210,7 @@ function band(h, F, P, g, { zJ, zU }) {
   const sup = g.sup;
   for (const a of spacedPositions(g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), 45, C.joist_spacing_mm)) {
     for (let k = 0; k < g.n; k++) {
+      if (g.packs?.some((p) => p.k === k && a < p.a1 - 1 && a + 45 > p.a0 + 1)) continue;      // the pack under a wall takes its place
       const c0 = k === 0 ? g.c0 + 45 : sup[k], c1 = k === g.n - 1 ? g.c1 - 45 : sup[k + 1];
       const lo = F.xy(a, c0, zU), hi = F.xy(a + 45, c1, zJ);
       b.box({ name: 'Floor joist', role: ROLE.joist, section: `45x${g.depth}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:crawl.joist', element: `crawl/joist/${Math.round(a)}/${k}`, note: g.n > 1 ? 'butt joint over the beam, nailing plate both sides' : 'end on the sill against the rim joist' });
@@ -222,17 +228,20 @@ function band(h, F, P, g, { zJ, zU }) {
       }
     }
   }
+  for (const p of g.packs ?? []) addPack(h, F, g, p, { zJ, zU });
   b.strengthResult('beam', `Floor joists, ${Math.round(g.c1 - g.c0)} mm in ${g.n} bay(s)`, g.joist, `45 × ${g.depth} C24 c/c ${C.joist_spacing_mm}, span ${Math.round(g.L)} mm${g.needed ? ` (45 × ${g.needed} would pass here; one depth for the whole floor)` : ''}`, FLOOR);
   if (g.n === 1 || !g.lines?.length) return;
-  for (const { c, beam, pierSpacing, wall } of g.lines) {
+  for (const { c, beam, pierSpacing, wall, extra = [] } of g.lines) {
     b.strengthResult('beam', `Floor beams (bärlinor)${wall ? ` under wall ${wall.id}` : ''}, piers c/c ${pierSpacing}`, beam, `limträ ${beam.section} ${beam.cls}${wall ? `, with the wall's ${wall.G.toFixed(1)} + ${wall.Q.toFixed(1)} kN/m (G + Q)` : ''}`, FLOOR);
     const [bw, bd] = [beam.width, beam.depth];
     // an end on the foundation wall bears in a pocket of the block wall, inside the sill
     const b0 = wallAt(P, g.a0, c), b1 = wallAt(P, g.a1, c), a0 = g.a0 + (b0 ? sill : 0), a1 = g.a1 - (b1 ? sill : 0);
     // a pier under every post on the wall above as well (the post load goes straight down)
-    const posts = (wall?.posts ?? []).filter((a) => a > a0 + 100 && a < a1 - 100);
+    const posts = [...new Set([...(wall?.posts ?? []), ...extra.map((x) => x.a)])].filter((a) => a > a0 + 100 && a < a1 - 100);
     const spaced = spacedPositions(a0 + (b0 ? 0 : 150), a1 - (b1 ? 0 : 150), 0, pierSpacing).filter((a) => (!b0 || a > a0 + 100) && (!b1 || a < a1 - 100));
-    const inner = [...spaced.filter((a) => posts.every((p) => Math.abs(p - a) > 300)), ...posts].sort((x, y) => x - y);
+    // a regular pier goes where the ones under posts and packs beside it keep the beam within its span
+    let inner = [...spaced.filter((a) => posts.every((p) => Math.abs(p - a) > 300)), ...posts].sort((x, y) => x - y);
+    for (const a of posts.length ? spaced : []) { const rest = inner.filter((x) => x !== a), line = [a0, ...rest, a1]; if (rest.length < inner.length && line.slice(1).every((x, i) => x - line[i] <= pierSpacing + 1)) inner = rest; }
     // in stock lengths, joined over a pier
     const maxL = b.cat.maxLengthOf('glulam', beam.section), cuts = [a0];
     for (const a of inner) if (a - cuts.at(-1) > maxL - 300 || (a1 - cuts.at(-1) > maxL && inner.filter((x) => x > a).every((x) => x - cuts.at(-1) > maxL))) cuts.push(a);
@@ -241,17 +250,12 @@ function band(h, F, P, g, { zJ, zU }) {
       const lo = F.xy(cuts[k], c - bw / 2, zU - bd), hi = F.xy(cuts[k + 1], c + bw / 2, zU);
       b.box({ name: 'Floor beam (bärlina)', role: ROLE.beam, section: beam.section, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['glulam'], origin: 'rule:crawl.beam', element: `crawl/beam/${Math.round(c)}/${k}`, note: `${(k === 0 && b0) || (k === cuts.length - 2 && b1) ? 'end in a pocket of the foundation wall; ' : ''}joints over a pier, on a pier bracket at every pier` });
     }
-    // the pads under the piers: an inner support of the beam (1.25 q L) and a post on it, on the ground
-    const z0 = -C.floor_above_ground_mm - C.footing_below_ground_mm, tp = C.pier_pad_thickness_mm;
-    const N = (1.25 * beam.load.uls * pierSpacing) / 1000 + (posts.length ? wall.postLoad : 0), pad = pierPad(h, N);
-    b.strengthResult('foundation', `Crawl space: pads under the piers${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}`, pad, `${pad.B} × ${pad.B} × ${tp} mm, ${N.toFixed(1)} kN (design) on a pier`, GROUND);
-    if (inner.length) b.quantity('concrete_c25', inner.length * (pad.B / 1000) ** 2 * (tp / 1000), `pads ${pad.B} × ${pad.B} × ${tp} under the piers`);
-    for (const a of inner) {
-      b.shape({ name: 'Pad under a pier', role: ROLE.footing, poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => F.xy(a + (x * pad.B) / 2, c + (y * pad.B) / 2, z0 - tp)), n: [0, 0, 1], axis: F.xy(1, 0, 0), t: tp, colour: '#bdbdbd', layer: 'floor' });
-      b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: [F.xy(a - 100, c - 100, z0), F.xy(a + 100, c - 100, z0), F.xy(a + 100, c + 100, z0), F.xy(a - 100, c + 100, z0)], n: [0, 0, 1], axis: F.xy(1, 0, 0), t: zU - bd - z0, colour: '#a8a8a8', layer: 'floor' });
-      b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zU - bd - 3), n: [0, 0, 1], axis: F.xy(1, 0, 0), size: [bw + 10, 150, 3], label: 'pier bracket', note: 'beam on pier' });
-    }
-    b.item('concrete_pier', inner.length, `under the floor beam at ${Math.round(c)} (c/c ≤ ${pierSpacing}${posts.length ? `, ${posts.length} under posts` : ''})`);
+    // the pads under the piers: an inner support of the beam (1.25 q L) and a post or a pack of joists on it, on the ground
+    const loadAt = (a) => (1.25 * beam.load.uls * pierSpacing) / 1000 + ((wall?.posts ?? []).some((p) => Math.abs(p - a) < 1) ? wall.postLoad : 0) + extra.filter((x) => Math.abs(x.a - a) < 1).reduce((t, x) => t + x.N, 0);
+    const pads = inner.map((a) => ({ a, N: loadAt(a), pad: pierPad(h, loadAt(a)) })), worst = pads.reduce((x, y) => (!x || y.N > x.N ? y : x), null) ?? { N: loadAt(NaN), pad: pierPad(h, loadAt(NaN)) };
+    b.strengthResult('foundation', `Crawl space: pads under the piers${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}`, worst.pad, `${worst.pad.B} × ${worst.pad.B} × ${worst.pad.t} mm, ${worst.N.toFixed(1)} kN (design) on a pier`, GROUND);
+    const sizes = new Map(); for (const x of pads) { const k = `${x.pad.B}/${x.pad.t}`; sizes.set(k, [...(sizes.get(k) ?? []), x]); }
+    for (const list of sizes.values()) piers(h, F, list.map((x) => [x.a, c]), { pad: list[0].pad, zTop: zU - bd, width: bw, note: 'beam on pier', what: `under the floor beam at ${Math.round(c)} (c/c ≤ ${pierSpacing}${posts.length ? `, ${posts.length} under posts or doubled joists` : ''})` });
   }
 }
 
@@ -276,42 +280,18 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
   void F;
 }
 
-/** The pressure on the ground (design, kPa) and the concrete as an unreinforced footing (EN 1992-1-1 12.9.3). */
-function groundChecks(h, su, a, hF, B, square = false) {
-  const S = h.rules.structure, g = groundOf(S, h.project.building.foundation), sg = g.kind ? onGround(h.rules, su, B, square) : su;   // ground not known: no spread, the safe side
-  const D = S.foundation, fctd = (D.concrete.alpha_ct_pl * D.concrete.C25.f_ctk_005) / D.concrete.gamma_c, lim = g.kpa;
-  const need = Math.sqrt((3 * su) / 1000 / fctd), have = a > 0 ? (0.85 * hF) / a : Infinity;
-  return [
-    { check: 'pressure on the ground', ref: 'SS-EN 1997-1, table value of the ground (rules foundation.ground)', value: sg, limit: lim, u: sg / lim, unit: 'kPa' },
-    { check: 'concrete as unreinforced footing: 0.85·hF/a ≥ √(3σgd/fctd)', ref: 'SS-EN 1992-1-1 12.9.3', value: have, limit: need, u: need / have, unit: '' },
-  ];
-}
-
-/** The smallest pad of the rules under a pier 200 × 200 with N kN (design). */
-function pierPad(h, N) {
-  const S = h.rules.structure, C = h.rules.framing.house.crawl, t = C.pier_pad_thickness_mm, own = lineLoad(S, { g: (S.foundation.concrete_kn_m3 * t) / 1000, q: 0, width: 1000, safetyClass: h.loads.safetyClass }).uls;
-  let r;
-  for (const B of C.pier_pads_mm) { const checks = groundChecks(h, N / (B / 1000) ** 2 + own, (B - 200) / 2, t, B, true); r = { B, checks, ok: checks.every((x) => x.u <= 1) }; if (r.ok) break; }
-  return r;
-}
-
 /** The strip footing under the foundation wall: the heaviest exterior wall, half a floor span, the block wall and itself. */
-function footingCheck(h, groups, wallHeight) {
+function footingCheck(h, groups, wallHeight, reactions, F) {
   const { b, rules, loads } = h, S = rules.structure, C = rules.framing.house.crawl, D = S.foundation, I = S.imposed.floor, [B, t] = C.footing;
   const half = Math.max(0, ...groups.map((g) => g.L ?? 0)) / 2000;
   const lines = h.walls.filter((w) => w.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + (S.dead_loads.wall * h.H) / 1000 + S.dead_loads.floor * half + D.block_wall_kn_m2 * wallHeight + (D.concrete_kn_m3 * B * t) / 1e6, Q: l.Q + (I.q + I.partitions) * half }; });
+  // the end of a pack of joists under a wall: its reaction spreads at 45° through the block wall
+  for (const r of reactions) { const x = lines.find((y) => Math.abs(F.ac(y.w.a)[1] - r.c) < 60 && Math.abs(F.ac(y.w.b)[1] - r.c) < 60), m = 2 * wallHeight + r.width / 1000; if (x) lines.push({ w: x.w, G: x.G + r.G / m, Q: x.Q + r.Q / m }); }
   if (!lines.length) return;
   const uls = (x) => lineLoad(S, { g: 0, q: 0, width: 0, gLine: x.G, qLine: x.Q, safetyClass: loads.safetyClass }).uls, x = lines.reduce((p, q) => (uls(q) > uls(p) ? q : p));
   const checks = groundChecks(h, uls(x) / (B / 1000), (B - C.block.width) / 2, t, B);
   b.strengthResult('foundation', 'Crawl space: strip footing under the foundation wall', { B, checks, ok: checks.every((y) => y.u <= 1) }, `${B} × ${t} mm, wall ${x.w.id} ${x.G.toFixed(1)} + ${x.Q.toFixed(1)} kN/m (G + Q)`, GROUND);
 }
-
-/** The texts of the strength result of a footing on the ground. */
-const GROUND = {
-  code: 'strength.foundation',
-  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (the ground: see the message foundation.ground).`,
-  error: (top, r, member) => `Strength: ${member} – ${r.B} mm wide reaches ${Math.round(top.u * 100)} % in ${top.check}; ask the engineer (a wider, reinforced footing, or piers closer together).`,
-};
 
 /** A floor member passes when its calculation does and no check exceeds 100 %. */
 const FLOOR = { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 };

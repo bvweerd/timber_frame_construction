@@ -196,7 +196,7 @@ model with the membranes and flashings drawn on it. The window follows *Fönster
 Fönster: outer joint open and drained, strip insulation, sealant inside; the head flashing over the casing and behind
 the wind barrier, the cladding ending above it.
 **Junctions** (`output/junctiondetails.js`, 1:10): the ridge, the exterior wall at the intermediate floor and the sill of an
-outside door on the slab. **Round windows and doors** (`generate/house/openingtrim.js`): casings, flashings, strip insulation,
+outside door on the slab or over the crawl space, and the heel of a rafter pair. **Round windows and doors** (`generate/house/openingtrim.js`): casings, flashings, strip insulation,
 backing strip, sealant, linings, window boards and packers are on the shopping list as amounts.
 
 **Construction details** (`output/structuredetails.js`, the sheets after them): headers, seats, posts, piers and hold-downs, see
@@ -326,6 +326,11 @@ groundwater). Not chosen: 100 kPa assumed, as before, and a message says so. The
 the crushed stone, whose weight counts; for the footings of a crawl space only on a chosen ground (not known: no spread). Soft ground is an error: it needs a geotechnical engineer. Frost insulation is
 proposed on ground that heaves or is not known and left out on rock, gravel and sand; the user's own choice always wins.
 
+**Load-bearing walls on a crawl space** (2026-12-23): across the joists a wall stands on a glulam beam on piers, over the whole band
+also when the wall covers a part of it. Along the joists (`crawlwalls.js`) two or three joists right under it, screwed together, sized
+with its line load, on piers of their own where the bay is too long or a post stands on them. Where they end on a beam line the
+beam gets a pier; on the foundation wall their reaction counts in the check of the footing. Pads up to 1200 × 1200 × 400.
+
 ## Floor heating (golvvärme)
 
 `building.floorHeating: { ground, upper, covering, manifold, manifoldUpper }`; off by default. Water in 17 mm pipes, in
@@ -347,6 +352,7 @@ hall to other rooms are drawn one by one and count as its heating; what is left 
 of the room (`heatingfill.js`). A bare spot over 1.5 m² is named. No pipes under kitchen units and the fridge
 (`core/furnishplan.js` proposes where they stand; the user picks the wall, or asks for pipes there too). The pressure loss
 of each loop (Darcy–Weisbach, Blasius) gives the flow and head of the pump.
+A bathtub (`room.bath: tub`) keeps the pipes out as well. Rooms can share a thermostat (`room.thermostat`: the id of the other room).
 
 ## Gutters, downpipes and roof safety
 

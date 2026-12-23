@@ -153,6 +153,7 @@ function piece(f, { X, Y, s, t }) {
   else if (f.mark === 'wc') g = R(l, u, w1, 9) + `<ellipse cx="0" cy="${(u + 9 + (h1 - 9) / 2).toFixed(1)}" rx="${(w1 / 2 - 1).toFixed(1)}" ry="${((h1 - 9) / 2).toFixed(1)}" fill="#fff" stroke="#555" stroke-width="0.6"/>`;
   else if (f.mark === 'basin') g += `<ellipse cx="0" cy="1" rx="${(w1 / 3).toFixed(1)}" ry="${(h1 / 3).toFixed(1)}" fill="none" stroke="#555" stroke-width="0.6"/>`;
   else if (f.mark === 'shower') g += `<line x1="${l}" y1="${u}" x2="${-l}" y2="${-u}" stroke="#555" stroke-width="0.4"/><line x1="${l}" y1="${-u}" x2="${-l}" y2="${u}" stroke="#555" stroke-width="0.4"/><circle r="2.5" fill="#fff" stroke="#555" stroke-width="0.6"/>`;
+  else if (f.mark === 'tub') g += R(l + 4, u + 4, w1 - 8, h1 - 8, 9);
   else if (f.mark === 'sofa') g += R(l + 8, u + 10, w1 - 16, h1 - 10, 2);
   else if (f.mark === 'kitchen') { g += R(l + w1 * 0.18, u + 6, 26, h1 - 12, 3); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g += `<circle cx="${(l + w1 * 0.68 + i * 13).toFixed(1)}" cy="${(u + 9 + j * 12).toFixed(1)}" r="4.5" fill="none" stroke="#555" stroke-width="0.6"/>`; }
   else if (f.mark === 'table') { const k = w1 >= h1 ? Math.floor(w1 / 30) : 1, v = w1 >= h1 ? 1 : Math.floor(h1 / 30); g = ''; for (let i = 0; i < k; i++) for (const e of w1 >= h1 ? [-1, 1] : []) g += R(l + ((i + 0.5) * w1) / k - 10, e < 0 ? u - 14 : -u - 6, 20, 20, 3); for (let i = 0; i < v; i++) for (const e of w1 < h1 ? [-1, 1] : []) g += R(e < 0 ? l - 14 : -l - 6, u + ((i + 0.5) * h1) / v - 10, 20, 20, 3); g += R(l, u, w1, h1); }

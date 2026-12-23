@@ -288,7 +288,7 @@ foundation:
       firm_clay: {name: "firm clay (fast lera)", kpa: 100, heaves: true}
       silt:      {name: "silt (silt)", kpa: 50, heaves: true, wet: 0.5}
       soft:      {name: "soft clay, mud, peat or fill (lös lera, gyttja, torv, fyllning)", kpa: null, heaves: true}
-    source: "Design values for footings in geotechnical category 1 of the former EKS (BFS 2015:6, § 20, tabell I-2; until EKS 12), as reprinted by BEWI, Siroc GreenLine L300/L400 tabell 4, read 2026-12-23; heaving by kind: practice (tjälfarlighetsklasser of AMA)"
+    source: "Design values for footings in geotechnical category 1 of the former EKS (BFS 2015:6, § 20, tabell I-2; until EKS 12), as printed by TräGuiden (Bärförmåga och förankring, updated 2020-03-31) and BEWI Siroc GreenLine tabell 4, read 2026-12-23: for footings at least 0.4 m wide and founded at least 0.4 m deep. To verify: the halving for groundwater and the heaving by kind: practice (tjälfarlighetsklasser of AMA)"
     verify: true
   block_wall_kn_m2: 2.6      # lightweight concrete block 290 with mortar (about 900 kg/m³, product data)
   concrete_kn_m3: 24         # own weight of the strip, pad or edge and of the slab over it (EN 1991-1-1 table A.1)
