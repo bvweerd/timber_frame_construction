@@ -448,7 +448,7 @@ function gableStuds(h, R, geo, a, ht, hb, el) {
   const { H } = h, { s, zU, cm } = geo, A = R.A;
   for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) {
     if (zU(c) - H - hb < 150 || Math.abs(c - cm) < 60) continue;
-    const x0 = c - 22.5, x1 = c + 22.5, poly = [[x0, H + hb], [x1, H + hb], [x1, zU(x1)], ...(x0 < cm && x1 > cm ? [[cm, zU(cm)]] : []), [x0, zU(x0)]];
+    const x0 = c - 47.5, x1 = c + 47.5, poly = [[x0, H + hb], [x1, H + hb], [x1, zU(x1)], ...(x0 < cm && x1 > cm ? [[cm, zU(cm)]] : []), [x0, zU(x0)]];
     A.part('Gable truss stud', '45x95', poly.map(([cc, z]) => [a, cc, z]), [1, 0, 0], [0, 0, 1], { groups: ['structural'], role: ROLE.gableTrussStud, origin: 'rule:roof.siteTruss', element: el(`st${Math.round(c)}`), note: 'top cut sloping under the top chord; carries the gable cladding' });
     A.screw([a + 22.5, c, H + hb + 40], [0, 0, -1], { through: 40, receive: hb, penetration: 35, type: 'structural_screw_6', label: 'gable truss stud – bottom chord (toe screws)' });
     A.screw([a + 22.5, c, zU(c) + ht / R.ca], [0, 0, -1], { through: ht / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'top chord – gable truss stud (from above)' });

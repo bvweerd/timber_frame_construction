@@ -3,6 +3,7 @@
 // at the inner ends of the heel blocks, which stand on the joists.
 import { ROLE } from '../../core/roles.js';
 import { underside } from './roofplan.js';
+import { inWindow, ridgeStud } from './gableframe.js';
 
 /** Past the middle of the support at a lap (mm): 150 for an 8 mm screw, more than 10 d of end distance. */
 const LAP = 150;
@@ -29,6 +30,20 @@ function pieces(p, q, at, max) {
   return [...cuts, q].slice(1).map((x, i, all) => [cuts[i] - (i ? LAP : 0), x + (i < all.length - 1 ? LAP : 0)]);
 }
 
+/** Battens as deep as the cross-battened layer round a gable window: on the trimmers, the sill and the header. */
+function windowBattens(A, w, g, dir, D2, { o, sec, screw, e }) {
+  const lo = Math.min(g, g + dir * D2), hi = Math.max(g, g + dir * D2), x = { ...o, origin: 'rule:roof.crossBatten' };
+  const put = (c0, c1, z0, z1, key, at) => {
+    A.box('Batten round a gable window', sec, [lo, c0, z0], [hi, c1, z1], { ...x, element: `attic/gable/${e}/${w.o.id}/${key}`, note: 'on edge inside the framing of the window: carries the lining and the edge of the plasterboard' });
+    for (const [c, z] of at) A.screw([g + dir * D2, c, z], [-dir, 0, 0], { ...screw, label: 'batten round a gable window – framing' });
+  };
+  const zs = [w.z0 + 40, (w.z0 + w.z1) / 2, w.z1 - 40], cs = [w.c0 + 100, w.c1 - 100];
+  put(w.c0 - 45, w.c0, w.z0 - 45, w.z1 + 45, 'left', zs.map((z) => [w.c0 - 22.5, z]));
+  put(w.c1, w.c1 + 45, w.z0 - 45, w.z1 + 45, 'right', zs.map((z) => [w.c1 + 22.5, z]));
+  put(w.c0, w.c1, w.z0 - 45, w.z0, 'sill', cs.map((c) => [c, w.z0 - 22.5]));
+  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]));
+}
+
 /** @param {any} h top storey, H the top of the joists @param {any} R @param {any} s strip @param {number} D2 @param {number} zc underside of the collar ceiling */
 export function crossBattens(h, R, s, D2, zc) {
   const { b } = h, A = R.A, sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf, gs = 95;
@@ -52,20 +67,29 @@ export function crossBattens(h, R, s, D2, zc) {
   }
   // the gables: level rows inside the studs, under the cross battens of the slope
   const studs = []; for (let c = s.c0 + 300; c < (s.c0 + s.c1) / 2 - 100; c += 600) studs.push(c, s.c0 + s.c1 - c);
+  if (ridgeStud(s)) studs.push((s.c0 + s.c1) / 2);
   studs.sort((x, y) => x - y);
   for (const e of [0, 1]) if (!s.ends[e]) {
+    const wins = R.gableWins?.[e] ?? [], own = [...studs.filter((u) => !inWindow(wins, u - 22.5, u + 22.5)), ...wins.flatMap((w) => [w.c0 - 22.5, w.c1 + 22.5])].sort((x, y) => x - y);
     const g = e ? s.a1 - gs : s.a0 + gs, dir = e ? -1 : 1, zs = [];
     for (let z = h.H + R.HR.loft.floor_mm; z < zc - 200; z += 600) zs.push(z);
     zs.push(zc - 45);
     for (const [k, z] of zs.entries()) {
       const x = Math.max(E.x, (z + 90 + D2 / ca - zU(s.c0)) / tan), c0 = s.c0 + x, c1 = s.c1 - x;
       if (c1 - c0 < 300) continue;
-      for (const [i, [p, q]] of pieces(c0, c1, studs, max).entries()) {
+      for (const [i, [p, q]] of pieces(c0, c1, own, max).entries()) {
         const zi = z + (i % 2 ? (k === zs.length - 1 ? -45 : 45) : 0), [lo, hi] = [Math.min(g, g + dir * D2), Math.max(g, g + dir * D2)];
-        A.box('Cross batten of the gable', sec, [lo, p, zi], [hi, q, zi + 45], { ...o, origin: 'rule:roof.crossBatten', element: `attic/gable/${e}/${k}/${i}`, note: 'level, on edge inside the gable studs, the pieces lapped side by side on a stud' });
-        for (const u of held(studs, p, q)) if (zU(Math.min(u, s.c0 + s.c1 - u)) > zi + 60) A.screw([g + dir * D2, u, zi + 22.5], [-dir, 0, 0], { ...screw, label: 'cross batten – gable stud' });
+        // beside a window the row stops against the batten that frames it, screwed to that from the opening
+        const over = wins.filter((w) => zi + 45 > w.z0 - 45 && zi < w.z1 + 45), at = (c) => over.find((w) => Math.abs(c - w.c0 + 45) < 1 || Math.abs(c - w.c1 - 45) < 1);
+        const parts = over.reduce((rs, w) => rs.flatMap(([x0, x1]) => [[x0, Math.min(x1, w.c0 - 45)], [Math.max(x0, w.c1 + 45), x1]].filter(([y, z1]) => z1 - y > 150)), [[p, q]]);
+        for (const [j, [x0, x1]] of parts.entries()) {
+          A.box('Cross batten of the gable', sec, [lo, x0, zi], [hi, x1, zi + 45], { ...o, origin: 'rule:roof.crossBatten', element: `attic/gable/${e}/${k}/${i}${j ? `/${j}` : ''}`, note: 'level, on edge inside the gable studs, the pieces lapped side by side on a stud' });
+          for (const [c, d] of [[x0, 1], [x1, -1]]) if (at(c)) for (const f of [0.25, 0.75]) A.screw([lo + f * D2, c - d * 45, zi + 22.5], [0, d, 0], { through: 45, receive: 120, penetration: 90, type: 'structural_screw_6', label: 'batten round a gable window – cross batten' });
+        }
+        for (const u of held(own, p, q).filter((u) => parts.some(([x0, x1]) => u > x0 + 79 && u < x1 - 79))) if (zU(Math.min(u, s.c0 + s.c1 - u)) > zi + 60) A.screw([g + dir * D2, u, zi + 22.5], [-dir, 0, 0], { ...screw, label: 'cross batten – gable stud' });
       }
     }
+    for (const w of wins) windowBattens(A, w, g, dir, D2, { o, sec, screw, e });
   }
   b.end();
   return E;

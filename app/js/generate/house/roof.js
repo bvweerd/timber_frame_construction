@@ -22,6 +22,7 @@ import { beamTop, ridgeSupports } from './ridgebeam.js';
 import { prepareNotch, rafterBoard, screwAt, seatOf } from './rafternotch.js';
 import { peakPressure, roofWind } from '../../structure/loads.js';
 import { gableWindows, gableWindow, exposure, gables } from './roofgable.js';
+import { inWindow, studFrom } from './gableframe.js';
 import { covering, chordDepth, ceiling, roofQuantities } from './rooflayers.js';
 import { trussShapes } from './trussshape.js';
 import { hipAllowed, hipTrusses, hipCovering, hipPlan } from './hiproof.js';
@@ -162,7 +163,10 @@ export function buildRoof(h, R, members) {
   if (R.tie) out.rafterDepths = [R.tieInfo.rafter.depth];
   if (R.siteBuilt) Object.assign(out, { trussDrawings: R.siteDrawings ?? [], chord: Math.max(...[...R.site.values()].map((d) => d.hb)), trussSpacing: trussSpacing(h.rules.framing.roof, R.roof) });
   out.frame = h.strips.map((s) => frameSummary(h, R, s));
-  for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} is not in an exposed gable of a roof with rafters on a ridge beam (wall ${o.wall}); a gable window needs a gable wall across the ridge and the ridge-beam roof.`, 'opening.gable');
+  for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} does not stand in a gable (wall ${o.wall}): it needs a gable wall across the ridge, under rafters on a ridge beam or, on one storey, rafter pairs on the ceiling joists.`, 'opening.gable');
+  // an opening window of an attic with a floor, more than 2 m above the ground
+  const low = R.coldTie && R.roof.loft ? (h.gableList ?? []).filter((o) => o.placed && (o.sill ?? R.HR.gable_window.sill_mm) <= 1800).map((o) => o.id) : [];
+  if (low.length) b.message('info', `Gable windows ${low.join(', ')} of the attic: where young children can come, a window that opens needs a safety catch${(h.gableList ?? []).some((o) => o.placed && (o.sill ?? R.HR.gable_window.sill_mm) < 600) ? ', which also holds it shut and at an opening of at most 100 mm' : ''} (BFS 2024:9 2 kap. 4 §).`, 'opening.childSafety');
   if (R.roof.loft) buildLoft(h, R, out);
   ceiling(h, R, out);
   roofQuantities(h, R, out);
@@ -308,15 +312,15 @@ function rafterRoof(h, R, g, info, members) {
   for (const e of [0, 1]) {
     if (s.ends[e]) continue;
     const a = e === 0 ? xs[0] : xs[xs.length - 1], posts = info.lines.map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1] }));
-    const wins = winsAt[e];
+    const wins = winsAt[e], aS = studFrom(a, e);
     for (const o of wins) gableWindow(h, R, g, a, o, hr, e);
     for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
       const c0 = c - 22.5, c1 = c + 22.5;
       if (posts.some(({ c: pc, p }) => c1 > pc - p.pd / 2 - 10 && c0 < pc + p.pd / 2 + 10)) continue;
-      if (wins.some((o) => c1 > o.c0 - 45 * o.jacks - 55 && c0 < o.c1 + 45 * o.jacks + 55)) continue;
+      if (inWindow(wins, c0, c1)) continue;
       const zt = Math.min(zU(c0), zU(c1));
       if (zt - H < 150) continue;
-      A.part('Gable stud', '45x95', [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
+      A.part('Gable stud', '45x95', [[aS, c0, H], [aS, c1, H], [aS, c1, zU(c1)], [aS, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, across: true, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
       A.screw([a + 22.5, c, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
       A.screw([a + 22.5, c, zU(c) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
     }

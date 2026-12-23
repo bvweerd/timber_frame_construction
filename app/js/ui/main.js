@@ -11,6 +11,7 @@ import { run } from '../analysis/index.js';
 import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
+import { gablesOf, gableDrawing } from '../output/gabledrawing.js';
 import { Panel } from './panel.js';
 import { all, find, nameOf, outline3d, objectOfPart } from '../core/objects.js';
 import { attachFraming } from './framing.js';
@@ -267,7 +268,7 @@ const TABS = {
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm); },
   energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
   walls: () => {
-    $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('');
+    $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
     framingMode?.render();
   },
   drawings: () => drawings(),

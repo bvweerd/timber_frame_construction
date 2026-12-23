@@ -81,6 +81,17 @@ export function wallSpan(project, rules, w) {
   return span(projectBuildUps(project, rules.buildUps)[w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior)] ?? { layers: [] });
 }
 
+/**
+ * Can this wall have a window in its gable: a gable wall under rafters on a ridge beam over an upper storey, or on one
+ * storey under rafter pairs with the ceiling joists as tie (the attic, roofgable.js). @param {any} project @param {any} f a wall or an opening from find()
+ */
+export function gableAllowed(project, f) {
+  const B = project.building, w = f.kind === 'wall' ? f.obj : f.view.walls.find((x) => x.id === f.obj.wall), top = (B.storeys ?? []).length;
+  if (project.kind !== 'house' || !w?.exterior || f.storey !== top || (B.roof.shape ?? 'gable') !== 'gable') return false;
+  const across = (B.roof.ridge ?? 'x') === 'x' ? w.a[0] === w.b[0] : w.a[1] === w.b[1];
+  return across && B.roof.structure === (top ? 'ridge_beam' : 'rafter_tie');
+}
+
 // ---------- names ----------
 /** The facade of an exterior wall in the plan: front is the bottom of the plan. */
 export function facade(view, w) {

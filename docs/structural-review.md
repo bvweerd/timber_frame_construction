@@ -72,6 +72,7 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R45 | B | The horizontal load on the railings (0.5 kN/m, BFS 2024:6 18 §, tabell 4:2) was not calculated | posts 45 × 95 at the spacing that passes, two bolts M12 with 37 mm washers through the joist or stringer, noggins behind them, the floor sheet screwed c/c 75 along that joist (`railing.js`); the detail of the post; noggins in the edge of the storage loft, which had no joist there. The handrail between the posts, its screws, and the balusters of a railing built on site are checked too; on a quarter landing the posts go through its rims (deck screwed c/c 60, a noggin behind) |
 | R46 | B | No railing along an edge of the stairs opening on a load-bearing wall below, although the floor runs on behind it | a railing on every edge except where the flight arrives and where a wall of the upper storey stands |
 | R47 | C | The verge had no batten for the barge board and was not checked | batten 45 × 70, open or boxed-in underside (`verge.js`); the råspont over the gable under snow and under a person of 1.0 kN (17 §), spread over 600 mm by the batten (assumption) |
+| R48 | C | The gable studs 45 × 95 were drawn 45 × 45, so what stands against them inside was not seen to clash; under the ridge of a tie roof the last two stood up to 1000 apart | drawn 95 deep, flat beside the heel blocks; a stud under the ridge where the gap is more than 600; a drawing of each gable (`gabledrawing.js`) |
 
 ## Construction drawings
 

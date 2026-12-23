@@ -168,6 +168,11 @@ Atemp, no room checks. Rules `house_roof.warm_attic` (verify).
   apart. Over the collars a flat ceiling with 500 mm loose-fill. No insulation in the room ceiling below.
 - The collars carry that ceiling at 1900 mm above the floor. Chipboard straight on the ceiling joists where a 45 × 220
   carries the storage load; the rest stays unfloored and is reported.
+- **Windows in the gables** (`gable: true` on a window of a gable wall, `roofgable.js`; the button "+ window in the gable" on the wall):
+  over a one-storey tie roof, insulated or cold. The sill counts from the attic floor (auto: 800, height 900, practice). Trimmers up to
+  the end rafter, a header, a sill on cripple studs; in an insulated attic battens as deep as the cross-battened layer round the opening,
+  and the frame must stay under the sloping ceiling and the collar ceiling (else an error with the excess in mm). In the energy balance
+  only when the attic is insulated. The sheet "Gable framing" draws the studs of every gable with their places and lengths.
 - An `energy.warmAttic` message compares it with the cold loft of the same house. For the bungalow it costs about a
   third more heat (2026-12-22): choose it only for storage that must stay dry and frost-free.
 

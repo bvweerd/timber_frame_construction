@@ -17,6 +17,7 @@ import { stairSide, stairSection } from './stairdrawing.js';
 import { detailDrawings } from './details.js';
 import { permitMissing, permitSheets } from './permitset.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
+import { gablesOf, gableDrawing } from './gabledrawing.js';
 import { esc } from './svgkit.js';
 
 export const A3 = { w: 420, h: 297 };
@@ -125,6 +126,10 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Nailing plates of the rafter pair', [[nailingDrawing(M, t), [5, 10, 20], full[0]]]);
     for (const T of M.layout?.trusses ?? []) add(nextK(), 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
+    for (const G of gablesOf(M)) {
+      const inside = gableDrawing(M, G, t, { battens: true });
+      add(nextK(), 'Gable framing', [[gableDrawing(M, G, t), [20, 25, 50], inside ? two[0] : full[0]], [inside, [20, 25, 50], two[1]]]);
+    }
     for (const D of dormersOf(M)) add(nextK(), 'Dormer (takkupa)', [
       [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],
       [dormerDrawing(M, D, t, { cut: true }), [20, 25, 50], grid(2, 1)[1]],

@@ -3075,5 +3075,20 @@
  "falu red lets the wood dry and is painted over without scraping; it needs unprimed boards with the sawn side out. The trim stays painted": "slamfärg låter träet torka och målas om utan skrapning; den kräver obehandlade brädor med sågad sida utåt. Snickerierna målas som förut",
  "falu red on unprimed boards (slamfärg)": "falu rödfärg på obehandlade brädor (slamfärg)",
  "primed boards, painted": "grundmålade brädor, målade",
- "two at every outer corner of the house, over the ends of the cladding, nailed through it into the cavity battens": "två i varje ytterhörn av huset, över panelens ändar, spikade genom den i luftspaltens läkt"
+ "two at every outer corner of the house, over the ends of the cladding, nailed through it into the cavity battens": "två i varje ytterhörn av huset, över panelens ändar, spikade genom den i luftspaltens läkt",
+ "+ window in the gable": "+ fönster i gaveln",
+ ", which also holds it shut and at an opening of at most 100 mm": ", som också håller det stängt och vid en öppning på högst 100 mm",
+ "Gable framing": "Gavelstomme",
+ "Gable: framing seen from outside": "Gavel: stomme sedd utifrån",
+ "Gable: cross battens of the storage attic": "Gavel: korsreglar i förrådsvinden",
+ "Gable window {0} does not stand in a gable (wall {1}): it needs a gable wall across the ridge, under rafters on a ridge beam or, on one storey, rafter pairs on the ceiling joists.": "Gavelfönster {0} står inte i en gavel (vägg {1}): det kräver en gavelvägg tvärs nocken, under takbjälkar på en nockbalk eller, i ett plan, sparrpar på takbjälklaget.",
+ "Gable window {0}: its head stands {1} mm too high for the ceiling of the storage attic; make it lower, lower its sill or move it to the middle of the gable.": "Gavelfönster {0}: överkanten sitter {1} mm för högt för taket i förrådsvinden; gör det lägre, sänk bröstningen eller flytta det mot gavelns mitt.",
+ "Gable windows {0} of the attic: where young children can come, a window that opens needs a safety catch{1} (BFS 2024:9 2 kap. 4 §).": "Gavelfönster {0} på vinden: där yngre barn kan vistas ska ett öppningsbart fönster ha en säkerhetsspärr{1} (BFS 2024:9 2 kap. 4 §).",
+ "In the gable, in the attic": "I gaveln, på vinden",
+ "a window of the attic above the ceiling joists, framed with the gable; the sill counts from the attic floor": "ett vindsfönster ovanför takbjälklaget, i gavelns stomme; bröstningen räknas från vindsgolvet",
+ "Opening {0}: only a window in an exterior wall can sit in the gable: of the upper storey, or on one storey under rafter pairs with the ceiling joists as tie.": "Öppning {0}: bara ett fönster i en yttervägg kan sitta i gaveln: på övervåningen, eller i ett plan under sparrpar med takbjälklaget som dragband.",
+ "Sill above the attic floor": "Bröstning över vindsgolvet",
+ "Under the studs: the left edge from the outside of the framing; along them: the length to the long point (mm).": "Under reglarna: vänsterkanten från stommens utsida; längs dem: längden till långa spetsen (mm).",
+ "Batten round a gable window": "Regel runt gavelfönster",
+ "Gable window sill": "Gavelfönstrets underkantsregel"
 }

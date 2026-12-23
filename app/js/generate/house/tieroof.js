@@ -8,6 +8,9 @@
 // move in as knee walls (partitions, not load-bearing) where the sloping ceiling is at the knee height; the gables
 // of the upper storey are walls up to the rafters. Generated for a rectangular plan (one roof strip). Practice:
 // Svenskt Trä (Träguiden, sparrtak), AMA Hus; the structural engineer checks the rafter foot and the floor as tie.
+import { gableWindow, gableWindows } from './roofgable.js';
+import { inWindow, ridgeStud, studFrom } from './gableframe.js';
+import { warmBuildUp } from './warmattic.js';
 import { lineLoad, withWind } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
@@ -221,6 +224,11 @@ export function tieRafters(h, R, geo) {
   const STRUCT = { groups: R.rafterGroups ?? ['structural'] }, c0 = s.c0, c1 = s.c1, e = info.e;
   const xs = (fl.xs ?? positions(fl, info.group)).map((a) => R.F.ac(fl.F.xy(a, 0))[0]);
   const gable = [s.ends[0] ? null : s.a0, s.ends[1] ? null : s.a1 - 45].filter((x) => x != null);
+  if (R.coldTie) {
+    R.gableAttic = { floor: atticFloor(h, fl.depth).rel, warm: !!R.warm, ...(R.warm ? { lining: warmBuildUp(h, R).D2 + 13, zc: zU(c0) + R.collar.zu - 41 } : {}) };
+    R.gableWins = [0, 1].map((k) => (s.ends[k] ? [] : gableWindows(h, R, geo, k)));
+    for (const k of [0, 1]) for (const win of R.gableWins[k]) gableWindow(h, R, geo, k ? s.a1 - 45 : s.a0, win, hr, k);
+  }
   for (const a of [...gable, ...xs]) for (const sd of [-1, 1]) {
     // in the opening of a dormer: a short rafter from the upper header to the ridge (its joist ends at the facade)
     const dm = dormerOver(h, a, sd);
@@ -317,14 +325,22 @@ function collars(h, R, geo, xs) {
  * cut along the rafter; they carry the wind barrier and the cladding of the gable.
  */
 function gableStuds(h, R, geo, a, sd, hr) {
-  const { s, zU, cm } = geo, A = R.A;
+  const { s, zU, cm } = geo, A = R.A, e = a > s.a0 + 1 ? 1 : 0, aS = studFrom(a, e);
   for (let c = s.c0 + 300; c < cm - 100; c += 600) {
-    const cc = sd < 0 ? c : s.c0 + s.c1 - c, c0 = cc - 22.5, c1 = cc + 22.5;
-    if (Math.min(zU(c0), zU(c1)) - h.H < 150) continue;
-    A.part('Gable stud', '45x95', [[a, c0, h.H], [a, c1, h.H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { groups: ['structural'], role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${Math.round(a)}/${Math.round(cc)}`, length: Math.max(zU(c0), zU(c1)) - h.H, note: 'on the edge joist of the gable wall, top cut sloping under the gable rafter' });
+    // beside the heel blocks of the first pair of rafters there is only the end rafter's own 45: the stud flat
+    const flat = R.lift > 0 && c < s.c0 + R.HR.ceiling_tie.block_inside_mm + 50, half = flat ? 47.5 : 22.5, x = flat ? a : aS;
+    const cc = sd < 0 ? c : s.c0 + s.c1 - c, c0 = cc - half, c1 = cc + half;
+    if (Math.min(zU(c0), zU(c1)) - h.H < 150 || inWindow(R.gableWins[e], c0, c1)) continue;
+    A.part('Gable stud', '45x95', [[x, c0, h.H], [x, c1, h.H], [x, c1, zU(c1)], [x, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { groups: ['structural'], across: !flat, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${Math.round(a)}/${Math.round(cc)}`, length: Math.max(zU(c0), zU(c1)) - h.H, note: `on the edge joist of the gable wall, top cut sloping under the gable rafter${flat ? '; flat, beside the heel block' : ''}` });
     A.screw([a + 22.5, cc, h.H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – edge joist (toe screws)' });
     A.screw([a + 22.5, cc, zU(cc) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'gable rafter – gable stud (from above)' });
   }
+  // the studs count from both eaves: one under the ridge where that leaves more than 600 between the last two
+  if (sd > 0 || !ridgeStud(s) || inWindow(R.gableWins[e], cm - 22.5, cm + 22.5)) return;
+  const z = zU(cm - 22.5);
+  A.part('Gable stud', '45x95', [[aS, cm - 22.5, h.H], [aS, cm + 22.5, h.H], [aS, cm + 22.5, z], [aS, cm, zU(cm)], [aS, cm - 22.5, z]], [1, 0, 0], [0, 0, 1], { groups: ['structural'], across: true, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${Math.round(a)}/ridge`, length: zU(cm) - h.H, note: 'on the edge joist of the gable wall, under the ridge, top cut to both rafters' });
+  A.screw([a + 22.5, cm, h.H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – edge joist (toe screws)' });
+  for (const d of [-13, 13]) A.screw([a + 22.5, cm + d, zU(cm + d) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'gable rafter – gable stud (from above)' });
 }
 
 /**

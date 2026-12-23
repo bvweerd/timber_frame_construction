@@ -364,6 +364,9 @@ house_roof:
   # railing in the storage loft beside the hatch: open over step_off_mm at the top of the ladder.
   # (rules on falling, BFS 2024:9 2 kap. 10–11 §§, height as round a stairs opening; the layout is practice)
   warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, practice", verify: true}
+  # A window in the gable of the attic over a one-storey tie roof: the sill above the attic floor (without a floor above
+  # the loose-fill) and the height when they are left on auto; a storage room asks no daylight
+  gable_window: {sill_mm: 800, height_mm: 900, source: practice}
   ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
   # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
   # its front wall in the facade on the floor, cheeks on doubled rafters (*växelsparrar*) on doubled joists, an upper

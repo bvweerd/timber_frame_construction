@@ -52,7 +52,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   the whole attic. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption; the infill along the flights is counted, not drawn.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them),
-  windows in the gables, and the attic counted in Atemp when it is heated.
+  and the attic counted in Atemp when it is heated. Windows in the gables are done; not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards); fire separation of the eaves near another building.
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); a choice of OSB per wall; a hold-down in the 100 mm slab under an inner wall needs

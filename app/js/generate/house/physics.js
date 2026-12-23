@@ -105,12 +105,13 @@ export function physics(h, roof, members) {
     }
   }
   // windows in the gables of a storey and a half (framed with the roof)
-  for (const lv of levels) for (const o of (lv.gableList ?? []).filter((x) => x.placed)) {
-    const w = lv.walls.find((x) => x.id === o.wall), dir = compass(w, site.north ?? 0), P = PH.openings.window_house;
+  for (const lv of levels) for (const o of (lv.gableList ?? []).filter((x) => x.placed && !x.cold)) {
+    const w = lv.walls.find((x) => x.id === o.wall), dir = compass(w, site.north ?? 0), id = PH.openings[o.product] ? o.product : 'window_house', P = PH.openings[id];
+    const warm = !!roof?.warm;                 // of the storage attic: not in the comparison with the cold one
     const A0 = ((o.width - 20) * (windowHeight(o, h.rules) - 20)) / 1e6;
-    windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g, gable: true });
-    elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', A: A0, U: P.U, detail: 'window house' });
-    bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
+    windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g, gable: true, warm });
+    elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', warm, A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
+    bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
   }
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
@@ -123,7 +124,7 @@ export function physics(h, roof, members) {
   const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
   // an insulated storage attic: the same house with the cold storage loft, for the difference (warmattic.js)
   if (roof?.warm && h.coldAlt) {
-    const quiet = { ...h, b: { infoLine() {}, message() {} } }, alt = energy(quiet, PH, { Atemp, elements: [...elements.filter((e) => !e.warm), ...h.coldAlt], bridges, windows, site });
+    const quiet = { ...h, b: { infoLine() {}, message() {} } }, alt = energy(quiet, PH, { Atemp, elements: [...elements.filter((e) => !e.warm), ...h.coldAlt], bridges: bridges.filter((x) => !x.warm), windows: windows.filter((x) => !x.warm), site });
     const W = roof.warm, d = result.need.total - alt.need.total;
     b.message('info', `Energy: the insulated storage attic puts ${(W.slope + W.collar + W.gable).toFixed(1)} m² of envelope (slope, ceiling under the collars, gables) in place of ${h.coldAlt[0].A.toFixed(1)} m² of ceiling under a cold attic: heating need ${Math.round(result.need.total)} kWh/year against ${Math.round(alt.need.total)} with the cold storage loft (${d >= 0 ? '+' : ''}${Math.round(d)}), EP ${result.EP.toFixed(1)} against ${alt.EP.toFixed(1)} kWh/m² Atemp, Um ${result.Um.toFixed(3)} against ${alt.Um.toFixed(3)}. The attic is not heated and not in Atemp (BFS 2026:9 1 kap. 5 §: a space not meant to be heated above 10 °C).`, 'energy.warmAttic');
     b.infoLine('Storage attic, energy', `heating need ${Math.round(result.need.total)} kWh/year (cold storage loft: ${Math.round(alt.need.total)}), EP ${result.EP.toFixed(1)} (${alt.EP.toFixed(1)}) kWh/m² Atemp`);

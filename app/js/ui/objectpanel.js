@@ -2,7 +2,7 @@
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
 import { hasBath, hasKitchen } from '../core/furnish.js';
-import { find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, planCorner } from '../core/objects.js';
+import { gableAllowed, find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, planCorner } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
@@ -42,17 +42,17 @@ function openingFields(c, f) {
   const o = f.obj, done = Object.values(c.layout?.openings ?? {}).flat().find((x) => x.id === o.id), door = o.kind === 'door';
   const auto = (v) => (v == null ? t('auto') : `${t('auto')}: ${Math.round(v)}`);
   const header = (k) => (k === 'glulam' ? 'limträ' : k === 'packed' ? t('planks together (no sandwich)') : k === 'auto' || k === 'solid' ? k : `${k.startsWith('45x') ? '2 × ' : 'limträ '}${k.replace('x', '×')}`);
-  const gable = f.storey && !door && f.view.walls.find((w) => w.id === o.wall)?.exterior;
+  const gable = !door && (o.gable || gableAllowed(c.project, f)), attic = !f.storey;
   return `${number(t('Width'), o.width, { min: 400, max: 5000, step: 50, 'data-f': 'width' })}
-    ${number(t('Height'), o.height, { min: 300, max: 2700, step: 50, 'data-f': 'height', 'data-empty': true, placeholder: auto(done && done.z1 - done.z0) }, { help: t('Leave empty for the automatic value.') })}
-    ${door ? '' : number(t('Sill above the floor'), o.sill, { min: 0, max: 2400, step: 50, 'data-f': 'sill', 'data-empty': true, placeholder: auto(done?.z0) }, { help: t('Leave empty for the automatic value.') })}
+    ${number(t('Height'), o.height, { min: 300, max: 2700, step: 50, 'data-f': 'height', 'data-empty': true, placeholder: auto(done ? done.z1 - done.z0 : o.gable && attic ? c.rules.framing.house_roof.gable_window.height_mm : null) }, { help: t('Leave empty for the automatic value.') })}
+    ${door ? '' : number(t(o.gable && attic ? 'Sill above the attic floor' : 'Sill above the floor'), o.sill, { min: 0, max: 2400, step: 50, 'data-f': 'sill', 'data-empty': true, placeholder: auto(o.gable ? (attic ? c.rules.framing.house_roof.gable_window.sill_mm : 0) : done?.z0) }, { help: t('Leave empty for the automatic value.') })}
     ${gapFields(c, f)}
     ${door ? select(t('Hinges'), [['left', 'left'], ['right', 'right']], o.hinge ?? 'left', { 'data-f': 'hinge' }, { help: t('The side the door hangs on, in the direction of the wall.') }) : ''}
     ${more('opening-more', `${select(t('Kind'), [['door', 'door'], ['window', 'window']], o.kind, { 'data-f': 'kind' })}
       ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
       ${select(t('Header'), c.headerChoices.map((k) => [k, header(k)]), o.header ?? 'auto', { 'data-f': 'header' }, { help: t('auto: the smallest section that passes the calculation, solid timber before glulam') })}
       ${done?.header?.section ? `<p class="small">${t('Chosen by the calculation')}: ${esc(`${done.header.plies ?? 1} × ${done.header.section.replace('x', ' × ')}`)}${done.header.sandwich ? ` – ${t('sandwich with mineral wool between')}` : ''}</p>` : ''}
-      ${gable ? check(t('In the gable, above the knee walls'), o.gable, { 'data-f': 'gable' }, { help: t('a window of the upper storey in the gable, above the knee walls; framed with the roof') }) : ''}`, c.open)}
+      ${gable ? check(t(attic ? 'In the gable, in the attic' : 'In the gable, above the knee walls'), o.gable, { 'data-f': 'gable' }, { help: t(attic ? 'a window of the attic above the ceiling joists, framed with the gable; the sill counts from the attic floor' : 'a window of the upper storey in the gable, above the knee walls; framed with the roof') }) : ''}`, c.open)}
     <div class="actions">${button('duplicate', t('Duplicate'))}${button('delete', t('Delete'), 'danger')}</div>`;
 }
 
@@ -66,7 +66,7 @@ function wallFields(c, f) {
     ${clear.length ? `<div class="pair">${clear.map((x) => number(side(x), x.mm, { min: 0, step: 10, 'data-f': `clear-${x.key}` }, { help: t('From the face of this wall to the face of the nearest wall opposite; changing it moves this wall.') })).join('')}</div>` : ''}
     ${w.exterior ? '' : select(t('Load-bearing'), [['', auto], ['yes', 'yes'], ['no', 'no']], w.loadBearing === true ? 'yes' : w.loadBearing === false ? 'no' : '', { 'data-f': 'loadBearing' }, { help: t('auto: the generators decide (a wall that carries the floor or a post becomes load-bearing); your choice is kept') })}
     <h3>${t('Doors and windows')}</h3><ul class="objects">${list || `<li class="small">${t('None in this wall.')}</li>`}</ul>
-    <div class="actions">${button('add-window', t('+ window'))}${button('add-door', t('+ door'))}</div>
+    <div class="actions">${button('add-window', t('+ window'))}${button('add-door', t('+ door'))}${gableAllowed(c.project, f) ? button('add-gable', t('+ window in the gable')) : ''}</div>
     ${f.view.fixed ? '' : `<div class="actions">${button('delete', t('Delete wall with its openings'), 'danger')}</div>`}`;
 }
 
@@ -179,6 +179,7 @@ export function applyAction(c, sel, act) {
     if (g) setGap(c.project, c.rules, f, 'left', Math.round((g.left + g.right) / 2));
     return sel;
   }
+  if (act === 'add-gable') return addGable(c.project, f);
   if (act === 'add-window' || act === 'add-door') return addTo(f.view, f.obj, act.slice(4), c.project.kind === 'shed');
   return sel;
 }
@@ -202,6 +203,15 @@ export function addTo(view, w, kind, shed = false) {
   const { L, from, to } = freeStretch(view, w), s = (from + to) / 2 / L, p = [w.a[0] + (w.b[0] - w.a[0]) * s, w.a[1] + (w.b[1] - w.a[1]) * s];
   const o = addOpening({ ...pick(view), walls: [w] }, kind, p, shed ? (kind === 'door' ? { width: 900, height: null } : { width: 700, height: 800 }) : {});
   return o ? { kind: 'opening', id: o.id } : null;
+}
+/** A window in the gable of wall f.obj: in the middle, or beside the one that is there (under a ridge beam beside its post). */
+function addGable(project, f) {
+  const w = f.obj, m = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], o = addOpening({ ...pick(f.view), walls: [w] }, 'window', m, { width: 900, height: null });
+  if (!o) return null;
+  const there = f.view.openings.filter((x) => x !== o && x.wall === w.id && x.gable);
+  Object.assign(o, { gable: true, ...(f.storey ? { height: 1100 } : {}) });
+  o.centre = [...(f.storey ? [] : [0]), 1000, -1000, 2000, -2000].find((c) => there.every((x) => Math.abs(x.centre - c) >= (x.width + o.width) / 2 + 100)) ?? 0;
+  return { kind: 'opening', id: o.id };
 }
 const pick = (view) => ({ openings: view.openings, others: view.others });
 

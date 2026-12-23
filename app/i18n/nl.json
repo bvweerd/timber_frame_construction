@@ -3076,5 +3076,20 @@
  "falu red lets the wood dry and is painted over without scraping; it needs unprimed boards with the sawn side out. The trim stays painted": "slamfärg laat het hout drogen en wordt overgeschilderd zonder afkrabben; er zijn onbehandelde planken voor nodig, gezaagde kant naar buiten. Het lijstwerk blijft geverfd",
  "falu red on unprimed boards (slamfärg)": "falu rood op onbehandelde planken (slamfärg)",
  "primed boards, painted": "gegronde planken, geverfd",
- "two at every outer corner of the house, over the ends of the cladding, nailed through it into the cavity battens": "twee op elke buitenhoek van het huis, over de einden van de bekleding, daardoorheen in de spouwlatten gespijkerd"
+ "two at every outer corner of the house, over the ends of the cladding, nailed through it into the cavity battens": "twee op elke buitenhoek van het huis, over de einden van de bekleding, daardoorheen in de spouwlatten gespijkerd",
+ "+ window in the gable": "+ raam in de topgevel",
+ ", which also holds it shut and at an opening of at most 100 mm": ", die het ook dicht houdt en op een opening van ten hoogste 100 mm",
+ "Gable framing": "Skelet van de topgevel",
+ "Gable: framing seen from outside": "Topgevel: skelet van buiten gezien",
+ "Gable: cross battens of the storage attic": "Topgevel: kruislatten van de bergzolder",
+ "Gable window {0} does not stand in a gable (wall {1}): it needs a gable wall across the ridge, under rafters on a ridge beam or, on one storey, rafter pairs on the ceiling joists.": "Gevelraam {0} staat niet in een topgevel (wand {1}): er is een gevelwand dwars op de nok nodig, onder sporen op een nokbalk of, bij één bouwlaag, sporenparen op de plafondbalken.",
+ "Gable window {0}: its head stands {1} mm too high for the ceiling of the storage attic; make it lower, lower its sill or move it to the middle of the gable.": "Gevelraam {0}: de bovenkant zit {1} mm te hoog voor het plafond van de bergzolder; maak het lager, verlaag de borstwering of zet het meer naar het midden van de gevel.",
+ "Gable windows {0} of the attic: where young children can come, a window that opens needs a safety catch{1} (BFS 2024:9 2 kap. 4 §).": "Gevelramen {0} van de zolder: waar jonge kinderen kunnen komen heeft een raam dat open kan een kinderbeveiliging nodig{1} (BFS 2024:9 2 kap. 4 §).",
+ "In the gable, in the attic": "In de topgevel, op zolder",
+ "a window of the attic above the ceiling joists, framed with the gable; the sill counts from the attic floor": "een zolderraam boven de plafondbalken, in het skelet van de topgevel; de borstwering telt vanaf de zoldervloer",
+ "Opening {0}: only a window in an exterior wall can sit in the gable: of the upper storey, or on one storey under rafter pairs with the ceiling joists as tie.": "Opening {0}: alleen een raam in een buitenwand kan in de topgevel zitten: van de verdieping, of bij één bouwlaag onder sporenparen met de plafondbalken als trekband.",
+ "Sill above the attic floor": "Borstwering boven de zoldervloer",
+ "Under the studs: the left edge from the outside of the framing; along them: the length to the long point (mm).": "Onder de stijlen: de linkerkant vanaf de buitenkant van het skelet; erlangs: de lengte tot de lange punt (mm).",
+ "Batten round a gable window": "Lat rond een gevelraam",
+ "Gable window sill": "Onderregel van het gevelraam"
 }

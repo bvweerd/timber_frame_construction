@@ -92,6 +92,7 @@ export function warmAttic(h, R, out) {
     // the gables up to the collar ceiling (both ends): a rectangle up to the wall line of the rafters, two slope
     // triangles and the strip between them under the collar ceiling
     gableA += (2 * ((s.c1 - s.c0) * (zU(s.c0) - h.H) + (cL - s.c0) * (zc - zU(s.c0)) + (cR - cL) * (zc - zU(s.c0)))) / 1e6;
+    gableA -= (R.gableWins ?? []).flat().reduce((x, w) => x + (w.c1 - w.c0) * (w.z1 - w.z0), 0) / 1e6;
     slopeA += (2 * (cL - s.c0) * len) / ca / 1e6;
     collarA += ((cR - cL) * len) / 1e6;
     // the floor of the attic inside the walls; usable where the inner face (and the collar ceiling) is 1.9 m above it

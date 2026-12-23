@@ -70,6 +70,7 @@ export function generateHouse(project, rules0, b) {
   // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
   // one storey under rafters with the ceiling as tie (ceilingtie.js): the ceiling joists first, the roof on top of them
   const ct = h.ceilingTie = !hU && B.roof.structure === 'rafter_tie' ? sizeCeiling(h) : null;
+  if (ct) h.gableList = [];                         // windows in the gables of the attic (roofgable.js)
   h.ceilingTieTried = !hU && B.roof.structure === 'rafter_tie';
   const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.tie ? fl.z0 + fl.depth : hU.z + hU.H } : ct ? { ...h, H: h.H + ct.depth } : h;
   const R = prepareRoof(hRoof);                     // before the walls: a ridge beam puts posts on them
@@ -357,7 +358,12 @@ function houseUnits(h) {
     if (o.product !== 'garage_door') b.item('unit_packer', 1, 'round every window and door frame');
     if (o.exterior) openingTrim(b, h.rules.framing, o, o.width, Math.round(o.height), heated);
   }
-  for (const o of (h.gableList ?? []).filter((x) => x.placed)) b.unit(h.project.heated ? 'window_house' : 'window_unheated', o.width - 20, windowHeight(o, h.rules) - 20, `${o.id} in the gable of wall ${o.wall}`), b.item('unit_packer', 1, ''), openingTrim(b, h.rules.framing, { ...o, kind: 'window' }, o.width, windowHeight(o, h.rules), h.project.heated);
+  for (const o of (h.gableList ?? []).filter((x) => x.placed)) {
+    const ht = windowHeight(o, h.rules), heated = h.project.heated && !o.cold;
+    b.unit(heated ? o.product ?? 'window_house' : 'window_unheated', o.width - 20, ht - 20, `${o.id} in the gable of wall ${o.wall}`);
+    b.item('unit_packer', 1, '');
+    openingTrim(b, h.rules.framing, { ...o, kind: 'window' }, o.width, ht, heated);
+  }
 }
 
 const rules0 = (h) => h.rules.framing.house;
@@ -373,7 +379,7 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
     const ref = refOf(w);
     frames[w.id] = extent(w, ref);
     refLayer[w.id] = ref.role;
-    openings[w.id] = [...(lv.openings.get(w.id) ?? []), ...(lv.gableList ?? []).filter((o) => o.placed && o.wall === w.id).map((o) => ({ id: o.id, kind: 'window', gable: true, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2, z0: lv.H, z1: lv.H + windowHeight(o, h.rules), width: o.width, height: windowHeight(o, h.rules) }))];
+    openings[w.id] = [...(lv.openings.get(w.id) ?? []), ...(lv.gableList ?? []).filter((o) => o.placed && o.wall === w.id).map((o) => ({ id: o.id, kind: 'window', gable: true, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2, z0: lv.H + (o.up ?? 0), z1: lv.H + (o.up ?? 0) + windowHeight(o, h.rules), width: o.width, height: windowHeight(o, h.rules) }))];
     spans[w.id] = [Math.min(...w.layers.map((l) => l.p)), Math.max(...w.layers.map((l) => l.q))];
     exterior[w.id] = w.exterior;
     loadBearing[w.id] = !!(w.exterior || w.loadBearing);

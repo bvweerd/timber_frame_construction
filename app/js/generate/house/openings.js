@@ -92,7 +92,7 @@ export function resolveOpenings(h) {
     if (!w && h.otherWalls?.has(o.wall)) { b.message('error', `Opening ${o.id} is on wall ${o.wall} of the other storey; an opening belongs to the storey of its wall.`, 'opening.wall'); continue; }
     if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
     // a window in the gable above the knee wall of a storey and a half is framed with the roof (roof.js)
-    if (o.gable) { if (h.gableList && w.exterior && o.kind === 'window') h.gableList.push({ ...o }); else b.message('error', `Opening ${o.id}: only a window in an exterior wall of the upper storey can sit in the gable.`, 'opening.gable'); continue; }
+    if (o.gable) { if (h.gableList && w.exterior && o.kind === 'window') h.gableList.push({ ...o, ...(h.ceilingTie ? { height: o.height ?? rules.framing.house_roof.gable_window.height_mm } : {}) }); else b.message('error', `Opening ${o.id}: only a window in an exterior wall can sit in the gable: of the upper storey, or on one storey under rafter pairs with the ceiling joists as tie.`, 'opening.gable'); continue; }
     const frame = refOf(w);
     const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
     const lb = w.exterior || w.loadBearing;
