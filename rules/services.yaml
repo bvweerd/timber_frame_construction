@@ -6,7 +6,7 @@ sewer:
   fall: 0.015                         # 10–17 ‰ in a building (Säker Vatten B4.4.1)
   fall_range: [0.010, 0.017]
   main_mm: 110
-  sizes: {wc: 110, floor_drain: 75, basin: 50, sink: 50, washer: 50}   # practice
+  sizes: {wc: 110, floor_drain: 75, bath: 50, basin: 50, sink: 50, washer: 50}   # practice
   wc_from_wall_mm: 230                # outlet of a floor-standing WC, middle to the wall: the sheet of the WC decides (practice)
   under_mm: 50                        # sand between the insulation and the top of the pipe (practice)
   outside_mm: 1000                    # the pipe ends this far outside the facade in the material list

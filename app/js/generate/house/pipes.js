@@ -17,21 +17,23 @@ export function fixturesOf(rooms, S, storey, C) {
       const same = out.filter((x) => x.kind === kind && x.room === room).length, id = `drain:${room.id}:${kind.replace(/ /g, '-')}${same ? same + 1 : ''}`, x = { id, kind, tap, at: (C.at(id) ?? at).map(Math.round), d: S.sizes[size], room, storey };
       out.push(x); C.mark({ id, name: `Drain: ${NAMES[kind]}`, at: x.at, storey, d: x.d, room: room.name });
     };
-    // a shower and a bathtub in one room: one floor drain, at the shower; the outlet of the tub is piped to it
-    let drain = false, tub = null;
-    const both = pieces.some((f) => f.kind === 'shower') && pieces.some((f) => f.kind === 'tub');
+    // a bathtub has its own outlet and trap at its end, on a branch of its own; the floor drain of the room lies in
+    // the shower, or in front of the tub when there is no shower (practice; Säker Vatten: a floor drain in a wet room)
+    let drain = false;
+    const shower = pieces.some((f) => f.kind === 'shower');
     for (const f of pieces) {
-      if (both && f.kind === 'tub') { tub = mid(f.box); continue; }
       const c = mid(f.box), [dx, dy] = f.dir, w = dx ? f.box[3] - f.box[1] : f.box[2] - f.box[0], d = dx ? f.box[2] - f.box[0] : f.box[3] - f.box[1];
       const at = (off, along = 0) => [c[0] + dx * (off - d / 2) - dy * along, c[1] + dy * (off - d / 2) + dx * along];      // off: from the wall
       if (f.kind === 'wc') add('wc', at(S.wc_from_wall_mm), 'wc');
       else if (f.kind === 'basin') add('basin', at(60), 'basin');
-      else if (f.kind === 'shower' || f.kind === 'tub') { add('floor drain', c, 'floor_drain', f.kind); drain = true; }
+      else if (f.kind === 'shower') { add('floor drain', c, 'floor_drain', 'shower'); drain = true; }
+      else if (f.kind === 'tub') {
+        add('bath', at(d / 2, -(w / 2 - 150)), 'bath', 'tub');
+        if (!shower) { const p = at(d + 300); if (insidePoly(p, net)) { add('floor drain', p, 'floor_drain', null); drain = true; } }
+      }
       else if (f.kind === 'kitchen') add('sink', at(60, -0.22 * w), 'sink');
       else if (f.kind === 'washer') add('washer', at(60), 'washer');
     }
-    const fd = tub && out.find((x) => x.room === room && x.kind === 'floor drain');
-    if (fd) fd.also = [{ kind: 'tub', tap: 'tub', at: tub.map(Math.round), room, storey }];
     // a floor drain where a washing machine or a heat pump stands (Säker Vatten 4.5)
     const wet = pieces.find((f) => f.kind === 'washer' || f.kind === 'pump');
     if (wet && !drain) { const c = mid(wet.box), k = 250 + (wet.dir[0] ? wet.box[2] - wet.box[0] : wet.box[3] - wet.box[1]) / 2, p = [c[0] + wet.dir[0] * k, c[1] + wet.dir[1] * k]; if (insidePoly(p, net)) add('floor drain', p, 'floor_drain', null); }
@@ -82,7 +84,7 @@ export function tube(S, role, name, pts, d, colour) {
   });
 }
 
-export const NAMES = { wc: 'WC', basin: 'basin', sink: 'kitchen sink', washer: 'washing machine', 'floor drain': 'floor drain' };
+export const NAMES = { wc: 'WC', bath: 'bathtub', basin: 'basin', sink: 'kitchen sink', washer: 'washing machine', 'floor drain': 'floor drain' };
 const GREY = '#8a5a3c', BLUE = '#2f6fb0', RED = '#c0392b';
 
 /**
@@ -163,7 +165,7 @@ function bayBeside(p, a, hit, spacing) {
 
 /** The tap water: the service, the manifold and a cold and a hot pipe to every tap. */
 export function water(h, S, fixtures, tech, sew, stack) {
-  const { b } = h, V = h.rules.services.water, taps = fixtures.flatMap((x) => [x, ...(x.also ?? [])]).filter((x) => x.tap), hot = new Set(['basin', 'shower', 'tub', 'sink']);
+  const { b } = h, V = h.rules.services.water, taps = fixtures.filter((x) => x.tap), hot = new Set(['basin', 'shower', 'tub', 'sink']);
   if (!taps.length || !tech) return null;
   S.free = SIDES[S.joistAxis ? 'n' : 'e'];
   const slow = [], runs = [], crawl = h.foundation?.kind === 'crawl', zLow = crawl ? -60 : -50;
