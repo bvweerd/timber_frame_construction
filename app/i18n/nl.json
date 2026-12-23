@@ -3165,5 +3165,11 @@
  "wind barrier foil, vapour open (vindduk)": "dampopen winddichte folie (vindduk)",
  "standing wooden boards with cover battens (lockläkt)": "staande houten delen met deklatten (lockläkt)",
  "suction on the bottom boards: nails in the nailing battens": "zuiging op de onderdelen: nagels in de regels",
- "suction on the cover battens: nails between the bottom boards in the nailing battens": "zuiging op de deklatten: nagels tussen de onderdelen in de regels"
+ "suction on the cover battens: nails between the bottom boards in the nailing battens": "zuiging op de deklatten: nagels tussen de onderdelen in de regels",
+ "Stairs: door {0} hits the stair when it opens (as the floor plan draws it): hang it on the other side, let it open the other way, move it, or take a sliding door.": "Trap: deur {0} slaat tegen de trap als hij opengaat (zoals op de plattegrond getekend): hang hem aan de andere kant, laat hem de andere kant op draaien, verplaats hem of neem een schuifdeur.",
+ "Stairs: door {0} of the upper storey swings out over the stairs opening (as the floor plan draws it): hang it on the other side, let it open into the room, or move it.": "Trap: deur {0} op de verdieping draait open boven het trapgat (zoals op de plattegrond getekend): hang hem aan de andere kant, laat hem de kamer in draaien of verplaats hem.",
+ "OSB on one side of the interior walls {walls}": "OSB aan één kant van de binnenwanden {walls}",
+ "plasterboard only": "alleen gipsplaat",
+ "OSB on one side, under the plasterboard": "OSB aan één kant, onder de gipsplaat",
+ "OSB 12 mm on one side of the studs braces the house against the wind along this wall and holds heavy shelves and kitchen cupboards; the wall gets 12 mm thicker": "OSB 12 mm aan één kant van de stijlen maakt het huis stijf tegen wind langs deze wand en draagt zware planken en keukenkastjes; de wand wordt 12 mm dikker"
 }

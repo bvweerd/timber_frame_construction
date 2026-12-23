@@ -8,6 +8,7 @@ export function fixText(f) {
   const v = f.vars, value = typeof v.value === 'string' ? t(v.value.replace(/_/g, ' ')) : v.value;
   switch (f.id) {
     case 'osb': return t('OSB on the studs of the exterior walls');
+    case 'osbInner': return t('OSB on one side of the interior walls {walls}', v);
     case 'osbWalls': return t('OSB on the studs of the walls {walls}', v);
     case 'wall': return t('wall {wall} as: {value}', { wall: v.wall, value });
     case 'exterior': return t('exterior walls as: {value}', { value });

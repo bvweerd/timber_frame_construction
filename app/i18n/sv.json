@@ -3164,5 +3164,11 @@
  "wind barrier foil, vapour open (vindduk)": "vindduk, diffusionsöppen",
  "standing wooden boards with cover battens (lockläkt)": "stående träpanel med lockläkt",
  "suction on the bottom boards: nails in the nailing battens": "sug på bottenbrädorna: spik i spikläkten",
- "suction on the cover battens: nails between the bottom boards in the nailing battens": "sug på lockläkten: spik mellan bottenbrädorna i spikläkten"
+ "suction on the cover battens: nails between the bottom boards in the nailing battens": "sug på lockläkten: spik mellan bottenbrädorna i spikläkten",
+ "Stairs: door {0} hits the stair when it opens (as the floor plan draws it): hang it on the other side, let it open the other way, move it, or take a sliding door.": "Trappa: dörr {0} slår i trappan när den öppnas (som planritningen visar): häng den på andra sidan, låt den öppnas åt andra hållet, flytta den eller välj en skjutdörr.",
+ "Stairs: door {0} of the upper storey swings out over the stairs opening (as the floor plan draws it): hang it on the other side, let it open into the room, or move it.": "Trappa: dörr {0} på övervåningen slår ut över trapphålet (som planritningen visar): häng den på andra sidan, låt den öppnas in i rummet eller flytta den.",
+ "OSB on one side of the interior walls {walls}": "OSB på ena sidan av innerväggarna {walls}",
+ "plasterboard only": "bara gipsskiva",
+ "OSB on one side, under the plasterboard": "OSB på ena sidan, under gipsskivan",
+ "OSB 12 mm on one side of the studs braces the house against the wind along this wall and holds heavy shelves and kitchen cupboards; the wall gets 12 mm thicker": "OSB 12 mm på ena sidan av reglarna stabiliserar huset mot vind längs väggen och bär tunga hyllor och köksskåp; väggen blir 12 mm tjockare"
 }

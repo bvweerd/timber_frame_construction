@@ -38,10 +38,25 @@ export const checks = [
       if (!m.shapes.some((d) => d.name === 'OSB sheathing')) fail(`${name}: no OSB`);
     }
   }],
+  ['OSB on one side of the interior walls', (fail) => {
+    for (const make of ['referenceHouse', 'storeyAndHalf', 'bungalowTorsby', 'crawlHouse', 'twoStorey']) for (const some of ['x', 'y', 'all']) {
+      const p = project[make](), q = project[make](), inner = [p.building, ...(p.building.storeys ?? [])].flatMap((s) => s.walls.filter((w) => !w.exterior));
+      const pick = inner.filter((w) => some === 'all' || (w.a[1] === w.b[1] ? 'x' : 'y') === some);
+      for (const w of pick) w.sheathing = 'osb';
+      const m = run(p, cat, rules).model, ref = run(q, cat, rules).model, name = `${make}, ${some}`;
+      const bad = m.messages.filter((x) => x.type === 'error' && !ref.messages.some((y) => y.text === x.text));
+      if (bad.length) fail(`${name}: ${bad.map((x) => x.text).slice(0, 3).join(' | ')}`);
+      const had = new Set(clashes(ref)), a = [...new Set(clashes(m))].filter((x) => !had.has(x) && !had.has(x.replace('OSB sheathing', 'Plasterboard')));     // (a sloping layer against its bounding box, as the plasterboard)
+      if (a.length) fail(`${name}: layers through each other: ${a.slice(0, 4).join(', ')}`);
+      const osb = (n) => n.quantities.get('osb_12')?.amount ?? 0, R = (n, d) => n.strength.find((x) => x.member.startsWith(`Racking, wind along ${d}`))?.checks[0].limit ?? 0;
+      if (pick.length && !(osb(m) > osb(ref) + 1)) fail(`${name}: no more OSB on the list`);
+      if (some !== 'all' && pick.some((w) => Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) > 3000) && !(R(m, some) > R(ref, some))) fail(`${name}: the OSB does not brace (${R(m, some)} kN, was ${R(ref, some)})`);
+    }
+  }],
   ['the bracing of a wall in the panel and as a fix', (fail) => {
     const p = project.referenceHouse(); delete p.building.sheathing;
     const c = { project: p, rules, layout: null, headerChoices: ['auto'], open: new Set() }, w = p.building.walls.find((x) => x.exterior), sel = { kind: 'wall', id: w.id };
-    if (!objectHtml(c, sel).includes('data-f="sheathing"') || objectHtml(c, { kind: 'wall', id: p.building.walls.find((x) => !x.exterior).id }).includes('data-f="sheathing"')) fail('the choice belongs on the exterior walls');
+    if (!objectHtml(c, sel).includes('data-f="sheathing"') || !objectHtml(c, { kind: 'wall', id: p.building.walls.find((x) => !x.exterior).id }).includes('OSB on one side')) fail('the choice is missing on a wall');
     applyField(c, sel, 'sheathing', 'osb'); if (w.sheathing !== 'osb') fail('OSB is not kept on the wall');
     applyField(c, sel, 'sheathing', ''); if ('sheathing' in w) fail('back to the choice of the house');
     const f = candidates(p, { code: 'strength.racking', text: 'Strength: Racking, wind along y – x' }, rules)[0];

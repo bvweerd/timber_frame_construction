@@ -453,6 +453,10 @@ and doors; the list has the boards by what they cover (125 mm), the cover batten
 (short enough to stay out of the wind barrier) and paint for the sides of the battens. Source: Svenskt Trä, *Lockläkt –
 monteringsanvisning* (after AMA Hus 18 HSD.16). Not done: a joint with a drip flashing where a wall is higher than a board is long.
 
+**OSB on interior walls** (`wall.sheathing: osb` on an interior wall): OSB 12 on one side of the studs, under the
+plasterboard, which keeps the studs on the line of the wall. It braces along that wall (the board on the studs counts, the plasterboard over it
+does not) and carries kitchen cupboards; the racking error offers it as a fix (`osbInner`).
+
 **Wind barrier: board or foil** (`building.windBarrier`): exterior gypsum 9 mm (default) or a vapour-open foil (*vindduk*,
 sd 0.02 m). The foil keeps wind out and lets moisture through, but does not brace: the racking check then counts
 only OSB on the studs (`building.sheathing`), and the fire separation (EI 30) asks for the board.

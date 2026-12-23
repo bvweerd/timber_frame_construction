@@ -5,6 +5,16 @@ import { cat, rules, project, run } from './shared.mjs';
 const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; p.building.walls.find((w) => w.id === 'i5').a[0] = 2935; Object.assign(p.building.walls.find((w) => w.id === 'i5'), { b: [2935, 1200] }); p.building.openings = p.building.openings.filter((o) => o.id !== 'p1'); return p; };
 
 export const checks = [
+  ['a door that hits the stair or opens over it', (fail) => {
+    const warned = (p, re) => run(p, cat, rules).model.messages.some((x) => x.type === 'warning' && re.test(x.text));
+    if (warned(project.twoStorey(), /hits the stair|swings out over/)) fail('a warning without a door at the stair');
+    if (!warned(straight(), /door d15 of the upper storey swings out over/)) fail('door d15 opens over the stairs opening without a warning');
+    // a door in the wall beside the flight, hung in front of it: one of the two hinge sides or the other side of the wall hits
+    const p = straight(), wall = { id: 'zz', a: [0, 350], b: [2600, 350], exterior: false };
+    p.building.walls.push(wall); p.building.openings.push({ id: 'zd', wall: 'zz', kind: 'door', centre: 0, width: 900, height: 2100, hinge: 'left' });
+    const q = structuredClone(p), z = q.building.walls.find((w) => w.id === 'zz'); [z.a, z.b] = [z.b, z.a];
+    if (warned(p, /door zd hits/) === warned(q, /door zd hits/)) fail('the side the door opens to makes no difference');
+  }],
   ['the railing posts on a quarter landing that stands free', (fail) => {
     for (const landing of [1, 2, 3]) for (const railing of [undefined, { height: '1100', infill: 'built' }]) {
       const p = straight();

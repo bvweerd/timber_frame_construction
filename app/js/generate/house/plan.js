@@ -120,7 +120,7 @@ function junctions(walls, ridge, b, open = false) {
         const t = depthOf(target), side = dot2(away, target.v) >= 0 ? 1 : -1;     // which side of the target this wall is on
         const face = target.existing ? 0 : target.exterior ? t.hi : side > 0 ? t.hi : -t.lo;   // finished face of the target
         w.ends[e] = { type: 'T', other: target.id, ext: () => -face };
-        target.backing.push({ u: onWall(target, P), half: depthOf(w).hi, side, wall: w.id });
+        target.backing.push({ u: onWall(target, P), half: Math.max(...w.layers.map((l) => l.q)) - w.layers.reduce((s, l) => s + (l.bracing && !w.exterior ? l.t : 0), 0), side, wall: w.id });   // the screws go into these beside the line of the wall, with or without OSB on it
         continue;
       }
       // trim: the frame of a gable wall under a tie roof stops short of the eaves, its outer layers run on to the corner

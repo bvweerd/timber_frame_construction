@@ -7,6 +7,7 @@ import { subtract } from './layers.js';
 import { norm, grow } from '../../core/geometry.js';
 import { wallAlong } from './crawl.js';
 import { buildStairs } from './stairs.js';
+import { doorsAtStairs } from './stairdoors.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
@@ -24,7 +25,7 @@ export function buildFloor(h, fl, hU) {
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
   if (fl.stairs) opening(h, fl, fl.stairs);
-  if (fl.stairs) fl.flight = buildStairs(h, fl, hU);
+  if (fl.stairs) { fl.flight = buildStairs(h, fl, hU); doorsAtStairs(h, hU, fl.flight, fl.stairs.rect); }
   surfaces(h, fl);
   b.end();
   if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);

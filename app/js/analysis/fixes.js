@@ -70,6 +70,14 @@ const osbAlong = (p, dir) => {
   return p.kind !== 'house' || !ids.length || p.building.sheathing === 'osb' && !on(p).some((w) => w.sheathing === 'none') ? [] : [change('osbWalls', (q) => { for (const w of on(q)) w.sheathing = 'osb'; }, { walls: ids.join(', ') })];
 };
 
+/** OSB on one side of the longest interior wall along the wind, then of all of them. */
+const osbInner = (p, dir) => {
+  if (p.kind !== 'house') return [];
+  const k = dir === 'x' ? 1 : 0, on = (q) => views(q).flatMap((v) => v.walls).filter((w) => !w.exterior && !w.existing && w.sheathing !== 'osb' && Math.abs(w.a[k] - w.b[k]) < 1).sort((a, b) => Math.abs(b.a[1 - k] - b.b[1 - k]) - Math.abs(a.a[1 - k] - a.b[1 - k]));
+  const ids = on(p).map((w) => w.id), some = (list) => change('osbInner', (q) => { for (const w of on(q)) if (list.includes(w.id)) w.sheathing = 'osb'; }, { walls: list.join(', ') });
+  return ids.length ? [some(ids.slice(0, 1)), ...(ids.length > 1 ? [some(ids)] : [])] : [];
+};
+
 /** An opening along its wall, step by step away from where it is. */
 const moved = (o) => [100, 200, 300, 400, 500, 700, 900, 1200, 1500, 2000].flatMap((d) => [d, -d]).map((d) => change('move', (q) => { openingIn(q, o.id).centre += d; }, { opening: o.id, mm: Math.abs(d) }));
 const sized = (o, key, values) => values.map((v) => change(key, (q) => { openingIn(q, o.id)[key] = v; }, { opening: o.id, value: v ?? 0 }));
@@ -118,7 +126,7 @@ export function candidates(project, m, rules) {
   if (code === 'roof.ladder') return B.roof.ladder === false ? [roof('ladder', 'ladder', true)] : [];
   if (/^(energy|moisture)\./.test(code)) return [...(code === 'energy.system' || code === 'energy.ep' ? [] : r('fill')), ...energy(p, rules)];
   if (/^heating\./.test(code)) return others(rules.physics.heating.systems, p.site.heating).map(([k, v]) => site('heating', 'heating', k, v.name));
-  if (code === 'strength.racking') return [...osbAlong(p, /wind along y/.test(m.text) ? 'y' : 'x'), ...osb(p), ...r('structure')];
+  if (code === 'strength.racking') { const dir = /wind along y/.test(m.text) ? 'y' : 'x'; return [...osbAlong(p, dir), ...osb(p), ...osbInner(p, dir), ...r('structure')]; }
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
   if (code === 'strength.floor') return [...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
   if (code === 'roof.loft') return r('pitch', 'loft');

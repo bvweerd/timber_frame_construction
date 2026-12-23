@@ -18,7 +18,7 @@ export function resolveLayers(bu) {
   const L = bu.layers.map((l) => ({ ...l, t: layerDepth(l) }));
   const out = [];
   if (bu.interior) {
-    let v = -L.reduce((s, l) => s + l.t, 0) / 2;
+    let v = -L.reduce((s, l) => s + (l.bracing ? 0 : l.t), 0) / 2;     // OSB on one side does not move the studs off the line
     for (const l of L) { out.push({ ...l, p: v, q: v + l.t }); v += l.t; }
     return out;
   }
@@ -61,15 +61,16 @@ export function projectBuildUps(project, given) {
 
 /**
  * The build-up of one wall: its own (`buildUp`) or that of the building; an exterior wall may choose the OSB on its
- * load-bearing studs for itself (`sheathing: osb | none`) instead of the choice for the whole house.
+ * load-bearing studs for itself (`sheathing: osb | none`) instead of the choice for the whole house, an interior wall may
+ * get it on one side of its studs, under the plasterboard.
  * @param {any} B project.building @param {any} buildUps those of projectBuildUps @param {any} w wall @returns {{ id: string, bu: any }}
  */
 export function wallBuildUp(B, buildUps, w) {
   const id = w.buildUp ?? (w.exterior ? B.buildUps.exterior : B.buildUps.interior), bu = buildUps[id];
-  if (!w.exterior || !w.sheathing || !bu?.layers || !bu.heated) return { id, bu };
+  if (!w.sheathing || !bu?.layers || !bu.heated) return { id, bu };
   const has = bu.layers.some((l) => l.bracing), want = w.sheathing === 'osb';
   if (has === want) return { id, bu };
-  const i = bu.layers.findIndex((l) => l.role === 'loadbearing');
+  const i = bu.layers.findIndex((l) => l.role === 'loadbearing' || l.role === 'partition');
   if (want && i < 0) return { id, bu };
   return { id: `${id} ${want ? 'osb' : 'no osb'}`, bu: { ...bu, layers: want ? [...bu.layers.slice(0, i + 1), OSB, ...bu.layers.slice(i + 1)] : bu.layers.filter((l) => !l.bracing) } };
 }

@@ -55,13 +55,15 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   and the attic counted in Atemp when it is heated. Windows in the gables are done; not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
-  OSB); OSB on interior walls (per exterior wall is done, `wall.sheathing`); a hold-down in the 100 mm slab under an inner wall needs
+  OSB); a hold-down in the 100 mm slab under an inner wall needs
   a short anchor or a thickening, which the app does not choose.
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the prices and capacities of hold-downs and bearing plates, the core and head of the screws, the limits of
   the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
+- **Cladding**: a joint with a drip flashing where a wall is higher than a board is long (5.4 m); the level battens of gables, dormers and
+  the raised eaves are on the list, not drawn; the price of the cover battens is an estimate (`verify`).
 - **Paint**: the price of unprimed 22 × 120 is that of 22 × 145 (`verify`); the downpipes are not moved for the corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
@@ -86,7 +88,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   spacing and 10 m per downpipe, the price of the ladder stop.
 - **Stairs**: straight, with a quarter landing or with winding treads, built on site (docs/variants.md, Stairs). Not yet: a half
   landing, a quarter landing with cut stringers, risers (a closed stair), a stair along the joists that
-  changes the trimming, the headroom under a sloping ceiling upstairs, checking a door swing against the flight.
+  changes the trimming, the headroom under a sloping ceiling upstairs; the side of its wall an interior door opens to is
+  fixed (the drawn one), only the hinge side is a choice.
 - **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
   (BFS 2024:12, docs/variants.md, Rooms). Not yet:
   the free floor beside a door's handle side and in front of it (SS 91 42 21), the free space for help along a bed
