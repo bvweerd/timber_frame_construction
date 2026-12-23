@@ -49,6 +49,7 @@
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.38 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 23 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
+  "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 4.2 kW (39 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
   "[info] energy.um: Energy: Um 0.207 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 88 kWh/m² Atemp per year, checked against ≤ 95 (BFS 2026:9, Atemp 108 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 32.7 W/m² Atemp (3.5 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -286,6 +287,7 @@
   "plate_screw ×55",
   "top_screw ×64",
   "hold_down ×14",
+  "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×1",
   "radiator_valves ×7",
   "radiator_box ×7",
@@ -334,9 +336,9 @@
   "timber": 71150,
   "fixings": 3688,
   "items": 56877,
-  "units": 280645,
+  "units": 420645,
   "materials": 360955,
-  "total": 773315
+  "total": 913315
  },
  "weight": 14268,
  "geometry": {

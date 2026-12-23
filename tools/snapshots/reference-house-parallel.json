@@ -42,6 +42,7 @@
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.38 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] slab.holdDownPads: Slab: 14 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i5, i2, i3, i4, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 23 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
+  "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 3.8 kW (37 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
   "[info] energy.um: Energy: Um 0.182 W/m²K, checked against ≤ 0.3 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 95 (BFS 2026:9, Atemp 104 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 33.4 W/m² Atemp (3.5 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -273,6 +274,7 @@
   "snow_guard_tiles ×1",
   "top_screw ×74",
   "hold_down ×18",
+  "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×1",
   "radiator_valves ×7",
   "radiator_box ×7",
@@ -321,9 +323,9 @@
   "timber": 44706,
   "fixings": 3275,
   "items": 52245,
-  "units": 280282,
+  "units": 420282,
   "materials": 368892,
-  "total": 749400
+  "total": 889400
  },
  "weight": 41786,
  "geometry": {

@@ -38,6 +38,7 @@
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.56 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] slab.holdDownPads: Slab: 6 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i1: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
+  "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 1.4 kW (58 W/m² Atemp), without the wood stove and without hot water; Direct electric heating is priced in the budget. Its size is the installer's choice.",
   "[info] energy.ep: Energy: BFS 2026:9 does not apply below 50 m² Atemp (1 kap. 3 §): Um 0.283 W/m²K and 292 kWh/m² per year are for your own information.",
   "[info] services.heating: Heating: 2 electric radiators for 1 kW at -13.3 °C outside, no heating pipes. Water in pipes needs another heat source: choose it under Heating.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
@@ -212,6 +213,7 @@
   "snow_guard_tiles ×1",
   "top_screw ×16",
   "hold_down ×14",
+  "heat_source_direct_electric ×1",
   "towel_radiator_electric ×1",
   "radiator_el_1000 ×1",
   "radiator_el_500 ×1",
@@ -248,9 +250,9 @@
   "timber": 17708,
   "fixings": 1690,
   "items": 26918,
-  "units": 140186,
+  "units": 158186,
   "materials": 129045,
-  "total": 315547
+  "total": 333547
  },
  "weight": 10475,
  "geometry": {

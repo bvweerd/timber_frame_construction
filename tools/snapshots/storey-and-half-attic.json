@@ -63,6 +63,7 @@
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.65 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift on a screw of the bottom plate into the rim joist).",
   "[info] slab.holdDownPads: Slab: 11 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i5, i1, i2, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.92 kN/m², edge of the roof 1.31 kN/m² (design), utilisation 39 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
+  "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 6.1 kW (34 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
   "[info] energy.um: Energy: Um 0.254 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 79 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 179 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 29.0 W/m² Atemp (5.2 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
@@ -398,6 +399,7 @@
   "plate_screw ×71",
   "top_screw ×92",
   "hold_down ×22",
+  "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×2",
   "radiator_valves ×11",
   "radiator_box ×11",
@@ -452,9 +454,9 @@
   "timber": 73139,
   "fixings": 5221,
   "items": 79623,
-  "units": 369469,
+  "units": 509469,
   "materials": 382160,
-  "total": 909612
+  "total": 1049612
  },
  "weight": 38432,
  "geometry": {
