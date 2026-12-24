@@ -51,8 +51,8 @@ export function roofStrips(outline, ridge = 'x') {
   return { strips, error: null };
 }
 
-/** Underside of the top chords/rafters of a strip: through the outside top edge of the eaves walls. */
-export const underside = (s, H, tan) => (c) => H + ((s.c1 - s.c0) / 2 - Math.abs(c - (s.c0 + s.c1) / 2)) * tan;
+/** Underside of the top chords/rafters of a strip: through the outside top edge of the eaves walls (a mono-pitch strip: of its low wall). */
+export const underside = (s, H, tan) => (c) => H + (s.mono ? (s.mono > 0 ? c - s.c0 : s.c1 - c) : (s.c1 - s.c0) / 2 - Math.abs(c - (s.c0 + s.c1) / 2)) * tan;
 
 /**
  * The underside of the roof structure over a wall at a plan point, above the floor of the wall (Infinity outside the

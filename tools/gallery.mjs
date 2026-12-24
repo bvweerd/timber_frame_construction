@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { ROOT } from './lib.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const TEMPLATES = ['house', 'hip', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow', 'crawl', 'annex', 'garage', 'extension', 'shed'];
+const TEMPLATES = ['house', 'hip', 'mono', 'twostorey', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow', 'crawl', 'annex', 'garage', 'extension', 'shed'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));

@@ -543,6 +543,15 @@ materials:
     waste: 0.10
     price_each: 33.95
     source: "Byggmax baspanel 22×145, 2026-11-30 (catalog/timber_se.yaml)"
+  mono_top_flashing:
+    name: "Top flashing of a mono-pitch roof, painted steel, 2 m (pulpettaksplåt)"
+    name_sv: "Pulpettaksplåt / nockplåt för pulpettak, lackerad, 2 m"
+    unit: m
+    pack: 1.9
+    waste: 0.05
+    price_each: 289
+    source: "hornbach.se, Lindab nockplåt NP170 2 m 289 kr (search result 2026-12-24); a pulpettaksplåt of the roof sheet maker costs about the same"
+    verify: true
   abutment_flashing:
     name: "Wall abutment flashing, painted steel (vägganslutningsplåt), 2 m"
     name_sv: "Vägganslutningsplåt / anslutningsplåt lackerad"

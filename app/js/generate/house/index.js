@@ -11,6 +11,7 @@ import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
 import { roofStrips, frameOf, trussSpacing } from './roofplan.js';
 import { markHip } from './hiproof.js';
+import { markMono } from './monoroof.js';
 import { hipPosts } from './hipposts.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
@@ -64,7 +65,7 @@ export function generateHouse(project, rules0, b) {
   const h = { project, rules, b, H, z: 0, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
   const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
   h.strips = rs.strips; h.stripError = rs.error;
-  markHip(h);
+  markHip(h); markMono(h);
   const up = upperStoreys(project, b);
   if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
   if (!up.length) againstExisting(h);

@@ -14,7 +14,8 @@ import { ROLE } from '../../core/roles.js';
 export function covering(h, R, g, out) {
   const { b } = h, { s, zT, cm } = g, A = R.A, cov = R.cov;
   const bt = cov.boarding ? Number(cov.boarding.split('x')[0]) : 0, a0 = s.a0 - g.ext[0], a1 = s.a1 + g.ext[1];
-  for (const sd of [-1, 1]) {
+  // a mono-pitch roof (monoroof.js): one plane, from the low eaves up to the high edge (cm)
+  for (const sd of s.mono ? [-s.mono] : [-1, 1]) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, n = norm(A.d(0, sd * R.tan * R.ca, R.ca));
     // a dormer on this side: the roof plane in pieces around it, above it only from where the dormer roof meets it
     const holes = (R.dormerOut ?? []).filter((x) => x.sd === sd).sort((p, q) => p.a0 - q.a0);
@@ -40,6 +41,13 @@ export function covering(h, R, g, out) {
       if (bt && !s.hip) (out.vergeRuns ??= []).push({ a: e ? a1 : a0, dir: e ? 1 : -1, cm, ce, zT, bt, depth: g.hT, wall: sd < 0 ? s.c0 : s.c1 });
     } else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
+  if (s.mono) {
+    // the high edge: a fascia on the plumb ends of the top chords, a flashing over it and the top of the covering
+    const zf = zT(cm) - 145, k = s.mono;
+    b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[a0, cm, zf], [a1, cm, zf], [a1, cm, zf + 145], [a0, cm, zf + 145]].map((q) => A.p(...q)), n: A.d(0, k, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+    out.monoTop = (out.monoTop ?? 0) + (a1 - a0) / 1000;
+    return;
+  }
   out.ridge += (a1 - a0) / 1000;
   ridgeCaps(h, R, { a0, a1, c: cm, z: zT(cm) }, bt);
 }
@@ -57,10 +65,12 @@ export const chordDepth = (R, s) => (R.tie ? R.tieInfo.rafter.depth : R.ridgeBea
  */
 function eavesInsulation(h, R, s, hi, out, o = {}) {
   const { b, rules } = h, H = o.H ?? h.H, lift = o.lift ?? R.lift, C = R.HR.ceiling, E = R.HR.eaves, hT = chordDepth(R, s), cm = (s.c0 + s.c1) / 2, top = H + C.insulation_mm;
-  const zI = (c) => underside(s, H, R.tan)(c) + lift + (hT - E.gap_mm) / R.ca;       // under the deflector
-  const e0 = Math.min(cm, Math.max(s.c0, s.c0 + (top - zI(s.c0)) / R.tan)), e1 = s.c0 + s.c1 - e0, zE = Math.min(top, zI(s.c0));
-  const sec = [[s.c0, H], [s.c1, H], [s.c1, zE], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [s.c0, zE]]
-    .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1);
+  // a mono-pitch roof: worked out with its low wall at c0 (mirrored back where it is at c1), one eaves only
+  const mono = s.mono ?? 0, mir = (c) => (mono < 0 ? s.c0 + s.c1 - c : c);
+  const zI = (c) => underside(s, H, R.tan)(mir(c)) + lift + (hT - E.gap_mm) / R.ca;       // under the deflector
+  const e0 = Math.min(mono ? s.c1 : cm, Math.max(s.c0, s.c0 + (top - zI(s.c0)) / R.tan)), e1 = s.c0 + s.c1 - e0, zE = Math.min(top, zI(s.c0));
+  const sec = (mono ? [[s.c0, H], [s.c1, H], [s.c1, top], [e0, Math.min(top, zI(e0))], [s.c0, zE]] : [[s.c0, H], [s.c1, H], [s.c1, zE], [e1, Math.min(top, zI(e1))], [e0, Math.min(top, zI(e0))], [s.c0, zE]])
+    .filter((p, k, arr) => k === 0 || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 1).map(([c, z]) => [mir(c), z]);
   const trim = s.hip ? e0 - s.c0 : 0;
   const solid = (name, poly, colour, o = {}) => b.shape({ name, role: o.role ?? ROLE.windDeflector, poly: poly.map(([c, z]) => R.A.p(s.a0 + trim, c, z)), n: R.F.along, axis: R.F.across, t: s.a1 - s.a0 - 2 * trim, colour, layer: 'insulation', ...o });
   // under a hip roof (o.trim) the ends of the section stay clear of the other pair of eaves; the volume by depth
@@ -70,15 +80,15 @@ function eavesInsulation(h, R, s, hi, out, o = {}) {
   else out.looseFill = hipFill(s, C.insulation_mm, (x) => zI(s.c0 + x) - H);
   // the deflector: a leg down to the wind barrier (the top plate, or the underside of the chord over a raised heel)
   // and the slope up to min_above_mm over the loose-fill, at most to the ridge
-  const zF = H + lift, cT = Math.min(cm - 100, e0 + E.min_above_mm / R.tan), leg = Math.max(0, zI(s.c0) - zF), t = 4;
-  for (const m of [(c) => c, (c) => s.c0 + s.c1 - c]) {
+  const zF = H + lift, cT = Math.min((mono ? s.c1 : cm) - 100, e0 + E.min_above_mm / R.tan), leg = Math.max(0, zI(s.c0) - zF), t = 4;
+  for (const m of mono ? [mir] : [(c) => c, (c) => s.c0 + s.c1 - c]) {
     const P = (list) => list.map(([c, z]) => [m(c), z]);
     solid('Wind deflector (vindavledare)', P([[s.c0, zI(s.c0)], [cT, zI(cT)], [cT, zI(cT) + t], [s.c0, zI(s.c0) + t]]), '#8fa3b8');
     if (leg > 1) solid('Wind deflector (vindavledare), folded down', P([[s.c0 - t, zF], [s.c0, zF], [s.c0, zI(s.c0) + t], [s.c0 - t, zI(s.c0) + t]]), '#8fa3b8');
   }
   const F = rules.framing.roof, sp = R.siteBuilt ? F.site_truss_spacing_mm : F.truss_spacing_mm, len = leg + (cT - s.c0) / R.ca;
   const rows = Math.ceil(len / E.deflector.length_mm), bays = Math.ceil((s.a1 - s.a0) / sp), across = Math.max(1, Math.floor(E.deflector.width_mm / sp));
-  b.quantity(E.deflector.id, 2 * rows * Math.ceil(bays / across), `both eaves, roof strip ${s.id + 1}: ${bays} bays, ${Math.round(len)} mm long from the wind barrier to ${E.min_above_mm} mm over the loose-fill`);
+  b.quantity(E.deflector.id, (mono ? 1 : 2) * rows * Math.ceil(bays / across), `${mono ? 'the low eaves' : 'both eaves'}, roof strip ${s.id + 1}: ${bays} bays, ${Math.round(len)} mm long from the wind barrier to ${E.min_above_mm} mm over the loose-fill`);
   out.eavesDetail ??= { along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0] && !s.hip, H, hi, ins: C.insulation_mm, lift, heel: R.coldTie ? lift : R.heel, tan: R.tan, ca: R.ca, hT, ov: R.ov, gap: E.gap_mm, above: E.min_above_mm, atWall: Math.round(zE - H), sp, tie: !!R.tie };
 }
 
@@ -175,15 +185,16 @@ export function roofQuantities(h, R, out) {
   b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `${t} m² roof + overlap; strips parallel to the eaves, 10 cm overlap`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, 'along the slope over each rafter line, c/c 600');
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `c/c ${cov.batten_spacing_mm}`);
-  if (c === 'concrete_tiles') { b.quantity('concrete_tile', m2, `roof ${t} m²`); b.quantity('ridge_tile', out.ridge, ridges); }
-  if (c === 'sheet_metal') { b.quantity('roof_sheet', m2, `roof ${t} m²`); b.quantity('ridge_cap', out.ridge, ridges); }
+  if (c === 'concrete_tiles') { b.quantity('concrete_tile', m2, `roof ${t} m²`); if (out.ridge) b.quantity('ridge_tile', out.ridge, ridges); }
+  if (c === 'sheet_metal') { b.quantity('roof_sheet', m2, `roof ${t} m²`); if (out.ridge) b.quantity('ridge_cap', out.ridge, ridges); }
+  if (out.monoTop) b.quantity('mono_top_flashing', out.monoTop, 'the high edge of the mono-pitch roof, over the fascia and the top of the covering');
   if (c === 'shingles') {
     b.item('shingles', Math.ceil((m2 * 1.1) / 2), `${t} m² + 10 % cutting waste, starter row and ridge`);
     b.item('roofing_nails', Math.max(1, Math.ceil(m2 / 15)), 'about 4 nails per shingle strip + underlay');
     b.item('drip_edge', Math.ceil((out.eaves + out.barge) / 1.9), `eaves and verges (${(out.eaves + out.barge).toFixed(1)} m)`);
   }
-  b.quantity('fascia_board', out.eaves + out.barge, out.hips ? 'fascia along the eaves on four sides' : 'fascia along the eaves, barge boards on the gables');
+  b.quantity('fascia_board', out.eaves + out.barge + (out.monoTop ?? 0), out.monoTop ? 'fascia along the low eaves and the high edge, barge boards on the gables' : out.hips ? 'fascia along the eaves on four sides' : 'fascia along the eaves, barge boards on the gables');
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
-  if (h.project.heated) b.quantity('eaves_vent', out.eaves, R.ridgeBeam || (R.tie && !R.coldTie) || R.warm ? 'ventilation of the gap over the insulated slope, along both eaves' : out.hips ? 'ventilation of the cold attic along the eaves on four sides' : 'ventilation of the cold attic along both eaves');
+  if (h.project.heated) b.quantity('eaves_vent', out.eaves + (out.monoTop ?? 0), out.monoTop ? 'ventilation of the cold attic along the low eaves and under the high edge' : R.ridgeBeam || (R.tie && !R.coldTie) || R.warm ? 'ventilation of the gap over the insulated slope, along both eaves' : out.hips ? 'ventilation of the cold attic along the eaves on four sides' : 'ventilation of the cold attic along both eaves');
   b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.coldTie ? 'rafters with the ceiling joists as tie' : R.attic ? 'attic trusses' : R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}` : R.siteBuilt ? 'site-built trusses' : out.hips ? 'hip roof on trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

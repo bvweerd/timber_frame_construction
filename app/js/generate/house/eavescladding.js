@@ -8,15 +8,15 @@ export const outsideDepth = (h) => { const ext = h.walls.find((w) => w.exterior)
 
 /**
  * Both eaves of strip s, from z0 to z1. Returns the area (m²).
- * @param {any} h @param {any} R @param {any} s @param {{ name: string, z0: number, z1: number, note: string, skip?: { sd: number, a0: number, a1: number }[] }} o
+ * @param {any} h @param {any} R @param {any} s @param {{ name: string, z0: number, z1: number, note: string, skip?: { sd: number, a0: number, a1: number }[], sides?: number[] }} o
  *   skip: places along the eaves where a dormer has its own front
  */
-export function carryUp(h, R, s, { name, z0, z1, note, skip = [] }) {
+export function carryUp(h, R, s, { name, z0, z1, note, skip = [], sides = [-1, 1] }) {
   const { b } = h, A = R.A, lo = outsideDepth(h), clad = h.walls.find((w) => w.exterior)?.layers.find((l) => l.kind === 'cladding');
   // the boards at the outside, the wind barrier on the framing, the ventilated cavity between them
   const board = Math.min(lo, clad?.t ?? 22), barrier = windBarrier(h.project), wind = barrier.t;
   let m2 = 0;
-  for (const sd of [-1, 1]) {
+  for (const sd of sides) {
     const c = sd > 0 ? s.c1 + lo - board : s.c0 - lo, cw = sd > 0 ? s.c1 : s.c0 - wind;
     let from = s.a0;
     for (const d of [...skip.filter((x) => x.sd === sd).sort((x, y) => x.a0 - y.a0), { a0: s.a1, a1: s.a1 }]) {

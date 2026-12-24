@@ -260,7 +260,8 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   for (const r of L.roofRects) {
     const [a, b] = r.ridge, k = Math.abs(b[0] - a[0]) > 1 ? 0 : 1, m = 1 - k, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ends = k ? [r.x0, r.x1] : [r.y0, r.y1];
     out.push(line(a, b, 1.6), ...(r.hips ?? []).map(([p, q]) => line(p, q, 1.1)));
-    for (const e of ends) {
+    // a mono-pitch roof falls one way only: from the high edge (its "ridge") to the far eaves
+    for (const e of ends.filter((x) => !r.mono || Math.abs(x - mid[m]) > 1500)) {
       const at = (al, ac) => (k ? [ac, al] : [al, ac]), sg = Math.sign(e - mid[m]), al = mid[k] + (r === L.roofRects[0] ? 1500 : 0), p = at(al, mid[m] + sg * 900), q = at(al, e - sg * 700);
       out.push(line(p, q, 0.7), `<polygon points="${[q, at(al - 110, q[m] - sg * 260), at(al + 110, q[m] - sg * 260)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X(at(al, (p[m] + q[m]) / 2)[0]) + 8).toFixed(1)}" y="${(Y(at(al, (p[m] + q[m]) / 2)[1]) + (k ? -6 : 4)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
     }

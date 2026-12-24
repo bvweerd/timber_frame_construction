@@ -57,6 +57,7 @@ const PICTURES = {
   site_truss: '<path d="M3 26L24 6L45 26ZM17 26L13.5 16M31 26L34.500 16M17 26L24 6L31 26"/><circle cx="17" cy="26" r="2.500" fill="currentColor"/><circle cx="31" cy="26" r="2.500" fill="currentColor"/><circle cx="24" cy="7" r="2.500" fill="currentColor"/>',
   gable: '<path d="M4 22L12 6H44L36 22ZM4 22V31H36V22M36 22L44 6M36 31L44 22V6"/>',
   hip: '<path d="M4 22L16 7H32L44 22ZM16 7L12 22M32 7L36 22M4 22V31H44V22"/>',
+  mono: '<path d="M4 20L36 6H44L12 20ZM4 20V31H36V12M36 31L44 26V6"/>',
   slab: '<path d="M4 14H44V20H4ZM8 20V26H14V20M34 20V26H40V20M12 14V4M36 14V4"/>',
   crawl: '<path d="M4 12H44M4 16H44M8 16V28M40 16V28M2 28H46M12 12V4M36 12V4"/>',
   straight: '<path d="M4 28H11V23H18V18H25V13H32V8H44"/>',

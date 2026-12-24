@@ -1,0 +1,48 @@
+// The mono-pitch roof (pulpettak, generate/house/monoroof.js).
+import { cat, rules, project, run, snowCases } from './shared.mjs';
+
+/** The true area of a flat 3D polygon: half the length of the summed cross products. */
+function polyArea(P) {
+  const s = [0, 0, 0];
+  P.forEach((p, i) => { const q = P[(i + 1) % P.length]; s[0] += p[1] * q[2] - p[2] * q[1]; s[1] += p[2] * q[0] - p[0] * q[2]; s[2] += p[0] * q[1] - p[1] * q[0]; });
+  return Math.hypot(...s) / 2;
+}
+
+export const checks = [
+  ['mono-pitch roof', (fail) => {
+    // over the reference house, high at either side: no errors or warnings from light to heavy snow; one roof plane as
+    // large as the plan over the overhangs / cos; no ridge caps but a top flashing; one gutter, at the low eaves; every
+    // top chord at or below the roof boarding; the high side clad up to the roof
+    const make = (high) => (f = (p) => p) => { const p = project.referenceHouse(); p.building.roof = { ...p.building.roof, shape: 'mono', high, pitch: 14 }; f(p); return p; };
+    for (const high of ['c1', 'c0']) {
+      for (const [sk, p] of snowCases(make(high), [1.0, 3.5], [4.5])) for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`mono-pitch roof (${high}) at sk ${sk}: [${m.type}] ${m.text}`);
+      const p = make(high)(), m = run(p, cat, rules).model, R = p.building.roof, ca = Math.cos((R.pitch * Math.PI) / 180), tan = Math.tan((R.pitch * Math.PI) / 180);
+      const [x0, y0, x1, y1] = m.layout.roofOutline, plan = ((x1 - x0) * (y1 - y0)) / 1e6;
+      const area = m.shapes.filter((d) => d.role === 'roofCovering').reduce((a, d) => a + polyArea(d.bottom), 0) / 1e6;
+      if (Math.abs(area - plan / ca) > 0.2) fail(`mono-pitch roof (${high}): ${area.toFixed(1)} m² of covering, ${(plan / ca).toFixed(1)} expected`);
+      const ids = m.items.map((x) => x.id).join(' ');
+      if (/ridge_(cap|tile)/.test(ids)) fail(`mono-pitch roof (${high}): ridge caps counted`);
+      const top = m.quantities.get('mono_top_flashing')?.amount ?? 0;
+      if (Math.abs(top - (x1 - x0) / 1000) > 0.1) fail(`mono-pitch roof (${high}): ${top.toFixed(1)} m of top flashing, ${((x1 - x0) / 1000).toFixed(1)} expected`);
+      const runs = m.layout.drainage?.runs ?? [], k = high === 'c1' ? 1 : -1;
+      if (runs.length !== 1 || runs[0].sd !== -k) fail(`mono-pitch roof (${high}): ${runs.length} gutter runs, at ${runs.map((r) => r.sd)}; one at the low eaves expected`);
+      // the low eaves along y0 (high c1) or y1; every top chord under the plane of the boarding
+      const eaves = Math.min(...m.shapes.filter((d) => d.role === 'roofBoarding').flatMap((d) => d.bottom.map((q) => q[2])));
+      for (const d of m.shapes.filter((x) => x.role === 'trussTopChord')) for (const q of [...d.bottom, ...d.top]) {
+        const top = eaves + (k > 0 ? q[1] - y0 : y1 - q[1]) * tan;
+        if (q[2] > top + 30 * tan) { fail(`mono-pitch roof (${high}): top chord ${Math.round(q[2] - top)} mm through the roof`); break; }
+      }
+      if (!m.shapes.some((d) => /high side/.test(d.name) && d.role === 'cladding') || !m.parts.some((d) => d.name === 'Mono high-side stud')) fail(`mono-pitch roof (${high}): the high side is not framed and clad`);
+    }
+    for (const [name, f, want] of [
+      ['upper storey', null, /one storey/],
+      ['ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }, /factory mono trusses/],
+      ['loft', (p) => { p.building.roof.loft = { hatch: [0, 0] }; }, /storage loft/],
+      ['raised heel', (p) => { p.building.roof.heel = 200; }, /raised heel/],
+      ['interior support', (p) => { p.building.roof.trussSupport = 'interior'; }, /interior support/],
+    ]) {
+      const p = f ? make('c1')(f) : (() => { const q = project.twoStorey(); q.building.roof.shape = 'mono'; return q; })(), m = run(p, cat, rules).model;
+      if (m.exception || !m.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && want.test(x.text))) fail(`mono-pitch roof, ${name}: not refused with its reason`);
+    }
+  }],
+];

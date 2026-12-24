@@ -512,6 +512,7 @@ fixings:
     ridge_tile:            {item: tile_screw, per: 3}
     ridge_cap:             {item: sheet_screw, per: 4}
     abutment_flashing:     {item: sheet_screw, per: 4}
+    mono_top_flashing:     {item: sheet_screw, per: 4}
     eaves_flashing:        {item: sheet_screw, per: 4}
     eaves_vent:            {item: panel_nail, per: 3}
     vapour_barrier_pe:     {item: staple, per: 10}

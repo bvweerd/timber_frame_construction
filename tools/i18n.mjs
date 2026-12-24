@@ -66,7 +66,7 @@ for (const c of Object.values(rules.physics.floor_heating.coverings)) add(c.name
 // the names of objects and places (core/objects.js)
 for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.monoHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   add(make().name);
   for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) add(d.name);
@@ -83,7 +83,7 @@ for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse
 }
 for (const m of Object.values(messageKeys())) for (const k of m.keys()) keys.add(k.trim());
 const made = new Set();
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.monoHouse, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
   const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
   const r = run(p, cat, rules), m = r.model;
   for (const l of r.shopping) for (const x of l.notes ?? [l.note]) if (x) made.add(x);

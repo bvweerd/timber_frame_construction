@@ -500,6 +500,14 @@ export function hipHouse() {
   return p;
 }
 
+/** The reference house under a mono-pitch roof (pulpettak) of sheet metal, high at the back. @returns {HouseProject} */
+export function monoHouse() {
+  const p = referenceHouse();
+  p.name = 'House with a mono-pitch roof (pulpettak)';
+  Object.assign(p.building.roof, { shape: 'mono', high: 'c1', pitch: 14, covering: 'sheet_metal' });
+  return p;
+}
+
 /** The names of the templates: shown in the language of the app; a name the user gave stays as it is. */
 const TEMPLATE_NAMES = new Set([
   'Garden shed',
@@ -514,6 +522,7 @@ const TEMPLATE_NAMES = new Set([
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
   'House on a crawl space (krypgrund)',
   'House with a hip roof (valmat tak)',
+  'House with a mono-pitch roof (pulpettak)',
   'Bungalow with a storage loft, Torsby (passive-house level, 100 m²)',
 ]);
 /** @param {string} name @param {(s: string) => string} t */

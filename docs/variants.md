@@ -9,6 +9,7 @@ practice or still to check).
 |---|---|---|
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
+| House with a mono-pitch roof | as the reference house, 14°, sheet metal | *pulpettak*: one roof plane on factory mono trusses, high at the back; the high wall clad up to the roof, one gutter |
 | House with a hip roof | as the reference house, 22° | *valmat tak*: four roof planes on factory trusses (girder, flat-topped and jack trusses, hip rafters), gutters all round |
 | House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump, living room and kitchen with a passage; four bedrooms, bathroom and storage round a landing upstairs |
 | House, storey and a half | 11.4 × 7.2 m, 82 + 82 m² | *1½-plansvilla*: the same ground floor; knee walls of 1200 mm, sloping ceiling; two bedrooms, office, bathroom in the corners, all with gable windows |
@@ -418,6 +419,21 @@ The ceiling under the intermediate floor (`building.floorCeiling`): battens (gle
   with the bars it gets anyway (EN 1992-1-1 6.1, 6.2.2). Two truss anchors at each girder bearing.
 - **Around it.** Tiles on ridge and hips, fascia, ventilation and gutters on four sides with corner pieces, the loose-fill thinner
   along all four eaves, wind on the hip instead of a gable. Prices of the hip trusses are indicative (`verify`).
+
+## Mono-pitch roof (pulpettak)
+
+`building.roof.shape: 'mono'`, `building.roof.high: 'c1' | 'c0'` (`generate/house/monoroof.js`; 2026-12-24): one plane from the low
+eaves to the high side.
+
+- **Where.** A rectangular plan of one storey, factory trusses. An upper storey, another structure, a raised heel, a storage loft
+  or an interior truss support is refused with the reason. The eaves walls are the same height.
+- **Trusses.** Mono trusses (*pulpettakstolar*) with N webs: the bottom chord on both walls, a tall end post on the high wall, the
+  top chord over both overhangs. The truss maker designs them; a truss anchor at each bearing.
+- **The high side.** Between the end posts a noggin at the wall line and a stud in each bay on the top plate; the wind barrier and
+  the cladding carried up to the top chords. Gables are right-angled triangles.
+- **Around it.** One covering plane; no ridge caps but a top flashing (*pulpettaksplåt*, price from a ridge flashing, `verify`)
+  over a fascia at the high edge; eaves ventilation at the low eaves and under the high edge; the wind deflector and the thinner
+  loose-fill only at the low eaves; one gutter. The roof plan shows one fall arrow.
 
 ## Attic trusses (vindsstolar)
 
