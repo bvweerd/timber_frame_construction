@@ -31,19 +31,21 @@ import { Trial } from './trial.js';
 import { Fixer } from './fixer.js';
 import { Store } from './store.js';
 import { Variants } from './variants.js';
+import { host, key, dataUrl } from './host.js';
+import { cloudMenu } from './cloudmenu.js';
 import { BudgetTab } from './budgettab.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
 const params = new URLSearchParams(location.search);
-const lang = chooseLanguage(params.get('lang'), localStorage.getItem('tfc-lang'), [...(navigator.languages ?? [])]);
-setLanguage(lang, lang === 'en' ? {} : await fetch(new URL(`../../i18n/${lang}.json`, import.meta.url)).then((r) => r.json()).catch(() => ({})));
+const lang = chooseLanguage(params.get('lang'), localStorage.getItem(key('tfc-lang')), [host?.lang, ...(navigator.languages ?? [])].filter(Boolean));
+setLanguage(lang, lang === 'en' ? {} : await fetch(dataUrl(`app/i18n/${lang}.json`)).then((r) => r.json()).catch(() => ({})));
 document.documentElement.lang = lang;
 translateDom();
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
-const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(new URL(`../../../${p}`, import.meta.url))).text()));
+const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(dataUrl(p))).text()));
 const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml'].map(load));
 const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
@@ -69,6 +71,7 @@ const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse,
 const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
 
 // a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
+// (in Nextcloud neither is the house one starts with: it becomes a file with the first change)
 let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d'));
@@ -78,8 +81,8 @@ const undo = [], redo = [];
 const own = () => { shared = false; if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
 // ?template=… (the gallery): a new variant from that template, or the one there is when it was never changed
 if (TEMPLATES[params.get('template') ?? '']) {
-  const key = /** @type {string} */ (params.get('template'));
-  project = { ...TEMPLATES[key](), template: key }; shared = false;
+  const name = /** @type {string} */ (params.get('template'));
+  project = { ...TEMPLATES[name](), template: name }; shared = false;
   store.id = null;
   const same = store.list().find((v) => JSON.stringify(v.project) === JSON.stringify(project));
   if (same) store.use(same.id);
@@ -110,6 +113,7 @@ const form = () => panel.render();
 function openProject(p) { project = p; firstView = true; uncut(); editor.view = null; editor.storey = 0; select(null); update(); }
 
 // ---------- variants, fixes and the budget ----------
+/** @type {ReturnType<typeof cloudMenu> | null} in Nextcloud: the variants as files */ let cloud = null;
 const trial = new Trial({ timber, fasteners, materials, rules, cat });
 /** The steps back of every variant, while the page is open. @type {Map<string, [string[], string[]]>} */
 const steps = new Map();
@@ -124,12 +128,12 @@ function leave(id) {
 /** Another project beside the ones there are. */
 function newVariant(p) { leave(null); openProject(p); }
 function openVariant(id) { const d = store.get(id); if (!d) return; const p = normalise(d.project); leave(id); openProject(p); }
-/** Keep the project in this browser. */
-function keep() {
+/** Keep the project in this browser; its file in Nextcloud follows. @param {boolean} [quiet] nothing was changed */
+function keep(quiet = false) {
   if (shared) return;
-  try { store.save(project); } catch (e) { console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); }
+  try { store.save(project); if (!quiet) cloud?.changed(); } catch (e) { console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); }
 }
-const variants = new Variants({ bar: $('.variants'), tab: $('#tab-compare'), store, trial, rules, project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => { showTab('compare'); $('.output').scrollIntoView({ block: 'start' }); } });
+const variants = new Variants({ bar: $('.variants'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => { showTab('compare'); $('.output').scrollIntoView({ block: 'start' }); } });
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
 const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
 
@@ -323,7 +327,7 @@ function showView(v) {
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.view === v));
   viewer.resize(); editor.render();
 }
-for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { const v = /** @type {HTMLElement} */ (b).dataset.view ?? 'both'; localStorage.setItem('tfc-view', v); showView(v); });
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { const v = /** @type {HTMLElement} */ (b).dataset.view ?? 'both'; localStorage.setItem(key('tfc-view'), v); showView(v); });
 new ResizeObserver(() => editor.render()).observe($('#plan'));
 
 framingMode = attachFraming($('#tab-walls'), { project: () => project, res: () => res, change: () => change(), update: () => update(), t });
@@ -402,7 +406,7 @@ $('#tab-drawings').addEventListener('click', async (e) => {
 });
 /** The texts in Swedish. @returns {Promise<(s: string) => string>} */
 async function swedish() {
-  const book = await fetch(new URL('../../i18n/sv.json', import.meta.url)).then((r) => r.json());
+  const book = await fetch(dataUrl('app/i18n/sv.json')).then((r) => r.json());
   return (s) => book[s] || (s ?? '');
 }
 $('#undo').addEventListener('click', () => restore(undo, redo));
@@ -413,19 +417,38 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
 // Google Drive, when this site has its keys (app/drive.json)
-driveMenu({ $, t, variant: () => store.id, keep, project: () => project, open: (p) => newVariant(normalise(p)),
+if (!host) driveMenu({ $, t, variant: () => store.id, keep, project: () => project, open: (p) => newVariant(normalise(p)),
   replace: (p) => { change(); project = normalise(p); if (!find(project, panel.sel)) select(null); panel.render(); update(); } }).catch((e) => console.warn('Google Drive', e));
 $('#share').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
-  history.replaceState(null, '', url);
+  const url = `${host?.share ?? location.origin + location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
+  if (!host) history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); $('#status').textContent = t('Link copied to the clipboard.'); } catch { prompt(t('Copy this link'), url); }
 });
 
 // the language choice: saved, then the page reloads in it (every text is drawn again)
 const langSel = /** @type {HTMLSelectElement} */ ($('#lang'));
 langSel.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${v}</option>`).join('');
-langSel.addEventListener('change', () => { localStorage.setItem('tfc-lang', langSel.value); const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.href; });
+langSel.addEventListener('change', () => { localStorage.setItem(key('tfc-lang'), langSel.value); const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.href; });
 
-showView(localStorage.getItem('tfc-view') ?? (window.innerWidth < 900 ? 'plan' : 'both'));
+showView(localStorage.getItem(key('tfc-view')) ?? (window.innerWidth < 900 ? 'plan' : 'both'));
+if (host) await startCloud();
 form();
 update();
+cloud?.begin();
+
+/** In Nextcloud: every variant is a file. The one that was open here, else the latest file, else the house to start with. */
+async function startCloud() {
+  $('#save').textContent = t('Download'); // variants are saved by themselves: this button makes a copy
+  const kept = !!store.id;
+  cloud = cloudMenu({
+    button: $('#cloud'), ext: '.timberframe.json', folder: 'Timber frame', plans: {
+      id: () => (shared ? null : store.id), project: () => project, keep: () => keep(true),
+      clean: (p) => { if (!p?.building || typeof p.building !== 'object') throw new Error('not a project'); return normalise(p); },
+      list: () => store.list().map((v) => ({ id: v.id, name: variants.label(v.project) })), read: (id) => store.get(id)?.project ?? null,
+      open: openVariant, add: newVariant, take: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); },
+      link: (id) => store.link(id), setLink: (id, link) => store.setLink(id, link),
+      busy: () => !!timer || !!editor.drag, fresh: () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()),
+    },
+  });
+  if (!kept) { shared = true; await cloud.first(); }
+}

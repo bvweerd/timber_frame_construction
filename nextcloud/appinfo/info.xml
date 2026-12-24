@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>timber_frame_construction</id>
+	<name>Timber frame</name>
+	<name lang="nl">Houtskeletbouw</name>
+	<name lang="sv">Träregelstomme</name>
+	<summary>Design a timber frame house the Swedish way, from floor plan to cut list</summary>
+	<summary lang="nl">Ontwerp een houtskelethuis op de Zweedse manier, van plattegrond tot zaaglijst</summary>
+	<summary lang="sv">Rita ett trähus med regelstomme, från planritning till kaplista</summary>
+	<description>Framing, drawings, cut list, a priced shopping list and checks, as a planning basis for the engineer and the municipality. Every plan is a file in your own Nextcloud.</description>
+	<version>1.0.0</version>
+	<author>bvweerd</author>
+	<namespace>TimberFrameConstruction</namespace>
+	<category>organization</category>
+	<bugs>https://github.com/bvweerd/timber_frame_construction/issues</bugs>
+	<dependencies>
+		<php min-version="8.3"/>
+		<nextcloud min-version="35" max-version="35"/>
+	</dependencies>
+	<navigations>
+		<navigation>
+			<name>Timber frame</name>
+			<route>timber_frame_construction.page.index</route>
+		</navigation>
+	</navigations>
+</info>

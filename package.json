@@ -16,7 +16,9 @@
     "sheets": "node tools/sheets.mjs",
     "i18n": "node tools/i18n.mjs",
     "types": "tsc -p tsconfig.types.json",
-    "gallery": "node tools/gallery.mjs"
+    "gallery": "node tools/gallery.mjs",
+    "nextcloud": "node tools/nextcloud.mjs",
+    "ui:nextcloud": "playwright test -c playwright.nextcloud.config.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
