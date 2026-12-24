@@ -110,7 +110,8 @@ ventilation:
 heating:
   # scop: delivered heat per unit of bought energy for space heating and hot water; carrier: el, district, bio
   systems:
-    exhaust_air_heat_pump:   {name: "Exhaust air heat pump (frånluftsvärmepump)", scop: 2.3, carrier: el, ventilation: exhaust}
+    # max_kw: the most the heat pump itself gives (compressor), the rest comes from its electric heater
+    exhaust_air_heat_pump:   {name: "Exhaust air heat pump (frånluftsvärmepump)", scop: 2.3, carrier: el, ventilation: exhaust, max_kw: 6.0, max_source: "NIBE F730 product sheet: compressor output 1.0–6.0 kW, inverter (search summary 2026-12-24); less at a small exhaust air flow"}
     ground_source_heat_pump: {name: "Ground source heat pump (bergvärme)",        scop: 3.3, carrier: el}
     air_water_heat_pump:     {name: "Air/water heat pump (luft/vatten)",          scop: 2.7, carrier: el}
     district_heating:        {name: "District heating (fjärrvärme)",              scop: 1.0, carrier: district}

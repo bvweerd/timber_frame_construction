@@ -271,6 +271,11 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   if (!h.existing?.length && typeof b.item === 'function') {   // not in a trial run of the physics alone
     b.item(`heat_source_${hsId}`, 1, `${hs.name}: about ${design.toFixed(1)} kW at ${Te} °C (DVUT) for the house, plus hot water – the installer sizes it`);
     hotWaterTank(h, hsId);
+    // the heat source against the heat loss: a heat pump is sized for most of the energy, not for the coldest day
+    const sys = PH.heating.systems[hsId];
+    if (sys.max_kw) b.message('info', design > sys.max_kw
+      ? `Energy: ${hs.name} gives at most ${sys.max_kw} kW (${sys.max_source}); at ${Te} °C the house needs ${design.toFixed(1)} kW, the last ${(design - sys.max_kw).toFixed(1)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole. A ground source heat pump if the cold days are many.`
+      : `Energy: ${hs.name} gives at most ${sys.max_kw} kW (${sys.max_source}); the house needs ${design.toFixed(1)} kW at ${Te} °C – within what the compressor gives, if the exhaust air flow is large enough; the installer checks it against the maker's curve.`, 'energy.power');
     b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${muni ? '' : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
   }
   const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };

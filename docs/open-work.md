@@ -69,7 +69,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
-- **Floor heating – what is left**: a shower cabinet (shifted on site), and comparing the heat need with the power of the heat source.
+- **Floor heating – what is left**: a shower cabinet (shifted on site); the power of a heat source other than the exhaust air heat pump
+  (its 6 kW of the compressor are compared with the heat loss at DVUT; the others are sized by the installer).
 
 ## 3. Drawings
 
