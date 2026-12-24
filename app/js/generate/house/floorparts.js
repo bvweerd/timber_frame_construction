@@ -13,6 +13,7 @@ import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
 import { HOLD, placePlate, share } from './nailplates.js';
+import { soffit, reportCantilevers } from './overhang.js';
 
 
 /** Build the intermediate floor: rim joists, joists, the stairs opening, boards, sound insulation, the ceiling below. */
@@ -25,10 +26,13 @@ export function buildFloor(h, fl, hU) {
   void hU;
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
+  if (fl.over) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => fl.over[k] > 0));
   if (fl.stairs) opening(h, fl, fl.stairs);
   if (fl.stairs) { fl.flight = buildStairs(h, fl, hU); doorsAtStairs(h, hU, fl.flight, fl.stairs.rect); }
   surfaces(h, fl);
+  if (fl.over) soffit(h, fl);
   b.end();
+  if (fl.over) reportCantilevers(h, fl);
   if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
@@ -60,11 +64,13 @@ function squashBlocks(h, fl) {
 
 /** Rim joists on the top plates along the outline, joined anywhere (they lie on the plate); toe-screwed to it. */
 function rims(h, fl) {
-  const { b } = h, { F, P } = fl, n = P.length, z0 = fl.z0, hj = fl.depth, maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;   // a piece with its end trims fits the stock length
+  const { b } = h, { F } = fl, P = fl.Pout ?? fl.P, n = P.length, z0 = fl.z0, hj = fl.depth, maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;   // a piece with its end trims fits the stock length
   const area = P.reduce((s, p, i) => s + p[0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * p[1], 0), ccw = area > 0;
   const turn = (k) => { const a = P[(k + n - 1) % n], m = P[k], c = P[(k + 1) % n]; return ((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0])) * (ccw ? 1 : -1) > 0; };
   for (let i = 0; i < n; i++) {
     const p = P[i], q = P[(i + 1) % n], across = Math.abs(p[1] - q[1]) < 1, L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // the rim on the ends of the cantilevers of an overhang (overhang.js): on no wall, screwed into every joist end
+    const free = across && !fl.P.some((x) => Math.abs(x[1] - p[1]) < 1);
     if (across && fl.tie) continue;                 // under a tie roof: eaves blocking between the joists instead
     const d = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])], inw = ccw ? [-d[1], d[0]] : [d[1], -d[0]];
     // rims across c run through the corners; the others stop short of an outer corner and run into an inner one
@@ -85,9 +91,13 @@ function rims(h, fl) {
     }
     for (const [k, [u0, u1]] of spans.entries()) {
       const c0 = at(u0, 0), c1 = at(u1, 45), lo = F.xy(Math.min(c0[0], c1[0]), Math.min(c0[1], c1[1]), z0), hi = F.xy(Math.max(c0[0], c1[0]), Math.max(c0[1], c1[1]), z0 + hj);
-      b.box({ name: 'Rim joist', role: ROLE.rimJoist, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.rim', element: `storey/rim/${i}/${k}`, note: 'on the top plate, outside face in the wall line; mineral wool on its inside, the vapour barrier lapped around it' });
+      const ov = !free && !across && fl.over ? ', running on past the wall below as the edge of the overhang, screwed to the joist beside it every 300' : '';
+      b.box({ name: 'Rim joist', role: ROLE.rimJoist, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.rim', element: `storey/rim/${i}/${k}`, note: free ? 'on the ends of the cantilevered joists of the overhang, outside face in the wall line of the upper storey; carries its exterior wall' : `on the top plate, outside face in the wall line${ov}; mineral wool on its inside, the vapour barrier lapped around it` });
+      if (free) continue;
+      const cs = fl.P.map((x) => x[1]), onPlate = (c) => c > Math.min(...cs) + 40 && c < Math.max(...cs) - 40;   // not over an overhang
       for (const u of u1 - u0 < 400 ? [(u0 + u1) / 2] : Array.from({ length: Math.floor((u1 - u0 - 250) / 600) + 1 }, (_, j) => u0 + 150 + j * 600)) {
         const [a, c] = at(u, 45);
+        if (!onPlate(c)) continue;
         b.screw({ pos: F.xy(a, c, z0 + 40), dir: norm(F.xy(-inw[0] * 0.25, -inw[1] * 0.25, -0.97)), through: 41, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'rim joist – top plate (toe screws)' });
       }
     }
@@ -139,12 +149,14 @@ function floorHeader(h, fl, g, d) {
 
 /**
  * Under a tie roof the joists run through the wall line: blocking between them on the top plate of each eaves wall
- * instead of the rim joist (it closes the floor zone and holds the joists upright).
+ * instead of the rim joist (it closes the floor zone and holds the joists upright); under an overhang (overhang.js)
+ * the same on the wall the joists cantilever over.
  */
-function eavesBlocking(h, fl, g) {
+function eavesBlocking(h, fl, g, sides = [0, 1]) {
   const { b } = h, { F } = fl, z0 = fl.z0, hj = fl.depth;
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
-  for (const [side, c] of [[0, g.c0], [1, g.c1 - 45]]) {
+  const note = fl.over ? 'between the cantilevered joists on the top plate of the wall under the overhang (closes the floor zone, holds the joists upright where they lever)' : 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)';
+  for (const [side, c] of [[0, g.c0], [1, g.c1 - 45]].filter(([k]) => sides.includes(k))) {
     const xs = eavesMembers(fl, g, side), st = fl.stairs?.g === g && fl.stairs.k === (side ? g.sup.length - 2 : 0) ? fl.stairs : null;
     const dm = (fl.dormers ?? []).filter((d) => (d.sd < 0 ? 0 : 1) === side).map((d) => [d.aL - 45, d.aR + 45]);
     const occ = [[g.a0 - 1, g.a0 + (e0 ? 45 : 0)], ...dm, ...xs.map((a) => [a, a + 45 * (st && (Math.abs(a - (st.sa0 - st.nt * 45)) < 1 || Math.abs(a - st.sa1) < 1) ? st.nt : 1)]), [g.a1 - (e1 ? 45 : 0), g.a1 + 1]].sort((p, q) => p[0] - q[0]);
@@ -153,7 +165,7 @@ function eavesBlocking(h, fl, g) {
       const a0 = top, a1 = occ[i + 1][0];
       if (a1 - a0 < 50) continue;
       const lo = F.xy(a0, c, z0), hi = F.xy(a1, c + 45, z0 + hj);
-      b.box({ name: 'Eaves blocking', role: ROLE.eavesBlocking, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.eavesBlocking', element: `storey/blocking/${side}/${Math.round(a0)}`, note: 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)' });
+      b.box({ name: 'Eaves blocking', role: ROLE.eavesBlocking, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.eavesBlocking', element: `storey/blocking/${side}/${Math.round(a0)}`, note });
       for (const [x, d] of [[a0, 1], [a1, -1]]) b.screw({ pos: F.xy(x - d * 45, c + 22.5, z0 + hj / 2), dir: F.xy(d, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
     }
   }
@@ -173,7 +185,7 @@ function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, s
     if (i > 0) for (let c = (heel[0] ? g.c0 : c0) + 150; c < (heel[1] ? g.c1 : c1) - 100; c += 300) b.screw({ pos: F.xy(a + 45 * (i + 1), c, zU + hj / 2), dir: F.xy(-1, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: `${name.toLowerCase()} – ${n} × 45 together` });
   }
   void lo; void hi;
-  for (const [end, cc, dir] of [[first, g.c0, 1], [last, g.c1, -1]]) if (end && !fl.tie) for (let i = 0; i < n; i++) b.screw({ pos: F.xy(a + 45 * i + 22.5, cc, zU + hj / 2), dir: F.xy(0, dir, 0), through: 45, receive: 300, penetration: 80, type: 'structural_screw_6', label: 'rim joist – floor joist', pair: true });
+  for (const [end, cc, dir] of [[first, ends(fl, g)[0] - 45, 1], [last, ends(fl, g)[1] + 45, -1]]) if (end && !fl.tie) for (let i = 0; i < n; i++) b.screw({ pos: F.xy(a + 45 * i + 22.5, cc, zU + hj / 2), dir: F.xy(0, dir, 0), through: 45, receive: 300, penetration: 80, type: 'structural_screw_6', label: 'rim joist – floor joist', pair: true });
   // toe screws into the top plate under each bearing end (not into a joist hanger)
   const [s0, s1] = ends(fl, g), bear = (c) => (Math.abs(c - s0) < 1 ? g.c0 + (fl.tie ? 40 : 85) : Math.abs(c - s1) < 1 ? g.c1 - (fl.tie ? 40 : 85) : null);
   for (const [cc, sgn, onPlate] of [[c0, 1, plate[0]], [c1, -1, plate[1]]]) {
@@ -223,22 +235,24 @@ export function opening(h, fl, st) {
 function surfaces(h, fl) {
   const { b, rules, outline } = h, C = rules.framing.house.storey, zU = fl.z0, hj = fl.depth;
   const hole = fl.stairs ? [[fl.stairs.rect[0], fl.stairs.rect[2], fl.stairs.rect[1], fl.stairs.rect[3]]] : [];
-  const rects = rectangles(outline).flatMap(([x0, y0, x1, y1]) => subtract([x0, x1, y0, y1], hole));
+  const rects = rectangles(fl.outline ?? outline).flatMap(([x0, y0, x1, y1]) => subtract([x0, x1, y0, y1], hole));
+  // under an overhang the sound insulation stays over the room below; the overhang gets thermal insulation (overhang.js)
+  const quiet = fl.over ? rectangles(outline).flatMap(([x0, y0, x1, y1]) => subtract([x0, x1, y0, y1], hole)) : rects;
   const R = ([x0, x1, y0, y1], z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
   // the ceiling of the room below between the exterior walls, not over them
   const deep = Math.max(0, ...h.walls.filter((w) => w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
   for (const [x0, y0, x1, y1] of rectangles(grow(outline, -deep))) for (const r of subtract([x0, x1, y0, y1], hole)) b.shape({ name: 'Ceiling below: plasterboard on battens', role: ROLE.ceiling, poly: R(r, zU - 28 - 13), n: [0, 0, 1], axis: [1, 0, 0], t: 13, colour: '#f2f2ee', layer: 'sheets' });
-  for (const r of rects) {
-    b.shape({ name: `Floor chipboard ${fl.board}`, role: ROLE.floorSheet, poly: R(r, zU + hj), n: [0, 0, 1], axis: [1, 0, 0], t: fl.board, colour: '#d8c29a', layer: 'sheets' });
+  for (const r of rects) b.shape({ name: `Floor chipboard ${fl.board}`, role: ROLE.floorSheet, poly: R(r, zU + hj), n: [0, 0, 1], axis: [1, 0, 0], t: fl.board, colour: '#d8c29a', layer: 'sheets' });
+  for (const r of quiet) {
     b.shape({ name: `Sound insulation ${C.sound_insulation_mm} between the joists`, role: ROLE.insulation, poly: R(r, zU), n: [0, 0, 1], axis: [1, 0, 0], t: C.sound_insulation_mm, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
   }
-  const A = rects.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6;
-  b.quantity(floorBoardOf(h, 1), A, 'intermediate floor, glued in the joints and to the joists, screwed');
+  const area = (rs) => rs.reduce((s, [x0, x1, y0, y1]) => s + (x1 - x0) * (y1 - y0), 0) / 1e6, A = area(quiet);
+  b.quantity(floorBoardOf(h, 1), area(rects), 'intermediate floor, glued in the joints and to the joists, screwed');
   b.quantity(`mineral_wool_${C.sound_insulation_mm}`, A * 0.93, 'sound insulation between the joists of the intermediate floor');
   const K = storeyCeiling(h.rules, h.project);
   b.quantity(K.item, A / (K.batten_spacing_mm / 1000), `${K.name} under the joists, c/c ${K.batten_spacing_mm}${K.channel ? ', screwed to every joist' : ''}`);
   b.quantity('gypsum_13', A * K.boards, K.boards > 1 ? 'ceiling of the ground storey, two layers on the resilient channels, the joints staggered' : 'ceiling of the ground storey');
-  const perim = outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => outline[(i + 1) % outline.length][k] - p[k])), 0) / 1000;
+  const O = fl.outline ?? outline, perim = O.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => O[(i + 1) % O.length][k] - p[k])), 0) / 1000;
   b.quantity(`mineral_wool_${C.sound_insulation_mm}`, perim * hj / 1000, 'on the inside of the rim joists (insulation in the wall line)');
   b.quantity('vapour_barrier_pe', perim * 0.6, 'strip around the rim joists, lapped to the vapour barrier of the walls below and above');
   fl.area = A;

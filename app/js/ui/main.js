@@ -6,7 +6,7 @@
 // whole building.
 import * as yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { gardenShed, referenceHouse, crawlHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
+import { gardenShed, referenceHouse, crawlHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, overhangHouse, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
 import { run } from '../analysis/index.js';
 import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
@@ -67,8 +67,8 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, hip: hipHouse, lhip: lHouse, lgable: lGableHouse, mono: monoHouse, twostorey: twoStorey, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, extension, leanto: leanTo, shed: gardenShed };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, hip: hipHouse, lhip: lHouse, lgable: lGableHouse, mono: monoHouse, twostorey: twoStorey, overhang: overhangHouse, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, extension, leanto: leanTo, shed: gardenShed };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['overhang', 'House, two storeys with an overhang (utkragning)'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
 
 // a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
 // (in Nextcloud neither is the house one starts with: it becomes a file with the first change)

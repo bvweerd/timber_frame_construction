@@ -44,8 +44,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   // the rafter spacing runs down the right side when the ridge runs along y: the legend right of it
   const sideDims = !floor && !!L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) <= 1, lgx = sideDims ? 75 : 40;
   const pad = 50, W = (x1 - x0) * s + 2 * pad + lw + (legend.length || posLines.length ? lgx - 40 : 0), wrapAt = Math.floor((W - 24) / 5.4);
-  const ridgeBeam = frame.some((f) => f.kind === 'ridge_beam'), tie = frame.some((f) => f.kind === 'rafter_tie');
-  const noteText = !floor && frame.some((f) => f.hip) ? t('Seen from above; spacing in mm between the trusses. Hip roof: girder truss, jack trusses and hip rafters are a proposal; the truss maker designs and delivers them.') : !floor && tie && frame.some((f) => f.collar) ? t('Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie); a collar tie (hanbjälke) beside each pair under the ridge.') : !floor && ridgeBeam && frame.some((f) => f.purlins) ? t('Seen from above; spacing in mm between the rafters; spans of the ridge beam and the purlins in mm, joints over the posts. Sized by calculation (Structure tab).') : t(floor === 'storey' && attic ? 'Seen from above, without the boards; spacing in mm between the attic trusses, whose bottom chords are the floor joists (by the truss maker). Stairs opening: växlar in joist hangers.' : floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor && L.slab?.inner?.length ? 'Seen from above, without the floor boards; spacing in mm between the joists. Foundation walls of blocks under the joints of the joists, a sill on all of them.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : tie ? 'Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie).' : frame.some((f) => f.site) ? 'Seen from above; spacing in mm between the trusses. Site-built trusses: members, gussets and nails on the truss drawing.' : ridgeBeam ? 'Seen from above; spacing in mm between the rafters; spans of the ridge beam in mm, joints over the posts. Sized by calculation (Structure tab).' : 'Seen from above; spacing in mm between the trusses. Trusses are designed and delivered by the truss maker.');
+  const noteText = noteOf(t, frame, floor, attic, L);
   const note = [...loft, ...noteText.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrapAt) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, [''])];
   const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
@@ -86,10 +85,11 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
       out.push(tag(X((ax + bx) / 2) + (along ? 0 : f.purlins ? (rect.x1 - rect.x0) * k * s : -14), Y((ay + by) / 2) + (along ? up * Math.abs(rect.y1 - rect.y0) * k * s : 0), members));
     }
     for (const l of f.hip ?? []) out.push(tag(X(l.at[0]), Y(l.at[1]), t(l.text)));
-    if (!f.beam) continue;
+    if (f.knee?.section) out.push(...kneeLine(f, X, Y, tag, tv));
+    if (!f.beam && !f.purlins) continue;
     // the ridge beam and the purlins: name, spans along the beam, ticks at the supports (joints over the inner posts)
     const off = 12;
-    for (const [bm, label] of [[f.beam, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })], ...(f.purlins ?? []).map((q) => [q, tv('Purlin {letter} limträ {sec} {cls}', { letter: q.letter, sec: sec(q.section), cls: q.cls })])]) {
+    for (const [bm, label] of [...(f.beam ? [[f.beam, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })]] : []), ...(f.purlins ?? []).map((q) => [q, tv('Purlin {letter} limträ {sec} {cls}', { letter: q.letter, sec: sec(q.section), cls: q.cls })])]) {
       const [[ax, ay], [bx, by]] = bm.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
       // a beam that runs up the drawing: its name along it, left of the line (clear of the beams beside it)
       if (along) out.push(tag(X((ax + bx) / 2), Y((ay + by) / 2) - 9, label));
@@ -100,7 +100,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
       });
       out.push(along ? `<line x1="${X(bm.sup[0][0])}" y1="${Y(bm.sup[0][1]) + off}" x2="${X(bm.sup.at(-1)[0])}" y2="${Y(bm.sup.at(-1)[1]) + off}" stroke="#333" stroke-width="0.6"/>` : `<line x1="${X(bm.sup[0][0]) + off}" y1="${Y(bm.sup[0][1])}" x2="${X(bm.sup.at(-1)[0]) + off}" y2="${Y(bm.sup.at(-1)[1])}" stroke="#333" stroke-width="0.6"/>`);
     }
-    const [[ax, ay], [bx, by]] = f.beam.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
+    const [[ax, ay], [bx, by]] = (f.beam ?? f.purlins[0]).line, along = Math.abs(bx - ax) > Math.abs(by - ay);
     for (const p of f.posts) {
       const cx = X(p.at[0]) + (along ? 0 : -16), cy = Y(p.at[1]) + (along ? -22 : 0);
       out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#fff" stroke="#333"/><text x="${cx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9">${esc(p.no)}</text>`);
@@ -125,7 +125,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   }
   if (legend.length) {
     const lx = X(x1) + lgx, ly = ly0;
-    out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="bold">${esc(frame.some((f) => f.purlins) ? t('Posts of the ridge beam and the purlins') : t('Posts of the ridge beam'))}</text>`);
+    out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="bold">${esc(frame.some((f) => f.mono) ? t('Posts of the purlins') : frame.some((f) => f.purlins) ? t('Posts of the ridge beam and the purlins') : t('Posts of the ridge beam'))}</text>`);
     legend.forEach((l, i) => out.push(`<text x="${lx.toFixed(1)}" y="${(ly + 13 * (i + 1)).toFixed(1)}" font-size="10">${esc(l)}</text>`));
   }
   note.forEach((l, i) => out.push(`<text x="12" y="${H - 8 - 13 * (note.length - 1 - i)}" font-size="10">${esc(l)}</text>`));
@@ -133,3 +133,15 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   return out.join('');
 }
 
+/** The knee wall of a mono-pitch roof on rafters: a dashed line along the high wall, its studs and its height. */
+function kneeLine(f, X, Y, tag, tv) {
+  const [[kx, ky], [lx, ly]] = f.knee.line, vertical = Math.abs(lx - kx) < Math.abs(ly - ky);
+  const tx = (X(kx) + X(lx)) / 2 + (vertical ? -10 : 0), ty = (Y(ky) + Y(ly)) / 2 + (vertical ? 0 : 14), text = tv('Knee wall {sec} c/c {s}, {h} mm high', { sec: sec(f.knee.section), s: f.spacing, h: f.knee.height });
+  return [`<line x1="${X(kx)}" y1="${Y(ky)}" x2="${X(lx)}" y2="${Y(ly)}" stroke="#7a4b1e" stroke-width="2" stroke-dasharray="6 3"/>`, vertical ? `<g transform="rotate(-90 ${tx.toFixed(1)} ${ty.toFixed(1)})">${tag(tx, ty, text)}</g>` : tag(tx, ty, text)];
+}
+
+/** The note under the roof framing plan: how to read it, by the kind of roof or floor. */
+function noteOf(t, frame, floor, attic, L) {
+  const ridgeBeam = frame.some((f) => f.kind === 'ridge_beam'), tie = frame.some((f) => f.kind === 'rafter_tie');
+  return !floor && frame.some((f) => f.hip) ? t('Seen from above; spacing in mm between the trusses. Hip roof: girder truss, jack trusses and hip rafters are a proposal; the truss maker designs and delivers them.') : !floor && tie && frame.some((f) => f.collar) ? t('Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie); a collar tie (hanbjälke) beside each pair under the ridge.') : !floor && frame.some((f) => f.mono) ? t('Seen from above; spacing in mm between the rafters; spans of the purlins in mm, joints over the posts. Mono-pitch roof: the rafters rest on the low wall, the purlins and a knee wall on the high wall. Sized by calculation (Structure tab).') : !floor && ridgeBeam && frame.some((f) => f.purlins) ? t('Seen from above; spacing in mm between the rafters; spans of the ridge beam and the purlins in mm, joints over the posts. Sized by calculation (Structure tab).') : t(floor === 'storey' && attic ? 'Seen from above, without the boards; spacing in mm between the attic trusses, whose bottom chords are the floor joists (by the truss maker). Stairs opening: växlar in joist hangers.' : floor === 'storey' ? 'Seen from above, without the boards; spacing in mm between the joists. Stairs opening: växlar in joist hangers.' : floor && L.slab?.inner?.length ? 'Seen from above, without the floor boards; spacing in mm between the joists. Foundation walls of blocks under the joints of the joists, a sill on all of them.' : floor ? 'Seen from above, without the floor boards; spacing in mm between the joists. Glulam beams on concrete piers, sill on the foundation wall.' : tie ? 'Seen from above; spacing in mm between the rafters. Each rafter pair stands on a floor joist (its tie).' : frame.some((f) => f.site) ? 'Seen from above; spacing in mm between the trusses. Site-built trusses: members, gussets and nails on the truss drawing.' : ridgeBeam ? 'Seen from above; spacing in mm between the rafters; spans of the ridge beam in mm, joints over the posts. Sized by calculation (Structure tab).' : 'Seen from above; spacing in mm between the trusses. Trusses are designed and delivered by the truss maker.');
+}

@@ -122,8 +122,12 @@ function wallPipes(c, r) {
   const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P, end);
   for (const p of places) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
-    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + (c.ground ? 0 : G.shoe_above_ground_mm), down = zBend - zEnd;
-    pipe(b, R, [[p.a, centre, rim - D / 2 + 5], [p.a, centre, zDrop], [p.a, face, zBend], [p.a, face, zEnd]], P);
+    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + (c.ground ? 0 : G.shoe_above_ground_mm);
+    // under an overhang of the upper storey (overhang.js) two more bends under the soffit take the pipe back to the wall below
+    const back = underOverhang(h, R, r), zS = h.floor ? h.floor.z0 - 300 : 0, under = back ? [[p.a, face, zS], [p.a, face - r.sd * back, zS - back * Math.tan((20 * Math.PI) / 180)]] : [];
+    const down = zBend - zEnd - (back ? back * Math.tan((20 * Math.PI) / 180) : 0);
+    pipe(b, R, [[p.a, centre, rim - D / 2 + 5], [p.a, centre, zDrop], [p.a, face, zBend], ...under, [p.a, face - r.sd * back, zEnd]], P);
+    if (back) { item(`downpipe_bend_${P}`, 2, 'under the overhang, back to the wall below'); item(`downpipe_offset_${P}`, Math.ceil(back / 950), 'cut to the overhang of the upper storey'); }
     for (const l of cover(down, G.pipe_lengths[P], (x) => price(`downpipe_${P}_${x}`))) item(`downpipe_${P}_${l}`, 1, `one per ${G.max_per_pipe_mm / 1000} m of gutter`);
     item(`gutter_outlet_${D}`, 1); item(`downpipe_bend_${P}`, 2, 'from the outlet back to the wall'); item(`downpipe_offset_${P}`, Math.ceil(off / 950), 'cut to the overhang');
     item(`downpipe_clip_${P}`, Math.max(2, Math.ceil(down / G.clip_spacing_mm) + 1), `at most ${G.clip_spacing_mm} mm apart`);
@@ -137,6 +141,13 @@ function wallPipes(c, r) {
     } else item(`downpipe_shoe_${P}`, 1);
   }
   return places.map((p) => p.a);
+}
+
+/** How far the facade under the eaves run r stands out past the ground storey below it (an overhang, overhang.js), mm. */
+function underOverhang(h, R, r) {
+  if (!h.floor?.over) return 0;
+  const cs = h.outline.map((p) => R.F.ac(p)[1]), below = r.sd < 0 ? Math.min(...cs) : Math.max(...cs), top = facadeOf(h.levels.at(-1), r);
+  return Math.max(0, Math.round(r.sd * (top - below)));
 }
 
 /** The downpipe of a dormer: back to the corner board of its front, down it, and with a bend into the end of the gutter of the eaves beside it. */

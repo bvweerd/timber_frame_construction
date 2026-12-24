@@ -13,6 +13,7 @@ import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
+import { cantilevers } from './overhang.js';
 
 /** The storeys above the ground storey (the ground storey is building.walls/openings/rooms): [] or one. */
 export function upperStoreys(project, b) {
@@ -38,6 +39,7 @@ export function sizeFloor(h, hU) {
   }).filter(Boolean);
   const extBearing = Math.min(...h.walls.filter((x) => x.exterior).map((w) => refOf(w).t)) - 45;
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
+  const over = hU.overhang?.over ?? null;
   const options = C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d })));
   // a band with its supports: every span must pass (strength, vibration) and fit in a stock length
   const tryBand = (g, sup, { s, d }) => {
@@ -47,8 +49,10 @@ export function sizeFloor(h, hU) {
     const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
     const vib = vibration(S, d, L, s, cat.density('structural'), g0);
     j.result.checks.push(...vib);
-    const fits = L + 90 <= cat.maxLengthOf('structural', `45x${d}`);
-    return { ok: j.ok && vib.every((x) => x.u <= 1) && fits, joist: j, L, fits };
+    const fits = L + 90 + (over ? over[0] + over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);
+    // an overhang (overhang.js): the joists cantilever past the wall below on that side
+    const cant = over ? cantilevers(h, hU, F, { ...g, sup }, { s, d }, over) : null;
+    return { ok: j.ok && vib.every((x) => x.u <= 1) && fits && (!cant || cant.ok), joist: j, L, fits, cant: cant?.res ?? null };
   };
   const groups = bands(P).map((g) => {
     const across = lines.filter((l) => l.w.userLoadBearing !== false && l.c > g.c0 + 600 && l.c < g.c1 - 600 && l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1);
@@ -74,9 +78,10 @@ export function sizeFloor(h, hU) {
   const last = options.at(-1);
   if (!pick) {
     pick = { ...last, res: groups.map((g) => { const sup = g.sets.at(-1); return { sup, ...tryBand(g, sup, last) }; }) };
-    for (const [i, r] of pick.res.entries()) if (!r.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s} passes over ${Math.round(r.L)} mm${r.fits ? '' : ' (longer than a stock length)'} in band ${i + 1} – put a load-bearing wall under it (a wide open passage in that wall makes its header the glulam beam, up to about 3.6 m) or ask the engineer for a longer beam.`, 'strength.floor');
+    for (const [i, r] of pick.res.entries()) if (!r.ok && r.cant?.some((x) => !x.result.ok) && r.joist.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s} carries the overhang over wall ${r.cant.find((x) => !x.result.ok).below} (${r.cant.find((x) => !x.result.ok).result.governs}) – make the overhang shorter, or ask the engineer for a beam under it.`, 'strength.floor');
+    else if (!r.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s} passes over ${Math.round(r.L)} mm${r.fits ? '' : ' (longer than a stock length)'} in band ${i + 1} – put a load-bearing wall under it (a wide open passage in that wall makes its header the glulam beam, up to about 3.6 m) or ask the engineer for a longer beam.`, 'strength.floor');
   }
-  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits }));
+  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null }));
   // the walls that carry the floor are load-bearing from now on (their headers and studs are checked with it)
   const carrying = new Set();
   for (const g of out) for (const c of g.sup.slice(1, -1)) for (const l of lines.filter((x) => Math.abs(x.c - c) < 1 && x.a0 < g.a1 && x.a1 > g.a0)) carrying.add(l.w);
@@ -84,7 +89,7 @@ export function sizeFloor(h, hU) {
     if (!w.loadBearing) b.message('info', `Interior wall ${w.id} carries the floor of the upper storey (the joists span too far without it): it is load-bearing – its headers and studs are checked with the floor load.`, 'storey.carrying');
     w.loadBearing = true; w.carriesFloor = true;
   }
-  const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, z0: h.H, board: C.floor_board };
+  const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, z0: h.H, board: C.floor_board, over, outline: over ? hU.outline : outline, Pout: over ? hU.outline.map(F.ac) : P };
   fl.zTop = fl.z0 + fl.depth + fl.board;
   fl.stairs = stairsOf(h, hU, fl);
   return fl;
@@ -154,13 +159,16 @@ function stairsOf(h, hU, fl) {
 export function lineLoads(h, hU, fl) {
   const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
   return (w) => {
-    const wf = floorWidth(fl, w) / 1000, up = wallAbove(hU, w);
+    // under an overhang (overhang.js) the wall carries the cantilevers: the floor on them and the upper wall at their tips,
+    // levered up by (1 + a / L) over the back span (the lift at the far wall is not taken off there: on the safe side)
+    const cant = fl.groups.flatMap((g) => g.cant ?? []).find((x) => x.below === w.id), k = cant ? 1 + cant.a / cant.L : 1;
+    const wf = (floorWidth(fl, w) + (cant ? cant.a * (1 + cant.a / (2 * cant.L)) : 0)) / 1000, up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : wallAbove(hU, w);
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
     const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
-    const onWall = carrier ? roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof) / 1000 : 0, roofW = onWall || mid;
-    const over = (up ? S.dead_loads.wall * hU.H / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
+    const onWall = carrier ? (k * roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof)) / 1000 : 0, roofW = onWall || mid;
+    const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW;
     return { G, Q, floor: wf > 0, roof: roofW, up: over };
   };
