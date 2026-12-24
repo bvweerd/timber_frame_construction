@@ -211,7 +211,8 @@ function againstExisting(h) {
   const F = frameOf(h.project.building.roof.ridge ?? 'x');
   for (const w of h.existing) {
     const P = F.ac(w.a), Q = F.ac(w.b);
-    if (Math.abs(P[0] - Q[0]) > 1) { h.b.message('error', `Existing wall ${w.id} runs along the ridge: a roof against the eaves side of an existing building (a lean-to roof) is not generated yet; turn the ridge across that wall.`, 'roof.existing'); continue; }
+    if (Math.abs(P[0] - Q[0]) > 1 && h.strips[0]?.lean?.wall === w.id) continue;   // the high side of a lean-to roof (monoroof.js)
+    if (Math.abs(P[0] - Q[0]) > 1) { h.b.message('error', `Existing wall ${w.id} runs along the ridge: a roof against the eaves side of an existing building is generated as a lean-to roof (a mono-pitch roof high at that wall); choose that, or turn the ridge across that wall.`, 'roof.existing'); continue; }
     const c0 = Math.min(P[1], Q[1]), c1 = Math.max(P[1], Q[1]);
     for (const s of h.strips) for (const [e, a] of [[0, s.a0], [1, s.a1]]) if (!s.ends[e] && Math.abs(a - P[0]) < 1 && s.c0 > c0 - 1 && s.c1 < c1 + 1) s.ends[e] = { existing: w.id, c0: s.c0, c1: s.c1 };
   }

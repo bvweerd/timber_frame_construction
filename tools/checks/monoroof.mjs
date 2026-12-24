@@ -45,4 +45,18 @@ export const checks = [
       if (m.exception || !m.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && want.test(x.text))) fail(`mono-pitch roof, ${name}: not refused with its reason`);
     }
   }],
+  ['lean-to roof', (fail) => {
+    // the extension with a lean-to roof from light to heavy snow: no errors or warnings; high at the existing wall without
+    // an overhang there, an abutment flashing instead of the top flashing; the ledger screwed into the existing wall; a
+    // low eaves set to the existing wall is refused
+    for (const [sk, p] of snowCases(() => project.leanTo(), [1.0, 3.5], [4.5])) for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`lean-to roof at ${sk}: [${m.type}] ${m.text}`);
+    const p = project.leanTo(), m = run(p, cat, rules).model, Y = 1600;
+    const top = Math.max(...m.shapes.filter((d) => d.role === 'roofCovering').flatMap((d) => d.bottom.map((q) => q[1])));
+    if (top > Y + 1) fail(`lean-to roof: the covering reaches ${Math.round(top - Y)} mm into the existing wall`);
+    if (!m.quantities.get('abutment_flashing') || m.quantities.get('mono_top_flashing')) fail('lean-to roof: no abutment flashing, or a top flashing');
+    if (!m.parts.some((d) => d.element?.includes('/lean/ledger')) || !m.fixings?.some?.((f) => f.existing)) fail('lean-to roof: no ledger screwed into the existing wall');
+    if (!m.quantities.get('gable_vent')) fail('lean-to roof: no outlet for the cold attic');
+    const q = project.leanTo(); q.building.roof.high = 'c0';
+    if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && /low eaves/.test(x.text))) fail('lean-to roof: the low eaves against the existing wall is not refused');
+  }],
 ];

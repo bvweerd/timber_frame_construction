@@ -33,6 +33,10 @@ export function houseLoads(h) {
  */
 function roofDrift(h, sn) {
   const { b, project, rules } = h, S = rules.structure, roof = project.building.roof, tan = Math.tan((roof.pitch * Math.PI) / 180), all = [];
+  // a lean-to roof: the existing building stands over its high side, the roof falls away from it
+  const lean = h.strips[0]?.lean;
+  if (lean && roof.existingAbove == null) b.message('info', `Snow: the lean-to roof is high against the existing building (wall ${lean.wall}); when that is higher, snow drifts against it and slides off its roof (EN 1991-1-3 5.3.6). Enter how much higher it is (Roof) and the app counts it.`, 'roof.drift');
+  else if (lean) all.push({ d: drift(S, { sk: sn.sk, h: roof.existingAbove / 1000, b1: S.snow.drift.existing_width_m, b2: (h.strips[0].c1 - h.strips[0].c0) / 1000, slides: true }), what: `the existing building, ${roof.existingAbove} mm higher` });
   for (const s of h.strips) for (const e of s.ends) {
     if (e?.existing) {
       if (roof.existingAbove == null) { b.message('info', `Snow: the roof ends against the existing building (wall ${e.existing}); when that is higher, snow drifts against it (EN 1991-1-3 5.3.6). Enter how much higher it is (Roof) and the app counts it.`, 'roof.drift'); continue; }

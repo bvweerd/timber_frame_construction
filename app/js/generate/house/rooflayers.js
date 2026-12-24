@@ -42,6 +42,7 @@ export function covering(h, R, g, out) {
       if (bt && !s.hip) (out.vergeRuns ??= []).push({ a: e ? a1 : a0, dir: e ? 1 : -1, cm, ce, zT, bt, depth: g.hT, wall: sd < 0 ? s.c0 : s.c1 });
     } else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
+  if (s.lean) { out.abutment = (out.abutment ?? 0) + (a1 - a0) / 1000; return; }   // against the existing wall
   if (s.mono) {
     // the high edge: a fascia on the plumb ends of the top chords, a flashing over it and the top of the covering
     const zf = zT(cm) - 145, k = s.mono;
@@ -219,6 +220,9 @@ export function roofQuantities(h, R, out) {
   }
   b.quantity('fascia_board', out.eaves + out.barge + (out.monoTop ?? 0), out.monoTop ? 'fascia along the low eaves and the high edge, barge boards on the gables' : out.hips ? 'fascia along the eaves on four sides' : 'fascia along the eaves, barge boards on the gables');
   if (out.abutment) b.quantity('abutment_flashing', out.abutment, 'where the roof meets the existing wall (vägganslutning), under the existing cladding');
-  if (h.project.heated) b.quantity('eaves_vent', out.eaves + (out.monoTop ?? 0), out.monoTop ? 'ventilation of the cold attic along the low eaves and under the high edge' : R.ridgeBeam || (R.tie && !R.coldTie) || R.warm ? 'ventilation of the gap over the insulated slope, along both eaves' : out.hips ? 'ventilation of the cold attic along the eaves on four sides' : 'ventilation of the cold attic along both eaves');
+  // a lean-to roof: no outlet at its top against the existing wall; out through grilles high in the gable triangles
+  const lean = h.strips[0]?.lean;
+  if (h.project.heated && lean) b.quantity('gable_vent', 2 * Math.max(2, Math.ceil(((h.strips[0].a1 - h.strips[0].a0) / 1000) * 0.5)), 'the outlet of the cold attic of the lean-to roof: high in both gable triangles at the existing wall, a free area about that of the eaves inlet (practice)');
+  if (h.project.heated) b.quantity('eaves_vent', out.eaves + (out.monoTop ?? 0), lean ? 'the inlet of the cold attic along the low eaves of the lean-to roof' : out.monoTop ? 'ventilation of the cold attic along the low eaves and under the high edge' : R.ridgeBeam || (R.tie && !R.coldTie) || R.warm ? 'ventilation of the gap over the insulated slope, along both eaves' : out.hips ? 'ventilation of the cold attic along the eaves on four sides' : 'ventilation of the cold attic along both eaves');
   b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.coldTie ? 'rafters with the ceiling joists as tie' : R.attic ? 'attic trusses' : R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}` : R.siteBuilt ? 'site-built trusses' : out.hips ? 'hip roof on trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

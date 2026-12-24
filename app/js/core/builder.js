@@ -237,7 +237,7 @@ export class Builder {
       this.screw(r);
       return;
     }
-    const { pos, dir, through, receive = Infinity, type, label, penetration } = o;
+    const { pos, dir, through, receive = Infinity, type, label, penetration, existing } = o;
     const s0 = this.cat.fasteners.screws[type];
     const wanted = through + (penetration ?? Math.max(8 * s0.diameter, through));
     const maxL = through + receive - 5;
@@ -247,7 +247,8 @@ export class Builder {
       if (shorter) s = { ...s, L: shorter };
       else this.message('warning', `${label}: no ${s0.name} short enough (max ${Math.round(maxL)} mm).`, 'material.screw');
     }
-    this._fixing({ kind: 'screw', type, d: s.d, L: s.L, pos, dir: norm(dir), mat: this.fastenerMaterial, label, predrill: s0.predrill_mm });
+    // existing: the tip goes into the existing building, not into a part of the model
+    this._fixing({ kind: 'screw', type, d: s.d, L: s.L, pos, dir: norm(dir), mat: this.fastenerMaterial, label, predrill: s0.predrill_mm, ...(existing ? { existing: true } : {}) });
   }
 
   /** Nails through a sheet into the member under it (a gusset): pos on the face of the member, dir into it; one fixing stands for `count` nails. */

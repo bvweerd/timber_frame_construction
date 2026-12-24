@@ -159,7 +159,8 @@ export function buildRoof(h, R, members) {
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
     if (!R.hip && (!R.tie || R.coldTie)) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
-    const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - R.ov), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + R.ov);
+    const lean = (k) => (s.lean?.k === k ? 0 : R.ov);   // a lean-to roof ends at the existing wall
+    const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - lean(-1)), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + lean(1));
     out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip ? { hips: (s.hipL ? lPlan(h, R, s, out) : hipPlan(h, R, s)).hips } : {}), ...(s.mono ? { mono: s.mono } : {}) });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
     if (s.hipL) out.rects.push(lWingRect(R, s, out));

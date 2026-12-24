@@ -596,6 +596,15 @@ materials:
     price_each: 39
     source: "indicative 2026"
     verify: true
+  gable_vent:
+    name: "Vent grille for the gable, galvanised steel 150 × 150 mm with insect mesh"
+    name_sv: "Ventilationsgaller galvat 150×150 (gavelgaller)"
+    unit: pcs
+    pack: 1
+    waste: 0
+    price_each: 109
+    source: "HABO 33 galvad 150 × 150 mm, hornbach.se 109 kr (search summary 2026-12-24)"
+    verify: true
   batten_28x70:
     name: "Battens 28 × 70 (glespanel, spikläkt) for ceilings and gables"
     name_sv: "Glespanel / spikläkt 28×70"

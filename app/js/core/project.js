@@ -239,6 +239,32 @@ export function extension() {
 }
 
 /**
+ * An extension with a lean-to roof (*tillbyggnad med pulpettak*): 4.2 × 3.2 m outside the framing along the existing
+ * house wall (north, `existing: true`); the roof is high against it and falls to the south (monoroof.js): mono trusses
+ * on a ledger screwed into the existing wall, an abutment flashing over the top. Sheet metal at 14°; the existing house
+ * stands 1.5 m above the high edge (snow drifts against it).
+ * @returns {HouseProject}
+ */
+export function leanTo() {
+  const p = extension(), X = 2100, Y = 1600;
+  p.name = 'Extension with a lean-to roof (15 m²)';
+  const walls = box(X, Y);
+  walls[2].existing = true;
+  Object.assign(p.building, {
+    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500 },
+    buildUps: { ...p.building.buildUps, exterior: 'wall_double_crossed' },   // the low wall carries the roof: more studs, a warmer build-up
+    walls,
+    openings: [
+      opening('d1', 'south', 'door', 0, 1800, 2100),
+      opening('w2', 'west', 'window', 300, 1000, 1300),
+      opening('d2', 'north', 'door', 0, 1000, 2100),
+    ],
+    rooms: [{ id: 'r1', name: 'Garden room', type: 'living', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }],
+  });
+  return p;
+}
+
+/**
  * A two-storey house (2-plan) of 11.4 × 7.2 m. Ground storey: the hall with the stair, an office, a bathroom (WC and
  * shower) and a laundry with the heat pump (tvätt/teknik) at the front; the living room and kitchen across the back,
  * without the stair. Upstairs four bedrooms of 11–12 m², a bathroom over the bathroom and laundry below, and a
@@ -534,6 +560,7 @@ const TEMPLATE_NAMES = new Set([
   'Annex to live in (komplementbostadshus, 30 m²)',
   'Garage (30 m², unheated)',
   'Extension against an existing house (15 m²)',
+  'Extension with a lean-to roof (15 m²)',
   'Two-storey house (2 × 82 m²)',
   'Storey and a half on attic trusses (vindsstolar, 1½-plan)',
   'Storey and a half (1½-plan, 82 + 82 m²)',

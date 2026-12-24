@@ -52,7 +52,7 @@ export function check(b) {
     const tip = [...idx.at(tipP, 0.6), ...truss.at(tipP, 0.6)].find((d) => d !== head);
     for (const d of [head, tip]) if (d) { fixed.add(d); if (d.of) fixed.add(d.of); }
     if (!head) badStart.push(f.label);
-    else if (!tip && f.kind === 'screw') badTip.push(f.label);
+    else if (!tip && f.kind === 'screw' && !f.existing) badTip.push(f.label);
   }
   const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
   if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');

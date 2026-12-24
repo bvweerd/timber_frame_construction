@@ -10,6 +10,7 @@ practice or still to check).
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
 | L-shaped house with a hip roof | the reference house with a 7 × 5 m wing to the north, hip roof 22° | *vinkelhus*: a hip at every outer corner, one valley at the inner corner; lay-on trusses (*påstolar*) for the valley |
+| Extension with a lean-to roof | 4.2 × 3.2 m against the existing house wall, mono 14°, sheet metal | *tillbyggnad med pulpettak*: mono trusses on a ledger screwed into the existing wall, abutment flashing at the top |
 | House with a mono-pitch roof | as the reference house, 14°, sheet metal | *pulpettak*: one roof plane on factory mono trusses, high at the back; the high wall clad up to the roof, one gutter |
 | House with a hip roof | as the reference house, 22° | *valmat tak*: four roof planes on factory trusses (girder, flat-topped and jack trusses, hip rafters), gutters all round |
 | House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump, living room and kitchen with a passage; four bedrooms, bathroom and storage round a landing upstairs |
@@ -435,6 +436,20 @@ eaves to the high side.
 - **Around it.** One covering plane; no ridge caps but a top flashing (*pulpettaksplåt*, price from a ridge flashing, `verify`)
   over a fascia at the high edge; eaves ventilation at the low eaves and under the high edge; the wind deflector and the thinner
   loose-fill only at the low eaves; one gutter. The roof plan shows one fall arrow.
+
+### Lean-to roof (pulpettak mot befintlig vägg)
+
+An extension whose existing wall runs along the ridge, with `shape: 'mono'`: the high side is that wall (proposed with an info line
+when `high` is not set; a low eaves against the existing wall is refused – water and snow would run against the building).
+
+- **Bearing.** The mono trusses stand at the existing wall on a ledger 45 × 195 (*bärregel*) with its top at the top plates,
+  between the new side walls, screwed through the wind barrier into every stud of the existing wall: 8 mm screws, at least 2
+  per stud, more by the line load of half the roof (ULS 6.10b) over a lateral capacity of 2.0 kN per screw (EN 1995-1-1 8.2.2 by hand,
+  rule `house_roof.lean_to`, `verify`). The existing wall then carries the high side: the engineer checks the wall and its foundation.
+- **Top.** The trusses end 10 mm from the existing wall, no overhang there; an abutment flashing over the top of the covering, up
+  under the existing cladding; the underlay turned up behind it. Detail sheet "Lean-to roof against the existing building".
+- **Ventilation.** In at the low eaves, out through grilles high in both gable triangles (practice; HABO 150 × 150, `verify`).
+- **Snow.** With `existingAbove` the drift against the higher building (EN 1991-1-3 5.3.6) over the depth of the roof.
 
 ## Hip roof on an L-shaped plan (vinkelhus)
 
