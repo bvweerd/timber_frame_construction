@@ -3760,7 +3760,6 @@
  "High side of the mono-pitch roof": "Pulpettakets höga sida",
  "mono-pitch roof (pulpettak)": "pulpettak",
  "Mono-pitch roof: {0}": "Pulpettak: {0}",
- "generated over one storey so far; choose a gable roof for a house with an upper storey.": "skapas hittills bara över ett plan; välj sadeltak för ett hus med övervåning.",
  "built on factory mono trusses (pulpettakstolar) so far; choose trusses as the roof structure.": "byggs hittills bara på pulpettakstolar från fabrik; välj takstolar som takkonstruktion.",
  "mono trusses on an interior support are not generated; set the truss support to \"eaves to eaves\".": "pulpettakstolar med mellanstöd skapas inte; ställ upplaget på \"takfot till takfot\".",
  "a raised heel is not generated under a mono-pitch roof; set it to 0.": "en förhöjd takfot skapas inte under ett pulpettak; sätt den till 0.",

@@ -35,13 +35,12 @@ export const checks = [
       if (!m.shapes.some((d) => /high side/.test(d.name) && d.role === 'cladding') || !m.parts.some((d) => d.name === 'Mono high-side stud')) fail(`mono-pitch roof (${high}): the high side is not framed and clad`);
     }
     for (const [name, f, want] of [
-      ['upper storey', null, /one storey/],
       ['ridge beam', (p) => { p.building.roof.structure = 'ridge_beam'; }, /factory mono trusses/],
       ['loft', (p) => { p.building.roof.loft = { hatch: [0, 0] }; }, /storage loft/],
       ['raised heel', (p) => { p.building.roof.heel = 200; }, /raised heel/],
       ['interior support', (p) => { p.building.roof.trussSupport = 'interior'; }, /interior support/],
     ]) {
-      const p = f ? make('c1')(f) : (() => { const q = project.twoStorey(); q.building.roof.shape = 'mono'; return q; })(), m = run(p, cat, rules).model;
+      const p = make('c1')(f), m = run(p, cat, rules).model;   // an upper storey is no longer refused: 'mono-pitch roof over two storeys'
       if (m.exception || !m.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && want.test(x.text))) fail(`mono-pitch roof, ${name}: not refused with its reason`);
     }
   }],
@@ -52,6 +51,17 @@ export const checks = [
     if (!run(p, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 8° with tiles: not refused');
     const q = project.monoHouse(); q.building.roof.pitch = 4;
     if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 4°: not refused');
+  }],
+  ['mono-pitch roof over two storeys', (fail) => {
+    // the mono trusses stand on the walls of the upper storey, no error or warning from light to heavy snow
+    for (const [sk, p] of snowCases(() => { const q = project.twoStorey(); q.building.roof = { ...q.building.roof, shape: 'mono', pitch: 14 }; return q; }, [1.0, 2.5], [3.5])) {
+      const m = run(p, cat, rules).model;
+      for (const x of m.messages) if (x.type !== 'info') fail(`mono over two storeys at ${sk}: [${x.type}] ${x.text}`);
+      const top = Math.max(...m.parts.filter((d) => /^Top plate|top plate/i.test(d.name)).flatMap((d) => (d.faces ?? []).flat().map((q) => q[2])).filter(Number.isFinite));
+      const chords = m.shapes.filter((d) => d.name === 'Truss bottom chord');
+      if (!chords.length || !m.items.some((x) => /^roof_truss/.test(x.id))) fail(`mono over two storeys at ${sk}: no mono trusses`);
+      if (Number.isFinite(top) && top < 4000) fail(`mono over two storeys at ${sk}: the walls end at ${Math.round(top)} mm – not over the upper storey`);
+    }
   }],
   ['lean-to roof on a stud wall of its own', (fail) => {
     // roof.leanSupport: wall – a stud wall beside the existing wall, no ledger and no screw into the existing wall, no error or

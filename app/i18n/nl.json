@@ -3761,7 +3761,6 @@
  "High side of the mono-pitch roof": "Hoge kant van het lessenaarsdak",
  "mono-pitch roof (pulpettak)": "lessenaarsdak (pulpettak)",
  "Mono-pitch roof: {0}": "Lessenaarsdak: {0}",
- "generated over one storey so far; choose a gable roof for a house with an upper storey.": "wordt voorlopig alleen over één bouwlaag gemaakt; kies een zadeldak voor een huis met een verdieping.",
  "built on factory mono trusses (pulpettakstolar) so far; choose trusses as the roof structure.": "wordt voorlopig alleen op lessenaarsspanten uit de fabriek (pulpettakstolar) gebouwd; kies spanten als dakconstructie.",
  "mono trusses on an interior support are not generated; set the truss support to \"eaves to eaves\".": "lessenaarsspanten op een tussensteunpunt worden niet gemaakt; zet de oplegging op \"dakvoet tot dakvoet\".",
  "a raised heel is not generated under a mono-pitch roof; set it to 0.": "een verhoogde oplegging wordt onder een lessenaarsdak niet gemaakt; zet hem op 0.",

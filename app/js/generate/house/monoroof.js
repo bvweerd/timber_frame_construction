@@ -1,5 +1,5 @@
 // A mono-pitch roof (*pulpettak*) on factory mono trusses (*pulpettakstolar*): one plane from the low eaves to the high
-// side, over a rectangular plan of one storey. The eaves walls are the same height: each truss stands on both with its
+// side, over a rectangular plan (one storey, or over the upper storey of two). The eaves walls are the same height: each truss stands on both with its
 // bottom chord, and at the high side a tall end post carries the top chord up – the truss maker designs it. Between
 // the end posts studs and noggins carry the wind barrier and the cladding of the high side; its top edge gets a
 // flashing (*pulpettaksplåt*) over the fascia. The strip carries `mono`: +1 high at c1, −1 high at c0.
@@ -30,9 +30,8 @@ export function markMono(h) {
 
 /** What a mono-pitch roof can be built on; errors name the way out. @param {any} h @param {any} R @returns {boolean} */
 export function monoAllowed(h, R) {
-  const { b, project } = h, roof = R.roof, s = h.strips[0], no = (text) => { b.message('error', `Mono-pitch roof: ${text}`, 'roof.mono'); return false; };
+  const { b } = h, roof = R.roof, s = h.strips[0], no = (text) => { b.message('error', `Mono-pitch roof: ${text}`, 'roof.mono'); return false; };
   if (!s?.mono) return no('generated for a rectangular plan (four exterior walls) so far; choose a gable roof for this plan.');
-  if ((project.building.storeys ?? []).length) return no('generated over one storey so far; choose a gable roof for a house with an upper storey.');
   if ((roof.structure ?? 'trusses') !== 'trusses') return no('built on factory mono trusses (pulpettakstolar) so far; choose trusses as the roof structure.');
   if (s.ends.some(Boolean)) return no('the roof ends against an existing building there; choose a gable roof.');
   if (s.lean?.both) return no('existing walls on both eaves sides: a roof between two buildings is not generated.');

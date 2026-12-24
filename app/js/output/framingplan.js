@@ -81,7 +81,9 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     // the rafters: their name between the ridge and the eaves (with purlins between the ridge and the purlin)
     if (rect) {
       const [[ax, ay], [bx, by]] = rect.ridge, along = Math.abs(bx - ax) > Math.abs(by - ay), k = f.purlins ? 3 / 8 : 1 / 4;
-      out.push(tag(X((ax + bx) / 2) + (along ? 0 : f.purlins ? (rect.x1 - rect.x0) * k * s : -14), Y((ay + by) / 2) + (along ? -(rect.y1 - rect.y0) * k * s : 0), members));
+      // towards the eaves: up the sheet from a ridge in the middle, into the roof from a ridge on its edge (a mono-pitch roof's high side)
+      const dy = Y((rect.y0 + rect.y1) / 2) - Y((ay + by) / 2), up = Math.abs(dy) > 1 ? Math.sign(dy) : -1;
+      out.push(tag(X((ax + bx) / 2) + (along ? 0 : f.purlins ? (rect.x1 - rect.x0) * k * s : -14), Y((ay + by) / 2) + (along ? up * Math.abs(rect.y1 - rect.y0) * k * s : 0), members));
     }
     for (const l of f.hip ?? []) out.push(tag(X(l.at[0]), Y(l.at[1]), t(l.text)));
     if (!f.beam) continue;

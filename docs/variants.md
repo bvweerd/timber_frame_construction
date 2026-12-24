@@ -438,8 +438,9 @@ eaves to the high side.
 
 - **Pitch.** Mono trusses from 6° (the minimum of sheet metal; builders name about 9°, the truss maker decides, `verify`) to 45°;
   below 14° an info line on snow, leaves and the covering.
-- **Where.** A rectangular plan of one storey, factory trusses. An upper storey, another structure, a raised heel, a storage loft
-  or an interior truss support is refused with the reason. The eaves walls are the same height.
+- **Where.** A rectangular plan, factory trusses, over one storey or over the upper storey of two (2026-12-24: the trusses stand
+  on the walls of the upper storey, as a gable roof does). Another structure, a raised heel, a storage loft or an interior truss
+  support is refused with the reason. The eaves walls are the same height.
 - **Trusses.** Mono trusses (*pulpettakstolar*) with N webs: the bottom chord on both walls, a tall end post on the high wall, the
   top chord over both overhangs. The truss maker designs them; a truss anchor at each bearing.
 - **The high side.** Between the end posts a noggin at the wall line and a stud in each bay on the top plate; the wind barrier and
