@@ -53,6 +53,23 @@ export const checks = [
     const q = project.monoHouse(); q.building.roof.pitch = 4;
     if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 4°: not refused');
   }],
+  ['lean-to roof on a beam on its own posts', (fail) => {
+    // roof.leanSupport: posts – a glulam beam on posts beside the existing wall, no ledger and no screw into the existing
+    // wall, no error or warning from light to heavy snow; the posts on post bases; over a crawl space an error
+    for (const [sk, p] of snowCases(() => { const q = project.leanTo(); q.building.roof.leanSupport = 'posts'; return q; }, [1.0, 2.5], [3.5])) {
+      const m = run(p, cat, rules).model;
+      for (const x of m.messages) if (x.type !== 'info') fail(`lean-to on posts at ${sk}: [${x.type}] ${x.text}`);
+      if (m.parts.some((d) => /Ledger/.test(d.name)) || m.fixings.some((f) => f.existing)) fail(`lean-to on posts at ${sk}: still fixed to the existing wall`);
+      const posts = m.parts.filter((d) => d.name === 'Lean-to post').length;
+      if (!m.parts.some((d) => /Lean-to beam/.test(d.name)) || posts < 2) fail(`lean-to on posts at ${sk}: beam or posts missing (${posts} posts)`);
+      if ((m.items.find((x) => x.id === 'pier_bracket')?.count ?? 0) < posts) fail(`lean-to on posts at ${sk}: not every post on a post base`);
+    }
+    // a post in front of a door of the existing wall: a warning, the post is not moved
+    const d = project.leanTo(); d.building.roof.leanSupport = 'posts'; d.building.openings.find((x) => x.id === 'd2').centre = -1600;
+    if (!run(d, cat, rules).model.messages.some((x) => x.type === 'warning' && /in front of opening d2/.test(x.text))) fail('lean-to on posts: a post in front of a door of the existing wall is not said');
+    const c = project.leanTo(); c.building.roof.leanSupport = 'posts'; c.building.foundation = { ...(c.building.foundation ?? {}), kind: 'crawl' };
+    if (!run(c, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.lean')) fail('lean-to on posts over a crawl space: no error');
+  }],
   ['lean-to roof', (fail) => {
     // the extension with a lean-to roof from light to heavy snow: no errors or warnings; high at the existing wall without
     // an overhang there, an abutment flashing instead of the top flashing; the ledger screwed into the existing wall; a

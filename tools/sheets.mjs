@@ -16,7 +16,7 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['quarter landing, cut stringers', 'gable roof on an L', 'lean-to roof', 'hip roof on an L', 'mono-pitch roof', 'floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
+const VARIANTS = ['quarter landing, cut stringers', 'gable roof on an L', 'lean-to roof', 'lean-to roof on posts', 'hip roof on an L', 'mono-pitch roof', 'floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -34,6 +34,7 @@ const CASES = [
   ['garage', project.garage()],
   ['extension', project.extension()],
   ['lean-to roof', project.leanTo()],
+  ['lean-to roof on posts', (() => { const p = project.leanTo(); p.building.roof.leanSupport = 'posts'; return p; })()],
   ['crawl space', project.crawlHouse()],
   ['crawl space with a wall under the middle', (() => { const p = project.crawlHouse(); p.building.foundation.support = 'wall'; return p; })()],
   ['two storeys with heat recovery', (() => { const p = project.twoStorey(); p.site.ventilation = 'ftx'; return p; })()],

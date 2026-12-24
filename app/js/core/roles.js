@@ -28,7 +28,7 @@ const DEF = {
   dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing,
   // roof
   rafter: L.framing, dormerRafter: L.framing, shortRafter: L.framing, upperHeader: L.framing, cheekStud: L.framing,
-  collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing,
+  collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing, leanPost: L.framing,
   purlinPost: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing, trussWebBrace: L.framing,
   hipJack: L.framing, hipRafter: L.framing, hipCap: L.roof, valleyFlashing: L.roof, ridgeCap: L.roof, ridgeBatten: L.roof,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
@@ -76,7 +76,7 @@ export const SKIN = new Set([ROLE.roofBoarding, ROLE.bargeBoard, ROLE.bargeFille
   ROLE.fascia, ROLE.cladding, ROLE.coverBatten, ROLE.casing, ROLE.facadeFlashing]);
 
 /** Posts that stand under a beam or a truss heel: drawn as a legend, not numbered, on the roof framing plan. */
-export const POSTS = new Set([ROLE.postStud, ROLE.ridgePost, ROLE.purlinPost, ROLE.trussHeelPost, ROLE.landingPost,
+export const POSTS = new Set([ROLE.postStud, ROLE.ridgePost, ROLE.leanPost, ROLE.purlinPost, ROLE.trussHeelPost, ROLE.landingPost,
   ROLE.postPad]);
 
 /** The members of a truss (drawn as shapes: the truss maker's, or the parts of a site-built one). */

@@ -455,6 +455,12 @@ when `high` is not set; a low eaves against the existing wall is refused – wat
   between the new side walls, screwed through the wind barrier into every stud of the existing wall: 8 mm screws, at least 2
   per stud, more by the line load of half the roof (ULS 6.10b) over a lateral capacity of 2.0 kN per screw (EN 1995-1-1 8.2.2 by hand,
   rule `house_roof.lean_to`, `verify`). The existing wall then carries the high side: the engineer checks the wall and its foundation.
+- **Beam on own posts** (`roof.leanSupport: 'posts'`, `leanbeam.js`, 2026-12-24): instead of the ledger, a glulam beam 90 wide
+  20 mm clear of the existing wall, its top at the top plates, on limträ posts 90 × 135 on post bases on the slab (2 expansion
+  anchors each), two angle brackets and two 8 mm screws from above per post. The fewest posts (at the side walls and between
+  them at equal spans) that let the beam (sizeMember, EN 1995-1-1) and the posts (columns free standing, 6.3.2) pass. The
+  existing building carries nothing; the point load on the slab under each post is said for the engineer. A post in front of
+  a door or window of the existing wall is a warning (not moved); over a crawl space an error.
 - **Top.** The trusses end 10 mm from the existing wall, no overhang there; an abutment flashing over the top of the covering, up
   under the existing cladding; the underlay turned up behind it. Detail sheet "Lean-to roof against the existing building".
 - **Ventilation.** In at the low eaves, out through grilles high in both gable triangles (practice; HABO 150 × 150, `verify`).

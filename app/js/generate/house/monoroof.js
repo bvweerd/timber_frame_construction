@@ -7,6 +7,7 @@
 // side there. The trusses rest on a ledger (*bärregel*) screwed into the studs of the existing wall at the height of the
 // top plates; the roof ends against that wall under an abutment flashing. The strip carries `lean` (the existing wall).
 import { spacedPositions } from '../common.js';
+import { leanBeam } from './leanbeam.js';
 import { ROLE } from '../../core/roles.js';
 import { trussShapes } from './trussshape.js';
 import { exposure } from './roofgable.js';
@@ -73,7 +74,7 @@ export function monoTrusses(h, R, g) {
       : `mono-pitch truss (pulpettakstol): span ${span} mm (outside of the framing), pitch ${R.pitch}°, end post ${Math.round(Z(D) - H)} mm at the high wall, overhang ${R.ov} mm both sides, c/c ${sp}`;
     b.unit(gable ? 'gable_truss' : 'roof_truss', span, 1000, note, `mono, span ${span} mm, ${R.pitch}°`);
   });
-  if (s.lean) ledger(h, R, g, xs); else highSide(h, R, g, xs);
+  if (s.lean && R.roof.leanSupport === 'posts') leanBeam(h, R, g, xs); else if (s.lean) ledger(h, R, g, xs); else highSide(h, R, g, xs);
   if (s.lean) b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at the low eaves, none at the existing wall, the end post ${Math.round(Z(D) - H)} mm on the ledger at the existing wall; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
   else b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at both eaves, the end post ${Math.round(Z(D) - H)} mm on the high wall; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
 }
