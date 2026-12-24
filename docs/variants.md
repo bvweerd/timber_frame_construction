@@ -675,7 +675,10 @@ the frost insulation of the foundation in its protective pipe; its metres outsid
 water stops the trench (`building.services.pipesFrost: 'insulated'`): 0.6 m deep under boards 1200 × 100 with a self-regulating
 heat cable (kits of 40 and 100 m, on a 30 mA breaker). The sewer leaves the house shallow and falls 15 ‰, so a board 1200 wide lies
 over it wherever its cover is less than the frost depth. In a crawl space the service comes up inside the foundation wall. The
-VA company (or, with own sewage and a well, the installer with the municipality) decides the depths; the trench is not drawn.
+VA company (or, with own sewage and a well, the installer with the municipality) decides the depths. On the site plan
+(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground (dotted on to the soakaway, round
+the house), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
+as they run together) is given in m³ as an info.
 Sources: Danderyd's fact sheet on private VA pipes (frost-free about 1.8 m in Stockholm), Eskilstuna Energi och Miljö's technical
 standard for VA (horizontal, horseshoe or box insulation where the pipe cannot lie deep), Ahlsell's heat cable (0.5 m of cover or
 30 mm insulation, a 30 mA breaker); prices of the cable from bygghemma.se.

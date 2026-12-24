@@ -236,4 +236,12 @@ checks.push(['the pipes in the ground stay frost-free: the water below the frost
   const n = project.referenceHouse(); n.site = { ...n.site, municipality: 'Kiruna' };
   const Fn = run(n, cat, rules).model.layout.services.frost;
   if (!(Fn?.H0 > F.H0)) fail(`frost: not deeper in Kiruna (${Fn?.H0} against ${F.H0})`);
+  // on the site plan: S and V from the house, the connection point; D from each downpipe into the ground; the pipe from a
+  // well round the house, never through it; the trench in m³
+  const g = project.referenceHouse(); g.building.roof.downpipeOutlet = 'ground';
+  const mg = run(g, cat, rules).model, svg = permitSitePlan(mg, g, rules.permit, (x) => x), tags = (k) => (svg.match(new RegExp(`>${k}</text>`, 'g')) ?? []).length;
+  if (tags('S') !== 1 || tags('V') !== 1 || tags('FP') !== 1 || tags('D') !== (mg.layout.drainage?.ground?.length ?? -1) || !(tags('D') > 0)) fail(`site plan: S ${tags('S')}, V ${tags('V')}, FP ${tags('FP')}, D ${tags('D')}`);
+  if (!(F.trench?.m3 > 0)) fail('frost: no trench volume');
+  const xs = w.building.walls.flatMap((x) => [x.a[0], x.b[0]]), ys = w.building.walls.flatMap((x) => [x.a[1], x.b[1]]), inside = (p) => p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys);
+  const R = Fw.routes.water; for (let i = 1; i < R.length; i++) for (let f = 0.05; f < 1; f += 0.05) if (inside([R[i - 1][0] + (R[i][0] - R[i - 1][0]) * f, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * f])) { fail('the pipe from the well runs through the house'); i = R.length; break; }
 }]);

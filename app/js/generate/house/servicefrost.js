@@ -22,8 +22,21 @@ export function serviceFrost(h, sew, wat, own) {
   // to the plot boundary on the side where the sewage leaves, and the connection point beyond it
   const toBoundary = n[0] ? (n[0] > 0 ? Q.x1 - o[0] : o[0] - Q.x0) : (n[1] > 0 ? Q.y1 - o[1] : o[1] - Q.y0);
   const sewTo = own?.tank ? Math.hypot(own.tank.at[0] - o[0], own.tank.at[1] - o[1]) : Math.max(0, toBoundary) + V.connection_beyond_mm;
-  const watTo = own?.well ? Math.abs(own.well.at[0] - o[0]) + Math.abs(own.well.at[1] - o[1]) : Math.max(0, toBoundary) + V.connection_beyond_mm;
+  let watTo = own?.well ? Math.abs(own.well.at[0] - o[0]) + Math.abs(own.well.at[1] - o[1]) : Math.max(0, toBoundary) + V.connection_beyond_mm;
   const deep = H0 + V.margin_mm, out = { H0: Math.round(H0), deep: Math.round(deep), sewer: null, water: null };
+  // the routes on the site plan: the sewer straight out to the tank or the connection point, the water beside it (300 mm
+  // apart in the trench) and on to the well along the plot; the trench volume from their depths (an estimate)
+  const v = [-n[1], n[0]], at = (p, a, c = 0) => [p[0] + n[0] * a + v[0] * c, p[1] + n[1] * a + v[1] * c];
+  const sewEnd = own?.tank ? own.tank.at : at(o, sewTo), wStart = at(o, 0, 300), wFar = own?.well ? own.well.at : at(o, watTo, 300);
+  // from the well: out 1 m from the house, sideways past it on the side of the well (1 m clear), then along to the well
+  const ax = n[0] ? 0 : 1, lx = 1 - ax, xs = h.outline.map((p) => p[lx]), w0 = own?.well?.at;
+  const side = w0 ? (w0[lx] > (Math.min(...xs) + Math.max(...xs)) / 2 ? Math.max(...xs) + 1000 : Math.min(...xs) - 1000) : 0;
+  const p1 = at(o, 1000, 300), p2 = [...p1]; p2[lx] = side; const p3 = [...p2]; if (w0) p3[ax] = w0[ax];
+  const behind = w0 && (w0[ax] - o[ax]) * n[ax] < 1000;          // the well not out on the side the pipes leave
+  const ahead = [...wStart]; if (w0) ahead[ax] = w0[ax];   // the well out on the side the pipes leave: straight out, then across
+  const wMid = w0 ? (behind ? [p1, p2, p3] : [ahead]) : null;
+  out.routes = { sewer: [o, sewEnd], water: wat ? [wStart, ...(wMid ?? []), wFar] : null, point: own?.tank && own?.well ? null : at(o, Math.max(0, toBoundary) + V.connection_beyond_mm) };
+  if (out.routes.water && w0) watTo = out.routes.water.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - out.routes.water[i][0], q[1] - out.routes.water[i][1]), 0);
   // the sewer: its cover at the wall and where the frost depth is reached with the fall
   const cover0 = zG - (sew.zStart ?? zG - 500) - rules.services.sewer.main_mm / 2, fall = rules.services.sewer.fall;
   const shallow = Math.max(0, Math.min(sewTo, (H0 - cover0) / fall));
@@ -43,10 +56,13 @@ export function serviceFrost(h, sew, wat, own) {
     }
     b.item('water_service_32', Math.ceil(L / 1000), `${own?.well ? 'from the well to' : 'from the connection point to'} 1 m outside the house`);
   }
+  // the trench: one for both pipes as far as they run together, to the depth of the deeper; the rest of the water on its own
+  const together = wat ? Math.min(sewTo, own?.well ? 0 : watTo) : 0, wDepth = out.water ? out.water.depth : 0, sDepth = cover0 + (fall * sewTo) / 2 + rules.services.sewer.main_mm;   // its mean depth with the fall
+  out.trench = { m3: Math.round((((together / 1000) * Math.max(wDepth, sDepth) + ((sewTo - together) / 1000) * sDepth + (wat ? ((watTo - together) / 1000) * wDepth : 0)) / 1000) * (V.trench_width_mm / 1000)), width: V.trench_width_mm };
   // the messages: what lies where, and what the municipality decides
   const w = out.water;
   b.message('info', `Frost: the ground freezes to about ${m1(H0)} m here (Fgeo of the municipality). ${w ? (w.mode === 'deep' ? `The ${own?.well ? 'pipe from the well' : 'water service'} lies ${m1(w.depth)} m deep over its ${m1(w.length)} m outside the house (frost depth + ${V.margin_mm} mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe.` : `The ${own?.well ? 'pipe from the well' : 'water service'} lies only ${m1(w.depth)} m deep: under insulation boards ${V.board_width_mm} mm wide and ${V.board_t_mm} mm thick, with a self-regulating heat cable along it.`) : ''} The sewer leaves the house with ${m1(out.sewer.cover)} m of cover${out.sewer.insulated ? ` and falls ${Math.round(fall * 1000)} ‰: a board ${V.board_width_mm} mm wide over it for the first ${m1(out.sewer.insulated)} m` : ''}.${own?.tank || own?.well ? ' The installer of the own sewage and well decides the depths with the municipality.' : ' The VA company of the municipality decides the depth at the connection point.'}`, 'services.frost');
   if (crawl) b.message('info', 'Frost: in a crawl space the water service comes up inside the foundation wall in its protective pipe, insulated with the sewer; the crawl space itself is not frost-free.', 'services.frost');
-  b.infoLine('Pipes in the ground', `frost depth about ${m1(H0)} m; ${w ? `water ${w.mode === 'deep' ? `${m1(w.depth)} m deep` : `${m1(w.depth)} m deep, insulated, heat cable`}, ` : ''}sewer${out.sewer.insulated ? `: board over ${m1(out.sewer.insulated)} m` : ' below the frost'}`);
+  b.infoLine('Pipes in the ground', `trench about ${out.trench.m3} m³ (${V.trench_width_mm} mm wide); frost depth about ${m1(H0)} m; ${w ? `water ${w.mode === 'deep' ? `${m1(w.depth)} m deep` : `${m1(w.depth)} m deep, insulated, heat cable`}, ` : ''}sewer${out.sewer.insulated ? `: board over ${m1(out.sewer.insulated)} m` : ' below the frost'}`);
   return out;
 }

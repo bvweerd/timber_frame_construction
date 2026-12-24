@@ -104,7 +104,7 @@ export function drainage(h, top, R, roof) {
     m += len / 1000; pipesN += at.length;
     roof.drainage.runs.push({ line: [Q.F.xy(r.u - past, centre), Q.F.xy(r.v + past, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
   }
-  if (c.ground) groundPipes(c);
+  if (c.ground) { groundPipes(c); roof.drainage.ground = c.ground.routes ?? []; }
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);
 }
@@ -129,7 +129,12 @@ function wallPipes(c, r) {
     item(`downpipe_clip_${P}`, Math.max(2, Math.ceil(down / G.clip_spacing_mm) + 1), `at most ${G.clip_spacing_mm} mm apart`);
     if (c.leaf) item('gutter_leaf_guard', 1, 'in the outlet');
     // into the ground: along the facade to the nearer corner of the house, then out from the house (estimate)
-    if (c.ground) { c.ground.n++; c.ground.mm += Math.min(p.a - wall[0], wall[1] - p.a) + G.ground.out_mm; } else item(`downpipe_shoe_${P}`, 1);
+    if (c.ground) {
+      const k = p.a - wall[0] < wall[1] - p.a ? 0 : 1, ca = wall[k], cf = face + r.sd * 300;    // 300 out from the facade, past the frost insulation's edge stone
+      c.ground.n++; c.ground.mm += Math.abs(p.a - ca) + G.ground.out_mm;
+      // the route on the site plan: along the facade to the nearer corner, then out from the house (an estimate)
+      (c.ground.routes ??= []).push([R.F.xy(p.a, cf), R.F.xy(ca + (k ? 300 : -300), cf), R.F.xy(ca + (k ? 300 : -300), cf + r.sd * (G.ground.out_mm - 300))]);
+    } else item(`downpipe_shoe_${P}`, 1);
   }
   return places.map((p) => p.a);
 }

@@ -65,7 +65,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
-- **Pipes in the ground** (`servicefrost.js`): the trench is not drawn on the site plan and not in the digging volume; the sewer is
+- **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
+  leaves; from a well round the house); the trench volume is an info, not in the groundwork total or the budget; the sewer is
   insulated along its shallow part, not laid steeper to reach the depth of the connection point; the septic tank and the well head are the installer's.
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
@@ -86,8 +87,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   or the wing of an L gets no walkway (an info message), the second ladder over the ridge always stands beside the first,
   the walkway kits for shingles carry the price of those for tiles and the reach of 600 mm and the other walkway
   distances are practice (`verify`); the price of the sweep's platform is indicative;
-  the stormwater pipe in the ground (`roof.downpipeOutlet: ground`) is counted by an estimate, not drawn or routed on the
-  site plan; the shed has no gutters (it stays equal to Buildplans).
+  the stormwater pipe in the ground (`roof.downpipeOutlet: ground`) is counted by an estimate (along the facade to the nearer
+  corner and out), drawn on the site plan so far, the rest to the soakaway dotted (not counted); the shed has no gutters (it stays equal to Buildplans).
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop, the prices of the leaf guard, the cleaning funnel (and

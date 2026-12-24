@@ -40,6 +40,7 @@ frost:
   shallow_cover_mm: 600                # with boards and a cable: at least 0.5 m of cover (the cable makers' limit) – practice
   board_width_mm: 1200
   board_t_mm: 100
+  trench_width_mm: 600                 # a trench for the service pipes (practice: 0.6 m at the bottom)
   cable: {spare_m: 2, kits: [[40, frost_cable_40], [100, frost_cable_100]]}
   source: "Danderyds kommun, faktablad tips vid byte av privata VA-ledningar 2025 (frost-free about 1.8 m in Stockholm, less depth with insulation and/or a heat cable); Eskilstuna Energi och Miljö, teknisk standard för VA 2019 (below the frost-free level, else horizontal, horseshoe or box insulation, decided with the VA company); Ahlsell frostskyddskabel (30 mm insulation or 0.5 m of cover, a 30 mA breaker) – read in search summaries 2026-12-24"
   date: 2026-12-24
