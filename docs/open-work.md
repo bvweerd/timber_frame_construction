@@ -79,7 +79,11 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
   list follows Södertälje and Alingsås); no separate sheets for ventilation, water and sewage.
 - **Gutters and roof safety** (`drainage.js`, `roofsafety.js`): a fixed wall ladder (*väggstege*) is named but has no
-  price (none found in public), so the total of a house with eaves over 5 m is too low by it; no hoods or chimney steps;
+  price (none found in public), so the total of a house with eaves over 5 m is too low by it; the roof walkways
+  (*takbrygga*) to the hoods and the chimney are placed but not routed round a dormer (a warning), an object on a hip end
+  or the wing of an L gets no walkway (an info message), the second ladder over the ridge always stands beside the first,
+  the walkway kits for shingles carry the price of those for tiles and the reach of 600 mm and the other walkway
+  distances are practice (`verify`); the price of the sweep's platform is indicative;
   the stormwater pipe in the ground (`roof.downpipeOutlet: ground`) is counted by an estimate, not drawn or routed on the
   site plan; the shed has no gutters (it stays equal to Buildplans).
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
@@ -90,8 +94,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   are drawn as a proposal room by room on the ceiling batten plan and counted (`conduits.js`), not by circuit; the heating pipes get no pump or balancing calculation, the heat source is chosen under Energy and priced as one installed unit (`heat_source_*`, `verify`) with the heat loss at DVUT, but not sized; the ducts take right angles; own septic tank with an infiltration bed, a sand filter bed or a package plant, and a well (`ownsupply.js`; prices from forum quotes, `verify`; no closed tank for the WC); a moved drain does not move the
   furniture in the plan; a drain over a floor joist goes down in the next bay with an offset bend (no joist is cut).
 - **Wood stove** (`stove.js`, `chimneybay.js`): a floor joist between the storeys in the way is cut in a trimmed bay (headers in
-  hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend); no
-  walkway to the chimney; the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg
+  hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend);
+  the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg
   of the maker, not calculated. Prices of one shop, `verify`.
 - **Stairs**: straight, with a quarter landing, winding treads or a half landing, built on site (docs/variants.md, Stairs).
   Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that

@@ -392,6 +392,15 @@ house_roof:
     ladder: {sections_mm: [1200, 2400], from_eaves_mm: 300, below_ridge_mm: 150}
     loose_ladder_max_eaves_mm: 5000   # the maker's limit for the stop (K-Bygg / CW Lundberg: facade height at most 5 m)
     snow_guard: {min_pitch: 18, kit_mm: 2400, beyond_door_mm: 500, up_slope_mm: 500}   # 1:3: the former BBR 8:2434, kept as practice
+    # Roof walkway (*takbrygga*, BFS 2024:9 15-24 §§) from the roof ladder to a hood or the chimney that is serviced
+    # (exhaust hood, roof hood of the cooker hood, chimney of the wood stove; the sewage vent asks no service) and lies
+    # more than reach_mm along the eaves from the edge of the ladder: level along the roof, its upper edge below_mm
+    # (along the slope) under the edge of the object, on to past_mm beyond its middle, of kit lengths (the brackets are in
+    # the kits: TJB, 3 per 2.4 m). An object on the other side of the ridge gets a second ladder from the ridge down to its
+    # level, hooked over the ridge (practice). At the chimney the sweep's platform (stove.platform_from_mm) is drawn
+    # platform_mm (along × up the slope) right under it. Objects on one side of the ladder whose walkways lie within
+    # share_mm of each other share one. reach_mm, below_mm, past_mm, share_mm and the platform size are practice.
+    walkway: {sections_mm: [1200, 2400], width_mm: 250, reach_mm: 600, below_mm: 300, past_mm: 300, share_mm: 1000, bracket_mm: 1200, platform_mm: [600, 400], source: "BFS 2024:9 15-24 §§; TJB takbrygga 6830/6831 (platonline.se 2026-12-24); distances practice", verify: true}
     kits: {concrete_tiles: tiles, sheet_metal: sheet, shingles: shingles}
     source: "BFS 2024:9 15-24 §§ (rinfo.boverket.se, read 2026-12-22); Boverket, PBL kunskapsbanken: Taksäkerhet (search summary 2026-12-22)"
     verify: true
@@ -592,6 +601,7 @@ fixings:
     stormwater_110_3000:   {none: "laid in sand in the trench"}
     roof_ladder_*:         {none: "a kit with its fixings"}
     snow_guard_*:          {none: "a kit with its fixings"}
+    walkway_*:             {none: "a kit with its brackets and fixings"}
     ladder_guard:          {none: "a kit with its fixings"}
     shingles:              {none: "roofing nails, counted with the roof"}
     drip_edge:             {none: "roofing nails, counted with the roof"}

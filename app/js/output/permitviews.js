@@ -230,17 +230,24 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08 } = {}) {
   return out.join('');
 }
 
-/** The gutters with their downpipes, the roof ladder with the ventilation hood and the snow guards, as in the shopping list. */
+/** The gutters with their downpipes, the roof ladders, walkways and the sweep's platform with the hoods, and the snow guards, as in the shopping list. */
 function roofGear(L, X, Y, line) {
   const out = [], dot = (p, r, fill) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${r}" fill="${fill}" stroke="#000"/>`;
   for (const r of L.drainage?.runs ?? []) out.push(line(...r.line, 0.8), ...r.pipes.map((p) => dot(p, r.dormer ? 2.5 : 4, '#000')));
-  const S = L.roofSafety, l = S?.ladder;
-  if (l) {
-    const [p, q] = l.rails, n = Math.max(1, Math.round(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) / 350)), at = ([a, b], i) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i) / n);
-    out.push(line(...p, 0.6), line(...q, 0.6), ...Array.from({ length: n + 1 }, (_, i) => line(at(p, i), at(q, i), 0.4)), dot(l.hood, 6, '#fff'), dot(l.hood, 2.5, '#000'));
+  const S = L.roofSafety, l = S?.ladder, hoods = L.services?.hoods ?? [];
+  for (const { rails: [p, q] } of [...(l ? [l] : []), ...(S?.ladders ?? [])]) {
+    const n = Math.max(1, Math.round(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) / 350)), at = ([a, b], i) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i) / n);
+    out.push(line(...p, 0.6), line(...q, 0.6), ...Array.from({ length: n + 1 }, (_, i) => line(at(p, i), at(q, i), 0.4)));
   }
+  // a walkway: its two edges with a tick at every bracket (c/c 1200 as in roofsafety.js)
+  for (const w of S?.walkways ?? []) {
+    const [p, q] = w.edges, n = Math.max(1, Math.round(w.length / 1200)), at = ([a, b], i) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i) / n);
+    out.push(line(...p, 0.6), line(...q, 0.6), ...Array.from({ length: n + 1 }, (_, i) => line(at(p, i), at(q, i), 0.4)));
+  }
+  if (S?.platform) out.push(`<polygon points="${S.platform.map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" fill="#fff" stroke="#000" stroke-width="0.8"/>`);
+  if (l && !hoods.length) out.push(dot(l.hood, 6, '#fff'), dot(l.hood, 2.5, '#000'));
   if (L.stove) out.push(dot(L.stove.at, Math.max(5, L.stove.r * Math.abs(X(1) - X(0))), '#fff'), dot(L.stove.at, 3, '#fff'));
-  for (const x of L.services?.hoods ?? []) if (x.vent || !S?.ladder) out.push(dot(x.at, x.vent ? 4 : 6, '#fff'), dot(x.at, x.vent ? 1.5 : 2.5, '#000'));
+  for (const x of hoods) out.push(dot(x.at, x.vent ? 4 : 6, '#fff'), dot(x.at, x.vent ? 1.5 : 2.5, '#000'));
   for (const g of S?.guards ?? []) out.push(line(...g.line, 2.2, 'stroke-dasharray="7 2"'));
   return out;
 }
@@ -280,9 +287,10 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   const D = L.drainage, S = L.roofSafety;
   const notes = [`${t('Roof')}: ${finishes.roof ?? ''}`, `${D ? `${fill(t('Line outside the eaves: gutter (hängränna) {g} mm, black dots: downpipes (stuprör) {p} mm.'), { g: D.gutter, p: D.pipe })} ` : ''}${t('Dashed: the walls below.')}`,
     ...(L.stove ? [fill(t('Double circle: the chimney of the wood stove, its mouth {h} m above the roof beside it.'), { h: metres(L.stove.mouth - L.stove.zRoof) })] : []),
-    ...(L.services?.hoods.length ? [t('Circles with a dot: the exhaust hood of the ventilation (large) and the vent of the sewage pipe (small).')] : []),
+    ...(L.services?.hoods.length ? [t('Circles with a dot: the exhaust hood of the ventilation and the roof hood of the cooker hood (large), the vent of the sewage pipe (small).')] : []),
     ...(S?.guards.length ? [t('Thick dashed line above an entrance: snow guard (snörasskydd).')] : []),
-    ...(S?.ladder ? [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')] : [])];
+    ...(S?.ladder ? [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')] : []),
+    ...(S?.walkways?.length || S?.ladders?.length || S?.platform ? [t("Double line with ticks: roof walkway (takbrygga) to a hood or the chimney; rectangle: sweep's platform (skorstensbrygga).")] : [])];
   notes.forEach((n, i) => out.push(`<text x="12" y="${(Hh - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');
