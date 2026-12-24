@@ -62,6 +62,10 @@ export const checks = [
     if (!m.shapes.some((d) => /^Attic floor/.test(d.name)) || m.parts.some((d) => d.name === 'Loft riser (påbyggnad)') || m.shapes.some((d) => /^Hatch well/.test(d.name))) fail('storage attic: the floor is not on the joists, or risers / a hatch well are left');
     if (!m.messages.some((x) => x.code === 'energy.warmAttic') || !m.info.some((i) => i.label === 'Storage attic (insulated)' && /1900 mm or more/.test(i.value))) fail('storage attic: the energy difference or the floor areas are not reported');
     if (run(project.bungalowTorsby(), cat, rules).model.physics.elements.some((e) => e.warm)) fail('the bungalow default is no longer the cold loft');
+    // kept above 10 °C (roof.loft.heated): the attic floor counts in Atemp (and in the airflow and hot water per m²), a lower EP
+    const hp = warm(); hp.building.roof.loft.heated = true;
+    const mh = run(hp, cat, rules).model;
+    if (!(mh.physics.Atemp > m.physics.Atemp * 1.8) || !(mh.physics.EP < m.physics.EP)) fail(`heated storage attic: Atemp ${m.physics.Atemp?.toFixed(1)} → ${mh.physics.Atemp?.toFixed(1)}, EP ${m.physics.EP?.toFixed(1)} → ${mh.physics.EP?.toFixed(1)}`);
     const t = project.bungalowTorsby(); t.building.roof = { ...t.building.roof, structure: 'trusses', collar: false, loft: { kind: 'warm' } };
     if (!run(t, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.loft')) fail('storage attic on factory trusses: not refused');
   }],

@@ -181,7 +181,9 @@ studs. The floor runs between the heel blocks at the eaves, with a low lining (*
 joist ends closes the strip over the wall plate. D-02 draws these eaves.
 
 `roof.loft.kind: 'warm'`: the roof space up to the collars inside the envelope, for storage only – not heated, not in
-Atemp, no room checks. Rules `house_roof.warm_attic` (verify).
+Atemp, no room checks. `roof.loft.heated: true` (2026-12-24): kept above 10 °C, its floor counts in Atemp (a *vindsplan*, BFS 2026:9
+1 kap. 5 §), taken as the inside area of the storey below because the sloping ceiling reaches down to the wall plate; airflow and hot
+water per m² follow, the EP per m² drops. Still storage: no room checks. Rules `house_roof.warm_attic` (verify).
 
 - Wool between the rafters (50 mm ventilated gap), a cross-battened layer to reach `target_u`, vapour barrier and
   plasterboard **down to the wall plate, without knee walls**: a knee wall leaves a cold triangle to insulate and seal

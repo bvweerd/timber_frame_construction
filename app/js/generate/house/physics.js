@@ -81,7 +81,11 @@ export function physics(h, roof, members) {
   const G = insideGeometry(h, hi);
   const perimIn = [...G.len.values()].reduce((s, x) => s + x, 0), perim = ext.reduce((s, w) => s + w.len, 0);
   // every storey has the same outline: Atemp per storey times the storeys (stairs openings count, BFS 2026:9 1 kap. 5 §)
-  const levels = h.levels ?? [h], Afloor = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6, Atemp = Afloor * levels.length;
+  const levels = h.levels ?? [h], Afloor = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6;
+  // an insulated storage attic kept above 10 °C (roof.loft.heated) is a vindsplan inside the envelope: its floor counts, bounded by
+  // the sloping ceiling that runs down to the wall plate – taken as the inside area of the storey below (BFS 2026:9 1 kap. 5 §)
+  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor * levels.length + attic;
+  if (attic) b.message('info', `Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: ${attic.toFixed(1)} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp ${Atemp.toFixed(1)} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.`, 'energy.warmAttic');
   const elements = [], bridges = [], buildUps = new Map(), windows = [];
   // exterior walls of every storey: per wall its U with the timber fraction of its own framing, minus the openings;
   // the inside height of a lower storey runs to the floor above (the rim joist is in the wall line)
@@ -125,7 +129,7 @@ export function physics(h, roof, members) {
   const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
   // an insulated storage attic: the same house with the cold storage loft, for the difference (warmattic.js)
   if (roof?.warm && h.coldAlt) {
-    const quiet = { ...h, b: { infoLine() {}, message() {} } }, alt = energy(quiet, PH, { Atemp, elements: [...elements.filter((e) => !e.warm), ...h.coldAlt], bridges: bridges.filter((x) => !x.warm), windows: windows.filter((x) => !x.warm), site });
+    const quiet = { ...h, b: { infoLine() {}, message() {} } }, alt = energy(quiet, PH, { Atemp: Atemp - attic, elements: [...elements.filter((e) => !e.warm), ...h.coldAlt], bridges: bridges.filter((x) => !x.warm), windows: windows.filter((x) => !x.warm), site });
     const W = roof.warm, d = result.need.total - alt.need.total;
     b.message('info', `Energy: the insulated storage attic puts ${(W.slope + W.collar + W.gable).toFixed(1)} m² of envelope (slope, ceiling under the collars, gables) in place of ${h.coldAlt[0].A.toFixed(1)} m² of ceiling under a cold attic: heating need ${Math.round(result.need.total)} kWh/year against ${Math.round(alt.need.total)} with the cold storage loft (${d >= 0 ? '+' : ''}${Math.round(d)}), EP ${result.EP.toFixed(1)} against ${alt.EP.toFixed(1)} kWh/m² Atemp, Um ${result.Um.toFixed(3)} against ${alt.Um.toFixed(3)}. The attic is not heated and not in Atemp (BFS 2026:9 1 kap. 5 §: a space not meant to be heated above 10 °C).`, 'energy.warmAttic');
     b.infoLine('Storage attic, energy', `heating need ${Math.round(result.need.total)} kWh/year (cold storage loft: ${Math.round(alt.need.total)}), EP ${result.EP.toFixed(1)} (${alt.EP.toFixed(1)}) kWh/m² Atemp`);
