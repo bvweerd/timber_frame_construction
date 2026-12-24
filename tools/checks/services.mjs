@@ -223,3 +223,17 @@ checks.push(['own sewage: a sand filter bed or a package plant in place of the i
   if (k.layout.services.own?.bed || !k.layout.services.own?.tank?.package || !k.items.some((i) => i.id === 'own_sewage_package_installed')) fail('package plant: a bed drawn or no plant');
   if (!(k.layout.services.own.well?.toBed > 0)) fail('package plant: the well is not measured from it');
 }]);
+
+checks.push(['the pipes in the ground stay frost-free: the water below the frost depth, a board over a shallow sewer, or boards and a heat cable', (fail) => {
+  // the frost depth of the place (Fgeo); the water service at that depth plus the margin, its metres outside counted; the
+  // sewer leaves shallower, so a board over it; 'insulated': boards and a cable along the pipe from a well; colder is deeper
+  const V = rules.services.frost, m = run(project.referenceHouse(), cat, rules).model, F = m.layout.services.frost;
+  if (!F || F.water?.mode !== 'deep' || F.water.depth !== F.H0 + V.margin_mm || !(F.sewer?.insulated > 0)) fail(`frost: ${JSON.stringify(F)}`);
+  if (!m.messages.some((x) => x.code === 'services.frost') || m.items.some((x) => /^frost_cable/.test(x.id))) fail('frost: no message, or a heat cable on a deep pipe');
+  const w = project.referenceHouse(); w.building.services = { ...(w.building.services ?? {}), water: 'well', pipesFrost: 'insulated' };
+  const mw = run(w, cat, rules).model, Fw = mw.layout.services.frost, cable = mw.items.filter((x) => /^frost_cable/.test(x.id)).reduce((t, x) => t + x.count * Number(x.id.split('_').pop()), 0);
+  if (Fw?.water?.mode !== 'insulated' || !(cable >= Fw.water.length / 1000)) fail(`frost from a well, insulated: cable ${cable} m for ${Fw?.water?.length} mm`);
+  const n = project.referenceHouse(); n.site = { ...n.site, municipality: 'Kiruna' };
+  const Fn = run(n, cat, rules).model.layout.services.frost;
+  if (!(Fn?.H0 > F.H0)) fail(`frost: not deeper in Kiruna (${Fn?.H0} against ${F.H0})`);
+}]);

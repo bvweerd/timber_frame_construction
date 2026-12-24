@@ -30,6 +30,20 @@ water:
   pressure: {street_kpa: 250, street_m: 10, service_inner_mm: 26, at_tap_kpa: 100, fittings: 1.5, source: "SS-EN 806-3 (flow pressure at a tap); Svenskt Vatten P83 (pressure in the network); PE 32 inner 26 mm; the street pressure assumed until the municipality gives it", date: 2026-12-23, verify: true}
   source: "Säker Vatten 2026:1 B4.1 (joints only in a cabinet or in sight, no pipes in cold spaces, the service exchangeable in a protective pipe); the rest practice"
   verify: true
+# The pipes in the ground outside the house (generate/house/servicefrost.js): the water service (or the pipe from the
+# well) below the frost depth of the place (structure foundation.frost by Fgeo) plus a margin, or shallow under boards
+# with a heat cable (building.services.pipesFrost 'insulated'); a board over the sewer where its cover is less than the
+# frost depth. The municipal connection point (förbindelsepunkt) usually lies about 0.5 m outside the plot.
+frost:
+  margin_mm: 200
+  connection_beyond_mm: 500
+  shallow_cover_mm: 600                # with boards and a cable: at least 0.5 m of cover (the cable makers' limit) – practice
+  board_width_mm: 1200
+  board_t_mm: 100
+  cable: {spare_m: 2, kits: [[40, frost_cable_40], [100, frost_cable_100]]}
+  source: "Danderyds kommun, faktablad tips vid byte av privata VA-ledningar 2025 (frost-free about 1.8 m in Stockholm, less depth with insulation and/or a heat cable); Eskilstuna Energi och Miljö, teknisk standard för VA 2019 (below the frost-free level, else horizontal, horseshoe or box insulation, decided with the VA company); Ahlsell frostskyddskabel (30 mm insulation or 0.5 m of cover, a 30 mA breaker) – read in search summaries 2026-12-24"
+  date: 2026-12-24
+  verify: true
 own:                                  # building.services.sewage 'own', building.services.water 'well' (ownsupply.js)
   tank_m3: [[5, 2], [10, 3]]          # [up to people, m³]: a septic tank (slamavskiljare, three chambers) of at least 2 m³ for a household
   infiltration_m2_per_person: 6       # an infiltration bed (infiltrationsbädd) about 30 m² for five people; the percolation test decides

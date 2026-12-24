@@ -3,6 +3,7 @@
 // The pipes are not part of the model's shapes: they are in layout.services.shapes, for the 3D view and their own plans.
 // `building.installations: false` leaves them out; `building.services`: { side: where the sewage leaves, room: the
 // technical room, points: { <id>: { at: [x, y], q: l/s, off: true, on: true } } } – every point the user placed stays there.
+import { serviceFrost } from './servicefrost.js';
 import { ownSupply } from './ownsupply.js';
 import { ROLE, LAYER } from '../../core/roles.js';
 import { furnished } from '../../core/furnishplan.js';
@@ -27,12 +28,12 @@ export function services(h, R, L) {
   const stack = riser.find({ id: 'stack', name: 'Sewage pipe up to the roof', d: V.sewer.main_mm, near: near[0], all: near, storeys: [...h.levels.keys()], roof: true, across: high ? 1.5 : 0, extra: high ? 40 : 0 });
   if (!stack && !high) b.message('warning', 'Sewage: no place found where the vent goes straight up between the joists and rafters. At least one vent goes through the roof (Säker Vatten 2026:1 B4.4.4): the plumber leads it aside with a fall.', 'services.stack');
   const sew = sewer(h, S, fixtures, stack), wat = water(h, S, fixtures, tech, sew, stack), ftx = (project.site?.ventilation ?? rules.physics.heating.systems[project.site?.heating]?.ventilation) === 'ftx', hob = cooker(h, S, rooms, riser, ftx), air = ventilation(h, S, rooms, tech, riser, hob);
-  const own = ownSupply(h, sew), heat = heatRiser(h, riser, tech, stack);
+  const own = ownSupply(h, sew), heat = heatRiser(h, riser, tech, stack), frost = serviceFrost(h, sew, wat, own);
   riser.build();
   report(h, V, { sew, wat, air, shafts: S.shafts });
   b.end();
   h.servicesKit = { S, tech, rooms, heat, stack };       // heatingpipes.js draws on, once the heat need of the rooms is known
-  h.services = { shapes: S.shapes, hoods: S.hoods, points: S.points, sewer: sew, water: wat, air, cooker: hob, heating: null, shafts: S.shafts, stack: stack ? { at: stack.at } : null, own };
+  h.services = { shapes: S.shapes, hoods: S.hoods, points: S.points, sewer: sew, water: wat, air, cooker: hob, heating: null, shafts: S.shafts, stack: stack ? { at: stack.at } : null, own, frost };
 }
 
 /** The heating pipes to the upper storey: a place for them in the pipe shaft, beside the stack. */

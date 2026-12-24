@@ -65,6 +65,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
+- **Pipes in the ground** (`servicefrost.js`): the trench is not drawn on the site plan and not in the digging volume; the sewer is
+  insulated along its shallow part, not laid steeper to reach the depth of the connection point; the septic tank and the well head are the installer's.
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
 - **Floor heating – what is left**: a shower cabinet (shifted on site); the power of a heat source other than the exhaust air heat pump

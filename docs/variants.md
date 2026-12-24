@@ -653,6 +653,20 @@ balance and test.
 - **Drawings**: K sheets "Water and sewage" and "Ventilation" per storey with the list of all points; the detail of the roof hood; the hoods in
   the elevations and on the roof plan; layer "pipes and ducts" in 3D. The pipes are in `layout.services.shapes`, not in `model.shapes`.
 
+## Pipes in the ground kept frost-free (2026-12-24)
+
+`servicefrost.js`, rules `services.frost` (`verify`). The frost depth of the place comes from Fgeo (the table of the frost
+insulation: Malmö 1.2 m … Kiruna 2.4 m). The water service from the municipal connection point (about 0.5 m outside the plot,
+on the side where the sewage leaves) or the pipe from the own well lies at that depth + 200 mm, and comes up into the house under
+the frost insulation of the foundation in its protective pipe; its metres outside the house are on the list. Where rock or ground
+water stops the trench (`building.services.pipesFrost: 'insulated'`): 0.6 m deep under boards 1200 × 100 with a self-regulating
+heat cable (kits of 40 and 100 m, on a 30 mA breaker). The sewer leaves the house shallow and falls 15 ‰, so a board 1200 wide lies
+over it wherever its cover is less than the frost depth. In a crawl space the service comes up inside the foundation wall. The
+VA company (or, with own sewage and a well, the installer with the municipality) decides the depths; the trench is not drawn.
+Sources: Danderyd's fact sheet on private VA pipes (frost-free about 1.8 m in Stockholm), Eskilstuna Energi och Miljö's technical
+standard for VA (horizontal, horseshoe or box insulation where the pipe cannot lie deep), Ahlsell's heat cable (0.5 m of cover or
+30 mm insulation, a 30 mA breaker); prices of the cable from bygghemma.se.
+
 ## Own sewage and well, hot water, tap pressure, sound (2026-12-23)
 
 - **Own sewage and well** (`building.services.sewage: own`, `building.services.water: well`; `ownsupply.js`,

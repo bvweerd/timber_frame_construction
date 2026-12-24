@@ -231,6 +231,8 @@ units:
   pex_roll_50: {name: "Pipe in pipe PEX 16 mm for tap water, 50 m", name_sv: "Rör-i-rör PEX 16 mm tappvatten, 50 m", price_each: 1839, source: "rinkabyror.se, Uponor Combi Pipe RIR (search result 2026-12-23)", verify: true}
   water_manifold: {name: "Tap water manifold with valves in a watertight cabinet", name_sv: "Tappvattenfördelare med ventiler i tätt fördelarskåp", price_each: 4900, source: "indicative (2026)", verify: true}
   tap_box: {name: "Wall box for a tap water pipe, watertight", name_sv: "Väggdosa / rörgenomföring tappvatten", price_each: 189, source: "indicative (2026)", verify: true}
+  frost_cable_40: {name: "Self-regulating heat cable for a water pipe, 40 m (Ebeco Frostvakt 10)", name_sv: "Frostskyddskabel självreglerande 40 m (Ebeco Frostvakt 10)", price_each: 2436, source: "bygghemma.se Frostvakt Ebeco 10, 40 m, sale price (search summary 2026-12-24; list price 4 953 kr)", verify: true}
+  frost_cable_100: {name: "Self-regulating heat cable for a water pipe, 100 m (Ebeco Frostvakt 10)", name_sv: "Frostskyddskabel självreglerande 100 m (Ebeco Frostvakt 10)", price_each: 5739, source: "bygghemma.se Frostvakt Ebeco 10, 100 m, sale price (search summary 2026-12-24; list price 11 646 kr)", verify: true}
   outdoor_tap: {name: "Frost-proof outdoor tap", name_sv: "Frostfri vattenutkastare", price_each: 990, source: "indicative (2026)", verify: true}
   ftx_unit: {name: "Ventilation unit with heat recovery (FTX) for a house", name_sv: "FTX-aggregat villa", price_each: 43590, source: "bygghemma.se, Flexit Nordic S3 (search result 2026-12-23)", verify: true}
   exhaust_fan: {name: "Exhaust fan for a house", name_sv: "Frånluftsfläkt villa", price_each: 4990, source: "indicative (2026)", verify: true}
