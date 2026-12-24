@@ -67,6 +67,7 @@
   "[info] services.air: Ventilation: about 55 l/s for 133 m². The flows are an estimate: the ventilation contractor designs and balances the system, and an inspection (OVK) comes before use.",
   "[info] strength.verge: Overhang of the roof at the gables: råspont 23 mm cantilevering 300 mm from the gable truss or rafter, utilisation 50 % (bending under a person at the edge (1 kN, spread over 600 mm by the batten)).",
   "[info] roof.safety: Roof safety: a roof ladder of 4.8 m to the ridge. The eaves are 4.1 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
+  "[info] roof.walkway: Roof safety: a roof walkway (takbrygga) of 1.9 m along the roof from the roof ladder to the exhaust hood of the ventilation and the roof hood of the cooker hood, more than 600 mm from the edge of the ladder (BFS 2024:9 15–19 §§; the reach is practice). Kits of 1.2 and 2.4 m with their brackets. A proposal; choose it with the roofer.",
   "[info] roof.snowGuard: Snow guard over the entrance d1: under the eaves of a roof steeper than 18° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.",
   "[info] strength.stud: Studs, wall south2: 45 × 195 C24 c/c 600, 1110 mm between the plates, utilisation 4 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east2: 45 × 195 C24 c/c 600, 1110 mm between the plates, utilisation 4 % (stud: bearing on the bottom plate (snow)).",
@@ -499,6 +500,7 @@
   "gutter_hook_125 ×42",
   "roof_ladder_tiles_2400 ×2",
   "ladder_guard ×1",
+  "walkway_tiles_2400 ×1",
   "snow_guard_tiles ×1",
   "plate_screw ×44",
   "top_screw ×104",
@@ -562,12 +564,12 @@
  "costs": {
   "timber": 155836,
   "fixings": 6966,
-  "items": 84100,
+  "items": 87152,
   "units": 406549,
   "materials": 357360,
-  "total": 1010811
+  "total": 1013863
  },
- "weight": 35411,
+ "weight": 35414,
  "geometry": {
   "rule:railing": "3 363091728d7d",
   "rule:roof.gableCripple": "4 4825e63cacb8",
@@ -638,6 +640,8 @@
   "shape: Roof hood of the cooker hood": "2 ba2e938107b1",
   "shape: Roof ladder (takstege)": "2 acb15f7d6905",
   "shape: Roof ladder (takstege): rung": "16 09db7a6eab36",
+  "shape: Roof walkway (takbrygga)": "1 c3ccba631cab",
+  "shape: Roof walkway (takbrygga): bracket": "2 0511bca0797c",
   "shape: Sewage vent through the roof (avloppsluftare)": "2 22a1384e1d6f",
   "shape: Snow guard (snörasskydd)": "2 56df48d0ff2e",
   "shape: Sound insulation 95 between the joists": "4 638ad89f34e4",
