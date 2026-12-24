@@ -42,7 +42,7 @@ control:
   - {what: "Roof structure: trusses or rafters, bracing, anchors", who: "builder, structural engineer", how: "visual, photographs", against: "K sheets, truss maker's drawings"}
   - {what: "Wind barrier, vapour barrier and their joints", who: "builder", how: "visual before covering, airtightness test", against: "D sheets, energy calculation"}
   - {what: "Insulation thickness", who: "builder", how: "measured, photographs", against: "D-01, energy calculation"}
-  - {what: "Wet rooms", who: "certified wet room company", how: "certificate (våtrumsintyg)", against: "BFS 2024:8 7 kap., the industry rules for wet rooms"}
+  - {what: "Wet rooms", who: "certified wet room company", how: "certificate (våtrumsintyg)", against: "BFS 2024:8 7 kap., the industry rules for wet rooms (GVK Säkra Våtrum 2026 or BKR BBV 2026)"}
   - {what: "Electrical installation", who: "registered electrical company", how: "check before use, certificate", against: "Elsäkerhetsverket's regulations"}
   - {what: "Ventilation", who: "certified inspector", how: "air flows measured (OVK, first inspection)", against: "ventilation drawing"}
   - {what: "Accessibility of the entrance storey", who: "KA", how: "measured", against: "plan A-01, BFS 2024:12"}

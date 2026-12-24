@@ -563,6 +563,17 @@ fixings:
   waste: 0.1
   materials:
     gypsum_13:             {item: gypsum_screw, per: 15}      # as rules/structure.yaml racking.fasteners_per_m2
+    wet_room_board_13:     {item: gypsum_screw, per: 15}      # as the plasterboard it replaces
+    floor_tiles:           {none: "set in tile adhesive"}
+    wall_tiles:            {none: "set in tile adhesive"}
+    tile_adhesive:         {none: "itself a fixing"}
+    tile_grout:            {none: "grout"}
+    membrane_foil:         {none: "glued in its adhesive"}
+    membrane_adhesive:     {none: "glue"}
+    membrane_liquid:       {none: "rolled on"}
+    membrane_primer:       {none: "primer"}
+    membrane_tape:         {none: "glued in the membrane"}
+    fall_compound:         {none: "cast"}
     wind_barrier_gypsum_9: {item: gypsum_screw, per: 15}
     osb_12:                {item: osb_nail, per: 20}
     floor_chipboard_22:    {item: floor_screw, per: 25}       # c/c 150 at the joints, 300 in the field
@@ -680,6 +691,11 @@ fixings:
     loft_ladder:           {none: "sold with its fixings"}
     sewer_*:               {none: "push-fit joints; bedded in sand or held by its pipe clips"}
     floor_drain_75:        {none: "cast in, or sold with its brackets for a timber floor"}
+    membrane_*:            {none: "glued in the membrane"}
+    linear_drain_800:      {none: "sold with its mounting brackets; on a timber floor on noggins on all four sides (Säker Vatten B4.4.5.2)"}
+    shower_screen_fixed:   {none: "sold with its wall profile and screws; into the plywood or a noggin, every hole sealed"}
+    shower_door:           {none: "sold with its hinges and screws; into the plywood or a noggin, every hole sealed"}
+    shower_heat_recovery_*: {none: "push-fit in the drain, pipe clips of the plumber"}
     water_service_32:      {none: "laid in the ground"}
     pex_roll_50:           {none: "clips, counted by the plumber"}
     pex20_roll_50:         {none: "clips, counted by the plumber"}

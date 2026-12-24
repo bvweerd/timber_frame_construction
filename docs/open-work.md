@@ -115,6 +115,13 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Pipes and ducts** (`services.js`): the pressure at every tap is calculated (`waterpressure.js`, SS-EN 806-3: the street pressure assumed at 250 kPa until the municipality gives it, `verify`), and a tap short of the 100 kPa through PEX 16 gets PEX 20 from the manifold (its price from a Polish shop, `verify`); the service pipe stays 32 mm; the sound estimate is in `sound.js`; the electrical conduits
   are drawn as a proposal room by room on the ceiling batten plan and counted (`conduits.js`), not by circuit; the heating pipes get no pump or balancing calculation, the heat source is chosen under Energy and priced as one installed unit (`heat_source_*`, `verify`) with the heat loss at DVUT, but not sized; the ducts take right angles; own septic tank with an infiltration bed, a sand filter bed or a package plant, and a well (`ownsupply.js`; prices from forum quotes, `verify`; no closed tank for the WC); a moved drain does not move the
   furniture in the plan; a drain over a floor joist goes down in the next bay with an offset bend (no joist is cut).
+- **Wet rooms** (`wetrooms.js`, docs/variants.md): the wet room board replaces the plasterboard on the list only (the 3D
+  model and the wall drawings still show plasterboard); wall areas take the wall height of the storey (a knee wall or a sloping
+  ceiling upstairs is counted too high); one membrane system (Kiilto) and one tile of each kind; no wet room vinyl as a finish
+  (`other` warns); the shower stays where the furnishing puts it (only the drain point moves); a shower open on two sides gets
+  one screen; the GVK joist table (5.1.1: 45 × 195 C24 c/c 600 up to 3.0 m) is not checked against the floor; the falls are
+  not drawn; the floor of the entrance on a timber floor gets no levelling compound; the prices of both heat exchangers are
+  assumptions (no Swedish shop page found), and the RISE type approval (efficiency) could not be read.
 - **Wood stove** (`stove.js`, `chimneybay.js`): a floor joist between the storeys in the way is cut in a trimmed bay (headers in
   hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend);
   the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg

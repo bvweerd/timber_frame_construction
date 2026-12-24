@@ -7,6 +7,7 @@ sewer:
   fall_range: [0.010, 0.017]
   main_mm: 110
   sizes: {wc: 110, floor_drain: 75, bath: 50, basin: 50, sink: 50, washer: 50}   # practice
+  linear_from_wall_mm: 75             # middle of a linear drain (duschränna) to the wall of the shower (Unidrain HighLine, verify)
   wc_from_wall_mm: 230                # outlet of a floor-standing WC, middle to the wall: the sheet of the WC decides (practice)
   under_mm: 50                        # sand between the insulation and the top of the pipe (practice)
   outside_mm: 1000                    # the pipe ends this far outside the facade in the material list
@@ -109,4 +110,61 @@ electricity:                          # what of the installations needs a connec
   group_w: 2000                       # electric radiators together on one group of 10 A: continuous load, some room left (practice)
   search_mm: 600                      # look this far along the wall for a place clear of the timber and the openings
   source: "practice (installers, order of size); the sheet of the appliance and the electrician decide"
+  verify: true
+
+# Finishes of wet rooms and the entrance (generate/house/wetrooms.js): a floor and a wall finish per room
+# (room.finish: { floor: tiles | other, wall: tiles | shower | paint }), the wet room build-up and its shower
+# (room.shower: { drain: round | linear, screen: none | fixed | door, recovery: true }).
+# GVK = GVK "Säkra Våtrum 2026" (gvk.se, read 2026-12-24) and its "Mätning av golvlutning" (2026-02-13);
+# Säker Vatten = "Byggtekniska förutsättningar för Säker Vatteninstallation 2026:1" (read 2026-12-24).
+wet_rooms:
+  # floor tiles (klinker) by default; a hall with an exterior door gets a tiled zone in front of it (practice)
+  floor_tiles: [bathroom, bathroom_laundry, wc, laundry, technical, entrance]
+  entry_zone_mm: [2400, 1500]         # along the wall around the door, into the hall (practice: 1.2 m each side of the door middle, 1.5 m deep)
+  # wall finish by default: tiles (kakel) to the ceiling on every wall of a bathroom; painted (practice) elsewhere
+  walls: {bathroom: tiles, bathroom_laundry: tiles, wc: paint, laundry: paint, technical: paint}
+  # GVK 8.1.1: a bathroom or shower room has a membrane on the whole floor and all walls; a WC, laundry and technical
+  # room on the whole floor with an upstand on the walls
+  membrane_all: [bathroom, bathroom_laundry]
+  membrane_floor: [wc, laundry, technical]
+  upstand_mm: {tiles: 130, paint: 100}   # GVK 8.2.4 gives these for a vinyl membrane (130 under wall tiles, 100 under paint); used here for every membrane (practice)
+  # GVK 8.4.2: a liquid membrane is NOT used in the shower place and wet zone 1 on boards or on a timber floor: there a
+  # membrane foil system (tätskiktsfolie) glued with its adhesive; a liquid (roll-on) membrane only on a slab floor.
+  # One approved system (Kiilto: KeraSafe+ foil in K2, or K2 rolled on in two coats, Keraprimer, joint strip, corners,
+  # collars, drain collar); its items are in catalog/materials_se.yaml and fasteners_se.yaml
+  membrane: {foil: membrane_foil, adhesive: membrane_adhesive, liquid: membrane_liquid, primer: membrane_primer, tape: membrane_tape, foil_width_mm: 1000}
+  # GVK 5.4 table 3: under a liquid membrane in wet zone 1 a wet room board (våtrumsskiva) with documented compatibility;
+  # on every wall of a bathroom (practice: GVK 4.2 puts a whole outer wall in zone 1 once part of it is)
+  board: wet_room_board_13
+  board_rooms: [bathroom, bathroom_laundry]
+  # GVK 6.4.3 (mm/m): the shower place 7–30, between drain and walls at most 40, the rest of the room 2–10;
+  # GVK 6.4.4: plan 15 in the shower, 5–10 on the rest under ceramics. A laundry: 2–10 over the whole floor
+  fall: {shower: [7, 30], rest: [2, 10], design_shower: 15, design_rest: 7, recommend_rest: [5, 10]}
+  door_rise_mm: 20                    # GVK 6.4.3: the flange of the drain at least 20 mm under the membrane at the door
+  drain_to_wall_mm: 200               # GVK 6.2.2, Säker Vatten B4.4.5.1: outer flange to the membrane on the wall
+  drain_flange_mm: 100                # half the flange of a 75 mm floor drain with its clamping ring (practice)
+  # GVK 5.1.3: on a timber floor 22 mm floor chipboard and at least 12 mm of dimensionally stable levelling
+  # compound, which here also takes the fall; on a slab the fall is cast (practice)
+  timber_compound_mm: 12
+  compound_kg_m2_mm: 1.9              # practice for a cement-based fall mortar (verify against the bag)
+  # per m²: tile adhesive and grout coverage are in the catalogue packs; collars per pipe through the membrane
+  collars: {shower: 2, basin: 3, wc: 2, washer: 2, tub: 3}   # tap pipes 18–34 and a 50 drain 34–50 (wc: one cold pipe, the 110 outlet)
+  linear_drain: {length_mm: 800, width_mm: 120, from_wall_mm: 75}   # Unidrain HighLine 800: body 120 wide with its flange (verify)
+  screen: {width_mm: 900}
+  # BFS 2024:12 2 kap. 9 §: one accessible bathroom; Boverket's guidance to the former BBR 3:146 let the shower lie in
+  # the free floor of 1.7 × 1.9 m when its screens fold away (practice; not found in BFS 2024:12)
+  source: "GVK Säkra Våtrum 2026 (4.1, 4.2, 5.1.3, 5.3, 5.4, 6.2.2, 6.4.3, 6.4.4, 8.1.1); GVK Mätning av golvlutning 2026-02-13; Säker Vatten 2026:1 B4.2.2, B4.4.5; the defaults practice"
+  date: 2026-12-24
+  verify: true
+
+# Drain water heat recovery of a shower (duschvärmeväxlare), room.shower.recovery: the cold water to the mixer is
+# warmed by the water that runs off. On the ground storey a horizontal one under the shower; upstairs a vertical one in
+# the drain down through the storey below (in the pipe shaft).
+shower_heat:
+  efficiency: 0.25                    # SBUF 13571 measured 20.5–28.4 % for Shower Reheat in use (makers state more)
+  shower_share: 0.5                   # share of the hot water energy used in the shower (practice, assumption: verify)
+  energy_price_kr_kwh: 2.0            # bought electricity with grid fee and tax (assumption, verify against your contract)
+  items: {horizontal: shower_heat_recovery_horizontal, vertical: shower_heat_recovery_vertical}
+  source: "SBUF 13571 'Värmeåtervinning från spillvatten i flerbostadshus' (vpp.sbuf.se): 13 % of the hot water energy saved in a småhus of 3.51 persons who all shower daily, 20.5–28.4 % efficiency measured; not profitable in apartment blocks at today's prices; the share and the price are assumptions"
+  date: 2026-12-24
   verify: true

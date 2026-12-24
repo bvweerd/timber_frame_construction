@@ -4,6 +4,7 @@
 // vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
 // energy.* and moisture.*.
 import { peopleOf } from '../../core/plot.js';
+import { showerHeat } from './showerheat.js';
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
@@ -290,7 +291,7 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   if (HF) b.infoLine('Floor heating, energy', `the warm floor loses ${HF.toFixed(1)} W/K more downwards, ${((100 * HF) / (HT + HV)).toFixed(1)} % of the heat loss; counted in the energy number`);
   const need = heatingNeed({ H: HT + HV + HF, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp });
   const muni = municipalityOf(h.rules, site), fgeo = muni?.fgeo ?? 1;
-  const dhw = U.hot_water * Atemp, fan = (vs.sfp * (q / 1000) * 8760);
+  const dhw = showerHeat(h, U.hot_water * Atemp, hs.scop), fan = (vs.sfp * (q / 1000) * 8760);
   // BFS 2026:9 looks at the energy at the site, BBR at the reference climate (rules/physics.yaml energy_rules)
   const local = ruleId !== 'bbr', pe = primaryEnergy({ heat: need.total * (local ? fgeo : 1), dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
   const Te = muni?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15, design = ((HT + HV + HF) * (U.indoor_temperature - Te)) / 1000;

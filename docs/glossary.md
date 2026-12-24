@@ -138,6 +138,13 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | roof ladder, ladder stop | takstege, glidskydd | dakladder, ladderstop |
 | wood stove, hearth plate | braskamin, eldstadsplan | houtkachel, vloerplaat |
 | sewage, vent, stack, floor drain | spillvatten, luftning / avloppsluftare, stamledning, golvbrunn | riool, ontluchting, standleiding, vloerput |
+| wet room board, membrane, membrane foil, roll-on membrane | våtrumsskiva / våtrumsgips, tätskikt, tätskiktsfolie, vätskebaserat tätskikt | natte-ruimteplaat, waterdichte laag, afdichtingsfolie, vloeibare afdichting |
+| floor tiles, wall tiles, tile adhesive, grout | klinker, kakel, fästmassa, fog | vloertegels, wandtegels, tegellijm, voeg |
+| fall to the drain, fall mortar, upstand | fall mot golvbrunn, fallbruk / fallspackel, uppvik | afschot naar de put, afschotmortel, opstand |
+| linear shower drain | duschränna, golvränna | douchegoot |
+| shower screen, shower door | duschvägg, duschdörr | douchewand, douchedeur |
+| drain water heat recovery (shower) | duschvärmeväxlare, spillvattenvärmeväxlare | douche-wtw, douchewarmteterugwinning |
+| wet room certificate | våtrumsintyg | certificaat natte ruimte |
 | pipe shaft, water manifold, pipe in pipe | rörschakt, fördelarskåp, rör-i-rör | leidingkoker, verdeler, buis-in-buis |
 | supply, exhaust, outdoor, used air | tilluft, frånluft, uteluft, avluft | toevoer, afzuiging, buitenlucht, afblaaslucht |
 | heat recovery ventilation, valve | FTX, till-/frånluftsdon | balansventilatie met warmteterugwinning, ventiel |

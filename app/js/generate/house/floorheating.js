@@ -4,14 +4,15 @@
 // with their way from the manifold, and what to buy. The pipes stay out from under the walls (heatinglayout.js).
 // Checked against EN 1264 (surface temperature) and the makers' loop length; the installer sizes and balances it.
 import { municipalityOf } from '../common.js';
+import { finishOf } from '../../core/finishes.js';
 import { outputPerK, surfaceTemperature, flow, pressureLoss } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
 import { bandsOf, bare, fill, size, spread } from './heatingfill.js';
 import { subtract } from './layers.js';
 import { areaOf, crossings, doorways, feeds, freeFloor, lengthOf, loopsIn, PITCH, regions, wallBox } from './heatinglayout.js';
 
-/** The covering of a room: tiles in a bathroom, else what the project chose. */
-const coveringOf = (FH, F, r) => (FH.bathroom.types.includes(r.type) ? FH.bathroom.covering : FH.coverings[F.covering] ? F.covering : 'wood');
+/** The covering of a room: tiles in a bathroom or where the floor finish is tiles (core/finishes.js), else what the project chose. */
+const coveringOf = (FH, F, r, W) => (FH.bathroom.types.includes(r.type) ? FH.bathroom.covering : finishOf(r, W).floor === 'tiles' ? 'tile' : FH.coverings[F.covering] ? F.covering : 'wood');
 
 /** Heat need (W) of a room at the design winter temperature: its share of walls, openings, roof, bridges and air. */
 export function needOf(h, lv, k, r, Ti, Te) {
@@ -59,7 +60,7 @@ function storeyHeating(h, lv, k, type, F, FH, furniture) {
   const St = k ? lv.src?.stairs : null, holes = St ? [[Math.min(St.x0, St.x1), Math.max(St.x0, St.x1), Math.min(St.y0, St.y1), Math.max(St.y0, St.y1)]] : [];
   // no pipes under the kitchen units and the fridge: no heat needed there, food keeps badly and the units are screwed down
   const fixed = furniture.flatMap((r) => r.pieces.filter((q) => FH.pipe_free.includes(q.kind) && (q.kind === 'tub' || !F.underKitchen)).map(({ kind, box: [x0, y0, x1, y1] }) => ({ kind, box: [x0, x1, y0, y1] }))).concat(h.stove && !k ? [{ kind: 'stove', box: plateBox(h.stove.plate) }] : []), units = fixed.map((x) => x.box);
-  const rooms = list.map((r) => ({ id: r.id, name: r.name ?? r.id, type: r.type, poly: r.poly, follows: r.thermostat, area: areaOf(freeFloor(lv, r.poly, 0, holes)), free: freeFloor(lv, r.poly, FH.wall_gap_mm, holes, units) }));
+  const rooms = list.map((r) => ({ id: r.id, name: r.name ?? r.id, type: r.type, finish: r.finish, poly: r.poly, follows: r.thermostat, area: areaOf(freeFloor(lv, r.poly, 0, holes)), free: freeFloor(lv, r.poly, FH.wall_gap_mm, holes, units) }));
   const walls = lv.walls.map((w) => wallBox(w, FH.wall_gap_mm - PITCH)).concat(holes, units), boxes = lv.walls.map((w) => wallBox(w, FH.bolt_gap_mm)).concat(holes, units), doors = doorways(lv, rooms, k ? lv.openingList ?? [] : B.openings ?? [], FH.wall_gap_mm);
   const heat = rooms.filter((r) => !FH.skip_rooms.includes(r.type) && r.free.length), Te = municipalityOf(h.rules, project.site)?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15;
   if (!heat.length) return null;
@@ -139,7 +140,7 @@ function heatOf(h, lv, k, type, F, FH, rooms, Te) {
   for (const r of rooms) {
     r.wet = FH.bathroom.types.includes(r.type);
     r.Ti = r.wet ? FH.bathroom.indoor : h.rules.physics.usage.indoor_temperature;
-    r.covering = coveringOf(FH, F, r);
+    r.covering = coveringOf(FH, F, r, h.rules.services?.wet_rooms);
     r.limit = r.wet ? FH.bathroom.surface : FH.coverings[r.covering].surface;
     r.need = needOf(h, lv, k, r, r.Ti, Te);
     r.q = r.need / Math.max(0.5, areaOf(r.free));

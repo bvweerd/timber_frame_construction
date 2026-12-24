@@ -787,3 +787,55 @@ standard for VA (horizontal, horseshoe or box insulation where the pipe cannot l
 - **Sound** (`sound.js`): R'w of the interior walls and R'w / L'n,w of the floor between the storeys from tabled
   build-ups; a word where a bedroom lies beside a wet room or kitchen behind 70 mm studs, and about the footsteps
   through the floor – resilient channels with two boards (`building.floorCeiling: channel`) take it away.
+
+## Wet rooms, tiles and the entrance (2026-12-24)
+
+`generate/house/wetrooms.js` with `core/finishes.js`; numbers in `rules/services.yaml` `wet_rooms` and `shower_heat` (all
+`verify`). Sources read on 2026-12-24: GVK *Säkra Våtrum 2026* and *Mätning av golvlutning* (2026-02-13), Säker Vatten
+*Byggtekniska förutsättningar 2026:1*, SBUF 13571 (drain water heat recovery). The certified wet room company (GVK or BKR)
+builds the membrane and gives the wet room certificate (*våtrumsintyg*), the line *Wet rooms* of the kontrollplan
+(`rules/permit.yaml`). Every figure below is "checked against", never a claim that the room complies.
+
+- **A finish per room** (`room.finish: { floor, wall }`, panel of the room): floor `tiles` (klinker), `entry` (a tiled zone in
+  front of the exterior door, 2.4 × 1.5 m clipped to the room) or `other` (a post of the budget); wall `tiles` (kakel to the
+  ceiling), `shower` (tiles in the shower and round a bathtub to the ceiling, painted elsewhere) or `paint`. Defaults: tiles on
+  the floor of a bathroom, WC, laundry, technical room and entrance, the zone in a hall with the front door; tiles on every
+  wall of a bathroom, painted walls elsewhere. A value the app does not know is kept and reported (`wet.finish`). A floor
+  with tiles gets the tile covering in the floor heating calculation.
+- **Build-up** (GVK): a bathroom has a membrane on the whole floor and every wall to the ceiling (8.1.1, 4.2), a WC, laundry
+  and technical room on the floor with an upstand of 130 mm under wall tiles, 100 under paint (the figures of 8.2.4, used for
+  every membrane). The walls of a bathroom get a wet room board (*våtrumsskiva*, Norgips Humidboard 2.0) in place of the
+  plasterboard on the list – the same m² less plasterboard; the 3D model still shows plasterboard. GVK 8.4.2 allows no liquid
+  membrane on boards in the shower and wet zone 1 nor on a timber floor, so the walls and timber floors get a membrane foil
+  (*tätskiktsfolie*, Kiilto KeraSafe+ glued in K2) and only a slab floor the roll-on K2 in two coats; Keraprimer under both, the
+  joint strip, inner and outer corners, collars round every pipe through the wall membrane, the WC outlet and the floor drain.
+  Tiles with adhesive and grout per m².
+- **Fall** (GVK 6.4.3–6.4.4): 15 mm/m in the shower (7–30), 7 mm/m on the rest (2–10, 5–10 under ceramics), a laundry over its
+  whole floor. Where the door is so near that the membrane at the door would lie less than 20 mm above the flange of the
+  drain, the falls are made steeper within GVK's range (an info); where even 30 and 10 mm/m do not reach it, a warning
+  (`wet.fall`). The floor drain at least 200 mm from the wall, from its outer flange (GVK 6.2.2, Säker Vatten B4.4.5.1; a drain
+  the user moves is checked, `wet.drainWall`). On a slab the slab is cast lower with the fall (with floor heating the pipes stay
+  under the mesh); on a timber floor 22 mm chipboard with at least 12 mm of fall mortar (GVK 5.1.3), counted in m³; floor
+  heating there lies under the membrane, is switched on 28 days after the tiles and gives at most 27 °C (GVK 5.3,
+  `wet.heatingSurface`).
+- **Washing machine** (Säker Vatten 2026:1 B4.2.2): in a room with a watertight floor and a floor drain; on a floor that is
+  not tiled a warning (`wet.washer`). The floor drain in front of it was already placed by `pipes.js`.
+- **Linear drain** (`room.shower.drain: linear`, *duschränna*, Unidrain HighLine 800 with its sealing flange): along the wall
+  of the shower, the floor falls one way; on the list in place of the round drain and its collar. On a timber floor it must lie
+  in one joist bay on noggins on four sides (Säker Vatten B4.4.5.2): across the joists a warning (a round drain, or the engineer
+  trims the joists), on a joist a warning with the distance to move the drain point (`wet.linearJoist`).
+- **Shower screen** (`room.shower.screen: fixed | door`, 900 mm clear glass, Bauhaus prices): drawn in the permit plan along
+  the open side (a thick line, or a door swung out with its arc). A fixed screen keeps the turning circle out of the shower, and
+  in the accessible bathroom of the entrance storey it must leave 1.7 × 1.9 m beside the shower (`wet.screenAccess`). A door that
+  swings out and folds against the wall keeps the shower in the free floor: Boverket's guidance to the former BBR 3:146,
+  practice now – BFS 2024:12 gives no figure (an info).
+- **Drain water heat recovery** (`room.shower.recovery`, *duschvärmeväxlare*): horizontal under the shower on the ground
+  storey (Purus ShoweReheat), vertical in the drain down through the storey below upstairs – in its pipe shaft, else a warning
+  (`wet.recoveryShaft`). The hot water energy (Sveby 20 kWh/m²) less efficiency 25 % (SBUF 13571 measured 20.5–28.4 % in use)
+  × the shower's share 50 % (assumption) for the share of the showers that have one; counted in the energy number, with an info
+  of the kWh, the money at 2 kr/kWh (assumption) and the payback. SBUF 13571 found it not profitable in apartment blocks at
+  today's prices (13 % of the hot water of a family of 3.5 who all shower daily); it also tested the exchanger under a raised
+  shower floor, which takes away the level access – said in the info. No Swedish shop price was found for either type: the
+  prices are assumptions (`verify`). The RISE type approval page (publiccert.ri.se 31277) could not be opened (moved to cert.ri.se).
+- **Budget**: the post *Bathrooms and laundry* now counts only labour and sanitary ware; membrane, tiles, drains and screens
+  are in the material list.

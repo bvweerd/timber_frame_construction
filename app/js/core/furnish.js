@@ -4,6 +4,7 @@
 // Swedish furnishing practice (SS 91 42 21 names them; the values here are practice, not copied from it). Pure; mm.
 
 import { corners } from './geometry.js';
+import { showerOf } from './finishes.js';
 
 /** @type {Record<string, { n: string, w: number, d: number, tall?: boolean, mark?: string, front?: number, sides?: number }>} w along the wall, d from it, front and sides: free floor before and beside it */
 const PIECE = {
@@ -59,7 +60,7 @@ export function netRoom(poly, walls) {
 /**
  * Pieces for one room. @param {any} room { type, name } @param {number[][]} poly its free floor (orthogonal)
  * @param {{ keep: number[][], low: number[][], stand?: number[][] | null, dining?: boolean }} zones boxes kept free: doors for everything, windows for tall pieces; stand: the boxes with headroom under a sloping ceiling
- * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any }[]} dir: from the wall into the room
+ * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any, drain?: string, screen?: string }[]} dir: from the wall into the room; a shower: its drain and screen (core/finishes.js)
  */
 export function furnish(room, poly, zones) {
   const list = (SETS[room.type]?.(areaOf(poly), room) ?? []).flatMap((k) => (k !== 'shower' ? [k] : room.bath === 'tub' ? ['tub'] : room.bath === 'both' ? ['tub', 'shower'] : [k])), all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
@@ -112,7 +113,7 @@ function place(list, poly, zones, room) {
       }
       if (best) break;
     }
-    if (best) { out.push({ kind, name: best.P.n, mark: best.P.mark, box: best.b, dir: best.dir }); free.push(best.f, ...best.sides); }
+    if (best) { out.push({ kind, name: best.P.n, mark: best.P.mark, box: best.b, dir: best.dir, ...(kind === 'shower' ? { drain: showerOf(room).drain, screen: showerOf(room).screen } : {}) }); free.push(best.f, ...best.sides); }
   }
   // a table with chairs in the free floor of a kitchen, the largest circle for turning in an accessible bathroom
   const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
@@ -132,8 +133,8 @@ function place(list, poly, zones, room) {
     let c = null;
     for (let x = Math.min(...xs) + r; x <= Math.max(...xs) - r && !c; x += 50) for (let y = Math.min(...ys) + r; y <= Math.max(...ys) - r && !c; y += 50) {
       if (!fits([x - r, y - r, x + r, y + r], poly)) continue;
-      // a shower without a threshold may lie under the circle
-      if (out.every((o) => o.kind === 'shower' || Math.hypot(x - Math.max(o.box[0], Math.min(x, o.box[2])), y - Math.max(o.box[1], Math.min(y, o.box[3]))) >= r)) c = [x, y];
+      // a shower without a threshold may lie under the circle, unless a fixed screen closes it
+      if (out.every((o) => (o.kind === 'shower' && o.screen !== 'fixed') || Math.hypot(x - Math.max(o.box[0], Math.min(x, o.box[2])), y - Math.max(o.box[1], Math.min(y, o.box[3]))) >= r)) c = [x, y];
     }
     if (c) out.push({ kind: 'turn', name: 'turning circle 1300', box: [c[0] - r, c[1] - r, c[0] + r, c[1] + r], dir: [0, 1] });
   }

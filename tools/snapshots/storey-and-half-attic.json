@@ -74,6 +74,8 @@
   "[info] services.towel:r23: Heating of Bathroom: it needs about 222 W on the coldest day, the towel radiator gives 178 W on the water and up to 300 W on its element. Floor heating there is comfortable on tiles, or add a radiator: click the room.",
   "[info] services.heating: Heating pipes: from the heat source to 9 radiators and 2 towel radiators, about 4.3 kW at -13.3 °C outside. Radiators are sized for water of 45/35 °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
+  "[info] wet.fall: Room Bathroom: at the design falls the membrane at the door lies only 17 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 10 mm/m on the rest (GVK: 7–30 and 2–10).",
+  "[info] wet.summary: Wet rooms: Bathroom, Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 61.2 m² (foil on the boards, rolled on on the slab), 22.3 m² of floor tiles and 41.0 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -414,6 +416,10 @@
   "radiator_cabinet ×1",
   "heating_main_m ×20",
   "heating_rir_50 ×4",
+  "membrane_inner_corner ×12",
+  "membrane_collar_pipe ×14",
+  "membrane_collar_wc ×2",
+  "membrane_drain_collar ×3",
   "window_house:1580x1280 ×1",
   "unit_packer ×19",
   "door_house:980x2080 ×1",
@@ -457,9 +463,9 @@
   "timber": 73139,
   "fixings": 5221,
   "items": 82065,
-  "units": 510039,
-  "materials": 381430,
-  "total": 1051894
+  "units": 514094,
+  "materials": 441054,
+  "total": 1115573
  },
  "weight": 38443,
  "geometry": {

@@ -143,6 +143,17 @@ function labelPlace(poly, mid, taken = [], doors = []) {
   return best;
 }
 
+/** A shower in the frame of a piece (the wall at the top): the floor falls to a round drain in the middle or to a linear
+ * drain along the wall; a glass screen or a door that swings out along its open side (core/finishes.js). */
+function showerSymbol(f, l, u, w1) {
+  const L = (x1, y1, x2, y2, w = 0.4, more = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#555" stroke-width="${w}"${more}/>`;
+  let g = f.drain === 'linear' ? L(0, -u - 4, 0, u + 7) + `<path d="M -3 ${(u + 11).toFixed(1)} L 0 ${(u + 6).toFixed(1)} L 3 ${(u + 11).toFixed(1)}" fill="none" stroke="#555" stroke-width="0.6"/>` + `<rect x="${(l + 2).toFixed(1)}" y="${(u + 2.5).toFixed(1)}" width="${(-2 * l - 4).toFixed(1)}" height="2.5" fill="#fff" stroke="#555" stroke-width="0.6"/>`
+    : L(l, u, -l, -u) + L(l, -u, -l, u) + '<circle r="2.5" fill="#fff" stroke="#555" stroke-width="0.6"/>';
+  if (f.screen === 'fixed') g += L(l, -u, -l, -u, 2.2);
+  if (f.screen === 'door') g += L(l, -u, l, -u + w1, 1.2) + `<path d="M ${(-l).toFixed(1)} ${(-u).toFixed(1)} A ${w1.toFixed(1)} ${w1.toFixed(1)} 0 0 1 ${l.toFixed(1)} ${(-u + w1).toFixed(1)}" fill="none" stroke="#555" stroke-width="0.4" stroke-dasharray="2 1.5"/>`;
+  return g;
+}
+
 /** One piece of furniture. */
 function piece(f, { X, Y, s, t }) {
   const [a, b, c, d] = f.box, k5 = s / 0.05, w = (c - a) * 0.05, h = (d - b) * 0.05, cx = X((a + c) / 2), cy = Y((b + d) / 2);   // drawn at 1:100, then scaled
@@ -154,7 +165,7 @@ function piece(f, { X, Y, s, t }) {
   if (/^bed/.test(f.mark ?? '')) { const n = f.mark === 'bed2' ? 2 : 1; for (let i = 0; i < n; i++) g += R(l + 3 + (i * w1) / n, u + 3, w1 / n - 6, 17, 2); g += `<line x1="${l}" y1="${u + 28}" x2="${-l}" y2="${u + 28}" stroke="#555" stroke-width="0.6"/>`; }
   else if (f.mark === 'wc') g = R(l, u, w1, 9) + `<ellipse cx="0" cy="${(u + 9 + (h1 - 9) / 2).toFixed(1)}" rx="${(w1 / 2 - 1).toFixed(1)}" ry="${((h1 - 9) / 2).toFixed(1)}" fill="#fff" stroke="#555" stroke-width="0.6"/>`;
   else if (f.mark === 'basin') g += `<ellipse cx="0" cy="1" rx="${(w1 / 3).toFixed(1)}" ry="${(h1 / 3).toFixed(1)}" fill="none" stroke="#555" stroke-width="0.6"/>`;
-  else if (f.mark === 'shower') g += `<line x1="${l}" y1="${u}" x2="${-l}" y2="${-u}" stroke="#555" stroke-width="0.4"/><line x1="${l}" y1="${-u}" x2="${-l}" y2="${u}" stroke="#555" stroke-width="0.4"/><circle r="2.5" fill="#fff" stroke="#555" stroke-width="0.6"/>`;
+  else if (f.mark === 'shower') g += showerSymbol(f, l, u, w1);
   else if (f.mark === 'tub') g += R(l + 4, u + 4, w1 - 8, h1 - 8, 9);
   else if (f.mark === 'sofa') g += R(l + 8, u + 10, w1 - 16, h1 - 10, 2);
   else if (f.mark === 'kitchen') { g += R(l + w1 * 0.18, u + 6, 26, h1 - 12, 3); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g += `<circle cx="${(l + w1 * (0.48 + (f.hob ?? 0.2)) + i * 13).toFixed(1)}" cy="${(u + 9 + j * 12).toFixed(1)}" r="4.5" fill="none" stroke="#555" stroke-width="0.6"/>`; }
