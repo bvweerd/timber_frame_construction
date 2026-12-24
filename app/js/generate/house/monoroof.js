@@ -3,6 +3,7 @@
 // bottom chord, and at the high side a tall end post carries the top chord up – the truss maker designs it. Between
 // the end posts studs and noggins carry the wind barrier and the cladding of the high side; its top edge gets a
 // flashing (*pulpettaksplåt*) over the fascia. The strip carries `mono`: +1 high at c1, −1 high at c0.
+// On rafters (roof.structure 'ridge_beam') see monorafters.js: purlins in the gables, a knee wall on the high wall.
 // A lean-to roof (*pulpettak mot befintlig vägg*): an extension whose existing wall runs along the ridge has its high
 // side there. The trusses rest on a ledger (*bärregel*) screwed into the studs of the existing wall at the height of the
 // top plates; the roof ends against that wall under an abutment flashing. The strip carries `lean` (the existing wall).
@@ -32,7 +33,9 @@ export function markMono(h) {
 export function monoAllowed(h, R) {
   const { b } = h, roof = R.roof, s = h.strips[0], no = (text) => { b.message('error', `Mono-pitch roof: ${text}`, 'roof.mono'); return false; };
   if (!s?.mono) return no('generated for a rectangular plan (four exterior walls) so far; choose a gable roof for this plan.');
-  if ((roof.structure ?? 'trusses') !== 'trusses') return no('built on factory mono trusses (pulpettakstolar) so far; choose trusses as the roof structure.');
+  const structure = roof.structure ?? 'trusses';
+  if (structure !== 'trusses' && structure !== 'ridge_beam') return no('built on factory mono trusses (pulpettakstolar) or on rafters (the ridge-beam structure: rafters on purlins and a knee wall) so far; choose one of those as the roof structure.');
+  if (structure === 'ridge_beam' && s.lean) return no('a lean-to roof on rafters is not generated; choose trusses as the roof structure.');
   if (s.ends.some(Boolean)) return no('the roof ends against an existing building there; choose a gable roof.');
   if (s.lean?.both) return no('existing walls on both eaves sides: a roof between two buildings is not generated.');
   if (s.lean?.against) return no(`the low eaves would lie against the existing wall ${s.lean.wall}: its water and snow would run against the building; set the high side to that wall.`);

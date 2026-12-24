@@ -494,9 +494,9 @@ eaves to the high side.
 
 - **Pitch.** Mono trusses from 6° (the minimum of sheet metal; builders name about 9°, the truss maker decides, `verify`) to 45°;
   below 14° an info line on snow, leaves and the covering.
-- **Where.** A rectangular plan, factory trusses, over one storey or over the upper storey of two (2026-12-24: the trusses stand
-  on the walls of the upper storey, as a gable roof does). Another structure, a raised heel, a storage loft or an interior truss
-  support is refused with the reason. The eaves walls are the same height.
+- **Where.** A rectangular plan, factory trusses or rafters (below), over one storey or over the upper storey of two (2026-12-24:
+  the trusses stand on the walls of the upper storey, as a gable roof does). Another structure, a raised heel, a storage loft or an
+  interior truss support is refused with the reason. The eaves walls are the same height.
 - **Trusses.** Mono trusses (*pulpettakstolar*) with N webs: the bottom chord on both walls, a tall end post on the high wall, the
   top chord over both overhangs. The truss maker designs them; a truss anchor at each bearing.
 - **The high side.** Between the end posts a noggin at the wall line and a stud in each bay on the top plate; the wind barrier and
@@ -504,6 +504,33 @@ eaves to the high side.
 - **Around it.** One covering plane; no ridge caps but a top flashing (*pulpettaksplåt*, price from a ridge flashing, `verify`)
   over a fascia at the high edge; eaves ventilation at the low eaves and under the high edge; the wind deflector and the thinner
   loose-fill only at the low eaves; one gutter. The roof plan shows one fall arrow.
+
+### Mono-pitch roof on rafters
+
+`roof.structure: 'ridge_beam'` with `shape: 'mono'` (`generate/house/monorafters.js`, 2026-12-24): rafters from the low eaves to
+the high edge, a sloping ceiling insulated between them (as under a ridge beam: `R.ridgeBeam`, rooflayers.js `monoSlope`).
+
+- **Supports.** No ridge: the rafter is a continuous beam over [low wall, purlins, high wall] (ridgebeam.js `rafterSpans`, the
+  three-moment equation), sized as the rafters of a ridge-beam roof (EN 1995-1-1, the notch and the wind included). Purlins
+  (*åsar*, glulam) on posts in the gables and on interior walls across the slope (`lineBeam`, `linePosts`), placed at equal spans
+  from the low wall and moved (up to a quarter span) clear of openings and onto walls that can carry a post – in an upper storey
+  only where a wall of the storey below runs under it, and not at a door whose side posts would find none. `roof.purlins` 0–3
+  (three: the rafter runs the whole span, as long as both halves of a gable roof); unset, the fewest with which the rafters pass
+  within the stock lengths and every purlin finds a section (an info names the choice). A rafter longer than the stock is in
+  pieces with butt joints over the purlins (nailing plates each side), from the low eaves up.
+- **Knee wall** (*knävägg*) on the top plate of the high wall: a bottom plate screwed to the top plate, studs under the rafters
+  c/c 600, a double top plate with staggered joints over studs (within the stock), its inner top edge under the rafters; a
+  bevelled seat block on it (or the notch), a screw from above and a rafter anchor per rafter. Its studs are as deep as the wall's,
+  deeper where they do not pass as columns under the rafter reaction with the wind across (EN 1995-1-1 6.3.2; an info). Outside the
+  wind barrier and the cladding up to the rafters; inside insulation, vapour barrier and plasterboard by quantity; its area is
+  heated wall in the energy balance ("Gables above the wall plate"). The top plate of the wall under it is held sideways only by
+  the walls across it: an info for the engineer.
+- **Gables** right-angled triangles, studs under the end rafters (clear of the knee wall and the purlin posts).
+- **Loads.** `s.eavesShare` = the rafter reactions at the low and the high wall (tributary of the walls, wind uplift, racking);
+  `s.beamLines` the purlins (uplift on their screws and brackets). The framing plan draws the purlins, their posts and the knee
+  wall.
+- **Not.** A lean-to roof on rafters is refused (choose trusses). The reference house is checked with the slope along x (ridge
+  `y`), where the wall between the bedrooms and the living area carries every purlin (tools/lib.mjs `monoRafterHouse`).
 
 ### Lean-to roof (pulpettak mot befintlig vägg)
 

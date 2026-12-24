@@ -92,7 +92,7 @@ export class Panel {
   /** The value of a field, or undefined (with a message beside it) when it is not a number in its range. */
   value(el) {
     if (el.type === 'checkbox') return el.checked;
-    if (el.type !== 'number') return 'number' in el.dataset ? Number(el.value) : el.value;
+    if (el.type !== 'number') return 'number' in el.dataset ? (el.value === '' && 'empty' in el.dataset ? null : Number(el.value)) : el.value;
     const note = el.closest('.field')?.querySelector('.invalid'), v = el.validity;
     note?.remove(); el.removeAttribute('aria-invalid');
     if (el.value === '' && !v.badInput && 'empty' in el.dataset) return null;
