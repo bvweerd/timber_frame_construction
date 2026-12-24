@@ -154,3 +154,46 @@ export function beamColumn(S, { cls, b, h, L, N, M, serviceClass, duration }) {
   if (N >= 0) return { u: (N * 1000) / A / (kc * (kmod * m.f_c_0_k) / m.gamma_M) + sm / fm, kc, lamRel, ref: 'EN 1995-1-1 6.3.2 (6.23)' };
   return { u: (-N * 1000) / A / ((kmod * kh * m.f_t_0_k) / m.gamma_M) + sm / fm, kc: 1, lamRel, ref: 'EN 1995-1-1 6.2.3 (6.17)' };
 }
+
+/**
+ * A joist with an overhang (*utkragning*): a back span L on two supports and a cantilever a past one of them, with a
+ * uniform line load q over the cantilever and a point load P at its tip (an exterior wall and the roof it carries).
+ * Checks at the support of the cantilever (EN 1995-1-1 6.1.6 bending, 6.1.7 shear, 6.1.5 bearing), the uplift of the
+ * back end (EN 1990 EQU: the permanent load of the back span alone, 0.9 · G, holds it down) and the final deflection of
+ * the tip (7.2) against 2 a / limit (a cantilever counted as twice its length, practice). The load on the back span is
+ * not counted as relieving the tip (on the safe side). Units: N, mm; q in kN/m (N/mm), P in kN.
+ * @param {any} S rules.structure
+ * @param {{ cls: string, b: number, h: number, a: number, L: number, bearing: number, serviceClass: number, duration: string,
+ *   psi2: number, limit: number, q: { uls: number, ulsPermanent: number, G: number, Q: number },
+ *   P: { uls: number, ulsPermanent: number, G: number, Q: number }, gBack: number, anchor?: number }} o gBack: kN/m permanent
+ *   on the back span · anchor: design capacity (kN) of what holds the back end down
+ * @returns {{ ok: boolean, utilisation: number, governs: string, checks: any[], lift: number }} lift: the net uplift of the back
+ *   end without its anchor (kN, design)
+ */
+export function cantilever(S, o) {
+  const T = S.timber, m = T[o.cls], kdef = T.kdef[o.serviceClass];
+  const kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / o.h) ** m.kh_exp));
+  const W = (o.b * o.h ** 2) / 6, I = (o.b * o.h ** 3) / 12, A = o.b * o.h, kc = T.k_c_90.discrete.solid, checks = [];
+  let lift = 0;
+  for (const [key, name, dur] of [['uls', o.duration, o.duration], ['ulsPermanent', 'permanent', 'permanent']]) {
+    const k = T.kmod[o.serviceClass][dur], q = o.q[key], P = 1000 * o.P[key];
+    const M = (q * o.a ** 2) / 2 + P * o.a, V = q * o.a + P, R = q * (o.a + o.L / 2) + P + M / o.L;
+    const fmd = (k * kh * m.f_m_k) / m.gamma_M, fvd = (k * m.f_v_k) / m.gamma_M, fc90d = (k * m.f_c_90_k) / m.gamma_M;
+    const sm = M / W, tau = (1.5 * V) / (T.k_cr * A), sc = R / (o.b * (o.bearing + 2 * T.bearing_extra_mm));
+    checks.push(
+      { check: `bending over the wall below (${name})`, ref: 'EN 1995-1-1 6.1.6', value: sm, limit: fmd, u: sm / fmd },
+      { check: `shear at the wall below (${name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fvd, u: tau / fvd },
+      { check: `bearing on the top plate of the wall below (${name})`, ref: 'EN 1995-1-1 6.1.5', value: sc, limit: kc * fc90d, u: sc / (kc * fc90d) },
+    );
+    if (key === 'uls') {
+      const up = M / o.L, hold = (0.9 * o.gBack * o.L) / 2 + 1000 * (o.anchor ?? 0);
+      lift = Math.max(0, up - (0.9 * o.gBack * o.L) / 2) / 1000;
+      checks.push({ check: `uplift of the back end (EQU, 0.9 · G of the back span${o.anchor ? ' and its anchor' : ''})`, ref: 'EN 1990 6.4.3.1, tabell A1.2(A)', value: up / 1000, limit: hold / 1000, u: hold > 0 ? up / hold : Infinity, unit: 'kN' });
+    }
+  }
+  const E = m.E_0_mean, w = (q, P) => (P * 1000 * o.a ** 2 * (o.L + o.a)) / (3 * E * I) + (q * o.a ** 3 * (4 * o.L + 3 * o.a)) / (24 * E * I);
+  const wFin = w(o.q.G, o.P.G) * (1 + kdef) + w(o.q.Q, o.P.Q) * (1 + o.psi2 * kdef), wMax = (2 * o.a) / o.limit;
+  checks.push({ check: 'final deflection of the tip', ref: 'EN 1995-1-1 7.2', value: wFin, limit: wMax, u: wFin / wMax, unit: 'mm' });
+  const top = checks.reduce((x, c) => (c.u > x.u ? c : x));
+  return { ok: top.u <= 1, utilisation: top.u, governs: top.check, checks, lift };
+}

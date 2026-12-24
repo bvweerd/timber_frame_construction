@@ -42,6 +42,7 @@ import { checkType, checkNeighbour, windowHeight, siteClimate } from '../common.
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
+import { overhangOf, soffitDepth, tieOutline } from './overhang.js';
 import { tieStorey } from './tieroof.js';
 import { onFloor, ATTIC } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
@@ -64,14 +65,17 @@ export function generateHouse(project, rules0, b) {
   const plan = resolvePlan(project, rules, b);
   const pins = (project.pins ?? []).filter((p) => p && typeof p === 'object');
   const h = { project, rules, b, H, z: 0, ...plan, doorHead: rules.framing.opening.door_heights_mm[0], pins, pinReport: new Map() };
-  const rs = roofStrips(plan.outline, B.roof.ridge ?? 'x');
-  h.strips = rs.strips; h.stripError = rs.error;
+  Object.assign(h, roofStripsOf(plan.outline, B.roof.ridge));
   markHipL(h); markHip(h); markMono(h);
   const up = upperStoreys(project, b);
   if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
   if (!up.length) againstExisting(h);
-  const loads = h.loads = houseLoads(h);
+  h.loads = houseLoads(h);
   const hU = up.length ? upperContext(h, up[0]) : null;
+  // an upper storey that overhangs: the roof stands on its walls, so its strips (and the span of the roof) follow the
+  // outline of the upper storey
+  if (hU?.overhang) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads }); }
+  const loads = h.loads;
   const levels = h.levels = hU ? [h, hU] : [h];
   if (hU) hU.levels = levels;
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
@@ -100,6 +104,9 @@ export function generateHouse(project, rules0, b) {
     for (const w of lv.walls) {
       // the outer layers run on over the floor zone (under a tie roof not at the eaves: the rafter feet are there)
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
+      // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
+      // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
+      if (fl?.over && w.exterior) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
       // over a crawl space they run on down over the rim joist and the sill, 20 mm past the top of the foundation wall
       if (lv === h && slabInfo?.zSill < 0 && w.exterior) w.down = 20 - slabInfo.zSill;
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists
@@ -169,12 +176,14 @@ function upperContext(h, S) {
   const H = S.wallHeight ?? project.building.wallHeight, knee = H <= rules.framing.house.storey.knee_wall_max_mm;
   if (knee && !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(structure)) b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam", "rafters with the floor as tie" or "attic trusses".`, 'storey.knee');
   // under a tie roof the eaves walls move in as knee walls and the gables run up to the rafters (tieroof.js)
+  if (knee && onFloor(structure)) tieOutline(h, S.walls);
   const T = knee && onFloor(structure) ? tieStorey(S, h, H) : null;
   const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: h.outline } : {});
-  if (!T && !sameOutline(h.outline, plan.outline)) b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a smaller upper storey is not generated yet).', 'storey.outline');
+  // the same outline, or an overhang over a long wall (overhang.js); a smaller upper storey is refused there
+  const overhang = !T && !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null;
   const ids = new Set(h.walls.map((w) => w.id));
   for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
-  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
+  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, overhang: overhang || null, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
   h.otherWalls = new Set(plan.walls.map((w) => w.id));
   return hU;
 }
@@ -198,6 +207,12 @@ function postsDown(h, hU) {
     below.posts = [...(below.posts ?? []), ...postOverOpening(below, q, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, below, x, 2, h.H - 90))];
     below.loadBearing = below.loadBearing || !below.exterior;
   }
+}
+
+/** The roof strips over an outline (roofplan.js) as h.strips and h.stripError. */
+function roofStripsOf(outline, ridge) {
+  const rs = roofStrips(outline, ridge ?? 'x');
+  return { strips: rs.strips, stripError: rs.error };
 }
 
 /** Does wall w run along the ridge (an eaves wall)? */
@@ -232,8 +247,10 @@ function footprint(h, roof) {
   const { b, rules, project, walls } = h;
   const ext = walls.filter((w) => w.exterior);
   const d = ext.length ? Math.max(0, ...ext.map((w) => -Math.min(...w.layers.map((l) => l.p)))) : 0;
-  const P = h.outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => h.outline[(i + 1) % h.outline.length][k] - p[k])), 0);
-  const m2 = (h.area + P * d + 4 * d * d) / 1e6;
+  // an upper storey that overhangs (overhang.js) covers the ground storey: its outline is the building's
+  const O = h.levels?.[1]?.overhang ? h.levels[1] : h;
+  const P = O.outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => O.outline[(i + 1) % O.outline.length][k] - p[k])), 0);
+  const m2 = (O.area + P * d + 4 * d * d) / 1e6;
   const ridge = roof.ridgeHeight - (h.foundation?.zGround ?? -rules.framing.house.floor_above_ground_mm);
   checkType(b, rules.buildingTypes[project.settings.buildingType], m2, ridge);
   checkNeighbour(b, rules, project, m2);

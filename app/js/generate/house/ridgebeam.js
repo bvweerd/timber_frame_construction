@@ -39,7 +39,20 @@ export function postStuds(h, w, N, nMin, L) {
 const postName = (s, i, n, w, strips, letter = '') => `${letter ? 'purlin' : 'ridge'} post ${strips > 1 ? `${s.id + 1}.` : ''}${letter}${i + 1} on wall ${w.id}`;
 
 /** The top of a beam of width bw under the rafters at c: under the lower of its two edges (absolute z), a purlin up in the notch. */
-export const beamTop = (s, h, R, c, bw) => Math.min(underside(s, h.H, R.tan)(c - bw / 2), underside(s, h.H, R.tan)(c + bw / 2)) + R.lift + (Math.abs(c - (s.c0 + s.c1) / 2) > 1 ? seatOf(R, bw).dv : 0);
+export const beamTop = (s, h, R, c, bw) => Math.min(underside(s, h.H, R.tan)(c - bw / 2), underside(s, h.H, R.tan)(c + bw / 2)) + R.lift + (s.mono || Math.abs(c - (s.c0 + s.c1) / 2) > 1 ? seatOf(R, bw).dv : 0);
+
+/**
+ * What sizing the rafters and the beams of a rafter roof needs: the loads, the rafter depths to try, the glulam
+ * sections (smallest first) and those for a purlin. @param {any} h @param {any} R
+ */
+export function beamContext(h, R) {
+  const { b, rules, loads } = h, S = rules.structure, cat = b.cat, roof = R.roof;
+  const rafterChoice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths;
+  const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).sort((p, q) => p[0] * p[1] - q[0] * q[1])
+    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const purlinChoice = roof.purlinSection ? glulam.filter((g) => g.section === roof.purlinSection) : glulam.filter((g) => g.width >= 90);
+  return { S, cat, roof, rafterChoice, glulam, purlinChoice, common: { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass } };
+}
 
 /**
  * Ridge beam (and purlins, *åsar*): rafters, beam and purlins by calculation, the supports (posts) along each strip.
@@ -48,13 +61,8 @@ export const beamTop = (s, h, R, c, bw) => Math.min(underside(s, h.H, R.tan)(c -
  * reactions (s.eavesShare for the eaves walls, roofplan.js tributary).
  */
 export function ridgeSupports(h, R) {
-  const { b, rules, loads } = h, S = rules.structure, cat = b.cat, roof = R.roof;
-  const rafterChoice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths;
-  const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).sort((p, q) => p[0] * p[1] - q[0] * q[1])
-    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const { b, rules, loads } = h, { S, cat, roof, rafterChoice, glulam, purlinChoice, common } = beamContext(h, R);
   const n = R.purlins = Math.max(0, Math.min(2, Math.round(Number(roof.purlins ?? 0)) || 0));
-  const purlinChoice = roof.purlinSection ? glulam.filter((g) => g.section === roof.purlinSection) : glulam.filter((g) => g.width >= 90);
-  const common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
   R.strip = new Map();
   for (const s of h.strips) {
     const D = s.c1 - s.c0, cm = (s.c0 + s.c1) / 2, c2 = R.ca * R.ca;
@@ -114,7 +122,7 @@ export function ridgeSupports(h, R) {
  * The rafter of one side as a continuous beam over its supports (plan distances from the wall line, the last the
  * ridge), split at its butt joints: the reactions, the largest shear and moment (q = 1) and the longest span.
  */
-function rafterSpans(sup, joints = []) {
+export function rafterSpans(sup, joints = []) {
   const R = new Array(sup.length).fill(0);
   let Vmax = 0, Mmax = 0, Lmax = 0, i0 = 0;
   for (const i1 of [...joints.map((d) => sup.findIndex((x) => Math.abs(x - d) < 1)), sup.length - 1]) {
@@ -130,19 +138,27 @@ function rafterSpans(sup, joints = []) {
  * Where the purlins of a strip go: per side n purlins at equal spans of the rafter in plan, each moved by up to
  * max_shift of a span (steps of shift_step_mm) when its post on a gable wall (or the wall under it in the storey
  * below) would stand in a door or window (clearance_mm); where none is clear, the post stands on a header over the opening (openings.js postOverOpening). Plan distances from the wall line, from the eaves up: { [-1]: [...], [1]: [...] }.
+ * run: the plan length of the rafter from the wall line to its top support (half the span; the whole span under a
+ * mono-pitch roof, its low side alone in `sides`). prefer: a place where an interior wall across can carry a post of the
+ * purlin counts as two doors less, a post at a door of a wall in an upper storey as a gable window more (the posts beside
+ * the door may find no wall under them) – under a mono-pitch roof, whose purlins run the whole length of the house.
  */
-function purlinPlaces(h, R, s, n) {
-  const P = h.rules.structure.purlin, D = s.c1 - s.c0, Lp = D / 2 / (n + 1), out = {};
+export function purlinPlaces(h, R, s, n, run = (s.c1 - s.c0) / 2, sides = [-1, 1], prefer = false) {
+  const P = h.rules.structure.purlin, Lp = run / (n + 1), out = {};
   const steps = [0];
   for (let x = P.shift_step_mm; x <= P.max_shift * Lp + 0.5; x += P.shift_step_mm) steps.push(x, -x);
   // a window in the gable under the end of the purlin is in its way (the purlin would run through its head); a
   // door or window in a wall under a post is not (a header carries the post) but is avoided where it can be
   // the walls across the ridge, gable walls and interior walls, in every storey
   const across = [...new Set([s.a0, s.a1, ...(h.levels ?? [h]).flatMap((lv) => lv.walls).map((w) => [R.F.ac(w.a), R.F.ac(w.b)]).filter(([A, B]) => Math.abs(A[0] - B[0]) < 1 && A[0] > s.a0 + 600 && A[0] < s.a1 - 600).map(([A]) => Math.round(A[0]))])];
-  for (const sd of [-1, 1]) out[sd] = [...Array(n)].map((_, j) => {
+  for (const sd of sides) out[sd] = [...Array(n)].map((_, j) => {
     const d0 = (j + 1) * Lp, cost = (x) => {
       const c = sd < 0 ? s.c0 + d0 + x : s.c1 - d0 - x, k = across.map((a) => postClash(h, R, { ...s, a0: a, a1: a }, c, P.clearance_mm));
-      return k.reduce((t, y) => t + 100 * y.gable + y.wall, 0) + Math.abs(x) / 1e5;
+      const inner = prefer ? h.walls.filter((w) => !w.exterior && w.userLoadBearing !== false && wallAcross(h, R.F, R.F.ac(w.a)[0], c) === w && R.F.ac(w.a)[0] > s.a0 + 600 && R.F.ac(w.a)[0] < s.a1 - 600) : [];
+      // in an upper storey a post at a door of its wall splits to both sides of it (a pack of studs each): those must go down too
+      const door = (w) => h.storey && (h.openingList ?? []).some((o) => o.wall === w.id && Math.abs(w.len / 2 + o.centre - Math.abs(c - R.F.ac(w.a)[1])) < o.width / 2 + 2 * P.clearance_mm);
+      const on = inner.filter((w) => carried(h, R, R.F.ac(w.a)[0], c)), lost = on.filter(door).length, held = on.length - lost;
+      return k.reduce((t, y) => t + 100 * y.gable + y.wall, 0) - 2 * held + 100 * lost + Math.abs(x) / 1e5;
     };
     return d0 + steps.reduce((best, x) => (cost(x) < cost(best) ? x : best), 0);
   });
@@ -191,7 +207,7 @@ function carried(h, R, a, c) {
  * on inner walls when one span fails; sized by calculation; within the stock lengths, a joint over each inner post.
  * Returns { ...line, beam, sup, ends, inner } or null after an error.
  */
-function lineBeam(h, R, s, line, common) {
+export function lineBeam(h, R, s, line, common) {
   const { b, loads } = h, S = h.rules.structure, cat = b.cat, { c, title } = line;
   const ends = [s.a0, s.a1].map((a) => wallAcross(h, R.F, a, c));
   if (ends.some((x) => !x)) { b.message('error', `${title}, roof strip ${s.id + 1}: no wall under the ${ends[0] ? 'end' : 'start'} of the ${line.kind === 'ridge' ? 'ridge beam' : 'purlin'} (${R.F.xy(ends[0] ? s.a1 : s.a0, c).map(Math.round).join(', ')}); choose trusses or put a wall there.`, 'roof.post'); return null; }
@@ -241,7 +257,7 @@ function lineBeam(h, R, s, line, common) {
 }
 
 /** The posts of a beam along the ridge on their walls (a glulam section as wide as the beam, at least 90 along the beam: on a thinner interior wall it stands 10 proud each side in the attic) and the studs under them (w.posts). */
-function linePosts(h, R, s, l, glulam) {
+export function linePosts(h, R, s, l, glulam) {
   const { b } = h, { beam, sup, ends, inner, c } = l;
   return sup.map((a, i) => {
     const w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : inner.find((x) => x.a === a).w;
@@ -267,7 +283,7 @@ function linePosts(h, R, s, l, glulam) {
 }
 
 /** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced). */
-function roofSay(pinned, advice = '') {
+export function roofSay(pinned, advice = '') {
   const pct = (r) => `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
   return {
     code: 'strength.roof',

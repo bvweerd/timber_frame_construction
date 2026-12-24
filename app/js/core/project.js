@@ -344,6 +344,30 @@ export function twoStorey() {
 }
 
 /**
+ * The two-storey house with the upper storey overhanging the front by 300 mm (*utkragning*, docs/variants.md): the floor
+ * joists cantilever over the south wall of the ground storey, a rim joist on their ends carries the south wall upstairs
+ * and the roof on it; the overhang shelters the front door. The bedrooms on the south side are 300 mm deeper.
+ * @returns {HouseProject}
+ */
+export function overhangHouse() {
+  const p = twoStorey(), U = p.building.storeys[0], Y = 3600, D = 300, y0 = -Y - D;
+  p.name = 'Two-storey house with an overhang (utkragning)';
+  // the cantilevers carry the south wall and half the roof: 45 × 220 c/c 300, which leaves no room for the duct of a
+  // cooker hood up through the floor – a hood with a carbon filter
+  p.building.services = { ...(p.building.services ?? {}), cooker: 'recirculate' };
+  const move = (pt) => (pt[1] === -Y ? [pt[0], y0] : pt), len = (w) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+  for (const w of U.walls) {
+    // the openings keep their place: the centre is measured from the middle of the wall, which moves with its ends
+    const L0 = len(w), a0 = w.a;
+    w.a = move(w.a); w.b = move(w.b);
+    const L1 = len(w), back = ((a0[0] - w.a[0]) * (w.b[0] - w.a[0]) + (a0[1] - w.a[1]) * (w.b[1] - w.a[1])) / L1;   // how far its start moved back
+    for (const o of U.openings.filter((x) => x.wall === w.id)) o.centre += L0 / 2 + back - L1 / 2;
+  }
+  for (const r of U.rooms) r.poly = r.poly.map(move);
+  return p;
+}
+
+/**
  * A storey and a half (1½-plan) of 11.4 × 7.2 m: the ground storey of the two-storey house, upstairs knee walls of
  * 1200 mm under a 38° roof of rafters on a glulam ridge beam (a sloping ceiling); two bedrooms of 3.3 m at the
  * gables with windows in the gables, a bathroom behind the landing and the landing over the stair. The interior walls
@@ -574,6 +598,7 @@ const TEMPLATE_NAMES = new Set([
   'Extension against an existing house (15 m²)',
   'Extension with a lean-to roof (15 m²)',
   'Two-storey house (2 × 82 m²)',
+  'Two-storey house with an overhang (utkragning)',
   'Storey and a half on attic trusses (vindsstolar, 1½-plan)',
   'Storey and a half (1½-plan, 82 + 82 m²)',
   'Storey and a half with purlins (åsar, 1½-plan)',

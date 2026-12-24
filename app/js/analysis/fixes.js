@@ -38,7 +38,7 @@ function roofChanges(p, rules, only = null) {
   const cov = H.coverings, s = R.structure ?? 'trusses', now = Number(R.pitch), out = {
     seat: R.seat === 'notch' ? [roof('seat', 'seat', 'block')] : [],
     collar: s === 'rafter_tie' && !R.collar ? [roof('collar', 'collar', true)] : [],
-    purlins: s === 'ridge_beam' ? [1, 2].filter((n) => n > Number(R.purlins ?? 0)).map((n) => roof('purlins', 'purlins', n)) : [],
+    purlins: s === 'ridge_beam' ? (R.shape === 'mono' ? [1, 2, 3] : [1, 2]).filter((n) => n > Number(R.purlins ?? 0)).map((n) => roof('purlins', 'purlins', n, { value: n, mono: R.shape === 'mono' })) : [],
     overhang: [500, 400, 300, 200].filter((v) => v < R.overhang).map((v) => roof('overhang', 'overhang', v)),
     covering: Object.keys(cov).filter((k) => k !== R.covering && (cov[k].min_pitch ?? 0) <= now).map((k) => roof('covering', 'covering', k)),
     pitch: [3, -3, 6, -6, 9, -9, 12, 15].map((d) => now + d).concat(cov[R.covering]?.min_pitch ?? []).filter((v) => v >= 14 && v <= 45 && v !== now).map((v) => roof('pitch', 'pitch', v)),

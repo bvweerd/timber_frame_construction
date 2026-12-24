@@ -89,6 +89,24 @@ house:
     # walls of a new upper storey (the plan editor): full walls for a ceiling of 2400 (practice, former BBR 3:311: 2400 in a
     # dwelling), knee walls of 1200 under a sloping ceiling (practice for a 1½-plan). 2026-12-22.
     wall_heights_mm: {full: 2400, knee: 1200}
+    # An upper storey that overhangs the ground storey (*utkragning*, overhang.js; 2026-12-24): the floor joists run on past
+    # the exterior wall below as cantilevers, a rim joist on their ends carries the upper wall. Only on a side the joists
+    # cross. Limits from practice abroad (no Swedish table found): the National Building Code of Canada 9.23.9.9 lets
+    # floor joists that carry roof loads cantilever at most 400 mm (38 × 184) or 600 mm (38 × 235 or deeper); IRC Table
+    # R502.3.3(1) note c asks for a back span of at least 3 × the cantilever where the cantilever carries an exterior
+    # bearing wall and the roof. On top of that each joist is checked by calculation (structure/timber.js cantilever).
+    overhang:
+      max_mm: 600                   # 45 × 220 and deeper
+      max_shallow_mm: 400           # 45 × 170 / 195
+      deep_from_mm: 220
+      backspan_ratio: 3             # back span ≥ 3 × overhang
+      # the underside (*undersida*, soffit): mineral wool between the joists over the full depth, the vapour barrier
+      # under the floor board over the overhang, a wind barrier board (as under a crawl-space floor) under the joists, battens across them (air gap,
+      # ventilated at both ends) and the same boards as the boxed-in eaves (practice, as a floor over a ventilated crawl
+      # space, Svenskt Trä Träguiden)
+      soffit: {wind_barrier: wind_barrier_board_12, wind_barrier_t: 12, batten: 28x70, batten_spacing_mm: 600, board: cladding_panel_22x120, board_t: 22}
+      source: "NBC 2005 9.23.9.9 (codes-guides.nrc.ca, nbc05ei004171); IRC 2015 Table R502.3.3(1) note c (thebuildingcodeforum.com quotes); practice; 2026-12-24"
+      verify: true
     stairs:
       min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (practice, former BBR 8:232)
       headroom_mm: 2000             # free height above the stair (BFS 2024:9 2 kap. 25 §)
@@ -208,10 +226,38 @@ house:
     turning_circle_mm: 1300
     door_free_passage_mm: 760
     door_frame_loss_mm: 110
+    # the entrance door (entrédörr): 0.80 m of free passage after Boverket's guidance to the former BBR 3:143 (2026-12-24,
+    # boverkets-byggregler-bbr-avsnitt-3 … driftutrymmen.pdf, Dörrar); BFS 2024:12 keeps 0.76 m for a dwelling, so
+    # the 0.80 m is practice: one exterior door of the entrance storey has it, else a warning
+    entrance_free_passage_mm: 800
     # free floor beside the handle side of a door on the side it opens towards, so a wheelchair gets beside the leaf
     # to pull it open: practice after SS 91 42 21 and the Handisam guidance (neither read for the figure; often given as
     # 0.5-0.7 m) – verify; an info, not a warning
     door_handle_free_mm: 500
+    # BFS 2024:12 2 kap. 3 §: "Vid en dörr som ska vara tillgänglig och användbar ska det finnas tillräcklig plats för
+    # att kunna öppna och stänga dörren från en rullstol" – no measure. Boverket's guidance (Dimensionerande mått,
+    # 2026-07-01): a free area to open and close the leaf without the user in its way, a turning circle only where one
+    # has to turn right before or after the door. Checked: the plan measure of the wheelchair of a dwelling
+    # (1 kap. 6 §, 0.70 × 1.20 m) on the free floor on both sides of the door, square to it or along its wall over
+    # 700 mm of the opening, at one door into every room of the entrance storey (Boverket's guidance to the former
+    # BBR 3:1: one door per room) – the least the paragraph asks, a warning; the free floor beside the handle above is
+    # practice, an info
+    wheelchair_mm: [700, 1200]
+    # BFS 2024:12 2 kap. 10 §: "I en bostad ska det gå att ordna fritt utrymme för hjälp, längs båda långsidorna samt
+    # vid fotändan av minst en säng i minst ett utrymme för sömn och vila" – no measure; Boverket: in a dwelling on
+    # several storeys only on the entrance storey. Measures from Boverket's guidance to the former BBR 3:22 (after
+    # SS 91 42 21, normal level): 600 mm for the helper on the far long side, 1.2 × 1.2 m free in front of the near
+    # long side: with the bed 900 × 2000 (a Swedish single bed, practice) 2700 × 2000 mm in one bedroom of the entrance
+    # storey, a warning. The foot is new in BFS 2024:12 and has no figure: 600 mm as on the far side (practice,
+    # 2700 × 2600 mm), an info
+    help_bed_mm: [900, 2000]
+    help_side_mm: 600
+    help_front_mm: 1200
+    help_foot_mm: 600
+    # with every bedroom upstairs the bed place of the entrance storey may be in another room (12 §; Boverket: "kan
+    # ordnas i ett annat rum", e.g. the living room or an office): these types are looked in, an info names the one
+    help_other_types: [office, living, dining]
+    source_help: "BFS 2024:12 2 kap. 3 och 10 §§, 1 kap. 6 § (2026-12-24, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf); Boverket, Tillgängliga bostäder – Fritt utrymme för hjälp vid säng (2026-12-24, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); Boverket, Dimensionerande mått – slagdörr (2026-12-24, https://boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/dimensionerande-matt); 600 mm and 1.2 × 1.2 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Plats för medhjälpare vid sängplats and Dörrar (2026-12-24, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); the foot 600 mm and the bed 900 × 2000: practice"
     access_exempt_types: [storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
@@ -317,6 +363,8 @@ house_roof:
     # the slab (2 expansion anchors each), the beam on the posts with two angle brackets each
     # the post: limträ, 90 across (as wide as the beam), 135 along it
     beam_gap_mm: 20, post: 90x135, beam_width_mm: 90, post_spacing_min_mm: 1200,
+    # roof.leanSupport: wall – a stud wall of its own beside the existing wall, the same gap; the narrowest stud that passes
+    wall: {stud_spacing_mm: 600, stud_depths: [95, 120, 145, 170, 195], anchor_spacing_mm: 1200, header_depths: [145, 170, 195, 220, 245]},
     source: "practice: a ledger (bärregel) screwed into each stud of the existing wall, or a beam on its own posts beside it (Svenskt Trä / builders' guides on tillbyggnad); capacity by EN 1995-1-1 8.2.2, hand calculation 2026-12-24", verify: true}
   # covering: build-up above the trusses/rafters (mm, normal to the roof) and the minimum pitch of the product
   coverings:
@@ -392,6 +440,15 @@ house_roof:
     ladder: {sections_mm: [1200, 2400], from_eaves_mm: 300, below_ridge_mm: 150}
     loose_ladder_max_eaves_mm: 5000   # the maker's limit for the stop (K-Bygg / CW Lundberg: facade height at most 5 m)
     snow_guard: {min_pitch: 18, kit_mm: 2400, beyond_door_mm: 500, up_slope_mm: 500}   # 1:3: the former BBR 8:2434, kept as practice
+    # Roof walkway (*takbrygga*, BFS 2024:9 15-24 §§) from the roof ladder to a hood or the chimney that is serviced
+    # (exhaust hood, roof hood of the cooker hood, chimney of the wood stove; the sewage vent asks no service) and lies
+    # more than reach_mm along the eaves from the edge of the ladder: level along the roof, its upper edge below_mm
+    # (along the slope) under the edge of the object, on to past_mm beyond its middle, of kit lengths (the brackets are in
+    # the kits: TJB, 3 per 2.4 m). An object on the other side of the ridge gets a second ladder from the ridge down to its
+    # level, hooked over the ridge (practice). At the chimney the sweep's platform (stove.platform_from_mm) is drawn
+    # platform_mm (along × up the slope) right under it. Objects on one side of the ladder whose walkways lie within
+    # share_mm of each other share one. reach_mm, below_mm, past_mm, share_mm and the platform size are practice.
+    walkway: {sections_mm: [1200, 2400], width_mm: 250, reach_mm: 600, below_mm: 300, past_mm: 300, share_mm: 1000, bracket_mm: 1200, platform_mm: [600, 400], source: "BFS 2024:9 15-24 §§; TJB takbrygga 6830/6831 (platonline.se 2026-12-24); distances practice", verify: true}
     kits: {concrete_tiles: tiles, sheet_metal: sheet, shingles: shingles}
     source: "BFS 2024:9 15-24 §§ (rinfo.boverket.se, read 2026-12-22); Boverket, PBL kunskapsbanken: Taksäkerhet (search summary 2026-12-22)"
     verify: true
@@ -592,6 +649,7 @@ fixings:
     stormwater_110_3000:   {none: "laid in sand in the trench"}
     roof_ladder_*:         {none: "a kit with its fixings"}
     snow_guard_*:          {none: "a kit with its fixings"}
+    walkway_*:             {none: "a kit with its brackets and fixings"}
     ladder_guard:          {none: "a kit with its fixings"}
     shingles:              {none: "roofing nails, counted with the roof"}
     drip_edge:             {none: "roofing nails, counted with the roof"}

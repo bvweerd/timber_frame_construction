@@ -55,10 +55,11 @@ export function aroundA(cuts, c, w, a0, a1) {
 }
 
 /**
- * Where a joist of band g ends at the eaves: against the rim joist, or – under a tie roof (tieroof.js) – past the
- * wall line, cut along the underside of the rafter foot. [start, end] in c.
+ * Where a joist of band g ends at the eaves: against the rim joist (under an overhang, overhang.js, the rim joist on the
+ * cantilevered ends), or – under a tie roof (tieroof.js) – past the wall line, cut along the underside of the rafter
+ * foot. [start, end] in c.
  */
-export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g.c0 + 45, g.c1 - 45]);
+export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g.c0 - (fl.over?.[0] ?? 0) + 45, g.c1 + (fl.over?.[1] ?? 0) - 45]);
 
 /**
  * The members of band g that reach the eaves on side 0 (c0) or 1 (c1): the regular joists, where the stairs bay

@@ -59,8 +59,8 @@ aside { grid-area: panel; position: sticky; top: 66px; align-self: start; max-he
 #other-tab { padding: .5rem .8rem; margin-bottom: 8px; border-radius: 10px; background: var(--warn-bg); color: #4d3800; } #other-tab button { margin-left: .5rem; }
 
 /* floor plan editor */
-.ed-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; } .ed-tools > button { gap: 5px; min-height: 32px; padding: 2px 9px; border-color: transparent; font-size: 13px; background: none; touch-action: none; }
-.ed-tools .icon { width: 18px; height: 18px; } .ed-tools > button:hover { background: var(--surface-2); } .ed-tools > button.on { background: var(--soft); border-color: var(--accent); } .ed-storeys { margin-left: auto; }
+.ed-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; } .ed-tools > button { flex: 1 1 54px; max-width: 96px; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; min-height: 48px; padding: 5px 2px; border-color: transparent; font-size: 11.5px; line-height: 1.1; background: none; touch-action: none; }
+.ed-tools .icon { width: 20px; height: 20px; } .ed-tools > button:hover { background: var(--surface-2); } .ed-tools > button.on { background: var(--soft); border-color: var(--accent); } .ed-storeys:not(:empty) { flex: 0 0 auto; margin-left: auto; }
 .ed-box { position: relative; } .ed-info { margin: 6px 2px 0; font-size: 13px; color: var(--muted); }
 .ed-svg { display: block; width: 100%; height: calc(60vh - 66px); min-height: 280px; background: #fff; border: 1px solid var(--line); border-radius: 11px; touch-action: none; user-select: none; } .ed-svg [data-k] { cursor: pointer; }
 .ed-zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 5px; } .ed-zoom button { padding: 0; min-width: 34px; box-shadow: var(--shadow); }
@@ -126,13 +126,16 @@ footer { padding: .4rem 1rem 1rem; font-size: 12px; color: var(--muted); text-al
   main { display: block; padding: 8px; } .views, .output, aside { display: none; padding: 10px; } main[data-part=views] .views, main[data-part=form] aside, main[data-part=output] .output { display: block; }
   aside { position: static; max-height: none; } main[data-part=views] aside.selected { display: block; position: fixed; z-index: 7; left: 0; right: 0; bottom: 58px; top: auto; max-height: 34vh; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 20px #0003; } body:has(main[data-part=views] aside.selected) { padding-bottom: 56vh; } #view3d, .ed-svg { scroll-margin-top: 54px; } .object .back { position: sticky; top: 0; }
   .parts { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); } .parts button { position: relative; flex-direction: column; gap: 0; min-height: 49px; border: 0; background: none; color: var(--muted); font-size: 12px; } .parts button[aria-pressed=true] { color: var(--accent); font-weight: 650; } .parts .badge { position: absolute; top: 2px; left: calc(50% + 10px); }
-  .stage[data-show=both] { grid-template-columns: 1fr; } #view3d { height: 58vh; min-height: 260px; } .ed-svg { height: 52vh; min-height: 260px; } .stage[data-show=both] :is(#view3d, .ed-svg) { height: 36vh; }
-  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } button, .file { min-height: 38px; } .ed-tools > button { min-height: 38px; } .fold .sum { margin-left: 24px; flex-basis: 100%; justify-content: flex-start; text-align: left; } .fold > :not(summary) { margin-left: 4px; } .toast { bottom: 74px; } .info-button { min-height: 0; }
+  .ed-zoom { grid-auto-flow: column; } .stage[data-show=both] { grid-template-columns: 1fr; } #view3d { height: 58vh; min-height: 260px; } .ed-svg { height: 52vh; min-height: 260px; } .stage[data-show=both] :is(#view3d, .ed-svg) { height: 36vh; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } button, .file { min-height: 38px; } .ed-tools { gap: 1px; } .ed-tools > button { flex: 1 1 auto; padding: 5px 3px; font-size: 10.5px; letter-spacing: -.015em; } .fold .sum { margin-left: 24px; flex-basis: 100%; justify-content: flex-start; text-align: left; } .fold > :not(summary) { margin-left: 4px; } .toast { bottom: 74px; } .info-button { min-height: 0; }
   .info:is(dl) { grid-template-columns: 1fr; gap: 0; } .info dd { margin-bottom: 8px; }
 }
 @media (max-width: 640px) {
   .budget, .budget tbody { display: block; } .budget thead { display: none; } .budget tr { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; border-bottom: 1px solid var(--line); }
   .budget :is(th, td) { border: 0; } .budget th, .budget [colspan] { flex: 1 0 100%; } .budget td:empty { display: none; } .budget td.n { margin-left: auto; } .budget .total th { flex: 1; }
+  /* the shopping list as cards: what and the price on the first line, then the Swedish name, how much, and the note */
+  .goods, .goods tbody { display: block; } .goods thead { display: none; } .goods tr { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; padding: 9px 2px; border-bottom: 1px solid var(--line); } .goods td { border: 0; padding: 0; color: var(--muted); } .goods td:empty { display: none; }
+  .goods td:first-child { grid-column: 1; font-weight: 600; font-size: 14px; color: var(--text); } .goods td.n { grid-area: 1 / 2; font-weight: 600; font-size: 14px; color: var(--text); } .goods td:not(:first-child, .n) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 

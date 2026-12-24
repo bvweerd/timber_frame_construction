@@ -32,7 +32,8 @@ class App {
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
   /** The search for fixes has ended. */
-  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 30000 }); }
+  // the search for fixes runs dozens of trial generations: with four tests at once it can take well over 30 s
+  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 90000 }); }
   title() { return this.page.locator('#form h2').textContent(); }
   field(label) { return this.page.locator('#form').getByLabel(this.t(label), { exact: true }); }
   async fill(label, value) { const f = this.field(label); await f.fill(String(value)); await f.press('Tab'); await this.idle(); }
@@ -346,7 +347,7 @@ const TESTS = [
     const fixed = (await a.project()).building; ok(fixed.sheathing === 'osb' || fixed.walls.some((w) => w.sheathing === 'osb'), 'the fix is not in the project');
     await a.page.locator('.fixbar .done').waitFor();
     await a.page.locator('#undo').click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
-    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor(); await a.idle(); await a.solved();
+    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor({ timeout: 90000 }); await a.idle(); await a.solved();
     ok(/ 2 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
     await a.axe(); await a.noOverflow();
     await a.page.locator('.start-from').click(); await a.idle();

@@ -1,12 +1,14 @@
 // A mono-pitch roof (*pulpettak*) on factory mono trusses (*pulpettakstolar*): one plane from the low eaves to the high
-// side, over a rectangular plan of one storey. The eaves walls are the same height: each truss stands on both with its
+// side, over a rectangular plan (one storey, or over the upper storey of two). The eaves walls are the same height: each truss stands on both with its
 // bottom chord, and at the high side a tall end post carries the top chord up – the truss maker designs it. Between
 // the end posts studs and noggins carry the wind barrier and the cladding of the high side; its top edge gets a
 // flashing (*pulpettaksplåt*) over the fascia. The strip carries `mono`: +1 high at c1, −1 high at c0.
+// On rafters (roof.structure 'ridge_beam') see monorafters.js: purlins in the gables, a knee wall on the high wall.
 // A lean-to roof (*pulpettak mot befintlig vägg*): an extension whose existing wall runs along the ridge has its high
 // side there. The trusses rest on a ledger (*bärregel*) screwed into the studs of the existing wall at the height of the
 // top plates; the roof ends against that wall under an abutment flashing. The strip carries `lean` (the existing wall).
 import { spacedPositions } from '../common.js';
+import { leanWall } from './leanwall.js';
 import { leanBeam } from './leanbeam.js';
 import { ROLE } from '../../core/roles.js';
 import { trussShapes } from './trussshape.js';
@@ -29,10 +31,11 @@ export function markMono(h) {
 
 /** What a mono-pitch roof can be built on; errors name the way out. @param {any} h @param {any} R @returns {boolean} */
 export function monoAllowed(h, R) {
-  const { b, project } = h, roof = R.roof, s = h.strips[0], no = (text) => { b.message('error', `Mono-pitch roof: ${text}`, 'roof.mono'); return false; };
+  const { b } = h, roof = R.roof, s = h.strips[0], no = (text) => { b.message('error', `Mono-pitch roof: ${text}`, 'roof.mono'); return false; };
   if (!s?.mono) return no('generated for a rectangular plan (four exterior walls) so far; choose a gable roof for this plan.');
-  if ((project.building.storeys ?? []).length) return no('generated over one storey so far; choose a gable roof for a house with an upper storey.');
-  if ((roof.structure ?? 'trusses') !== 'trusses') return no('built on factory mono trusses (pulpettakstolar) so far; choose trusses as the roof structure.');
+  const structure = roof.structure ?? 'trusses';
+  if (structure !== 'trusses' && structure !== 'ridge_beam') return no('built on factory mono trusses (pulpettakstolar) or on rafters (the ridge-beam structure: rafters on purlins and a knee wall) so far; choose one of those as the roof structure.');
+  if (structure === 'ridge_beam' && s.lean) return no('a lean-to roof on rafters is not generated; choose trusses as the roof structure.');
   if (s.ends.some(Boolean)) return no('the roof ends against an existing building there; choose a gable roof.');
   if (s.lean?.both) return no('existing walls on both eaves sides: a roof between two buildings is not generated.');
   if (s.lean?.against) return no(`the low eaves would lie against the existing wall ${s.lean.wall}: its water and snow would run against the building; set the high side to that wall.`);
@@ -74,7 +77,7 @@ export function monoTrusses(h, R, g) {
       : `mono-pitch truss (pulpettakstol): span ${span} mm (outside of the framing), pitch ${R.pitch}°, end post ${Math.round(Z(D) - H)} mm at the high wall, overhang ${R.ov} mm both sides, c/c ${sp}`;
     b.unit(gable ? 'gable_truss' : 'roof_truss', span, 1000, note, `mono, span ${span} mm, ${R.pitch}°`);
   });
-  if (s.lean && R.roof.leanSupport === 'posts') leanBeam(h, R, g, xs); else if (s.lean) ledger(h, R, g, xs); else highSide(h, R, g, xs);
+  if (s.lean && R.roof.leanSupport === 'posts') leanBeam(h, R, g, xs); else if (s.lean && R.roof.leanSupport === 'wall') leanWall(h, R, g, xs); else if (s.lean) ledger(h, R, g, xs); else highSide(h, R, g, xs);
   if (s.lean) b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at the low eaves, none at the existing wall, the end post ${Math.round(Z(D) - H)} mm on the ledger at the existing wall; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
   else b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at both eaves, the end post ${Math.round(Z(D) - H)} mm on the high wall; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
 }

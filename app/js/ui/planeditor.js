@@ -250,7 +250,8 @@ export class PlanEditor {
     if (this.port.auto && (!this.port.view || (!this.drag && !this.draft && this.mode === 'select'))) {
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = B.fixed ? 700 : 1300;
       const box = pts.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : [-6000, -5000, 6000, 5000];
-      this.port.fit([box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad]);
+      const W = Math.max(200, this.svg.clientWidth || 700), room = matchMedia('(max-width: 899px)').matches ? 0 : ((box[2] - box[0] + 2 * pad) * 46) / (W - 46); // the zoom buttons stand beside the building; on a phone in a row above it
+      this.port.fit([box[0] - pad, box[1] - pad, box[2] + pad + room, box[3] + pad]);
     }
     return this.port.apply();
   }
@@ -268,7 +269,10 @@ export class PlanEditor {
     for (const r of B.rooms) {
       out.push(`<polygon points="${r.poly.map(P).join(' ')}" fill="${on('room', r.id) ? '#fde9b8' : '#f6f1e4'}" stroke="none" data-k="room" data-id="${esc(r.id)}"/>`);
       const [x, y, w] = labelPlace(r.poly), name = t(r.name), size = Math.min(12 * k, (w * 0.9) / (0.55 * Math.max(name.length, 1)));
-      out.push(`<text x="${x}" y="${-y}" text-anchor="middle" font-size="${size}" fill="#555" pointer-events="none">${esc(name)}</text>`);
+      // a long name in a narrow room: on two lines, broken at the space nearest to the middle
+      const cut = [...name.matchAll(/ /g)].map((m) => m.index).sort((a, b) => Math.abs(a - name.length / 2) - Math.abs(b - name.length / 2))[0], two = size < 9 * k && cut > 0;
+      const lines = two ? [name.slice(0, cut), name.slice(cut + 1)] : [name], font = two ? Math.min(12 * k, (w * 0.9) / (0.55 * Math.max(...lines.map((s) => s.length)))) : size;
+      lines.forEach((line, i) => out.push(`<text x="${x}" y="${-y + (i - (lines.length - 1) / 2) * 1.15 * font}" text-anchor="middle" font-size="${font}" fill="#555" pointer-events="none">${esc(line)}</text>`));
     }
     this.drawStairs(B, k, out);
     this.drawWalls(B, k, out, on);
@@ -348,6 +352,9 @@ export class PlanEditor {
       `<polygon points="${x.body.map(P).join(' ')}" fill="${on ? '#f7c86a' : '#cbb'}" stroke="${on ? '#d0461b' : '#8a4b2a'}" stroke-width="${(on ? 2.5 : 1.2) * k}" ${data}><title>${esc(this.t('Wood stove with chimney'))}</title></polygon>`, ring(V.pipe.inner_mm / 2), ring(V.pipe.outer_mm / 2));
   }
 
+  /** An exterior wall: its doors and windows are named outside the building, away from the names of the rooms. */
+  outside(id) { return !!this.B.walls.find((w) => w.id === id)?.exterior; }
+
   /** Walls, openings and dormers. */
   drawWalls(B, k, out, on) {
     const nrm = normals(B), f = (id) => { const w = B.walls.find((x) => x.id === id); return w ? this.along(w, nrm) : null; };
@@ -359,7 +366,7 @@ export class PlanEditor {
     for (const o of B.openings) {
       const w = f(o.wall);
       if (!w) continue;
-      const { at, L, lo, hi } = w, sel = on('opening', o.id), h = o.width / 2, m = L / 2 + o.centre, id = `data-k="opening" data-id="${esc(o.id)}"`, [p, q, c] = [at(m - h, (lo + hi) / 2), at(m + h, (lo + hi) / 2), at(m, hi + 11 * k)];
+      const { at, L, lo, hi } = w, sel = on('opening', o.id), h = o.width / 2, m = L / 2 + o.centre, id = `data-k="opening" data-id="${esc(o.id)}"`, [p, q, c] = [at(m - h, (lo + hi) / 2), at(m + h, (lo + hi) / 2), at(m, this.outside(o.wall) ? lo - 12 * k : hi + 11 * k)];
       out.push(`<line x1="${p[0]}" y1="${-p[1]}" x2="${q[0]}" y2="${-q[1]}" stroke="transparent" stroke-width="${Math.max(24 * k, hi - lo)}" ${id}/>`
         + `<polygon points="${[at(m - h, lo), at(m + h, lo), at(m + h, hi), at(m - h, hi)].map(P).join(' ')}" fill="${o.kind === 'door' ? '#fff' : '#d8ecf7'}" stroke="${sel ? '#d0461b' : '#3d6f8f'}" stroke-width="${(sel ? 2.5 : 1) * k}" ${id}/>`
         + `<text x="${c[0]}" y="${-c[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${10 * k}" fill="#2f5f7d" pointer-events="none">${esc(o.id)}</text>`);

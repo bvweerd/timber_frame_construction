@@ -104,7 +104,7 @@ export function drainage(h, top, R, roof) {
     m += len / 1000; pipesN += at.length;
     roof.drainage.runs.push({ line: [Q.F.xy(r.u - past, centre), Q.F.xy(r.v + past, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
   }
-  if (c.ground) groundPipes(c);
+  if (c.ground) { groundPipes(c); roof.drainage.ground = c.ground.routes ?? []; }
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);
 }
@@ -122,16 +122,32 @@ function wallPipes(c, r) {
   const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P, end);
   for (const p of places) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
-    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + (c.ground ? 0 : G.shoe_above_ground_mm), down = zBend - zEnd;
-    pipe(b, R, [[p.a, centre, rim - D / 2 + 5], [p.a, centre, zDrop], [p.a, face, zBend], [p.a, face, zEnd]], P);
+    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + (c.ground ? 0 : G.shoe_above_ground_mm);
+    // under an overhang of the upper storey (overhang.js) two more bends under the soffit take the pipe back to the wall below
+    const back = underOverhang(h, R, r), zS = h.floor ? h.floor.z0 - 300 : 0, under = back ? [[p.a, face, zS], [p.a, face - r.sd * back, zS - back * Math.tan((20 * Math.PI) / 180)]] : [];
+    const down = zBend - zEnd - (back ? back * Math.tan((20 * Math.PI) / 180) : 0);
+    pipe(b, R, [[p.a, centre, rim - D / 2 + 5], [p.a, centre, zDrop], [p.a, face, zBend], ...under, [p.a, face - r.sd * back, zEnd]], P);
+    if (back) { item(`downpipe_bend_${P}`, 2, 'under the overhang, back to the wall below'); item(`downpipe_offset_${P}`, Math.ceil(back / 950), 'cut to the overhang of the upper storey'); }
     for (const l of cover(down, G.pipe_lengths[P], (x) => price(`downpipe_${P}_${x}`))) item(`downpipe_${P}_${l}`, 1, `one per ${G.max_per_pipe_mm / 1000} m of gutter`);
     item(`gutter_outlet_${D}`, 1); item(`downpipe_bend_${P}`, 2, 'from the outlet back to the wall'); item(`downpipe_offset_${P}`, Math.ceil(off / 950), 'cut to the overhang');
     item(`downpipe_clip_${P}`, Math.max(2, Math.ceil(down / G.clip_spacing_mm) + 1), `at most ${G.clip_spacing_mm} mm apart`);
     if (c.leaf) item('gutter_leaf_guard', 1, 'in the outlet');
     // into the ground: along the facade to the nearer corner of the house, then out from the house (estimate)
-    if (c.ground) { c.ground.n++; c.ground.mm += Math.min(p.a - wall[0], wall[1] - p.a) + G.ground.out_mm; } else item(`downpipe_shoe_${P}`, 1);
+    if (c.ground) {
+      const k = p.a - wall[0] < wall[1] - p.a ? 0 : 1, ca = wall[k], cf = face + r.sd * 300;    // 300 out from the facade, past the frost insulation's edge stone
+      c.ground.n++; c.ground.mm += Math.abs(p.a - ca) + G.ground.out_mm;
+      // the route on the site plan: along the facade to the nearer corner, then out from the house (an estimate)
+      (c.ground.routes ??= []).push([R.F.xy(p.a, cf), R.F.xy(ca + (k ? 300 : -300), cf), R.F.xy(ca + (k ? 300 : -300), cf + r.sd * (G.ground.out_mm - 300))]);
+    } else item(`downpipe_shoe_${P}`, 1);
   }
   return places.map((p) => p.a);
+}
+
+/** How far the facade under the eaves run r stands out past the ground storey below it (an overhang, overhang.js), mm. */
+function underOverhang(h, R, r) {
+  if (!h.floor?.over) return 0;
+  const cs = h.outline.map((p) => R.F.ac(p)[1]), below = r.sd < 0 ? Math.min(...cs) : Math.max(...cs), top = facadeOf(h.levels.at(-1), r);
+  return Math.max(0, Math.round(r.sd * (top - below)));
 }
 
 /** The downpipe of a dormer: back to the corner board of its front, down it, and with a bend into the end of the gutter of the eaves beside it. */

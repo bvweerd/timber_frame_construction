@@ -34,8 +34,27 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Budget**: the carpenter's rate (`verify: true`) comes from a search result; groundwork, connections and design are one public
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
-- A smaller or overhanging upper storey, hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
-  an L with gables over more than one storey or on site-built rafters, a lean-to roof on its own stud wall beside the existing building (on a beam on posts is done); a mono-pitch roof over two storeys, an L-shaped plan or on rafters.
+- **A smaller upper storey** (set back from the ground storey; today `storey.setback`): the ground storey outside it needs a
+  roof of its own (a lean-to against the upper wall, flashed to it), the upper wall a wall or a beam under it, and the snow
+  that drifts against it. **Overhang – what is left** (docs/variants.md): an overhang on an L or other plan, over a gable
+  wall (the joists would need to turn: a beam or ledger at the cantilever), deeper than 600 mm (a cantilever beam), under a
+  tie roof; doubled joists or a beam under the tip where the deflection fails; the upper wall's sheathing as a beam that
+  spreads the tip load; the uplift through the wall below the back end; the downpipe bends follow the overhang without a check of
+  the openings below.
+- Hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
+  an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
+- **Mono-pitch roof on rafters** (`monorafters.js`, 2026-12-24) – what it does not do yet: the top plate of the high wall, where
+  the knee wall stands on it, is held sideways only by the walls across it (no ceiling at that height): the wind on the wall and
+  the knee wall meets there – an info for the engineer, no check (a wind beam or spliced studs); purlin posts stand only on walls
+  across the slope (none free-standing on the slab), so the two-storey template (no wall under the upper partitions north of
+  i1) and the reference house with the slope along y (a 7 m free span in the living room) get a purlin error; interior
+  partitions of 45 × 70 under purlin posts fail at heavy snow (sk ≥ 3.5); no lean-to roof on rafters; the eaves detail sheet only
+  where the low eaves is at c0; the vapour barrier of the knee wall is joined to the sloping ceiling and the wall below by
+  quantity only (no junction detail); the knee wall's studs stand under the rafters, not over the studs of the wall below.
+  Steep or low: above about 25° on a 12 m house the knee wall and the gable studs pass the stock length (a material.length
+  error, no spliced studs); below about 10° the purlin nearest the low wall has too little height for a glulam section (a
+  strength error, no way out named). The mono-pitch template (`monoHouse`, ridge along x) on rafters gets errors of its plan
+  (a purlin post at door d5, door d4 too wide for wall i4).
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
@@ -65,6 +84,9 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
+- **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
+  leaves; from a well round the house); the trench volume is an info, not in the groundwork total or the budget; the sewer is
+  insulated along its shallow part, not laid steeper to reach the depth of the connection point; the septic tank and the well head are the installer's.
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
 - **Floor heating – what is left**: a shower cabinet (shifted on site); the power of a heat source other than the exhaust air heat pump
@@ -79,9 +101,13 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
   list follows Södertälje and Alingsås); no separate sheets for ventilation, water and sewage.
 - **Gutters and roof safety** (`drainage.js`, `roofsafety.js`): a fixed wall ladder (*väggstege*) is named but has no
-  price (none found in public), so the total of a house with eaves over 5 m is too low by it; no hoods or chimney steps;
-  the stormwater pipe in the ground (`roof.downpipeOutlet: ground`) is counted by an estimate, not drawn or routed on the
-  site plan; the shed has no gutters (it stays equal to Buildplans).
+  price (none found in public), so the total of a house with eaves over 5 m is too low by it; the roof walkways
+  (*takbrygga*) to the hoods and the chimney are placed but not routed round a dormer (a warning), an object on a hip end
+  or the wing of an L gets no walkway (an info message), the second ladder over the ridge always stands beside the first,
+  the walkway kits for shingles carry the price of those for tiles and the reach of 600 mm and the other walkway
+  distances are practice (`verify`); the price of the sweep's platform is indicative;
+  the stormwater pipe in the ground (`roof.downpipeOutlet: ground`) is counted by an estimate (along the facade to the nearer
+  corner and out), drawn on the site plan so far, the rest to the soakaway dotted (not counted); the shed has no gutters (it stays equal to Buildplans).
   The kit prices for shingles are those for tiles (`verify`). Read only in search summaries, to be checked in the text
   itself: the 5 m limit of a loose ladder, the pitch of 1:3 for the snow guard (former BBR 8:2434), Lindab's bracket
   spacing and 10 m per downpipe, the price of the ladder stop, the prices of the leaf guard, the cleaning funnel (and
@@ -90,17 +116,20 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   are drawn as a proposal room by room on the ceiling batten plan and counted (`conduits.js`), not by circuit; the heating pipes get no pump or balancing calculation, the heat source is chosen under Energy and priced as one installed unit (`heat_source_*`, `verify`) with the heat loss at DVUT, but not sized; the ducts take right angles; own septic tank with an infiltration bed, a sand filter bed or a package plant, and a well (`ownsupply.js`; prices from forum quotes, `verify`; no closed tank for the WC); a moved drain does not move the
   furniture in the plan; a drain over a floor joist goes down in the next bay with an offset bend (no joist is cut).
 - **Wood stove** (`stove.js`, `chimneybay.js`): a floor joist between the storeys in the way is cut in a trimmed bay (headers in
-  hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend); no
-  walkway to the chimney; the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg
+  hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend);
+  the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg
   of the maker, not calculated. Prices of one shop, `verify`.
 - **Stairs**: straight, with a quarter landing, winding treads or a half landing, built on site (docs/variants.md, Stairs).
   Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that
   changes the trimming; the side of its wall an interior door opens to is
   fixed (the drawn one), only the hinge side is a choice.
-- **Room checks** (`rooms.js`): halls, door passages and the accessible bathroom on the entrance storey are checked
-  (BFS 2024:12, docs/variants.md, Rooms). Not yet:
-  the free floor in front of a door (the handle side is checked as an info, 0.5 m after practice, `verify`; the reference house keeps one door in the corner of its corridor), the free space for help along a bed
-  (BFS 2024:12 2 kap. 10 §), level differences on the entrance storey, a corridor that is not a rectangle (only the
+- **Room checks** (`rooms.js`): halls, door passages (the entrance door 0.80 m, practice after the former BBR guidance), the room in front of the doors, the free space for help at a bed
+  (in another room of the entrance storey when every bedroom is upstairs: office, living or dining, the first that takes it)
+  and the accessible bathroom on the entrance storey are checked (BFS 2024:12, docs/variants.md, Rooms). Not yet:
+  the room in front of a door is only the wheelchair (0.70 × 1.20 m) beside the opening, not the swing of the leaf
+  past it (the handle side is an info, 0.5 m after practice, `verify`; the reference house keeps one door in the corner
+  of its corridor); and the free space at the foot of the bed has no figure in the rules (600 mm, practice, an info:
+  the annex shows it), level differences on the entrance storey, a corridor that is not a rectangle (only the
   turning circle is checked there), a WC-only room as the accessible one, a suterräng house whose entrance is upstairs
   (the ground storey is taken as the entrance storey).
 

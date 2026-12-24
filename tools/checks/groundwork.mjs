@@ -36,7 +36,8 @@ export const checks = [
   }],
   ['groundwork: frost insulation left out on request', (fail) => {
     const p = project.referenceHouse(); p.building.foundation.frostInsulation = false; const m = model(p);
-    if (m.layout.slab.ground.frost || amount(m, 'ground_insulation_100') || m.messages.some((x) => x.code.startsWith('foundation.frost'))) fail('frost insulation although the user left it out');
+    // the boards over the pipes in the ground stay (servicefrost.js): they keep the water from freezing, not the ground from heaving
+    if (m.layout.slab.ground.frost || [...(m.quantities.get('ground_insulation_100')?.notes ?? [])].some((n) => /around the foundation/.test(n)) || m.messages.some((x) => x.code.startsWith('foundation.frost'))) fail('frost insulation although the user left it out');
   }],
   ['groundwork: the kind of ground counts', (fail) => {
     const at = (ground, o = {}, n = 'crawlHouse') => { const p = project[n](); Object.assign(p.building.foundation, { ground }, o); return model(p); }, bad = (m) => m.messages.some((x) => x.type === 'error');

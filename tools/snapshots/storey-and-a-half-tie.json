@@ -48,6 +48,7 @@
   "[info] services.cooker:r6: Cooker hood with a fan of its own: about 80 l/s through a duct Ø160 through the roof, with a damper that closes when it is off. That air has to come in again: open a window a little.",
   "[info] services.lowered: Ventilation: where no cold attic lies above, the ducts lie under the ceiling, in a lowered part of about 220 mm (hall, storage) or boxed in. No hole of that size in a joist.",
   "[info] services.exhaust:r5: Ventilation of Laundry and heat pump: about 15 l/s through its own exhaust valve, for the moisture of the washing. A tumble dryer that blows its air out gets its own duct outside, not this valve; a condensing dryer needs none.",
+  "[info] services.frost: Frost: the ground freezes to about 1.6 m here (Fgeo of the municipality). The water service lies 1.8 m deep over its 6.3 m outside the house (frost depth + 200 mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe. The sewer leaves the house with 0.4 m of cover and falls 15 ‰: a board 1200 mm wide over it for the first 6.3 m. The VA company of the municipality decides the depth at the connection point.",
   "[info] services: Sewage: a main Ø110 under the floor to the right, fall 15 mm per m, branches at 45°. At the facade its underside lies 740 mm below the finished floor, 540 mm below the ground: check that level against the connection of the municipality before you dig.",
   "[info] services.water: Water: a manifold in Laundry and heat pump, from there one pipe in pipe without joints to each of the 9 taps, 113 m together. An authorised plumber (Säker Vatten) does the work.",
   "[info] services.shaft: Pipe shafts: 3, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.",
@@ -94,6 +95,7 @@
   "[info] services.towel:r23: Heating of Bathroom: it needs about 215 W on the coldest day, the towel radiator gives 178 W on the water and up to 300 W on its element. Floor heating there is comfortable on tiles, or add a radiator: click the room.",
   "[info] services.heating: Heating pipes: from the heat source to 7 radiators and 2 towel radiators, about 3.5 kW at -13.3 °C outside. Radiators are sized for water of 45/35 °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
+  "[info] rooms.helpBed: Rooms: every bedroom is upstairs, so the bed place of the entrance storey (BFS 2024:12 2 kap. 10 and 12 §§) is in room Office: it takes a bed of 900 × 2000 mm with 600 mm along its far long side and 1.2 × 1.2 m free in front of the near one – it has to be possible to arrange there, after moving the furniture.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -481,7 +483,7 @@
   "sewer_branch ×10",
   "sewer_access ×2",
   "floor_drain_75 ×3",
-  "water_service_32 ×4",
+  "water_service_32 ×11",
   "pex_roll_50 ×3",
   "water_manifold ×1",
   "tap_box ×13",
@@ -567,9 +569,9 @@
   "timber": 133770,
   "fixings": 8736,
   "items": 89042,
-  "units": 409341,
-  "materials": 333484,
-  "total": 974373
+  "units": 410006,
+  "materials": 335013,
+  "total": 976567
  },
  "weight": 34545,
  "geometry": {

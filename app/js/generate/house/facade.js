@@ -136,7 +136,7 @@ function lyingJoints(b, F, { uz, near, P, n, falu }) {
  */
 export function facadeAmounts(h, finish) {
   if (claddingKind(h.project) !== 'battens') return;
-  const { b } = h, F = h.rules.framing.facade, soffit = finish?.boxed ? finish.m2 : 0;
+  const { b } = h, F = h.rules.framing.facade, soffit = (finish?.boxed ? finish.m2 : 0) + (h.floor?.soffitM2 ?? 0);   // and under an overhang (overhang.js)
   let m2 = 0;
   for (const [id, to] of [['cladding_panel_22x120', 'cladding_board_22x120'], ['cladding_sawn_22x120', 'cladding_board_sawn_22x120']]) {
     const q = b.quantities.get(id);

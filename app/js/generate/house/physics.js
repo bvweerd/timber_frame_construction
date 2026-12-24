@@ -10,6 +10,7 @@ import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
 import { windowHeight, municipalityOf } from '../common.js';
 import { extraLoss, outputPerK } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
+import { overhangArea } from './overhang.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -84,7 +85,9 @@ export function physics(h, roof, members) {
   const levels = h.levels ?? [h], Afloor = (h.area - perim * hi + (G.convex - G.concave) * hi * hi) / 1e6;
   // an insulated storage attic kept above 10 °C (roof.loft.heated) is a vindsplan inside the envelope: its floor counts, bounded by
   // the sloping ceiling that runs down to the wall plate – taken as the inside area of the storey below (BFS 2026:9 1 kap. 5 §)
-  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor * levels.length + attic;
+  // an upper storey that overhangs (overhang.js) has the floor over the outside air more (inside the wall lines)
+  const Aover = overhangArea(h.floor);
+  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor * levels.length + attic + Aover;
   if (attic) b.message('info', `Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: ${attic.toFixed(1)} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp ${Atemp.toFixed(1)} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.`, 'energy.warmAttic');
   const elements = [], bridges = [], buildUps = new Map(), windows = [];
   // exterior walls of every storey: per wall its U with the timber fraction of its own framing, minus the openings;
@@ -118,6 +121,7 @@ export function physics(h, roof, members) {
     elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', warm, A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
     bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
   }
+  if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
@@ -178,6 +182,25 @@ function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
   const c = uCrawl({ A: Atemp, P: perim / 1000, w: C.block.width / 1000, Uf: uf.U, Rg: C.ground_eps_mm / 1000 / M.eps_s100.lambda, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse, h: C.floor_above_ground_mm / 1000, Uw, eps: G.vent_area_m2 / (C.vent_spacing_mm / 1000), v: G.v, fw: G.fw });
   buildUps.set('floor', { name: 'Floor over the crawl space', element: 'floor', layers, u: uf, ventilated: true, cladding: false, down: true });
   return { name: 'Floor over the crawl space', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, ground Ug ${c.Ug.toFixed(3)} + Ux ${c.Ux.toFixed(3)} (EN ISO 13370 9.3)` };
+}
+
+/**
+ * The floor of an overhang over the outside air (overhang.js): chipboard, the vapour barrier, the joists with mineral wool
+ * over their depth, the wind barrier board; a ventilated soffit under it (its surface resistance taken as inside, as
+ * under a crawl-space floor).
+ */
+function overhangFloor(h, PH, A, buildUps) {
+  const S = PH.surface, M = PH.materials, fl = h.floor, K = h.rules.framing.house.storey.overhang.soffit;
+  const t = h.b.cat.batts().find((x) => x <= fl.depth) ?? fl.depth;
+  const layers = [
+    { name: `wind barrier board ${K.wind_barrier_t}`, d: K.wind_barrier_t, lambda: M.wood_fibre_board.lambda, mu: M.wood_fibre_board.mu },
+    { name: `joists 45 × ${fl.depth} + mineral wool ${t}`, d: t, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / fl.spacing, lambdaFrame: M.timber.lambda, insulation: true },
+    { name: 'vapour barrier pe', d: 0.2, lambda: M.vapour_barrier_pe.lambda, sd: M.vapour_barrier_pe.sd, membrane: true },
+    { name: `floor chipboard ${fl.board}`, d: fl.board, lambda: M.chipboard.lambda, mu: M.chipboard.mu },
+  ];
+  const u = uValue(layers, { Rsi: S.Rsi.down, Rse: S.Rsi.down });
+  buildUps.set('overhang', { name: 'Floor of the overhang', element: 'floor', layers, u, ventilated: true, cladding: false, down: true });
+  return { name: 'Floor of the overhang (over the outside air)', kind: 'floor', A, U: u.U, detail: `mineral wool ${t} between the joists 45 × ${fl.depth}, ventilated soffit` };
 }
 
 /** An extension: every element against its U-value of the energy rules (the house keeps its own energy balance). */
