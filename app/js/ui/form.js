@@ -99,7 +99,7 @@ function foundationGroup({ project, rules, open }) {
 
 /** Pitch, overhang, covering, structure and ridge of the roof. */
 function roofGroup({ project, rules, open }) {
-  const B = project.building, R = B.roof, house = project.kind === 'house', lim = house ? { pitch: { min: 14, max: 45, step: 1 }, overhang: { min: 0, max: 900, step: 10 } } : LIMITS;
+  const B = project.building, R = B.roof, house = project.kind === 'house', lim = house ? { pitch: { min: R.shape === 'mono' ? 6 : 14, max: 45, step: 1 }, overhang: { min: 0, max: 900, step: 10 } } : LIMITS;
   const pitch = number(t('Roof pitch (°)'), R.pitch, { ...lim.pitch, 'data-path': 'building.roof.pitch' }, { unit: '' });
   const overhang = number(t('Roof overhang'), R.overhang, { ...lim.overhang, 'data-path': 'building.roof.overhang' });
   if (!house) return group('roof', t('Roof'), `${R.pitch}°`, pitch + overhang, open);

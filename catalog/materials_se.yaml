@@ -295,8 +295,8 @@ materials:
     unit: m
     pack: 2
     waste: 0.1
-    price_each: 249
-    source: "indicative: between head_flashing 60 mm and a bent flashing to measure (2026)"
+    price_each: 139
+    source: "Areco underbleck 100 mm, 2 m, painted steel, bauhaus.se 139 kr (search summary 2026-12-24); the same 100 mm bent profile as a drip flashing"
     verify: true
   sill_flashing:
     name: "Sill flashing (fönsterbleck) painted steel, 2 m"

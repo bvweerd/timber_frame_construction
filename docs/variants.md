@@ -427,6 +427,8 @@ The ceiling under the intermediate floor (`building.floorCeiling`): battens (gle
 `building.roof.shape: 'mono'`, `building.roof.high: 'c1' | 'c0'` (`generate/house/monoroof.js`; 2026-12-24): one plane from the low
 eaves to the high side.
 
+- **Pitch.** Mono trusses from 6° (the minimum of sheet metal; builders name about 9°, the truss maker decides, `verify`) to 45°;
+  below 14° an info line on snow, leaves and the covering.
 - **Where.** A rectangular plan of one storey, factory trusses. An upper storey, another structure, a raised heel, a storage loft
   or an interior truss support is refused with the reason. The eaves walls are the same height.
 - **Trusses.** Mono trusses (*pulpettakstolar*) with N webs: the bottom chord on both walls, a tall end post on the high wall, the

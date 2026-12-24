@@ -35,7 +35,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - A smaller or overhanging upper storey, hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
-  an L with gables (valley with a gable end), a lean-to roof on its own wall or posts beside the existing building (not on a ledger); a mono-pitch roof over two storeys, an L-shaped plan, on rafters or below 14° (mono trusses can go lower).
+  an L with gables (valley with a gable end), a lean-to roof on its own wall or posts beside the existing building (not on a ledger); a mono-pitch roof over two storeys, an L-shaped plan or on rafters.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
@@ -61,8 +61,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Cladding**: the cover battens, the boards 22 × 120 and the drip edge are priced from shop pages (2026-12-23); the drip flashing of 100 mm
-  for a level joint is still an estimate (`verify`).
+- **Cladding**: the cover battens, the boards 22 × 120, the drip edge (2026-12-23) and the drip flashing of 100 mm (2026-12-24, an Areco
+  underbleck of the same profile) are priced from shop pages (`verify`).
 - **Paint**: the downpipes are not moved for the corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).

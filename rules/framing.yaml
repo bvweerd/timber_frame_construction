@@ -290,7 +290,7 @@ house_roof:
   # A house roof (docs/plan.md §7.6). Trusses (*takstolar*) are designed and made by the truss maker: the app gives the
   # order (span, pitch, overhang, spacing, loads) and draws them; a W (Fink) truss with chords 45 × 145 and webs 45 × 70
   # is the common shape for one storey. Truss makers in Sweden deliver spans up to about 15 m at c/c 1200.
-  truss: {top_chord: 45x145, bottom_chord: 45x145, web: 45x70, max_span_mm: 15000, min_pitch: 14, max_pitch: 45}
+  truss: {top_chord: 45x145, bottom_chord: 45x145, web: 45x70, max_span_mm: 15000, min_pitch: 14, max_pitch: 45, mono_min_pitch: 6}   # mono: down to the 6° of sheet metal; builders name about 9° (byggahus.se forum, 2026-12-24) – the truss maker decides, verify
   # Rafters on a structural ridge beam (*ås*) of glulam, on posts on the gables (or load-bearing inner walls):
   # rafter depth and beam section by calculation (structure/members.js), rafters c/c rafter_spacing_mm.
   rafter_depths: [145, 170, 195, 220]

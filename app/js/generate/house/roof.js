@@ -76,7 +76,10 @@ export function prepareRoof(h) {
   if (R.tie) prepareTie(h, R, h.ceilingTie ?? h.levels?.[0]?.floor);
   else if (!R.ridgeBeam) {
     const T = HR.truss;
-    if (pitch < T.min_pitch || pitch > T.max_pitch) b.message('error', `Roof: trusses are made for pitches of ${T.min_pitch}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
+    // mono trusses go lower: a single slope with no ridge joint (the covering still sets its own minimum)
+    const lo = R.mono ? T.mono_min_pitch : T.min_pitch;
+    if (pitch < lo || pitch > T.max_pitch) b.message('error', R.mono ? `Roof: mono trusses are made for pitches of ${lo}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.` : `Roof: trusses are made for pitches of ${lo}–${T.max_pitch}° (truss makers); this roof has ${pitch}°.`, 'roof.pitch');
+    else if (R.mono && pitch < T.min_pitch) b.message('info', `Roof: a mono-pitch roof of ${pitch}° – below ${T.min_pitch}° the snow lies longer and leaves and moss stay; sheet metal with standing seams or a roofing felt for low pitches, and the truss maker confirms the pitch (practice).`, 'roof.pitch');
     R.hT = Number(T.top_chord.split('x')[1]);
     if (R.siteBuilt) {
       if (roof.trussSupport === 'interior') b.message('error', 'Site-built trusses are designed for a free span from eaves to eaves so far; set the truss support to "eaves to eaves" or choose factory trusses for a support on an interior wall.', 'roof.siteTruss');

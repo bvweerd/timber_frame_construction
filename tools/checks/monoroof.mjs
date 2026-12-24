@@ -45,6 +45,14 @@ export const checks = [
       if (m.exception || !m.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && want.test(x.text))) fail(`mono-pitch roof, ${name}: not refused with its reason`);
     }
   }],
+  ['mono-pitch roof below 14°', (fail) => {
+    // sheet metal at 8° on mono trusses: no errors or warnings; tiles at 8° refused by the covering
+    for (const [sk, p] of snowCases(() => { const p = project.monoHouse(); p.building.roof.pitch = 8; return p; }, [1.0], [4.5])) for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`mono 8° at ${sk}: [${m.type}] ${m.text}`);
+    const p = project.monoHouse(); p.building.roof.pitch = 8; p.building.roof.covering = 'concrete_tiles';
+    if (!run(p, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 8° with tiles: not refused');
+    const q = project.monoHouse(); q.building.roof.pitch = 4;
+    if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 4°: not refused');
+  }],
   ['lean-to roof', (fail) => {
     // the extension with a lean-to roof from light to heavy snow: no errors or warnings; high at the existing wall without
     // an overhang there, an abutment flashing instead of the top flashing; the ledger screwed into the existing wall; a
