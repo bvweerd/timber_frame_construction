@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Online design tool for timber frame buildings (Sweden)",
   "scripts": {
+    "common": "node tools/common.mjs",
     "check": "node tools/check.mjs",
     "snapshot": "node tools/snapshot.mjs",
     "reference": "node tools/reference.mjs",

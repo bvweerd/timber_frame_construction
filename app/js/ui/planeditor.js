@@ -5,11 +5,14 @@
 // core/planedit.js; this module only turns pointer events into those operations. After the canvas editor of
 // home_electrical_plans (docs/provenance.md), in SVG and much smaller.
 import * as E from '../core/planedit.js';
-import { normals, wallSpan, views, gaps, startIsLeft, clearances, find, setHatch, setPoint, setStove, serviceName } from '../core/objects.js';
+import { normals, wallSpan, views, gaps, setGap, startIsLeft, clearances, find, setHatch, setPoint, setStove, serviceName } from '../core/objects.js';
 import { stoveBoxes } from '../generate/house/stove.js';
 import { roomAt } from '../import/rooms.js';
 import { toFloor } from '../import/electrical.js';
 import { esc } from '../output/svgkit.js';
+import { icon } from './common/icons.js';
+import { dragOut, placeBar } from './common/onplan.js';
+import { ViewPort, snapOpening, snapWall } from './planview.js';
 
 export const MODES = [['select', 'Select'], ['exterior', 'Exterior wall'], ['interior', 'Interior wall'], ['door', 'Door'], ['window', 'Window'], ['room', 'Room'], ['stairs', 'Stairs opening']];
 
@@ -19,19 +22,29 @@ const COLOUR = { stack: '#7a4a2c', drain: '#7a4a2c', hood: '#8c6d46', unit: '#44
 export class PlanEditor {
   /**
    * @param {HTMLElement} el container
-   * @param {{ project: () => any, layout: () => any, rules: any, change: (label: string) => void, commit: () => void, select: (sel: any) => void, t: (s: string) => string }} o
-   *   change: called before an edit (undo snapshot); commit: after it (regenerate); select: the user selected an object (or null)
+   * @param {{ project: () => any, layout: () => any, rules: any, change: (label: string) => void, commit: () => void, select: (sel: any) => void, t: (s: string) => string, said?: (text: string) => void }} o
+   *   change: called before an edit (undo snapshot); commit: after it (regenerate); select: the user selected an object (or null);
+   *   said: tell what was removed, with Undo
    */
   constructor(el, o) {
-    this.project = o.project; this.layout = o.layout; this.rules = o.rules; this.change = o.change; this.commit = o.commit; this.select = o.select; this.t = o.t;
-    this.el = el; this.storey = 0; this.mode = 'select'; this.sel = null; this.draft = null; this.drag = null; this.view = null; this.background = null;
-    el.innerHTML = `<div class="ed-tools">${MODES.map(([k, v]) => `<button type="button" data-mode="${k}">${o.t(v)}</button>`).join('')}
-      <button type="button" data-act="fit">${o.t('Fit')}</button><span class="ed-storeys"></span></div><svg class="ed-svg" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="${esc(o.t('Floor plan'))}"></svg><p class="ed-info" role="status"></p>`;
-    this.svg = /** @type {SVGSVGElement} */ (el.querySelector('svg'));
-    el.querySelector('.ed-tools').addEventListener('click', (e) => this.tool(/** @type {HTMLElement} */ (e.target)));
+    this.project = o.project; this.layout = o.layout; this.rules = o.rules; this.change = o.change; this.commit = o.commit; this.select = o.select; this.t = o.t; this.said = o.said ?? (() => {});
+    this.el = el; this.storey = 0; this.mode = 'select'; this.sel = null; this.draft = null; this.drag = null; this.background = null;
+    /** The guide lines while something is dragged, and where a door or window would come. @type {number[][][]} */ this.guides = []; /** @type {any} */ this.ghost = null;
+    const say = (text) => `title="${esc(o.t(text))}" aria-label="${esc(o.t(text))}"`;
+    el.innerHTML = `<div class="ed-tools">${MODES.map(([k, v]) => `<button type="button" data-mode="${k}">${icon(k)}<span>${o.t(v)}</span></button>`).join('')}<span class="ed-storeys seg"></span></div>
+      <div class="ed-box"><svg class="ed-svg" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="${esc(o.t('Floor plan'))}"></svg>
+      <div class="ed-zoom"><button type="button" data-act="in" ${say('Zoom in')}>${icon('add')}</button><button type="button" data-act="out" ${say('Zoom out')}>${icon('less')}</button><button type="button" data-act="fit" ${say('Fit')}>${icon('fit')}</button></div>
+      <div class="ed-bar" role="toolbar" ${say('What is selected')} hidden></div></div><p class="ed-info" role="status"></p>`;
+    this.svg = /** @type {SVGSVGElement} */ (el.querySelector('.ed-svg'));
+    this.port = new ViewPort(this.svg, { draw: () => this.render(), stop: () => this.cancel() });
+    this.bar = /** @type {HTMLElement} */ (el.querySelector('.ed-bar'));
+    el.addEventListener('click', (e) => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b) this.tool(b); });
+    el.querySelector('.ed-tools').addEventListener('pointerdown', (e) => this.fromTools(/** @type {PointerEvent} */ (e)));
+    this.svg.addEventListener('pointerleave', () => { if (this.ghost) { this.ghost = null; this.render(); } });
     this.svg.addEventListener('pointerdown', (e) => this.down(e));
     this.svg.addEventListener('pointermove', (e) => this.move(e));
     this.svg.addEventListener('pointerup', () => this.up());
+    this.svg.addEventListener('pointercancel', () => this.cancel());
     this.svg.addEventListener('dblclick', () => { this.draft = null; this.render(); });
     this.keys = (e) => {
       if (!this.el.offsetParent || /INPUT|SELECT|TEXTAREA/.test(/** @type {HTMLElement} */ (e.target).tagName)) return;
@@ -47,16 +60,63 @@ export class PlanEditor {
   get B() { const all = views(this.project()); return all[this.storey] ?? all[0]; }
 
   tool(b) {
-    if (b.dataset.storey) { this.storey = Number(b.dataset.storey); this.draft = null; this.view = null; if (this.sel) this.select(null); this.render(); return; }
+    if (b.dataset.storey) { this.storey = Number(b.dataset.storey); this.draft = null; this.port.view = null; if (this.sel) this.select(null); this.render(); return; }
     if (b.dataset.mode) { this.mode = b.dataset.mode; this.draft = null; this.render(); }
     else if (b.dataset.act === 'delete') this.remove();
-    else if (b.dataset.act === 'fit') { this.view = null; this.render(); }
+    else if (b.dataset.act === 'fit') { this.port.view = null; this.render(); }
+    else if (b.dataset.act === 'in' || b.dataset.act === 'out') this.port.zoom(b.dataset.act === 'in' ? 1.3 : 1 / 1.3);
+    else if (b.dataset.act === 'copy' || b.dataset.act === 'centre') this.quick(b.dataset.act);
+  }
+
+  /** A button of the bar at the selected object: a copy beside it, or in the middle of the space it has. @param {string} act */
+  quick(act) {
+    const f = find(this.project(), this.sel);
+    if (!f || (f.kind !== 'opening' && f.kind !== 'dormer')) return;
+    if (act === 'copy') { this.change('copy'); const c = E.duplicateOpening(f.view, f.obj); this.select({ kind: 'opening', id: c.id }); this.commit(); return; }
+    const g = gaps(this.project(), this.rules, f);
+    if (!g) return;
+    this.change('move'); setGap(this.project(), this.rules, f, 'left', (g.left + g.right) / 2); this.commit();
+  }
+
+  /** A door or window dragged out of the tools onto the plan. @param {PointerEvent} e */
+  fromTools(e) {
+    const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-mode]')), mode = b?.dataset.mode ?? '';
+    if (!/^(door|window)$/.test(mode)) return;
+    const stop = () => { this.mode = 'select'; this.ghost = null; this.render(); };
+    dragOut(e, { over: (ev) => { this.mode = mode; this.hover(this.at(ev)); }, drop: (ev) => { if (this.ghost) this.place(this.at(ev)); else stop(); }, stop });
+  }
+
+  /** Where a door or window would come, in outline. @param {number[]} p */
+  hover(p) {
+    const B = structuredClone({ walls: this.B.walls, openings: this.B.openings, rooms: [], storeys: [] }), had = !!this.ghost;
+    this.ghost = E.addOpening(B, this.mode, p, this.size()) ?? null;
+    if (this.ghost) { this.ghost.centre = E.snapGrid([this.ghost.centre, 0], 10)[0]; snapOpening(this, this.ghost); }
+    if (had || this.ghost) this.render();
+  }
+  /** The size of a new door or window: a shed has its own. */
+  size() { return this.B.fixed ? (this.mode === 'door' ? { width: 900, height: null } : { width: 700, height: 800 }) : {}; }
+
+  /** Put the door or window of the mode in the wall at a point. @param {number[]} p */
+  place(p) {
+    if (!E.wallNear(this.B, p, 400)) { this.info(this.t('Click on a wall.')); return; }
+    this.change(this.mode);
+    const o = E.addOpening(this.B, this.mode, p, this.size());
+    if (o && this.ghost?.wall === o.wall) o.centre = this.ghost.centre;
+    this.mode = 'select'; this.ghost = null; this.guides = []; this.select({ kind: 'opening', id: o?.id }); this.commit();
+  }
+
+  /** A second finger, or the browser took the pointer: what was being dragged goes back. */
+  cancel() {
+    const d = this.drag; this.drag = null; this.guides = [];
+    if (d?.moved) this.project().building = JSON.parse(d.snap);
+    if (this.draft?.rect) this.draft = null;
+    this.render();
   }
 
   /** Show a selection made elsewhere (3D, the list, the panel): its storey opens and it is highlighted. */
   show(sel) {
     this.sel = sel; const f = find(this.project(), sel);
-    if (f && f.storey !== this.storey) { this.storey = f.storey; this.view = null; }
+    if (f && f.storey !== this.storey) { this.storey = f.storey; this.port.view = null; }
     if (f && this.mode !== 'select') { this.mode = 'select'; this.draft = null; }
     this.render();
   }
@@ -64,7 +124,7 @@ export class PlanEditor {
   remove() {
     if (!this.sel || (this.sel.kind === 'wall' && this.B.fixed)) return;
     this.change('delete'); if (this.sel.kind === 'hatch') this.project().building.roof.loft = false; else if (this.sel.kind === 'stove') delete this.project().building.stove; else if (this.sel.kind === 'service') setPoint(this.project().building, this.sel.id, /^(supply|exhaust|vent|radiator|towel):/.test(this.sel.id) ? { off: true, on: undefined } : { at: undefined }); else if (this.sel.kind === 'stairs') this.B.stairs = null; else E.deleteIds(this.B, [this.sel.id]);
-    this.select(null); this.commit();
+    this.select(null); this.commit(); this.said(this.t('Removed.'));
   }
 
   /** Move the selected object by the arrow keys (10 mm; 100 mm with Shift). @param {number[]} d */
@@ -83,16 +143,15 @@ export class PlanEditor {
 
   /** World point (mm, y up) of a pointer event. */
   at(e) {
-    const p = this.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-    const q = p.matrixTransform(this.svg.getScreenCTM().inverse());
-    return [q.x, -q.y];
+    return this.port.at(e.clientX, e.clientY);
   }
 
   down(e) {
+    if (this.port.pinching || e.button > 1) return;
     const p = this.at(e), B = this.B, tag = /** @type {Element} */ (e.target);
     if (this.mode === 'select') {
       const kind = tag.getAttribute('data-k'), id = tag.getAttribute('data-id');
-      if (!kind) { this.select(null); return; }
+      if (!kind || e.button === 1) { this.port.pan(e, () => { if (!e.button) this.select(null); }); return; }   // a drag of the background moves the view, a click selects nothing
       this.drag = { kind, id, from: p, at: tag.hasAttribute('data-p') ? JSON.parse(tag.getAttribute('data-p')) : null, snap: JSON.stringify(this.project().building), moved: false, hatch: this.hatch()?.at, stove: this.stove(), point: kind === 'service' ? this.point(id) : null };
       this.svg.setPointerCapture(e.pointerId);
       // a corner or a handle keeps the selection
@@ -111,10 +170,7 @@ export class PlanEditor {
       return;
     }
     if (this.mode === 'door' || this.mode === 'window') {
-      if (!E.wallNear(B, p, 400)) return;
-      this.change(this.mode);
-      const o = E.addOpening(B, this.mode, p, B.fixed ? (this.mode === 'door' ? { width: 900, height: null } : { width: 700, height: 800 }) : {});
-      this.mode = 'select'; this.select({ kind: 'opening', id: o.id }); this.commit();
+      this.place(p);
       return;
     }
     if (this.mode === 'stairs') {
@@ -133,7 +189,9 @@ export class PlanEditor {
   }
 
   move(e) {
+    if (this.port.busy) return;
     const p = this.at(e);
+    if (!this.draft && !this.drag && (this.mode === 'door' || this.mode === 'window')) { this.hover(p); return; }
     if (this.draft) { this.draft.b = this.draft.rect ? E.snapGrid(p, 50) : E.snapDraw(this.B, p, this.draft.a); this.render(); return; }
     if (!this.drag) return;
     const d = this.drag, P = this.project();
@@ -141,10 +199,11 @@ export class PlanEditor {
     if (!delta[0] && !delta[1] && !d.moved) return;
     d.moved = true;
     P.building = JSON.parse(d.snap);
-    const B0 = this.B;
+    const B0 = this.B, free = e.altKey;   // Alt: no snapping
+    this.guides = [];
     if (d.kind === 'joint' && !B0.fixed) E.moveJoint(B0, d.at, [d.at[0] + delta[0], d.at[1] + delta[1]]);
-    if (d.kind === 'wall' && !B0.fixed) E.moveWall(B0, B0.walls.find((w) => w.id === d.id), delta);
-    if (d.kind === 'opening') E.moveOpening(B0, B0.openings.find((o) => o.id === d.id), E.snapGrid(p, 10));
+    if (d.kind === 'wall' && !B0.fixed) { const w = B0.walls.find((x) => x.id === d.id); E.moveWall(B0, w, free ? delta : snapWall(this, w, delta)); }
+    if (d.kind === 'opening') { const o = B0.openings.find((x) => x.id === d.id); E.moveOpening(B0, o, E.snapGrid(p, 10)); if (!free) snapOpening(this, o); }
     if (d.kind === 'dormer') E.moveOpening(B0, B0.dormers.find((o) => o.id === d.id), E.snapGrid(p, 10));
     if (d.kind === 'size') E.resizeOpening(B0, B0.openings.find((o) => o.id === this.sel.id) ?? B0.dormers.find((o) => o.id === this.sel.id), d.at, p);
     if (d.kind === 'stairs') E.moveStairs(B0, delta);
@@ -163,8 +222,8 @@ export class PlanEditor {
       this.change('stairs'); E.setStairs(this.B, r.a, r.b); this.mode = 'select'; this.select({ kind: 'stairs', id: 'stairs' }); this.commit();
       return;
     }
-    const d = this.drag; this.drag = null;
-    if (!d?.moved) return;
+    const d = this.drag; this.drag = null; this.guides = [];
+    if (!d?.moved) { if (d) this.render(); return; }
     // the undo snapshot is the building before the drag
     const now = this.project().building; this.project().building = JSON.parse(d.snap);
     this.change('move'); this.project().building = now; this.commit();
@@ -188,20 +247,18 @@ export class PlanEditor {
   /** The part of the plan in view, and the mm of one pixel. */
   frame(B) {
     const pts = B.walls.flatMap((w) => [w.a, w.b]);
-    if (!this.view || (!this.drag && !this.draft && this.mode === 'select')) {
+    if (this.port.auto && (!this.port.view || (!this.drag && !this.draft && this.mode === 'select'))) {
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = B.fixed ? 700 : 1300;
       const box = pts.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : [-6000, -5000, 6000, 5000];
-      this.view = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad];
+      this.port.fit([box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad]);
     }
-    const [x0, y0, x1, y1] = this.view;
-    this.svg.setAttribute('viewBox', `${x0} ${-y1} ${x1 - x0} ${y1 - y0}`);
-    return Math.max((x1 - x0) / (this.svg.clientWidth || 700), (y1 - y0) / (this.svg.clientHeight || 500));
+    return this.port.apply();
   }
 
   render() {
     const B = this.B, t = this.t, out = [];
     this.tools(B);
-    const k = this.frame(B), [x0, y0, x1, y1] = this.view, on = (kind, id) => this.sel?.kind === kind && this.sel.id === id;
+    const k = this.frame(B), [x0, y0, x1, y1] = this.port.shown(), on = (kind, id) => this.sel?.kind === kind && this.sel.id === id;
     if (this.background) { const g = this.background; out.push(`<image href="${g.src}" x="0" y="0" width="${(g.w / g.scale) * 1000}" height="${(g.h / g.scale) * 1000}" opacity="0.3"/>`); }
     // grid every metre
     for (let x = Math.ceil(x0 / 1000) * 1000; x < x1; x += 1000) out.push(`<line x1="${x}" y1="${-y1}" x2="${x}" y2="${-y0}" stroke="#eee" stroke-width="${k}"/>`);
@@ -220,10 +277,21 @@ export class PlanEditor {
     this.drawStove(k, out);
     this.drawServices(k, out);
     this.drawSelection(B, k, out);
+    if (this.ghost) { const w = B.walls.find((x) => x.id === this.ghost.wall), { at, L, lo, hi } = this.along(w, normals(B)), m = L / 2 + this.ghost.centre, h = this.ghost.width / 2; out.push(`<polygon points="${[at(m - h, lo), at(m + h, lo), at(m + h, hi), at(m - h, hi)].map(P).join(' ')}" fill="#1a73e8" fill-opacity="0.35" stroke="#1a73e8" stroke-width="${2 * k}" pointer-events="none"/>`, dimension(at(0, lo - 26 * k), at(m - h, lo - 26 * k), m - h, k), dimension(at(m + h, lo - 26 * k), at(L, lo - 26 * k), L - m - h, k)); }
+    for (const [a, b] of this.guides) out.push(`<line class="guide" x1="${a[0]}" y1="${-a[1]}" x2="${b[0]}" y2="${-b[1]}" stroke="#1a73e8" stroke-width="${1.5 * k}" stroke-dasharray="${5 * k} ${4 * k}" pointer-events="none"/>`);
     const a = this.draft?.a, b = this.draft?.b;
     if (this.draft && !this.draft.rect) out.push(`<line x1="${a[0]}" y1="${-a[1]}" x2="${b[0]}" y2="${-b[1]}" stroke="#d0461b" stroke-width="${2 * k}" stroke-dasharray="${6 * k} ${4 * k}"/><text x="${(a[0] + b[0]) / 2}" y="${-(a[1] + b[1]) / 2 - 8 * k}" font-size="${11 * k}" text-anchor="middle" fill="#b3390f">${Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))}</text>`);
     this.svg.innerHTML = out.join('');
-    if (!this.drag) this.info(t({ select: 'Click an object to change it. Drag it to move it, drag a handle to resize it; the arrow keys move it by 10 mm.', exterior: 'Click the corners of the outline; click the first corner again to close it.', interior: 'Click the start and the end of the wall, on or near other walls.', door: 'Click on a wall.', window: 'Click on a wall.', room: 'Click inside a room.', stairs: 'Drag a rectangle: the opening in the floor for the stairs.' }[this.mode]));
+    this.quickBar(B);
+    if (!this.drag) this.info(t({ select: 'Click an object to change it. Drag it to move it, drag a handle to resize it; the arrow keys move it by 10 mm.', exterior: 'Click the corners of the outline; click the first corner again to close it.', interior: 'Click the start and the end of the wall, on or near other walls.', door: 'Click on a wall, or drag the button onto it.', window: 'Click on a wall, or drag the button onto it.', room: 'Click inside a room.', stairs: 'Drag a rectangle: the opening in the floor for the stairs.' }[this.mode]));
+  }
+
+  /** The buttons at the selected object. */
+  quickBar(B) {
+    const kind = this.sel?.kind ?? '', bar = this.bar, el = this.drag?.moved || this.mode !== 'select' ? null : this.svg.querySelector(`polygon[data-k="${kind}"][data-id="${CSS.escape(this.sel?.id ?? '')}"]`);
+    const acts = !el ? [] : [...(kind === 'opening' || kind === 'dormer' ? [['centre', 'In the middle']] : []), ...(kind === 'opening' ? [['copy', 'Duplicate']] : []), ...(/^(opening|dormer|room)$/.test(kind) || (kind === 'wall' && !B.fixed) ? [['delete', 'Delete']] : [])];
+    bar.innerHTML = acts.map(([act, name]) => `<button type="button" data-act="${act}" title="${esc(this.t(name))}" aria-label="${esc(this.t(name))}">${icon(act === 'delete' ? 'remove' : act)}</button>`).join('');
+    placeBar(bar, el && acts.length ? el.getBoundingClientRect() : null, this.svg, 26);
   }
 
   /** The stairs opening, or the rectangle being drawn for it. */

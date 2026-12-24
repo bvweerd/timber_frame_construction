@@ -140,6 +140,7 @@ try {
   const n0 = await page.$$eval('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]', (r) => r.length);
   await stud(2); await page.click('[data-frame="remove"]'); await settle(300);
   await stud(4); await page.fill('#frame-move', '-150'); await page.click('[data-frame="move"]'); await settle(300);
+  await page.$eval('svg.wall-drawing[data-wall="south"]', (x) => x.scrollIntoView({ block: 'center' }));
   const box = await (await page.$('svg.wall-drawing[data-wall="south"]')).boundingBox();
   const first = await (await page.$$('svg.wall-drawing[data-wall="south"] rect[data-role="stud"]'))[0].boundingBox();
   await page.mouse.click(first.x + first.width + 25, box.y + box.height * 0.45); await settle(150);
@@ -351,7 +352,7 @@ try {
   if (!calc.includes('Header w3') || !calc.includes('limträ')) errors.push('structure tab: no calculation of the wide header w3 with limträ');
   await page.screenshot({ path: path.join(out, 'app-structure.png'), fullPage: true });
   // the calculation report downloads as a standalone HTML file with the racking and stud checks
-  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#export-calc')]).catch((e) => { console.log(errors); throw e; });
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#out-btn').then(() => page.click('#export-calc'))]).catch((e) => { console.log(errors); throw e; });
   const report = fs.readFileSync(await dl.path(), 'utf8');
   if (!['Calculation report', 'Header w3', 'limträ'].every((k) => report.includes(k))) errors.push(`calculation report: missing sections (${['Calculation report', 'Header w3', 'limträ'].filter((k) => !report.includes(k)).join(', ')})`);
   else { const rp = await browser.newPage(); await rp.setContent(report); await rp.screenshot({ path: path.join(out, 'app-report.png'), fullPage: true }); await rp.close(); }

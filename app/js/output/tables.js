@@ -9,11 +9,31 @@ const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
  * @param {(s: string) => string} [tm] translates a text made with its numbers in it (ui/i18n.js)
  */
 export function messagesTable(res, t, tm = (s) => s) {
-  const order = { error: 0, warning: 1, info: 2 };
-  const ms = res.model.messages.map((m, i) => ({ ...m, i })).sort((a, b) => order[a.type] - order[b.type]);
-  return `<ul class="messages">${ms.map((m) => `<li class="msg ${m.type}" data-rule="${esc(m.code ?? '')}" data-m="${m.i}"><b>${esc(t(m.type))}</b> ${esc(tm(m.text))}</li>`).join('')}</ul>`
-    + `<dl class="info">${res.model.info.map((i) => `<dt>${esc(tm(i.label))}</dt><dd>${esc(tm(i.value))}</dd>`).join('')}<dt>${esc(t('Weight'))}</dt><dd>${Math.round(res.weight).toLocaleString('sv-SE')} kg</dd></dl>`;
+  const ms = res.model.messages.map((m, i) => ({ ...m, i })), of = (type) => ms.filter((m) => m.type === type), errors = of('error'), warnings = of('warning'), notes = of('info');
+  const line = (m) => `<li class="msg ${m.type}" data-rule="${esc(m.code ?? '')}" data-m="${m.i}">${m.type === 'info' ? lead(tm(m.text)) : `<b class="sr">${esc(t(m.type))}</b> ${esc(tm(m.text))}`}</li>`;
+  const list = (title, some) => (some.length ? `<h3>${esc(title)} <span class="badge ${some[0].type}">${some.length}</span></h3><ul class="messages">${some.map(line).join('')}</ul>` : '');
+  const fold = (key, title, sum, body) => `<details class="fold" data-fold="${key}"><summary><b>${esc(title)}</b> <span class="sum">${sum}</span></summary>${body}</details>`;
+  // the strength checks that pass: per kind of part one line with the highest utilisation
+  const strength = Object.entries(STRENGTH).map(([key, [title, re]]) => {
+    const some = notes.filter((m) => m.code?.startsWith('strength.') && re.test(m.code)), use = (m) => Number(m.text.match(/utilisation (\d+) ?%/)?.[1] ?? 0), max = Math.max(0, ...some.map(use));
+    return some.length ? fold(key, t(title), `${some.length} × · ${t('at most')} ${bar(max)}`, `<ul class="messages">${some.sort((a, b) => use(b) - use(a)).map(line).join('')}</ul>`) : '';
+  }).join('');
+  const rest = notes.filter((m) => !m.code?.startsWith('strength.') && m.code !== 'basis'), topic = (m) => TOPICS.find(([, , re]) => re.test(m.code ?? ''))?.[0] ?? 'other';
+  const about = TOPICS.map(([key, title]) => { const some = rest.filter((m) => topic(m) === key); return some.length ? fold(key, t(title), esc([...new Set(some.map((m) => head(tm(m.text))))].filter(Boolean).slice(0, 4).join(' · ')), `<ul class="messages">${some.map(line).join('')}</ul>`) : ''; }).join('');
+  const facts = `<dl class="info">${res.model.info.map((i) => `<dt>${esc(tm(i.label))}</dt><dd>${esc(tm(i.value))}</dd>`).join('')}<dt>${esc(t('Weight'))}</dt><dd>${Math.round(res.weight).toLocaleString('sv-SE')} kg</dd></dl>`;
+  return `${errors.length + warnings.length ? '' : `<p class="allgood">✓ ${esc(t('Nothing to solve: no errors and no warnings.'))}</p>`}${list(t('To solve'), errors)}${list(t('To look at'), warnings)}
+    ${strength ? `<h3>${esc(t('Strong enough'))}</h3>${strength}` : ''}<h3>${esc(t('Good to know'))}</h3>${about}${fold('facts', t('The building in numbers'), esc(res.model.info.slice(0, 2).map((i) => tm(i.label)).join(' · ')), facts)}
+    ${notes.filter((m) => m.code === 'basis').map((m) => `<p class="small" data-m="${m.i}">${esc(tm(m.text))}</p>`).join('')}`;
 }
+/** The kinds of strength checks: title, and the codes that belong to it. @type {Record<string, [string, RegExp]>} */
+const STRENGTH = { header: ['Headers', /header/], stud: ['Studs', /stud/], foundation: ['Foundation', /foundation/], wind: ['Wind and anchoring', /racking|holdDown|anchor|suction/], roof: ['Roof', /\.roof|verge|hatch/], floor: ['Floors, stairs and hangers', /floor|stairs|railing|hanger/], more: ['Other strength checks', /^(?!.*(header|stud|foundation|racking|holdDown|anchor|suction|\.roof|verge|hatch|floor|stairs|railing|hanger))/] };
+/** The subjects of what is good to know. @type {[string, string, RegExp][]} */
+const TOPICS = [['ground', 'Ground, foundation and site', /^(foundation|slab|site)/], ['roofnotes', 'Roof', /^roof/], ['rooms', 'Rooms, doors and stairs', /^(rooms|opening|storey|stairs)/], ['energy', 'Energy', /^energy/], ['services', 'Water, heating and ventilation', /^services/], ['sound', 'Sound', /^sound/], ['permit', 'Building permit (bygglov)', /^(type|permit)/], ['other', 'Other', /^$/]];
+/** What a text is about: the words before its first colon. @param {string} s */
+const head = (s) => { const i = s.indexOf(': '); return i > 0 && i < 70 ? s.slice(0, i) : ''; };
+const lead = (s) => { const h = head(s); return h ? `<b>${esc(h)}</b> ${esc(s.slice(h.length + 2, h.length + 3).toUpperCase() + s.slice(h.length + 3))}` : esc(s); };
+/** A small bar with the utilisation in %. @param {number} u */
+const bar = (u) => `<span class="use"><span class="${u > 100 ? 'fail' : ''}" style="width:${Math.min(100, u)}%"></span></span> ${u} %`;
 
 /** @param {any} res @param {(s: string) => string} t */
 export function partsTable(res, t) {
@@ -43,7 +63,7 @@ export function shoppingTable(res, t, tm = (s) => s) {
  * The structural calculations: the loads, then per member the chosen section and every check (value, limit,
  * utilisation, clause of the standard). @param {any} res @param {(s: string) => string} t
  */
-export function structureTable(res, t, tm = (s) => s) {
+export function structureTable(res, t, tm = (s) => s, fold = false) {
   const L = res.model.loads, f = (x, d = 2) => (x == null ? '' : Number(x).toFixed(d));
   const head = L ? `<dl class="info">
     <dt>${t('Snow load on the ground')} s<sub>k</sub></dt><dd>${f(L.sk, 1)} kN/m²</dd>
@@ -56,8 +76,11 @@ export function structureTable(res, t, tm = (s) => s) {
   const title = (s) => (s.kind === 'beam'
     ? `${esc(tm(s.member))}: ${esc(tm(s.section))} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %`
     : `${esc(tm(s.member))}: ${esc(tm(s.section))} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
-  const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>
-    <table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`);
+  const calc = (s) => `<table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`;
+  // on the page one line per part, that opens to its checks; in the printed report everything
+  const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => (fold
+    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(Math.round((s.utilisation ?? 0) * 100))}</span></summary>${s.kind === 'beam' ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
+    : `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>${calc(s)}`));
   return head + members.join('') + `<p class="small">${t('Loads per BFS 2024:6 with SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }
 

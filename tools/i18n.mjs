@@ -19,7 +19,7 @@ import { setLanguage, tm, unknownParts } from '../app/js/ui/i18n.js';
 const keys = new Set();
 // not a text: an identifier (kingStud, wall_standard_195) or a name with a project id in it (Door d1)
 const ident = (s) => /^[a-z]+[A-Z]\w*$|^\w+_\w+$/.test(s) || /\b[dws]\d+$/.test(s);
-const add = (s) => { if (s && /\p{L}{2}/u.test(s) && !ident(s)) keys.add(s); };
+const add = (s) => { if (s && !s.startsWith('<') && /\p{L}{2}/u.test(s) && !ident(s)) keys.add(s); };
 const files = [];
 (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } })(path.join(ROOT, 'app/js'));
 const lit = /\btv?\(\s*(['"])((?:\\.|(?!\1).)*?)\1\s*[,)]/g;
@@ -33,6 +33,8 @@ for (const f of files) {
   for (const m of src.matchAll(/\bt\([^()']*(?:\([^()']*\)[^()']*)*\?[^\n]*/g)) for (const x of m[0].matchAll(/[?:] '([A-Z][^']+)'/g)) add(x[1]);
   // sheet titles: add('K-01', 'Title', …) in output/sheets.js
   for (const m of src.matchAll(/\badd\(.*?,\s*'((?:\\'|[^'])+)',\s*\[/g)) add(m[1]);
+  // a title with the codes that belong to it: ['Headers', /header/]
+  for (const m of src.matchAll(/'([A-Z](?:\\'|[^'])+)', \/(?=\S)/g)) add(m[1]);
   // the help of the plan editor: { mode: 'Text', … }
   // number fields: num(id, 'Label', …)
   for (const m of src.matchAll(/\bnum\(\s*'\w+',\s*'((?:\\'|[^'])+)'/g)) add(m[1]);

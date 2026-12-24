@@ -37,7 +37,7 @@ export class Variants {
     /** @type {HTMLElement} */ (this.pick.closest('label')).hidden = list.length < 2;
     this.pick.innerHTML = list.map((v) => `<option value="${esc(v.id)}" ${v.id === this.o.store.id ? 'selected' : ''}>${esc(this.label(v.id === this.o.store.id ? now : v.project))}</option>`).join('');
     const c = this.o.bar.querySelector('#variant-compare');
-    if (c) c.textContent = `${t('Compare')} (${Math.max(1, list.length)})`;
+    if (c) (c.querySelector('span') ?? c).textContent = `${t('Compare')} (${Math.max(1, list.length)})`;
   }
 
   /** A copy beside the project, opened to change it. */

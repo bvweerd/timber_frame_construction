@@ -5,7 +5,7 @@ const value = (p) => p?.building.wallHeight; // what change() changes
 const APP = ({ page, app, frame }) => ({
   name: app.locator('#project-name'),
   start: async () => {},
-  another: () => app.locator('#new').click(),
+  another: async () => { await app.locator('#menu-btn').click(); await app.locator('#new').click(); },
   rename: async (n) => { await app.locator('#project-name').fill(n); await app.locator('#project-name').press('Tab'); },
   change: async (n) => { await app.locator('#f-building-wallHeight').fill(String(2500 + n)); await app.locator('#f-building-wallHeight').press('Tab'); },
   value: async () => Number(await app.locator('#f-building-wallHeight').inputValue()),
@@ -100,7 +100,7 @@ test('languages, 3D, comparing variants and the drawing set work inside Nextclou
   a.page.once('dialog', (d) => { expect(d.message()).toContain('Its file stays in Nextcloud'); d.accept(); });
   await a.app.locator('#tab-compare [data-do=delete]').click(); await expect(a.app.locator('#tab-compare [data-do=delete]')).toHaveCount(0); expect((await plan()).name).toBe('My plan');
   await a.app.locator('#tabbtn-drawings').click(); const [w] = await Promise.all([a.context.waitForEvent('page'), a.app.locator('#print-set').click()]); await expect(w.locator('svg').first()).toBeVisible(); await w.close();
-  await a.app.locator('#lang').selectOption('nl'); await expect(a.app.locator('#cloud')).toContainText('Bewaard'); await expect(a.app.locator('#save')).toHaveText('Downloaden');
+  await a.app.locator('#menu-btn').click(); await a.app.locator('#lang').selectOption('nl'); await expect(a.app.locator('#cloud')).toContainText('Bewaard'); await expect(a.app.locator('#save')).toHaveText('Downloaden');
 });
 test('without an account there is nothing to see', async ({ page }) => {
   for (const p of ['', 'frame', 'data/nl']) { await page.goto(`${SITE}/index.php/apps/${ID}/${p}`); await expect(page.locator('#user')).toBeVisible(); }

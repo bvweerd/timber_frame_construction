@@ -42,6 +42,10 @@ class App {
   async at(kind, id) { return this.page.evaluate(([k, i]) => { const el = document.querySelector(`.ed-svg :is(polygon, circle)[data-k="${k}"][data-id="${i}"]`) ?? document.querySelector(`.ed-svg rect[data-k="${k}"]`); el?.scrollIntoView({ block: 'nearest' }); const r = el?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; }, [kind, id]); }
   async pick(kind, id) { const [x, y] = await this.at(kind, id); await this.page.mouse.click(x, y); }
   async drag(from, by) { await this.page.mouse.move(from[0], from[1]); await this.page.mouse.down(); await this.page.mouse.move(from[0] + by[0] / 2, from[1] + by[1] / 2); await this.page.mouse.move(from[0] + by[0], from[1] + by[1]); await this.page.mouse.up(); await this.idle(); }
+  /** A choice in the menu at the top right. */
+  async menu(sel) { await this.page.locator('#menu-btn').click(); await this.page.locator(sel).click(); }
+  /** A tab of the results; on a phone the results are a part of their own. */
+  async results(tab) { const p = this.page.locator('.parts [data-part=output]'); if (await p.isVisible()) await p.click(); await this.page.locator(`[data-tab=${tab}]`).click(); }
   async noOverflow() { const w = await this.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(w <= 0, `the page is ${w} px wider than the window`); }
   async axe() {
     await this.page.evaluate(fs.readFileSync(AXE, "utf8"));
@@ -169,7 +173,7 @@ const TESTS = [
     equal(opening(await a.project(), 'w1').centre, -4040, 'moved 10 mm');
     await a.page.keyboard.press('Delete'); await a.idle();
     equal(opening(await a.project(), 'w1'), undefined, 'deleted');
-    await a.page.getByRole('button', { name: a.t('Undo') }).click(); await a.idle();
+    await a.page.locator('#undo').click(); await a.idle();
     equal(opening(await a.project(), 'w1')?.centre, -4040, 'undo');
     await a.pick('opening', 'w1'); await a.page.locator('.ed-svg').focus(); await a.page.keyboard.press('Escape');
     equal(await a.page.locator('#form h2').count(), 0, 'Escape leaves the object');
@@ -282,7 +286,7 @@ const TESTS = [
     await a.pick('opening', 'w1'); await a.fill('Width', 1400);
     const p = JSON.stringify(await a.project());
     await a.page.reload(); await a.idle(); equal(JSON.stringify(await a.project()), p, 'after a reload');
-    const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.getByRole('button', { name: 'Save' }).click()]), file = await dl.path();
+    const [dl] = await Promise.all([a.page.waitForEvent('download'), a.menu('#save')]), file = await dl.path();
     await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => location.hash.startsWith('#p='));
     await a.idle(); const link = a.page.url();
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
@@ -341,7 +345,7 @@ const TESTS = [
     await a.page.locator('.msg.error button.solve').first().click(); await a.idle();
     const fixed = (await a.project()).building; ok(fixed.sheathing === 'osb' || fixed.walls.some((w) => w.sheathing === 'osb'), 'the fix is not in the project');
     await a.page.locator('.fixbar .done').waitFor();
-    await a.page.getByRole('button', { name: 'Undo' }).click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
+    await a.page.locator('#undo').click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
     await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor(); await a.idle(); await a.solved();
     ok(/ 2 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
     await a.axe(); await a.noOverflow();
@@ -367,7 +371,7 @@ const TESTS = [
     await a.page.reload(); await a.idle(); equal((await a.project()).name, 'Our <b>house</b>', 'after a reload');
   }],
   ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`budget, ${lang}, ${size.width} px: amounts, own posts, kept after a reload`, async (a) => {
-    await a.page.locator('[data-tab=budget]').click();
+    await a.results('budget');
     const total = async () => Number((await a.page.locator('.budget-total strong').textContent() ?? '').replace(/\D/g, '')), was = await total();
     const fill = async (key, v) => { const f = a.page.locator(`[data-b="${key}"]`); await f.fill(String(v)); await f.press('Tab'); };
     await fill('kitchen.amount', 100000); equal(await total(), was + 100000, 'with a kitchen');
@@ -376,8 +380,26 @@ const TESTS = [
     await a.page.locator('#budget-add').click(); await fill('own.p1.name', 'Bastu'); await fill('own.p1.amount', 50000); equal(await total(), was + 220700, 'with an own post');
     ok(await a.page.locator('.budget').evaluate((x) => x.scrollWidth <= x.parentElement.clientWidth + 1), 'the table is wider than the screen');
     await a.axe(); await a.noOverflow(); await a.page.screenshot({ path: path.join(out, `budget-${lang}-${size.width}.png`) });
-    await a.page.reload(); await a.idle(); await a.page.locator('[data-tab=budget]').click(); equal(await total(), was + 220700, 'after a reload');
+    await a.page.reload(); await a.idle(); await a.results('budget'); equal(await total(), was + 220700, 'after a reload');
   }, { lang, size }]))),
+  ['a window dragged from the tools onto a wall; the bar at it centres, copies and deletes; Undo in the message', async (a) => {
+    const n = async () => (await a.project()).building.openings.length, was = await n(), wall = await a.at('opening', 'w1');
+    const b = await a.page.locator('.ed-tools [data-mode=window]').boundingBox();
+    await a.drag([b.x + 20, b.y + 10], [wall[0] + 75 - b.x - 20, wall[1] - b.y - 10]); await a.idle();
+    equal(await n(), was + 1, 'the window from the tools');
+    const bar = a.page.locator('.ed-bar'); ok(await bar.isVisible(), 'no bar at the window');
+    await bar.locator('[data-act=delete]').click(); await a.idle(); equal(await n(), was, 'deleted');
+    ok(!(await bar.isVisible()), 'the bar stays without a selection');
+    await a.page.locator('#toast button').click(); await a.idle(); equal(await n(), was + 1, 'Undo in the message');
+  }, { template: 'house' }],
+  ['the checks: a verdict, strength folded per kind, unfolded stays so after a change; paint and ground in 3D', async (a) => {
+    const fold = a.page.locator('#tab-checks details[data-fold]').first(); ok(!(await fold.evaluate((x) => /** @type {any} */ (x).open)), 'open at the start');
+    ok(await a.page.locator('#tab-checks .use').first().isVisible(), 'no utilisation bar');
+    await fold.locator('summary').click(); await a.pick('opening', 'w1'); await a.fill('Width', 900);
+    ok(await a.page.locator('#tab-checks details[data-fold]').first().evaluate((x) => /** @type {any} */ (x).open), 'folded again after a change');
+    await a.page.locator('.layers summary').click(); await a.page.locator('#facade').selectOption({ index: 1 }); await a.page.locator('[data-layer=ground]').uncheck();
+    await a.page.locator('#view3d').screenshot({ path: path.join(out, 'panel-paint.png') });
+  }, { template: 'house' }],
   ['the shed has the same plan', async (a) => {
     await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');
     await a.fill('Distance to the left corner', 400); equal(opening(await a.project(), 'w1').centre, -1050, 'centre');

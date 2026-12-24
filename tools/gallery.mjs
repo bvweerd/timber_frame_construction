@@ -17,23 +17,11 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const port = /** @type {any} */ (server.address()).port;
 const out = path.join(ROOT, 'gallery');
-/** In the page: crop a screenshot to the model (what differs from the background colour) with a margin, 16:10, 640 wide. */
+/** In the page: the middle of a screenshot, 16:10, 640 wide. */
 async function crop(b64) {
   const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height).data, k = (10 * c.width + 10) * 4, bg = [d[k], d[k + 1], d[k + 2]];
-  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
-  for (let y = 6; y < c.height - 6; y++) for (let x = 6; x < c.width - 6; x++) {
-    const i = (y * c.width + x) * 4;
-    if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  }
-  let w = (x1 - x0) * 1.2, h = (y1 - y0) * 1.2;
-  if (w / h < 1.6) w = h * 1.6; else h = w / 1.6;
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = document.createElement('canvas');
-  o.width = 640; o.height = 400;
-  const og = o.getContext('2d'); og.fillStyle = `rgb(${bg.join(',')})`; og.fillRect(0, 0, 640, 400);
-  og.drawImage(c, cx - w / 2, cy - h / 2, w, h, 0, 0, 640, 400);
+  const w = Math.min(img.width, img.height * 1.6) * 0.92, h = w / 1.6, o = document.createElement('canvas'); o.width = 640; o.height = 400;
+  const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, 640, 400);
   return o.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
 fs.mkdirSync(out, { recursive: true });
@@ -42,7 +30,7 @@ const errors = [];
 try {
   for (const key of TEMPLATES) {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-    await page.addInitScript(() => localStorage.setItem('tfc-view', '3d'));   // the 3D view on the full width
+    await page.addInitScript(() => { localStorage.setItem('tfc-view', '3d'); document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.layers { display: none; }</style>')); });   // the 3D view on the full width
     page.on('pageerror', (e) => errors.push(`${key}: ${e.message}`));
     await page.goto(`http://localhost:${port}/app/?template=${key}&lang=en`);
     await page.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? ''), null, { timeout: 30000 });

@@ -1,10 +1,12 @@
-// 3D viewer (three.js): timber parts coloured by group, shapes (piers, roofing, windows) in their own colour; layers
+// 3D viewer (three.js): timber parts coloured by group, shapes (piers, roofing, windows) in their own colour, each with
+// the grain of its surface (surfaces3d.js), on the ground and in the sun, with shadows; layers
 // can be hidden by role. Parts are merged per layer and colour (a few dozen draw calls) and drawn on demand. The only
 // output module that needs the DOM (a canvas); loaded by the UI only.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { layerOf } from '../core/roles.js';   // the layer of a part: its own, else its role's (core/roles.js)
 import { colourOf } from '../core/model.js';
+import { grain, layout, painted, picture, surfaceOf } from './surfaces3d.js';
 
 /** Unit normal of a polygon (Newell). @param {number[][]} P */
 function faceNormal(P) {
@@ -39,25 +41,45 @@ function partEdges(faces, out) {
   for (const e of seen.values()) if (!e.hide) out.push(e.a[0], e.a[1], e.a[2], e.b[0], e.b[1], e.b[2]);
 }
 
+/**
+ * The frame round a pane, as boxes: triangles appended to `out`. A wide window has a bar in the middle.
+ * @param {number[][]} L the four corners @param {number} w width of the frame (mm) @param {boolean} split @param {number[]} out
+ */
+function frame(L, w, split, out) {
+  const at = (/** @type {number} */ u, /** @type {number} */ v) => [0, 1, 2].map((i) => L[0][i] + (L[1][i] - L[0][i]) * u + (L[3][i] - L[0][i]) * v), n = faceNormal(L), deep = 35;
+  const W = Math.hypot(...L[1].map((x, i) => x - L[0][i])), H = Math.hypot(...L[3].map((x, i) => x - L[0][i])), a = w / W, b = w / H;
+  if (!(W > 3 * w) || !(H > 3 * w)) return;   // nothing left between the bars
+  const box = (/** @type {number} */ u0, /** @type {number} */ v0, /** @type {number} */ u1, /** @type {number} */ v1) => {
+    const c = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], F = c.map((p) => p.map((x, i) => x + n[i] * deep)), B = c.map((p) => p.map((x, i) => x - n[i] * deep));
+    for (const q of [F, [...B].reverse(), ...[0, 1, 2, 3].map((i) => [F[i], B[i], B[(i + 1) % 4], F[(i + 1) % 4]])]) for (const p of [q[0], q[1], q[2], q[0], q[2], q[3]]) out.push(p[0], p[1], p[2]);
+  };
+  box(0, 0, a, 1); box(1 - a, 0, 1, 1); box(a, 0, 1 - a, b); box(a, 1 - b, 1 - a, 1);
+  const along = Math.abs(L[1][2] - L[0][2]) < 1;   // the first edge is level
+  if (split && (along ? W : H) > 1000) { if (along) box(0.5 - a / 2, b, 0.5 + a / 2, 1 - b); else box(a, 0.5 - b / 2, 1 - a, 0.5 + b / 2); }
+}
+
 export class Viewer {
   /** @param {HTMLElement} el */
   constructor(el) {
     this.el = el;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); this.renderer.setClearColor('#ffffff', 0);   // the sky is the background of the element (app.css)
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
     el.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#eef1f4');
-    this.camera = new THREE.PerspectiveCamera(40, 1, 10, 200000);
+    this.camera = new THREE.PerspectiveCamera(36, 1, 100, 400000);
     this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#8a8a8a', 2.2));
-    const sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(-4000, -6000, 9000); this.scene.add(sun);
+    this.controls.zoomToCursor = true;
+    this.scene.add(new THREE.HemisphereLight('#f2f7ff', '#a79c86', 1.75));
+    this.sun = new THREE.DirectionalLight('#fff1da', 2.6); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 25;
+    this.scene.add(this.sun, this.sun.target);
+    /** @type {any} */ this.ground = null; /** @type {any} */ this.groundMat = null; this.facade = 'wood';
     this.group = new THREE.Group(); this.scene.add(this.group);
     this.hidden = new Set();
     // materials shared per colour and opacity, kept between models (a few dozen at most); one for every edge
     /** @type {Map<string, any>} */ this.mats = new Map();
-    this.edgeMat = new THREE.LineBasicMaterial({ color: '#6b5a3e', transparent: true, opacity: 0.35 });
+    this.edgeMat = new THREE.LineBasicMaterial({ color: '#6b5a3e', transparent: true, opacity: 0.22 });
     /** @type {any[]} the parts and shapes shown, in order: a picked triangle maps back through the ranges of its mesh */
     this.items = [];
     // render on demand: after a new model, a resize, a layer switch or a camera move
@@ -67,7 +89,8 @@ export class Viewer {
     // the selected object: its outline drawn over the model
     this.markMat = new THREE.LineBasicMaterial({ color: '#d0461b', depthTest: false, transparent: true });
     this.fillMat = new THREE.MeshBasicMaterial({ color: '#f08a3c', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthTest: false });
-    this.paneMat = new THREE.MeshBasicMaterial({ color: '#a9d3ea', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+    this.glass = new THREE.MeshStandardMaterial({ color: '#8fb6c9', roughness: 0.08, metalness: 0.35, envMap: this.sky(), envMapIntensity: 1.3, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+    this.leaf = new THREE.MeshLambertMaterial({ color: '#4b6062', side: THREE.DoubleSide }); this.sash = new THREE.MeshLambertMaterial({ color: '#f4f1ea' });
     this.marks = new THREE.Group(); this.panes = new THREE.Group(); this.scene.add(this.marks, this.panes);
     const loop = () => {
       if (this.dirty) { this.dirty = false; this.renderer.render(this.scene, this.camera); el.dataset.calls = String(this.renderer.info.render.calls); }
@@ -77,6 +100,37 @@ export class Viewer {
   }
 
   redraw() { this.dirty = true; }
+  /** The shadows again: after a new model, a layer or a cut. */
+  shade() { this.renderer.shadowMap.needsUpdate = true; this.redraw(); }
+
+  /** A sky to mirror in the glass. */
+  sky() {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 64;
+    const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), f = g.createLinearGradient(0, 0, 0, 64);
+    f.addColorStop(0, '#6fa3cf'); f.addColorStop(0.48, '#eef4f8'); f.addColorStop(0.52, '#8c9a76'); f.addColorStop(1, '#55603f'); g.fillStyle = f; g.fillRect(0, 0, 16, 64);
+    const t = new THREE.CanvasTexture(c), pm = new THREE.PMREMGenerator(this.renderer); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+    const env = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
+    return env;
+  }
+
+  /** The ground round the building, fading out; from below it is not there, so foundation and drains can be seen. @param {any} res */
+  lay(res) {
+    if (this.ground) { this.scene.remove(this.ground); this.ground.geometry.dispose(); }
+    if (!res.bounds.min.every(Number.isFinite)) { this.ground = null; return; }   // an empty plan
+    const { min, max } = res.bounds, c = min.map((v, i) => (v + max[i]) / 2), r = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]), z = res.model.layout?.groundZ ?? 0;
+    const g = new THREE.RingGeometry(0.01, r * 2.6, 64, 12), pos = g.attributes.position, uv = g.attributes.uv, col = [];
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), d = Math.hypot(x, y) / (r * 2.6); uv.setXY(i, x / 3500, y / 3500); col.push(1, 1, 1, Math.max(0, Math.min(1, (0.95 - d) / 0.5))); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    this.groundMat ??= new THREE.MeshLambertMaterial({ color: '#93a771', map: picture('grass'), vertexColors: true, transparent: true });
+    this.ground = new THREE.Mesh(g, this.groundMat); this.ground.position.set(c[0], c[1], z); this.ground.receiveShadow = true; this.ground.renderOrder = -1; this.ground.visible = !this.hidden.has('ground'); this.ground.raycast = () => {};
+    this.scene.add(this.ground);
+    // the sun, from the front right, with its shadows round the whole building
+    const cam = this.sun.shadow.camera, k = r * 0.75; this.sun.position.set(c[0] + r * 0.85, c[1] - r * 1.15, c[2] + r * 1.05); this.sun.target.position.set(c[0], c[1], c[2]); this.sun.target.updateMatrixWorld();
+    Object.assign(cam, { left: -k, right: k, top: k, bottom: -k, near: r * 0.3, far: r * 4 }); cam.updateProjectionMatrix();
+  }
+
+  /** The paint of the facade, only to look at. @param {string} name */
+  paint(name) { this.facade = name; if (this.last) this.show(this.last, true); }
 
   resize() {
     const w = this.el.clientWidth, h = this.el.clientHeight;
@@ -85,10 +139,10 @@ export class Viewer {
     this.redraw();
   }
 
-  /** @param {string} c @param {number} o */
-  mat(c, o = 1) {
-    const k = `${c}|${o}`;
-    if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 }));
+  /** @param {string} c @param {number} o @param {string} surface */
+  mat(c, o = 1, surface = 'plain') {
+    const k = `${c}|${o}|${surface}`;
+    if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: c, map: picture(surface), vertexColors: true, transparent: o < 1, opacity: o, depthWrite: o >= 1 }));
     return /** @type {any} */ (this.mats.get(k));
   }
 
@@ -100,36 +154,39 @@ export class Viewer {
    */
   show(res, keepView = false) {
     for (const m of this.group.children) { /** @type {any} */ (m).geometry.dispose(); }
-    this.group.clear();
+    this.group.clear(); this.last = res;
+    const covering = res.project?.building?.roof?.covering ?? 'plain';
     this.items = [...res.model.parts, ...res.model.shapes, ...(res.model.layout?.services?.shapes ?? [])];
     // first pass: the batch of each part and the number of triangles, so every batch fills typed arrays once
-    /** @type {Map<string, { layer: string, colour: string, opacity: number, tris: number, members: number[] }>} */
+    /** @type {Map<string, { layer: string, colour: string, opacity: number, surface: string, tris: number, members: number[] }>} */
     const batches = new Map();
     this.items.forEach((d, idx) => {
       let tris = 0;
       for (const f of d.faces) tris += Math.max(0, f.pts.length - 2);
       if (!tris) return;
-      const colour = colourOf(res.model, d), opacity = d.opacity ?? 1, layer = layerOf(d);
-      const key = `${layer}|${colour}|${opacity}`;
-      if (!batches.has(key)) batches.set(key, { layer, colour, opacity, tris: 0, members: [] });
+      const colour = painted(d, colourOf(res.model, d), this.facade), opacity = d.opacity ?? 1, layer = layerOf(d), surface = surfaceOf(d, covering);
+      const key = `${layer}|${colour}|${opacity}|${surface}`;
+      if (!batches.has(key)) batches.set(key, { layer, colour, opacity, surface, tris: 0, members: [] });
       const b = /** @type {any} */ (batches.get(key));
       b.tris += tris; b.members.push(idx);
     });
     for (const b of batches.values()) {
-      const pos = new Float32Array(b.tris * 9), nor = new Float32Array(b.tris * 9), edges = [], ranges = [];
+      const pos = new Float32Array(b.tris * 9), nor = new Float32Array(b.tris * 9), uv = new Float32Array(b.tris * 6), col = new Float32Array(b.tris * 9), edges = [], ranges = [];
       let k = 0;
       for (const idx of b.members) {
-        const d = this.items[idx], first = k / 9;
+        const d = this.items[idx], first = k / 9, along = b.surface === 'wood' ? grain(d.faces) : [1, 0, 0], off = b.surface === 'wood' ? (idx * 0.618) % 1 : 0;
+        const tone = b.surface === 'wood' ? 0.9 + 0.1 * ((idx * 0.381) % 1) : 1;   // no two boards are quite the same
         for (const f of d.faces) {
-          const P = f.pts, n = faceNormal(P);
-          for (let i = 1; i < P.length - 1; i++) for (const q of [P[0], P[i], P[i + 1]]) { pos[k] = q[0]; pos[k + 1] = q[1]; pos[k + 2] = q[2]; nor[k] = n[0]; nor[k + 1] = n[1]; nor[k + 2] = n[2]; k += 3; }
+          const P = f.pts, n = faceNormal(P), place = b.surface === 'plain' ? null : layout(b.surface, n, along);
+          for (let i = 1; i < P.length - 1; i++) for (const q of [P[0], P[i], P[i + 1]]) { pos[k] = q[0]; pos[k + 1] = q[1]; pos[k + 2] = q[2]; nor[k] = n[0]; nor[k + 1] = n[1]; nor[k + 2] = n[2]; col[k] = col[k + 1] = col[k + 2] = tone; if (place) { const [x, y] = place(q), at = (k / 3) * 2; uv[at] = x + off; uv[at + 1] = y + off * 5; } k += 3; }
         }
         ranges.push([first, k / 9 - first, idx]);
         partEdges(d.faces, edges);
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-      const m = new THREE.Mesh(g, this.mat(b.colour, b.opacity));
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.Mesh(g, this.mat(b.colour, b.opacity, b.surface));
+      m.castShadow = b.opacity >= 1; m.receiveShadow = true;
       m.userData = { layer: b.layer, ranges };
       m.visible = !this.hidden.has(b.layer);
       const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(edges, 3));
@@ -140,10 +197,11 @@ export class Viewer {
     if (!keepView) {
       const { min, max } = res.bounds, c = min.map((v, i) => (v + max[i]) / 2), r = Math.hypot(...max.map((v, i) => v - min[i]));
       this.controls.target.set(c[0], c[1], c[2]);
-      this.camera.position.set(c[0] - r * 0.8, c[1] - r * 1.1, c[2] + r * 0.6);
+      const far = 0.86 / Math.min(1, this.camera.aspect * 0.8);
+      this.camera.position.set(c[0] - r * far, c[1] - r * 1.3 * far, c[2] + r * 0.62 * far);
       this.controls.update();
     }
-    this.resize();
+    this.lay(res); this.shade(); this.resize();
   }
 
   /**
@@ -215,14 +273,19 @@ export class Viewer {
   cutAt(z) {
     this.renderer.clippingPlanes = z == null ? [] : [new THREE.Plane(new THREE.Vector3(0, 0, -1), z)];
     this.el.dataset.cut = z == null ? '' : String(Math.round(z));
-    this.redraw();
+    this.sun.castShadow = z == null; this.shade();
   }
 
-  /** A pane in every opening, so doors and windows can be seen and picked. @param {{ ref: any, loop: number[][] }[]} list */
+  /** Glass with its frame in every window and a leaf in every door, so they can be seen and picked. @param {{ ref: any, loop: number[][], door?: boolean }[]} list */
   setPanes(list) {
     for (const m of this.panes.children) /** @type {any} */ (m).geometry.dispose();
     this.panes.clear();
-    for (const { ref, loop } of list) { const m = this.face(loop, this.paneMat); m.userData = { ref }; this.panes.add(m); }
+    /** @type {number[]} */ const sash = [];
+    for (const { ref, loop, door } of list) {
+      const m = this.face(loop, door ? this.leaf : this.glass); m.geometry.computeVertexNormals(); m.userData = { ref }; m.receiveShadow = !!door; this.panes.add(m);
+      if (loop.length === 4) frame(loop, door ? 40 : 65, !door, sash);
+    }
+    if (sash.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sash, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, this.sash); m.raycast = () => {}; this.panes.add(m); }
     this.panes.visible = !this.hidden.has('other');
     this.redraw();
   }
@@ -241,6 +304,7 @@ export class Viewer {
     if (visible) this.hidden.delete(layer); else this.hidden.add(layer);
     for (const m of this.group.children) m.visible = !this.hidden.has(m.userData.layer);
     this.panes.visible = !this.hidden.has('other');
-    this.redraw();
+    if (this.ground) this.ground.visible = !this.hidden.has('ground');
+    this.shade();
   }
 }
