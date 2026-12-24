@@ -21,17 +21,17 @@
 <body>
   <a class="skip" href="#form" data-t>Skip to the settings</a>
   <header>
-    <h1>Timber Frame Construction</h1>
-    <span class="tag" data-t>planning basis · in development</span>
+    <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8 8 2.5 14.500 8M3.500 7v6.500h9V7M6.500 13.500V9.500h3v4"/></svg>
+    <h1 class="sr">Timber Frame Construction</h1>
+    <label class="name"><span class="sr" data-t>Name</span><input id="project-name" type="text" maxlength="80" autocomplete="off"></label>
+    <label class="pick" hidden><span class="sr" data-t>Open variant</span><select id="variant"></select></label>
+    <button type="button" id="variant-copy" class="quiet wide" data-icon="copy" title="A copy beside this one, to try something" data-t-title><span data-t>Make a variant</span></button>
+    <button type="button" id="variant-compare" class="quiet wide" data-icon="compare" title="Every variant side by side: size, cost, energy, errors" data-t-title><span>Compare</span></button>
+    <button id="undo" class="quiet round" data-icon="undo" title="Undo (Ctrl+Z)" data-t-title></button>
+    <button id="redo" class="quiet round wide" data-icon="redo" title="Redo (Ctrl+Y)" data-t-title></button>
     <nav>
-      <button id="undo" title="Ctrl+Z" data-t>Undo</button>
-      <button id="redo" title="Ctrl+Y" data-t>Redo</button>
-      <button id="new" data-t>New</button>
-      <label class="file"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
-      <button id="save" data-t>Save</button>
       <button id="cloud" title="My plans in Nextcloud" data-t-title hidden></button>
-      <button id="share" data-t>Share link</button>
-      <details class="menu" id="drive" hidden><summary data-t>Google Drive</summary><div>
+      <details class="menu" id="drive" hidden><summary data-icon="drive"><span data-t>Google Drive</span></summary><div>
         <button id="drive-shared" class="primary" hidden data-t>Open the shared file from Google Drive</button>
         <button id="drive-save" data-t>Save to Drive</button>
         <button id="drive-open" data-t>Open from Drive</button>
@@ -39,36 +39,48 @@
         <button id="drive-share" data-t>Share in Google Drive</button>
       </div></details>
       <span id="drive-state" class="tag" role="status" hidden></span>
-      <details class="menu"><summary data-t>Import and export</summary><div>
-        <label class="file house-only" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
-        <button id="export-calc" title="Loads and every strength check as a printable report" data-t-title><span data-t>Calculation report</span></button>
-        <button id="export-el" class="house-only" title="The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators" data-t-title><span data-t>Export for electrical plans</span></button>
-      </div></details>
-      <label class="lang"><select id="lang" aria-label="Language"></select></label>
+      <button id="share" class="quiet wide" data-icon="share"><span data-t>Share link</span></button>
+      <button id="out-btn" class="wide" data-icon="print" popovertarget="out"><span data-t>Print and export</span></button>
+      <button id="menu-btn" class="round" data-icon="menu" popovertarget="menu" title="Menu" data-t-title></button>
     </nav>
+    <div id="out" class="pop" popover>
+      <button data-tab-of="drawings" data-icon="drawings"><span><span data-t>Drawing set</span><small data-t>A3 sheets at a true scale, building permit, DXF</small></span></button>
+      <button id="export-calc" data-icon="results"><span><span data-t>Calculation report</span><small data-t>Loads and every strength check as a printable report</small></span></button>
+      <button id="export-el" class="house-only" data-icon="share"><span><span data-t>Export for electrical plans</span><small data-t>The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators</small></span></button>
+    </div>
+    <div id="menu" class="pop" popover>
+      <button data-for="redo" class="narrow" data-icon="redo"><span data-t>Redo</span></button>
+      <button data-for="variant-copy" class="narrow" data-icon="copy"><span data-t>Make a variant</span></button>
+      <button data-for="variant-compare" class="narrow" data-icon="compare"><span data-t>Compare variants</span></button>
+      <button data-for="share" class="narrow" data-icon="share"><span data-t>Share link</span></button>
+      <hr class="narrow">
+      <button id="new" data-icon="fresh"><span data-t>New</span></button>
+      <label class="file" data-icon="open"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
+      <label class="file house-only" data-icon="import" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
+      <button id="save" data-icon="save"><span data-t>Save</span></button>
+      <hr class="narrow">
+      <button data-tab-of="drawings" class="narrow" data-icon="drawings"><span data-t>Drawing set</span></button>
+      <button data-for="export-calc" class="narrow" data-icon="results"><span data-t>Calculation report</span></button>
+      <button data-for="export-el" class="narrow house-only" data-icon="share"><span data-t>Export for electrical plans</span></button>
+      <hr>
+      <label class="lang"><select id="lang" aria-label="Language"></select></label>
+    </div>
   </header>
-  <main>
+  <main data-part="views">
     <section class="views">
       <div id="other-tab" role="alert" hidden><span data-t>This variant was changed in another tab too. A change here replaces that one; a reload here opens it.</span>
         <button type="button" id="other-copy" data-t>Keep mine as a variant of its own</button>
         <button type="button" id="other-close" data-t>Close</button></div>
-      <div class="variants">
-        <label><span data-t>Name</span> <input id="project-name" type="text" maxlength="80" autocomplete="off"></label>
-        <label hidden><span data-t>Open variant</span> <select id="variant"></select></label>
-        <button type="button" id="variant-copy" title="A copy beside this one, to try something" data-t-title><span data-t>Make a variant</span></button>
-        <button type="button" id="variant-compare" title="Every variant side by side: size, cost, energy, errors" data-t-title>Compare</button>
-      </div>
-      <div class="viewbar" role="group">
+      <div class="viewbar"><div class="seg" role="group">
         <button type="button" data-view="plan" aria-pressed="false" data-t>Floor plan</button>
         <button type="button" data-view="3d" aria-pressed="false" data-t>3D</button>
-        <button type="button" data-view="both" aria-pressed="true" data-t>Both</button>
+        <button type="button" data-view="both" aria-pressed="true" data-t>Both</button></div>
         <span id="status" role="status"></span>
       </div>
       <div class="stage" data-show="both">
         <div id="plan"></div>
         <div class="solid"><div id="view3d"><button type="button" id="uncut" hidden data-t>Show the whole house</button></div>
-          <div class="layers" role="group" aria-labelledby="layers-name">
-            <span id="layers-name" data-t>Layers in 3D</span>
+          <details class="layers"><summary data-icon="layers"><span id="layers-name" data-t>Layers in 3D</span></summary><div role="group" aria-labelledby="layers-name">
             <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
             <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>
             <label><input type="checkbox" data-layer="roof" checked> <span data-t>roof</span></label>
@@ -77,7 +89,9 @@
             <label><input type="checkbox" data-layer="insulation" checked> <span data-t>insulation</span></label>
             <label><input type="checkbox" data-layer="services" checked> <span data-t>pipes and ducts</span></label>
             <label><input type="checkbox" data-layer="other" checked> <span data-t>other</span></label>
-          </div>
+            <label><input type="checkbox" data-layer="ground" checked> <span data-t>the ground round the house</span></label>
+            <label class="facade"><span data-t>Paint</span> <select id="facade"><option value="wood" data-t>bare wood</option><option value="red" data-t>Falu red</option><option value="white" data-t>white</option><option value="yellow" data-t>yellow</option><option value="grey" data-t>grey</option><option value="black" data-t>black</option></select></label>
+          </div></details>
         </div>
       </div>
     </section>
@@ -109,6 +123,12 @@
       <div id="tab-compare" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-compare"></div>
     </section>
   </main>
+  <div class="parts" role="group" aria-label="Part of the page" data-t-title>
+    <button type="button" data-part="views" data-icon="plan" aria-pressed="true"><span data-t>Plan and 3D</span></button>
+    <button type="button" data-part="form" data-icon="settings" aria-pressed="false"><span data-t>Settings</span></button>
+    <button type="button" data-part="output" data-icon="results" aria-pressed="false"><span data-t>Results</span><b class="badge" id="part-count" hidden></b></button>
+  </div>
+  <div class="toast" id="toast"><span role="status"></span><button type="button" hidden></button></div>
   <footer data-t>A planning basis, not an approved design: the structural engineer, the kontrollansvarig and the municipality decide. Prices are indicative. © 2026 bvweerd – see LICENSE.</footer>
   <script type="module" src="js/ui/main.js"></script>
 </body>

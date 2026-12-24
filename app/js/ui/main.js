@@ -7,7 +7,6 @@
 import * as yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
 import { gardenShed, referenceHouse, crawlHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, overhangHouse, setbackHouse, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
-import { run } from '../analysis/index.js';
 import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -17,14 +16,9 @@ import { all, find, nameOf, outline3d, objectOfPart, lookAt } from '../core/obje
 import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { PlanEditor } from './planeditor.js';
-import { importImage } from './importer.js';
 import { driveMenu } from './drivemenu.js';
-import { fromProject, toElectricalProject } from '../import/electrical.js';
-import { calcReport } from '../output/report.js';
-import { drawingSet, printableSet } from '../output/sheets.js';
-import { permitDocument } from '../output/permitdoc.js';
+import { drawingSet } from '../output/sheets.js';
 import { permitMissing } from '../output/permitset.js';
-import { planDxf } from '../output/dxf.js';
 import { t, tm, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
 import { brief } from '../analysis/brief.js';
 import { Trial } from './trial.js';
@@ -34,6 +28,10 @@ import { Variants } from './variants.js';
 import { host, key, dataUrl } from './host.js';
 import { cloudMenu } from './cloudmenu.js';
 import { BudgetTab } from './budgettab.js';
+import { drawIcons } from './common/icons.js';
+import { chrome } from './chrome.js';
+import { files } from './files.js';
+import { runner } from './runner.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
@@ -41,7 +39,7 @@ const params = new URLSearchParams(location.search);
 const lang = chooseLanguage(params.get('lang'), localStorage.getItem(key('tfc-lang')), [host?.lang, ...(navigator.languages ?? [])].filter(Boolean));
 setLanguage(lang, lang === 'en' ? {} : await fetch(dataUrl(`app/i18n/${lang}.json`)).then((r) => r.json()).catch(() => ({})));
 document.documentElement.lang = lang;
-translateDom();
+translateDom(); drawIcons();
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
@@ -98,7 +96,7 @@ $('#other-close').addEventListener('click', () => { $('#other-tab').hidden = tru
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
 const change = () => { own(); fixer.stop(); fixer.said = null; undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
-const editor = new PlanEditor($('#plan'), { project: () => project, layout: () => res?.model.layout ?? null, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel) });
+const editor = new PlanEditor($('#plan'), { project: () => project, layout: () => res?.model.layout ?? null, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel), said: (text) => page.said(text) });
 const panel = new Panel($('#form'), {
   project: () => project, layout: () => res?.model.layout ?? null, rules, headerChoices, templates: TEMPLATE_NAMES,
   template: (key) => {   // in the variant that is open
@@ -110,7 +108,7 @@ const panel = new Panel($('#form'), {
 
 const form = () => panel.render();
 /** Another project: nothing is selected and the 3D view fits it. */
-function openProject(p) { project = p; firstView = true; uncut(); editor.view = null; editor.storey = 0; select(null); update(); }
+function openProject(p) { project = p; firstView = true; uncut(); editor.port.view = null; editor.storey = 0; select(null); update(); }
 
 // ---------- variants, fixes and the budget ----------
 /** @type {ReturnType<typeof cloudMenu> | null} in Nextcloud: the variants as files */ let cloud = null;
@@ -133,7 +131,11 @@ function keep(quiet = false) {
   if (shared) return;
   try { store.save(project); if (!quiet) cloud?.changed(); } catch (e) { console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); }
 }
-const variants = new Variants({ bar: $('.variants'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => { showTab('compare'); $('.output').scrollIntoView({ block: 'start' }); } });
+const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => openTab('compare') });
+/** The page around the parts: menus, the parts of the page on a phone, messages. */
+const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo, redo), step: () => undo.at(-1) });
+/** Open a tab and bring it in view. @param {string} name */
+function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); }
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
 const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
 
@@ -142,6 +144,7 @@ function select(sel) {
   panel.show(sel);
   editor.show(panel.sel);
   mark();
+  if (panel.sel) page.part('views');
   // on a phone the panel is a sheet over the lower half: bring the view with the object above it
   if (panel.sel && window.innerWidth < 900) document.querySelector($('.stage').dataset.show === '3d' ? '#view3d' : '.ed-svg')?.scrollIntoView({ block: 'start' });
 }
@@ -161,7 +164,7 @@ function mark() {
 }
 function panes() {
   const layout = res.model.layout;
-  viewer.setPanes(all(project).filter((f) => f.kind === 'opening').flatMap((f) => outline3d(f, layout).map((loop) => ({ ref: { kind: 'opening', id: f.id }, loop }))));
+  viewer.setPanes(all(project).filter((f) => f.kind === 'opening').flatMap((f) => outline3d(f, layout).map((loop) => ({ ref: { kind: 'opening', id: f.id }, loop, door: f.obj.kind === 'door' }))));
 }
 // a click in 3D selects (a drag turns the view)
 let pressed = null;
@@ -186,44 +189,7 @@ function drawings() {
     + sheets.map((s) => `<div class="sheet-box"><h4>${s.id} ${t(s.title)} · ${s.scales}</h4>${s.svg.replace(/width="420mm" height="297mm"/, 'width="100%"')}</div>`).join('');
 }
 
-// ---------- running the pipeline ----------
-// On the page by default; in a module worker with ?worker=1, the model coming back as plain data. The worker keeps the
-// page free while the pipeline runs, but copying the model back (structured clone of ~1 700 parts with their faces)
-// costs more than it saves (two-storey house: ~290 ms from a change to the painted 3D view against ~240 ms on the
-// page), so it is opt-in.
-const worker = makeWorker();
-function makeWorker() {
-  if (params.get('worker') !== '1' || typeof Worker === 'undefined') return null;
-  try {
-    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    w.postMessage({ init: { timber, fasteners, materials, rules } });
-    return w;
-  } catch (e) { console.warn('No module worker: the pipeline runs on the page', e); return null; }
-}
-/** @type {Map<number, { resolve: (r: any) => void, reject: (e: any) => void }>} */
-const waiting = new Map();
-let useWorker = !!worker;
-if (worker) {
-  worker.onmessage = (e) => {
-    const w = waiting.get(e.data.id); waiting.delete(e.data.id);
-    if (!w) return;
-    if (e.data.error) w.reject(new Error(e.data.error)); else w.resolve(e.data.res);
-  };
-  // a worker that cannot load (an old browser, a module that fails): run on the page from now on
-  worker.onerror = (e) => {
-    console.warn('The pipeline worker failed; running on the page', e.message);
-    useWorker = false; worker.terminate();
-    for (const [, w] of waiting) w.reject(null);   // update() runs them again on the page
-    waiting.clear();
-  };
-}
-let seq = 0;
-/** @returns {Promise<any>} */
-function compute(p) {
-  if (!useWorker) { try { return Promise.resolve(run(p, cat, rules)); } catch (e) { return Promise.reject(e); } }
-  const id = ++seq;
-  return new Promise((resolve, reject) => { waiting.set(id, { resolve: (r) => resolve({ ...r, project: p }), reject }); /** @type {Worker} */ (worker).postMessage({ id, project: p }); });
-}
+const compute = runner(params.get('worker') === '1', { timber, fasteners, materials, rules }, cat);
 
 // ---------- updating ----------
 // One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
@@ -265,6 +231,7 @@ function present() {
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr ${t('material')} · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
+  $('#status').dataset.level = errors ? 'error' : warnings ? 'warning' : 'ok'; page.count(errors, warnings);
   panel.render();   // the automatic values the generators chose
   editor.render();  // the loft hatch in the plan is where the generators put it
   panes(); mark();
@@ -277,9 +244,13 @@ function present() {
 // ---------- tabs: drawn when open ----------
 /** @type {Record<string, () => void>} */
 const TABS = {
-  checks: () => { $('#tab-checks').innerHTML = messagesTable(res, t, tm); linkMessages(); fixer.show(res); },
+  checks: () => {
+    $('#tab-checks').innerHTML = messagesTable(res, t, tm);
+    for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('#tab-checks details[data-fold]'))) { d.open = unfolded.has(d.dataset.fold ?? ''); d.addEventListener('toggle', () => { if (d.open) unfolded.add(d.dataset.fold ?? ''); else unfolded.delete(d.dataset.fold ?? ''); }); }
+    linkMessages(); fixer.show(res);
+  },
   plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
-  structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm); },
+  structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm, true); },
   energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
   walls: () => {
     $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
@@ -292,6 +263,8 @@ const TABS = {
   budget: () => budgetTab.render(),
   compare: () => { variants.compare(); },
 };
+/** The parts of the checks the user opened: they stay open when a change draws the tab again. @type {Set<string>} */
+const unfolded = new Set();
 const stale = new Set(Object.keys(TABS));
 const activeTab = () => /** @type {HTMLElement | null} */ (document.querySelector('.tabs button.on'))?.dataset.tab ?? 'checks';
 /** @param {string} name */
@@ -315,7 +288,7 @@ function linkMessages() {
     if (!f || /** @type {HTMLElement} */ (li).classList.contains('info')) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'show'; b.textContent = t('Show'); b.setAttribute('aria-label', `${t('Show')} ${nameOf(f, t)}`);
-    b.addEventListener('click', () => { select({ kind: f.kind, id: f.id }); lookAtSelected(); $('.views').scrollIntoView({ block: 'nearest' }); });
+    b.addEventListener('click', () => { select({ kind: f.kind, id: f.id }); lookAtSelected(); page.part('views'); $('.views').scrollIntoView({ block: 'nearest' }); });
     li.append(' ', b);
   }
 }
@@ -340,75 +313,14 @@ $('.tabs').addEventListener('keydown', (e) => {
   b.focus(); showTab(b.dataset.tab ?? 'checks');
 });
 for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('change', () => viewer.setLayer(/** @type {HTMLElement} */ (c).dataset.layer, /** @type {HTMLInputElement} */ (c).checked));
+const facade = /** @type {HTMLSelectElement} */ ($('#facade'));
+facade.value = localStorage.getItem(key('tfc-facade')) ?? 'wood'; viewer.facade = facade.value || 'wood';
+facade.addEventListener('change', () => { localStorage.setItem(key('tfc-facade'), facade.value); viewer.paint(facade.value); });
 $('#new').addEventListener('click', () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()));
-$('#save').addEventListener('click', () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));
-  a.download = `${project.name.replace(/[^\w-]+/g, '_')}.json`; a.click();
-});
-$('#open').addEventListener('change', async (e) => {
-  const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
-  if (!f) return;
-  try {
-    const doc = JSON.parse(await f.text());   // beside the projects there are: nothing is replaced
-    if (doc.buildings) {
-      // a home_electrical_plans project: its floors become the storeys of a house (ground floor and the one above)
-      const B = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
-      const r = fromProject(doc, { buildUps: rules.buildUps, sheathing: project.building.sheathing || undefined, exterior: B.exterior, interior: B.interior, name: doc.name ?? f.name });
-      if (!r.project) throw new Error(r.messages.map(tm).join(' '));
-      newVariant(normalise(r.project));
-      if (r.messages.length) alert(r.messages.map(tm).join('\n'));
-    } else newVariant(normalise(doc));
-  } catch (err) { alert(`${t('Could not open the project')}: ${err.message}`); }
-  /** @type {HTMLInputElement} */ (e.target).value = '';   // the same file can be opened again
-});
-$('#import').addEventListener('change', async (e) => {
-  const input = /** @type {HTMLInputElement} */ (e.target), f = input.files?.[0];
-  if (!f) return;
-  $('#status').textContent = t('Reading the plan …');
-  try {
-    const bu = project.kind === 'house' ? project.building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
-    const ocr = confirm(t('Read the room names in the image (OCR)? The first time this downloads about 20 MB.'));
-    const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
-    if (!r.project) throw new Error(r.messages.map(tm).join(' '));
-    change(); editor.background = /** @type {any} */ (r).background; openProject(r.project);
-    if ($('.stage').dataset.show === '3d') showView('plan');
-    if (r.messages.length) alert(r.messages.map(tm).join('\n'));
-  } catch (err) { alert(`${t('Could not import the plan')}: ${err.message}`); update(); }
-  input.value = '';
-});
-$('#export-el').addEventListener('click', async () => {
-  if (project.kind !== 'house') return;
-  await ready();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(toElectricalProject(project, rules.buildUps, res?.model?.layout), null, 2)], { type: 'application/json' }));
-  a.download = `${project.name.replace(/[^\w-]+/g, '_')}-electrical.json`; a.click();
-});
-$('#export-calc').addEventListener('click', async () => {
-  await ready();
-  if (!res) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([calcReport(res, t, { tm })], { type: 'text/html' }));
-  a.download = `${project.name.replace(/[^\w-]+/g, '_')}-calculations.html`; a.click();
-});
-$('#tab-drawings').addEventListener('click', async (e) => {
-  await ready();
-  const id = /** @type {HTMLElement} */ (e.target).id, name = project.name.replace(/[^\w-]+/g, '_');
-  const save = (text, type, file) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = file; a.click(); };
-  if (id === 'print-set') { const w = window.open(URL.createObjectURL(new Blob([printableSet(sheets, project.name)], { type: 'text/html' }))); if (!w) save(printableSet(sheets, project.name), 'text/html', `${name}-drawings.html`); }
-  if (/^permit-/.test(id) && res) {
-    // the municipality reads Swedish, whatever the language of the app
-    const sv = await swedish(), show = (html, file) => { const w = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' }))); if (!w) save(html, 'text/html', file); };
-    if (id === 'permit-set') show(printableSet(drawingSet(res, rules, sv, { only: 'A' }), `${project.name} – bygglovsritningar`, 'sv'), `${name}-bygglov.html`);
-    else show(permitDocument(res, rules, sv, {}), `${name}-bygglov-dokument.html`);
-  }
-  if (id === 'dxf' && res) save(planDxf(res.model), 'application/dxf', `${name}-plan.dxf`);
-});
-/** The texts in Swedish. @returns {Promise<(s: string) => string>} */
-async function swedish() {
-  const book = await fetch(dataUrl('app/i18n/sv.json')).then((r) => r.json());
-  return (s) => book[s] || (s ?? '');
-}
+files({ rules, project: () => project, res: () => res, sheets: () => sheets, ready,
+  add: (p) => newVariant(normalise(p)),
+  draw: (p, background) => { change(); editor.background = background; openProject(p); if ($('.stage').dataset.show === '3d') showView('plan'); },
+  again: () => update() });
 $('#undo').addEventListener('click', () => restore(undo, redo));
 $('#redo').addEventListener('click', () => restore(redo, undo));
 document.addEventListener('keydown', (e) => {
@@ -422,7 +334,7 @@ if (!host) driveMenu({ $, t, variant: () => store.id, keep, project: () => proje
 $('#share').addEventListener('click', async () => {
   const url = `${host?.share ?? location.origin + location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
   if (!host) history.replaceState(null, '', url);
-  try { await navigator.clipboard.writeText(url); $('#status').textContent = t('Link copied to the clipboard.'); } catch { prompt(t('Copy this link'), url); }
+  try { await navigator.clipboard.writeText(url); page.say(t('Link copied to the clipboard.')); } catch { prompt(t('Copy this link'), url); }
 });
 
 // the language choice: saved, then the page reloads in it (every text is drawn again)
@@ -438,7 +350,7 @@ cloud?.begin();
 
 /** In Nextcloud: every variant is a file. The one that was open here, else the latest file, else the house to start with. */
 async function startCloud() {
-  $('#save').textContent = t('Download'); // variants are saved by themselves: this button makes a copy
+  $('#save span').textContent = t('Download'); // variants are saved by themselves: this button makes a copy
   const kept = !!store.id;
   cloud = cloudMenu({
     button: $('#cloud'), ext: '.timberframe.json', folder: 'Timber frame', plans: {

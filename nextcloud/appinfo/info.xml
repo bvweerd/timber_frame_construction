@@ -8,7 +8,7 @@
 	<summary lang="nl">Ontwerp een houtskelethuis op de Zweedse manier, van plattegrond tot zaaglijst</summary>
 	<summary lang="sv">Rita ett trähus med regelstomme, från planritning till kaplista</summary>
 	<description>Framing, drawings, cut list, a priced shopping list and checks, as a planning basis for the engineer and the municipality. Every plan is a file in your own Nextcloud.</description>
-	<version>1.0.0</version>
+	<version>1.1.0</version>
 	<author>bvweerd</author>
 	<namespace>TimberFrameConstruction</namespace>
 	<category>organization</category>
@@ -17,6 +17,14 @@
 		<php min-version="8.3"/>
 		<nextcloud min-version="35" max-version="35"/>
 	</dependencies>
+	<repair-steps>
+		<post-migration>
+			<step>OCA\TimberFrameConstruction\Direct\Known</step>
+		</post-migration>
+		<install>
+			<step>OCA\TimberFrameConstruction\Direct\Known</step>
+		</install>
+	</repair-steps>
 	<navigations>
 		<navigation>
 			<name>Timber frame</name>

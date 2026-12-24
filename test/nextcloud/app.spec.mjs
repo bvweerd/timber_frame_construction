@@ -5,7 +5,7 @@ const value = (p) => p?.building.wallHeight; // what change() changes
 const APP = ({ page, app, frame }) => ({
   name: app.locator('#project-name'),
   start: async () => {},
-  another: () => app.locator('#new').click(),
+  another: async () => { await app.locator('#menu-btn').click(); await app.locator('#new').click(); },
   rename: async (n) => { await app.locator('#project-name').fill(n); await app.locator('#project-name').press('Tab'); },
   change: async (n) => { await app.locator('#f-building-wallHeight').fill(String(2500 + n)); await app.locator('#f-building-wallHeight').press('Tab'); },
   value: async () => Number(await app.locator('#f-building-wallHeight').inputValue()),
@@ -82,6 +82,12 @@ test('moved in Files: goes on there; deleted: not made again by itself', async (
   await dav('anna', 'DELETE', there); await a.look(); await a.state('gone'); await a.change(13); await a.state('gone'); expect(await plan()).toBe(null);
   await a.app.locator('#cloud').click(); await a.app.locator('.cloud-box [value=again]').click(); await a.state('saved'); expect(value(await plan())).toBe(13 + BASE);
 });
+test('a server that is busy for a moment: saved a few seconds later, not half a minute', async ({ device }) => {
+  const a = await begin(device);
+  let refused = 0; await a.context.route('**/remote.php/dav/files/**', (r) => (r.request().method() === 'PUT' && !refused++ ? r.fulfill({ status: 503, body: '' }) : r.fallback()));
+  await a.change(13); await a.state('offline'); await a.state('saved'); expect(refused).toBe(2);
+  expect(value(await plan())).toBe(13 + BASE);
+});
 test('no network: work goes on, and is saved later', async ({ device }) => {
   const a = await begin(device);
   await a.context.setOffline(true); await a.change(12); await a.state('offline');
@@ -100,8 +106,37 @@ test('languages, 3D, comparing variants and the drawing set work inside Nextclou
   a.page.once('dialog', (d) => { expect(d.message()).toContain('Its file stays in Nextcloud'); d.accept(); });
   await a.app.locator('#tab-compare [data-do=delete]').click(); await expect(a.app.locator('#tab-compare [data-do=delete]')).toHaveCount(0); expect((await plan()).name).toBe('My plan');
   await a.app.locator('#tabbtn-drawings').click(); const [w] = await Promise.all([a.context.waitForEvent('page'), a.app.locator('#print-set').click()]); await expect(w.locator('svg').first()).toBeVisible(); await w.close();
-  await a.app.locator('#lang').selectOption('nl'); await expect(a.app.locator('#cloud')).toContainText('Bewaard'); await expect(a.app.locator('#save')).toHaveText('Downloaden');
+  await a.app.locator('#menu-btn').click(); await a.app.locator('#lang').selectOption('nl'); await expect(a.app.locator('#cloud')).toContainText('Bewaard'); await expect(a.app.locator('#save')).toHaveText('Downloaden');
 });
 test('without an account there is nothing to see', async ({ page }) => {
-  for (const p of ['', 'frame', 'data/nl']) { await page.goto(`${SITE}/index.php/apps/${ID}/${p}`); await expect(page.locator('#user')).toBeVisible(); }
+  for (const p of ['', 'frame']) { await page.goto(`${SITE}/index.php/apps/${ID}/${p}`); await expect(page.locator('#user')).toBeVisible(); }
+  // the translations and rules are public, as in the repository: the page in the app of a phone has no session. Nothing else is there
+  const data = async (name) => (await fetch(`${SITE}/index.php/apps/${ID}/data/${name}`, { redirect: 'manual' })).status;
+  expect(await data('nl')).toBe(200); for (const name of ['nothing', '..%2Findex', '..%2F..%2Fappinfo%2Finfo', 'nl.json']) expect(await data(name), name).toBe(404);
+});
+
+// --- the app of a phone: no session, only a key in the address (nextcloud/lib/Controller/DirectController.php) ------------
+const ocs = async (method, path, body) => (await (await fetch(`${SITE}/ocs/v2.php/apps/files/api/v1/directEditing${path}?format=json`, { method, body: body && JSON.stringify(body), headers: { ...auth('anna'), 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' } })).json()).ocs.data;
+test('the Nextcloud app of a phone opens a plan by tapping it, makes a new one, and needs no login', async ({ browser, device }) => {
+  const a = await begin(device);
+  const type = async (path) => (await (await dav('anna', 'PROPFIND', path, { headers: { Depth: '0' } })).text()).match(/getcontenttype>([^<]+)/)?.[1];
+  expect(await type(FILE)).toBe('application/x-timberframe');
+  const can = await ocs('GET', ''); expect(can.editors[ID].mimetypes).toEqual(['application/x-timberframe']); expect(can.creators[ID].extension).toBe('timberframe.json');
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }), bad = [];
+  await context.addInitScript(() => { window.DirectEditingMobileInterface = { loaded() { window.__loaded = true; } }; });
+  const phone = async (url) => { const p = await context.newPage(); p.on('pageerror', (e) => bad.push(e.stack)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('favicon.ico')) bad.push(m.text()); }); await p.goto(url); await p.waitForFunction(() => window.__loaded); return p; };
+  const page = await phone((await ocs('POST', '/open', { path: `/${FOLDER}/My plan${EXT}` })).url), name = page.locator('#project-name'), state = (s) => expect(page.locator('#cloud')).toHaveAttribute('data-state', s);
+  await expect(name).toHaveValue('My plan'); await state('saved');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click(); await page.locator('#f-building-wallHeight').fill('2517'); await page.locator('#f-building-wallHeight').press('Tab'); await expect.poll(async () => value(await plan())).toBe(17 + BASE); await state('saved');
+  await page.reload(); await expect(name).toHaveValue('My plan'); // the key holds for more than one time
+  await name.fill('Other name'); await name.press('Tab'); await expect.poll(async () => (await dav('anna', 'GET', file('Other name'))).status).toBe(200);
+  const fresh = await phone((await ocs('POST', '/create', { path: '/Timber frame/From the phone.timberframe.json', editorId: ID, creatorId: ID })).url);
+  await expect(fresh.locator('#project-name')).toHaveValue('From the phone');
+  const key = page.url(); expect(bad).toEqual([]);
+  // another key gives nothing, and the page has no session
+  expect((await fetch(`${key.slice(0, -4)}zzzz/files`)).status).toBe(401); expect((await fetch(`${key}/files/1/x`)).status).toBe(404);
+  await page.goto(`${SITE}/index.php/apps/${ID}/`); await expect(page.locator('#user')).toBeVisible(); await context.close();
+  // in Files on the web a click opens the plan in the app
+  await a.page.goto(`${SITE}/index.php/apps/files/files?dir=/Timber frame`); await a.page.locator('[data-cy-files-list-row-name="From the phone.timberframe.json"] [data-cy-files-list-row-name-link]').click();
+  await a.page.waitForURL(/apps\/timber_frame_construction\/\?file=\d+/); await expect(a.app.locator('#project-name')).toHaveValue('From the phone');
 });

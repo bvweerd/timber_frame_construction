@@ -49,8 +49,8 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
 | generate | `app/js/generate/` | the generators (a wood stove with its chimney: `house/stove.js`; sewage, water and ventilation: `house/services.js`, `risers.js`, `pipes.js`, `ducts.js`, `cooker.js`; heating pipes and radiators: `heatingpipes.js`; their electrical connections: `consumers.js`); they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `groundwork` (digging, drain, bars, frost insulation of both), `floorheating` with `heatinglayout` (loops and their way) and `heatedfloors`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `overhang` (an upper storey that overhangs: cantilevered joists, rim, soffit), `setback` (a smaller upper storey: its checks, the wall under it, the lean-to's loads) with `leanto` (the lean-to roof against the upper wall: plate, ledger, rafters, flashing, cold attic), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `drainage` (gutters, downpipes), `roofsafety` (roof ladder, snow guard), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `nailplates` (the nailing plates and their nails), `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline, fixes, budget | core, structure, generate |
-| output | `app/js/output/` | 3D viewer (DOM); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
-| ui | `app/js/ui/` | the page (`main.js`), Google Drive (`drive.js`, `drivemenu.js`; [drive.md](drive.md)), Nextcloud (`host.js`, `cloud.js`, `cloudsync.js`, `cloudmenu.js`; [nextcloud.md](nextcloud.md)) – data files are fetched with `dataUrl` of `host.js`, the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`); fixes (`fixer.js`), `budgettab.js`, `variants.js` | everything |
+| output | `app/js/output/` | 3D viewer (`viewer3d.js`, DOM) and what surfaces look like (`surfaces3d.js`: textures, their direction, paint); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, tables | all lower |
+| ui | `app/js/ui/` | the page: `main.js` (the project, updating, tabs), `runner.js` (the pipeline on the page or in a worker), `files.js` (open, save, import, print), `chrome.js` (menus, the parts on a phone, messages); Google Drive (`drive.js`, `drivemenu.js`; [drive.md](drive.md)), Nextcloud (`host.js`, `cloud.js`, `cloudsync.js`, `cloudmenu.js`; [nextcloud.md](nextcloud.md)) – data files are fetched with `dataUrl` of `host.js`, the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`; `planview.js`: zoom and snapping), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`); fixes (`fixer.js`), `budgettab.js`, `variants.js` | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
 functions over 150 lines.
@@ -154,6 +154,25 @@ wall's parts (`inside`) and openings, a vertical drop that collects the members 
 an opening a horizontal run to the first stud bay beside it (`sideways`); a ceiling box per ceiling point between the
 ceiling battens of its storey (`ceilingBoxes`). Result `model.electrical` (`boxes`, `holes`, `ceiling`), drawn by
 `walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
+
+## The interface
+
+- The bar has what is used all the time, the rest stands in the menu (`#menu`) or under *Print and export* (`#out`). Below 900 px one part shows at a time
+  (`main[data-part]`: views, form, output) and `.wide` buttons give way to their doubles in the menu (`data-for`).
+- Checks (`messagesTable`): first the verdict, then errors and warnings, open. Strength is one line per kind of member with its highest utilisation, the rest one
+  line per topic; both unfold, and stay unfolded when a change draws the tab again. The printed report has everything open.
+- Placing: a door or window can be dragged from the tools; a ghost shows where it comes. Walls and openings line up with others (Alt: free); the bar at what is selected
+  centres, duplicates and deletes.
+
+## Shared with the other two apps
+
+The kitchen garden planner, the electrical planner and the building app look and work the same. `app/js/ui/common/` is byte for byte the
+same in all three: `icons.js` (one set of line icons), `shell.js` (menus, the message with *Undo*, a file to download) and `onplan.js`
+(guides, free space, the bar at what is selected, a tool dragged onto the plan). They know nothing of one app. To change one: change it
+here, run `npm run common -- --give` with the three repositories beside each other, and test all three. `npm run common` compares the files
+with `tools/common.json`; a test does the same, so that a change in one app only does not go unseen.
+Of the Nextcloud apps `nextcloud/lib/Direct/`, `DirectController.php` (opening from the phone app) and `nextcloud/js/files.js` are shared too; there
+only the PHP namespace differs. What an app calls itself, its files and its folder stand in `nextcloud/lib/AppInfo/Application.php`.
 
 ## Translations (phase 11)
 

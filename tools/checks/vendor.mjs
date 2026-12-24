@@ -11,8 +11,8 @@ export const checks = [
     if (!html.includes(`'${hash}'`)) fail(`app/index.html: the import map changed, put '${hash}' in the content security policy`);
   }],
   ['Nextcloud allows the libraries of the plan import that the page allows', (fail) => {
-    const page = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8'), php = fs.readFileSync(path.join(ROOT, 'nextcloud/lib/Controller/PageController.php'), 'utf8');
-    for (const [url] of page.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^/ ]+@[^/ ]+\//g)) if (!php.includes(`'${url}'`)) fail(`nextcloud/lib/Controller/PageController.php: LIBRARIES lacks ${url}`);
+    const page = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8'), php = fs.readFileSync(path.join(ROOT, 'nextcloud/lib/Service/Frame.php'), 'utf8');
+    for (const [url] of page.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^/ ]+@[^/ ]+\//g)) if (!php.includes(`'${url}'`)) fail(`nextcloud/lib/Service/Frame.php: LIBRARIES lacks ${url}`);
   }],
   ['js-yaml in app/vendor is the version of package.json', (fail) => {
     const want = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).devDependencies['js-yaml'];

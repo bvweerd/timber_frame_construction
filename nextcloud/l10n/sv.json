@@ -1,6 +1,8 @@
 {
  "translations": {
-  "Timber frame": "Träregelstomme"
+  "Timber frame": "Träregelstomme",
+  "New timber frame building": "Ny träregelbyggnad",
+  "Open in Timber frame": "Öppna i Träregelstomme"
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { referenceHouse } from '../app/js/core/project.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ID = 'timber_frame_construction';
 const DIST = path.join(ROOT, 'dist'), OUT = path.join(DIST, ID);
@@ -30,5 +31,6 @@ const page = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8').replace(
 if ((page.match(/"\{base\}/g) ?? []).length !== 5 || /Content-Security-Policy|\.mjs"|"\.\.?\//.test(page)) throw new Error('app/index.html looks different: adapt tools/nextcloud.mjs');
 put(path.join(WEB, 'app/index.html'), page);
 put(path.join(OUT, 'web/current'), `${version}\n`);
+put(path.join(OUT, 'web/new.json'), JSON.stringify(referenceHouse())); // for + in the Nextcloud app of a phone (nextcloud/lib/Direct/Creator.php)
 execFileSync('tar', ['--owner=0', '--group=0', '-czf', `${ID}.tar.gz`, ID], { cwd: DIST });
 console.log(`dist/${ID}.tar.gz · ${version} · ${Math.round(fs.statSync(path.join(DIST, `${ID}.tar.gz`)).size / 1024)} kB`);
