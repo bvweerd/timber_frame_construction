@@ -79,6 +79,8 @@
   "[info] sound.wall: Sound: a bedroom beside a bathroom, WC, kitchen or living room behind a 70 mm wall (i7 (Bathroom | Bedroom 3), i8 (Living room | Bedroom 1)): about R'w 35 dB. The 95 mm interior wall, or a second layer of plasterboard on one side, makes it quieter (practice; BBR asks nothing between rooms of one dwelling).",
   "[info] services.heating: Heating pipes: from the heat source to 6 radiators and 1 towel radiators, about 2.1 kW at -19.7 °C outside. Radiators are sized for water of 45/35 °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
+  "[info] wet.fall: Room Bathroom: at the design falls the membrane at the door lies only 16 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 18 mm/m in the shower and 10 mm/m on the rest (GVK: 7–30 and 2–10).",
+  "[info] wet.summary: Wet rooms: Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 40.5 m² (foil on the boards, rolled on on the slab), 17.3 m² of floor tiles and 25.4 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -416,6 +418,10 @@
   "radiator_cabinet ×1",
   "heating_main_m ×6",
   "heating_rir_50 ×3",
+  "membrane_inner_corner ×8",
+  "membrane_collar_pipe ×7",
+  "membrane_collar_wc ×1",
+  "membrane_drain_collar ×2",
   "window_passive:1580x1280 ×2",
   "unit_packer ×17",
   "patio_door_passive:2380x2080 ×1",
@@ -456,9 +462,9 @@
   "timber": 127328,
   "fixings": 9965,
   "items": 87604,
-  "units": 484649,
-  "materials": 404710,
-  "total": 1114256
+  "units": 487096,
+  "materials": 437150,
+  "total": 1149143
  },
  "weight": 46238,
  "geometry": {

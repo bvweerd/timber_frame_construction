@@ -46,6 +46,7 @@
   "[info] sound.wall: Sound: a bedroom beside a bathroom, WC, kitchen or living room behind a 70 mm wall (i1 (Living and kitchen | Bedroom), i2 (Bedroom | Shower room)): about R'w 35 dB. The 95 mm interior wall, or a second layer of plasterboard on one side, makes it quieter (practice; BBR asks nothing between rooms of one dwelling).",
   "[info] services.heating: Heating: 2 electric radiators for 1 kW at -13.3 °C outside, no heating pipes. Water in pipes needs another heat source: choose it under Heating.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
+  "[info] wet.summary: Wet rooms: Shower room with a membrane after GVK Säkra Våtrum 2026 – 26.8 m² (foil on the boards, rolled on on the slab), 5.3 m² of floor tiles and 21.5 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] rooms.helpBedFoot: Rooms: no bedroom takes a bed of 900 × 2000 mm with 600 mm along its far long side, 1.2 × 1.2 m free in front of the near one and 600 mm at its foot (2700 × 2600 mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help at the foot as well; the 600 mm is practice, verify (not for a holiday home, fritidshus, PBL 8 kap. 6 §: set it under House).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
@@ -225,6 +226,10 @@
   "towel_radiator_electric ×1",
   "radiator_el_1000 ×1",
   "radiator_el_500 ×1",
+  "membrane_inner_corner ×4",
+  "membrane_collar_pipe ×7",
+  "membrane_collar_wc ×1",
+  "membrane_drain_collar ×1",
   "door_house:980x2080 ×1",
   "unit_packer ×9",
   "window_house:880x1280 ×1",
@@ -258,9 +263,9 @@
   "timber": 17708,
   "fixings": 1690,
   "items": 37464,
-  "units": 159136,
-  "materials": 130844,
-  "total": 346842
+  "units": 160744,
+  "materials": 152986,
+  "total": 370592
  },
  "weight": 10496,
  "geometry": {
