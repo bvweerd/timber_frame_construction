@@ -107,6 +107,33 @@ house:
       soffit: {wind_barrier: wind_barrier_board_12, wind_barrier_t: 12, batten: 28x70, batten_spacing_mm: 600, board: cladding_panel_22x120, board_t: 22}
       source: "NBC 2005 9.23.9.9 (codes-guides.nrc.ca, nbc05ei004171); IRC 2015 Table R502.3.3(1) note c (thebuildingcodeforum.com quotes); practice; 2026-12-24"
       verify: true
+    # A smaller upper storey, set back from one long (eaves) side of the ground storey (*indragen övervåning*, setback.js):
+    # its set-back wall stands on the intermediate floor over a load-bearing interior wall of the ground storey (within the
+    # wall's load-bearing frame); the floor joists run on over the strip as the ceiling joists of a cold lean-to attic. The
+    # strip gets a lean-to roof against the upper wall (*pulpettak mot vägg*): rafters from a wall plate on the floor's rim
+    # over the ground eaves wall up to a ledger (*bärlina*) screwed into the studs of the upper wall, the covering of the main
+    # roof, an abutment flashing turned up the wall behind the cladding. Svenskt Trä, "Tak över uterum / skärmtak"
+    # (byggbeskrivningar, via media.hornbach.se, read 2026-12-24): the roof beams bear on a bärlina at the house wall or in
+    # joist hangers, a flashing (droppbleck) behind the cladding of the wall; Weber, "Fasad – plåtarbeten" (se.weber, read in a
+    # search summary 2026-12-24): roof flashings against an adjoining wall turned up 300 mm. Pitch: the covering's minimum
+    # unless the project sets roof.leanPitch. Depth of the strip: practice for a usable room under a lean-to (1.2–3.6 m).
+    setback:
+      min_mm: 1200
+      max_mm: 3600
+      pitch_deg: 14                 # the default pitch of the lean-to roof, raised to the covering's minimum
+      rafter_spacing_mm: 600
+      rafter_depths: [145, 170, 195, 220]
+      wall_plate: 45x145            # laid flat on the floor's rim and joist ends over the ground eaves wall
+      ledger: 45x195                # on the upper wall, through the wind barrier into every stud
+      screw: structural_screw_8
+      fv_rd_kN: 2.0                 # lateral capacity of one 8 mm screw through 45 + the cladding into a stud (EN 1995-1-1 8.2.2 by hand, as house_roof.lean_to)
+      min_screws_per_stud: 2
+      penetration_mm: 100
+      flashing_up_mm: 300           # the abutment flashing up the upper wall behind its cladding (Weber)
+      sill_clear_mm: 100            # from the top of that flashing to the sill of a window above it (practice)
+      vent_gap_mm: 50               # air over the loose-fill under the rafters (as the eaves of a cold attic)
+      source: "Svenskt Trä byggbeskrivning 'Tak över uterum' (media.hornbach.se/cmsm/se/broschyr-tak-over-uterum-svenskttra-byggbeskrivningar.pdf); Weber 'Fasad – plåtarbeten' (se.weber.se, search summary); EN 1991-1-3 5.3.6 for the drift; strip depth, sill clearance and plate sizes practice; 2026-12-24"
+      verify: true
     stairs:
       min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (practice, former BBR 8:232)
       headroom_mm: 2000             # free height above the stair (BFS 2024:9 2 kap. 25 §)

@@ -54,7 +54,9 @@ export function otherLayers(h, w, A, opens, framed) {
   // under an upper storey the layers outside the frame run on over the floor zone (rim joist) to the storey above
   const refP = frames.find((l) => l.role === 'loadbearing' || l.role === 'partition')?.p ?? 0;
   const top = (l) => (w.top ? Math.max(...w.top.map(([, z]) => z)) : H) + (w.topExtra && l.q <= refP + 0.5 ? w.topExtra : 0);
-  const low = (l) => (w.down && l.q <= refP + 0.5 ? -w.down : 0);      // over a crawl space: down over the rim joist and the sill
+  // over a crawl space: down over the rim joist and the sill; behind a lean-to roof (leanto.js) the cavity and the
+  // cladding start over its abutment flashing
+  const low = (l) => (w.outerFrom && (l.kind === 'cladding' || l.kind === 'cavity') ? w.outerFrom : w.down && l.q <= refP + 0.5 ? -w.down : 0);
   for (const l of w.layers) {
     const [u0, u1] = extent(w, l), rect = [u0, u1, low(l), top(l)];
     if (l.kind === 'frame') {

@@ -14,6 +14,7 @@ import { flight } from './stairs.js';
 import { refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
 import { cantilevers } from './overhang.js';
+import { leanLoads } from './setback.js';
 
 /** The storeys above the ground storey (the ground storey is building.walls/openings/rooms): [] or one. */
 export function upperStoreys(project, b) {
@@ -58,7 +59,9 @@ export function sizeFloor(h, hU) {
     const across = lines.filter((l) => l.w.userLoadBearing !== false && l.c > g.c0 + 600 && l.c < g.c1 - 600 && l.a0 < g.a0 + 1 && l.a1 > g.a1 - 1);
     const marked = across.filter((l) => l.w.loadBearing);
     const sets = [marked, across].filter((x, i, arr) => i === 0 || x.length > arr[0].length);
-    return { ...g, sets: sets.map((ls) => [g.c0, ...[...new Set(ls.map((l) => l.c))].sort((x, y) => x - y), g.c1]), across };
+    // a smaller upper storey (setback.js): the wall under its set-back wall is always a support
+    const sb = hU.setback && hU.setback.cw > g.c0 + 1 && hU.setback.cw < g.c1 - 1 ? [hU.setback.cw] : [];
+    return { ...g, sets: sets.map((ls) => [g.c0, ...[...new Set([...ls.map((l) => l.c), ...sb])].sort((x, y) => x - y), g.c1]), across };
   });
   // attic trusses (attictruss.js) are the floor: their bottom chord by the truss maker, on the walls the user marked or free
   const T = hU.tie && h.project.building.roof.structure === 'attic_truss' ? rules.framing.house_roof.attic_truss : null;
@@ -89,7 +92,9 @@ export function sizeFloor(h, hU) {
     if (!w.loadBearing) b.message('info', `Interior wall ${w.id} carries the floor of the upper storey (the joists span too far without it): it is load-bearing – its headers and studs are checked with the floor load.`, 'storey.carrying');
     w.loadBearing = true; w.carriesFloor = true;
   }
-  const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, z0: h.H, board: C.floor_board, over, outline: over ? hU.outline : outline, Pout: over ? hU.outline.map(F.ac) : P };
+  // the floor board covers the upper storey only; over the strip of a set-back storey the joists carry the ceiling of the
+  // lean-to attic (setback.js), the rims stay on the ground walls
+  const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, z0: h.H, board: C.floor_board, over, setback: hU.setback ?? null, outline: over || hU.setback ? hU.outline : outline, Pout: over ? hU.outline.map(F.ac) : P };
   fl.zTop = fl.z0 + fl.depth + fl.board;
   fl.stairs = stairsOf(h, hU, fl);
   return fl;
@@ -162,15 +167,19 @@ export function lineLoads(h, hU, fl) {
     // under an overhang (overhang.js) the wall carries the cantilevers: the floor on them and the upper wall at their tips,
     // levered up by (1 + a / L) over the back span (the lift at the far wall is not taken off there: on the safe side)
     const cant = fl.groups.flatMap((g) => g.cant ?? []).find((x) => x.below === w.id), k = cant ? 1 + cant.a / cant.L : 1;
-    const wf = (floorWidth(fl, w) + (cant ? cant.a * (1 + cant.a / (2 * cant.L)) : 0)) / 1000, up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : wallAbove(hU, w);
+    const wf = (floorWidth(fl, w) + (cant ? cant.a * (1 + cant.a / (2 * cant.L)) : 0)) / 1000;
+    // under the set-back wall of a smaller upper storey (setback.js) the wall below is in its frame, not on its line
+    const up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : fl.setback?.below === w.id ? hU.walls.find((x) => x.id === fl.setback.upper) ?? null : wallAbove(hU, w);
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
     const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
     const onWall = carrier ? (k * roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof)) / 1000 : 0, roofW = onWall || mid;
     const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
-    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW;
-    return { G, Q, floor: wf > 0, roof: roofW, up: over };
+    // and the lean-to roof in front of it: its low side on the ground eaves wall, its high side through the upper wall
+    const lean = leanLoads(h, w);
+    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q;
+    return { G: G + lean.G, Q, floor: wf > 0, roof: roofW, up: over + (w.id === fl.setback?.below ? lean.G : 0) };
   };
 }
 

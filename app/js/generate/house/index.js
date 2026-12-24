@@ -44,6 +44,8 @@ import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
 import { overhangOf, soffitDepth, tieOutline } from './overhang.js';
+import { setbackSupport, prepareLean } from './setback.js';
+import { buildLean } from './leanto.js';
 import { tieStorey } from './tieroof.js';
 import { onFloor, ATTIC } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
@@ -75,7 +77,8 @@ export function generateHouse(project, rules0, b) {
   const hU = up.length ? upperContext(h, up[0]) : null;
   // an upper storey that overhangs: the roof stands on its walls, so its strips (and the span of the roof) follow the
   // outline of the upper storey
-  if (hU?.overhang) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads }); }
+  // so does a smaller upper storey (setback.js): the ground storey in front of it gets a lean-to roof of its own
+  if (hU?.overhang || hU?.setback) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads }); }
   const loads = h.loads;
   const levels = h.levels = hU ? [h, hU] : [h];
   if (hU) hU.levels = levels;
@@ -91,6 +94,7 @@ export function generateHouse(project, rules0, b) {
   const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.tie ? fl.z0 + fl.depth : hU.z + hU.H } : ct ? { ...h, H: h.H + ct.depth } : h;
   const R = prepareRoof(hRoof);                     // before the walls: a ridge beam puts posts on them
   hipPosts(hRoof, R, top);
+  if (hU?.setback && R.ok) h.lean = prepareLean(h, hU, fl, R);
   if (hU) postsDown(h, hU);
   // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
   // walls up to the rafters too
@@ -105,6 +109,10 @@ export function generateHouse(project, rules0, b) {
     for (const w of lv.walls) {
       // the outer layers run on over the floor zone (under a tie roof not at the eaves: the rafter feet are there)
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
+      // a lean-to roof in front of a set-back upper storey (leanto.js): the ground eaves wall's outer layers stop under
+      // its rafters, the upper wall's start over its abutment flashing
+      if (h.lean && w.id === h.lean.wall) w.topExtra = h.lean.eavesTop;
+      if (h.lean && w.id === h.lean.upper) w.outerFrom = h.lean.outerFrom;
       // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
       // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
       if (fl?.over && w.exterior) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
@@ -126,6 +134,7 @@ export function generateHouse(project, rules0, b) {
     if (lv === h && ct && R.ok) buildCeiling(h, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
+  if (h.lean) roof.leanRun = buildLean(h, hU, fl, members);
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
   if (fl?.stairs && R.ok) headroomUnderRoof(h);      // after the roof: the sloping ceiling over the stairs
   // an empty or half-drawn plan has no areas to calculate with: say so instead of errors about numbers without meaning
@@ -181,12 +190,13 @@ function upperContext(h, S) {
   if (knee && onFloor(structure)) tieOutline(h, S.walls);
   const T = knee && onFloor(structure) ? tieStorey(S, h, H) : null;
   const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: h.outline } : {});
-  // the same outline, or an overhang over a long wall (overhang.js); a smaller upper storey is refused there
-  const overhang = !T && !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null;
+  // the same outline, an overhang over a long wall (overhang.js) or a smaller upper storey set back from one (setback.js)
+  const res = !T && !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null, overhang = res && !res.setback ? res : null;
   const ids = new Set(h.walls.map((w) => w.id));
   for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
-  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, overhang: overhang || null, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
+  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, overhang: overhang || null, setback: (res && res.setback) || null, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
   h.otherWalls = new Set(plan.walls.map((w) => w.id));
+  if (hU.setback && !setbackSupport(h, hU)) hU.setback = null;
   return hU;
 }
 

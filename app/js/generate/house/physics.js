@@ -88,7 +88,10 @@ export function physics(h, roof, members) {
   // the sloping ceiling that runs down to the wall plate – taken as the inside area of the storey below (BFS 2026:9 1 kap. 5 §)
   // an upper storey that overhangs (overhang.js) has the floor over the outside air more (inside the wall lines)
   const Aover = overhangArea(h.floor);
-  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor * levels.length + attic + Aover;
+  // a smaller upper storey (setback.js) has its own, smaller inside area; the strip in front lies under the lean-to roof
+  const U1 = h.lean && levels[1] ? levels[1] : null, GU = U1 ? insideGeometry(U1, hi) : null;
+  const AfloorU = U1 ? (U1.area - U1.walls.filter((w) => w.exterior).reduce((s, w) => s + w.len, 0) * hi + (GU.convex - GU.concave) * hi * hi) / 1e6 : Afloor;
+  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor + AfloorU * (levels.length - 1) + attic + Aover;
   if (attic) b.message('info', `Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: ${attic.toFixed(1)} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp ${Atemp.toFixed(1)} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.`, 'energy.warmAttic');
   const elements = [], bridges = [], buildUps = new Map(), windows = [];
   // exterior walls of every storey: per wall its U with the timber fraction of its own framing, minus the openings;
@@ -123,6 +126,7 @@ export function physics(h, roof, members) {
     bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
   }
   if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
+  if (U1 && h.lean.ceilingM2) elements.push(leanCeiling(h, PH, buildUps));
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
@@ -221,6 +225,24 @@ function extensionCheck(h, X, elements) {
   b.message('info', `Energy: an extension is checked by its elements (${X.ref}): roof ≤ ${X.roof}, wall ≤ ${X.wall}, floor ≤ ${X.floor}, windows and doors ≤ ${X.window} W/m²K; the existing wall is not envelope. Highest: ${Math.round(worst * 100)} % of the limit.`, 'energy.ep');
   b.infoLine('Energy', `extension: element U-values against ${X.ref}, highest ${Math.round(worst * 100)} % of the limit`);
   return { ref: X.ref, extension: true, umMax: null };
+}
+
+/**
+ * The ceiling of the strip under the lean-to roof of a set-back upper storey (leanto.js): the loose-fill on the joists, as
+ * deep as the rafters leave room for (thinner towards the eaves) – the mean U over the depth of the strip.
+ */
+function leanCeiling(h, PH, buildUps) {
+  const S = PH.surface, M = PH.materials, F = h.rules.framing, C = F.house_roof.ceiling, L = h.lean, fl = h.floor, hj = fl.depth, batten = Number(C.batten.split('x')[0]);
+  const layersOf = (t) => [
+    { name: 'loose-fill above the ceiling joists', d: Math.max(0, t - hj), lambda: M.loose_fill_wool.lambda, mu: 1, insulation: true },
+    { name: `ceiling joists 45x${hj} + loose-fill`, d: Math.min(hj, t), lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / fl.spacing, lambdaFrame: M.timber.lambda },
+    { name: 'vapour barrier pe', d: 0.2, lambda: M.vapour_barrier_pe.lambda, sd: M.vapour_barrier_pe.sd, membrane: true },
+    { name: `ceiling battens ${C.batten} (air)`, d: batten, R: Math.min(M.air_unventilated.R_max, batten * M.air_unventilated.R_per_mm), lambda: M.timber.lambda, mu: 1 },
+    { name: 'gypsum', d: 13, lambda: M.gypsum.lambda, mu: M.gypsum.mu },
+  ];
+  const us = L.fill.map((t) => uValue(layersOf(Math.max(hj, t)), { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U), U = us.reduce((a, x) => a + x, 0) / us.length;
+  buildUps.set('lean', { name: 'Ceiling under the lean-to roof', element: 'roof', layers: layersOf(L.fillMean), u: uValue(layersOf(L.fillMean), { Rsi: S.Rsi.up, Rse: S.Rsi.up }), ventilated: true, cladding: false, up: true });
+  return { name: 'Ceiling under the lean-to roof', kind: 'roof', A: L.ceilingM2, U, detail: `${Math.round(Math.min(...L.fill))}–${Math.round(Math.max(...L.fill))} mm loose-fill on the joists 45 × ${hj} (cold lean-to attic)` };
 }
 
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */

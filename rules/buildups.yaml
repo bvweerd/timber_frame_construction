@@ -108,3 +108,13 @@ interior_95:
     - {kind: frame, role: partition, stud: 45x95, spacing: 600, insulation: mineral_wool, direction: vertical}
     - {kind: sheet, material: gypsum, thickness: 13}
   u_estimate: null
+
+interior_120:
+  name: "Interior wall 45 × 120 with plasterboard both sides (load-bearing, heavy line load)"
+  heated: true
+  interior: true
+  layers:
+    - {kind: sheet, material: gypsum, thickness: 13}
+    - {kind: frame, role: partition, stud: 45x120, spacing: 600, insulation: mineral_wool, direction: vertical}
+    - {kind: sheet, material: gypsum, thickness: 13}
+  u_estimate: null

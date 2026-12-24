@@ -2,18 +2,20 @@
 // the exterior wall of the upper storey stands up to rules framing.house.storey.overhang.max_mm outside a long wall of
 // the ground storey. The floor joists, which cross that wall, run on past it as cantilevers; a rim joist on their ends
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The
-// underside is insulated and boarded (soffit). A smaller upper storey (set back) and an overhang over a wall the joists
-// run along are refused with the way out.
+// underside is insulated and boarded (soffit). A smaller upper storey (set back) goes to setback.js; an overhang over a
+// wall the joists run along is refused with the way out.
 import { crawlFrame } from './crawl.js';
 import { cantilever } from '../../structure/timber.js';
 import { tributary } from './roofplan.js';
 import { refOf } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { ends, positions } from './floorgeom.js';
+import { setbackOf } from './setback.js';
 
 /**
  * The overhang of the upper storey's outline over the ground storey's: { over: [d0, d1] } (mm past the walls of the
- * ground storey at c0 and c1 of the floor frame, crawl.js crawlFrame), null when there is none, false after an error.
+ * ground storey at c0 and c1 of the floor frame, crawl.js crawlFrame), { setback } for a smaller upper storey
+ * (setback.js), null when there is none, false after an error.
  * @param {any} h ground storey @param {number[][]} outline of the upper storey (a tie roof: tieOutline)
  */
 export function overhangOf(h, outline) {
@@ -24,7 +26,7 @@ export function overhangOf(h, outline) {
   const wallAt = (k, v) => h.walls.find((w) => w.exterior && [w.a, w.b].every((p) => Math.abs(F.ac(p)[k] - v) < 1))?.id ?? '?';
   const sides = [[ga0 - ua0, 0, ga0], [ua1 - ga1, 0, ga1], [gc0 - uc0, 1, gc0], [uc1 - gc1, 1, gc1]].map(([d, k, v]) => ({ d: Math.round(d), k, wall: wallAt(k, v) }));
   const inside = sides.filter((s) => s.d < 0);
-  if (inside.length) { b.message('error', `Upper storey set back ${inside.map((s) => `${-s.d} mm from wall ${s.wall}`).join(' and ')}: a smaller upper storey is not generated yet – the ground storey outside it would need a roof of its own and the upper wall a beam or a wall under it. Draw the upper exterior walls on those of the ground storey, or let the upper storey overhang a long side.`, 'storey.setback'); return false; }
+  if (inside.length) { const S = setbackOf(h, sides, F); return S ? { setback: S } : false; }
   const along = sides.find((s) => s.k === 0 && s.d > 0);
   if (along) { b.message('error', `Overhang: the upper storey stands ${along.d} mm outside wall ${along.wall}, but the floor joists run along that wall (they span the short side of the plan) and cannot cantilever over it; an overhang is generated only over a long wall, which the joists cross – move the upper wall back onto wall ${along.wall}.`, 'storey.overhang'); return false; }
   const out = sides.filter((s) => s.k === 1 && s.d > 0);

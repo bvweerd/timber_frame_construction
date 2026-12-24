@@ -46,7 +46,7 @@ export function openingsAlong(h, R, facade) {
 }
 
 /** The line of the framing of the eaves wall nearest to a run. */
-export const facadeOf = (top, r) => { const cs = top.strips.map((s) => (r.sd < 0 ? s.c0 : s.c1)); return cs.reduce((x, c) => (Math.abs(c - r.c) < Math.abs(x - r.c) ? c : x)); };
+export const facadeOf = (top, r) => { if (r.facade != null) return r.facade; const cs = top.strips.map((s) => (r.sd < 0 ? s.c0 : s.c1)); return cs.reduce((x, c) => (Math.abs(c - r.c) < Math.abs(x - r.c) ? c : x)); };
 
 /** Where the downpipes of a run go: at an end, inside the facade, moved in until no opening is behind the pipe. */
 function pipePlaces(run, n, wall, opens, d, end = 150) {
@@ -75,7 +75,11 @@ export function drainage(h, top, R, roof) {
   const { b } = h, G = R.HR.drainage, choice = R.roof.gutters ?? 'auto';
   if (!G || choice === 'none') { if (G) b.infoLine('Gutters', 'none chosen: no gutters or downpipes in the shopping list'); return; }
   const slope = (r) => r.reach * Math.hypot(1, r.tan), area = (r) => (slope(r) * (r.v - r.u)) / 1e6;
-  const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves)].map((r) => ({ ...r, m2: r.area ?? area(r) })));
+  // the lean-to roof in front of a set-back upper storey (leanto.js) has its own gutter; the main roof's gutter on that
+  // side empties onto it, so its area drains there too
+  const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves), ...(roof.leanRun ? [roof.leanRun] : [])].map((r) => ({ ...r, m2: r.area ?? area(r) })));
+  const lean = runs.find((r) => r.lean);
+  if (lean) lean.m2 += runs.filter((r) => !r.lean && !r.dormer && r.sd === lean.sd).reduce((s, r) => s + r.m2, 0);
   if (!runs.length) return;
   // a dormer drains into the smaller of the gutters beside it (no pipe over the windows below)
   for (const r of runs.filter((x) => x.dormer)) {
@@ -122,7 +126,9 @@ function wallPipes(c, r) {
   const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P, end);
   for (const p of places) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
-    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + (c.ground ? 0 : G.shoe_above_ground_mm);
+    // over a lean-to roof (leanto.js) the downpipe of the main roof ends on its covering, on a shoe, 100 mm above it
+    const onLean = leanUnder(h, r, face), toGround = c.ground && onLean == null;
+    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = onLean ?? zGround + (toGround ? 0 : G.shoe_above_ground_mm);
     // under an overhang of the upper storey (overhang.js) two more bends under the soffit take the pipe back to the wall below
     const back = underOverhang(h, R, r), zS = h.floor ? h.floor.z0 - 300 : 0, under = back ? [[p.a, face, zS], [p.a, face - r.sd * back, zS - back * Math.tan((20 * Math.PI) / 180)]] : [];
     const down = zBend - zEnd - (back ? back * Math.tan((20 * Math.PI) / 180) : 0);
@@ -133,14 +139,22 @@ function wallPipes(c, r) {
     item(`downpipe_clip_${P}`, Math.max(2, Math.ceil(down / G.clip_spacing_mm) + 1), `at most ${G.clip_spacing_mm} mm apart`);
     if (c.leaf) item('gutter_leaf_guard', 1, 'in the outlet');
     // into the ground: along the facade to the nearer corner of the house, then out from the house (estimate)
-    if (c.ground) {
+    if (toGround) {
       const k = p.a - wall[0] < wall[1] - p.a ? 0 : 1, ca = wall[k], cf = face + r.sd * 300;    // 300 out from the facade, past the frost insulation's edge stone
       c.ground.n++; c.ground.mm += Math.abs(p.a - ca) + G.ground.out_mm;
       // the route on the site plan: along the facade to the nearer corner, then out from the house (an estimate)
       (c.ground.routes ??= []).push([R.F.xy(p.a, cf), R.F.xy(ca + (k ? 300 : -300), cf), R.F.xy(ca + (k ? 300 : -300), cf + r.sd * (G.ground.out_mm - 300))]);
-    } else item(`downpipe_shoe_${P}`, 1);
+    } else item(`downpipe_shoe_${P}`, 1, onLean != null ? 'on the lean-to roof: the water runs on into its gutter' : '');
   }
   return places.map((p) => p.a);
+}
+
+/** Over the covering of a lean-to roof in front of the facade (leanto.js): the height the downpipe of run r ends at (100 mm above it), else null. */
+function leanUnder(h, r, face) {
+  const L = h.lean;
+  if (!L || r.lean || r.dormer || r.sd !== -L.sg) return null;
+  const x = (face - L.ce) * L.sg;
+  return x > -L.ov && x < L.xh ? L.U(Math.min(x, L.xh)) + (L.hr + L.build) / L.ca + 100 : null;
 }
 
 /** How far the facade under the eaves run r stands out past the ground storey below it (an overhang, overhang.js), mm. */

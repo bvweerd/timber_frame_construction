@@ -368,6 +368,61 @@ export function overhangHouse() {
 }
 
 /**
+ * The two-storey house with a smaller upper storey (*indragen övervåning*, docs/variants.md): the ground storey 3.0 m deeper
+ * at the front (11.4 × 10.2 m) under a lean-to roof against the upper south wall (*pulpettak mot vägg*); the upper storey
+ * is the one of the two-storey house, its south wall on the load-bearing interior wall i0 below. In the strip: the entrance,
+ * a bedroom and an office; the windows of the upper south wall sit above the lean-to roof.
+ * @returns {HouseProject}
+ */
+export function setbackHouse() {
+  const p = twoStorey(), X = 5700, Y = 3600, D = 3000, ys = -Y - D, yi = -Y + 100, W = -2450, E = 2935;
+  const ext = (id, a, b) => ({ id, a, b, exterior: true }), int = (id, a, b, extra = {}) => ({ id, a, b, exterior: false, ...extra });
+  p.name = 'Two-storey house with a smaller upper storey (lean-to roof at the front)';
+  const B = p.building, U = B.storeys[0];
+  // i0 under the south wall of the upper storey (in its load-bearing frame 45 × 195): it carries that wall, half the
+  // main roof, the floor and the high side of the lean-to roof – 45 × 120 studs for the bearing on its bottom plate
+  B.walls = [ext('south', [-X, ys], [X, ys]), ext('east', [X, ys], [X, Y]), ext('north', [X, Y], [-X, Y]), ext('west', [-X, Y], [-X, ys]),
+    int('i0', [-X, yi], [X, yi], { buildUp: 'interior_120', loadBearing: true }), int('i1', [-X, 0], [X, 0], { buildUp: 'interior_95', loadBearing: true }),
+    int('i2', [W, yi], [W, 0]), int('i3', [E, yi], [E, 0]), int('i4', [E, -1555], [X, -1555]), int('i5', [500, Y], [500, 0]),
+    int('i6', [W, ys], [W, yi]), int('i7', [E, ys], [E, yi])];
+  const along = (wall, at) => { const w = B.walls.find((x) => x.id === wall), L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return Math.hypot(at[0] - w.a[0], at[1] - w.a[1]) - L / 2; };
+  B.openings = [
+    opening('d1', 'south', 'door', 300, 1000, 2100),                                // front door into the entrance
+    opening('w1', 'south', 'window', -4075, 1200, 1300),                            // bedroom 1
+    opening('w2', 'south', 'window', 4320, 1200, 1300),                             // office
+    opening('w3', 'west', 'window', along('west', [-X, -5000]), 1000, 1300),        // bedroom 1
+    opening('w5', 'west', 'window', along('west', [-X, 1800]), 1000, 1300),         // living
+    opening('w6', 'west', 'window', along('west', [-X, -1800]), 1000, 1300),        // dining room
+    opening('w7', 'east', 'window', along('east', [X, -2600]), 600, 600, { sill: 1500 }),   // bathroom
+    opening('d2', 'north', 'door', 2700, 2400, 2100),                               // patio door from the living room
+    opening('w4', 'north', 'window', -4050, 1600, 1100),                            // kitchen
+    opening('p1', 'i5', 'door', 1050, 1000, 2100, { product: 'passage' }),           // living | kitchen, no door
+    opening('d3', 'i1', 'door', 2180, 900, 2100),                                   // hall → kitchen
+    opening('d7', 'i0', 'door', 300, 1000, 2100),                                   // entrance → hall
+    opening('d4', 'i2', 'door', along('i2', [W, -2750]), 900, 2100),                // dining room, from the hall
+    opening('d5', 'i3', 'door', along('i3', [E, -2600]), 900, 2100),                // bathroom
+    opening('d6', 'i3', 'door', along('i3', [E, -750]), 900, 2100, { hinge: 'right' }),   // laundry
+    opening('d8', 'i6', 'door', along('i6', [W, -4300]), 900, 2100),                // bedroom 1, from the entrance
+    opening('d9', 'i7', 'door', along('i7', [E, -4300]), 900, 2100, { hinge: 'right' }),   // office, from the entrance
+  ];
+  B.rooms = [
+    { id: 'r7', name: 'Bedroom 1', type: 'bedroom', poly: [[-X, ys], [W, ys], [W, yi], [-X, yi]] },
+    { id: 'r8', name: 'Entrance', type: 'hall', poly: [[W, ys], [E, ys], [E, yi], [W, yi]] },
+    { id: 'r9', name: 'Office', type: 'office', poly: [[E, ys], [X, ys], [X, yi], [E, yi]] },
+    { id: 'r1', name: 'Dining room', type: 'dining', poly: [[-X, yi], [W, yi], [W, 0], [-X, 0]] },
+    { id: 'r2', name: 'Hall', type: 'hall', poly: [[W, yi], [E, yi], [E, 0], [W, 0]] },
+    { id: 'r3', name: 'Bathroom', type: 'bathroom', poly: [[E, yi], [X, yi], [X, -1555], [E, -1555]] },
+    { id: 'r5', name: 'Laundry and heat pump', type: 'laundry', poly: [[E, -1555], [X, -1555], [X, 0], [E, 0]] },
+    { id: 'r4', name: 'Living room', type: 'living', poly: [[-X, 0], [500, 0], [500, Y], [-X, Y]] },
+    { id: 'r6', name: 'Kitchen', type: 'kitchen', poly: [[500, 0], [X, 0], [X, Y], [500, Y]] },
+  ];
+  // upstairs the south windows sit above the lean-to roof and its abutment flashing: bedroom 2 has its window in the west
+  // gable, the landing a high window
+  U.openings = U.openings.filter((o) => o.id !== 'w11').map((o) => (o.id === 'w12' ? { ...o, sill: 1500, height: 600 } : o));
+  return p;
+}
+
+/**
  * A storey and a half (1½-plan) of 11.4 × 7.2 m: the ground storey of the two-storey house, upstairs knee walls of
  * 1200 mm under a 38° roof of rafters on a glulam ridge beam (a sloping ceiling); two bedrooms of 3.3 m at the
  * gables with windows in the gables, a bathroom behind the landing and the landing over the stair. The interior walls

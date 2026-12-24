@@ -178,11 +178,53 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
   levered up by (1 + a / L). The far wall is not relieved (on the safe side). The byggnadsarea is the outline of the upper
   storey.
 
-**Refused, with the way out:** a smaller upper storey (`storey.setback`: the ground storey outside it would need a roof of
-its own – see [open-work](open-work.md)); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
+**Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
+(below); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
 more than the rule; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
 trusses stand on the joist ends); a plan other than a rectangle. Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.
+
+### Smaller upper storey with a lean-to roof (*pulpettak mot vägg*)
+
+Template *Two-storey house with a smaller upper storey* (`setbackHouse`, 2026-12-24; `generate/house/setback.js`,
+`leanto.js`): the ground storey is 3 m deeper than the upper storey of the two-storey house at the south side. Nothing to
+set: the setback is read from the upper exterior walls as they are drawn (drag the upper wall in, onto a load-bearing
+interior wall below).
+
+- **Where.** A rectangular plan, the upper storey set back along **one** long (eaves) wall by 1200–3600 mm (rule
+  `framing.house.storey.setback`, practice, `verify`); its other three walls stand on the ground walls. The main roof is a
+  gable roof on trusses with its ridge along the set-back wall; it covers the upper storey only.
+- **The set-back wall.** It stands on the floor over a load-bearing interior wall of the ground storey whose centre line
+  lies within its load-bearing frame and runs its whole length (in the template wall i0, 45 × 120 studs: 45 × 95 failed on
+  the bearing on the bottom plate under the upper wall, half the main roof, the floor and the high side of the lean-to).
+  That wall is made load-bearing; the floor joists bear on it as on any wall below (its support line is forced into
+  every joist band), blocking 45 × depth between the joists under the upper wall's bottom plate. Its line load (upper wall,
+  roof, the high side of the lean-to with its drift) goes into the studs, the headers, the slab and its footing.
+- **The strip.** The floor joists run on over the strip as the ceiling joists of a cold lean-to attic. The floor board
+  covers only the upper storey; the ceiling (battens and plasterboard) the whole ground storey. Loose-fill on the joists as
+  deep as the rafters leave room for, 50 mm of air under the boarding, a vapour barrier, wind deflectors at the eaves, eaves
+  vents in the soffit and a vent in each triangle. In the energy balance as *Ceiling under the lean-to roof* (U averaged
+  over the depth, joists 45/c/c); Atemp is the ground storey plus the smaller upper storey.
+- **Lean-to roof.** Rafters 45 × depth C24 c/c 600 from a wall plate 45 × 145 on the rim over the ground eaves wall (bird's
+  mouth) to a ledger 45 × 195 (*bärlina*) screwed to every stud of the upper wall, its joints on studs (Svenskt Trä,
+  *Tak över uterum*: beams on a bärlina at the wall). Each rafter end is screwed into the plate and the ledger and gets a
+  rafter anchor at the plate. Pitch `building.roof.leanPitch` (Roof → *Pitch of the lean-to roof*), by default 14°, at
+  least the covering's minimum. The rafters are sized by `sizeMember` for the snow with the drift against the upper wall
+  (EN 1991-1-3 5.3.6: μ2 with the snow sliding from the main roof, counted over the whole strip on the safe side). The ledger
+  screws (8 mm, 2.0 kN each by hand, EN 1995-1-1 8.2.2, `verify`) are counted from the ULS line load per stud.
+- **Covering and flashing.** The covering and boarding of the main roof, a fascia, a gutter of its own; an abutment flashing
+  300 mm up the wall behind the upper cladding (Weber: *ståndskivor dras upp 300 mm*, practice); the upper wall's cladding and
+  cavity stop 30 mm above the roof. A window or door of the upper wall whose sill lies under the flashing + 100 mm is refused
+  (`roof.lean`). The downpipes of the main roof on that side end on the lean-to covering on a shoe; their area is added to
+  the lean-to's gutter.
+- **Gables.** Studs 45 × 70 on the rim under the end rafters fill the triangles over the gable walls, with wind barrier,
+  battens and the cladding of the facade.
+
+**Refused, with the way out** (`storey.setback`): set back on two sides or from a gable; set back and overhanging; a strip
+outside the rule; the ridge across the set-back wall; a main roof other than a gable roof on trusses; knee walls; no
+load-bearing wall under the set-back wall (a beam in the floor is not generated – put a wall under it); a stairs opening
+over the strip; a pitch under the covering's minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
+Checks: `tools/checks/setback.mjs`; sheets: *two storeys, smaller upper storey with a lean-to roof*.
 
 ## Rafters with the floor as tie (sparrtak)
 

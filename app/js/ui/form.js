@@ -110,11 +110,19 @@ function roofGroup({ project, rules, open }) {
     ${R.shape === 'mono' && B.walls.some((w) => w.existing) ? select(t('Lean-to support'), [['ledger', 'ledger on the existing wall'], ['posts', 'beam on own posts'], ['wall', 'stud wall of its own']], R.leanSupport ?? 'ledger', { 'data-path': 'building.roof.leanSupport' }) : ''}
     ${R.shape === 'mono' ? select(t('High side of the mono-pitch roof'), (R.ridge ?? 'x') === 'x' ? [['c1', 'back'], ['c0', 'front']] : [['c1', 'right'], ['c0', 'left']], R.high ?? 'c1', { 'data-path': 'building.roof.high' }) : ''}
     ${pitch}
+    ${U && setBack(B) ? number(t('Pitch of the lean-to roof (°)'), R.leanPitch ?? rules.framing.house.storey.setback.pitch_deg, { min: 6, max: 30, step: 1, 'data-path': 'building.roof.leanPitch' }, { unit: '', help: t('the lean-to roof over the strip in front of the set-back upper storey (pulpettak mot vägg); at least the minimum pitch of the roof covering') }) : ''}
     ${select(t('Roof covering'), coverings, R.covering, { 'data-path': 'building.roof.covering' })}
     ${cards(t('Ridge direction in the plan'), [['x', 'left – right', 'x'], ['y', 'front – back', 'y']], R.ridge ?? 'x', { 'data-path': 'building.roof.ridge' })}
     ${cards(t('Roof structure'), kinds, structure, { 'data-path': 'building.roof.structure' }, { help: t('factory trusses are designed by the truss maker; site-built trusses, rafters and the glulam ridge beam are sized by calculation') })}
     ${U && structure === 'rafter_tie' ? `<div class="actions"><button type="button" id="add-dormer" title="${esc(t('a front dormer with a shed roof (takkupa) in an eaves wall of the upper storey: its front wall in the facade, cheeks on doubled rafters, headers by calculation'))}">${t('+ dormer')}</button></div>` : ''}
     ${more('roof-more', overhang + structureFields(rules, B, U, structure) + gearFields(project), open)}`, open);
+}
+
+/** Whether the upper storey is set back from a side of the ground storey (setback.js: a lean-to roof in front). @param {any} B */
+function setBack(B) {
+  const box = (ws) => { const P = ws.filter((w) => w.exterior).flatMap((w) => [w.a, w.b]); return [0, 1].map((k) => [Math.min(...P.map((p) => p[k])), Math.max(...P.map((p) => p[k]))]); };
+  const g = box(B.walls), u = box(B.storeys[0].walls ?? []);
+  return u[0].every(Number.isFinite) && [0, 1].some((k) => u[k][0] - g[k][0] > 500 || g[k][1] - u[k][1] > 500);
 }
 
 /** Gutters, the roof ladder and the snow guard of a house. @param {any} project */
