@@ -545,6 +545,18 @@ export function lHouse() {
   return p;
 }
 
+/**
+ * The L-shaped house under a gable roof with a valley (*vinkelhus med sadeltak*): gables at both ends of the main roof
+ * and at the end of the wing, the roofs crossing in a valley (`roof.lRoof: 'valley'`, hipl.js), 27°.
+ * @returns {HouseProject}
+ */
+export function lGableHouse() {
+  const p = lHouse();
+  p.name = 'L-shaped house with a gable roof and a valley';
+  Object.assign(p.building.roof, { shape: 'gable', lRoof: 'valley', pitch: 27 });
+  return p;
+}
+
 /** The reference house under a mono-pitch roof (pulpettak) of sheet metal, high at the back. @returns {HouseProject} */
 export function monoHouse() {
   const p = referenceHouse();
@@ -569,6 +581,7 @@ const TEMPLATE_NAMES = new Set([
   'House on a crawl space (krypgrund)',
   'House with a hip roof (valmat tak)',
   'L-shaped house with a hip roof (vinkelhus)',
+  'L-shaped house with a gable roof and a valley',
   'House with a mono-pitch roof (pulpettak)',
   'Bungalow with a storage loft, Torsby (passive-house level, 100 m²)',
 ]);

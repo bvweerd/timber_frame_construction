@@ -37,4 +37,21 @@ export const checks = [
       if (eaves > 3000) fail(`L hip roof ${pitch}°: the eaves at ${Math.round(eaves)} mm`);
     }
   }],
+  ['gable roof on an L with a valley', (fail) => {
+    // the L under crossing gable roofs from light to heavy snow: no errors or warnings; the covering as large as the plan
+    // grown by the eaves and verge overhangs / cos; one valley; gable trusses at the three gable ends; barge boards; a
+    // girder for the wing; stepped strips stay the default of a gable roof on an L
+    for (const [sk, p] of snowCases(() => project.lGableHouse(), [1.0, 3.5], [4.5])) for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`L gable roof at ${sk}: [${m.type}] ${m.text}`);
+    const p = project.lGableHouse(), m = run(p, cat, rules).model, R = p.building.roof, a = (R.pitch * Math.PI) / 180, ov = R.overhang, ovG = R.gableOverhang ?? Math.min(ov, 300);
+    // main 12 × 10 m with the verge at the west end, the eaves overhang at the east end (in line with the wing); wing 7 × 5 m
+    const plan = ((12000 + ovG + ov) * (10000 + 2 * ov) + (7000 + 2 * ov) * (5000 - ov + ovG)) / 1e6;
+    const area = m.shapes.filter((d) => d.role === 'roofCovering').reduce((t, d) => t + polyArea(d.bottom), 0) / 1e6;
+    if (Math.abs(area - plan / Math.cos(a)) > 0.5) fail(`L gable roof: ${area.toFixed(1)} m² of covering, ${(plan / Math.cos(a)).toFixed(1)} expected`);
+    const units = m.items.filter((x) => x.id.startsWith('gable_truss:')).reduce((t, x) => t + (x.count ?? 1), 0);
+    if (units !== 3) fail(`L gable roof: ${units} gable trusses, 3 expected`);
+    if (!m.items.some((x) => x.id.startsWith('girder_truss:')) || !m.quantities.get('valley_flashing')) fail('L gable roof: no girder for the wing or no valley flashing');
+    if (!m.shapes.some((d) => /Barge board/.test(d.name))) fail('L gable roof: no barge boards on the gables');
+    const q = project.lGableHouse(); delete q.building.roof.lRoof;
+    if (run(q, cat, rules).model.parts.some((d) => /Lay-on/.test(d.name))) fail('L gable roof: a valley without lRoof');
+  }],
 ];

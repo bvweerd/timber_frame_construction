@@ -746,6 +746,13 @@ units:
     price_per_m2: 700
     source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
     verify: true
+  girder_truss:
+    name: "Girder truss (bärande takstol), carries the ends of other trusses, by the truss maker –"
+    name_sv: "Bärande takstol (huvudstol)"
+    price_base: 900
+    price_per_m2: 700
+    source: "indicative, as the hip girder truss (no public price found); the truss maker quotes per project"
+    verify: true
   jack_truss:
     name: "Jack truss (stickstol) for a hip roof, by the truss maker –"
     name_sv: "Stickstol till valmat tak"

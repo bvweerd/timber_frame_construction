@@ -10,6 +10,7 @@ practice or still to check).
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
 | L-shaped house with a hip roof | the reference house with a 7 × 5 m wing to the north, hip roof 22° | *vinkelhus*: a hip at every outer corner, one valley at the inner corner; lay-on trusses (*påstolar*) for the valley |
+| L-shaped house with a gable roof and a valley | the same L under gable roofs, 27° (`roof.lRoof: 'valley'`) | gables at both ends of the main roof and at the end of the wing, the roofs crossing in one valley |
 | Extension with a lean-to roof | 4.2 × 3.2 m against the existing house wall, mono 14°, sheet metal | *tillbyggnad med pulpettak*: mono trusses on a ledger screwed into the existing wall, abutment flashing at the top |
 | House with a mono-pitch roof | as the reference house, 14°, sheet metal | *pulpettak*: one roof plane on factory mono trusses, high at the back; the high wall clad up to the roof, one gutter |
 | House with a hip roof | as the reference house, 22° | *valmat tak*: four roof planes on factory trusses (girder, flat-topped and jack trusses, hip rafters), gutters all round |
@@ -470,6 +471,24 @@ when `high` is not set; a low eaves against the existing wall is refused – wat
 - **Ceiling.** The loose-fill thinner along every eaves, the wind deflectors only where there is eaves (not across the opening into
   the wing); load widths on the walls from the roof part they carry (the larger on the wall in line from the main roof into the wing).
 - **Drawings.** The roof plan with the wing's fall arrows; the elevations and sections from the 3D model.
+
+## Gable roof on an L-shaped plan with a valley (vinkelhus med sadeltak)
+
+`building.roof.shape: 'gable'` with `roof.lRoof: 'valley'` on a six-corner outline (`hipl.js`; 2026-12-24). Without `lRoof` an L
+under a gable roof keeps its stepped roof strips, each with its own gables.
+
+- **Where.** As the hip roof on an L: one storey, factory trusses on the outer walls, no raised heel or storage loft; the wing at
+  least 1200 mm out from the main roof and not wider than it. Anything else is refused with the reason.
+- **Trusses.** The hip set without hips: W trusses over the main roof with a gable truss (*gavelstol*, studs for the cladding) at
+  both ends; in the wing the girder in line with the wall of the main roof, W trusses and a gable truss at its outer end; lay-on
+  trusses (*påstolar*) on the main roof for the valley (truss makers' practice; `verify`). The girder is a plain girder truss
+  (*bärande takstol*, indicative price, `verify`).
+- **Roof surface.** The upper envelope of the two gable roofs (`roofsurface.js`, gable sides with no hip): the ridges and one
+  valley. The verge overhang (`gableOverhang`, at most 300 mm by default) at the gables; where the end of the main roof is in line
+  with a side of the wing the eaves overhang runs on. Barge boards (*vindskivor*) up the gables, fascia and gutters along the eaves.
+- **Gables and ceiling.** The gable cladding of the main roof with its strip, the wing's gable in its own frame. Eaves insulation and
+  wind deflectors only along the eaves, not under the gables; the loose-fill thinner along the eaves only.
+- **Drawings.** The roof plan with the fall arrows to the eaves only (none at the gables).
 
 ## Attic trusses (vindsstolar)
 

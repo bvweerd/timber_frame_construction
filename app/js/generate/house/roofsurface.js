@@ -2,7 +2,8 @@
 // frame (a, c) and at one pitch: each rectangle has its own hip roof, out to its eaves (the rectangle with the
 // overhang), and the roof is the highest of them at every point. Where two of them meet at the same height in one plane
 // (the outer walls in line) the lower index owns the plane. Out: the faces as convex pieces in plan with the edge they
-// fall to, and the lines of the roof – ridges, hips and valleys – where its surface folds. Heights as distances
+// fall to, and the lines of the roof – ridges, hips and valleys – where its surface folds. A rectangle may end in a
+// gable instead of a hip at a side (`gable`: the keys of those sides): there its roof runs on to the edge. Heights as distances
 // (mm above the eaves, times the tangent of the pitch).
 
 const EPS = 0.5;
@@ -32,12 +33,14 @@ export function clipHalf(poly, f) {
 export const area = (q) => Math.abs(q.reduce((s, p, i) => { const r = q[(i + 1) % q.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2;
 
 /**
- * @param {{ a0: number, a1: number, c0: number, c1: number }[]} plan the rectangles (outside of the framing)
+ * @param {{ a0: number, a1: number, c0: number, c1: number, gable?: string[], grow?: Record<string, number> }[]} plan the rectangles
+ *   (outside of the framing); grow: another overhang at a side (the verge of a gable)
  * @param {number} ov the overhang
  */
 export function roofSurface(plan, ov) {
-  const rects = plan.map((r) => ({ a0: r.a0 - ov, a1: r.a1 + ov, c0: r.c0 - ov, c1: r.c1 + ov }));
-  const S = rects.map(sides);
+  const o = (r, k) => r.grow?.[k] ?? ov;
+  const rects = plan.map((r) => ({ a0: r.a0 - o(r, 'a0'), a1: r.a1 + o(r, 'a1'), c0: r.c0 - o(r, 'c0'), c1: r.c1 + o(r, 'c1'), gable: r.gable ?? [] }));
+  const S = rects.map((r) => sides(r).filter((x) => !r.gable.includes(x.key)));
   /** The height of rectangle i's own roof at p (−∞ outside it). */
   const own = (i, p) => (inRect(rects[i], p) ? Math.min(...S[i].map((s) => val(s, p))) : -Infinity);
   const height = (p) => Math.max(...rects.map((_, i) => own(i, p)));
@@ -57,7 +60,7 @@ export function roofSurface(plan, ov) {
     rects.forEach((q, j) => {
       if (j === i) return;
       // the hidden part: inside q and q's roof over this plane (≥ on a tie when q comes first)
-      const tie = j < i ? EPS : -EPS, cut = [(p) => val(sides(q)[0], p), (p) => val(sides(q)[1], p), (p) => val(sides(q)[2], p), (p) => val(sides(q)[3], p)].map((f) => (p) => f(p) - val(s, p) + tie);
+      const tie = j < i ? EPS : -EPS, cut = S[j].map((t) => (p) => val(t, p) - val(s, p) + tie);
       const bounds = [(p) => p[0] - q.a0, (p) => q.a1 - p[0], (p) => p[1] - q.c0, (p) => q.c1 - p[1]];
       const hidden = [...bounds, ...cut];
       // pieces minus the convex hidden region: for each of its half-planes the part outside it and inside the earlier ones
@@ -69,7 +72,54 @@ export function roofSurface(plan, ov) {
     });
     for (const poly of merged(pieces.filter((x) => area(x) > 100)).filter((x) => area(x) > 2e4)) faces.push({ rect: i, side: s.key, fall: s.fall, edge: s, poly });
   }));
-  return { rects, faces, height, owner, lines: () => lines(rects, owner, height) };
+  return { rects, faces, height, owner, lines: () => lines(rects, owner, height), edges: () => edges(rects, owner) };
+}
+
+/**
+ * The outer edges of the roof: the sides of the rectangles outside the others, in pieces by what the roof does there –
+ * an eaves where the plane just inside falls to the edge, a verge (gable) where it runs along it.
+ * @returns {{ p: number[], q: number[], out: number[], eaves: boolean, rect: number }[]}
+ */
+function edges(rects, owner) {
+  const out = [];
+  rects.forEach((r, i) => {
+    for (const [key, p, q, n] of [['c0', [r.a0, r.c0], [r.a1, r.c0], [0, -1]], ['c1', [r.a0, r.c1], [r.a1, r.c1], [0, 1]], ['a0', [r.a0, r.c0], [r.a0, r.c1], [-1, 0]], ['a1', [r.a1, r.c0], [r.a1, r.c1], [1, 0]]]) {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], N = Math.max(2, Math.ceil(L / 25));
+      let run = null;
+      const close = (t) => { if (L - t < 5) t = L; if (run && t - run.t0 > 50) out.push({ p: [p[0] + u[0] * (run.t0 < 5 ? 0 : run.t0), p[1] + u[1] * (run.t0 < 5 ? 0 : run.t0)], q: [p[0] + u[0] * t, p[1] + u[1] * t], out: n, eaves: run.eaves, rect: i, key }); run = null; };
+      // what the edge is at t along it: null outside the roof, else true at an eaves, false at a verge
+      const state = (t) => {
+        const m = [p[0] + u[0] * t, p[1] + u[1] * t];
+        // on the outside of the roof (no other rectangle beyond it; an edge shared with an earlier rectangle, the walls in
+        // line, is that one's), and the plane just inside
+        const side = (x) => (n[0] ? Math.abs(m[0] - (n[0] > 0 ? x.a1 : x.a0)) < 1 && m[1] > x.c0 - 1 && m[1] < x.c1 + 1 : Math.abs(m[1] - (n[1] > 0 ? x.c1 : x.c0)) < 1 && m[0] > x.a0 - 1 && m[0] < x.a1 + 1);
+        if (rects.some((x, j) => j !== i && ((m[0] + n[0] * 2 > x.a0 && m[0] + n[0] * 2 < x.a1 && m[1] + n[1] * 2 > x.c0 && m[1] + n[1] * 2 < x.c1) || (j < i && side(x))))) return null;
+        const w = owner([m[0] - n[0] * 2, m[1] - n[1] * 2]);
+        return w ? w.s.fall[0] === n[0] && w.s.fall[1] === n[1] : null;
+      };
+      // where the state changes between two samples, to the millimetre
+      const edge = (a, b, sa) => { while (b - a > 0.5) { const c = (a + b) / 2; if (state(c) === sa) a = c; else b = c; } return (a + b) / 2; };
+      let prev = 0, sp = state(0);
+      for (let k = 0; k <= N; k++) {
+        const t = (L * k) / N, st = state(t), at = st === sp ? t : edge(prev, t, sp);
+        if (st !== sp) close(at);
+        if (st !== null && !run) run = { t0: st === sp ? t : at, eaves: st };
+        prev = t; sp = st;
+      }
+      close(L);
+    }
+  });
+  // one run along a straight edge of the same kind (the wall of the main roof running on into the wing)
+  for (let i = 0; i < out.length; i++) for (let j = out.length - 1; j > i; j--) {
+    const x = out[i], y = out[j], ax = x.out[0] ? 1 : 0;
+    if (x.out[0] !== y.out[0] || x.out[1] !== y.out[1] || x.eaves !== y.eaves || Math.abs(ax ? x.p[0] - y.p[0] : x.p[1] - y.p[1]) > 1) continue;
+    const t = (p) => p[ax], lo = Math.min(t(x.p), t(x.q)), hi = Math.max(t(x.p), t(x.q)), l2 = Math.min(t(y.p), t(y.q)), h2 = Math.max(t(y.p), t(y.q));
+    if (l2 > hi + 60 || h2 < lo - 60) continue;
+    const a = Math.min(lo, l2), b = Math.max(hi, h2), at = (v) => (ax ? [x.p[0], v] : [v, x.p[1]]);
+    out[i] = { ...x, p: at(a), q: at(b) };
+    out.splice(j, 1);
+  }
+  return out;
 }
 
 /** The convex hull of points (monotone chain). */
@@ -115,10 +165,15 @@ function creases(owner, seg, kind, n = 240) {
 function lines(rects, owner, height) {
   const out = [];
   for (const r of rects) {
-    const W = r.c1 - r.c0, L = r.a1 - r.a0, along = L >= W, h = Math.min(W, L) / 2;
-    const ridge = along ? [[r.a0 + h, (r.c0 + r.c1) / 2], [r.a1 - h, (r.c0 + r.c1) / 2]] : [[(r.a0 + r.a1) / 2, r.c0 + h], [(r.a0 + r.a1) / 2, r.c1 - h]];
+    const W = r.c1 - r.c0, L = r.a1 - r.a0, g = r.gable ?? [], along = g.some((k) => k[0] === 'a') || (!g.length && L >= W), h = (along ? W : L) / 2;
+    // a gable end: the ridge runs out to the edge, no hips there
+    const end = (k, x) => (g.includes(k) ? x : null);
+    const ridge = along ? [[end('a0', r.a0) ?? r.a0 + h, (r.c0 + r.c1) / 2], [end('a1', r.a1) ?? r.a1 - h, (r.c0 + r.c1) / 2]] : [[(r.a0 + r.a1) / 2, end('c0', r.c0) ?? r.c0 + h], [(r.a0 + r.a1) / 2, end('c1', r.c1) ?? r.c1 - h]];
     if (Math.hypot(ridge[1][0] - ridge[0][0], ridge[1][1] - ridge[0][1]) > 1) out.push(...creases(owner, ridge, 'ridge'));
-    for (const c of [[r.a0, r.c0], [r.a0, r.c1], [r.a1, r.c1], [r.a1, r.c0]]) out.push(...creases(owner, [c, along ? (c[0] === r.a0 ? ridge[0] : ridge[1]) : (c[1] === r.c0 ? ridge[0] : ridge[1])], 'hip'));
+    for (const c of [[r.a0, r.c0], [r.a0, r.c1], [r.a1, r.c1], [r.a1, r.c0]]) {
+      const atEnd = along ? (c[0] === r.a0 ? 'a0' : 'a1') : (c[1] === r.c0 ? 'c0' : 'c1');
+      if (!g.includes(atEnd)) out.push(...creases(owner, [c, along ? (c[0] === r.a0 ? ridge[0] : ridge[1]) : (c[1] === r.c0 ? ridge[0] : ridge[1])], 'hip'));
+    }
   }
   // valleys: from each inner corner of the eaves, at 45° into both rectangles
   for (let i = 0; i < rects.length; i++) for (let j = 0; j < rects.length; j++) {

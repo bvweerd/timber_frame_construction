@@ -90,7 +90,8 @@ function landingsOf(h, R, s, w) {
 export function hipTrusses(h, R, g) {
   const { b, H, rules } = h, { s, zU, cm } = g, T = R.HR.truss, A = R.A, D = s.c1 - s.c0, hb = Number(T.bottom_chord.split('x')[1]), hT = R.hT, setback = s.hip.g;
   const { shape, bar } = trussShapes(h, R), { xs, cs, as } = hipPositions(rules, s), last = xs.length - 1, t1 = s.c0 + D / 3, m = (c) => s.c0 + s.c1 - c, n = { full: 0, cut: 0 };
-  const unit = (id, len, what) => b.unit(id, Math.round(len), 1000, `hip roof: ${what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm`, `span ${Math.round(len)} mm, ${R.pitch}°`);
+  // under a gable roof over an L (hipl.js) the same set without hips
+  const gableL = !!s.hip.gables, unit = (id, len, what) => b.unit(gableL && id === 'hip_girder_truss' ? 'girder_truss' : id, Math.round(len), 1000, gableL ? `gable roof on an L: ${what === 'between the hips' ? 'W truss' : what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm` : `hip roof: ${what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm`, `span ${Math.round(len)} mm, ${R.pitch}°`);
   const E = hipEnds(s), J = s.hip.junction;
   xs.forEach((a, i) => {
     const t = fromHip(s, a), full = t >= D / 2 - 1, cE = full ? cm : s.c0 + t, zE = zU(cE), junction = (J === 0 && i === 0) || (J === 1 && i === last), girder = (i === 0 && E[0]) || (i === last && E[1]) || junction;
@@ -104,7 +105,11 @@ export function hipTrusses(h, R, g) {
     }
     if (!full) shape(['Truss flat top chord', ROLE.trussTopChord], a, [[cE - hT / R.tan, zE - hT], [m(cE) + hT / R.tan, zE - hT], [m(cE), zE], [cE, zE]]);
     for (const c of [s.c0 + 60, s.c1 - 60]) for (const [da, k] of girder ? [[46, 1], [-1, -1]] : [[46, 1]]) b.hardware({ id: 'truss_anchor', pos: A.p(a + da, c, H + 40), n: R.F.along.map((x) => k * x), axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: girder ? 'the girder trusses of the hips: two at each bearing' : 'each truss to the top plate, both bearings' });
-    unit(girder ? 'hip_girder_truss' : full ? 'roof_truss' : 'hip_truss', D, junction ? 'the girder of the wing in line with the wall of the main roof, carries the ends of its trusses over the opening' : girder ? 'the girder, carries the jack trusses of the hip' : full ? 'between the hips' : 'flat top under the hip plane');
+    // a gable end of an L under a gable roof (hipl.js): the gable truss, with studs for the cladding
+    const gableEnd = !girder && ((i === 0 && s.hip.gables?.[0]) || (i === last && s.hip.gables?.[1]));
+    if (gableEnd) for (let c = s.c0 + 600; c < s.c1 - 300; c += 600) if (zU(c) - H - hb > 150) bar(['Gable truss stud', ROLE.gableTrussStud], a, [c, H + hb], [c, zU(c)]);
+    if (gableEnd) unit('gable_truss', D, 'the gable truss at the end, with studs for the cladding');
+    else unit(girder ? 'hip_girder_truss' : full ? 'roof_truss' : 'hip_truss', D, junction ? 'the girder of the wing in line with the wall of the main roof, carries the ends of its trusses over the opening' : girder ? 'the girder, carries the jack trusses of the hip' : full ? 'between the hips' : 'flat top under the hip plane');
     n[full ? 'full' : 'cut']++;
   });
   endJacks(h, R, g, cs, hb, unit); sideJacks(h, R, g, as, unit); hipRafters(h, R, g, unit);

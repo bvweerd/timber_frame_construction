@@ -9,7 +9,7 @@ import { GIRDER, hipLandings } from './hiproof.js';
  * two), like the posts of a ridge beam: beside or over an opening, down through a lower storey and in the foundation.
  */
 export function hipPosts(h, R, storey) {
-  if (!R.hip || !R.ok) return;
+  if ((!R.hip && !h.strips[0]?.hipL) || !R.ok) return;
   for (const w of h.walls.filter((x) => x.exterior)) {
     hipLandings(h, R, w).filter((x) => x.what === GIRDER).forEach((x, i) => {
       const N = lineLoad(h.rules.structure, { g: 0, q: 0, width: 0, gLine: x.G, qLine: x.Q, safetyClass: h.loads.safetyClass }).uls, L = storey.H - 90, n = postStuds(h, w, N, 2, L);

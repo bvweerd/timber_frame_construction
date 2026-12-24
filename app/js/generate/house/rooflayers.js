@@ -4,7 +4,7 @@ import { flatCeiling } from './loftladder.js';
 import { seatOf } from './rafternotch.js';
 import { underside } from './roofplan.js';
 import { turned, hipFill, turnR } from './hiproof.js';
-import { lFill } from './hipl.js';
+import { lFill, lEaves } from './hipl.js';
 import { norm, add, mul } from '../../core/geometry.js';
 import { warmAttic } from './warmattic.js';
 import { coldCeiling } from './ceilingtie.js';
@@ -104,13 +104,13 @@ function lInsulation(h, R, s, hi, out) {
   const cut = [s.a0, w.a0, w.a1, s.a1].filter((a, i, l) => i === 0 || a - l[i - 1] > 1);
   cut.slice(1).forEach((a1, i) => {
     const a0 = cut[i], open = a0 >= w.a0 - 1 && a1 <= w.a1 + 1;
-    eavesInsulation(h, R, { ...s, a0, a1 }, hi, out, { ...(open ? { one: k > 0 ? 1 : -1 } : {}), trim: [a0 === s.a0, a1 === s.a1] });
+    eavesInsulation(h, R, { ...s, a0, a1 }, hi, out, { ...(open ? { one: k > 0 ? 1 : -1 } : {}), trim: open ? [true, true] : [!L.gable && a0 === s.a0, !L.gable && a1 === s.a1] });   // under the wing: its eaves wedge at both sides
   });
-  const ends = { ...s, a0: s.c0, a1: s.c1, c0: s.a0, c1: s.a1 };
-  eavesInsulation(h, T, ends, hi, out, { trim: [true, true] });
-  eavesInsulation(h, T, W, hi, out, { trim: W.hip.junction === 0 ? [false, true] : [true, false] });
+  // the ends of the main roof and the outer end of the wing: eaves under a hip roof, gables under a gable roof
+  if (!L.gable) eavesInsulation(h, T, { ...s, a0: s.c0, a1: s.c1, c0: s.a0, c1: s.a1 }, hi, out, { trim: [true, true] });
+  eavesInsulation(h, T, W, hi, out, { trim: L.gable ? [false, false] : W.hip.junction === 0 ? [false, true] : [true, false] });
   const end = { ...W, a0: W.c0, a1: W.c1, c0: k > 0 ? s.c1 : w.c0, c1: k > 0 ? w.c1 : s.c0 };
-  eavesInsulation(h, R, end, hi, out, { one: k > 0 ? -1 : 1, trim: [true, true] });
+  if (!L.gable) eavesInsulation(h, R, end, hi, out, { one: k > 0 ? -1 : 1, trim: [true, true] });
   const D = out.eavesDetail, zI = (x) => x * R.tan + D.lift + (D.hT - D.gap) / R.ca;
   out.looseFill = lFill(h, R, R.HR.ceiling.insulation_mm, zI);
 }
@@ -170,7 +170,7 @@ export function ceiling(h, R, out) {
     const at = (lift) => Math.round(Math.max(0, Math.min(C.insulation_mm, hi * R.tan + lift + between)));
     const full = Math.max(rules.structure.site_truss.heel.min_mm, Math.ceil((C.insulation_mm - between - hi * R.tan) / 10) * 10);
     // the strip inside the eaves walls where the loose-fill is thinner than full depth: an element of its own (physics.js)
-    const wS = Math.max(0, (C.insulation_mm - between - R.lift) / R.tan - hi), lE = h.strips[0]?.hipL ? h.walls.filter((w) => w.exterior).reduce((x, w) => x + w.len, 0) - 4 * wS : h.strips.reduce((x, st) => x + 2 * (st.a1 - st.a0) + (st.hip ? 2 * (st.c1 - st.c0) - 4 * wS : 0), 0);
+    const wS = Math.max(0, (C.insulation_mm - between - R.lift) / R.tan - hi), lE = h.strips[0]?.hipL ? lEaves(h, R).reduce((x, [p, q]) => x + Math.hypot(q[0] - p[0], q[1] - p[1]), 0) - (h.strips[0].hipL.gable ? 0 : 4 * wS) : h.strips.reduce((x, st) => x + 2 * (st.a1 - st.a0) + (st.hip ? 2 * (st.c1 - st.c0) - 4 * wS : 0), 0);
     if (wS > 0) out.eavesStrip = { A: (lE * wS) / 1e6, d0: at(R.lift), w: Math.round(wS) };
     if (R.heel > 0) b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${C.insulation_mm} mm over the inside face of the eaves walls with the raised heel of ${R.heel} mm (${at(0)} mm without it); full depth ${Math.round(Math.max(0, (C.insulation_mm - between - R.lift) / R.tan))} mm in from the outside of the framing`);
     else {

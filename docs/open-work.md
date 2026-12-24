@@ -35,7 +35,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - A smaller or overhanging upper storey, hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
-  an L with gables (valley with a gable end), a lean-to roof on its own wall or posts beside the existing building (not on a ledger); a mono-pitch roof over two storeys, an L-shaped plan or on rafters.
+  an L with gables over more than one storey or on site-built rafters, a lean-to roof on its own wall or posts beside the existing building (not on a ledger); a mono-pitch roof over two storeys, an L-shaped plan or on rafters.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354

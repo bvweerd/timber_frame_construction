@@ -638,7 +638,7 @@ fixings:
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
   # windows and doors: frame screws in both sides, the outer ones from_corner_mm from the corner, at most spacing_mm
   # apart, at least two; also along the head of a wide unit. The instructions of the maker come first
-  units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors", hip_girder_truss: "truss anchors", hip_truss: "truss anchors", jack_truss: "truss anchors and joist hangers", hip_rafter: "angle brackets", valley_truss: "truss anchors on the top chords"}}
+  units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors", hip_girder_truss: "truss anchors", girder_truss: "truss anchors", hip_truss: "truss anchors", jack_truss: "truss anchors and joist hangers", hip_rafter: "angle brackets", valley_truss: "truss anchors on the top chords"}}
   # interior walls: a wall that braces the house is bolted like the outer walls; another one gets hammer plugs in the
   # slab or screws in the timber floor
   interior_plate: {spacing_mm: 600, slab: hammer_plug, floor: plate_screw}

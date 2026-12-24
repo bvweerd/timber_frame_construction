@@ -268,7 +268,7 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   }
   // a hip roof falls to its ends as well: an arrow in each end, the other way round
   // (the wing of an L: down its own hip end only)
-  for (const r of L.roofRects.filter((x) => x.hips || x.wing)) {
+  for (const r of L.roofRects.filter((x) => (x.hips || x.wing) && !x.gableEnds)) {
     const k = Math.abs(r.ridge[1][0] - r.ridge[0][0]) > 1 ? 0 : 1, at = (al, ac) => (k ? [ac, al] : [al, ac]), c = r.ridge[0][1 - k], pts = r.ridge.map((p) => p[k]).sort((p, q) => p - q), ends = k ? [r.y0, r.y1] : [r.x0, r.x1];
     for (const e of [0, 1].filter((x) => !r.wing || x === (r.wing > 0 ? 1 : 0))) {
       const sg = e ? 1 : -1, p = at(pts[e] + sg * 700, c), q = at(ends[e] - sg * 700, c), h = ends[e] - sg * 960;
