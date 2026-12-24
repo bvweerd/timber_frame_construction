@@ -32,6 +32,31 @@ export const checks = [
     const small = make({ gutters: '100' });
     if (small.layout.drainage.gutter !== 100 || !small.messages.some((x) => x.code === 'roof.gutters')) fail('a too small gutter is not kept with a warning');
   }],
+  ['roof walkways to the hoods and the chimney out of reach of the ladder', (fail) => {
+    const near = (m) => m.layout.roofSafety.ladder.at;
+    const make = (name, change = (/** @type {any} */ _p) => {}) => { const p = project[name](); change(p); return run(p, cat, rules).model; };
+    const kits = (m) => count(m, /^walkway_/), mm = (m) => m.items.filter((i) => /^walkway_/.test(i.id)).reduce((s, i) => s + i.count * Number(i.id.split('_')[2]), 0);
+    for (const name of HOUSES) {
+      const m = make(name), S = m.layout.roofSafety;
+      if (m.messages.some((x) => /^roof\.walkway/.test(x.code) && x.type !== 'info')) fail(`${name}: a warning on the default walkways`);
+      if (mm(m) < (S?.walkways ?? []).reduce((s, w) => s + w.length, 0)) fail(`${name}: walkway drawn, not bought`);
+      if ((S?.walkways.length ?? 0) > 0 !== m.shapes.some((d) => d.name === 'Roof walkway (takbrygga)')) fail(`${name}: walkway in the plan and the 3D view differ`);
+    }
+    // the reference house: the roof hood of the cooker hood lies over the ridge, 3.5 m along: a second ladder and a walkway
+    const ref = make('referenceHouse'), S = ref.layout.roofSafety;
+    if (S.ladders.length !== 1 || !S.walkways.some((w) => /cooker/.test(w.to))) fail('the reference house: no second ladder and walkway to the cooker hood over the ridge');
+    // a cooker hood moved next to the ladder needs neither; the sewage vent never gets one
+    const [lx, ly] = near(ref), close = make('referenceHouse', (p) => { p.building.services = { ...p.building.services, points: { ...p.building.services?.points, 'riser:cooker': { at: [lx + 500, ly - 1500] } } }; });
+    const cs = close.layout.roofSafety;
+    if (close.layout.services.hoods.some((h) => h.cooker && Math.hypot(h.at[0] - lx - 500, h.at[1] - ly + 1500) > 1)) fail('the moved cooker hood is not where it was put');
+    else if (cs.walkways.some((w) => /cooker/.test(w.to)) || kits(close) >= kits(ref)) fail(`a cooker hood ${500 - 215} mm from the ladder edge still gets a walkway`);
+    if ([ref, close].some((m) => m.layout.roofSafety.walkways.some((w) => /sewage|vent/.test(w.to)))) fail('a walkway to the sewage vent');
+    // a wood stove: the sweep's platform drawn where it is bought
+    for (const name of ['bungalowTorsby', 'storeyAndHalfAttic', 'referenceHouse']) {
+      const m = make(name, (p) => { p.building.stove = true; });
+      if (!!m.layout.roofSafety.platform !== count(m, /^chimney_platform$/) > 0) fail(`${name}: the sweep's platform drawn and bought differ`);
+    }
+  }],
   ['leaf guards, the foot of the downpipes and the drawn brackets', (fail) => {
     const make = (roof) => { const p = project.referenceHouse(); Object.assign(p.building.roof, roof); return run(p, cat, rules).model; };
     const base = make({}), D = base.layout.drainage, pipes = D.runs.reduce((s, r) => s + r.pipes.length, 0), wall = D.runs.filter((r) => !r.dormer).reduce((n, r) => n + r.pipes.length, 0);

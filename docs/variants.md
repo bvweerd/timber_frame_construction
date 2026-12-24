@@ -559,6 +559,19 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
   downpipes; whether it takes 90 and 100 mm is to be checked (`verify`). The ground pipe is not drawn.
 - **Roof ladder** (*takstege*) on a heated house, to the ridge and the ventilation hood, clear of dormers, openings and
   downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
+- **Roof walkways** (*takbrygga*, 2026-12-24) from the roof ladder to each hood or chimney that is serviced: the exhaust
+  hood of the ventilation, the roof hood of the cooker hood and the chimney of the wood stove (the sewage vent asks no
+  service). An object whose middle is more than 600 mm along the eaves from the edge of the ladder gets a walkway level
+  along the roof, its upper edge 300 mm along the slope under the object, on to 300 mm past its middle; objects on the
+  same side of the ladder within 1 m of each other up the slope share one. Bought as complete kits of 1.2 and 2.4 m with
+  their brackets for the covering (TJB, platonline.se; for shingles the price of the kit for tiles on råspont, `verify`),
+  drawn in 3D with a bracket every 1.2 m and on the roof plan as a double line. An object on the other side of the ridge
+  gets a second roof ladder from the ridge down to its level, hooked over the ridge beside the first (practice), with
+  its own walkway if needed. One on a hip end or a wing of an L gets an info message, no walkway. A walkway or a second
+  ladder that runs into a dormer is a warning and is not moved. At the chimney the sweep's platform (*skorstensbrygga*,
+  counted by `stove.js` when the mouth is more than 1.2 m above the roof) is drawn 600 × 400 right under it, and the
+  walkway ends at it. The distances are practice (`roof_safety.walkway`, `verify`): BFS 2024:9 15–19 §§ ask for a safe
+  way to what has to be reached, not for these numbers.
 - **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
 
 - **Outside of the eaves** (`roof.eaves`, `generate/house/eavesfinish.js`): `open` (default): the råspont and the rafter ends in
@@ -613,7 +626,7 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   far to move. The chimney (*modulskorsten*, Ø150/280) goes straight up between joists and rafters, 50 mm clear of timber, with a noggin on
   both sides in ceiling and roof; its mouth is 1.0 m over the covering, measured square to the roof (BFS 2024:7 4 kap. 16 §). Hearth plate
   300 mm in front and 100 mm beside (10 §), outside air through a duct (9 §, `air: false` leaves it out). On the list: stove, plate, chimney
-  package with metres on top, air duct, platform for the sweep. The roof ladder moves beside the chimney; furniture and floor heating
+  package with metres on top, air duct, platform for the sweep. The roof ladder moves beside the chimney, else a roof walkway leads to it (Gutters, downpipes and roof safety); furniture and floor heating
   keep clear. Drawn on the floor plan, foundation plan, roof plan, elevations, roof framing plan and in two construction details.
 - **Partition walls that carry no wind** (`building.innerBracing: false`, default: they do): only exterior and load-bearing walls, and interior walls
   with OSB, count in the racking check. The partition walls then need no hold-downs and no thicker slab. On the Torsby bungalow the gables
