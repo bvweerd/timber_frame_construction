@@ -33,6 +33,7 @@ water:
 own:                                  # building.services.sewage 'own', building.services.water 'well' (ownsupply.js)
   tank_m3: [[5, 2], [10, 3]]          # [up to people, m³]: a septic tank (slamavskiljare, three chambers) of at least 2 m³ for a household
   infiltration_m2_per_person: 6       # an infiltration bed (infiltrationsbädd) about 30 m² for five people; the percolation test decides
+  sandfilter_m2_per_person: 5          # a sand filter bed (markbädd) about 25 m² for five people (practice after HaV 2016:17 guidance)
   bed_width_mm: 4000
   tank_from_house_mm: 3000
   bed_from_tank_mm: 2000

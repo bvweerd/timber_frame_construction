@@ -212,3 +212,11 @@ checks.push(['tap water: a tap short of pressure through 16 mm gets a 20 mm pipe
   if (m.messages.some((x) => x.code === 'services.pressure')) fail('20 mm is not enough for the bungalow at 150 kPa');
   if (run(project.bungalowTorsby(), cat, rules).model.items.some((i) => i.id === 'pex20_roll_50')) fail('a 20 mm pipe at the normal pressure');
 }]);
+
+checks.push(['own sewage: a sand filter bed or a package plant in place of the infiltration, priced and on the site plan', (fail) => {
+  const own = (treatment) => { const p = project.bungalowTorsby(); p.building.services = { ...(p.building.services ?? {}), sewage: 'own', water: 'well', treatment }; return run(p, cat, rules).model; };
+  const s = own('sandfilter'), k = own('package');
+  if (s.layout.services.own?.bed?.kind !== 'sandfilter' || !s.items.some((i) => i.id === 'own_sewage_sandfilter_installed') || s.items.some((i) => i.id === 'own_sewage_installed')) fail('sand filter bed: not sized or priced');
+  if (k.layout.services.own?.bed || !k.layout.services.own?.tank?.package || !k.items.some((i) => i.id === 'own_sewage_package_installed')) fail('package plant: a bed drawn or no plant');
+  if (!(k.layout.services.own.well?.toBed > 0)) fail('package plant: the well is not measured from it');
+}]);

@@ -151,9 +151,9 @@ function ownOnSite(own, { P, X, Y, text, s, u, t, park, notes, truck, dim }) {
   if (own.tank || own.well) notes.push(t('Own sewage and well: a proposal; the municipality gives the permit and the distances.'));
   if (own.bed) {
     const c = own.bed.poly.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0]);
-    out.push(`<polygon points="${own.bed.poly.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>`, text([c[0], c[1] - 150 * u], fill(t('infiltration {a} m²'), { a: own.bed.area }), '', 8));
+    out.push(`<polygon points="${own.bed.poly.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>`, text([c[0], c[1] - 150 * u], fill(t(own.bed.kind === 'sandfilter' ? 'sand filter bed {a} m²' : 'infiltration {a} m²'), { a: own.bed.area }), '', 8));
   }
-  if (own.tank) out.push(`<rect x="${(X(own.tank.at[0]) - 1000 * s).toFixed(1)}" y="${(Y(own.tank.at[1]) - 600 * s).toFixed(1)}" width="${(2000 * s).toFixed(1)}" height="${(1200 * s).toFixed(1)}" fill="#fff" stroke="#000" stroke-width="0.8"/>`, text([own.tank.at[0], own.tank.at[1] - 1100 - 400 * u], fill(t('septic tank {v} m³'), { v: own.tank.m3 }), '', 8));
+  if (own.tank) out.push(`<rect x="${(X(own.tank.at[0]) - 1000 * s).toFixed(1)}" y="${(Y(own.tank.at[1]) - 600 * s).toFixed(1)}" width="${(2000 * s).toFixed(1)}" height="${(1200 * s).toFixed(1)}" fill="#fff" stroke="#000" stroke-width="0.8"/>`, text([own.tank.at[0], own.tank.at[1] - 1100 - 400 * u], (own.tank.package ? t('package plant') : fill(t('septic tank {v} m³'), { v: own.tank.m3 })), '', 8));
   if (own.well) out.push(`<circle cx="${X(own.well.at[0]).toFixed(1)}" cy="${Y(own.well.at[1]).toFixed(1)}" r="${Math.max(2.5, 500 * s).toFixed(1)}" fill="#fff" stroke="#000" stroke-width="1.2"/>`, text([own.well.at[0], own.well.at[1] - 700 - 400 * u], t('drilled well'), '', 8));
   return out;
 }

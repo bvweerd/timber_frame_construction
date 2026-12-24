@@ -559,10 +559,14 @@ balance and test.
   as installed units with the permit fee and a water analysis (all `verify`). A warning where the bed leaves the plot or
   the well lies nearer than 50 m (the municipality decides: often 30–50 m). On the assumed plot of 25 × 32 m neither
   fits – which is the truth for a plot of that size. The tap pressure then starts from the pump (200 kPa).
+  `building.services.treatment` takes a sand filter bed (*markbädd*, 5 m² a person, a phosphorus trap and an outlet
+  to a ditch) where the ground does not take the water, or a package plant (*minireningsverk*) in place of tank and bed.
+  The well is then measured from that bed or plant.
 - **Hot water tank**: a peak of 40 l at 60 °C a person (one more than the bedrooms) and 100 l for a bathtub, against
   the tank of the heat source (180 l in a heat pump, 300 l for direct electric heating); advice when it is smaller.
 - **Tap pressure** (`waterpressure.js`): the street pressure (250 kPa assumed), the loss in the service pipe at the two
   largest taps together and in the PEX 16 to each tap (Darcy–Weisbach, Blasius), less the height; at least 100 kPa.
+  A tap short of it gets PEX 20 from the manifold, its own roll on the list.
 - **Sound** (`sound.js`): R'w of the interior walls and R'w / L'n,w of the floor between the storeys from tabled
   build-ups; a word where a bedroom lies beside a wet room or kitchen behind 70 mm studs, and about the footsteps
   through the floor – resilient channels with two boards (`building.floorCeiling: channel`) take it away.
