@@ -45,7 +45,7 @@ garage and extension are too low or unheated.
 ## Rooms: the plan as a home
 
 `rooms.js` checks every storey, with warnings that name the rule (values in `house.rooms`, `verify: true`). Practice
-unless a paragraph is given; SS 91 42 21 itself was not read.
+unless a paragraph is given; SS 91 42 21 itself was not read (its figures come through Boverket's guidance).
 
 | Subject | Check |
 |---|---|
@@ -65,7 +65,18 @@ unless a paragraph is given; SS 91 42 21 itself was not read.
 - a **door** into every room with a free passage of 0.76 m (1 kap. 6 §): the rough opening less about 110 mm, so a 9M
   door passes and an 8M door does not; storage, garage and technical rooms are left out;
 - a **bathroom** (2 kap. 9 and 12 §§) with 1.7 × 1.9 m of free floor (practice: Boverket's figure under the former
-  BBR; BFS 2024:12 names only the circle and room for the fixtures).
+  BBR; BFS 2024:12 names only the circle and room for the fixtures);
+- **room in front of a door** (2 kap. 3 §: room to open and close it from a wheelchair, no measure given): the plan
+  measure of the wheelchair of a dwelling, 0.70 × 1.20 m (1 kap. 6 §), on the free floor on both sides of the door,
+  square to it or along its wall over 700 mm of the opening, at one door into every room (an exterior door from inside;
+  storage, garage and technical rooms left out) – a warning; 0.5 m beside the handle on the side the door opens towards
+  is practice, an info;
+- **help at a bed** (2 kap. 10 §, on the entrance storey by 12 §): one bedroom takes a bed of 0.9 × 2.0 m with 600 mm
+  along its far long side and 1.2 × 1.2 m free in front of the near one (Boverket's figures after SS 91 42 21), together
+  2.7 × 2.0 m clear of the walls in either direction – it has to be possible to arrange, so the furniture the app
+  proposes is not what is measured; a warning. The free space at the foot that BFS 2024:12 adds has no figure: 600 mm
+  (practice, 2.7 × 2.6 m) is an info. The annex keeps that info: its bedroom of 3.25 × 2.75 m between the walls takes
+  the bed with help on both sides, the shower room beside it keeps its 1.7 × 1.9 m.
 
 A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §): House → *Holiday home* leaves these checks out.
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every

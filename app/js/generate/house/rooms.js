@@ -128,6 +128,8 @@ function accessChecks(h, R, perLevel) {
     // doors on the entrance storey: every room reached through a door needs one with the free passage
     const passage = (o) => o.width - (R.door_frame_loss_mm ?? 0);
     handleSide(b, R, rooms, opens, storey);
+    doorFronts(b, R, lv, rooms, opens, storey, fritid);
+    helpBed(b, R, perLevel, fritid);
     for (const r of rooms.filter((x) => !(R.access_exempt_types ?? []).includes(x.type))) {
       const doors = opens.filter((o) => o.kind === 'door' && toEdge(o.at.p, r.poly) < R.edge_tolerance_mm && o.at.w.exterior === false);
       if (doors.length && !doors.some((o) => passage(o) >= R.door_free_passage_mm)) {
@@ -249,4 +251,64 @@ function handleSide(b, R, rooms, opens, storey) {
     if (!insidePoly(at(s * (o.width / 2 + F - 50), 600), room.poly)) tight.push(`${o.id} (${room.name ?? room.id})`);
   }
   if (tight.length) b.message('info', `Doors with less than ${F} mm of free floor beside the handle side, on the side they open towards: ${tight.join(', ')}${storey} – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).`, 'rooms.handle');
+}
+
+/**
+ * The floor on both sides of an accessible door of the entrance storey (BFS 2024:12 2 kap. 3 §: room to open and close
+ * it from a wheelchair): at least the plan measure of the wheelchair of a dwelling (1 kap. 6 §, `wheelchair_mm`) has to
+ * fit on the free floor in front of the opening, square to the door or along its wall over 700 mm of the opening,
+ * clear of the finished faces of the walls. One such door per room is enough (Boverket's guidance: one door per room);
+ * an exterior door is looked at from inside. A warning names the room and the side that is short.
+ */
+function doorFronts(b, R, lv, rooms, opens, storey, fritid) {
+  const [cw, cl] = R.wheelchair_mm ?? []; if (!cw) return;
+  const exempt = (r) => (R.access_exempt_types ?? []).includes(r?.type);
+  const blocks = lv.walls.map((w) => { const f = face(w), e = [w.a[0] + w.u[0] * w.len, w.a[1] + w.u[1] * w.len]; return { w, q: [Math.min(w.a[0], e[0]) - f, Math.min(w.a[1], e[1]) - f, Math.max(w.a[0], e[0]) + f, Math.max(w.a[1], e[1]) + f] }; });
+  /** Whether the box a0..a1 along the wall, c0..c1 off its line (towards side s) is free floor of room r. */
+  const free = (o, s, r, a0, a1, c0, c1) => {
+    const { p, w } = o.at, n = [-w.u[1] * s, w.u[0] * s], at = (a, c) => [p[0] + w.u[0] * a + n[0] * c, p[1] + w.u[1] * a + n[1] * c];
+    const cs = [at(a0, c0), at(a1, c0), at(a1, c1), at(a0, c1)], q = box(cs), m = 1;
+    if (blocks.some((x) => x.w !== w && x.q[0] < q[2] - m && x.q[2] > q[0] + m && x.q[1] < q[3] - m && x.q[3] > q[1] + m)) return false;
+    const mid = [(a0 + a1) / 2, (c0 + c1) / 2];
+    return [...cs, at(mid[0], c0), at(mid[0], c1), at(a0, mid[1]), at(a1, mid[1]), at(...mid)].every((c) => insidePoly(c, r.poly));
+  };
+  /** Whether the wheelchair fits in front of door o on side s (room r there). */
+  const fits = (o, s, r) => {
+    const f = Math.max(0, ...o.at.w.layers.map((l) => (s > 0 ? l.q : -l.p))) + 1, h = o.width / 2;
+    for (let a = -h; a + cw <= h + 1; a += 50) if (free(o, s, r, a, a + cw, f, f + cl)) return true;            // square to the door
+    const lap = Math.min(cw, o.width);
+    for (let a = -h + lap - cl; a <= h - lap; a += 50) if (free(o, s, r, a, a + cl, f, f + cw)) return true;     // along its wall
+    return false;
+  };
+  const short = new Map();   // room → the doors into it and the side each is short on
+  const ok = new Set();
+  for (const o of opens.filter((x) => x.kind === 'door' && x.product !== 'passage')) {
+    const side = [1, -1].map((s) => ({ s, r: rooms.find((r) => insidePoly([o.at.p[0] - o.at.w.u[1] * s * 600, o.at.p[1] + o.at.w.u[0] * s * 600], r.poly)) })).filter((x) => x.r);
+    if (!side.length || side.some((x) => exempt(x.r))) continue;
+    const bad = side.filter((x) => !fits(o, x.s, x.r));
+    for (const { r } of side) {
+      if (!bad.length) ok.add(r);
+      else short.set(r, [...(short.get(r) ?? []), `${o.id}: ${bad.map((x) => x.r.name ?? x.r.id).join(' / ')}`]);
+    }
+  }
+  const list = [...short].filter(([r]) => !ok.has(r));
+  if (list.length) b.message('warning', `Doors on the entrance storey without room for a wheelchair of ${cw / 1000} × ${cl / 1000} m (BFS 2024:12 1 kap. 6 §) on the floor in front of them (room: door, the side that is short): ${list.map(([r, d]) => `${r.name ?? r.id} (${d.join(', ')})`).join('; ')}${storey} – 2 kap. 3 § asks room to open and close a door from a wheelchair, at one door into every room; move the door away from the corner or widen the room in front of it${fritid}.`, 'rooms.doorFront');
+}
+
+/**
+ * Free space for help at a bed in at least one bedroom of the entrance storey (BFS 2024:12 2 kap. 10 and 12 §§): a bed
+ * of `help_bed_mm` with `help_side_mm` along its far long side and a free square of `help_front_mm` in front of its
+ * near long side (Boverket's figures) – one rectangle clear of the walls, in either direction (it has to be possible to
+ * arrange, after moving the furniture): a warning when no bedroom takes it. `help_foot_mm` at the foot has no figure
+ * in the rules (practice): an info when only that is missing. Bedrooms only upstairs are not looked at (a bed place
+ * on the entrance storey can be in another room; docs/open-work.md).
+ */
+function helpBed(b, R, perLevel, fritid) {
+  const [bw, bl] = R.help_bed_mm ?? []; if (!bw) return;
+  const beds = perLevel[0].rooms.filter((r) => r.type === 'bedroom'), lv = perLevel[0].lv; if (!beds.length) return;
+  const fit = (dx, dy) => beds.some((r) => takes(lv, r.poly, dx, dy) || takes(lv, r.poly, dy, dx));
+  const across = bw + R.help_side_mm + R.help_front_mm, along = Math.max(bl, R.help_front_mm), foot = Math.max(bl + (R.help_foot_mm ?? 0), R.help_front_mm);
+  const where = perLevel.length > 1 ? ' on the entrance storey (12 §)' : '', side = R.help_side_mm, sq = R.help_front_mm / 1000;
+  if (!fit(across, along)) b.message('warning', `Rooms: no bedroom${where} takes a bed of ${bw} × ${bl} mm with ${side} mm along its far long side and ${sq} × ${sq} m free in front of the near one (${across} × ${along} mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help along both long sides and at the foot of at least one bed (the measures are Boverket's guidance after SS 91 42 21); make one bedroom larger${fritid}.`, 'rooms.helpBed');
+  else if (foot > along && !fit(across, foot)) b.message('info', `Rooms: no bedroom${where} takes a bed of ${bw} × ${bl} mm with ${side} mm along its far long side, ${sq} × ${sq} m free in front of the near one and ${R.help_foot_mm} mm at its foot (${across} × ${foot} mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help at the foot as well; the ${R.help_foot_mm} mm is practice, verify${fritid}.`, 'rooms.helpBedFoot');
 }
