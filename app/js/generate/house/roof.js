@@ -6,8 +6,6 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { stud } from '../../structure/timber.js';
-import { result } from './bracing.js';
 import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
@@ -21,13 +19,14 @@ import { refOf } from './plan.js';
 import { beamTop, ridgeSupports } from './ridgebeam.js';
 import { prepareNotch, rafterBoard, screwAt, seatOf } from './rafternotch.js';
 import { peakPressure, roofWind } from '../../structure/loads.js';
-import { gableWindows, gableWindow, exposure, gables } from './roofgable.js';
-import { inWindow, studFrom } from './gableframe.js';
+import { gableWindows, exposure, gables } from './roofgable.js';
+import { beamsAndPosts, gableStuds, seat, seatPlates } from './rafterparts.js';
 import { covering, chordDepth, ceiling, roofQuantities } from './rooflayers.js';
 import { trussShapes } from './trussshape.js';
 import { hipAllowed, hipTrusses, hipCovering, hipPlan, turnR } from './hiproof.js';
 import { HOLD, nailing, placePlate } from './nailplates.js';
 import { monoAllowed, monoTrusses, highEdge } from './monoroof.js';
+import { monoRafters, monoSupports } from './monorafters.js';
 import { hipLAllowed, lTrusses, lCovering, lPlan, lWingRect, geometry as lGeometry } from './hipl.js';
 
 /** Everything the roof needs before the walls are framed: geometry, checks and, for a ridge beam, its posts. */
@@ -89,7 +88,8 @@ export function prepareRoof(h) {
       if (roof.trussSupport === 'interior') trussSupports(h, R);
       for (const s of h.strips) if (s.c1 - s.c0 > T.max_span_mm) b.message('error', `Roof: a truss span of ${Math.round(s.c1 - s.c0)} mm is more than the ${T.max_span_mm} mm truss makers deliver; add a load-bearing wall and ask the truss maker.`, 'roof.span');
     }
-  } else ridgeSupports(h, R);
+  } else if (R.mono) monoSupports(h, R);
+  else ridgeSupports(h, R);
   R.build = (cov.boarding ? Number(cov.boarding.split('x')[0]) : 0) + cov.counter_batten + cov.batten + cov.tile_mm;
   return R;
 }
@@ -130,13 +130,9 @@ function frameSummary(h, R, s) {
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord, ...(R.hip ? { hip: hipPlan(h, R, s).labels } : {}) };
   const info = R.strip.get(s.id);
+  if (info?.mono && info.ok) return monoSummary(h, R, s, info);
   if (!info?.beam) return { strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info?.rafter?.depth}`, spacing: rules.framing.roof.rafter_spacing_mm, beam: null, posts: [] };
-  const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
-  const posts = (l) => l.posts.map((p) => {
-    const pk = p.w.posts?.find((x) => x.wall === p.name);
-    const frame = refOf(p.w);
-    return { no: p.name.replace(/^(?:ridge|purlin) post (\S+) on wall .*$/, '$1'), wall: p.w.id, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.w.top ? null : p.section, studs: pk ? Math.round((2 * pk.half) / 45) : null, stud: frame?.stud };
-  });
+  const { line, posts } = summaryParts(R, s);
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
   return {
     strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: rules.framing.roof.rafter_spacing_mm,
@@ -144,6 +140,27 @@ function frameSummary(h, R, s) {
     ...(purlins.length ? { purlins: purlins.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
     posts: info.lines.flatMap(posts),
   };
+}
+
+/** What the framing plan writes for a mono-pitch roof on rafters: the rafters, the purlins and their posts, the knee wall. */
+function monoSummary(h, R, s, info) {
+  const { line, posts } = summaryParts(R, s), k = s.mono, cw = k > 0 ? s.c1 : s.c0;
+  return {
+    strip: s.id + 1, kind: 'ridge_beam', mono: true, rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: h.rules.framing.roof.rafter_spacing_mm, beam: null,
+    ...(info.lines.length ? { purlins: info.lines.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
+    posts: info.lines.flatMap(posts), knee: { line: [R.F.xy(s.a0, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2), R.F.xy(s.a1, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2)], section: info.knee?.section, height: info.knee?.height },
+  };
+}
+
+/** The beams and posts of a strip as the framing plan draws them, in plan coordinates. */
+function summaryParts(R, s) {
+  const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
+  const posts = (l) => l.posts.map((p) => {
+    const pk = p.w.posts?.find((x) => x.wall === p.name);
+    const frame = refOf(p.w);
+    return { no: p.name.replace(/^(?:ridge|purlin) post (\S+) on wall .*$/, '$1'), wall: p.w.id, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.w.top ? null : p.section, studs: pk ? Math.round((2 * pk.half) / 45) : null, stud: frame?.stud };
+  });
+  return { line, posts };
 }
 
 /** Build the roof after the walls. Returns what the views need. */
@@ -156,10 +173,10 @@ export function buildRoof(h, R, members) {
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;
     const hT = chordDepth(R, s);
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
-    b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
+    b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? (s.mono ? `rafters of a mono-pitch roof${R.purlins ? ' on purlins (åsar)' : ''}, a knee wall on the high wall` : `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}`) : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
-    else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
+    else if (R.ridgeBeam) { if (info.mono) { if (info.ok) monoRafters(h, R, geo, info, out); } else if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
     if (!R.hip && (!R.tie || R.coldTie)) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
@@ -225,42 +242,6 @@ export function trusses(h, R, g) {
   b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (W), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm${R.lift > 0 ? `, raised heel ${R.heel} mm (underside of the top chord above the top plate at the outside of the framing)` : ''}, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
 }
 
-/** The post of a ridge beam or purlin that uses most of its capacity: buckling about its weak axis (EN 1995-1-1 6.3.2). */
-function postCheck(h, s, tall) {
-  const S = h.rules.structure, all = tall.filter((x) => x.p.N > 0 && x.L > 0).map(({ p, L }) => {
-    const r = stud(S, { cls: 'GL30c', b: p.pd, h: p.pw, L, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N: p.N, q: 0, duration: S.snow.duration }] });
-    return { p, L, c: r.checks[0], r };
-  });
-  if (!all.length) return;
-  const { p, L, c, r } = all.reduce((x, y) => (y.c.u > x.c.u ? y : x));
-  result(h.b, 'stud', `Posts under the ridge beam and purlins, roof strip ${s.id + 1}`, `worst ${p.name}: limträ ${p.section.replace('x', ' × ')} GL30c, ${Math.round(L)} mm, N = ${p.N.toFixed(1)} kN, kc ${r.kc.toFixed(2)}`,
-    [{ ...c, check: 'post: buckling about its weak axis', value: Math.round(c.u * 100) / 100 }], 'a wider post or one more support of the beam is needed – ask the engineer.', 'strength.stud');
-}
-
-/**
- * The seat of a rafter on the top plate: a bevelled block in its plane on the whole depth of the plate (the rafter runs
- * above the plate, clear of the cladding, and rises over it: without the block it would touch nothing; practice).
- */
-function seat(h, R, { s, zU }, a, sd) {
-  const A = R.A;
-  const { H } = h, w = h.walls.filter((x) => x.exterior).find((x) => Math.abs(R.F.ac(x.a)[1] - (sd < 0 ? s.c0 : s.c1)) < 2 && Math.abs(R.F.ac(x.b)[1] - (sd < 0 ? s.c0 : s.c1)) < 2);
-  const t = Number(refOf(w ?? h.walls.find((x) => x.exterior))?.stud?.split('x')[1] ?? 95), c0 = sd < 0 ? s.c0 : s.c1, c1 = c0 - sd * t, hi = Math.round(zU(c1) - H);
-  if (zU(c0) - H < 1 && hi < 1) return;
-  A.part('Rafter seat (bevelled block)', `45x${t}`, [[a, c0, H], [a, c1, H], [a, c1, zU(c1)], [a, c0, zU(c0)]], [1, 0, 0], [0, 1, 0], { groups: ['structural'], role: ROLE.heelBlock, origin: 'rule:roof.seat', element: `roof/${s.id}/seat/${Math.round(a)}/${sd}`, length: t, angleA: R.pitch, note: `under the rafter on the top plate, ${Math.round(zU(c0) - H)} to ${hi} mm high, cut to the pitch; it brings the load of the rafter into the plate` });
-  for (const side of [0, 1]) A.screw([a + side * 45, c0 - sd * t * (side ? 0.35 : 0.7), H + 30], [side ? -0.5 : 0.5, 0, -Math.sqrt(0.75)], { through: 34.6, receive: 52, penetration: 35, type: 'structural_screw_6', label: 'rafter seat – top plate (toe screws)' });
-}
-
-/**
- * The rafter anchor (170 high) holds the seat to the plate; where it reaches less than 60 mm up the rafter (too few nails),
- * a nailing plate on the side ties the rafter to the seat, on both sides when the anchor leaves room for it (wind uplift).
- */
-function seatPlates(h, R, { s, zU }, a, sd) {
-  const { b, H } = h, c0 = sd < 0 ? s.c0 : s.c1, up = (d) => zU(c0 - sd * d) - H, t = b.parts.at(-1)?.role === ROLE.heelBlock ? b.parts.at(-1).length : 0;
-  if (!t || 125 - up(60) >= 60) return;
-  const at = Math.min(135, t - 50);
-  for (const side of at >= 130 ? [0, 1] : [0]) b.hardware({ id: 'nail_plate', pos: R.A.p(a + side * 45, c0 - sd * at, H + up(at)), n: R.F.along.map((x) => (side ? x : -x)), axis: [0, 0, 1], size: [160, 100, 1.5], label: 'nailing plate', note: 'rafter to its seat at the eaves (wind uplift)' });
-}
-
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */
 function rafterRoof(h, R, g, info, members) {
   const { b, H, rules } = h, { s, zU, cm } = g, A = R.A, hr = info.rafter.depth, bw = info.beam.width, bd = info.beam.depth;
@@ -272,35 +253,7 @@ function rafterRoof(h, R, g, info, members) {
   // the ridge beam and the purlins (åsar) on their posts: each beam under the lower edge of the rafters over it
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
   s.beamLines = info.lines.map(({ kind, width, sup }) => ({ kind, width, sup }));   // for the wind uplift (connections.js)
-  /** @type {{ p: any, L: number }[]} */ const tall = [];
-  for (const l of info.lines) {
-    const ridge = l.kind === 'ridge', c = l.c, lw = l.beam.width, ld = l.beam.depth, zt = ridge ? zb : beamTop(s, h, R, c, lw);
-    l.sup.slice(1).forEach((a1, i) => {
-      const a0 = l.sup[i];
-      if (ridge) A.box('Ridge beam', l.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], role: ROLE.ridgeBeam, origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
-      else A.box('Purlin', l.beam.section, [a0, c - lw / 2, zt - ld], [a1, c + lw / 2, zt], { groups: ['glulam'], role: ROLE.purlin, origin: 'rule:roof.purlin', element: `roof/${s.id}/purlin/${l.letter}/${i}`, note: 'joints over the posts' });
-    });
-    const what = ridge ? 'ridge beam' : 'purlin';
-    for (const p of l.posts) {
-      if (l.beam.plate) b.hardware({ id: 'bearing_plate', pos: A.p(p.a0 + p.pw / 2, c, zt - ld), n: [0, 0, 1], axis: R.F.along, size: [h.rules.structure.bearing_plate.length_mm, lw, h.rules.structure.bearing_plate.thickness_mm], label: 'steel bearing plate', note: `under the ${what}, on its posts` });
-      // an interior wall that runs up to the sloping ceiling carries the beam on its post studs and top plate
-      if (p.w.top) {
-        for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * lw / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `wall ${p.w.id} – ${what}` });
-        continue;
-      }
-      if (!p.section) continue;                     // no post fits: reported by ridgebeam.js
-      const zf = p.zFoot ?? H;
-      tall.push({ p, L: zt - ld - zf });
-      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section, [p.a0, c - p.pd / 2, zf], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], role: ridge ? ROLE.ridgePost : ROLE.purlinPost, origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
-      for (const dc of [-1, 1].map((k) => (k * Math.min(p.pd, lw)) / 4)) {
-        A.screw([p.a0 + p.pw / 2, c + dc, zf + 40], [0, 0, -1], { through: 40, receive: p.zFoot ? 90 : 45, penetration: 40, type: 'structural_screw_6', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'} (toe screws + angle brackets)` });
-        A.screw([p.a0 + p.pw / 2, c + dc, zt - ld - 40], [0, 0, 1], { through: 40, receive: ld, penetration: 100, type: 'structural_screw_8', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what} (toe screws + angle brackets)` });
-      }
-      for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what}` });
-      for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zf), nA: A.d(0, sd, 0), nB: [0, 0, 1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'}` });
-    }
-  }
-  postCheck(h, s, tall);
+  beamsAndPosts(h, R, g, info, zb);
   const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.rafter_spacing_mm);
   for (const a of xs) for (const sd of [-1, 1]) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca;
@@ -323,22 +276,6 @@ function rafterRoof(h, R, g, info, members) {
     if (!R.notch) { seat(h, R, g, a, sd); seatPlates(h, R, g, a, sd); }
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? s.c0 + 60 : s.c1 - 60, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each rafter to the top plate' });
   }
-  // studs in the exterior gables under the end rafters, clear of the post
-  for (const e of [0, 1]) {
-    if (s.ends[e]) continue;
-    const a = e === 0 ? xs[0] : xs[xs.length - 1], posts = info.lines.map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1] }));
-    const wins = winsAt[e], aS = studFrom(a, e);
-    for (const o of wins) gableWindow(h, R, g, a, o, hr, e);
-    for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
-      const c0 = c - 22.5, c1 = c + 22.5;
-      if (posts.some(({ c: pc, p }) => c1 > pc - p.pd / 2 - 10 && c0 < pc + p.pd / 2 + 10)) continue;
-      if (inWindow(wins, c0, c1)) continue;
-      const zt = Math.min(zU(c0), zU(c1));
-      if (zt - H < 150) continue;
-      A.part('Gable stud', '45x95', [[aS, c0, H], [aS, c1, H], [aS, c1, zU(c1)], [aS, c0, zU(c0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, across: true, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: `roof/${s.id}/gable/${e}/${Math.round(c)}`, length: Math.max(zU(c0), zU(c1)) - H, note: 'top cut sloping under the rafter' });
-      A.screw([a + 22.5, c, H + 40], [0, 0, -1], { through: 40, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'gable stud – top plate (toe screws)' });
-      A.screw([a + 22.5, c, zU(c) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 200, penetration: 60, type: 'structural_screw_8', label: 'rafter – gable stud (from above)' });
-    }
-  }
+  gableStuds(h, R, g, info, hr, xs, winsAt);
   if (s.ends.some(Boolean) && [0, 1].some((e) => s.ends[e] && exposure(h, R, g, e).length)) b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
 }

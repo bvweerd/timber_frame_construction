@@ -120,6 +120,7 @@ function slopeInsulation(h, R, th, hi, out) {
   const { b, H } = h;
   for (const s of h.strips) {
     const zU = (c) => underside(s, H, R.tan)(c) + R.lift, cm = (s.c0 + s.c1) / 2;
+    if (s.mono) { monoSlope(h, R, s, th, hi, zU, out); continue; }
     for (const side of [-1, 1]) {
       const m = (c) => (side > 0 ? s.c0 + s.c1 - c : c), gone = (R.dormerOut ?? []).filter((d) => d.sd === side).sort((x, y) => x.a0 - y.a0);
       let from = s.a0;
@@ -134,6 +135,17 @@ function slopeInsulation(h, R, th, hi, out) {
     }
     out.eavesDetail ??= { sloping: th, along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: !!R.tie, notch: R.notch ? seatOf(R, R.notch.t) : null };
   }
+}
+
+/** The insulation between the rafters of a mono-pitch roof: one slope from the low wall to the knee wall, the wedge over the low wall plate. */
+function monoSlope(h, R, s, th, hi, zU, out) {
+  const { b, H } = h, k = s.mono, cl = k > 0 ? s.c0 : s.c1, ch = k > 0 ? s.c1 : s.c0;
+  const wool = (poly) => b.shape({ name: `Insulation ${th} between the rafters`, role: ROLE.insulation, poly: poly.map(([c, z]) => R.A.p(s.a0, c, z)), n: R.F.along, axis: R.F.across, t: s.a1 - s.a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
+  wool([[cl, zU(cl)], [ch, zU(ch)], [ch, zU(ch) + th / R.ca], [cl, zU(cl) + th / R.ca]]);
+  const c = cl + (k * Math.max(0, H - zU(cl))) / R.tan, ci = cl + k * hi;
+  if ((ci - c) * k > 1) wool([[c, H], [ci, H], [ci, zU(ci)], ...(zU(c) > H + 1 ? [[c, zU(c)]] : [])]);     // the wedge between the wall plate and the rafters
+  // the eaves detail (output/details.js) draws the eaves at c0: only where that is the low side
+  if (k > 0) out.eavesDetail ??= { sloping: th, along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: false, notch: R.notch ? seatOf(R, R.notch.t) : null };
 }
 
 /** Ceiling under the trusses (cold attic) or a sloping ceiling between the rafters. */
@@ -223,6 +235,6 @@ export function roofQuantities(h, R, out) {
   // a lean-to roof: no outlet at its top against the existing wall; out through grilles high in the gable triangles
   const lean = h.strips[0]?.lean;
   if (h.project.heated && lean) b.quantity('gable_vent', 2 * Math.max(2, Math.ceil(((h.strips[0].a1 - h.strips[0].a0) / 1000) * 0.5)), 'the outlet of the cold attic of the lean-to roof: high in both gable triangles at the existing wall, a free area about that of the eaves inlet (practice)');
-  if (h.project.heated) b.quantity('eaves_vent', out.eaves + (out.monoTop ?? 0), lean ? 'the inlet of the cold attic along the low eaves of the lean-to roof' : out.monoTop ? 'ventilation of the cold attic along the low eaves and under the high edge' : R.ridgeBeam || (R.tie && !R.coldTie) || R.warm ? 'ventilation of the gap over the insulated slope, along both eaves' : out.hips ? 'ventilation of the cold attic along the eaves on four sides' : 'ventilation of the cold attic along both eaves');
-  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.coldTie ? 'rafters with the ceiling joists as tie' : R.attic ? 'attic trusses' : R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}` : R.siteBuilt ? 'site-built trusses' : out.hips ? 'hip roof on trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
+  if (h.project.heated) b.quantity('eaves_vent', out.eaves + (out.monoTop ?? 0), lean ? 'the inlet of the cold attic along the low eaves of the lean-to roof' : out.monoTop && !R.ridgeBeam ? 'ventilation of the cold attic along the low eaves and under the high edge' : out.monoTop ? 'ventilation of the gap over the insulated slope, in at the low eaves and out under the high edge' : R.ridgeBeam || (R.tie && !R.coldTie) || R.warm ? 'ventilation of the gap over the insulated slope, along both eaves' : out.hips ? 'ventilation of the cold attic along the eaves on four sides' : 'ventilation of the cold attic along both eaves');
+  b.infoLine('Roof', `${R.roof.covering.replace(/_/g, ' ')} ${R.pitch}°, ${t} m², ${R.coldTie ? 'rafters with the ceiling joists as tie' : R.attic ? 'attic trusses' : R.tie ? 'rafters with the floor as tie' : R.ridgeBeam ? (out.monoTop ? `rafters${R.purlins ? ` on ${R.purlins === 1 ? 'a purlin' : R.purlins === 3 ? 'three purlins' : 'two purlins'}` : ''} and a knee wall (mono-pitch roof)` : `rafters on a glulam ridge beam${R.purlins ? ` and ${R.purlins === 1 ? 'a purlin' : 'two purlins'} per side` : ''}`) : R.siteBuilt ? 'site-built trusses' : out.hips ? 'hip roof on trusses' : 'trusses'}; ridge ${Math.round(out.ridgeHeight)} mm above the floor`);
 }

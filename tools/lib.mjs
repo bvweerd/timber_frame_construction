@@ -32,3 +32,15 @@ export function purlinHouse(n = 1) {
   B.openings.find((o) => o.id === 'd2').centre = 1600;
   return p;
 }
+
+/**
+ * The reference house under a mono-pitch roof on rafters (roof.structure ridge_beam, monorafters.js): the ridge along
+ * y, so the wall between the bedrooms and the living area runs across the slope and carries every purlin in the middle
+ * (along x the north half has no wall across the purlins: a 7 m free span no glulam beam of the catalogue carries).
+ * @param {any} [roof] more of building.roof
+ */
+export function monoRafterHouse(roof = {}) {
+  const p = project.referenceHouse();
+  p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch: 14, ridge: 'y', ...roof };
+  return p;
+}

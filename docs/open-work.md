@@ -35,7 +35,15 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - A smaller or overhanging upper storey, hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
-  an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan or on rafters.
+  an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
+- **Mono-pitch roof on rafters** (`monorafters.js`, 2026-12-24) – what it does not do yet: the top plate of the high wall, where
+  the knee wall stands on it, is held sideways only by the walls across it (no ceiling at that height): the wind on the wall and
+  the knee wall meets there – an info for the engineer, no check (a wind beam or spliced studs); purlin posts stand only on walls
+  across the slope (none free-standing on the slab), so the two-storey template (no wall under the upper partitions north of
+  i1) and the reference house with the slope along y (a 7 m free span in the living room) get a purlin error; interior
+  partitions of 45 × 70 under purlin posts fail at heavy snow (sk ≥ 3.5); no lean-to roof on rafters; the eaves detail sheet only
+  where the low eaves is at c0; the vapour barrier of the knee wall is joined to the sloping ceiling and the wall below by
+  quantity only (no junction detail); the knee wall's studs stand under the rafters, not over the studs of the wall below.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354

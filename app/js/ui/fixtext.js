@@ -16,7 +16,7 @@ export function fixText(f) {
     case 'pitch': return t('roof pitch {value}°', { value });
     case 'overhang': return t('roof overhang {value} mm', { value });
     case 'structure': return t('roof structure: {value}', { value: ROOFS()[v.value] });
-    case 'purlins': return v.value === 1 ? t('one purlin (ås) per roof side') : t('two purlins (åsar) per roof side');
+    case 'purlins': return v.mono ? (v.value === 1 ? t('one purlin (ås) under the mono-pitch roof') : t('{n} purlins (åsar) under the mono-pitch roof', { n: v.value })) : v.value === 1 ? t('one purlin (ås) per roof side') : t('two purlins (åsar) per roof side');
     case 'collar': return t('collar ties (hanbjälkar) on the rafters');
     case 'seat': return t('rafters on a bevelled seat block, no notch');
     case 'ridge': return t('ridge in the other direction');

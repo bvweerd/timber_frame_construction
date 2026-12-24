@@ -12,7 +12,7 @@ export function ceilingLine(h, R, w, zBase, off = 41) {
   if (!R.ok || !R.ridgeBeam) return null;
   const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
   const s = h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
-  if (!s || !info?.beam) return null;
+  if (!s || !(info?.beam || info?.ok)) return null;
   const zU = (c) => underside(s, h.H, R.tan)(c) + R.lift;
   // the low parts under the ridge beam and the purlins: as wide as the beam, or as the studs under its post when they
   // are wider (the top plate under the beam runs over the whole pack, a step of the ceiling line beside the beam). A
