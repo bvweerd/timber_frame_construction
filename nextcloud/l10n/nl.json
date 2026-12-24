@@ -1,6 +1,8 @@
 {
  "translations": {
-  "Timber frame": "Houtskeletbouw"
+  "Timber frame": "Houtskeletbouw",
+  "New timber frame building": "Nieuw houtskeletgebouw",
+  "Open in Timber frame": "Openen in Houtskeletbouw"
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }
