@@ -44,6 +44,10 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   partitions of 45 × 70 under purlin posts fail at heavy snow (sk ≥ 3.5); no lean-to roof on rafters; the eaves detail sheet only
   where the low eaves is at c0; the vapour barrier of the knee wall is joined to the sloping ceiling and the wall below by
   quantity only (no junction detail); the knee wall's studs stand under the rafters, not over the studs of the wall below.
+  Steep or low: above about 25° on a 12 m house the knee wall and the gable studs pass the stock length (a material.length
+  error, no spliced studs); below about 10° the purlin nearest the low wall has too little height for a glulam section (a
+  strength error, no way out named). The mono-pitch template (`monoHouse`, ridge along x) on rafters gets errors of its plan
+  (a purlin post at door d5, door d4 too wide for wall i4).
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
