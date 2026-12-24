@@ -119,6 +119,118 @@ materials:
     source: "indicative 2026"
     verify: true
 
+  # ---- wet rooms and tiles (generate/house/wetrooms.js, rules/services.yaml wet_rooms) ----
+  wet_room_board_13:
+    name: "Wet room board 13 mm, 900 × 2500 (Norgips Humidboard 2.0)"
+    name_sv: "Våtrumsskiva / våtrumsgips 13 mm 900×2500 (Norgips Humidboard 2.0)"
+    unit: m2
+    pack: 2.25
+    waste: 0.10
+    price_each: 359
+    source: "hornbach.se, Våtrumsgips Norgips Humidboard 2.0 13x900x2500 mm, 359 kr (search result 2026-12-24); check it is on GVK's list of approved wet room boards for the membrane chosen"
+    date: 2026-12-24
+    verify: true
+  floor_tiles:
+    name: "Floor tiles (klinker), porcelain 30 × 30, grey, box of 1.35 m²"
+    name_sv: "Klinker granitkeramik 30×30 grå, kartong 1,35 m² (Kalmar Grey)"
+    unit: m2
+    pack: 1.35
+    waste: 0.10
+    price_each: 444
+    source: "bauhaus.se, Klinker Kalmar Grey 30x30 cm 1.35 m² krt, 444.15 kr (329 kr/m²; search result 2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  wall_tiles:
+    name: "Wall tiles (kakel), white gloss 20 × 25, box of 1.5 m²"
+    name_sv: "Kakel vit blank 20×25, kartong 1,5 m²"
+    unit: m2
+    pack: 1.5
+    waste: 0.10
+    price_each: 239
+    source: "bauhaus.se, Kakel vit blank 20x25 cm 1.5 m² krt, 238.50 kr (159 kr/m²; search result 2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  tile_adhesive:
+    name: "Tile adhesive, flexible, 20 kg (about 7 m²)"
+    name_sv: "Fästmassa flexibel 20 kg (Kiilto Flexfix), ca 7 m²"
+    unit: m2
+    pack: 7
+    waste: 0.05
+    price_each: 449
+    source: "bauhaus.se, Fästmassa Kiilto Flexfix 20 kg 7–10 m², 449 kr (category page 2026-12-24); the low end of the coverage"
+    date: 2026-12-24
+    verify: true
+  tile_grout:
+    name: "Tile grout, 5 kg (about 7 m² at 0.7 kg/m²)"
+    name_sv: "Kakelfog 5 kg (LIP Kakelfog), ca 7 m²"
+    unit: m2
+    pack: 7
+    waste: 0.05
+    price_each: 169
+    source: "bauhaus.se, LIP Kakelfog 5 kg, 169 kr (2026-12-24); 0.5–1.5 kg/m² by the joint (Kiilto grout data), 0.7 assumed"
+    date: 2026-12-24
+    verify: true
+  membrane_foil:
+    name: "Membrane foil for wet rooms, 1 × 10 m (Kiilto KeraSafe+)"
+    name_sv: "Tätskiktsfolie / våtrumsfolie 1×10 m (Kiilto KeraSafe+)"
+    unit: m2
+    pack: 10
+    waste: 0.15          # laps and cutting round the corners
+    price_each: 1699
+    source: "bauhaus.se, KeraSafe+ Kiilto våtrumsfolie 1 m x 10 m, 1 699 kr (Kiilto fuktspärrsystem page, 2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  membrane_adhesive:
+    name: "Adhesive for the membrane foil, 7 kg (Kiilto K2, 0.4 kg/m²)"
+    name_sv: "Tätskikt / fästmassa för folie Kiilto K2 7 kg (0,4 kg/m²)"
+    unit: m2
+    pack: 17.5
+    waste: 0.05
+    price_each: 709
+    source: "bauhaus.se, Tätskikt K2 Kiilto 7 kg, 709 kr; 0.4 kg/m² in the KeraSafe foil system (2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  membrane_liquid:
+    name: "Liquid membrane, roll-on, 14 kg (Kiilto K2, 1.0 kg/m² in two coats)"
+    name_sv: "Vätskebaserat tätskikt Kiilto K2 14 kg (1,0 kg/m², minst 2 skikt)"
+    unit: m2
+    pack: 14
+    waste: 0.05
+    price_each: 999
+    source: "bauhaus.se, Tätskikt K2 Kiilto 14 kg, 999 kr; 1.0 kg/m² in at least two coats in the Kiilto K system (2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  membrane_primer:
+    name: "Primer under the membrane, 3 l (Kiilto Keraprimer, about 24 m²)"
+    name_sv: "Primer Kiilto Keraprimer 3 l (ca 24 m²)"
+    unit: m2
+    pack: 24
+    waste: 0.05
+    price_each: 499
+    source: "bauhaus.se, Keraprimer Kiilto 3 liter, 499 kr; about 8 m²/l undiluted (2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  membrane_tape:
+    name: "Joint strip for the membrane, 10 cm × 20 m (Kiilto KeraSafe)"
+    name_sv: "Skarvremsa Kiilto KeraSafe 10 cm × 20 m"
+    unit: m
+    pack: 20
+    waste: 0.10
+    price_each: 489
+    source: "bauhaus.se, KeraSafe Kiilto skarvremsa 10cm x 20m, 489 kr (2026-12-24)"
+    date: 2026-12-24
+    verify: true
+  fall_compound:
+    name: "Fall and repair mortar, 15 kg (LIP 240)"
+    name_sv: "Reparations- och fallbyggnadsbruk LIP 240, 15 kg"
+    unit: m3
+    pack: 0.0079          # 15 kg at about 1.9 kg/m² per mm (assumed)
+    waste: 0.10
+    price_each: 449
+    source: "bauhaus.se, Reparations och fallbyggnadsbruk LIP 240 spackel 15 kg, 449 kr (2026-12-24); the density is an assumption"
+    date: 2026-12-24
+    verify: true
+
   # ---- cladding (*ytterpanel*) on the cavity battens ----
   cladding_panel_22x120:
     name: "Cladding board 22 × 120, primed, vertical (approx. 9.5 m per m²)"

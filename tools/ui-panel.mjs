@@ -206,6 +206,19 @@ const TESTS = [
     const r = (await a.project()).building.rooms.find((x) => x.id === 'r1');
     equal(`${r.name}/${r.type}`, '<b>Study</b>/bedroom', 'room');
   }],
+  ['bathroom: its floor and wall finish, drain, screen and heat recovery, and back to the proposal', async (a) => {
+    await a.pick('room', 'r4');
+    await a.page.locator('#form [data-f="shower.drain"]').selectOption('linear'); await a.idle();
+    await a.page.locator('#form [data-f="shower.screen"]').selectOption('door'); await a.idle();
+    await a.page.locator('#form [data-f="shower.recovery"]').check(); await a.idle();
+    await a.page.locator('#form [data-f="finish.wall"]').selectOption('shower'); await a.idle();
+    const r = () => a.project().then((p) => p.building.rooms.find((x) => x.id === 'r4'));
+    equal(JSON.stringify([(await r()).shower, (await r()).finish]), '[{"drain":"linear","screen":"door","recovery":true},{"wall":"shower"}]', 'the choices');
+    await a.page.screenshot({ path: path.join(out, 'panel-bathroom.png') });
+    await a.page.locator('#form [data-f="shower.drain"]').selectOption(''); await a.page.locator('#form [data-f="shower.screen"]').selectOption(''); await a.idle();
+    await a.page.locator('#form [data-f="shower.recovery"]').uncheck(); await a.page.locator('#form [data-f="finish.wall"]').selectOption(''); await a.idle();
+    equal(JSON.stringify([(await r()).shower, (await r()).finish]), '[null,null]', 'back to the proposal');
+  }, { template: 'bungalow' }],
   ['stairs and dormer: select, change, delete', async (a) => {
     await a.page.getByRole('button', { name: 'Upper floor' }).click();
     await a.pick('dormer', 'k1');

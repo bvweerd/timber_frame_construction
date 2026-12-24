@@ -1,0 +1,31 @@
+// The finish of a room (room.finish: { floor, wall }) and its shower (room.shower: { drain, screen, recovery }): what the
+// user chose, else the default of rules/services.yaml wet_rooms. Pure; the generator (generate/house/wetrooms.js), the
+// furnishing, the plan and the panel read the same choice from here.
+
+/** tiles: the whole floor (klinker); entry: a tiled zone in front of the exterior door; other: counted in the budget. */
+export const FLOORS = ['tiles', 'entry', 'other'];
+/** tiles: every wall to the ceiling (kakel); shower: tiles in the shower to the ceiling, painted elsewhere; paint. */
+export const WALLS = ['tiles', 'shower', 'paint'];
+export const DRAINS = ['round', 'linear'];
+export const SCREENS = ['none', 'fixed', 'door'];
+
+/** Rooms with a shower: a bathroom unless the user chose only a bathtub. @param {any} room */
+export const hasShower = (room) => /^bathroom/.test(room?.type ?? '') && room.bath !== 'tub';
+
+/**
+ * The floor and wall finish of a room. @param {any} room @param {any} W rules.services.wet_rooms
+ * @param {boolean} [door] the room has an exterior door (a hall gets a tiled zone in front of it)
+ * @returns {{ floor: string, wall: string | null, own: { floor: any, wall: any } }} own: what the user wrote, also a value the app does not know
+ */
+export function finishOf(room, W, door = false) {
+  const f = room?.finish ?? {}, type = room?.type ?? '';
+  const floor = FLOORS.includes(f.floor) ? f.floor : (W?.floor_tiles ?? []).includes(type) ? 'tiles' : door && type === 'hall' ? 'entry' : 'other';
+  const wall = WALLS.includes(f.wall) ? f.wall : W?.walls?.[type] ?? null;
+  return { floor, wall, own: { floor: f.floor, wall: f.wall } };
+}
+
+/** The shower of a room: its drain, screen and drain water heat recovery. @param {any} room */
+export function showerOf(room) {
+  const s = room?.shower ?? {};
+  return { drain: DRAINS.includes(s.drain) ? s.drain : 'round', screen: SCREENS.includes(s.screen) ? s.screen : 'none', recovery: s.recovery === true };
+}

@@ -27,7 +27,8 @@ export function fixturesOf(rooms, S, storey, C, b = null) {
       const at = (off, along = 0) => [c[0] + dx * (off - d / 2) - dy * along, c[1] + dy * (off - d / 2) + dx * along];      // off: from the wall
       if (f.kind === 'wc') add('wc', at(S.wc_from_wall_mm), 'wc');
       else if (f.kind === 'basin') add('basin', at(60), 'basin');
-      else if (f.kind === 'shower') { add('floor drain', c, 'floor_drain', 'shower'); drain = true; }
+      // a linear drain (duschränna) lies along the wall of the shower, the floor falls one way to it (wetrooms.js)
+      else if (f.kind === 'shower') { add('floor drain', f.drain === 'linear' ? at(S.linear_from_wall_mm) : c, 'floor_drain', 'shower'); out.at(-1).linear = f.drain === 'linear'; drain = true; }
       else if (f.kind === 'tub') {
         add('bath', at(d / 2, -(w / 2 - 150)), 'bath', 'tub');
         if (!shower) { const p = at(d + 300); if (insidePoly(p, net)) { add('floor drain', p, 'floor_drain', null); drain = true; } }
@@ -128,7 +129,9 @@ export function sewer(h, S, fixtures, stack) {
   for (const [d, L] of Object.entries(by)) if (L > 0) b.item(`sewer_${d}_3000`, Math.ceil((L * 1.1) / 3000), `${(L / 1000).toFixed(1)} m and 10 % for cutting`);
   b.item('sewer_branch', M.branches.length + high.length, 'one per drain');
   b.item('sewer_access', 1 + (high.length ? 1 : 0), high.length ? 'on the main and at the foot of the stack' : 'on the main, before it leaves the house');
-  const drains = fixtures.filter((x) => x.kind === 'floor drain').length; if (drains) b.item('floor_drain_75', drains, 'a room with a shower, bathtub, washing machine or heat pump');
+  const drains = fixtures.filter((x) => x.kind === 'floor drain' && !x.linear).length, lines = fixtures.filter((x) => x.linear).length;
+  if (drains) b.item('floor_drain_75', drains, 'a room with a shower, bathtub, washing machine or heat pump');
+  if (lines) b.item('linear_drain_800', lines, 'the shower with a linear drain along its wall');
   if (F?.ground && !crawl) sleeves(h, low.length + (stack ? 1 : 0) + 2);
   return { side: M.side, main: M.main, out: out.slice(0, 2), branches: M.branches.map(({ kind, at, d, pts, room }) => ({ kind, name: NAMES[kind] ?? kind, at, d, pts, room: room?.name })), upper: up.runs, zEnd, zStart: zAt(M.start) - V.main_mm / 2, fall: V.fall, length: M.end - M.start, stack: stack ? { at: stack.at, storeys: high.length ? 2 : 1 } : null };
 }

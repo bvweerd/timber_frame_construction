@@ -2,6 +2,7 @@
 // and what an edit of a field does to the project. A place is a distance to the ends of the wall, both ends shown
 // (core/objects.js). Pure, so it runs in Node (npm run check); panel.js wires it to the page.
 import { hasBath, hasKitchen } from '../core/furnish.js';
+import { hasShower } from '../core/finishes.js';
 import { gableAllowed, find, nameOf, placeOf, gaps, setGap, clearances, setClearance, endNames, roomArea, setHatch, setPoint, setStove, planCorner } from '../core/objects.js';
 import { setWallLength, deleteIds, duplicateOpening, moveStairs, addOpening } from '../core/planedit.js';
 import { esc } from '../output/svgkit.js';
@@ -14,7 +15,7 @@ import { number, text, select, check, cards, more } from './fields.js';
  */
 
 const button = (act, label, cls = '') => `<button type="button" data-act="${act}" class="${cls}">${esc(label)}</button>`;
-const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['garage', 'Garage']];
+const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['entrance', 'Entrance'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['garage', 'Garage']];
 
 /** The panel of the selection, or null when the object is gone. @param {PanelContext} c @param {any} sel */
 export function objectHtml(c, sel) {
@@ -86,10 +87,22 @@ function roomFields(c, f) {
     ${select(t('Use'), ROOM_TYPES, f.obj.type ?? '', { 'data-f': 'type' }, { help: t('The use decides the checks (size, daylight, door width) and the furniture in the plan.') })}
     ${hasKitchen(f.obj) ? select(t('Kitchen against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], f.obj.kitchen ?? '', { 'data-f': 'kitchen' }, { help: t('the wall in the plan the kitchen units stand against; the permit plan draws them there and a floor heating keeps its pipes out from under them') }) : ''}
     ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub'], ['both', 'shower and bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
+    ${finishFields(f.obj)}
     ${heated(c, f) ? select(t('Thermostat of the floor heating'), [['', 'its own'], ...others(c, f)], f.obj.thermostat ?? '', { 'data-f': 'thermostat' }, { help: t('rooms on one thermostat get warm and cool together; fewer thermostats, less control') }) : ''}
     ${valveFields(c, f)}
     <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+/** The floor and wall finish of a room and its shower (core/finishes.js; rules/services.yaml wet_rooms). */
+function finishFields(r) {
+  if (r.type === 'garage') return '';
+  const wet = /^(bathroom|wc|laundry|technical)/.test(r.type ?? ''), s = r.shower ?? {}, fin = r.finish ?? {};
+  return `${select(t('Floor finish'), [['', 'as proposed for this use'], ['tiles', 'tiles (klinker)'], ['entry', 'tiles in front of the exterior door'], ['other', 'other (in the budget)']], fin.floor ?? '', { 'data-f': 'finish.floor' }, { help: t('Tiles are proposed in wet rooms and the entrance, a tiled zone in a hall with the front door; they are counted with adhesive and grout. Other floors are a post of the budget.') })}
+    ${wet ? select(t('Wall finish'), [['', 'as proposed for this use'], ['tiles', 'tiles (kakel)'], ['shower', 'tiles in the shower only'], ['paint', 'painted']], fin.wall ?? '', { 'data-f': 'finish.wall' }, { help: t('A bathroom gets a membrane on every wall (GVK Säkra Våtrum 2026) and a wet room board instead of the plasterboard; tiles are counted where chosen.') }) : ''}
+    ${hasShower(r) ? `${select(t('Shower drain'), [['', 'round floor drain'], ['linear', 'linear drain (duschränna)']], s.drain === 'linear' ? 'linear' : '', { 'data-f': 'shower.drain' }, { help: t('A linear drain lets the floor fall one way; on a timber floor it has to lie between two joists.') })}
+    ${select(t('Shower screen'), [['', 'none'], ['fixed', 'fixed screen (duschvägg)'], ['door', 'swinging door (duschdörr)']], s.screen ?? '', { 'data-f': 'shower.screen' }, { help: t('A fixed screen takes the shower out of the free floor of an accessible bathroom; a door that folds against the wall keeps it.') })}
+    ${check(t('Drain water heat recovery (duschvärmeväxlare)'), s.recovery === true, { 'data-f': 'shower.recovery' }, { help: t('Warms the cold water to the shower with the water that runs off: horizontal under a shower on the ground storey, vertical in the drain under a shower upstairs. Counted in the energy number.') })}` : ''}`;
 }
 
 function dormerFields(c, f) {
@@ -230,6 +243,8 @@ export function applyField(c, sel, key, value) {
   if (key === 'sheathing') { if (value) o.sheathing = value; else delete o.sheathing; return; }
   if (key === 'sizeX' || key === 'sizeY') { const k = key === 'sizeX' ? 0 : 1, now = k ? o.y1 - o.y0 : o.x1 - o.x0; moveStairs(f.view, k ? [0, value - now] : [value - now, 0], 2); return; }
   const at = key.split('.');
+  // a finish or shower choice back to the proposal ('' or off) leaves the project: the rules decide again
+  if (at.length > 1 && ['finish', 'shower'].includes(at[0]) && (value === '' || value === false)) { const { [at[1]]: _, ...rest } = o[at[0]] ?? {}; if (Object.keys(rest).length) o[at[0]] = rest; else delete o[at[0]]; return; }
   if (at.length > 1) o[at[0]] = { ...(o[at[0]] ?? {}), [at[1]]: value }; else o[key] = value;
   if (key === 'kind' && value === 'door') { o.sill = null; delete o.gable; }
   if ((key === 'type' || key === 'kitchen') && !value) delete o[key];
