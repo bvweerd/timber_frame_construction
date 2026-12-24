@@ -9,6 +9,7 @@ practice or still to check).
 |---|---|---|
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers, timber floor by calculation |
+| L-shaped house with a hip roof | the reference house with a 7 × 5 m wing to the north, hip roof 22° | *vinkelhus*: a hip at every outer corner, one valley at the inner corner; lay-on trusses (*påstolar*) for the valley |
 | House with a mono-pitch roof | as the reference house, 14°, sheet metal | *pulpettak*: one roof plane on factory mono trusses, high at the back; the high wall clad up to the roof, one gutter |
 | House with a hip roof | as the reference house, 22° | *valmat tak*: four roof planes on factory trusses (girder, flat-topped and jack trusses, hip rafters), gutters all round |
 | House, two storeys | 11.4 × 7.2 m, 2 × 82 m² | *tvåplansvilla*: hall with a quarter-landing stair, office, bathroom, laundry with the heat pump, living room and kitchen with a passage; four bedrooms, bathroom and storage round a landing upstairs |
@@ -434,6 +435,24 @@ eaves to the high side.
 - **Around it.** One covering plane; no ridge caps but a top flashing (*pulpettaksplåt*, price from a ridge flashing, `verify`)
   over a fascia at the high edge; eaves ventilation at the low eaves and under the high edge; the wind deflector and the thinner
   loose-fill only at the low eaves; one gutter. The roof plan shows one fall arrow.
+
+## Hip roof on an L-shaped plan (vinkelhus)
+
+`building.roof.shape: 'hip'` on a six-corner outline (`generate/house/hipl.js`, the roof surface in `roofsurface.js`; 2026-12-24).
+
+- **Where.** One storey, factory trusses, a plan of two rectangles in an L. The leg along the ridge direction is the main roof, a
+  whole hip roof; the other leg, the wing, has a hip at its outer end. A wing wider than the main roof (its ridge would stand
+  higher) or one that stands out less than its hip setback + 1200 mm is refused with the reason.
+- **Trusses.** The main roof as an ordinary hip roof. The first truss of the wing is a girder in line with the wall of the main roof:
+  it carries the ends of the main trusses over the opening into the wing (the junction load is added to it, its posts in the walls
+  below as at every girder). The valley is built on the main roof with lay-on trusses (*påstolar*) c/c 600, from the girder to the
+  ridge of the wing, each fixed with truss anchors on the top chords it crosses (Svenskt Trä / truss makers' practice; `verify`).
+- **Roof surface.** The covering is the upper envelope of the two hip roofs (each rectangle grown by the overhang): faces, ridges,
+  hips and the valley follow from it. Ridge caps over ridges and hips; valley flashing (*ränndalsplåt*) on a valley board; fascia,
+  eaves ventilation and gutters around the outline with corner pieces.
+- **Ceiling.** The loose-fill thinner along every eaves, the wind deflectors only where there is eaves (not across the opening into
+  the wing); load widths on the walls from the roof part they carry (the larger on the wall in line from the main roof into the wing).
+- **Drawings.** The roof plan with the wing's fall arrows; the elevations and sections from the 3D model.
 
 ## Attic trusses (vindsstolar)
 

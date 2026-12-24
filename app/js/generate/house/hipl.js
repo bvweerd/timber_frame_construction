@@ -1,0 +1,177 @@
+// A hip roof over an L-shaped plan (*valmat tak på vinkelhus*): the leg along the ridge direction is the main roof, a
+// whole hip roof of its own; the other leg, the wing, is no wider and has a hip at its far end. Where the wing meets the
+// main roof its first truss is a girder in line with the wall of the main roof: it carries the ends of the main trusses
+// over the opening into the wing. Over the main roof the wing's roof goes on as a valley set: lay-on trusses
+// (*påstolar*) on the top chords of the main trusses, smaller and smaller towards the ridge, the valley flashed
+// (*ränndalsplåt*). The surface – faces, ridges, hips, valleys – from roofsurface.js. A proposal: the truss maker
+// designs the set and may divide it otherwise.
+import { ROLE } from '../../core/roles.js';
+import { norm, add, mul, cross } from '../../core/geometry.js';
+import { underside } from './roofplan.js';
+import { hipTrusses, hipPositions, turnR, hipEnds } from './hiproof.js';
+import { trussShapes } from './trussshape.js';
+import { ridgeCaps } from './ridgecaps.js';
+import { roofSurface, area } from './roofsurface.js';
+
+/**
+ * An L plan under a hip roof: the strips of the plan (roofplan.js) give the main roof (the leg along the ridge) and the
+ * wing. h.strips becomes the main roof alone, with the wing in s.hipL (in the main frame, and as a strip of its own in
+ * the turned frame: a along the wing, its end at the main roof not a hip).
+ */
+export function markHipL(h) {
+  const roof = h.project.building.roof;
+  if (roof.shape !== 'hip' || h.outline.length !== 6 || h.strips.length !== 2) return;
+  const [p, q] = h.strips, wide = p.c1 - p.c0 > q.c1 - q.c0 ? p : q, narrow = wide === p ? q : p;
+  const k = Math.abs(wide.c0 - narrow.c0) < 1 ? 1 : Math.abs(wide.c1 - narrow.c1) < 1 ? -1 : 0;
+  if (!k) return;
+  const g0 = h.rules.framing.house_roof.hip.setback_mm;
+  const M = { id: 0, a0: Math.min(p.a0, q.a0), a1: Math.max(p.a1, q.a1), c0: narrow.c0, c1: narrow.c1, ends: [null, null] };
+  const wing = { a0: wide.a0, a1: wide.a1, c0: k > 0 ? narrow.c1 : wide.c0, c1: k > 0 ? wide.c1 : narrow.c0, side: k };
+  const D = M.c1 - M.c0, Wb = wing.a1 - wing.a0;
+  M.hip = { g: Math.min(g0, Math.floor(D / 2)), quiet: true };
+  // the wing in the turned frame: a = c of the main frame, c = a; the junction at the main roof
+  const W = { id: 1, a0: k > 0 ? M.c1 : wing.c0, a1: k > 0 ? wing.c1 : M.c0, c0: wing.a0, c1: wing.a1, ends: [null, null] };
+  // the junction girder carries, at each end, half of the main trusses that end on it (half their span each)
+  W.hip = { g: Math.min(g0, Math.floor(Wb / 2)), ends: k > 0 ? [false, true] : [true, false], junction: k > 0 ? 0 : 1, carries: (Wb * D) / 4, quiet: true };
+  M.hipL = { wing, strip: W, k, full: { a0: wing.a0, a1: wing.a1, c0: Math.min(M.c0, wing.c0), c1: Math.max(M.c1, wing.c1) } };
+  h.strips = [M];
+}
+
+/** What the L can be built with; errors name the way out (the plain rules of a hip roof are checked in hipAllowed). */
+export function hipLAllowed(h, R) {
+  const s = h.strips[0], L = s.hipL, no = (text) => { h.b.message('error', `Hip roof: ${text}`, 'roof.hip'); return false; };
+  const D = s.c1 - s.c0, Wb = L.wing.a1 - L.wing.a0, out = L.wing.c1 - L.wing.c0;
+  if (Wb > D + 1) return no(`the wing (${Wb} mm wide) is wider than the main roof (${D} mm) along the ridge: its ridge would stand higher; turn the ridge direction so that the wider leg is the main roof.`);
+  if (out < L.strip.hip.g + 1200) return no(`the wing stands out only ${out} mm from the main roof; at least ${L.strip.hip.g + 1200} mm is needed for its hip end, or choose a gable roof.`);
+  return true;
+}
+
+/** The geometry of a strip as roof.js gives it. */
+function geometry(h, R, s) {
+  const zU0 = underside(s, h.H, R.tan), zU = (c) => zU0(c) + R.lift, hT = R.hT;
+  return { s, zU, cm: (s.c0 + s.c1) / 2, hT, zT: (c) => zU(c) + hT / R.ca, ext: [R.ov, R.ov] };
+}
+
+/** The trusses of the L: the main roof, the wing up to the main roof, the valley set on the main roof. */
+export function lTrusses(h, R, g) {
+  const { b } = h, s = g.s, L = s.hipL, T = turnR(h, R), gW = geometry(h, T, L.strip);
+  const m = hipTrusses(h, R, g), w = hipTrusses(h, T, gW), v = layOns(h, R, T, g, gW);
+  const D = s.c1 - s.c0, Wb = L.wing.a1 - L.wing.a0;
+  b.infoLine('Truss order, hip roof on an L', `main roof: ${m.full} W trusses and ${m.cut} with a flat top (the girder of each hip ${s.hip.g} mm from the end wall), span ${Math.round(D)} mm, ${m.ends} jack trusses from the end walls, ${m.sides} short jacks, ${m.hips} hip rafters; wing: the girder at the main roof, ${w.full - 1} W trusses and ${w.cut} with a flat top, span ${Math.round(Wb)} mm, ${w.ends} + ${w.sides} jack trusses, ${w.hips} hip rafters; ${v} lay-on trusses (påstolar) for the valley; pitch ${R.pitch}°, overhang ${R.ov} mm; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
+  b.message('info', `Hip roof on an L: the set – the hips of the main roof and the wing, the girder of the wing in line with the main wall carrying the ends of the main trusses over the opening, lay-on trusses (påstolar) on the main roof for the valley – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.`, 'roof.hip');
+}
+
+/**
+ * The valley set: in the wing's frame, across the main roof from the junction towards its ridge, a lay-on truss every
+ * spacing – a bottom chord on the top chords of the main trusses, top chords in the plane of the wing's roof.
+ * @returns {number} how many
+ */
+function layOns(h, R, T, g, gW) {
+  const { b, rules } = h, s = g.s, L = s.hipL, k = L.k, HR = R.HR.hip, sp = HR.layon_spacing_mm, A = T.A;
+  const hb = Number(R.HR.truss.web.split('x')[1]), hT = R.hT, up = hT / R.ca, cm = gW.cm, { shape } = trussShapes(h, T);
+  const zTw = (c) => gW.zU(c) + up, start = k > 0 ? s.c1 - 45 : s.c0, cross0 = hipPositions(rules, s), under = [...cross0.xs, ...cross0.as];
+  let n = 0;
+  for (let i = 0; ; i++) {
+    const a = start - k * i * sp, y = a + 22.5, zb = g.zU(y) + up;            // on the top of the main top chords
+    // where the wing's roof (top of its top chords) stands a top chord's depth over the main one
+    const half = (zTw(cm) - up - zb) / R.tan;
+    if (half < 300) break;
+    const c0 = cm - (zTw(cm) - zb) / R.tan, cIn = cm - half, m = (c) => 2 * cm - c;
+    for (const f of [(c) => c, m]) shape(['Lay-on truss (påstol): top chord', ROLE.trussTopChord], a, [[f(c0), zb], [f(cIn), zb], [cm, zTw(cm) - up], [cm, zTw(cm)]]);
+    const cb = cm - (zTw(cm) - up - zb - hb) / R.tan;
+    if (cb < cm - 100) shape(['Lay-on truss (påstol): bottom chord', ROLE.trussBottomChord], a, [[cIn, zb], [m(cIn), zb], [m(cb), zb + hb], [cb, zb + hb]]);
+    // fixed to each main truss or jack it crosses
+    for (const x of under.filter((u) => u + 45 > c0 && u < m(c0))) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, x + 22.5, zb + 30), n: T.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each lay-on truss to the top chords under it' });
+    b.unit('valley_truss', Math.round(m(c0) - c0), 1000, `lay-on truss (påstol) for the valley of the L, on the main roof, pitch ${R.pitch}°`, `span ${Math.round(m(c0) - c0)} mm, ${R.pitch}°`);
+    n++;
+  }
+  return n;
+}
+
+/** The roof planes of the L, its fascia and eaves lines, the caps on ridges and hips and the valley flashing. */
+export function lCovering(h, R, g, out) {
+  const { b } = h, s = g.s, L = s.hipL, cov = R.cov, bt = cov.boarding ? Number(cov.boarding.split('x')[0]) : 0, A = R.A;
+  const S = roofSurface([s, L.full], R.ov), zE = g.zT(s.c0 - R.ov), kg = h.rules.structure.dead_loads.roof[R.roof.covering] * 100;
+  const z = (p, off = 0) => zE + S.height(p) * R.tan + off / R.ca;
+  for (const f of S.faces) {
+    const n = norm(A.d(f.fall[0] * R.tan * R.ca, f.fall[1] * R.tan * R.ca, R.ca)), axis = f.fall[0] ? R.F.across : R.F.along, m2 = area(f.poly) / R.ca / 1e6;
+    const poly = (off) => f.poly.map((p) => A.p(p[0], p[1], z(p, off)));
+    if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: poly(0), n, axis, t: bt, colour: '#e3c590', layer: 'roof' });
+    b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: poly(bt), n, axis, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m2 * kg });
+    out.area += m2;
+  }
+  eaves(h, R, g, S, zE, out);
+  // caps on the ridges and hips, flashing in the valleys
+  const lines = S.lines(), len3 = (x) => Math.hypot(x.line[1][0] - x.line[0][0], x.line[1][1] - x.line[0][1], (x.z[1] - x.z[0]) * R.tan);
+  const T = turnR(h, R);
+  for (const x of lines.filter((l) => l.kind === 'ridge')) {
+    const [p, q] = x.line, along = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
+    if (along) ridgeCaps(h, R, { a0: Math.min(p[0], q[0]), a1: Math.max(p[0], q[0]), c: p[1], z: z(p) }, bt);
+    else ridgeCaps(h, T, { a0: Math.min(p[1], q[1]), a1: Math.max(p[1], q[1]), c: p[0], z: z(p) }, bt);
+    out.ridge += len3(x) / 1000;
+  }
+  const strip = (x, name, role, w, off, colour) => {
+    const [p, q] = x.line, d = norm(A.d(q[0] - p[0], q[1] - p[1], (x.z[1] - x.z[0]) * R.tan)), side = norm(A.d(-(q[1] - p[1]), q[0] - p[0], 0)), nn = cross(d, side), up = nn[2] < 0 ? mul(nn, -1) : nn;
+    const P = (r) => A.p(r[0], r[1], z(r, off));
+    b.shape({ name, role, poly: [add(P(p), mul(side, -w)), add(P(q), mul(side, -w)), add(P(q), mul(side, w)), add(P(p), mul(side, w))], n: up, axis: d, t: role === ROLE.hipCap ? 45 : 1, colour, layer: 'roof' });
+  };
+  for (const x of lines.filter((l) => l.kind === 'hip')) { strip(x, 'Cap on the hip (nockpanna på graten)', ROLE.hipCap, 110, R.build - 15, cov.colour); out.ridge += len3(x) / 1000; out.hips = (out.hips ?? 0) + len3(x) / 1000; }
+  for (const x of lines.filter((l) => l.kind === 'valley')) { strip(x, 'Valley flashing (ränndalsplåt)', ROLE.valleyFlashing, 250, bt + 2, '#5d6166'); out.valleys = (out.valleys ?? 0) + len3(x) / 1000; }
+  out.lLines = lines.map((x) => ({ kind: x.kind, line: x.line.map((p) => R.F.xy(p[0], p[1])) }));
+}
+
+/** The eaves of the L: the outline out by the overhang, a fascia and an eaves line (gutter) along each side. */
+function eaves(h, R, g, S, zE, out) {
+  const { b } = h, T = turnR(h, R), P = h.outline.map(R.F.ac), n = P.length, s = g.s;
+  // the outline out by the overhang: each corner moved along both its sides' outward normals
+  const ccw = P.reduce((x, p, i) => { const q = P[(i + 1) % n]; return x + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+  const nOut = (i) => { const p = P[i], q = P[(i + 1) % n], d = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...d); return [(ccw * d[1]) / l, (-ccw * d[0]) / l]; };
+  const E = P.map((p, i) => { const a = nOut((i + n - 1) % n), c = nOut(i); return [p[0] + (a[0] + c[0]) * R.ov, p[1] + (a[1] + c[1]) * R.ov]; });
+  for (let i = 0; i < n; i++) {
+    const p = E[i], q = E[(i + 1) % n], o = nOut(i), along = Math.abs(o[1]) > 0.5, Q = along ? R : T;
+    const [u, v] = along ? [Math.min(p[0], q[0]), Math.max(p[0], q[0])] : [Math.min(p[1], q[1]), Math.max(p[1], q[1])];
+    const c = along ? p[1] : p[0], sd = Math.sign(along ? o[1] : o[0]), wall = along ? P[i][1] : P[i][0];
+    b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[u, c, zE - 145], [v, c, zE - 145], [v, c, zE], [u, c, zE]].map((x) => Q.A.p(...x)), n: Q.A.d(0, sd, 0), axis: Q.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+    // the roof that drains here: the faces that fall to this line
+    const mine = S.faces.filter((f) => f.fall[along ? 1 : 0] === sd && Math.abs(f.edge.k * 1 + (along ? f.edge.n[1] * c : f.edge.n[0] * c)) < 1 && f.poly.some((x) => { const t = along ? x[0] : x[1]; return t > u + 1 && t < v - 1; }));
+    const m2 = mine.reduce((x, f) => x + area(f.poly), 0) / R.ca / 1e6, reach = Math.max(R.ov, ...mine.flatMap((f) => f.poly.map((x) => Math.abs((along ? x[1] : x[0]) - c))));
+    const lo = Math.min(P[i][along ? 0 : 1], P[(i + 1) % n][along ? 0 : 1]), hi = Math.max(P[i][along ? 0 : 1], P[(i + 1) % n][along ? 0 : 1]);
+    const main = along && Math.abs(wall - (sd < 0 ? s.c0 : s.c1)) < 1 && hi - lo > s.a1 - s.a0 - 1;
+    out.eavesRuns.push({ sd, u, v, c, z: zE, depth: g.hT, tan: R.tan, build: R.build, reach, covering: R.roof.covering, area: m2, corner: true,
+      ...(main ? { clear: [s.a0 + (s.c1 - s.c0) / 2 + 300, s.a1 - (s.c1 - s.c0) / 2 - 300] } : { hip: { R: Q, top: { strips: [{ a0: lo, a1: hi, c0: wall, c1: wall }] } } }) });
+    out.eaves += (v - u) / 1000;
+  }
+}
+
+/** The wing in the roof plan for the drawings: its rectangle beyond the main roof, its ridge, an arrow down its hip end. */
+export function lWingRect(R, s, out) {
+  const w = s.hipL.wing, k = s.hipL.k, [x0, y0] = R.F.xy(w.a0 - R.ov, k > 0 ? s.c1 + R.ov : w.c0 - R.ov), [x1, y1] = R.F.xy(w.a1 + R.ov, k > 0 ? w.c1 + R.ov : s.c0 - R.ov);
+  const across = (x) => { const [p, q] = x.line, P = R.F.ac(p), Q = R.F.ac(q); return Math.abs(Q[1] - P[1]) > Math.abs(Q[0] - P[0]); };
+  const ridge = (out.lLines ?? []).find((x) => x.kind === 'ridge' && across(x))?.line ?? [R.F.xy((w.a0 + w.a1) / 2, w.c0), R.F.xy((w.a0 + w.a1) / 2, w.c1)];
+  return { x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge, wing: k };
+}
+
+/** The loose-fill over the ceiling of the L (mm³): its depth from the distance to the nearest exterior wall. */
+export function lFill(h, R, ins, depthAt) {
+  const P = h.outline.map(R.F.ac), n = P.length, step = 100;
+  const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+  const inside = (x, y) => { let k = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [a, c] = P[i], [b2, d] = P[j]; if ((c > y) !== (d > y) && x < ((b2 - a) * (y - c)) / (d - c) + a) k = !k; } return k; };
+  const seg = (x, y, p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy); };
+  let V = 0;
+  for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
+    if (!inside(x, y)) continue;
+    const d = Math.min(...P.map((p, i) => seg(x, y, p, P[(i + 1) % n])));
+    V += step * step * Math.max(0, Math.min(ins, depthAt(d)));
+  }
+  return V;
+}
+
+/** The lines of the roof plan for the drawings (ridges, hips and valleys), and where the trusses are named. */
+export function lPlan(h, R, s, out) {
+  const L = s.hipL, W = L.strip, c = (W.c0 + W.c1) / 2;
+  return {
+    hips: (out.lLines ?? []).filter((x) => x.kind !== 'ridge').map((x) => x.line),
+    labels: [{ at: R.F.xy(c, W.hip.junction === 0 ? W.a0 + 400 : W.a1 - 400), text: 'junction girder' }, { at: R.F.xy(c, L.k > 0 ? s.c1 - 600 : s.c0 + 600), text: 'lay-on trusses' }],
+    ends: hipEnds(W),
+  };
+}

@@ -500,6 +500,25 @@ export function hipHouse() {
   return p;
 }
 
+/**
+ * An L-shaped house (*vinkelhus*) under a hip roof: the reference house with a wing of 7 × 5 m on the north side, in
+ * line with its east wall, a family room in the wing open to the kitchen. @returns {HouseProject}
+ */
+export function lHouse() {
+  const p = referenceHouse(), B = p.building;
+  p.name = 'L-shaped house with a hip roof (vinkelhus)';
+  Object.assign(B.roof, { shape: 'hip', pitch: 22 });
+  const ext = (id, a, b) => ({ id, a, b, exterior: true });
+  B.walls = [ext('south', [-6000, -5000], [6000, -5000]), ext('east', [6000, -5000], [6000, 10000]), ext('north2', [6000, 10000], [-1000, 10000]), ext('wing', [-1000, 10000], [-1000, 5000]),
+    ext('north', [-1000, 5000], [-6000, 5000]), ext('west', [-6000, 5000], [-6000, -5000]), ...B.walls.filter((w) => !w.exterior), { id: 'i7', a: [-1000, 5000], b: [6000, 5000], exterior: false }];
+  const at = { d2: ['north', 0], w5: ['east', -5000], w6: ['east', 0] };
+  B.openings = B.openings.filter((o) => o.id !== 'w4').map((o) => (at[o.id] ? { ...o, wall: at[o.id][0], centre: at[o.id][1] } : o));
+  B.openings.push(opening('w9', 'east', 'window', 5000, 1600, 1300), opening('w10', 'north2', 'window', -1800, 1600, 1300), opening('w11', 'north2', 'window', 2000, 1600, 1300),
+    opening('w12', 'wing', 'window', 0, 1000, 1300), opening('p2', 'i7', 'door', 1000, 1800, 2100, { product: 'passage' }));
+  B.rooms.push({ id: 'r7', name: 'Family room', type: 'living', poly: [[-1000, 5000], [6000, 5000], [6000, 10000], [-1000, 10000]] });
+  return p;
+}
+
 /** The reference house under a mono-pitch roof (pulpettak) of sheet metal, high at the back. @returns {HouseProject} */
 export function monoHouse() {
   const p = referenceHouse();
@@ -522,6 +541,7 @@ const TEMPLATE_NAMES = new Set([
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
   'House on a crawl space (krypgrund)',
   'House with a hip roof (valmat tak)',
+  'L-shaped house with a hip roof (vinkelhus)',
   'House with a mono-pitch roof (pulpettak)',
   'Bungalow with a storage loft, Torsby (passive-house level, 100 m²)',
 ]);

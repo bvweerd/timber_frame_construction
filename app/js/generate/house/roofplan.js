@@ -93,6 +93,7 @@ export function tributary(w, strips, roof, R) {
     const { L1, L2, M } = moment(s);
     return (L1 + L2) / 2 + M / L1 + M / L2;
   }
+  if (strips[0]?.hipL) return lTributary(strips[0], A, B, eaves) + roof.overhang;
   if (!eaves && strips[0]?.hip) return strips[0].hip.g / 2 + roof.overhang;       // the jack trusses of a hip roof
   if (!eaves) return (ridgeBeam || ['rafter_tie', 'attic_truss'].includes(roof.structure) ? R.rafter_spacing_mm : trussSpacing(R, roof)) / 2 + roof.overhang;
   const on = strips.filter((s) => s.a0 < hi - EPS && s.a1 > lo + EPS && (Math.abs(s.c0 - A[1]) < EPS || Math.abs(s.c1 - A[1]) < EPS));
@@ -104,6 +105,24 @@ export function tributary(w, strips, roof, R) {
     return L / 2 - M / L;
   };
   return Math.max(0, ...on.map(width)) + roof.overhang;
+}
+
+/**
+ * The load width on a wall of an L under a hip roof (hipl.js), without the overhang: half the span of the roof part
+ * whose eaves it is, half the setback of the girder on a hip end; a wall that is both (the outer wall in line from the
+ * main roof into the wing) the larger. A, B: the ends of the wall in the main frame.
+ */
+function lTributary(M, A, B, eaves) {
+  const L = M.hipL, w = L.wing, lo = Math.min(A[eaves ? 0 : 1], B[eaves ? 0 : 1]), hi = Math.max(A[eaves ? 0 : 1], B[eaves ? 0 : 1]), x = eaves ? A[1] : A[0];
+  const over = (p, q) => p < hi - EPS && q > lo + EPS, D = M.c1 - M.c0, Wb = w.a1 - w.a0, out = [0];
+  if (eaves) {
+    if ((Math.abs(x - M.c0) < EPS || Math.abs(x - M.c1) < EPS) && over(M.a0, M.a1)) out.push(D / 2);
+    if (Math.abs(x - (L.k > 0 ? w.c1 : w.c0)) < EPS && over(w.a0, w.a1)) out.push(L.strip.hip.g / 2);
+  } else {
+    if ((Math.abs(x - M.a0) < EPS || Math.abs(x - M.a1) < EPS) && over(M.c0, M.c1)) out.push(M.hip.g / 2);
+    if ((Math.abs(x - w.a0) < EPS || Math.abs(x - w.a1) < EPS) && over(w.c0, w.c1)) out.push(Wb / 2);
+  }
+  return Math.max(...out);
 }
 
 /** The spacing of the trusses: factory trusses c/c 1200, site-built c/c 600 (rules/framing.yaml roof). @param {any} R rules.framing.roof @param {any} roof */

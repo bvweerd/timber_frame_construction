@@ -34,8 +34,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Budget**: the carpenter's rate (`verify: true`) comes from a search result; groundwork, connections and design are one public
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
-- A smaller or overhanging upper storey, hip roofs over an L-shaped plan or on site-built rafters, valley roofs, a lean-to roof against an
-  existing building; a mono-pitch roof over two storeys, an L-shaped plan, on rafters or below 14° (mono trusses can go lower).
+- A smaller or overhanging upper storey, hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
+  an L with gables (valley with a gable end), a lean-to roof against an existing building; a mono-pitch roof over two storeys, an L-shaped plan, on rafters or below 14° (mono trusses can go lower).
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354

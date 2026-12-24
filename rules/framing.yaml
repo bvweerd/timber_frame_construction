@@ -305,7 +305,7 @@ house_roof:
   # Hip roof (*valmat tak*, roof.shape 'hip', generate/house/hiproof.js) on factory trusses: the girder truss that carries the
   # jack trusses stands setback_mm from the end wall (two bays c/c 1200; half the span when that is less), flat-topped
   # trusses up to the ridge, a ridge of at least min_ridge_mm.
-  hip: {setback_mm: 2400, min_ridge_mm: 600, source: "the division of a hip end in girder, truncated and jack trusses: RMIT Learning Lab, roof trusses; Simpson Strong-Tie, Plated Wood Truss Hip End Styles (the setback varies per maker; search summaries 2026-12-23); 2 × 1200 mm from the spacing of Swedish truss makers", verify: true}
+  hip: {setback_mm: 2400, min_ridge_mm: 600, layon_spacing_mm: 600, source: "the division of a hip end in girder, truncated and jack trusses: RMIT Learning Lab, roof trusses; Simpson Strong-Tie, Plated Wood Truss Hip End Styles (the setback varies per maker; search summaries 2026-12-23); 2 × 1200 mm from the spacing of Swedish truss makers; the lay-on trusses (påstolar) of the valley of an L c/c 600: practice, the truss maker decides", verify: true}
   # covering: build-up above the trusses/rafters (mm, normal to the roof) and the minimum pitch of the product
   coverings:
     concrete_tiles: {min_pitch: 14, boarding: 23x95, counter_batten: 25, batten: 38, batten_spacing_mm: 340, tile_mm: 30, colour: "#5a4b46"}
@@ -513,6 +513,7 @@ fixings:
     ridge_cap:             {item: sheet_screw, per: 4}
     abutment_flashing:     {item: sheet_screw, per: 4}
     mono_top_flashing:     {item: sheet_screw, per: 4}
+    valley_flashing:       {item: sheet_screw, per: 4}
     eaves_flashing:        {item: sheet_screw, per: 4}
     eaves_vent:            {item: panel_nail, per: 3}
     vapour_barrier_pe:     {item: staple, per: 10}
@@ -631,7 +632,7 @@ fixings:
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
   # windows and doors: frame screws in both sides, the outer ones from_corner_mm from the corner, at most spacing_mm
   # apart, at least two; also along the head of a wide unit. The instructions of the maker come first
-  units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors", hip_girder_truss: "truss anchors", hip_truss: "truss anchors", jack_truss: "truss anchors and joist hangers", hip_rafter: "angle brackets"}}
+  units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors", hip_girder_truss: "truss anchors", hip_truss: "truss anchors", jack_truss: "truss anchors and joist hangers", hip_rafter: "angle brackets", valley_truss: "truss anchors on the top chords"}}
   # interior walls: a wall that braces the house is bolted like the outer walls; another one gets hammer plugs in the
   # slab or screws in the timber floor
   interior_plate: {spacing_mm: 600, slab: hammer_plug, floor: plate_screw}

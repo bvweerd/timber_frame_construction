@@ -3779,5 +3779,17 @@
  "ventilation of the cold attic along the low eaves and under the high edge": "ventilatie van de koude zolder langs de lage dakvoet en onder de hoge rand",
  "High side, mono-pitch roof": "Hoge kant, lessenaarsdak",
  "Truss order, mono-pitch roof": "Spantenbestelling, lessenaarsdak",
- "mono noggin – end post of the truss": "klos – eindstijl van het spant"
+ "mono noggin – end post of the truss": "klos – eindstijl van het spant",
+ "Hip roof on an L: the set – the hips of the main roof and the wing, the girder of the wing in line with the main wall carrying the ends of the main trusses over the opening, lay-on trusses (påstolar) on the main roof for the valley – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.": "Schilddak op een L: de set – de hoekkepers van het hoofddak en de vleugel, de draagspant van de vleugel in lijn met de hoofdmuur die de einden van de hoofdspanten boven de opening draagt, opleggers (påstolar) op het hoofddak voor de kiel – is een voorstel; de spantenmaker rekent hem door en kan hem anders verdelen. De muren zijn gecontroleerd met de belastingen van deze verdeling.",
+ "L-shaped house with a hip roof (vinkelhus)": "L-vormig huis met een schilddak (vinkelhus)",
+ "Lay-on truss (påstol): bottom chord": "Oplegger (påstol): onderrand",
+ "Lay-on truss (påstol): top chord": "Oplegger (påstol): bovenrand",
+ "main roof: {0} W trusses and {1} with a flat top (the girder of each hip {2} mm from the end wall), span {3} mm, {4} jack trusses from the end walls, {5} short jacks, {6} hip rafters; wing: the girder at the main roof, {7} W trusses and {8} with a flat top, span {9} mm, {10} + {11} jack trusses, {12} hip rafters; {13} lay-on trusses (påstolar) for the valley; pitch {14}°, overhang {15} mm; the truss maker designs them for the loads on the drawing (snow {16} kN/m²).": "hoofddak: {0} W-spanten en {1} met een vlakke bovenkant (de draagspant van elk schild {2} mm van de kopmuur), overspanning {3} mm, {4} kortspanten vanaf de kopmuren, {5} korte kortspanten, {6} hoekkepers; vleugel: de draagspant bij het hoofddak, {7} W-spanten en {8} met een vlakke bovenkant, overspanning {9} mm, {10} + {11} kortspanten, {12} hoekkepers; {13} opleggers (påstolar) voor de kiel; dakhelling {14}°, overstek {15} mm; de spantenmaker rekent ze door voor de belastingen op de tekening (sneeuw {16} kN/m²).",
+ "Valley flashing (ränndalsplåt)": "Kilgoot (ränndalsplåt)",
+ "wing": "vleugel",
+ "one eaves": "één dakvoet",
+ "in the valleys of the L, on a valley board in the boarding (ränndal), laps of 150 mm": "in de kielen van de L, op een kielplank in het dakbeschot (ränndal), overlappen van 150 mm",
+ "the girder of the wing in line with the wall of the main roof, carries the ends of its trusses over the opening": "de draagspant van de vleugel in lijn met de muur van het hoofddak, draagt de einden van zijn spanten boven de opening",
+ "lay-on truss (påstol) for the valley of the L, on the main roof, pitch {0}°": "oplegger (påstol) voor de kiel van de L, op het hoofddak, dakhelling {0}°",
+ "Truss order, hip roof on an L": "Spantenbestelling, schilddak op een L"
 }

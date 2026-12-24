@@ -28,6 +28,7 @@ import { trussShapes } from './trussshape.js';
 import { hipAllowed, hipTrusses, hipCovering, hipPlan } from './hiproof.js';
 import { HOLD, nailing, placePlate } from './nailplates.js';
 import { monoAllowed, monoTrusses, highEdge } from './monoroof.js';
+import { hipLAllowed, lTrusses, lCovering, lPlan, lWingRect } from './hipl.js';
 
 /** Everything the roof needs before the walls are framed: geometry, checks and, for a ridge beam, its posts. */
 export function prepareRoof(h) {
@@ -40,7 +41,7 @@ export function prepareRoof(h) {
   if (pitch < cov.min_pitch) b.message('error', `Roof: ${roof.covering.replace(/_/g, ' ')} needs a pitch of at least ${cov.min_pitch}° (product data); this roof has ${pitch}°.`, 'roof.pitch');
   if (h.stripError) { b.message('error', `Roof: ${h.stripError}. Only gable roofs over strips along the ridge are generated so far; change the ridge direction or the plan.`, 'roof.shape'); R.ok = false; return R; }
   R.hip = roof.shape === 'hip';
-  if (R.hip) { R.ovG = R.ov; if (!hipAllowed(h, R)) { R.ok = false; return R; } }
+  if (R.hip) { R.ovG = R.ov; if (!hipAllowed(h, R) || (h.strips[0].hipL && !hipLAllowed(h, R))) { R.ok = false; return R; } }
   R.mono = roof.shape === 'mono';
   if (R.mono && !monoAllowed(h, R)) { R.ok = false; return R; }
   R.ridgeBeam = roof.structure === 'ridge_beam';
@@ -154,13 +155,14 @@ export function buildRoof(h, R, members) {
     b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}` : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     if (R.tie) tieRafters(h, R, geo);
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
-    else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
-    (R.hip ? hipCovering : covering)(h, R, geo, out);
+    else if (R.ridgeBeam) { if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
+    (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
     if (!R.hip && (!R.tie || R.coldTie)) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
     const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - R.ov), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + R.ov);
-    out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip ? { hips: hipPlan(h, R, s).hips } : {}), ...(s.mono ? { mono: s.mono } : {}) });
+    out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip ? { hips: (s.hipL ? lPlan(h, R, s, out) : hipPlan(h, R, s)).hips } : {}), ...(s.mono ? { mono: s.mono } : {}) });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
+    if (s.hipL) out.rects.push(lWingRect(R, s, out));
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
   if (R.tie) out.rafterDepths = [R.tieInfo.rafter.depth];

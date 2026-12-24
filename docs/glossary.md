@@ -130,6 +130,7 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | downpipe, shoe | stuprör, utkastare | regenpijp, uitloop |
 | hip roof, hip | valmat tak, grat | schilddak, hoekkeper |
 | mono-pitch roof, mono truss, top flashing | pulpettak, pulpettakstol, pulpettaksplåt | lessenaarsdak, lessenaarsspant, dakrandafwerking |
+| L-shaped house, valley, valley flashing, lay-on truss | vinkelhus, ränndal, ränndalsplåt, påstol | L-vormig huis, kiel, kilgoot, oplegger |
 | girder truss, jack truss, hip rafter | bärande valmtakstol, stickstol, gradsparre | draagspant, aanloopspant, hoekkeper |
 | attic truss (with a room) | vindsstol, ramverkstakstol | zolderspant (met kamer) |
 | loft ladder | vindstrappa | vlizotrap |

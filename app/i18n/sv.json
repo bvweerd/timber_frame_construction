@@ -3778,5 +3778,17 @@
  "ventilation of the cold attic along the low eaves and under the high edge": "ventilation av kallvinden längs den låga takfoten och under den höga kanten",
  "High side, mono-pitch roof": "Höga sidan, pulpettak",
  "Truss order, mono-pitch roof": "Takstolsbeställning, pulpettak",
- "mono noggin – end post of the truss": "kortling – takstolens ändstolpe"
+ "mono noggin – end post of the truss": "kortling – takstolens ändstolpe",
+ "Hip roof on an L: the set – the hips of the main roof and the wing, the girder of the wing in line with the main wall carrying the ends of the main trusses over the opening, lay-on trusses (påstolar) on the main roof for the valley – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.": "Valmat tak på ett vinkelhus: uppsättningen – valmarna på huvudtaket och flygeln, flygelns bärande takstol i linje med huvudväggen som bär huvudtakstolarnas ändar över öppningen, påstolar på huvudtaket för ränndalen – är ett förslag; takstolstillverkaren dimensionerar den och kan dela upp den annorlunda. Väggarna kontrolleras med lasterna från denna uppdelning.",
+ "L-shaped house with a hip roof (vinkelhus)": "Vinkelhus med valmat tak",
+ "Lay-on truss (påstol): bottom chord": "Påstol: underram",
+ "Lay-on truss (påstol): top chord": "Påstol: överram",
+ "main roof: {0} W trusses and {1} with a flat top (the girder of each hip {2} mm from the end wall), span {3} mm, {4} jack trusses from the end walls, {5} short jacks, {6} hip rafters; wing: the girder at the main roof, {7} W trusses and {8} with a flat top, span {9} mm, {10} + {11} jack trusses, {12} hip rafters; {13} lay-on trusses (påstolar) for the valley; pitch {14}°, overhang {15} mm; the truss maker designs them for the loads on the drawing (snow {16} kN/m²).": "huvudtak: {0} W-takstolar och {1} avkapade (valmens bärande takstol {2} mm från gavelväggen), spännvidd {3} mm, {4} stickstolar från gavelväggarna, {5} korta stickstolar, {6} gradsparrar; flygel: den bärande takstolen vid huvudtaket, {7} W-takstolar och {8} avkapade, spännvidd {9} mm, {10} + {11} stickstolar, {12} gradsparrar; {13} påstolar för ränndalen; taklutning {14}°, takutsprång {15} mm; takstolstillverkaren dimensionerar dem för lasterna på ritningen (snö {16} kN/m²).",
+ "Valley flashing (ränndalsplåt)": "Ränndalsplåt",
+ "wing": "flygel",
+ "one eaves": "en takfot",
+ "in the valleys of the L, on a valley board in the boarding (ränndal), laps of 150 mm": "i vinkelns ränndalar, på en ränndalsbräda i råsponten, skarvar med 150 mm omlott",
+ "the girder of the wing in line with the wall of the main roof, carries the ends of its trusses over the opening": "flygelns bärande takstol i linje med huvudtakets vägg, bär ändarna på dess takstolar över öppningen",
+ "lay-on truss (påstol) for the valley of the L, on the main roof, pitch {0}°": "påstol för vinkelns ränndal, på huvudtaket, taklutning {0}°",
+ "Truss order, hip roof on an L": "Takstolsbeställning, valmat vinkeltak"
 }

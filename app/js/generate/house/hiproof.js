@@ -14,7 +14,7 @@ import { trussShapes } from './trussshape.js';
 /** Marks the strip of a hip roof with the setback of its girders (s.hip), before the loads. */
 export function markHip(h) {
   const roof = h.project.building.roof, s = h.strips[0];
-  if (roof.shape !== 'hip' || h.strips.length !== 1 || h.outline.length !== 4) return;
+  if (roof.shape !== 'hip' || h.strips.length !== 1 || h.outline.length !== 4 || s.hipL) return;
   s.hip = { g: Math.min(h.rules.framing.house_roof.hip.setback_mm, Math.floor((s.c1 - s.c0) / 2)) };
 }
 
@@ -40,9 +40,14 @@ export function turned(h, R) {
 
 /** Where the trusses, the jacks from the end walls (cs) and those from the eaves walls (as) stand. */
 export function hipPositions(rules, s) {
-  const sp = rules.framing.roof.truss_spacing_mm, g = s.hip.g, side = spacedPositions(s.a0, s.a0 + g + 45, 45, sp).slice(1, -1);
-  return { xs: spacedPositions(s.a0 + g, s.a1 - g, 45, sp), cs: spacedPositions(s.c0, s.c1, 45, sp).slice(1, -1), as: [...side, ...side.map((a) => s.a0 + s.a1 - 45 - a)].sort((p, q) => p - q) };
+  const sp = rules.framing.roof.truss_spacing_mm, g = s.hip.g, E = hipEnds(s), side = spacedPositions(s.a0, s.a0 + g + 45, 45, sp).slice(1, -1);
+  return { xs: spacedPositions(s.a0 + (E[0] ? g : 0), s.a1 - (E[1] ? g : 0), 45, sp), cs: spacedPositions(s.c0, s.c1, 45, sp).slice(1, -1), as: [...(E[0] ? side : []), ...(E[1] ? side.map((a) => s.a0 + s.a1 - 45 - a) : [])].sort((p, q) => p - q) };
 }
+
+/** Which ends of a strip are hip ends: both on a plain hip roof; the wing of an L (hipl.js) has its own end at the main roof. @returns {boolean[]} */
+export const hipEnds = (s) => s.hip.ends ?? [true, true];
+/** How far a member at a stands from the nearest hip end. */
+const fromHip = (s, a) => { const E = hipEnds(s); return Math.min(E[0] ? a - s.a0 : Infinity, E[1] ? s.a1 - 45 - a : Infinity); };
 
 export const GIRDER = 'girder truss';
 
@@ -52,14 +57,29 @@ export const GIRDER = 'girder truss';
  * @returns {{ u: number, G: number, Q: number, what: string, floor: boolean }[]}
  */
 export function hipLandings(h, R, w) {
-  const { rules, loads } = h, s = h.strips[0], ov = R.ov, D = s.c1 - s.c0, g = s.hip.g, P = R.F.ac(w.a), Q = R.F.ac(w.b), out = [], { xs, cs, as } = hipPositions(rules, s);
+  return hipRects(h, R).flatMap(([Q, s]) => landingsOf(h, Q, s, w));
+}
+
+/** The hip strips with the frame each is seen in: the main roof, and the wing of an L in the turned frame. @returns {[any, any][]} */
+export function hipRects(h, R) {
+  const s = h.strips[0], W = s.hipL?.strip;
+  return W ? [[R, s], [turnR(h, R), W]] : [[R, s]];
+}
+
+/** The frame R with along and across changed over. */
+export const turnR = (h, R) => { const F = frameOf(R.F.along[0] ? 'y' : 'x'); return { ...R, F, A: axes(h.b, { u: F.along, v: F.across }) }; };
+
+function landingsOf(h, R, s, w) {
+  const { rules, loads } = h, ov = R.ov, D = s.c1 - s.c0, g = s.hip.g, P = R.F.ac(w.a), Q = R.F.ac(w.b), out = [], { xs, cs, as } = hipPositions(rules, s);
   const put = (a, c, m2, what) => { const p = R.F.xy(a, c), u = (p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1]; if (u > -50 && u < w.len + 50) out.push({ u, G: (loads.gRoof * m2) / 1e6, Q: (loads.snow.s * m2) / 1e6, what, floor: false }); };
-  const girder = (i) => i === 0 || i === xs.length - 1, gap = (l, i) => ((l[i + 1] ?? l[i]) - (l[i - 1] ?? l[i])) / 2;
+  const E = hipEnds(s), J = s.hip.junction, girder = (i) => (i === 0 && E[0]) || (i === xs.length - 1 && E[1]), gap = (l, i) => ((l[i + 1] ?? l[i]) - (l[i - 1] ?? l[i])) / 2;
+  // the girder of the wing at the main roof (hipl.js) carries the ends of the main trusses over the opening as well
+  const junction = (i) => (J === 0 && i === 0) || (J === 1 && i === xs.length - 1);
   if (Math.abs(P[1] - Q[1]) < 1) {
     if (![s.c0, s.c1].some((c) => Math.abs(c - P[1]) < 1)) return out;
-    xs.forEach((a, i) => put(a + 22.5, P[1], (D / 2 + ov) * (gap(xs, i) + (girder(i) ? g / 2 : 0)), girder(i) ? GIRDER : 'truss'));
-    for (const a of as) put(a + 22.5, P[1], rules.framing.roof.truss_spacing_mm * (Math.min(a - s.a0, s.a1 - 45 - a) / 2 + ov), 'jack truss');
-  } else if ([s.a0, s.a1].some((a) => Math.abs(a - P[0]) < 1)) {
+    xs.forEach((a, i) => put(a + 22.5, P[1], (D / 2 + ov) * (gap(xs, i) + (girder(i) ? g / 2 : 0)) + (junction(i) ? s.hip.carries : 0), girder(i) || junction(i) ? GIRDER : 'truss'));
+    for (const a of as) put(a + 22.5, P[1], rules.framing.roof.truss_spacing_mm * (fromHip(s, a) / 2 + ov), 'jack truss');
+  } else if ([s.a0, s.a1].some((a, e) => E[e] && Math.abs(a - P[0]) < 1)) {
     const all = [s.c0, ...cs, s.c1 - 45];
     cs.forEach((c, i) => put(P[0], c + 22.5, gap(all, i + 1) * (g / 2 + ov), 'jack truss'));
   }
@@ -71,8 +91,9 @@ export function hipTrusses(h, R, g) {
   const { b, H, rules } = h, { s, zU, cm } = g, T = R.HR.truss, A = R.A, D = s.c1 - s.c0, hb = Number(T.bottom_chord.split('x')[1]), hT = R.hT, setback = s.hip.g;
   const { shape, bar } = trussShapes(h, R), { xs, cs, as } = hipPositions(rules, s), last = xs.length - 1, t1 = s.c0 + D / 3, m = (c) => s.c0 + s.c1 - c, n = { full: 0, cut: 0 };
   const unit = (id, len, what) => b.unit(id, Math.round(len), 1000, `hip roof: ${what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm`, `span ${Math.round(len)} mm, ${R.pitch}°`);
+  const E = hipEnds(s), J = s.hip.junction;
   xs.forEach((a, i) => {
-    const t = Math.min(a - s.a0, s.a1 - 45 - a), full = t >= D / 2 - 1, cE = full ? cm : s.c0 + t, zE = zU(cE), girder = i === 0 || i === last;
+    const t = fromHip(s, a), full = t >= D / 2 - 1, cE = full ? cm : s.c0 + t, zE = zU(cE), junction = (J === 0 && i === 0) || (J === 1 && i === last), girder = (i === 0 && E[0]) || (i === last && E[1]) || junction;
     shape(['Truss bottom chord', ROLE.trussBottomChord], a, [[s.c0, H], [s.c1, H], [s.c1 - hb / R.tan, H + hb], [s.c0 + hb / R.tan, H + hb]]);
     for (const f of [(c) => c, m]) {
       const ce = s.c0 - R.ov, q = full ? s.c0 + D / 4 : s.c0 + t / 2;
@@ -83,10 +104,11 @@ export function hipTrusses(h, R, g) {
     }
     if (!full) shape(['Truss flat top chord', ROLE.trussTopChord], a, [[cE - hT / R.tan, zE - hT], [m(cE) + hT / R.tan, zE - hT], [m(cE), zE], [cE, zE]]);
     for (const c of [s.c0 + 60, s.c1 - 60]) for (const [da, k] of girder ? [[46, 1], [-1, -1]] : [[46, 1]]) b.hardware({ id: 'truss_anchor', pos: A.p(a + da, c, H + 40), n: R.F.along.map((x) => k * x), axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: girder ? 'the girder trusses of the hips: two at each bearing' : 'each truss to the top plate, both bearings' });
-    unit(girder ? 'hip_girder_truss' : full ? 'roof_truss' : 'hip_truss', D, girder ? 'the girder, carries the jack trusses of the hip' : full ? 'between the hips' : 'flat top under the hip plane');
+    unit(girder ? 'hip_girder_truss' : full ? 'roof_truss' : 'hip_truss', D, junction ? 'the girder of the wing in line with the wall of the main roof, carries the ends of its trusses over the opening' : girder ? 'the girder, carries the jack trusses of the hip' : full ? 'between the hips' : 'flat top under the hip plane');
     n[full ? 'full' : 'cut']++;
   });
   endJacks(h, R, g, cs, hb, unit); sideJacks(h, R, g, as, unit); hipRafters(h, R, g, unit);
+  if (s.hip.quiet) return { ...n, ends: 2 * cs.length * hipEnds(s).filter(Boolean).length / 2, sides: 2 * as.length, hips: corners(s).length };
   const L = h.loads;
   b.infoLine('Truss order, hip roof', `${n.full} W trusses and ${n.cut} with a flat top (the first of each hip the girder, ${setback} mm from the end wall), span ${Math.round(D)} mm; ${2 * cs.length} jack trusses from the end walls, ${2 * as.length} short jacks from the eaves walls, 4 hip rafters; pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
   b.message('info', `Hip roof: the set of trusses – girder ${setback} mm from each end wall, jack trusses in joist hangers on it, hip rafters – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.`, 'roof.hip');
@@ -95,7 +117,7 @@ export function hipTrusses(h, R, g) {
 /** The jack trusses from an end wall to the girder; their top chords run on over the flat tops up to the hip or the ridge. */
 function endJacks(h, R, { s }, cs, hb, unit) {
   const { b, H } = h, A = R.A, w = s.hip.g, D = s.c1 - s.c0, z = (x) => H + x * R.tan, up = R.hT / R.ca;
-  for (const e of [0, 1]) for (const c of cs) {
+  for (const e of [0, 1].filter((x) => hipEnds(s)[x])) for (const c of cs) {
     const a = (x) => (e ? s.a1 - x : s.a0 + x), top = Math.min(D / 2, Math.min(c - s.c0, s.c1 - 45 - c) + 22);
     const piece = (part, role, pts) => b.shape({ name: `Jack truss (stickstol): ${part}`, role, poly: pts.map(([x, y]) => A.p(a(x), c, y)), n: R.F.across, axis: norm(A.d((e ? -1 : 1) * (pts[1][0] - pts[0][0]), 0, pts[1][1] - pts[0][1])), t: 45, colour: '#d8b878', layer: 'framing' });
     piece('bottom chord', ROLE.hipJack, [[0, H], [w, H], [w, H + hb], [hb / R.tan, H + hb]]);
@@ -110,7 +132,7 @@ function endJacks(h, R, { s }, cs, hb, unit) {
 function sideJacks(h, R, { s, zU }, as, unit) {
   const { b, H } = h, A = R.A, { shape } = trussShapes(h, R);
   for (const a of as) for (const f of [(c) => c, (c) => s.c0 + s.c1 - c]) {
-    const x = Math.min(a - s.a0, s.a1 - 45 - a), ce = s.c0 - R.ov, cE = s.c0 + x;
+    const x = fromHip(s, a), ce = s.c0 - R.ov, cE = s.c0 + x;
     shape(['Jack truss (stickstol): top chord', ROLE.hipJack], a, [[f(ce), zU(ce)], [f(cE), zU(cE)], [f(cE), zU(cE) + R.hT / R.ca], [f(ce), zU(ce) + R.hT / R.ca]]);
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, f(s.c0 + 60), H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each jack truss to the top plate' });
     unit('jack_truss', x, 'from the eaves wall to the hip rafter');
@@ -118,7 +140,7 @@ function sideJacks(h, R, { s, zU }, as, unit) {
 }
 
 /** The four corners as [a, c, direction along, direction across] and the run of a hip in plan. */
-export const corners = (s) => [[s.a0, s.c0, 1, 1], [s.a1, s.c0, -1, 1], [s.a1, s.c1, -1, -1], [s.a0, s.c1, 1, -1]];
+export const corners = (s) => [[s.a0, s.c0, 1, 1], [s.a1, s.c0, -1, 1], [s.a1, s.c1, -1, -1], [s.a0, s.c1, 1, -1]].filter(([a]) => !s.hip || hipEnds(s)[a === s.a0 ? 0 : 1]);
 
 function hipRafters(h, R, { s, zU, zT }, unit) {
   const { b, H } = h, A = R.A, run = (s.c1 - s.c0) / 2, z = (f) => (x) => f(s.c0 + x), lo = z(zU), hi = (x) => z(zT)(x) - 12;

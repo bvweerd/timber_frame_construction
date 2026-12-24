@@ -255,7 +255,7 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   const line = (a, b, w, o = '') => `<line x1="${X(a[0]).toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${X(b[0]).toFixed(1)}" y2="${Y(b[1]).toFixed(1)}" stroke="#000" stroke-width="${w}" ${o}/>`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="permit-roof" data-s="${s}" font-family="sans-serif" font-size="11">`, `<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Roof plan'))}</text>`];
   const cover = (model.shapes ?? []).filter((d) => family(d) === 'roof').map((d) => ({ d, ...project(d, F) })).sort((a, b) => a.mid - b.mid);
-  for (const x of cover) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#fff"/>`, ...openEdges(x.poly, cover.filter((y) => y !== x && Math.abs(y.mid - x.mid) < 50).map((y) => y.poly)).map(([a, b]) => line(a, b, 1.1)));
+  for (const x of cover) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#fff"/>`, ...openEdges(x.poly, cover.filter((y) => y !== x && (Math.abs(y.mid - x.mid) < 50 || coplanar(x.d, y.d))).map((y) => y.poly)).map(([a, b]) => line(a, b, 1.1)));
   for (const w of wallsOf(L, 0).filter((q) => q.exterior)) out.push(line([w.o[0] + w.v[0] * w.lo, w.o[1] + w.v[1] * w.lo], [w.o[0] + w.v[0] * w.lo + w.u[0] * w.len, w.o[1] + w.v[1] * w.lo + w.u[1] * w.len], 0.5, 'stroke-dasharray="6 4"'));
   for (const r of L.roofRects) {
     const [a, b] = r.ridge, k = Math.abs(b[0] - a[0]) > 1 ? 0 : 1, m = 1 - k, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ends = k ? [r.x0, r.x1] : [r.y0, r.y1];
@@ -267,9 +267,10 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
     }
   }
   // a hip roof falls to its ends as well: an arrow in each end, the other way round
-  for (const r of L.roofRects.filter((x) => x.hips)) {
+  // (the wing of an L: down its own hip end only)
+  for (const r of L.roofRects.filter((x) => x.hips || x.wing)) {
     const k = Math.abs(r.ridge[1][0] - r.ridge[0][0]) > 1 ? 0 : 1, at = (al, ac) => (k ? [ac, al] : [al, ac]), c = r.ridge[0][1 - k], pts = r.ridge.map((p) => p[k]).sort((p, q) => p - q), ends = k ? [r.y0, r.y1] : [r.x0, r.x1];
-    for (const e of [0, 1]) {
+    for (const e of [0, 1].filter((x) => !r.wing || x === (r.wing > 0 ? 1 : 0))) {
       const sg = e ? 1 : -1, p = at(pts[e] + sg * 700, c), q = at(ends[e] - sg * 700, c), h = ends[e] - sg * 960;
       out.push(line(p, q, 0.7), `<polygon points="${[q, at(h, c - 110), at(h, c + 110)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X((p[0] + q[0]) / 2) + (k ? 8 : 0)).toFixed(1)}" y="${(Y((p[1] + q[1]) / 2) - (k ? 0 : 6)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
     }

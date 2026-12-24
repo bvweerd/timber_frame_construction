@@ -552,6 +552,15 @@ materials:
     price_each: 289
     source: "hornbach.se, Lindab nockplåt NP170 2 m 289 kr (search result 2026-12-24); a pulpettaksplåt of the roof sheet maker costs about the same"
     verify: true
+  valley_flashing:
+    name: "Valley flashing, painted steel, 2 m (ränndalsplåt)"
+    name_sv: "Ränndalsplåt lackerad 2 m"
+    unit: m
+    pack: 1.8
+    waste: 0.10
+    price_each: 399
+    source: "hornbach.se, Lindab ränndalsplåt RD 2000 mm 399 kr (search result 2026-12-24); bygghemma.se Wijo 2000 mm 555 kr"
+    verify: true
   abutment_flashing:
     name: "Wall abutment flashing, painted steel (vägganslutningsplåt), 2 m"
     name_sv: "Vägganslutningsplåt / anslutningsplåt lackerad"
@@ -734,6 +743,13 @@ units:
     price_base: 250
     price_per_m2: 280
     source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
+    verify: true
+  valley_truss:
+    name: "Lay-on truss (påstol) for the valley of an L, by the truss maker –"
+    name_sv: "Påstol till ränndal (vinkelhus)"
+    price_base: 150
+    price_per_m2: 120
+    source: "estimate, derived from the jack trusses above (no public price found, 2026-12-24); the truss maker quotes per project"
     verify: true
   hip_rafter:
     name: "Hip rafter (gradsparre), by the truss maker –"
