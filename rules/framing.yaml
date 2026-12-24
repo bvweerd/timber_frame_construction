@@ -212,6 +212,27 @@ house:
     # to pull it open: practice after SS 91 42 21 and the Handisam guidance (neither read for the figure; often given as
     # 0.5-0.7 m) – verify; an info, not a warning
     door_handle_free_mm: 500
+    # BFS 2024:12 2 kap. 3 §: "Vid en dörr som ska vara tillgänglig och användbar ska det finnas tillräcklig plats för
+    # att kunna öppna och stänga dörren från en rullstol" – no measure. Boverket's guidance (Dimensionerande mått,
+    # 2026-07-01): a free area to open and close the leaf without the user in its way, a turning circle only where one
+    # has to turn right before or after the door. Checked: the plan measure of the wheelchair of a dwelling
+    # (1 kap. 6 §, 0.70 × 1.20 m) on the free floor on both sides of the door, square to it or along its wall over
+    # 700 mm of the opening, at one door into every room of the entrance storey (Boverket's guidance to the former
+    # BBR 3:1: one door per room) – the least the paragraph asks, a warning; the free floor beside the handle above is
+    # practice, an info
+    wheelchair_mm: [700, 1200]
+    # BFS 2024:12 2 kap. 10 §: "I en bostad ska det gå att ordna fritt utrymme för hjälp, längs båda långsidorna samt
+    # vid fotändan av minst en säng i minst ett utrymme för sömn och vila" – no measure; Boverket: in a dwelling on
+    # several storeys only on the entrance storey. Measures from Boverket's guidance to the former BBR 3:22 (after
+    # SS 91 42 21, normal level): 600 mm for the helper on the far long side, 1.2 × 1.2 m free in front of the near
+    # long side: with the bed 900 × 2000 (a Swedish single bed, practice) 2700 × 2000 mm in one bedroom of the entrance
+    # storey, a warning. The foot is new in BFS 2024:12 and has no figure: 600 mm as on the far side (practice,
+    # 2700 × 2600 mm), an info
+    help_bed_mm: [900, 2000]
+    help_side_mm: 600
+    help_front_mm: 1200
+    help_foot_mm: 600
+    source_help: "BFS 2024:12 2 kap. 3 och 10 §§, 1 kap. 6 § (2026-12-24, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf); Boverket, Tillgängliga bostäder – Fritt utrymme för hjälp vid säng (2026-12-24, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); Boverket, Dimensionerande mått – slagdörr (2026-12-24, https://boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/dimensionerande-matt); 600 mm and 1.2 × 1.2 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Plats för medhjälpare vid sängplats and Dörrar (2026-12-24, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); the foot 600 mm and the bed 900 × 2000: practice"
     access_exempt_types: [storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
