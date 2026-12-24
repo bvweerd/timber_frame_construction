@@ -77,6 +77,10 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
   proposes is not what is measured; a warning. The free space at the foot that BFS 2024:12 adds has no figure: 600 mm
   (practice, 2.7 × 2.6 m) is an info. The annex keeps that info: its bedroom of 3.25 × 2.75 m between the walls takes
   the bed with help on both sides, the shower room beside it keeps its 1.7 × 1.9 m.
+  With every bedroom upstairs the bed place of the entrance storey may be in another room (12 §): the office, living
+  room or dining room that takes it is named in an info (the two-storey templates: the office); none, a warning;
+- the **entrance door** gives 0.80 m of free passage (a door of 910 mm or more): Boverket's guidance to the former BBR,
+  practice now (BFS 2024:12 keeps 0.76 m) – a warning;
 
 A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §): House → *Holiday home* leaves these checks out.
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every

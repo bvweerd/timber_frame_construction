@@ -137,6 +137,12 @@ function accessChecks(h, R, perLevel) {
         b.message('warning', `Room ${r.name ?? r.id}${storey}: the widest door into it (${o.id}, ${o.width} mm opening) gives about ${Math.round(passage(o))} mm of free passage – ${law} 1 kap. 6 § asks ${R.door_free_passage_mm} mm on the entrance storey of a dwelling (a 9M door, opening ± ${R.door_free_passage_mm + R.door_frame_loss_mm} mm)${fritid}.`, 'rooms.doorWidth');
       }
     }
+    // the entrance door: one exterior door of the entrance storey with entrance_free_passage_mm (former BBR guidance, practice)
+    const outer = [...new Map(opens.filter((o) => o.kind === 'door' && o.at.w.exterior !== false).map((o) => [o.id, o])).values()];
+    if (R.entrance_free_passage_mm && outer.length && !outer.some((o) => passage(o) >= R.entrance_free_passage_mm)) {
+      const o = outer.reduce((a, c) => (c.width > a.width ? c : a));
+      b.message('warning', `Entrance door ${o.id}${storey}: ${o.width} mm opening gives about ${Math.round(passage(o))} mm of free passage – Boverket's guidance to the former BBR asked ${R.entrance_free_passage_mm} mm at the entrance door of a dwelling (practice now; BFS 2024:12 1 kap. 6 § asks ${R.door_free_passage_mm} mm): a door of ${R.entrance_free_passage_mm + (R.door_frame_loss_mm ?? 0)} mm or more.`, 'rooms.entranceWidth');
+    }
     // the accessible bathroom on the entrance storey (2 kap. 9 and 12 §§)
     const [a, c] = R.bathroom_accessible_mm ?? [1700, 1900], baths = rooms.filter((x) => (R.hygiene_types ?? []).includes(x.type));
     const where = perLevel.length > 1 ? ' on the entrance storey' : '';
@@ -300,14 +306,24 @@ function doorFronts(b, R, lv, rooms, opens, storey, fritid) {
  * of `help_bed_mm` with `help_side_mm` along its far long side and a free square of `help_front_mm` in front of its
  * near long side (Boverket's figures) – one rectangle clear of the walls, in either direction (it has to be possible to
  * arrange, after moving the furniture): a warning when no bedroom takes it. `help_foot_mm` at the foot has no figure
- * in the rules (practice): an info when only that is missing. Bedrooms only upstairs are not looked at (a bed place
- * on the entrance storey can be in another room; docs/open-work.md).
+ * in the rules (practice): an info when only that is missing. With every bedroom upstairs (12 §) the bed place of the
+ * entrance storey may be in another room (`help_other_types`): an info names the first that takes it, a warning when none does.
  */
 function helpBed(b, R, perLevel, fritid) {
   const [bw, bl] = R.help_bed_mm ?? []; if (!bw) return;
-  const beds = perLevel[0].rooms.filter((r) => r.type === 'bedroom'), lv = perLevel[0].lv; if (!beds.length) return;
-  const fit = (dx, dy) => beds.some((r) => takes(lv, r.poly, dx, dy) || takes(lv, r.poly, dy, dx));
+  const lv = perLevel[0].lv, beds = perLevel[0].rooms.filter((r) => r.type === 'bedroom' && r.poly?.length >= 3);
   const across = bw + R.help_side_mm + R.help_front_mm, along = Math.max(bl, R.help_front_mm), foot = Math.max(bl + (R.help_foot_mm ?? 0), R.help_front_mm);
+  const one = (r, dx, dy) => takes(lv, r.poly, dx, dy) || takes(lv, r.poly, dy, dx);
+  if (!beds.length) {
+    // every bedroom upstairs: the bed place of the entrance storey in another room (12 §)
+    if (perLevel.length < 2 || !perLevel.slice(1).some((l) => l.rooms.some((r) => r.type === 'bedroom'))) return;
+    const types = R.help_other_types ?? [], other = perLevel[0].rooms.filter((r) => types.includes(r.type) && r.poly?.length >= 3);
+    const r = other.find((x) => one(x, across, foot)) ?? other.find((x) => one(x, across, along)), side = R.help_side_mm, sq = R.help_front_mm / 1000;
+    if (r) b.message('info', `Rooms: every bedroom is upstairs, so the bed place of the entrance storey (BFS 2024:12 2 kap. 10 and 12 §§) is in room ${r.name ?? r.id}: it takes a bed of ${bw} × ${bl} mm with ${side} mm along its far long side and ${sq} × ${sq} m free in front of the near one${one(r, across, foot) ? '' : ` (not the ${R.help_foot_mm} mm at its foot, practice)`} – it has to be possible to arrange there, after moving the furniture.`, 'rooms.helpBed');
+    else b.message('warning', `Rooms: every bedroom is upstairs, and no room of the entrance storey (${types.join(', ')}) takes a bed of ${bw} × ${bl} mm with ${side} mm along its far long side and ${sq} × ${sq} m free in front of the near one (${across} × ${along} mm inside the walls) – BFS 2024:12 2 kap. 10 and 12 §§ ask a bed place with free space for help on the entrance storey; a bedroom or a larger room there.`, 'rooms.helpBed');
+    return;
+  }
+  const fit = (dx, dy) => beds.some((r) => one(r, dx, dy));
   const where = perLevel.length > 1 ? ' on the entrance storey (12 §)' : '', side = R.help_side_mm, sq = R.help_front_mm / 1000;
   if (!fit(across, along)) b.message('warning', `Rooms: no bedroom${where} takes a bed of ${bw} × ${bl} mm with ${side} mm along its far long side and ${sq} × ${sq} m free in front of the near one (${across} × ${along} mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help along both long sides and at the foot of at least one bed (the measures are Boverket's guidance after SS 91 42 21); make one bedroom larger${fritid}.`, 'rooms.helpBed');
   else if (foot > along && !fit(across, foot)) b.message('info', `Rooms: no bedroom${where} takes a bed of ${bw} × ${bl} mm with ${side} mm along its far long side, ${sq} × ${sq} m free in front of the near one and ${R.help_foot_mm} mm at its foot (${across} × ${foot} mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help at the foot as well; the ${R.help_foot_mm} mm is practice, verify${fritid}.`, 'rooms.helpBedFoot');

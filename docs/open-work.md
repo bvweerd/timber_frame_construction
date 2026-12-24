@@ -104,12 +104,12 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that
   changes the trimming; the side of its wall an interior door opens to is
   fixed (the drawn one), only the hinge side is a choice.
-- **Room checks** (`rooms.js`): halls, door passages, the room in front of the doors, the free space for help at a bed
+- **Room checks** (`rooms.js`): halls, door passages (the entrance door 0.80 m, practice after the former BBR guidance), the room in front of the doors, the free space for help at a bed
+  (in another room of the entrance storey when every bedroom is upstairs: office, living or dining, the first that takes it)
   and the accessible bathroom on the entrance storey are checked (BFS 2024:12, docs/variants.md, Rooms). Not yet:
   the room in front of a door is only the wheelchair (0.70 × 1.20 m) beside the opening, not the swing of the leaf
   past it (the handle side is an info, 0.5 m after practice, `verify`; the reference house keeps one door in the corner
-  of its corridor); a bed place on the entrance storey when all bedrooms are upstairs (12 §: it can be in another room,
-  not looked for), and the free space at the foot of the bed has no figure in the rules (600 mm, practice, an info:
+  of its corridor); and the free space at the foot of the bed has no figure in the rules (600 mm, practice, an info:
   the annex shows it), level differences on the entrance storey, a corridor that is not a rectangle (only the
   turning circle is checked there), a WC-only room as the accessible one, a suterräng house whose entrance is upstairs
   (the ground storey is taken as the entrance storey).
