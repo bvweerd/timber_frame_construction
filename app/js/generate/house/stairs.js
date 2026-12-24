@@ -68,10 +68,14 @@ function candidates(h, hU, st, F, T) {
   return out;
 }
 
+/** A half landing in an opening wide enough for both flights: each flight takes half of it, less the gap between them. */
+const onSlab = (project) => (project.building.foundation?.kind ?? 'slab') !== 'crawl';
+const splitHalf = (K, src, solid, T) => !solid && src.shape === 'half' && K.W >= 2 * T.min_width_mm + T.half_gap_mm;
+
 /** Build the stair in the stairs opening of the floor; returns its layout for the drawings, or null. */
 export function buildStairs(h, fl, hU) {
   const { b, rules, project } = h, C = rules.framing.house.storey, T = C.stairs, st = fl.stairs, src = hU.src.stairs ?? {};
-  const kind = project.building.stairs ?? T.kind, solid = kind === 'cut', quarter = src.shape === 'quarter' || src.shape === 'winder';
+  const kind = project.building.stairs ?? T.kind, solid = kind === 'cut', quarter = ['quarter', 'winder', 'half'].includes(src.shape);
   if (quarter && solid) b.message('warning', 'Stairs: a quarter turn (landing or winding treads) is built with housed limträ stringers only; with cut stringers the stair stays straight – choose housed treads for the turn.', 'storey.stairs');
   if (kind === 'bought') {
     b.item('stair_straight', 1, `straight stair in the opening ${Math.round(st.sa1 - st.sa0)} × ${Math.round(st.sc1 - st.sc0)}; the stair maker measures on site`);
@@ -87,7 +91,7 @@ export function buildStairs(h, fl, hU) {
   if (src.top && src.top !== 'auto' && !want) b.message('warning', `Stairs: top ${src.top} is not an end of the opening along its long side (${cands.map((c) => c.id).join(' or ')}); the stair arrives at the end chosen below.`, 'storey.stairs');
   const score = (c) => (c.clash.length ? -1e6 : 0) + Math.min(c.up, c.down);
   const K = want ?? cands.slice().sort((p, q) => score(q) - score(p))[0];
-  const { e, v, o, W, Lg } = K, n = F.n, rise = F.h, going = F.d, run = F.run, nos = T.nosing_mm;
+  const split = splitHalf(K, src, solid, T), { e, v, o, Lg } = K, W = split ? (K.W - T.half_gap_mm) / 2 : K.W, n = F.n, rise = F.h, going = F.d, run = F.run, nos = T.nosing_mm;
   const straight = solid || !quarter;
   if (straight && !K.clash.length) for (const [where, free] of [['upstairs in front of the top step', K.up], ['in front of the bottom step', K.down]]) if (free < T.landing_min_mm) b.message('warning', `Stairs: ${Math.round(free)} mm free ${where} (to a wall) – keep at least ${T.landing_min_mm} mm (practice), or arrive at the other end of the opening (top).`, 'storey.stairs');
   if (straight && K.clash.length) b.message('warning', `Stairs: the flight (run ${Math.round(run)} mm from the ${K.id} end of the opening) runs into wall${K.clash.length > 1 ? 's' : ''} ${K.clash.map((w) => w.id).join(', ')} of the ground storey; ${want ? 'arrive at the other end, ' : ''}move or lengthen the opening, or move the wall.`, 'storey.stairs');
@@ -129,10 +133,10 @@ export function buildStairs(h, fl, hU) {
   // a closed stair (building.stairRisers) has a riser under every tread, no child-safety strips
   const riser = project.building.stairRisers === 'closed' ? Number(String(T.riser).split('x')[0]) : null, sh = riser ? 0 : Math.max(0, Math.min(strip[1], ceil5(rise - tt - T.open_gap_mm)));
   const ctx = { T, rise, going, nos, W, ts, tt, gd, depth, inner, strip, sh, k, vD, section: str.section, group, riser };
-  if (!straight) return quarterStairs(h, fl, { ...ctx, K, F, n, cosA, angle, Htot, zUnder, Lg, str, cls, mat, tr, src, slab: (project.building.foundation?.kind ?? 'slab') !== 'crawl' });
+  if (!straight) return quarterStairs(h, fl, { ...ctx, split, K, F, n, cosA, angle, Htot, zUnder, Lg, str, cls, mat, tr, src, slab: onSlab(project) });
   // limträ: the top edge above the nosing line, the treads housed; konstruktionsvirke: cut stringers
   let poly, stringers;
-  const cut = solid ? cutStringers(b, A, { T, n, rise, going, run, k, cosA, vD, tt, W, ts, section: str.section, angle, slab: (project.building.foundation?.kind ?? 'slab') !== 'crawl' }) : null;
+  const cut = solid ? cutStringers(b, A, { T, n, rise, going, run, k, cosA, vD, tt, W, ts, section: str.section, angle, slab: onSlab(project) }) : null;
   if (cut) {
     ({ outline: poly, stringers } = cut);
     b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} C24, cut (sågade), throat ${Math.round(cut.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');

@@ -89,13 +89,13 @@ export function flightPosts(h, sides, str) {
 }
 
 /**
- * The posts of the open sides of a quarter landing, outside its rims. @param {any} h @param {number} W length of a side
- * @param {number} n open sides @param {{ depth: number, rim: number, deck: number, screw: any }} o screw: of the deck in the rims
+ * The posts of the open sides of a landing, outside its rims. @param {any} h @param {number[]} lengths of the open sides
+ * @param {{ depth: number, rim: number, deck: number, screw: any }} o screw: of the deck in the rims
  */
-export function landingPosts(h, W, n, { depth, rim, deck, screw }) {
-  if (!n) return;
+export function landingPosts(h, lengths, { depth, rim, deck, screw }) {
+  if (!lengths.length) return;
   const over = railOf(h).height + deck, pick = spacingOf(h, { depth, over, sheet: screw });
-  count(h, 'landing of the stairs', pick, n * (Math.max(1, Math.ceil(W / pick.s)) + 1), { depth, plies: rim, length: over + depth });
+  count(h, 'landing of the stairs', pick, lengths.reduce((s, W) => s + Math.max(1, Math.ceil(W / pick.s)) + 1, 0), { depth, plies: rim, length: over + depth });
 }
 
 /**

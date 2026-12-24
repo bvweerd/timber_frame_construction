@@ -10,7 +10,7 @@ const f0 = (x) => String(Math.round(x));
 export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   if (!S) return '';
   const tv = (k, v) => template(t, k, v);
-  const nos = S.nosing, run = S.run, H = S.Htot, Ld = S.landing, nUp = S.nUp ?? S.n, z0f = S.z0 ?? 0, a0 = Ld ? Ld.a0 - 300 : -nos - 500, a1 = run + 700, zBot = -150, zTop = H + 250;
+  const nos = S.nosing, run = S.run, H = S.Htot, Ld = S.landing, nUp = S.nUp ?? S.n, z0f = S.z0 ?? 0, a0 = Ld ? Ld.a0 - 300 : -nos - 500, a1 = Math.max(run, S.lower?.run ?? 0) + 700, zBot = -150, zTop = H + 250;
   const pad = 60, top = 60, W = (a1 - a0) * s + 2 * pad + 60, Hd = (zTop - zBot) * s + top + 110 + (Ld ? 14 : 0);
   const X = (a) => pad + 60 + (a - a0) * s, Y = (z) => top + (zTop - z) * s, P = ([a, z]) => `${X(a).toFixed(1)},${Y(z).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hd.toFixed(0)}" class="stair-drawing" data-s="${s}" font-family="sans-serif" font-size="10">`];
@@ -56,7 +56,9 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
     // the winding treads: the boxes on it, each rise a deck and a rim
     for (const w of (S.winders ?? []).slice(1)) for (const [z, d, fill] of [[w.z - tt, S.rise - tt, '#e6c88f'], [w.z, tt, '#e8c98e']]) out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(z).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(d * s).toFixed(1)}" fill="${fill}" stroke="#5b4a2e" stroke-width="0.6"/>`);
     if (Ld.posts) for (const pa of [Ld.a0 + 45, Ld.a1 - 45 - 145]) out.push(`<rect x="${X(pa).toFixed(1)}" y="${Y(zt).toFixed(1)}" width="${(145 * s).toFixed(1)}" height="${(zt * s).toFixed(1)}" fill="#c9a26a" stroke="#5b4a2e" stroke-width="0.6"/>`);
-    for (let j = 1; j < (S.n1 ?? 1); j++) out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(j * S.rise).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(tt * s).toFixed(1)}" fill="none" stroke="#5b4a2e" stroke-width="0.6" stroke-dasharray="4 2"/>`);
+    // a half landing: the lower flight beyond, running back from the landing (dashed); a quarter landing: its treads end on
+    if (S.shape === 'half') for (let j = 1; j < (S.n1 ?? 1); j++) out.push(`<rect x="${X(S.lower.run - nos - j * S.going).toFixed(1)}" y="${Y(j * S.rise).toFixed(1)}" width="${(S.tread.depth * s).toFixed(1)}" height="${(tt * s).toFixed(1)}" fill="none" stroke="#5b4a2e" stroke-width="0.6" stroke-dasharray="4 2"/>`);
+    else for (let j = 1; j < (S.n1 ?? 1); j++) out.push(`<rect x="${X(Ld.a0).toFixed(1)}" y="${Y(j * S.rise).toFixed(1)}" width="${((Ld.a1 - Ld.a0) * s).toFixed(1)}" height="${(tt * s).toFixed(1)}" fill="none" stroke="#5b4a2e" stroke-width="0.6" stroke-dasharray="4 2"/>`);
     out.push(`<text x="${((X(Ld.a0) + X(Ld.a1)) / 2).toFixed(1)}" y="${(Y(S.zS ?? S.zL) - 6).toFixed(1)}" text-anchor="middle" font-size="9">${esc(S.winders ? t('winding treads (vridna steg)') : t('landing (vilplan)'))}</text>`);
   }
   if (!Ld && Number.isFinite(S.headroom)) {
@@ -82,6 +84,7 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
     ? tv('Treads {t} mm at {r} mm rise: nosing {n} mm, on the seats of the stringers; each stringer on a stud wall (trappvägg) {w} c/c 600 with a sloping top plate; a riser (sättsteg) of {h} mm limfog in front of every tooth: a closed stair.', { t: ts, r: S.rise.toFixed(1), n: nos, w: sec(S.wallSection ?? '45x95'), h: S.riser.t })
     : tv('Treads {t} mm at {r} mm rise: nosing {n} mm; housed {h} mm into each stringer (routed with a template), glued; a riser (sättsteg) of {g} mm limfog behind every tread: a closed stair.', { t: ts, r: S.rise.toFixed(1), n: nos, h: S.housing, g: S.riser.t });
   if (S.winders) notes.push(tv('{m} winding treads (vridna steg) in a square of {w} mm from {z} mm up, after {n} risers, turning {t}: the landing frame {j} and on it boxes one rise high, their risers on lines of {a}° through the inner corner; headroom {h} mm.', { m: S.winders.length, w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), a: f0(90 / S.winders.length), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
+  else if (Ld && S.shape === 'half') notes.push(tv('Half landing (vilplan) {w} × {l} at {z} mm after {n} risers, turning {t}: the flights side by side; rims and joists {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), l: f0(Ld.length), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   else if (Ld) notes.push(tv('Quarter landing (vilplan) {w} × {w} at {z} mm after {n} risers, turning {t}: rims and joist {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   notes.forEach((n, i) => out.push(`<text x="${pad}" y="${yN + i * 13}" font-size="9">${esc(n)}</text>`));
   out.push('</svg>');
@@ -102,8 +105,8 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
     [S.treads.length, t('Stair tread (plansteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.tread.depth) }), Math.round(S.tread.length)],
     ...(S.riser ? [[S.treads.length, t('Stair riser (sättsteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.riser.section), d: f0(S.riser.h) }), Math.round(solid ? S.width : S.inner)]] : []),
     ...(S.strip ? [[S.treads.length, t('Stair child-safety strip'), tv('{s} C14, ripped to {h}', { s: sec(S.strip.section), h: S.strip.h }), Math.round(solid ? S.inner - 2 * ts : S.inner)]] : []),
-    ...(S.landing ? [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${S.landing.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(S.landing.dF) })}` : ''}`, `${f0(S.landing.size)} / ${S.landing.joistLength}`], [1, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
-      ...(S.landing.posts ? [[4, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(S.zL - S.tread.t)]] : []), [S.landing.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.landing.stripWidth) }), f0(S.landing.size)]] : []),
+    ...(S.landing ? [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${S.landing.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(S.landing.dF) })}` : ''}`, `${f0(S.landing.length ?? S.landing.size)} / ${S.landing.joistLength}`], [S.landing.joists ?? 1, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
+      ...(S.landing.posts ? [[S.landing.postCount ?? 4, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(S.zL - S.tread.t)]] : []), [S.landing.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.landing.stripWidth) }), f0(S.landing.size)]] : []),
     ...(S.wall ? [[2, t('Stair wall bottom plate'), `${sec(S.wallSection)} C24`, Math.round(S.run)], [2, t('Stair wall top plate'), tv('{s} C24, sloping', { s: sec(S.wallSection) }), S.wall.topLength], [2 * S.wall.count, t('Stair wall stud'), tv('{s} C24, {a} to {b} mm', { s: sec(S.wallSection), a: Math.min(...S.wall.studLengths), b: Math.max(...S.wall.studLengths) }), '']] : []),
   ];
   const tableY = top + (zM - z0 + 40) * s + 40, Wd = Math.max(W * s + 2 * pad, 330), Hd = tableY + 20 + rows.length * 13 + 140;

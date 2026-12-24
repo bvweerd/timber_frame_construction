@@ -90,3 +90,20 @@ export const checks = [
     if (!low.length || !/^Stairs: 1\d{3} mm headroom over a tread under the sloping ceiling/.test(low[0].text)) fail(`near the eaves: ${low[0]?.text ?? 'nothing said'}`);
   }],
 ];
+
+checks.push(['the half landing: two flights side by side in an opening wide enough for both, a landing across them on six posts', (fail) => {
+  for (const turn of ['auto', 'left', 'right']) {
+    const p = project.twoStorey(); Object.assign(p.building.storeys[0].stairs, { shape: 'half', turn, y0: -2300 });
+    const m = run(p, cat, rules).model, S = m.layout.stairs, bad = m.messages.filter((x) => x.type === 'error' || (x.type === 'warning' && /^(storey\.stairs|check\.)/.test(x.code)));
+    if (S?.shape !== 'half' || S.n1 + S.n2 !== S.n) { fail(`half landing (${turn}): not built (${S?.shape})`); continue; }
+    if (bad.length) fail(`half landing (${turn}): ${bad[0].text}`);
+    if (S.width > 1100 || Math.abs(S.landing.length - (2 * S.width + rules.framing.house.storey.stairs.half_gap_mm)) > 1) fail(`half landing (${turn}): the flights do not share the opening (width ${S.width}, landing ${S.landing.length})`);
+    if (turn === 'auto' && (S.headroom < 2000 || S.n1 < 5)) fail(`half landing: the landing is low (${S.n1} risers) or without headroom (${S.headroom})`);
+    if (turn !== 'auto' && S.turn !== turn) fail(`half landing: turning ${S.turn}, ${turn} asked`);
+    if (m.parts.filter((d) => d.name === 'Stair landing post').length !== 6) fail('half landing: not on six posts');
+  }
+  // the opening of the template only fits one flight: the lower one runs under the floor, the landing low for headroom
+  const q = project.twoStorey(); Object.assign(q.building.storeys[0].stairs, { shape: 'half' });
+  const r = run(q, cat, rules).model.layout.stairs;
+  if (r?.shape !== 'half' || r.headroom < 2000) fail('half landing in a narrow opening: no headroom found');
+}]);

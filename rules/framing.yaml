@@ -120,6 +120,9 @@ house:
       # three winding treads (vridna steg) in that square, on boxes; their going counts on the walking line in the middle
       landing_joist: 45x220         # C24 rims and joist (ripped when the landing is low), checked by calculation
       landing_post: 45x145          # C24 post beside the rim at each corner, on the floor with an angle bracket
+      # half landing (halvsvarvstrappa, stairs.shape: half): the lower flight beside the upper one, running the other way,
+      # the landing across both, as deep as the stair is wide; posts at the corners and in the middle (practice)
+      half_gap_mm: 100              # between the two flights (trappöga), each with its own stringers (practice)
       strip: 45x70                  # child-safety strip (barnsäkerhetslist) under the nosing, ripped to the height needed
       riser: 18x200                 # closed stair (building.stairRisers): limfog behind the nosing, ripped to the rise
       open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (BFS 2024:9 2 kap. 6 §: child safety)

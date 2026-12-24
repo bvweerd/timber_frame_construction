@@ -105,6 +105,11 @@ be rafters on a ridge beam or with the floor as tie.
 - **Winding treads** (*vridna steg*, `stairs.shape: 'winder'`; `stairwinder.js`): two or three treads turn in the square
   of the landing, three where the walking line (the middle of the stair) keeps a going of 250 mm. The lowest tread is the
   landing frame, the next ones are boxes one rise high, stacked on it. One or two treads fewer in the upper flight.
+- **Half landing** (*halvsvarvsvilplan*, `stairs.shape: 'half'`; `stairquarter.js`): two flights side by side, turning
+  180° on a landing across both, as deep as the stair is wide, 100 mm between the flights (*trappöga*). The landing
+  stands on six posts, with joists at the spacing of the quarter landing. In an opening at least 2 × 900 + 100 wide
+  each flight takes half of it. In a narrower opening the stair is as wide as the opening, and the lower flight runs
+  under the floor beside it, which keeps the landing low for headroom.
 - **Against a wall**: an edge of the opening may lie at the face of the wall that carries the joists: no tail joists, a
   single edge header, the stringer screwed to the studs. Between the face and 300 mm is an error.
 - Sheet K-0n shows the stair with section and cut list.
