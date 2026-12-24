@@ -204,3 +204,11 @@ checks.push(['own sewage and a well: tank and bed sized by the people, on the li
   const small = project.bungalowTorsby(); small.building.services = { sewage: 'own', water: 'well' };
   if (!run(small, cat, rules).model.messages.some((x) => x.code === 'services.well' && x.type === 'warning')) fail('the well 27 m from the bed says nothing');
 }]);
+
+checks.push(['tap water: a tap short of pressure through 16 mm gets a 20 mm pipe, on the list as its own roll', (fail) => {
+  const r = structuredClone(rules); r.services.water.pressure.street_kpa = 150;
+  const m = run(project.bungalowTorsby(), cat, r).model, ids = m.items.map((i) => i.id);
+  if (!m.messages.some((x) => x.code === 'services.pipeSize') || !ids.includes('pex20_roll_50') || !ids.includes('pex_roll_50')) fail('no 20 mm pipe at 150 kPa');
+  if (m.messages.some((x) => x.code === 'services.pressure')) fail('20 mm is not enough for the bungalow at 150 kPa');
+  if (run(project.bungalowTorsby(), cat, rules).model.items.some((i) => i.id === 'pex20_roll_50')) fail('a 20 mm pipe at the normal pressure');
+}]);

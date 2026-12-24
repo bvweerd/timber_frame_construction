@@ -222,6 +222,7 @@ units:
   floor_drain_75: {name: "Floor drain 75 mm with a clamping ring", name_sv: "Golvbrunn 75 mm med klämring", price_each: 890, source: "indicative (2026)", verify: true}
   sewer_vent_hood: {name: "Sewage vent through the roof, 110 mm, with the roof passage", name_sv: "Avloppsluftare 110 mm med takgenomföring", price_each: 2090, source: "norosteel.se, Vilpe 110P with a passage for concrete tiles (search result 2026-12-23)", verify: true}
   water_service_32: {name: "Water service PEM 32 mm in a protective pipe, per m", name_sv: "Servisledning PEM 32 mm i skyddsrör, per m", price_each: 95, source: "indicative (2026)", verify: true}
+  pex20_roll_50: {name: "Pipe in pipe PEX 20 mm for tap water, 50 m", name_sv: "Rör-i-rör PEX 20 mm tappvatten, 50 m", price_each: 2600, source: "onninen.pl, Uponor Combi Pipe 20x2.8 28/23 50 m, 19.25 zł/m (search result 2026-12-24), converted at about 2.7 kr/zł; no Swedish price open", verify: true}
   pex_roll_50: {name: "Pipe in pipe PEX 16 mm for tap water, 50 m", name_sv: "Rör-i-rör PEX 16 mm tappvatten, 50 m", price_each: 1839, source: "rinkabyror.se, Uponor Combi Pipe RIR (search result 2026-12-23)", verify: true}
   water_manifold: {name: "Tap water manifold with valves in a watertight cabinet", name_sv: "Tappvattenfördelare med ventiler i tätt fördelarskåp", price_each: 4900, source: "indicative (2026)", verify: true}
   tap_box: {name: "Wall box for a tap water pipe, watertight", name_sv: "Väggdosa / rörgenomföring tappvatten", price_each: 189, source: "indicative (2026)", verify: true}

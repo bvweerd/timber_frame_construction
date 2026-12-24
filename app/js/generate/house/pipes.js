@@ -192,12 +192,13 @@ export function water(h, S, fixtures, tech, sew, stack) {
   }
   const start = sew ? sew.out.map((c, k) => c + (SIDES[sew.side][1 - k] ? 300 : 0)) : null, sideways = sew && SIDES[sew.side][0], service = start ? [start, sideways ? [tech.manifold[0], start[1]] : [start[0], tech.manifold[1]], tech.manifold] : null;
   if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...service.map((p) => [...p, crawl ? -300 : sew.zStart]), [...tech.manifold, 400]], 50, BLUE); b.item('water_service_32', Math.ceil(lengthOf(service) / 1000 + 1), 'from 1 m outside the house to the manifold'); }
-  b.item('pex_roll_50', Math.ceil((m * 1.08) / 50000), `${Math.round(m / 1000)} m to ${taps.length} taps, each pipe in one piece from the manifold`);
+  const pressure = tapPressure(h, runs, service ? lengthOf(service) : 0), mL = runs.filter((r) => r.large).reduce((t, r) => t + r.length * (1 + Number(r.hot)), 0), mS = m - mL;
+  if (mS > 0) b.item('pex_roll_50', Math.ceil((mS * 1.08) / 50000), `${Math.round(mS / 1000)} m to ${taps.length - runs.filter((r) => r.large).length} taps, each pipe in one piece from the manifold`);
+  if (mL > 0) b.item(V.pipe_large.item, Math.ceil((mL * 1.08) / 50000), `${Math.round(mL / 1000)} m of ${V.pipe_large.outer_mm} mm to the taps that need the pressure`);
   b.item('water_manifold', 1, `in ${tech.room.name}, with the water meter`);
   b.item('tap_box', runs.filter((x) => x.tap).reduce((s, x) => s + 1 + Number(x.hot), 0), 'one per pipe');
   b.item('outdoor_tap', 1, 'on the facade, beside a tap indoors');
   if (slow.length) b.message('info', `Hot water: a long wait at ${slow.join(', ')} (practice: at most ${V.hot_wait_s} s). Put the water heater nearer, or let the plumber add a circulation pipe.`, 'services.hot');
   S.mark({ id: 'manifold', name: 'Water manifold and meter', at: tech.manifold, storey: 0, room: tech.room.name });
-  const pressure = tapPressure(h, runs, service ? lengthOf(service) : 0);
   return { manifold: tech.manifold, room: tech.room.name, runs, service, length: m, pressure };
 }

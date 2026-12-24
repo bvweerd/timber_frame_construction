@@ -19,6 +19,9 @@ sewer:
 water:
   service_mm: 32
   pipe: {outer_mm: 16, inner_mm: 11.6, duct_mm: 25}
+  # a tap that would get too little pressure through the 16 mm pipe gets a 20 × 2.8 one (inner 14.4) from the manifold
+  # (waterpressure.js; practice: 20 mm to a bathtub or a far tap, SS-EN 806-3 sizes the pipe by the flow and the loss)
+  pipe_large: {outer_mm: 20, inner_mm: 14.4, duct_mm: 28, item: pex20_roll_50}
   flow_l_s: {shower: 0.2, tub: 0.3, sink: 0.2, basin: 0.1, wc: 0.1, washer: 0.2}   # normal flows (normflöden), SS-EN 806-3 table 2
   hot_wait_s: 10                      # practice (advice of the former BBR); a longer wait asks for a circulation pipe
   rise_mm: 800                        # up to a tap, at both ends

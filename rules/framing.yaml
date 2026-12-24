@@ -602,6 +602,7 @@ fixings:
     floor_drain_75:        {none: "cast in, or sold with its brackets for a timber floor"}
     water_service_32:      {none: "laid in the ground"}
     pex_roll_50:           {none: "clips, counted by the plumber"}
+    pex20_roll_50:         {none: "clips, counted by the plumber"}
     water_manifold:        {none: "four screws in the studs, sold with it"}
     tap_box:               {none: "sold with its screws"}
     outdoor_tap:           {none: "sold with its screws"}
