@@ -36,7 +36,7 @@ export interface Building {
   /** false: no pipes and ducts drawn or listed */
   installations?: boolean;
   /** the side the sewage leaves at, the technical room, and every point the user placed, gave a flow (l/s), took away or added */
-  services?: { side?: 'n' | 'e' | 's' | 'w' | ''; room?: string; points?: Record<string, { at?: number[]; q?: number; off?: boolean; on?: boolean }> };
+  services?: { side?: 'n' | 'e' | 's' | 'w' | ''; room?: string; cooker?: '' | 'unit' | 'recirculate' | 'none'; points?: Record<string, { at?: number[]; q?: number; off?: boolean; on?: boolean }> };
   /** a wood stove with a steel chimney: true (the app finds its place) or the middle of the chimney and the way it faces */
   stove?: boolean | { at?: number[]; dir?: 'n' | 'e' | 's' | 'w'; air?: boolean };
   /** a house: water floor heating (golvvärme) per storey; the manifolds by room id (empty: chosen by the generator) */

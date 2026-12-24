@@ -34,7 +34,14 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Budget**: the carpenter's rate (`verify: true`) comes from a search result; groundwork, connections and design are one public
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
-- A smaller or overhanging upper storey, hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
+- **A smaller upper storey** (set back from the ground storey; today `storey.setback`): the ground storey outside it needs a
+  roof of its own (a lean-to against the upper wall, flashed to it), the upper wall a wall or a beam under it, and the snow
+  that drifts against it. **Overhang – what is left** (docs/variants.md): an overhang on an L or other plan, over a gable
+  wall (the joists would need to turn: a beam or ledger at the cantilever), deeper than 600 mm (a cantilever beam), under a
+  tie roof; doubled joists or a beam under the tip where the deflection fails; the upper wall's sheathing as a beam that
+  spreads the tip load; the uplift through the wall below the back end; the downpipe bends follow the overhang without a check of
+  the openings below.
+- Hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
   an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan or on rafters.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).

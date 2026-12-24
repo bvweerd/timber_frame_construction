@@ -89,6 +89,24 @@ house:
     # walls of a new upper storey (the plan editor): full walls for a ceiling of 2400 (practice, former BBR 3:311: 2400 in a
     # dwelling), knee walls of 1200 under a sloping ceiling (practice for a 1½-plan). 2026-12-22.
     wall_heights_mm: {full: 2400, knee: 1200}
+    # An upper storey that overhangs the ground storey (*utkragning*, overhang.js; 2026-12-24): the floor joists run on past
+    # the exterior wall below as cantilevers, a rim joist on their ends carries the upper wall. Only on a side the joists
+    # cross. Limits from practice abroad (no Swedish table found): the National Building Code of Canada 9.23.9.9 lets
+    # floor joists that carry roof loads cantilever at most 400 mm (38 × 184) or 600 mm (38 × 235 or deeper); IRC Table
+    # R502.3.3(1) note c asks for a back span of at least 3 × the cantilever where the cantilever carries an exterior
+    # bearing wall and the roof. On top of that each joist is checked by calculation (structure/timber.js cantilever).
+    overhang:
+      max_mm: 600                   # 45 × 220 and deeper
+      max_shallow_mm: 400           # 45 × 170 / 195
+      deep_from_mm: 220
+      backspan_ratio: 3             # back span ≥ 3 × overhang
+      # the underside (*undersida*, soffit): mineral wool between the joists over the full depth, the vapour barrier
+      # under the floor board over the overhang, a wind barrier board (as under a crawl-space floor) under the joists, battens across them (air gap,
+      # ventilated at both ends) and the same boards as the boxed-in eaves (practice, as a floor over a ventilated crawl
+      # space, Svenskt Trä Träguiden)
+      soffit: {wind_barrier: wind_barrier_board_12, wind_barrier_t: 12, batten: 28x70, batten_spacing_mm: 600, board: cladding_panel_22x120, board_t: 22}
+      source: "NBC 2005 9.23.9.9 (codes-guides.nrc.ca, nbc05ei004171); IRC 2015 Table R502.3.3(1) note c (thebuildingcodeforum.com quotes); practice; 2026-12-24"
+      verify: true
     stairs:
       min_width_mm: 900             # free width of a stair in a dwelling: usually 900 (practice, former BBR 8:232)
       headroom_mm: 2000             # free height above the stair (BFS 2024:9 2 kap. 25 §)

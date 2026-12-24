@@ -89,7 +89,8 @@ template (beds, wardrobes, bathroom fixtures, a dining table).
 ## Two storeys and a storey and a half
 
 **Model.** The ground storey is the building itself; an upper storey is `building.storeys[0] = { id, wallHeight, walls,
-openings, rooms, stairs }`. Its exterior walls follow the outline of the ground storey (anything else is an error).
+openings, rooms, stairs }`. Its exterior walls follow the outline of the ground storey, or overhang a long wall of it
+([below](#overhanging-upper-storey-utkragning)); anything else is an error.
 Upper walls of at most `knee_wall_max_mm` (1600) are **knee walls**: the storey has a sloping ceiling, so the roof must
 be rafters on a ridge beam or with the floor as tie.
 
@@ -142,6 +143,46 @@ be rafters on a ridge beam or with the floor as tie.
 **Upper walls** stand on the floor, screwed into the rim joist or a joist. In a 1½ storey interior walls run up to the
 sloping ceiling (`roof.js ceilingLine`). **Checks** run per storey: racking (the upper one slides on its plate screws),
 studs with the load from above; Atemp and heat losses cover both, with the rim joist as thermal bridge.
+
+### Overhanging upper storey (*utkragning*)
+
+Template *Two-storey house with an overhang* (`overhangHouse`, 2026-12-24; `generate/house/overhang.js`): the upper storey of the
+two-storey house stands 300 mm outside the south wall. Nothing to set: the overhang is read from the upper exterior walls as
+they are drawn (drag the upper wall out in the plan of the upper storey).
+
+- **Where.** A rectangular plan, one or both long walls – the walls the floor joists cross (they span the short side). Up to
+  600 mm with joists of 45 × 220 or deeper, 400 mm with 45 × 170/195 (practice abroad, no Swedish table found: the National
+  Building Code of Canada 9.23.9.9 lets joists that carry roof loads cantilever 400 mm (38 × 184) or 600 mm (38 × 235); rule
+  `framing.house.storey.overhang`, `verify`).
+- **Joists.** They run on past the wall below as cantilevers. The floor is sized as before, and each overhanging side also as
+  a joist with an overhang (`structure/timber.js cantilever`): the floor on the cantilever and, at its tip, the upper wall
+  with its share of the roof (`roofplan.js tributary`) – bending, shear and bearing over the wall below (EN 1995-1-1 6.1.5–7),
+  the tip's final deflection against 2 a / 300 (EN 1995-1-1 table 7.2 gives l/125–l/175 net for a cantilever), the back span
+  at least 3 × the overhang (IRC table R502.3.3(1) note c, practice) and the depth rule above. The first spacing and depth
+  that passes everywhere is chosen. 300 mm under half of a 27° concrete-tile roof asks 45 × 220 c/c 300; 400 mm fails on
+  the deflection of the tip – the message names the overhang and the way out (shorter, or a beam by the engineer).
+- **Uplift.** The back end lifts when the tip is loaded and the back span is not (EN 1990 EQU, 0.9 · G holds it down): angle
+  brackets 70 from each joist (and each trimmer pack of a stairs opening in that bay) into the top plate, one or two by
+  `anchors.angle_bracket_uplift`. Tail joists hang in the header's hangers.
+- **Rim and blocking.** A rim joist on the joist ends in the wall line of the upper storey, screwed into every end; it carries
+  the upper wall. Over the wall below, blocking between the joists closes the floor zone. The edge rims along the gables run
+  on past the wall below, with the first joist beside them.
+- **Underside.** Mineral wool between the joists over their depth, the vapour barrier under the floor board over the
+  overhang (lapped onto the wall below), a wind barrier board 12 under the joists, battens 28 × 70 c/c 600 across them (an
+  air gap, mesh at both ends) and the boards of the boxed-in eaves – the same build-up as a floor over a crawl space. In the
+  energy balance as a floor over the outside air (U ≈ 0.17); its area counts in Atemp.
+- **Facade.** The outer layers of the upper walls hang down over the floor zone to the underside of the soffit all round;
+  those of the ground storey stop there, with a drip flashing in that level joint. The downpipes under an overhang turn
+  back to the wall below with two more bends under the soffit.
+- **Loads below.** The wall under the overhang carries the cantilevers: the floor on them and the upper wall with its roof,
+  levered up by (1 + a / L). The far wall is not relieved (on the safe side). The byggnadsarea is the outline of the upper
+  storey.
+
+**Refused, with the way out:** a smaller upper storey (`storey.setback`: the ground storey outside it would need a roof of
+its own – see [open-work](open-work.md)); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
+more than the rule; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
+trusses stand on the joist ends); a plan other than a rectangle. Checks: `tools/checks/overhang.mjs`; sheets:
+*two storeys with an overhang*.
 
 ## Rafters with the floor as tie (sparrtak)
 
