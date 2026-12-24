@@ -208,6 +208,10 @@ house:
     turning_circle_mm: 1300
     door_free_passage_mm: 760
     door_frame_loss_mm: 110
+    # the entrance door (entrédörr): 0.80 m of free passage after Boverket's guidance to the former BBR 3:143 (2026-12-24,
+    # boverkets-byggregler-bbr-avsnitt-3 … driftutrymmen.pdf, Dörrar); BFS 2024:12 keeps 0.76 m for a dwelling, so
+    # the 0.80 m is practice: one exterior door of the entrance storey has it, else a warning
+    entrance_free_passage_mm: 800
     # free floor beside the handle side of a door on the side it opens towards, so a wheelchair gets beside the leaf
     # to pull it open: practice after SS 91 42 21 and the Handisam guidance (neither read for the figure; often given as
     # 0.5-0.7 m) – verify; an info, not a warning
@@ -232,6 +236,9 @@ house:
     help_side_mm: 600
     help_front_mm: 1200
     help_foot_mm: 600
+    # with every bedroom upstairs the bed place of the entrance storey may be in another room (12 §; Boverket: "kan
+    # ordnas i ett annat rum", e.g. the living room or an office): these types are looked in, an info names the one
+    help_other_types: [office, living, dining]
     source_help: "BFS 2024:12 2 kap. 3 och 10 §§, 1 kap. 6 § (2026-12-24, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf); Boverket, Tillgängliga bostäder – Fritt utrymme för hjälp vid säng (2026-12-24, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); Boverket, Dimensionerande mått – slagdörr (2026-12-24, https://boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/dimensionerande-matt); 600 mm and 1.2 × 1.2 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Plats för medhjälpare vid sängplats and Dörrar (2026-12-24, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); the foot 600 mm and the bed 900 × 2000: practice"
     access_exempt_types: [storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
