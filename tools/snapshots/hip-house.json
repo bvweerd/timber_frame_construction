@@ -31,6 +31,8 @@
   "[info] services.shaft: Pipe shafts: 1, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.",
   "[info] services.air: Ventilation: about 37 l/s for 105 m². The flows are an estimate: the ventilation contractor designs and balances the system, and an inspection (OVK) comes before use.",
   "[info] roof.safety: Roof safety: a roof ladder of 6 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
+  "[info] roof.walkway: Roof walkway: no way from the roof ladder to the roof hood of the cooker hood (on another part of the roof than the ladder: a hip end or another wing); choose it with the roofer (BFS 2024:9 15–19 §§).",
+  "[info] roof.walkway: Roof safety: a roof walkway (takbrygga) of 1.3 m along the roof from the roof ladder to the exhaust hood of the ventilation, more than 600 mm from the edge of the ladder (BFS 2024:9 15–19 §§; the reach is practice). Kits of 1.2 and 2.4 m with their brackets. A proposal; choose it with the roofer.",
   "[info] roof.snowGuard: Snow guard over the entrance d1: under the eaves of a roof steeper than 18° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, under a truss (7.9 + 10.5 kN, G + Q), utilisation 58 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, under a jack truss (2.3 + 3.0 kN, G + Q), utilisation 17 % (stud: bearing on the bottom plate (snow)).",
@@ -287,6 +289,7 @@
   "roof_ladder_tiles_2400 ×2",
   "roof_ladder_tiles_1200 ×1",
   "ladder_guard ×1",
+  "walkway_tiles_2400 ×1",
   "snow_guard_tiles ×1",
   "top_screw ×64",
   "hold_down ×12",
@@ -335,12 +338,12 @@
  "costs": {
   "timber": 43494,
   "fixings": 3430,
-  "items": 64043,
+  "items": 67095,
   "units": 434842,
   "materials": 362655,
-  "total": 908464
+  "total": 911516
  },
- "weight": 41653,
+ "weight": 41656,
  "geometry": {
   "rule:wall.backingStud": "8 748a06050478",
   "rule:wall.batten": "67 77a33d61b82b",
@@ -389,6 +392,8 @@
   "shape: Roof hood of the cooker hood": "2 e8678625dbc3",
   "shape: Roof ladder (takstege)": "2 616ee9f2deae",
   "shape: Roof ladder (takstege): rung": "19 64d62313836e",
+  "shape: Roof walkway (takbrygga)": "1 2ba6e22e255e",
+  "shape: Roof walkway (takbrygga): bracket": "2 e4e4909ac19c",
   "shape: Sewage vent through the roof (avloppsluftare)": "2 524b9aecd686",
   "shape: Snow guard (snörasskydd)": "2 142b904c58a4",
   "shape: Thickening of the slab under a hold-down": "6 eedc1dd106ee",

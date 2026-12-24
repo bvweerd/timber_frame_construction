@@ -24,6 +24,7 @@
   "[info] services.air: Ventilation: about 37 l/s for 105 m². The flows are an estimate: the ventilation contractor designs and balances the system, and an inspection (OVK) comes before use.",
   "[info] strength.verge: Overhang of the roof at the gables: råspont 23 mm cantilevering 300 mm from the gable truss or rafter, utilisation 62 % (bending under a person at the edge (1 kN, spread over 600 mm by the batten)).",
   "[info] roof.safety: Roof safety: a roof ladder of 10.8 m to the ridge. The eaves are 2.7 m above the ground: a loose ladder with a stop against sliding is proposed (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
+  "[info] roof.walkway: Roof safety: a roof walkway (takbrygga) of 3.6 m along the roof from the roof ladder to the roof hood of the cooker hood, more than 600 mm from the edge of the ladder (BFS 2024:9 15–19 §§; the reach is practice). Kits of 1.2 and 2.4 m with their brackets. A proposal; choose it with the roofer.",
   "[info] strength.stud: Studs, wall south: 45 × 195 C24 c/c 600, 2410 mm between the plates, under a truss (5.0 + 10.5 kN, G + Q), utilisation 50 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east: 45 × 195 C24 c/c 600, 2410 mm between the plates, utilisation 9 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall north: 45 × 195 C24 c/c 600, 2410 mm between the plates, under a truss (5.0 + 10.5 kN, G + Q), utilisation 50 % (stud: bearing on the bottom plate (snow)).",
@@ -261,6 +262,8 @@
   "roof_ladder_sheet_2400 ×4",
   "roof_ladder_sheet_1200 ×1",
   "ladder_guard ×1",
+  "walkway_sheet_2400 ×1",
+  "walkway_sheet_1200 ×1",
   "top_screw ×64",
   "hold_down ×14",
   "heat_source_exhaust_air_heat_pump ×1",
@@ -305,12 +308,12 @@
  "costs": {
   "timber": 43630,
   "fixings": 3035,
-  "items": 54121,
+  "items": 59075,
   "units": 421035,
   "materials": 374161,
-  "total": 895982
+  "total": 900936
  },
- "weight": 35106,
+ "weight": 35110,
  "geometry": {
   "rule:roof.mono": "20 c22cb7efea1c",
   "rule:wall.backingStud": "8 748a06050478",
@@ -357,6 +360,8 @@
   "shape: Roof hood of the cooker hood": "2 e59416763072",
   "shape: Roof ladder (takstege)": "2 0162f0c1b532",
   "shape: Roof ladder (takstege): rung": "36 d5ca6594d6e7",
+  "shape: Roof walkway (takbrygga)": "1 4f07ac787811",
+  "shape: Roof walkway (takbrygga): bracket": "3 746cd93b5e5a",
   "shape: Sewage vent through the roof (avloppsluftare)": "2 af7584a34732",
   "shape: Thickening of the slab under a hold-down": "12 e142cf30610c",
   "shape: Truss bottom chord": "11 5086431fe7f7",
