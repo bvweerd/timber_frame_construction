@@ -3752,5 +3752,6 @@
  "sand filter bed": "markbädd",
  "sand filter bed (markbädd) and a phosphorus trap": "markbädd och fosforfälla",
  "septic tank": "slamavskiljare",
- "the {0} ({1} m)": "{0} ({1} m)"
+ "the {0} ({1} m)": "{0} ({1} m)",
+ "Plot boundary ASSUMED ({w} × {d} m around the house): enter the real plot, and draw the house on the municipality's map (nybyggnadskarta).": "Tomtgränsen är ANTAGEN ({w} × {d} m runt huset): ange den verkliga tomten och rita in huset på kommunens nybyggnadskarta."
 }

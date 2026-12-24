@@ -37,7 +37,9 @@ function parkingOf(F, Q, en, road, P) {
   const [a, b, c, d] = bbox([F]), k = road === 'left' || road === 'right' ? 0 : 1, hi = road === 'right' || road === 'top', len = P.length_mm, wid = P.width_mm * P.cars;
   let best = null;
   const lo = k ? Q.x0 : Q.y0, up = k ? Q.x1 : Q.y1, edge = k ? (hi ? Q.y1 : Q.y0) : (hi ? Q.x1 : Q.x0);
-  for (let s = lo + 600; s + wid <= up - 600; s += 250) for (const back of [1000, 2500, 5000]) {
+  // at the road, or (on a large plot) at the end of a drive, 6 m short of the house: a path of 1:20 up to the door
+  const gap = Math.abs(edge - (k ? (hi ? d : b) : (hi ? c : a))) - len - 6000, backs = [1000, 2500, 5000, ...(gap > 5000 ? [gap] : [])];
+  for (let s = lo + 600; s + wid <= up - 600; s += 250) for (const back of backs) {
     const e0 = hi ? edge - back - len : edge + back, box = k ? [s, e0, s + wid, e0 + len] : [e0, s, e0 + len, s + wid];
     if (box[0] < c + 1000 && box[2] > a - 1000 && box[1] < d + 1000 && box[3] > b - 1000) continue;
     const m = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], q = [en.p[0] + en.n[0] * 2500, en.p[1] + en.n[1] * 2500], score = Math.hypot(m[0] - q[0], m[1] - q[1]) + (Math.abs(m[k ? 0 : 1] - en.p[k ? 0 : 1]) < wid / 2 + 900 ? 4000 : 0) + back / 10;
@@ -53,7 +55,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   const Q = plotOf(L, prj), F = footprintOf(L), site = prj.site ?? {}, D = boundaryDistances(L, prj), en = entranceOf(L);
   const pad = 52, W = Math.max((Q.x1 - Q.x0) * s + 2 * pad + 40, 620);
   const notes = [
-    ...(Q.assumed ? [t('Plot boundary ASSUMED (25 × 32 m around the house): enter the real plot, and draw the house on the municipality\'s map (nybyggnadskarta).')] : [t('Plot from the site settings. Draw the house on the municipality\'s map (nybyggnadskarta) with these dimensions.')]),
+    ...(Q.assumed ? [fill(t('Plot boundary ASSUMED ({w} × {d} m around the house): enter the real plot, and draw the house on the municipality\'s map (nybyggnadskarta).'), { w: metres(Q.x1 - Q.x0, 0), d: metres(Q.y1 - Q.y0, 0) })] : [t('Plot from the site settings. Draw the house on the municipality\'s map (nybyggnadskarta) with these dimensions.')]),
     t('Distances square to the boundary from the outside of the cladding. Parking, path, bins and stormwater are a proposal.'),
     ...(D.some((x) => x.d < permit.boundary_mm) ? [t('Nearer than 4.5 m to the boundary: check the detailed plan and ask the neighbours\' consent in writing.')] : []),
   ];

@@ -557,8 +557,8 @@ balance and test.
   infiltration bed of 6 m² a person beyond it; a drilled well in the corner of the plot farthest from the bed. On the
   site plan with the distance well–bed, the tank's distance to the drive of the sludge truck, and on the shopping list
   as installed units with the permit fee and a water analysis (all `verify`). A warning where the bed leaves the plot or
-  the well lies nearer than 50 m (the municipality decides: often 30–50 m). On the assumed plot of 25 × 32 m neither
-  fits – which is the truth for a plot of that size. The tap pressure then starts from the pump (200 kPa).
+  the well lies nearer than 50 m (the municipality decides: often 30–50 m). Without a plot entered, a plot in the country of
+  60 × 70 m is assumed (4 200 m², the house in the middle): tank, bed and well then fit with 50 m between well and bed. The tap pressure then starts from the pump (200 kPa).
   `building.services.treatment` takes a sand filter bed (*markbädd*, 5 m² a person, a phosphorus trap and an outlet
   to a ditch) where the ground does not take the water, or a package plant (*minireningsverk*) in place of tank and bed.
   The well is then measured from that bed or plant.

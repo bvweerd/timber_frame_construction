@@ -3753,5 +3753,6 @@
  "sand filter bed": "zandfilterbed",
  "sand filter bed (markbädd) and a phosphorus trap": "zandfilterbed (markbädd) en een fosfaatfilter",
  "septic tank": "septictank",
- "the {0} ({1} m)": "de {0} ({1} m)"
+ "the {0} ({1} m)": "de {0} ({1} m)",
+ "Plot boundary ASSUMED ({w} × {d} m around the house): enter the real plot, and draw the house on the municipality's map (nybyggnadskarta).": "Perceelgrens AANGENOMEN ({w} × {d} m rond het huis): vul het echte perceel in en teken het huis op de kaart van de gemeente (nybyggnadskarta)."
 }

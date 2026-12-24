@@ -201,7 +201,10 @@ checks.push(['own sewage and a well: tank and bed sized by the people, on the li
   if (m.layout.services.water.pressure.street !== rules.services.own.pump_kpa) fail('the pressure does not start from the pump');
   const svg = permitSitePlan(m, p, rules.permit, (x) => x);
   if (!/septic tank/.test(svg) || !/drilled well/.test(svg) || !/infiltration/.test(svg)) fail('not on the site plan');
-  const small = project.bungalowTorsby(); small.building.services = { sewage: 'own', water: 'well' };
+  // without a plot entered a plot in the country is assumed, where all fits; a town plot entered says the well is near
+  const rural = project.bungalowTorsby(); rural.building.services = { sewage: 'own', water: 'well' };
+  if (run(rural, cat, rules).model.messages.some((x) => x.type === 'warning' && /services\.(own|well)/.test(x.code))) fail('the assumed plot in the country is too small');
+  const small = project.bungalowTorsby(); small.building.services = { sewage: 'own', water: 'well' }; small.site = { ...small.site, plot: { width: 25000, depth: 32000 } };
   if (!run(small, cat, rules).model.messages.some((x) => x.code === 'services.well' && x.type === 'warning')) fail('the well 27 m from the bed says nothing');
 }]);
 
