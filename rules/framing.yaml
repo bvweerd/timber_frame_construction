@@ -317,6 +317,8 @@ house_roof:
     # the slab (2 expansion anchors each), the beam on the posts with two angle brackets each
     # the post: limträ, 90 across (as wide as the beam), 135 along it
     beam_gap_mm: 20, post: 90x135, beam_width_mm: 90, post_spacing_min_mm: 1200,
+    # roof.leanSupport: wall – a stud wall of its own beside the existing wall, the same gap; the narrowest stud that passes
+    wall: {stud_spacing_mm: 600, stud_depths: [95, 120, 145, 170, 195], anchor_spacing_mm: 1200, header_depths: [145, 170, 195, 220, 245]},
     source: "practice: a ledger (bärregel) screwed into each stud of the existing wall, or a beam on its own posts beside it (Svenskt Trä / builders' guides on tillbyggnad); capacity by EN 1995-1-1 8.2.2, hand calculation 2026-12-24", verify: true}
   # covering: build-up above the trusses/rafters (mm, normal to the roof) and the minimum pitch of the product
   coverings:

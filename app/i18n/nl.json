@@ -3850,5 +3850,13 @@
  "Leaf guards in the outlets (lövsil)": "Bladvangers in de uitlopen (lövsil)",
  "Downpipe foot": "Voet van de regenpijp",
  "shoe (utkastare)": "uitloop (utkastare)",
- "into the ground (dagvatten)": "de grond in (dagvatten)"
+ "into the ground (dagvatten)": "de grond in (dagvatten)",
+ "2 × 45 × {0} C24 over {1} mm": "2 × 45 × {0} C24 over {1} mm",
+ "Lean-to roof on its own wall: a stud wall {0} c/c {1} carries the high side of the roof, {2} mm clear of the existing wall {3}: the existing building carries none of the roof; the slab edge under the wall carries {4} kN/m (ULS) – the engineer's.": "Lessenaarsdak op een eigen wand: een stijlwand {0} h.o.h. {1} draagt de hoge kant van het dak, {2} mm vrij van de bestaande wand {3}: het bestaande gebouw draagt niets van het dak; de plaatrand onder de wand draagt {4} kN/m (UGT) – aan de constructeur.",
+ "Lean-to roof on its own wall: the wall stands on the slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).": "Lessenaarsdak op een eigen wand: de wand staat op de vloerplaat; boven een kruipruimte kies de regel tegen de bestaande wand (Dak → Oplegging lessenaarsdak).",
+ "Lean-to wall: header over {0}": "Wand van het lessenaarsdak: latei boven {0}",
+ "Lean-to wall: studs {0} C24 c/c {1}, {2} kN (ULS) each, utilisation {3} % (EN 1995-1-1 6.3.2, held by the plasterboard about the weak axis).": "Wand van het lessenaarsdak: stijlen {0} C24 h.o.h. {1}, {2} kN (UGT) elk, benutting {3} % (EN 1995-1-1 6.3.2, om de zwakke as gesteund door het gipsplaat).",
+ "Lean-to wall: the header over opening {0} of the existing wall ({1} mm) does not fit under the top plates – {2} mm too high; choose the ledger or the posts.": "Wand van het lessenaarsdak: de latei boven opening {0} van de bestaande wand ({1} mm) past niet onder de muurplaten – {2} mm te hoog; kies de regel of de kolommen.",
+ "stud wall of its own": "eigen stijlwand",
+ "stud wall of its own, clear of the existing wall, a double top plate at the top plates of the extension; the trusses stand on it with a truss anchor each (see the shopping list)": "eigen stijlwand, vrij van de bestaande wand, een dubbele muurplaat gelijk met de muurplaten van de aanbouw; de spanten staan erop met elk een spantanker (zie de boodschappenlijst)"
 }

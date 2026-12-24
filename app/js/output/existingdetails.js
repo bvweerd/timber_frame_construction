@@ -6,7 +6,7 @@ import { mapped, dot, pl, rect, WOOD, RED, GREEN, BLUE } from './detailkit.js';
 
 /** The roof against the existing wall, cut parallel to the ridge halfway up the slope. */
 export function abutment(model, t) {
-  const L = model.layout, E = L.eavesDetail, tv = mapped(t), ex = model.shapes.find((d) => d.role === ROLE.existing); if (!ex || !E || !L.roofRects?.length || model.parts.some((d) => d.element?.includes('/lean/ledger') || d.element?.includes('/lean/beam'))) return null;
+  const L = model.layout, E = L.eavesDetail, tv = mapped(t), ex = model.shapes.find((d) => d.role === ROLE.existing); if (!ex || !E || !L.roofRects?.length || model.parts.some((d) => d.element?.includes('/lean/ledger') || d.element?.includes('/lean/beam') || d.element?.includes('/lean/wall/'))) return null;
   const n = ex.n, along = [n[1], -n[0], 0], F = { r: n, up: [0, 0, 1], n: along }, y0 = dot(ex.bottom[0], n);
   // halfway between the eaves and the ridge, measured along the existing wall
   const R = L.roofRects[0].ridge, rc = dot([R[0][0], R[0][1], 0], along), cov = model.shapes.filter((d) => d.role === ROLE.roofCovering);
@@ -32,8 +32,8 @@ export function abutment(model, t) {
 
 /** A lean-to roof against the existing wall: cut across the wall halfway along it, the ledger, the trusses and the flashing. */
 export function leanAbutment(model, t) {
-  const L = model.layout, E = L.eavesDetail, tv = mapped(t), ex = model.shapes.find((d) => d.role === ROLE.existing), ledger = model.parts.find((d) => d.element?.includes('/lean/ledger') || d.element?.includes('/lean/beam'));
-  const own = ledger?.element?.includes('/lean/beam');   // roof.leanSupport: posts – a beam on posts of its own
+  const L = model.layout, E = L.eavesDetail, tv = mapped(t), ex = model.shapes.find((d) => d.role === ROLE.existing), ledger = model.parts.find((d) => d.element?.includes('/lean/ledger') || d.element?.includes('/lean/beam') || d.element?.includes('/lean/wall/top/1'));
+  const own = ledger?.element?.includes('/lean/beam'), wall = ledger?.element?.includes('/lean/wall');   // roof.leanSupport: posts – a beam on posts of its own
   if (!ex || !E || !ledger) return null;
   const n = ex.n, along = [n[1], -n[0], 0], F = { r: n, up: [0, 0, 1], n: along }, y0 = dot(ex.bottom[0], n);
   const c = [...ledger.bottom, ...ledger.top].reduce((a, p) => a + dot(p, along), 0) / (ledger.bottom.length + ledger.top.length);
@@ -48,9 +48,10 @@ export function leanAbutment(model, t) {
     notes: [
       { at: [y0 - 90, zf + 10], to: [x0 + 120, zTop + 330], text: tv('abutment flashing (vägganslutningsplåt, red): over the top of the covering, up the existing wall at least {u} mm, its top under the existing cladding or in a sawn groove with a sealing strip – never sealant alone', { u: up }) },
       { at: [y0 - 9, zTop + 20], to: [x0 + 120, zTop + 200], text: t('underlay (green) turned up the existing wall at least 100 mm and taped, behind the flashing') },
-      own ? { at: [y0 - 60, lz + 100], to: [x0 + 120, lz - 150], text: t('glulam beam on posts of its own, clear of the existing wall, its top at the top plates; the trusses stand on it with a truss anchor each (see the shopping list for the posts and their bases)') }
+      wall ? { at: [y0 - 60, lz + 100], to: [x0 + 120, lz - 150], text: t('stud wall of its own, clear of the existing wall, a double top plate at the top plates of the extension; the trusses stand on it with a truss anchor each (see the shopping list)') }
+        : own ? { at: [y0 - 60, lz + 100], to: [x0 + 120, lz - 150], text: t('glulam beam on posts of its own, clear of the existing wall, its top at the top plates; the trusses stand on it with a truss anchor each (see the shopping list for the posts and their bases)') }
         : { at: [y0 - 22, lz + 100], to: [x0 + 120, lz - 150], text: t('ledger (bärregel) on the existing wall, its top at the top plates: the existing cladding removed along it, screwed through the wind barrier into every stud (see the shopping list); the trusses stand on it with a truss anchor each') },
-      own ? { at: [y0 + 15, H + 300], to: [x1 - 30, lz - 200], text: t('the existing building, not part of the work: it carries none of the roof; only the flashing and the underlay meet it') }
+      own || wall ? { at: [y0 + 15, H + 300], to: [x1 - 30, lz - 200], text: t('the existing building, not part of the work: it carries none of the roof; only the flashing and the underlay meet it') }
         : { at: [y0 + 15, H + 300], to: [x1 - 30, lz - 200], text: t('the existing building, not part of the work: it carries the high side of the roof – the structural engineer checks the wall, its studs and its foundation') },
       { at: [y0 - 3, H + 40], to: [x0 + 120, H + 260], text: t('vapour barrier (blue) of the ceiling taped to the existing wall with a sealing strip: an airtight joint; the loose-fill against the existing wall') },
     ] };

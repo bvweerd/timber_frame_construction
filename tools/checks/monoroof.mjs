@@ -53,6 +53,19 @@ export const checks = [
     const q = project.monoHouse(); q.building.roof.pitch = 4;
     if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 4°: not refused');
   }],
+  ['lean-to roof on a stud wall of its own', (fail) => {
+    // roof.leanSupport: wall – a stud wall beside the existing wall, no ledger and no screw into the existing wall, no error or
+    // warning from light to heavy snow; the door of the existing wall gets an opening with a header; over a crawl space an error
+    for (const [sk, p] of snowCases(() => { const q = project.leanTo(); q.building.roof.leanSupport = 'wall'; return q; }, [1.0, 2.5], [3.5])) {
+      const m = run(p, cat, rules).model;
+      for (const x of m.messages) if (x.type !== 'info') fail(`lean-to on a wall at ${sk}: [${x.type}] ${x.text}`);
+      if (m.parts.some((d) => /Ledger/.test(d.name)) || m.fixings.some((f) => f.existing)) fail(`lean-to on a wall at ${sk}: still fixed to the existing wall`);
+      if (m.parts.filter((d) => /^Lean-to wall: (end |king )?stud$/.test(d.name)).length < 4) fail(`lean-to on a wall at ${sk}: studs missing`);
+      if (!m.parts.some((d) => /^Lean-to wall: header over d2/.test(d.name)) || m.parts.filter((d) => d.name === 'Lean-to wall: jack stud').length !== 2) fail(`lean-to on a wall at ${sk}: no opening for the door d2 of the existing wall`);
+    }
+    const c = project.leanTo(); c.building.roof.leanSupport = 'wall'; c.building.foundation = { ...(c.building.foundation ?? {}), kind: 'crawl' };
+    if (!run(c, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.lean')) fail('lean-to on a wall over a crawl space: no error');
+  }],
   ['lean-to roof on a beam on its own posts', (fail) => {
     // roof.leanSupport: posts – a glulam beam on posts beside the existing wall, no ledger and no screw into the existing
     // wall, no error or warning from light to heavy snow; the posts on post bases; over a crawl space an error

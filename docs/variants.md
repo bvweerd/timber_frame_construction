@@ -463,6 +463,12 @@ when `high` is not set; a low eaves against the existing wall is refused – wat
   them at equal spans) that let the beam (sizeMember, EN 1995-1-1) and the posts (columns free standing, 6.3.2) pass. The
   existing building carries nothing; the point load on the slab under each post is said for the engineer. A post in front of
   a door or window of the existing wall is a warning (not moved); over a crawl space an error.
+- **Stud wall of its own** (`roof.leanSupport: 'wall'`, `leanwall.js`, 2026-12-24): a load-bearing stud wall the same 20 mm clear
+  of the existing wall – bottom plate on a sill seal, expansion bolts c/c 1200, studs C24 c/c 600 (the narrowest of 45 × 95 … 195 that
+  passes as a column, held about its weak axis by the plasterboard on the room side, EN 1995-1-1 6.3.2), a double top plate the
+  trusses stand on, its upper plate screwed into the cap plates of the side walls. A door or window of the existing wall gets an
+  opening in it: a header of two plies by calculation on jack studs, king studs, cripples over it (and under a sill). The line load on
+  the slab edge under it is said for the engineer; over a crawl space an error.
 - **Top.** The trusses end 10 mm from the existing wall, no overhang there; an abutment flashing over the top of the covering, up
   under the existing cladding; the underlay turned up behind it. Detail sheet "Lean-to roof against the existing building".
 - **Ventilation.** In at the low eaves, out through grilles high in both gable triangles (practice; HABO 150 × 150, `verify`).

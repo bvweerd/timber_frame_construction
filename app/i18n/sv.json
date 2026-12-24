@@ -3849,5 +3849,13 @@
  "Leaf guards in the outlets (lövsil)": "Lövsil i utloppen",
  "Downpipe foot": "Stuprörets fot",
  "shoe (utkastare)": "utkastare",
- "into the ground (dagvatten)": "i marken (dagvatten)"
+ "into the ground (dagvatten)": "i marken (dagvatten)",
+ "2 × 45 × {0} C24 over {1} mm": "2 × 45 × {0} C24 över {1} mm",
+ "Lean-to roof on its own wall: a stud wall {0} c/c {1} carries the high side of the roof, {2} mm clear of the existing wall {3}: the existing building carries none of the roof; the slab edge under the wall carries {4} kN/m (ULS) – the engineer's.": "Pulpettak på egen vägg: en regelvägg {0} c/c {1} bär takets höga sida, {2} mm från den befintliga väggen {3}: den befintliga byggnaden bär inget av taket; plattans kant under väggen bär {4} kN/m (brottgräns) – konstruktörens sak.",
+ "Lean-to roof on its own wall: the wall stands on the slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).": "Pulpettak på egen vägg: väggen står på plattan; över en krypgrund, välj bärregeln på den befintliga väggen (Tak → Pulpettakets upplag).",
+ "Lean-to wall: header over {0}": "Pulpettakets vägg: avväxling över {0}",
+ "Lean-to wall: studs {0} C24 c/c {1}, {2} kN (ULS) each, utilisation {3} % (EN 1995-1-1 6.3.2, held by the plasterboard about the weak axis).": "Pulpettakets vägg: reglar {0} C24 c/c {1}, {2} kN (brottgräns) vardera, utnyttjandegrad {3} % (EN 1995-1-1 6.3.2, stagade av gipsskivan kring den veka axeln).",
+ "Lean-to wall: the header over opening {0} of the existing wall ({1} mm) does not fit under the top plates – {2} mm too high; choose the ledger or the posts.": "Pulpettakets vägg: avväxlingen över öppningen {0} i den befintliga väggen ({1} mm) ryms inte under hammarbanden – {2} mm för hög; välj bärregeln eller stolparna.",
+ "stud wall of its own": "egen regelvägg",
+ "stud wall of its own, clear of the existing wall, a double top plate at the top plates of the extension; the trusses stand on it with a truss anchor each (see the shopping list)": "egen regelvägg, fri från den befintliga väggen, dubbelt hammarband i nivå med tillbyggnadens hammarband; takstolarna står på det med ett takstolsankare vardera (se inköpslistan)"
 }

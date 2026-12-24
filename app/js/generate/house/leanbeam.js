@@ -7,6 +7,22 @@ import { sizeMember } from '../../structure/members.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';
 
+/**
+ * The doors and windows of the existing wall along the strip (not built, so not in the plan of the storey; their centre from
+ * the middle of the wall) in the frame of the roof, `margin` round them. @returns {{ id: string, lo: number, hi: number, bot: number, top: number }[]}
+ */
+export function existingOpenings(h, R, s, margin) {
+  const ew = (h.existing ?? []).find((w) => w.id === s.lean.wall), F = R.F, out = [];
+  if (!ew) return out;
+  const [e0] = F.ac(ew.a), [e1] = F.ac(ew.b), dir = Math.sign(e1 - e0), Lw = Math.abs(e1 - e0);
+  for (const o of (h.project.building.openings ?? []).filter((x) => x.wall === ew.id)) {
+    const u = Lw / 2 + (o.centre ?? 0), [lo, hi] = [e0 + dir * (u - o.width / 2), e0 + dir * (u + o.width / 2)].sort((p, q) => p - q);
+    const bot = o.sill ?? (o.kind === 'window' ? 900 : 0);
+    out.push({ id: o.id, lo: lo - margin, hi: hi + margin, bot, top: bot + (o.height ?? 2100) });
+  }
+  return out;
+}
+
 /** @param {any} h @param {any} R @param {any} g the geometry of the strip @param {number[]} xs the trusses along it */
 export function leanBeam(h, R, g, xs) {
   const { b, H, rules, loads } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, S = rules.structure, cat = b.cat;
@@ -20,14 +36,7 @@ export function leanBeam(h, R, g, xs) {
   // posts pass; a post as a column (buckling about its weak axis: free standing), on a post base on the slab
   // the openings of the existing wall (not built, so not in the plan of the storey; their centre from the middle of the
   // wall), 50 mm round them: an inner post there moves beside the opening, the beam is sized for the longest span
-  const ew = (h.existing ?? []).find((w) => w.id === s.lean.wall), F = R.F, gaps = [];
-  if (ew) {
-    const [e0] = F.ac(ew.a), [e1] = F.ac(ew.b), dir = Math.sign(e1 - e0), Lw = Math.abs(e1 - e0);
-    for (const o of (h.project.building.openings ?? []).filter((x) => x.wall === ew.id)) {
-      const u = Lw / 2 + (o.centre ?? 0), [lo, hi] = [e0 + dir * (u - o.width / 2), e0 + dir * (u + o.width / 2)].sort((p, q) => p - q);
-      gaps.push({ id: o.id, lo: lo - 50, hi: hi + 50 });
-    }
-  }
+  const gaps = existingOpenings(h, R, s, 50);
   const at = (n) => Array.from({ length: n + 1 }, (_, i) => {
     const a = a0 + pa / 2 + ((a1 - a0 - pa) * i) / n, g = i > 0 && i < n && gaps.find((x) => a + pa / 2 > x.lo && a - pa / 2 < x.hi);
     if (!g) return a;
