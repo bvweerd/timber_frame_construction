@@ -339,7 +339,7 @@
   "materials": 360153,
   "total": 904917
  },
- "weight": 41632,
+ "weight": 41653,
  "geometry": {
   "rule:wall.backingStud": "8 748a06050478",
   "rule:wall.batten": "67 77a33d61b82b",
@@ -371,6 +371,7 @@
   "shape: Exhaust hood of the ventilation (avluftshuv)": "2 b0a7a40c3f5c",
   "shape: Fascia": "4 a88b3b6bb8d1",
   "shape: Gutter 100 mm": "16 04bf1ce612df",
+  "shape: Gutter bracket 100 mm": "430 00e78e5da43e",
   "shape: Hip rafter (gradsparre)": "4 bc378368582f",
   "shape: Insulation 195": "32 409a8fce8ffa",
   "shape: Insulation 70": "48 8065fbcfe841",

@@ -130,7 +130,7 @@
   "materials": 95999,
   "total": 159733
  },
- "weight": 8258,
+ "weight": 8264,
  "geometry": {
   "rule:wall.bottomPlate": "7 95fe96544b89",
   "rule:wall.cavityBatten": "39 96e2ae8ad7d7",
@@ -158,6 +158,7 @@
   "shape: Gable cladding": "4 260536476f7a",
   "shape: Gable truss stud": "10 6fc080eba6e2",
   "shape: Gutter 100 mm": "8 583d3c1574fa",
+  "shape: Gutter bracket 100 mm": "120 ab533efcd734",
   "shape: OSB sheathing": "26 ac6838d03f04",
   "shape: Ridge cap (nockplåt)": "4 0e876b6db4cb",
   "shape: Roof boarding (råspont)": "2 767f3238a6c9",

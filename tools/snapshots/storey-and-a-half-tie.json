@@ -571,7 +571,7 @@
   "materials": 333484,
   "total": 974373
  },
- "weight": 34534,
+ "weight": 34545,
  "geometry": {
   "rule:railing": "3 7e53d9fa2347",
   "rule:roof.collar": "22 2cedfa16221d",
@@ -625,6 +625,7 @@
   "shape: Fascia (dormer)": "2 d217bf181e72",
   "shape: Floor chipboard 22": "4 a88e96b42446",
   "shape: Gutter 100 mm": "24 4342cc7ef809",
+  "shape: Gutter bracket 100 mm": "235 73453f435a48",
   "shape: Insulation 170 between the rafters": "4 a87d4a0d0b68",
   "shape: Insulation 195": "44 0bc2ed6b7e8d",
   "shape: Insulation 70": "81 809acfa8a4b5",

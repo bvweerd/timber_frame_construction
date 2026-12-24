@@ -567,7 +567,7 @@
   "materials": 357360,
   "total": 1010811
  },
- "weight": 35400,
+ "weight": 35411,
  "geometry": {
   "rule:railing": "3 363091728d7d",
   "rule:roof.gableCripple": "4 4825e63cacb8",
@@ -618,6 +618,7 @@
   "shape: Floor chipboard 22": "4 a88e96b42446",
   "shape: Gable cladding": "12 856f85dbae3b",
   "shape: Gutter 125 mm": "8 474ced821bba",
+  "shape: Gutter bracket 125 mm": "210 db8e29129cae",
   "shape: Insulation 120 between the rafters": "4 880e151d94d4",
   "shape: Insulation 195": "24 30806164ff93",
   "shape: Insulation 70": "42 2e173ebd0041",

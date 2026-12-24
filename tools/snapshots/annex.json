@@ -255,7 +255,7 @@
   "materials": 128620,
   "total": 334676
  },
- "weight": 10475,
+ "weight": 10481,
  "geometry": {
   "rule:wall.backingStud": "2 657cc03c429d",
   "rule:wall.batten": "45 c3ae6d6f6176",
@@ -289,6 +289,7 @@
   "shape: Gable cladding": "4 ad2862a12d4e",
   "shape: Gable truss stud": "10 233ca5ece0fd",
   "shape: Gutter 100 mm": "8 a59d6c70663f",
+  "shape: Gutter bracket 100 mm": "120 7fc2df875cc4",
   "shape: Insulation 170": "24 6f01a0909cb3",
   "shape: Insulation 45": "24 97e4a75ab4a5",
   "shape: Insulation 70": "6 8995f6438ebe",
