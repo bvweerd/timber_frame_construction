@@ -38,4 +38,15 @@ export const checks = [
       if (sum < need || sum - Math.min(...got) >= need) fail(`cover(${need}): ${got}`);
     }
   }],
+  ['no downpipe against a corner board', (fail) => {
+    // a pipe down the wall stands clear of the corner boards (room for the brush behind it)
+    for (const name of ['referenceHouse', 'lHouse', 'lGableHouse', 'hipHouse', 'twoStorey']) {
+      const m = run(project[name](), cat, rules).model, boards = m.shapes.filter((d) => d.name === 'Corner board');
+      for (const d of m.shapes.filter((x) => /^Downpipe/.test(x.name))) {
+        const c = d.bottom.reduce((t, p) => [t[0] + p[0] / d.bottom.length, t[1] + p[1] / d.bottom.length], [0, 0]), r = Math.hypot(d.bottom[0][0] - c[0], d.bottom[0][1] - c[1]);
+        const gap = Math.min(...boards.flatMap((x) => [...x.bottom, ...x.top].map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])))) - r;
+        if (gap < 10) fail(`${name}: a downpipe ${Math.round(gap)} mm from a corner board`);
+      }
+    }
+  }],
 ];

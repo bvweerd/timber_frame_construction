@@ -63,7 +63,6 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
 - **Cladding**: the cover battens, the boards 22 × 120, the drip edge (2026-12-23) and the drip flashing of 100 mm (2026-12-24, an Areco
   underbleck of the same profile) are priced from shop pages (`verify`).
-- **Paint**: the downpipes are not moved for the corner boards.
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 

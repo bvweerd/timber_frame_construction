@@ -47,8 +47,8 @@ export function openingsAlong(h, R, facade) {
 export const facadeOf = (top, r) => { const cs = top.strips.map((s) => (r.sd < 0 ? s.c0 : s.c1)); return cs.reduce((x, c) => (Math.abs(c - r.c) < Math.abs(x - r.c) ? c : x)); };
 
 /** Where the downpipes of a run go: at an end, inside the facade, moved in until no opening is behind the pipe. */
-function pipePlaces(run, n, wall, opens, d) {
-  const lo = Math.max(run.u, wall[0]) + 150, hi = Math.min(run.v, wall[1]) - 150, clear = d / 2 + 100;
+function pipePlaces(run, n, wall, opens, d, end = 150) {
+  const lo = Math.max(run.u, wall[0]) + end, hi = Math.min(run.v, wall[1]) - end, clear = d / 2 + 100;
   const free = (a) => !opens.some(({ a: [p, q] }) => a > p - clear && a < q + clear);
   const scan = (from, dir) => { for (let a = from; a >= lo - 1 && a <= hi + 1; a += dir * 50) if (free(a)) return a; return null; };
   const ends = [scan(lo, 1), scan(hi, -1)];
@@ -112,7 +112,9 @@ const placeOf = (r, D) => ({ centre: r.c + r.sd * (22 + 8 + D / 2), rim: r.z + M
 function wallPipes({ h, top, R, G, D, P, lo, zGround, item, price }, r) {
   const { b } = h, { centre, rim } = placeOf(r, D), len = r.v - r.u, facade = facadeOf(top, r), face = facade + r.sd * (lo + 30 + P / 2);
   const wall = [Math.min(...top.strips.map((x) => x.a0)), Math.max(...top.strips.map((x) => x.a1))];
-  const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P);
+  // clear of the corner board at the end of the wall (its width past the frame, half the pipe and a brush between, practice)
+  const C = h.rules.framing.corner_boards, end = Math.max(150, (C?.width ?? 0) + P / 2 + 10);
+  const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P, end);
   for (const p of places) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
     const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + G.shoe_above_ground_mm, down = zBend - zEnd;
