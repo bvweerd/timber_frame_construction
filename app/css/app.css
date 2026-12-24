@@ -31,8 +31,10 @@ header { position: sticky; top: 0; z-index: 6; display: flex; align-items: cente
 .logo { width: 32px; height: 32px; flex: none; padding: 5px; border-radius: 9px; background: var(--accent); fill: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 #project-name { min-height: 34px; width: 16rem; min-width: 60px; font-size: 17px; font-weight: 650; letter-spacing: -.01em; border-color: transparent; background: none; text-overflow: ellipsis; field-sizing: content; }
 @supports (field-sizing: content) { #project-name { width: auto; max-width: 22rem; } } #project-name:is(:hover, :focus) { border-color: var(--line); }
-.name { min-width: 0; } #variant { max-width: 11rem; } header .tag { font-size: 12px; color: var(--muted); }
-header nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.name, .pick { min-width: 0; flex: 0 1 auto; } #variant { max-width: 11rem; min-width: 0; width: 100%; } header .tag { font-size: 12px; color: var(--muted); }
+header nav { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* one line, whatever comes in later: a taller header would push the plan away under the pointer */
+header :is(button, summary) { white-space: nowrap; flex: none; } #drive-state { flex: 0 1 auto; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pop { position: fixed; inset: 56px 14px auto auto; margin: 0; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 70px); overflow: auto; padding: 7px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--lift); }
 #menu { width: 250px; }
 .pop > :is(button, .file), .menu > div button { display: flex; justify-content: flex-start; gap: 12px; width: 100%; min-height: 40px; border: 0; background: none; border-radius: 9px; padding: 6px 11px; text-align: left; } .pop .icon { color: var(--muted); }
@@ -118,7 +120,8 @@ button.solve, button.solve-all, button.start-from { background: var(--ok); borde
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); z-index: 20; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 10px 16px; border-radius: 12px; background: #262019; color: #fff; box-shadow: var(--lift); opacity: 0; visibility: hidden; transition: opacity .15s, transform .15s, visibility .15s; } .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); } .toast button { min-height: 30px; border: 0; background: none; color: #ffcf9c; font-weight: 650; }
 footer { padding: .4rem 1rem 1rem; font-size: 12px; color: var(--muted); text-align: center; }
 
-@media (max-width: 1250px) { header .wide.quiet > span { display: none; } }
+@media (max-width: 1420px) { header .wide.quiet > span, #drive-state { display: none; } #drive:has(+ #drive-state:not([hidden])) > summary { border-color: var(--accent); } }   /* linked: the button says so */
+@media (max-width: 1150px) { #drive > summary > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } header nav { flex: none; } header #project-name { max-width: 100%; } .name { flex-shrink: 3; } }
 
 /* phones and narrow windows: one part at a time, chosen in the bar at the bottom; the panel of a selected object is a sheet over the plan */
 @media (max-width: 899px) {

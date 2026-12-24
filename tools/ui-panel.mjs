@@ -331,7 +331,10 @@ const TESTS = [
     ok(file.rev === 2 && file.by === 'Bo', `Bo saved: rev ${file.rev} by ${file.by}`);
     await page.close();
     // Anna changed the same window: her save is refused, Bo's version opens beside hers
-    await a.page.bringToFront(); await a.page.reload(); await a.idle(); await a.pick('opening', 'w1'); await a.fill('Width', 1100);
+    const header = () => a.page.locator('header').evaluate((h) => h.getBoundingClientRect().height);
+    await a.page.bringToFront(); await a.page.reload(); await a.idle(); const high = await header();
+    await a.page.waitForFunction(() => !document.querySelector('#drive-state').hidden); equal(await header(), high, 'the height of the header once Drive has answered');   // else the plan jumps
+    await a.pick('opening', 'w1'); await a.fill('Width', 1100);
     const before = await a.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tfc-variant:')).length);
     await menu(a.page, 'Save to Drive');
     await a.page.waitForFunction(() => (localStorage.getItem('tfc-project') ?? '').includes('"width":1300')); await a.idle();
