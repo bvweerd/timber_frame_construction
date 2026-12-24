@@ -38,6 +38,7 @@
   "[info] services.cooker:r9: Duct of the cooker hood: insulated to EI 15 against wood all the way out (BFS 2024:7 4 kap. 22 §), with a hatch to clean it.",
   "[info] services.cooker:r9: Cooker hood with a fan of its own: about 80 l/s through a duct Ø160 through the roof, with a damper that closes when it is off. That air has to come in again: open a window a little, or let the ventilation unit blow in more while you cook.",
   "[info] services.exhaust:r3: Ventilation of Laundry and heat pump: about 15 l/s through its own exhaust valve, for the moisture of the washing. A tumble dryer that blows its air out gets its own duct outside, not this valve; a condensing dryer needs none.",
+  "[info] services.frost: Frost: the ground freezes to about 1.7 m here (Fgeo of the municipality). The water service lies 1.9 m deep over its 5.4 m outside the house (frost depth + 200 mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe. The sewer leaves the house with 0.5 m of cover and falls 15 ‰: a board 1200 mm wide over it for the first 5.4 m. The VA company of the municipality decides the depth at the connection point.",
   "[info] services: Sewage: a main Ø110 under the floor to the left, fall 15 mm per m, branches at 45°. At the facade its underside lies 857 mm below the finished floor, 657 mm below the ground: check that level against the connection of the municipality before you dig.",
   "[info] services.water: Water: a manifold in Laundry and heat pump, from there one pipe in pipe without joints to each of the 5 taps, 51 m together. An authorised plumber (Säker Vatten) does the work.",
   "[info] services.shaft: Pipe shafts: 1, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.",
@@ -368,7 +369,7 @@
   "sewer_branch ×7",
   "sewer_access ×1",
   "floor_drain_75 ×2",
-  "water_service_32 ×7",
+  "water_service_32 ×13",
   "pex_roll_50 ×2",
   "water_manifold ×1",
   "tap_box ×8",
@@ -455,9 +456,9 @@
   "timber": 127328,
   "fixings": 9965,
   "items": 87604,
-  "units": 484079,
-  "materials": 403320,
-  "total": 1112296
+  "units": 484649,
+  "materials": 404710,
+  "total": 1114256
  },
  "weight": 46238,
  "geometry": {

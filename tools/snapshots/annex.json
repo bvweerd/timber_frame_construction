@@ -13,6 +13,7 @@
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 184 of 500 mm deep; a raised heel of about 320 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
   "[info] services.cooker:r1: Duct of the cooker hood: insulated to EI 15 against wood all the way out (BFS 2024:7 4 kap. 22 §), with a hatch to clean it.",
   "[info] services.cooker:r1: Cooker hood with a fan of its own: about 80 l/s through a duct Ø160 through the roof, with a damper that closes when it is off. That air has to come in again: open a window a little.",
+  "[info] services.frost: Frost: the ground freezes to about 1.6 m here (Fgeo of the municipality). The water service lies 1.8 m deep over its 9.1 m outside the house (frost depth + 200 mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe. The sewer leaves the house with 0.3 m of cover and falls 15 ‰: a board 1200 mm wide over it for the first 9.1 m. The VA company of the municipality decides the depth at the connection point.",
   "[info] services: Sewage: a main Ø110 under the floor to the right, fall 15 mm per m, branches at 45°. At the facade its underside lies 677 mm below the finished floor, 477 mm below the ground: check that level against the connection of the municipality before you dig.",
   "[info] services.water: Water: a manifold in Shower room, from there one pipe in pipe without joints to each of the 4 taps, 30 m together. An authorised plumber (Säker Vatten) does the work.",
   "[info] services.shaft: Pipe shafts: 1, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.",
@@ -180,7 +181,7 @@
   "sewer_branch ×5",
   "sewer_access ×1",
   "floor_drain_75 ×1",
-  "water_service_32 ×4",
+  "water_service_32 ×14",
   "pex_roll_50 ×1",
   "water_manifold ×1",
   "tap_box ×7",
@@ -251,9 +252,9 @@
   "timber": 17708,
   "fixings": 1690,
   "items": 28472,
-  "units": 158186,
-  "materials": 128620,
-  "total": 334676
+  "units": 159136,
+  "materials": 130844,
+  "total": 337850
  },
  "weight": 10481,
  "geometry": {

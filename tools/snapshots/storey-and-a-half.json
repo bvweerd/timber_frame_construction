@@ -39,6 +39,7 @@
   "[info] services.cooker:r6: Cooker hood with a fan of its own: about 80 l/s through a duct Ø160 through the roof, with a damper that closes when it is off. That air has to come in again: open a window a little.",
   "[info] services.lowered: Ventilation: where no cold attic lies above, the ducts lie under the ceiling, in a lowered part of about 220 mm (hall, storage) or boxed in. No hole of that size in a joist.",
   "[info] services.exhaust:r5: Ventilation of Laundry and heat pump: about 15 l/s through its own exhaust valve, for the moisture of the washing. A tumble dryer that blows its air out gets its own duct outside, not this valve; a condensing dryer needs none.",
+  "[info] services.frost: Frost: the ground freezes to about 1.6 m here (Fgeo of the municipality). The water service lies 1.8 m deep over its 11.9 m outside the house (frost depth + 200 mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe. The sewer leaves the house with 0.3 m of cover and falls 15 ‰: a board 1200 mm wide over it for the first 11.9 m. The VA company of the municipality decides the depth at the connection point.",
   "[info] services: Sewage: a main Ø110 under the floor to the back of the plan, fall 15 mm per m, branches at 45°. At the facade its underside lies 679 mm below the finished floor, 479 mm below the ground: check that level against the connection of the municipality before you dig.",
   "[info] services.water: Water: a manifold in Laundry and heat pump, from there one pipe in pipe without joints to each of the 9 taps, 78 m together. An authorised plumber (Säker Vatten) does the work.",
   "[info] services.shaft: Pipe shafts: 4, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.",
@@ -407,7 +408,7 @@
   "sewer_branch ×10",
   "sewer_access ×2",
   "floor_drain_75 ×3",
-  "water_service_32 ×7",
+  "water_service_32 ×19",
   "pex_roll_50 ×2",
   "water_manifold ×1",
   "tap_box ×13",
@@ -494,9 +495,9 @@
   "timber": 134039,
   "fixings": 6659,
   "items": 82813,
-  "units": 401171,
-  "materials": 357249,
-  "total": 981931
+  "units": 402311,
+  "materials": 360168,
+  "total": 985990
  },
  "weight": 34513,
  "geometry": {
