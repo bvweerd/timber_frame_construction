@@ -3840,5 +3840,14 @@
  "the existing building, not part of the work: it carries none of the roof; only the flashing and the underlay meet it": "den befintliga byggnaden, ingår inte i arbetet: den bär inget av taket; bara plåten och underlagsduken möter den",
  "Lean-to roof on posts: a post stands in front of opening {0} of the existing wall {1}; move the opening, choose the ledger on the existing wall, or change the length of the lean-to so the posts fall beside it.": "Pulpettak på stolpar: en stolpe står framför öppningen {0} i den befintliga väggen {1}; flytta öppningen, välj bärregeln på den befintliga väggen, eller ändra pulpettakets längd så att stolparna hamnar bredvid den.",
  "Insulated storage attic kept above 10 °C (counts in Atemp)": "Isolerat förråd hålls över 10 °C (räknas i Atemp)",
- "Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: {0} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp {1} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.": "Energi: det isolerade förrådet hålls över 10 °C, så dess golv räknas i Atemp: {0} m² (invändig area av våningen under, det sneda taket når ner till hammarbandet), Atemp {1} m² (BFS 2026:9 1 kap. 5 §). Det förblir förråd: inga rumskontroller."
+ "Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: {0} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp {1} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.": "Energi: det isolerade förrådet hålls över 10 °C, så dess golv räknas i Atemp: {0} m² (invändig area av våningen under, det sneda taket når ner till hammarbandet), Atemp {1} m² (BFS 2026:9 1 kap. 5 §). Det förblir förråd: inga rumskontroller.",
+ "a self-cleaning leaf guard in the outlet of every downpipe": "en självrensande lövsil i varje stuprörs utlopp",
+ "Gutter bracket 100 mm": "Rännkrok 100 mm",
+ "Gutter bracket 125 mm": "Rännkrok 125 mm",
+ "Gutter bracket 150 mm": "Rännkrok 150 mm",
+ "into the ground: a cleaning funnel with a leaf guard on a 110 mm pipe, its length estimated to the nearer corner of the house and 2 m out; the municipality gives the connection point": "i marken: en renstratt med lövsil på ett 110 mm rör, längden uppskattad till husets närmaste hörn och 2 m ut; kommunen anger anslutningspunkten",
+ "Leaf guards in the outlets (lövsil)": "Lövsil i utloppen",
+ "Downpipe foot": "Stuprörets fot",
+ "shoe (utkastare)": "utkastare",
+ "into the ground (dagvatten)": "i marken (dagvatten)"
 }

@@ -459,7 +459,7 @@
   "materials": 403320,
   "total": 1112296
  },
- "weight": 46226,
+ "weight": 46238,
  "geometry": {
   "rule:house_roof.loft": "26 4d2c0188fcc8",
   "rule:roof.ceilingJoist": "46 cd0c72114e3c",
@@ -503,6 +503,7 @@
   "shape: Fascia": "2 63f573a57b9a",
   "shape: Gable cladding": "4 ad081f9db5ae",
   "shape: Gutter 125 mm": "8 65b050640386",
+  "shape: Gutter bracket 125 mm": "240 a9cb5564c6b7",
   "shape: Hatch well (sarg), OSB": "4 85751fa23ef6",
   "shape: Insulation 195": "35 f6d3449e3e13",
   "shape: Insulation 70": "48 be3768447487",

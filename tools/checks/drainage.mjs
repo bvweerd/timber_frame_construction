@@ -32,6 +32,19 @@ export const checks = [
     const small = make({ gutters: '100' });
     if (small.layout.drainage.gutter !== 100 || !small.messages.some((x) => x.code === 'roof.gutters')) fail('a too small gutter is not kept with a warning');
   }],
+  ['leaf guards, the foot of the downpipes and the drawn brackets', (fail) => {
+    const make = (roof) => { const p = project.referenceHouse(); Object.assign(p.building.roof, roof); return run(p, cat, rules).model; };
+    const base = make({}), D = base.layout.drainage, pipes = D.runs.reduce((s, r) => s + r.pipes.length, 0), wall = D.runs.filter((r) => !r.dormer).reduce((n, r) => n + r.pipes.length, 0);
+    // every counted bracket is drawn: five pieces each
+    if (base.shapes.filter((d) => /^Gutter bracket/.test(d.name)).length !== 5 * count(base, /^gutter_hook/)) fail('the drawn gutter brackets differ from the counted ones');
+    if (count(base, /leaf_guard|downpipe_ground|ground_bend|stormwater/)) fail('leaf guards or a stormwater connection without the choice');
+    const leaf = make({ leafGuards: true });
+    if (count(leaf, /^gutter_leaf_guard$/) !== pipes) fail(`${count(leaf, /^gutter_leaf_guard$/)} leaf guards for ${pipes} downpipes`);
+    const ground = make({ downpipeOutlet: 'ground' }), mm = count(ground, /^stormwater_110_3000$/) * 3000;
+    if (count(ground, /^downpipe_shoe/) || count(ground, /^downpipe_ground_funnel$/) !== wall || count(ground, /^downpipe_ground_sleeve$/) !== wall || count(ground, /^ground_bend_110$/) !== wall) fail('into the ground: not a funnel, sleeve and bend instead of a shoe at every downpipe');
+    if (mm < wall * rules.framing.house_roof.drainage.ground.out_mm) fail(`into the ground: ${mm} mm of pipe for ${wall} downpipes`);
+    if (count(make({ downpipeOutlet: 'spout' }), /^downpipe_shoe/) !== count(base, /^downpipe_shoe/)) fail("'spout' is not the default");
+  }],
   ['the stock lengths cover every gutter without a spare piece', (fail) => {
     for (let need = 500; need < 45000; need += 370) {
       const got = cover(need, [2500, 3000, 4000], (l) => l), sum = got.reduce((s, x) => s + x, 0);

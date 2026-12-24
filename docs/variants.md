@@ -536,10 +536,21 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
 
 - **Gutters** (*hängrännor*) along every eaves line, also of a dormer. The size follows the largest roof part that drains
   into one gutter: up to 50 m² 100 mm with a 75 mm downpipe, up to 100 m² 125/90, over that 150/100 (Lindab). Brackets
-  c/c 600, stock lengths chosen at the lowest price, joints and end caps counted.
+  c/c 600, stock lengths chosen at the lowest price, joints and end caps counted. The brackets (*rännkrokar*) are drawn in
+  3D at the places they are counted (the outer ones 100 from the ends, the rest evenly at most 600 apart): a strip under the
+  half round and up its back (role `gutter`, layer roof).
+- **Leaf guards** (`roof.leafGuards`, default off; 2026-12-24): a self-cleaning leaf guard (*lövsil*, Lindab SLS, for
+  downpipes up to 100 mm) in the outlet of every downpipe, a dormer's included. Price from a search summary, `verify`.
 - **Downpipes** (*stuprör*): one for at most 10 m of gutter, a longer gutter at both ends; moved along the wall until no
   window or door is behind the pipe, and at least the width of a corner board + half the pipe + 10 mm from the end of the
   wall, so the brush reaches behind it (practice). A dormer drains into the gutter beside it, whose size counts that water.
+- **Foot of the downpipes** (`roof.downpipeOutlet`, 2026-12-24): `spout` (default, the output of before): a shoe
+  (*utkastare*) 200 mm above the ground; `ground`: the pipe goes down to the ground into a stormwater connection
+  (*dagvattenanslutning*): per downpipe on the wall a cleaning funnel with a leaf guard (*renstratt*, Lindab RT) with its
+  sleeve (MRT), a bend 88.5° and 110 mm ground pipe (PP SN8, 3 m lengths, its own line in the shopping list). The pipe
+  length is an estimate (`drainage.ground.out_mm`, `verify`): along the facade to the nearer corner and 2 m out; the real
+  route and the connection point come from the site plan and the municipality. The funnel is made for 75 and 87 mm
+  downpipes; whether it takes 90 and 100 mm is to be checked (`verify`). The ground pipe is not drawn.
 - **Roof ladder** (*takstege*) on a heated house, to the ridge and the ventilation hood, clear of dormers, openings and
   downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
 - **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
@@ -573,7 +584,7 @@ only OSB on the studs (`building.sheathing`), and the fire separation (EI 30) as
 **Cladding and paint** (`cornerboards.js`, `paint.js`): two corner boards 22 × 95 (*knutbrädor*) at every outer corner.
 `building.paint`: `primed` (default) or `falu`: falu red (*slamfärg*) on unprimed boards, sawn side out; the trim stays painted.
 
-Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.eaves`, `roof.ladder`, `roof.snowGuard`. A gutter that is too small
+Choices: `roof.gutters` (`auto`, `none`, `100`, `125`, `150`), `roof.leafGuards`, `roof.downpipeOutlet` (`spout`, `ground`), `roof.eaves`, `roof.ladder`, `roof.snowGuard`. A gutter that is too small
 is kept, with a warning. A dormer or window that leaves no free wall for a downpipe gives a warning too.
 
 ## Beam instead of a wall, hold-downs in the slab, ceiling battens (2026-12-23)

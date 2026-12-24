@@ -362,6 +362,9 @@ house_roof:
     fall_mm_per_m: 2.5
     clip_spacing_mm: 2000         # practice
     shoe_above_ground_mm: 200     # practice
+    # into a stormwater pipe in the ground (building.roof.downpipeOutlet 'ground'): the length of 110 mm pipe is an estimate,
+    # along the facade to the nearer corner of the house and this far out from it; the site plan gives the real route
+    ground: {out_mm: 2000, source: "estimate (practice: the stormwater pipe leaves the house at a corner, clear of the drainage)", verify: true}
     source: "Lindab, monteringsanvisning takavvattning (search summary 2026-12-22); fall and pipe sizes also Derome/Lindab teknisk information, SS 824031"
     verify: true
   # Roof safety (*taksäkerhet*), generate/house/roofsafety.js, BFS 2024:9 15-24 §§: a fixed way over the roof where it has to
@@ -580,9 +583,13 @@ fixings:
     pier_bracket:          {item: anchor_nail_40, per: 8}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²
     gutter_hook_*:         {item: panel_nail, per: 3}
+    gutter_leaf_guard:     {none: "pressed into the gutter outlet"}
     gutter_*:              {none: "hangs in the gutter brackets"}
     downpipe_clip_*:       {none: "its own wedge or screw"}
+    downpipe_ground_*:     {none: "pushed onto the pipe in the ground"}
     downpipe_*:            {none: "held by the pipe clips"}
+    ground_bend_110:       {none: "a socket joint"}
+    stormwater_110_3000:   {none: "laid in sand in the trench"}
     roof_ladder_*:         {none: "a kit with its fixings"}
     snow_guard_*:          {none: "a kit with its fixings"}
     ladder_guard:          {none: "a kit with its fixings"}

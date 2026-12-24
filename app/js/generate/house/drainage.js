@@ -1,6 +1,8 @@
 // Gutters and downpipes of a house (*hängrännor, stuprör*; rules house_roof.drainage): a gutter along every eaves line,
 // the size from the largest roof part that drains into one, brackets, joints and end caps, and the downpipes at the ends
 // of the gutter, clear of the windows and doors below. Bought pieces: the stock lengths that cover each gutter cheapest.
+// The brackets are drawn where they are counted; a leaf guard in every outlet if chosen; at its foot a downpipe ends on
+// a shoe (*utkastare*) or goes into a stormwater pipe in the ground (*dagvattenanslutning*).
 import { ROLE } from '../../core/roles.js';
 import { norm, cross } from '../../core/geometry.js';
 
@@ -85,22 +87,24 @@ export function drainage(h, top, R, roof) {
   if (size.gutter < need.gutter) b.message('warning', `Gutters: ${D} mm chosen; ${worst.toFixed(0)} m² of roof drains into one gutter, which asks for ${need.gutter} mm with ${need.pipe} mm downpipes (Lindab's table).`, 'roof.gutters');
   const lo = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => -Math.min(...w.layers.map((l) => l.p))));
   const zGround = h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm;
-  const c = { h, top, R, G, D, P, lo, zGround, item: (id, n, note) => { if (n > 0) b.item(id, n, note); }, price: (id) => b.cat.item(id)?.price_each ?? Infinity };
+  const c = { h, top, R, G, D, P, lo, zGround, item: (id, n, note) => { if (n > 0) b.item(id, n, note); }, price: (id) => b.cat.item(id)?.price_each ?? Infinity, ground: R.roof.downpipeOutlet === 'ground' ? { mm: 0, n: 0 } : null, leaf: R.roof.leafGuards === true };
   let m = 0, pipesN = 0;
   roof.drainage = { gutter: D, pipe: P, runs: [] };
   for (const r of runs) {
     // the eaves of a hip end run across the ridge: their own frame; the gutters round the corner meet in a corner piece
     const { centre, rim } = placeOf(r, D), Q = r.hip?.R ?? R, on = r.hip ? { ...c, R: Q, top: r.hip.top } : c, past = r.corner ? 30 + D / 2 : 0, len = r.v - r.u + 2 * past;
     gutter(b, Q, { ...r, u: r.u - past, v: r.v + past }, centre, rim, D);
+    const hooks = brackets(b, Q, r, r.u - past, len, centre, rim, D, G);
     const at = r.into ? [dormerPipe(on, r)] : wallPipes(on, r);
     const pieces = cover(len, G.lengths[D], (x) => c.price(`gutter_${D}_${x}`));
     for (const l of pieces) c.item(`gutter_${D}_${l}`, 1, `falls ≥ ${G.fall_mm_per_m} mm/m to the downpipe`);
     c.item(`gutter_joint_${D}`, pieces.length - 1 + (r.corner ? 2 : 0));
     if (r.corner) c.item(`gutter_corner_${D}`, 1, 'one at each corner of the hip roof'); else c.item(`gutter_end_${D}`, 2);
-    c.item(`gutter_hook_${D}`, Math.ceil((len - 2 * G.bracket_end_mm) / G.bracket_spacing_mm) + 1, `c/c ${G.bracket_spacing_mm}, ${G.bracket_end_mm} mm from the ends`);
+    c.item(`gutter_hook_${D}`, hooks, `c/c ${G.bracket_spacing_mm}, ${G.bracket_end_mm} mm from the ends`);
     m += len / 1000; pipesN += at.length;
     roof.drainage.runs.push({ line: [Q.F.xy(r.u - past, centre), Q.F.xy(r.v + past, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
   }
+  if (c.ground) groundPipes(c);
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);
 }
@@ -109,7 +113,8 @@ export function drainage(h, top, R, roof) {
 const placeOf = (r, D) => ({ centre: r.c + r.sd * (22 + 8 + D / 2), rim: r.z + Math.min(0, r.build * Math.hypot(1, r.tan) - r.tan * (D + 30) - 10) });
 
 /** The downpipes of a gutter along the wall to the ground: outlet, two bends back to the wall, clips, shoe. @returns {number[]} */
-function wallPipes({ h, top, R, G, D, P, lo, zGround, item, price }, r) {
+function wallPipes(c, r) {
+  const { h, top, R, G, D, P, lo, zGround, item, price } = c;
   const { b } = h, { centre, rim } = placeOf(r, D), len = r.v - r.u, facade = facadeOf(top, r), face = facade + r.sd * (lo + 30 + P / 2);
   const wall = [Math.min(...top.strips.map((x) => x.a0)), Math.max(...top.strips.map((x) => x.a1))];
   // clear of the corner board at the end of the wall (its width past the frame, half the pipe and a brush between, practice)
@@ -117,24 +122,58 @@ function wallPipes({ h, top, R, G, D, P, lo, zGround, item, price }, r) {
   const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P, end);
   for (const p of places) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
-    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + G.shoe_above_ground_mm, down = zBend - zEnd;
+    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = zGround + (c.ground ? 0 : G.shoe_above_ground_mm), down = zBend - zEnd;
     pipe(b, R, [[p.a, centre, rim - D / 2 + 5], [p.a, centre, zDrop], [p.a, face, zBend], [p.a, face, zEnd]], P);
     for (const l of cover(down, G.pipe_lengths[P], (x) => price(`downpipe_${P}_${x}`))) item(`downpipe_${P}_${l}`, 1, `one per ${G.max_per_pipe_mm / 1000} m of gutter`);
     item(`gutter_outlet_${D}`, 1); item(`downpipe_bend_${P}`, 2, 'from the outlet back to the wall'); item(`downpipe_offset_${P}`, Math.ceil(off / 950), 'cut to the overhang');
-    item(`downpipe_clip_${P}`, Math.max(2, Math.ceil(down / G.clip_spacing_mm) + 1), `at most ${G.clip_spacing_mm} mm apart`); item(`downpipe_shoe_${P}`, 1);
+    item(`downpipe_clip_${P}`, Math.max(2, Math.ceil(down / G.clip_spacing_mm) + 1), `at most ${G.clip_spacing_mm} mm apart`);
+    if (c.leaf) item('gutter_leaf_guard', 1, 'in the outlet');
+    // into the ground: along the facade to the nearer corner of the house, then out from the house (estimate)
+    if (c.ground) { c.ground.n++; c.ground.mm += Math.min(p.a - wall[0], wall[1] - p.a) + G.ground.out_mm; } else item(`downpipe_shoe_${P}`, 1);
   }
   return places.map((p) => p.a);
 }
 
 /** The downpipe of a dormer: back to the corner board of its front, down it, and with a bend into the end of the gutter of the eaves beside it. */
-function dormerPipe({ h, top, R, G, D, P, lo, item, price }, r) {
+function dormerPipe({ h, top, R, G, D, P, lo, item, price, leaf }, r) {
   const { centre, rim } = placeOf(r, D), t = r.into, left = Math.abs(t.v - r.u) < Math.abs(t.u - r.v), k = left ? -1 : 1, edge = left ? t.v : t.u, a = edge - k * 40;
   const to = placeOf(t, D), face = facadeOf(top, r) + r.sd * (lo + 30 + P / 2), zDrop = rim - D / 2 - 60, off = Math.abs(centre - face), fall = Math.tan((20 * Math.PI) / 180);
   const zIn = to.rim + 30, zOut = zIn + Math.hypot(160, Math.abs(to.centre - face)) * fall, zBend = zDrop - off * fall;
   pipe(h.b, R, [[a, centre, rim - D / 2 + 5], [a, centre, zDrop], [a, face, zBend], [a, face, zOut], [edge + k * 120, to.centre, zIn], [edge + k * 120, to.centre, zIn - 60]], P);
   for (const l of cover(zBend - zOut, G.pipe_lengths[P], (x) => price(`downpipe_${P}_${x}`))) item(`downpipe_${P}_${l}`, 1, 'dormer: into the gutter beside it');
   item(`gutter_outlet_${D}`, 1); item(`downpipe_bend_${P}`, 4, 'dormer: to its front and out to the gutter'); item(`downpipe_offset_${P}`, 2, 'cut to the overhang'); item(`downpipe_clip_${P}`, 2, 'on the corner board of the dormer');
+  if (leaf) item('gutter_leaf_guard', 1, 'in the outlet');
   return a;
+}
+
+/** The stormwater connection of the downpipes on the wall: a cleaning funnel and a sleeve on a bend, and the pipe in the ground. */
+function groundPipes({ G, item, ground }) {
+  if (!ground.n) return;
+  item('downpipe_ground_funnel', ground.n, 'at the foot of each downpipe on the wall, on the pipe in the ground');
+  item('downpipe_ground_sleeve', ground.n, 'the downpipe into the funnel');
+  item('ground_bend_110', ground.n, 'from the pipe in the ground up to the funnel');
+  item('stormwater_110_3000', Math.ceil(ground.mm / 3000), `stormwater; estimate: along the facade to the nearer corner and ${G.ground.out_mm / 1000} m out, the route and the connection point follow the site plan`);
+}
+
+/**
+ * The gutter brackets (*rännkrokar*) where they are counted: from `u0` over `len` mm, the outer ones `bracket_end_mm`
+ * from the ends, evenly at most `bracket_spacing_mm` apart. A strip under the half round and up the back to the fascia.
+ * @returns {number} how many
+ */
+function brackets(b, R, r, u0, len, centre, rim, D, G) {
+  const e = G.bracket_end_mm, n = Math.ceil((len - 2 * e) / G.bracket_spacing_mm) + 1, step = n > 1 ? (len - 2 * e) / (n - 1) : 0, A = R.A, W = 25, T = 4;
+  const at = (k, rad) => { const w = Math.PI + (k * Math.PI) / 4; return [centre + Math.cos(w) * rad, rim + Math.sin(w) * rad]; };
+  const back = centre - r.sd * (D / 2 + 2), legs = [[back, rim], [back - r.sd * T, rim], [back - r.sd * T, rim + 40], [back, rim + 40]];
+  for (let i = 0; i < n; i++) {
+    const a = u0 + e + i * step - W / 2, kg = 0.05;
+    const piece = (pts, tan) => b.shape({ name: `Gutter bracket ${D} mm`, role: ROLE.gutter, poly: pts.map((p) => A.p(a, ...p)), n: norm(A.d(1, 0, 0)), axis: norm(A.d(0, ...tan)), t: W, colour: STEEL, layer: 'roof', kg });
+    for (let k = 0; k < 4; k++) {
+      const p = at(k, D / 2 + 2), q = at(k + 1, D / 2 + 2);
+      piece([p, q, at(k + 1, D / 2 + 2 + T), at(k, D / 2 + 2 + T)], [q[0] - p[0], q[1] - p[1]]);
+    }
+    piece(legs, [0, 1]);
+  }
+  return n;
 }
 
 /** The gutter as the half round of four strips. */
