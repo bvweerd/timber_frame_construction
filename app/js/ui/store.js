@@ -1,7 +1,9 @@
 // The projects ("variants") this browser keeps. Every variant has a place of its own, so two tabs with two variants
 // never overwrite each other; a tab remembers which one it has open. `tfc-project` stays the project worked on last:
 // what an older version of the app reads, and what this one starts with when there are no variants yet.
-const LAST = 'tfc-project', PLACE = 'tfc-variant:', OPEN = 'tfc-open';
+import { key } from './host.js';
+
+const LAST = key('tfc-project'), PLACE = key('tfc-variant:'), OPEN = key('tfc-open'), FILE = key('tfc-file:');
 const parse = (s) => { try { const d = JSON.parse(s ?? 'null'); return d?.project ? d : null; } catch { return null; } };
 
 export class Store {
@@ -46,7 +48,12 @@ export class Store {
 
   next() { return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; }
 
-  remove(id) { localStorage.removeItem(PLACE + id); }
+  remove(id) { localStorage.removeItem(PLACE + id); localStorage.removeItem(FILE + id); }
+
+  /** The file of a variant in Nextcloud (cloudmenu.js). @param {string} id */
+  link(id) { try { return JSON.parse(localStorage.getItem(FILE + id) ?? 'null'); } catch { return null; } }
+  /** @param {string} id @param {any} link */
+  setLink(id, link) { if (link) localStorage.setItem(FILE + id, JSON.stringify(link)); else localStorage.removeItem(FILE + id); }
 
   /** Is this storage event another tab writing in the variant that is open here? */
   mine(event) { return !!this.id && event.key === PLACE + this.id; }

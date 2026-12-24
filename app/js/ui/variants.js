@@ -5,13 +5,14 @@ import { projectName } from '../core/project.js';
 import { esc } from '../output/svgkit.js';
 import { freeName } from './store.js';
 import { t } from './i18n.js';
+import { host } from './host.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
 const STRUCTURES = () => ({ trusses: t('trusses (takstolar)'), ridge_beam: t('rafters on a ridge beam (limträ)'), rafter_tie: t('rafter pairs with the floor or ceiling as tie (sparrtak)'), attic_truss: t('attic trusses with a room (vindsstolar)'), site_truss: t('site-built trusses, plywood gussets (egenbyggda)') });
 
 export class Variants {
   /**
-   * @param {{ bar: HTMLElement, tab: HTMLElement, store: import('./store.js').Store, trial: import('./trial.js').Trial, rules: any, project: () => any,
+   * @param {{ bar: HTMLElement, tab: HTMLElement, store: import('./store.js').Store, trial: import('./trial.js').Trial, rules: any, inCloud: (id: string) => boolean, project: () => any,
    *   change: () => void, saved: () => void, open: (id: string) => void, compare: () => void }} o
    */
   constructor(o) {
@@ -52,7 +53,7 @@ export class Variants {
     if (!d) return;
     if (b.dataset.do === 'open') this.o.open(id);
     else if (b.dataset.do === 'copy') this.copy(d.project);
-    else if (confirm(t('Delete the variant "{name}"? This cannot be undone.', { name: this.label(d.project) }))) { store.remove(id); this.render(); this.compare(); }
+    else if (confirm(this.o.inCloud(id) ? t('Take "{name}" off this list? Its file stays in Nextcloud.', { name: this.label(d.project) }) : t('Delete the variant "{name}"? This cannot be undone.', { name: this.label(d.project) }))) { store.remove(id); this.render(); this.compare(); }
   }
 
   /** The Compare tab: a column per variant; the numbers of the others come from a run on the side. */
@@ -85,6 +86,6 @@ export class Variants {
       ${num(t('Bought energy per year'), (c) => c.b.energy?.bought, (x) => `${Math.round(x).toLocaleString('sv-SE')} kWh`, 'kWh')}
       ${line(t('Checks'), (c) => `${count(c.b.errors, t('errors'), 'fail')}, ${c.b.warnings} ${t('warnings')}`)}
       <tr><th></th>${cols.map((c) => `<td class="${c === base ? 'open' : ''}"><div class="actions">${c.id === store.id ? '' : `<button type="button" data-do="open" data-v="${esc(c.id)}">${t('Open')}</button>`}<button type="button" data-do="copy" data-v="${esc(c.id)}">${t('Copy')}</button>${c.id === store.id ? '' : `<button type="button" class="danger" data-do="delete" data-v="${esc(c.id)}">${t('Delete')}</button>`}</div></td>`).join('')}</tr></tbody></table>
-      <p class="small">${t('The variants are kept in this browser only. Save a project to a file to keep it safe or to move it to another computer.')}</p>`;
+      <p class="small">${host ? t('Every variant is a file in Nextcloud. This list has the ones that were opened in this browser.') : t('The variants are kept in this browser only. Save a project to a file to keep it safe or to move it to another computer.')}</p>`;
   }
 }
