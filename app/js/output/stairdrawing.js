@@ -73,7 +73,9 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   const plumb = topCut.length ? Math.max(...topCut) - Math.min(...topCut) : 0;
   const yN = Y(zBot) + 18;
   const notes = [
-    solid
+    solid && Ld
+      ? tv('Cut stringer (sågat vangstycke) konstruktionsvirke {sec} {c}, {L} mm long: seats and risers sawn out, throat {th} mm; plumb cut at the foot against the landing rim and at the top {p} mm against the header; angle {a}°.', { sec: sec(S.stringer.section), c: S.stringer.cls, L: S.stringer.length, th: f0(S.stringer.throat), p: f0(plumb), a: S.angle.toFixed(1) })
+      : solid
       ? tv('Cut stringer (sågat vangstycke) konstruktionsvirke {sec} {c}, {L} mm long: seats and risers sawn out, throat {th} mm; level cut on the bottom plate {f} mm, plumb cut at the top {p} mm against the header; angle {a}°.', { sec: sec(S.stringer.section), c: S.stringer.cls, L: S.stringer.length, th: f0(S.stringer.throat), f: f0(foot), p: f0(plumb), a: S.angle.toFixed(1) })
       : tv('Stringer (vangstycke) limträ {sec}, {L} mm long: level cut on the floor {f} mm, plumb cut at the top {p} mm against the header, front plumb cut at the first nosing; angle {a}°.', { sec: sec(S.stringer.section), L: S.stringer.length, f: f0(foot), p: f0(plumb), a: S.angle.toFixed(1) }),
     solid
@@ -86,6 +88,9 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   if (S.winders) notes.push(tv('{m} winding treads (vridna steg) in a square of {w} mm from {z} mm up, after {n} risers, turning {t}: the landing frame {j} and on it boxes one rise high, their risers on lines of {a}° through the inner corner; headroom {h} mm.', { m: S.winders.length, w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), a: f0(90 / S.winders.length), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   else if (Ld && S.shape === 'half') notes.push(tv('Half landing (vilplan) {w} × {l} at {z} mm after {n} risers, turning {t}: the flights side by side; rims and joists {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), l: f0(Ld.length), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
   else if (Ld) notes.push(tv('Quarter landing (vilplan) {w} × {w} at {z} mm after {n} risers, turning {t}: rims and joist {j}, {p}, deck limfog; headroom {h} mm.', { w: f0(Ld.size), z: f0(S.zL), n: S.n1, t: t(S.turn), j: sec(Ld.joist), p: Ld.posts ? tv('posts {s}', { s: sec(Ld.post) }) : t('on the floor'), h: Number.isFinite(S.headroom) ? f0(S.headroom) : '–' }));
+  if (solid && S.lower) notes.push(S.lower.wall
+    ? tv('Lower flight: cut stringers {L} mm long on their own stud walls, level cut on the bottom plate, plumb cut against the landing rim.', { L: S.lower.length })
+    : tv('Lower flight: cut stringers {L} mm long standing on the floor (too low for a stud wall), plumb cut against the landing rim, an angle bracket to the floor each.', { L: S.lower.length }));
   notes.forEach((n, i) => out.push(`<text x="${pad}" y="${yN + i * 13}" font-size="9">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');
@@ -101,13 +106,17 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
   const zM = zT + Math.max(80, C.stringer[1] + 50), X = (c) => pad + c * s, Y = (z) => top + (zM - z) * s;
   const rows = [
     [2, t('Stair stringer (vangstycke)'), `${solid ? t('cut') : 'limträ'} ${sec(S.stringer.section)} ${S.stringer.cls ?? ''}`.trim(), S.stringer.length],
-    ...(S.lower ? [[2, t('Stair stringer (vangstycke)'), `${t('lower flight')}, limträ ${sec(S.stringer.section)} ${S.stringer.cls ?? ''}`.trim(), S.lower.length]] : []),
+    ...(S.lower ? [[2, t('Stair stringer (vangstycke)'), `${t('lower flight')}, ${solid ? t('cut') : 'limträ'} ${sec(S.stringer.section)} ${S.stringer.cls ?? ''}`.trim(), S.lower.length]] : []),
     [S.treads.length, t('Stair tread (plansteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.tread.depth) }), Math.round(S.tread.length)],
     ...(S.riser ? [[S.treads.length, t('Stair riser (sättsteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.riser.section), d: f0(S.riser.h) }), Math.round(solid ? S.width : S.inner)]] : []),
     ...(S.strip ? [[S.treads.length, t('Stair child-safety strip'), tv('{s} C14, ripped to {h}', { s: sec(S.strip.section), h: S.strip.h }), Math.round(solid ? S.inner - 2 * ts : S.inner)]] : []),
     ...(S.landing ? [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${S.landing.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(S.landing.dF) })}` : ''}`, `${f0(S.landing.length ?? S.landing.size)} / ${S.landing.joistLength}`], [S.landing.joists ?? 1, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
       ...(S.landing.posts ? [[S.landing.postCount ?? 4, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(S.zL - S.tread.t)]] : []), [S.landing.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.landing.stripWidth) }), f0(S.landing.size)]] : []),
-    ...(S.wall ? [[2, t('Stair wall bottom plate'), `${sec(S.wallSection)} C24`, Math.round(S.run)], [2, t('Stair wall top plate'), tv('{s} C24, sloping', { s: sec(S.wallSection) }), S.wall.topLength], [2 * S.wall.count, t('Stair wall stud'), tv('{s} C24, {a} to {b} mm', { s: sec(S.wallSection), a: Math.min(...S.wall.studLengths), b: Math.max(...S.wall.studLengths) }), '']] : []),
+    // the stud walls under the cut stringers: of the (upper) flight, and of the lower flight of a stair with a landing
+    ...[S.wall, S.lower?.wall].filter(Boolean).flatMap((w, i) => {
+      const fl = i ? `${t('lower flight')}, ` : '';
+      return [[2, t('Stair wall bottom plate'), `${fl}${sec(S.wallSection)} C24`, Math.round(w.plates[1][0] - w.plates[0][0])], [2, t('Stair wall top plate'), fl + tv('{s} C24, sloping', { s: sec(S.wallSection) }), Math.round(w.topLength)], [2 * w.count, t('Stair wall stud'), fl + tv('{s} C24, {a} to {b} mm', { s: sec(S.wallSection), a: Math.min(...w.studLengths), b: Math.max(...w.studLengths) }), '']];
+    }),
   ];
   const tableY = top + (zM - z0 + 40) * s + 40, Wd = Math.max(W * s + 2 * pad, 330), Hd = tableY + 20 + rows.length * 13 + 140;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd.toFixed(0)} ${Hd.toFixed(0)}" class="stair-section" data-s="${s}" font-family="sans-serif" font-size="10">`];

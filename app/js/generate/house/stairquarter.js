@@ -11,6 +11,9 @@ import { sizeMember } from '../../structure/members.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, insidePoly, report } from './stairflight.js';
 import { flightPosts, landingPosts, railFill } from './railing.js';
 import { ROLE } from '../../core/roles.js';
+import { cutStringers, cutTreads } from './stairwall.js';
+import { beam } from '../../structure/timber.js';
+import { lineLoad } from '../../structure/loads.js';
 import { beyond, wedge, walkGoing, winderBoxes, winders } from './stairwinder.js';
 
 /** The plan of a quarter-landing stair for n1 risers below the landing and the lower flight on side −1 or +1; m treads in the turn (1: a landing). */
@@ -60,7 +63,7 @@ export function quarterStairs(h, fl, o) {
   const sides = src.turn === 'left' || src.turn === 'right' ? [-1, 1].filter((s) => plan(h, ctx, 1, s).turn === src.turn) : [-1, 1];
   const all = n1s.flatMap((n1) => sides.map((s) => plan(h, ctx, n1, s)));
   const Q = all.find((p) => p.ok) ?? all.slice().sort((p, q) => (q.clash.length ? -1e6 : 0) + Math.min(0, q.hr - T.headroom_mm) * 10 + Math.min(0, q.down - T.landing_min_mm) - ((p.clash.length ? -1e6 : 0) + Math.min(0, p.hr - T.headroom_mm) * 10 + Math.min(0, p.down - T.landing_min_mm)))[0];
-  const { n1, n2, run1, run2, zL, zS, o2, at2, oL, uL, vL, atL, cA, cB } = Q, Wl = cB - cA;
+  const { n1, n2, run1, run2, zL, zS, o2, at2, atL, cA, cB } = Q, Wl = cB - cA;
   if (Q.clash.length) b.message('warning', `Stairs: the ${what} stair runs into wall${Q.clash.length > 1 ? 's' : ''} ${Q.clash.map((w) => w.id).join(', ')} of the ground storey; turn the other way, change the landing or move the opening.`, 'storey.stairs');
   if (Q.hr < T.headroom_mm && winding) b.message('warning', `Stairs: ${Math.round(Q.hr)} mm headroom over the winding treads under the floor beside the opening; BFS 2024:9 2 kap. 25 § asks ${T.headroom_mm} mm – lengthen the opening over the turn, or widen it over the lower flight.`, 'storey.stairs');
   else if (Q.hr < T.headroom_mm) b.message('warning', `Stairs: ${Math.round(Q.hr)} mm headroom under the floor beside the opening (lower flight or landing at ${Math.round(zL)} mm); BFS 2024:9 2 kap. 25 § asks ${T.headroom_mm} mm – fewer risers below the landing, or widen the opening over the lower flight.`, 'storey.stairs');
@@ -95,25 +98,8 @@ export function quarterStairs(h, fl, o) {
   if (winding) winderBoxes(b, A2, { T, W, m, side: Q.side, a1, zL, rise, tt, nos });
   b.end();
   // --- the flights: upper from the landing to the floor, lower from the floor to the landing
-  const note = (what) => `${mat} ${cls}: ${what} (${angle.toFixed(1)}°)`;
-  const U = housedFlight(A2, { ...o, n: n2, z0: zS, zBot: zb, zTop: Htot, pre: 'stairs/upper', note: note('plumb cut at the top against the header, at the foot against the landing rim') });
-  for (const [c, s] of [[ts, 1], [W - ts, -1]]) {
-    for (const z of [Htot - 80, Htot - 200]) b.angleBracket({ c: A2.p(run2, c, z), nA: A2.d(-1, 0, 0), nB: A2.d(0, s, 0), note: 'stair stringer to the header of the opening' });
-    b.angleBracket({ c: A2.p(a1, c, zS - 70), nA: A2.d(1, 0, 0), nB: A2.d(0, s, 0), note: 'stair stringer to the landing rim' });
-  }
-  let Lw = null;
-  if (n1 > 1) {
-    const AL = axes(b, { o: [oL[0], oL[1], 0], u: [uL[0], uL[1], 0], v: [vL[0], vL[1], 0] });
-    Lw = housedFlight(AL, { ...o, n: n1, z0: 0, zBot: 0, zTop: zL, pre: 'stairs/lower', note: note('plumb cut at the top against the landing rim, level cut on the floor') });
-    for (const [c, s] of [[ts, 1], [W - ts, -1]]) {
-      b.angleBracket({ c: AL.p(run1, c, Math.max(zb + 40, zL - 110)), nA: AL.d(-1, 0, 0), nB: AL.d(0, s, 0), note: 'stair stringer to the landing rim' });
-      b.angleBracket({ c: AL.p(60, c, 0), nA: AL.d(0, 0, 1), nB: AL.d(0, s, 0), note: `stair stringer to the floor${slab ? ' (2 expansion anchors)' : ''}` });
-    }
-  }
-  stringerToWall(h, A2, { run: run2, W, ts, poly: U.poly, label: 'upper stair stringer' });
-  if (n1 > 1) stringerToWall(h, axes(b, { o: [oL[0], oL[1], 0], u: [uL[0], uL[1], 0], v: [vL[0], vL[1], 0] }), { run: run1, W, ts, poly: Lw.poly, label: 'lower stair stringer' });
-  if (slab) b.item('expansion_bolt', (half ? 6 : 4) + (n1 > 1 ? 4 : 0), 'landing posts or frame and the lower stringers to the slab');
-  b.item('wood_glue_pu', 1, 'stair: treads in the housings, strips and the landing deck glued');
+  const { U, Lw, cut } = flights(h, A2, { ...o, Q, a1, zb, half });
+  b.item('wood_glue_pu', 1, `stair: treads${o.solid ? '' : ' in the housings'}, strips and the landing deck glued`);
   guarding(h, A2, { ...o, Q, a0, a1, jt, dF, zb, zt, zL, fr, cj, nj, half, str });
   b.end();
   const head = Number.isFinite(Q.hr) ? `${Math.round(Q.hr)} mm` : 'open above';
@@ -130,14 +116,72 @@ export function quarterStairs(h, fl, o) {
     shape: winding ? 'winder' : half ? 'half' : 'quarter', n, n1, n2, zL, z0: zS, nUp: n2, turn: Q.turn, zS,
     winders: winding ? Array.from({ length: m }, (_, j) => ({ poly: wedge(W, m, j).map(([x, y]) => sq(x, y)), z: zL + j * rise })) : null, rise, going, run: run2, nosing: nos, width: W, inner: o.inner, angle, Htot, step: F.step, top: K.id,
     headroom: Q.hr, aEdge: run2 - o.Lg, zUnder: o.zUnder, e: K.e, v: K.v, o: o2,
-    stringer: { kind: 'glulam', section: str.section, cls, depth: D, width: ts, length: Math.round(U.stringers[0].length), poly: U.poly },
-    lower: Lw ? { length: Math.round(Lw.stringers[0].length), n: n1, run: run1 } : null,
+    stringer: { kind: o.solid ? 'solid' : 'glulam', section: str.section, cls, depth: D, width: ts, length: Math.round(U.stringers[0].length), poly: U.poly, throat: cut?.upper.throat },
+    lower: Lw ? { length: Math.round(Lw.stringers[0].length), n: n1, run: run1, ...(cut?.lower ? { wall: cut.lower.wall } : {}) } : null,
+    ...(cut ? { wall: { ...cut.upper.wall, topLength: Math.round(cut.upper.wall.topLength) }, wallSection: T.wall } : {}),
     landing: { size: W, length: Wl, joists: nj - 1, postCount: half ? 6 : 4, dF, zb, posts, joist: T.landing_joist, post: T.landing_post, poly: Q.land, strips: boards, stripWidth: wd, a0, a1, joistLength: Math.round(W - 2 * jt) },
-    cut: { stringer: [T.stringer_above_nosing_mm + (o.depth / 2) * k - vD, T.stringer_above_nosing_mm + (o.depth / 2) * k], tread: [ts - gd, W - ts + gd] },
-    tread: { t: tt, depth: o.depth, length: o.inner + 2 * gd, board: T.tread }, housing: gd, strip: o.sh ? { section: T.strip, h: o.sh } : null, riser: o.riser ? { t: o.riser, section: T.riser, h: rise, at: 0 } : null,
+    cut: cut ? { stringer: [rise / 2 - tt - vD, -tt], tread: [0, W], wall: [rise / 2 - tt - vD - cut.upper.tp, rise / 2 - tt - vD], ww: cut.upper.ww }
+      : { stringer: [T.stringer_above_nosing_mm + (o.depth / 2) * k - vD, T.stringer_above_nosing_mm + (o.depth / 2) * k], tread: [ts - gd, W - ts + gd] },
+    tread: { t: tt, depth: o.depth, length: cut ? W : o.inner + 2 * gd, board: T.tread }, housing: cut ? 0 : gd, strip: o.sh ? { section: T.strip, h: o.sh } : null,
+    riser: o.riser ? { t: o.riser, section: T.riser, h: cut ? rise - tt : rise, at: cut ? -o.riser : 0 } : null,
     treads: treads.map((x) => x.poly), treadZ: treads.map((x) => x.z), walk,
     footprint: [Q.up, Q.land, Q.low].filter(Boolean), strength: { stringer: str.result?.utilisation, tread: o.tr.utilisation, landing: joist.result?.utilisation },
   };
+}
+
+/**
+ * The two flights of a stair with a landing: housed limträ stringers fixed with angle brackets to the header, the landing
+ * rims and the floor; or cut stringers (*sågade vangstycken*) of konstruktionsvirke, each on its stud wall (stairwall.js)
+ * – the upper flight's walls down to the floor beside the landing, its stringers plumb cut against the landing rim.
+ */
+function flights(h, A2, G) {
+  const { b } = h, { T, W, ts, nos, rise, going, k, cosA, vD, tt, angle, Htot, str, cls, mat, slab, solid, Q, a1, zb, half } = G, { n1, n2, run1, run2, zL, zS, oL, uL, vL } = Q;
+  const note = (what) => `${mat} ${cls}: ${what} (${angle.toFixed(1)}°)`, AL = n1 > 1 ? axes(b, { o: [oL[0], oL[1], 0], u: [uL[0], uL[1], 0], v: [vL[0], vL[1], 0] }) : null;
+  const sides = /** @type {[number, number][]} */ ([[ts, 1], [W - ts, -1]]);
+  if (solid) {
+    const base = { T, rise, going, k, cosA, vD, tt, W, ts, section: str.section, angle, slab };
+    const cu = cutStringers(b, A2, { ...base, n: n2, run: run2, z0: zS, foot: -nos, pre: 'stairs/upper' });
+    cutTreads(A2, { ...G, n: n2, z0: zS, pre: 'stairs/upper' });
+    b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} C24, cut (sågade), throat ${Math.round(cu.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');
+    for (const [c, s] of sides) {
+      b.angleBracket({ c: A2.p(run2, c, zS + (n2 - 1) * rise - tt - 15), nA: A2.d(-1, 0, 0), nB: A2.d(0, s, 0), note: 'cut stair stringer to the header of the opening' });
+      b.angleBracket({ c: A2.p(a1, c, zS - tt - 60), nA: A2.d(1, 0, 0), nB: A2.d(0, s, 0), note: 'cut stair stringer to the landing rim' });
+    }
+    const cl = AL ? cutStringers(b, AL, { ...base, n: n1, run: run1, pre: 'stairs/lower' }) : null;
+    if (AL && cl) {
+      cutTreads(AL, { ...G, n: n1, pre: 'stairs/lower' });
+      for (const [c, s] of sides) b.angleBracket({ c: AL.p(run1, c, Math.max(zb + 40, zL - rise - tt - 60)), nA: AL.d(-1, 0, 0), nB: AL.d(0, s, 0), note: 'cut stair stringer to the landing rim' });
+      if (cl.bare) {
+        // no stud wall: the stringers on the floor, spanning to the landing rim on their throat
+        for (const [c, s] of sides) b.angleBracket({ c: AL.p(Math.max(60, cl.outline[cl.outline.length - 1][0] / 2), c, 0), nA: AL.d(0, 0, 1), nB: AL.d(0, s, 0), note: `cut stair stringer to the floor${slab ? ' (2 expansion anchors)' : ''}` });
+        if (slab) b.item('expansion_bolt', 4, 'the lower cut stringers to the slab');
+        const S = h.rules.structure, I = S.imposed.stairs, L = h.loads, gSelf = (cl.throat * ts * 1e-6 * b.cat.density('structural') * 9.81) / 1000;
+        const lu = lineLoad(S, { g: T.dead_load_kn_m2 * cosA, q: I.q * cosA, width: W / 2, gSelf, safetyClass: L.safetyClass });
+        const r = beam(S, { cls: 'C24', b: ts, h: cl.throat, L: cl.span, psi2: I.psi2, serviceClass: L.serviceClass, duration: I.duration, limit: S.deflection.joist, bearing: 100, support: 'the floor and the landing rim', uls: lu.uls, ulsPermanent: lu.ulsPermanent, G: lu.G, Q: lu.Q });
+        report(b, 'Lower stair stringer (cut, on the floor)', { ok: r.ok, result: r, L: cl.span, load: lu }, `konstruktionsvirke ${str.section.replace('x', ' × ')} C24, throat ${Math.round(cl.throat)} mm, span ${Math.round(cl.span)} mm`);
+      }
+    }
+    if (slab) b.item('expansion_bolt_120', cu.anchors + (cl?.anchors ?? 0), 'bottom plates of the stair walls to the slab');
+    if (slab) b.item('expansion_bolt', half ? 6 : 4, 'landing posts or frame to the slab');
+    return { U: { stringers: cu.stringers, poly: cu.outline }, Lw: cl ? { stringers: cl.stringers, poly: cl.outline } : null, cut: { upper: cu, lower: cl } };
+  }
+  const U = housedFlight(A2, { ...G, n: n2, z0: zS, zBot: zb, zTop: Htot, pre: 'stairs/upper', note: note('plumb cut at the top against the header, at the foot against the landing rim') });
+  for (const [c, s] of sides) {
+    for (const z of [Htot - 80, Htot - 200]) b.angleBracket({ c: A2.p(run2, c, z), nA: A2.d(-1, 0, 0), nB: A2.d(0, s, 0), note: 'stair stringer to the header of the opening' });
+    b.angleBracket({ c: A2.p(a1, c, zS - 70), nA: A2.d(1, 0, 0), nB: A2.d(0, s, 0), note: 'stair stringer to the landing rim' });
+  }
+  let Lw = null;
+  if (AL) {
+    Lw = housedFlight(AL, { ...G, n: n1, z0: 0, zBot: 0, zTop: zL, pre: 'stairs/lower', note: note('plumb cut at the top against the landing rim, level cut on the floor') });
+    for (const [c, s] of sides) {
+      b.angleBracket({ c: AL.p(run1, c, Math.max(zb + 40, zL - 110)), nA: AL.d(-1, 0, 0), nB: AL.d(0, s, 0), note: 'stair stringer to the landing rim' });
+      b.angleBracket({ c: AL.p(60, c, 0), nA: AL.d(0, 0, 1), nB: AL.d(0, s, 0), note: `stair stringer to the floor${slab ? ' (2 expansion anchors)' : ''}` });
+    }
+  }
+  stringerToWall(h, A2, { run: run2, W, ts, poly: U.poly, label: 'upper stair stringer' });
+  if (AL && Lw) stringerToWall(h, AL, { run: run1, W, ts, poly: Lw.poly, label: 'lower stair stringer' });
+  if (slab) b.item('expansion_bolt', (half ? 6 : 4) + (n1 > 1 ? 4 : 0), 'landing posts or frame and the lower stringers to the slab');
+  return { U, Lw, cut: null };
 }
 
 /** The guarding of a stair with a landing: a railing along every open edge (flights and the outer edges of the landing), a handrail on a wall. */

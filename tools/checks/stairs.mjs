@@ -50,6 +50,15 @@ export const checks = [
         if (Q?.shape !== 'quarter' || Q.n1 + Q.n2 !== Q.n || !rq.parts.some((d) => d.name === 'Stair landing joist') || rq.messages.some((m) => m.type === 'error')) fail(`stairs: the quarter landing (${turn}) is not built cleanly`);
         if (turn === 'auto' && (Q.headroom < 2000 || rq.messages.some((m) => m.type === 'warning' && m.code === 'storey.stairs'))) fail('stairs: the automatic quarter landing does not find headroom and room in front of the bottom step');
       }
+      // cut stringers with a landing: each flight on its stud walls (a short lower flight on the floor), no errors
+      for (const [shape, landing] of [['quarter', undefined], ['half', undefined], ['quarter', 6]]) {
+        const q = project.twoStorey(); q.building.stairs = 'cut'; Object.assign(q.building.storeys[0].stairs, { shape, ...(landing ? { landing } : {}) });
+        const rq = run(q, cat, rules).model, Q = rq.layout.stairs, err = rq.messages.filter((m) => m.type === 'error');
+        const walls = new Set(rq.parts.filter((d) => d.name === 'Stair wall bottom plate').map((d) => d.element.split('/')[1]));
+        if (Q?.shape !== shape || Q.stringer.kind !== 'solid' || rq.parts.some((d) => d.name === 'Stair tread (plansteg)' && !/stairs\/(upper|lower)\//.test(d.element ?? ''))) fail(`stairs: cut stringers with a ${shape} landing not built`);
+        if (!walls.has('upper') || (landing && !walls.has('lower'))) fail(`stairs: cut stringers with a ${shape} landing: stud walls missing (${[...walls]})`);
+        for (const m of err) fail(`stairs: cut stringers with a ${shape} landing${landing ? ` after ${landing}` : ''}: ${m.text}`);
+      }
       const p = project.twoStorey(); p.building.stairs = 'bought';
       const rb = run(p, cat, rules).model;
       if (!rb.items.some((x) => x.id === 'stair_straight') || rb.parts.some((d) => /^Stair /.test(d.name)) || rb.layout.stairs) fail('stairs: a bought stair is not an item only');

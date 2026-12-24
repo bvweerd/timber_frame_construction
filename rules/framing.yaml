@@ -110,6 +110,7 @@ house:
       span_free_mm: 1800
       wall: 45x95                   # trappvägg: bottom plate, studs and a sloping top plate under each cut stringer
       wall_spacing_mm: 600          # studs c/c (AMA Hus / Svenskt Trä regelstomme)
+      wall_min_mm: 300              # below this a short flight to a landing gets no stud wall: its cut stringers stand on the floor (practice)
       stringer_above_nosing_mm: 50  # top edge of the housed stringer above the nosing line (practice)
       tread: 40x625                 # limfog furu shelf board 40 × 625, ripped to going + nosing (plansteg)
       housing_mm: 12                # routed housing (spår) for each tread end in the stringer, 10–15 mm (practice: joiner's stair)

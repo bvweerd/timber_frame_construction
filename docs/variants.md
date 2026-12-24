@@ -103,7 +103,7 @@ be rafters on a ridge beam or with the floor as tie.
   every tooth of cut stringers, glued and screwed; no child-safety strips then.
 - **Treads** 40 mm from limfog boards, checked for qk and a point load of 2.0 kN; a child-safety strip keeps the open
   rise under 100 mm.
-- **Quarter landing** (*kvartsvilplan*, `stairs.shape: 'quarter'`, with `site`; `stairquarter.js`): a landing as wide
+- **Quarter landing** (*kvartsvilplan*, `stairs.shape: 'quarter'`, with `site` or `cut`; `stairquarter.js`): a landing as wide
   as the stair with a short lower flight at 90°. Auto takes the highest landing with 2000 mm headroom, no wall in the
   way and 700 mm before the bottom step.
 - **Winding treads** (*vridna steg*, `stairs.shape: 'winder'`; `stairwinder.js`): two or three treads turn in the square
@@ -114,6 +114,12 @@ be rafters on a ridge beam or with the floor as tie.
   stands on six posts, with joists at the spacing of the quarter landing. In an opening at least 2 × 900 + 100 wide
   each flight takes half of it. In a narrower opening the stair is as wide as the opening, and the lower flight runs
   under the floor beside it, which keeps the landing low for headroom.
+- **Landing with cut stringers** (`building.stairs: cut` with a quarter or half landing; 2026-12-24): each flight has
+  cut stringers of 45 × 220 on stud walls as the straight stair. The upper flight's stringers run on under the nosing
+  of the landing deck to the landing rim, plumb cut against it with an angle bracket, and their stud walls go down to the
+  floor beside the landing. A short lower flight whose wall would be under 300 mm high (`wall_min_mm`, practice) has no
+  wall: its stringers stand on the floor, an angle bracket each, and span to the rim on their throat (checked as a
+  beam, EN 1995-1-1). Winding treads stay with housed stringers (a warning keeps the stair straight).
 - **Against a wall**: an edge of the opening may lie at the face of the wall that carries the joists: no tail joists, a
   single edge header, the stringer screwed to the studs. Between the face and 300 mm is an error.
 - Sheet K-0n shows the stair with section and cut list.
