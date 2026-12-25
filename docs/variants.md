@@ -215,9 +215,20 @@ Template *Two-storey house with a smaller upper storey* (`setbackHouse`, 2026-12
 set: the setback is read from the upper exterior walls as they are drawn (drag the upper wall in, onto a load-bearing
 interior wall below).
 
-- **Where.** A rectangular plan, the upper storey set back along **one** long (eaves) wall by 1200–3600 mm (rule
-  `framing.house.storey.setback`, practice, `verify`); its other three walls stand on the ground walls. The main roof is a
-  gable roof on trusses with its ridge along the set-back wall; it covers the upper storey only.
+- **Where.** The upper storey set back from a wall of the ground storey by 1200–3600 mm (rule
+  `framing.house.storey.setback`, practice, `verify`); its other walls stand on the ground walls. The main roof covers the
+  upper storey only. Set back (2026-12-25):
+  - along a long (eaves) wall, as in the template;
+  - on **two opposite sides**: a lean-to on each, each with its rafters, drift, gutter, line loads and ceiling in the energy
+    balance (`h.leans`, `layout.leans`); the section gives the building height on each set-back side;
+  - from a **gable**: the lean-to stands across the ridge in front of the gable wall, in a frame of its own (along and
+    across changed over), its gutter a run of its own. The floor joists run along the set-back wall there, so a doubled
+    joist lies on the wall below under the wall's frame (`floorgeom.js positions`) in place of the blocking. The snow drifts
+    against the gable with the worse of its eaves and its top as the step (a higher step gives a smaller μw, EN 1991-1-3
+    5.3.6 (1)), b1 the length of the roof along the ridge, nothing sliding; against a hip end its eaves, with sliding;
+  - on an **L, T or U** plan (`overhangPlan` → `setbackPlan`): any wall moved in that has an outer corner at both ends (the
+    end wall of a wing in the check), its lean-to between those corners; the main roof's gutter above it empties onto it.
+  The wall below may be several walls on one line meeting others in a T (a wall crossing another is not framed).
 - **Main roof.** A gable or hip roof on trusses, site-built trusses or rafters on a ridge beam (purlins as over any
   upper storey), or a mono-pitch roof high or low over the lean-to: high over it, the step for the drift is its high side
   and its snow slides away from the lean-to. Knee walls (storey and a half under rafters on a ridge beam) work the same way:
@@ -276,8 +287,9 @@ interior wall below).
   set-back wall as the facade plane, MMD Vänersborg P 3094-11, Boverket's report 2014 on the definitions); the municipality
   decides which counts. The application document lists both. The other side, at full height, gives the building height.
 
-**Refused, with the way out** (`storey.setback`): set back on two sides or from a gable; set back and overhanging; a strip
-outside the rule; the ridge across the set-back wall; a roof with the floor as tie (`storey.overhang`); no load-bearing
+**Refused, with the way out** (`storey.setback`): set back round a corner (two lean-tos would meet in a valley over the
+corner); a wall that ends in an inner corner of the plan (its lean-to would run into the other wing); set back and
+overhanging; a strip outside the rule; a roof with the floor as tie (`storey.overhang`); no load-bearing
 wall under the set-back wall (or an open passage in it); a stairs opening over the strip; a pitch under the covering's
 minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
 Checks: `tools/checks/setback.mjs`; sheets: *two storeys, smaller upper storey with a lean-to roof*.

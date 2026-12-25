@@ -101,6 +101,13 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  // a set-back wall along the joists (setback.js): a doubled joist on the wall below, under the wall's frame
+  for (const S of (fl.setback ?? []).filter((x) => x.along && x.cw != null)) {
+    const ac = S.cw;
+    if (ac < g.a0 + 45 || ac > g.a1 - 45 || g.c1 < S.a0 + 1 || g.c0 > S.a1 - 1) continue;
+    out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
+    out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
+  }
   return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
 }
 

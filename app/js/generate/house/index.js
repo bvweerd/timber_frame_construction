@@ -94,7 +94,7 @@ export function generateHouse(project, rules0, b) {
   const top = levels.at(-1), hRoof = hU ? { ...hU, H: hU.tie ? fl.z0 + fl.depth : hU.z + hU.H } : ct ? { ...h, H: h.H + ct.depth } : h;
   const R = prepareRoof(hRoof);                     // before the walls: a ridge beam puts posts on them
   hipPosts(hRoof, R, top);
-  if (hU?.setback && R.ok) h.lean = prepareLean(h, hU, fl, R);
+  if (hU?.setback && R.ok) h.leans = hU.setback.map((S) => prepareLean(h, hU, fl, R, S));
   if (hU) postsDown(h, hU);
   // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
   // walls up to the rafters too
@@ -111,8 +111,7 @@ export function generateHouse(project, rules0, b) {
       if (lv === h && hU && w.exterior && !(hU.tie && eavesLine(h, w))) w.topExtra = fl.zTop - H;
       // a lean-to roof in front of a set-back upper storey (leanto.js): the ground eaves wall's outer layers stop under
       // its rafters, the upper wall's start over its abutment flashing
-      if (h.lean && w.id === h.lean.wall) w.topExtra = h.lean.eavesTop;
-      if (h.lean && w.id === h.lean.upper) w.outerFrom = h.lean.outerFrom;
+      for (const L of h.leans ?? []) { if (w.id === L.wall) w.topExtra = L.eavesTop; if (w.id === L.upper) w.outerFrom = L.outerFrom; }
       // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
       // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
       if (fl?.over && w.exterior) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
@@ -134,7 +133,7 @@ export function generateHouse(project, rules0, b) {
     if (lv === h && ct && R.ok) buildCeiling(h, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
-  if (h.lean) roof.leanRun = buildLean(h, hU, fl, members);
+  if (h.leans) roof.leanRuns = h.leans.map((L) => buildLean(h, hU, fl, members, L));
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
   if (fl?.stairs && R.ok) headroomUnderRoof(h);      // after the roof: the sloping ceiling over the stairs
   // an empty or half-drawn plan has no areas to calculate with: say so instead of errors about numbers without meaning
@@ -209,7 +208,7 @@ function postsDown(h, hU) {
   const S = h.rules.structure, dw = S.safety.gamma_d[h.loads.safetyClass] * S.combination.g_610b * S.dead_loads.wall * hU.H / 1000;
   for (const w of hU.walls.filter((x) => x.posts?.length)) for (const p of w.posts.filter((x) => !x.header)) {
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u];
-    const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < (x.id === hU.setback?.below && w.id === hU.setback?.upper ? hU.setback.t : 1) && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };   // a set-back wall: on the wall in its frame below (setback.js)
+    const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < ((hU.setback ?? []).find((S) => S.belows.includes(x.id) && w.id === S.upper)?.t ?? 1) && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };   // a set-back wall: on the wall in its frame below (setback.js)
     const cands = h.walls.filter((x) => at(x) != null), below = cands.find((x) => Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99) ?? cands[0];
     if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : /^girder/.test(p.wall) ? 'Hip roof' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey, or choose trusses.`, 'storey.post'); continue; }
     if (below.userLoadBearing === false) h.b.message('warning', `Wall ${below.id} is marked not load-bearing, but the post on wall ${w.id} of the upper storey stands on it: it is checked as load-bearing – mark it load-bearing, or move the wall above.`, 'storey.notBearing');
@@ -446,5 +445,5 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
   const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
   // OSB on some of the exterior walls only (wall.sheathing)
   const outer = levels.flatMap((lv) => lv.walls.filter((w) => w.exterior && w.bu.heated)), braced = outer.filter((w) => w.layers.some((l) => l.bracing)).map((w) => w.id);
-  return { kind: 'house', sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), lean: h.lean?.plan ?? null };
+  return { kind: 'house', sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), leans: (h.leans ?? []).map((L) => L.plan).filter(Boolean) };
 }

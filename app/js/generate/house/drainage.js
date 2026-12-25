@@ -5,6 +5,8 @@
 // a shoe (*utkastare*) or goes into a stormwater pipe in the ground (*dagvattenanslutning*).
 import { ROLE } from '../../core/roles.js';
 import { norm, cross } from '../../core/geometry.js';
+import { axes } from '../../core/builder.js';
+import { frameOf } from './roofplan.js';
 
 const STEEL = '#3a3d40', SIDES = 8;
 
@@ -12,7 +14,7 @@ const STEEL = '#3a3d40', SIDES = 8;
 function joined(runs) {
   const out = [];
   for (const r of [...runs].sort((p, q) => p.u - q.u)) {
-    const l = out.find((x) => !x.dormer && !r.dormer && !x.corner && !r.corner && x.sd === r.sd && Math.abs(x.c - r.c) < 1 && Math.abs(x.z - r.z) < 1 && Math.abs(x.v - r.u) < 1);
+    const l = out.find((x) => !x.dormer && !r.dormer && !x.corner && !r.corner && !x.frame && !r.frame && x.sd === r.sd && Math.abs(x.c - r.c) < 1 && Math.abs(x.z - r.z) < 1 && Math.abs(x.v - r.u) < 1);
     if (l) { l.m2 += r.m2; l.v = r.v; } else out.push({ ...r });
   }
   return out;
@@ -77,9 +79,10 @@ export function drainage(h, top, R, roof) {
   const slope = (r) => r.reach * Math.hypot(1, r.tan), area = (r) => (slope(r) * (r.v - r.u)) / 1e6;
   // the lean-to roof in front of a set-back upper storey (leanto.js) has its own gutter; the main roof's gutter on that
   // side empties onto it, so its area drains there too
-  const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves), ...(roof.leanRun ? [roof.leanRun] : [])].map((r) => ({ ...r, m2: r.area ?? area(r) })));
-  const lean = runs.find((r) => r.lean);
-  if (lean) lean.m2 += runs.filter((r) => !r.lean && !r.dormer && r.sd === lean.sd).reduce((s, r) => s + r.m2, 0);
+  // a lean-to in front of a gable (setback.js) runs across the ridge: its own frame, as a hip end's eaves
+  const leanRuns = (roof.leanRuns ?? []).map((r) => (r.frame ? { ...r, hip: { R: turnedTo(b, R, r.frame.ridge), top: { strips: [r.frame.strip] } } } : r));
+  const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves), ...leanRuns].map((r) => ({ ...r, m2: r.area ?? area(r) })));
+  for (const lean of runs.filter((r) => r.lean && !r.across)) lean.m2 += runs.filter((r) => !r.lean && !r.dormer && r.sd === lean.sd).reduce((s, r) => s + r.m2, 0);
   if (!runs.length) return;
   // a dormer drains into the smaller of the gutters beside it (no pipe over the windows below)
   for (const r of runs.filter((x) => x.dormer)) {
@@ -111,6 +114,12 @@ export function drainage(h, top, R, roof) {
   if (c.ground) { groundPipes(c); roof.drainage.ground = c.ground.routes ?? []; }
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);
+}
+
+/** The roof context R in the frame whose ridge runs along x or y (roofplan.js frameOf). @param {any} b @param {any} R @param {'x'|'y'} ridge */
+function turnedTo(b, R, ridge) {
+  const F = frameOf(ridge);
+  return { ...R, F, A: axes(b, { u: F.along, v: F.across }) };
 }
 
 /** The middle of the gutter across the eaves, and its rim just under the line of the roof surface. */
@@ -153,8 +162,8 @@ function wallPipes(c, r) {
 
 /** Over the covering of a lean-to roof in front of the facade (leanto.js): the height the downpipe of run r ends at (100 mm above it), else null. */
 function leanUnder(h, r, face) {
-  const L = h.lean;
-  if (!L || r.lean || r.dormer || r.sd !== -L.sg) return null;
+  const L = (h.leans ?? []).find((x) => !x.across && r.sd === -x.sg);
+  if (!L || r.lean || r.dormer) return null;
   const x = (face - L.ce) * L.sg;
   return x > -L.ov && x < L.xh ? L.U(Math.min(x, L.xh)) + (L.hr + L.build) / L.ca + 100 : null;
 }

@@ -25,7 +25,7 @@ function moved(name, k, v, d) {
  * The two-storey house as an L (a wing 2.8 × 4 m at the north-east, the joists along y in two bands) with the upper
  * storey moved out d mm over the south wall (both bands) or over the end of the wing (`northw`, one band).
  */
-function lTwo(d, side) {
+export function lTwo(d, side) {
   const p = project.twoStorey(), B = p.building, X = 5700, Y = 3600, K = 2935, N = 7600;
   const ext = (id, a, b) => ({ id, a, b, exterior: true });
   const ring = (s, y0, n = N) => [ext('south' + s, [-X, y0], [X, y0]), ext('east' + s, [X, y0], [X, n]), ext('northw' + s, [X, n], [K, n]), ext('wing' + s, [K, n], [K, Y]), ext('north' + s, [K, Y], [-X, Y]), ext('west' + s, [-X, Y], [-X, y0])];
@@ -145,6 +145,6 @@ export const checks = [
     const east = lTwo(0, 'south'), U = east.building.storeys[0], mv = (q) => (Math.abs(q[0] - 5700) < 1 ? [6000, q[1]] : q);
     for (const w of U.walls.filter((x) => x.exterior)) { w.a = mv(w.a); w.b = mv(w.b); }
     if (!errorOf(east, 'storey.overhang').some((x) => /joists run along that wall/.test(x.text))) fail('an L: an overhang over a wall along the joists is not refused');
-    if (!errorOf(lTwo(-300, 'northw'), 'storey.setback').some((x) => /not a rectangle/.test(x.text))) fail('an L: a set-back wall is not refused');
+    if (!errorOf(lTwo(-300, 'northw'), 'storey.setback').some((x) => /set back 300 mm from wall northw: a strip of/.test(x.text))) fail('an L: a set-back strip of 300 mm is not refused');
   }],
 ];

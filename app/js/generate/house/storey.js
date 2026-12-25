@@ -61,7 +61,7 @@ export function sizeFloor(h, hU) {
     const marked = across.filter((l) => l.w.loadBearing);
     const sets = [marked, across].filter((x, i, arr) => i === 0 || x.length > arr[0].length);
     // a smaller upper storey (setback.js): the wall under its set-back wall is always a support
-    const sb = hU.setback && hU.setback.cw > g.c0 + 1 && hU.setback.cw < g.c1 - 1 ? [hU.setback.cw] : [];
+    const sb = (hU.setback ?? []).filter((S) => !S.along && S.cw > g.c0 + 1 && S.cw < g.c1 - 1 && g.a0 > S.a0 - 1 && g.a1 < S.a1 + 1).map((S) => S.cw);
     return { ...g, over: hU.overhang?.bandOver(g) ?? null, sets: sets.map((ls) => [g.c0, ...[...new Set([...ls.map((l) => l.c), ...sb])].sort((x, y) => x - y), g.c1]), across };
   });
   // attic trusses (attictruss.js) are the floor: their bottom chord by the truss maker, on the walls the user marked or free
@@ -175,7 +175,8 @@ export function lineLoads(h, hU, fl) {
     const cant = fl.groups.flatMap((g) => g.cant ?? []).find((x) => x.below === w.id), k = cant ? 1 + cant.a / cant.L : 1;
     const wf = (floorWidth(fl, w) + (cant ? cant.a * (1 + cant.a / (2 * cant.L)) : 0)) / 1000;
     // under the set-back wall of a smaller upper storey (setback.js) the wall below is in its frame, not on its line
-    const up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : fl.setback?.below === w.id ? hU.walls.find((x) => x.id === fl.setback.upper) ?? null : wallAbove(hU, w);
+    const sbk = (fl.setback ?? []).find((S) => S.belows.includes(w.id));
+    const up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : sbk ? hU.walls.find((x) => x.id === sbk.upper) ?? null : wallAbove(hU, w);
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
@@ -185,7 +186,7 @@ export function lineLoads(h, hU, fl) {
     // and the lean-to roof in front of it: its low side on the ground eaves wall, its high side through the upper wall
     const lean = leanLoads(h, w);
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q;
-    return { G: G + lean.G, Q, floor: wf > 0, roof: roofW, up: over + (w.id === fl.setback?.below ? lean.G : 0) };
+    return { G: G + lean.G, Q, floor: wf > 0, roof: roofW, up: over + (sbk ? lean.G : 0) };
   };
 }
 

@@ -24,10 +24,10 @@ function pieces(a0, a1, maxL, at = []) {
 
 /**
  * The parts of the lean-to roof and its quantities. Returns the eaves run for the gutter (drainage.js).
- * @param {any} h ground storey @param {any} hU upper storey @param {any} fl floor @param {any} members the framed walls
+ * @param {any} h ground storey @param {any} hU upper storey @param {any} fl floor @param {any} members the framed walls @param {any} L the lean-to (setback.js prepareLean)
  */
-export function buildLean(h, hU, fl, members) {
-  const { b, rules } = h, L = h.lean, C = rules.framing.house.storey.setback, F = L.F, X = L.X, U = L.U, sg = L.sg;
+export function buildLean(h, hU, fl, members, L) {
+  const { b, rules } = h, C = rules.framing.house.storey.setback, F = L.F, X = L.X, U = L.U, sg = L.sg;
   const up = hU.walls.find((w) => w.id === L.upper), ref = members.get(up.id)?.ref ?? [];
   const P = (a, x, z) => F.xy(a, X(x), z), top = (x) => U(x) + L.hr / L.ca, maxL = (s) => b.cat.maxLengthOf('structural', s) - 2 * b.cat.endTrim - b.cat.kerf;
   const z0 = L.zRoof + C.flashing_up_mm + C.sill_clear_mm;
@@ -36,7 +36,7 @@ export function buildLean(h, hU, fl, members) {
   // the wall plate (hammarband), flat on the rim and the joist ends over the ground eaves wall, screwed down into the rim
   const xs = spacedPositions(L.a0, L.a1, 45, C.rafter_spacing_mm);
   for (const [i, [a0, a1]] of pieces(L.a0, L.a1, maxL(C.wall_plate), xs.map((a) => a + 22.5)).entries()) {
-    b.box({ name: 'Wall plate of the lean-to roof (hammarband)', role: ROLE.topPlate, section: C.wall_plate, min: P(a0, 0, L.zJ), max: P(a1, L.pw, L.zP), ...STRUCT, element: `lean/plate/${i}`, note: 'flat on the rim joist and the joist ends over the ground eaves wall; the rafters stand on it' });
+    b.box({ name: 'Wall plate of the lean-to roof (hammarband)', role: ROLE.topPlate, section: C.wall_plate, min: P(a0, 0, L.zJ), max: P(a1, L.pw, L.zP), ...STRUCT, element: `lean/plate/${i}`, note: L.along ? 'flat on the edge joist over the ground gable wall; the rafters stand on it' : 'flat on the rim joist and the joist ends over the ground eaves wall; the rafters stand on it' });
     for (let a = a0 + 150; a < a1 - 100; a += 600) b.screw({ pos: P(a, 22.5, L.zP - 1), dir: [0, 0, -1], through: L.tp, receive: fl.depth, penetration: 60, type: 'structural_screw_6', label: 'lean-to wall plate – rim joist (from above)' });
   }
   // the ledger (bärlina) through the wind barrier into every stud of the upper wall: screws by the line load (ULS 6.10b)
@@ -64,12 +64,12 @@ export function buildLean(h, hU, fl, members) {
     b.hardware({ id: 'truss_anchor', pos: F.xy(aa, X(xl + 22.5), L.zL - 40), n: F.xy(1, 0, 0), axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each lean-to rafter to the ledger' });
   }
   const warm = !!h.project.building.roof.leanWarm;
-  gableTriangles(h, fl, xs, warm);
+  gableTriangles(h, fl, xs, warm, L);
   b.end();
-  const run = leanCovering(h, hU, fl);
-  if (warm) leanWarm(h, fl, xs);
-  else leanAttic(h, hU, fl, xs);
-  L.plan = leanPlan(h, xs);
+  const run = leanCovering(h, hU, fl, L);
+  if (warm) leanWarm(h, fl, xs, L);
+  else leanAttic(h, hU, fl, xs, L);
+  L.plan = leanPlan(h, xs, L);
   b.message('info', `Lean-to roof: the ledger ${C.ledger} on wall ${L.upper} carries the high side, ${V.toFixed(1)} kN/m (ULS); ${per} screws ${b.cat.fasteners.screws[C.screw]?.diameter ?? 8} mm into every stud (${C.fv_rd_kN} kN each, EN 1995-1-1 8.2.2 by hand); the studs of wall ${L.upper} carry it down to the floor and wall ${L.below} – the structural engineer checks the connection.`, 'roof.lean');
   b.infoLine('Lean-to roof', `${xs.length} rafters 45 × ${L.hr} C24 c/c ${C.rafter_spacing_mm}, ${L.pitch}°, from the wall plate over wall ${L.wall} to the ledger ${C.ledger} on wall ${L.upper}; snow ${L.s0.toFixed(2)}–${L.s.toFixed(2)} kN/m² from the wall plate to the upper wall (the drift as a triangle); the roof meets the wall ${Math.round(L.zRoof - hU.z)} mm above the upper floor, the abutment flashing ${C.flashing_up_mm} mm up behind the cladding`);
   return run;
@@ -79,14 +79,14 @@ export function buildLean(h, hU, fl, members) {
  * The lean-to in plan for the drawings (layout.lean): the covering's outline, the abutment line at the upper wall, the
  * eaves, the lines of the wall plate and the ledger, the rafter positions (along the strip) and what they are.
  */
-function leanPlan(h, xs) {
-  const L = h.lean, C = h.rules.framing.house.storey.setback, F = L.F, P = (a, x) => F.xy(a, L.X(x), 0).slice(0, 2), verge = 90;
+function leanPlan(h, xs, L) {
+  const C = h.rules.framing.house.storey.setback, F = L.F, P = (a, x) => F.xy(a, L.X(x), 0).slice(0, 2), verge = 90;
   const line = (x, a0 = L.a0, a1 = L.a1) => [P(a0, x), P(a1, x)];
   return {
     poly: [P(L.a0 - verge, -L.ov), P(L.a1 + verge, -L.ov), P(L.a1 + verge, L.xw), P(L.a0 - verge, L.xw)],
     abutment: line(L.xw, L.a0 - verge, L.a1 + verge), eaves: line(-L.ov, L.a0 - verge, L.a1 + verge), plate: line(L.pw / 2), ledger: line(L.xw - 22.5),
     down: F.xy(0, -L.sg, 0).slice(0, 2), axis: F.alongY ? 0 : 1, rafters: xs.map((a) => a + 22.5), pitch: L.pitch, rafter: `45x${L.hr}`, spacing: C.rafter_spacing_mm,
-    ledgerSection: C.ledger, plateSection: C.wall_plate, wall: L.upper, eavesWall: L.wall,
+    ledgerSection: C.ledger, plateSection: C.wall_plate, wall: L.upper, eavesWall: L.wall, across: !!L.across,
   };
 }
 
@@ -94,8 +94,8 @@ function leanPlan(h, xs) {
  * Studs over each gable wall under the end rafter, on the rim joist; the cladding and wind barrier of the triangle. A warm
  * lean-to turns them (rules warm_gable_stud) inwards from the end rafter for the wool between them.
  */
-function gableTriangles(h, fl, xs, warm) {
-  const { b } = h, L = h.lean, F = L.F, X = L.X, U = L.U, P = (a, x, z) => F.xy(a, X(x), z), C = h.rules.framing.house.storey.setback;
+function gableTriangles(h, fl, xs, warm, L) {
+  const { b } = h, F = L.F, X = L.X, U = L.U, P = (a, x, z) => F.xy(a, X(x), z), C = h.rules.framing.house.storey.setback;
   const gd = warm ? leanWarmBuildUp(h, L.hr).gst : 45, sec = warm ? C.warm_gable_stud : '45x70', sx = warm ? 45 : 70;
   let m2 = 0;
   for (const [e, a] of [[0, xs[0]], [1, xs.at(-1)]]) {
@@ -125,8 +125,8 @@ function gableTriangles(h, fl, xs, warm) {
  * The covering (boarding, underlay, battens, covering) as on the main roof, the fascia at the eaves and the abutment
  * flashing against the upper wall; quantities. Returns the eaves run for the gutter.
  */
-function leanCovering(h, hU, fl) {
-  const { b, rules } = h, L = h.lean, C = rules.framing.house.storey.setback, F = L.F, X = L.X, sg = L.sg;
+function leanCovering(h, hU, fl, L) {
+  const { b, rules } = h, C = rules.framing.house.storey.setback, F = L.F, X = L.X, sg = L.sg;
   const cov = rules.framing.house_roof.coverings[h.project.building.roof.covering], sa = Math.sin(Math.atan(L.tan));
   const top = (x) => L.U(x) + L.hr / L.ca, verge = 90, aL = L.a0 - verge, aR = L.a1 + verge, n = F.xy(0, -sg * sa, L.ca);
   const plane = (name, role, x0, x1, off, t, colour, layer = 'roof') => b.shape({ name, role, poly: [[aL, x0], [aR, x0], [aR, x1], [aL, x1]].map(([a, x]) => { const p = F.xy(a, X(x), top(x)); return p.map((v, i) => v + n[i] * off); }), n, axis: F.xy(1, 0, 0), t, colour, layer });
@@ -153,7 +153,7 @@ function leanCovering(h, hU, fl) {
   b.quantity('abutment_flashing', len, `where the lean-to roof meets wall ${L.upper} (vägganslutning), ${C.flashing_up_mm} mm up behind its cladding`);
   b.quantity('eaves_flashing', len, 'lean-to roof: on the boarding along the eaves, down into the gutter');
   L.m2 = m2;
-  return { sd: -sg, u: aL, v: aR, c: X(-L.ov), z: top(-L.ov), depth: L.hr, tan: L.tan, build: L.build, reach: L.xh + L.ov, covering: c, lean: true, facade: L.ce };
+  return { sd: -sg, u: aL, v: aR, c: X(-L.ov), z: top(-L.ov), depth: L.hr, tan: L.tan, build: L.build, reach: L.xh + L.ov, covering: c, lean: true, facade: L.ce, ...(L.across ? { across: true, frame: { ridge: F.alongY ? 'x' : 'y', strip: { a0: L.a0, a1: L.a1, c0: L.ce, c1: L.ce } } } : {}) };
 }
 
 /**
@@ -162,8 +162,8 @@ function leanCovering(h, hU, fl) {
  * ventilation in at the eaves and out through grilles high in the triangles. Sets L.fill (thickness over the depth) and
  * L.ceilingM2 for the energy balance.
  */
-function leanAttic(h, hU, fl, xs) {
-  const { b, rules } = h, L = h.lean, C = rules.framing.house.storey.setback, Ci = rules.framing.house_roof.ceiling, F = L.F, X = L.X;
+function leanAttic(h, hU, fl, xs, L) {
+  const { b, rules } = h, C = rules.framing.house.storey.setback, Ci = rules.framing.house_roof.ceiling, F = L.F, X = L.X;
   const ins = h.project.building.roof.insulation ?? Ci.insulation_mm;
   const hi = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q))));
   const x0 = hi, x1 = L.d + (L.cw - L.cs) * L.sg, n = 12;

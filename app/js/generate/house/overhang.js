@@ -10,7 +10,7 @@ import { tributary } from './roofplan.js';
 import { refOf } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { ends, positions, packsOf } from './floorgeom.js';
-import { setbackOf } from './setback.js';
+import { setbackOf, setbackPlan } from './setback.js';
 
 /**
  * The overhang of the upper storey's outline over the ground storey's: { over: [d0, d1] } (mm past the walls of the
@@ -61,12 +61,14 @@ function overhangPlan(h, outline) {
     // outward: to the right of the direction of travel on a counter-clockwise outline
     const dir = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])], out = ccw ? [dir[1], -dir[0]] : [-dir[1], dir[0]], k = across ? 1 : 0;
     const d = Math.round((up[k] - p[k]) * out[k]), wall = h.walls.find((w) => w.exterior && [w.a, w.b].every((x) => Math.abs(F.ac(x)[k] - p[k]) < 1) && Math.min(...[w.a, w.b].map((x) => F.ac(x)[1 - k])) < Math.max(p[1 - k], q[1 - k]) - 1 && Math.max(...[w.a, w.b].map((x) => F.ac(x)[1 - k])) > Math.min(p[1 - k], q[1 - k]) + 1)?.id ?? '?';
-    edges.push({ across, d, c: p[1], a0: Math.min(p[0], q[0]), a1: Math.max(p[0], q[0]), side: out[1] > 0 ? 1 : 0, wall });
+    // an outer corner at each end (the outline turns inwards there): where a lean-to may end over the walls it turns into
+    const turn = (i0) => { const a = G[(i0 + n - 1) % n], m = G[i0], c = G[(i0 + 1) % n]; return ((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0])) * (ccw ? 1 : -1) > 0; };
+    edges.push({ across, d, c: p[1], a0: Math.min(p[0], q[0]), a1: Math.max(p[0], q[0]), side: out[1] > 0 ? 1 : 0, wall, i, k0: p[k], lo: Math.min(p[1 - k], q[1 - k]), hi: Math.max(p[1 - k], q[1 - k]), out, outer: turn(i) && turn((i + 1) % n) });
   }
+  // a smaller upper storey (setback.js): its lean-to roofs on the walls moved in
+  if (edges.some((e) => e.d < 0)) { const S = setbackPlan(h, edges, F); return S ? { setback: S } : false; }
   const along = edges.find((e) => !e.across && e.d !== 0);
-  if (along) { b.message('error', `Overhang: the upper storey stands ${along.d} mm ${along.d > 0 ? 'outside' : 'inside'} wall ${along.wall}, but the floor joists run along that wall and cannot cantilever over it; move the upper wall onto wall ${along.wall}.`, 'storey.overhang'); return false; }
-  const inside = edges.find((e) => e.d < 0);
-  if (inside) { b.message('error', `Smaller upper storey: set back ${-inside.d} mm from wall ${inside.wall} on a plan that is not a rectangle – a set-back storey with its lean-to roof is generated on a rectangular plan only; move the upper wall onto wall ${inside.wall}.`, 'storey.setback'); return false; }
+  if (along) { b.message('error', `Overhang: the upper storey stands ${along.d} mm outside wall ${along.wall}, but the floor joists run along that wall and cannot cantilever over it; move the upper wall onto wall ${along.wall}.`, 'storey.overhang'); return false; }
   const out = edges.filter((e) => e.d > 0), far = out.find((e) => e.d > C.beam_max_mm);
   if (far) { b.message('error', `Overhang of ${far.d} mm over wall ${far.wall}: at most ${C.max_mm} mm with joists of 45 × ${C.deep_from_mm} or deeper (practice: NBC 9.23.9.9), up to ${C.beam_max_mm} mm with the joists doubled or tripled as built-up cantilever beams; a deeper overhang needs steel or glulam designed by the structural engineer – move the upper wall in.`, 'storey.overhang'); return false; }
   if (!out.length) return null;
