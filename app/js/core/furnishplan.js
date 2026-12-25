@@ -63,8 +63,22 @@ export function zones(L, storey) {
   return { keep, low };
 }
 
+/** The drain of a piece of furniture (generate/house/pipes.js fixturesOf names it so): the first of its kind in the room. */
+const DRAIN = { wc: 'wc', basin: 'basin', shower: 'floor-drain', tub: 'bath', kitchen: 'sink', washer: 'washer' };
+
+/**
+ * A piece whose drain the user moved (services.points, own) moves with it, so the plan shows the fixture where the pipe
+ * ends; the furnishing proposal is drawn, not checked again (a fixture moved onto another is the user's choice).
+ */
+function withDrain(L, room, q) {
+  const k = DRAIN[q.kind], p = k && (L.services?.points ?? []).find((x) => x.own && x.proposed && x.id === `drain:${room.id}:${k}`);
+  if (!p) return q;
+  const d = [p.at[0] - p.proposed[0], p.at[1] - p.proposed[1]];
+  return Math.hypot(...d) < 1 ? q : { ...q, box: [q.box[0] + d[0], q.box[1] + d[1], q.box[2] + d[0], q.box[3] + d[1]], moved: true };
+}
+
 /** The rooms of a storey with their pieces of furniture, and the floor kept free. @param {any} L model.layout @param {number} storey */
 export function furnished(L, storey) {
   const C = L.services?.cooker, Z = zones(L, storey), rooms = roomAreas(L, storey), dining = rooms.some((r) => r.room.type === 'kitchen' && r.m2 > 12);       // the table stands in the kitchen when it is large enough, else in the living room
-  return { ...Z, rooms: rooms.map((r) => ({ ...r, pieces: furnish(r.room, r.net, { ...Z, stand: r.stand, dining }).filter((q) => !(storey && q.kind === 'coats')).map((q) => (q.kind === 'kitchen' && C?.storey === storey && C.room.id === r.room.id && C.part != null ? { ...q, hob: C.part } : q)) })) };
+  return { ...Z, rooms: rooms.map((r) => ({ ...r, pieces: furnish(r.room, r.net, { ...Z, stand: r.stand, dining }).filter((q) => !(storey && q.kind === 'coats')).map((q) => withDrain(L, r.room, q.kind === 'kitchen' && C?.storey === storey && C.room.id === r.room.id && C.part != null ? { ...q, hob: C.part } : q)) })) };
 }

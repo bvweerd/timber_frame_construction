@@ -222,6 +222,10 @@ checks.push(['own sewage: a sand filter bed or a package plant in place of the i
   if (s.layout.services.own?.bed?.kind !== 'sandfilter' || !s.items.some((i) => i.id === 'own_sewage_sandfilter_installed') || s.items.some((i) => i.id === 'own_sewage_installed')) fail('sand filter bed: not sized or priced');
   if (k.layout.services.own?.bed || !k.layout.services.own?.tank?.package || !k.items.some((i) => i.id === 'own_sewage_package_installed')) fail('package plant: a bed drawn or no plant');
   if (!(k.layout.services.own.well?.toBed > 0)) fail('package plant: the well is not measured from it');
+  // a closed tank for the WC water: the BDT water to a bed of half the size, both tanks on the site plan
+  const c = own('closedtank'), O = rules.services.own, full = own('').layout.services.own.bed.area;
+  if (!c.layout.services.own?.closed || !c.items.some((i) => i.id === 'own_sewage_closedtank_installed') || c.items.some((i) => i.id === 'own_sewage_installed')) fail('closed tank: not placed or priced');
+  if (c.layout.services.own.bed?.area !== full * O.closed_tank.bdt_m2_per_person / O.infiltration_m2_per_person) fail(`closed tank: a BDT bed of ${c.layout.services.own.bed?.area} m² for a full bed of ${full}`);
 }]);
 
 checks.push(['the pipes in the ground stay frost-free: the water below the frost depth, a board over a shallow sewer, or boards and a heat cable', (fail) => {
@@ -244,4 +248,44 @@ checks.push(['the pipes in the ground stay frost-free: the water below the frost
   if (!(F.trench?.m3 > 0)) fail('frost: no trench volume');
   const xs = w.building.walls.flatMap((x) => [x.a[0], x.b[0]]), ys = w.building.walls.flatMap((x) => [x.a[1], x.b[1]]), inside = (p) => p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys);
   const R = Fw.routes.water; for (let i = 1; i < R.length; i++) for (let f = 0.05; f < 1; f += 0.05) if (inside([R[i - 1][0] + (R[i][0] - R[i - 1][0]) * f, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * f])) { fail('the pipe from the well runs through the house'); i = R.length; break; }
+}]);
+
+checks.push(['tap water: the service pipe 40 mm where 32 mm leaves a tap short and 40 mm does not, inside and outside alike', (fail) => {
+  const at = (kpa) => { const r = structuredClone(rules); r.services.water.pressure.street_kpa = kpa; return run(project.twoStorey(), cat, r).model; };
+  const ids = (m) => m.items.filter((i) => /^water_service_/.test(i.id)).map((i) => i.id);
+  const low = at(160), normal = at(250);
+  if (!ids(low).length || ids(low).some((x) => x !== 'water_service_40') || !low.messages.some((x) => /40 mm service pipe/.test(x.text))) fail(`160 kPa: ${ids(low)}`);
+  if (ids(normal).some((x) => x !== 'water_service_32')) fail(`250 kPa: ${ids(normal)}`);
+  if (ids(at(120)).some((x) => x !== 'water_service_32')) fail('120 kPa, where 40 mm does not help either: not 32 mm');
+}]);
+
+checks.push(['heating: the radiators in balance – every way loses as much as the worst one with its valve preset', (fail) => {
+  const p = project.twoStorey(); p.site = { ...p.site, heating: 'air_water_heat_pump' };
+  const m = run(p, cat, rules).model, B = m.layout.services.heating?.balance, V = rules.services.heating;
+  if (!B?.list.length || !m.messages.some((x) => x.code === 'heating.balance')) { fail('no balance of the radiators'); return; }
+  for (const x of B.list) {
+    const total = x.loss + ((x.q * 60) / 1000 / x.kv) ** 2 * 100;
+    if (Math.abs(total - (B.worst + V.balance.valve_min_kpa)) > 0.05 * total + 0.1) fail(`${x.id}: ${total.toFixed(2)} kPa with its preset, not ${(B.worst + V.balance.valve_min_kpa).toFixed(2)}`);
+  }
+  if (Math.abs(B.flow - B.list.reduce((s, x) => s + x.q, 0)) > 1e-6 || !(B.head > B.worst)) fail('the pump: flow or head wrong');
+}]);
+
+checks.push(['heating: a ground source or air/water heat pump sized at a share of the heat loss, the next size sold', (fail) => {
+  const Z = rules.physics.heating.sizing;
+  for (const heating of ['ground_source_heat_pump', 'air_water_heat_pump', 'district_heating']) {
+    const p = project.twoStorey(); p.site = { ...p.site, heating };
+    const m = run(p, cat, rules).model, x = m.messages.find((y) => y.code === 'energy.size');
+    if (!Z.systems.includes(heating)) { if (x) fail(`${heating}: sized`); continue; }
+    const kw = Number(/of about (\d+) kW/.exec(x?.text ?? '')?.[1]), design = Number(/the (\d+\.\d) kW at/.exec(x?.text ?? '')?.[1]);
+    if (!Z.sizes_kw.includes(kw) || kw < Z.share * design - 0.1 || Z.sizes_kw.some((s) => s < kw && s >= Z.share * design)) fail(`${heating}: ${kw} kW for ${design} kW`);
+  }
+}]);
+
+checks.push(['a drain the user moved takes its fixture along in the furnishing of the plan', (fail) => {
+  const m0 = run(project.referenceHouse(), cat, rules).model, wc = m0.layout.services.points.find((x) => /^drain:.*:wc$/.test(x.id)), room = wc.id.split(':')[1];
+  const p = project.referenceHouse(); p.building.services = { ...p.building.services, points: { [wc.id]: { at: [wc.at[0] + 400, wc.at[1]] } } };
+  const m = run(p, cat, rules).model, box = (M) => furnished(M.layout, 0).rooms.find((r) => r.room.id === room).pieces.find((q) => q.kind === 'wc').box;
+  const [a, b] = [box(m0), box(m)];
+  if (Math.abs(b[0] - a[0] - 400) > 1 || Math.abs(b[1] - a[1]) > 1) fail(`the WC is drawn at ${b}, not 400 mm along from ${a}`);
+  if (box(run(project.referenceHouse(), cat, rules).model).some((x, i) => Math.abs(x - a[i]) > 0.1)) fail('without a moved drain the WC moves');
 }]);

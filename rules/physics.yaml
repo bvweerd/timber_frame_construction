@@ -118,6 +118,10 @@ heating:
     pellets:                 {name: "Pellet boiler",                              scop: 0.85, carrier: bio}
     direct_electric:         {name: "Direct electric heating",                    scop: 1.0, carrier: el}
   default: exhaust_air_heat_pump
+  # the size of a ground source or air/water heat pump (physics.js): the output at DVUT a share of the heat loss, the rest
+  # from its electric heater; the next size the makers sell (NIBE S1255/F1255 6, 12, 16 kW; air/water 6-16 kW in steps)
+  sizing: {share: 0.7, energy: "90-95 %", sizes_kw: [6, 8, 10, 12, 16], systems: [ground_source_heat_pump, air_water_heat_pump],
+    source: "Sunne kommun, Faktablad bergvärme (60-80 % of the power gives 90-95 % of the energy); Installatörsföretagen, Konvertering till berg- eller jordvärme (80 % gives 95 %); byggahus.se Fråga experten (50-70 % gives about 90 %), read 2026-12-25; the sizes practice", verify: true}
   # the hot water tank (varmvattenberedare) of the heat source, or a tank of its own (direct electric; district
   # heating heats the water in the substation as it runs, no tank): litres at 60 °C by the number of people
   hot_water_tank:

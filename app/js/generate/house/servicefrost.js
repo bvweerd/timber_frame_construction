@@ -54,7 +54,7 @@ export function serviceFrost(h, sew, wat, own) {
       const need = L / 1000 + V.cable.spare_m, kit = V.cable.kits.find(([m]) => m >= need) ?? V.cable.kits.at(-1), count = Math.ceil(need / kit[0]);
       b.item(kit[1], count, `self-regulating heat cable along the ${own?.well ? 'pipe from the well' : 'water service'}, ${Math.ceil(need)} m, on a 30 mA earth-fault breaker`);
     }
-    b.item('water_service_32', Math.ceil(L / 1000), `${own?.well ? 'from the well to' : 'from the connection point to'} 1 m outside the house`);
+    b.item(wat.pressure?.serviceItem ?? 'water_service_32', Math.ceil(L / 1000), `${own?.well ? 'from the well to' : 'from the connection point to'} 1 m outside the house`);
   }
   // the trench: one for both pipes as far as they run together, to the depth of the deeper; the rest of the water on its own
   const together = wat ? Math.min(sewTo, own?.well ? 0 : watTo) : 0, wDepth = out.water ? out.water.depth : 0, sDepth = cover0 + (fall * sewTo) / 2 + rules.services.sewer.main_mm;   // its mean depth with the fall

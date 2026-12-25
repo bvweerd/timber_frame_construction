@@ -740,7 +740,7 @@ fixings:
     shower_screen_fixed:   {none: "sold with its wall profile and screws; into the plywood or a noggin, every hole sealed"}
     shower_door:           {none: "sold with its hinges and screws; into the plywood or a noggin, every hole sealed"}
     shower_heat_recovery_*: {none: "push-fit in the drain, pipe clips of the plumber"}
-    water_service_32:      {none: "laid in the ground"}
+    water_service_*:       {none: "laid in the ground"}
     pex_roll_50:           {none: "clips, counted by the plumber"}
     pex20_roll_50:         {none: "clips, counted by the plumber"}
     water_manifold:        {none: "four screws in the studs, sold with it"}

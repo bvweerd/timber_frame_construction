@@ -825,6 +825,20 @@ balance and test.
   doors, windows and furniture; shafts beside each other become one; a hatch. A house of two storeys has a shaft for the stack and the water
   over both storeys, and one for the ducts upstairs.
 - **Water**: the service in a protective pipe, a manifold, every tap its own pipe in pipe; the wait for hot water.
+- **A moved drain takes its fixture along** (2026-12-25, `core/furnishplan.js`): a drain point the user placed moves the WC,
+  basin, shower, bathtub, kitchen or washing machine of the furnishing proposal by the same distance on the plan, so the
+  fixture stands where its pipe ends. The proposal is not checked again: a fixture moved onto another is the user's choice.
+- **Ducts with right-angled bends**: the ducts run along the axes of the plan with 90° bends, as the duct makers' bends
+  (Lindab Safe BU 90) are laid in a house; a straight diagonal is the installer's choice on site.
+- **Radiators in balance** (2026-12-25, `heatingpipes.js balance`, rules `heating.balance`): the flow of each radiator
+  from its watts at 45/35 °C, the friction in its pair of PEX 16 from the manifold (Blasius, 30 % for bends), and the
+  preset of its valve (Kv) that makes every way lose as much as the longest plus 5 kPa at the valve; the pump head is
+  that plus 5 kPa for the manifold, without the heat source (an info with the presets). The floor heating has had its
+  own pump calculation since 2026-12-23.
+- **The size of a heat pump** (2026-12-25, rules `physics.heating.sizing`): a ground source or air/water heat pump at 70 %
+  of the heat loss at DVUT, the next size of 6, 8, 10, 12 or 16 kW, which gives about 90–95 % of the heat of a year
+  (Sunne kommun's fact sheet, Installatörsföretagen, byggahus.se's expert; the rest from its electric heater). An info;
+  the installer sizes it with the hot water and the borehole or outdoor unit. The price stays that of one installed unit.
 - **Ventilation**: heat recovery (FTX): a unit with its four connections, supply to bedrooms and living room, exhaust from the kitchen,
   bathrooms, WC and laundry (a laundry like a bathroom, 15 l/s before balancing), an intake and a roof hood; else exhaust ventilation with
   vents in the outer walls. The ducts lie in the cold attic on a line clear of the trusses, elsewhere in a lowered ceiling.
@@ -841,8 +855,8 @@ water stops the trench (`building.services.pipesFrost: 'insulated'`): 0.6 m deep
 heat cable (kits of 40 and 100 m, on a 30 mA breaker). The sewer leaves the house shallow and falls 15 ‰, so a board 1200 wide lies
 over it wherever its cover is less than the frost depth. In a crawl space the service comes up inside the foundation wall. The
 VA company (or, with own sewage and a well, the installer with the municipality) decides the depths. On the site plan
-(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground (dotted on to the soakaway, round
-the house), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
+(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground and the collector on to the soakaway
+(counted, see Gutters), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
 as they run together) is given in m³ as an info.
 Sources: Danderyd's fact sheet on private VA pipes (frost-free about 1.8 m in Stockholm), Eskilstuna Energi och Miljö's technical
 standard for VA (horizontal, horseshoe or box insulation where the pipe cannot lie deep), Ahlsell's heat cable (0.5 m of cover or
@@ -859,12 +873,18 @@ standard for VA (horizontal, horseshoe or box insulation where the pipe cannot l
   60 × 70 m is assumed (4 200 m², the house in the middle): tank, bed and well then fit with 50 m between well and bed. The tap pressure then starts from the pump (200 kPa).
   `building.services.treatment` takes a sand filter bed (*markbädd*, 5 m² a person, a phosphorus trap and an outlet
   to a ditch) where the ground does not take the water, or a package plant (*minireningsverk*) in place of tank and bed.
-  The well is then measured from that bed or plant.
+  The well is then measured from that bed or plant. `closedtank` (2026-12-25): a closed tank (*sluten tank*) of 6 m³
+  for the WC water beside the septic tank, emptied a few times a year with a low-flush WC, and the BDT water (bath,
+  dishes, washing) through the septic tank to an infiltration bed of 3 m² a person; both tanks on the site plan
+  (price after byggahus.se quotes, `verify`).
 - **Hot water tank**: a peak of 40 l at 60 °C a person (one more than the bedrooms) and 100 l for a bathtub, against
   the tank of the heat source (180 l in a heat pump, 300 l for direct electric heating); advice when it is smaller.
 - **Tap pressure** (`waterpressure.js`): the street pressure (250 kPa assumed), the loss in the service pipe at the two
   largest taps together and in the PEX 16 to each tap (Darcy–Weisbach, Blasius), less the height; at least 100 kPa.
-  A tap short of it gets PEX 20 from the manifold, its own roll on the list.
+  A tap short of it gets PEX 20 from the manifold, its own roll on the list. The service pipe counts its metres in the
+  plot (to the boundary where the sewer leaves and 0.5 m beyond) and 10 m in the street; where 32 mm would leave a tap
+  short and 40 mm does not, it is PEM 40 inside and outside (an info; the municipality decides the connection; the price
+  of PEM 40 is indicative: Ahlsell shows it only with an account).
 - **Sound** (`sound.js`): R'w of the interior walls and R'w / L'n,w of the floor between the storeys from tabled
   build-ups; a word where a bedroom lies beside a wet room or kitchen behind 70 mm studs, and about the footsteps
   through the floor – resilient channels with two boards (`building.floorCeiling: channel`) take it away.
