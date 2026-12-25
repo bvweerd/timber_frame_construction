@@ -321,6 +321,18 @@ which takes the thrust. No ridge beam, no posts, no pads.
   carries the short rafters to the ridge, a floor header stops the joists. All of it is calculated. Errors: too narrow
   for the window, < 600 mm to a gable, < 1200 mm to another dormer, a wall across the ridge inside it, a dormer roof
   within 400 mm of the ridge, trimmers in the stairs opening.
+- **Roof windows** (*takfönster*, an entry of `storeys[1].dormers` with `type: 'roofWindow'`, `roofwindow.js`,
+  2026-12-25): a centre-pivot window 55 cm wide (maker's size CK02/04/06) in the slope above an eaves wall, its lower
+  edge 100 mm above the knee wall or where the user puts it. The rafters stand on the joists (c/c about 400), too close
+  for it, so the window gets a bay of its own: a joist each side 5 mm clear of the frame, the joists within one spacing
+  of it spaced anew (`floorgeom.js`); no rafter is cut and every pair stays tied. The whole tie roof (rafters, joists as
+  ties, nailing plates, collars) is sized for the widest strip beside the bay (`fl.trib`), the floor joists beside it
+  by their checks scaled to that strip; a plumb header of the rafter section between the rafters above and below the
+  frame, screwed through the rafters into its end grain (EN 1995-1-1 6.1.6, 8.7). The window counts in the energy
+  balance (U 1.1, out of the sloping ceiling) and gives the room under it daylight. Bought as one unit with its flashing
+  and vapour barrier collar (`roof_window`, an estimate, `verify: true`). Errors: not between rafters clear of the
+  gables, beside the trimmers of a dormer or the stairs, below the knee wall, up to the collars or the ridge. Drawn on
+  K-01 and in the elevations; a build step.
 - **Limits.** One rectangular strip; joists across the ridge; a rafter in one stock length. Racking of the upper storey
   goes through the roof boarding and the gables: an info message, the engineer designs it.
 - **Drawings.** K-01 with position numbers, K-02 the rafter pair, a sheet per dormer.

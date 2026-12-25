@@ -60,6 +60,7 @@ import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
 import { fireSeparation, sourceOf } from './fire.js';
 import { ROLE } from '../../core/roles.js';
+import { roofWindowStrip } from './roofwindow.js';
 import { canFree, postBelow } from './freeposts.js';
 
 /** @param {any} project house project @param {any} rules0 @param {any} b builder */
@@ -85,7 +86,7 @@ export function generateHouse(project, rules0, b) {
   if (hU) hU.levels = levels;
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
   const fl = h.floor = hU ? sizeFloor(h, hU) : null;
-  if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.dormers = hU.dormers; dormerFloorCheck(b, fl); }
+  if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.dormers = hU.dormers; fl.roofWindows = hU.roofWindows; roofWindowStrip(fl); dormerFloorCheck(b, fl); }
   if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
   // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
   // one storey under rafters with the ceiling as tie (ceilingtie.js): the ceiling joists first, the roof on top of them
@@ -139,6 +140,7 @@ export function generateHouse(project, rules0, b) {
     if (lv === tieLevel && ct && R.ok) buildCeiling(hTie, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
+  roof.roofWindows = R.roofWindowOut ?? [];
   h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.lean) roof.leanRun = buildLean(h, hU, fl, members);
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
@@ -200,7 +202,7 @@ function upperContext(h, S) {
   const res = !T && !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null, overhang = res && !res.setback ? res : null;
   const ids = new Set(h.walls.map((w) => w.id));
   for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
-  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, overhang: overhang || null, setback: (res && res.setback) || null, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
+  const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, overhang: overhang || null, setback: (res && res.setback) || null, dormers: T?.dormers ?? [], roofWindows: T?.roofWindows ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
   h.otherWalls = new Set(plan.walls.map((w) => w.id));
   if (hU.setback && !setbackSupport(h, hU)) hU.setback = null;
   return hU;
@@ -374,7 +376,7 @@ function buildSteps(h) {
     : tie && B.roof.structure === ATTIC
     ? 'Roof: order the attic trusses (vindsstolar) from the truss maker with the truss order (span, pitch, room, loads) and check the drawing against this one before the walls are built; lift them on with a crane, doubled beside the stairs opening, plumb and braced as the truss maker prescribes, an anchor at every bearing; then the header and tail joists of the opening, the eaves blocking, the floor boards, the gable walls with their loose rafters and the knee walls.'
     : tie
-    ? 'Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns, temporary bracing until the boarding is on; the knee walls after the roof.'
+    ? `Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns, temporary bracing until the boarding is on; the knee walls after the roof.${h.levels?.[1]?.roofWindows?.length ? ' A roof window: the two headers between the rafters of its bay, plumb, screwed through the rafters; the window and its flashing with the roofing, the vapour barrier collar taped to the ångspärr, the lining (smyg) plumb at the top and level at the bottom.' : ''}`
     : rb && B.roof.purlins > 0
     ? `Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports${B.roof.purlinMaterial === 'solid' && B.roof.shape !== 'mono' ? ' – each purlin of planks of 45 on edge screwed together on the ground first, in two rows as drawn' : ''} (check the bearings, joints over the posts), ${B.roof.seat === 'notch' ? 'rafters notched (hak) on the top plate and over the purlins, on the ridge beam without a notch' : 'rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a bevelled wedge over each purlin (no notch)'}, butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.`
     : rb
@@ -456,5 +458,5 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
   const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
   // OSB on some of the exterior walls only (wall.sheathing)
   const outer = levels.flatMap((lv) => lv.walls.filter((w) => w.exterior && w.bu.heated)), braced = outer.filter((w) => w.layers.some((l) => l.bracing)).map((w) => w.id);
-  return { kind: 'house', sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), lean: h.lean?.plan ?? null };
+  return { kind: 'house', sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), lean: h.lean?.plan ?? null, roofWindows: (roof.roofWindows ?? []).map(({ id, size, poly }) => ({ id, size, poly })) };
 }

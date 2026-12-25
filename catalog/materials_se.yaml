@@ -939,6 +939,13 @@ units:
     price_per_m2: 5500
     source: "indicative (Swedish window makers' price lists 2026)"
     verify: true
+  roof_window:
+    name: "Roof window (takfönster), centre-pivot, triple glazed U ≈ 1.1, with flashing for profiled roofing and a vapour barrier collar"
+    name_sv: "Takfönster mittpivå 3-glas U 1,1 med beslagning och ångspärrskrage"
+    price_base: 5000
+    price_per_m2: 6000
+    source: "estimate (Swedish builders' merchants list a 55 × 98 cm centre-pivot roof window with flashing at about 7 000–9 000 kr; no single list price taken, 2026-12-25)"
+    verify: true
   door_house:
     name: "Exterior door, insulated U ≈ 1.0, with frame"
     name_sv: "Ytterdörr isolerad U 1,0 med karm"

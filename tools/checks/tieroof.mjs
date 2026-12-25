@@ -139,5 +139,33 @@ export const checks = [
       if (!r.layout.roofFrame?.length) fail(`two storeys, ceiling tie, sk ${sk}: no roof framing plan`);
     }
   }],
+  ['a roof window between the rafters of the tie roof', (fail) => {
+    // the storey and a half on rafters: a roof window CK04 over bedroom 2 (south) makes its own bay – the joists and the
+    // rafters on them move apart to 560 mm clear, no rafter is cut – with headers above and below, the window unit, its
+    // own element in the energy balance and the rafters, joists and plates beside it checked for the wider strip; no new
+    // error or warning at sk 1.0 and 2.0 (the whole roof is sized for the wider strip: at 2.5 the floor header under a
+    // dormer of this house no longer passes). Beside the trimmers of a dormer: an error. Bedroom 3 without its gable
+    // windows and dormer: a roof window above it gives it daylight
+    const base = run(project.storeyAndHalfTie(), cat, rules).model;
+    const known = new Set(base.messages.filter((m) => m.type !== 'info').map((m) => m.code));
+    for (const sk of [1.0, 2.0]) {
+      const p = project.storeyAndHalfTie(); p.site.snowLoad = sk;
+      p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -4700 });
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !known.has(m.code)) fail(`roof window, sk ${sk}: [${m.type}] ${m.text}`);
+      if (r.parts.filter((d) => d.name === 'Roof window header (växel)').length !== 2) fail(`roof window, sk ${sk}: not two headers`);
+      if (!r.items.some((x) => /^roof_window:550x980/.test(x.id))) fail(`roof window, sk ${sk}: no window CK04 in the lists`);
+      if (!r.strength.some((x) => x.member === 'Roof window t1: headers between the rafters' && x.ok)) fail(`roof window, sk ${sk}: headers not checked`);
+      const wide = r.strength.find((x) => x.member === 'Roof window t1: the floor joists beside it');
+      if (!wide?.ok) fail(`roof window, sk ${sk}: the floor joists beside it are not checked (${wide?.section})`);
+      if (!r.strength.some((x) => x.member === 'Rafters with the floor as tie' && /sized for a strip of \d+, beside a roof window/.test(x.section))) fail(`roof window, sk ${sk}: the rafters are not sized for the wider strip`);
+      const rw = r.physics.elements.find((e) => e.name === 'Roof window t1 (S)'), sl = r.physics.elements.find((e) => e.name === 'Sloping ceiling'), sl0 = base.physics.elements.find((e) => e.name === 'Sloping ceiling');
+      if (!(rw?.A > 0.4) || !(Math.abs(sl0.A - sl.A - rw.A) < 0.01)) fail(`roof window, sk ${sk}: not in the energy balance (${rw?.A}, ${sl0?.A} → ${sl?.A})`);
+    }
+    const p = project.storeyAndHalfTie(); p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -3500 });
+    if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.roofWindow' && m.type === 'error' && /trimmers of a dormer/.test(m.text))) fail('roof window beside a dormer: no error');
+    const dark = (rw) => { const q = project.storeyAndHalfTie(), U = q.building.storeys[0]; U.dormers = U.dormers.filter((d) => d.id !== 'k2'); U.openings = U.openings.filter((o) => !['w23', 'w24'].includes(o.id)); if (rw) U.dormers.push({ id: 't2', type: 'roofWindow', wall: 'north2', centre: -4000 }); return run(q, cat, rules).model.messages.some((m) => m.code === 'rooms.daylight' && /Bedroom 3/.test(m.text)); };
+    if (!dark(false) || dark(true)) fail('roof window: the daylight of bedroom 3 does not follow it');
+  }],
 ];
 

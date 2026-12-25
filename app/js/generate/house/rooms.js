@@ -214,7 +214,7 @@ export function roomChecks(h) {
         const f = freeFloor(lv, r.poly, band), [s, l] = f ? [f[2] - f[0], f[3] - f[1]].sort((p, q) => p - q) : [1, 1];
         if (l > R.max_aspect * s) b.message('warning', `Room ${name}: ${Math.round(l)} × ${Math.round(s)} mm is long and narrow – a room up to ${R.max_aspect} times as long as wide is easier to furnish (practice); move or add a wall.`, 'rooms.aspect');
       }
-      if ((R.daylight_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.at.w.exterior !== false && (o.kind === 'window' || (o.kind === 'door' && o.width >= R.glazed_door_min_mm))))
+      if ((R.daylight_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.at.w.exterior !== false && (o.kind === 'window' || (o.kind === 'door' && o.width >= R.glazed_door_min_mm))) && !(lv.roofWindows ?? []).some((x) => insidePoly(x.P, r.poly)))
         b.message('warning', `Room ${name}: no window – a room where people stay more than for a moment needs daylight and a view out (BFS 2024:8 4 kap. 1–2 §§; the window per room is practice from the former BBR); add a window${k && lv.knee ? ' (in a gable or a dormer)' : ''}.`, 'rooms.daylight');
       if ((R.door_types ?? []).includes(r.type) && !opens.some((o) => near(o) && o.kind === 'door'))
         b.message('warning', `Room ${name}: no door in its walls – a ${r.type} needs a door to reach it and to close it.`, 'rooms.door');

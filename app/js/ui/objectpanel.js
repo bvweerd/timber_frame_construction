@@ -110,6 +110,14 @@ function finishFields(r) {
 function dormerFields(c, f) {
   const d = f.obj, D = c.rules.framing.house_roof.dormer, B = c.project.building, x = (B.roof.ridge ?? 'x') === 'x';
   const eaves = f.view.walls.filter((w) => w.exterior && (x ? w.a[1] === w.b[1] : w.a[0] === w.b[0]));
+  if (d.type === 'roofWindow') {
+    const RW = c.rules.framing.house_roof.roof_window;
+    return `${select(t('Size'), Object.entries(RW.sizes).map(([k, [w, l]]) => [k, `${k} (${w / 10} × ${l / 10} cm)`]), d.size ?? RW.default_size, { 'data-f': 'size' }, { help: t('the maker\'s size: 55 cm wide, so it fits a bay of its own between two rafters') })}
+    ${gapFields(c, f)}
+    ${number(t('Lower edge above the floor'), d.sill ?? '', { min: 0, max: 2000, step: 50, 'data-f': 'sill', 'data-empty': '', placeholder: t('auto') }, { help: t('empty: just above the knee wall') })}
+    ${select(t('Wall'), wallChoice(f, eaves), d.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
+    <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
+  }
   return `${number(t('Width'), d.width ?? D.width_mm, { min: 1200, max: 6000, step: 100, 'data-f': 'width' }, { help: t('centre to centre of the cheeks') })}
     ${gapFields(c, f)}
     ${number(t('Window width'), d.window?.width ?? 1200, { min: 400, max: 3000, step: 100, 'data-f': 'window.width' })}
