@@ -15,6 +15,7 @@ import { addPack, packs, wallsAlong } from './crawlwalls.js';
 import { floorBoardOf } from './heatedfloors.js';
 import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
+import { wetDepth } from './wetfloor.js';
 
 
 /** Joists run along c; a is the direction they are spaced in. Joists span the short side of the bounding box. */
@@ -142,7 +143,8 @@ export function crawlSpace(h) {
   for (const l of walls) if (!groups.some((g) => g.lines?.some((x) => x.wall === l))) b.message('warning', `Crawl space: load-bearing wall ${l.id} stands too near a foundation wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).`, 'crawl.wallPart');
   for (const g of groups) if (g.error) b.message('error', `Crawl space: ${g.error} – add a load-bearing line or ask the engineer.`, 'strength.floor');
   // one joist depth for the whole floor (the deepest any band needs), so the floor is flat on one sill level
-  const hj = Math.max(...groups.map((g) => g.depth ?? C.joist_depths.at(-1)));
+  // under a tiled wet room the depth GVK 5.1.1 gives for the span (wetfloor.js), when the table has one
+  const hj = Math.max(...groups.map((g) => g.depth ?? C.joist_depths.at(-1)), wetDepth(h, C, groups));
   for (const g of groups) if (g.depth && g.depth < hj) { g.needed = g.depth; g.depth = hj; }
   const reactions = packs(h, groups, along, hj);
   const zJ = -C.floor_board, zU = zJ - hj, zS = zU - Number(C.sill.split('x')[0]), zG = -C.floor_above_ground_mm;

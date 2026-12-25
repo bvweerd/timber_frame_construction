@@ -601,6 +601,10 @@ fixings:
     membrane_primer:       {none: "primer"}
     membrane_tape:         {none: "glued in the membrane"}
     fall_compound:         {none: "cast"}
+    levelling_compound:    {none: "poured"}
+    levelling_primer:      {none: "primer"}
+    wet_room_vinyl_floor:  {none: "glued in the adhesive of its approved system (the fitter's)"}
+    wet_room_vinyl_wall:   {none: "glued in the adhesive of its approved system (the fitter's)"}
     wind_barrier_gypsum_9: {item: gypsum_screw, per: 15}
     osb_12:                {item: osb_nail, per: 20}
     floor_chipboard_22:    {item: floor_screw, per: 25}       # c/c 150 at the joints, 300 in the field

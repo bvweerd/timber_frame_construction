@@ -33,6 +33,9 @@ export function wallDrawing(wall, model, t = (s) => s) {
   };
   for (const o of openings[wall].filter((x) => !x.gable)) out.push(`<rect x="${X(o.u0)}" y="${Z(zF + o.z1)}" width="${(o.u1 - o.u0) * s}" height="${(o.z1 - o.z0) * s}" fill="${o.kind === 'door' ? '#f3e6d8' : '#e3f0f7'}" stroke="#7a9bb0" stroke-dasharray="4 3"/>`
     + openingLabel(o, (o.u1 - o.u0) * s));
+  // the wet room board in place of the plasterboard on the side of a bathroom (generate/house/wetrooms.js)
+  const wet = (model.layout.wetRooms ?? []).flatMap((r) => (r.boardOn ?? []).filter((x) => x.wall === wall).map((x) => ({ ...x, name: r.name })));
+  for (const x of wet) out.push(`<rect class="wet-board" x="${X(x.u0).toFixed(1)}" y="${Z(zTop).toFixed(1)}" width="${((x.u1 - x.u0) * s).toFixed(1)}" height="${((zTop - zF) * s).toFixed(1)}" fill="#c9dcc6" fill-opacity="0.55" stroke="#5d8a52" stroke-width="0.6" stroke-dasharray="5 3"><title>${esc(t('wet room board (våtrumsskiva)'))} · ${esc(t(x.name))}</title></rect>`);
   for (const m of members) {
     const pinned = !!m.pinned;
     // a sloping member (a raked wall under the ceiling of a storey and a half) has its outline; the rest are rectangles
@@ -71,6 +74,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
     out.push(`<text transform="translate(${(x + 3).toFixed(1)},${y + 2}) rotate(90)" font-size="9">${u}</text>`);
   });
   out.push(`<text x="${pad}" y="${yDim + 104}" font-size="10">${esc(t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.'))}</text>`);
+  if (wet.length) out.push(`<text x="${pad}" y="${yDim + 132}" font-size="10" fill="#3d6b33">${esc(t('Green: wet room board (våtrumsskiva) in place of the plasterboard on the side of the bathroom'))} – ${esc([...new Set(wet.map((x) => t(x.name)))].join(', '))}</text>`);
   if (holds.length) out.push(`<text x="${pad}" y="35" font-size="10" fill="#c0392b">${esc(t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, with its own anchor; see the construction details.'))}</text>`);
   if (E?.boxes?.some((x) => x.wall === wall)) out.push(`<text x="${pad}" y="${yDim + 118}" font-size="10" fill="#c0392b">${esc(t('Red: electrical boxes from the electrical plan (filled: hits the framing; in an exterior wall in the service cavity, in front of this frame), holes ○ and notches ■ for the conduits from above.'))}</text>`);
   out.push('</svg>');

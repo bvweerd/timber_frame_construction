@@ -151,10 +151,29 @@ wet_rooms:
   collars: {shower: 2, basin: 3, wc: 2, washer: 2, tub: 3}   # tap pipes 18–34 and a 50 drain 34–50 (wc: one cold pipe, the 110 outlet)
   linear_drain: {length_mm: 800, width_mm: 120, from_wall_mm: 75}   # Unidrain HighLine 800: body 120 wide with its flange (verify)
   screen: {width_mm: 900}
+  # wet room vinyl (våtrumsmatta, floor: vinyl; väggmatta, wall: vinyl) is the membrane and the finish in one (GVK 8.2):
+  # on the floor with an upstand of upstand_mm on the walls (8.2.4); on the walls on plasterboard, which GVK table 3 accepts
+  # in wet zones 1 and 2 – so no wet room board behind it. GVK 5.1: a timber floor under vinyl needs no reinforcement
+  # (5.1.4 recommends it), so only the fall is made in mortar there, not the 12 mm of 5.1.3.
+  vinyl: {floor: wet_room_vinyl_floor, wall: wet_room_vinyl_wall}
+  # GVK 5.1.1 tables 1 and 2 (after Bygg Badrummet Rätt): floor joists of a timber floor under ceramics, 45 × depth:
+  # [max distance between the supports mm, max c/c mm, timber class]. A section not in the table needs a load
+  # calculation (5.1.1). The joists of the app are C24 (rules/framing.yaml). The span between the storeys is the bay
+  # between the support lines the floor was sized with (storey.js); over a crawl space the length of the joist piece less
+  # 45 mm (half a 45 mm bearing at each end; practice). A c/c between 300 and 600 is held against the 600 row.
+  joist_table:
+    195: [[2500, 600, C14], [3000, 600, C24], [3200, 300, C14], [3800, 300, C24]]
+    220: [[2900, 600, C14], [3400, 600, C24], [3600, 300, C14], [4200, 300, C24]]
+  joist_class: C24
+  joist_bearing_mm: 45
+  # tiles on a timber floor outside the falls (a tiled zone at the door, a WC without a floor drain): the same
+  # reinforcement as GVK 5.1.3 – 12 mm of self-levelling compound on the primed 22 mm chipboard (practice outside the
+  # wet room: GVK writes it for wet rooms; Kiilto Tasoflex is laid on wood after Start Primer)
+  levelling: {compound: levelling_compound, primer: levelling_primer, mm: 12}
   # BFS 2024:12 2 kap. 9 §: one accessible bathroom; Boverket's guidance to the former BBR 3:146 let the shower lie in
   # the free floor of 1.7 × 1.9 m when its screens fold away (practice; not found in BFS 2024:12)
-  source: "GVK Säkra Våtrum 2026 (4.1, 4.2, 5.1.3, 5.3, 5.4, 6.2.2, 6.4.3, 6.4.4, 8.1.1); GVK Mätning av golvlutning 2026-02-13; Säker Vatten 2026:1 B4.2.2, B4.4.5; the defaults practice"
-  date: 2026-12-24
+  source: "GVK Säkra Våtrum 2026 (4.1, 4.2, 5.1.1 tables 1–2, 5.1.3, 5.1.4, 5.3, 5.4 table 3, 6.2.2, 6.4.3, 6.4.4, 8.1.1, 8.2), gvk.se/siteassets/gvk/dokument/sakra-vatrum-2026.pdf read 2026-12-25; GVK Mätning av golvlutning 2026-02-13; Säker Vatten 2026:1 B4.2.2, B4.4.5; the defaults practice"
+  date: 2026-12-25
   verify: true
 
 # Drain water heat recovery of a shower (duschvärmeväxlare), room.shower.recovery: the cold water to the mixer is

@@ -127,6 +127,8 @@ materials:
     pack: 2.25
     waste: 0.10
     price_each: 359
+    layer: sheets
+    colour: "#c9dcc6"    # drawn pale green in the 3D model, in place of the plasterboard
     source: "hornbach.se, Våtrumsgips Norgips Humidboard 2.0 13x900x2500 mm, 359 kr (search result 2026-12-24); check it is on GVK's list of approved wet room boards for the membrane chosen"
     date: 2026-12-24
     verify: true
@@ -229,6 +231,50 @@ materials:
     price_each: 449
     source: "bauhaus.se, Reparations och fallbyggnadsbruk LIP 240 spackel 15 kg, 449 kr (2026-12-24); the density is an assumption"
     date: 2026-12-24
+    verify: true
+  levelling_compound:
+    name: "Self-levelling compound, 20 kg, 3–20 mm (Kiilto Tasoflex, 1.6 kg/m² per mm)"
+    name_sv: "Flytspackel Kiilto Tasoflex 20 kg, 3–20 mm (1,6 kg/m² per mm)"
+    unit: m3
+    pack: 0.0125          # 20 kg at 1.6 kg/m² per mm = 12.5 m² × 1 mm
+    waste: 0.10
+    price_each: 369
+    source: "bauhaus.se, Flytspackel Kiilto Tasoflex 20kg 3-20mm, 369 kr; 1.6 kg/m²/mm; on wood and chipboard after undiluted Kiilto Start Primer (product page read 2026-12-25)"
+    date: 2026-12-25
+    verify: true
+  levelling_primer:
+    name: "Primer under the levelling compound, 3 l (Kiilto Start Primer, undiluted on chipboard, about 30 m²)"
+    name_sv: "Primer Kiilto Start Primer 3 l (outspädd på spånskiva, ca 30 m²)"
+    unit: m2
+    pack: 30
+    waste: 0.05
+    price_each: 449
+    source: "bauhaus.se, Startprimer Kiilto 3 liter, 449 kr (primer category page, search result 2026-12-25); about 10 m²/l undiluted (Kiilto) – the coverage on chipboard is an assumption"
+    date: 2026-12-25
+    verify: true
+  wet_room_vinyl_floor:
+    name: "Wet room vinyl for the floor, 2 m wide, 1.5 mm (Tarkett Aquarelle), per m²"
+    name_sv: "Våtrumsmatta golv Tarkett Aquarelle 2 m, 1,5 mm, pris per m²"
+    unit: m2
+    pack: 1
+    waste: 0.15          # cut from a 2 m roll, welded joints and the upstand
+    price_each: 469
+    layer: sheets
+    colour: "#b9c3c7"
+    source: "bauhaus.se, Våtrumsmatta Tarkett Aquarelle Raw Concrete ljusgrå 2m pris per m², 469 kr/m², VT-approved (product page read 2026-12-25); the adhesive and the welding of the approved system are the GVK fitter's, not on the list"
+    date: 2026-12-25
+    verify: true
+  wet_room_vinyl_wall:
+    name: "Wet room vinyl for the walls, 2 m wide, 1.5 mm (Tarkett Aquarelle Wall), per m²"
+    name_sv: "Våtrumsväggmatta Tarkett Aquarelle 2 m, 1,5 mm, pris per m²"
+    unit: m2
+    pack: 1
+    waste: 0.15
+    price_each: 359
+    layer: sheets
+    colour: "#eef0ec"
+    source: "bauhaus.se, Våtrumsvägg Tarkett Aquarelle Nostalgia vit 2m pris per m², 359 kr/m², VT-approved (search result 2026-12-25); the adhesive of the approved system is the GVK fitter's, not on the list"
+    date: 2026-12-25
     verify: true
 
   # ---- cladding (*ytterpanel*) on the cavity battens ----
