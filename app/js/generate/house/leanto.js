@@ -66,9 +66,25 @@ export function buildLean(h, hU, fl, members) {
   b.end();
   const run = leanCovering(h, hU, fl);
   leanAttic(h, hU, fl, xs);
+  L.plan = leanPlan(h, xs);
   b.message('info', `Lean-to roof: the ledger ${C.ledger} on wall ${L.upper} carries the high side, ${V.toFixed(1)} kN/m (ULS); ${per} screws ${b.cat.fasteners.screws[C.screw]?.diameter ?? 8} mm into every stud (${C.fv_rd_kN} kN each, EN 1995-1-1 8.2.2 by hand); the studs of wall ${L.upper} carry it down to the floor and wall ${L.below} – the structural engineer checks the connection.`, 'roof.lean');
-  b.infoLine('Lean-to roof', `${xs.length} rafters 45 × ${L.hr} C24 c/c ${C.rafter_spacing_mm}, ${L.pitch}°, from the wall plate over wall ${L.wall} to the ledger ${C.ledger} on wall ${L.upper}; snow ${L.s.toFixed(2)} kN/m² (with the drift against the upper wall where it is larger); the roof meets the wall ${Math.round(L.zRoof - hU.z)} mm above the upper floor, the abutment flashing ${C.flashing_up_mm} mm up behind the cladding`);
+  b.infoLine('Lean-to roof', `${xs.length} rafters 45 × ${L.hr} C24 c/c ${C.rafter_spacing_mm}, ${L.pitch}°, from the wall plate over wall ${L.wall} to the ledger ${C.ledger} on wall ${L.upper}; snow ${L.s0.toFixed(2)}–${L.s.toFixed(2)} kN/m² from the wall plate to the upper wall (the drift as a triangle); the roof meets the wall ${Math.round(L.zRoof - hU.z)} mm above the upper floor, the abutment flashing ${C.flashing_up_mm} mm up behind the cladding`);
   return run;
+}
+
+/**
+ * The lean-to in plan for the drawings (layout.lean): the covering's outline, the abutment line at the upper wall, the
+ * eaves, the lines of the wall plate and the ledger, the rafter positions (along the strip) and what they are.
+ */
+function leanPlan(h, xs) {
+  const L = h.lean, C = h.rules.framing.house.storey.setback, F = L.F, P = (a, x) => F.xy(a, L.X(x), 0).slice(0, 2), verge = 90;
+  const line = (x, a0 = L.a0, a1 = L.a1) => [P(a0, x), P(a1, x)];
+  return {
+    poly: [P(L.a0 - verge, -L.ov), P(L.a1 + verge, -L.ov), P(L.a1 + verge, L.xw), P(L.a0 - verge, L.xw)],
+    abutment: line(L.xw, L.a0 - verge, L.a1 + verge), eaves: line(-L.ov, L.a0 - verge, L.a1 + verge), plate: line(L.pw / 2), ledger: line(L.xw - 22.5),
+    down: F.xy(0, -L.sg, 0).slice(0, 2), axis: F.alongY ? 0 : 1, rafters: xs.map((a) => a + 22.5), pitch: L.pitch, rafter: `45x${L.hr}`, spacing: C.rafter_spacing_mm,
+    ledgerSection: C.ledger, plateSection: C.wall_plate, wall: L.upper, eavesWall: L.wall,
+  };
 }
 
 /** Studs over each gable wall under the end rafter, on the rim joist; the cladding and wind barrier of the triangle. */

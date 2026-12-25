@@ -20,7 +20,7 @@ import { setbackBlocking } from './setback.js';
 /** Build the intermediate floor: rim joists, joists, the stairs opening, boards, sound insulation, the ceiling below. */
 export function buildFloor(h, fl, hU) {
   const { b } = h;
-  b.begin('Intermediate floor', `joists 45 × ${fl.depth} c/c ${fl.spacing}, chipboard ${fl.board}`);
+  b.begin('Intermediate floor', `joists ${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} c/c ${fl.spacing}, chipboard ${fl.board}`);
   fl.cuts = squashBlocks(h, fl);
   const st = fl.stairs;
   if (st) for (const k of fl.cuts) if (k.a1 > st.sa0 - st.nt * 45 - 5 && k.a0 < st.sa1 + st.nt * 45 + 5 && k.c1 > st.cs - 1 && k.c0 < st.ce + 1) h.b.message('error', 'Stairs opening: its trimmers run into the squash blocks under a post of the ridge beam; move the opening clear of the post.', 'storey.stairs');
@@ -35,7 +35,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.over) soffit(h, fl);
   b.end();
   if (fl.over) reportCantilevers(h, fl);
-  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**

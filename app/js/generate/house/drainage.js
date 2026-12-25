@@ -123,14 +123,16 @@ function wallPipes(c, r) {
   const wall = [Math.min(...top.strips.map((x) => x.a0)), Math.max(...top.strips.map((x) => x.a1))];
   // clear of the corner board at the end of the wall (its width past the frame, half the pipe and a brush between, practice)
   const C = h.rules.framing.corner_boards, end = Math.max(150, (C?.width ?? 0) + P / 2 + 10);
-  const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, openingsAlong(h, R, facade), P, end);
+  // under an overhang the pipe runs on down the wall below, back under the soffit: clear of its openings as well
+  const back0 = underOverhang(h, R, r), opens = [...openingsAlong(h, R, facade), ...(back0 > 400 ? openingsAlong(h, R, facade - r.sd * back0) : [])];
+  const places = pipePlaces(r, Math.max(1, Math.ceil(len / G.max_per_pipe_mm)), wall, opens, P, end);
   for (const p of places) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
     // over a lean-to roof (leanto.js) the downpipe of the main roof ends on its covering, on a shoe, 100 mm above it
     const onLean = leanUnder(h, r, face), toGround = c.ground && onLean == null;
     const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = onLean ?? zGround + (toGround ? 0 : G.shoe_above_ground_mm);
     // under an overhang of the upper storey (overhang.js) two more bends under the soffit take the pipe back to the wall below
-    const back = underOverhang(h, R, r), zS = h.floor ? h.floor.z0 - 300 : 0, under = back ? [[p.a, face, zS], [p.a, face - r.sd * back, zS - back * Math.tan((20 * Math.PI) / 180)]] : [];
+    const back = back0, zS = h.floor ? h.floor.z0 - 300 : 0, under = back ? [[p.a, face, zS], [p.a, face - r.sd * back, zS - back * Math.tan((20 * Math.PI) / 180)]] : [];
     const down = zBend - zEnd - (back ? back * Math.tan((20 * Math.PI) / 180) : 0);
     pipe(b, R, [[p.a, centre, rim - D / 2 + 5], [p.a, centre, zDrop], [p.a, face, zBend], ...under, [p.a, face - r.sd * back, zEnd]], P);
     if (back) { item(`downpipe_bend_${P}`, 2, 'under the overhang, back to the wall below'); item(`downpipe_offset_${P}`, Math.ceil(back / 950), 'cut to the overhang of the upper storey'); }

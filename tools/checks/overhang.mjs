@@ -1,6 +1,7 @@
 // An upper storey that overhangs the ground storey (utkragning, overhang.js): the template, an overhang on the other long
 // side and on both, and every refusal with its way out (a smaller upper storey, an overhang over a gable wall, too far,
-// under a tie roof, a cantilever that does not pass).
+// under a tie roof, a cantilever that does not pass also doubled); doubled joists where single ones fail, and the uplift of
+// the back ends through the wall under them.
 import { cat, rules, project, run } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 
@@ -54,6 +55,32 @@ export const checks = [
     if (!errorOf(moved('twoStorey', 0, 5700, 300), 'storey.overhang').some((m) => /run along that wall/.test(m.text))) fail('an overhang over a gable wall is not refused');
     if (!errorOf(moved('twoStorey', 1, -3600, -700), 'storey.overhang').some((m) => /at most 600 mm/.test(m.text))) fail('an overhang of 700 mm is not refused');
     if (!errorOf(moved('storeyAndHalfTie', 1, -3600, -300), 'storey.overhang').some((m) => /floor as tie/.test(m.text))) fail('an overhang under a tie roof is not refused');
-    if (!errorOf(moved('twoStorey', 1, -3600, -500), 'strength.floor').some((m) => /carries the overhang over wall south/.test(m.text))) fail('a cantilever that fails is not refused');
+    const heavy = moved('twoStorey', 1, -3600, -600); heavy.site.snowLoad = 3.5;
+    if (!errorOf(heavy, 'strength.floor').some((m) => /single or doubled, carries the overhang over wall south/.test(m.text))) fail('a cantilever that fails also doubled is not refused');
+  }],
+  ['doubled joists where a single joist does not carry the tip: a warning, two plies screwed together, checked as 90', (fail) => {
+    const m = run(moved('twoStorey', 1, -3600, -500), cat, rules).model;
+    const w = m.messages.filter((x) => x.type !== 'info');
+    if (w.length !== 1 || !/no single joist up to 45 × 220 c\/c 300 carries the overhang over wall south \(final deflection of the tip\); the joists are doubled/.test(w[0].text)) fail(`not one warning for the doubled joists: ${w.map((x) => x.text).join(' | ')}`);
+    const s = m.strength.find((x) => /overhang over wall south/.test(x.member));
+    if (!s?.ok || !/2 × 45 × 220 C24 \(doubled\)/.test(s.section)) fail(`the doubled cantilever is not checked: ${s?.section}`);
+    if (m.fixings.filter((f) => /ply – ply of the doubled joist/.test(f.label)).length < 60) fail('the plies are not screwed together');
+    // every joist of the overhang has a ply beside it (outside the stairs opening)
+    const y = (d) => Math.min(...d.bottom.map((p) => p[1])), xs = m.parts.filter((d) => d.role === ROLE.joist && y(d) < -3600 - 300).map((d) => Math.round(Math.min(...d.bottom.map((p) => p[0]))));
+    const single = xs.filter((a) => !xs.some((b) => Math.abs(Math.abs(b - a) - 45) < 2));
+    if (single.length) fail(`joists without a second ply at x ${single.slice(0, 5).join(', ')}`);
+    // the downpipes on the overhang side stand clear of the windows and doors of the wall below
+    const B = project.twoStorey().building, south = B.walls.find((x) => x.id === 'south'), len = Math.hypot(south.b[0] - south.a[0], south.b[1] - south.a[1]), ux = (south.b[0] - south.a[0]) / len;
+    const opens = B.openings.filter((o) => o.wall === 'south').map((o) => { const c = south.a[0] + ux * (len / 2 + o.centre); return [c - o.width / 2 - 100, c + o.width / 2 + 100]; });
+    for (const r of (m.layout.drainage?.runs ?? []).filter((x) => x.line[0][1] < -3600)) for (const p of r.pipes) if (opens.some(([a, b]) => p[0] > a && p[0] < b)) fail(`a downpipe at x ${Math.round(p[0])} in front of an opening of wall south below`);
+    const rim = run(project.overhangHouse(), cat, rules).model.strength.find((x) => /Rim joist under wall south2 of the overhang/.test(x.member));
+    if (!rim?.ok || !/jack studs beside opening w11/.test(rim.section)) fail(`the rim joist under the upper wall is not checked for the jack studs: ${rim?.section}`);
+  }],
+  ['the uplift of the back ends through the wall under them: its weight, else steel straps and the anchor bolts', (fail) => {
+    const m = run(project.overhangHouse(), cat, rules).model, u = m.strength.find((x) => /Uplift of the overhang through wall i1/.test(x.member));
+    if (!u?.ok || u.checks.length !== 1) fail(`the template's back ends are not checked against the weight of wall i1: ${JSON.stringify(u)?.slice(0, 200)}`);
+    const deep = run(moved('twoStorey', 1, -3600, -600), cat, rules).model, d = deep.strength.find((x) => /Uplift of the overhang through wall i1/.test(x.member));
+    if (!d?.ok || !d.checks.some((c) => /steel strap/.test(c.check)) || !d.checks.some((c) => /anchor bolt/.test(c.check))) fail(`600 mm: no steel straps through wall i1: ${JSON.stringify(d?.checks?.map((c) => c.check))}`);
+    if (!deep.items.some((i) => i.id === 'tension_strap' && /back ends of the cantilevered joists/.test(i.note ?? ''))) fail('the straps are not on the list');
   }],
 ];

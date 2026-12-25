@@ -101,6 +101,23 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0)) : out;
+}
+
+/**
+ * Doubled joists (an overhang whose tip a single joist does not carry, storey.js): a second ply beside each joist, on its
+ * right where there is room, else on its left. @param {number[]} xs @param {number} lo @param {number} hi the free band
+ */
+function doubled(xs, lo, hi) {
+  const out = [...xs], free = (a) => a >= lo - 0.5 && a + 45 <= hi + 0.5 && out.every((x) => Math.abs(x - a) >= 45 - 0.5);
+  for (const a of xs) { const p = [a + 45, a - 45].find(free); if (p != null) out.push(p); }
+  return out.sort((x, y) => x - y);
+}
+
+/** Touching members (the plies of a doubled joist, a trimmer pack) as packs [a, width]. @param {number[]} xs left edges, 45 wide */
+export function packsOf(xs) {
+  const out = [];
+  for (const a of [...xs].sort((x, y) => x - y)) { const l = out.at(-1); if (l && Math.abs(l[0] + l[1] - a) < 1) l[1] += 45; else out.push([a, 45]); }
   return out;
 }
 

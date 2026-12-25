@@ -159,13 +159,25 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
   with its share of the roof (`roofplan.js tributary`) – bending, shear and bearing over the wall below (EN 1995-1-1 6.1.5–7),
   the tip's final deflection against 2 a / 300 (EN 1995-1-1 table 7.2 gives l/125–l/175 net for a cantilever), the back span
   at least 3 × the overhang (IRC table R502.3.3(1) note c, practice) and the depth rule above. The first spacing and depth
-  that passes everywhere is chosen. 300 mm under half of a 27° concrete-tile roof asks 45 × 220 c/c 300; 400 mm fails on
-  the deflection of the tip – the message names the overhang and the way out (shorter, or a beam by the engineer).
+  that passes everywhere is chosen. 300 mm under half of a 27° concrete-tile roof asks 45 × 220 c/c 300.
+- **Doubled joists** (2026-12-25). Where no single joist carries the tip (400 mm fails on its deflection), the joists are
+  doubled – two plies 45 × depth beside each other, checked as one member of 90 (bending, shear, bearing, uplift and the
+  tip's deflection with both plies), screwed together from alternate sides in two rows c/c 300 over the cantilever and
+  twice its length behind the wall below. A warning says so and names the check that single joists failed: the engineer
+  confirms them. 400 and 500 mm take 2 × 45 × 220 c/c 400, 600 mm c/c 300; beyond that, or at sk 3.5 with 600 mm, an
+  error asks for a shorter overhang.
 - **Uplift.** The back end lifts when the tip is loaded and the back span is not (EN 1990 EQU, 0.9 · G holds it down): angle
-  brackets 70 from each joist (and each trimmer pack of a stairs opening in that bay) into the top plate, one or two by
-  `anchors.angle_bracket_uplift`. Tail joists hang in the header's hangers.
+  brackets 70 from each joist (a doubled joist: on its two outer faces; each trimmer pack of a stairs opening in that bay)
+  into the top plate, one or two by `anchors.angle_bracket_uplift`. Tail joists hang in the header's hangers. The lift goes
+  on down through the wall under the back ends (*Uplift of the overhang through wall …*): per metre against 0.9 × the wall's
+  own weight and the permanent load that stands on it (EN 1990 EQU); what is left goes into steel straps from the top plate
+  over a stud to the bottom plate (`anchors.tension_strap`, on the list) and the anchor bolts of the bottom plate in tension.
+  In the template the weight of wall i1 holds it (31 %); 600 mm with doubled joists needs the straps.
 - **Rim and blocking.** A rim joist on the joist ends in the wall line of the upper storey, screwed into every end; it carries
-  the upper wall. Over the wall below, blocking between the joists closes the floor zone. The edge rims along the gables run
+  the upper wall. Beside the widest window or door of that wall the jack studs put half its header's load on the rim
+  between two joists: the rim is checked as a beam over the joist spacing with that point load in the middle, the bottom
+  plate bearing across the joist top, the sheathing of the wall not counted (*Rim joist under wall … of the overhang*; 31 %
+  in the template). Over the wall below, blocking between the joists closes the floor zone. The edge rims along the gables run
   on past the wall below, with the first joist beside them.
 - **Underside.** Mineral wool between the joists over their depth, the vapour barrier under the floor board over the
   overhang (lapped onto the wall below), a wind barrier board 12 under the joists, battens 28 × 70 c/c 600 across them (an
@@ -173,7 +185,8 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
   energy balance as a floor over the outside air (U ≈ 0.17); its area counts in Atemp.
 - **Facade.** The outer layers of the upper walls hang down over the floor zone to the underside of the soffit all round;
   those of the ground storey stop there, with a drip flashing in that level joint. The downpipes under an overhang turn
-  back to the wall below with two more bends under the soffit.
+  back to the wall below with two more bends under the soffit; their place along the wall is clear of the windows and
+  doors of the wall below as well as of the upper wall.
 - **Loads below.** The wall under the overhang carries the cantilevers: the floor on them and the upper wall with its roof,
   levered up by (1 + a / L). The far wall is not relieved (on the safe side). The byggnadsarea is the outline of the upper
   storey.
@@ -194,6 +207,12 @@ interior wall below).
 - **Where.** A rectangular plan, the upper storey set back along **one** long (eaves) wall by 1200–3600 mm (rule
   `framing.house.storey.setback`, practice, `verify`); its other three walls stand on the ground walls. The main roof is a
   gable roof on trusses with its ridge along the set-back wall; it covers the upper storey only.
+- **Main roof.** A gable or hip roof on trusses, site-built trusses or rafters on a ridge beam (purlins as over any
+  upper storey), or a mono-pitch roof high or low over the lean-to: high over it, the step for the drift is its high side
+  and its snow slides away from the lean-to. Knee walls (storey and a half under rafters on a ridge beam) work the same way:
+  the lean-to meets the knee wall under the main eaves. The posts of a ridge beam or a hip on the set-back wall go down
+  onto the wall in its frame below. Not under a roof with the floor as tie (rafters or attic trusses stand on the joist
+  ends of the whole ground storey, so its upper storey is the ground storey with knee walls): refused.
 - **The set-back wall.** It stands on the floor over a load-bearing interior wall of the ground storey whose centre line
   lies within its load-bearing frame and runs its whole length (in the template wall i0, 45 × 120 studs: 45 × 95 failed on
   the bearing on the bottom plate under the upper wall, half the main roof, the floor and the high side of the lean-to).
@@ -209,9 +228,12 @@ interior wall below).
   mouth) to a ledger 45 × 195 (*bärlina*) screwed to every stud of the upper wall, its joints on studs (Svenskt Trä,
   *Tak över uterum*: beams on a bärlina at the wall). Each rafter end is screwed into the plate and the ledger and gets a
   rafter anchor at the plate. Pitch `building.roof.leanPitch` (Roof → *Pitch of the lean-to roof*), by default 14°, at
-  least the covering's minimum. The rafters are sized by `sizeMember` for the snow with the drift against the upper wall
-  (EN 1991-1-3 5.3.6: μ2 with the snow sliding from the main roof, counted over the whole strip on the safe side). The ledger
-  screws (8 mm, 2.0 kN each by hand, EN 1995-1-1 8.2.2, `verify`) are counted from the ULS line load per stud.
+  least the covering's minimum. The snow drifts against the upper wall as EN 1991-1-3 5.3.6 figure 5.7 draws it: μ2 (with
+  the snow sliding from a main roof steeper than 15°) at the wall, falling linearly to μ1 at ls = 2 h (5–15 m); a strip
+  shorter than ls ends with what is left at its eaves (5.3.6 (3)) – in the template 3.71 kN/m² at the wall, 2.48 over the
+  wall plate. The rafters are sized by `sizeMember` with the snow at the plate uniform and the rest of the triangle as ten
+  point loads along the rafter; the line loads on the wall plate and the ledger follow the triangle (the high side gets
+  more). The ledger screws (8 mm, 2.0 kN each by hand, EN 1995-1-1 8.2.2, `verify`) are counted from the ULS line load per stud.
 - **Covering and flashing.** The covering and boarding of the main roof, a fascia, a gutter of its own; an abutment flashing
   300 mm up the wall behind the upper cladding (Weber: *ståndskivor dras upp 300 mm*, practice); the upper wall's cladding and
   cavity stop 30 mm above the roof. A window or door of the upper wall whose sill lies under the flashing + 100 mm is refused
@@ -220,10 +242,24 @@ interior wall below).
 - **Gables.** Studs 45 × 70 on the rim under the end rafters fill the triangles over the gable walls, with wind barrier,
   battens and the cladding of the facade.
 
+- **A beam instead of the wall below.** Where the room under the set-back wall must stay open, a wide open passage in the
+  wall below (*Open passage, no door*) makes its header the glulam beam that carries the set-back wall, its half of the main
+  roof, the floor and the high side of the lean-to: 3.6 m in the template takes 190 × 405 GL30c on 6 jack studs each side,
+  a pad under the slab under each end (from 2.0 m, `slab.opening_pad_from_mm`).
+- **Drawings.** The roof framing plan shows the lean-to as a strip of its own: its outline dashed, the rafters named
+  (section, spacing, pitch), the ledger and the wall plate named along their lines and the spacing of its rafters in a row
+  of its own (the trusses' spacing in the row above). The floor framing plan leaves it out. The roof plan reaches over the
+  lean-to: an arrow down its slope with its pitch, a thick dashed line where it meets the upper wall under the main eaves.
+- **Building height** (*byggnadshöjd*, PBF 1 kap. 3 §): on the set-back side the section marks it both ways – from the
+  facade of the ground storey (*fasadytan eller dennas förlängning*, the wording of SOU 1945:15 that the 45° rule comes
+  from; 3.36 m above the floor in the template) and from the facade of the upper storey (some courts take the dominant,
+  set-back wall as the facade plane, MMD Vänersborg P 3094-11, Boverket's report 2014 on the definitions); the municipality
+  decides which counts. The application document lists both. The other side, at full height, gives the building height.
+
 **Refused, with the way out** (`storey.setback`): set back on two sides or from a gable; set back and overhanging; a strip
-outside the rule; the ridge across the set-back wall; a main roof other than a gable roof on trusses; knee walls; no
-load-bearing wall under the set-back wall (a beam in the floor is not generated – put a wall under it); a stairs opening
-over the strip; a pitch under the covering's minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
+outside the rule; the ridge across the set-back wall; a roof with the floor as tie (`storey.overhang`); no load-bearing
+wall under the set-back wall (or an open passage in it); a stairs opening over the strip; a pitch under the covering's
+minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
 Checks: `tools/checks/setback.mjs`; sheets: *two storeys, smaller upper storey with a lean-to roof*.
 
 ## Rafters with the floor as tie (sparrtak)

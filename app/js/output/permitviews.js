@@ -157,7 +157,23 @@ export function heights(model, prj) {
   const roof = (model.shapes ?? []).filter((d) => d.role === ROLE.roofCovering).flatMap((d) => project(d, F).poly), clad = (model.shapes ?? []).filter((d) => d.role === ROLE.cladding).map((d) => project(d, F).poly);
   if (!roof.length || !clad.length) return null;
   const [a, , b] = across(L, F), left = Math.max(...roof.map((p) => p[1] - (p[0] - a))), right = Math.max(...roof.map((p) => p[1] - (b - p[0])));
-  return { building: Math.max(left, right) - zg, ridge: Math.max(...roof.map((p) => p[1])) - zg, F, a, b, at: Math.max(left, right), left: left >= right };
+  return { building: Math.max(left, right) - zg, ridge: Math.max(...roof.map((p) => p[1])) - zg, F, a, b, at: Math.max(left, right), left: left >= right, setback: setbackHeight(model, F, a, b, left, right, zg) };
+}
+
+/**
+ * A set-back upper storey (layout.lean): the building height on its side both ways – from the facade of the ground storey
+ * (the facade or its extension, SOU 1945:15 on the 45° rule of today's PBF 1 kap. 3 §) and from the facade of the upper
+ * storey (the plane of the wall that some municipalities and courts take as the facade, MMD Vänersborg P 3094-11): the
+ * 45° plane from that facade touching the main roof (the lean-to lies below it). Null without one.
+ */
+function setbackHeight(model, F, a, b, left, right, zg) {
+  const L = model.layout, w = L.lean && wallsOf(L, 1).find((q) => q.id === L.lean.wall);
+  if (!w) return null;
+  const u = (w.o[0] + w.v[0] * w.lo) * F.r[0] + (w.o[1] + w.v[1] * w.lo) * F.r[1], low = Math.abs(u - a) < Math.abs(u - b), sg = low ? 1 : -1;
+  const main = (model.shapes ?? []).filter((d) => d.role === ROLE.roofCovering && !/lean-to/.test(d.name)).flatMap((d) => project(d, F).poly);
+  if (!main.length) return null;
+  const upper = Math.max(...main.map((p) => p[1] - sg * (p[0] - u)));
+  return { ground: (low ? left : right) - zg, upper: upper - zg, u, side: low ? a : b, sg, at: upper };
 }
 
 /** What the section cuts, as line work: concrete dense, insulation light, timber and boards white. */
@@ -206,7 +222,7 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08 } = {}) {
   if (!H) return '';
   const { F, c } = sectionPlace(model, prj.building.roof.ridge ?? 'x'), zg = groundZ(L), id = 'ps';
   const polys = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing')].map((d) => cut(d, F, c)).filter((p) => p.length);
-  const [x0, z0, x1, z1] = bbox(polys), pad = 95, W = (x1 - x0) * s + 2 * pad + 90, top = 45, Hh = (z1 - Math.min(z0, zg)) * s + top + 60;
+  const [x0, z0, x1, z1] = bbox(polys), pad = 95, W = (x1 - x0) * s + 2 * pad + 90 + (H.setback ? 70 : 0), top = 45, Hh = (z1 - Math.min(z0, zg)) * s + top + 60 + (H.setback ? 13 : 0);
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="permit-section" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Section A–A'))}</text>`, sectionCut(model, F, c, P, id));
@@ -223,9 +239,15 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08 } = {}) {
   const pitch = prj.building.roof.pitch, mx = H.b - (H.b - H.a) / 5;
   const covers = (model.shapes ?? []).filter((d) => d.role === ROLE.roofCovering).map((d) => cut(d, F, c)).filter((p) => p.length), topAt = (x) => Math.max(...covers.flatMap((p) => p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return (a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0] ? [a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1])] : []; })));
   const zt = topAt(mx); if (Number.isFinite(zt)) out.push(`<text transform="translate(${X(mx).toFixed(1)},${(Z(zt) - 6).toFixed(1)}) rotate(${pitch})" text-anchor="middle" font-size="11">${pitch}°</text>`);
+  // a set-back upper storey: its side measured both ways, each that differs from the building height marked with its 45° plane
+  const SB = H.setback, sbLines = SB ? [[SB.ground, SB.side, t('building height, lower facade')], [SB.upper, SB.u, t('building height, upper facade')]].filter(([v]) => Math.abs(zg + v - H.at) > 10) : [];
+  const sbMark = sbLines.map(([v, , text]) => [zg + v, `${text} ${levelText(zg + v, L, prj.site)}`]);
+  for (const [v, x] of sbLines) out.push(`<line x1="${X(x - SB.sg * 900).toFixed(1)}" y1="${Z(zg + v - 900).toFixed(1)}" x2="${X(x + SB.sg * 900).toFixed(1)}" y2="${Z(zg + v + 900).toFixed(1)}" stroke="#000" stroke-width="0.5" stroke-dasharray="5 3"/>`);
   const st = (L.storeys ?? []).slice(1).map((q) => [L.zF + q.z, `${t('upper floor')} ${levelText(L.zF + q.z, L, prj.site)}`]);
-  out.push(...levelMarks([[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`], [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
+  out.push(...levelMarks([[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`], [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], ...sbMark, [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
   out.push(dimH(X(H.a), X(H.b), Z(Math.min(z0, zg)) + 22, Math.round(H.b - H.a)));
+  const sbNote = SB ? fill(t('Set-back upper storey: on that side the building height is {g} m from the facade of the ground storey and {u} m from the facade of the upper storey; which facade plane counts is for the municipality to decide.'), { g: metres(SB.ground), u: metres(SB.upper) }) : '';
+  if (sbNote) out.push(`<text x="12" y="${(Hh - 21).toFixed(0)}" font-size="10">${esc(sbNote)}</text>`);
   out.push(`<text x="12" y="${(Hh - 8).toFixed(0)}" font-size="10">${esc(t('Levels in m above the finished floor (in brackets above the sea). Building height: where the facade meets a 45° plane on the roof (dashed).'))}</text></svg>`);
   return out.join('');
 }
@@ -252,11 +274,21 @@ function roofGear(L, X, Y, line) {
   return out;
 }
 
+/** The lean-to of a set-back upper storey on the roof plan: the abutment line at the upper wall thick, an arrow down its slope with the pitch. */
+function leanArrow(lean, X, Y, line, P) {
+  const [a, b] = lean.abutment, d = lean.down, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], len = Math.abs(d[0] * (lean.eaves[0][0] - a[0]) + d[1] * (lean.eaves[0][1] - a[1]));
+  const off = (s, n = 0) => [m[0] + d[0] * s + d[1] * n + (b[0] - a[0]) * 0.18, m[1] + d[1] * s - d[0] * n + (b[1] - a[1]) * 0.18];
+  const p = off(len * 0.25), q = off(len * 0.8);
+  return [line(a, b, 2.2, 'stroke-dasharray="10 4"'), line(p, q, 0.7), `<polygon points="${[q, off(len * 0.8 - 260, 110), off(len * 0.8 - 260, -110)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X((p[0] + q[0]) / 2) + 8).toFixed(1)}" y="${(Y((p[1] + q[1]) / 2) + 4).toFixed(1)}" font-size="11">${lean.pitch}°</text>`];
+}
+
 /** The roof plan. @param {any} model @param {any} prj @param {(s: string, v?: any) => string} t @param {{ s?: number, finishes?: any }} [o] */
 export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = {} } = {}) {
   const L = model.layout;
   if (!L?.roofRects?.length) return '';
-  const F = viewFrame('top'), x0 = Math.min(...L.roofRects.map((r) => r.x0)), x1 = Math.max(...L.roofRects.map((r) => r.x1)), y0 = Math.min(...L.roofRects.map((r) => r.y0)), y1 = Math.max(...L.roofRects.map((r) => r.y1));
+  // a lean-to in front of a set-back upper storey (layout.lean) lies outside the main roof: in the box too
+  const lp = L.lean?.poly ?? [], ext = (k, f) => [...L.roofRects.map((r) => r[`${k}${f === Math.min ? 0 : 1}`]), ...lp.map((p) => p[k === 'x' ? 0 : 1])];
+  const F = viewFrame('top'), x0 = Math.min(...ext('x', Math.min)), x1 = Math.max(...ext('x', Math.max)), y0 = Math.min(...ext('y', Math.min)), y1 = Math.max(...ext('y', Math.max));
   const pad = 75, W = Math.max((x1 - x0) * s + 2 * pad, 520), Hh = (y1 - y0) * s + 2 * pad + 60;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const line = (a, b, w, o = '') => `<line x1="${X(a[0]).toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${X(b[0]).toFixed(1)}" y2="${Y(b[1]).toFixed(1)}" stroke="#000" stroke-width="${w}" ${o}/>`;
@@ -282,10 +314,12 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
       out.push(line(p, q, 0.7), `<polygon points="${[q, at(h, c - 110), at(h, c + 110)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X((p[0] + q[0]) / 2) + (k ? 8 : 0)).toFixed(1)}" y="${(Y((p[1] + q[1]) / 2) - (k ? 0 : 6)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
     }
   }
+  if (L.lean) out.push(...leanArrow(L.lean, X, Y, line, P));
   out.push(...roofGear(L, X, Y, line));
   out.push(dimH(X(x0), X(x1), Y(y0) + 34, Math.round(x1 - x0)), dimV(X(x0) - 34, Y(y0), Y(y1), Math.round(y1 - y0)), northArrow(W - 40, 60, prj.site?.north, t));
   const D = L.drainage, S = L.roofSafety;
   const notes = [`${t('Roof')}: ${finishes.roof ?? ''}`, `${D ? `${fill(t('Line outside the eaves: gutter (hängränna) {g} mm, black dots: downpipes (stuprör) {p} mm.'), { g: D.gutter, p: D.pipe })} ` : ''}${t('Dashed: the walls below.')}`,
+    ...(L.lean ? [fill(t('Lean-to roof {p}° in front of the upper storey: thick dashed line where it meets wall {wall} under the eaves of the main roof (abutment flashing, vägganslutning).'), { p: L.lean.pitch, wall: L.lean.wall })] : []),
     ...(L.stove ? [fill(t('Double circle: the chimney of the wood stove, its mouth {h} m above the roof beside it.'), { h: metres(L.stove.mouth - L.stove.zRoof) })] : []),
     ...(L.services?.hoods.length ? [t('Circles with a dot: the exhaust hood of the ventilation and the roof hood of the cooker hood (large), the vent of the sewage pipe (small).')] : []),
     ...(S?.guards.length ? [t('Thick dashed line above an entrance: snow guard (snörasskydd).')] : []),
