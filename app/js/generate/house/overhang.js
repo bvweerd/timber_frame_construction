@@ -1,5 +1,5 @@
 // An upper storey that overhangs the ground storey (*utkragning*, docs/variants.md; 2026-12-24): on a rectangular plan
-// the exterior wall of the upper storey stands up to rules framing.house.storey.overhang.max_mm (beam_max_mm with plies) outside a long wall of
+// (or an L, T or U: per band of the floor, overhangPlan) the exterior wall of the upper storey stands up to rules framing.house.storey.overhang.max_mm (beam_max_mm with plies) outside a long wall of
 // the ground storey. The floor joists, which cross that wall, run on past it as cantilevers; a rim joist on their ends
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The
 // underside is insulated and boarded (soffit). A smaller upper storey (set back) goes to setback.js; an overhang over a
@@ -17,10 +17,11 @@ import { setbackOf } from './setback.js';
  * ground storey at c0 and c1 of the floor frame, crawl.js crawlFrame), { setback } for a smaller upper storey
  * (setback.js), null when there is none, false after an error.
  * @param {any} h ground storey @param {number[][]} outline of the upper storey (a tie roof: tieOutline)
+ * @returns {any}
  */
 export function overhangOf(h, outline) {
   const { b, rules } = h, C = rules.framing.house.storey.overhang;
-  if (h.outline.length !== 4 || outline.length !== 4) { b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey: an overhang is generated on a rectangular plan only – draw the upper exterior walls on those of the ground storey.', 'storey.outline'); return false; }
+  if (h.outline.length !== 4 || outline.length !== 4) return overhangPlan(h, outline);
   const F = crawlFrame(h.outline), box = (P) => [0, 1].map((k) => { const v = P.map((p) => F.ac(p)[k]); return [Math.min(...v), Math.max(...v)]; });
   const [[ga0, ga1], [gc0, gc1]] = box(h.outline), [[ua0, ua1], [uc0, uc1]] = box(outline);
   const wallAt = (k, v) => h.walls.find((w) => w.exterior && [w.a, w.b].every((p) => Math.abs(F.ac(p)[k] - v) < 1))?.id ?? '?';
@@ -36,7 +37,45 @@ export function overhangOf(h, outline) {
   const over = [sides[2].d, sides[3].d].map((d) => Math.max(0, d)), deep = out.filter((s) => s.d > C.max_mm);
   if (deep.length) b.message('warning', `Overhang of ${deep.map((s) => `${s.d} mm over wall ${s.wall}`).join(' and ')}: deeper than the ${C.max_mm} mm of practice for single joists (NBC 9.23.9.9), so the joists are built up into cantilever beams of two or three plies screwed together, checked by calculation only (EN 1995-1-1 6.1, 7.2; back span at least ${C.backspan_ratio} × the overhang). The structural engineer designs them.`, 'storey.overhang');
   b.message('info', `Overhang (utkragning): the upper storey stands ${out.map((s) => `${s.d} mm outside wall ${s.wall}`).join(' and ')}; the floor joists cantilever over it with a rim joist on their ends under the upper wall, blocking between them over the wall below and an insulated, boarded underside.`, 'storey.overhang');
-  return { over, walls: [sides[2].wall, sides[3].wall] };
+  return { over, walls: [sides[2].wall, sides[3].wall], bandOver: () => over };
+}
+
+/**
+ * An overhang on another plan (an L, a T, a U): the upper outline has the corners of the ground outline in the same
+ * order, each wall the joists cross (c constant) moved out by its own d, the walls along the joists in place. Per band
+ * of the floor (crawl.js bands) the overhang at its ends: the wall at c0 or c1 that covers its whole width.
+ * @param {any} h ground storey @param {number[][]} outline of the upper storey
+ */
+function overhangPlan(h, outline) {
+  const { b, rules } = h, C = rules.framing.house.storey.overhang, n = h.outline.length;
+  const off = () => { b.message('error', 'The exterior walls of the upper storey do not follow the outline of the ground storey: draw them on those of the ground storey, or move a wall the floor joists cross straight out (an overhang) – each corner of the upper storey over the same corner of the ground storey.', 'storey.outline'); return false; };
+  if (outline.length !== n) return off();
+  const F = crawlFrame(h.outline), G = h.outline.map(F.ac), U = outline.map(F.ac);
+  // the upper corners in the order of the ground corners: the turn with the least movement
+  const shift = Array.from({ length: n }, (_, r) => r).map((r) => ({ r, d: G.reduce((t, p, i) => t + Math.hypot(p[0] - U[(i + r) % n][0], p[1] - U[(i + r) % n][1]), 0) })).sort((x, y) => x.d - y.d)[0].r;
+  const ccw = G.reduce((t, p, i) => t + p[0] * G[(i + 1) % n][1] - G[(i + 1) % n][0] * p[1], 0) > 0;
+  const edges = [];
+  for (let i = 0; i < n; i++) {
+    const p = G[i], q = G[(i + 1) % n], up = U[(i + shift) % n], uq = U[(i + 1 + shift) % n], across = Math.abs(p[1] - q[1]) < 1;
+    if (Math.abs(up[across ? 1 : 0] - uq[across ? 1 : 0]) > 1) return off();
+    // outward: to the right of the direction of travel on a counter-clockwise outline
+    const dir = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])], out = ccw ? [dir[1], -dir[0]] : [-dir[1], dir[0]], k = across ? 1 : 0;
+    const d = Math.round((up[k] - p[k]) * out[k]), wall = h.walls.find((w) => w.exterior && [w.a, w.b].every((x) => Math.abs(F.ac(x)[k] - p[k]) < 1) && Math.min(...[w.a, w.b].map((x) => F.ac(x)[1 - k])) < Math.max(p[1 - k], q[1 - k]) - 1 && Math.max(...[w.a, w.b].map((x) => F.ac(x)[1 - k])) > Math.min(p[1 - k], q[1 - k]) + 1)?.id ?? '?';
+    edges.push({ across, d, c: p[1], a0: Math.min(p[0], q[0]), a1: Math.max(p[0], q[0]), side: out[1] > 0 ? 1 : 0, wall });
+  }
+  const along = edges.find((e) => !e.across && e.d !== 0);
+  if (along) { b.message('error', `Overhang: the upper storey stands ${along.d} mm ${along.d > 0 ? 'outside' : 'inside'} wall ${along.wall}, but the floor joists run along that wall and cannot cantilever over it; move the upper wall onto wall ${along.wall}.`, 'storey.overhang'); return false; }
+  const inside = edges.find((e) => e.d < 0);
+  if (inside) { b.message('error', `Smaller upper storey: set back ${-inside.d} mm from wall ${inside.wall} on a plan that is not a rectangle – a set-back storey with its lean-to roof is generated on a rectangular plan only; move the upper wall onto wall ${inside.wall}.`, 'storey.setback'); return false; }
+  const out = edges.filter((e) => e.d > 0), far = out.find((e) => e.d > C.beam_max_mm);
+  if (far) { b.message('error', `Overhang of ${far.d} mm over wall ${far.wall}: at most ${C.max_mm} mm with joists of 45 × ${C.deep_from_mm} or deeper (practice: NBC 9.23.9.9), up to ${C.beam_max_mm} mm with the joists doubled or tripled as built-up cantilever beams; a deeper overhang needs steel or glulam designed by the structural engineer – move the upper wall in.`, 'storey.overhang'); return false; }
+  if (!out.length) return null;
+  const deep = out.filter((e) => e.d > C.max_mm);
+  if (deep.length) b.message('warning', `Overhang of ${deep.map((s) => `${s.d} mm over wall ${s.wall}`).join(' and ')}: deeper than the ${C.max_mm} mm of practice for single joists (NBC 9.23.9.9), so the joists are built up into cantilever beams of two or three plies screwed together, checked by calculation only (EN 1995-1-1 6.1, 7.2; back span at least ${C.backspan_ratio} × the overhang). The structural engineer designs them.`, 'storey.overhang');
+  b.message('info', `Overhang (utkragning): the upper storey stands ${out.map((s) => `${s.d} mm outside wall ${s.wall}`).join(' and ')}; the floor joists cantilever over it with a rim joist on their ends under the upper wall, blocking between them over the wall below and an insulated, boarded underside.`, 'storey.overhang');
+  // per band: the wall at its end that covers its width
+  const bandOver = (g) => [0, 1].map((side) => out.find((e) => e.side === side && Math.abs(e.c - (side ? g.c1 : g.c0)) < 1 && e.a0 < g.a0 + 1 && e.a1 > g.a1 - 1)?.d ?? 0);
+  return { over: [0, 1].map((side) => Math.max(0, ...out.filter((e) => e.side === side).map((e) => e.d))), walls: [0, 1].map((side) => out.find((e) => e.side === side)?.wall ?? '?'), bandOver };
 }
 
 /**
@@ -118,9 +157,17 @@ export function reportCantilevers(h, fl) {
   backUplift(h, fl);
   rimPoints(h, fl);
   const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} C24 (${fl.plies > 2 ? 'tripled' : 'doubled'})` : `45 × ${fl.depth} C24`;
-  for (const g of fl.groups) for (const c of g.cant ?? []) {
+  // on a plan of several bands (an L) the bands under one wall: the one that governs
+  for (const c of worstBy(fl.groups.flatMap((g) => g.cant ?? []), (x) => x.below, (x) => x.result.utilisation)) {
     h.b.strengthResult('beam', `Floor joists of the upper storey: overhang over wall ${c.below}`, { L: c.a, load: c.load, ok: c.result.ok, result: c.result }, `${joist} c/c ${fl.spacing}, ${c.a} mm past the wall, back span ${Math.round(c.L)} mm; at the tip wall ${c.wall}${c.trib > 0 ? ` with ${Math.round(c.trib * 1000)} mm of roof` : ''} (${c.P.uls.toFixed(1)} kN per joist, design)${c.brackets ? `; the back end lifts ${c.lift.toFixed(2)} kN: angle brackets into the top plate, ${c.brackets} per joist` : ''}`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
   }
+}
+
+/** One of each key: the one with the largest value. @template T @param {T[]} list @param {(x: T) => string} key @param {(x: T) => number} val @returns {T[]} */
+function worstBy(list, key, val) {
+  const m = new Map();
+  for (const x of list) if (!m.has(key(x)) || val(x) > val(m.get(key(x)))) m.set(key(x), x);
+  return [...m.values()];
 }
 
 /**
@@ -132,10 +179,13 @@ export function reportCantilevers(h, fl) {
  */
 function backUplift(h, fl) {
   const { b, rules } = h, S = rules.structure, A = S.anchors, F = fl.F, sp = rules.framing.house.anchor_spacing_mm;
-  for (const g of fl.groups) for (const c of (g.cant ?? []).filter((x) => x.lift > 0)) {
+  const found = fl.groups.flatMap((g) => (g.cant ?? []).filter((x) => x.lift > 0).map((c) => {
     const n = g.sup.length - 1, back = c.side ? (n > 1 ? g.sup[n - 1] : g.c0) : (n > 1 ? g.sup[1] : g.c1);
     const w = h.walls.find((x) => [x.a, x.b].every((p) => Math.abs(F.ac(p)[1] - back) < 1) && Math.min(F.ac(x.a)[0], F.ac(x.b)[0]) < g.a1 - 1 && Math.max(F.ac(x.a)[0], F.ac(x.b)[0]) > g.a0 + 1);
-    if (!w) continue;
+    return w ? { w, c } : null;
+  }).filter(Boolean));
+  // one wall under the back ends of several bands (an L): the band that lifts most
+  for (const { w, c } of worstBy(found, (x) => x.w.id, (x) => x.c.lift)) {
     const up = h.lineLoads?.(w)?.up ?? 0, hold = 0.9 * (up + (S.dead_loads.wall * h.H) / 1000), q = (c.lift * 1000) / fl.spacing, net = q - hold;
     const rows = [{ check: `uplift of the back ends against 0.9 × the weight of wall ${w.id} and what stands on it`, ref: 'EN 1990 6.4.3.1 (EQU)', value: Math.round(q * 100) / 100, limit: Math.round(hold * 100) / 100, u: q / hold, unit: 'kN/m' }];
     if (net > 0) {
@@ -160,7 +210,7 @@ function backUplift(h, fl) {
 function rimPoints(h, fl) {
   const { b, rules, loads } = h, S = rules.structure, hU = h.levels?.[1];
   if (!hU) return;
-  for (const g of fl.groups) for (const c of g.cant ?? []) {
+  for (const c of worstBy(fl.groups.flatMap((g) => g.cant ?? []), (x) => x.wall, (x) => x.P.uls)) {
     const w = hU.walls.find((x) => x.id === c.wall), ops = w ? hU.openings?.get(w.id) ?? [] : [];
     if (!ops.length) continue;
     const per = fl.spacing / 1000, line = { G: c.P.G / per, Q: c.P.Q / per, uls: c.P.uls / per, ulsPermanent: c.P.ulsPermanent / per };
@@ -180,8 +230,8 @@ function plyScrews(h, fl) {
   const { b } = h, F = fl.F, z0 = fl.z0, hj = fl.depth, J = new Set([ROLE.joist, ROLE.tailJoist, ROLE.trimmerJoist]);
   const boxes = b.parts.filter((d) => J.has(d.role)).map((d) => { const P = [...d.bottom, ...d.top]; return [0, 1, 2].map((k) => [Math.min(...P.map((p) => p[k])), Math.max(...P.map((p) => p[k]))]); });
   const inside = (p) => boxes.some((q) => q.every(([lo, hi], k) => p[k] > lo + 1 && p[k] < hi - 1));
-  for (const g of fl.groups) for (const side of [0, 1].filter((k) => fl.over[k] > 0)) {
-    const cw = side ? g.c1 : g.c0, s = side ? 1 : -1, tip = cw + s * (fl.over[side] - 60), back = cw - s * 2 * fl.over[side];
+  for (const g of fl.groups) for (const side of [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0)) {
+    const ov = (g.over ?? fl.over)[side], cw = side ? g.c1 : g.c0, s = side ? 1 : -1, tip = cw + s * (ov - 60), back = cw - s * 2 * ov;
     const st = fl.stairs?.g === g ? fl.stairs : null, clear = (x) => !st || x + 45 < st.sa0 - st.nt * 45 - 5 || x > st.sa1 + st.nt * 45 + 5;   // the trimmers have their own
     for (const [a, w] of packsOf(positions(fl, g).filter(clear)).filter(([, w]) => w === 45 * fl.plies)) {
       for (let c = tip, k = 0; s * (c - back) > 0; c -= s * 300, k++) {
@@ -203,8 +253,8 @@ export function soffit(h, fl) {
   const t = soffitDepth(rules);
   const batts = b.cat.batts(), t1 = batts.find((x) => x <= hj), t2 = batts.find((x) => x <= hj - t1);
   let A = 0, edge = 0;
-  for (const g of fl.groups) for (const side of [0, 1].filter((k) => fl.over[k] > 0)) {
-    const d = fl.over[side], cw = side ? g.c1 : g.c0, s = side ? 1 : -1, ce = cw + s * d;
+  for (const g of fl.groups) for (const side of [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0)) {
+    const d = (g.over ?? fl.over)[side], cw = side ? g.c1 : g.c0, s = side ? 1 : -1, ce = cw + s * d;
     const R = (c0, c1, z) => [[g.a0, c0], [g.a1, c0], [g.a1, c1], [g.a0, c1]].map(([a, c]) => F.xy(a, c, z));
     const n = [0, 0, 1], axis = F.xy(1, 0, 0);
     b.shape({ name: `Mineral wool ${t1}${t2 ? ` + ${t2}` : ''} between the joists of the overhang`, role: ROLE.insulation, poly: R(cw, ce - s * 45, z0), n, axis, t: hj, colour: '#f3d36b', layer: 'insulation', opacity: 0.35 });
@@ -235,5 +285,5 @@ export function soffitDepth(rules) {
 /** The floor over the outside air under the overhang (m², inside the wall lines, both sides). */
 export function overhangArea(fl) {
   if (!fl?.over) return 0;
-  return fl.groups.reduce((s, g) => s + ((g.a1 - g.a0) * (fl.over[0] + fl.over[1])) / 1e6, 0);
+  return fl.groups.reduce((s, g) => s + ((g.a1 - g.a0) * ((g.over ?? fl.over)[0] + (g.over ?? fl.over)[1])) / 1e6, 0);
 }

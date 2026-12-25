@@ -21,6 +21,31 @@ function moved(name, k, v, d) {
   if (U.stairs) for (const [a, b] of [['x0', 'y0'], ['x1', 'y1']]) { const q = mv([U.stairs[a], U.stairs[b]]); U.stairs[a] = q[0]; U.stairs[b] = q[1]; }
   return p;
 }
+/**
+ * The two-storey house as an L (a wing 2.8 × 4 m at the north-east, the joists along y in two bands) with the upper
+ * storey moved out d mm over the south wall (both bands) or over the end of the wing (`northw`, one band).
+ */
+function lTwo(d, side) {
+  const p = project.twoStorey(), B = p.building, X = 5700, Y = 3600, K = 2935, N = 7600;
+  const ext = (id, a, b) => ({ id, a, b, exterior: true });
+  const ring = (s, y0, n = N) => [ext('south' + s, [-X, y0], [X, y0]), ext('east' + s, [X, y0], [X, n]), ext('northw' + s, [X, n], [K, n]), ext('wing' + s, [K, n], [K, Y]), ext('north' + s, [K, Y], [-X, Y]), ext('west' + s, [-X, Y], [-X, y0])];
+  B.walls = [...ring('', -Y), ...B.walls.filter((w) => !w.exterior), { id: 'i6', a: [K, Y], b: [X, Y], exterior: false, buildUp: 'interior_95', loadBearing: true }];
+  const op = (id, wall, kind, centre, width, height, extra = {}) => ({ id, wall, kind, centre, width, height, sill: null, header: 'auto', ...(kind === 'door' ? { hinge: 'left' } : {}), ...extra });
+  B.openings = B.openings.filter((o) => !['w4', 'd2'].includes(o.id));
+  B.openings.push(op('d2', 'north', 'door', 1317.5, 2400, 2100), op('w4', 'east', 'window', -200, 1600, 1100), op('w7', 'northw', 'window', 0, 1600, 1300), op('p3', 'i6', 'door', 0, 1800, 2100, { product: 'passage' }));
+  B.rooms.push({ id: 'r7', name: 'Family room', type: 'living', poly: [[K, Y], [X, Y], [X, N], [K, N]] });
+  const U = B.storeys[0], yU = side === 'south' ? -Y - d : -Y, yN = side === 'south' ? N : N + d, mv = (q) => (side === 'south' && Math.abs(q[1] + Y) < 1 ? [q[0], yU] : side !== 'south' && Math.abs(q[1] - N) < 1 ? [q[0], yN] : q);
+  const len = (w) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+  const inner = U.walls.filter((w) => !w.exterior).map((w) => { const L0 = len(w), a0 = w.a, n = { ...w, a: mv(w.a), b: mv(w.b) }; const back = ((a0[0] - n.a[0]) * (n.b[0] - n.a[0]) + (a0[1] - n.a[1]) * (n.b[1] - n.a[1])) / len(n); for (const o of U.openings.filter((x) => x.wall === w.id)) o.centre += L0 / 2 + back - len(n) / 2; return n; });
+  U.walls = [...ring('2', yU, yN), ...inner, { id: 'j7', a: [K, Y], b: [X, Y], exterior: false }];
+  U.openings = U.openings.filter((o) => !['w14', 'w15', 'w16'].includes(o.id));
+  U.openings.push(op('w14', 'north2', 'window', 2317.5, 1200, 1300), op('w15', 'north2', 'window', -1382.5, 1200, 1300), op('w20', 'northw2', 'window', 0, 1200, 1300), op('d17', 'j7', 'door', 0, 900, 2100));
+  for (const o of U.openings.filter((o) => o.id === 'w19')) o.centre = -200;
+  U.rooms = U.rooms.map((r) => ({ ...r, poly: r.poly.map(mv) }));
+  U.rooms.push({ id: 'r18', name: 'Storage 2', type: 'storage', poly: [[K, Y], [X, Y], [X, yN], [K, yN]] });
+  p.building.services = { ...(p.building.services ?? {}), cooker: 'recirculate' };
+  return p;
+}
 const errorOf = (p, code) => run(p, cat, rules).model.messages.filter((m) => m.type === 'error' && m.code === code);
 
 export const checks = [
@@ -97,5 +122,29 @@ export const checks = [
     const xs = [...new Set(m.parts.filter((d) => d.role === ROLE.joist && /^storey\/joist\//.test(d.element ?? '')).map((d) => Number(d.element.split('/')[2])))].sort((a, b) => a - b);
     const packs = []; for (const a of xs) { const l = packs.at(-1); if (l && Math.abs(l.at(-1) + 45 - a) < 1) l.push(a); else packs.push([a]); }
     if (!packs.every((p) => p.length % 3 === 0)) fail(`joist packs of ${[...new Set(packs.map((p) => p.length))].join(', ')} plies`);
+  }],
+  ['on an L: each band cantilevers over the wall at its end, one entry per wall, the rest of the floor as before', (fail) => {
+    for (const [side, d, wall, bands] of [['south', 300, 'south', 2], ['northw', 400, 'northw', 1]]) {
+      const m = run(lTwo(d, side), cat, rules).model, what = `${d} mm over wall ${wall}`;
+      for (const t of bad(m).filter((x) => !/strength\.floor: Floor of the upper storey: no single joist/.test(x))) fail(`${what}: ${t}`);
+      if (!m.messages.some((x) => x.code === 'storey.overhang' && x.type === 'info' && x.text.includes(`${d} mm outside wall ${wall}`))) fail(`${what}: no info on the overhang`);
+      const c = m.strength.filter((x) => x.member === `Floor joists of the upper storey: overhang over wall ${wall}`);
+      if (c.length !== 1 || !c[0].ok) fail(`${what}: ${c.length} cantilever entries`);
+      if (m.strength.some((x) => /overhang over wall/.test(x.member) && !x.member.endsWith(wall))) fail(`${what}: a cantilever over another wall`);
+      const tip = (dd) => dd.role === ROLE.rimJoist && /cantilevered joists/.test(dd.note ?? '');
+      const rims = m.parts.filter(tip), ys = rims.map((dd) => Math.round(Math.min(...[...dd.bottom, ...dd.top].map((q) => q[1])))), want = side === 'south' ? -3600 - d : 7600 + d - 45;
+      if (!rims.length || ys.some((y) => Math.abs(y - want) > 1)) fail(`${what}: rims on the joist ends at y ${[...new Set(ys)].join(', ')}, not ${want}`);
+      // the joists of the bands at that wall run out to the rim, the others stop at their walls
+      const reach = (x0, x1) => m.parts.filter((dd) => dd.role === ROLE.joist && /^storey\/joist\//.test(dd.element ?? '')).filter((dd) => { const P = [...dd.bottom, ...dd.top]; const x = Math.min(...P.map((q) => q[0])); return x > x0 && x < x1; }).map((dd) => side === 'south' ? Math.min(...[...dd.bottom, ...dd.top].map((q) => q[1])) : Math.max(...[...dd.bottom, ...dd.top].map((q) => q[1])));
+      const out = (ys2) => ys2.some((y) => side === 'south' ? y < -3600 - 1 : y > 7600 + 1);
+      if (!out(reach(3000, 5600))) fail(`${what}: the joists of the wing band do not cantilever`);
+      if (out(reach(-5600, 2800)) !== (bands === 2)) fail(`${what}: the joists of the main band ${bands === 2 ? 'do not cantilever' : 'cantilever'}`);
+      if (!(m.physics.Aom > 0) || !m.physics.elements.some((e) => /over the outside air|overhang/i.test(e.name))) fail(`${what}: the floor over the outside air is not in the energy balance`);
+    }
+    // on the L too: an upper wall moved off a wall the joists run along, or set back, is refused with the way out
+    const east = lTwo(0, 'south'), U = east.building.storeys[0], mv = (q) => (Math.abs(q[0] - 5700) < 1 ? [6000, q[1]] : q);
+    for (const w of U.walls.filter((x) => x.exterior)) { w.a = mv(w.a); w.b = mv(w.b); }
+    if (!errorOf(east, 'storey.overhang').some((x) => /joists run along that wall/.test(x.text))) fail('an L: an overhang over a wall along the joists is not refused');
+    if (!errorOf(lTwo(-300, 'northw'), 'storey.setback').some((x) => /not a rectangle/.test(x.text))) fail('an L: a set-back wall is not refused');
   }],
 ];

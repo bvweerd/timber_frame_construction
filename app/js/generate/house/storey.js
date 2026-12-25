@@ -51,9 +51,9 @@ export function sizeFloor(h, hU) {
     const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
     const vib = vibration(S, d, L, s, cat.density('structural'), g0);
     j.result.checks.push(...vib);
-    const fits = L + 90 + (over ? over[0] + over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);
+    const fits = L + 90 + (g.over ? g.over[0] + g.over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);
     // an overhang (overhang.js): the joists cantilever past the wall below on that side
-    const cant = over ? cantilevers(h, hU, F, { ...g, sup }, { s, d, plies }, over) : null;
+    const cant = g.over?.some((x) => x > 0) ? cantilevers(h, hU, F, { ...g, sup }, { s, d, plies }, g.over) : null;
     return { ok: j.ok && vib.every((x) => x.u <= 1) && fits && (!cant || cant.ok), joist: j, L, fits, cant: cant?.res ?? null };
   };
   const groups = bands(P).map((g) => {
@@ -62,7 +62,7 @@ export function sizeFloor(h, hU) {
     const sets = [marked, across].filter((x, i, arr) => i === 0 || x.length > arr[0].length);
     // a smaller upper storey (setback.js): the wall under its set-back wall is always a support
     const sb = hU.setback && hU.setback.cw > g.c0 + 1 && hU.setback.cw < g.c1 - 1 ? [hU.setback.cw] : [];
-    return { ...g, sets: sets.map((ls) => [g.c0, ...[...new Set([...ls.map((l) => l.c), ...sb])].sort((x, y) => x - y), g.c1]), across };
+    return { ...g, over: hU.overhang?.bandOver(g) ?? null, sets: sets.map((ls) => [g.c0, ...[...new Set([...ls.map((l) => l.c), ...sb])].sort((x, y) => x - y), g.c1]), across };
   });
   // attic trusses (attictruss.js) are the floor: their bottom chord by the truss maker, on the walls the user marked or free
   const T = hU.tie && h.project.building.roof.structure === 'attic_truss' ? rules.framing.house_roof.attic_truss : null;
@@ -90,7 +90,7 @@ export function sizeFloor(h, hU) {
     const how = pick.plies > 2 ? 'tripled – three plies' : 'doubled – two plies';
     b.message('warning', `Floor of the upper storey: no single joist up to 45 × ${last.d} c/c ${last.s} carries the overhang${c ? ` over wall ${c.below} (${c.result.governs})` : ''}; the joists are ${how} 45 × ${pick.d} c/c ${pick.s}, screwed together, checked as one member of ${45 * pick.plies} (EN 1995-1-1 6.1, 7.2). The structural engineer confirms them; a shorter overhang needs single joists.`, 'strength.floor');
   }
-  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null }));
+  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, over: g.over, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null }));
   // the walls that carry the floor are load-bearing from now on (their headers and studs are checked with it)
   const carrying = new Set();
   for (const g of out) for (const c of g.sup.slice(1, -1)) for (const l of lines.filter((x) => Math.abs(x.c - c) < 1 && x.a0 < g.a1 && x.a1 > g.a0)) carrying.add(l.w);

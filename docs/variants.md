@@ -150,7 +150,12 @@ Template *Two-storey house with an overhang* (`overhangHouse`, 2026-12-24; `gene
 two-storey house stands 300 mm outside the south wall. Nothing to set: the overhang is read from the upper exterior walls as
 they are drawn (drag the upper wall out in the plan of the upper storey).
 
-- **Where.** A rectangular plan, one or both long walls – the walls the floor joists cross (they span the short side). Up to
+- **Where.** A rectangular plan, one or both long walls – the walls the floor joists cross (they span the short side). On
+  an L, T or U (2026-12-25) any wall the joists cross, each band of the floor (between the corners along the joists) with
+  the overhang of the wall at its end: the upper storey has the corners of the ground storey in the same order, the walls
+  across the joists moved straight out. One joist depth, spacing and number of plies for the whole floor, as without an
+  overhang; one strength entry per wall (the band that governs). Checked on the two-storey house with a wing (both bands
+  over the south wall, or the wing band alone over its end wall). Up to
   600 mm with joists of 45 × 220 or deeper, 400 mm with 45 × 170/195 (practice abroad, no Swedish table found: the National
   Building Code of Canada 9.23.9.9 lets joists that carry roof loads cantilever 400 mm (38 × 184) or 600 mm (38 × 235); rule
   `framing.house.storey.overhang`, `verify`).
@@ -199,7 +204,8 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
 **Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
 (below); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
 more than `beam_max_mm`; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
-trusses stand on the joist ends); a plan other than a rectangle. Checks: `tools/checks/overhang.mjs`; sheets:
+trusses stand on the joist ends); on another plan, an upper storey whose corners are not over those of the ground storey or
+that is set back (`storey.setback`). Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.
 
 ### Smaller upper storey with a lean-to roof (*pulpettak mot vägg*)

@@ -162,7 +162,11 @@ function leanUnder(h, r, face) {
 /** How far the facade under the eaves run r stands out past the ground storey below it (an overhang, overhang.js), mm. */
 function underOverhang(h, R, r) {
   if (!h.floor?.over) return 0;
-  const cs = h.outline.map((p) => R.F.ac(p)[1]), below = r.sd < 0 ? Math.min(...cs) : Math.max(...cs), top = facadeOf(h.levels.at(-1), r);
+  // the facade of the ground storey under the run: the wall across the slope it overlaps, nearest under the upper one (an L)
+  const P = h.outline.map((p) => R.F.ac(p)), top = facadeOf(h.levels.at(-1), r);
+  const cs = P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Math.abs(p[1] - q[1]) < 1 && Math.min(p[0], q[0]) < Math.max(r.u, r.v) - 1 && Math.max(p[0], q[0]) > Math.min(r.u, r.v) + 1 && r.sd * (top - p[1]) > -1 ? [p[1]] : []; });
+  if (!cs.length) return 0;
+  const below = r.sd < 0 ? Math.min(...cs) : Math.max(...cs);
   return Math.max(0, Math.round(r.sd * (top - below)));
 }
 
