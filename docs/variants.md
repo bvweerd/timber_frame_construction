@@ -698,26 +698,46 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
 - **Foot of the downpipes** (`roof.downpipeOutlet`, 2026-12-24): `spout` (default, the output of before): a shoe
   (*utkastare*) 200 mm above the ground; `ground`: the pipe goes down to the ground into a stormwater connection
   (*dagvattenanslutning*): per downpipe on the wall a cleaning funnel with a leaf guard (*renstratt*, Lindab RT) with its
-  sleeve (MRT), a bend 88.5° and 110 mm ground pipe (PP SN8, 3 m lengths, its own line in the shopping list). The pipe
-  length is an estimate (`drainage.ground.out_mm`, `verify`): along the facade to the nearer corner and 2 m out; the real
-  route and the connection point come from the site plan and the municipality. The funnel is made for 75 and 87 mm
-  downpipes; whether it takes 90 and 100 mm is to be checked (`verify`). The ground pipe is not drawn.
+  sleeve (MRT, for 79–105 mm downpipes: a 75 mm downpipe gets a warning that names the next gutter size), a bend 88.5°
+  and 110 mm ground pipe (PP SN8, 3 m lengths). From each downpipe the pipe runs along the facade to the nearer corner and
+  2 m out (`drainage.ground.out_mm`); from there one collector goes on to a soakaway (*stenkista*) 4.5 m in from the
+  lowest corner of the plot (`site.plot.levels`, else the south-west corner; `core/plot.js soakawayOf`): the end farthest
+  from it as an L that keeps 0.5 m clear of the house, the others straight to the nearest point of that line, a bend at
+  each turn and join. The whole length is counted and drawn on the site plan A-02. The soakaway is a row of stormwater
+  cassettes (*dagvattenkassett*, 11 m² of roof a cassette where the ground drains well, at least two, Markgrossen) with
+  two end plates, clips between them and a wrap of geotextile. It is a proposal: the municipality may ask the water into
+  its system, and the ground has to take it (a percolation test).
 - **Roof ladder** (*takstege*) on a heated house, to the ridge and the ventilation hood, clear of dormers, openings and
-  downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
+  downpipes. Up to 4 m eaves height a loose ladder with a stop against sliding (*glidskydd*, TJB, approved to a climb of
+  5 m; Wibe and Lindab draw the line for a loose ladder at 4 m); above that a fixed wall ladder (*väggstege*, BFS 2024:9
+  17–18 §§) is priced: sections of 2.4 and 1.8 m (Lindab TVS) from 1.5 m above the ground (out of reach of children,
+  18 §) to 30 mm over the eaves, two wall consoles a section, a handrail over the eaves, and where the fall is over 4 m a
+  back cage (*skyddskorg*) from 2.5 m above the ground to 0.9 m over the eaves in hoops of 0.9 m, with rails and stays
+  after the parts table of Wibe Ladders (`roof_safety.wall_ladder`, `verify`).
 - **Roof walkways** (*takbrygga*, 2026-12-24) from the roof ladder to each hood or chimney that is serviced: the exhaust
   hood of the ventilation, the roof hood of the cooker hood and the chimney of the wood stove (the sewage vent asks no
   service). An object whose middle is more than 600 mm along the eaves from the edge of the ladder gets a walkway level
   along the roof, its upper edge 300 mm along the slope under the object, on to 300 mm past its middle; objects on the
   same side of the ladder within 1 m of each other up the slope share one. Bought as complete kits of 1.2 and 2.4 m with
-  their brackets for the covering (TJB, platonline.se; for shingles the price of the kit for tiles on råspont, `verify`),
+  their brackets for the covering (TJB, platonline.se; for shingles Norosteel's kits for felt and shingle roofs),
   drawn in 3D with a bracket every 1.2 m and on the roof plan as a double line. An object on the other side of the ridge
   gets a second roof ladder from the ridge down to its level, hooked over the ridge beside the first (practice), with
-  its own walkway if needed. One on a hip end or a wing of an L gets an info message, no walkway. A walkway or a second
-  ladder that runs into a dormer is a warning and is not moved. At the chimney the sweep's platform (*skorstensbrygga*,
-  counted by `stove.js` when the mouth is more than 1.2 m above the roof) is drawn 600 × 400 right under it, and the
-  walkway ends at it. The distances are practice (`roof_safety.walkway`, `verify`): BFS 2024:9 15–19 §§ ask for a safe
-  way to what has to be reached, not for these numbers.
-- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
+  its own walkway if needed; where a dormer is under that place, the ladder moves along the ridge to the nearest place
+  clear of the dormers, with a walkway just under the ridge to it. A walkway that would cross a dormer goes over it,
+  higher up the roof (under the top of the ladder), with a short roof ladder down to the object; only where there is no
+  room above the dormer it stays a warning. An object on a hip end or on the wing of an L, out of reach of the ladder,
+  gets a roof ladder of its own from the eaves under it (with a ladder stop, or a wall ladder where those eaves are over
+  4 m); one with no eaves under it (in the corner of an L gable roof) keeps an info message. At the chimney the sweep's
+  platform (*skorstensbrygga*, Weland PF1218, counted by `stove.js` when the mouth is more than 1.2 m above the roof) is
+  drawn 600 × 400 right under it, and the walkway ends at it. The distances are practice (`roof_safety.walkway`,
+  `verify`): BFS 2024:9 15–19 §§ ask for a safe way to what has to be reached, not for these numbers.
+- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 § asks for
+  it where snow can slide onto people; the pitch is from the former rules, as in Lindab's chart).
+- **Sources read** (2026-12-25): Lindab's mounting guide for rectangular roof drainage (brackets c/c 600 and 100 from the
+  ends, a fall of 2.5 mm/m, at most 10 m of gutter per downpipe), Lindab's chart of roof safety, the catalogue of Wibe
+  Ladders, the TJB ladder stop, BFS 2024:9. Prices from Swedish shops (byggvaror.com, Byggmax, K-Bygg, Velltra, Duab,
+  Norosteel, stegar.se, Markgrossen; see `catalog/fasteners_se.yaml`). The shed keeps no gutters: it stays equal to
+  Buildplans.
 
 - **Outside of the eaves** (`roof.eaves`, `generate/house/eavesfinish.js`): `open` (default): the råspont and the rafter ends in
   sight, painted; or `boxed` (*inklädd takfot*): boards 22 × 120 under the rafter ends, a second fascia board over their full

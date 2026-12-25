@@ -53,13 +53,41 @@ function ladder(h, top, R, roof, S) {
   if (n % 2) b.item(`roof_ladder_${kit}_${short}`, 1, 'the rest of the roof ladder');
   const eaves = r.z - (h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm), low = eaves <= S.loose_ladder_max_eaves_mm;
   if (low) b.item('ladder_guard', 1, 'at the foot of the roof ladder');
+  const wall = low ? null : wallLadder(b, eaves, S.wall_ladder);
   b.message('info', `Roof safety: a roof ladder of ${(n * short) / 1000} m to the ridge. ${low
     ? `The eaves are ${(eaves / 1000).toFixed(1)} m above the ground: a loose ladder with a stop against sliding is proposed`
-    : `The eaves are ${(eaves / 1000).toFixed(1)} m above the ground, too high for a loose ladder (maker's limit ${S.loose_ladder_max_eaves_mm / 1000} m): a fixed wall ladder (väggstege) with fall protection is needed. It is not in the shopping list (no public price found), so the total is too low by it: ask the roofer`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.safety');
-  if (!low) b.infoLine('Not in the total', 'fixed wall ladder (väggstege) with fall protection to the eaves: ask the roofer for a price');
+    : `The eaves are ${(eaves / 1000).toFixed(1)} m above the ground, above ${S.loose_ladder_max_eaves_mm / 1000} m for a loose ladder (the makers' limit): a fixed wall ladder (väggstege) of ${(wall.length / 1000).toFixed(1)} m from ${S.wall_ladder.start_mm / 1000} m above the ground, on ${wall.consoles} consoles, with handrails over the eaves${wall.cage ? ` and a back cage (skyddskorg) of ${(wall.cage / 1000).toFixed(1)} m as fall protection` : ''} is in the list under the roof ladder`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.safety');
   roof.safety.ladder = { rails: [-200, 200].map((d) => [R.F.xy(a + d, r.c - r.sd * t0), R.F.xy(a + d, r.c - r.sd * t1)]), at: R.F.xy(a, r.c - r.sd * t1), length: n * short, wallLadder: !low,
     hood: h.services?.air?.hood ?? R.F.xy(a + ((ch && climbs(r) ? a > ch[0] : a < (r.u + r.v) / 2) ? 650 : -650), r.c - r.sd * Math.max(t0, r.reach - 900)) };
   return { r, a, t0, t1 };
+}
+
+/**
+ * The fixed wall ladder (*väggstege*, BFS 2024:9 17–18 §§) to eaves `eaves` mm above the ground (rule W =
+ * roof_safety.wall_ladder): sections of the two lengths from start_mm up to just over the eaves, consoles, handrails, and
+ * a back cage in hoops of 0.9 m where the fall is over cage.fall_mm (the parts by the table of Wibe Ladders).
+ * @returns {{ length: number, consoles: number, cage: number }}
+ */
+function wallLadder(b, eaves, W) {
+  const [short, long] = W.sections_mm, len = eaves + W.above_eaves_mm - W.start_mm;
+  // long sections, the last one short where that is enough
+  let nl = Math.floor(len / long), ns = 0;
+  const rest = len - nl * long;
+  if (rest > short) nl++; else if (rest > 0) ns = 1;
+  const consoles = (nl + ns) * W.consoles_per_section, C = W.cage;
+  if (nl) b.item(`wall_ladder_${long}`, nl, 'fixed wall ladder (väggstege) up to the roof ladder');
+  if (ns) b.item(`wall_ladder_${short}`, ns, 'the top of the fixed wall ladder');
+  b.item('wall_ladder_console', consoles, `${W.consoles_per_section} a section of the wall ladder, into a stud or a noggin behind the cladding`);
+  b.item('wall_ladder_handrail', 1, 'over the eaves, at the top of the wall ladder');
+  let cage = 0;
+  if (eaves > C.fall_mm) {
+    const n = Math.ceil((eaves + C.above_mm - C.from_mm) / C.hoop_mm);
+    cage = n * C.hoop_mm;
+    b.item('ladder_cage_hoop', n + 1, `back cage of the wall ladder, ${(cage / 1000).toFixed(1)} m from ${C.from_mm / 1000} m above the ground`);
+    b.item('ladder_cage_rails', n, 'back cage of the wall ladder');
+    if (n >= 3) b.item('ladder_cage_stay', n < 14 ? 1 : 2, 'back cage of the wall ladder');
+  }
+  return { length: (nl * long + ns * short), consoles, cage };
 }
 
 function snowGuards(h, top, R, roof, S) {
@@ -98,11 +126,12 @@ function walkways(h, R, roof, S, L) {
   const sides = [{ r: L.r, a: L.a, t0: L.t0, t1: L.t1, goals: [], span: span(L.r) }, ...(other ? [{ r: other, a: L.a, goals: [], second: true, span: span(other) }] : [])], lost = [];
   for (const g of goals) {
     const [ga, gc] = R.F.ac(g.at), s = sides.find((x) => { const t = (x.r.c - gc) * x.r.sd, [lo, hi] = x.span(t); return t > -50 && t < x.r.reach + 50 && ga > lo && ga < hi; });
-    if (!s) { lost.push(g.what); continue; }
+    if (!s) { lost.push(g); continue; }
     const k = Math.hypot(1, s.r.tan), t = (s.r.c - gc) * s.r.sd, top = t - (g.r + (g.platform ? 50 : W.below_mm)) / k;
     s.goals.push({ ...g, a: ga, t, top, bottom: top - (g.platform ? W.platform_mm[1] : W.width_mm) / k });
   }
-  if (lost.length) b.message('info', `Roof walkway: no way from the roof ladder to ${lost.join(' and ')} (on another part of the roof than the ladder: a hip end or another wing); choose it with the roofer (BFS 2024:9 15–19 §§).`, 'roof.walkway');
+  const none = lost.filter((g) => !ownLadder(h, R, roof, S, g));
+  if (none.length) b.message('info', `Roof walkway: no way from the roof ladder to ${none.map((g) => g.what).join(' and ')} and no roof plane under it with eaves to climb from; choose it with the roofer (BFS 2024:9 15–19 §§).`, 'roof.walkway');
   for (const s of sides.filter((x) => x.goals.length)) {
     const r = s.r, k = Math.hypot(1, r.tan), holes = (R.dormerOut ?? []).filter((d) => d.sd === r.sd), dormerTop = (d) => (r.c - (d.eaves.c - d.sd * d.eaves.reach)) * r.sd + 300 / k;
     if (s.second) {
@@ -110,16 +139,23 @@ function walkways(h, R, roof, S, L) {
       s.t1 = r.reach - S.ladder.below_ridge_mm / k;
       const n = Math.max(1, Math.ceil(((s.t1 - Math.min(...s.goals.map((g) => g.bottom)) + 150 / k) * k) / short));
       s.t0 = Math.max(0, s.t1 - (n * short) / k);
+      // a dormer under it: the nearest place along the ridge clear of the dormers, reached by a walkway under the ridge
+      const hit = (a) => holes.some((d) => a > d.a0 - 300 && a < d.a1 + 300 && s.t0 < dormerTop(d)), [e0, e1] = s.span(s.t1);
+      if (hit(s.a)) {
+        const a2 = Array.from({ length: Math.ceil((e1 - e0) / 100) }, (_, i) => e0 + 300 + i * 100).filter((a) => a < e1 - 300 && !hit(a)).sort((p, q) => Math.abs(p - L.a) - Math.abs(q - L.a))[0];
+        if (a2 != null) { roof.safety.walkways.push(ridgeWalk(b, R, S, r, { from: L.a, to: a2, t1: s.t1, k, kit })); s.a = a2; }
+      }
       for (const d of [-200, 200]) bar(b, R, r, 'Roof ladder (takstege)', ROLE.roofLadder, [s.a + d - 15, s.a + d + 15], [s.t0, s.t1], 50);
       for (let t = s.t1 - 150 / k; t > s.t0; t -= 300 / k) bar(b, R, r, 'Roof ladder (takstege): rung', ROLE.roofLadder, [s.a - 185, s.a + 185], [t - 30 / k, t], 55, 15);
       if (Math.floor(n / 2)) b.item(`roof_ladder_${kit}_${long}`, Math.floor(n / 2), 'the ladder on the other side of the ridge, hooked over it');
       if (n % 2) b.item(`roof_ladder_${kit}_${short}`, 1, 'the rest of the ladder on the other side of the ridge');
       roof.safety.ladders.push({ rails: [-200, 200].map((d) => [R.F.xy(s.a + d, r.c - r.sd * s.t0), R.F.xy(s.a + d, r.c - r.sd * s.t1)]), length: n * short });
-      b.message('info', `Roof safety: ${s.goals.map((g) => g.what).join(' and ')} on the other side of the ridge: a second roof ladder of ${(n * short) / 1000} m from the ridge down, hooked over it beside the first (BFS 2024:9 15–19 §§; practice). A proposal; choose it with the roofer.`, 'roof.walkway');
-      if (holes.some((d) => s.a > d.a0 - 300 && s.a < d.a1 + 300 && s.t0 < dormerTop(d))) b.message('warning', 'Roof safety: the second roof ladder runs into a dormer; it is not moved. Choose its place with the roofer.', 'roof.walkway.dormer');
+      b.message('info', `Roof safety: ${s.goals.map((g) => g.what).join(' and ')} on the other side of the ridge: a second roof ladder of ${(n * short) / 1000} m from the ridge down, hooked over it ${s.a === L.a ? 'beside the first' : `${(Math.abs(s.a - L.a) / 1000).toFixed(1)} m along the ridge from the first, clear of the dormers, with a roof walkway under the ridge to it`} (BFS 2024:9 15–19 §§; practice). A proposal; choose it with the roofer.`, 'roof.walkway');
+      if (hit(s.a)) b.message('warning', 'Roof safety: the second roof ladder runs into a dormer and there is no place along the ridge clear of the dormers. Choose its place with the roofer.', 'roof.walkway.dormer');
     }
     const w = sideWalkways(h, R, S, s, { k, kit, holes, dormerTop, side });
     roof.safety.walkways.push(...w.walks);
+    roof.safety.ladders.push(...w.drops);
     if (w.platform) roof.safety.platform = w.platform;
   }
 }
@@ -130,7 +166,7 @@ function walkways(h, R, roof, S, L) {
  * other share one walkway, at the level of the lower one (of the platform if one of them is the chimney).
  */
 function sideWalkways(h, R, S, s, { k, kit, holes, dormerTop, side }) {
-  const { b } = h, W = S.walkway, r = s.r, [short, long] = W.sections_mm, out = { walks: [], platform: null }, plans = [];
+  const { b } = h, W = S.walkway, r = s.r, [short, long] = W.sections_mm, out = { walks: [], platform: null, drops: [] }, plans = [];
   for (const g of [...s.goals].sort((p, q) => Math.abs(p.a - s.a) - Math.abs(q.a - s.a))) {
     // level with the object, kept on the ladder
     const depth = g.top - g.bottom, top = Math.min(s.t1, Math.max(g.top, s.t0 + depth)), dir = g.a >= s.a ? 1 : -1;
@@ -149,14 +185,70 @@ function sideWalkways(h, R, S, s, { k, kit, holes, dormerTop, side }) {
     if (g.platform || (!near.platform && top < near.top)) { near.top = top; near.platform ||= !!g.platform; }
   }
   for (const p of plans) {
-    const { dir, top, to } = p, from = s.a + dir * side, len = (to - from) * dir, units = Math.ceil(len / short), bottom = top - W.width_mm / k, [lo, hi] = [Math.min(from, to), Math.max(from, to)], what = p.what.join(' and ');
+    const { dir, to } = p, from = s.a + dir * side, len = (to - from) * dir, units = Math.ceil(len / short), [lo, hi] = [Math.min(from, to), Math.max(from, to)], what = p.what.join(' and ');
+    // a dormer in the way: the walkway goes over it, higher up the roof, and a short ladder takes one down to the object
+    const blocks = holes.filter((d) => hi > d.a0 && lo < d.a1 && p.top - W.width_mm / k < dormerTop(d)), up = blocks.length ? Math.max(...blocks.map(dormerTop)) + (W.width_mm + 100) / k : null;
+    const over = up != null && up <= s.t1 && up > p.top, top = over ? up : p.top, bottom = top - W.width_mm / k;
     bar(b, R, r, 'Roof walkway (takbrygga)', ROLE.roofLadder, [lo, hi], [bottom, top], 60, 30);
+    if (over) out.drops.push(dropLadder(b, R, S, r, { a: to - dir * side, t0: p.top - W.width_mm / k, t1: bottom, k, kit, what }));
     for (let x = 0; x <= len + 1; x += W.bracket_mm) { const q = from + dir * Math.min(x, len - 15); bar(b, R, r, 'Roof walkway (takbrygga): bracket', ROLE.roofLadder, [q - 15, q + 15], [bottom - 40 / k, top + 40 / k], 30, 25); }
     if (Math.floor(units / 2)) b.item(`walkway_${kit}_${long}`, Math.floor(units / 2), `roof walkway from the roof ladder to ${what}`);
     if (units % 2) b.item(`walkway_${kit}_${short}`, 1, `the rest of the roof walkway to ${what}`);
     b.message('info', `Roof safety: a roof walkway (takbrygga) of ${(len / 1000).toFixed(1)} m along the roof from the roof ladder to ${what}, more than ${W.reach_mm} mm from the edge of the ladder (BFS 2024:9 15–19 §§; the reach is practice). Kits of ${short / 1000} and ${long / 1000} m with their brackets. A proposal; choose it with the roofer.`, 'roof.walkway');
-    if (holes.some((d) => hi > d.a0 && lo < d.a1 && bottom < dormerTop(d))) b.message('warning', `Roof safety: the roof walkway to ${what} crosses a dormer; it is not moved. Choose the way with the roofer, or move the object.`, 'roof.walkway.dormer');
+    if (blocks.length && !over) b.message('warning', `Roof safety: the roof walkway to ${what} crosses a dormer and there is no room for it above the dormer, under the top of the roof ladder. Choose the way with the roofer, or move the object.`, 'roof.walkway.dormer');
+    if (over) b.message('info', `Roof safety: the roof walkway to ${what} goes over the dormer ${blocks.map((d) => d.id).join(', ')}, higher up the roof, with a short roof ladder down to ${what} (BFS 2024:9 19 §). A proposal; choose it with the roofer.`, 'roof.walkway');
     out.walks.push({ edges: [bottom, top].map((t) => [lo, hi].map((x) => R.F.xy(x, r.c - r.sd * t))), to: what, length: Math.round(len) });
   }
   return out;
+}
+
+/**
+ * A short roof ladder from a walkway down to the level of an object (t1 to t0 up the roof, at a along the eaves of run r),
+ * of the kits of the roof ladder. @returns {{ rails: number[][][], length: number }}
+ */
+function dropLadder(b, R, S, r, { a, t0, t1, k, kit, what }) {
+  const [short, long] = S.ladder.sections_mm, n = Math.max(1, Math.ceil(((t1 - t0) * k) / short)), lo = Math.max(0, t1 - (n * short) / k);
+  for (const d of [-200, 200]) bar(b, R, r, 'Roof ladder (takstege)', ROLE.roofLadder, [a + d - 15, a + d + 15], [lo, t1], 50);
+  for (let t = t1 - 150 / k; t > lo; t -= 300 / k) bar(b, R, r, 'Roof ladder (takstege): rung', ROLE.roofLadder, [a - 185, a + 185], [t - 30 / k, t], 55, 15);
+  if (Math.floor(n / 2)) b.item(`roof_ladder_${kit}_${long}`, Math.floor(n / 2), `from the roof walkway over the dormer down to ${what}`);
+  if (n % 2) b.item(`roof_ladder_${kit}_${short}`, 1, `from the roof walkway over the dormer down to ${what}`);
+  return { rails: [-200, 200].map((d) => [R.F.xy(a + d, r.c - r.sd * lo), R.F.xy(a + d, r.c - r.sd * t1)]), length: n * short };
+}
+
+/** A roof walkway just under the ridge on the side of run r, from the first ladder (from) along to the second (to); its outline for the roof plan. */
+function ridgeWalk(b, R, S, r, { from, to, t1, k, kit }) {
+  const W = S.walkway, [short, long] = W.sections_mm, len = Math.abs(to - from), units = Math.ceil(len / short), [lo, hi] = [Math.min(from, to), Math.max(from, to)];
+  bar(b, R, r, 'Roof walkway (takbrygga)', ROLE.roofLadder, [lo, hi], [t1 - W.width_mm / k, t1], 60, 30);
+  if (Math.floor(units / 2)) b.item(`walkway_${kit}_${long}`, Math.floor(units / 2), 'under the ridge, from the roof ladder to the ladder on the other side');
+  if (units % 2) b.item(`walkway_${kit}_${short}`, 1, 'under the ridge, to the ladder on the other side');
+  const bottom = t1 - W.width_mm / k;
+  return { edges: [bottom, t1].map((t) => [lo, hi].map((x) => R.F.xy(x, r.c - r.sd * t))), to: 'the second roof ladder', length: Math.round(len) };
+}
+
+/**
+ * An object on a roof plane the roof ladder does not reach (a hip end, the wing of an L): a roof ladder of its own from the
+ * eaves of that plane up beside it, and the way up to those eaves (a stop for a loose ladder, else a fixed wall ladder).
+ * @returns {boolean} whether it found a plane for it
+ */
+function ownLadder(h, R, roof, S, g) {
+  const { b } = h, L = S.ladder, [short, long] = L.sections_mm;
+  for (const r of roof.eavesRuns) {
+    const Q = r.hip?.R ?? R, [ga, gc] = Q.F.ac(g.at), t = (r.c - gc) * r.sd, k = Math.hypot(1, r.tan), f = Math.max(0, Math.min(1, t / r.reach)), mid = (r.u + r.v) / 2;
+    // the width of the plane at t: a hip end narrows to its top, a plane beside hips between its clear part and the eaves
+    const [lo, hi] = r.hip ? [r.u + (mid - r.u) * f, r.v - (r.v - mid) * f] : r.clear ? [r.u + (r.clear[0] - 300 - r.u) * f, r.v - (r.v - r.clear[1] - 300) * f] : [r.u, r.v];
+    if (!(t > 0 && t < r.reach && ga > lo + 200 && ga < hi - 200)) continue;
+    const t1 = Math.min(r.reach - L.below_ridge_mm / k, t + (g.r + 300) / k), t0 = L.from_eaves_mm / k, n = Math.max(1, Math.ceil(((t1 - t0) * k) / short));
+    const top = r.hip ? [r.u + (mid - r.u) * (t1 / r.reach), r.v - (r.v - mid) * (t1 / r.reach)] : [lo, hi], a = [ga + 550, ga - 550].find((x) => x - 215 > top[0] && x + 215 < top[1]) ?? ga, from = Math.max(0, t1 - (n * short) / k);
+    for (const d of [-200, 200]) bar(b, Q, r, 'Roof ladder (takstege)', ROLE.roofLadder, [a + d - 15, a + d + 15], [from, t1], 50);
+    for (let x = from + 150 / k; x < t1; x += 300 / k) bar(b, Q, r, 'Roof ladder (takstege): rung', ROLE.roofLadder, [a - 185, a + 185], [x, x + 30 / k], 55, 15);
+    const kit = S.kits[r.covering];
+    if (Math.floor(n / 2)) b.item(`roof_ladder_${kit}_${long}`, Math.floor(n / 2), `a roof ladder of its own up to ${g.what}`);
+    if (n % 2) b.item(`roof_ladder_${kit}_${short}`, 1, `a roof ladder of its own up to ${g.what}`);
+    const eaves = r.z - (h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm), low = eaves <= S.loose_ladder_max_eaves_mm, wall = low ? null : wallLadder(b, eaves, S.wall_ladder);
+    if (low) b.item('ladder_guard', 1, `at the foot of the roof ladder to ${g.what}`);
+    roof.safety.ladders.push({ rails: [-200, 200].map((d) => [Q.F.xy(a + d, r.c - r.sd * from), Q.F.xy(a + d, r.c - r.sd * t1)]), length: n * short });
+    b.message('info', `Roof safety: ${g.what} lies on another part of the roof than the roof ladder (${r.hip ? 'a hip end or the wing of an L' : 'another wing'}): a roof ladder of ${(n * short) / 1000} m of its own from those eaves up beside it, ${low ? 'with a stop for a loose ladder at its foot' : `with a fixed wall ladder of ${(wall.length / 1000).toFixed(1)} m up to those eaves`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.walkway');
+    return true;
+  }
+  return false;
 }

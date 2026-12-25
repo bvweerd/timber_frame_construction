@@ -439,8 +439,10 @@ house_roof:
     shoe_above_ground_mm: 200     # practice
     # into a stormwater pipe in the ground (building.roof.downpipeOutlet 'ground'): the length of 110 mm pipe is an estimate,
     # along the facade to the nearer corner of the house and this far out from it; the site plan gives the real route
-    ground: {out_mm: 2000, source: "estimate (practice: the stormwater pipe leaves the house at a corner, clear of the drainage)", verify: true}
-    source: "Lindab, monteringsanvisning takavvattning (search summary 2026-12-22); fall and pipe sizes also Derome/Lindab teknisk information, SS 824031"
+    # then one collector on to a soakaway (stenkista) of cassettes on the low side of the plot; the soakaway and its route are a
+    # proposal: the municipality may ask the stormwater into its system, and the ground has to take it (a percolation test)
+    ground: {out_mm: 2000, sleeve_mm: [79, 105], soakaway: {m2_per_cassette: 11, min: 2, wrap_m2: 1.6}, source: "estimate (practice: the stormwater pipe leaves the house at a corner, clear of the drainage); Lindab MRT 79-105 mm (byggvaror.com, read 2026-12-25); 11 m² of roof a cassette: markgrossen.se, Dagvattenkassett 21011 (read 2026-12-25); the wrap of geotextile round a cassette of 0.5 × 0.5 × 0.3 m with overlaps: practice", verify: true}
+    source: "Lindab, Monteringsanvisning takavvattning rektangulär (krokar cc 600 mm, ändkrokar 100 mm från takets ände, lutning minst 2,5 mm/m, ett stuprör för högst 10 m hängränna; read 2026-12-25); pipe sizes Derome/Lindab teknisk information, SS 824031"
     verify: true
   # Roof safety (*taksäkerhet*), generate/house/roofsafety.js, BFS 2024:9 15-24 §§: a fixed way over the roof where it has to
   # be walked on (a heated house has a ventilation hood); a loose ladder only where the climb is low and with a stop
@@ -465,8 +467,19 @@ house_roof:
     verify: true
   roof_safety:
     ladder: {sections_mm: [1200, 2400], from_eaves_mm: 300, below_ridge_mm: 150}
-    loose_ladder_max_eaves_mm: 5000   # the maker's limit for the stop (K-Bygg / CW Lundberg: facade height at most 5 m)
-    snow_guard: {min_pitch: 18, kit_mm: 2400, beyond_door_mm: 500, up_slope_mm: 500}   # 1:3: the former BBR 8:2434, kept as practice
+    # a loose ladder with a stop at the eaves up to this height of the eaves over the ground: Wibe Ladders ("fasadhöjd 0-4 m:
+    # alla aktörer är överens om att en anliggande stege med fast monterat glidskydd" is enough) and Lindab's chart of the
+    # former BBR draw the line at 4 m; the TJB stop is approved up to a climb of 5 m (its sheet). Above it a fixed wall ladder
+    # with fall protection (BFS 2024:9 17 §: "fast monterad eller fällbar väggstege med fallskydd")
+    loose_ladder_max_eaves_mm: 4000
+    # the fixed wall ladder: sections of the lengths, two consoles a section (practice), the top rung about 30 mm over the
+    # edge of the roof and handrails over it, the bottom start_mm over the ground so that children cannot climb it (BFS
+    # 2024:9 18 §, the height practice); a back cage (skyddskorg) where the fall is over 4 m, from cage.from_mm above the
+    # ground to cage.above_mm over the eaves in hoops of 0.9 m, the parts counted by the table of Wibe Ladders
+    wall_ladder: {sections_mm: [1800, 2400], start_mm: 1500, above_eaves_mm: 30, consoles_per_section: 2, cage: {fall_mm: 4000, from_mm: 2500, above_mm: 900, hoop_mm: 900}, source: "BFS 2024:9 17-18 §§ (read 2026-12-25); Wibe Ladders, Stegar för fast montering på vägg & tak (skyddskorg, read 2026-12-25); Lindab, Taksäkerhetskrav enligt BBR (read 2026-12-25); start height and consoles practice", verify: true}
+    # snow guard over an entrance where the roof is steeper than 1:3 (about 18°): BFS 2024:9 24 § asks it "om det finns
+    # särskilda risker"; the pitch is the former BBR's, as Lindab's chart of it shows (read 2026-12-25)
+    snow_guard: {min_pitch: 18, kit_mm: 2400, beyond_door_mm: 500, up_slope_mm: 500}
     # Roof walkway (*takbrygga*, BFS 2024:9 15-24 §§) from the roof ladder to a hood or the chimney that is serviced
     # (exhaust hood, roof hood of the cooker hood, chimney of the wood stove; the sewage vent asks no service) and lies
     # more than reach_mm along the eaves from the edge of the ladder: level along the roof, its upper edge below_mm
@@ -477,7 +490,7 @@ house_roof:
     # share_mm of each other share one. reach_mm, below_mm, past_mm, share_mm and the platform size are practice.
     walkway: {sections_mm: [1200, 2400], width_mm: 250, reach_mm: 600, below_mm: 300, past_mm: 300, share_mm: 1000, bracket_mm: 1200, platform_mm: [600, 400], source: "BFS 2024:9 15-24 §§; TJB takbrygga 6830/6831 (platonline.se 2026-12-24); distances practice", verify: true}
     kits: {concrete_tiles: tiles, sheet_metal: sheet, shingles: shingles}
-    source: "BFS 2024:9 15-24 §§ (rinfo.boverket.se, read 2026-12-22); Boverket, PBL kunskapsbanken: Taksäkerhet (search summary 2026-12-22)"
+    source: "BFS 2024:9 15-24 §§ (rinfo.boverket.se, read 2026-12-25); Lindab, Taksäkerhetskrav enligt BBR (a platform of at least 600 mm at a chimney, read 2026-12-25); Boverket, PBL kunskapsbanken: Taksäkerhet (search summary 2026-12-22)"
     verify: true
   # Collar tie (*hanbjälke*) on each rafter pair of a roof with the floor as tie: one board on the side of the pair,
   # bolted to each rafter, a flat ceiling under it (battens 28 × 70 c/c 300, vapour barrier, plasterboard 13); the
@@ -689,6 +702,10 @@ fixings:
     snow_guard_*:          {none: "a kit with its fixings"}
     walkway_*:             {none: "a kit with its brackets and fixings"}
     ladder_guard:          {none: "a kit with its fixings"}
+    wall_ladder_console:   {none: "sold with its bolt; screwed into a stud or a noggin through the cladding"}
+    wall_ladder_*:         {none: "held by the wall consoles and its handrails, bolted"}
+    ladder_cage_*:         {none: "bolted to the wall ladder"}
+    soakaway_*:            {none: "pressed together, laid in the trench"}
     shingles:              {none: "roofing nails, counted with the roof"}
     drip_edge:             {none: "roofing nails, counted with the roof"}
     nail_plate_300:        {none: "anchor nails, counted per joint by calculation"}

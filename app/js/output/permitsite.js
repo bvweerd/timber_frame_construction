@@ -3,7 +3,7 @@
 // out), the finished floor and ground levels, the entrance, the drive with the parking, the bins and the stormwater.
 // The parking, path and bins are a proposal. SVG strings with data-s for the sheets. Pure.
 import { bbox } from './project2d.js';
-import { plotOf as plotOfOutline } from '../core/plot.js';
+import { plotOf as plotOfOutline, soakawayOf } from '../core/plot.js';
 import { esc } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf, northArrow } from './permitplan.js';
@@ -102,9 +102,9 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   if (en) { const q = [en.p[0] + en.n[0] * 300, en.p[1] + en.n[1] * 300], r = [q[0] + en.n[0] * 900, q[1] + en.n[1] * 900], w = [en.n[1] * 350, -en.n[0] * 350]; out.push(`<polygon points="${[q, [r[0] + w[0], r[1] + w[1]], [r[0] - w[0], r[1] - w[1]]].map(P).join(' ')}" fill="#000"/>`); }
   const own = model.layout.services?.own; if (own) out.push(...ownOnSite(own, { P, X, Y, text, s, u, t, park, notes, truck: own.truck ?? 10000, dim }));
   // stormwater: to a soakaway on the lowest side of the plot
-  const low = g && ['sw', 'se', 'ne', 'nw'].every((k) => g[k] != null) ? Object.entries(g).sort((p, q) => p[1] - q[1])[0][0] : 'sw', sx = low[1] === 'w' ? Q.x0 + 4500 : Q.x1 - 4500, sy = low[0] === 's' ? Q.y0 + 4500 : Q.y1 - 4500;
+  const [sx, sy] = soakawayOf(L.outline, prj);
   out.push(`<circle cx="${X(sx).toFixed(1)}" cy="${Y(sy).toFixed(1)}" r="${(700 * s).toFixed(1)}" fill="none" stroke="#000" stroke-dasharray="3 2"/>`, text([sx, sy - 700 - 500 * u], t('stormwater'), '', 8));
-  out.push(...pipesOnSite(model.layout, { P, line, text, u, t, notes, soak: [sx, sy] }));
+  out.push(...pipesOnSite(model.layout, { P, line, text, u, t, notes }));
   const by = Q.y0 - 700 * u, rx = Q.x1 + 700 * u;
   out.push(dim([Q.x0, by], [Q.x1, by], metres(Q.x1 - Q.x0)), dim([rx, Q.y0], [rx, Q.y1], metres(Q.y1 - Q.y0)));
   out.push(northArrow(W - 40, 60, site.north, t));
@@ -161,7 +161,7 @@ function ownOnSite(own, { P, X, Y, text, s, u, t, park, notes, truck, dim }) {
  * The pipes in the ground on the site plan (servicefrost.js, drainage.js): V the water service or the pipe from the well,
  * S the sewer to the connection point or the septic tank, D the stormwater from the downpipes, FP the connection point.
  */
-function pipesOnSite(L, { P, line, text, u, t, notes, soak }) {
+function pipesOnSite(L, { P, line, text, u, t, notes }) {
   const F = L.services?.frost, D = L.drainage?.ground ?? [], out = [];
   const run = (pts, tag, o, shift = 0) => {
     out.push(`<polyline points="${pts.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.8" ${o}/>`);
@@ -173,16 +173,11 @@ function pipesOnSite(L, { P, line, text, u, t, notes, soak }) {
   };
   if (F?.routes?.sewer) run(F.routes.sewer, 'S', 'stroke-dasharray="8 2 2 2"');
   if (F?.routes?.water) run(F.routes.water, 'V', 'stroke-dasharray="8 2"', 0.15);
-  // on to the soakaway: an L round the house (the first of the two that keeps 0.5 m clear of it), else straight
-  const xs = L.outline.map((p) => p[0]), ys = L.outline.map((p) => p[1]), box = [Math.min(...xs) - 500, Math.min(...ys) - 500, Math.max(...xs) + 500, Math.max(...ys) + 500];
-  const hits = (a, b) => Math.max(a[0], b[0]) > box[0] && Math.min(a[0], b[0]) < box[2] && Math.max(a[1], b[1]) > box[1] && Math.min(a[1], b[1]) < box[3];
-  for (const r of D) {
-    run(r, 'D', 'stroke-dasharray="2 2"');
-    const e = r.at(-1), ways = [[e, [soak[0], e[1]], soak], [e, [e[0], soak[1]], soak]], way = ways.find((w) => !hits(w[0], w[1]) && !hits(w[1], w[2])) ?? [e, soak];
-    out.push(`<polyline points="${way.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.4" stroke-dasharray="1 3"/>`);
-  }
+  // from each downpipe to the corner and out, then the collector on to the soakaway (drainage.js, counted)
+  for (const r of D) run(r, 'D', 'stroke-dasharray="2 2"');
+  for (const w of L.drainage?.collector ?? []) out.push(`<polyline points="${w.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.8" stroke-dasharray="2 2"/>`);
   if (F?.routes?.point) { const [px, py] = P(F.routes.point).split(',').map(Number); out.push(`<rect x="${(px - 3).toFixed(1)}" y="${(py - 3).toFixed(1)}" width="6" height="6" fill="#000"/>`, text([F.routes.point[0] + 900 * u, F.routes.point[1] + 300 * u], 'FP', '', 8)); }
-  if (F || D.length) notes.push(t('Pipes in the ground: V water, S sewage, D stormwater (dotted on: the route the installer chooses), FP the connection point of the municipality.'));
+  if (F || D.length) notes.push(t('Pipes in the ground: V water, S sewage, D stormwater to the soakaway, FP the connection point of the municipality.'));
   if (F?.water) { const d = (F.water.depth / 1000).toFixed(1).replace('.', ','); notes.push(fill(t(F.water.mode === 'deep' ? 'Water {d} m deep, below the frost.' : 'Water {d} m deep under insulation boards, with a heat cable.'), { d })); }
   return out;
 }

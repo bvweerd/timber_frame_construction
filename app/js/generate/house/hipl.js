@@ -173,7 +173,7 @@ function eaves(h, R, g, S, zE, out) {
     }
     b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[u, c, zE - 145], [v, c, zE - 145], [v, c, zE], [u, c, zE]].map((x) => Q.A.p(...x)), n: Q.A.d(0, sd, 0), axis: Q.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
     // the roof that drains here: the faces that fall to this line
-    const mine = S.faces.filter((f) => f.fall[along ? 1 : 0] === sd && f.fall[along ? 0 : 1] === 0 && Math.abs(f.edge.k + (along ? f.edge.n[1] * c : f.edge.n[0] * c)) < 1 && f.poly.some((x) => { const t = along ? x[0] : x[1]; return t > u + 1 && t < v - 1; }));
+    const mine = S.faces.filter((f) => f.fall[along ? 1 : 0] === sd && f.fall[along ? 0 : 1] === 0 && Math.abs(f.edge.k + (along ? f.edge.n[1] * c : f.edge.n[0] * c)) < 1 && overlaps(f.poly.map((x) => (along ? x[0] : x[1])), u, v));
     const m2 = mine.reduce((x, f) => x + area(f.poly), 0) / R.ca / 1e6, reach = Math.max(R.ov, ...mine.flatMap((f) => f.poly.map((x) => Math.abs((along ? x[1] : x[0]) - c))));
     const wall = c - sd * R.ov, lo = u + R.ov, hi = v - R.ov;
     const main = along && e.rect === 0 && v - u > s.a1 - s.a0 - 1;
@@ -182,6 +182,9 @@ function eaves(h, R, g, S, zE, out) {
     out.eaves += (v - u) / 1000;
   }
 }
+
+/** Whether the span of the values ts overlaps (u, v): a gable face has its corners only at the ends of the eaves. */
+const overlaps = (ts, u, v) => Math.min(...ts) < v - 1 && Math.max(...ts) > u + 1;
 
 /** The wing in the roof plan for the drawings: its rectangle beyond the main roof, its ridge, an arrow down its hip end. */
 export function lWingRect(R, s, out) {
