@@ -769,6 +769,8 @@ and doors; the list has the boards by what they cover (125 mm), the cover batten
 monteringsanvisning* (after AMA Hus 18 HSD.16). Where a side is higher than a
 board is long (5.4 m), the boards get a level joint at the foot of the storey or gable above, with a drip flashing (*droppbleck*): the ends sawn
 slanting, 25 mm between the flashing and the upper boards. The battens behind gables, raised eaves and dormers are drawn too.
+The boards, cover battens, drip edge and drip flashing (an Areco *underbleck* of the same profile) are priced from shop
+pages, `verify: true` like every price (2026-12-23/24).
 
 **OSB on interior walls** (`wall.sheathing: osb` on an interior wall): OSB 12 on one side of the studs, under the
 plasterboard, which keeps the studs on the line of the wall. It braces along that wall (the board on the studs counts, the plasterboard over it

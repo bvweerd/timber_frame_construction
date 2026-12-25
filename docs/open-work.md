@@ -31,8 +31,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 2. Structure and variants
 
-- **Budget**: the carpenter's rate (`verify: true`) comes from a search result; groundwork, connections and design are one public
-  model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
+- **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - **Smaller upper storey – what is left** (docs/variants.md, `setback.js`, `leanto.js`): set back on more than one side,
   from a gable (a roof of its own across the ridge) or on an L; a beam in the floor instead of a wall under the set-back
@@ -66,8 +65,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %
   (sliding on the anchor bolts, which OSB does not change); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
   window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
-  heating power; the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
-  turning circle, door passages and the bathroom size are checked, BFS 2024:12); a wall with U ≈ 0.10 – the generated
+  heating power; the ducts and units of FTX and the outdoor unit of the heat pump; a wall with U ≈ 0.10 – the generated
   framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
   0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
@@ -82,8 +80,6 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- **Cladding**: the cover battens, the boards 22 × 120, the drip edge (2026-12-23) and the drip flashing of 100 mm (2026-12-24, an Areco
-  underbleck of the same profile) are priced from shop pages (`verify`).
 - A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
   beam when no strip or edge of the rules passes (today an error).
 
@@ -92,8 +88,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   insulated along its shallow part, not laid steeper to reach the depth of the connection point; the septic tank and the well head are the installer's.
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
-- **Floor heating – what is left**: a shower cabinet (shifted on site); the power of a heat source other than the exhaust air heat pump
-  (its 6 kW of the compressor are compared with the heat loss at DVUT; the others are sized by the installer).
+- **Floor heating**: the pipes under a shower cabinet are shifted on site (the plan does not know its place).
 
 ## 3. Drawings
 
