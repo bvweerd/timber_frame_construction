@@ -262,7 +262,7 @@ checks.push(['tap water: the service pipe 40 mm where 32 mm leaves a tap short a
 checks.push(['heating: the radiators in balance – every way loses as much as the worst one with its valve preset', (fail) => {
   const p = project.twoStorey(); p.site = { ...p.site, heating: 'air_water_heat_pump' };
   const m = run(p, cat, rules).model, B = m.layout.services.heating?.balance, V = rules.services.heating;
-  if (!B?.list.length || !m.messages.some((x) => x.code === 'heating.balance')) { fail('no balance of the radiators'); return; }
+  if (!B?.list.length || !m.messages.some((x) => x.code === 'services.balance')) { fail('no balance of the radiators'); return; }
   for (const x of B.list) {
     const total = x.loss + ((x.q * 60) / 1000 / x.kv) ** 2 * 100;
     if (Math.abs(total - (B.worst + V.balance.valve_min_kpa)) > 0.05 * total + 0.1) fail(`${x.id}: ${total.toFixed(2)} kPa with its preset, not ${(B.worst + V.balance.valve_min_kpa).toFixed(2)}`);
