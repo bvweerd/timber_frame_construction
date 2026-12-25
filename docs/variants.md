@@ -61,16 +61,20 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
 **Accessibility of the entrance storey** (a heated home, not an extension; BFS 2024:12, in force since 2025-07-01):
 
 - a **hall** at least 1.2 m wide (practice, every storey) with a free circle of Ø 1.3 m (1 kap. 6 §); a hall that is
-  not a rectangle is checked for the circle only;
+  not a rectangle (an L or a T) is checked for its narrowest leg too: the floor inside the finished faces that no
+  square of 1.2 m covers, more than 0.3 m² of it (a niche is let pass) a warning (2026-12-25);
 - a **door** into every room with a free passage of 0.76 m (1 kap. 6 §): the rough opening less about 110 mm, so a 9M
   door passes and an 8M door does not; storage, garage and technical rooms are left out;
 - a **bathroom** (2 kap. 9 and 12 §§) with 1.7 × 1.9 m of free floor (practice: Boverket's figure under the former
-  BBR; BFS 2024:12 names only the circle and room for the fixtures);
+  BBR; BFS 2024:12 names only the circle and room for the fixtures); with no bathroom there, a WC room of that size
+  is taken as the room for personal hygiene with an info that it must take a shower too (2026-12-25);
 - **room in front of a door** (2 kap. 3 §: room to open and close it from a wheelchair, no measure given): the plan
   measure of the wheelchair of a dwelling, 0.70 × 1.20 m (1 kap. 6 §), on the free floor on both sides of the door,
   square to it or along its wall over 700 mm of the opening, at one door into every room (an exterior door from inside;
-  storage, garage and technical rooms left out) – a warning; 0.5 m beside the handle on the side the door opens towards
-  is practice, an info;
+  storage, garage and technical rooms left out) – a warning. On the side the leaf opens to the chair stands clear of the
+  quarter circle the leaf sweeps (Boverket: open and close the door without being in the way of the leaf; 2026-12-25):
+  beside the swing, beyond the open leaf, or along the wall past the handle jamb. The Torsby bungalow hangs its laundry
+  and bathroom doors on the right for it. 0.5 m beside the handle on the side the door opens towards is practice, an info;
 - **help at a bed** (2 kap. 10 §, on the entrance storey by 12 §): one bedroom takes a bed of 0.9 × 2.0 m with 600 mm
   along its far long side and 1.2 × 1.2 m free in front of the near one (Boverket's figures after SS 91 42 21), together
   2.7 × 2.0 m clear of the walls in either direction – it has to be possible to arrange, so the furniture the app
@@ -81,6 +85,10 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
   room or dining room that takes it is named in an info (the two-storey templates: the office); none, a warning;
 - the **entrance door** gives 0.80 m of free passage (a door of 910 mm or more): Boverket's guidance to the former BBR,
   practice now (BFS 2024:12 keeps 0.76 m) – a warning;
+- the **entrance storey** is the ground storey, or the upper one where only it has an exterior door (a house on a slope
+  entered upstairs, *suterräng*; an info names it, 2026-12-25). Each storey has one floor level in this app, so there are
+  no level differences inside the entrance storey to check; the step from the ground to the floor is the path of the
+  site plan (1:24).
 
 A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §): House → *Holiday home* leaves these checks out.
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every

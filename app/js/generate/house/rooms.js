@@ -108,6 +108,27 @@ function freeCircle(lv, poly, band) {
 }
 
 /**
+ * The narrowest leg of a room that is not a rectangle (an L or a T hall): the floor (inside the finished faces) that no
+ * square of `w` mm fitting in the room covers, on a grid of 100 mm; the m² of it, 0 where every part is that wide.
+ */
+function narrowPart(lv, poly, w) {
+  const [x0, y0, x1, y1] = box(poly), g = 100, nx = Math.ceil((x1 - x0) / g), ny = Math.ceil((y1 - y0) / g), n = Math.round(w / g);
+  // each edge of the room with the finished face of the wall along it
+  const edges = poly.map((a, i) => { const q = poly[(i + 1) % poly.length], d = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, u = [(q[0] - a[0]) / d, (q[1] - a[1]) / d];
+    const wl = lv.walls.find((x) => Math.abs(x.u[0] * u[1] - x.u[1] * u[0]) < 0.01 && Math.abs((a[0] - x.a[0]) * x.u[1] - (a[1] - x.a[1]) * x.u[0]) < 50);
+    return { a, q, f: wl ? face(wl) : 0 }; });
+  const clear = (p) => edges.every(({ a, q, f }) => toEdge(p, [a, q]) >= f + g / 2 - 1);
+  const ok = Array.from({ length: nx }, (_, i) => Array.from({ length: ny }, (_, j) => { const p = [x0 + (i + 0.5) * g, y0 + (j + 0.5) * g]; return inside(p, poly) && clear(p); }));
+  const floor = ok.map((c) => c.map((x) => x && 1)), covered = ok.map((c) => c.map(() => false));
+  for (let i = 0; i + n <= nx; i++) for (let j = 0; j + n <= ny; j++) {
+    let fits = true; for (let a = i; a < i + n && fits; a++) for (let c = j; c < j + n; c++) if (!ok[a][c]) { fits = false; break; }
+    if (fits) for (let a = i; a < i + n; a++) for (let c = j; c < j + n; c++) covered[a][c] = true;
+  }
+  let left = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (floor[i][j] && !covered[i][j]) left++;
+  return (left * g * g) / 1e6;
+}
+
+/**
  * Circulation and accessibility of the entrance storey of a home (rules house.rooms, BFS 2024:12): a hall at least
  * hall_min_width_mm wide (every storey, practice) with room for the turning circle on the entrance storey, a door
  * with a free passage of door_free_passage_mm into every room of the entrance storey, and an accessible bathroom
@@ -117,11 +138,19 @@ function accessChecks(h, R, perLevel) {
   const { b, project } = h, home = perLevel.some(({ rooms }) => rooms.some((r) => (R.dwelling_types ?? []).includes(r.type)));
   if (!home || project.settings?.holidayHome || project.heated === false || h.existing?.length || !R.door_free_passage_mm) return;
   const law = 'BFS 2024:12', fritid = ' (not for a holiday home, fritidshus, PBL 8 kap. 6 §: set it under House)';
-  perLevel.forEach(({ lv, rooms, opens, band, storey, k }) => {
+  // the entrance storey: the ground storey, or the one above where only it has an exterior door (a house on a slope
+  // entered upstairs, suterräng); it comes first, and the checks of the entrance storey are made there
+  const door = (l) => l.opens.some((o) => o.kind === 'door' && o.at.w.exterior !== false && o.product !== 'garage_door'), E = !door(perLevel[0]) ? perLevel.findIndex(door) : 0;
+  const levels = E > 0 ? [perLevel[E], ...perLevel.filter((_, i) => i !== E)] : perLevel;
+  if (E > 0) b.message('info', `Rooms: the ground storey has no entrance door, the upper storey has: it is taken as the entrance storey (entréplan) for the checks of BFS 2024:12 2 kap. 12 §.`, 'rooms.entranceStorey');
+  levels.forEach(({ lv, rooms, opens, band, storey }, k) => {
     for (const r of rooms.filter((x) => (R.hall_types ?? []).includes(x.type))) {
       const name = `${r.name ?? r.id}${storey}`, f = freeFloor(lv, r.poly, band), d = freeCircle(lv, r.poly, band);
       const w = f ? Math.min(f[2] - f[0], f[3] - f[1]) : null;
-      if (w != null && w < R.hall_min_width_mm) b.message('warning', `Room ${name}: the hall is ${Math.round(w)} mm wide inside the walls – practice after SS 91 42 21 is at least ${R.hall_min_width_mm} mm, to pass with a pram, a walker or furniture.`, 'rooms.hallWidth');
+      // a hall that is not a rectangle: the part of it narrower than the hall width (small niches are let pass)
+      const narrow = !f && !band ? narrowPart(lv, r.poly, R.hall_min_width_mm) : 0;
+      if (narrow > (R.hall_niche_m2 ?? 0.3)) b.message('warning', `Room ${name}: about ${narrow.toFixed(1)} m² of the hall is narrower than ${R.hall_min_width_mm} mm inside the walls (a leg of the L or a passage) – practice after SS 91 42 21 is at least ${R.hall_min_width_mm} mm, to pass with a pram, a walker or furniture.`, 'rooms.hallWidth');
+      else if (w != null && w < R.hall_min_width_mm) b.message('warning', `Room ${name}: the hall is ${Math.round(w)} mm wide inside the walls – practice after SS 91 42 21 is at least ${R.hall_min_width_mm} mm, to pass with a pram, a walker or furniture.`, 'rooms.hallWidth');
       else if (!k && d < R.turning_circle_mm) b.message('warning', `Room ${name}: no free circle of Ø ${R.turning_circle_mm} mm in the hall of the entrance storey (largest ${Math.round(d)} mm) – ${law} 1 kap. 6 § sets it as the turning space of a wheelchair in a dwelling${fritid}.`, 'rooms.turning');
     }
     if (k) return;
@@ -129,7 +158,7 @@ function accessChecks(h, R, perLevel) {
     const passage = (o) => o.width - (R.door_frame_loss_mm ?? 0);
     handleSide(b, R, rooms, opens, storey);
     doorFronts(b, R, lv, rooms, opens, storey, fritid);
-    helpBed(b, R, perLevel, fritid);
+    helpBed(b, R, levels, fritid);
     for (const r of rooms.filter((x) => !(R.access_exempt_types ?? []).includes(x.type))) {
       const doors = opens.filter((o) => o.kind === 'door' && toEdge(o.at.p, r.poly) < R.edge_tolerance_mm && o.at.w.exterior === false);
       if (doors.length && !doors.some((o) => passage(o) >= R.door_free_passage_mm)) {
@@ -146,6 +175,9 @@ function accessChecks(h, R, perLevel) {
     // the accessible bathroom on the entrance storey (2 kap. 9 and 12 §§)
     const [a, c] = R.bathroom_accessible_mm ?? [1700, 1900], baths = rooms.filter((x) => (R.hygiene_types ?? []).includes(x.type));
     const where = perLevel.length > 1 ? ' on the entrance storey' : '';
+    // a WC room of the accessible size can be that room when a shower fits in it (personal hygiene is washing too)
+    const wcs = rooms.filter((x) => (R.wc_types ?? []).includes(x.type)).map((r) => { const f = freeFloor(lv, r.poly, band); return { r, s: f ? [f[2] - f[0], f[3] - f[1]].sort((x, y) => x - y) : null }; }).filter(({ s }) => s && s[0] >= a && s[1] >= c);
+    if (!baths.length && wcs.length) { b.message('info', `Room ${wcs[0].r.name ?? wcs[0].r.id}${storey}: a WC of the accessible size (${a / 1000} × ${c / 1000} m of free floor or more) is taken as the room for personal hygiene${where} (${law} 2 kap. 9 and 12 §§) – it has to take a shower as well: keep a floor drain and the place for it, or make it a bathroom${fritid}.`, 'rooms.bathroomEntrance'); return; }
     if (!baths.length) { b.message('warning', `Rooms: no bathroom${where} – ${law} 2 kap. 9 and 12 §§ ask for at least one accessible room for personal hygiene (WC and shower)${where}${fritid}.`, 'rooms.bathroomEntrance'); return; }
     const sizes = baths.map((r) => { const f = freeFloor(lv, r.poly, band); return { r, s: f ? [f[2] - f[0], f[3] - f[1]].sort((x, y) => x - y) : null }; });
     if (sizes.some(({ s }) => !s || (s[0] >= a && s[1] >= c))) return;
@@ -251,7 +283,7 @@ function handleSide(b, R, rooms, opens, storey) {
   const F = R.door_handle_free_mm; if (!F) return;
   const tight = [];
   for (const o of opens.filter((x) => x.kind === 'door' && x.at.w.exterior === false && x.product !== 'passage' && x.width < 1500)) {
-    const { p, w } = o.at, f = o.opens === 'other' ? -1 : 1, n = [-w.u[1] * f, w.u[0] * f], s = (o.hinge === 'right' ? -1 : 1) * f, at = (a, c) => [p[0] + w.u[0] * a + n[0] * c, p[1] + w.u[1] * a + n[1] * c];
+    const { p, w } = o.at, f = o.opens === 'other' ? -1 : 1, n = [-w.u[1] * f, w.u[0] * f], s = o.hinge === 'right' ? -1 : 1, at = (a, c) => [p[0] + w.u[0] * a + n[0] * c, p[1] + w.u[1] * a + n[1] * c];
     const room = rooms.find((r) => insidePoly(at(0, 600), r.poly)), behind = rooms.find((r) => insidePoly(at(0, -600), r.poly));
     if (!room || [room, behind].some((r) => (R.access_exempt_types ?? []).includes(r?.type))) continue;   // a door to a storage room or the like
     if (!insidePoly(at(s * (o.width / 2 + F - 50), 600), room.poly)) tight.push(`${o.id} (${room.name ?? room.id})`);
@@ -278,12 +310,21 @@ function doorFronts(b, R, lv, rooms, opens, storey, fritid) {
     const mid = [(a0 + a1) / 2, (c0 + c1) / 2];
     return [...cs, at(mid[0], c0), at(mid[0], c1), at(a0, mid[1]), at(a1, mid[1]), at(...mid)].every((c) => insidePoly(c, r.poly));
   };
-  /** Whether the wheelchair fits in front of door o on side s (room r there). */
+  /**
+   * Whether the wheelchair fits in front of door o on side s (room r there); on the side the leaf opens to, clear of
+   * the quarter circle it sweeps (hinge at its jamb, the leaf as wide as the opening), so the leaf passes the chair.
+   */
   const fits = (o, s, r) => {
     const f = Math.max(0, ...o.at.w.layers.map((l) => (s > 0 ? l.q : -l.p))) + 1, h = o.width / 2;
-    for (let a = -h; a + cw <= h + 1; a += 50) if (free(o, s, r, a, a + cw, f, f + cl)) return true;            // square to the door
+    const swings = o.at.w.exterior === false && s === (o.opens === 'other' ? -1 : 1), ah = o.hinge === 'right' ? h : -h, dir = -Math.sign(ah);
+    const inLeaf = (a, c) => Math.sign(a - ah) !== -dir && Math.hypot(a - ah, c - f) < o.width - 1;
+    const clear = (a0, a1, c0, c1) => !swings || ![0, 0.5, 1].some((x) => [0, 0.5, 1].some((y) => inLeaf(a0 + (a1 - a0) * x, c0 + (c1 - c0) * y)));
+    for (let a = -h; a + cw <= h + 1; a += 50) if (clear(a, a + cw, f, f + cl) && free(o, s, r, a, a + cw, f, f + cl)) return true;            // square to the door
     const lap = Math.min(cw, o.width);
-    for (let a = -h + lap - cl; a <= h - lap; a += 50) if (free(o, s, r, a, a + cl, f, f + cw)) return true;     // along its wall
+    for (let a = -h + lap - cl; a <= h - lap; a += 50) if (clear(a, a + cl, f, f + cw) && free(o, s, r, a, a + cl, f, f + cw)) return true;     // along its wall
+    // past the swing: in front of the door beyond the open leaf, or along the wall past the handle jamb
+    if (swings) for (let a = -h - cw / 2; a + cw <= h + cw / 2 + 1; a += 50) if (free(o, s, r, a, a + cw, f + o.width, f + o.width + cl)) return true;
+    if (swings) for (const a of [h, -h - cl].filter((x) => Math.sign(x + cl / 2) === dir)) if (free(o, s, r, a, a + cl, f, f + cw)) return true;
     return false;
   };
   const short = new Map();   // room → the doors into it and the side each is short on

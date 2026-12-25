@@ -766,8 +766,8 @@ export function bungalowTorsby() {
       ext('w7', 'north', 'window', -2450, 600, 600, { sill: 1500 }),        // bathroom (x = 2450)
       ext('w8', 'east', 'window', 2550, 1200, 1300),                        // bedroom 3 (y = 2550)
       ext('w9', 'east', 'window', -2550, 1000, 1300),                       // bedroom 2 (y = −2550)
-      opening('d3', 'i5', 'door', 0, 1000, 2100),                            // laundry, from the hall (y = 2550)
-      opening('d4', 'i6', 'door', 0, 1000, 2100),                            // bathroom, from the hall
+      opening('d3', 'i5', 'door', 0, 1000, 2100, { hinge: 'right' }),        // laundry, from the hall (y = 2550); hinged so the leaf passes a wheelchair
+      opening('d4', 'i6', 'door', 0, 1000, 2100, { hinge: 'right' }),        // bathroom, from the hall; hinged so the leaf passes a wheelchair
       opening('d5', 'i3', 'door', 465, 900, 2100),                           // bedroom 3, from the corridor (x = 4325, between i7 and i10; 9M: the load-bearing wall needs room for the jack studs)
       opening('d6', 'i1', 'door', -2300, 1000, 2100),                        // bedroom 1, from the corridor (x = 500)
       opening('d7', 'i1', 'door', 1500, 1000, 2100, { hinge: 'right' }),                         // bedroom 2 (x = 4300)

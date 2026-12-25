@@ -250,6 +250,7 @@ house:
     # fritidshus with at most two dwellings (PBL 8 kap. 6 §): settings.holidayHome leaves these checks out.
     hall_types: [hall, entrance]
     hall_min_width_mm: 1200
+    hall_niche_m2: 0.3                 # a hall that is not a rectangle: narrower floor than this is a niche, let pass (practice)
     turning_circle_mm: 1300
     door_free_passage_mm: 760
     door_frame_loss_mm: 110
@@ -288,6 +289,10 @@ house:
     access_exempt_types: [storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
+    # a WC room of the accessible size stands in for the bathroom of the entrance storey when none is there: personal
+    # hygiene (2 kap. 9 §) is washing as well, so it must take a shower – an info that says so (Boverket's reading of
+    # "rum för personhygien"; practice)
+    wc_types: [wc]
     # The laundry (tvättstuga): a washing machine and a tumble dryer (600 × 600 each, side by side or stacked) and a
     # bench or a drying rack beside them – 1800 mm of wall, 600 deep, with at least 800 mm free in front to open the
     # door, load and stand (1400 inside the walls; 900 is comfortable); in a bathroom with laundry that wall comes on top of the accessible bathroom. Reached

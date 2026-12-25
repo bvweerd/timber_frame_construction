@@ -4173,5 +4173,8 @@
  "Opens to": "Öppnas mot",
  "the other side": "andra sidan",
  "the usual side": "den vanliga sidan",
- "the usual side: an exterior door outwards, an interior door to the side the plan draws; the other side turns the leaf over": "den vanliga sidan: en ytterdörr utåt, en innerdörr mot den sida planen ritar; andra sidan vänder dörrbladet"
+ "the usual side: an exterior door outwards, an interior door to the side the plan draws; the other side turns the leaf over": "den vanliga sidan: en ytterdörr utåt, en innerdörr mot den sida planen ritar; andra sidan vänder dörrbladet",
+ "Room {0}: about {1} m² of the hall is narrower than {2} mm inside the walls (a leg of the L or a passage) – practice after SS 91 42 21 is at least {3} mm, to pass with a pram, a walker or furniture.": "Rum {0}: cirka {1} m² av hallen är smalare än {2} mm innanför väggarna (en del av L:et eller en passage) – praxis efter SS 91 42 21 är minst {3} mm, för att komma förbi med barnvagn, rullator eller möbler.",
+ "Room {0}{1}: a WC of the accessible size ({2} × {3} m of free floor or more) is taken as the room for personal hygiene{4} ({5} 2 kap. 9 and 12 §§) – it has to take a shower as well: keep a floor drain and the place for it, or make it a bathroom{6}.": "Rum {0}{1}: en WC av tillgänglig storlek ({2} × {3} m fri golvyta eller mer) räknas som rummet för personhygien{4} ({5} 2 kap. 9 och 12 §§) – den måste också rymma en dusch: behåll en golvbrunn och platsen för den, eller gör den till ett badrum{6}.",
+ "Rooms: the ground storey has no entrance door, the upper storey has: it is taken as the entrance storey (entréplan) for the checks of BFS 2024:12 2 kap. 12 §.": "Rum: bottenvåningen har ingen entrédörr, övervåningen har: den räknas som entréplan för kontrollerna enligt BFS 2024:12 2 kap. 12 §."
 }
