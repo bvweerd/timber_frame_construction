@@ -235,6 +235,8 @@ export function extension() {
     ],
     rooms: [{ id: 'r1', name: 'Garden room', type: 'living', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }],
   });
+  // a raised heel (förhöjd takfot, variants.md): the loose-fill keeps its depth over the eaves wall; the OSB carries the racking
+  p.building.roof.heel = 300;
   return p;
 }
 
@@ -251,7 +253,7 @@ export function leanTo() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
-    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500 },
+    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0 },   // no raised heel under a mono-pitch roof
     buildUps: { ...p.building.buildUps, exterior: 'wall_double_crossed' },   // the low wall carries the roof: more studs, a warmer build-up
     walls,
     openings: [
@@ -594,6 +596,9 @@ export function crawlHouse() {
   const p = referenceHouse();
   p.name = 'House on a crawl space (krypgrund)';
   p.building.foundation = { kind: 'crawl' };
+  // a raised heel (förhöjd takfot, variants.md): the loose-fill keeps its depth over the eaves wall; OSB on the studs for
+  // the racking of the higher roof
+  Object.assign(p.building, { sheathing: 'osb' }); p.building.roof.heel = 300;
   return p;
 }
 

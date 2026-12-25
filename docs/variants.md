@@ -334,8 +334,13 @@ engineer (*konstruktör*) checks site-built ones – a warning says so.
 
 **The eaves of every truss roof.** A wind deflector (*vindavledare*) holds the loose-fill under the 50 mm gap
 (`house_roof.eaves`, `verify`). The app reports the depth over the inside of the wall and counts the thin strip as an
-element of its own in the energy balance. The templates keep the ordinary heel: 400 mm would take the annex and garage
-over their permitted ridge height and the racking of the larger houses over 100 %.
+element of its own in the energy balance. **A raised heel of 300 mm is the default** (2026-12-25) of the heated
+templates on trusses that keep their roof – the house on a crawl space and the extension – with OSB on the studs
+(`building.sheathing: osb`), which takes the racking of the higher roof; the anchor bolts follow from the racking by
+calculation. Both run without an error or warning with it. The reference house and the two-storey house keep the
+ordinary heel: they are the base of the hip, mono-pitch and L variants (which refuse a raised heel) and of most checks;
+the annex too (300 mm takes its ridge over the 4.0 m of a building without a permit), and the garage and garden shed
+are unheated.
 
 **Details** (`output/details.js`, D-02 and D-03, 1:10): eaves, wall foot, gable and window, each a crop of the generated
 model with the membranes and flashings drawn on it. The window follows *Fönster & Dörrar Montage Underhåll* and Nordiska
