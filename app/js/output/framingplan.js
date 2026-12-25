@@ -89,7 +89,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     if (!f.beam && !f.purlins) continue;
     // the ridge beam and the purlins: name, spans along the beam, ticks at the supports (joints over the inner posts)
     const off = 12;
-    for (const [bm, label] of [...(f.beam ? [[f.beam, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })]] : []), ...(f.purlins ?? []).map((q) => [q, tv('Purlin {letter} limträ {sec} {cls}', { letter: q.letter, sec: sec(q.section), cls: q.cls })])]) {
+    for (const [bm, label] of [...(f.beam ? [[f.beam, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })]] : []), ...(f.purlins ?? []).map((q) => [q, q.plies ? tv('Purlin {letter} {n} × {sec} {cls}, planks screwed together', { letter: q.letter, n: q.plies, sec: sec(q.section), cls: q.cls }) : tv('Purlin {letter} limträ {sec} {cls}', { letter: q.letter, sec: sec(q.section), cls: q.cls })])]) {
       const [[ax, ay], [bx, by]] = bm.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
       // a beam that runs up the drawing: its name along it, left of the line (clear of the beams beside it)
       if (along) out.push(tag(X((ax + bx) / 2), Y((ay + by) / 2) - 9, label));

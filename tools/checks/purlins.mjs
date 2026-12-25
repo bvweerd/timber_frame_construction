@@ -56,4 +56,23 @@ export const checks = [
       if (!m || !/in line with walls? j1 under \(-2450, \d+\)/.test(m.text)) fail(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
     }
   }],
+  ['purlins of solid timber: planks screwed together', (fail) => {
+    // the annex on purlins of 2–3 planks of 45 on edge (roof.purlinMaterial solid): no error from light to heavy snow,
+    // the planks as parts of structural timber, the screws between them drawn and checked; on the long reference house
+    // (spans of 5 m) the planks do not pass and the error names the largest of them
+    for (const sk of [1.0, 2.5]) {
+      const p = project.annex(), B = p.building; p.site.snowLoad = sk;
+      Object.assign(B.roof, { structure: 'ridge_beam', purlins: 1, purlinMaterial: 'solid' }); B.sheathing = 'osb';
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`solid purlins, sk ${sk}: [${m.type}] ${m.text}`);
+      const planks = r.parts.filter((d) => d.name === 'Purlin');
+      if (!planks.length || planks.some((d) => !/^structural/.test(d.group ?? '') || !/^45x/.test(d.section))) fail(`solid purlins, sk ${sk}: the purlins are not planks of 45 (${planks.map((d) => `${d.section} ${d.group}`).join(', ')})`);
+      if (!r.fixings.some((x) => /planks together/.test(x.label))) fail(`solid purlins, sk ${sk}: no screws between the planks`);
+      if (!r.strength.some((x) => /planks screwed together$/.test(x.member) && x.ok)) fail(`solid purlins, sk ${sk}: the screws between the planks are not checked`);
+      if (!r.layout.roofFrame?.[0]?.purlins?.every((q) => q.plies >= 2)) fail(`solid purlins, sk ${sk}: the framing plan does not show the planks`);
+    }
+    const p = purlinHouse(1); p.building.roof.purlinMaterial = 'solid';
+    const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
+    if (!m || !/the largest, 3 × 45x220/.test(m.text)) fail(`solid purlins over 5 m: no error naming the planks (${m?.text ?? 'none'})`);
+  }],
 ];

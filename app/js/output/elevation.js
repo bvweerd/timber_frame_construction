@@ -158,7 +158,7 @@ function roofLabels(out, L, items, X, Z, t) {
   if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} C24 c/c {s}', { sec: sec(f.rafter), s: f.spacing }), 'end'); }
   // a purlin of the left slope: its name to the left (when the purlins share one section)
   const pq = (f.purlins ?? []).every((q) => q.section === f.purlins[0].section) ? f.purlins?.[0] : null, purlin = items.filter((x) => x.d.role === ROLE.purlin).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
-  if (pq && purlin) label(X(purlin.b[0]), Z((purlin.b[1] + purlin.b[3]) / 2), X(purlin.b[0]) - 30, Z(purlin.b[1]) + 60, tv('Purlin limträ {sec} {cls}', { sec: sec(pq.section), cls: pq.cls }), 'end');
+  if (pq && purlin) label(X(purlin.b[0]), Z((purlin.b[1] + purlin.b[3]) / 2), X(purlin.b[0]) - 30, Z(purlin.b[1]) + 60, pq.plies ? tv('Purlin {n} × {sec} {cls}, planks screwed together', { n: pq.plies, sec: sec(pq.section), cls: pq.cls }) : tv('Purlin limträ {sec} {cls}', { sec: sec(pq.section), cls: pq.cls }), 'end');
   // the studs or post under the beam
   const post = items.filter((x) => x.d.role === ROLE.postStud || x.d.role === ROLE.ridgePost).map((x) => ({ x, b: box(x) })).sort((p, q) => q.b[3] - p.b[3])[0];
   if (post) { const mz = post.b[1] + (post.b[3] - post.b[1]) * 0.2; label(X(post.b[2]), Z(mz), X(post.b[2]) + 40, Z(mz) + 4, t('Studs under the ridge beam (K-01)'), 'start'); }

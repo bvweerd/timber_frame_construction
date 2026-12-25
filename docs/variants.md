@@ -364,7 +364,13 @@ relieve the ridge beam – at the price of more posts.
   than 2.0 m above the floor is a warning.
 - **Building it.** A long rafter gets a butt joint over a purlin and is calculated as such; a bevelled wedge gives full
   bearing (the calculation counts the full depth), or a notch (*hak*) by choice, `roof.seat: notch`, 35 mm deep and calculated with what is left. K-01 names the purlins with spans and posts.
-- **Limits.** A rectangular strip; no column or floor beam under a post; no purlins of solid timber.
+- **Solid timber** (`roof.purlinMaterial: solid`, 2026-12-25): a purlin of 2 or 3 planks of 45 on edge, C24, 145–220
+  deep (`rules/structure.yaml purlin.solid`), screwed together with ø6 in two rows c/c 300 and every plank joint over a
+  post; the long lengths of 45 × 220 (6 m) where 5.4 m is too short. Sized as a glulam purlin, but each plank buckles
+  sideways on its own between the rafters (EN 1995-1-1 6.3.3, on the safe side); the screws are checked for a rafter that
+  bears on one plank only (8.7.1). Planks pass on spans up to about 3.3 m (the annex); on the 5 m spans of the reference
+  house the deflection decides and the error names the largest of them – glulam there. Not under a mono-pitch roof.
+- **Limits.** A rectangular strip; no column or floor beam under a post.
 
 **Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,
 2026-12-25): a collar beside each rafter pair under the ridge beam carries the flat ceiling (`roof.collarCeiling`, default

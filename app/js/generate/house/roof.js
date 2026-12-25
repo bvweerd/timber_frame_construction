@@ -157,7 +157,7 @@ function monoSummary(h, R, s, info) {
 
 /** The beams and posts of a strip as the framing plan draws them, in plan coordinates. */
 function summaryParts(R, s) {
-  const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
+  const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, ...(l.beam.kind === 'solid' ? { plies: l.beam.plies } : {}), line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
   const posts = (l) => l.posts.map((p) => {
     const pk = p.w.posts?.find((x) => x.wall === p.name);
     const frame = refOf(p.w);

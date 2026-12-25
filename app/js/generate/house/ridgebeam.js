@@ -10,6 +10,8 @@ import { refOf } from './plan.js';
 import { notchChecks, seatOf } from './rafternotch.js';
 import { withWind } from '../../structure/loads.js';
 import { ridgeCollar } from './collar.js';
+import { screw } from './planks.js';
+import { result } from './bracing.js';
 
 /** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
 function wallAcross(h, F, a, c) {
@@ -51,7 +53,12 @@ export function beamContext(h, R) {
   const rafterChoice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : R.HR.rafter_depths;
   const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).sort((p, q) => p[0] * p[1] - q[0] * q[1])
     .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
-  const purlinChoice = roof.purlinSection ? glulam.filter((g) => g.section === roof.purlinSection) : glulam.filter((g) => g.width >= 90);
+  // purlins of solid timber (roof.purlinMaterial 'solid', not under a mono-pitch roof): 2 or 3 planks of 45 on edge,
+  // C24, screwed together (rules structure.purlin.solid), smallest first; roof.purlinSection is a glulam section
+  const P = S.purlin.solid, solid = roof.purlinMaterial === 'solid' && roof.shape !== 'mono';
+  const planks = solid ? P.plies.flatMap((n) => P.depths.filter((d) => cat.findSection(`45x${d}`, ['structural'])).map((d) => ({ ...struct(d), plies: n, width: 45 * n }))).sort((p, q) => p.width * p.depth - q.width * q.depth) : [];
+  if (solid && roof.purlinSection) b.message('warning', `Purlins of solid timber: the chosen limträ section ${roof.purlinSection} does not apply – the planks are sized by calculation (roof.purlinSection is for limträ purlins).`, 'roof.purlinSolid');
+  const purlinChoice = solid ? planks : roof.purlinSection ? glulam.filter((g) => g.section === roof.purlinSection) : glulam.filter((g) => g.width >= 90);
   return { S, cat, roof, rafterChoice, glulam, purlinChoice, common: { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass } };
 }
 
@@ -221,8 +228,9 @@ export function lineBeam(h, R, s, line, common) {
   const inner = across.filter(({ a }) => carried(h, R, a, c)), below = across.filter(({ a }) => !carried(h, R, a, c));
   // the beam fits between the rafters and the wall plate: no deeper than the room under the rafters there
   const room = beamTop(s, h, R, c, 90) - h.H - 100;
+  const kindName = line.choice[0]?.kind === 'solid' ? 'solid timber' : 'limträ';
   if (line.kind === 'purlin') line = { ...line, choice: line.choice.filter((g) => g.depth <= beamTop(s, h, R, c, g.width) - h.H - 100) };
-  if (!line.choice.length) { b.message('error', `${title}, roof strip ${s.id + 1}: no limträ section fits between the rafters and the wall plate there (${Math.round(room)} mm; pitch ${R.pitch}°); choose fewer purlins or a steeper roof.`, 'roof.beam'); return null; }
+  if (!line.choice.length) { b.message('error', `${title}, roof strip ${s.id + 1}: no ${kindName} section fits between the rafters and the wall plate there (${Math.round(room)} mm; pitch ${R.pitch}°); choose fewer purlins or a steeper roof.`, 'roof.beam'); return null; }
   // a purlin in a room: first the sections that leave the headroom under it (a wider, shallower one), then any
   const roomy = line.kind === 'purlin' && h.project.heated && !line.pinned ? line.choice.filter((g) => beamTop(s, h, R, c, g.width) - g.depth - (h.z ?? 0) >= S.purlin.min_headroom_mm) : [];
   // the bearing at a support: the post (at most 90 along the beam) or the frame of the wall under it, half of it for
@@ -240,23 +248,44 @@ export function lineBeam(h, R, s, line, common) {
   if (!beam?.ok && withInner) { sup = withInner; beam = pick(sup); }
   else if (withInner && !line.pinned) {
     const alt = pick(withInner);
-    if (alt?.ok && alt.width * alt.depth < beam.width * beam.depth) b.message('info', `${title}, roof strip ${s.id + 1}: a post on wall ${inner.map((x) => x.w.id).join(', ')} would allow limträ ${alt.section} instead of ${beam.section} (the wall and the slab under it then carry the post).`, 'roof.beamOption');
+    if (alt?.ok && alt.width * alt.depth < beam.width * beam.depth) b.message('info', `${title}, roof strip ${s.id + 1}: a post on wall ${inner.map((x) => x.w.id).join(', ')} would allow ${beamName(alt)} instead of ${beamName(beam)} (the wall and the slab under it then carry the post).`, 'roof.beamOption');
   }
-  const longest = Math.max(...sup.slice(1).map((a, i) => a - sup[i])), gMax = cat.maxLengthOf('glulam', beam?.section ?? '') - 2 * cat.endTrim - cat.kerf;   // a piece with its end trims fits the stock
-  if (longest > gMax) { b.message('error', `${title}, roof strip ${s.id + 1}: a span of ${Math.round(longest)} mm is longer than the longest glulam beam (${gMax} mm); put a wall across the ridge or choose trusses.`, 'roof.beamLength'); return null; }
+  const longest = Math.max(...sup.slice(1).map((a, i) => a - sup[i])), gMax = stockOf(cat, beam) - 2 * cat.endTrim - cat.kerf;   // a piece with its end trims fits the stock
+  if (longest > gMax) { b.message('error', `${title}, roof strip ${s.id + 1}: a span of ${Math.round(longest)} mm is longer than the longest ${beam?.kind === 'solid' ? 'plank' : 'glulam beam'} (${gMax} mm); put a wall across the ridge or choose trusses.`, 'roof.beamLength'); return null; }
   // when it fails for want of a wall under a post on an upper storey: where a wall of the storey below would carry it
   let advice = '';
   if (beam && !beam.ok && below.length) {
     const all = [s.a0, ...[...inner, ...below].map((x) => x.a).sort((p, q) => p - q), s.a1], alt = pick(all), at = (x) => R.F.xy(x.a, c).map(Math.round).join(', ');
-    advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then limträ ${alt.section} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}`;
+    advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then ${beamName(alt)} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}`;
   }
-  b.strengthResult('beam', `${title}, roof strip ${s.id + 1}`, beam, `limträ ${beam?.section} ${beam?.cls}, spans ${sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + ')} mm${beam?.plate ? `, on steel bearing plates ${BP.thickness_mm} × ${BP.length_mm} on the posts` : ''}`, roofSay(line.pinned, advice));
+  const spans = sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + '), plate = beam?.plate ? `, on steel bearing plates ${BP.thickness_mm} × ${BP.length_mm} on the posts` : '';
+  b.strengthResult('beam', `${title}, roof strip ${s.id + 1}`, beam, beam?.kind === 'solid' ? `${beam.plies} × ${beam.section} ${beam.cls} (planks screwed together), spans ${spans} mm${plate}` : `limträ ${beam?.section} ${beam?.cls}, spans ${spans} mm${plate}`, roofSay(line.pinned, advice));
+  if (beam?.kind === 'solid' && beam.load) plankScrews(h, s, line, beam);
   // a purlin in a room under the sloping ceiling: the headroom under it
   if (line.kind === 'purlin' && beam && h.project.heated) {
     const clear = beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0), min = S.purlin.min_headroom_mm;
     if (clear < min) b.message('warning', `${title}, roof strip ${s.id + 1}: ${Math.round(clear)} mm above the floor under the purlin – less than ${min} mm headroom (practice); a steeper roof, a shallower purlin or purlins at another place.`, 'roof.purlinHeadroom');
   }
   return { ...line, beam, sup, ends, inner };
+}
+
+/**
+ * The screws between the planks of a solid purlin: a rafter that bears on one plank only (an uneven top) hands the share
+ * of the other planks on through the screws within one rafter spacing (EN 1995-1-1 8.7.1, screws in shear).
+ */
+function plankScrews(h, s, line, beam) {
+  const S = h.rules.structure, P = S.purlin.solid, cc = h.rules.framing.roof.rafter_spacing_mm, n = beam.plies;
+  const F = ((beam.load.uls * cc) / 1000) * ((n - 1) / n) / (n > 2 ? 2 : 1), m = Math.max(1, Math.floor(cc / P.screw_step_mm)) * P.screw_rows, Rd = screw(S, 'structural_screw_6', 45, 35, h, S.snow.duration);
+  result(h.b, 'joint', `${line.title}, roof strip ${s.id + 1}: planks screwed together`, `${n} × 45, screws ø6 in ${P.screw_rows} rows c/c ${P.screw_step_mm}`, [{ check: `screws ø6 between the planks, a rafter on one plank (${m} screws per rafter spacing)`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: Math.round((F / m) * 100) / 100, limit: Math.round(Rd * 100) / 100, u: F / m / Rd, unit: 'kN' }], 'a glulam purlin, or closer screws.', 'strength.roof');
+}
+
+/** The name of a beam along the ridge: limträ, or planks of 45 on edge screwed together (a solid purlin). */
+export const beamName = (x) => (x?.kind === 'solid' ? `${x.plies} × ${x.section} ${x.cls} planks` : `limträ ${x?.section} ${x?.cls}`);
+
+/** The longest piece of a beam along the ridge: glulam, or planks of 45 – the usual stock or the long lengths. */
+export function stockOf(cat, x) {
+  if (x?.kind !== 'solid') return cat.maxLengthOf('glulam', x?.section ?? '');
+  return Math.max(cat.maxLengthOf('structural', x.section), cat.findSection(x.section, ['structural_long']) ? cat.maxLengthOf('structural_long', x.section) : 0);
 }
 
 /** The posts of a beam along the ridge on their walls (a glulam section as wide as the beam, at least 90 along the beam: on a thinner interior wall it stands 10 proud each side in the attic) and the studs under them (w.posts). */
@@ -291,6 +320,6 @@ export function roofSay(pinned, advice = '') {
   return {
     code: 'strength.roof',
     info: (top, r, member, name) => `${member}: ${name}, utilisation ${pct(r)} (${r.result.governs}).`,
-    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
+    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.kind === 'solid' ? `${r.plies} × ${r.section}` : r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
   };
 }

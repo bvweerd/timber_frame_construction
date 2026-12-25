@@ -19,8 +19,7 @@ choice under Roof structure, sized by calculation, with its connections, drawing
 2. **Site-built trusses – what is left**: a raised heel as the default of the templates needs more bracing first (docs/variants.md, the eaves of every truss
    roof): `building.sheathing: osb` with more anchor bolts.
 3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
-   column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins of solid
-   timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
+   column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
    carried by a wall along it (*mellanvägg* under the purlin).
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.

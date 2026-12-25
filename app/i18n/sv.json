@@ -4148,5 +4148,21 @@
  "Interior support {c} mm from the eaves: the bottom chord bears on the wall; the king post over it carries the wall's share of the roof up to the ridge, its webs and chords checked for both signs of force.": "Mellanstöd {c} mm från takfoten: underramen vilar på väggen; hängstolpen över det för väggens del av taket upp till nocken, strävor och ramar kontrollerade för kraft åt båda hållen.",
  "Interior support {c} mm from the eaves: a node of the bottom chord stands on the wall, its webs and chords checked for both signs of force.": "Mellanstöd {c} mm från takfoten: en knutpunkt i underramen står på väggen, strävor och ramar kontrollerade för kraft åt båda hållen.",
  "over the interior support, from the bottom chord to the ridge; cut to both top chords": "över mellanstödet, från underramen till nocken; kapad mot båda överramarna",
- "each truss to the top plate of the interior support (mellanstöd)": "varje takstol till mellanstödets hammarband"
+ "each truss to the top plate of the interior support (mellanstöd)": "varje takstol till mellanstödets hammarband",
+ "Purlin material": "Åsarnas material",
+ "Purlin {letter} {n} × {sec} {cls}, planks screwed together": "Ås {letter} {n} × {sec} {cls}, plankor hopskruvade",
+ "Purlin {n} × {sec} {cls}, planks screwed together": "Ås {n} × {sec} {cls}, plankor hopskruvade",
+ "Purlins of solid timber: the chosen limträ section {0} does not apply – the planks are sized by calculation (roof.purlinSection is for limträ purlins).": "Åsar av konstruktionsvirke: den valda limträdimensionen {0} gäller inte – plankorna dimensioneras genom beräkning (roof.purlinSection gäller åsar av limträ).",
+ "Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports{0} (check the bearings, joints over the posts), {1}, butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.": "Tak: stolpar, nockbalken av limträ och åsarna på sina stöd{0} (kontrollera upplagen, skarvar över stolparna), {1}, stumskarvar över en ås med spikningsplåt på varje sida – skruvade enligt ritning; gavelstomme.",
+ "a purlin of planks of 45 on edge screwed together is bought at any builders' merchant and lifted plank by plank; glulam carries further between the posts. Both by calculation": "en ås av plankor 45 på högkant, hopskruvade, köps i varje bygghandel och lyfts upp planka för planka; limträ spänner längre mellan stolparna. Båda genom beräkning",
+ "glulam beam": "limträbalken",
+ "screws ø6 between the planks, a rafter on one plank ({0} screws per rafter spacing)": "skruv ø6 mellan plankorna, en sparre på en planka ({0} skruvar per sparravstånd)",
+ "solid timber (2–3 × 45 C24 screwed together)": "konstruktionsvirke (2–3 × 45 C24 hopskruvade)",
+ "{0} × {1} {2} (planks screwed together), spans {3} mm{4}": "{0} × {1} {2} (plankor hopskruvade), spännvidder {3} mm{4}",
+ "{0}, roof strip {1}: a post on wall {2} would allow {3} instead of {4} (the wall and the slab under it then carry the post).": "{0}, taklängd {1}: en stolpe på vägg {2} skulle tillåta {3} i stället för {4} (väggen och plattan under bär då stolpen).",
+ "{0}, roof strip {1}: a span of {2} mm is longer than the longest {3} ({4} mm); put a wall across the ridge or choose trusses.": "{0}, taklängd {1}: en spännvidd på {2} mm är längre än den längsta {3} ({4} mm); ställ en vägg tvärs nocken eller välj takstolar.",
+ "{0}, roof strip {1}: no {2} section fits between the rafters and the wall plate there ({3} mm; pitch {4}°); choose fewer purlins or a steeper roof.": "{0}, taklängd {1}: ingen dimension av {2} får plats mellan sparrarna och hammarbandet där ({3} mm; lutning {4}°); välj färre åsar eller ett brantare tak.",
+ "– each purlin of planks of 45 on edge screwed together on the ground first, in two rows as drawn": "– varje ås av plankor 45 på högkant hopskruvas först på marken, i två rader enligt ritning",
+ "solid timber": "konstruktionsvirke",
+ "plank": "plankan"
 }

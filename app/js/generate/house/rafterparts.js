@@ -49,6 +49,21 @@ export function seatPlates(h, R, { s, zU }, a, sd) {
 }
 
 /**
+ * One span of a purlin of solid timber (ridgebeam.js beamContext): its planks of 45 on edge side by side, each in one
+ * piece from post to post (the long lengths where the usual stock is too short), screwed together in two rows; with
+ * three planks the outer two are screwed into the middle one from both faces.
+ */
+function solidPurlin(h, R, s, l, a0, a1, zt, i) {
+  const { b } = h, A = R.A, cat = b.cat, { c } = l, { plies, section, depth: ld, width: lw } = l.beam, P = h.rules.structure.purlin.solid;
+  const long = a1 - a0 > cat.maxLengthOf('structural', section) - 2 * cat.endTrim - cat.kerf;
+  for (let k = 0; k < plies; k++) A.box('Purlin', section, [a0, c - lw / 2 + 45 * k, zt - ld], [a1, c - lw / 2 + 45 * (k + 1), zt], { groups: [long ? 'structural_long' : 'structural'], role: ROLE.purlin, origin: 'rule:roof.purlin', element: `roof/${s.id}/purlin/${l.letter}/${i}/${k}`, note: `plank ${k + 1} of ${plies}, screwed together; joints over the posts` });
+  const faces = plies > 2 ? [-1, 1] : [-1];
+  for (const sd of faces) for (let a = a0 + P.screw_step_mm / 2, r = 0; a < a1 - 100; a += P.screw_step_mm, r++) for (let j = 0; j < P.screw_rows; j++) {
+    A.screw([a + (r % 2 ? 50 : 0), c + (sd * lw) / 2, zt - ld * (j + 1) / (P.screw_rows + 1)], [0, -sd, 0], { through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: `purlin ${l.letter}: planks together (${plies} × 45), c/c ${P.screw_step_mm}` });
+  }
+}
+
+/**
  * The ridge beam and the purlins (*åsar*) of a strip on their posts: each beam under the lower edge of the rafters over
  * it, the posts on the top plates (or a gable window header), screwed and with angle brackets; the worst post checked.
  * zb: the top of the ridge beam (unused without one).
@@ -61,6 +76,7 @@ export function beamsAndPosts(h, R, g, info, zb) {
     l.sup.slice(1).forEach((a1, i) => {
       const a0 = l.sup[i];
       if (ridge) A.box('Ridge beam', l.beam.section, [a0, cm - bw / 2, zb - bd], [a1, cm + bw / 2, zb], { groups: ['glulam'], role: ROLE.ridgeBeam, origin: 'rule:roof.ridgeBeam', element: `roof/${s.id}/ridgeBeam/${i}` });
+      else if (l.beam.kind === 'solid') solidPurlin(h, R, s, l, a0, a1, zt, i);
       else A.box('Purlin', l.beam.section, [a0, c - lw / 2, zt - ld], [a1, c + lw / 2, zt], { groups: ['glulam'], role: ROLE.purlin, origin: 'rule:roof.purlin', element: `roof/${s.id}/purlin/${l.letter}/${i}`, note: 'joints over the posts' });
     });
     const what = ridge ? 'ridge beam' : 'purlin';
