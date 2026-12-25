@@ -75,7 +75,7 @@
   "[info] services.heating: Heating pipes: from the heat source to 9 radiators and 2 towel radiators, about 4.3 kW at -13.3 °C outside. Radiators are sized for water of 45/35 °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
   "[info] wet.fall: Room Bathroom: at the design falls the membrane at the door lies only 17 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 10 mm/m on the rest (GVK: 7–30 and 2–10).",
-  "[info] wet.summary: Wet rooms: Bathroom, Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 61.2 m² (foil on the boards, rolled on on the slab), 22.3 m² of floor tiles and 41.0 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] wet.summary: Wet rooms: Bathroom, Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 70.2 m² (foil on the boards, rolled on on the slab), 22.3 m² of floor tiles and 50.1 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -464,8 +464,8 @@
   "fixings": 5221,
   "items": 82065,
   "units": 514094,
-  "materials": 441054,
-  "total": 1115573
+  "materials": 447104,
+  "total": 1121623
  },
  "weight": 38443,
  "geometry": {
@@ -517,7 +517,7 @@
   "shape: Insulation 70": "73 f9791ed08825",
   "shape: OSB sheathing": "92 3ac411e54a73",
   "shape: Outdoor air vent": "8 536e9fb13643",
-  "shape: Plasterboard": "246 df4dbbc66d9f",
+  "shape: Plasterboard": "228 7c21341f45db",
   "shape: Railing: baluster": "19 978211d6e402",
   "shape: Railing: bottom rail": "9 5279a9e4b22f",
   "shape: Railing: handrail": "2 ea9f0385d901",
@@ -540,6 +540,7 @@
   "shape: Truss web": "23 087e4cb5eac9",
   "shape: Vapour barrier": "42 8e64cfca30cc",
   "shape: Verge batten (vindskiveläkt)": "4 c4c04c09456b",
+  "shape: Wet room board": "26 22525da40945",
   "shape: Wind barrier": "96 9b23d4e03cbb",
   "shape: Wind barrier (eaves)": "2 95588268c67b",
   "shape: angle bracket 70": "12 f62dbd300a92",
