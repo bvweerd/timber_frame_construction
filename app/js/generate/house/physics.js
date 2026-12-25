@@ -286,7 +286,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
   const E = !vaulted && roof.eavesStrip;
   if (E && E.A > 0) {
     const n = 8, us = Array.from({ length: n }, (_, i) => E.d0 + ((C.insulation_mm - E.d0) * (i + 0.5)) / n).map((d) => uValue([{ ...layers[0], d: Math.max(0, d - layers[1].d) }, ...layers.slice(1)], { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U);
-    elements.push({ name: 'Ceiling at the eaves (thinner loose-fill)', kind: 'roof', of: 'Ceiling under the cold attic', A: E.A, U: us.reduce((a, x) => a + x, 0) / n, detail: `${E.d0}–${C.insulation_mm} mm loose-fill over ${E.w} mm inside the eaves walls, under the top chords` });
+    elements.push({ name: 'Ceiling at the eaves (thinner loose-fill)', kind: 'roof', of: 'Ceiling under the cold attic', A: E.A, U: us.reduce((a, x) => a + x, 0) / n, detail: `${E.d0}–${C.insulation_mm} mm loose-fill over ${E.w} mm inside the eaves walls, under the ${roof.chordName === 'ceiling joists' ? 'rafters' : 'top chords'}` });
     area = Math.max(0, area - E.A);
   }
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });

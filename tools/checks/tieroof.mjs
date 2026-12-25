@@ -91,6 +91,26 @@ export const checks = [
       ['a heel block longer than the overhang allows', (p) => { p.building.roof.raisedFoot = 220; }, 'error', 'roof.foot'],
     ]) if (!run2(f).some((m) => m.type === type && m.code === code)) fail(`bungalow with ${name}: not reported (${code})`);
   }],
+  ['collar ties on the ridge-beam roof', (fail) => {
+    // a collar beside each rafter pair under the ridge beam (collar.js ridgeCollar): sized on the pair as a frame on the
+    // beam, bolted, the flat ceiling under it, the walls up to that ceiling; not with purlins, not into the beam
+    for (const sk of [1.0, 2.5]) {
+      const p = project.storeyAndHalf(); p.building.roof.collar = true; p.site.snowLoad = sk;
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`ridge beam with collars, sk ${sk}: [${m.type}] ${m.text}`);
+      if (!r.parts.some((d) => d.name === 'Collar tie (hanbjälke)') || !r.fixings.some((f) => f.label === 'collar tie – rafter') || !r.strength.some((x) => x.member === 'Collar tie (hanbjälke)' && x.checks.some((c) => /bolts/.test(c.check)))) fail(`ridge beam with collars, sk ${sk}: no collars, bolts or check`);
+      if (!r.layout.roofFrame?.[0]?.collar) fail('ridge beam with collars: not on the roof framing plan');
+    }
+    for (const [name, f] of [['with purlins', (B) => { B.roof.purlins = 1; }], ['into the ridge beam', (B) => { B.roof.collarCeiling = 3600; }]]) {
+      const p = project.storeyAndHalf(); p.building.roof.collar = true; f(p.building);
+      if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.collar' && m.type === 'error')) fail(`ridge beam with collars ${name}: not reported`);
+    }
+  }],
+  ['the thin loose-fill at the eaves of a tie roof counts in the energy balance', (fail) => {
+    const p = project.bungalowTorsby(); p.building.roof.raisedFoot = 0; p.building.roof.overhang = 400;
+    const e = run(p, cat, rules).model.physics.elements.find((x) => x.name === 'Ceiling at the eaves (thinner loose-fill)');
+    if (!(e?.A > 0) || !/under the rafters/.test(e.detail)) fail(`bungalow without a raised foot: no element for the eaves wedge (${JSON.stringify(e)})`);
+  }],
   ['two storeys with rafters on the floor is reported', (fail, ctx) => {
     {
       const p = project.twoStorey(); p.building.roof.structure = 'rafter_tie';

@@ -9,6 +9,7 @@ import { studPack } from '../../structure/timber.js';
 import { refOf } from './plan.js';
 import { notchChecks, seatOf } from './rafternotch.js';
 import { withWind } from '../../structure/loads.js';
+import { ridgeCollar } from './collar.js';
 
 /** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
 function wallAcross(h, F, a, c) {
@@ -114,7 +115,9 @@ export function ridgeSupports(h, R) {
     if (planned.some((x) => !x)) { R.strip.set(s.id, { rafter, beam: null }); continue; }
     for (const l of planned) l.posts = linePosts(h, R, s, l, glulam);
     const ridge = planned[0];
-    R.strip.set(s.id, { rafter, beam: ridge.beam, sup: ridge.sup, posts: ridge.posts, lines: planned, joints });
+    // collar ties under a flat ceiling (collar.js ridgeCollar), on a roof without purlins
+    const collar = roof.collar ? ridgeCollar(h, R, s, rafter, ridge) : null;
+    R.strip.set(s.id, { rafter, beam: ridge.beam, sup: ridge.sup, posts: ridge.posts, lines: planned, joints, ...(collar ? { collar } : {}) });
   }
 }
 

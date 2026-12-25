@@ -11,7 +11,7 @@ import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
-import { prepareTie, tieRafters } from './tieroof.js';
+import { prepareTie, tieRafters, collars } from './tieroof.js';
 import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
 import { buildLoft, loftKind } from './loft.js';
 import { ROLE } from '../../core/roles.js';
@@ -82,7 +82,8 @@ export function prepareRoof(h) {
     else if (R.mono && pitch < T.min_pitch) b.message('info', `Roof: a mono-pitch roof of ${pitch}° – below ${T.min_pitch}° the snow lies longer and leaves and moss stay; sheet metal with standing seams or a roofing felt for low pitches, and the truss maker confirms the pitch (practice).`, 'roof.pitch');
     R.hT = Number(T.top_chord.split('x')[1]);
     if (R.siteBuilt) {
-      if (roof.trussSupport === 'interior') b.message('error', 'Site-built trusses are designed for a free span from eaves to eaves so far; set the truss support to "eaves to eaves" or choose factory trusses for a support on an interior wall.', 'roof.siteTruss');
+      // on an interior support: the wall as for factory trusses, the truss designed on three supports (sitetruss.js)
+      if (roof.trussSupport === 'interior') trussSupports(h, R);
       prepareSiteTruss(h, R);
     } else {
       if (roof.trussSupport === 'interior') trussSupports(h, R);
@@ -97,7 +98,8 @@ export function prepareRoof(h) {
 /**
  * Trusses on an interior support (*mellanstöd*): per strip the interior wall of the top storey along the ridge that
  * runs the whole strip, nearest the middle (in its middle half); it becomes load-bearing and carries the reaction of
- * a two-span truss (roofplan.js tributary). The truss maker designs the trusses for it. A strip without such a wall
+ * a two-span truss (roofplan.js tributary). The truss maker designs factory trusses for it; site-built trusses are
+ * designed on the three supports (sitetruss.js). A strip without such a wall
  * is reported. @param {any} h top storey (with the absolute roof height) @param {any} R
  */
 function trussSupports(h, R) {
@@ -139,6 +141,7 @@ function frameSummary(h, R, s) {
     beam: line(info.lines[0]),
     ...(purlins.length ? { purlins: purlins.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
     posts: info.lines.flatMap(posts),
+    ...(info.collar ? { collar: { section: `45x${info.collar.depth}`, ceil: info.collar.ceil, bolts: info.collar.bolts, d: info.collar.boltD, pair: false, above: null } } : {}),
   };
 }
 
@@ -277,5 +280,6 @@ function rafterRoof(h, R, g, info, members) {
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? s.c0 + 60 : s.c1 - 60, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each rafter to the top plate' });
   }
   gableStuds(h, R, g, info, hr, xs, winsAt);
+  if (info.collar) { R.collar = info.collar; collars(h, R, g, xs, hr, info.lines[0].posts.map((p) => [p.a0, p.a0 + p.pw])); }
   if (s.ends.some(Boolean) && [0, 1].some((e) => s.ends[e] && exposure(h, R, g, e).length)) b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
 }

@@ -270,8 +270,8 @@ function ridgeJoint(h, R, geo, a, sd, hr) {
  * of the rafters, bolted to each rafter (a row along the collar, 7 d apart, two rows when one does not fit); the
  * flat ceiling under them.
  */
-function collars(h, R, geo, xs) {
-  const { b } = h, { s, zU } = geo, A = R.A, C = R.collar, hr = R.tieInfo.rafter.depth, dc = C.depth, HC = R.HR.collar;
+export function collars(h, R, geo, xs, hr = R.tieInfo.rafter.depth, posts = []) {
+  const { b } = h, { s, zU } = geo, A = R.A, C = R.collar, dc = C.depth, HC = R.HR.collar;
   const zb = zU(s.c0) + C.zu, zt = zb + dc, am = (s.a0 + s.a1) / 2, d = C.boltD ?? HC.bolt_d, placed = [];
   // where the top and the underside of the rafters are at a height z (left side; the right one mirrored)
   const cTop = (z) => s.c0 + (z - zU(s.c0) - hr / R.ca) / R.tan, cUnder = (z) => s.c0 + (z - zU(s.c0)) / R.tan;
@@ -281,11 +281,13 @@ function collars(h, R, geo, xs) {
   const g0 = s.a0 + (s.ends[0] ? 0 : tw), g1 = s.a1 - (s.ends[1] ? 0 : tw);
   // beside a dormer: no collar on the pairs in its opening (their rafters are cut at the upper header); a trimmer pair
   // gets its collar on the outer face of the pair, where the place is free
+  // on a ridge beam: not through a post of the beam (posts: [a0, a1] along the ridge)
   const skip = (h.dormers ?? []).filter((d) => d.calc).map((d) => [d.aL - 45, d.aR + 45]);
   const side = (a) => { const tp = trimmerPly(h, a); return tp ? (tp.outer ? 1 : -1) : a < am ? 1 : -1; };
   for (const a of xs) {
     const tp = trimmerPly(h, a), x0 = side(a) > 0 ? a + 45 : a - 45;
     if (x0 < g0 || x0 + 45 > g1) continue;
+    if (posts.some(([p, q]) => Math.max(x0, a) < q && Math.min(x0, a) + 45 > p)) continue;
     if (skip.some(([p, q]) => a + 45 > p + 0.5 && a < q - 0.5) && !tp) continue;
     if (tp && xs.some((y) => y !== a && y + 45 > x0 + 0.5 && y < x0 + 45 - 0.5)) continue;
     if (tp && skip.some(([p, q]) => x0 + 45 > p + 0.5 && x0 < q - 0.5)) continue;

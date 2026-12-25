@@ -319,6 +319,16 @@ engineer (*konstruktör*) checks site-built ones – a warning says so.
   sixth points of the top chord and the fifth points of the bottom chord, eight webs. Where it still fails on the webs,
   their middle is held by a brace 45 × 95 along the house with a diagonal at each end (N / 50 per web). Not with a raised
   heel or a storage loft: those need the W.
+- **On an interior support** (*mellanstöd*, `roof.trussSupport: interior`, 2026-12-25): the interior wall along the ridge
+  in the middle half of the span (as for factory trusses) carries the bottom chord. Near the middle (within D / 12) a king
+  post (*hängstolpe*) from a new node of the bottom chord up to the ridge is the extra web over the wall; elsewhere the
+  nearer third point of the bottom chord moves over it. The truss is solved on three supports (stiffness method, so the
+  share of the wall follows from the stiffness), and because the wall pushes up, webs that pull on two supports may push
+  here: every web is checked in compression with buckling and in tension in every load case; a king post or web over the
+  wall in compression longer than 1.5 m is braced at its middle like the webs of a double W. The bottom chord's bearing on
+  the wall is checked (EN 1995-1-1 6.1.5, the reaction from the equilibrium of its node), the wall is load-bearing and
+  gets its landings, a truss anchor on it; the truss drawing shows the support with its reaction. The reference house
+  with i1 of 45 × 120 passes with chords 45 × 145 (45 × 170 on two supports); 45 × 70 studs in i1 do not carry it.
 - **Limits.** Free span from eaves to eaves up to about 13 m with a W and 15 m with a double W (27°, snow 2.5 kN/m²; less
   under more snow), pitch 14–45°.
 
@@ -355,6 +365,15 @@ relieve the ridge beam – at the price of more posts.
 - **Building it.** A long rafter gets a butt joint over a purlin and is calculated as such; a bevelled wedge gives full
   bearing (the calculation counts the full depth), or a notch (*hak*) by choice, `roof.seat: notch`, 35 mm deep and calculated with what is left. K-01 names the purlins with spans and posts.
 - **Limits.** A rectangular strip; no column or floor beam under a post; no purlins of solid timber.
+
+**Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,
+2026-12-25): a collar beside each rafter pair under the ridge beam carries the flat ceiling (`roof.collarCeiling`, default
+2400) and ties the pair under snow on one side and wind. The pair is solved as a plane frame on the beam (feet on the wall
+plates, the ridge on the beam, no tie); the rafter stays as sized on its own, the collar (compression with buckling or
+tension, bending from the ceiling), its M12 bolts and the splitting of the rafter at them by calculation. The collars must
+stay under the beam (an error gives the highest ceiling that does); no collar through a post of the beam; the interior
+walls stop at the flat ceiling, the walls under a post go on up to the beam. Not with purlins (an error: their posts stand
+where the ceiling would be).
 
 ## Bungalow with a storage loft, Torsby
 
