@@ -154,7 +154,8 @@ export const checks = [
       ['mono, low over the lean-to', (p) => { Object.assign(p.building.roof, { shape: 'mono', pitch: 14, high: 'c1' }); }], ['knee walls under rafters on a ridge beam', knee]];
     for (const [what, f] of cases) {
       const m = run(edited(f), cat, rules).model;
-      for (const t of bad(m).filter((x) => !/rooms\.|opening\.junction|energy\./.test(x))) fail(`${what}: ${t}`);
+      for (const t of bad(m).filter((x) => !/rooms\.|opening\.junction|energy\.|services\.far/.test(x))) fail(`${what}: ${t}`);
+      // services.far: the plan of the case (bathroom far from the stack under the knee walls), not the roof
       if (!m.parts.some((d) => /Rafter of the lean-to/.test(d.name))) fail(`${what}: no lean-to rafters`);
     }
     const high = run(edited(cases[1][1]), cat, rules).model.messages.find((x) => x.code === 'roof.drift')?.text ?? '';
