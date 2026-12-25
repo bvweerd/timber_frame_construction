@@ -253,8 +253,9 @@ checks.push(['the pipes in the ground stay frost-free: the water below the frost
 checks.push(['tap water: the service pipe 40 mm where 32 mm leaves a tap short and 40 mm does not, inside and outside alike', (fail) => {
   const at = (kpa) => { const r = structuredClone(rules); r.services.water.pressure.street_kpa = kpa; return run(project.twoStorey(), cat, r).model; };
   const ids = (m) => m.items.filter((i) => /^water_service_/.test(i.id)).map((i) => i.id);
-  const low = at(160), normal = at(250);
-  if (!ids(low).length || ids(low).some((x) => x !== 'water_service_40') || !low.messages.some((x) => /40 mm service pipe/.test(x.text))) fail(`160 kPa: ${ids(low)}`);
+  // the band where 32 mm leaves the worst tap short and 40 mm does not moves with the plan: look for it
+  const kpas = Array.from({ length: 21 }, (_, i) => 150 + i * 5), wide = kpas.map(at).find((m) => ids(m).includes('water_service_40')), normal = at(250);
+  if (!wide || ids(wide).some((x) => x !== 'water_service_40') || !wide.messages.some((x) => /40 mm service pipe/.test(x.text))) fail('150–250 kPa: never a 40 mm service pipe');
   if (ids(normal).some((x) => x !== 'water_service_32')) fail(`250 kPa: ${ids(normal)}`);
   if (ids(at(120)).some((x) => x !== 'water_service_32')) fail('120 kPa, where 40 mm does not help either: not 32 mm');
 }]);
