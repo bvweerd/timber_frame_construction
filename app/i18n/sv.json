@@ -4390,5 +4390,9 @@
  "the floor over the crawl space": "bjälklaget över krypgrunden",
  "the floor between the storeys": "bjälklaget mellan våningarna",
  "Crawl space: joists 45 × {0} under the whole floor, for the tiled wet room – GVK Säkra Våtrum 2026 5.1.1 allows {1} m at c/c {2} for the span of {3} m.": "Krypgrund: bjälkar 45 × {0} under hela golvet, för det klinkade våtrummet – GVK Säkra Våtrum 2026 5.1.1 tillåter {1} m vid c/c {2} för spännvidden {3} m.",
- "Room {0}: the joists under the tiles (45 × {1} {2} c/c {3}, span about {4} m) checked against GVK Säkra Våtrum 2026 5.1.1 table {5}{6}: up to {7} m – {8}the engineer has the last word.": "Rum {0}: bjälkarna under klinkern (45 × {1} {2} c/c {3}, spännvidd ca {4} m) kontrollerade mot GVK Säkra Våtrum 2026 5.1.1 tabell {5}{6}: upp till {7} m – {8}konstruktören har sista ordet."
+ "Room {0}: the joists under the tiles (45 × {1} {2} c/c {3}, span about {4} m) checked against GVK Säkra Våtrum 2026 5.1.1 table {5}{6}: up to {7} m – {8}the engineer has the last word.": "Rum {0}: bjälkarna under klinkern (45 × {1} {2} c/c {3}, spännvidd ca {4} m) kontrollerade mot GVK Säkra Våtrum 2026 5.1.1 tabell {5}{6}: upp till {7} m – {8}konstruktören har sista ordet.",
+ "Self-levelling compound, 20 kg, 3–20 mm (Kiilto Tasoflex, 1.6 kg/m² per mm)": "Flytspackel, 20 kg, 3–20 mm (Kiilto Tasoflex, 1,6 kg/m² per mm)",
+ "Primer under the levelling compound, 3 l (Kiilto Start Primer, undiluted on chipboard, about 30 m²)": "Primer under flytspacklet, 3 l (Kiilto Start Primer, outspädd på spånskiva, cirka 30 m²)",
+ "Wet room vinyl for the floor, 2 m wide, 1.5 mm (Tarkett Aquarelle), per m²": "Våtrumsmatta för golvet, 2 m bred, 1,5 mm (Tarkett Aquarelle), per m²",
+ "Wet room vinyl for the walls, 2 m wide, 1.5 mm (Tarkett Aquarelle Wall), per m²": "Våtrumsväv för väggarna, 2 m bred, 1,5 mm (Tarkett Aquarelle Wall), per m²"
 }

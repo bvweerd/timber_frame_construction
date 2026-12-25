@@ -4388,5 +4388,9 @@
  "the floor over the crawl space": "de vloer boven de kruipruimte",
  "the floor between the storeys": "de vloer tussen de verdiepingen",
  "Crawl space: joists 45 × {0} under the whole floor, for the tiled wet room – GVK Säkra Våtrum 2026 5.1.1 allows {1} m at c/c {2} for the span of {3} m.": "Kruipruimte: balken 45 × {0} onder de hele vloer, voor de betegelde natte ruimte – GVK Säkra Våtrum 2026 5.1.1 staat {1} m toe bij h.o.h. {2} voor de overspanning van {3} m.",
- "Room {0}: the joists under the tiles (45 × {1} {2} c/c {3}, span about {4} m) checked against GVK Säkra Våtrum 2026 5.1.1 table {5}{6}: up to {7} m – {8}the engineer has the last word.": "Ruimte {0}: de balken onder de tegels (45 × {1} {2} h.o.h. {3}, overspanning ongeveer {4} m) getoetst aan GVK Säkra Våtrum 2026 5.1.1 tabel {5}{6}: tot {7} m – {8}de constructeur heeft het laatste woord."
+ "Room {0}: the joists under the tiles (45 × {1} {2} c/c {3}, span about {4} m) checked against GVK Säkra Våtrum 2026 5.1.1 table {5}{6}: up to {7} m – {8}the engineer has the last word.": "Ruimte {0}: de balken onder de tegels (45 × {1} {2} h.o.h. {3}, overspanning ongeveer {4} m) getoetst aan GVK Säkra Våtrum 2026 5.1.1 tabel {5}{6}: tot {7} m – {8}de constructeur heeft het laatste woord.",
+ "Self-levelling compound, 20 kg, 3–20 mm (Kiilto Tasoflex, 1.6 kg/m² per mm)": "Zelfnivellerende egalisatie, 20 kg, 3–20 mm (Kiilto Tasoflex, 1,6 kg/m² per mm)",
+ "Primer under the levelling compound, 3 l (Kiilto Start Primer, undiluted on chipboard, about 30 m²)": "Primer onder de egalisatie, 3 l (Kiilto Start Primer, onverdund op spaanplaat, ongeveer 30 m²)",
+ "Wet room vinyl for the floor, 2 m wide, 1.5 mm (Tarkett Aquarelle), per m²": "Natte-ruimtevinyl voor de vloer, 2 m breed, 1,5 mm (Tarkett Aquarelle), per m²",
+ "Wet room vinyl for the walls, 2 m wide, 1.5 mm (Tarkett Aquarelle Wall), per m²": "Natte-ruimtevinyl voor de wanden, 2 m breed, 1,5 mm (Tarkett Aquarelle Wall), per m²"
 }
