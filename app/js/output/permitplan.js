@@ -7,6 +7,7 @@ import { grow } from '../core/geometry.js';
 import { flightPlan } from './plandrawing.js';
 import { sectionPlace } from './elevation.js';
 import { hatchSymbol, stoveSymbol } from './hatchsymbol.js';
+import { fallSymbols, sideScreens } from './fallsymbol.js';
 import { furnished, insidePoly, wallsOf } from '../core/furnishplan.js';
 
 /** The outline of the house outside the cladding. */
@@ -32,6 +33,7 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
   const pad = u < 1 ? 175 : 140, W = (x1 - x0) * s + 2 * pad, notes = [
     t('Dimensions in mm to the outside of the cladding. Door 9M = opening 900 mm, window 12 × 13 = opening 1200 × 1300 mm. Areas inside the walls. Dashed: the roof.'),
     ...(project.heated === false ? [] : [t('Furnishing is a proposal. BV smoke alarm, TM washing machine, TT tumble dryer, VP heat pump, K/F fridge and freezer, G wardrobe, KPR coats. Dashed circle: 1.3 m to turn a wheelchair.')]),
+    ...((L.wetRooms ?? []).some((x) => x.storey === storey && x.falls) ? [t('Blue arrows in the wet rooms: the floor falls to the floor drain, in mm/m (GVK Säkra Våtrum 2026, 6.4.3).')] : []),
   ].flatMap((n) => wrapName(n, Math.floor((W - 24) / 4.9))), H = (y1 - y0) * s + 2 * pad + 20 + notes.length * 13;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 10 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const pg = (p, fill, o = '') => `<polygon points="${p.map(P).join(' ')}" fill="${fill}" ${o}/>`;
@@ -86,6 +88,7 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
     out.push(`<text x="${X(c[0]).toFixed(1)}" y="${(Y(c[1]) + (words.length / 2) * 13 + 5).toFixed(1)}" text-anchor="middle" font-size="11" ${halo}>${m2(a)}</text>`);
     if (project.heated !== false && ['hall', 'entrance'].includes(room.type)) out.push(`<circle cx="${(X(c[0]) + 46).toFixed(1)}" cy="${Y(c[1]).toFixed(1)}" r="8" fill="#fff" stroke="#000" stroke-width="0.8"/><text x="${(X(c[0]) + 46).toFixed(1)}" y="${(Y(c[1]) + 3).toFixed(1)}" text-anchor="middle" font-size="8">BV</text>`);
   }
+  out.push(...fallSymbols(L, storey, { X, Y }, t), ...sideScreens(L, storey, { X, Y }));
   if (entrance) { const { w, mid } = entrance, p = at(w, mid, w.lo - 1150), q = at(w, mid, w.lo - 1150 - 600 * u), n = [w.u[0] * 130 * u, w.u[1] * 130 * u]; out.push(pg([p, [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]]], '#000')); const l = at(w, mid, w.lo - 1150 - 1000 * u); out.push(text(l, t('Entrance'), 11, 'font-weight="bold"')); }
   dimensions(out, walls, { x0, x1, y0, y1, X, Y, line, opens, u });
   // section A–A: its line at both ends, arrows in the direction of view

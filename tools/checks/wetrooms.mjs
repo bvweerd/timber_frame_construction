@@ -2,8 +2,11 @@
 // wet_rooms): the defaults, a changed choice, each warning, the linear drain, the shower screen, the heat recovery.
 import { cat, project, rules, run } from './shared.mjs';
 import { fallOf } from '../../app/js/generate/house/wetrooms.js';
+import { joistTable } from '../../app/js/generate/house/wetfloor.js';
 import { applyField, objectHtml } from '../../app/js/ui/objectpanel.js';
 import { permitPlan } from '../../app/js/output/permitplan.js';
+import { wallDrawing } from '../../app/js/output/walldrawing.js';
+import { furnished } from '../../app/js/core/furnishplan.js';
 
 const model = (/** @type {string} */ make, change = (/** @type {any} */ _p) => {}) => { const p = project[make](); change(p); return run(p, cat, rules).model; };
 const q = (/** @type {any} */ m, /** @type {string} */ id) => m.quantities.get(id)?.amount ?? 0;
@@ -74,7 +77,8 @@ export const checks = [
   }],
   ['a shower screen: counted, drawn, and the free floor of the accessible bathroom', (fail) => {
     const d = model('referenceHouse', (p) => { bath(p).shower = { screen: 'door' }; }), f = model('referenceHouse', (p) => { bath(p).shower = { screen: 'fixed' }; });
-    if (n(d, 'shower_door') !== 1 || n(f, 'shower_screen_fixed') !== 1 || n(d, 'shower_screen_fixed')) fail('the screen or door is not on the list');
+    const open = (/** @type {any} */ m) => m.layout.wetRooms.find((/** @type {any} */ r) => r.id === 'r3').screens?.length ?? 0;
+    if (n(d, 'shower_door') !== 1 || n(f, 'shower_screen_fixed') !== 1 + open(f) || n(d, 'shower_screen_fixed') !== open(d)) fail('the screen or door is not on the list');
     if (!codes(d, 'wet.screen').length) fail('a door: no word of the free floor');
     const svg = permitPlan(f, project.referenceHouse()); if (!/stroke-width="2.2"/.test(svg)) fail('the fixed screen is not drawn');
     const a = model('twoStorey', (p) => { bath(p).shower = { screen: 'fixed' }; }), ok = model('twoStorey', (p) => { bath(p).shower = { screen: 'door' }; });
@@ -91,9 +95,81 @@ export const checks = [
     const shafts = (u.layout.services?.shafts ?? []).some((/** @type {any} */ x) => x.storey === 0);
     if (shafts === !!codes(u, 'wet.recoveryShaft').length) fail(`a shaft below: ${shafts}, the warning: ${codes(u, 'wet.recoveryShaft').length}`);
   }],
+  ['the wet room board in the 3D model and the wall drawings, where the list has it', (fail) => {
+    const m = model('referenceHouse'), b = m.layout.wetRooms.find((/** @type {any} */ x) => x.id === 'r3');
+    const sh = m.shapes.filter((/** @type {any} */ x) => x.name === 'Wet room board'), A = sh.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.length * x.w, 0) / 1e6;
+    if (!sh.length || Math.abs(A - q(m, 'wet_room_board_13')) > 0.15 * q(m, 'wet_room_board_13')) fail(`3D: ${A.toFixed(1)} m² of board for ${q(m, 'wet_room_board_13').toFixed(1)} on the list`);
+    const left = m.shapes.filter((/** @type {any} */ x) => x.role === 'plasterboard' && x.name !== 'Wet room board' && x.mid[0] > b.net[0][0] + 100 && x.mid[0] < b.net[1][0] - 100 && x.mid[1] > b.net[0][1] + 20 && x.mid[1] < b.net[2][1] - 20 && x.mid[2] < 2500);
+    if (left.length) fail(`${left.length} plasterboard sheets left inside the bathroom`);
+    if (!b.boardOn?.length) fail('no walls with the board for the drawings');
+    const w = b.boardOn?.[0]?.wall, svg = w ? wallDrawing(w, m) : '';
+    if (!svg.includes('class="wet-board"') || !svg.includes('wet room board (våtrumsskiva)')) fail(`the wall drawing of ${w} does not show the board`);
+    const v = model('referenceHouse', (p) => { bath(p).finish = { wall: 'vinyl' }; });
+    if (v.shapes.some((/** @type {any} */ x) => x.name === 'Wet room board') || q(v, 'wet_room_board_13')) fail('wet room board behind wall vinyl (GVK 5.4 table 3 accepts plasterboard)');
+  }],
+  ['the walls upstairs take the height under the sloping ceiling, not the knee wall', (fail) => {
+    for (const t of ['storeyAndHalf', 'storeyAndHalfAttic']) {
+      const m = model(t), x = m.layout.wetRooms.find((/** @type {any} */ r) => r.storey === 1 && r.wall === 'tiles');
+      const perim = x.net.reduce((/** @type {number} */ s, /** @type {number[]} */ a, /** @type {number} */ i) => { const c = x.net[(i + 1) % x.net.length]; return s + Math.hypot(c[0] - a[0], c[1] - a[1]); }, 0) / 1000;
+      const up = q(m, 'wall_tiles') - q(model(t, (p) => { bath(p, 1).finish = { wall: 'paint' }; }), 'wall_tiles');
+      if (!(up > perim * 1.2 * 1.2) || !(up < perim * 3.2)) fail(`${t}: ${up.toFixed(1)} m² of tiles on ${perim.toFixed(1)} m of wall (knee 1.2 m)`);
+    }
+    const two = model('twoStorey'), y = two.layout.wetRooms.find((/** @type {any} */ r) => r.storey === 1);
+    const per = y.net.reduce((/** @type {number} */ s, /** @type {number[]} */ a, /** @type {number} */ i) => { const c = y.net[(i + 1) % y.net.length]; return s + Math.hypot(c[0] - a[0], c[1] - a[1]); }, 0) / 1000;
+    const up2 = q(two, 'wall_tiles') - q(model('twoStorey', (p) => { bath(p, 1).finish = { wall: 'paint' }; }), 'wall_tiles');
+    if (!(up2 <= per * 2.4 + 0.01) || !(up2 > per * 2.4 - 4)) fail(`two storeys, a flat ceiling at 2.4 m: ${up2.toFixed(1)} m² on ${per.toFixed(1)} m`);
+  }],
+  ['tiles on a timber floor without fall mortar get levelling compound', (fail) => {
+    const c = model('crawlHouse'), r = model('referenceHouse'), hall = c.layout.wetRooms.find((/** @type {any} */ x) => x.floor === 'entry');
+    if (!hall || !(q(c, 'levelling_compound') > 0.005) || !(q(c, 'levelling_primer') > 0.5)) fail(`the entrance on the crawl space floor: ${q(c, 'levelling_compound')} m³`);
+    if (q(r, 'levelling_compound')) fail('levelling compound on a slab');
+    const all = model('crawlHouse', (p) => { p.building.rooms.find((/** @type {any} */ x) => x.type === 'hall').finish = { floor: 'tiles' }; });
+    if (!(q(all, 'levelling_compound') > q(c, 'levelling_compound') + 0.02)) fail('the whole hall tiled: no more compound');
+  }],
+  ['the joists under a tiled wet room against the GVK table (5.1.1)', (fail) => {
+    const tw = model('twoStorey'), two = codes(tw, 'wet.joists')[0], over = codes(model('overhangHouse'), 'wet.joists')[0], cm = model('crawlHouse'), crawl = codes(cm, 'wet.joists')[0];
+    // 45 × 220 c/c 400 over 3.6 m: 3.4 m at c/c 600 – a joist between every two under the bathroom, c/c 200
+    const plain = model('twoStorey', (p) => { bath(p, 1).finish = { floor: 'vinyl' }; }), extra = tw.parts.filter((/** @type {any} */ d) => d.role === 'joist').length - plain.parts.filter((/** @type {any} */ d) => d.role === 'joist').length;
+    if (two?.type !== 'info' || !/c\/c 200.*laid closer under the room/.test(two.text) || !(extra >= 4)) fail(`two storeys: ${extra} extra joists, ${two?.text}`);
+    if (over?.type !== 'info' || !/checked against GVK/.test(over.text)) fail(`c/c 300: ${over?.text}`);
+    if (crawl?.type !== 'info' || !/45 × 195/.test(crawl.text) || !codes(cm, 'wet.crawlDepth').length) fail(`over the crawl space 45 × 195 for the tiled wet room: ${crawl?.text}`);
+    // a span the table does not allow even closer: the warning with the rule
+    /** @type {any[]} */ const msg = [], J = [0, 600, 1200].map((y) => ({ role: 'joist', bottom: [[0, y, 2500], [5000, y, 2500], [5000, y + 45, 2500], [0, y + 45, 2500]], n: [0, 0, 1], t: 220, section: '45x220', length: 5000 }));
+    const h = { b: { parts: J, message: (/** @type {string} */ type, /** @type {string} */ text, /** @type {string} */ code) => msg.push({ type, text, code }) }, floor: { z0: 2500, depth: 220, spacing: 600, groups: [{ a0: -1e4, a1: 1e4, sup: [0, 5000] }], F: { ac: (/** @type {number[]} */ p) => [p[1], p[0]] } }, rules };
+    joistTable(h, W, { storey: 1, id: 'x', name: 'test', net: [[1000, 0], [3000, 0], [3000, 1200], [1000, 1200]] });
+    if (msg[0]?.type !== 'warning' || !/5\.1\.1 table 2 allows 3\.4 m/.test(msg[0].text)) fail(`5 m at c/c 600: ${msg[0]?.text}`);
+    if (codes(model('twoStorey', (p) => { bath(p, 1).finish = { floor: 'vinyl' }; }), 'wet.joists').length) fail('wet room vinyl checked against the table for ceramics (GVK 5.1)');
+  }],
+  ['the falls on the floor plan: arrows to the drain with mm/m', (fail) => {
+    const m = model('referenceHouse'), svg = permitPlan(m, project.referenceHouse()), f = m.layout.wetRooms.find((/** @type {any} */ x) => x.id === 'r3').falls;
+    if (!svg.includes('class="falls"') || !svg.includes(`${f.rest} mm/m`) || !svg.includes(`${f.shower} mm/m`) || !svg.includes('the floor falls to the floor drain')) fail('no fall arrows or figures');
+    const p = project.twoStorey(), up = permitPlan(run(p, cat, rules).model, p, undefined, { storey: 1 });
+    if (!up.includes('class="falls"')) fail('upstairs: no falls');
+  }],
+  ['wet room vinyl: membrane and finish in one, on the list', (fail) => {
+    const m = model('referenceHouse'), v = model('referenceHouse', (p) => { bath(p).finish = { floor: 'vinyl', wall: 'vinyl' }; }), b = m.layout.wetRooms.find((/** @type {any} */ x) => x.id === 'r3');
+    const A = q(m, 'floor_tiles') - q(v, 'floor_tiles');
+    if (!(q(v, 'wet_room_vinyl_floor') > A) || !(q(v, 'wet_room_vinyl_wall') > 15)) fail(`vinyl ${q(v, 'wet_room_vinyl_floor').toFixed(1)} m² floor, ${q(v, 'wet_room_vinyl_wall').toFixed(1)} m² walls`);
+    if (q(v, 'membrane_foil') || q(v, 'membrane_liquid') || n(v, 'membrane_drain_collar') || q(v, 'wall_tiles')) fail('a membrane or tiles under the vinyl');
+    if (codes(v, 'wet.floor').length || codes(v, 'wet.washer').length) fail('vinyl taken as no watertight floor');
+    if (!v.layout.wetRooms.find((/** @type {any} */ x) => x.id === 'r3').falls || !b.falls) fail('no fall under the vinyl');
+    const t = model('referenceHouse', (p) => { bath(p).finish = { floor: 'vinyl' }; });
+    if (!(q(t, 'membrane_foil') > 15) || q(t, 'membrane_liquid')) fail('vinyl floor with tiled walls: the walls need the foil');
+  }],
+  ['the shower against the wall the user chooses; a screen on each open side', (fail) => {
+    const sh = (/** @type {any} */ p) => furnished(run(p, cat, rules).model.layout, 0).rooms.find((/** @type {any} */ r) => r.room.id === 'r3').pieces.find((/** @type {any} */ x) => x.kind === 'shower');
+    const p0 = project.referenceHouse(), a = sh(p0), dirs = { front: [0, 1], back: [0, -1], left: [1, 0], right: [-1, 0] };
+    const other = Object.entries(dirs).find(([, d]) => d[0] !== a.dir[0] || d[1] !== a.dir[1]);
+    const p1 = project.referenceHouse(); bath(p1).shower = { wall: other?.[0] }; const b1 = sh(p1), m1 = run(p1, cat, rules).model;
+    if (!b1.offWall && (b1.dir[0] !== other?.[1][0] || b1.dir[1] !== other?.[1][1])) fail(`the shower is not on the ${other?.[0]} wall: ${b1.dir}`);
+    if (b1.offWall && !codes(m1, 'wet.showerWall').length) fail('a shower that does not fit on the chosen wall: no warning');
+    if (bath(p1).shower.wall !== other?.[0]) fail('the choice is changed');
+    const s = model('referenceHouse', (p) => { bath(p).shower = { screen: 'door' }; }), x = s.layout.wetRooms.find((/** @type {any} */ r) => r.id === 'r3');
+    if (n(s, 'shower_screen_fixed') !== (x.screens?.length ?? 0) || n(s, 'shower_door') !== 1) fail(`open sides ${x.screens?.length}, fixed screens ${n(s, 'shower_screen_fixed')}`);
+  }],
   ['the panel: finish and shower of a room, back to the proposal', (fail) => {
     const p = project.referenceHouse(), c = { project: p, rules, layout: run(p, cat, rules).model.layout, headerChoices: ['auto'], open: () => false }, sel = { kind: 'room', id: 'r3' };
-    const html = objectHtml(c, sel); for (const f of ['finish.floor', 'finish.wall', 'shower.drain', 'shower.screen', 'shower.recovery']) if (!html.includes(`data-f="${f}"`)) fail(`no field ${f}`);
+    const html = objectHtml(c, sel); for (const f of ['finish.floor', 'finish.wall', 'shower.drain', 'shower.wall', 'shower.screen', 'shower.recovery']) if (!html.includes(`data-f="${f}"`)) fail(`no field ${f}`);
     applyField(c, sel, 'shower.drain', 'linear'); applyField(c, sel, 'finish.floor', 'other');
     if (bath(p).shower?.drain !== 'linear' || bath(p).finish?.floor !== 'other') fail('the choice is not kept');
     applyField(c, sel, 'shower.drain', ''); applyField(c, sel, 'finish.floor', '');

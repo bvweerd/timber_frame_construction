@@ -872,15 +872,19 @@ builds the membrane and gives the wet room certificate (*våtrumsintyg*), the li
 (`rules/permit.yaml`). Every figure below is "checked against", never a claim that the room complies.
 
 - **A finish per room** (`room.finish: { floor, wall }`, panel of the room): floor `tiles` (klinker), `entry` (a tiled zone in
-  front of the exterior door, 2.4 × 1.5 m clipped to the room) or `other` (a post of the budget); wall `tiles` (kakel to the
-  ceiling), `shower` (tiles in the shower and round a bathtub to the ceiling, painted elsewhere) or `paint`. Defaults: tiles on
+  front of the exterior door, 2.4 × 1.5 m clipped to the room), `vinyl` (wet room vinyl, *våtrumsmatta*) or `other` (a post of
+  the budget); wall `tiles` (kakel to the ceiling), `shower` (tiles in the shower and round a bathtub to the ceiling, painted
+  elsewhere), `vinyl` (*väggmatta*) or `paint`. Defaults: tiles on
   the floor of a bathroom, WC, laundry, technical room and entrance, the zone in a hall with the front door; tiles on every
   wall of a bathroom, painted walls elsewhere. A value the app does not know is kept and reported (`wet.finish`). A floor
   with tiles gets the tile covering in the floor heating calculation.
 - **Build-up** (GVK): a bathroom has a membrane on the whole floor and every wall to the ceiling (8.1.1, 4.2), a WC, laundry
   and technical room on the floor with an upstand of 130 mm under wall tiles, 100 under paint (the figures of 8.2.4, used for
   every membrane). The walls of a bathroom get a wet room board (*våtrumsskiva*, Norgips Humidboard 2.0) in place of the
-  plasterboard on the list – the same m² less plasterboard; the 3D model still shows plasterboard. GVK 8.4.2 allows no liquid
+  plasterboard on the list – the same m² less plasterboard. In the 3D model every plasterboard sheet in the plane of a wall of
+  the bathroom, on its side, is cut at the corners of the room and the part in the room becomes the board (pale green); the
+  wall drawings show where it lies on each wall (a green band with the room). One membrane system (Kiilto) and one tile of
+  each kind are on the list: another system or tile is a change of the catalogue items named in `wet_rooms`. GVK 8.4.2 allows no liquid
   membrane on boards in the shower and wet zone 1 nor on a timber floor, so the walls and timber floors get a membrane foil
   (*tätskiktsfolie*, Kiilto KeraSafe+ glued in K2) and only a slab floor the roll-on K2 in two coats; Keraprimer under both, the
   joint strip, inner and outer corners, collars round every pipe through the wall membrane, the WC outlet and the floor drain.
@@ -911,6 +915,41 @@ builds the membrane and gives the wet room certificate (*våtrumsintyg*), the li
   of the kWh, the money at 2 kr/kWh (assumption) and the payback. SBUF 13571 found it not profitable in apartment blocks at
   today's prices (13 % of the hot water of a family of 3.5 who all shower daily); it also tested the exchanger under a raised
   shower floor, which takes away the level access – said in the info. No Swedish shop price was found for either type: the
-  prices are assumptions (`verify`). The RISE type approval page (publiccert.ri.se 31277) could not be opened (moved to cert.ri.se).
+  prices are assumptions (`verify`). The RISE type approval SC0080-16 of Purus ShoweReheat (publiccert.ri.se 31276/31277,
+  issue 3 of 2023-12-04, valid to 2027-03-27) covers the product and its pressure drop; it gives no efficiency, so the
+  measured figures of SBUF 13571 stay.
+- **Wall height** (2026-12-25, `wetlining.js`): the walls of a wet room are counted to the real ceiling – the storey height
+  under a flat ceiling; in a storey with knee walls the knee height at their inner face, rising with the roof pitch, up under
+  the sloping ceiling of a dormer, capped by the ceiling under the collar ties (the inner faces from the band of standing
+  height of `rooms.js`). Tiles, membrane, board and vinyl on the walls follow from it.
+- **Wet room vinyl** (2026-12-25, GVK 8.2): membrane and finish in one, Tarkett Aquarelle from Bauhaus (469 kr/m² for the
+  floor, 359 kr/m² for the walls, read 2026-12-25, `verify`). On the floor with its upstand of 100 or 130 mm (8.2.4), no
+  foil, primer, corners or drain collar under it; on the walls on the plasterboard, which GVK 5.4 table 3 accepts in wet zones
+  1 and 2, so no wet room board behind it. A vinyl floor with tiled walls gets the foil on the walls. The floor still falls to
+  the drain; on a timber floor only the fall is made in mortar (the 12 mm of 5.1.3 is for ceramics; 5.1.4 recommends it).
+  The adhesive and the welding of the approved system are the GVK fitter's and not on the list.
+- **Levelling compound** (2026-12-25): tiles on a timber floor where no fall mortar lies – the tiled zone of the entrance
+  over a crawl space, a tiled hall, a WC without a floor drain – get 12 mm of self-levelling compound (Kiilto Tasoflex,
+  1.6 kg/m² per mm) on undiluted Kiilto Start Primer on the chipboard: the reinforcement GVK 5.1.3 asks under ceramics in a
+  wet room, practice in a dry room. A slab needs none.
+- **Joists under tiles** (2026-12-25, GVK 5.1.1 tables 1 and 2, after *Bygg Badrummet Rätt*): 45 × 195 c/c 600 C14 2.5 m,
+  C24 3.0 m, c/c 300 C14 3.2 m, C24 3.8 m; 45 × 220 c/c 600 C14 2.9 m, C24 3.4 m, c/c 300 C14 3.6 m, C24 4.2 m. A tiled
+  wet room on a timber floor is held against them: between the storeys the longest bay between the support lines the floor
+  was sized with (`storey.js`) under the room, over a crawl space the joist piece less 45 mm. A c/c between 300 and 600 takes
+  the 600 row; a deeper joist the 220 row; a shallower one (the 45 × 170 of a crawl space) is not in the table. Over the
+  table, or not in it, a warning (`wet.joists`) with the way out: a support under the middle, c/c 300, a load calculation, or
+  wet room vinyl (5.1: no reinforcement needed); within it an info. The generators build for it, as a builder does: between
+  the storeys, where a bay under a tiled wet room upstairs is too long for the table at the spacing of the floor but not at
+  half of it, a joist is laid between every two in that bay under the room (`floorparts.js`, from c/c 400 to 200, from 600
+  to 300; the original joists stay, so the board joints stay on joists) – the two-storey templates (45 × 220 c/c 400 over
+  3.6 m, GVK 3.4 m at c/c 600) get them; over a crawl space with a tiled wet room the one joist depth of the floor is at
+  least the one the table gives for its span (`crawl.js`, the crawl template 45 × 195 in place of 45 × 170; an info).
+- **Falls on the floor plan** (2026-12-25, `output/fallsymbol.js`): blue arrows from the corners of the floor and of the
+  shower towards the floor drain with the fall in mm/m (GVK 6.4.3), on the permit plan of each storey, with a note.
+- **Shower against a wall of the user's choice** (2026-12-25, `room.shower.wall`: front, back, left, right, as the kitchen):
+  the furnishing finds its place along that wall, the drain point and the falls follow; where it does not fit there it is
+  placed elsewhere with a warning (`wet.showerWall`). The choice is never changed.
+- **A screen on every open side** (2026-12-25): a shower in a corner is open at its front and on one side: the front gets the
+  fixed screen or the door chosen, every other open side a fixed screen of its own, counted and drawn on the permit plan.
 - **Budget**: the post *Bathrooms and laundry* now counts only labour and sanitary ware; membrane, tiles, drains and screens
   are in the material list.

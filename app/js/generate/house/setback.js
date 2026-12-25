@@ -130,7 +130,8 @@ export function leanLoads(h, w) {
 export function setbackBlocking(h, fl) {
   const { b } = h, S = fl.setback, F = fl.F, z0 = fl.z0, hj = fl.depth, c = S.sg > 0 ? S.cs : S.cs - 45;
   for (const g of fl.groups) {
-    const xs = positions(fl, g);
+    // with the joists laid closer under a tiled wet room (wetfloor.js) in the bay the blocking crosses
+    const xs = [...positions(fl, g), ...(g.extra ?? []).flatMap((/** @type {number[]} */ e, /** @type {number} */ k) => (g.sup[k] < c + 45 && g.sup[k + 1] > c ? e : []))];
     const occ = [[g.a0 - 1, g.a0 + 45], ...xs.map((a) => [a, a + 45]), [g.a1 - 45, g.a1 + 1]].sort((p, q) => p[0] - q[0]);
     for (let i = 0, top = -Infinity; i + 1 < occ.length; i++) {
       top = Math.max(top, occ[i][1]);

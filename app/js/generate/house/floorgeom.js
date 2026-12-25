@@ -67,10 +67,11 @@ export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g
  */
 export function eavesMembers(fl, g, side = 0) {
   if (fl.attic) return atticMembers(fl, g);
-  const st = fl.stairs?.g === g ? fl.stairs : null, bay = side ? g.sup.length - 2 : 0;
-  if (!st || st.k !== bay) return positions(fl, g);
+  const st = fl.stairs?.g === g ? fl.stairs : null, bay = side ? g.sup.length - 2 : 0, extra = g.extra?.[bay] ?? [];
+  // the joists laid closer under a tiled wet room in this bay (wetfloor.js) are members too
+  if (!st || st.k !== bay) return [...positions(fl, g), ...extra].sort((x, y) => x - y);
   const zone = [st.sa0 - st.nt * 45 - 5, st.sa1 + st.nt * 45 + 5];
-  return [...positions(fl, g).filter((a) => !(a + 45 > zone[0] && a < zone[1]) || (a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5)), st.sa0 - st.nt * 45, st.sa1].sort((x, y) => x - y);
+  return [...[...positions(fl, g), ...extra].filter((a) => !(a + 45 > zone[0] && a < zone[1]) || (a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5)), st.sa0 - st.nt * 45, st.sa1].sort((x, y) => x - y);
 }
 
 /**
