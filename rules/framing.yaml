@@ -544,6 +544,14 @@ house_roof:
   # with an overhang at the front; width = centre to centre of the cheeks. Practice: Svenskt Trä Träguiden (takkupor),
   # AMA Hus; the engineer checks the trimmers and headers.
   dormer: {pitch: 7, covering: sheet_metal, width_mm: 2400, front_above_window_mm: 360, overhang_mm: 300, min_to_gable_mm: 600, min_between_mm: 1200, min_short_rafter_mm: 400, bolt_d: 12, bolt_spacing_mm: 800, source: "Svenskt Trä Träguiden (takkupa, växling av sparrar), AMA Hus 21, practice; sheet metal min pitch from product data", verify: true}
+  # Roof window (*takfönster*) in the sloping ceiling of a tie roof (generate/house/roofwindow.js): a centre-pivot
+  # window 550 wide (maker's size CK) between two rafters c/c 600, no rafter cut; a header of the rafter section between
+  # the rafters gap_mm above and below the frame (the maker's installation gap for the lining and the flashing), screwed
+  # through the rafters. The joists under the bay (and so the rafters on them) move apart to the window width plus
+  # bay_clear_mm each side (floorgeom.js); the lower edge lining_mm above the knee wall unless the user gives the sill. Sizes: outer frame
+  # width × length (mm). Practice: roof window makers' installation guides (Velux, Fakro; CK 55 cm between rafters c/c 600),
+  # Svenskt Trä Träguiden (växling för takfönster), 2026-12-25.
+  roof_window: {sizes: {CK02: [550, 780], CK04: [550, 980], CK06: [550, 1180]}, default_size: CK04, bay_clear_mm: 5, gap_mm: 30, lining_mm: 100, screws_per_end: 2, source: "roof window makers' installation guides (Velux, Fakro: CK 55 cm between rafters c/c 600, 20–40 mm gap to the headers); Svenskt Trä Träguiden (växling); practice, 2026-12-25", verify: true}
   # Storage loft (*förvaringsvind*) in the cold attic over factory W trusses (roof.loft, generate/house/loft.js): a
   # floor of 22 mm floor chipboard on joists along the ridge, truss to truss, on risers (*påbyggnad*) on the bottom
   # chords, so the loose-fill runs on under the floor almost to its full depth; between the web feet (the third points

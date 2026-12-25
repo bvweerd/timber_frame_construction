@@ -34,13 +34,39 @@ export const SITE = 'site_truss';
  * and at least minRun; a web from 9/10 to the quarter point triangulates the end panel. Members 0–3 top chord (from
  * 7/8), 4–6 and 11–12 bottom chord, 7–10 and 17–18 webs, 13–14 posts, 15–16 heel diagonals.
  */
-export function finkGeometry({ D, tan, ca, ht, hb, heel }) {
-  if (heel?.e > 0) return raisedHeel({ D, tan, ca, ht, hb, heel });
+export function finkGeometry({ D, tan, ca, ht, hb, heel, mid = null }) {
+  if (heel?.e > 0) return onSupport(raisedHeel({ D, tan, ca, ht, hb, heel }), mid, D);
   const zt = (c) => Math.min(c, D - c) * tan + ht / (2 * ca);      // centre line of the top chord
   const zb = hb / 2, ch = (hb / 2 - ht / (2 * ca)) / tan;         // the heel: where the centre lines meet
   const nodes = [[ch, zb], [D / 4, zt(D / 4)], [D / 2, zt(D / 2)], [(3 * D) / 4, zt(D / 4)], [D - ch, zb], [D / 3, zb], [(2 * D) / 3, zb]];
   const members = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 4], [5, 1], [5, 2], [6, 2], [6, 3]].map(([i, j]) => ({ i, j }));
-  return { nodes, members, ch, kinds: [...KINDS], ...W(D) };
+  return onSupport({ nodes, members, ch, kinds: [...KINDS], ...W(D) }, mid, D);
+}
+
+/**
+ * A truss on an interior support (*mellanstöd*, the wall at mid from the left eaves, in the middle half of the span): the
+ * bottom chord bears on it at a node. Near the middle (within D / 12) a king post (*hängstolpe*) from a new node of the
+ * bottom chord up to the ridge is the extra web over it; else the nearer third point of the bottom chord moves over the
+ * wall. The support takes a part of the roof, so the webs carry forces of the other sign than on two supports: every web
+ * is checked in compression with buckling and in tension in every load case (analyse). g.support: the node on the wall.
+ */
+function onSupport(g, mid, D) {
+  if (mid == null) return g;
+  const k56 = g.members.findIndex(({ i, j }) => i === 5 && j === 6);
+  if (Math.abs(mid - D / 2) > D / 12) {
+    const n = mid < D / 2 ? 5 : 6;
+    g.nodes[n] = [mid, g.nodes[n][1]];
+    return { ...g, support: n };
+  }
+  const m = g.nodes.length, kB = g.members.length, kK = kB + 1;
+  g.nodes.push([mid, g.nodes[5][1]]);
+  g.members[k56] = { i: 5, j: m };
+  g.members.push({ i: m, j: 6 }, { i: m, j: g.ridge });
+  return {
+    ...g, support: m, king: kK, kinds: [...g.kinds, 'bottom', 'web'], ridgeEnds: [...g.ridgeEnds, kK],
+    botAt: [...g.botAt.map(([n, kk, ws]) => (n === 6 ? [n, [kB, kk[1]], ws] : [n, kk, ws])), [m, [k56, kB], [kK]]],
+    webs: [...g.webs, [m, g.ridge, 6, 0, null, true]],
+  };
 }
 /**
  * What runs where in a truss: its heels and ridge, the panel lengths of the chords in plan (lp, lb), the top chord panels
@@ -92,7 +118,8 @@ export function prepareSiteTruss(h, R) {
   if (e > 0 && (e < HL.min_mm || e > HL.max_mm)) { b.message('error', `Site-built trusses: a raised heel of ${e} mm – choose 0 (none) or ${HL.min_mm}–${HL.max_mm} mm (the heel post needs ${HL.min_post_mm} mm over the bottom chord; higher heels need bracing of the posts out of the truss plane).`, 'roof.heel'); R.ok = false; }
   R.site = new Map();
   for (const s of h.strips) {
-    const d = design(h, R, s.c1 - s.c0);
+    const mw = s.mid != null ? h.walls.find((w) => w.id === s.midWall) : null;
+    const d = design(h, R, s.c1 - s.c0, mw ? { mid: s.mid - s.c0, midT: refOf(mw).t } : {});
     R.site.set(s.id, d);
     // every member in one stock length (the chords spliced at the panel points); a longer web is another truss type
     const long = tooLong(h, d), tried = d.bigger ? 'W or double W truss' : 'W truss', way = d.bigger ? '' : 'without a raised heel and a storage loft a double W truss carries more; ';
@@ -102,7 +129,7 @@ export function prepareSiteTruss(h, R) {
     }
     const top = d.checks.reduce((a, c) => (c.u > a.u ? c : a));
     if (e > 0 && e - d.hb < HL.min_post_mm) { b.message('error', `Site-built trusses, roof strip ${s.id + 1}: a raised heel of ${e} mm leaves no room for a heel post over the bottom chord 45 × ${d.hb} (${HL.min_post_mm} mm at least); raise the heel.`, 'roof.heel'); R.ok = false; }
-    if (e > 0 && d.g.c9 > (s.c1 - s.c0) / 3 - HL.min_post_mm) { b.message('error', `Site-built trusses, roof strip ${s.id + 1}: the heel diagonal of a ${e} mm heel reaches past the third point of the bottom chord (span ${Math.round(s.c1 - s.c0)} mm); a lower heel or a longer span.`, 'roof.heel'); R.ok = false; }
+    if (e > 0 && d.g.c9 > Math.min(d.g.nodes[5][0], (s.c1 - s.c0) / 3) - HL.min_post_mm) { b.message('error', `Site-built trusses, roof strip ${s.id + 1}: the heel diagonal of a ${e} mm heel reaches past the third point of the bottom chord (span ${Math.round(s.c1 - s.c0)} mm); a lower heel or a longer span.`, 'roof.heel'); R.ok = false; }
     const name = `${d.g.type === 'WW' ? 'double W, ' : ''}chords 45 × ${d.ht} C24, webs 45 × ${d.hw} C24,${e > 0 ? ` raised heel ${e} mm (heel posts 45 × ${d.hb}, heel diagonals 45 × ${d.hw}),` : ''} gussets plywood ${ST.gusset_t} both faces, span ${Math.round(s.c1 - s.c0)} mm c/c ${trussSpacing(rules.framing.roof, R.roof)}`;
     const member = `Site-built trusses, roof strip ${s.id + 1}`;
     b.strength.push({ kind: 'beam', member, section: name, ok: top.u <= 1, utilisation: top.u, governs: top.check, checks: d.checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })) });
@@ -120,9 +147,9 @@ const loftOn = (h, R) => Boolean(h.project?.building?.roof?.loft && R.HR?.loft &
 const tooLong = (h, d) => d.pieces.filter((x) => x.length > h.b.cat.maxLengthOf('structural', x.section));
 
 /** The W truss, or where none passes the double W with its shorter panels (not under a raised heel or a storage loft: those need the W). */
-function design(h, R, D) {
-  const w = smallest(h, R, D), ok = (d) => !tooLong(h, d).length && d.checks.every((c) => c.u <= 1);
-  if (ok(w) || R.heel > 0 || loftOn(h, R)) return w;
+function design(h, R, D, sup = {}) {
+  const w = smallest(h, R, D, sup), ok = (d) => !tooLong(h, d).length && d.checks.every((c) => c.u <= 1);
+  if (ok(w) || R.heel > 0 || loftOn(h, R) || sup.mid != null) return w;
   // without a brace first, then with the compression webs braced at their middle
   const free = smallest(h, R, D, { double: true });
   return { ...(ok(free) ? free : smallest(h, R, D, { double: true, brace: true })), bigger: true };
@@ -141,12 +168,12 @@ function smallest(h, R, D, o = {}) {
 }
 
 /** One truss: forces, member checks, nails per member end, deflection. */
-export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false } = {}) {
+export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false, mid = null, midT = 95 } = {}) {
   const { rules, loads, b } = h, S = rules.structure, ST = S.site_truss, T = S.timber, m = T.C24, sc = loads.serviceClass;
   const lf = loftOn(h, R) ? loftSection(h, R, h.strips[0], hb, hw) : null;
   // with a storage loft the widest bay (the hatch's) sets the load of a truss
   const sp = lf ? trussPositions(h, R, h.strips[0]).trib : trussSpacing(rules.framing.roof, R.roof), ov = R.ov, heel = heelOf(h, R), maxLen = (d) => b.cat.maxLengthOf('structural', `45x${d}`);
-  const g = double ? doubleWGeometry({ D, tan: R.tan, ca: R.ca, ht, hb, ov, maxLen: maxLen(hb) }) : finkGeometry({ D, tan: R.tan, ca: R.ca, ht, hb, heel: heel && { ...heel, hp: hb } });
+  const g = double ? doubleWGeometry({ D, tan: R.tan, ca: R.ca, ht, hb, ov, maxLen: maxLen(hb) }) : finkGeometry({ D, tan: R.tan, ca: R.ca, ht, hb, heel: heel && { ...heel, hp: hb }, mid });
   // a chord longer than the stock is spliced under the gusset at a panel point
   const topSplice = (D / 2 + ov) / R.ca + ht * R.tan > maxLen(ht), botSplice = D > maxLen(hb);
   // loads per mm of plan (N/mm): the roof on the top chord, the ceiling on the bottom chord
@@ -164,12 +191,12 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false } =
     ...(aL ? [{ name: 'storage loft leading', dur: IL.duration, L: gd * (C.g_610b * GT + C.q * loads.snow.psi0 * QT), R: gd * (C.g_610b * GT + C.q * loads.snow.psi0 * QT), B: gd * C.g_610b * GB, F: gd * (C.g_610b * GL + C.q * QL) }] : []),
   ];
   const nodeLoads = ({ L, R: Rr, B, F = 0 }) => [...(heel ? heelLoads(g, D, ov, { L, R: Rr, B }) : [
-    ...g.heels.map((n, i) => [n, 0, -((i ? Rr : L) * (ov + g.lp / 2) + (B * g.lb) / 2)]), ...g.topAt.map(([n], i) => [n, 0, -(i < g.topAt.length / 2 ? L : Rr) * g.lp]),
-    [g.ridge, 0, -((L + Rr) * g.lp) / 2], ...g.botAt.map(([n]) => [n, 0, -B * g.lb]),
+    ...g.heels.map((n, i) => [n, 0, -(i ? Rr : L) * (ov + g.lp / 2)]), ...g.topAt.map(([n], i) => [n, 0, -(i < g.topAt.length / 2 ? L : Rr) * g.lp]),
+    [g.ridge, 0, -((L + Rr) * g.lp) / 2], ...ceilingLoads(g, D, B),
   ]), ...(F ? [[5, 0, -F / 2], [6, 0, -F / 2]] : [])];
   const midPanel = (k) => { const { i, j } = g.members[k]; return (i === 5 && j === 6) || (i === 6 && j === 5); };
   const K = g.kinds, sec = (k) => (K[k] === 'top' ? ht : K[k] === 'bottom' || K[k] === 'post' ? hb : hw), A = (k) => 45 * sec(k);
-  const supports = [{ node: g.heels[0], x: true, z: true }, { node: g.heels[1], x: false, z: true }], last = g.tops.length - 1;
+  const supports = [{ node: g.heels[0], x: true, z: true }, { node: g.heels[1], x: false, z: true }, ...(g.support != null ? [{ node: g.support, x: false, z: true }] : [])], last = g.tops.length - 1;
   const solve = (w, E = m.E_0_mean, slip = (/** @type {number} */ k) => 0) => solveTruss({ nodes: g.nodes, members: g.members.map((mm, k) => ({ ...mm, EA: E * A(k), slip: slip(k) })), supports, loads: nodeLoads(w) });
   const res = cases.map((c) => ({ c, N: solve(c).N }));
   const Lm = g.members.map(({ i, j }) => Math.hypot(g.nodes[j][0] - g.nodes[i][0], g.nodes[j][1] - g.nodes[i][1]));
@@ -180,7 +207,8 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false } =
   const top = [], bot = [], web = [], hl = [];
   // webs in compression, braced at their middle out of the truss plane (webBraces): half the buckling length
   const braced = new Map();
-  if (brace) for (const [, , ws] of g.botAt) for (const k of ws) { const C0 = Math.max(0, ...res.map(({ N }) => -N[k])); if (C0 > 0 && Lm[k] > 1500) braced.set(k, C0 / 1000); }
+  // (on an interior support the king post or the web over it is pushed up by the wall: braced as well)
+  if (brace || g.support != null) for (const [, , ws] of g.botAt) for (const k of ws) { const C0 = Math.max(0, ...res.map(({ N }) => -N[k])); if (C0 > 0 && Lm[k] > 1500) braced.set(k, C0 / 1000); }
   for (const { c, N } of res) {
     const kmod = T.kmod[sc][c.dur];
     for (const k of g.tops) {
@@ -190,7 +218,7 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false } =
     }
     for (const k of K.flatMap((x, i) => (x === 'bottom' ? [i] : []))) {
       // the middle panel also carries the loft: its risers as a load of length cL in the middle of the panel
-      const lb = g.lb, M = (c.B * lb * lb) / 8 + (midPanel(k) && c.F ? (c.F * (2 * lb - Math.min(cL, lb))) / 8 : 0), ft = (kmod * kh(hb) * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh(hb) * m.f_m_k) / m.gamma_M;
+      const lb = Math.max(g.lb, Math.abs(g.nodes[g.members[k].j][0] - g.nodes[g.members[k].i][0])), M = (c.B * lb * lb) / 8 + (midPanel(k) && c.F ? (c.F * (2 * lb - Math.min(cL, lb))) / 8 : 0), ft = (kmod * kh(hb) * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh(hb) * m.f_m_k) / m.gamma_M;
       const u = Math.abs(N[k]) / A(k) / ft + M / ((45 * hb * hb) / 6) / fm;
       bot.push({ check: `bottom chord: tension + bending from the ceiling${aL && midPanel(k) ? ' and the storage loft' : ''} (${c.name})`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: u, limit: 1, u, unit: '' });
     }
@@ -206,6 +234,8 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false } =
     }
   }
   checks.push(worst(top), worst(bot), worst(web), ...(hl.length ? [worst(hl)] : []), ...withWind(top, R.windK), ...chordShear(h, { cases, D, ov, ht, lp: g.lp }));
+  const midR = g.support != null ? supportCheck(h, g, res, nodeLoads, Lm, midT) : null;
+  if (midR) checks.push(midR.check);
   // nails: per member end and face, for the largest force over the cases (the design value of a nail with the kmod
   // of the case); at a chord that runs through a joint the gusset takes the forces of the webs only
   const ends = (heel ? heelJoints : joints)(g, topSplice, botSplice), Rd = (dur) => (T.kmod[sc][dur] * ST.nail_F_v_Rk) / ST.nail_gamma_M;
@@ -255,7 +285,24 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false } =
     { name: 'Truss bottom chord', section: `45x${hb}`, length: botSplice ? g.nodes[g.botCut[0]][0] : D },
     { name: 'Truss web', section: `45x${hw}`, length: Math.max(...g.botAt.flatMap(([, , ws]) => ws.map((k) => Lm[k]))) },
   ];
-  return { D, ht, hb, hw, g, braced, heel: heel?.e ?? 0, ends, checks, topSplice, botSplice, forces, pieces, nails: ends.reduce((s, e) => s + 2 * e.n, 0) };
+  return { D, ht, hb, hw, g, braced, heel: heel?.e ?? 0, ends, checks, midR: midR?.R ?? null, topSplice, botSplice, forces, pieces, nails: ends.reduce((s, e) => s + 2 * e.n, 0) };
+}
+
+/**
+ * The bottom chord on the interior support: the reaction from the equilibrium of its node (loads and member forces, the
+ * largest over the cases), its bearing across the grain on the top plate of the wall (EN 1995-1-1 6.1.5, a discrete
+ * support with 30 mm on each side). @returns {{ R: number, check: any }} R in kN (design)
+ */
+function supportCheck(h, g, res, nodeLoads, Lm, t) {
+  const S = h.rules.structure, T = S.timber, m = T.C24, n = g.support, sc = h.loads.serviceClass;
+  let best = null;
+  for (const { c, N } of res) {
+    let Rz = -nodeLoads(c).filter(([k]) => k === n).reduce((x, [, , fz]) => x + fz, 0);
+    g.members.forEach((mm, k) => { if (mm.i === n || mm.j === n) Rz -= (N[k] * (g.nodes[mm.i === n ? mm.j : mm.i][1] - g.nodes[n][1])) / Lm[k]; });
+    const sig = Rz / (45 * (t + 2 * T.bearing_extra_mm)), f = (T.k_c_90.discrete.solid * T.kmod[sc][c.dur] * m.f_c_90_k) / m.gamma_M;
+    if (!best || sig / f > best.check.u) best = { R: Rz / 1000, check: { check: `bearing of the bottom chord on the interior support (${c.name})`, ref: 'EN 1995-1-1 6.1.5', value: sig, limit: f, u: sig / f, unit: 'MPa' } };
+  }
+  return best;
 }
 
 /**
@@ -302,23 +349,34 @@ function heelJoints(g, topSplice, botSplice) {
     end(t, tc); end(t, post); end(t, dg);                           // top of the post under the top chord
     end(f, dg); end(f, w); through(f, bc2, [dg, w]);                // foot of the diagonal on the bottom chord
   }
-  end(2, 1); end(2, 2); end(2, 8); end(2, 9);                       // ridge
+  end(2, 1); end(2, 2); end(2, 8); end(2, 9);                       // ridge (the king post below)
   for (const [node, kk, ws] of /** @type {[number, number[], number[]][]} */ ([[1, [0, 1], [7, 17]], [3, [3, 2], [10, 18]]])) {   // quarter points
     ws.forEach((w) => end(node, w));
     if (topSplice) kk.forEach((k) => end(node, k)); else through(node, kk[1], ws);
   }
-  for (const [node, kk, ws] of /** @type {[number, number[], number[]][]} */ ([[5, [4, 5], [7, 8]], [6, [5, 6], [9, 10]]])) {   // third points
+  for (const [node, kk, ws] of /** @type {[number, number[], number[]][]} */ (g.botAt)) {   // third points (and the king post's foot)
     ws.forEach((w) => end(node, w));
-    if (botSplice) kk.forEach((k) => end(node, k)); else through(node, kk[1], ws);
+    if (botSplice && g.botCut.includes(node)) kk.forEach((k) => end(node, k)); else through(node, kk[1], ws);
   }
+  if (g.king != null) end(2, g.king);
   return out;
 }
 
 /** Node loads with a raised heel: the top chord as before (the heel node is the top of the post), the ceiling by tributary length. */
 function heelLoads(g, D, ov, { L, R, B }) {
-  const bot = [0, 9, 5, 6, 10, 4].map((n) => [n, g.nodes[n][0]]), mid = (i) => (i < 0 ? 0 : i >= bot.length - 1 ? D : (bot[i][1] + bot[i + 1][1]) / 2);
-  return [[7, 0, -L * (ov + D / 8)], [1, 0, -L * D / 4], [2, 0, -(L + R) * D / 8], [3, 0, -R * D / 4], [8, 0, -R * (ov + D / 8)],
-    ...bot.map(([n], i) => [n, 0, -B * (mid(i) - mid(i - 1))])];
+  return [[7, 0, -L * (ov + D / 8)], [1, 0, -L * D / 4], [2, 0, -(L + R) * D / 8], [3, 0, -R * D / 4], [8, 0, -R * (ov + D / 8)], ...ceilingLoads(g, D, B, [0, 9], [10, 4])];
+}
+
+/**
+ * The ceiling on the nodes of the bottom chord (N, B per mm of plan): each node half the panels beside it, the end nodes
+ * to the outside of the framing. @param {number[]} [left] @param {number[]} [right] the nodes at the heels
+ */
+function ceilingLoads(g, D, B, left = null, right = null) {
+  // the ordinary heel: the heel nodes taken at the outside of the framing
+  const bot = [...(left ?? [g.heels[0]]), ...g.botAt.map(([n]) => n).sort((p, q) => g.nodes[p][0] - g.nodes[q][0]), ...(right ?? [g.heels[1]])].map((n) => [n, g.nodes[n][0]]);
+  if (!left) { bot[0][1] = 0; bot[bot.length - 1][1] = D; }
+  const mid = (i) => (i < 0 ? 0 : i >= bot.length - 1 ? D : (bot[i][1] + bot[i + 1][1]) / 2);
+  return bot.map(([n], i) => [n, 0, -B * (mid(i) - mid(i - 1))]);
 }
 
 /** The length of member k of a raised heel between the faces of the chords it meets (a post: plumb; a diagonal). */
@@ -339,7 +397,7 @@ export function siteTrusses(h, R, geo) {
   // one ordinary truss is recorded for the truss drawing (K sheet): members, gussets and nails in its plane
   const recAt = Math.max(0, xs.findIndex((_, i) => !((i === 0 && exposed[0]) || (i === xs.length - 1 && exposed[1]))));
   const rel = (pts) => pts.map(([c, z]) => [c - c0, z - H]);
-  const e = d.heel, rec = { strip: s.id + 1, D, ht, hb, hw, heel: e, ov: R.ov, pitch: R.pitch, spacing: sp, count: xs.length, topSplice: d.topSplice, botSplice: d.botSplice, members: [], gussets: [], type: d.g.type, panels: { top: d.g.topAt.map(([n]) => d.g.nodes[n][0]), bottom: d.g.botAt.map(([n]) => d.g.nodes[n][0]) }, nodes: d.g.nodes, braces: xs.length > 5 ? [...d.braced.keys()].map((k) => { const { i, j } = d.g.members[k], P = d.g.nodes[i], Q = d.g.nodes[j]; return [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2]; }) : [], forces: d.forces, gusset: tg };
+  const e = d.heel, rec = { strip: s.id + 1, D, ht, hb, hw, heel: e, ov: R.ov, pitch: R.pitch, spacing: sp, count: xs.length, topSplice: d.topSplice, botSplice: d.botSplice, members: [], gussets: [], type: d.g.type, panels: { top: d.g.topAt.map(([n]) => d.g.nodes[n][0]), bottom: d.g.botAt.map(([n]) => d.g.nodes[n][0]).sort((p, q) => p - q) }, nodes: d.g.nodes, braces: xs.length > 5 ? [...d.braced.keys()].map((k) => { const { i, j } = d.g.members[k], P = d.g.nodes[i], Q = d.g.nodes[j]; return [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2]; }) : [], forces: d.forces, gusset: tg, ...(s.mid != null ? { support: s.mid - c0, supportR: Math.round((d.midR ?? 0) * 10) / 10, king: d.g.king != null } : {}) };
   let recording = false;
   const record = (d, pts) => { if (recording) rec.members.push({ name: d.name, role: d.role, section: d.section, poly: rel(pts), length: Math.round(d.length) }); return d; };
   const part = ([name, role], section, a, pts, dir, note, el) => record(A.part(name, section, pts.map(([c, z]) => [a, c, z]), [1, 0, 0], [0, dir[0], dir[1]], { ...STRUCT, role, origin: 'rule:roof.siteTruss', element: el, note }), pts);
@@ -378,9 +436,10 @@ export function siteTrusses(h, R, geo) {
     }
     if (gable) gableStuds(h, R, geo, a, ht, hb, el);
     else {
-      for (const [p, q, o, side, meets] of webs) {
+      for (const [p, q, o, side, meets, king] of webs) {
         const other = e > 0 ? atQ[`${p}-${q}`] : meets, clips = other ? [bisector(N(q), N(p), N(other))] : [];
-        const w = webPart(h, R, geo, a, hw, N(p), N(q), N(o), side, el, { clips, tag: d.g.type === 'WW' ? `w${p}-${q}` : undefined }); record(w.part, w.poly);
+        if (d.g.king != null && !king && q === d.g.ridge) clips.push(beside(N(d.g.support), N(d.g.ridge), side, hw));
+        const w = webPart(h, R, geo, a, hw, N(p), N(q), N(o), side, el, king ? { king, tag: 'king', name: 'Truss king post', note: 'over the interior support, from the bottom chord to the ridge; cut to both top chords' } : { clips, tag: d.g.type === 'WW' ? `w${p}-${q}` : undefined }); record(w.part, w.poly);
       }
       for (const [p, q, o, side, name, role, tag, other] of heelWebs) {
         const post = side ? [[1, 0], c1 - hb] : [[-1, 0], -(c0 + hb)];
@@ -392,7 +451,7 @@ export function siteTrusses(h, R, geo) {
     // gussets: on both faces (a gable truss on its inside face only); nails as many on each face
     const faces = gable ? [inner] : [0, 1], K = d.g.kinds;
     // one gusset per joint; at a raised heel one plate over the post, the end of the diagonal and the chords
-    for (const group of e > 0 ? [[0, 7, 9], [1], [2], [3], [4, 8, 10], [5], [6]] : d.g.nodes.map((_, n) => [n])) {
+    for (const group of e > 0 ? [[0, 7, 9], [1], [2], [3], [4, 8, 10], [5], [6], ...(d.g.king != null ? [[d.g.support]] : [])] : d.g.nodes.map((_, n) => [n])) {
       const node = group[0], legs = d.ends.filter((x) => group.includes(x.node) && (!gable || (['top', 'bottom', 'post'].includes(K[x.k]) && !x.webs)));
       if (!legs.length) continue;
       const pts = [], marks = [];
@@ -413,12 +472,13 @@ export function siteTrusses(h, R, geo) {
       ply += (polygonArea(poly) / 1e6) * faces.length;
     }
     for (const c of [c0 + 60, c1 - 60]) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, c, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate, both bearings' });
+    if (s.mid != null && !gable) b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, s.mid, H + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'truss anchor', note: 'each truss to the top plate of the interior support (mellanstöd)' });
   });
   if (e > 0) heelCladding(h, R, geo, e, xs.length);
   if (d.braced.size) webBraces(h, R, geo, d, xs);
   b.quantity(ST.plywood, ply, `truss gussets, roof strip ${s.id + 1}`);
   b.item('wood_glue_pu', Math.max(1, Math.ceil(ply / 4)), 'glue on every gusset (the nails carry the joint)');
-  b.infoLine(`Site-built trusses, roof strip ${s.id + 1}`, `${xs.length} ${d.g.type === 'WW' ? 'double W' : 'W'} trusses${exposed.some(Boolean) ? ' (gable trusses with studs at the exposed gables)' : ''}, span ${Math.round(D)} mm, pitch ${R.pitch}°, c/c ${sp}: chords 45 × ${ht} C24${d.topSplice ? ` (top chord spliced ${d.g.topPlace})` : ''}${d.botSplice ? ` (bottom chord spliced ${d.g.botPlace})` : ''}, webs 45 × ${hw} C24, plywood gussets ${tg} mm on both faces, ${nails} ring-shank nails 2.8 × 50 in all, glued`);
+  b.infoLine(`Site-built trusses, roof strip ${s.id + 1}`, `${xs.length} ${d.g.type === 'WW' ? 'double W' : 'W'} trusses${exposed.some(Boolean) ? ' (gable trusses with studs at the exposed gables)' : ''}, span ${Math.round(D)} mm, pitch ${R.pitch}°, c/c ${sp}: chords 45 × ${ht} C24${d.topSplice ? ` (top chord spliced ${d.g.topPlace})` : ''}${d.botSplice ? ` (bottom chord spliced ${d.g.botPlace})` : ''}, webs 45 × ${hw} C24, plywood gussets ${tg} mm on both faces, ${nails} ring-shank nails 2.8 × 50 in all, glued${s.mid != null ? `; on an interior support (mellanstöd), wall ${s.midWall}, ${Math.round(s.mid - c0)} mm from the eaves (${d.g.king != null ? 'a king post over it up to the ridge' : 'a node of the bottom chord over it'}; ${(d.midR ?? 0).toFixed(1)} kN per truss, design)` : ''}`);
   R.siteNails = (R.siteNails ?? 0) + nails;
   (R.siteDrawings ??= []).push({ ...rec, nailsPerTruss: rec.gussets.reduce((t, g) => t + g.nails.reduce((u, x) => u + x.n, 0), 0) * 2 });
 }
@@ -499,7 +559,7 @@ function legGeometry(h, R, geo, d, e, sgn) {
  * cut to the faces of the chords, to the other web of P along the bisector of their directions and, at the ridge, to
  * the plumb line. o: the far node of the other web of P.
  */
-function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Truss web', role = ROLE.trussWeb, tag, note = 'on the system lines; cut to the faces of the chords' } = /** @type {any} */ ({})) {
+function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Truss web', role = ROLE.trussWeb, tag, note = 'on the system lines; cut to the faces of the chords', king = false } = /** @type {any} */ ({})) {
   const { H } = h, { s, zU, cm } = geo, A = R.A, hb = R.site.get(s.id).hb;
   const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), u = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], p = [-u[1] * hw / 2, u[0] * hw / 2];
   const ext = 400;   // the bar runs past both nodes and is cut back to the faces
@@ -510,10 +570,16 @@ function webPart(h, R, geo, a, hw, P, Q, o, side, el, { clips = [], name = 'Trus
   const lo = Math.hypot(o[0] - P[0], o[1] - P[1]), bis = [u[0] - (o[0] - P[0]) / lo, u[1] - (o[1] - P[1]) / lo];
   poly = clip(poly, [-bis[0], -bis[1]], -(bis[0] * P[0] + bis[1] * P[1]));
   const toRidge = Math.abs(Q[0] - cm) < 1;
-  if (toRidge) poly = clip(poly, [side ? -1 : 1, 0], side ? -cm : cm);          // the two webs at the ridge meet on the plumb line
+  if (toRidge && !king) poly = clip(poly, [side ? -1 : 1, 0], side ? -cm : cm);          // the two webs at the ridge meet on the plumb line
   for (const [n, k] of clips) poly = clip(poly, n, k);
   const part = A.part(name, `45x${hw}`, poly.map(([c, z]) => [a, c, z]), [1, 0, 0], [0, u[0], u[1]], { groups: ['structural'], role, origin: 'rule:roof.siteTruss', element: el(tag ?? `w${side}${toRidge ? 'r' : 'q'}`), note });
   return { part, poly };
+}
+
+/** The half-plane of the c side `side` (0 left) beside a king post from P to Q, hw wide: [n, k] for clip. */
+function beside(P, Q, side, hw) {
+  const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), n = [(Q[1] - P[1]) / L, -(Q[0] - P[0]) / L], k = n[0] * P[0] + n[1] * P[1];
+  return side ? [[-n[0], -n[1]], -k - hw / 2] : [n, k - hw / 2];
 }
 
 /** The half-plane on the side of the member Q→P of two members that meet at Q (the other towards O): [n, k] for clip. */

@@ -1,5 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
-import { cat, rules, project, run } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -91,10 +91,81 @@ export const checks = [
       ['a heel block longer than the overhang allows', (p) => { p.building.roof.raisedFoot = 220; }, 'error', 'roof.foot'],
     ]) if (!run2(f).some((m) => m.type === type && m.code === code)) fail(`bungalow with ${name}: not reported (${code})`);
   }],
-  ['two storeys with rafters on the floor is reported', (fail, ctx) => {
-    {
-      const p = project.twoStorey(); p.building.roof.structure = 'rafter_tie';
-      if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.tie' && m.type === 'error')) fail('two storeys with rafters on the floor: not reported (generated for a storey and a half only)');
+  ['collar ties on the ridge-beam roof', (fail) => {
+    // a collar beside each rafter pair under the ridge beam (collar.js ridgeCollar): sized on the pair as a frame on the
+    // beam, bolted, the flat ceiling under it, the walls up to that ceiling; not with purlins, not into the beam
+    for (const sk of [1.0, 2.5]) {
+      const p = project.storeyAndHalf(); p.building.roof.collar = true; p.site.snowLoad = sk;
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`ridge beam with collars, sk ${sk}: [${m.type}] ${m.text}`);
+      if (!r.parts.some((d) => d.name === 'Collar tie (hanbjälke)') || !r.fixings.some((f) => f.label === 'collar tie – rafter') || !r.strength.some((x) => x.member === 'Collar tie (hanbjälke)' && x.checks.some((c) => /bolts/.test(c.check)))) fail(`ridge beam with collars, sk ${sk}: no collars, bolts or check`);
+      if (!r.layout.roofFrame?.[0]?.collar) fail('ridge beam with collars: not on the roof framing plan');
+    }
+    for (const [name, f] of [['with purlins', (B) => { B.roof.purlins = 1; }], ['into the ridge beam', (B) => { B.roof.collarCeiling = 3600; }]]) {
+      const p = project.storeyAndHalf(); p.building.roof.collar = true; f(p.building);
+      if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.collar' && m.type === 'error')) fail(`ridge beam with collars ${name}: not reported`);
     }
   }],
+  ['the thin loose-fill at the eaves of a tie roof counts in the energy balance', (fail) => {
+    const p = project.bungalowTorsby(); p.building.roof.raisedFoot = 0; p.building.roof.overhang = 400;
+    const e = run(p, cat, rules).model.physics.elements.find((x) => x.name === 'Ceiling at the eaves (thinner loose-fill)');
+    if (!(e?.A > 0) || !/under the rafters/.test(e.detail)) fail(`bungalow without a raised foot: no element for the eaves wedge (${JSON.stringify(e)})`);
+  }],
+  ['the ceiling joists of a full upper storey as the tie', (fail) => {
+    // two storeys under rafters with the ceiling joists as tie (ceilingtie.js on the upper storey): as built, the upper
+    // walls along the ridge stand beside the middle wall below (y = −500 and 800 over i1 at 0) and cannot carry the
+    // joists, which would span 7.2 m – an error says a wall is needed; with the upper walls moved over i1 (and two doors
+    // moved, two added) no error or warning from light to heavy snow, the joists butt-jointed over those walls, their
+    // reaction carried down to wall i1 and the slab
+    {
+      const p = project.twoStorey(); p.building.roof.structure = 'rafter_tie';
+      const r = run(p, cat, rules).model;
+      if (!r.messages.some((m) => m.code === 'roof.ceilingTie' && m.type === 'error' && /need a wall/.test(m.text))) fail('two storeys, ceiling tie, no wall over the middle wall: no error asking for one');
+      if (r.messages.some((m) => m.code === 'generate.exception')) fail('two storeys, ceiling tie: exception');
+    }
+    const plain = run(project.twoStorey(), cat, rules).model;
+    const iPlain = plain.strength.find((x) => /thickened strip under wall i1/.test(x.member));
+    for (const sk of [1.0, 2.5]) {
+      const p = tieTwoStorey(); p.site.snowLoad = sk;
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`two storeys, ceiling tie, sk ${sk}: [${m.type}] ${m.text}`);
+      const joists = r.parts.filter((d) => d.name === 'Ceiling joist (tie)');
+      if (joists.length < 20) fail(`two storeys, ceiling tie, sk ${sk}: ${joists.length} ceiling joists`);
+      if (!r.parts.some((d) => d.name === 'Rafter')) fail(`two storeys, ceiling tie, sk ${sk}: no rafters`);
+      if (!r.strength.some((x) => x.member === 'Ceiling joists as tie, rafter foot and ridge' && x.ok)) fail(`two storeys, ceiling tie, sk ${sk}: the tie is not checked`);
+      if (!r.messages.some((m) => m.code === 'roof.ceilingTie' && /Interior wall j5 carries the ceiling joists/.test(m.text))) fail(`two storeys, ceiling tie, sk ${sk}: upper wall j5 does not carry the joists`);
+      const i1 = r.strength.find((x) => /thickened strip under wall i1/.test(x.member));
+      if (sk === 1 && iPlain && i1 && !(Number(/(\d+\.\d) \+/.exec(i1.section)?.[1]) > Number(/(\d+\.\d) \+/.exec(iPlain.section)?.[1]))) fail(`two storeys, ceiling tie: the ceiling does not load wall i1 (${i1.section} vs ${iPlain.section})`);
+      if (!r.layout.roofFrame?.length) fail(`two storeys, ceiling tie, sk ${sk}: no roof framing plan`);
+    }
+  }],
+  ['a roof window between the rafters of the tie roof', (fail) => {
+    // the storey and a half on rafters: a roof window CK04 over bedroom 2 (south) makes its own bay – the joists and the
+    // rafters on them move apart to 560 mm clear, no rafter is cut – with headers above and below, the window unit, its
+    // own element in the energy balance and the rafters, joists and plates beside it checked for the wider strip; no new
+    // error or warning at sk 1.0 and 2.0 (the whole roof is sized for the wider strip: at 2.5 the floor header under a
+    // dormer of this house no longer passes). Beside the trimmers of a dormer: an error. Bedroom 3 without its gable
+    // windows and dormer: a roof window above it gives it daylight
+    const base = run(project.storeyAndHalfTie(), cat, rules).model;
+    const known = new Set(base.messages.filter((m) => m.type !== 'info').map((m) => m.code));
+    for (const sk of [1.0, 2.0]) {
+      const p = project.storeyAndHalfTie(); p.site.snowLoad = sk;
+      p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -4700 });
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !known.has(m.code)) fail(`roof window, sk ${sk}: [${m.type}] ${m.text}`);
+      if (r.parts.filter((d) => d.name === 'Roof window header (växel)').length !== 2) fail(`roof window, sk ${sk}: not two headers`);
+      if (!r.items.some((x) => /^roof_window:550x980/.test(x.id))) fail(`roof window, sk ${sk}: no window CK04 in the lists`);
+      if (!r.strength.some((x) => x.member === 'Roof window t1: headers between the rafters' && x.ok)) fail(`roof window, sk ${sk}: headers not checked`);
+      const wide = r.strength.find((x) => x.member === 'Roof window t1: the floor joists beside it');
+      if (!wide?.ok) fail(`roof window, sk ${sk}: the floor joists beside it are not checked (${wide?.section})`);
+      if (!r.strength.some((x) => x.member === 'Rafters with the floor as tie' && /sized for a strip of \d+, beside a roof window/.test(x.section))) fail(`roof window, sk ${sk}: the rafters are not sized for the wider strip`);
+      const rw = r.physics.elements.find((e) => e.name === 'Roof window t1 (S)'), sl = r.physics.elements.find((e) => e.name === 'Sloping ceiling'), sl0 = base.physics.elements.find((e) => e.name === 'Sloping ceiling');
+      if (!(rw?.A > 0.4) || !(Math.abs(sl0.A - sl.A - rw.A) < 0.01)) fail(`roof window, sk ${sk}: not in the energy balance (${rw?.A}, ${sl0?.A} → ${sl?.A})`);
+    }
+    const p = project.storeyAndHalfTie(); p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -3500 });
+    if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.roofWindow' && m.type === 'error' && /trimmers of a dormer/.test(m.text))) fail('roof window beside a dormer: no error');
+    const dark = (rw) => { const q = project.storeyAndHalfTie(), U = q.building.storeys[0]; U.dormers = U.dormers.filter((d) => d.id !== 'k2'); U.openings = U.openings.filter((o) => !['w23', 'w24'].includes(o.id)); if (rw) U.dormers.push({ id: 't2', type: 'roofWindow', wall: 'north2', centre: -4000 }); return run(q, cat, rules).model.messages.some((m) => m.code === 'rooms.daylight' && /Bedroom 3/.test(m.text)); };
+    if (!dark(false) || dark(true)) fail('roof window: the daylight of bedroom 3 does not follow it');
+  }],
 ];
+

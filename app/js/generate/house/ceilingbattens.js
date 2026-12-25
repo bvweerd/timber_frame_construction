@@ -27,7 +27,7 @@ export function ceilingBattens(h, hatch) {
   if (!project.heated) return out;
   levels.forEach((lv, k) => {
     const top = k === levels.length - 1;
-    if ((top && sloping(roof) && !h.ceilingTie) || !lv.walls.some((w) => w.exterior)) return;
+    if ((top && sloping(roof) && !(h.ceilingTie ?? lv.ceilingTie)) || !lv.walls.some((w) => w.exterior)) return;
     const C = top ? { ...rules.framing.house_roof.ceiling, item: `batten_${rules.framing.house_roof.ceiling.batten}`, name: 'ceiling battens' } : storeyCeiling(rules, project);
     const bw = Number(C.batten.split('x')[1]), sp = C.batten_spacing_mm, F = top ? frameOf(roof.ridge ?? 'x') : h.floor.F, O = h.outline.map(F.ac);
     const D = Math.max(...lv.walls.find((w) => w.exterior).layers.filter((l) => l.kind === 'frame').map((l) => l.q)), cs = O.map((p) => p[1]), c0 = Math.min(...cs) + D, c1 = Math.max(...cs) - D;

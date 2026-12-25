@@ -129,7 +129,9 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   const stud = (name, role, su, za, zc, o = {}) => {
     if (zc !== Infinity) { box(name, role, V, su, su + ts, za, zc, sec, o.pinned ? { pinned: true } : {}); screwPlates(su, za, zc, name, o.below, o.above); return; }
     // up to the sloping top plate: the top cut follows the slope (a flat cut where the stud stands under a vertex)
-    const under = (u) => topAt(w, u) - plateDepth(w, u, ts), z0 = under(su), z1 = under(su + ts);
+    // a vertical step of the top right at the side of the stud (beside a post under a beam): the side over the stud
+    const step = (u) => w.top.some(([x], i) => i > 0 && Math.abs(x - u) < 0.01 && Math.abs(w.top[i - 1][0] - x) < 0.01);
+    const under = (u) => topAt(w, u) - plateDepth(w, u, ts), z0 = under(step(su) ? su + 0.5 : su), z1 = under(step(su + ts) ? su + ts - 0.5 : su + ts);
     const flat = w.top.some(([u]) => u > su && u < su + ts), za0 = flat ? Math.min(z0, z1) : z0, zc0 = flat ? Math.min(z0, z1) : z1;
     if (Math.min(za0, zc0) - za < 60) return false;
     A.part(name, sec, [[su, p, za], [su + ts, p, za], [su + ts, p, zc0], [su, p, za0]], [0, 1, 0], [0, 0, 1], { groups, role, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(su)}/${Math.round(za)}`, across: true, length: Math.max(za0, zc0) - za, note: flat ? undefined : 'top cut sloping under the top plate' });

@@ -57,6 +57,12 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
     for (const z of [0, T.heel]) out.push(`<line x1="${x - 4}" y1="${Y(z)}" x2="${x + 4}" y2="${Y(z)}" stroke="#333" stroke-width="0.7"/>`);
     out.push(`<text transform="translate(${x - 3},${((Y(0) + Y(T.heel)) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="9">${T.heel}</text>`);
   }
+  // an interior support: a triangle under the bottom chord at the wall, with its reaction
+  if (T.support != null) {
+    const x = X(T.support), y = Y(0);
+    out.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l-6 10h12z" fill="none" stroke="#333" stroke-width="0.9"/>`);
+    out.push(`<text x="${(x + 9).toFixed(1)}" y="${(y + 27).toFixed(1)}" font-size="9">${esc(tv('interior support, {r} kN', { r: T.supportR }))}</text>`);
+  }
   // the cut list of one truss and the notes
   out.push(`<text x="${pad}" y="${tableY}" font-size="11" font-weight="bold">${esc(t('Cut list per truss'))}</text>`);
   rows.forEach((r, i) => out.push(`<text x="${pad}" y="${tableY + 16 + i * 14}" font-size="10">${r.n} × ${esc(t(r.name))} ${sec(r.section)} C24, ${r.length} mm</text>`));
@@ -65,6 +71,7 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
     tv('Gussets: plywood {t} mm (konstruktionsplywood P30) on both faces, glued and nailed; the numbers are ring-shank nails 2.8 × 50 per member end and face, {a} in all per truss, staggered from the two faces.', { t: T.gusset, a: T.nailsPerTruss }),
     t('Build every truss in one jig on a flat floor; the joints on the system lines as drawn. The gable trusses stand on the gable walls and have studs instead of webs.'),
     ...(T.heel > 0 ? [tv('Raised heel: the underside of the top chord {e} mm above the top plate at the outside of the framing. The heel post stands on the end of the bottom chord over the wall plate; the heel diagonal from the top of the post to the bottom chord makes the heel a triangle. One gusset on each face covers the post, the diagonal and the chord ends.', { e: T.heel })] : []),
+    ...(T.support != null ? [tv(T.king ? 'Interior support {c} mm from the eaves: the bottom chord bears on the wall; the king post over it carries the wall\'s share of the roof up to the ridge, its webs and chords checked for both signs of force.' : 'Interior support {c} mm from the eaves: a node of the bottom chord stands on the wall, its webs and chords checked for both signs of force.', { c: Math.round(T.support) })] : []),
     ...(T.braces?.length ? [t('× A web brace 45 × 95 along the house at the middle of the compression webs, flat on their edge, two screws per truss, with a diagonal at each end of the row.')] : []),
     t('Planning basis: a structural engineer (konstruktör) designs or checks the trusses before they are built.'),
   ];

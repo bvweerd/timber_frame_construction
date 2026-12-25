@@ -3,7 +3,7 @@
 // A check file exports `checks`: a list of [name, fn]. Each fn gets `fail(text)` and `ctx` and may be async; every
 // [file, name] is one task of the worker pool, so a long file is split into several checks to spread over the cores.
 // A failure is printed with its file and check name.
-export { cat, rules, project, run, rng, ROOT, purlinHouse, monoRafterHouse } from '../lib.mjs';
+export { cat, rules, project, run, rng, ROOT, purlinHouse, monoRafterHouse, tieTwoStorey, steppedPurlinHouse } from '../lib.mjs';
 
 /** Codes of a technical error: never allowed, also not in the sweep. */
 export const TECH = /^(check\.|material\.|generate\.)/;

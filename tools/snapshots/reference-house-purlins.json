@@ -4,6 +4,7 @@
   "[info] roof.rafterJoint: Rafters, roof strip 1: 7407 mm from the eaves to the ridge – longer than the stock (5377 mm): in pieces with a butt joint over the purlin and a nailing plate each side.",
   "[info] strength.roof: Ridge beam, roof strip 1: limträ 165x315 GL30c, spans 5000 + 5000 mm, utilisation 93 % (final deflection).",
   "[info] strength.roof: Purlin A, roof strip 1: limträ 190x315 GL30c, spans 5000 + 5000 mm, utilisation 89 % (final deflection).",
+  "[info] roof.purlinWall: Purlin B, roof strip 1: wall i4 runs along under it (400 mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).",
   "[info] strength.roof: Purlin B, roof strip 1: limträ 190x315 GL30c, spans 5000 + 5000 mm, utilisation 89 % (final deflection).",
   "[info] strength.header: Header d1 (south, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 26 % (final deflection; line load 2.87 kN/m ULS).",
   "[info] strength.header: Header w1 (south, opening 1200 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 44 % (final deflection; line load 2.87 kN/m ULS).",

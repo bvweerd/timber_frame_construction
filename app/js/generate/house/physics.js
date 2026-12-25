@@ -126,6 +126,13 @@ export function physics(h, roof, members) {
     elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', warm, A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
     bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
   }
+  // roof windows in the sloping ceiling (roofwindow.js): their own U, out of the sloping ceiling's area
+  for (const o of roof?.roofWindows ?? []) {
+    const P = PH.openings.roof_window, dir = compass({ v: o.out.map((x) => -x) }, site.north ?? 0);
+    windows.push({ id: o.id, dir, A: o.A, glass: o.A * (1 - P.frame), g: P.g });
+    elements.push({ name: `Roof window ${o.id} (${dir})`, kind: 'opening', opening: 'window', A: o.A, U: P.U, detail: 'roof window' });
+    bridges.push({ name: `Around ${o.id}`, l: o.l, psi: PH.thermal_bridges.opening });
+  }
   if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
   if (U1) for (const L of h.leans) { if (L.ceilingM2) elements.push(leanCeiling(h, PH, buildUps, L)); if (L.warm) elements.push(...leanWarmElements(L, buildUps)); }
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
@@ -278,7 +285,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     const depth = Math.min(...[...roof.rafterDepths ?? [195]]) - 50;
     const th = h.b.cat.batts().filter((t) => t >= 70).find((t) => t <= depth) ?? 70;   // as roof.js: 70 at least between rafters
     layers = [{ name: `rafters + mineral wool ${th}`, d: th, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / F.roof.rafter_spacing_mm, lambdaFrame: M.timber.lambda }, ...base.slice(1)];
-    area = roof.vaulted;
+    area = Math.max(0, roof.vaulted - (roof.roofWindows ?? []).reduce((x, o) => x + o.A, 0));
     // the gables above the wall plate are heated envelope too (outside area, on the safe side), as the walls
     const walls = elements.filter((e) => e.kind === 'wall'), Aw = walls.reduce((x, e) => x + e.A, 0);
     if (roof.gable > 0 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: Math.max(0, roof.gable - gableWindows), U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
@@ -297,7 +304,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
   const E = !vaulted && roof.eavesStrip;
   if (E && E.A > 0) {
     const n = 8, us = Array.from({ length: n }, (_, i) => E.d0 + ((C.insulation_mm - E.d0) * (i + 0.5)) / n).map((d) => uValue([{ ...layers[0], d: Math.max(0, d - layers[1].d) }, ...layers.slice(1)], { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U);
-    elements.push({ name: 'Ceiling at the eaves (thinner loose-fill)', kind: 'roof', of: 'Ceiling under the cold attic', A: E.A, U: us.reduce((a, x) => a + x, 0) / n, detail: `${E.d0}–${C.insulation_mm} mm loose-fill over ${E.w} mm inside the eaves walls, under the top chords` });
+    elements.push({ name: 'Ceiling at the eaves (thinner loose-fill)', kind: 'roof', of: 'Ceiling under the cold attic', A: E.A, U: us.reduce((a, x) => a + x, 0) / n, detail: `${E.d0}–${C.insulation_mm} mm loose-fill over ${E.w} mm inside the eaves walls, under the ${roof.chordName === 'ceiling joists' ? 'rafters' : 'top chords'}` });
     area = Math.max(0, area - E.A);
   }
   elements.push({ name: vaulted ? 'Sloping ceiling' : 'Ceiling under the cold attic', kind: 'roof', A: area, U: u.U, detail: vaulted ? 'insulation between the rafters, ventilated above' : `${C.insulation_mm} mm loose-fill, ventilated attic` });

@@ -356,6 +356,18 @@ which takes the thrust. No ridge beam, no posts, no pads.
   carries the short rafters to the ridge, a floor header stops the joists. All of it is calculated. Errors: too narrow
   for the window, < 600 mm to a gable, < 1200 mm to another dormer, a wall across the ridge inside it, a dormer roof
   within 400 mm of the ridge, trimmers in the stairs opening.
+- **Roof windows** (*takfönster*, an entry of `storeys[1].dormers` with `type: 'roofWindow'`, `roofwindow.js`,
+  2026-12-25): a centre-pivot window 55 cm wide (maker's size CK02/04/06) in the slope above an eaves wall, its lower
+  edge 100 mm above the knee wall or where the user puts it. The rafters stand on the joists (c/c about 400), too close
+  for it, so the window gets a bay of its own: a joist each side 5 mm clear of the frame, the joists within one spacing
+  of it spaced anew (`floorgeom.js`); no rafter is cut and every pair stays tied. The whole tie roof (rafters, joists as
+  ties, nailing plates, collars) is sized for the widest strip beside the bay (`fl.trib`), the floor joists beside it
+  by their checks scaled to that strip; a plumb header of the rafter section between the rafters above and below the
+  frame, screwed through the rafters into its end grain (EN 1995-1-1 6.1.6, 8.7). The window counts in the energy
+  balance (U 1.1, out of the sloping ceiling) and gives the room under it daylight. Bought as one unit with its flashing
+  and vapour barrier collar (`roof_window`, an estimate, `verify: true`). Errors: not between rafters clear of the
+  gables, beside the trimmers of a dormer or the stairs, below the knee wall, up to the collars or the ridge. Drawn on
+  K-01 and in the elevations; a build step.
 - **Limits.** One rectangular strip; joists across the ridge; a rafter in one stock length. Racking of the upper storey
   goes through the roof boarding and the gables: an info message, the engineer designs it.
 - **Drawings.** K-01 with position numbers, K-02 the rafter pair, a sheet per dormer.
@@ -375,6 +387,13 @@ which takes the thrust. No ridge beam, no posts, no pads.
   collars in double shear; a brace along the ridge holds them sideways.
 - **Storage loft** as over trusses (`loft.js`), the joists and walls under it designed for it. The bay of the hatch is
   widened; no joist is ever cut.
+- **On a full upper storey** (2026-12-25): the same over two storeys (an upper storey higher than a knee wall): the
+  ceiling joists on the walls of the upper storey, the roof on them. An interior wall of the upper storey along the ridge
+  carries them only where an interior wall of the ground storey runs under it (the floor between is not designed for a
+  line load); there the joists get their butt joints, and their reaction goes down that wall to the slab with the floor's.
+  The two-storey template has its upper walls beside the middle wall below, so the joists would span 7.2 m and an error
+  asks for a wall; with the upper walls over it (`tools/lib.mjs tieTwoStorey`) it passes. The form offers the raised foot
+  and the loose-fill as on one storey.
 
 ### Option: an insulated storage attic (isolerat förråd, varm vind)
 
@@ -423,13 +442,28 @@ engineer (*konstruktör*) checks site-built ones – a warning says so.
   sixth points of the top chord and the fifth points of the bottom chord, eight webs. Where it still fails on the webs,
   their middle is held by a brace 45 × 95 along the house with a diagonal at each end (N / 50 per web). Not with a raised
   heel or a storage loft: those need the W.
+- **On an interior support** (*mellanstöd*, `roof.trussSupport: interior`, 2026-12-25): the interior wall along the ridge
+  in the middle half of the span (as for factory trusses) carries the bottom chord. Near the middle (within D / 12) a king
+  post (*hängstolpe*) from a new node of the bottom chord up to the ridge is the extra web over the wall; elsewhere the
+  nearer third point of the bottom chord moves over it. The truss is solved on three supports (stiffness method, so the
+  share of the wall follows from the stiffness), and because the wall pushes up, webs that pull on two supports may push
+  here: every web is checked in compression with buckling and in tension in every load case; a king post or web over the
+  wall in compression longer than 1.5 m is braced at its middle like the webs of a double W. The bottom chord's bearing on
+  the wall is checked (EN 1995-1-1 6.1.5, the reaction from the equilibrium of its node), the wall is load-bearing and
+  gets its landings, a truss anchor on it; the truss drawing shows the support with its reaction. The reference house
+  with i1 of 45 × 120 passes with chords 45 × 145 (45 × 170 on two supports); 45 × 70 studs in i1 do not carry it.
 - **Limits.** Free span from eaves to eaves up to about 13 m with a W and 15 m with a double W (27°, snow 2.5 kN/m²; less
   under more snow), pitch 14–45°.
 
 **The eaves of every truss roof.** A wind deflector (*vindavledare*) holds the loose-fill under the 50 mm gap
 (`house_roof.eaves`, `verify`). The app reports the depth over the inside of the wall and counts the thin strip as an
-element of its own in the energy balance. The templates keep the ordinary heel: 400 mm would take the annex and garage
-over their permitted ridge height and the racking of the larger houses over 100 %.
+element of its own in the energy balance. **A raised heel of 300 mm is the default** (2026-12-25) of the heated
+templates on trusses that keep their roof – the house on a crawl space and the extension – with OSB on the studs
+(`building.sheathing: osb`), which takes the racking of the higher roof; the anchor bolts follow from the racking by
+calculation. Both run without an error or warning with it. The reference house and the two-storey house keep the
+ordinary heel: they are the base of the hip, mono-pitch and L variants (which refuse a raised heel) and of most checks;
+the annex too (300 mm takes its ridge over the 4.0 m of a building without a permit), and the garage and garden shed
+are unheated.
 
 **Details** (`output/details.js`, D-02 and D-03, 1:10): eaves, wall foot, gable and window, each a crop of the generated
 model with the membranes and flashings drawn on it. The window follows *Fönster & Dörrar Montage Underhåll* and Nordiska
@@ -458,7 +492,33 @@ relieve the ridge beam – at the price of more posts.
   than 2.0 m above the floor is a warning.
 - **Building it.** A long rafter gets a butt joint over a purlin and is calculated as such; a bevelled wedge gives full
   bearing (the calculation counts the full depth), or a notch (*hak*) by choice, `roof.seat: notch`, 35 mm deep and calculated with what is left. K-01 names the purlins with spans and posts.
-- **Limits.** A rectangular strip; no column or floor beam under a post; no purlins of solid timber.
+- **Solid timber** (`roof.purlinMaterial: solid`, 2026-12-25): a purlin of 2 or 3 planks of 45 on edge, C24, 145–220
+  deep (`rules/structure.yaml purlin.solid`), screwed together with ø6 in two rows c/c 300 and every plank joint over a
+  post; the long lengths of 45 × 220 (6 m) where 5.4 m is too short. Sized as a glulam purlin, but each plank buckles
+  sideways on its own between the rafters (EN 1995-1-1 6.3.3, on the safe side); the screws are checked for a rafter that
+  bears on one plank only (8.7.1). Planks pass on spans up to about 3.3 m (the annex); on the 5 m spans of the reference
+  house the deflection decides and the error names the largest of them – glulam there. Not under a mono-pitch roof.
+- **On a wall along it** (*mellanvägg under åsen*, 2026-12-25): an interior wall along the ridge that the user marks
+  load-bearing draws a purlin within reach (a quarter span) right over it, and carries it on posts on the wall – from
+  300 inside its ends, at most `purlin.wall_post_spacing_mm` (1800) apart, moved clear of its doors and windows, each on
+  a pack of studs and a pad in the slab like any post; on an upper storey only where a wall below runs under the post. The
+  purlin spans between those posts and the walls across; the walls across carry it too where that gives a smaller
+  section. Not marked, the wall gets a hint: marking it load-bearing makes its doors need jack studs, which a door close
+  to a junction may not have room for (an error then says so).
+- **More than one roof strip** (stepped strips, `roof.lRoof` stepped, 2026-12-25): where the ridge beam or a purlin of a
+  strip ends at the step to the next strip with no wall across under it, a free-standing limträ post on a post base on
+  the slab carries the end (on the ground storey), moved in clear of the walls there, a pad under it; over a wall that
+  runs along the beam under the step, a post on that wall, turned along it. The gable of the higher strip above the
+  lower roof stays a warning (the engineer frames it). A gable roof with a valley over an L stays on trusses.
+
+**Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,
+2026-12-25): a collar beside each rafter pair under the ridge beam carries the flat ceiling (`roof.collarCeiling`, default
+2400) and ties the pair under snow on one side and wind. The pair is solved as a plane frame on the beam (feet on the wall
+plates, the ridge on the beam, no tie); the rafter stays as sized on its own, the collar (compression with buckling or
+tension, bending from the ceiling), its M12 bolts and the splitting of the rafter at them by calculation. The collars must
+stay under the beam (an error gives the highest ceiling that does); no collar through a post of the beam; the interior
+walls stop at the flat ceiling, the walls under a post go on up to the beam. Not with purlins (an error: their posts stand
+where the ceiling would be).
 
 ## Bungalow with a storage loft, Torsby
 

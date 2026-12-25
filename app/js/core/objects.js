@@ -161,7 +161,7 @@ export function nameOf(f, t) {
   if (kind === 'stove') return t('Wood stove with chimney');
   if (kind === 'service') return t(serviceName(f.id));
   const w = kind === 'wall' ? obj : view.walls.find((x) => x.id === obj.wall);
-  if (kind === 'dormer') return `${t('Dormer')}${w ? `, ${t(facade(view, w))}` : ''}`;
+  if (kind === 'dormer') return `${t(obj.type === 'roofWindow' ? 'Roof window' : 'Dormer')}${w ? `, ${t(facade(view, w))}` : ''}`;
   if (kind === 'wall') {
     if (w.exterior) return t(facade(view, w));
     const [a, b] = roomsBeside(view, w, 0, len(sub(w.b, w.a)));

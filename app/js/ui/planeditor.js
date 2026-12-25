@@ -374,7 +374,7 @@ export class PlanEditor {
     for (const d of B.dormers ?? []) {
       const w = f(d.wall);
       if (!w) continue;
-      const { at, L, lo } = w, m = L / 2 + (d.centre ?? 0), h = (d.width ?? this.rules.framing.house_roof.dormer.width_mm) / 2, c = at(m, 750);
+      const { at, L, lo } = w, m = L / 2 + (d.centre ?? 0), h = (d.type === 'roofWindow' ? (this.rules.framing.house_roof.roof_window.sizes[d.size]?.[0] ?? 550) : d.width ?? this.rules.framing.house_roof.dormer.width_mm) / 2, c = at(m, 750);
       out.push(`<polygon points="${[at(m - h, lo), at(m + h, lo), at(m + h, 1200), at(m - h, 1200)].map(P).join(' ')}" fill="#fff" fill-opacity="0.55" stroke="${on('dormer', d.id) ? '#d0461b' : '#7a5ea8'}" stroke-width="${(on('dormer', d.id) ? 2.5 : 1.2) * k}" stroke-dasharray="${5 * k} ${3 * k}" data-k="dormer" data-id="${esc(d.id)}"/><text x="${c[0]}" y="${-c[1]}" text-anchor="middle" font-size="${10 * k}" fill="#5d4390" pointer-events="none">${esc(d.id)}</text>`);
     }
   }

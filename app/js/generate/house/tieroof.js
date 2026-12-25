@@ -25,6 +25,7 @@ import { dormerWalls, prepareDormers, dormerOver, trimmerPly, shortRafter, build
 import { carryUp, outsideDepth } from './eavescladding.js';
 import { prepareAttic, atticTrusses, onFloor, ATTIC } from './attictruss.js';
 import { ROLE } from '../../core/roles.js';
+import { buildRoofWindows, isRoofWindow, resolveRoofWindows } from './roofwindow.js';
 
 
 /**
@@ -48,7 +49,8 @@ export const isTie = (project) => onFloor(project.building.roof.structure);
 export function tieStorey(S, h, k, strip = null) {
   const { b, project, rules } = h, B = project.building, F = frameOf(B.roof.ridge ?? 'x');
   if (h.strips.length !== 1 || h.outline.length !== 4) { b.message('error', 'Rafters with the floor as tie: generated for a rectangular plan (one roof strip) so far; choose the ridge beam for this plan.', 'roof.tie'); return null; }
-  const s = strip ?? h.strips[0], tan = Math.tan(rad(B.roof.pitch));
+  const s = strip ?? h.strips[0], tan = Math.tan(rad(B.roof.pitch)), roofWins = (S.dormers ?? []).filter(isRoofWindow);
+  S = { ...S, dormers: (S.dormers ?? []).filter((d) => !isRoofWindow(d)) };
   if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
   const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
@@ -88,11 +90,13 @@ export function tieStorey(S, h, k, strip = null) {
   dormers.sort((p, q) => p.aL - q.aL).forEach((d, i) => { const n = dormers[i + 1]; if (n && n.aL - d.aR < 150) b.message('error', `Dormers ${d.id} and ${n.id} stand opposite each other: the trimmers beside one would run through the opening of the other; keep them at least 150 mm clear of each other along the ridge.`, 'roof.dormer'); });
   const openings = [];
   for (const o of S.openings ?? []) {
-    if (knee.has(o.wall) && o.kind === 'window') { b.message('error', `Window ${o.id}: wall ${o.wall} is a knee wall under the tie roof; a window there needs a dormer (add one in Dormers) or a roof window (not generated yet) – or put it in a gable.`, 'roof.tie'); continue; }
+    if (knee.has(o.wall) && o.kind === 'window') { b.message('error', `Window ${o.id}: wall ${o.wall} is a knee wall under the tie roof; a window there needs a dormer or a roof window above it (add one) – or put it in a gable.`, 'roof.tie'); continue; }
     const { gable: _g, ...rest } = o;
     openings.push(shift.has(o.wall) ? { ...rest, centre: Number(o.centre ?? 0) + shift.get(o.wall) } : rest);
   }
-  return { ...S, walls, openings: [...openings, ...extra], inset, dormers };
+  if (B.roof.structure === ATTIC && roofWins.length) b.message('error', 'Attic trusses: a roof window between the trusses is the truss maker\'s design; not generated. Remove it or choose rafters with the floor as tie.', 'roof.attic');
+  const roofWindows = B.roof.structure === ATTIC ? [] : resolveRoofWindows(h, roofWins, { S, F, s, lo, hi, k });
+  return { ...S, walls, openings: [...openings, ...extra], inset, dormers, roofWindows };
 }
 
 /**
@@ -201,7 +205,7 @@ export function prepareTie(h, R, fl) {
   }
   if (g.sup.length > 2) tie.push(NP.splice);
   const round = round2;
-  push(b, cold ? 'Rafters with the ceiling joists as tie' : 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${fl.spacing ?? sp}${sp !== (fl.spacing ?? sp) ? ` (${sp} beside the hatch)` : ''} on the ${cold ? 'ceiling ' : ''}joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
+  push(b, cold ? 'Rafters with the ceiling joists as tie' : 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${fl.spacing ?? sp}${sp !== (fl.spacing ?? sp) ? ` (sized for a strip of ${Math.round(sp)}, beside ${fl.roofWindows?.length ? 'a roof window' : 'the hatch'})` : ''} on the ${cold ? 'ceiling ' : ''}joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
   push(b, cold ? 'Ceiling joists as tie, rafter foot and ridge' : 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${fl.spacing ?? sp}${foot ? `, heel block 45 × ${foot}` : ''}`, round(tie), 'a deeper joist, a closer spacing or a collar tie – ask the engineer');
   R.tieInfo = { e, rafter, H: Hd, V, N, Vr, spacing: sp, group: g, fl };
   if (h.dormers?.length) prepareDormers(h, R, push);
@@ -254,6 +258,7 @@ export function tieRafters(h, R, geo) {
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });
     ridgeJoint(h, R, geo, a, sd, hr);
   }
+  if (h.roofWindows?.length) buildRoofWindows(h, R, geo, [...gable, ...xs], hr);
   for (const d of h.dormers ?? []) if (d.calc) R.dormerOut = [...(R.dormerOut ?? []).filter((x) => x.id !== d.id), { id: d.id, ...buildDormer(h, R, geo, d) }];
   // the floor zone at the eaves: closed on the outside of the blocking, round the joist ends, up to the rafters
   if (!R.coldTie) carryUp(h, R, s, { name: 'Cladding over the floor zone (eaves)', z0: h.H - fl.depth, z1: zU(c0) - outsideDepth(h) * R.tan, note: 'over the floor zone along the eaves, fitted round the joist ends', skip: (h.dormers ?? []).filter((d) => d.calc).map((d) => ({ sd: d.sd, a0: d.aL, a1: d.aR })) });
@@ -273,8 +278,8 @@ function ridgeJoint(h, R, geo, a, sd, hr) {
  * of the rafters, bolted to each rafter (a row along the collar, 7 d apart, two rows when one does not fit); the
  * flat ceiling under them.
  */
-function collars(h, R, geo, xs) {
-  const { b } = h, { s, zU } = geo, A = R.A, C = R.collar, hr = R.tieInfo.rafter.depth, dc = C.depth, HC = R.HR.collar;
+export function collars(h, R, geo, xs, hr = R.tieInfo.rafter.depth, posts = []) {
+  const { b } = h, { s, zU } = geo, A = R.A, C = R.collar, dc = C.depth, HC = R.HR.collar;
   const zb = zU(s.c0) + C.zu, zt = zb + dc, am = (s.a0 + s.a1) / 2, d = C.boltD ?? HC.bolt_d, placed = [];
   // where the top and the underside of the rafters are at a height z (left side; the right one mirrored)
   const cTop = (z) => s.c0 + (z - zU(s.c0) - hr / R.ca) / R.tan, cUnder = (z) => s.c0 + (z - zU(s.c0)) / R.tan;
@@ -284,11 +289,13 @@ function collars(h, R, geo, xs) {
   const g0 = s.a0 + (s.ends[0] ? 0 : tw), g1 = s.a1 - (s.ends[1] ? 0 : tw);
   // beside a dormer: no collar on the pairs in its opening (their rafters are cut at the upper header); a trimmer pair
   // gets its collar on the outer face of the pair, where the place is free
+  // on a ridge beam: not through a post of the beam (posts: [a0, a1] along the ridge)
   const skip = (h.dormers ?? []).filter((d) => d.calc).map((d) => [d.aL - 45, d.aR + 45]);
   const side = (a) => { const tp = trimmerPly(h, a); return tp ? (tp.outer ? 1 : -1) : a < am ? 1 : -1; };
   for (const a of xs) {
     const tp = trimmerPly(h, a), x0 = side(a) > 0 ? a + 45 : a - 45;
     if (x0 < g0 || x0 + 45 > g1) continue;
+    if (posts.some(([p, q]) => Math.max(x0, a) < q && Math.min(x0, a) + 45 > p)) continue;
     if (skip.some(([p, q]) => a + 45 > p + 0.5 && a < q - 0.5) && !tp) continue;
     if (tp && xs.some((y) => y !== a && y + 45 > x0 + 0.5 && y < x0 + 45 - 0.5)) continue;
     if (tp && skip.some(([p, q]) => x0 + 45 > p + 0.5 && x0 < q - 0.5)) continue;

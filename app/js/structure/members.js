@@ -74,8 +74,8 @@ export function sizeHeader(o) {
 
 /**
  * Any simply supported member under a uniform load: the first candidate (from small to large) that passes every
- * check. Used for rafters and ridge beams. load: kN/m² over a width (mm) – already resolved to the member's direction.
- * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string }[],
+ * check. Used for rafters and ridge beams; a candidate of plies planks (a solid purlin) buckles sideways plank by plank. load: kN/m² over a width (mm) – already resolved to the member's direction.
+ * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string, plies?: number }[],
  *   L: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
  *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number,
  *   points?: { u: number, G: number, Q: number }[], held?: number, extra?: (c: any, load: any, result: any) => any[] }} o
@@ -91,7 +91,7 @@ export function sizeMember(o) {
     const gSelf = (c.width * c.depth * 1e-6 * cat.density(c.groups[0]) * 9.81) / 1000;
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
     const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u, o.safetyClass));
-    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, held: o.held, glulam: c.kind === 'glulam', support: o.support });
+    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, held: o.held, ...(c.plies > 1 ? { ply: c.width / c.plies } : {}), glulam: c.kind === 'glulam', support: o.support });
     if (o.extra) {
       result.checks.push(...o.extra(c, load, result));
       const top = result.checks.reduce((a, x) => (x.u > a.u ? x : a));

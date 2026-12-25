@@ -59,6 +59,11 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     const q = L.loftHatch?.hatch;
     if (q) out.push(`<polygon class="loft-hatch" points="${q.map(P).join(' ')}" fill="#fff" stroke="#c0392b" stroke-width="1.4"/><path d="M ${P(q[0])} L ${P(q[2])} M ${P(q[1])} L ${P(q[3])}" stroke="#c0392b" stroke-width="0.6"/>`, ...(L.loftHatch.rails ?? []).map(([a, b]) => `<path class="loft-railing" d="M ${P(a)} L ${P(b)}" stroke="#2e7d32" stroke-width="2.4"/>`));
   }
+  // roof windows (roofwindow.js): the frame in the roof, dashed, with its name
+  if (!floor) for (const w of L.roofWindows ?? []) {
+    const c = w.poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+    out.push(`<polygon class="roof-window" points="${w.poly.map(P).join(' ')}" fill="#9fc4d8" fill-opacity="0.35" stroke="#2e6da4" stroke-width="1" stroke-dasharray="5 3"/>`, `<text x="${X(c[0]).toFixed(1)}" y="${(Y(c[1]) + 3).toFixed(1)}" text-anchor="middle" font-size="9" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(template(t, 'Roof window {id} {size}', { id: w.id, size: w.size }))}</text>`);
+  }
   // spacing: positions of the bottom chords / rafters along the ridge from the first one
   const chords = items.filter((x) => (floor ? [ROLE.joist, ...(attic ? [ROLE.trussBottomChord] : [])] : [ROLE.trussBottomChord, ROLE.rafter]).includes(x.d.role) && !String(x.d.element ?? '').startsWith('lean/'));
   const span = (x) => { const [a, b, c, d] = bbox([x.poly]); return c - a > d - b ? 1 : 0; };   // the joists run along their longer side
@@ -89,7 +94,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     if (!f.beam && !f.purlins) continue;
     // the ridge beam and the purlins: name, spans along the beam, ticks at the supports (joints over the inner posts)
     const off = 12;
-    for (const [bm, label] of [...(f.beam ? [[f.beam, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })]] : []), ...(f.purlins ?? []).map((q) => [q, tv('Purlin {letter} limträ {sec} {cls}', { letter: q.letter, sec: sec(q.section), cls: q.cls })])]) {
+    for (const [bm, label] of [...(f.beam ? [[f.beam, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls })]] : []), ...(f.purlins ?? []).map((q) => [q, q.plies ? tv('Purlin {letter} {n} × {sec} {cls}, planks screwed together', { letter: q.letter, n: q.plies, sec: sec(q.section), cls: q.cls }) : tv('Purlin {letter} limträ {sec} {cls}', { letter: q.letter, sec: sec(q.section), cls: q.cls })])]) {
       const [[ax, ay], [bx, by]] = bm.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
       // a beam that runs up the drawing: its name along it, left of the line (clear of the beams beside it)
       if (along) out.push(tag(X((ax + bx) / 2), Y((ay + by) / 2) - 9, label));

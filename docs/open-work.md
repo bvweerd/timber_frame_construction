@@ -12,20 +12,9 @@ trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-t
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
-1. **Rafters with a tie – what is left** (collar ties and the ceiling joists of a one-storey house are done): the
-   ceiling joists of a full upper storey as the tie; a collar tie on the ridge-beam roof; a stub post (*kortling*) on
-   the wall plate instead of the heel block; the eaves wedge of the loose-fill in the energy balance when the raised
-   foot does not give the full depth (today only a warning and an info line);
-   plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
-   facade (the front dormer is done).
-2. **Site-built trusses – what is left**: a truss on an interior
-   support (another truss: its webs would change sign; today an error that names the wall).
-   A raised heel as the default of the templates needs more bracing first (docs/variants.md, the eaves of every truss
-   roof): `building.sheathing: osb` with more anchor bolts.
-3. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
-   column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins of solid
-   timber; purlins on a plan with more than one roof strip where a strip ends without a gable wall; a purlin
-   carried by a wall along it (*mellanvägg* under the purlin).
+1. **Rafters with a tie – what is left** (collar ties, also on the ridge-beam roof, the ceiling joists of one storey or
+   a full upper storey and the eaves wedge in the energy balance are done): a stub post (*kortling*) on the wall plate instead of the heel block; plans with more than one roof strip; a gable dormer (*sadelkupa*) or a dormer set back from the
+   facade (the front dormer and the roof window are done).
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 

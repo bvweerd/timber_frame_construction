@@ -141,16 +141,17 @@ export class Panel {
       const w = freeWall(all[0]);
       if (!w) return;
       o.change(); sel = addTo(all[0], w, b.id.slice(4), project.kind === 'shed');
-    } else if (b.id === 'add-dormer') { o.change(); sel = this.addDormer(project); }
+    } else if (b.id === 'add-dormer' || b.id === 'add-roof-window') { o.change(); sel = this.addDormer(project, b.id === 'add-roof-window'); }
     else return;
     o.select(sel); o.update();
   }
 
-  addDormer(project) {
-    const U = project.building.storeys[0], x = (project.building.roof.ridge ?? 'x') === 'x', n = 1 + Math.max(0, ...(U.dormers ?? []).map((d) => Number(String(d.id).slice(1)) || 0));
-    const eaves = U.walls.find((w) => w.exterior && (x ? w.a[1] === w.b[1] : w.a[0] === w.b[0]));
-    U.dormers = [...(U.dormers ?? []), { id: `k${n}`, wall: eaves?.id, centre: 0, width: this.o.rules.framing.house_roof.dormer.width_mm, window: { width: 1200, height: 1000, sill: 800 } }];
-    return { kind: 'dormer', id: `k${n}` };
+  /** A dormer, or a roof window (an entry of the same list with type roofWindow: placed and moved the same way). */
+  addDormer(project, roofWindow = false) {
+    const U = project.building.storeys[0], x = (project.building.roof.ridge ?? 'x') === 'x', p = roofWindow ? 't' : 'k', n = 1 + Math.max(0, ...(U.dormers ?? []).filter((d) => String(d.id)[0] === p).map((d) => Number(String(d.id).slice(1)) || 0));
+    const eaves = U.walls.find((w) => w.exterior && (x ? w.a[1] === w.b[1] : w.a[0] === w.b[0])), RW = this.o.rules.framing.house_roof.roof_window;
+    U.dormers = [...(U.dormers ?? []), roofWindow ? { id: `t${n}`, type: 'roofWindow', wall: eaves?.id, centre: 0, size: RW.default_size } : { id: `k${n}`, wall: eaves?.id, centre: 0, width: this.o.rules.framing.house_roof.dormer.width_mm, window: { width: 1200, height: 1000, sill: 800 } }];
+    return { kind: 'dormer', id: `${p}${n}` };
   }
 
   setMunicipality(name) {

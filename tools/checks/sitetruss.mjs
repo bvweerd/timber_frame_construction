@@ -2,10 +2,22 @@
 import { cat, rules, project, run, PENDING } from './shared.mjs';
 
 export const checks = [
-  ['site-built trusses on an interior support are reported', (fail, ctx) => {
-    {
-      const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; p.building.roof.trussSupport = 'interior';
-      if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.siteTruss' && m.type === 'error')) fail('site-built trusses on an interior support: not reported');
+  ['site-built trusses on an interior support', (fail) => {
+    // a truss on an interior wall (mellanstöd, docs/variants.md): designed on three supports – a king post over a wall
+    // near the middle, else a node of the bottom chord over it; every web checked for both signs; the wall load-bearing,
+    // an anchor on it, the reaction on the drawing. Without a wall under the support of an upper storey: an error.
+    for (const [name, at] of [['near the middle', null], ['off the middle', 1200]]) for (const sk of [1.0, 2.5]) {
+      const p = project.referenceHouse(), B = p.building; B.roof.structure = 'site_truss'; B.roof.trussSupport = 'interior'; p.site.snowLoad = sk;
+      const i1 = B.walls.find((w) => w.id === 'i1'); i1.buildUp = 'interior_120';
+      if (at != null) { i1.a = [i1.a[0], at]; i1.b = [i1.b[0], at]; for (const w of B.walls) for (const k of ['a', 'b']) if (w.id !== 'i1' && !w.exterior && Math.abs(w[k][1]) < 1) w[k] = [w[k][0], at]; B.rooms = []; B.openings.find((o) => o.id === 'p1').centre = 0; }
+      const r = run(p, cat, rules).model, T = r.layout.trusses?.[0];
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && m.code !== 'roof.siteTruss')) fail(`interior support ${name}, sk ${sk}: [${m.type}] ${m.text}`);
+      if (T?.support == null || !(T.supportR > 0)) fail(`interior support ${name}: no support on the truss drawing`);
+      if ((at == null) !== !!T?.king || (at == null) !== r.parts.some((d) => d.name === 'Truss king post')) fail(`interior support ${name}: a king post ${at == null ? 'missing' : 'where a node moves over the wall'}`);
+      const S = r.strength.find((x) => /^Site-built trusses/.test(x.member));
+      if (!S?.checks.some((c) => /interior support/.test(c.check))) fail(`interior support ${name}: the bearing on the wall is not checked`);
+      if (!r.layout.loadBearing?.i1) fail(`interior support ${name}: wall i1 is not load-bearing`);
+      if (!((r.items.find((x) => x.id === 'truss_anchor')?.count ?? 0) >= 3 * T.count - 2)) fail(`interior support ${name}: no truss anchor on the wall`);
     }
   }],
   ['raised heel', (fail, ctx) => {

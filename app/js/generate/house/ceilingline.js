@@ -13,23 +13,27 @@ export function ceilingLine(h, R, w, zBase, off = 41) {
   const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
   const s = h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
   if (!s || !(info?.beam || info?.ok)) return null;
-  const zU = (c) => underside(s, h.H, R.tan)(c) + R.lift;
+  // collar ties (collar.js ridgeCollar): the wall stops at the flat ceiling under them, except under a post of a beam
+  const cap = info.collar ? underside(s, h.H, R.tan)(s.c0) + R.lift + info.collar.zu : Infinity;
+  const zU = (c) => Math.min(underside(s, h.H, R.tan)(c) + R.lift, cap);
   // the low parts under the ridge beam and the purlins: as wide as the beam, or as the studs under its post when they
   // are wider (the top plate under the beam runs over the whole pack, a step of the ceiling line beside the beam). A
   // beam that only passes over the wall (no post of it here, the wall across it): 20 mm under the beam (it may
   // deflect), a stud wider on each side with a backing stud under each end of the low part.
   const across = Math.abs(A[1] - B[1]) >= 1;
-  const beams = info.lines.map((l) => {
+  const beams = info.lines.flatMap((l) => {
     const names = new Set(l.posts.map((p) => p.name)), pack = Math.max(0, ...(w.posts ?? []).filter((p) => names.has(p.wall)).map((p) => 2 * p.half));
+    if (info.collar && !pack) return [];
     const free = across && !pack, bw = free ? l.beam.width + 90 : Math.max(l.beam.width, pack), name = `${l.kind === 'ridge' ? 'the ridge beam' : `purlin ${l.letter}`} (passes over)`;
     if (free && !w.backing.some((j) => j.wall === name)) w.backing.push({ u: Math.abs(l.c - A[1]), half: bw / 2, wall: name });
-    return { c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : 0), vertex: !free };
+    return [{ c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : 0), vertex: !free }];
   });
   const under = (c) => beams.find((x) => Math.abs(c - x.c) < x.bw / 2 - 0.5);
   const z = (c, at = c) => { const m = under(c); return (m ? m.zb : zU(at) - 41) - zBase; };
   if (!across) return [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  const flat = cap < Infinity ? [s.c0 + (cap - zU(s.c0)) / R.tan, s.c1 - (cap - zU(s.c0)) / R.tan] : [];
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, cOf = (u) => A[1] + sg * u;
-  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...beams.flatMap((x) => [...(x.vertex ? [x.c] : []), x.c - x.bw / 2, x.c + x.bw / 2])].map(uOf).sort((p, q) => p - q);
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...flat, ...beams.flatMap((x) => [...(x.vertex ? [x.c] : []), x.c - x.bw / 2, x.c + x.bw / 2])].map(uOf).sort((p, q) => p - q);
   const out = [];
   for (const u of cs) {
     const edge = beams.some((x) => Math.abs(Math.abs(cOf(u) - x.c) - x.bw / 2) < 0.5);

@@ -54,9 +54,10 @@ function collarFrameOf(o, pair) {
           { i: 2, j: 3, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qR, hingeI: true },
           { i: 3, j: 4, E: m.E_0_mean, A: 45 * d, I: (45 * d ** 3) / 12, qz: qR },
           { i: 1, j: 3, E: m.E_0_mean, A: (pair ? 2 : 1) * 45 * dc, I: ((pair ? 2 : 1) * 45 * dc ** 3) / 12, qz: qc, hingeI: true, hingeJ: true },
-          { i: 0, j: 4, E: m.E_0_mean, A: 45 * o.joistDepth, I: 1, hingeI: true, hingeJ: true },   // the joist as tie
+          // the joist as tie; on a ridge beam (o.ridge) no tie: the beam carries the ridge, the feet stand on the plates
+          { i: 0, j: 4, E: m.E_0_mean, A: o.ridge ? 1e-6 : 45 * o.joistDepth, I: 1, hingeI: true, hingeJ: true },
         ],
-        supports: [{ node: 0, x: true, z: true }, { node: 4, z: true }],
+        supports: [{ node: 0, x: true, z: true }, { node: 4, z: true }, ...(o.ridge ? [{ node: 2, z: true }] : [])],
         loads: [{ node: 0, fz: -qL * o.ov * foot }, { node: 4, fz: -qR * o.ov * foot }],
       });
       const rc = [], cc = [];
@@ -118,4 +119,32 @@ function collarFrameOf(o, pair) {
     if (best?.ok) return best;
   }
   return best;
+}
+
+/**
+ * A collar tie on each rafter pair of a roof on a ridge beam (roof.collar with roof.structure ridge_beam, no purlins): the
+ * collar carries the flat ceiling under the ridge and ties the pair under snow on one side and wind; the pair solved as a
+ * plane frame on the ridge beam (collarFrame with o.ridge: the feet on the wall plates, the ridge on the beam, no tie). The
+ * rafter stays as sized on its own (the collar relieves it); the collar, its bolts and the rafter at the bolts by
+ * calculation. The collars stay under the ridge beam. Returns R.collar's form, or null (reported).
+ * @param {any} h the roof context @param {any} R @param {any} s strip @param {{ depth: number }} rafter @param {any} ridge the ridge beam line (beam, sup)
+ */
+export function ridgeCollar(h, R, s, rafter, ridge) {
+  const { b, rules, loads } = h, S = rules.structure, HC = R.HR.collar, roof = R.roof;
+  if (R.purlins) { b.message('error', 'Collar ties on a ridge-beam roof: not together with purlins – the purlin posts stand where the flat ceiling would be and the purlins already shorten the rafters; choose one of the two.', 'roof.collar'); return null; }
+  if (s.mono) return null;
+  const D = s.c1 - s.c0, ceil = roof.collarCeiling ?? HC.ceiling_mm, zu = (h.z ?? 0) + ceil + 41 - (h.H + R.lift);
+  if (ceil < HC.min_ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than ${HC.min_ceiling_mm} mm, the least the former BBR 3:311 allowed even under a horizontal part of a ceiling.`, 'roof.collar');
+  else if (ceil < HC.ceiling_mm) b.message('warning', `Collar tie: the ceiling under it at ${ceil} mm is lower than the room height of ${HC.ceiling_mm} mm in dwellings (practice, former BBR 3:311; BFS 2024:8 5 kap. asks a sufficient height); lower parts are allowed only where nobody needs to stand.`, 'roof.collar');
+  const cf = collarFrame({ S, loads, windK: R.windK, D, tan: R.tan, ca: R.ca, sp: rules.framing.roof.rafter_spacing_mm, ov: R.ov, zu, ridge: true, rafterDepths: [rafter.depth], collarDepths: roof.collarSection ? [Number(String(roof.collarSection).split('x')[1])] : HC.depths, joistDepth: 0, boltD: HC.bolt_d, bolts: HC.bolts, minHalf: HC.min_length_mm / 2 });
+  if (!cf) { b.message('error', `Collar tie: no room for a collar with the ceiling at ${ceil} mm under a ${R.pitch}° roof over ${Math.round(D)} mm on the ridge beam – a lower ceiling, a steeper roof, or no collar.`, 'roof.collar'); return null; }
+  // under the ridge beam: the top of the collar below its underside (both above the underside of the rafters at the wall line)
+  const bw = ridge?.beam?.width ?? 90, bd = ridge?.beam?.depth ?? 0, under = (D / 2 - bw / 2) * R.tan - bd, top = zu + cf.collar.depth;
+  if (top > under) { b.message('error', `Collar tie: with the ceiling at ${ceil} mm the collars (45 × ${cf.collar.depth}) reach ${Math.round(top - under)} mm into the ridge beam ${ridge?.beam?.section ?? ''}; a ceiling at most ${Math.floor((ceil - (top - under)) / 10) * 10} mm, or no collar.`, 'roof.collar'); return null; }
+  const all = [...cf.rafter.checks.filter((c) => /collar|splitting/.test(c.check)), ...cf.collar.checks].map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 }));
+  const worst = all.reduce((a, c) => (c.u > a.u ? c : a)), member = 'Collar tie (hanbjälke)', section = `45 × ${cf.collar.depth} C24, ${Math.round(cf.collar.L)} mm, ${cf.collar.bolts} bolts M${cf.collar.boltD} to each rafter, ceiling at ${ceil} mm, on the rafters of the ridge beam roof; N = ${cf.collar.N.toFixed(1)} kN`;
+  b.strength.push({ kind: 'beam', member, section, ok: worst.u <= 1, utilisation: worst.u, governs: worst.check, checks: all });
+  if (worst.u <= 1) b.message('info', `${member}: ${section}, utilisation ${Math.round(worst.u * 100)} % (${worst.check}).`, 'strength.roof');
+  else b.message('error', `Strength: ${member} – ${section} reaches ${Math.round(worst.u * 100)} % in ${worst.check}; ${roof.collarSection ? `the chosen collar ${roof.collarSection} does not pass` : 'a closer spacing, a deeper rafter – ask the engineer'}.`, 'strength.roof');
+  return { ...cf.collar, zu, ceil, cold: false, warm: false, ridge: true };
 }

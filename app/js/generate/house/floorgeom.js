@@ -97,10 +97,21 @@ export function positions(fl, g) {
     out = [...new Set(out)].sort((x, y) => x - y);
   }
   // a dormer (dormer.js): a doubled joist under each trimmer rafter, the two plies centred on the cheek line
+  const fixed = st ? [st.sa0 - st.nt * 45, st.sa1 + (st.nt - 1) * 45] : [];
   for (const d of fl.tie ? fl.dormers ?? [] : []) for (const ac of [d.aL, d.aR]) {
     if (ac < g.a0 || ac > g.a1) continue;
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
+    fixed.push(ac - 45, ac);
+  }
+  // a roof window (roofwindow.js): a bay of its own – a joist (and so a rafter) each side of it, the joists within one
+  // spacing of it spaced anew, evenly, so no other strip is wider than the spacing; not through the trimmers of a
+  // dormer or the stairs, nor up to the ends of the band
+  for (const w of fl.tie ? fl.roofWindows ?? [] : []) {
+    const [lo, hi] = w.bay, sp = fl.spacing, gone = (a) => a + 45 > lo - 45 - sp && a < hi + 45 + sp;
+    const keep = out.filter((a) => !gone(a)), pL = Math.max(...keep.filter((a) => a < lo)), pR = Math.min(...keep.filter((a) => a > hi));
+    if (!Number.isFinite(pL) || !Number.isFinite(pR) || fixed.some(gone)) continue;
+    out = [...new Set([...keep, ...spacedPositions(pL, lo, 45, sp), ...spacedPositions(hi, pR + 45, 45, sp)])].sort((x, y) => x - y);
   }
   // a set-back wall along the joists (setback.js): a doubled joist on the wall below, under the wall's frame
   for (const S of (fl.setback ?? []).filter((x) => x.along && x.cw != null)) {

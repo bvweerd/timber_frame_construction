@@ -34,6 +34,35 @@ export function purlinHouse(n = 1) {
 }
 
 /**
+ * Purlins on a plan of two stepped roof strips (an L with its wing shortened to 12 m deep): the ridge beam and the
+ * purlins of each strip end at the step with no wall across under them (roof.lRoof stepped, one purlin a side).
+ */
+export function steppedPurlinHouse() {
+  const p = project.lGableHouse(), B = p.building, W = (id) => B.walls.find((w) => w.id === id);
+  p.name = 'L-shaped house, stepped roof strips on purlins';
+  Object.assign(B.roof, { lRoof: 'stepped', structure: 'ridge_beam', purlins: 1 });
+  W('east').b = [6000, 7000]; W('north2').a = [6000, 7000]; W('north2').b = [-1000, 7000]; W('wing').a = [-1000, 7000];
+  B.openings = B.openings.filter((o) => o.wall !== 'wing' && o.id !== 'w9');
+  for (const r of B.rooms ?? []) r.poly = r.poly.map(([x, y]) => [x, Math.min(y, 7000)]);
+  return p;
+}
+
+/**
+ * The two-storey house under rafters with the ceiling joists of the upper storey as tie (ceilingtie.js): the upper walls
+ * along the ridge moved over wall i1 (y = 0) so that they carry the joists, two doors moved and two added.
+ */
+export function tieTwoStorey() {
+  const p = project.twoStorey(), B = p.building;
+  B.roof.structure = 'rafter_tie';
+  const U = B.storeys[0];
+  for (const w of U.walls) for (const k of ['a', 'b']) if (['j2', 'j4', 'j5', 'j6'].includes(w.id) && (w[k][1] === -500 || w[k][1] === 800)) w[k] = [w[k][0], 0];
+  for (const r of U.rooms) r.poly = r.poly.map(([x, y]) => [x, y === -500 || y === 800 ? 0 : y]);
+  for (const o of U.openings) if (o.id === 'd12' || o.id === 'd14') o.centre = -600;
+  U.openings.push({ id: 'd17', wall: 'j1', kind: 'door', centre: 1500, width: 900, height: 2100, header: 'auto', hinge: 'left' }, { id: 'd18', wall: 'j3', kind: 'door', centre: 1500, width: 900, height: 2100, header: 'auto', hinge: 'left' });
+  return p;
+}
+
+/**
  * The reference house under a mono-pitch roof on rafters (roof.structure ridge_beam, monorafters.js): the ridge along
  * y, so the wall between the bedrooms and the living area runs across the slope and carries every purlin in the middle
  * (along x the north half has no wall across the purlins: a 7 m free span no glulam beam of the catalogue carries).

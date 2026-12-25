@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, cat, rules, project, run, rng, purlinHouse, monoRafterHouse } from './lib.mjs';
+import { ROOT, cat, rules, project, run, rng, purlinHouse, monoRafterHouse, tieTwoStorey, steppedPurlinHouse } from './lib.mjs';
 import { randomHouse } from '../app/js/import/generate.js';
 import { drawingSet, printableSet } from '../app/js/output/sheets.js';
 import { planDxf, readDxf } from '../app/js/output/dxf.js';
@@ -16,7 +16,7 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['shower with a linear drain, a door and a screen', 'quarter landing, cut stringers', 'mono-pitch roof on rafters', 'gable roof on an L', 'lean-to roof', 'lean-to roof on posts', 'lean-to roof on its own wall', 'mono-pitch roof over two storeys', 'two storeys with an overhang', 'two storeys, smaller upper storey with a lean-to roof', 'hip roof on an L', 'mono-pitch roof', 'floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'purlins'];
+const VARIANTS = ['shower with a linear drain, a door and a screen', 'quarter landing, cut stringers', 'mono-pitch roof on rafters', 'gable roof on an L', 'lean-to roof', 'lean-to roof on posts', 'lean-to roof on its own wall', 'mono-pitch roof over two storeys', 'two storeys with an overhang', 'two storeys, smaller upper storey with a lean-to roof', 'hip roof on an L', 'mono-pitch roof', 'floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'site-built trusses on an interior support', 'storey and a half, collar ties on the ridge beam', 'annex, purlins of solid timber', 'purlins', 'two purlins a side, one on a wall along it', 'two storeys, rafters on the ceiling joists', 'storey and a half on rafters, a roof window', 'purlins on two stepped roof strips'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -24,7 +24,9 @@ const CASES = [
   house('site-built trusses', (p) => { p.building.roof.structure = 'site_truss'; }),
   house('site-built trusses, raised heel', (p) => { p.building.roof.structure = 'site_truss'; p.building.roof.heel = 450; }),
   house('factory trusses, raised heel', (p) => { p.building.roof.heel = 400; }),
+  house('site-built trusses on an interior support', (p) => { Object.assign(p.building.roof, { structure: 'site_truss', trussSupport: 'interior' }); p.building.walls.find((w) => w.id === 'i1').buildUp = 'interior_120'; }),
   ['purlins', purlinHouse(1)],
+  ['two purlins a side, one on a wall along it', (() => { const p = purlinHouse(2); p.building.walls.find((w) => w.id === 'i2').loadBearing = true; return p; })()],
   house('ridge along y', (p) => { p.building.roof.ridge = 'y'; }),
   ...[3, 7, 11].map((seed) => { const r = rng(seed); return [`generated ${seed}`, randomHouse(r)]; }),
   ['mono-pitch roof', project.monoHouse()],
@@ -47,14 +49,19 @@ const CASES = [
   house('floor heating in the slab', (p) => { p.building.floorHeating = { ground: true, covering: 'wood' }; }),
   ...[['floor heating on a crawl space', project.crawlHouse()], ['floor heating on two storeys', project.twoStorey()]].map(([name, p]) => { p.building.floorHeating = { ground: true, upper: true, covering: 'wood' }; return [name, p]; }),
   ['two storeys', project.twoStorey()],
+  ['two storeys, rafters on the ceiling joists', tieTwoStorey()],
+  ['purlins on two stepped roof strips', steppedPurlinHouse()],
   ['two storeys with an overhang', project.overhangHouse()],
   ['two storeys, smaller upper storey with a lean-to roof', project.setbackHouse()],
   ['shower with a linear drain, a door and a screen', (() => { const p = project.twoStorey(); p.building.rooms.find((r) => /^bathroom/.test(r.type)).shower = { drain: 'linear', screen: 'door' }; p.building.storeys[0].rooms.find((r) => /^bathroom/.test(r.type)).shower = { screen: 'fixed', recovery: true }; return p; })()],
   ['quarter landing, cut stringers', (() => { const p = project.twoStorey(); p.building.stairs = 'cut'; Object.assign(p.building.storeys[0].stairs, { shape: 'quarter', landing: 6 }); return p; })()],
   ['storey and a half', project.storeyAndHalf()],
+  ['storey and a half, collar ties on the ridge beam', (() => { const p = project.storeyAndHalf(); p.building.roof.collar = true; return p; })()],
   ['storey and a half with purlins', project.storeyAndHalfPurlins()],
+  ['annex, purlins of solid timber', (() => { const p = project.annex(); Object.assign(p.building.roof, { structure: 'ridge_beam', purlins: 1, purlinMaterial: 'solid' }); p.building.sheathing = 'osb'; return p; })()],
   ['storey and a half with purlins, notched rafters', (() => { const p = project.storeyAndHalfPurlins(); p.building.roof.seat = 'notch'; return p; })()],
   ['storey and a half, rafters on the floor', project.storeyAndHalfTie()],
+  ['storey and a half on rafters, a roof window', (() => { const p = project.storeyAndHalfTie(); p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -4700 }); return p; })()],
   ['bungalow with a storage loft, Torsby', project.bungalowTorsby()],
   ['bungalow with an insulated storage attic', (() => { const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, kind: 'warm' }; return p; })()],
   ['shed', project.gardenShed()],
@@ -64,7 +71,8 @@ const CASES = [
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1700, height: 1200 } });
-for (const [name, p] of CASES) {
+// SHEETS_ONLY=<text>: only the cases whose name contains it (a quick look at one case)
+for (const [name, p] of CASES.filter(([n]) => !process.env.SHEETS_ONLY || n.includes(process.env.SHEETS_ONLY))) {
   const res = run(p, cat, rules);
   if (res.model.exception) { fails.push(`${name}: exception`); continue; }
   const set = drawingSet(res, rules, (x) => x, { date: '2026-01-01' });

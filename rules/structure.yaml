@@ -447,6 +447,13 @@ purlin:
   shift_step_mm: 100
   clearance_mm: 300              # from the post to the opening: the studs under the post, a stud and the king and jack studs
   min_wall_below_mm: 1200        # a short wall under a post of an upper storey: the post studs, end studs and sheathing either side (practice)
+  wall_post_spacing_mm: 1800     # posts of a purlin on an interior wall along it, right under it (*mellanvägg under åsen*): at most this far apart (practice)
   min_headroom_mm: 2000          # under a purlin in a room under the sloping ceiling (practice; the former BBR asked 2.40 m for the room as a whole)
+  # a purlin of solid timber (roof.purlinMaterial: solid): 2 or 3 planks of 45 on edge, C24, screwed together with
+  # structural screws ø6 in two rows (as a header made on site); each plank buckles sideways on its own between the
+  # rafters (on the safe side) and every joint of the planks lies over a post. The rafters bear on all planks; the
+  # screws are checked for a rafter that bears on one plank only (an uneven top), which then hands the share of the
+  # other planks on. Practice (Svenskt Trä, Träguiden: sammansatta balkar av konstruktionsvirke), 2026-12-25.
+  solid: {plies: [2, 3], depths: [145, 170, 195, 220], screw_step_mm: 300, screw_rows: 2, verify: true}
   source: "three-moment equation (Clapeyron) for continuous beams, as in Limträhandbok del 2 (balktabeller); Svenskt Trä Träguiden (åsar); practice; read 2026-12-21"
   verify: true
