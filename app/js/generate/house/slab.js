@@ -150,6 +150,14 @@ export function thickenings(h) {
     out.pads.push({ wall: w.id, post: p.wall, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
     b.strengthResult('foundation', `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab${r.bars ? ' with its bars' : ''}, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
   }
+  // a column under a post of the upper storey (columns.js): a pad under it alone, in the room
+  for (const k of h.columns ?? []) {
+    const r = pick(S.pad_sizes_mm, (B) => { const A = (B / 1000) ** 2, a = (B - Math.max(k.b, k.d)) / 2; return reinforced({ B, G: k.G, Q: k.Q, checks: checks(k.G, k.Q, A, a, 'S100', B, true) }, a, A); }), c = k.P, m = r.B / 2;
+    box(['Pad under a post', ROLE.postPad], [[c[0] - m, c[1] - m], [c[0] + m, c[1] - m], [c[0] + m, c[1] + m], [c[0] - m, c[1] + m]]);
+    out.volume += (r.B / 1000) ** 2 * (depth / 1000);
+    out.pads.push({ wall: null, post: k.name, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
+    b.strengthResult('foundation', `Slab: pad under the ${k.name}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab${r.bars ? ' with its bars' : ''}, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
+  }
   return out;
 }
 

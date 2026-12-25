@@ -50,6 +50,7 @@ import { tieStorey } from './tieroof.js';
 import { onFloor, ATTIC } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
+import { addColumn, buildColumns } from './columns.js';
 import { setLandings } from './landings.js';
 import { dormerFloorCheck } from './dormer.js';
 import { addFixings } from '../fixings.js';
@@ -135,6 +136,7 @@ export function generateHouse(project, rules0, b) {
     }
     joints(lv, axesOf, members);
     if (lv === h && fl) buildFloor(h, fl, hU);
+    if (lv === h && h.columns) buildColumns(h);
     if (lv === tieLevel && ct && R.ok) buildCeiling(hTie, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
@@ -215,7 +217,10 @@ function postsDown(h, hU) {
     const P = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u];
     const at = (x) => { const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]); return off < 1 && u > p.half + 90 && u < x.len - p.half - 90 ? u : null; };
     const cands = h.walls.filter((x) => at(x) != null), below = cands.find((x) => Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99) ?? cands[0];
-    if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : /^girder/.test(p.wall) ? 'Hip roof' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey, or choose trusses.`, 'storey.post'); continue; }
+    // no wall under it: a column (roof.postColumns, columns.js) on a slab, else an error
+    const N0 = (p.N ?? 0) + dw * (2 * p.half) / 1000, G0 = (p.G ?? 0) + (S.dead_loads.wall * hU.H / 1000) * (2 * p.half) / 1000;
+    if (!below && h.project.building.roof.postColumns && h.project.building.foundation?.kind !== 'crawl' && !/^girder/.test(p.wall) && addColumn(h, w, p, P, { N: N0, G: G0, Q: p.Q ?? 0 })) continue;
+    if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : /^girder/.test(p.wall) ? 'Hip roof' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey${/^girder/.test(p.wall) || h.project.building.foundation?.kind === 'crawl' ? '' : ', a column under it (Roof: columns under the posts)'}, or choose trusses.`, 'storey.post'); continue; }
     if (below.userLoadBearing === false) h.b.message('warning', `Wall ${below.id} is marked not load-bearing, but the post on wall ${w.id} of the upper storey stands on it: it is checked as load-bearing – mark it load-bearing, or move the wall above.`, 'storey.notBearing');
     const N = (p.N ?? 0) + dw * (2 * p.half) / 1000, n = postStuds(h, below, N, Math.round((2 * p.half) / 45), h.H - 90);
     const { L: _L, ...rest } = p;

@@ -4167,5 +4167,14 @@
  "solid timber": "massief hout",
  "plank": "plank",
  "{0}, roof strip {1}: carried by wall {2} along it, on {3} post{4} on the wall (at most {5} mm apart, clear of its doors and windows).": "{0}, dakstrook {1}: gedragen door wand {2} eronder, op {3} kolom{4} op de wand (hoogstens {5} mm uit elkaar, vrij van de deuren en ramen).",
- "{0}, roof strip {1}: wall {2} runs along under it ({3} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).": "{0}, dakstrook {1}: wand {2} loopt eronder langs ({3} mm ernaast) – markeer hem als dragend en de gording schuift erop, op kolommen op de wand (de deuren en lateien dragen dan als in een dragende wand)."
+ "{0}, roof strip {1}: wall {2} runs along under it ({3} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).": "{0}, dakstrook {1}: wand {2} loopt eronder langs ({3} mm ernaast) – markeer hem als dragend en de gording schuift erop, op kolommen op de wand (de deuren en lateien dragen dan als in een dragende wand).",
+ ", a column under it (Roof: columns under the posts)": ", een kolom eronder (Dak: kolommen onder de stijlen)",
+ ", or so would a column under each (Roof: columns under the posts)": ", of een kolom onder elk (Dak: kolommen onder de stijlen)",
+ "Columns under the posts": "Kolommen onder de stijlen",
+ "Roof: {0} of the upper storey has no wall under it – a column limträ {1} × {2} in the ground storey at ({3}) carries it, on a pad in the slab, with squash blocks in the floor over it.": "Dak: {0} van de verdieping heeft geen wand eronder – een kolom van limträ {1} × {2} op de begane grond bij ({3}) draagt hem, op een poer in de vloerplaat, met drukblokken in de vloer erboven.",
+ "Slab: pad under the {0}": "Vloerplaat: poer onder de {0}",
+ "a post of the ridge beam or a purlin on the upper storey with no wall under it stands on a glulam column (pelare) in the ground storey, on a pad in the slab, with squash blocks in the floor; sized by calculation. Off: the post needs a wall under it": "een stijl van de nokbalk of een gording op de verdieping zonder wand eronder staat op een kolom van gelamineerd hout (pelare) op de begane grond, op een poer in de vloerplaat, met drukblokken in de vloer; berekend. Uit: de stijl heeft een wand eronder nodig",
+ "bearing of a floor joist across the column top": "druk loodrecht op de vezel van een vloerbalk over de kolomkop",
+ "column: buckling about its weak axis": "kolom: knik om de zwakke as",
+ "{0}: the post on wall {1} of the upper storey at ({2}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least {3} mm under it in the ground storey{4}, or choose trusses.": "{0}: de stijl op wand {1} van de verdieping bij ({2}) heeft geen wand eronder op de begane grond (vrij van de uiteinden); de vloer kan hem niet dragen – zet een wand van minstens {3} mm eronder op de begane grond{4}, of kies spanten."
 }

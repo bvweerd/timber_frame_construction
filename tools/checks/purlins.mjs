@@ -93,4 +93,23 @@ export const checks = [
       if (!(r.layout.slab.pads ?? []).some((x) => /purlin post B\d on wall i2/.test(x.post))) fail(`wall along a purlin, sk ${sk}: no pad under a post on the wall`);
     }
   }],
+  ['a column under a purlin post with no wall below', (fail) => {
+    // the storey and a half with purlins without the short walls i5 and i6 of the ground storey: purlin B's posts on
+    // the upper walls j1 and j3 have no wall under them. Without columns an error (naming the column as a way out);
+    // with roof.postColumns a glulam column under each, on a pad, squash blocks in the floor over it, no error
+    const make = (cols) => { const p = project.storeyAndHalfPurlins(), B = p.building; B.walls = B.walls.filter((w) => !['i5', 'i6'].includes(w.id)); B.openings = B.openings.filter((o) => !['i5', 'i6'].includes(o.wall)); if (cols) B.roof.postColumns = true; return p; };
+    const m = run(make(false), cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
+    if (!m || !/a column under each/.test(m.text)) fail(`no column offered in the error (${m?.text ?? 'none'})`);
+    for (const sk of [1.0, 2.5]) {
+      const p = make(true); p.site.snowLoad = sk;
+      const r = run(p, cat, rules).model;
+      for (const x of r.messages) if (x.type === 'error' || (x.type === 'warning' && !x.code.startsWith('energy.') && x.code !== 'roof.purlinHeadroom')) fail(`columns, sk ${sk}: [${x.type}] ${x.text}`);
+      const cols = r.parts.filter((d) => d.name === 'Column (pelare)');
+      if (cols.length !== 2) fail(`columns, sk ${sk}: ${cols.length} columns`);
+      if (!r.strength.some((x) => /^Column \(pelare\) under purlin post B\d on wall j1/.test(x.member) && x.ok && x.checks.some((c) => /joist across the column top/.test(c.check)))) fail(`columns, sk ${sk}: the column under j1 is not checked`);
+      if ((r.layout.slab.pads ?? []).filter((x) => /^column under/.test(x.post)).length !== 2) fail(`columns, sk ${sk}: no pad under each column`);
+      if (!r.parts.some((d) => d.name === 'Squash block' && /over the column/.test(d.note ?? ''))) fail(`columns, sk ${sk}: no squash blocks over the columns`);
+      if (!r.items.some((x) => x.id === 'pier_bracket')) fail(`columns, sk ${sk}: no post base`);
+    }
+  }],
 ];

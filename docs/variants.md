@@ -389,7 +389,13 @@ relieve the ridge beam – at the price of more posts.
   purlin spans between those posts and the walls across; the walls across carry it too where that gives a smaller
   section. Not marked, the wall gets a hint: marking it load-bearing makes its doors need jack studs, which a door close
   to a junction may not have room for (an error then says so).
-- **Limits.** A rectangular strip; no column or floor beam under a post.
+- **A column under a post** (*pelare*, `roof.postColumns`, `columns.js`, 2026-12-25): a post of the ridge beam or a
+  purlin on an upper storey with no wall under it stands on a glulam column in the ground storey, from a post base on a
+  pad in the slab up to the floor; squash blocks of 45 (grain vertical) fill the floor zone over it beside the joists,
+  which stay whole. Checked: buckling about the weak axis (EN 1995-1-1 6.3.2) and a joist that runs across the column top
+  in compression perpendicular to the grain (6.1.5, assumed for every column), the pad as under any post. Without the
+  option the error names the column as a way out. On a slab only (a crawl space would need a pier: the error stays).
+- **Limits.** A rectangular strip.
 
 **Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,
 2026-12-25): a collar beside each rafter pair under the ridge beam carries the flat ceiling (`roof.collarCeiling`, default

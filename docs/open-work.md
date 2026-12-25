@@ -15,8 +15,7 @@ choice under Roof structure, sized by calculation, with its connections, drawing
 1. **Rafters with a tie – what is left** (collar ties, also on the ridge-beam roof, the ceiling joists of one storey or
    a full upper storey and the eaves wedge in the energy balance are done): a stub post (*kortling*) on the wall plate instead of the heel block; plans with more than one roof strip; a roof window, a gable dormer (*sadelkupa*) or a dormer set back from the
    facade (the front dormer is done).
-2. **Purlins – what is left**: a support for a post on an upper storey with no wall under it other than a wall (a
-   column to the slab or a beam in the floor; today the error says where a wall would carry it); purlins on a plan with more than one roof strip where a strip ends without a gable wall.
+2. **Purlins – what is left**: purlins on a plan with more than one roof strip where a strip ends without a gable wall.
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 

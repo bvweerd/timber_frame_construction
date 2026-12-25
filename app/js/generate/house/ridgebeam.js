@@ -209,6 +209,8 @@ function postClash(h, R, s, c, clear) {
 function carried(h, R, a, c) {
   const lower = h.storey ? h.levels?.[0] : null;
   if (!lower) return true;
+  // a column under the post (roof.postColumns, columns.js) on a slab
+  if (h.project.building.roof.postColumns && h.project.building.foundation?.kind !== 'crawl') return true;
   const P = R.F.xy(a, c);
   return lower.walls.some((x) => {
     const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]);
@@ -273,7 +275,7 @@ export function lineBeam(h, R, s, line, common) {
   let advice = '';
   if (beam && !beam.ok && below.length) {
     const all = [s.a0, ...[...inner, ...below].map((x) => x.a).sort((p, q) => p - q), s.a1], alt = pick(all), at = (x) => R.F.xy(x.a, c).map(Math.round).join(', ');
-    advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then ${beamName(alt)} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}`;
+    advice = ` – a wall of at least ${S.purlin.min_wall_below_mm} mm in the storey below, in line with ${below.length > 1 ? 'walls' : 'wall'} ${below.map((x) => `${x.w.id} under (${at(x)})`).join(' and ')}, would carry ${below.length > 1 ? 'the posts' : 'a post'} there${alt?.ok ? ` (then ${beamName(alt)} passes, spans ${all.slice(1).map((a, i) => Math.round(a - all[i])).join(' + ')} mm)` : ''}${h.project.building.foundation?.kind === 'crawl' ? '' : ', or so would a column under each (Roof: columns under the posts)'}`;
   }
   const spans = sup.slice(1).map((a, i) => Math.round(a - sup[i])).join(' + '), plate = beam?.plate ? `, on steel bearing plates ${BP.thickness_mm} × ${BP.length_mm} on the posts` : '';
   b.strengthResult('beam', `${title}, roof strip ${s.id + 1}`, beam, beam?.kind === 'solid' ? `${beam.plies} × ${beam.section} ${beam.cls} (planks screwed together), spans ${spans} mm${plate}` : `limträ ${beam?.section} ${beam?.cls}, spans ${spans} mm${plate}`, roofSay(line.pinned, advice));

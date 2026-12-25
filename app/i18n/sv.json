@@ -4166,5 +4166,14 @@
  "solid timber": "konstruktionsvirke",
  "plank": "plankan",
  "{0}, roof strip {1}: carried by wall {2} along it, on {3} post{4} on the wall (at most {5} mm apart, clear of its doors and windows).": "{0}, taklängd {1}: bärs av vägg {2} längs den, på {3} stolpe{4} på väggen (högst {5} mm isär, fritt från dess dörrar och fönster).",
- "{0}, roof strip {1}: wall {2} runs along under it ({3} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).": "{0}, taklängd {1}: vägg {2} löper längs under den ({3} mm vid sidan) – markera den som bärande så flyttas åsen dit, på stolpar på väggen (dess dörrar och avväxlingar bär då som i en bärande vägg)."
+ "{0}, roof strip {1}: wall {2} runs along under it ({3} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).": "{0}, taklängd {1}: vägg {2} löper längs under den ({3} mm vid sidan) – markera den som bärande så flyttas åsen dit, på stolpar på väggen (dess dörrar och avväxlingar bär då som i en bärande vägg).",
+ ", a column under it (Roof: columns under the posts)": ", en pelare under den (Tak: pelare under stolparna)",
+ ", or so would a column under each (Roof: columns under the posts)": ", eller en pelare under varje (Tak: pelare under stolparna)",
+ "Columns under the posts": "Pelare under stolparna",
+ "Roof: {0} of the upper storey has no wall under it – a column limträ {1} × {2} in the ground storey at ({3}) carries it, on a pad in the slab, with squash blocks in the floor over it.": "Tak: {0} på övervåningen har ingen vägg under sig – en pelare av limträ {1} × {2} i bottenvåningen vid ({3}) bär den, på en fotplatta i plattan, med tryckklossar i bjälklaget ovanför.",
+ "Slab: pad under the {0}": "Platta: fotplatta under {0}",
+ "a post of the ridge beam or a purlin on the upper storey with no wall under it stands on a glulam column (pelare) in the ground storey, on a pad in the slab, with squash blocks in the floor; sized by calculation. Off: the post needs a wall under it": "en stolpe under nockbalken eller en ås på övervåningen utan vägg under sig står på en pelare av limträ i bottenvåningen, på en fotplatta i plattan, med tryckklossar i bjälklaget; dimensionerad genom beräkning. Av: stolpen behöver en vägg under sig",
+ "bearing of a floor joist across the column top": "tryck vinkelrätt fiberriktningen i en bjälke över pelartoppen",
+ "column: buckling about its weak axis": "pelare: knäckning kring den veka axeln",
+ "{0}: the post on wall {1} of the upper storey at ({2}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least {3} mm under it in the ground storey{4}, or choose trusses.": "{0}: stolpen på vägg {1} på övervåningen vid ({2}) har ingen vägg under sig i bottenvåningen (fritt från dess ändar); bjälklaget kan inte bära den – ställ en vägg på minst {3} mm under den i bottenvåningen{4}, eller välj takstolar."
 }
