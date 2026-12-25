@@ -657,9 +657,28 @@ The bottom chord is the floor joist of the upper storey, the collar carries its 
 - **Rule.** BFS 2024:7 6 kap. 5, 7 and 10 §§: the facing walls share the separation, at least EI 30 in each, with at most 1 m² of openings
   without a fire class at 2–5 m and 4 m² at 5–8 m, none under 2 m. An outbuilding of at most 15 m² is free.
 - **Walls.** A build-up passes with 95 mm of stone wool between the studs and gypsum on both faces (rule `ei30`, `verify`); the proof is the
-  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count and has no price.
+  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count, and it is bought as a fixed
+  EI 30 window or glazed door (`window_fire_ei30`, `door_fire_ei30`: from-prices of VillaFönster and Skånska Byggvaror, linear in
+  the area between them, `verify`). The eaves vent and the boards are chosen by their approval: the build sequence names them.
 - **Gable and eaves.** The triangle of a cold attic gets wool and plasterboard on the list; the step in the build sequence says how to
   close the eaves. The other building is taken as a wall along the whole side; an angle is not calculated.
+
+## Building permit set (A sheets, permit document)
+
+`output/permitset.js`, `permitviews.js`, `permitsite.js`, `permitdoc.js`, `rules/permit.yaml` (2026-12-25).
+
+- **Building height** (*byggnadshöjd*, PBF 1 kap. 3 §, read in the text): from the mean level of the ground beside the house up to
+  where the facade meets a plane at 45° that touches the roof. The new ground is graded level against the house (1:20 away from it
+  on A-06), so its mean by the area method is that level. When the house stands nearer than 6 m to the road (the public place:
+  `site.road`, else the side of the entrance) the heights count from the mean level of the road beside the plot: the existing ground
+  along that plot boundary, from the heights at the corners (`site.plot.levels`); without them the section says so and draws from the
+  new ground. The section A–A dimensions both heights from that level and says which; the permit document repeats it.
+- **Documents.** The list follows the checklists of Södertälje and Alingsås; Torsby asks the same four drawings and the
+  kontrollansvarig (*situationsplan eller nybyggnadskarta*). For the technical consultation the ventilation and the water and sewage
+  point to the K sheets *Ventilation ducts* and *Water and sewage* (and the pipes in the ground on A-04) as the proposal the
+  contractors check and complete.
+- **The municipality's map.** The site plan gives the dimensions, the boundary distances and the levels; drawing it on the
+  *nybyggnadskarta* is left to the user, as the map is ordered from the municipality and is not public.
 
 ## Gutters, downpipes and roof safety
 

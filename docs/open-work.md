@@ -97,12 +97,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 3. Drawings
 
-- **Building permit**: the fire separation under 8 m is checked for walls, openings, gable and eaves (`house/fire.js`), but a fire-rated window has no price
-  and the eaves vent and boards are chosen by their approval, not by the app;
-  the rule for the building height (*byggnadshöjd*, PBF 1:3) is taken from practice and measured
-  from the finished ground at the house, not the mean ground level; the plot is a rectangle and the house square to it;
-  the house is not drawn on the municipality's map (*nybyggnadskarta*); no checklist of Torsby itself was found (the
-  list follows Södertälje and Alingsås); no separate sheets for ventilation, water and sewage.
+- **Building permit**: the plot is a rectangle and the house square to it.
 - **Gutters and roof safety** (`drainage.js`, `roofsafety.js`): a fixed wall ladder (*väggstege*) is named but has no
   price (none found in public), so the total of a house with eaves over 5 m is too low by it; the roof walkways
   (*takbrygga*) to the hoods and the chimney are placed but not routed round a dormer (a warning), an object on a hip end

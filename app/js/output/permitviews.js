@@ -8,6 +8,7 @@ import { ROLE } from '../core/roles.js';
 import { depthOf, openingQuads, sectionPlace } from './elevation.js';
 import { footprintOf, northArrow } from './permitplan.js';
 import { insidePoly, wallsOf } from '../core/furnishplan.js';
+import { plotOf } from '../core/plot.js';
 
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
@@ -148,16 +149,53 @@ const tick = (x, y) => `<line x1="${(x - 3).toFixed(1)}" y1="${(y + 3).toFixed(1
 const dimH = (a, b, y, label) => `<line x1="${a.toFixed(1)}" y1="${y.toFixed(1)}" x2="${b.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#000" stroke-width="0.5"/>${tick(a, y)}${tick(b, y)}<text x="${((a + b) / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="10">${esc(label)}</text>`;
 const dimV = (x, a, b, label, halo = false) => `<line x1="${x.toFixed(1)}" y1="${a.toFixed(1)}" x2="${x.toFixed(1)}" y2="${b.toFixed(1)}" stroke="#000" stroke-width="0.5"/>${tick(x, a)}${tick(x, b)}<text transform="translate(${x.toFixed(1)},${((a + b) / 2).toFixed(1)}) rotate(-90)" y="-3" text-anchor="middle" font-size="10"${halo ? ' stroke="#fff" stroke-width="3" paint-order="stroke"' : ''}>${esc(label)}</text>`;
 
+/** The entrance: the middle of the outside of the first single exterior door, its outward direction. */
+export function entranceOf(L) {
+  const list = wallsOf(L, 0).filter((w) => w.exterior).flatMap((w) => (L.openings[w.id] ?? []).filter((o) => o.kind === 'door').map((o) => ({ wide: o.u1 - o.u0 >= 1500, p: [w.o[0] + w.u[0] * ((o.u0 + o.u1) / 2) + w.v[0] * w.lo, w.o[1] + w.u[1] * ((o.u0 + o.u1) / 2) + w.v[1] * w.lo], n: [-w.v[0], -w.v[1]] })));
+  return list.find((x) => !x.wide) ?? list[0] ?? null;
+}
+
+/** The side of the plot the road is on: the setting, else the side the entrance faces; null without an entrance. */
+export function roadOf(L, site, en = entranceOf(L)) {
+  if (site?.road) return site.road;
+  return en ? (Math.abs(en.n[0]) > 0.5 ? (en.n[0] > 0 ? 'right' : 'left') : en.n[1] > 0 ? 'top' : 'bottom') : null;
+}
+
+/** The heights of the permit (rules/permit.yaml heights) where the rules are not at hand. */
+export const HEIGHT_RULE = { public_place_mm: 6000 };
+
 /**
- * The building height (*byggnadshöjd*): from the ground to where the facade meets a plane at 45° that leans inwards and
- * touches the roof (rules/permit.yaml, heights), and the height of the ridge. @param {any} model @param {any} prj
+ * The level the building height is reckoned from (PBF 1 kap. 3 § second paragraph): the mean level of the ground beside
+ * the building, or – when the house is nearer than 6 m to a public place (the road) – the mean level of the public
+ * place beside the plot. The new ground is graded level against the house (A-06: 1:20 away from it), so its mean by the
+ * area method is that level. The road's level is the existing ground along the plot boundary on the road side
+ * (site.plot.levels); without them the new ground is taken and `unknown` says so.
+ * @returns {{ z: number, from: 'house' | 'road', unknown?: boolean, road?: string | null, d?: number }}
  */
-export function heights(model, prj) {
-  const L = model.layout, ridge = prj.building.roof?.ridge ?? 'x', F = viewFrame(ridge === 'x' ? 'E' : 'N'), zg = groundZ(L);
+export function meanGround(model, prj, R = HEIGHT_RULE) {
+  const L = model.layout, zg = groundZ(L), site = prj.site ?? {}, road = L.outline ? roadOf(L, site) : null;
+  if (!road) return { z: zg, from: 'house', road };
+  const Q = plotOf(L.outline, prj), F = footprintOf(L), xs = F.map((p) => p[0]), ys = F.map((p) => p[1]);
+  const d = { left: Math.min(...xs) - Q.x0, right: Q.x1 - Math.max(...xs), bottom: Math.min(...ys) - Q.y0, top: Q.y1 - Math.max(...ys) }[road];
+  if (!(d < R.public_place_mm)) return { z: zg, from: 'house', road, d };
+  const old = existingGround(model, prj);
+  if (!old) return { z: zg, from: 'house', road, d, unknown: true };
+  const edge = { left: [[Q.x0, Q.y0], [Q.x0, Q.y1]], right: [[Q.x1, Q.y0], [Q.x1, Q.y1]], bottom: [[Q.x0, Q.y0], [Q.x1, Q.y0]], top: [[Q.x0, Q.y1], [Q.x1, Q.y1]] }[road];
+  const n = 20, z = Array.from({ length: n + 1 }, (_, i) => old([0, 1].map((k) => edge[0][k] + ((edge[1][k] - edge[0][k]) * i) / n))).reduce((a, b) => a + b, 0) / (n + 1);
+  return { z, from: 'road', road, d };
+}
+
+/**
+ * The building height (*byggnadshöjd*): from the mean ground level (meanGround) to where the facade meets a plane at 45°
+ * that leans inwards and touches the roof (PBF 1 kap. 3 §, rules/permit.yaml heights), and the height of the ridge from
+ * the same level. @param {any} model @param {any} prj @param {{ public_place_mm: number }} [R]
+ */
+export function heights(model, prj, R = HEIGHT_RULE) {
+  const L = model.layout, ridge = prj.building.roof?.ridge ?? 'x', F = viewFrame(ridge === 'x' ? 'E' : 'N'), G = meanGround(model, prj, R), zg = G.z;
   const roof = (model.shapes ?? []).filter((d) => d.role === ROLE.roofCovering).flatMap((d) => project(d, F).poly), clad = (model.shapes ?? []).filter((d) => d.role === ROLE.cladding).map((d) => project(d, F).poly);
   if (!roof.length || !clad.length) return null;
   const [a, , b] = across(L, F), left = Math.max(...roof.map((p) => p[1] - (p[0] - a))), right = Math.max(...roof.map((p) => p[1] - (b - p[0])));
-  return { building: Math.max(left, right) - zg, ridge: Math.max(...roof.map((p) => p[1])) - zg, F, a, b, at: Math.max(left, right), left: left >= right };
+  return { building: Math.max(left, right) - zg, ridge: Math.max(...roof.map((p) => p[1])) - zg, F, a, b, at: Math.max(left, right), left: left >= right, ground: G };
 }
 
 /** What the section cuts, as line work: concrete dense, insulation light, timber and boards white. */
@@ -200,9 +238,9 @@ function roomHeights(model, F, c, a, b) {
   return out;
 }
 
-/** Section A–A. @param {any} model @param {any} prj @param {(s: string, v?: any) => string} t @param {{ s?: number }} [o] */
-export function permitSection(model, prj, t = (x) => x, { s = 0.08 } = {}) {
-  const L = model.layout, H = L?.outline && heights(model, prj);
+/** Section A–A. @param {any} model @param {any} prj @param {(s: string, v?: any) => string} t @param {{ s?: number, rule?: { public_place_mm: number } }} [o] */
+export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGHT_RULE } = {}) {
+  const L = model.layout, H = L?.outline && heights(model, prj, rule);
   if (!H) return '';
   const { F, c } = sectionPlace(model, prj.building.roof.ridge ?? 'x'), zg = groundZ(L), id = 'ps';
   const polys = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing')].map((d) => cut(d, F, c)).filter((p) => p.length);
@@ -216,17 +254,24 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08 } = {}) {
   for (const [x, a, b] of roomHeights(model, F, c, H.a, H.b)) out.push(dimV(X(x), Z(a), Z(b), `${t('room height')} ${Math.round((b - a) / 10) * 10}`, true));
   // the ground on both sides of the house, not through it
   for (const [a, b] of [[X(x0) - 60, X(H.a)], [X(H.b), X(x1) + 14]]) out.push(`<line x1="${a.toFixed(1)}" y1="${Z(zg).toFixed(1)}" x2="${b.toFixed(1)}" y2="${Z(zg).toFixed(1)}" stroke="#000" stroke-width="1.8"/>`);
-  const zr = zg + H.ridge, xl = X(x0) - 22;
-  out.push(dimV(xl, Z(zg), Z(H.at), `${t('building height')} ${metres(H.building)} m`), dimV(xl - 34, Z(zg), Z(zr), `${t('ridge height')} ${metres(H.ridge)} m`));
+  const zm = H.ground.z, zr = zm + H.ridge, xl = X(x0) - 22;
+  out.push(dimV(xl, Z(zm), Z(H.at), `${t('building height')} ${metres(H.building)} m`), dimV(xl - 34, Z(zm), Z(zr), `${t('ridge height')} ${metres(H.ridge)} m`));
+  // the mean level of the public place, when the house is nearer than 6 m to the road and it is not the new ground
+  if (Math.abs(zm - zg) > 5) out.push(`<line x1="${(xl - 40).toFixed(1)}" y1="${Z(zm).toFixed(1)}" x2="${X(H.a).toFixed(1)}" y2="${Z(zm).toFixed(1)}" stroke="#000" stroke-width="0.6" stroke-dasharray="9 3 2 3"/>`);
   const xf = H.left ? H.a : H.b, dir = H.left ? 1 : -1;
   out.push(`<line x1="${X(xf - dir * 900).toFixed(1)}" y1="${Z(H.at - 900).toFixed(1)}" x2="${X(xf + dir * 900).toFixed(1)}" y2="${Z(H.at + 900).toFixed(1)}" stroke="#000" stroke-width="0.5" stroke-dasharray="5 3"/><line x1="${xl.toFixed(1)}" y1="${Z(H.at).toFixed(1)}" x2="${X(xf).toFixed(1)}" y2="${Z(H.at).toFixed(1)}" stroke="#000" stroke-width="0.4" stroke-dasharray="2 2"/>`);
   const pitch = prj.building.roof.pitch, mx = H.b - (H.b - H.a) / 5;
   const covers = (model.shapes ?? []).filter((d) => d.role === ROLE.roofCovering).map((d) => cut(d, F, c)).filter((p) => p.length), topAt = (x) => Math.max(...covers.flatMap((p) => p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return (a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0] ? [a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1])] : []; })));
   const zt = topAt(mx); if (Number.isFinite(zt)) out.push(`<text transform="translate(${X(mx).toFixed(1)},${(Z(zt) - 6).toFixed(1)}) rotate(${pitch})" text-anchor="middle" font-size="11">${pitch}°</text>`);
   const st = (L.storeys ?? []).slice(1).map((q) => [L.zF + q.z, `${t('upper floor')} ${levelText(L.zF + q.z, L, prj.site)}`]);
-  out.push(...levelMarks([[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`], [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
+  out.push(...levelMarks([[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`], ...(Math.abs(zm - zg) > 5 ? [[zm, `${t('mean level of the road')} ${levelText(zm, L, prj.site)}`]] : []), [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
   out.push(dimH(X(H.a), X(H.b), Z(Math.min(z0, zg)) + 22, Math.round(H.b - H.a)));
-  out.push(`<text x="12" y="${(Hh - 8).toFixed(0)}" font-size="10">${esc(t('Levels in m above the finished floor (in brackets above the sea). Building height: where the facade meets a 45° plane on the roof (dashed).'))}</text></svg>`);
+  out.push(`<text x="12" y="${(Hh - 8).toFixed(0)}" font-size="10">${esc(t('Levels in m above the finished floor (in brackets above the sea). Building height: where the facade meets a 45° plane on the roof (dashed).'))}</text>`);
+  const G = H.ground, why = G.from === 'road' ? fill(t('Heights from the mean level of the road: the house is {d} m from it, under 6 m (PBF 1 kap. 3 §).'), { d: metres(G.d, 1) })
+    : G.unknown ? fill(t('{d} m to the road, under 6 m: heights count from its mean level (PBF 1 kap. 3 §); enter the plot levels – drawn from the new ground.'), { d: metres(G.d, 1) })
+      : t('Heights from the mean level of the new ground, level against the house (PBF 1 kap. 3 §).');
+  out.push(`<text x="12" y="${(Hh + 6).toFixed(0)}" font-size="10">${esc(why)}</text></svg>`);
+  out[0] = out[0].replace(/viewBox="0 0 (\S+) (\S+)"/, (m, w, h) => `viewBox="0 0 ${w} ${(Number(h) + 14).toFixed(0)}"`);
   return out.join('');
 }
 

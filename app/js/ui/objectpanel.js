@@ -56,7 +56,7 @@ function openingFields(c, f) {
       ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
       ${select(t('Header'), c.headerChoices.map((k) => [k, header(k)]), o.header ?? 'auto', { 'data-f': 'header' }, { help: t('auto: the smallest section that passes the calculation, solid timber before glulam') })}
       ${done?.header?.section ? `<p class="small">${t('Chosen by the calculation')}: ${esc(`${done.header.plies ?? 1} × ${done.header.section.replace('x', ' × ')}`)}${done.header.sandwich ? ` – ${t('sandwich with mineral wool between')}` : ''}</p>` : ''}
-      ${c.project.kind === 'house' && c.project.site?.neighbour?.distance < 8000 && c.project.site.neighbour.side ? check(t('Fire-rated (EI 30), not to be opened'), o.fireRated, { 'data-f': 'fireRated' }, { help: t('for a window or door in a wall nearer than 8 m to another building; the price is not in the list') }) : ''}
+      ${c.project.kind === 'house' && c.project.site?.neighbour?.distance < 8000 && c.project.site.neighbour.side ? check(t('Fire-rated (EI 30), not to be opened'), o.fireRated, { 'data-f': 'fireRated' }, { help: t('for a window or door in a wall nearer than 8 m to another building; priced as a fire-rated unit from the from-prices of one shop') }) : ''}
       ${gable ? check(t(attic ? 'In the gable, in the attic' : 'In the gable, above the knee walls'), o.gable, { 'data-f': 'gable' }, { help: t(attic ? 'a window of the attic above the ceiling joists, framed with the gable; the sill counts from the attic floor' : 'a window of the upper storey in the gable, above the knee walls; framed with the roof') }) : ''}`, c.open)}
     <div class="actions">${button('duplicate', t('Duplicate'))}${button('delete', t('Delete'), 'danger')}</div>`;
 }
