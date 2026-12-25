@@ -107,7 +107,8 @@ export function tm(text) {
   const [, before, s, after] = /** @type {RegExpMatchArray} */ (String(text).match(/^(\s*)([^]*?)(\s*)$/));
   if (book[s]) return before + book[s] + after;
   const list = split(s, '; ');   // a list of known names, before a pattern can swallow it
-  if (list.length > 1 && list.every((x) => book[x])) return before + list.map((x) => book[x]).join('; ') + after;
+  const plain = (x) => { const m = x.match(/^(.*?)( \d+(?: × \d+| mm)*)$/); return book[x] ?? (m && book[m[1]] ? book[m[1]] + m[2] : null); };   // also with its size behind it
+  if (list.length > 1 && list.every(plain)) return before + list.map(plain).join('; ') + after;
   const made = fromPattern(s);
   if (made != null) return before + made + after;
   const n = s.match(/^(.*?\p{L})( \d+| [a-z]+\d+)$/u);   // a name with its number: Bedroom 2, wall i3
