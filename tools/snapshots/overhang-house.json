@@ -46,7 +46,7 @@
   "[info] services.shaft: Pipe shafts: 3, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.",
   "[info] services.air: Ventilation: about 55 l/s for 141 m². The flows are an estimate: the ventilation contractor designs and balances the system, and an inspection (OVK) comes before use.",
   "[info] strength.verge: Overhang of the roof at the gables: råspont 23 mm cantilevering 300 mm from the gable truss or rafter, utilisation 59 % (bending under a person at the edge (1 kN, spread over 600 mm by the batten)).",
-  "[info] roof.safety: Roof safety: a roof ladder of 4.8 m to the ridge. The eaves are 5.2 m above the ground, too high for a loose ladder (maker's limit 5 m): a fixed wall ladder (väggstege) with fall protection is needed. It is not in the shopping list (no public price found), so the total is too low by it: ask the roofer (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
+  "[info] roof.safety: Roof safety: a roof ladder of 4.8 m to the ridge. The eaves are 5.2 m above the ground, above 4 m for a loose ladder (the makers' limit): a fixed wall ladder (väggstege) of 4.2 m from 1.5 m above the ground, on 4 consoles, with handrails over the eaves and a back cage (skyddskorg) of 4.5 m as fall protection is in the list under the roof ladder (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.",
   "[info] roof.snowGuard: Snow guard over the entrance d1: under the eaves of a roof steeper than 18° (BFS 2024:9 24 §; the pitch is practice from the former rules). A guard over a part of the roof can carry the snow of more than its own width: the supplier checks the fixings for the snow load.",
   "[info] strength.stud: Studs, wall south2: 45 × 195 C24 c/c 600, 2310 mm between the plates, under a truss (5.9 + 7.7 kN, G + Q), utilisation 43 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall east2: 45 × 195 C24 c/c 600, 2310 mm between the plates, utilisation 10 % (stud: compression with buckling + wind bending (wind leading, snow)).",
@@ -407,6 +407,13 @@
   "gutter_end_125 ×4",
   "gutter_hook_125 ×42",
   "roof_ladder_tiles_2400 ×2",
+  "wall_ladder_2400 ×1",
+  "wall_ladder_1800 ×1",
+  "wall_ladder_console ×4",
+  "wall_ladder_handrail ×1",
+  "ladder_cage_hoop ×6",
+  "ladder_cage_rails ×5",
+  "ladder_cage_stay ×1",
   "snow_guard_tiles ×1",
   "plate_screw ×49",
   "top_screw ×104",
@@ -464,10 +471,10 @@
  "costs": {
   "timber": 117690,
   "fixings": 6278,
-  "items": 92641,
+  "items": 110601,
   "units": 500610,
   "materials": 469398,
-  "total": 1186617
+  "total": 1204577
  },
  "weight": 33624,
  "geometry": {
