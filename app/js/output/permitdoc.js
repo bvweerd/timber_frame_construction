@@ -3,7 +3,7 @@
 // plan (rules/permit.yaml). One HTML document to print or complete. A planning basis: the kontrollansvarig, the
 // engineer and the municipality decide. Pure.
 import { projectName } from '../core/project.js';
-import { esc } from './svgkit.js';
+import { esc, template } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf } from './permitplan.js';
 import { roomAreas } from '../core/furnishplan.js';
@@ -47,7 +47,7 @@ ${facts([[t('Project'), projectName(P.name, t)], [t('Property'), site.property],
 <h2>1. ${esc(t('The application for a building permit'))}</h2>${list(R.drawings)}
 <h2>2. ${esc(t('For the technical consultation (tekniskt samråd)'))}</h2>${list(R.technical)}
 <h2>3. ${esc(t('Areas and heights'))}</h2>
-${facts([[t('Footprint (byggnadsarea, BYA)'), `${n1(A.bya)} m²`], [t('Gross floor area (bruttoarea, BTA)'), `${n1(A.bta)} m²${A.storeys.length > 1 ? ` (${A.storeys.map((s) => n1(s.bta)).join(' + ')})` : ''}`], H && [t('Building height'), `${metres(H.building)} m`], H && [t('Ridge height'), `${metres(H.ridge)} m`], H && [t('Heights reckoned from'), H.ground.from === 'road' ? t('the mean level of the road beside the plot (the house is nearer than 6 m to it)') : t('the mean level of the new ground beside the house')], [t('Roof pitch'), `${P.building.roof.pitch}°`], site.floorLevel != null && [t('Finished floor'), `+${metres(site.floorLevel * 1000)}`], real && [t('Smallest distance to the boundary'), `${metres(near)} m`]])}
+${facts([[t('Footprint (byggnadsarea, BYA)'), `${n1(A.bya)} m²`], [t('Gross floor area (bruttoarea, BTA)'), `${n1(A.bta)} m²${A.storeys.length > 1 ? ` (${A.storeys.map((s) => n1(s.bta)).join(' + ')})` : ''}`], H && [t('Building height'), `${metres(H.building)} m`], H?.setback && [t('Building height on the set-back side'), template(t, '{g} m from the facade of the ground storey, {u} m from the facade of the upper storey (the municipality decides which counts)', { g: metres(H.setback.ground), u: metres(H.setback.upper) })], H && [t('Ridge height'), `${metres(H.ridge)} m`], H && [t('Heights reckoned from'), H.ground.from === 'road' ? t('the mean level of the road beside the plot (the house is nearer than 6 m to it)') : t('the mean level of the new ground beside the house')], [t('Roof pitch'), `${P.building.roof.pitch}°`], site.floorLevel != null && [t('Finished floor'), `+${metres(site.floorLevel * 1000)}`], real && [t('Smallest distance to the boundary'), `${metres(near)} m`]])}
 <br>${table([t('Storey'), t('Room'), t('Net area m²')], A.storeys.flatMap((s) => s.rooms.map((r) => [s.k ? t('upper floor') : t('entrance floor'), t(r.name), n1(r.m2)])))}
 <h2>4. ${esc(t('Technical description'))}</h2>
 ${facts([[t('Facade'), fin.facade], [t('Roof'), fin.roof], [t('Windows, doors and trim'), fin.trim], [t('Foundation'), t(P.building.foundation?.kind === 'crawl' ? 'crawl space (krypgrund)' : 'slab on ground (platta på mark)')], E && [t('Heating'), sys('heating', site.heating ?? rules.physics.heating.default)], E && [t('Ventilation'), sys('ventilation', site.ventilation ?? 'exhaust')], E?.EP != null && [t('Primary energy number (EP, calculated)'), `${Math.round(E.EP)} kWh/m² Atemp`], E?.Um != null && [t('Mean U-value (Um, calculated)'), `${E.Um.toFixed(3)} W/m²K`], [t('Snow load sk'), `${site.snowLoad} kN/m²`], [t('Wind speed vb'), site.windSpeed && `${site.windSpeed} m/s`]])}

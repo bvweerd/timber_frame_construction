@@ -99,6 +99,7 @@ house:
       max_mm: 600                   # 45 × 220 and deeper
       max_shallow_mm: 400           # 45 × 170 / 195
       deep_from_mm: 220
+      beam_max_mm: 900              # deeper than max_mm: the joists doubled or tripled as built-up cantilever beams (*sammansatta balkar*), by calculation only – beyond the practice limit, the structural engineer designs them
       backspan_ratio: 3             # back span ≥ 3 × overhang
       # the underside (*undersida*, soffit): mineral wool between the joists over the full depth, the vapour barrier
       # under the floor board over the overhang, a wind barrier board (as under a crawl-space floor) under the joists, battens across them (air gap,
@@ -131,7 +132,8 @@ house:
       penetration_mm: 100
       flashing_up_mm: 300           # the abutment flashing up the upper wall behind its cladding (Weber)
       sill_clear_mm: 100            # from the top of that flashing to the sill of a window above it (practice)
-      vent_gap_mm: 50               # air over the loose-fill under the rafters (as the eaves of a cold attic)
+      vent_gap_mm: 50               # air over the loose-fill under the rafters (as the eaves of a cold attic); over the wool of a warm lean-to
+      warm_gable_stud: 45x145       # warm lean-to (roof.leanWarm): the studs of the triangles turned, wool between them (practice)
       source: "Svenskt Trä byggbeskrivning 'Tak över uterum' (media.hornbach.se/cmsm/se/broschyr-tak-over-uterum-svenskttra-byggbeskrivningar.pdf); Weber 'Fasad – plåtarbeten' (se.weber.se, search summary); EN 1991-1-3 5.3.6 for the drift; strip depth, sill clearance and plate sizes practice; 2026-12-24"
       verify: true
     stairs:

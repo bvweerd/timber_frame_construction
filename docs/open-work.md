@@ -34,15 +34,9 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - **Smaller upper storey – what is left** (docs/variants.md, `setback.js`, `leanto.js`): set back on more than one side,
-  from a gable (a roof of its own across the ridge) or on an L; a beam in the floor instead of a wall under the set-back
-  wall; a main roof other than a gable roof on trusses, knee walls over a setback; a warm (insulated sloping) lean-to;
-  the lean-to drawn on the roof plan and framing plan as its own strip; the byggnadshöjd measured at the upper facade; the
-  drift is counted over the whole strip (EN 1991-1-3 allows the triangle); the ledger screws and the abutment
-  flashing height are practice values (`verify`). **Overhang – what is left** (docs/variants.md): an overhang on an L or other plan, over a gable
-  wall (the joists would need to turn: a beam or ledger at the cantilever), deeper than 600 mm (a cantilever beam), under a
-  tie roof; doubled joists or a beam under the tip where the deflection fails; the upper wall's sheathing as a beam that
-  spreads the tip load; the uplift through the wall below the back end; the downpipe bends follow the overhang without a check of
-  the openings below.
+  from a gable (a roof of its own across the ridge) or on an L. **Overhang – what is
+  left** (docs/variants.md): over a gable wall (the joists would need to turn: a beam or
+  ledger at the cantilever), under a tie roof.
 - Hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
   an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,

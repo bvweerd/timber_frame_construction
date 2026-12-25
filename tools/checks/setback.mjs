@@ -1,8 +1,11 @@
 // A smaller upper storey set back from the front of the ground storey under a lean-to roof against its wall (setback.js,
 // leanto.js): the template and its load path (the set-back wall on wall i0, the lean-to on the ground eaves wall and the
-// upper wall, the drift), the strip as a cold attic in the energy balance, and every refusal with its way out.
+// upper wall, the drift as a triangle), the strip as a cold attic in the energy balance, the lean-to on the roof plan and
+// the framing plan, the building height measured both ways, the set-back wall over an open passage, and every refusal.
 import { cat, rules, project, run } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
+import { roofFramingPlan } from '../../app/js/output/framingplan.js';
+import { heights, permitRoofPlan, permitSection } from '../../app/js/output/permitviews.js';
 
 const amount = (m, id) => [...(m.quantities.values?.() ?? m.quantities)].find((q) => q.id === id)?.amount ?? 0;
 const bad = (m) => m.messages.filter((x) => x.type !== 'info').map((x) => `[${x.type}] ${x.code}: ${x.text}`);
@@ -84,15 +87,13 @@ export const checks = [
       if (!m.parts.some((d) => /Rafter of the lean-to/.test(d.name))) fail(`${what}: no lean-to rafters`);
     }
   }],
-  ['refused: two sides, a gable side, too narrow, with an overhang, the ridge across, another roof, knee walls', (fail) => {
+  ['refused: two sides, a gable side, too narrow, with an overhang, the ridge across', (fail) => {
     const cases = [
       ['set back from two sides', moveUpper(project.setbackHouse(), 1, 3600, -1500), /one long \(eaves\) wall/],
       ['set back from a gable', moveUpper(project.twoStorey(), 0, -5700, 1500), /one long \(eaves\) wall/],
       ['a strip of 600 mm', moveUpper(project.setbackHouse(), 1, yU, -2400), /set back 600 mm from wall south: a strip of 1200–3600 mm/],
       ['with an overhang', moveUpper(project.setbackHouse(), 1, 3600, 300), /one or the other is generated/],
       ['the ridge across', edited((p) => { p.building.roof.ridge = 'y'; }), /turn the ridge along it/],
-      ['a hip roof', edited((p) => { p.building.roof.shape = 'hip'; }), /gable roof on trusses/],
-      ['rafters on a ridge beam', edited((p) => { p.building.roof.structure = 'ridge_beam'; }), /gable roof on trusses/],
     ];
     for (const [what, p, re] of cases) if (!errorOf(p, 'storey.setback').some((m) => re.test(m.text))) fail(`${what} is not refused with ${re}: ${run(p, cat, rules).model.messages.filter((m) => m.type === 'error').map((m) => m.text).slice(0, 2).join(' | ')}`);
   }],
@@ -104,5 +105,77 @@ export const checks = [
       ['a pitch of 10° with tiles', edited((p) => { p.building.roof.leanPitch = 10; }), 'roof.pitch', /lean-to has 10°/],
     ];
     for (const [what, p, code, re] of cases) if (!errorOf(p, code).some((m) => re.test(m.text))) fail(`${what} is not refused (${code} ${re}): ${run(p, cat, rules).model.messages.filter((m) => m.type === 'error').map((m) => m.text).slice(0, 2).join(' | ')}`);
+  }],
+  ['the drift as a triangle: μ2 at the wall falling to μ1 over ls, cut at the eaves; the high side carries more than the low', (fail) => {
+    const m = run(project.setbackHouse(), cat, rules).model;
+    const d = m.messages.find((x) => x.code === 'roof.drift');
+    if (!/falling to it over 5\.0 m/.test(d?.text ?? '') || !/left over the wall plate \(5\.3\.6 \(3\)\)/.test(d.text)) fail(`no drift triangle: ${d?.text}`);
+    const [lo, hi] = /snow ([\d.]+)–([\d.]+) kN\/m²/.exec(m.strength.find((x) => /Rafters of the lean-to/.test(x.member))?.section ?? '')?.slice(1).map(Number) ?? [];
+    if (!(lo > 1.5 && hi > lo + 0.5)) fail(`the rafters are not counted with a triangle: ${lo}–${hi}`);
+    // the ledger carries the high side: more than half of the snow on the strip (with the overhang on the low side)
+    const V = Number(/carries the high side, ([\d.]+) kN\/m/.exec(m.messages.find((x) => /ledger 45x195 on wall south2 carries/.test(x.text))?.text ?? '')?.[1]);
+    if (!(V > 6 && V < 9)) fail(`the ledger line load ${V} kN/m is not that of the triangle`);
+  }],
+  ['the lean-to on the roof framing plan and the roof plan as a strip of its own; not on the floor framing plan', (fail) => {
+    const p = project.setbackHouse(), m = run(p, cat, rules).model, L = m.layout.lean;
+    if (!L || L.rafters.length < 18 || L.pitch !== 14) fail(`no lean-to in the layout: ${JSON.stringify(L)?.slice(0, 120)}`);
+    const roofSvg = roofFramingPlan(m), floorSvg = roofFramingPlan(m, undefined, { floor: 'storey' });
+    for (const re of [/class="lean-strip"/, /Ledger \(bärlina\) 45 × 195 on wall south2/, /Wall plate \(hammarband\) 45 × 145 on wall south/, /Lean-to roof: rafters 45 × \d+ C24 c\/c 600, 14°/]) if (!re.test(roofSvg)) fail(`roof framing plan without ${re}`);
+    if (/lean-strip/.test(floorSvg)) fail('the lean-to on the floor framing plan');
+    const plan = permitRoofPlan(m, p), H = Number(/viewBox="0 0 \S+ (\S+)"/.exec(plan)?.[1]);
+    if (!/>14°</.test(plan) || !/Lean-to roof 14° in front of the upper storey/.test(plan)) fail('the roof plan has no lean-to with its pitch');
+    if (!(H > (11200 * 0.05) + 150)) fail(`the roof plan (${H} px high) does not reach over the lean-to`);
+  }],
+  ['the building height on the set-back side: from the ground facade and from the upper facade', (fail) => {
+    const p = project.setbackHouse(), m = run(p, cat, rules).model, H = heights(m, p);
+    if (!H?.setback || !(H.setback.ground < H.setback.upper - 1500) || Math.abs(H.setback.upper - H.building) > 50) fail(`heights ${JSON.stringify(H?.setback)} against ${H?.building}`);
+    const svg = permitSection(m, p);
+    if (!/building height, lower facade/.test(svg) || !/which facade plane counts is for the municipality to decide/.test(svg)) fail('the section does not show both ways');
+    if (heights(run(project.twoStorey(), cat, rules).model, project.twoStorey())?.setback) fail('a set-back height without a set-back storey');
+  }],
+  ['the set-back wall over a wide open passage: its header is the glulam beam, with pads under its ends', (fail) => {
+    const p = edited((q) => { Object.assign(q.building.openings.find((o) => o.id === 'd7'), { product: 'passage', width: 3600, centre: 0, height: 2000 }); });
+    const m = run(p, cat, rules).model;
+    for (const t of bad(m)) fail(t);
+    const hd = m.strength.find((x) => x.member === 'Header d7');
+    if (!hd?.ok || !/limträ/.test(hd.section) || !(hd.load?.Q > 8)) fail(`header d7 does not carry the set-back wall: ${JSON.stringify({ s: hd?.section, Q: hd?.load?.Q })}`);
+    if (!m.strength.some((x) => /pad under the studs beside opening d7/.test(x.member))) fail('no pads under the ends of the beam');
+  }],
+  ['other main roofs over the set-back storey: hip, mono-pitch high or low over the lean-to, rafters on a ridge beam, knee walls', (fail) => {
+    // the ridge-beam posts on j1 and j3 need a wall under them in the ground storey (as in the two-storey house)
+    const posts = (p) => p.building.walls.push({ id: 'i8', a: [-2450, 0], b: [-2450, 1800], exterior: false }, { id: 'i9', a: [2935, 0], b: [2935, 1800], exterior: false });
+    const knee = (p) => {
+      const U = p.building.storeys[0], eaves = U.walls.filter((w) => w.exterior && Math.abs(w.a[1] - w.b[1]) < 1).map((w) => w.id);
+      U.wallHeight = 1200; Object.assign(p.building.roof, { structure: 'ridge_beam', pitch: 38, overhang: 400 }); posts(p);
+      for (const w of U.walls.filter((x) => ['j1', 'j3'].includes(x.id))) w.buildUp = 'interior_95';
+      U.openings = U.openings.filter((o) => !eaves.includes(o.wall) && !/^j/.test(o.wall) && !['w17', 'w18', 'w19'].includes(o.id));
+    };
+    const cases = [['hip', (p) => { p.building.roof.shape = 'hip'; }], ['mono, high over the lean-to', (p) => { Object.assign(p.building.roof, { shape: 'mono', pitch: 14, high: 'c0' }); }],
+      ['mono, low over the lean-to', (p) => { Object.assign(p.building.roof, { shape: 'mono', pitch: 14, high: 'c1' }); }], ['knee walls under rafters on a ridge beam', knee]];
+    for (const [what, f] of cases) {
+      const m = run(edited(f), cat, rules).model;
+      for (const t of bad(m).filter((x) => !/rooms\.|opening\.junction|energy\./.test(x))) fail(`${what}: ${t}`);
+      if (!m.parts.some((d) => /Rafter of the lean-to/.test(d.name))) fail(`${what}: no lean-to rafters`);
+    }
+    const high = run(edited(cases[1][1]), cat, rules).model.messages.find((x) => x.code === 'roof.drift')?.text ?? '';
+    if (/sliding onto it/.test(high)) fail('a mono-pitch roof high over the lean-to: its snow is said to slide onto it');
+    if (!errorOf(edited((p) => { knee(p); p.building.roof.structure = 'rafter_tie'; }), 'storey.overhang').some((m) => /floor as tie/.test(m.text))) fail('a set-back storey under a tie roof is not refused');
+  }],
+  ['a warm lean-to: cross battens, wool in the slope, turned triangle studs, the envelope in the energy balance, no loose-fill', (fail) => {
+    const cold = run(project.setbackHouse(), cat, rules).model, m = run(edited((p) => { p.building.roof.leanWarm = true; }), cat, rules).model;
+    for (const t of bad(m)) fail(t);
+    const battens = m.parts.filter((d) => d.name === 'Cross batten of the warm lean-to');
+    if (battens.length < 6) fail(`${battens.length} cross battens under the lean-to rafters`);
+    if (!m.fixings.some((f) => /warm lean-to cross batten/.test(f.label))) fail('the cross battens are not screwed to the rafters');
+    if (!m.parts.some((d) => d.name === 'Gable stud of the lean-to roof' && d.section === '45x145')) fail('the triangle studs are not turned 45 × 145');
+    if (amount(m, 'loose_fill_wool') >= amount(cold, 'loose_fill_wool') - 1) fail('the loose-fill on the ceiling of the strip is still on the list');
+    for (const id of ['mineral_wool_145', 'gypsum_13', 'vapour_barrier_pe']) if (!(amount(m, id) > amount(cold, id))) fail(`${id}: no more on the list than with the cold lean-to`);
+    const E = m.physics.elements, slope = E.find((e) => e.name === 'Sloping ceiling of the warm lean-to'), tri = E.find((e) => e.name === 'Triangles of the warm lean-to');
+    if (!slope || !(slope.U <= rules.framing.house_roof.warm_attic.target_u + 1e-6) || !(slope.A > 20)) fail(`the sloping ceiling in the energy balance: ${JSON.stringify(slope)}`);
+    if (!tri || !(tri.A > 1)) fail('the triangles are not in the energy balance');
+    if (E.some((e) => e.name === 'Ceiling under the lean-to roof')) fail('the cold ceiling of the strip is still in the energy balance');
+    const rafter = (x) => x.strength.find((r) => r.member === 'Rafters of the lean-to roof');
+    const depth = (x) => Number(/45 × (\d+)/.exec(rafter(x)?.section ?? '')?.[1]);
+    if (!(depth(m) > depth(cold) || (depth(m) === depth(cold) && rafter(m).utilisation > rafter(cold).utilisation))) fail('the weight of the warm lean-to is not on its rafters');
   }],
 ];
