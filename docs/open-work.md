@@ -115,8 +115,5 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 4. Electrical points
 
-- An electrical plan opened here keeps what only it knows and gives it back on export ([electrical.md](electrical.md)),
-  but it is not shown or edited here. Its suggestions, circuits and lists run without the DOM (tried on five houses,
-  2026-12-23), so they can be used here from a fixed version instead of being copied.
-- A sloping ceiling (rafters on a ridge beam, rafters on the floor) is not checked against its battens; a third
+- The electrical plan is shown and edited in home_electrical_plans (its points, circuits and lists), not here; a third
   floor of an electrical project is left out (two storeys are generated).

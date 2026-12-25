@@ -134,6 +134,7 @@ export function generateHouse(project, rules0, b) {
     if (lv === h && ct && R.ok) buildCeiling(h, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
+  h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.lean) roof.leanRun = buildLean(h, hU, fl, members);
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
   if (fl?.stairs && R.ok) headroomUnderRoof(h);      // after the roof: the sloping ceiling over the stairs
