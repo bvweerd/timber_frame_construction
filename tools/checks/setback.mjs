@@ -161,4 +161,21 @@ export const checks = [
     if (/sliding onto it/.test(high)) fail('a mono-pitch roof high over the lean-to: its snow is said to slide onto it');
     if (!errorOf(edited((p) => { knee(p); p.building.roof.structure = 'rafter_tie'; }), 'storey.overhang').some((m) => /floor as tie/.test(m.text))) fail('a set-back storey under a tie roof is not refused');
   }],
+  ['a warm lean-to: cross battens, wool in the slope, turned triangle studs, the envelope in the energy balance, no loose-fill', (fail) => {
+    const cold = run(project.setbackHouse(), cat, rules).model, m = run(edited((p) => { p.building.roof.leanWarm = true; }), cat, rules).model;
+    for (const t of bad(m)) fail(t);
+    const battens = m.parts.filter((d) => d.name === 'Cross batten of the warm lean-to');
+    if (battens.length < 6) fail(`${battens.length} cross battens under the lean-to rafters`);
+    if (!m.fixings.some((f) => /warm lean-to cross batten/.test(f.label))) fail('the cross battens are not screwed to the rafters');
+    if (!m.parts.some((d) => d.name === 'Gable stud of the lean-to roof' && d.section === '45x145')) fail('the triangle studs are not turned 45 × 145');
+    if (amount(m, 'loose_fill_wool') >= amount(cold, 'loose_fill_wool') - 1) fail('the loose-fill on the ceiling of the strip is still on the list');
+    for (const id of ['mineral_wool_145', 'gypsum_13', 'vapour_barrier_pe']) if (!(amount(m, id) > amount(cold, id))) fail(`${id}: no more on the list than with the cold lean-to`);
+    const E = m.physics.elements, slope = E.find((e) => e.name === 'Sloping ceiling of the warm lean-to'), tri = E.find((e) => e.name === 'Triangles of the warm lean-to');
+    if (!slope || !(slope.U <= rules.framing.house_roof.warm_attic.target_u + 1e-6) || !(slope.A > 20)) fail(`the sloping ceiling in the energy balance: ${JSON.stringify(slope)}`);
+    if (!tri || !(tri.A > 1)) fail('the triangles are not in the energy balance');
+    if (E.some((e) => e.name === 'Ceiling under the lean-to roof')) fail('the cold ceiling of the strip is still in the energy balance');
+    const rafter = (x) => x.strength.find((r) => r.member === 'Rafters of the lean-to roof');
+    const depth = (x) => Number(/45 × (\d+)/.exec(rafter(x)?.section ?? '')?.[1]);
+    if (!(depth(m) > depth(cold) || (depth(m) === depth(cold) && rafter(m).utilisation > rafter(cold).utilisation))) fail('the weight of the warm lean-to is not on its rafters');
+  }],
 ];

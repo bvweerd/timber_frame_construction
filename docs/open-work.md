@@ -35,7 +35,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   model for 120 m². Hours of carpentry per part would give a suggestion for the labour.
 - **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
 - **Smaller upper storey – what is left** (docs/variants.md, `setback.js`, `leanto.js`): set back on more than one side,
-  from a gable (a roof of its own across the ridge) or on an L; a warm (insulated sloping) lean-to. **Overhang – what is
+  from a gable (a roof of its own across the ridge) or on an L. **Overhang – what is
   left** (docs/variants.md): an overhang on an L or other plan, over a gable wall (the joists would need to turn: a beam or
   ledger at the cantilever), deeper than 600 mm (a cantilever beam), under a tie roof.
 - Hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,

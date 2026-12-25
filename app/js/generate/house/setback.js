@@ -97,7 +97,8 @@ export function prepareLean(h, hU, fl, R) {
   // the main roof falls onto the lean-to: snow slides from it above 15° (EN 1991-1-3 5.3.6 (1) μs)
   const zRoof0 = zL + (Math.max(...C.rafter_depths) + build) / ca;
   const dr = drift(St, { sk, h: Math.max(0, stepTop - zRoof0) / 1000, b1: (st0.c1 - st0.c0) / 1000, b2: S.d / 1000, slides: R.pitch > 15 && !monoHigh });
-  const gCov = St.dead_loads.roof[roof.covering] / ca, sAt = driftShape(base, dr, xw), s = sAt(xw);
+  // a warm lean-to (leanwarm.js) carries its wool, battens and plasterboard: taken as an insulated ceiling (kN/m² of plan)
+  const gCov = St.dead_loads.roof[roof.covering] / ca + (roof.leanWarm ? St.dead_loads.ceiling.insulated : 0), sAt = driftShape(base, dr, xw), s = sAt(xw);
   // rafters: simply supported from the wall plate to the ledger (EN 1995-1-1); the snow uniform at its value over the wall
   // plate, the rest of the drift triangle as point loads along the rafter
   const xp = pw / 2, xq = xw - 45 / 2, L = (xq - xp) / ca, common = { S: St, cat: b.cat, snow: base, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass };

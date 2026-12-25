@@ -8,6 +8,7 @@ import { spacedPositions } from '../common.js';
 import { materialId } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { windBarrier } from './facade.js';
+import { leanWarm, leanWarmBuildUp } from './leanwarm.js';
 
 const STRUCT = { groups: ['structural'], origin: 'rule:storey.setback' };
 
@@ -62,10 +63,12 @@ export function buildLean(h, hU, fl, members) {
     b.hardware({ id: 'truss_anchor', pos: F.xy(aa, X(L.pw / 2), L.zP + 40), n: F.xy(1, 0, 0), axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each lean-to rafter to the wall plate' });
     b.hardware({ id: 'truss_anchor', pos: F.xy(aa, X(xl + 22.5), L.zL - 40), n: F.xy(1, 0, 0), axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each lean-to rafter to the ledger' });
   }
-  gableTriangles(h, fl, xs);
+  const warm = !!h.project.building.roof.leanWarm;
+  gableTriangles(h, fl, xs, warm);
   b.end();
   const run = leanCovering(h, hU, fl);
-  leanAttic(h, hU, fl, xs);
+  if (warm) leanWarm(h, fl, xs);
+  else leanAttic(h, hU, fl, xs);
   L.plan = leanPlan(h, xs);
   b.message('info', `Lean-to roof: the ledger ${C.ledger} on wall ${L.upper} carries the high side, ${V.toFixed(1)} kN/m (ULS); ${per} screws ${b.cat.fasteners.screws[C.screw]?.diameter ?? 8} mm into every stud (${C.fv_rd_kN} kN each, EN 1995-1-1 8.2.2 by hand); the studs of wall ${L.upper} carry it down to the floor and wall ${L.below} – the structural engineer checks the connection.`, 'roof.lean');
   b.infoLine('Lean-to roof', `${xs.length} rafters 45 × ${L.hr} C24 c/c ${C.rafter_spacing_mm}, ${L.pitch}°, from the wall plate over wall ${L.wall} to the ledger ${C.ledger} on wall ${L.upper}; snow ${L.s0.toFixed(2)}–${L.s.toFixed(2)} kN/m² from the wall plate to the upper wall (the drift as a triangle); the roof meets the wall ${Math.round(L.zRoof - hU.z)} mm above the upper floor, the abutment flashing ${C.flashing_up_mm} mm up behind the cladding`);
@@ -87,17 +90,22 @@ function leanPlan(h, xs) {
   };
 }
 
-/** Studs over each gable wall under the end rafter, on the rim joist; the cladding and wind barrier of the triangle. */
-function gableTriangles(h, fl, xs) {
-  const { b } = h, L = h.lean, F = L.F, X = L.X, U = L.U, P = (a, x, z) => F.xy(a, X(x), z);
+/**
+ * Studs over each gable wall under the end rafter, on the rim joist; the cladding and wind barrier of the triangle. A warm
+ * lean-to turns them (rules warm_gable_stud) inwards from the end rafter for the wool between them.
+ */
+function gableTriangles(h, fl, xs, warm) {
+  const { b } = h, L = h.lean, F = L.F, X = L.X, U = L.U, P = (a, x, z) => F.xy(a, X(x), z), C = h.rules.framing.house.storey.setback;
+  const gd = warm ? leanWarmBuildUp(h, L.hr).gst : 45, sec = warm ? C.warm_gable_stud : '45x70', sx = warm ? 45 : 70;
   let m2 = 0;
   for (const [e, a] of [[0, xs[0]], [1, xs.at(-1)]]) {
-    for (let x = L.pw + 300; x + 70 < L.xw - 45 - 10; x += 600) {
+    const g0 = e ? a + 45 - gd : a, gc = a + 22.5;
+    for (let x = L.pw + 300; x + sx < L.xw - 45 - 10; x += 600) {
       const zt = U(x);
       if (zt - L.zJ < 150) continue;
-      b.box({ name: 'Gable stud of the lean-to roof', role: ROLE.gableStud, section: '45x70', min: P(a, x, L.zJ), max: P(a + 45, x + 70, zt), ...STRUCT, element: `lean/gable/${e}/${Math.round(x)}`, note: 'on the rim joist of the gable wall, under the end rafter; carries the wind barrier and the cladding of the triangle' });
-      b.screw({ pos: P(a + 22.5, x + 35, L.zJ + 40), dir: [0, 0, -1], through: 40, receive: fl.depth, penetration: 35, type: 'structural_screw_5', label: 'lean-to gable stud – rim joist (toe screw)' });
-      b.screw({ pos: P(a + 22.5, x + 35, zt - 40), dir: [0, 0, 1], through: 50, receive: L.hr, penetration: 50, type: 'structural_screw_5', label: 'lean-to gable stud – end rafter (toe screw)' });
+      b.box({ name: 'Gable stud of the lean-to roof', role: ROLE.gableStud, section: sec, min: P(g0, x, L.zJ), max: P(g0 + gd, x + sx, zt), ...STRUCT, element: `lean/gable/${e}/${Math.round(x)}`, note: warm ? 'turned, on the rim joist and the joists of the gable wall, its outer edge under the end rafter; wool between the studs, the wind barrier and the cladding outside, vapour barrier and plasterboard inside' : 'on the rim joist of the gable wall, under the end rafter; carries the wind barrier and the cladding of the triangle' });
+      b.screw({ pos: P(gc, x + sx / 2, L.zJ + 40), dir: [0, 0, -1], through: 40, receive: fl.depth, penetration: 35, type: 'structural_screw_5', label: 'lean-to gable stud – rim joist (toe screw)' });
+      b.screw({ pos: P(gc, x + sx / 2, zt - 40), dir: [0, 0, 1], through: 50, receive: L.hr, penetration: 50, type: 'structural_screw_5', label: 'lean-to gable stud – end rafter (toe screw)' });
     }
     m2 += ((L.xh * (U(L.xh) - L.zJ + L.zP - L.zJ)) / 2) / 1e6;
   }

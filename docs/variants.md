@@ -224,6 +224,15 @@ interior wall below).
   deep as the rafters leave room for, 50 mm of air under the boarding, a vapour barrier, wind deflectors at the eaves, eaves
   vents in the soffit and a vent in each triangle. In the energy balance as *Ceiling under the lean-to roof* (U averaged
   over the depth, joists 45/c/c); Atemp is the ground storey plus the smaller upper storey.
+- **Warm lean-to** (`building.roof.leanWarm`, Roof → *Warm lean-to*, `leanwarm.js`): the strip inside the envelope, insulated
+  in the slope like the sloping ceiling of the storage attic: mineral wool between the rafters under the 50 mm ventilated gap
+  (in at the eaves, out under the ventilated abutment flashing), cross battens 45 × D on edge c/c 600 under the rafters
+  (screwed to each rafter, lapped side by side under a rafter) with a second layer of wool, the depth D the first of
+  `warm_attic.cross_batten_depths` that reaches `target_u` (0.13), vapour barrier and plasterboard; the studs of the
+  triangles turned (`warm_gable_stud` 45 × 145) with wool between them. The ceiling under the strip stays (plasterboard on
+  battens) without loose-fill or vapour barrier. The rafters carry the extra dead load (`dead_loads.ceiling.insulated`). In
+  the energy balance as *Sloping ceiling of the warm lean-to* and *Triangles of the warm lean-to* in place of the cold ceiling;
+  the strip is not in Atemp (a void, not a room).
 - **Lean-to roof.** Rafters 45 × depth C24 c/c 600 from a wall plate 45 × 145 on the rim over the ground eaves wall (bird's
   mouth) to a ledger 45 × 195 (*bärlina*) screwed to every stud of the upper wall, its joints on studs (Svenskt Trä,
   *Tak över uterum*: beams on a bärlina at the wall). Each rafter end is screwed into the plate and the ledger and gets a

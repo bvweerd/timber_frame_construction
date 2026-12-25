@@ -127,6 +127,7 @@ export function physics(h, roof, members) {
   }
   if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
   if (U1 && h.lean.ceilingM2) elements.push(leanCeiling(h, PH, buildUps));
+  if (U1 && h.lean.warm) elements.push(...leanWarmElements(h, buildUps));
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
@@ -243,6 +244,16 @@ function leanCeiling(h, PH, buildUps) {
   const us = L.fill.map((t) => uValue(layersOf(Math.max(hj, t)), { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U), U = us.reduce((a, x) => a + x, 0) / us.length;
   buildUps.set('lean', { name: 'Ceiling under the lean-to roof', element: 'roof', layers: layersOf(L.fillMean), u: uValue(layersOf(L.fillMean), { Rsi: S.Rsi.up, Rse: S.Rsi.up }), ventilated: true, cladding: false, up: true });
   return { name: 'Ceiling under the lean-to roof', kind: 'roof', A: L.ceilingM2, U, detail: `${Math.round(Math.min(...L.fill))}–${Math.round(Math.max(...L.fill))} mm loose-fill on the joists 45 × ${hj} (cold lean-to attic)` };
+}
+
+/** The envelope of a warm lean-to (leanwarm.js): its sloping ceiling and the triangles over the gable walls. */
+function leanWarmElements(h, buildUps) {
+  const W = h.lean.warm, B = W.bu;
+  buildUps.set('lean', { name: 'Sloping ceiling of the warm lean-to', element: 'roof', layers: B.layers, u: { U: B.U }, ventilated: true, cladding: false, up: true });
+  return [
+    { name: 'Sloping ceiling of the warm lean-to', kind: 'roof', A: W.slope, U: B.U, detail: `mineral wool ${B.th} between the rafters + ${B.D2} between cross battens, ventilated above` },
+    { name: 'Triangles of the warm lean-to', kind: 'wall', A: W.gable, U: B.Ug, detail: `turned studs 45 × ${B.gst}, mineral wool` },
+  ];
 }
 
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
