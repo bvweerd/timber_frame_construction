@@ -83,6 +83,7 @@ export function drainage(h, top, R, roof) {
   // a lean-to in front of a gable (setback.js) runs across the ridge: its own frame, as a hip end's eaves
   const leanRuns = (roof.leanRuns ?? []).map((r) => (r.frame ? { ...r, hip: { R: turnedTo(b, R, r.frame.ridge), top: { strips: [r.frame.strip] } } } : r));
   const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves), ...leanRuns].map((r) => ({ ...r, m2: r.area ?? area(r) })));
+  const roofM2 = runs.reduce((x, r) => x + r.m2, 0);       // the whole roof once, before the lean-to takes the area of the main roof above it
   for (const lean of runs.filter((r) => r.lean && !r.across)) lean.m2 += runs.filter((r) => !r.lean && !r.dormer && r.sd === lean.sd).reduce((s, r) => s + r.m2, 0);
   if (!runs.length) return;
   // a dormer drains into the smaller of the gutters beside it (no pipe over the windows below)
