@@ -159,7 +159,7 @@ export function resolveOpenings(h) {
       b.message('info', `Opening ${o.id}: the glulam beam ${header.section} is wider than the ${depth} mm wall and stands ${2 * out} mm out of one face of the studs${h.floor?.stairs ? ' (away from the stairs)' : ''}; boxed in with plasterboard (sides and underside), the wall boards end against it (practice).`, 'opening.wideBeam');
       b.quantity('gypsum_13', len * (2 * header.depth + header.width) / 1000, `boxing in the beam over opening ${o.id}`);
     }
-    out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
+    out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, opens: o.opens, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
   return { openings: out };

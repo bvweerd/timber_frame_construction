@@ -8,6 +8,8 @@ import { ROLE, LAYER, layerOf } from '../../core/roles.js';
 import { add, mul, dot, cross } from '../../core/geometry.js';
 import { zones, wallsOf, insidePoly } from '../../core/furnishplan.js';
 import { floorJoists, planBay, trimBay } from './chimneybay.js';
+import { sizeMember } from '../../structure/members.js';
+import { struct } from '../common.js';
 
 const SKIP = new Set([ROLE.roofBoarding, ROLE.floorBoard, ROLE.floorSheet, ROLE.stove, ROLE.chimney]);
 /** Timber: the parts, and the shapes of the framing (a factory truss is bought, not cut). */
@@ -183,8 +185,25 @@ function report(h, V, x) {
   if (x.ridge < V.from_ridge_mm) b.message('warning', `Wood stove: the chimney comes through the roof ${Math.round(x.ridge)} mm from the ridge; within ${V.from_ridge_mm} mm the roof collar cannot be tucked under the ridge tiles. Move it down the slope, or ask the maker for a collar over the ridge.`, 'stove.ridge');
   if (x.zr > x.mouth) b.message('warning', `Wood stove: the mouth of the chimney lies ${((x.zr - x.mouth) / 1000).toFixed(1)} m below the ridge; wind over the ridge can push the smoke back. Put the stove nearer to the ridge or ask the chimney sweep for a longer pipe.`, 'stove.draught');
   if (x.up > P.free_over_roof_mm) b.message('warning', `Wood stove: ${(x.up / 1000).toFixed(1)} m of chimney over the roof is more than the ${P.free_over_roof_mm / 1000} m it stands free: stays (stag) and a ladder on the chimney are needed; they are not in the shopping list.`, 'stove.stay');
-  if (!x.slab) b.message(x.kg > V.floor_max_kg ? 'warning' : 'info', `Wood stove: stove and chimney weigh about ${Math.round(x.kg)} kg on the timber floor; the maker of the chimney gives ${V.floor_max_kg} kg as the most for an ordinary one. Checked against that number, not calculated.`, 'stove.weight');
+  if (!x.slab) floorUnder(h, V, x.kg);
   if (!x.air) b.message('warning', 'Wood stove: no outside air of its own. In an airtight house with a ventilation unit it can lack air and smoke into the room (BFS 2024:7 4 kap. 9 §).', 'stove.air');
+}
+
+/**
+ * The floor joists of the crawl space under the stove and its chimney: the weight as a point load in the middle of the
+ * longest joist span of the floor, shared by the joists under the hearth plate (it is wider than their spacing), on top
+ * of the floor load (EN 1995-1-1 by structure/members.js; the stove standing anywhere, so the worst span). Also held
+ * against the most the maker of the chimney gives for an ordinary timber floor.
+ */
+function floorUnder(h, V, kg) {
+  const { b, rules, loads } = h, F = h.foundation, S = rules.structure, C = rules.framing.house.crawl, I = S.imposed.floor;
+  const g = (F?.groups ?? []).filter((x) => x.n > 0).map((x) => ({ L: (x.c1 - x.c0) / x.n, d: x.depth })).sort((p, q) => q.L - p.L)[0];
+  if (!g || !C) return;
+  const across = V.body.width_mm + 2 * V.plate.side_mm, n = Math.max(1, Math.floor(across / C.joist_spacing_mm) + 1), P = (kg * 9.81) / 1000 / n;
+  const j = sizeMember({ S, cat: b.cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [struct(g.d)], L: g.L, load: { g: S.dead_loads.floor, q: I.q + I.partitions, width: C.joist_spacing_mm }, limit: S.deflection.joist, bearing: 45, support: 'the beam', points: [{ u: g.L / 2, G: P, Q: 0 }] });
+  const u = j.result.utilisation, over = kg > V.floor_max_kg;
+  b.message(!j.ok || over ? 'warning' : 'info', `Wood stove: stove and chimney weigh about ${Math.round(kg)} kg on the timber floor: checked against EN 1995-1-1 as ${P.toFixed(2)} kN on each of ${n} joists 45 × ${g.d} in the middle of the longest span of ${(g.L / 1000).toFixed(2)} m with the floor load – ${Math.round(u * 100)} % (${j.result.governs})${!j.ok ? ': a joist doubled under the hearth plate, or a beam under it' : ''}${over ? `; and over the ${V.floor_max_kg} kg the maker of the chimney gives for an ordinary timber floor: ask the maker` : `; within the ${V.floor_max_kg} kg the maker of the chimney gives`}. The engineer decides.`, 'stove.weight');
+  h.stoveFloor = { n, L: Math.round(g.L), depth: g.d, utilisation: u, ok: j.ok };
 }
 
 /** Noggins beside the pipe in the bay of the ceiling joists or bottom chords and in the bay of the rafters. Returns how many. */

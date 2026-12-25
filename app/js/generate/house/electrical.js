@@ -148,7 +148,8 @@ function sideways({ p, w, A, parts, openings, v, r, E }) {
  * of the top storey – is battened (glespanel) across the joists or the bottom chords, the first batten against the
  * inside of the exterior wall and then c/c of the rules. A box goes between two battens, screwed to the side of one
  * (within E.ceiling_fix_mm of it) or to a bridge of batten between them; a box that hits a batten is a warning with the
- * nearest free place (not moved). Under a sloping ceiling the battens follow the rafters: not checked here (info).
+ * nearest free place (not moved). Under a sloping ceiling the battens lie across the rafters, spaced up the slope from
+ * the inside of the eaves wall (sloped()); under the ceiling of a dormer: not checked (info).
  */
 function ceilingBoxes(h, pts) {
   const { b, project, rules } = h, E = rules.framing.house.electrical, out = [], levels = h.levels ?? [h], R = E.ceiling_box_mm / 2;
@@ -164,22 +165,28 @@ function ceilingBoxes(h, pts) {
     if (st && P[0] > st[0] && P[0] < st[2] && P[1] > st[1] && P[1] < st[3]) { inStairs.push(p.id); continue; }
     const box = { id: p.id, type: p.type, storey: k, x: p.x, y: p.y, ok: true };
     out.push(box);
-    if (top && vault) { box.fix = 'sloping'; sloping.push(p.id); if (heated) airtight.push(p.id); continue; }
-    // the battens: across the joists of the floor above, or across the bottom chords of the trusses
+    // the battens: across the joists of the floor above, across the bottom chords of the trusses, or under a sloping
+    // ceiling across the rafters (along the ridge), spaced up the slope from the inside of the eaves wall
     const C = top ? rules.framing.house_roof.ceiling : storeyCeiling(rules, h.project);
     const [bt, bw] = C.batten.split('x').map(Number), sp = C.batten_spacing_mm;
     const F = top ? frameOf(roof.ridge ?? 'x') : h.floor.F;          // battens along a, spaced in c
-    const cs = h.outline.map((q) => F.ac(q)[1]), D = innerDepth(h), c0 = Math.min(...cs) + D, c1 = Math.max(...cs) - D, c = F.ac(P)[1];
+    const cs = h.outline.map((q) => F.ac(q)[1]), D = innerDepth(h), c0 = Math.min(...cs) + D, c1 = Math.max(...cs) - D, [a, c] = F.ac(P);
+    const slope = top && vault ? sloped(h, F, a, c, c0, c1) : null;
+    if (slope?.dormer) { box.fix = 'sloping'; sloping.push(p.id); if (heated) airtight.push(p.id); continue; }
+    // in the frame of the battens: g along their spacing, from g0 to g1 (up the slope, or across a flat ceiling)
+    const { g0, g1, g } = slope ?? { g0: c0, g1: c1, g: c };
     const centres = [];
-    for (let x = c0 + bw / 2; x < c1 - bw / 2; x += sp) centres.push(x);
-    centres.push(c1 - bw / 2);                                       // the last one against the far wall
-    const near = centres.reduce((a, x) => (Math.abs(x - c) < Math.abs(a - c) ? x : a));
-    const gap = Math.abs(c - near) - bw / 2 - R;                     // from the edge of the box to the side of the batten
-    box.z = Math.round((lv.z ?? 0) + (top ? lv.H : h.floor.z0 - (lv.z ?? 0)) - bt);
-    box.c = Math.round(c); box.batten = Math.round(near);           // across the battens (the c of the batten frame)
+    for (let x = g0 + bw / 2; x < g1 - bw / 2; x += sp) centres.push(x);
+    if (!slope || slope.flat) centres.push(g1 - bw / 2);            // the last one against the far wall (or the edge of the flat strip)
+    const near = centres.reduce((x, y) => (Math.abs(y - g) < Math.abs(x - g) ? y : x));
+    const gap = Math.abs(g - near) - bw / 2 - R;                     // from the edge of the box to the side of the batten
+    box.z = Math.round((lv.z ?? 0) + (top ? lv.H + (slope ? slope.rise : 0) : h.floor.z0 - (lv.z ?? 0)) - bt);
+    const back = (x) => (slope ? slope.c(x) : x);                    // a place in the batten frame back to c of the plan
+    box.c = Math.round(c); box.batten = Math.round(back(near));     // across the battens (the c of the batten frame)
+    if (slope) box.slope = true;
     if (top && heated && E.ceiling_box_depth_mm > bt) airtight.push(p.id);   // through the vapour barrier over the battens
     if (gap < 0) {
-      const dir = c < near ? -1 : 1, to = F.xy(F.ac(P)[0], near + dir * (bw / 2 + R + E.clearance_mm), 0).slice(0, 2).map(Math.round);
+      const dir = g < near ? -1 : 1, to = F.xy(a, back(near + dir * (bw / 2 + R + E.clearance_mm)), 0).slice(0, 2).map(Math.round);
       box.ok = false; box.fix = null; box.free = to;
       hits.push(`${p.id} (${p.type}, ${name(k)}) ${Math.round(-gap + E.clearance_mm)} mm to (${to.join(', ')})`);
       continue;
@@ -192,9 +199,24 @@ function ceilingBoxes(h, pts) {
   if (noStorey.length) b.message('warning', `Ceiling points of a storey this house does not have: ${noStorey.join(', ')} – add the storey, or remove them in the electrical plan.`, 'electrical.ceilingStorey');
   if (outside.length) b.message('warning', `Ceiling points outside the plan of their storey: ${outside.join(', ')} – move them in the electrical plan.`, 'electrical.ceilingOutside');
   if (inStairs.length) b.message('warning', `Ceiling points in the stairs opening: ${inStairs.join(', ')} – there is no ceiling there; move them in the electrical plan (a pendant over the stairs hangs from the ceiling of the upper storey).`, 'electrical.ceilingStairs');
-  if (sloping.length) b.message('info', `${sloping.length} ceiling points in the sloping ceiling (${sloping.join(', ')}): the ceiling box on the battens under the rafters, or on a bridge between them.`, 'electrical.ceilingSloping');
+  if (sloping.length) b.message('info', `${sloping.length} ceiling points under the ceiling of a dormer (${sloping.join(', ')}): not checked against its battens – the ceiling box on a batten under the dormer rafters, or on a bridge between them.`, 'electrical.ceilingSloping');
   if (out.length) b.message('info', `${out.length} ceiling boxes (takdosor, Ø ${E.ceiling_box_mm}, ${E.ceiling_box_depth_mm} deep) between the ceiling battens: ${out.filter((x) => x.fix === 'batten').length} screwed to the side of a batten, ${bridges} on a bridge of batten between two${airtight.length ? `; ${airtight.length} pass the vapour barrier of the ceiling (${airtight.join(', ')}): airtight ceiling boxes (lufttäta takdosor), conduits sealed` : ''}.`, 'electrical.ceiling');
   return out;
+}
+
+/**
+ * A ceiling point under the sloping ceiling of the top storey: the ceiling rises from the inside of the nearer eaves
+ * wall (c0 or c1, at the wall height) at the pitch of the roof, the battens across the rafters spaced along the slope
+ * from there; under collar ties a flat strip in the middle, its battens from its edge. Over a dormer its own ceiling:
+ * not checked ({ dormer }). Returns the batten frame { g0, g1, g, c(g) → c, flat, rise }.
+ */
+function sloped(h, F, a, c, c0, c1) {
+  const { ca, flat, dormers } = h.slope ?? { ca: 1, flat: null, dormers: [] }, tan = Math.sqrt(1 / (ca * ca) - 1), mid = (c0 + c1) / 2, side = c < mid ? -1 : 1;
+  if (dormers.some((d) => d.sd === side && a > d.a0 && a < d.a1)) return { dormer: true };
+  const half = flat ? flat.width / 2 : 0;
+  if (flat && Math.abs(c - mid) < half) return { g0: mid - half, g1: mid + half, g: c, c: (x) => x, flat: true, rise: (mid - half - c0) * tan };
+  const e = side < 0 ? c0 : c1, run = Math.abs(c - e), top = (mid - half - c0) / ca;    // along the slope from the eaves wall
+  return { g0: 0, g1: top, g: run / ca, c: (x) => e - side * x * ca, flat: false, rise: run * tan };
 }
 
 /** The depth of the exterior walls inside their line, to the inside of the innermost frame (where the battens start). */

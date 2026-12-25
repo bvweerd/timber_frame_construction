@@ -28,7 +28,7 @@ water:
   rise_mm: 800                        # up to a tap, at both ends
   # the pressure at the taps (waterpressure.js): the municipality gives the pressure at the connection (often 250-500 kPa;
   # Svenskt Vatten P83 asks the network for at least 150 kPa above the highest tap); a mixer wants about 100 kPa flowing
-  pressure: {street_kpa: 250, street_m: 10, service_inner_mm: 26, at_tap_kpa: 100, fittings: 1.5, source: "SS-EN 806-3 (flow pressure at a tap); Svenskt Vatten P83 (pressure in the network); PE 32 inner 26 mm; the street pressure assumed until the municipality gives it", date: 2026-12-23, verify: true}
+  pressure: {street_kpa: 250, street_m: 10, service_inner_mm: 26, service_large: {outer_mm: 40, inner_mm: 32.6, item: water_service_40}, at_tap_kpa: 100, fittings: 1.5, source: "SS-EN 806-3 (flow pressure at a tap); Svenskt Vatten P83 (pressure in the network); PE 32 inner 26 mm, PE 40 SDR11 inner 32.6 mm; the street pressure assumed until the municipality gives it", date: 2026-12-23, verify: true}
   source: "Säker Vatten 2026:1 B4.1 (joints only in a cabinet or in sight, no pipes in cold spaces, the service exchangeable in a protective pipe); the rest practice"
   verify: true
 # The pipes in the ground outside the house (generate/house/servicefrost.js): the water service (or the pipe from the
@@ -57,6 +57,9 @@ own:                                  # building.services.sewage 'own', building
   well_to_bed_mm: 50000               # the well this far from the infiltration (practice: the municipality asks 30-50 m, more down-slope)
   inset_mm: 2000                      # the well this far inside the boundary (a drill rig and the neighbour's ground)
   pump_kpa: 200                       # the well pump starts at this pressure (pressostat 2.0-3.5 bar)
+  # a closed tank (sluten tank) for the WC water only, beside the septic tank of the BDT water; the BDT bed about half the
+  # full one (practice: the WC water carries most of the nitrogen and the solids); emptied when full
+  closed_tank: {m3: 6, beside_mm: 3000, bdt_m2_per_person: 3, flush_l: 2, flushes_per_day: 5, source: "byggahus.se forum (a 6 m³ tank for a WC, 2014-2024); HaV 2016:17; the flush of a low-flush WC 2 l, five a day a person: practice", verify: true}
   source: "HaV 2016:17 (allmänna råd om små avloppsanordningar) and the HaV guidance on the size of a septic tank and an infiltration; the distances practice of the municipalities (miljöförvaltning), SGU Om brunnar (a drilled well)"
   date: 2026-12-23
   verify: true
@@ -101,6 +104,9 @@ heating:                              # pipes from the heat source, radiators an
   mains_mm: [18, 22, 28]              # outside, copper or multilayer
   velocity_max: 0.7                   # m/s in the mains, against noise (practice)
   riser_mm: 110                       # flow and return with their insulation, side by side
+  # the balance of the radiators (heatingpipes.js balance): PEX 16 × 2 (inner 12 mm) in pipe, water at 40 °C, 30 % for the
+  # bends and the radiator; the least drop over a thermostatic valve and the manifold with its valves (practice)
+  balance: {pipe: {inner_mm: 12, nu_m2_s: 6.6e-7, rho: 992, bends: 1.3}, valve_min_kpa: 5, manifold_kpa: 5, source: "Darcy-Weisbach with Blasius; Kv = q / sqrt(dp) (EN 215 for thermostatic valves); the least drop over a valve and the manifold practice (installers)", date: 2026-12-25, verify: true}
   source: "practice (installers); output by EN 442; 0.6 m from the shower: zone 2 of SS 436 40 00 part 701"
   verify: true
 electricity:                          # what of the installations needs a connection (generate/house/consumers.js), for the export to home_electrical_plans

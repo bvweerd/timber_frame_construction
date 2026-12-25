@@ -58,7 +58,7 @@ import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
-import { fireSeparation } from './fire.js';
+import { fireSeparation, sourceOf } from './fire.js';
 import { ROLE } from '../../core/roles.js';
 import { canFree, postBelow } from './freeposts.js';
 
@@ -135,6 +135,7 @@ export function generateHouse(project, rules0, b) {
     if (lv === h && ct && R.ok) buildCeiling(h, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
+  h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.lean) roof.leanRun = buildLean(h, hU, fl, members);
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
   if (fl?.stairs && R.ok) headroomUnderRoof(h);      // after the roof: the sloping ceiling over the stairs
@@ -410,14 +411,16 @@ function houseUnits(h) {
     if (o.product === 'passage') continue;                    // an open passage: no door bought
     const w = o.width - 20, ht = Math.round(o.height) - 20;     // unit = rough opening − 20 mm
     const heated = h.project.heated;
-    const id = o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house');
+    // a window or door marked fire-rated (fire.js, a wall nearer than 8 m to another building) is bought as one
+    const fire = o.exterior && sourceOf(h.project, o.id)?.fireRated && (o.kind === 'window' ? 'window_fire_ei30' : 'door_fire_ei30');
+    const id = o.product ?? (fire || (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house'));
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
     if (o.product !== 'garage_door') b.item('unit_packer', 1, 'round every window and door frame');
     if (o.exterior) openingTrim(b, h.rules.framing, o, o.width, Math.round(o.height), heated);
   }
   for (const o of (h.gableList ?? []).filter((x) => x.placed)) {
     const ht = windowHeight(o, h.rules), heated = h.project.heated && !o.cold;
-    b.unit(heated ? o.product ?? 'window_house' : 'window_unheated', o.width - 20, ht - 20, `${o.id} in the gable of wall ${o.wall}`);
+    b.unit(sourceOf(h.project, o.id)?.fireRated ? 'window_fire_ei30' : heated ? o.product ?? 'window_house' : 'window_unheated', o.width - 20, ht - 20, `${o.id} in the gable of wall ${o.wall}`);
     b.item('unit_packer', 1, '');
     openingTrim(b, h.rules.framing, { ...o, kind: 'window' }, o.width, ht, heated);
   }

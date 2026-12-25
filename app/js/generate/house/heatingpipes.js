@@ -4,7 +4,7 @@
 // earlier (services.js). With direct electric heating the radiators are electric and there are no pipes.
 import { ROLE } from '../../core/roles.js';
 import { insidePoly, wallsOf, zones } from '../../core/furnishplan.js';
-import { flow, radiatorOutput as output } from '../../physics/heating.js';
+import { flow, pressureLoss, radiatorOutput as output } from '../../physics/heating.js';
 import { municipalityOf } from '../common.js';
 import { needOf } from './floorheating.js';
 import { boxOf, meets } from './stove.js';
@@ -144,20 +144,35 @@ function waterPipes(h, K, V, L, rads, towels) {
     if (!list.length || (k && !heat)) continue;
     const from = k ? heat.at : M; m += main(from, w(list), !!k, k ? 'radiators, upper storey' : 'radiators, ground storey'); manifolds.push({ at: from, storey: k, n: list.length });
     const z = k ? h.floor.z0 + h.floor.depth / 2 : zLow, base = k ? h.floor.zTop : 0;
-    list.forEach((x, i) => { const pts = turn(from, x.at), o = 25 + 12 * (i % 3), p = [[...from, base + 400], ...pts.map((q) => [...q, z]), [...x.at, base + (x.id.startsWith('towel') ? V.towel.from_floor_mm : V.radiator.from_floor_mm)]]; pair(p, V.pipe_mm, o); r += 2 * lengthOf(p); runs.push({ id: x.id, storey: k, pts }); });
+    list.forEach((x, i) => { const pts = turn(from, x.at), o = 25 + 12 * (i % 3), p = [[...from, base + 400], ...pts.map((q) => [...q, z]), [...x.at, base + (x.id.startsWith('towel') ? V.towel.from_floor_mm : V.radiator.from_floor_mm)]]; pair(p, V.pipe_mm, o); r += 2 * lengthOf(p); runs.push({ id: x.id, storey: k, pts, length: 2 * lengthOf(p), w: x.need || x.w }); });
     if (!k) S.mark({ id: 'heatmanifold', name: 'Radiator manifold', at: M, storey: 0, room: tech.room.name });
     b.item('radiator_manifold_loop', list.length, 'one per radiator'); if (!k) b.item('radiator_cabinet', 1, `in ${tech.room.name}`);
   }
   S.mark({ id: 'heater', name: 'Heat source', at: at.map(Math.round), storey: 0, room: tech.room.name });
   b.item('heating_main_m', Math.ceil((m * 1.1) / 1000), 'flow and return from the heat source to the manifolds');
   if (r) b.item('heating_rir_50', Math.ceil((r * 1.08) / 50000), `${Math.round(r / 1000)} m, flow and return to every radiator in one piece`);
-  return { heater: at.map(Math.round), manifolds, mains, runs, length: m + r };
+  return { heater: at.map(Math.round), manifolds, mains, runs, length: m + r, balance: balance(V, runs) };
+}
+
+/**
+ * The balance of the radiators: the flow of each from its watts and the drop of the water, the friction in its pair of
+ * pipes from the manifold, and the preset (Kv) of its valve that makes every way lose as much as the worst one plus the
+ * valve's own least drop – the same water temperature at every radiator. The pump head without the heat source. @returns {any}
+ */
+export function balance(V, runs) {
+  const B = V.balance, list = runs.filter((x) => x.w > 0).map((x) => { const q = flow(x.w, V.supply_c - V.return_c); return { id: x.id, q, loss: pressureLoss(B.pipe, q, x.length) }; });
+  if (!list.length) return null;
+  const worst = Math.max(...list.map((x) => x.loss));
+  for (const x of list) { x.valve = worst - x.loss + B.valve_min_kpa; x.kv = Math.round(((x.q * 60) / 1000 / Math.sqrt(x.valve / 100)) * 1000) / 1000; }
+  return { flow: list.reduce((s, x) => s + x.q, 0), worst, head: worst + B.valve_min_kpa + B.manifold_kpa, list };
 }
 
 function report(h, V, { rads, towels, pipes, electric, power, Te }) {
   const { b } = h; if (!rads.length && !towels.length && !pipes) return;
   if (electric) b.message('info', `Heating: ${rads.length} electric radiators for ${Math.round(power / 100) / 10} kW at ${Te} °C outside, no heating pipes. Water in pipes needs another heat source: choose it under Heating.`, 'services.heating');
   else b.message('info', `Heating pipes: from the heat source to ${rads.length} radiators and ${towels.length} towel radiators${h.heating?.length ? ' and the manifold of the floor heating' : ''}, about ${Math.round(power / 100) / 10} kW at ${Te} °C outside. Radiators are sized for water of ${V.supply_c}/${V.return_c} °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.`, 'services.heating');
+  const Bl = pipes?.balance;
+  if (Bl) b.message('info', `Radiators in balance: ${Bl.flow.toFixed(1)} l/min in all at ${V.supply_c}/${V.return_c} °C; the longest way loses ${Bl.worst.toFixed(1)} kPa in its pipes, so the pump moves the water against about ${Math.round(Bl.head)} kPa plus the heat source (${V.balance.manifold_kpa} kPa for the manifold, ${V.balance.valve_min_kpa} kPa at the valve – practice). Presets of the valves (Kv, m³/h at 1 bar): ${Bl.list.map((x) => `${x.id.replace(/^(radiator|towel):/, '$1 ')} ${x.kv}`).join(', ')}. Calculated for a smooth pipe (Blasius); the installer sets and checks them.`, 'services.balance');
   if (rads.length) b.message('info', `Radiators: under the windows where they fit, ${V.radiator.from_floor_mm} mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.`, 'services.heating');
   b.step(electric ? 'Electric radiators and towel radiators: noggins in the wall for their brackets, a circuit for each group by the electrician.' : 'Heating pipes: the mains and the pairs of pipes to the radiators in their protective pipes before the floor is closed, boxes in the wall at 100 mm above the floor, noggins for the brackets; tested under pressure before they are covered, filled and bled at the end.');
 }

@@ -16,7 +16,11 @@ export const checks = [
     }
     // the openings that are marked fire-rated do not count
     const p = project.referenceHouse(); p.building.openings.forEach((o) => { o.fireRated = true; });
-    if (warned(near(p, 1500, 'bottom')).length) fail('fire-rated openings still count');
+    const pm = near(p, 1500, 'bottom');
+    if (warned(pm).length) fail('fire-rated openings still count');
+    // and they are bought as fire-rated units, the interior doors as before
+    const ids = pm.items.filter((x) => x.unit).map((x) => x.id.split(':')[0]), has = (id) => ids.includes(id);
+    if (!has('window_fire_ei30') || !has('door_fire_ei30') || !has('door_interior') || has('window_house')) fail(`the fire-rated windows and doors are not priced as such: ${[...new Set(ids)].join(', ')}`);
     if (warned(near(project.garage(), 6000, 'left')).length !== 1) fail('the uninsulated garage wall passes as EI 30');
     const far = near(project.referenceHouse(), 9000, 'left'); if (far.steps.some((x) => x.startsWith('Fire'))) fail('a separation at 9 m');
   }],

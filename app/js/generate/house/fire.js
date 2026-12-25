@@ -43,14 +43,15 @@ export function fireSeparation(h, R, area, isEaves) {
     b.quantity('gypsum_13', A, 'gable towards the other building, inside on the gable studs');
   }
   const rated = open.length < list.reduce((a, { lv, w }) => a + (lv.openings.get(w.id) ?? []).length, 0);
-  if (!weak.length) b.message('info', `Fire separation: walls ${ids(list)} face the other building within ${F.free_mm / 1000} m and are built as ${F.rating}, ${m2(used)} m² of openings without a fire class in them. This counts only when the facing wall of the other building is at least ${F.rating} too; otherwise one wall alone has to be the whole separation, without such openings (BFS 2024:7 6 kap. 5 and 7 §§). Checked against the build-up, not against the approval of the products.${rated ? ' The price of a fire-rated window or door is not in the list: ask the maker.' : ''}`, 'fire.distance');
+  if (!weak.length) b.message('info', `Fire separation: walls ${ids(list)} face the other building within ${F.free_mm / 1000} m and are built as ${F.rating}, ${m2(used)} m² of openings without a fire class in them. This counts only when the facing wall of the other building is at least ${F.rating} too; otherwise one wall alone has to be the whole separation, without such openings (BFS 2024:7 6 kap. 5 and 7 §§). Checked against the build-up, not against the approval of the products.${rated ? ' The fire-rated windows and doors are priced from the from-prices of one Swedish shop (verify): the maker\'s approval for the wall goes with the order.' : ''}`, 'fire.distance');
   b.step(`Fire separation towards the other building (walls ${ids(list)}, ${F.rating}): stone wool (stenull) between the studs, not glass wool, tight and full depth; the plasterboard and the wind barrier with every joint on a stud and screwed as the approval of the boards prescribes; seal pipes, cables and window frames with fire sealant (brandfog)${cold && gable.length ? `; the gable triangle above the ceiling as well: ${E.wool_mm} mm stone wool between the gable studs and 13 mm plasterboard inside` : ''}${eaves.length ? '; at the eaves run the separation up to the roof boarding: stone wool tight between the rafters or trusses over the wall, and a fire-tested eaves vent (brandklassad takfotsventil) instead of the open air gap' : ''}. Ask the inspector (kontrollansvarig) to check it before it is closed.`);
   // it is done with the insulation
   const at = b.steps.findIndex((x) => x.startsWith('Insulation and vapour barrier')), step = b.steps.pop();
   b.steps.splice(at < 0 ? b.steps.length : at, 0, step);
 }
 
-const sourceOf = (project, id) => [project.building, ...(project.building.storeys ?? [])].flatMap((s) => s.openings ?? []).find((o) => o.id === id);
+/** The opening of the project with this id (fireRated lives there). */
+export const sourceOf = (project, id) => [project.building, ...(project.building.storeys ?? [])].flatMap((s) => s.openings ?? []).find((o) => o.id === id);
 
 /** Does the fire rule ask anything of this house: a building nearer than the free distance, neither of the two a small outbuilding? */
 export function fireAsked(project, F, area = Infinity) {

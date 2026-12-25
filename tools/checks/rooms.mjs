@@ -26,6 +26,8 @@ export const checks = [
         ['a hall 1 m wide', 'rooms.hallWidth', narrowHall],
         ['a hall without a turning circle', 'rooms.turning', (p, B) => { narrowHall(p, B); const i2 = B.walls.find((w) => w.id === 'i2'); i2.a = [-1350, -5000]; i2.b = [-1350, 0]; B.rooms.find((r) => r.id === 'r1').poly = [[-6000, -5000], [-1350, -5000], [-1350, 0], [-6000, 0]]; B.rooms.find((r) => r.id === 'r2').poly = [[-1350, -5000], [0, -5000], [0, 0], [-1350, 0]]; }],
         ['an entrance door of 900 mm (0.79 m free)', 'rooms.entranceWidth', (p, B) => { for (const o of B.openings) if (o.kind === 'door' && B.walls.find((w) => w.id === o.wall)?.exterior !== false) o.width = Math.min(o.width, 900); }],
+        // the leg of the L hall to bedroom 2 narrowed to 0.95 m between the wall lines (the bathroom grows into it)
+        ['an L hall with a leg of 0.85 m', 'rooms.hallWidth', (p, B) => { const i5 = B.walls.find((w) => w.id === 'i5'); i5.a = [0, -950]; i5.b = [2000, -950]; B.walls.find((w) => w.id === 'i3').b = [0, -950]; B.rooms.find((r) => r.id === 'r2').poly = [[-2000, -5000], [0, -5000], [0, -950], [2000, -950], [2000, 0], [-2000, 0]]; B.rooms.find((r) => r.id === 'r3').poly = [[0, -5000], [2000, -5000], [2000, -950], [0, -950]]; for (const o of B.openings.filter((x) => x.wall === 'i5')) o.width = Math.min(o.width, 800); }],
         ['an 8M door into a bedroom', 'rooms.doorWidth', (p, B) => { B.openings.find((o) => o.id === 'd4').width = 800; }],
         ['no bathroom on the entrance storey', 'rooms.bathroomEntrance', (p, B) => { B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }],
         ['a bathroom of 1.5 m', 'rooms.bathroomSize', (p, B) => { const i4 = B.walls.find((w) => w.id === 'i4'); i4.a = [1500, -5000]; i4.b = [1500, 0]; B.rooms.find((r) => r.id === 'r3').poly = [[0, -5000], [1500, -5000], [1500, 0], [0, 0]]; B.rooms.find((r) => r.id === 'r4').poly = [[1500, -5000], [6000, -5000], [6000, 0], [1500, 0]]; }],
@@ -44,6 +46,9 @@ export const checks = [
       if (!run(project.annex(), cat, rules).model.messages.some((m) => m.code === 'rooms.helpBedFoot') || ref((p, B) => { B.rooms.find((r) => r.id === 'r1').type = 'office'; B.rooms.find((r) => r.id === 'r4').type = 'office'; }).some((c) => /helpBed/.test(c))) fail('rooms: the annex (a bed with help on both sides, not at its foot) is not said as an info (rooms.helpBedFoot), or a home without a bedroom on the entrance storey is');
       if (ref((p, B) => { p.settings.holidayHome = true; const i2 = B.walls.find((w) => w.id === 'i2'); i2.a = [-650, -5000]; i2.b = [-650, 0]; B.rooms.find((r) => r.id === 'r1').poly = [[-6000, -5000], [-650, -5000], [-650, 0], [-6000, 0]]; B.rooms.find((r) => r.id === 'r2').poly = [[-650, -5000], [0, -5000], [0, 0], [-650, 0]]; }).includes('rooms.doorFront')) fail('rooms: a holiday home is asked for room in front of its doors');
       if (ref((p, B) => { p.heated = false; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: an unheated building is asked for an accessible bathroom');
+      // a WC room of the accessible size in place of the bathroom: an info that it must take a shower, not the warning
+      const wc = (() => { const p = project.referenceHouse(); p.building.rooms.find((r) => r.id === 'r3').type = 'wc'; return run(p, cat, rules).model.messages.filter((m) => m.code === 'rooms.bathroomEntrance'); })();
+      if (wc.length !== 1 || wc[0].type !== 'info' || !/take a shower/.test(wc[0].text)) fail(`rooms: a WC of the accessible size: ${wc.map((m) => `${m.type} ${m.text}`)}`);
       if (ref((p, B) => { p.settings.holidayHome = true; B.rooms.find((r) => r.id === 'r3').type = 'laundry'; }).includes('rooms.bathroomEntrance')) fail('rooms: a holiday home is asked for an accessible bathroom');
       if (codes((p) => { p.building.rooms.find((r) => r.type === 'bathroom').type = 'laundry'; }).filter((c) => c === 'rooms.bathroomEntrance').length !== 1) fail('rooms: a two-storey home with its only bathroom upstairs is not reported once (rooms.bathroomEntrance)');
       // every bedroom upstairs: the office downstairs takes the bed place (an info); without a room for it, a warning
@@ -71,4 +76,21 @@ checks.push(['the handle side of a door: free floor beside it on the side it ope
   if (run(project.twoStorey(), cat, rules).model.messages.some((x) => x.code === 'rooms.handle')) fail('d6 hinged on the other side still said');
   const q = project.bungalowTorsby(); q.building.openings.find((o) => o.id === 'd8').hinge = 'left';
   if (run(q, cat, rules).model.messages.some((x) => x.code === 'rooms.handle' && /d8/.test(x.text))) fail('the door of a storage room is asked for it');
+}]);
+
+checks.push(['a house entered upstairs (suterräng): the upper storey is the entrance storey of the access checks', (fail) => {
+  const p = project.twoStorey(), B = p.building, ext = new Set(B.walls.filter((w) => w.exterior !== false).map((w) => w.id));
+  for (const o of B.openings.filter((x) => x.kind === 'door' && ext.has(x.wall))) Object.assign(o, { kind: 'window', height: 1200, sill: 900 });
+  Object.assign(B.storeys[0].openings.find((o) => o.id === 'w17'), { kind: 'door', width: 1000, height: 2100, sill: null });
+  const m = run(p, cat, rules).model, said = m.messages.filter((x) => /^rooms\./.test(x.code));
+  if (!said.some((x) => x.code === 'rooms.entranceStorey')) fail('the upper storey is not taken as the entrance storey');
+  if (!said.some((x) => x.code === 'rooms.handle' && /upper storey/.test(x.text))) fail('the doors of the upper storey are not checked as those of the entrance storey');
+  if (run(project.twoStorey(), cat, rules).model.messages.some((x) => x.code === 'rooms.entranceStorey')) fail('the ordinary two-storey house: the upper storey taken as the entrance storey');
+}]);
+
+checks.push(['the room in front of a door: the wheelchair clear of the leaf on the side it opens to', (fail) => {
+  // the Torsby laundry and bathroom doors hung on the other side: the chair would stand where the leaf swings
+  const p = project.bungalowTorsby(); for (const o of p.building.openings.filter((x) => x.id === 'd3' || x.id === 'd4')) o.hinge = 'left';
+  const m = run(p, cat, rules).model.messages.find((x) => x.code === 'rooms.doorFront');
+  if (!m || !/d3/.test(m.text) || !/d4/.test(m.text)) fail(`hinged on the other side, the leaves of d3 and d4 sweep the place of the chair: ${m?.text ?? 'nothing said'}`);
 }]);

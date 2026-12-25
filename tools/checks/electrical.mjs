@@ -66,7 +66,7 @@ export const checks = [
           if (!E?.holes.some((x) => x.storey === 1)) fail('two-storey electrical plan: no holes for the conduits of the upper storey');
           for (const k of [0, 1]) if (!E?.ceiling.some((x) => x.storey === k && x.ok && ['batten', 'bridge'].includes(x.fix))) fail(`two-storey electrical plan: no ceiling box fixed between the battens of storey ${k}`);
           // a ceiling box clear of the battens: its edge at least half a batten from the centre of the nearest one
-          for (const x of E?.ceiling.filter((c) => c.ok && c.fix !== 'sloping') ?? []) {
+          for (const x of E?.ceiling.filter((c) => c.ok && c.fix !== 'sloping' && !c.slope) ?? []) {
             const c = Math.abs(x.c - x.batten);
             if (c < 35 + rules.framing.house.electrical.ceiling_box_mm / 2 - 0.5) fail(`two-storey electrical plan: ceiling box ${x.id} overlaps the batten at ${x.batten}`);
           }
@@ -146,3 +146,21 @@ export const checks = [
     if (back.buildings.length !== 2 || back.buildings[1].name !== 'Garage') fail('the other building lost');
   }],
 ];
+
+checks.push(['ceiling boxes under a sloping ceiling: the battens across the rafters, spaced up the slope from the eaves wall', (fail) => {
+  // the storey and a half (rafters on a ridge beam, 38°): ceiling points every 300 mm in plan up from the south eaves wall
+  const p = project.storeyAndHalf(), E = rules.framing.house.electrical, C = rules.framing.house_roof.ceiling, ca = Math.cos((p.building.roof.pitch * Math.PI) / 180);
+  p.building.electrical = { points: Array.from({ length: 11 }, (_, i) => ({ id: `c${i}`, type: 'ceiling', x: -2000, y: -3400 + 300 * i, storey: 1 })) };
+  const res = run(p, cat, rules), boxes = res.model.electrical?.ceiling ?? [];
+  if (boxes.length !== 11 || boxes.some((x) => x.fix === 'sloping' || !x.slope)) fail(`not checked against the battens of the slope: ${boxes.map((x) => `${x.id} ${x.fix}`).join(', ')}`);
+  const [, bw] = C.batten.split('x').map(Number), hit = boxes.filter((x) => !x.ok), fixed = boxes.filter((x) => x.ok);
+  if (!hit.length || !fixed.length) fail(`at 300 mm in plan some boxes hit a batten and some do not: ${hit.length} hit, ${fixed.length} fixed`);
+  // measured along the slope: the battens of one side c/c batten_spacing_mm, the box clear of the nearest one, a free place moved off it
+  const along = (x) => Math.abs(x.c - x.batten) / ca;
+  for (const x of fixed) if (along(x) < bw / 2 + E.ceiling_box_mm / 2 - 0.5) fail(`${x.id}: ${Math.round(along(x))} mm along the slope from the batten, it overlaps`);
+  for (const x of hit) if (!x.free || Math.abs(Math.abs(x.free[1] - x.batten) / ca - (bw / 2 + E.ceiling_box_mm / 2 + E.clearance_mm)) > 2) fail(`${x.id}: the free place ${x.free} is not against the side of the batten at ${x.batten}`);
+  const first = Math.min(...boxes.map((x) => x.batten)), pitch = new Set(boxes.map((x) => Math.round(((x.batten - first) / ca) % C.batten_spacing_mm)));
+  if ([...pitch].some((r) => Math.min(r, C.batten_spacing_mm - r) > 2)) fail(`the battens are not c/c ${C.batten_spacing_mm} along the slope: remainders ${[...pitch]}`);
+  if (first < -3600 || first + 3600 > 500 + C.batten_spacing_mm * ca) fail(`the first batten ${first} is not within one spacing of the inside of the eaves wall`);
+  if (!boxes.every((x, i) => !i || x.z > boxes[i - 1].z)) fail('the ceiling boxes do not rise with the slope');
+}]);

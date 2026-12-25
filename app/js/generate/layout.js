@@ -97,7 +97,7 @@ function resolveOpenings(c) {
     const clash = perWall[o.wall].find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in the ${o.wall} wall (including their studs).`, 'opening.overlap'); continue; }
     reportHeader(b, o, header);
-    perWall[o.wall].push({ id: o.id, kind: o.kind, u0, u1, z0, z1, hinge: o.hinge, header, k });
+    perWall[o.wall].push({ id: o.id, kind: o.kind, u0, u1, z0, z1, hinge: o.hinge, opens: o.opens, header, k });
   }
   for (const w of Object.keys(perWall)) perWall[w].sort((p, q) => p.u0 - q.u0);
   return { openings: perWall, doorHead };

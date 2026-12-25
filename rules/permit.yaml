@@ -2,11 +2,16 @@
 # goes with them. output/permitdoc.js makes the checklist from it. The municipality decides what it asks; its own
 # checklist and e-service go first.
 heights:
-  # the building height (byggnadshöjd) in the section: from the ground to where the facade meets a plane that leans 45°
-  # inwards and touches the roof; here from the finished ground at the house, the rule reckons from the mean ground
-  # level round the building
+  # the building height (byggnadshöjd, PBF 1 kap. 3 §): "räknas från den medelnivå som marken har invid byggnaden. Om
+  # byggnaden ligger mindre än sex meter från allmän plats, ska dock beräkningen utgå från den allmänna platsens
+  # medelnivå invid tomten" – up to where the facade meets a plane that leans 45° inwards and touches the roof. The
+  # new ground is graded level against the house, so its mean (the area method: the facade areas under a level plane
+  # divided by the perimeter, Österåker's guide) is that level; the road is the public place, its level the existing
+  # ground along the plot boundary on the road side (output/permitviews.js meanGround). That the ground after the work
+  # counts, not the existing ground, is practice (verify).
   building_angle_deg: 45
-  source: "plan- och byggförordningen 1 kap. 3 § (practice; the paragraph itself not read 2026-12-22)"
+  public_place_mm: 6000
+  source: "plan- och byggförordningen (2011:338) 1 kap. 3 §, read 2026-12-25 (https://data.riksdagen.se/dokument/sfs-2011-338.text); Österåker kommun, Medelmarknivån – så räknar du ut den (2026)"
   verify: true
 boundary_mm: 4500                 # nearer to the boundary: a permit also for what is otherwise free, and the plan often forbids it
 parking: {length_mm: 5000, width_mm: 2500, cars: 2}      # Södertälje: at least 5 × 2.5 m a car
@@ -27,8 +32,8 @@ technical:
   - {id: construction, sheet: "K", name: "Construction drawings", note: "the K and D sheets; the structural engineer (konstruktör) checks and signs them"}
   - {id: calc, sheet: calc, name: "Structural calculations", note: "the calculation report of this app as a basis for the engineer"}
   - {id: energy, sheet: energy, name: "Energy calculation", note: "the tab Energy; a certified expert or the KA checks it"}
-  - {id: ventilation, sheet: null, name: "Ventilation drawing", note: "by the ventilation contractor (OVK before use)"}
-  - {id: vvs, sheet: null, name: "Water, sewage and outer pipes (VA)", note: "by the plumbing contractor; connection permit of the municipality"}
+  - {id: ventilation, sheet: vent, name: "Ventilation drawing", note: "a proposal of the ducts and the airflows per storey; the ventilation contractor checks and completes it (OVK before use)"}
+  - {id: vvs, sheet: vvs, name: "Water, sewage and outer pipes (VA)", note: "a proposal of the pipes per storey, the outer pipes on the site plan; the plumbing contractor checks and completes it; connection permit of the municipality"}
   - {id: ground2, sheet: null, name: "Geotechnical survey", note: "bearing capacity, frost, radon and ground water of the plot"}
   - {id: fire, sheet: null, name: "Fire protection (brandskyddsbeskrivning)", note: "for a small house often a short text: escape windows; smoke alarms (at least one on every storey and one per 60 m², in or outside every bedroom, above the stairs, 0.5 m from the walls); the distance to other buildings, under 8 m fire separation is asked"}
   - {id: warranty, sheet: null, name: "Completion guarantee (färdigställandeskydd)", note: "when a contractor builds for you; not always asked when you build yourself"}
@@ -55,8 +60,10 @@ waste:
   - {what: "Metal", how: "scrap"}
   - {what: "Paint, glue, sealant, batteries", how: "hazardous waste, handed in separately"}
   - {what: "Excavated soil", how: "used on the plot or to an approved receiver"}
-source: "smoke alarms: BFS 2024:7 § 35 on their placing; 8 m between buildings: BFS 2024:7, both read 2026-12-22; Södertälje kommun, Checklista nybyggnad av en- och tvåbostadshus (2024-04-19); Alingsås kommun, Checklista nybyggnation en- eller tvåbostadshus; Boverket, PBL kunskapsbanken: Tekniskt samråd (read 2026-12-22); the inspection and waste plans are practice"
+source: "smoke alarms: BFS 2024:7 § 35 on their placing; 8 m between buildings: BFS 2024:7, both read 2026-12-22; Södertälje kommun, Checklista nybyggnad av en- och tvåbostadshus (2024-04-19); Alingsås kommun, Checklista nybyggnation en- eller tvåbostadshus; Torsby kommun, En- och tvåbostadshus (situationsplan eller nybyggnadskarta, planritning, fasadritning, sektionsritning, anmälan om kontrollansvarig; page reviewed 2026-06-15, read 2026-12-25); Boverket, PBL kunskapsbanken: Tekniskt samråd (read 2026-12-22); the inspection and waste plans are practice"
 links:
+  - ["Torsby: en- och tvåbostadshus", "https://torsby.se/byggabomiljo/bygganyttandraellerriva/enochtvabostadshus.4.7308326156ca7fa796c4a6b.html"]
+  - ["Plan- och byggförordningen 1 kap. 3 § (byggnadshöjd)", "https://data.riksdagen.se/dokument/sfs-2011-338.text"]
   - ["Södertälje: checklista nybyggnad", "https://www.sodertalje.se/globalassets/bo-och-bygga/bygglov/nya-checklistor/checklista_nybyggnad-av-en-tvabostadshus_2024.04.19.pdf"]
   - ["Alingsås: checklista nybyggnation", "https://www.alingsas.se/wp-content/uploads/2020/03/Checklista-Nybyggnation-en-eller-tvabostadshus_rev1__e.pdf"]
   - ["Boverket: tekniskt samråd", "https://www.boverket.se/sv/PBL-kunskapsbanken/lov--byggande/byggprocessen/tekniskt-samrad/"]

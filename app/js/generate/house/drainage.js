@@ -5,6 +5,7 @@
 // a shoe (*utkastare*) or goes into a stormwater pipe in the ground (*dagvattenanslutning*).
 import { ROLE } from '../../core/roles.js';
 import { norm, cross } from '../../core/geometry.js';
+import { soakawayOf } from '../../core/plot.js';
 
 const STEEL = '#3a3d40', SIDES = 8;
 
@@ -78,7 +79,7 @@ export function drainage(h, top, R, roof) {
   // the lean-to roof in front of a set-back upper storey (leanto.js) has its own gutter; the main roof's gutter on that
   // side empties onto it, so its area drains there too
   const runs = joined([...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves), ...(roof.leanRun ? [roof.leanRun] : [])].map((r) => ({ ...r, m2: r.area ?? area(r) })));
-  const lean = runs.find((r) => r.lean);
+  const roofM2 = runs.reduce((x, r) => x + r.m2, 0), lean = runs.find((r) => r.lean);
   if (lean) lean.m2 += runs.filter((r) => !r.lean && !r.dormer && r.sd === lean.sd).reduce((s, r) => s + r.m2, 0);
   if (!runs.length) return;
   // a dormer drains into the smaller of the gutters beside it (no pipe over the windows below)
@@ -108,7 +109,8 @@ export function drainage(h, top, R, roof) {
     m += len / 1000; pipesN += at.length;
     roof.drainage.runs.push({ line: [Q.F.xy(r.u - past, centre), Q.F.xy(r.v + past, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
   }
-  if (c.ground) { groundPipes(c); roof.drainage.ground = c.ground.routes ?? []; }
+  if (c.ground && P < G.ground.sleeve_mm[0]) b.message('warning', `Downpipes into the ground: the sleeve of the cleaning funnel takes ${G.ground.sleeve_mm.join('–')} mm downpipes, these are ${P} mm. Choose the ${G.sizes.find((x) => x.pipe >= G.ground.sleeve_mm[0]).gutter} mm gutter under Gutters, or a shoe on the ground.`, 'roof.downpipe');
+  if (c.ground) { groundPipes(c, roofM2); roof.drainage.ground = c.ground.routes ?? []; roof.drainage.collector = c.ground.collector ?? []; roof.drainage.soakaway = c.ground.soakaway ?? null; }
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);
 }
@@ -176,13 +178,50 @@ function dormerPipe({ h, top, R, G, D, P, lo, item, price, leaf }, r) {
   return a;
 }
 
-/** The stormwater connection of the downpipes on the wall: a cleaning funnel and a sleeve on a bend, and the pipe in the ground. */
-function groundPipes({ G, item, ground }) {
+/**
+ * The stormwater connection of the downpipes on the wall: a cleaning funnel and a sleeve on a bend, the pipe in the ground
+ * along the facade to the corner and out, then one collector to the soakaway (core/plot.js soakawayOf): the longest way
+ * there as an L clear of the house, the other pipes joining it straight. The soakaway of cassettes for the roof area
+ * (`m2`; 11 m² a cassette where the ground drains well, the seller's figure) in a geotextile wrap.
+ */
+function groundPipes({ h, G, item, ground }, m2) {
   if (!ground.n) return;
   item('downpipe_ground_funnel', ground.n, 'at the foot of each downpipe on the wall, on the pipe in the ground');
   item('downpipe_ground_sleeve', ground.n, 'the downpipe into the funnel');
   item('ground_bend_110', ground.n, 'from the pipe in the ground up to the funnel');
-  item('stormwater_110_3000', Math.ceil(ground.mm / 3000), `stormwater; estimate: along the facade to the nearer corner and ${G.ground.out_mm / 1000} m out, the route and the connection point follow the site plan`);
+  const soak = soakawayOf(h.outline, h.project), col = collector(h.outline, (ground.routes ?? []).map((r) => r.at(-1)), soak), mm = ground.mm + col.mm;
+  ground.collector = col.lines; ground.soakaway = soak;
+  item('ground_bend_110', col.bends, 'where the collector turns and the pipes join it');
+  item('stormwater_110_3000', Math.ceil(mm / 3000), `stormwater: ${(ground.mm / 1000).toFixed(1)} m along the facades to the corners and out, ${(col.mm / 1000).toFixed(1)} m to the soakaway, as on the site plan`);
+  const S = G.ground.soakaway, n = Math.max(S.min, Math.ceil(m2 / S.m2_per_cassette));
+  item('soakaway_cassette', n, `soakaway for ${m2.toFixed(0)} m² of roof (${S.m2_per_cassette} m² a cassette where the ground drains well: test it, or ask the municipality)`);
+  item('soakaway_end', 2, 'the ends of the row of cassettes, one cut for the pipe');
+  item('soakaway_clip', 2 * (n - 1), 'between the cassettes');
+  h.b.quantity('geotextile', n * S.wrap_m2, 'round the soakaway');
+}
+
+/**
+ * The collector from the ends of the pipes out from the house to the soakaway: the longest way as an L that keeps 0.5 m
+ * clear of the house (the first of the two that does, else straight), each other end to the nearest point of what is
+ * laid, straight or with one bend, clear of the house. @returns {{ lines: number[][][], mm: number, bends: number }}
+ */
+function collector(outline, ends, soak) {
+  const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]), box = [Math.min(...xs) - 500, Math.min(...ys) - 500, Math.max(...xs) + 500, Math.max(...ys) + 500];
+  const hits = (a, b) => Math.max(a[0], b[0]) > box[0] && Math.min(a[0], b[0]) < box[2] && Math.max(a[1], b[1]) > box[1] && Math.min(a[1], b[1]) < box[3];
+  const len = (w) => w.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - w[i][0], q[1] - w[i][1]), 0);
+  const way = (e) => [[e, [soak[0], e[1]], soak], [e, [e[0], soak[1]], soak]].find((w) => !hits(w[0], w[1]) && !hits(w[1], w[2])) ?? [e, soak];
+  const sorted = [...ends].sort((p, q) => len(way(q)) - len(way(p)));
+  if (!sorted.length) return { lines: [], mm: 0, bends: 0 };
+  const main = way(sorted[0]), lines = [main];
+  // each other end to the nearest point of what is laid: straight, or with one bend where straight would cross the house
+  const foot = (p, a, q) => { const d = [q[0] - a[0], q[1] - a[1]], l2 = d[0] ** 2 + d[1] ** 2, f = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l2)) : 0; return [a[0] + d[0] * f, a[1] + d[1] * f]; };
+  for (const e of sorted.slice(1)) {
+    const ways = lines.flatMap((w) => w.slice(1).flatMap((q, i) => { const f = foot(e, w[i], q); return [[e, f], [e, [f[0], e[1]], f], [e, [e[0], f[1]], f]]; }))
+      .filter((w) => w.slice(1).every((q, i) => !hits(w[i], q))).map((w) => w.filter((q, i) => i === 0 || Math.hypot(q[0] - w[i - 1][0], q[1] - w[i - 1][1]) > 1));
+    const best = ways.sort((p, q) => len(p) - len(q))[0] ?? way(e);
+    if (best.length > 1) lines.push(best);
+  }
+  return { lines, mm: lines.reduce((s, w) => s + len(w), 0), bends: lines.reduce((n, w) => n + w.length - 2, 0) + sorted.length - 1 };
 }
 
 /**

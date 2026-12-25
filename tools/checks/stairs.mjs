@@ -1,5 +1,6 @@
 // The stair built on site, the quarter landing, a bought stair, the stairs opening at the face of a wall.
 import { cat, rules, project, run } from './shared.mjs';
+import { sweep } from '../../app/js/generate/house/stairdoors.js';
 
 // the straight flight is tested in the living room of the two-storey house (the template has a quarter landing in the hall)
 const straight = () => { const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -1500, y0: 400, x1: 1710, y1: 1450 }; p.building.walls.find((w) => w.id === 'i5').a[0] = 2935; Object.assign(p.building.walls.find((w) => w.id === 'i5'), { b: [2935, 1200] }); p.building.openings = p.building.openings.filter((o) => o.id !== 'p1'); return p; };
@@ -14,6 +15,13 @@ export const checks = [
     p.building.walls.push(wall); p.building.openings.push({ id: 'zd', wall: 'zz', kind: 'door', centre: 0, width: 900, height: 2100, hinge: 'left' });
     const q = structuredClone(p), z = q.building.walls.find((w) => w.id === 'zz'); [z.a, z.b] = [z.b, z.a];
     if (warned(p, /door zd hits/) === warned(q, /door zd hits/)) fail('the side the door opens to makes no difference');
+    // the same, chosen on the door itself (opens: 'other') instead of turning the wall
+    const o = structuredClone(p); o.building.openings.find((x) => x.id === 'zd').opens = 'other';
+    if (warned(o, /door zd hits/) !== warned(q, /door zd hits/)) fail("opens: 'other' does not turn the leaf over to the other side of its wall");
+    // the leaf on the other side: the swept floor mirrored over the wall
+    const w = { a: [0, 0], u: [1, 0], v: [0, 1], layers: [{ p: -45, q: 45 }] }, door = { u0: 1000, u1: 1900, hinge: 'left' };
+    const one = sweep(w, door)[0], two = sweep(w, { ...door, opens: 'other' })[0];
+    if (!(Math.min(...one.map((q) => q[1])) >= 44 && Math.max(...two.map((q) => q[1])) <= -44)) fail(`the sweep of a door: ${JSON.stringify(one)} and, turned over, ${JSON.stringify(two)}`);
   }],
   ['the railing posts on a quarter landing that stands free', (fail) => {
     for (const landing of [1, 2, 3]) for (const railing of [undefined, { height: '1100', infill: 'built' }]) {

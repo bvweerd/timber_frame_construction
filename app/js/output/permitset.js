@@ -49,7 +49,7 @@ export function permitSheets(model, prj, rules, t, { full, quad }) {
   // no elevation of a side that is the existing building (an extension)
   const against = (d) => (L?.existing ?? []).some((w) => { const n = viewFrame(d, north).n; return -(n[0] * w.v[0] + n[1] * w.v[1]) > 0.9; });
   add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => /** @type {[string, number]} */ ([d, i])).filter(([d]) => !against(d)).map(([d, i]) => fit((s) => permitElevation(model, prj, d, t, { s, finishes }), [100, 200], quad[i])));
-  add('A-03', 'Section A–A', [fit((s) => permitSection(model, prj, t, { s }), [50, 100], full, 4)]);
+  add('A-03', 'Section A–A', [fit((s) => permitSection(model, prj, t, { s, rule: rules.permit?.heights }), [50, 100], full, 4)]);
   add('A-04', 'Site plan', [fit((s) => permitSitePlan(model, prj, rules.permit, t, { s }), [200, 400, 500, 1000], full, 4)]);
   add('A-05', 'Roof plan', [fit((s) => permitRoofPlan(model, prj, t, { s, finishes }), [100, 200], full)]);
   add('A-06', 'Ground section A–A', [fit((s) => groundSection(model, prj, t, { s }), [100, 200, 400], full, 4)]);

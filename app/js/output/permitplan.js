@@ -61,7 +61,7 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
     }
     // an open passage without a door: only the opening
     if (o.product === 'passage') continue;
-    const face = w.exterior ? w.lo : w.hi, d = w.exterior ? -1 : 1;
+    const outward = w.exterior !== (o.opens === 'other'), face = outward ? w.lo : w.hi, d = outward ? -1 : 1;
     if (o.product === 'garage_door') { out.push(line(at(w, o.u0, 0), at(w, o.u1, 0), 1.6), pg(quad(w, o.u0, o.u1, w.hi, w.hi + 2400), 'none', 'stroke="#000" stroke-width="0.5" stroke-dasharray="6 3"')); }
     else for (const [h, e] of o.u1 - o.u0 >= 1500 ? [[o.u0, mid], [o.u1, mid]] : [o.hinge === 'right' ? [o.u1, o.u0] : [o.u0, o.u1]]) {
       const r = Math.abs(e - h), a = at(w, h, face), tip = at(w, h, face + d * r), end = at(w, e, face), c = (tip[0] - a[0]) * (end[1] - a[1]) - (tip[1] - a[1]) * (end[0] - a[0]);

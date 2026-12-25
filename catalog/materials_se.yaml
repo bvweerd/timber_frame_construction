@@ -981,6 +981,25 @@ units:
     price_per_m2: 1500
     source: "indicative (Swedish garage door suppliers 2026)"
     verify: true
+  # fire-rated (EI 30, fixed: not to be opened) for a wall nearer than 8 m to another building (generate/house/fire.js):
+  # VillaFönster, Villa Classic 26 brandklassat EI30, 2026-12-25: fast fönster aluminiumbeklätt from 8 575 kr (the
+  # smallest size, 4 × 4 modules = 0.16 m²), fönsterdörr aluminiumbeklädd from 22 900 kr (about 1.2 m²), the top of the
+  # range of the series 41 300 kr (taken as a door of about 2.4 m²); Skånska Byggvaror, Fast fönster - Brand (EI30,
+  # aluminium) from 10 249 kr. A price linear in the area between those points is an assumption.
+  window_fire_ei30:
+    name: "Window, fire-rated EI 30, fixed, aluminium-clad, with frame"
+    name_sv: "Brandklassat fönster EI30, fast, aluminiumbeklätt"
+    price_base: 6300
+    price_per_m2: 14000
+    source: "villafonster.se, Brandklassade fönster & fönsterdörrar (from-prices 8 575 / 22 900 / up to 41 300 kr), 2026-12-25; skanskabyggvaror.se, Fast fönster - Brand, 10 249 kr, 2026-12-25; linear in the area: assumption"
+    verify: true
+  door_fire_ei30:
+    name: "Glazed door, fire-rated EI 30, aluminium-clad, with frame"
+    name_sv: "Brandklassad fönsterdörr EI30, aluminiumbeklädd"
+    price_base: 6100
+    price_per_m2: 14000
+    source: "villafonster.se, Brandklassade fönster & fönsterdörrar (fönsterdörr aluminiumbeklädd from 22 900 kr, up to 41 300 kr), 2026-12-25; linear in the area: assumption"
+    verify: true
   window_unheated:
     name: "Window for an unheated building, 2-pane, with frame"
     name_sv: "Fönster 2-glas för garage/förråd, med karm"

@@ -185,8 +185,8 @@
   "sewer_branch ×5",
   "sewer_access ×1",
   "floor_drain_75 ×1",
-  "water_service_32 ×14",
   "pex_roll_50 ×1",
+  "water_service_32 ×14",
   "water_manifold ×1",
   "tap_box ×7",
   "outdoor_tap ×1",
@@ -262,10 +262,10 @@
  "costs": {
   "timber": 17708,
   "fixings": 1690,
-  "items": 37464,
+  "items": 37434,
   "units": 160744,
   "materials": 152986,
-  "total": 370592
+  "total": 370562
  },
  "weight": 10496,
  "geometry": {

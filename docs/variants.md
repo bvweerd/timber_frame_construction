@@ -61,16 +61,20 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
 **Accessibility of the entrance storey** (a heated home, not an extension; BFS 2024:12, in force since 2025-07-01):
 
 - a **hall** at least 1.2 m wide (practice, every storey) with a free circle of Ø 1.3 m (1 kap. 6 §); a hall that is
-  not a rectangle is checked for the circle only;
+  not a rectangle (an L or a T) is checked for its narrowest leg too: the floor inside the finished faces that no
+  square of 1.2 m covers, more than 0.3 m² of it (a niche is let pass) a warning (2026-12-25);
 - a **door** into every room with a free passage of 0.76 m (1 kap. 6 §): the rough opening less about 110 mm, so a 9M
   door passes and an 8M door does not; storage, garage and technical rooms are left out;
 - a **bathroom** (2 kap. 9 and 12 §§) with 1.7 × 1.9 m of free floor (practice: Boverket's figure under the former
-  BBR; BFS 2024:12 names only the circle and room for the fixtures);
+  BBR; BFS 2024:12 names only the circle and room for the fixtures); with no bathroom there, a WC room of that size
+  is taken as the room for personal hygiene with an info that it must take a shower too (2026-12-25);
 - **room in front of a door** (2 kap. 3 §: room to open and close it from a wheelchair, no measure given): the plan
   measure of the wheelchair of a dwelling, 0.70 × 1.20 m (1 kap. 6 §), on the free floor on both sides of the door,
   square to it or along its wall over 700 mm of the opening, at one door into every room (an exterior door from inside;
-  storage, garage and technical rooms left out) – a warning; 0.5 m beside the handle on the side the door opens towards
-  is practice, an info;
+  storage, garage and technical rooms left out) – a warning. On the side the leaf opens to the chair stands clear of the
+  quarter circle the leaf sweeps (Boverket: open and close the door without being in the way of the leaf; 2026-12-25):
+  beside the swing, beyond the open leaf, or along the wall past the handle jamb. The Torsby bungalow hangs its laundry
+  and bathroom doors on the right for it. 0.5 m beside the handle on the side the door opens towards is practice, an info;
 - **help at a bed** (2 kap. 10 §, on the entrance storey by 12 §): one bedroom takes a bed of 0.9 × 2.0 m with 600 mm
   along its far long side and 1.2 × 1.2 m free in front of the near one (Boverket's figures after SS 91 42 21), together
   2.7 × 2.0 m clear of the walls in either direction – it has to be possible to arrange, so the furniture the app
@@ -81,6 +85,10 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
   room or dining room that takes it is named in an info (the two-storey templates: the office); none, a warning;
 - the **entrance door** gives 0.80 m of free passage (a door of 910 mm or more): Boverket's guidance to the former BBR,
   practice now (BFS 2024:12 keeps 0.76 m) – a warning;
+- the **entrance storey** is the ground storey, or the upper one where only it has an exterior door (a house on a slope
+  entered upstairs, *suterräng*; an info names it, 2026-12-25). Each storey has one floor level in this app, so there are
+  no level differences inside the entrance storey to check; the step from the ground to the floor is the path of the
+  site plan (1:24).
 
 A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §): House → *Holiday home* leaves these checks out.
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every
@@ -106,6 +114,11 @@ be rafters on a ridge beam or with the floor as tie.
 - A post of the ridge beam goes down through the floor on squash blocks to a wall below and to the foundation; without
   a wall under it: an error. The studs under a post are sized for buckling and bearing, up to `post.max_studs`.
 - Layers: 22 mm chipboard, 95 mm wool, battens and 13 mm gypsum.
+
+**Doors: hinge side and the side they open to** (2026-12-25): every door has its hinges `left` or `right` (seen along the
+wall) and opens to the usual side – an exterior door outwards, an interior door to the side the plan draws – or, with
+`opens: 'other'` (panel of the door, "Opens to"), to the other side of its wall. The plans, the check of the doors at the
+stairs (`stairdoors.js`) and the free floor beside the handle (`rooms.js`) all follow it.
 
 **Stairs** (`stairs.js`, rules `framing.house.storey.stairs`):
 
@@ -689,9 +702,28 @@ The bottom chord is the floor joist of the upper storey, the collar carries its 
 - **Rule.** BFS 2024:7 6 kap. 5, 7 and 10 §§: the facing walls share the separation, at least EI 30 in each, with at most 1 m² of openings
   without a fire class at 2–5 m and 4 m² at 5–8 m, none under 2 m. An outbuilding of at most 15 m² is free.
 - **Walls.** A build-up passes with 95 mm of stone wool between the studs and gypsum on both faces (rule `ei30`, `verify`); the proof is the
-  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count and has no price.
+  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count, and it is bought as a fixed
+  EI 30 window or glazed door (`window_fire_ei30`, `door_fire_ei30`: from-prices of VillaFönster and Skånska Byggvaror, linear in
+  the area between them, `verify`). The eaves vent and the boards are chosen by their approval: the build sequence names them.
 - **Gable and eaves.** The triangle of a cold attic gets wool and plasterboard on the list; the step in the build sequence says how to
   close the eaves. The other building is taken as a wall along the whole side; an angle is not calculated.
+
+## Building permit set (A sheets, permit document)
+
+`output/permitset.js`, `permitviews.js`, `permitsite.js`, `permitdoc.js`, `rules/permit.yaml` (2026-12-25).
+
+- **Building height** (*byggnadshöjd*, PBF 1 kap. 3 §, read in the text): from the mean level of the ground beside the house up to
+  where the facade meets a plane at 45° that touches the roof. The new ground is graded level against the house (1:20 away from it
+  on A-06), so its mean by the area method is that level. When the house stands nearer than 6 m to the road (the public place:
+  `site.road`, else the side of the entrance) the heights count from the mean level of the road beside the plot: the existing ground
+  along that plot boundary, from the heights at the corners (`site.plot.levels`); without them the section says so and draws from the
+  new ground. The section A–A dimensions both heights from that level and says which; the permit document repeats it.
+- **Documents.** The list follows the checklists of Södertälje and Alingsås; Torsby asks the same four drawings and the
+  kontrollansvarig (*situationsplan eller nybyggnadskarta*). For the technical consultation the ventilation and the water and sewage
+  point to the K sheets *Ventilation ducts* and *Water and sewage* (and the pipes in the ground on A-04) as the proposal the
+  contractors check and complete.
+- **The municipality's map.** The site plan gives the dimensions, the boundary distances and the levels; drawing it on the
+  *nybyggnadskarta* is left to the user, as the map is ordered from the municipality and is not public.
 
 ## Gutters, downpipes and roof safety
 
@@ -711,26 +743,46 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
 - **Foot of the downpipes** (`roof.downpipeOutlet`, 2026-12-24): `spout` (default, the output of before): a shoe
   (*utkastare*) 200 mm above the ground; `ground`: the pipe goes down to the ground into a stormwater connection
   (*dagvattenanslutning*): per downpipe on the wall a cleaning funnel with a leaf guard (*renstratt*, Lindab RT) with its
-  sleeve (MRT), a bend 88.5° and 110 mm ground pipe (PP SN8, 3 m lengths, its own line in the shopping list). The pipe
-  length is an estimate (`drainage.ground.out_mm`, `verify`): along the facade to the nearer corner and 2 m out; the real
-  route and the connection point come from the site plan and the municipality. The funnel is made for 75 and 87 mm
-  downpipes; whether it takes 90 and 100 mm is to be checked (`verify`). The ground pipe is not drawn.
+  sleeve (MRT, for 79–105 mm downpipes: a 75 mm downpipe gets a warning that names the next gutter size), a bend 88.5°
+  and 110 mm ground pipe (PP SN8, 3 m lengths). From each downpipe the pipe runs along the facade to the nearer corner and
+  2 m out (`drainage.ground.out_mm`); from there one collector goes on to a soakaway (*stenkista*) 4.5 m in from the
+  lowest corner of the plot (`site.plot.levels`, else the south-west corner; `core/plot.js soakawayOf`): the end farthest
+  from it as an L that keeps 0.5 m clear of the house, the others straight to the nearest point of that line, a bend at
+  each turn and join. The whole length is counted and drawn on the site plan A-02. The soakaway is a row of stormwater
+  cassettes (*dagvattenkassett*, 11 m² of roof a cassette where the ground drains well, at least two, Markgrossen) with
+  two end plates, clips between them and a wrap of geotextile. It is a proposal: the municipality may ask the water into
+  its system, and the ground has to take it (a percolation test).
 - **Roof ladder** (*takstege*) on a heated house, to the ridge and the ventilation hood, clear of dormers, openings and
-  downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
+  downpipes. Up to 4 m eaves height a loose ladder with a stop against sliding (*glidskydd*, TJB, approved to a climb of
+  5 m; Wibe and Lindab draw the line for a loose ladder at 4 m); above that a fixed wall ladder (*väggstege*, BFS 2024:9
+  17–18 §§) is priced: sections of 2.4 and 1.8 m (Lindab TVS) from 1.5 m above the ground (out of reach of children,
+  18 §) to 30 mm over the eaves, two wall consoles a section, a handrail over the eaves, and where the fall is over 4 m a
+  back cage (*skyddskorg*) from 2.5 m above the ground to 0.9 m over the eaves in hoops of 0.9 m, with rails and stays
+  after the parts table of Wibe Ladders (`roof_safety.wall_ladder`, `verify`).
 - **Roof walkways** (*takbrygga*, 2026-12-24) from the roof ladder to each hood or chimney that is serviced: the exhaust
   hood of the ventilation, the roof hood of the cooker hood and the chimney of the wood stove (the sewage vent asks no
   service). An object whose middle is more than 600 mm along the eaves from the edge of the ladder gets a walkway level
   along the roof, its upper edge 300 mm along the slope under the object, on to 300 mm past its middle; objects on the
   same side of the ladder within 1 m of each other up the slope share one. Bought as complete kits of 1.2 and 2.4 m with
-  their brackets for the covering (TJB, platonline.se; for shingles the price of the kit for tiles on råspont, `verify`),
+  their brackets for the covering (TJB, platonline.se; for shingles Norosteel's kits for felt and shingle roofs),
   drawn in 3D with a bracket every 1.2 m and on the roof plan as a double line. An object on the other side of the ridge
   gets a second roof ladder from the ridge down to its level, hooked over the ridge beside the first (practice), with
-  its own walkway if needed. One on a hip end or a wing of an L gets an info message, no walkway. A walkway or a second
-  ladder that runs into a dormer is a warning and is not moved. At the chimney the sweep's platform (*skorstensbrygga*,
-  counted by `stove.js` when the mouth is more than 1.2 m above the roof) is drawn 600 × 400 right under it, and the
-  walkway ends at it. The distances are practice (`roof_safety.walkway`, `verify`): BFS 2024:9 15–19 §§ ask for a safe
-  way to what has to be reached, not for these numbers.
-- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
+  its own walkway if needed; where a dormer is under that place, the ladder moves along the ridge to the nearest place
+  clear of the dormers, with a walkway just under the ridge to it. A walkway that would cross a dormer goes over it,
+  higher up the roof (under the top of the ladder), with a short roof ladder down to the object; only where there is no
+  room above the dormer it stays a warning. An object on a hip end or on the wing of an L, out of reach of the ladder,
+  gets a roof ladder of its own from the eaves under it (with a ladder stop, or a wall ladder where those eaves are over
+  4 m); one with no eaves under it (in the corner of an L gable roof) keeps an info message. At the chimney the sweep's
+  platform (*skorstensbrygga*, Weland PF1218, counted by `stove.js` when the mouth is more than 1.2 m above the roof) is
+  drawn 600 × 400 right under it, and the walkway ends at it. The distances are practice (`roof_safety.walkway`,
+  `verify`): BFS 2024:9 15–19 §§ ask for a safe way to what has to be reached, not for these numbers.
+- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 § asks for
+  it where snow can slide onto people; the pitch is from the former rules, as in Lindab's chart).
+- **Sources read** (2026-12-25): Lindab's mounting guide for rectangular roof drainage (brackets c/c 600 and 100 from the
+  ends, a fall of 2.5 mm/m, at most 10 m of gutter per downpipe), Lindab's chart of roof safety, the catalogue of Wibe
+  Ladders, the TJB ladder stop, BFS 2024:9. Prices from Swedish shops (byggvaror.com, Byggmax, K-Bygg, Velltra, Duab,
+  Norosteel, stegar.se, Markgrossen; see `catalog/fasteners_se.yaml`). The shed keeps no gutters: it stays equal to
+  Buildplans.
 
 - **Outside of the eaves** (`roof.eaves`, `generate/house/eavesfinish.js`): `open` (default): the råspont and the rafter ends in
   sight, painted; or `boxed` (*inklädd takfot*): boards 22 × 120 under the rafter ends, a second fascia board over their full
@@ -749,6 +801,8 @@ and doors; the list has the boards by what they cover (125 mm), the cover batten
 monteringsanvisning* (after AMA Hus 18 HSD.16). Where a side is higher than a
 board is long (5.4 m), the boards get a level joint at the foot of the storey or gable above, with a drip flashing (*droppbleck*): the ends sawn
 slanting, 25 mm between the flashing and the upper boards. The battens behind gables, raised eaves and dormers are drawn too.
+The boards, cover battens, drip edge and drip flashing (an Areco *underbleck* of the same profile) are priced from shop
+pages, `verify: true` like every price (2026-12-23/24).
 
 **OSB on interior walls** (`wall.sheathing: osb` on an interior wall): OSB 12 on one side of the studs, under the
 plasterboard, which keeps the studs on the line of the wall. It braces along that wall (the board on the studs counts, the plasterboard over it
@@ -786,6 +840,12 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   300 mm in front and 100 mm beside (10 §), outside air through a duct (9 §, `air: false` leaves it out). On the list: stove, plate, chimney
   package with metres on top, air duct, platform for the sweep. The roof ladder moves beside the chimney, else a roof walkway leads to it (Gutters, downpipes and roof safety); furniture and floor heating
   keep clear. Drawn on the floor plan, foundation plan, roof plan, elevations, roof framing plan and in two construction details.
+  On a timber floor (crawl space) the weight of stove and chimney is calculated (2026-12-25, `stove.js floorUnder`): a
+  point load in the middle of the longest joist span, shared by the joists under the hearth plate, with the floor load
+  (EN 1995-1-1, `structure/members.js`); a joist that does not pass is a warning (double it, or a beam under the plate),
+  and the 400 kg the maker of the chimney gives for an ordinary timber floor is held as well. The heat of the stove is
+  left out of the energy number and the heat source on purpose: how often it burns is the owner's, so the house is
+  heated without it.
 - **Partition walls that carry no wind** (`building.innerBracing: false`, default: they do): only exterior and load-bearing walls, and interior walls
   with OSB, count in the racking check. The partition walls then need no hold-downs and no thicker slab. On the Torsby bungalow the gables
   need OSB for that (`wall.sheathing: osb`), and the hold-downs go from 30 to 18. OSB sits on the inside of the studs, behind the
@@ -818,6 +878,20 @@ balance and test.
   doors, windows and furniture; shafts beside each other become one; a hatch. A house of two storeys has a shaft for the stack and the water
   over both storeys, and one for the ducts upstairs.
 - **Water**: the service in a protective pipe, a manifold, every tap its own pipe in pipe; the wait for hot water.
+- **A moved drain takes its fixture along** (2026-12-25, `core/furnishplan.js`): a drain point the user placed moves the WC,
+  basin, shower, bathtub, kitchen or washing machine of the furnishing proposal by the same distance on the plan, so the
+  fixture stands where its pipe ends. The proposal is not checked again: a fixture moved onto another is the user's choice.
+- **Ducts with right-angled bends**: the ducts run along the axes of the plan with 90° bends, as the duct makers' bends
+  (Lindab Safe BU 90) are laid in a house; a straight diagonal is the installer's choice on site.
+- **Radiators in balance** (2026-12-25, `heatingpipes.js balance`, rules `heating.balance`): the flow of each radiator
+  from its watts at 45/35 °C, the friction in its pair of PEX 16 from the manifold (Blasius, 30 % for bends), and the
+  preset of its valve (Kv) that makes every way lose as much as the longest plus 5 kPa at the valve; the pump head is
+  that plus 5 kPa for the manifold, without the heat source (an info with the presets). The floor heating has had its
+  own pump calculation since 2026-12-23.
+- **The size of a heat pump** (2026-12-25, rules `physics.heating.sizing`): a ground source or air/water heat pump at 70 %
+  of the heat loss at DVUT, the next size of 6, 8, 10, 12 or 16 kW, which gives about 90–95 % of the heat of a year
+  (Sunne kommun's fact sheet, Installatörsföretagen, byggahus.se's expert; the rest from its electric heater). An info;
+  the installer sizes it with the hot water and the borehole or outdoor unit. The price stays that of one installed unit.
 - **Ventilation**: heat recovery (FTX): a unit with its four connections, supply to bedrooms and living room, exhaust from the kitchen,
   bathrooms, WC and laundry (a laundry like a bathroom, 15 l/s before balancing), an intake and a roof hood; else exhaust ventilation with
   vents in the outer walls. The ducts lie in the cold attic on a line clear of the trusses, elsewhere in a lowered ceiling.
@@ -834,8 +908,8 @@ water stops the trench (`building.services.pipesFrost: 'insulated'`): 0.6 m deep
 heat cable (kits of 40 and 100 m, on a 30 mA breaker). The sewer leaves the house shallow and falls 15 ‰, so a board 1200 wide lies
 over it wherever its cover is less than the frost depth. In a crawl space the service comes up inside the foundation wall. The
 VA company (or, with own sewage and a well, the installer with the municipality) decides the depths. On the site plan
-(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground (dotted on to the soakaway, round
-the house), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
+(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground and the collector on to the soakaway
+(counted, see Gutters), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
 as they run together) is given in m³ as an info, and its length goes to the budget as the post *Trench for the water and sewage
 pipes* at 1 500 kr per metre (a quote on byggahus.se, `verify`; turn it off when the groundwork quote has it).
 Sources: Danderyd's fact sheet on private VA pipes (frost-free about 1.8 m in Stockholm), Eskilstuna Energi och Miljö's technical
@@ -853,12 +927,18 @@ standard for VA (horizontal, horseshoe or box insulation where the pipe cannot l
   60 × 70 m is assumed (4 200 m², the house in the middle): tank, bed and well then fit with 50 m between well and bed. The tap pressure then starts from the pump (200 kPa).
   `building.services.treatment` takes a sand filter bed (*markbädd*, 5 m² a person, a phosphorus trap and an outlet
   to a ditch) where the ground does not take the water, or a package plant (*minireningsverk*) in place of tank and bed.
-  The well is then measured from that bed or plant.
+  The well is then measured from that bed or plant. `closedtank` (2026-12-25): a closed tank (*sluten tank*) of 6 m³
+  for the WC water beside the septic tank, emptied a few times a year with a low-flush WC, and the BDT water (bath,
+  dishes, washing) through the septic tank to an infiltration bed of 3 m² a person; both tanks on the site plan
+  (price after byggahus.se quotes, `verify`).
 - **Hot water tank**: a peak of 40 l at 60 °C a person (one more than the bedrooms) and 100 l for a bathtub, against
   the tank of the heat source (180 l in a heat pump, 300 l for direct electric heating); advice when it is smaller.
 - **Tap pressure** (`waterpressure.js`): the street pressure (250 kPa assumed), the loss in the service pipe at the two
   largest taps together and in the PEX 16 to each tap (Darcy–Weisbach, Blasius), less the height; at least 100 kPa.
-  A tap short of it gets PEX 20 from the manifold, its own roll on the list.
+  A tap short of it gets PEX 20 from the manifold, its own roll on the list. The service pipe counts its metres in the
+  plot (to the boundary where the sewer leaves and 0.5 m beyond) and 10 m in the street; where 32 mm would leave a tap
+  short and 40 mm does not, it is PEM 40 inside and outside (an info; the municipality decides the connection; the price
+  of PEM 40 is indicative: Ahlsell shows it only with an account).
 - **Sound** (`sound.js`): R'w of the interior walls and R'w / L'n,w of the floor between the storeys from tabled
   build-ups; a word where a bedroom lies beside a wet room or kitchen behind 70 mm studs, and about the footsteps
   through the floor – resilient channels with two boards (`building.floorCeiling: channel`) take it away.
