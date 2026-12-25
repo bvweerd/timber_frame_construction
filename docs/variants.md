@@ -565,14 +565,46 @@ the high edge, a sloping ceiling insulated between them (as under a ridge beam: 
   bevelled seat block on it (or the notch), a screw from above and a rafter anchor per rafter. Its studs are as deep as the wall's,
   deeper where they do not pass as columns under the rafter reaction with the wind across (EN 1995-1-1 6.3.2; an info). Outside the
   wind barrier and the cladding up to the rafters; inside insulation, vapour barrier and plasterboard by quantity; its area is
-  heated wall in the energy balance ("Gables above the wall plate"). The top plate of the wall under it is held sideways only by
-  the walls across it: an info for the engineer.
+  heated wall in the energy balance ("Gables above the wall plate"). Its studs stand over the studs of the wall below
+  (`kneeframe.js`: the wall's studs that reach its top plate, the ends, gaps over c/c 600 filled), so a rafter may land
+  between two studs: the double top plate is checked laid flat under a rafter midway (EN 1995-1-1 6.1.6).
+- **Top plate under the knee wall, wind sideways** (`windbeam.js`, 2026-12-25). No ceiling at that height holds it: the wind on
+  half the wall and half the knee wall (qp at the top of the knee wall, cpe zone A plus cpi, rules `wind`) loads the wall top
+  plate and the knee wall bottom plate laid flat between the walls across (bending, deflection L/300). Where the two plies do
+  not pass, a glulam wind beam (*vindbalk*) laid flat on the room side of the service battens, in pieces between the walls
+  across: the smallest that passes, screws 8 mm into the top plate c/c 600–200 checked against their withdrawal (rule
+  `anchors.screw_8_withdrawal`), two angle brackets at each end; the end reaction is said for the engineer (the wall across as a
+  bracing wall). A failure is an error naming the way out.
+- **Spliced studs** (`studsplice.js`, rule `structure.stud_splice`, 2026-12-25). A knee wall or gable stud longer than the stock
+  (5400 less end trims) is two pieces with a butt joint and a lap piece (*skarvlask*) of the stud's section on one face,
+  screws 6 × 80 each side in rows, spacings by EN 1995-1-1 table 8.2 (as for nails); the joint at least 300 mm above the foot. The
+  most loaded screw under the wind moment and shear at the joint (polar moment of the group) is checked against its lateral
+  capacity (8.2.2) and is part of the stud's result. Gable studs past the stock get the depth (95–220) with which they pass as
+  columns under the end rafter and wind zone A.
+- **Low roofs.** Where the lowest purlin has too little height between the rafters and the wall plate for a section that
+  passes, it moves up the slope in steps (rules `purlin.shift_step_mm`, up to `max_shift` of its span; an info). Otherwise
+  free-standing posts (below); where those cannot stand (a crawl space), the error names the section that would pass, the
+  pitch at which it fits, fewer purlins or a wall across.
+- **Free-standing posts** (`freeposts.js`, 2026-12-25), the last way out, on a slab only: where a purlin or a ridge beam fails
+  with the walls across, up to two glulam posts split its longest spans (near the middle, 200 mm clear of the line of every
+  wall), each on a post base with 2 expansion anchors, its own pad under the slab (slab.js, the punching and bending checks of
+  the other pads) and an info naming the room. The post is the smallest glulam at least 90 wide that passes as a free column
+  (6.3.2). On an upper storey a post on a wall with no wall below goes on down: squash blocks in the floor zone (the joists
+  stand aside, as over interior walls) and a glulam post from the slab to the floor, checked. A 45 × 70 partition that cannot
+  carry a post even with the most studs (heavy snow) gets the post free beside it, 250 mm along the beam. A ridge beam ending
+  against an existing building stands there on a free post 10 mm clear of its wall. Over a crawl space the errors stay.
+- **Lean-to on rafters** (`leanrafters.js`, 2026-12-25): the rafters run from the low wall to the existing wall, their high end
+  10 mm short of it, on a ledger 45 × 195 screwed into its studs (rule `house_roof.lean_to`, the load the rafters' reaction),
+  on a glulam beam on posts beside it or on a stud wall of its own (`roof.leanSupport`, as under trusses; their tops under the
+  bearing edge of the rafters). The top of the support is planed to the pitch (or the rafter notched); a screw from above and a
+  rafter anchor per rafter; the end rafters stand on the gable walls. No knee wall.
 - **Gables** right-angled triangles, studs under the end rafters (clear of the knee wall and the purlin posts).
 - **Loads.** `s.eavesShare` = the rafter reactions at the low and the high wall (tributary of the walls, wind uplift, racking);
-  `s.beamLines` the purlins (uplift on their screws and brackets). The framing plan draws the purlins, their posts and the knee
-  wall.
-- **Not.** A lean-to roof on rafters is refused (choose trusses). The reference house is checked with the slope along x (ridge
-  `y`), where the wall between the bedrooms and the living area carries every purlin (tools/lib.mjs `monoRafterHouse`).
+  `s.beamLines` the purlins (uplift on their screws and brackets). The framing plan draws the purlins, their posts (free ones
+  in the legend) and the knee wall. The eaves detail is drawn at whichever side is low; the knee wall detail (D sheets) shows the
+  laps of the vapour barrier at the top plate and at the rafters.
+- The reference house is checked with the slope along x (ridge `y`), where the wall between the bedrooms and the living area
+  carries every purlin (tools/lib.mjs `monoRafterHouse`), and with the slope along y (free posts in the living room).
 
 ### Lean-to roof (pulpettak mot befintlig vägg)
 
