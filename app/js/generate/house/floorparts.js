@@ -28,7 +28,7 @@ export function buildFloor(h, fl, hU) {
   void hU;
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
-  if (fl.over) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0));
+  if (fl.over && !fl.tie) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0));
   if (fl.setback) setbackBlocking(h, fl);
   if (fl.look) buildLookouts(h, fl);
   if (fl.stairs) opening(h, fl, fl.stairs);

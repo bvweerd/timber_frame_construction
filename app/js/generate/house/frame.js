@@ -405,7 +405,8 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
   for (const [z0, z1] of rows) {
     let pieces = w.top ? under(w, z1 + 20, u0, u1) : [[u0, u1]];
     for (const x of lin) if (z0 < x.z1 && z1 > x.z0) pieces = pieces.flatMap(([s, e]) => (s < x.c && e > x.a ? [[s, x.a], [x.c, e]] : [[s, e]]));
-    for (const [s, e] of pieces) if (e - s > 50) for (const [a, c] of splitAt(s, e, maxL, centresBehind)) box('Batten', 'batten', a, c, z0, z1);
+    // (under a raked top a short end that crosses no stud behind it has nothing to be screwed to: left out)
+    for (const [s, e] of pieces) if (e - s > 50 && (!w.top || centresBehind.some((x) => x > s + 10 && x < e - 10))) for (const [a, c] of splitAt(s, e, maxL, centresBehind)) box('Batten', 'batten', a, c, z0, z1);
   }
   for (const x of lin) {
     if (x.o.kind !== 'door') box('Lining', 'lining', x.a, x.c, x.z0, x.o.z0);

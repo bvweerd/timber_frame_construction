@@ -1,7 +1,7 @@
 // An upper storey that overhangs the ground storey (utkragning, overhang.js): the template, an overhang on the other long
-// side and on both, over a gable wall on lookout joists, and every refusal with its way out (a smaller upper storey, too far,
-// under a tie roof, a cantilever that does not pass also doubled); doubled joists where single ones fail, and the uplift of
-// the back ends through the wall under them.
+// side and on both, over a gable wall on lookout joists, under a tie roof, and every refusal with its way out (a smaller
+// upper storey, too far, a cantilever that does not pass also doubled, under a tie roof a dormer, a set-back or a gable);
+// doubled joists where single ones fail, and the uplift of the back ends through the wall under them.
 import { cat, rules, project, run } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 
@@ -101,10 +101,28 @@ export const checks = [
     const both = moved('overhangHouse', 0, -5700, -300);
     if (!errorOf(both, 'storey.overhang').some((q) => /would meet over the corner/.test(q.text))) fail('lookouts and cantilevers meeting over a corner are not refused');
   }],
-  ['refused: a smaller upper storey, deeper than 900 mm, under a tie roof, a cantilever that fails', (fail) => {
+  ['under a tie roof: the joists run on past the eaves wall, the rafter feet on their ends, the tie checked with that end', (fail) => {
+    // the storey and a half with its north eaves wall drawn 300 mm out (its dormer taken away, the bathroom under it a store room)
+    const tieOver = (d) => { const p = moved('storeyAndHalfTie', 1, 3600, d), U = p.building.storeys[0]; U.dormers = U.dormers.filter((x) => x.wall !== 'north2'); for (const r of U.rooms) if (r.type === 'bathroom') { r.name = 'Store room'; delete r.type; } return p; };
+    const m = run(tieOver(300), cat, rules).model, base = run(tieOver(0), cat, rules).model;
+    for (const t of bad(m)) fail(t);
+    const y = (d) => Math.max(...d.bottom.map((q) => q[1])), top = (mm, role) => Math.max(...mm.parts.filter((d) => d.role === role).map(y));
+    if (Math.abs(top(m, ROLE.joist) - top(base, ROLE.joist) - 300) > 1) fail(`the joists end ${Math.round(top(m, ROLE.joist) - top(base, ROLE.joist))} mm further out, not 300`);
+    if (Math.abs(top(m, ROLE.rafter) - top(base, ROLE.rafter) - 300) > 1) fail('the rafter feet do not move out with the joist ends');
+    const tie = m.strength.find((r) => /^Floor joists as tie/.test(r.member));
+    if (!tie?.ok || !tie.checks.some((c) => /300 mm further out: the overhang/.test(c.check))) fail('the joist as tie is not checked with the rafter foot on the longer end');
+    if (!m.messages.some((q) => q.code === 'storey.overhang' && /Overhang under the tie roof/.test(q.text))) fail('no info on the overhang under the tie roof');
+    for (const role of [ROLE.soffit, ROLE.windBarrierBoard]) if (!m.shapes.some((d) => d.role === role && /overhang/i.test(d.name))) fail(`no ${role} under the overhang`);
+    if (!m.physics.elements.some((e) => /overhang/.test(e.name) && e.A > 3)) fail('the floor of the overhang is not in the energy balance');
+    if (!(amount(m, 'facade_flashing') > amount(base, 'facade_flashing'))) fail('no drip flashing at the gables');
+    // refused with the way out: a dormer in the overhanging wall, set back, over a gable, too far
+    for (const [what, p, re] of [['a dormer', moved('storeyAndHalfTie', 1, -3600, -300), /dormer k2 stands in wall south2/], ['set back', tieOver(-300), /set back 300 mm from wall north/], ['a gable', moved('storeyAndHalfTie', 0, -5700, -300), /outside gable wall west/], ['too far', tieOver(700), /more than the 600 mm/]]) {
+      if (!errorOf(p, 'storey.overhang').some((q) => re.test(q.text) && /floor as tie/.test(q.text))) fail(`under a tie roof, ${what} is not refused`);
+    }
+  }],
+  ['refused: a smaller upper storey, deeper than 900 mm, a cantilever that fails', (fail) => {
     if (!errorOf(moved('twoStorey', 1, -3600, 600), 'storey.setback').some((m) => /set back 600 mm from wall south/.test(m.text))) fail('a set-back upper storey is not refused');
     if (!errorOf(moved('twoStorey', 1, -3600, -950), 'storey.overhang').some((m) => /up to 900 mm with the joists doubled or tripled/.test(m.text))) fail('an overhang of 950 mm is not refused');
-    if (!errorOf(moved('storeyAndHalfTie', 1, -3600, -300), 'storey.overhang').some((m) => /floor as tie/.test(m.text))) fail('an overhang under a tie roof is not refused');
     const heavy = moved('twoStorey', 1, -3600, -900); heavy.site.snowLoad = 3.5;
     if (!errorOf(heavy, 'strength.floor').some((m) => /single, doubled or tripled, carries the overhang over wall south/.test(m.text))) fail('a cantilever that fails also tripled is not refused');
   }],

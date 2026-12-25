@@ -43,7 +43,7 @@ import { checkType, checkNeighbour, windowHeight, siteClimate } from '../common.
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
 import { sameOutline } from './floorgeom.js';
-import { overhangOf, soffitDepth, tieOutline } from './overhang.js';
+import { overhangOf, soffitDepth, tieOverhang } from './overhang.js';
 import { setbackSupport, prepareLean } from './setback.js';
 import { buildLean } from './leanto.js';
 import { tieStorey } from './tieroof.js';
@@ -114,7 +114,8 @@ export function generateHouse(project, rules0, b) {
       for (const L of h.leans ?? []) { if (w.id === L.wall) w.topExtra = L.eavesTop; if (w.id === L.upper) w.outerFrom = L.outerFrom; }
       // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
       // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
-      if ((fl?.over || fl?.look) && w.exterior) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
+      // (under a tie roof not on an eaves wall without an overhang: the rafter feet are there)
+      if ((fl?.over || fl?.look) && w.exterior && !(lv === h && hU.tie && eavesLine(h, w) && !overSide(fl, w))) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
       // over a crawl space they run on down over the rim joist and the sill, 20 mm past the top of the foundation wall
       if (lv === h && slabInfo?.zSill < 0 && w.exterior) w.down = 20 - slabInfo.zSill;
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists
@@ -186,11 +187,12 @@ function upperContext(h, S) {
   const H = S.wallHeight ?? project.building.wallHeight, knee = H <= rules.framing.house.storey.knee_wall_max_mm;
   if (knee && !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(structure)) b.message('error', `Upper storey with ${H} mm walls (knee walls, storey and a half) needs a sloping ceiling: choose the roof structure "rafters on a ridge beam", "rafters with the floor as tie" or "attic trusses".`, 'storey.knee');
   // under a tie roof the eaves walls move in as knee walls and the gables run up to the rafters (tieroof.js)
-  if (knee && onFloor(structure)) tieOutline(h, S.walls);
-  const T = knee && onFloor(structure) ? tieStorey(S, h, H) : null;
-  const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: h.outline } : {});
+  // (or past them: an overhang, the roof as wide as the upper outline)
+  const tov = knee && onFloor(structure) ? tieOverhang(h, S) : null;
+  const T = knee && onFloor(structure) ? tieStorey(S, h, H, tov ? roofStripsOf(tov.outline, project.building.roof.ridge).strips[0] : null) : null;
+  const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: tov?.outline ?? h.outline } : {});
   // the same outline, an overhang over a long wall (overhang.js) or a smaller upper storey set back from one (setback.js)
-  const res = !T && !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null, overhang = res && !res.setback ? res : null;
+  const res = T ? tov || null : !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null, overhang = res && !res.setback ? res : null;
   const ids = new Set(h.walls.map((w) => w.id));
   for (const w of plan.walls) if (ids.has(w.id)) b.message('error', `Wall id ${w.id} is used in both storeys; give the walls of the upper storey their own ids.`, 'storey.ids');
   const hU = { ...h, ...plan, H, z: 0, storey: 1, knee, tie: !!T, overhang: overhang || null, setback: (res && res.setback) || null, dormers: T?.dormers ?? [], src: S, openingList: (T ?? S).openings ?? [], rooms: S.rooms ?? [], lineLoads: null, otherWalls: ids, gableList: [] };
@@ -224,6 +226,12 @@ function postsDown(h, hU) {
 function roofStripsOf(outline, ridge) {
   const rs = roofStrips(outline, ridge ?? 'x');
   return { strips: rs.strips, stripError: rs.error };
+}
+
+/** Does wall w of the ground storey stand under an overhang (overhang.js)? @param {any} fl @param {any} w */
+function overSide(fl, w) {
+  const c = fl.F.ac(w.a)[1];
+  return fl.groups.some((g) => [0, 1].some((k) => (g.over ?? fl.over)?.[k] > 0 && Math.abs(c - (k ? g.c1 : g.c0)) < 1));
 }
 
 /** Does wall w run along the ridge (an eaves wall)? */

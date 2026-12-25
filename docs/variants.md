@@ -216,8 +216,10 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
 
 **Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
 (below); more than `beam_max_mm`; over a gable more than 600 mm, or over a gable and a long wall at once (the lookouts
-and the cantilevers would meet over the corner); over a wall the joists run along on an L, T or U; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
-trusses stand on the joist ends); on another plan, an upper storey whose corners are not over those of the ground storey or
+and the cantilevers would meet over the corner); over a wall the joists run along on an L, T or U; under a roof with the
+floor as tie: set back (the rafter feet would stand on the floor inside the wall below, with a second roof over the strip),
+past a gable (the last rafter pair would need the rim of the lookouts as its tie), a dormer in the overhanging wall (its
+front on the tips of cantilevered trimmers), more than 600 mm; on another plan, an upper storey whose corners are not over those of the ground storey or
 that is set back (`storey.setback`). Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.
 
@@ -317,6 +319,14 @@ which takes the thrust. No ridge beam, no posts, no pads.
   faces at the heel and the ridge, blocking between the joists instead of a rim joist, a truss anchor at each end.
 - **Upper storey** (`tieStorey`). The eaves walls move in to where the ceiling reaches the knee height: partitions, no
   windows in them (use a dormer). Interior walls across the ridge end on them; the gable walls run up to the rafters.
+- **Overhang** (2026-12-25, `overhang.js tieOverhang`). Upper eaves walls drawn straight out past those of the ground storey
+  (one or both, up to 600 mm, the limit of an overhang over a long wall): the roof is as wide as the upper outline, the
+  joists run on that far further past the wall below (or, under attic trusses, the bottom chords: the truss maker is told)
+  with the rafter feet on their ends; the joist as tie is checked over the wall plate with the rafter foot that much
+  further out and the floor on that end (EN 1995-1-1 6.2.3). The underside is insulated and boarded as under any overhang
+  (the sloping ceiling runs down to the joist ends, so that floor is over the outside air); the ground eaves wall's outer
+  layers stop under the soffit; the gables get the level joint with a drip flashing. The eaves wall below carries the roof
+  from the outer edge, levered by (1 + d / L).
 - **Calculation.** A three-hinged frame: thrust H = (W1 + W2) D / 8r. The rafter as a strut with bending (EN 1995-1-1
   6.3.2), the joist in tension with bending (6.2.3), the plates also under snow on one side (EN 1991-1-3 5.3.3). At the stairs opening the headers are checked sideways and the trimmers tie the eaves.
 - **Nailing plates** (*hålplåt* 100 × 300 × 2 with anchor nails, *ankarspik* 4.0 × 40; not the toothed *spikplåt* that

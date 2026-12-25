@@ -16,7 +16,7 @@ import { setbackOf, setbackPlan } from './setback.js';
  * The overhang of the upper storey's outline over the ground storey's: { over: [d0, d1] } (mm past the walls of the
  * ground storey at c0 and c1 of the floor frame, crawl.js crawlFrame), { setback } for a smaller upper storey
  * (setback.js), null when there is none, false after an error.
- * @param {any} h ground storey @param {number[][]} outline of the upper storey (a tie roof: tieOutline)
+ * @param {any} h ground storey @param {number[][]} outline of the upper storey (a tie roof: tieOverhang)
  * @returns {any}
  */
 export function overhangOf(h, outline) {
@@ -88,15 +88,40 @@ function overhangPlan(h, outline) {
 
 /**
  * Under a roof with the floor as tie (tieroof.js) the upper storey takes the outline of the ground storey and moves its
- * eaves walls in as knee walls: exterior walls drawn off that outline are an error, never moved back in silence.
- * @param {any} h ground storey @param {any[]} walls of the upper storey
+ * eaves walls in as knee walls. Its eaves walls drawn straight out past those of the ground storey (2026-12-25) are an
+ * overhang: the joists run on that far further past the wall below, the rafter feet on their ends (the roof as wide as
+ * the upper outline), the underside insulated and boarded as under any overhang; tieroof.js checks the joist as tie with
+ * the rafter foot on the longer end. Anything else drawn off the outline is an error, never moved back in silence.
+ * @param {any} h ground storey @param {any} S the upper storey of the project
+ * @returns {any} null on the outline, { over, walls, bandOver, outline } for an overhang, false after an error
  */
-export function tieOutline(h, walls) {
-  const P = h.outline, n = P.length;
+export function tieOverhang(h, S) {
+  const { b, rules } = h, walls = S.walls, C = rules.framing.house.storey.overhang, P = h.outline, n = P.length;
   const on = (q) => P.some((p, i) => { const r = P[(i + 1) % n], L = Math.hypot(r[0] - p[0], r[1] - p[1]), t = ((q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1])) / (L * L); return L > 0 && t > -1e-6 && t < 1 + 1e-6 && Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / L < 1; });
   // the middle as well: a set-back wall runs between two points on the gable walls
-  const mid = (w) => [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
-  if (walls.some((w) => w.exterior && [w.a, w.b, mid(w)].some((q) => !on(q)))) h.b.message('error', 'Upper storey: the exterior walls of the upper storey do not follow the outline of the ground storey (an overhang or a set-back wall); under a roof with the floor as tie (rafters or attic trusses stand on the joist ends) the upper storey is the whole ground storey with its eaves walls moved in as knee walls – draw the upper exterior walls on those of the ground storey, or choose rafters on a ridge beam or trusses.', 'storey.overhang');
+  const mid = (w) => [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], ext = walls.filter((w) => w.exterior);
+  if (ext.every((w) => [w.a, w.b, mid(w)].every(on))) return null;
+  const refuse = (why) => { b.message('error', `Upper storey: ${why}; under a roof with the floor as tie (rafters or attic trusses stand on the joist ends) the upper storey is the whole ground storey with its eaves walls moved in as knee walls, or overhangs its eaves walls – draw the upper exterior walls on those of the ground storey or straight out past its eaves walls, or choose rafters on a ridge beam.`, 'storey.overhang'); return false; };
+  if (n !== 4) return refuse('the exterior walls of the upper storey do not follow the outline of the ground storey');
+  // the upper outline: the box of its exterior walls, every wall on one of its sides
+  const F = crawlFrame(P), A = ext.flatMap((w) => [w.a, w.b]).map(F.ac), box = [0, 1].map((k) => [Math.min(...A.map((q) => q[k])), Math.max(...A.map((q) => q[k]))]);
+  const onBox = (q) => [0, 1].some((k) => box[k].some((v) => Math.abs(q[k] - v) < 1));
+  if (!ext.every((w) => [w.a, w.b, mid(w)].map(F.ac).every(onBox))) return refuse('the exterior walls of the upper storey do not form a rectangle');
+  const G = P.map(F.ac), g = [0, 1].map((k) => [Math.min(...G.map((q) => q[k])), Math.max(...G.map((q) => q[k]))]);
+  const wallAt = (k, v) => h.walls.find((w) => w.exterior && [w.a, w.b].every((q) => Math.abs(F.ac(q)[k] - v) < 1))?.id ?? '?';
+  const sides = [[g[0][0] - box[0][0], 0, g[0][0]], [box[0][1] - g[0][1], 0, g[0][1]], [g[1][0] - box[1][0], 1, g[1][0]], [box[1][1] - g[1][1], 1, g[1][1]]].map(([d, k, v]) => ({ d: Math.round(d), k, wall: wallAt(k, v) }));
+  const inside = sides.find((x) => x.d < 0), gable = sides.find((x) => x.k === 0 && x.d > 0);
+  if (inside) return refuse(`the upper storey is set back ${-inside.d} mm from wall ${inside.wall} – the rafter feet would then stand on the floor inside the wall below with a second roof over the strip, which is not generated`);
+  if (gable) return refuse(`the upper storey stands ${gable.d} mm outside gable wall ${gable.wall} – the last rafter pair would stand on the rim of lookout joists, which would then have to be its tie; that is not generated`);
+  const far = sides.find((x) => x.d > C.max_mm);
+  if (far) return refuse(`the upper storey stands ${far.d} mm outside wall ${far.wall}, more than the ${C.max_mm} mm the joists may run on past it with the rafter feet on their ends (practice, NBC 9.23.9.9)`);
+  const over = [sides[2].d, sides[3].d];
+  // a dormer front stands in the facade line: there on the tips of cantilevered trimmers
+  const dm = (S.dormers ?? []).find((x) => { const w = walls.find((y) => y.id === x.wall); return w && [2, 3].some((i) => sides[i].d > 0 && Math.abs(F.ac(w.a)[1] - (i === 2 ? box[1][0] : box[1][1])) < 1); });
+  if (dm) return refuse(`dormer ${dm.id} stands in wall ${dm.wall}, which overhangs the wall below – its front would stand on the tips of cantilevered trimmer joists, which is not generated; put the dormer on the other side`);
+  b.message('info', `Overhang under the tie roof (utkragning): the upper storey stands ${sides.filter((x) => x.d > 0).map((x) => `${x.d} mm outside wall ${x.wall}`).join(' and ')}; the floor joists (or the bottom chords of the attic trusses) run on that far further past the wall below, the rafter feet on their ends, the underside insulated and boarded – ${h.project.building.roof.structure === 'attic_truss' ? 'tell the truss maker: the bottom chords run that far further past the wall' : 'the joist as tie is checked with the rafter foot on the longer end'}.`, 'storey.overhang');
+  const outline = P.map((p) => { const [a, c] = F.ac(p); const [x, y] = F.xy(Math.abs(a - g[0][0]) < 1 ? box[0][0] : box[0][1], Math.abs(c - g[1][0]) < 1 ? box[1][0] : box[1][1], 0); return [x, y]; });
+  return { over, walls: [sides[2].wall, sides[3].wall], bandOver: () => over, outline, tie: true };
 }
 
 /** The exterior wall of the upper storey on the outer edge of the overhang at side (0: c0, 1: c1) of band g. */
@@ -281,7 +306,9 @@ export function soffit(h, fl) {
   fl.soffitM2 = A;
   b.quantity('eaves_vent', 2 * edge, 'mesh over the air gap of the soffit at the wall and at the outer edge');
   const perim = h.outline.reduce((x, p, i) => x + Math.hypot(...[0, 1].map((k) => h.outline[(i + 1) % h.outline.length][k] - p[k])), 0) / 1000;
-  b.quantity('facade_flashing', Math.max(0, perim - edge), 'drip flashing in the level joint where the cladding of the upper storey hangs over that of the ground storey');
+  // under a tie roof only the gables have an upper wall over the ground wall (the rafter feet on the other eaves)
+  const gables = h.outline.reduce((x, p, i) => { const q = h.outline[(i + 1) % h.outline.length]; return x + (Math.abs(F.ac(p)[1] - F.ac(q)[1]) > 1 ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 0); }, 0) / 1000;
+  b.quantity('facade_flashing', fl.tie ? gables : Math.max(0, perim - edge), 'drip flashing in the level joint where the cladding of the upper storey hangs over that of the ground storey');
 }
 
 /** The depth of the soffit under the joists: wind barrier board, battens and boards. @param {any} rules */
