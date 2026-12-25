@@ -107,6 +107,11 @@ be rafters on a ridge beam or with the floor as tie.
   a wall under it: an error. The studs under a post are sized for buckling and bearing, up to `post.max_studs`.
 - Layers: 22 mm chipboard, 95 mm wool, battens and 13 mm gypsum.
 
+**Doors: hinge side and the side they open to** (2026-12-25): every door has its hinges `left` or `right` (seen along the
+wall) and opens to the usual side – an exterior door outwards, an interior door to the side the plan draws – or, with
+`opens: 'other'` (panel of the door, "Opens to"), to the other side of its wall. The plans, the check of the doors at the
+stairs (`stairdoors.js`) and the free floor beside the handle (`rooms.js`) all follow it.
+
 **Stairs** (`stairs.js`, rules `framing.house.storey.stairs`):
 
 - **Rise and going**: the shortest flight with a rise of 170–200, a going ≥ 250 and 2 · rise + going of 600–630.

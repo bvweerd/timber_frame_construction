@@ -111,8 +111,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   through the wall with a bend); prices of one shop, `verify`.
 - **Stairs**: straight, with a quarter landing, winding treads or a half landing, built on site (docs/variants.md, Stairs).
   Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that
-  changes the trimming; the side of its wall an interior door opens to is
-  fixed (the drawn one), only the hinge side is a choice.
+  changes the trimming.
 - **Room checks** (`rooms.js`): halls, door passages (the entrance door 0.80 m, practice after the former BBR guidance), the room in front of the doors, the free space for help at a bed
   (in another room of the entrance storey when every bedroom is upstairs: office, living or dining, the first that takes it)
   and the accessible bathroom on the entrance storey are checked (BFS 2024:12, docs/variants.md, Rooms). Not yet:

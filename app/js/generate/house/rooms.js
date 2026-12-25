@@ -251,7 +251,7 @@ function handleSide(b, R, rooms, opens, storey) {
   const F = R.door_handle_free_mm; if (!F) return;
   const tight = [];
   for (const o of opens.filter((x) => x.kind === 'door' && x.at.w.exterior === false && x.product !== 'passage' && x.width < 1500)) {
-    const { p, w } = o.at, n = [-w.u[1], w.u[0]], s = o.hinge === 'right' ? -1 : 1, at = (a, c) => [p[0] + w.u[0] * a + n[0] * c, p[1] + w.u[1] * a + n[1] * c];
+    const { p, w } = o.at, f = o.opens === 'other' ? -1 : 1, n = [-w.u[1] * f, w.u[0] * f], s = (o.hinge === 'right' ? -1 : 1) * f, at = (a, c) => [p[0] + w.u[0] * a + n[0] * c, p[1] + w.u[1] * a + n[1] * c];
     const room = rooms.find((r) => insidePoly(at(0, 600), r.poly)), behind = rooms.find((r) => insidePoly(at(0, -600), r.poly));
     if (!room || [room, behind].some((r) => (R.access_exempt_types ?? []).includes(r?.type))) continue;   // a door to a storage room or the like
     if (!insidePoly(at(s * (o.width / 2 + F - 50), 600), room.poly)) tight.push(`${o.id} (${room.name ?? room.id})`);

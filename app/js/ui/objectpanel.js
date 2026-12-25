@@ -51,6 +51,7 @@ function openingFields(c, f) {
     ${door ? '' : number(t(o.gable && attic ? 'Sill above the attic floor' : 'Sill above the floor'), o.sill, { min: 0, max: 2400, step: 50, 'data-f': 'sill', 'data-empty': true, placeholder: auto(o.gable ? (attic ? c.rules.framing.house_roof.gable_window.sill_mm : 0) : done?.z0) }, { help: t('Leave empty for the automatic value.') })}
     ${gapFields(c, f)}
     ${door ? select(t('Hinges'), [['left', 'left'], ['right', 'right']], o.hinge ?? 'left', { 'data-f': 'hinge' }, { help: t('The side the door hangs on, in the direction of the wall.') }) : ''}
+    ${door && o.product !== 'passage' ? select(t('Opens to'), [['usual', 'the usual side'], ['other', 'the other side']], o.opens ?? 'usual', { 'data-f': 'opens' }, { help: t('the usual side: an exterior door outwards, an interior door to the side the plan draws; the other side turns the leaf over') }) : ''}
     ${door && wallOf(f, o)?.exterior === false ? check(t('Open passage, no door'), o.product === 'passage', { 'data-f': 'passage' }, { help: t('a beam instead of a wall: in a load-bearing wall the header over a wide passage is the glulam beam that carries the floor, sized by calculation up to about 3.6 m; its studs stand on their own pads') }) : ''}
     ${more('opening-more', `${select(t('Kind'), [['door', 'door'], ['window', 'window']], o.kind, { 'data-f': 'kind' })}
       ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}

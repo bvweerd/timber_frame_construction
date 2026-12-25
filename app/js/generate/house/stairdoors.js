@@ -1,15 +1,16 @@
 // The doors beside a stair: an open leaf may not hit the flight, nor swing out over the opening of the stair upstairs
 // (someone who steps through the door steps into the stair). The leaves as the floor plan draws them: exterior doors open
-// outwards, interior doors to the inner side of their wall, on the hinge side of the project.
+// outwards, interior doors to the inner side of their wall (the other side with `opens: 'other'`), on the hinge side of the project.
 import { overlap } from './stairflight.js';
 
 const HEAD = 2100;     // mm: the height of a door leaf; a flight whose underside is higher runs over the open door
 
 /** The floor the leaves of one door sweep, as convex polygons in plan. @param {any} w wall @param {any} o opening */
 export function sweep(w, o) {
-  const face = Math.max(...w.layers.map((l) => l.q)), at = (u, v) => [w.a[0] + w.u[0] * u + w.v[0] * v, w.a[1] + w.u[1] * u + w.v[1] * v], mid = (o.u0 + o.u1) / 2;
+  // to the inner side of the wall (its +v face), or the other side with `opens: 'other'`
+  const k = o.opens === 'other' ? -1 : 1, face = k > 0 ? Math.max(...w.layers.map((l) => l.q)) : Math.min(...w.layers.map((l) => l.p)), at = (u, v) => [w.a[0] + w.u[0] * u + w.v[0] * v, w.a[1] + w.u[1] * u + w.v[1] * v], mid = (o.u0 + o.u1) / 2;
   const leaves = o.u1 - o.u0 >= 1500 ? [[o.u0, mid], [o.u1, mid]] : [o.hinge === 'right' ? [o.u1, o.u0] : [o.u0, o.u1]];
-  return leaves.map(([h, e]) => { const r = Math.abs(e - h), d = Math.sign(e - h); return [at(h, face), ...[0, 0.25, 0.5, 0.75, 1].map((f) => at(h + d * r * Math.cos((f * Math.PI) / 2), face + r * Math.sin((f * Math.PI) / 2)))]; });
+  return leaves.map(([h, e]) => { const r = Math.abs(e - h), d = Math.sign(e - h); return [at(h, face), ...[0, 0.25, 0.5, 0.75, 1].map((f) => at(h + d * r * Math.cos((f * Math.PI) / 2), face + k * r * Math.sin((f * Math.PI) / 2)))]; });
 }
 
 /** Warns for the doors that hit the flight S (the layout of buildStairs) or open over the stairs opening `rect`. */
