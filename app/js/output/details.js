@@ -11,6 +11,7 @@ import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, crop, pl, area, rect, frameA
 import { structureDetails } from './structuredetails.js';
 import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
+import { kneeWall } from './kneedetail.js';
 
 const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard, ROLE.ridgeCap, ROLE.ridgeBatten]);      // further along the roof: not part of a detail
 
@@ -74,9 +75,9 @@ function slopingEaves(model, t) {
   const w = wallOn(L, E.across, c0) ?? wallOn(L, E.across, c0 + hi); if (!w) return null;
   const F = frameAcross(L.wallAxes[w]), o = dot(L.wallAxes[w].o, F.n);
   const busy = [...model.parts, ...model.shapes].filter((d) => SLOPE_FRAMING.has(d.role));
-  const faces = [...model.shapes].filter((d) => d.layer === 'cladding');      // the front of a dormer: not through it
+  const faces = [...model.shapes].filter((d) => d.layer === 'cladding');      // the front of a dormer: not through it (the far side of the house – a knee wall – does not count)
   let c = null;
-  for (let u = 900; u < (L.lengths?.[w] ?? 0) - 900 && c == null; u += 25) if (!busy.some((d) => cut(d, F, o + u).some((p) => p[0] > c0 - 200 && p[0] < c0 + 700 && p[1] > H - 330)) && !faces.some((d) => cut(d, F, o + u).some((p) => p[1] > H + 700))) c = o + u;
+  for (let u = 900; u < (L.lengths?.[w] ?? 0) - 900 && c == null; u += 25) if (!busy.some((d) => cut(d, F, o + u).some((p) => p[0] > c0 - 200 && p[0] < c0 + 700 && p[1] > H - 330)) && !faces.some((d) => cut(d, F, o + u).some((p) => p[1] > H + 700 && p[0] < c0 + 3000))) c = o + u;
   if (c == null) return null;
   // the top of the wall: under the floor when that is the tie of the rafters
   const Hw = Math.max(...model.parts.filter((d) => d.role === ROLE.topPlate).map((d) => cut(d, F, c)).filter((p) => p.length).map((p) => bbox([p])).filter((b) => b[0] > c0 - 100 && b[0] < c0 + 100 && b[3] < H + 5).map((b) => b[3]), H - 600);
@@ -259,7 +260,7 @@ function windowDetail(model, t) {
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
   if (!model.layout?.wallAxes) return [];
-  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
+  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
     const D = /** @type {any} */ (f)(model, t);
     return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
   });

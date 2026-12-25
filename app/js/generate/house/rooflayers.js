@@ -144,8 +144,9 @@ function monoSlope(h, R, s, th, hi, zU, out) {
   wool([[cl, zU(cl)], [ch, zU(ch)], [ch, zU(ch) + th / R.ca], [cl, zU(cl) + th / R.ca]]);
   const c = cl + (k * Math.max(0, H - zU(cl))) / R.tan, ci = cl + k * hi;
   if ((ci - c) * k > 1) wool([[c, H], [ci, H], [ci, zU(ci)], ...(zU(c) > H + 1 ? [[c, zU(c)]] : [])]);     // the wedge between the wall plate and the rafters
-  // the eaves detail (output/details.js) draws the eaves at c0: only where that is the low side
-  if (k > 0) out.eavesDetail ??= { sloping: th, along: R.F.along, across: R.F.across, a0: s.a0, a1: s.a1, c0: s.c0, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: false, notch: R.notch ? seatOf(R, R.notch.t) : null };
+  // the eaves detail (output/details.js) draws the eaves at c0 looking along +across: low at c1, the same seen from
+  // the other side (across reversed, the line of the low wall as -c1)
+  out.eavesDetail ??= { sloping: th, along: R.F.along, across: k > 0 ? R.F.across : R.F.across.map((x) => -x), a0: s.a0, a1: s.a1, c0: k > 0 ? s.c0 : -s.c1, open: !s.ends[0], H, hi, lift: R.lift, tan: R.tan, ca: R.ca, hT: chordDepth(R, s), ov: R.ov, gap: 50, tie: false, notch: R.notch ? seatOf(R, R.notch.t) : null };
 }
 
 /** Ceiling under the trusses (cold attic) or a sloping ceiling between the rafters. */

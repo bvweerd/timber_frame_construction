@@ -148,7 +148,7 @@ function monoSummary(h, R, s, info) {
   return {
     strip: s.id + 1, kind: 'ridge_beam', mono: true, rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: h.rules.framing.roof.rafter_spacing_mm, beam: null,
     ...(info.lines.length ? { purlins: info.lines.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
-    posts: info.lines.flatMap(posts), knee: { line: [R.F.xy(s.a0, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2), R.F.xy(s.a1, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2)], section: info.knee?.section, height: info.knee?.height },
+    posts: info.lines.flatMap(posts), knee: { line: [R.F.xy(s.a0, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2), R.F.xy(s.a1, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2)], section: info.knee?.section, height: info.knee?.height, wall: info.knee?.wall },
   };
 }
 
@@ -156,6 +156,7 @@ function monoSummary(h, R, s, info) {
 function summaryParts(R, s) {
   const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
   const posts = (l) => l.posts.map((p) => {
+    if (p.free) return { no: p.name.replace(/^(?:ridge|purlin) post (\S+), free-standing$/, '$1'), wall: null, free: true, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.section, studs: null, stud: null };
     const pk = p.w.posts?.find((x) => x.wall === p.name);
     const frame = refOf(p.w);
     return { no: p.name.replace(/^(?:ridge|purlin) post (\S+) on wall .*$/, '$1'), wall: p.w.id, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.w.top ? null : p.section, studs: pk ? Math.round((2 * pk.half) / 45) : null, stud: frame?.stud };

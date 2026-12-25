@@ -104,7 +104,9 @@ export function stringerToWall(h, A, { run, W, ts, poly, label = 'stair stringer
       if (hit.length < 2) continue;
       const lo = Math.min(...hit), hi = Math.max(...hit), z = (lo + hi) / 2;
       if (hi - lo < 120 || z < Math.min(...zs) + 60 || z > Math.max(...zs) - 60) continue;
-      for (const dz of [-40, 40]) A.screw([a, s < 0 ? ts : W - ts, z + dz], [0, s, 0], { through: ts + gap, receive: 95, penetration: 50, type: 'structural_screw_6', label: `${label} – stud of wall ${w.id} (through the stringer and the board)` });
+      // through the stringer and the board to the face of this stud (measured: the stringer may stand off the board)
+      const at = A.p(a, s < 0 ? ts : W - ts, 0), face = Math.min(...[...d.bottom, ...d.top].map((x) => (x[0] - at[0]) * off[0] + (x[1] - at[1]) * off[1]));
+      for (const dz of [-40, 40]) A.screw([a, s < 0 ? ts : W - ts, z + dz], [0, s, 0], { through: Math.max(ts + gap, face), receive: 95, penetration: 50, type: 'structural_screw_6', label: `${label} – stud of wall ${w.id} (through the stringer and the board)` });
     }
   }
   return used;
