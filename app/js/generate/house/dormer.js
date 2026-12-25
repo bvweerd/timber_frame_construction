@@ -21,6 +21,9 @@ import { add, mul, norm, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { endPlates, heelPlates, ridgePlates } from './nailplates.js';
 
+/** How far the front wall of dormer d stands in from the facade (0: in the facade, a front dormer). */
+export const setbackOf = (d) => Math.max(0, Number(d.setback ?? d.sb) || 0);
+
 /** The front wall stops this far from the cheek line: clear of the 2 × 45 trimmer above the cheek. */
 export const HW = 50;
 
@@ -51,7 +54,15 @@ export function dormerWalls(h, w, knee, ds, g) {
     // its roof must meet the roof below the ridge (with the rafters as deep as the insulation needs: dormerGeometry)
     const R0 = rules.framing.house_roof, hr = Math.max(R0.vault_rafter_min_depth ?? 0, Number(String(B.roof.rafter ?? '0x0').split('x')[1])), ca = Math.cos(Math.atan(tan));
     const fh = d.frontHeight ?? Math.ceil((win.sill + win.height + HD.front_above_window_mm) / 10) * 10, tD = Math.tan(rad(d.pitch ?? HD.pitch));
-    const xh0 = (board + fh + hr / Math.cos(rad(d.pitch ?? HD.pitch)) - hr / ca) / (tan - tD), short = (s.c1 - s.c0) / 2 - xh0 - 90;
+    const sb = setbackOf(d), xh0 = (board + fh - sb * tD + hr / Math.cos(rad(d.pitch ?? HD.pitch)) - hr / ca) / (tan - tD), short = (s.c1 - s.c0) / 2 - xh0 - 90;
+    // set back from the facade (indragen kupa): the front wall on the floor, roof in front of it, its window above that roof
+    if (sb) {
+      const cov = R0.coverings[B.roof.covering] ?? {}, build = (Number(String(cov.boarding ?? '0').split('x')[0]) || 0) + (cov.counter_batten ?? 0) + (cov.batten ?? 0) + (cov.tile_mm ?? 0);
+      const roofAt = sb * tan + hr / ca + build, kneeAt = Math.abs(cK - cF);
+      if (sb < HD.setback_min_mm) { b.message('error', `Dormer ${d.id}: set back ${sb} mm from the facade – keep at least ${HD.setback_min_mm} mm of roof in front of it (the apron flashing and the snow), or 0 for a dormer in the facade.`, 'roof.dormer'); continue; }
+      if (sb + extDepth + 300 > kneeAt) { b.message('error', `Dormer ${d.id}: its front wall, set back ${sb} mm, would stand at or behind the knee wall (${Math.round(kneeAt)} mm in from the facade); set it back less.`, 'roof.dormer'); continue; }
+      if (board + win.sill < roofAt + HD.sill_above_roof_mm) { b.message('error', `Dormer ${d.id}: the window sill (${win.sill} mm above the floor) is below the roof in front of it, which reaches ${Math.round(roofAt - board)} mm above the floor at the front wall; the sill needs ${HD.sill_above_roof_mm} mm more for the apron flashing – a higher sill or less set-back.`, 'roof.dormer'); continue; }
+    }
     if (short < HD.min_short_rafter_mm) { b.message('error', `Dormer ${d.id}: its roof would meet the roof ${short < 0 ? 'beyond the ridge' : `only ${Math.round(short)} mm from the ridge`} (at least ${HD.min_short_rafter_mm} mm of short rafter); a lower window or sill, or a lower dormer pitch. Not built.`, 'roof.dormer'); continue; }
     // a wall across the ridge that comes under the dormer roof (between its upper header and the facade)
     const eave = sd < 0 ? s.c0 : s.c1, wall = g.cross.find((w) => w.a > x.aL - half - 100 && w.a < x.aR + half + 100 && w.c.some((c) => sd * (eave - c) < xh0 - 50));
@@ -68,15 +79,17 @@ export function dormerWalls(h, w, knee, ds, g) {
   for (const x of ok) {
     const { d, win } = x, id = d.id, pitch = d.pitch ?? HD.pitch;
     const fh = d.frontHeight ?? Math.ceil((win.sill + win.height + HD.front_above_window_mm) / 10) * 10;
-    const tD = Math.tan(rad(pitch)), xi = (board + fh) / (tan - tD);       // where the undersides of the two roofs meet
+    const sb = setbackOf(d), tD = Math.tan(rad(pitch)), xi = (board + fh - sb * tD) / (tan - tD);       // where the undersides of the two roofs meet
     const sn = h.loads.snow.s, sD = snow(rules.structure, h.loads.sk, pitch, true).s;
     const [p, q] = dir > 0 ? [x.aL + HW, x.aR - HW] : [x.aR - HW, x.aL + HW];
     // the front wall carries the dormer rafters: half their span and the overhang (snow on the low pitch counted by
     // the ratio of the snow loads, the dead load of the roof as on the main roof)
-    walls.push({ id: `${id}-front`, a: xy(p, cF), b: xy(q, cF), exterior: true, ...(w.buildUp ? { buildUp: w.buildUp } : {}), ...(w.sheathing ? { sheathing: w.sheathing } : {}), loadBearing: true, dormer: id, dormerFront: true, frontHeight: fh, inward: F.xy(0, -sd), tributary: (xi / 2 + HD.overhang_mm) * Math.max(1, sD / sn) });
-    for (const [k, a] of [[1, x.aL], [2, x.aR]]) walls.push({ id: `${id}-cheek${k}`, a: xy(a, cF - sd * x0), b: xy(a, cK), exterior: false, loadBearing: false, dormer: id, cheek: true });
+    // (set back: the front wall on the floor, sb in from the facade; the cheeks from its inside face)
+    const cS = cF - sd * sb, xc = sb ? sb + extDepth : x0;
+    walls.push({ id: `${id}-front`, a: xy(p, cS), b: xy(q, cS), exterior: true, ...(w.buildUp ? { buildUp: w.buildUp } : {}), ...(w.sheathing ? { sheathing: w.sheathing } : {}), loadBearing: true, dormer: id, dormerFront: true, frontHeight: fh, inward: F.xy(0, -sd), tributary: ((xi - sb) / 2 + HD.overhang_mm) * Math.max(1, sD / sn), ...(sb ? { setback: sb } : {}) });
+    for (const [k, a] of [[1, x.aL], [2, x.aR]]) walls.push({ id: `${id}-cheek${k}`, a: xy(a, cF - sd * xc), b: xy(a, cK), exterior: false, loadBearing: false, dormer: id, cheek: true });
     openings.push({ id: win.id ?? `${id}-w`, wall: `${id}-front`, kind: 'window', centre: 0, width: win.width, height: win.height, sill: win.sill, header: 'auto' });
-    dormers.push({ id, wall: w.id, sd, aL: x.aL, aR: x.aR, cF, cK, x0, fh, pitch, xi, win, front: `${id}-front`, extDepth });
+    dormers.push({ id, wall: w.id, sd, aL: x.aL, aR: x.aR, cF, cK, x0: xc, fh, pitch, xi, win, front: `${id}-front`, extDepth, sb });
   }
   return { walls, openings, dormers };
 }
@@ -98,9 +111,10 @@ export function dormerFloorCheck(b, fl) {
 export function dormerGeometry(h, R, d, hD) {
   const board = h.rules.framing.house.storey.floor_board, hr = R.tieInfo.rafter.depth, tan = R.tan;
   const tD = Math.tan(rad(d.pitch)), cD = Math.cos(rad(d.pitch)), zf = h.H + board + d.fh, hd = hD / cD, hm = hr / R.ca;
-  const xh0 = (board + d.fh + hd - hm) / (tan - tD), xm = (board + d.fh - hm) / (tan - tD);
+  // (set back sb from the facade: the front wall, and so the dormer roof, starts there)
+  const sb = d.sb ?? 0, xh0 = (board + d.fh - sb * tD + hd - hm) / (tan - tD), xm = (board + d.fh - sb * tD - hm) / (tan - tD);
   const s = h.strips[0], cOf = (x) => (d.sd < 0 ? s.c0 + x : s.c1 - x);
-  return { tD, cD, zf, hd, hm, xh0, xm, cOf, zd: (x) => zf + x * tD, zTop: h.H + xh0 * tan + hm, D: s.c1 - s.c0 };
+  return { tD, cD, zf, hd, hm, xh0, xm, sb, cOf, zd: (x) => zf + (x - sb) * tD, zTop: h.H + xh0 * tan + hm, D: s.c1 - s.c0 };
 }
 
 /**
@@ -120,23 +134,25 @@ export function prepareDormers(h, R, push) {
     let dr = null, G = null;
     for (const hD of depths) {
       G = dormerGeometry(h, R, d, hD);
-      dr = sizeMember({ S, cat: b.cat, snow: { ...loads.snow, s: sD }, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass, candidates: [{ kind: 'solid', width: 45, depth: hD, section: `45x${hD}`, groups: ['structural'], cls: 'C24' }], L: G.xh0 / cD, load: { g: gD * cD * cD, q: sD * cD * cD, width: spD }, limit: S.deflection.rafter, bearing: 45, support: 'the top plate of the front wall' });
+      dr = sizeMember({ S, cat: b.cat, snow: { ...loads.snow, s: sD }, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass, candidates: [{ kind: 'solid', width: 45, depth: hD, section: `45x${hD}`, groups: ['structural'], cls: 'C24' }], L: (G.xh0 - G.sb) / cD, load: { g: gD * cD * cD, q: sD * cD * cD, width: spD }, limit: S.deflection.rafter, bearing: 45, support: 'the top plate of the front wall' });
       if (dr.ok) break;
     }
     const hD = Number(dr.section?.split('x')[1] ?? depths.at(-1));
     G = dormerGeometry(h, R, d, hD);
     const short = G.D / 2 - (G.xh0 + 90);
     if (short < HD.min_short_rafter_mm) { b.message('error', `Dormer ${d.id}: its roof would meet the roof only ${Math.round(short)} mm from the ridge (at least ${HD.min_short_rafter_mm} mm of short rafter); a lower window or sill, or a lower dormer pitch.`, 'roof.dormer'); d.calc = null; continue; }
-    if (G.xm < 300) { b.message('error', `Dormer ${d.id}: the front wall (${d.fh} mm) is too low for the cheeks to stand on the trimmers; raise it.`, 'roof.dormer'); d.calc = null; continue; }
+    if (G.xm - G.sb < 300) { b.message('error', `Dormer ${d.id}: the front wall (${d.fh} mm) is too low for the cheeks to stand on the trimmers; raise it.`, 'roof.dormer'); d.calc = null; continue; }
     push(b, `Dormer ${d.id}: dormer rafters`, `45 × ${hD} C24, ${n + 1} at c/c ${Math.round(spD)}, ${d.pitch}° (snow ${sD.toFixed(2)} kN/m²)`, dr.result.checks.map(round), 'a steeper dormer roof or a narrower dormer');
     const g = info.group, nS = positions(fl, g).filter((a) => a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5).length;
     const pair = shortPairs(h, R, G, sD, gD);
     const hdr = upperHeader(h, R, d, G, pair, { sD, gD, nS });
-    const tr = trimmers(h, R, d, G, hdr, pair);
+    const low = G.sb ? lowerHeader(h, R, d, G, pair, { nS, gD, sD }) : null;
+    const tr = trimmers(h, R, d, G, hdr, pair, low);
     push(b, `Dormer ${d.id}: short rafters (on the upper header) and the rafters opposite`, `45 × ${info.rafter.depth} C24, ${nS} pairs without a collar, thrust ${pair.H.toFixed(1)} kN on the header`, pair.checks.map(round), 'a deeper rafter or a closer spacing – ask the engineer');
     push(b, `Dormer ${d.id}: upper header (växel)`, `${hdr.n} × 45 × ${hdr.depth} C24, ${Math.round(hdr.L)} mm between the trimmers, in joist hangers`, hdr.checks.map(round), 'a glulam header – ask the engineer');
+    if (low) push(b, `Dormer ${d.id}: lower header (växel), the rafters below it and the floor under the front wall`, `${low.n} × 45 × ${low.depth} C24, ${Math.round(low.L)} mm between the trimmers, ${nS} rafters below it; the front wall ${G.sb} mm in from the facade on the floor joists`, low.checks.map(round), 'a third ply, a deeper joist or less set-back – ask the engineer');
     push(b, `Dormer ${d.id}: trimmer pairs (2 × 45 × ${info.rafter.depth}) and their joists`, `the header on them ${(hdr.P / 1000).toFixed(1)} kN down, ${(hdr.Ph / 1000).toFixed(1)} kN out; thrust ${tr.H.toFixed(1)} kN`, tr.checks.map(round), 'a third ply or a deeper rafter – ask the engineer');
-    d.calc = { hD, spD, n, G, hdr, tr, pair, nS, sD, drR: dr.result?.reaction ?? 0, ...tr.plates };
+    d.calc = { hD, spD, n, G, hdr, tr, pair, nS, sD, low, drR: dr.result?.reaction ?? 0, ...tr.plates };
   }
 }
 
@@ -197,7 +213,7 @@ function shortPairs(h, R, G, sD, gD) {
 function upperHeader(h, R, d, G, pair, { sD, gD, nS }) {
   const { rules, loads } = h, S = rules.structure, T = S.timber, m = T.C24, sp = R.tieInfo.spacing, dh = R.tieInfo.rafter.depth;
   const L = d.aR - d.aL - 90, sc = loads.serviceClass;
-  const dorm = lineLoad(S, { g: gD, q: sD, width: G.xh0 / 2, safetyClass: loads.safetyClass });
+  const dorm = lineLoad(S, { g: gD, q: sD, width: (G.xh0 - G.sb) / 2, safetyClass: loads.safetyClass });
   // the short rafters as a line load (nS of them over L; at least one per spacing)
   const per = Math.max(nS / (L / 1000), 1000 / sp) / 1000;
   let best = null;
@@ -226,12 +242,65 @@ function upperHeader(h, R, d, G, pair, { sD, gD, nS }) {
 }
 
 /**
+ * A set-back dormer: the rafters below it (from the eaves, on their joist ends as elsewhere, to the lower header in
+ * front of the front wall) and the lower header between the trimmers. The joists under the dormer still tie the rafters
+ * opposite (whose short partners hang on the upper header): their pull comes through the heel into the rafter below,
+ * which pushes it into the lower header – bent sideways like the upper header. Down on it: the rafters below (half
+ * their span). The front wall stands on the floor joists sb in from the wall: each joist under it carries its share of
+ * the dormer roof and the wall (6.1.6, 6.2.3 with the tension). Returns { n, depth, L, x, P, Ph, checks } (P, Ph in N
+ * at each end of the header).
+ */
+function lowerHeader(h, R, d, G, pair, { nS, gD, sD }) {
+  const { rules, loads } = h, S = rules.structure, T = S.timber, m = T.C24, info = R.tieInfo, sp = info.spacing, dh = info.rafter.depth, tan = R.tan, sc = loads.serviceClass;
+  const L = d.aR - d.aL - 90, per = Math.max(nS / (L / 1000), 1000 / sp) / 1000, kh = (x) => Math.min(m.kh_max, Math.max(1, (m.kh_ref / x) ** m.kh_exp));
+  const checks = [];
+  let best = null;
+  // in front of the cladding of the front wall (the wall's outer layers stand on the floor behind it)
+  const ext = h.walls?.find((w) => w.id === d.front), lo = ext?.layers ? -Math.min(...ext.layers.map((l) => l.p)) : 0;
+  for (const n of [2, 3, 4]) {
+    const bw = 45 * n, x = G.sb - lo - bw / 2, out = [];
+    let P = 0, Ph = 0;
+    for (const c of cases(S, loads, sp)) {
+      // the rafter below: pinned in the hanger on the header (both ways), on the joist end at the eaves, pulled in there
+      const pc = pair.byCase.find((y) => y.name === c.name) ?? pair.byCase[0];
+      const f = solveFrame({
+        nodes: [[0, 0], [x - bw / 2, (x - bw / 2) * tan]],
+        elements: [{ i: 0, j: 1, E: m.E_0_mean, A: 45 * dh, I: (45 * dh ** 3) / 12, qz: c.qD }],
+        supports: [{ node: 0, z: true }, { node: 1, x: true, z: true }],
+        loads: [{ node: 0, fz: -c.qD * R.ov, fx: pc.H * 1000 }],
+      });
+      if (n === 2) out.push(...memberChecks(S, loads, f.el[0], 45, dh, 'rafter below the dormer', c));
+      const fm = (y) => (T.kmod[sc][c.dur] * kh(y) * m.f_m_k) / m.gamma_M, fv = (T.kmod[sc][c.dur] * m.f_v_k) / m.gamma_M;
+      const wv = f.R[1][1] * per, wh = Math.abs(f.R[1][0]) * per;                    // N/mm along the header
+      const u = (wv * L * L) / 8 / ((bw * dh * dh) / 6) / fm(dh) + (wh * L * L) / 8 / ((dh * bw * bw) / 6) / fm(bw);
+      out.push({ check: `lower header: bending down and sideways (${c.name})`, ref: 'EN 1995-1-1 6.1.6', value: u, limit: 1, u, unit: '' });
+      const tau = (1.5 * (wv * L) / 2) / (T.k_cr * bw * dh);
+      out.push({ check: `lower header: shear (${c.name})`, ref: 'EN 1995-1-1 6.1.7', value: tau, limit: fv, u: tau / fv, unit: 'N/mm²' });
+      P = Math.max(P, (wv * L) / 2); Ph = Math.max(Ph, (wh * L) / 2);
+    }
+    best = { n, depth: dh, L, x, x0: x - bw / 2, lo, P, Ph, checks: out };
+    if (out.every((y) => y.u <= 1)) break;
+  }
+  checks.push(...best.checks);
+  // the floor joists under the front wall: the dormer roof on it (half the dormer rafters and the overhang) and the
+  // wall itself, at sb from the wall line, with the floor and the tension of the tie
+  const fl = info.fl, g = info.group, fd = fl.depth, HD = rules.framing.house_roof.dormer;
+  const wall = Number(S.dead_loads.wall) || 0.5, dz = (G.xh0 - G.sb) / 2 + HD.overhang_mm;
+  const roof = lineLoad(S, { g: gD, q: sD, width: dz, safetyClass: loads.safetyClass }), wallG = (wall * d.fh) / 1000;
+  const Pj = (roof.uls + 1.35 * wallG) * sp, a = G.sb, Lj = g.L;
+  const kmod = T.kmod[sc][S.snow.duration], ft = (kmod * kh(fd) * m.f_t_0_k) / m.gamma_M, fmj = (kmod * kh(fd) * m.f_m_k) / m.gamma_M;
+  const Mj = ((g.joist.load?.uls ?? 0) * Lj ** 2) / 8 + (Pj * a * Math.max(0, Lj - a)) / Lj, uj = (pair.H * 1000) / (45 * fd) / ft + Mj / ((45 * fd * fd) / 6) / fmj;
+  checks.push({ check: `floor joists under the front wall (${Math.round(Pj / 100) / 10} kN each, ${a} mm from the wall): bending + the tension of the tie`, ref: 'EN 1995-1-1 6.1.6, 6.2.3', value: uj, limit: 1, u: uj, unit: '' });
+  return { ...best, checks };
+}
+
+/**
  * A trimmer pair (2 × 45 rafters on each side, on a doubled joist) as a plane frame: the feet on the joist pair (the
  * tie), hinged at the ridge, the upper header on it at its centre line – its end reaction down and the thrust of the
  * short rafters outwards. Checks: the plies in compression/tension with bending (6.3.2), shear, the ridge plates, the
  * joist pair as tie, the heel; the floor header in the facade bent sideways by the pull of the joists under the dormer.
  */
-function trimmers(h, R, d, G, hdr, pair) {
+function trimmers(h, R, d, G, hdr, pair, low = null) {
   const { rules, loads } = h, S = rules.structure, T = S.timber, m = T.C24, info = R.tieInfo, fl = info.fl;
   const hr = info.rafter.depth, sp = info.spacing, D = G.D, tan = R.tan, xh = G.xh0 + 45, fd = fl.depth, sc = loads.serviceClass;
   const I2 = (90 * hr ** 3) / 12, checks = [];
@@ -239,21 +308,26 @@ function trimmers(h, R, d, G, hdr, pair) {
   for (const c of cases(S, loads, sp)) {
     // the header's reactions are the largest of the snow cases; under the permanent case scaled by its share
     const k = c.k === 'uls' ? 1 : c.qD / cases(S, loads, sp)[0].qD;
+    // a set-back dormer: the lower header on the trimmer too (node 4 between the foot and the upper header), down
+    // and pulled inwards by the joists under the dormer through the rafters below it
+    const xl = low ? low.x : 0, e = low ? 1 : 0;
     const f = solveFrame({
-      nodes: [[0, 0], [xh, xh * tan], [D / 2, (D / 2) * tan], [D, 0]],
+      nodes: [[0, 0], [xh, xh * tan], [D / 2, (D / 2) * tan], [D, 0], ...(low ? [[xl, xl * tan]] : [])],
       elements: [
-        { i: 0, j: 1, E: m.E_0_mean, A: 90 * hr, I: I2, qz: c.qD },
+        ...(low ? [{ i: 0, j: 4, E: m.E_0_mean, A: 90 * hr, I: I2, qz: c.qD }, { i: 4, j: 1, E: m.E_0_mean, A: 90 * hr, I: I2, qz: c.qD }] : [{ i: 0, j: 1, E: m.E_0_mean, A: 90 * hr, I: I2, qz: c.qD }]),
         { i: 1, j: 2, E: m.E_0_mean, A: 90 * hr, I: I2, qz: c.qD, hingeJ: true },
         { i: 2, j: 3, E: m.E_0_mean, A: 90 * hr, I: I2, qz: c.qO, hingeI: true },
         { i: 0, j: 3, E: m.E_0_mean, A: 90 * fd, I: 1, hingeI: true, hingeJ: true },
       ],
       supports: [{ node: 0, x: true, z: true }, { node: 3, z: true }],
-      loads: [{ node: 1, fz: -hdr.P * k, fx: -hdr.Ph * k }, { node: 0, fz: -c.qD * R.ov }, { node: 3, fz: -c.qO * R.ov }],
+      loads: [{ node: 1, fz: -hdr.P * k, fx: -hdr.Ph * k }, { node: 0, fz: -c.qD * R.ov }, { node: 3, fz: -c.qO * R.ov }, ...(low ? [{ node: 4, fz: -low.P * k, fx: low.Ph * k }] : [])],
     });
-    H = Math.max(H, f.el[3].N / 1000);
-    N = Math.max(N, (f.el[3].N * R.ca + Math.abs(f.R[0][1]) * R.tan * R.ca) / 1000);   // the foot along the bevel, with the overhang
-    Vr = Math.max(Vr, Math.abs(f.el[1].Fj[1]) / 1000);
-    for (const [j, name] of [[0, 'trimmer foot to header'], [1, 'trimmer header to ridge'], [2, 'trimmer opposite']]) checks.push(...memberChecks(S, loads, f.el[j], 90, hr, name, c));
+    const tie = f.el[3 + e];
+    H = Math.max(H, tie.N / 1000);
+    N = Math.max(N, (tie.N * R.ca + Math.abs(f.R[0][1]) * R.tan * R.ca) / 1000);   // the foot along the bevel, with the overhang
+    Vr = Math.max(Vr, Math.abs(f.el[1 + e].Fj[1]) / 1000);
+    const names = low ? ['trimmer foot to lower header', 'trimmer lower to upper header', 'trimmer header to ridge', 'trimmer opposite'] : ['trimmer foot to header', 'trimmer header to ridge', 'trimmer opposite'];
+    names.forEach((name, j) => checks.push(...memberChecks(S, loads, f.el[j], 90, hr, name, c)));
   }
   // the joist pair as tie (tension with the bending of the floor, 6.2.3); the heel: the plies are bolted together, so
   // the nailing plates go on the outer faces only; the ridge: one on each outer face
@@ -267,11 +341,13 @@ function trimmers(h, R, d, G, hdr, pair) {
   plate(`ridge of the trimmer pairs (a nailing plate on each outer face, ${2 * ridge.nails} nails), shear`, ridge, Vr);
   // the floor header: the joists under the dormer pull it inwards with the thrust of their rafters (the trimmer feet
   // push it back), bent about its weak axis over the span between the trimmer joists; a nailing plate over and under each joint
-  const L = d.aR - d.aL - 90, fmh = (kmod * Math.min(m.kh_max, Math.max(1, (m.kh_ref / 90) ** m.kh_exp)) * m.f_m_k) / m.gamma_M;
-  const Mh = (hdr.Ph * 2 * L) / 8, uh = Mh / ((fd * 90 * 90) / 6) / fmh;
-  checks.push({ check: `floor header 2 × 45 × ${fd}: bent sideways by the pull of the joists under the dormer`, ref: 'EN 1995-1-1 6.1.6', value: uh, limit: 1, u: uh, unit: '' });
-  const Hj = pair.H;
-  plate(`joint of each joist under the dormer and the floor header (a nailing plate over and under it, ${2 * end.nails} nails), tension`, end, Hj);
+  // (set back: the joists under the dormer run on to the eaves and their pull goes into the lower header – lowerHeader)
+  if (!low) {
+    const L = d.aR - d.aL - 90, fmh = (kmod * Math.min(m.kh_max, Math.max(1, (m.kh_ref / 90) ** m.kh_exp)) * m.f_m_k) / m.gamma_M;
+    const Mh = (hdr.Ph * 2 * L) / 8, uh = Mh / ((fd * 90 * 90) / 6) / fmh;
+    checks.push({ check: `floor header 2 × 45 × ${fd}: bent sideways by the pull of the joists under the dormer`, ref: 'EN 1995-1-1 6.1.6', value: uh, limit: 1, u: uh, unit: '' });
+    plate(`joint of each joist under the dormer and the floor header (a nailing plate over and under it, ${2 * end.nails} nails), tension`, end, pair.H);
+  }
   return { H, Vr, N, checks, plates: { heel, ridge, end } };
 }
 
@@ -312,6 +388,8 @@ export function buildDormer(h, R, geo, d) {
   const ov = HD.overhang_mm, STRUCT = { groups: ['structural'], origin: 'rule:roof.dormer' }, x = G.cOf, zd = G.zd, zt = G.zTop;
   const a0 = d.aL + 45, a1 = d.aR - 45, dh = C.hdr.depth;
   b.begin(`Dormer ${d.id}`, 'trimmers, headers, dormer rafters, cheeks');
+  if (C.low) lowerHeaderParts(h, R, geo, d);
+  const sb = G.sb;
   // the upper header: plies between the trimmers, in joist hangers, screwed through the trimmers
   for (let j = 0; j < C.hdr.n; j++) {
     A.box('Upper header (växel)', `45x${dh}`, [a0, x(G.xh0 + 45 * j), zt - dh], [a1, x(G.xh0 + 45 * (j + 1)), zt], { ...STRUCT, role: ROLE.upperHeader, element: `roof/dormer/${d.id}/header/${j}`, note: `${C.hdr.n} × 45 screwed together, in joist hangers between the trimmer pairs; the short rafters hang on its inner face, the dormer rafters on its outer face` });
@@ -328,16 +406,16 @@ export function buildDormer(h, R, geo, d) {
   const axis = [0, -sd * G.cD, G.tD * G.cD], at = (k) => d.aL + k * C.spD - 22.5;
   for (let k = 0; k <= C.n; k++) {
     const a = at(k), edge = k === 0 || k === C.n;
-    const poly = edge ? [[a, x(-ov), zd(-ov)], [a, x(G.xm), zd(G.xm)], [a, x(G.xh0), zt], [a, x(-ov), zd(-ov) + G.hd]] : [[a, x(-ov), zd(-ov)], [a, x(G.xh0), zd(G.xh0)], [a, x(G.xh0), zt], [a, x(-ov), zd(-ov) + G.hd]];
-    A.part('Dormer rafter', `45x${hD}`, poly, [1, 0, 0], axis, { ...STRUCT, role: ROLE.dormerRafter, element: `roof/dormer/${d.id}/rafter/${k}`, length: (G.xh0 + ov) / G.cD, angleA: 90 - d.pitch, angleB: edge ? 90 - (R.pitch - d.pitch) : 90 - d.pitch, note: edge ? `on the cheek studs, its end cut along the top of the trimmer` : `notched over the top plate of the front wall, in a joist hanger on the upper header` });
+    const f = sb - ov, poly = edge ? [[a, x(f), zd(f)], [a, x(G.xm), zd(G.xm)], [a, x(G.xh0), zt], [a, x(f), zd(f) + G.hd]] : [[a, x(f), zd(f)], [a, x(G.xh0), zd(G.xh0)], [a, x(G.xh0), zt], [a, x(f), zd(f) + G.hd]];
+    A.part('Dormer rafter', `45x${hD}`, poly, [1, 0, 0], axis, { ...STRUCT, role: ROLE.dormerRafter, element: `roof/dormer/${d.id}/rafter/${k}`, length: (G.xh0 - f) / G.cD, angleA: 90 - d.pitch, angleB: edge ? 90 - (R.pitch - d.pitch) : 90 - d.pitch, note: edge ? `on the cheek studs, its end cut along the top of the trimmer` : `notched over the top plate of the front wall, in a joist hanger on the upper header` });
     if (!edge) {
-      A.screw([a + 22.5, x(30), zd(30) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 50, type: 'structural_screw_8', label: 'dormer rafter – top plate of the front wall' });
+      A.screw([a + 22.5, x(sb + 30), zd(sb + 30) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 50, type: 'structural_screw_8', label: 'dormer rafter – top plate of the front wall' });
       hanger(h, { plies: 1, depth: hD, F: C.drR, duration: rules.structure.snow.duration, what: 'dormer rafter on the upper header', pos: A.p(a + 22.5, x(G.xh0), zt - G.hd / 2), n: A.d(0, -sd, 0), axis: A.d(1, 0, 0), size: [65, hD - 20, 2], note: `dormer rafter on the upper header of dormer ${d.id}` });
       A.screw([a + 22.5, x(G.xh0 + 45 * C.hdr.n), zt - G.hd / 2], [0, sd, 0], { through: 45 * C.hdr.n, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – dormer rafter (through the header)' });
     }
   }
   // the cheek studs on the trimmer pair, up to the edge rafter: at the facade and c/c 600 to where they get too short
-  const studs = [0, ...Array.from({ length: Math.max(0, Math.floor((G.xm - 200) / 600)) }, (_, i) => 600 * (i + 1) - 22.5)].filter((s0) => zd(s0 + 45) - (h.H + (s0 + 45) * R.tan + G.hm) > 100);
+  const studs = [sb, ...Array.from({ length: Math.max(0, Math.floor((G.xm - sb - 200) / 600)) }, (_, i) => sb + 600 * (i + 1) - 22.5)].filter((s0) => zd(s0 + 45) - (h.H + (s0 + 45) * R.tan + G.hm) > 100);
   for (const [k, ac] of [[0, d.aL], [1, d.aR]]) for (const s0 of studs) {
     const zb = (t) => h.H + t * R.tan + G.hm;
     A.part('Cheek stud (dormer)', '45x95', [[ac - 47.5, x(s0), zb(s0)], [ac - 47.5, x(s0 + 45), zb(s0 + 45)], [ac - 47.5, x(s0 + 45), zd(s0 + 45)], [ac - 47.5, x(s0), zd(s0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, role: ROLE.cheekStud, across: true, element: `roof/dormer/${d.id}/cheek/${k}/${Math.round(s0)}`, length: zd(s0) - zb(s0), note: 'on the trimmer pair, up to the edge rafter of the dormer; both ends cut to the slopes' });
@@ -346,6 +424,29 @@ export function buildDormer(h, R, geo, d) {
   }
   b.end();
   return dormerShapes(h, R, geo, d, studs);
+}
+
+/**
+ * The lower header of a set-back dormer: its plies between the trimmers in front of the front wall, in joist hangers,
+ * the rafters below the dormer in hangers on it (tieroof.js lays them), screws through it; the bottom plate of the front
+ * wall screwed through the floor into each joist under it.
+ */
+function lowerHeaderParts(h, R, geo, d) {
+  const { rules } = h, A = R.A, C = d.calc, L = C.low, G = C.G, x = G.cOf, hr = R.tieInfo.rafter.depth, sd = d.sd, dur = rules.structure.snow.duration;
+  const a0 = d.aL + 45, a1 = d.aR - 45, zt = geo.zU(x(L.x0)) + hr / R.ca, STRUCT = { groups: ['structural'], origin: 'rule:roof.dormer' };
+  for (let j = 0; j < L.n; j++) {
+    A.box('Lower header (växel)', `45x${hr}`, [a0, x(L.x0 + 45 * j), zt - hr], [a1, x(L.x0 + 45 * (j + 1)), zt], { ...STRUCT, role: ROLE.upperHeader, element: `roof/dormer/${d.id}/lower/${j}`, note: `${L.n} × 45 screwed together, in joist hangers between the trimmer pairs in front of the front wall; the rafters below the dormer hang on its outer face` });
+    for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) A.screw([a, x(L.x0 + 45 * j + 22.5), zt - hr / 2], [dir, 0, 0], { through: 90, receive: 300, penetration: 50, type: 'structural_screw_8', label: 'trimmer – lower header (through the trimmer)' });
+  }
+  for (let a = a0 + 150; a < a1 - 100; a += 300) A.screw([a, x(L.x0 + 45 * L.n), zt - hr / 2], [0, sd, 0], { through: 45, receive: 45 * (L.n - 1), penetration: 35, type: 'structural_screw_6', label: 'lower header – plies together', pair: true });
+  for (const a of [a0, a1]) hanger(h, { plies: L.n, depth: hr, F: L.P / 1000, H: L.Ph / 1000, duration: dur, what: 'lower header of a set-back dormer on the trimmers', pos: A.p(a, x(L.x0 + 22.5 * L.n), zt - hr / 2), n: A.d(a === a0 ? 1 : -1, 0, 0), axis: A.d(0, 1, 0), size: [45 * L.n + 20, hr - 20, 2], note: `lower header of dormer ${d.id} in the trimmer` });
+  const info = R.tieInfo, fl = info.fl, xs = (fl.xs ?? positions(fl, info.group)).map((a) => R.F.ac(fl.F.xy(a, 0))[0]).filter((a) => a >= a0 - 0.5 && a + 45 <= a1 + 0.5);
+  for (const a of xs) {
+    hanger(h, { plies: 1, depth: hr, F: L.P / 1000 / Math.max(1, xs.length / 2), duration: dur, what: 'rafter below a set-back dormer on its lower header', pos: A.p(a + 22.5, x(L.x0), zt - hr / 2), n: A.d(0, sd, 0), axis: A.d(1, 0, 0), size: [65, hr - 20, 2], note: `rafter below dormer ${d.id} on the lower header` });
+    A.screw([a + 22.5, x(L.x0 + 45 * L.n), zt - hr / 2], [0, sd, 0], { through: 45 * L.n, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'lower header – rafter below the dormer (through the header)' });
+  }
+  const board = rules.framing.house.storey.floor_board, zp = h.H + board + 45;
+  for (const a of xs) A.screw([a + 22.5, x(G.sb + d.extDepth / 2), zp], [0, 0, -1], { through: 45 + board, receive: fl.depth, penetration: 60, type: 'structural_screw_6', label: 'bottom plate of the front wall – joist (through the floor)' });
 }
 
 /**
@@ -358,28 +459,29 @@ function dormerShapes(h, R, geo, d, studs) {
   const ov = HD.overhang_mm, ext = h.walls.find((w) => w.id === d.front) ?? h.walls.find((w) => w.exterior), lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0;
   const bt = Number(String(cov.boarding).split('x')[0]) || 0, build = bt + cov.counter_batten + cov.batten + cov.tile_mm;
   const e0 = d.aL - 47.5 - lo - 50, e1 = d.aR + 47.5 + lo + 50, n = norm(A.d(0, sd * G.tD * G.cD, G.cD));
-  const plane = (off) => [[e0, -ov], [e1, -ov], [e1, G.xh0], [e0, G.xh0]].map(([a, t]) => add(A.p(a, x(t), G.zd(t) + G.hd), mul(n, off)));
+  const sb = G.sb, f = sb - ov, plane = (off) => [[e0, f], [e1, f], [e1, G.xh0], [e0, G.xh0]].map(([a, t]) => add(A.p(a, x(t), G.zd(t) + G.hd), mul(n, off)));
   b.shape({ name: 'Dormer roof boarding (råspont)', role: ROLE.roofBoarding, poly: plane(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
-  const slope = (G.xh0 + ov) / G.cD, m2 = (slope * (e1 - e0)) / 1e6;
+  const slope = (G.xh0 - f) / G.cD, m2 = (slope * (e1 - e0)) / 1e6;
   b.shape({ name: `Dormer roof: ${HD.covering.replace(/_/g, ' ')}`, role: ROLE.dormerCovering, poly: plane(bt), n, axis: R.F.along, t: build - bt, colour: cov.colour, layer: 'roof', kg: m2 * rules.structure.dead_loads.roof[HD.covering] * 100 });
-  const zf = G.zd(-ov) + G.hd - 145;
-  b.shape({ name: 'Fascia (dormer)', role: ROLE.fascia, poly: [[e0, zf], [e1, zf], [e1, zf + 145], [e0, zf + 145]].map(([a, z]) => A.p(a, x(-ov), z)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
+  const zf = G.zd(f) + G.hd - 145;
+  b.shape({ name: 'Fascia (dormer)', role: ROLE.fascia, poly: [[e0, zf], [e1, zf], [e1, zf + 145], [e0, zf + 145]].map(([a, z]) => A.p(a, x(f), z)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
   // the cheeks above the roof: cladding on the outside of the studs, from the facade to where the edge rafter lands
   let cheek = 0;
   for (const [ac, dir] of [[d.aL, -1], [d.aR, 1]]) {
-    const q = [[0, h.H + G.hm], [G.xm, G.zd(G.xm)], [0, G.zd(0)]];
+    const q = [[sb, h.H + sb * R.tan + G.hm], [G.xm, G.zd(G.xm)], [sb, G.zd(sb)]];
     cladShape(b, { name: 'Cheek cladding (dormer)', role: ROLE.cladding, poly: q.map(([t, z]) => A.p(ac + dir * 47.5 + (dir < 0 ? -lo : 0), x(t), z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, A.d(dir, 0, 0));
-    cheek += Math.abs((G.xm * (G.zd(0) - h.H - G.hm)) / 2) / 1e6;
+    cheek += Math.abs(((G.xm - sb) * (G.zd(sb) - h.H - sb * R.tan - G.hm)) / 2) / 1e6;
   }
   void studs;
   // the facade under the front wall (the floor zone, where the eaves are elsewhere) and a corner board on each side
   // over the end of the trimmer pair and the cheek, up to the dormer roof
-  const flr = R.tieInfo.fl, out = (a) => A.p(a, x(-lo), 0), face = A.d(0, sd, 0);
+  // (set back: no floor zone in the facade – the roof runs on below; the corner boards stand on the roof)
+  const flr = R.tieInfo.fl, out = (a) => A.p(a, x(sb - lo), 0), face = A.d(0, sd, 0), zr = h.H + (sb - lo) * R.tan + G.hm + R.build;
   const box = (u, v, z0, z1) => [[u, z0], [v, z0], [v, z1], [u, z1]].map(([a, z]) => add(out(a), [0, 0, z]));
-  cladShape(b, { name: 'Cladding over the floor zone (dormer)', role: ROLE.cladding, poly: box(d.aL + HW, d.aR - HW, flr.z0, flr.zTop), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, face);
-  for (const ac of [d.aL, d.aR]) b.shape({ name: 'Corner board (dormer)', role: ROLE.cornerBoard, poly: box(ac === d.aL ? ac - 47.5 - lo : ac - HW, ac === d.aL ? ac + HW : ac + 47.5 + lo, flr.z0, G.zd(0) + G.hd), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#f1ede4', layer: 'cladding' });
+  if (!sb) cladShape(b, { name: 'Cladding over the floor zone (dormer)', role: ROLE.cladding, poly: box(d.aL + HW, d.aR - HW, flr.z0, flr.zTop), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, face);
+  for (const ac of [d.aL, d.aR]) b.shape({ name: 'Corner board (dormer)', role: ROLE.cornerBoard, poly: box(ac === d.aL ? ac - 47.5 - lo : ac - HW, ac === d.aL ? ac + HW : ac + 47.5 + lo, sb ? zr + 50 : flr.z0, G.zd(sb) + G.hd), n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#f1ede4', layer: 'cladding' });
   // the ceiling under the dormer rafters (battens 28, plasterboard 13), between the cheeks, from the front wall to the header
-  const x0 = d.extDepth, c0 = d.aL + 48, c1 = d.aR - 48, zc = (t) => G.zd(t) - 41;
+  const x0 = sb + d.extDepth, c0 = d.aL + 48, c1 = d.aR - 48, zc = (t) => G.zd(t) - 41;
   b.shape({ name: 'Ceiling under the dormer rafters: plasterboard on battens', role: ROLE.ceiling, poly: [[c0, x0], [c1, x0], [c1, G.xh0], [c0, G.xh0]].map(([a, t]) => A.p(a, x(t), zc(t))), n: norm(A.d(0, sd * G.tD * G.cD, G.cD)), axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
   const ceil = ((c1 - c0) * (G.xh0 - x0)) / G.cD / 1e6;
   // quantities of the dormer (the covering of the dormer roof is its own: sheet metal on the low pitch)
@@ -390,14 +492,23 @@ function dormerShapes(h, R, geo, d, studs) {
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `dormer ${d.id}, c/c ${cov.batten_spacing_mm}`);
   if (HD.covering === 'sheet_metal') b.quantity('roof_sheet', m2, `dormer ${d.id} roof ${t} m², ${d.pitch}°`);
   b.quantity('fascia_board', (e1 - e0 + 2 * slope) / 1000, `dormer ${d.id}: fascia at the front, barge boards on the sides`);
-  b.quantity('abutment_flashing', (2 * (G.xm + R.ov) / R.ca + (e1 - e0)) / 1000, `dormer ${d.id}: along both cheeks on the roof and where the dormer roof runs in under the roof covering`);
+  if (sb) b.quantity('abutment_flashing', (2 * (G.xm - sb) / R.ca + 2 * (e1 - e0)) / 1000, `dormer ${d.id}: along both cheeks on the roof, the apron (*nockplåt*) under the front wall and where the dormer roof runs in under the roof covering`);
+  else b.quantity('abutment_flashing', (2 * (G.xm + R.ov) / R.ca + (e1 - e0)) / 1000, `dormer ${d.id}: along both cheeks on the roof and where the dormer roof runs in under the roof covering`);
   const clad = ext?.layers.find((l) => l.kind === 'cladding');
   if (clad) b.quantity(`cladding_panel_${clad.board}`, cheek, `dormer ${d.id}: cheeks ${fl} m²`);
   b.quantity(windBarrier(h.project).id, cheek, `dormer ${d.id}: cheeks`);
   b.quantity('batten_28x70', (cheek / 0.6) * 1.1, `dormer ${d.id}: cavity battens on the cheeks c/c 600`);
   if (b.cat.material('mineral_wool_95')) b.quantity('mineral_wool_95', cheek * 0.9, `dormer ${d.id}: between the cheek studs`);
   b.quantity('gypsum_13', cheek, `dormer ${d.id}: inside of the cheeks`);
-  b.infoLine(`Dormer ${d.id}`, `front dormer with a shed roof, ${HD.covering.replace(/_/g, ' ')} ${d.pitch}°, ${Math.round(d.aR - d.aL)} mm between the cheeks, window ${d.win.width} × ${d.win.height}; dormer rafters 45 × ${C.hD} c/c ${Math.round(C.spD)}, upper header ${C.hdr.n} × 45 × ${C.hdr.depth}, trimmers 2 × 45 × ${R.tieInfo.rafter.depth} on doubled joists, floor header 2 × 45 at the facade`);
-  return { sd, a0: d.aL - 47.5, a1: d.aR + 47.5, x1: G.xh0, area: m2, ceiling: ceil, removed: ((d.aR - d.aL) * (G.xh0 - x0)) / R.ca / 1e6, cheek, width: e1 - e0,
-    eaves: { sd, u: e0, v: e1, c: x(-ov), z: G.zd(-ov) + G.hd, tan: G.tD, build, reach: G.xh0 + ov, covering: HD.covering, dormer: d.id } };
+  b.infoLine(`Dormer ${d.id}`, `${sb ? `dormer set back ${sb} mm from the facade` : 'front dormer'} with a shed roof, ${HD.covering.replace(/_/g, ' ')} ${d.pitch}°, ${Math.round(d.aR - d.aL)} mm between the cheeks, window ${d.win.width} × ${d.win.height}; dormer rafters 45 × ${C.hD} c/c ${Math.round(C.spD)}, upper header ${C.hdr.n} × 45 × ${C.hdr.depth}, trimmers 2 × 45 × ${R.tieInfo.rafter.depth} on doubled joists, ${C.low ? `lower header ${C.low.n} × 45 × ${C.low.depth} in front of the front wall` : 'floor header 2 × 45 at the facade'}`);
+  return { sd, a0: d.aL - 47.5, a1: d.aR + 47.5, x1: G.xh0, ...(sb ? { x0: sb - lo } : {}), area: m2, ceiling: ceil, removed: ((d.aR - d.aL) * (G.xh0 - x0)) / R.ca / 1e6, cheek, width: e1 - e0,
+    eaves: { sd, u: e0, v: e1, c: x(f), z: G.zd(f) + G.hd, tan: G.tD, build, reach: G.xh0 - f, covering: HD.covering, dormer: d.id, ...(sb ? { onRoof: true } : {}) } };
+}
+
+/** The build steps of the dormers (after the rafter pairs, before the boarding): one for those in the facade, one for those set back. */
+export function dormerSteps(b, dormers) {
+  const built = dormers.filter((d) => d.calc), front = built.filter((d) => !d.sb), back = built.filter((d) => d.sb);
+  const ids = (xs) => xs.map((d) => d.id).join(', ');
+  if (front.length) b.step(`Dormer ${ids(front)} in the facade: the trimmer pairs (2 × 45, bolted) on the doubled joists, the floor header 2 × 45 between the trimmer joists in the facade with the joists under the dormer in hangers and a nailing plate over and under each joint; the front wall on the floor header, the upper header in hangers between the trimmers, the short rafters on it up to the ridge, the dormer rafters on the front wall and in hangers on the header, the cheek studs on the trimmers; flashings along the cheeks and where the dormer roof runs in under the roof covering.`);
+  if (back.length) b.step(`Dormer ${ids(back)} set back from the facade: the trimmer pairs (2 × 45, bolted) on the doubled joists; the joists under the dormer run on to the eaves like the others; the lower header between the trimmers in hangers, in front of where the front wall comes, and the rafters below the dormer from the eaves in hangers on it; then the front wall on the floor (its bottom plate screwed through the floor into each joist), the upper header, the short rafters up to the ridge, the dormer rafters on the front wall and in hangers on the header, the cheek studs on the trimmers; the apron flashing (nockplåt) turned up under the cladding of the front wall at least 150 mm, flashings along the cheeks and where the dormer roof runs in under the roof covering.`);
 }

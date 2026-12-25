@@ -162,10 +162,10 @@ export function tails(fl, g, st) {
   return Array.from({ length: n }, (_, i) => st.sa0 + ((i + 1) * (w + 45)) / (n + 1) - 45);
 }
 
-/** The dormer whose opening joist a (between its trimmers) reaches the eaves on side 0 or 1 of band g, or null. */
+/** The dormer in the facade whose opening joist a (between its trimmers) ends at its floor header on side 0 or 1 of band g, or null (under a set-back dormer the joists run on to the eaves). */
 export function dormerAt(fl, g, a, side) {
   const bay = side ? g.sup.length - 2 : 0;
-  return (fl.tie ? fl.dormers ?? [] : []).find((d) => (d.sd < 0 ? 0 : 1) === side && bay >= 0 && a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5) ?? null;
+  return (fl.tie ? fl.dormers ?? [] : []).find((d) => !d.sb && (d.sd < 0 ? 0 : 1) === side && bay >= 0 && a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5) ?? null;
 }
 
 /**

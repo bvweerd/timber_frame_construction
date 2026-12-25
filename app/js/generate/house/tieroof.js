@@ -257,9 +257,11 @@ export function tieRafters(h, R, geo) {
   for (const a of [...gable, ...xs]) for (const sd of [-1, 1]) {
     // in the opening of a dormer: a short rafter from the upper header to the ridge (its joist ends at the facade)
     const dm = dormerOver(h, a, sd);
-    if (dm) { shortRafter(h, R, geo, dm, a); ridgeJoint(h, R, geo, a, sd, hr); continue; }
+    // (a set-back dormer: also the rafter below it, from the eaves to the lower header, on its joist like the others)
+    if (dm) { shortRafter(h, R, geo, dm, a); ridgeJoint(h, R, geo, a, sd, hr); if (!dm.sb) continue; }
     const ce = sd < 0 ? c0 - R.ov : c1 + R.ov, lo = (c) => zU(c), up = (c) => zU(c) + hr / R.ca, onGable = gable.includes(a);
-    A.part('Rafter', `45x${hr}`, [[a, ce, lo(ce)], [a, cm, lo(cm)], [a, cm, up(cm)], [a, ce, up(ce)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: 'rule:roof.tieRafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}`, length: Math.abs(cm - ce) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: onGable ? (R.coldTie ? 'on the gable studs over the gable wall; plumb cut at the ridge' : 'on the sloping top plate of the gable wall; plumb cut at the ridge') : `foot on the bevelled ${R.coldTie && fl.foot ? 'heel block' : 'joist end'} (heel), plumb cut at the ridge` });
+    const ct = dm ? dm.calc.G.cOf(dm.calc.low.x0) : cm;      // the top end: the ridge, or the lower header of a set-back dormer
+    A.part(dm ? 'Rafter below the dormer' : 'Rafter', `45x${hr}`, [[a, ce, lo(ce)], [a, ct, lo(ct)], [a, ct, up(ct)], [a, ce, up(ce)]], [1, 0, 0], [0, -sd * R.ca, R.tan * R.ca], { ...STRUCT, role: ROLE.rafter, origin: dm ? 'rule:roof.dormer' : 'rule:roof.tieRafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}`, length: Math.abs(ct - ce) / R.ca + (dm ? 0 : hr * R.tan), angleA: R.pitch, angleB: 90 - R.pitch, note: onGable ? (R.coldTie ? 'on the gable studs over the gable wall; plumb cut at the ridge' : 'on the sloping top plate of the gable wall; plumb cut at the ridge') : `foot on the bevelled ${R.coldTie && fl.foot ? 'heel block' : 'joist end'} (heel), plumb cut at the ridge`, ...(dm ? { angleB: 90 - R.pitch, note: `from the eaves to the lower header of dormer ${dm.id}, in a joist hanger on it; on the joist end like the other rafters` } : {}) });
     if (onGable && R.coldTie) gableStuds(h, R, geo, a, sd, hr);
     if (onGable) {
       for (let c = Math.min(c0, c1) + 300; c < cm - 100; c += 600) {
@@ -273,17 +275,17 @@ export function tieRafters(h, R, geo) {
     const ch = sd < 0 ? c0 - e / 2 : c1 + e / 2, tip = sd < 0 ? c0 - e : c1 + e, tp = trimmerPly(h, a), faces = tp ? [tp.outer] : [0, 1], hp = tp ? tp.d.calc.heel : R.plates.heel;
     if (R.footPost) {     // on a stub post: its plates with the post (ceilingtie.js); the anchor on the face of the gusset
       b.hardware({ id: 'truss_anchor', pos: A.p(a + 46 + h.rules.structure.site_truss.gusset_t, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift), over the gusset of the stub post, nailed through it into the joist' });
-      ridgeJoint(h, R, geo, a, sd, hr); continue;
+      if (!dm) ridgeJoint(h, R, geo, a, sd, hr); continue;
     }
     A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nailing plates)' });
     for (const side of faces) for (const { p: [x, z] } of hp.at) placePlate(b, { pos: A.p(a + side * 45, tip - sd * x, zU(tip) + z), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, sd * R.tan * R.ca, R.ca), nails: share(hp.nails, faces.length * hp.n, side), note: tp ? `heel of the trimmer pair of dormer ${tp.d.id}: ${hp.n} plates on the outer face, across the joint` : `heel: rafter foot – joist end (the joist is the tie): ${hp.n} on each face, across the joint` });
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });
-    ridgeJoint(h, R, geo, a, sd, hr);
+    if (!dm) ridgeJoint(h, R, geo, a, sd, hr);
   }
   if (h.roofWindows?.length) buildRoofWindows(h, R, geo, [...gable, ...xs], hr);
   for (const d of h.dormers ?? []) if (d.calc) R.dormerOut = [...(R.dormerOut ?? []).filter((x) => x.id !== d.id), { id: d.id, ...buildDormer(h, R, geo, d) }];
   // the floor zone at the eaves: closed on the outside of the blocking, round the joist ends, up to the rafters
-  if (!R.coldTie) carryUp(h, R, s, { name: 'Cladding over the floor zone (eaves)', z0: h.H - fl.depth, z1: zU(c0) - outsideDepth(h) * R.tan, note: 'over the floor zone along the eaves, fitted round the joist ends', skip: (h.dormers ?? []).filter((d) => d.calc).map((d) => ({ sd: d.sd, a0: d.aL, a1: d.aR })) });
+  if (!R.coldTie) carryUp(h, R, s, { name: 'Cladding over the floor zone (eaves)', z0: h.H - fl.depth, z1: zU(c0) - outsideDepth(h) * R.tan, note: 'over the floor zone along the eaves, fitted round the joist ends', skip: (h.dormers ?? []).filter((d) => d.calc && !d.sb).map((d) => ({ sd: d.sd, a0: d.aL, a1: d.aR })) });
   if (R.collar) collars(h, R, geo, xs);
   b.infoLine(`Rafters, roof strip ${s.id + 1}`, `45 × ${hr} C24 c/c ${info.fl.spacing ?? info.spacing} with the ${R.coldTie ? 'ceiling' : 'floor'} joists as ties (sparrtak), ${xs.length} pairs + gable rafters; thrust ${info.H.toFixed(1)} kN per pair (design)`);
 }

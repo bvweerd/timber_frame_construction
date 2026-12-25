@@ -97,7 +97,8 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
     out.push(`<line x1="${X(fx0)}" y1="${yd}" x2="${X(fx1)}" y2="${yd}" stroke="#333" stroke-width="0.6"/>${[fx0, fx1].map((x) => `<line x1="${X(x)}" y1="${yd - 5}" x2="${X(x)}" y2="${yd + 5}" stroke="#333"/>`).join('')}<text x="${(X(fx0) + X(fx1)) / 2}" y="${yd - 4}" text-anchor="middle" font-size="10">${Math.round(fx1 - fx0)}</text>`);
   }
   out.push(`<line x1="${X(x0) - 8}" y1="${Z(zFloor)}" x2="${X(x0)}" y2="${Z(zFloor)}" stroke="#333"/><text x="${X(x0) + 4}" y="${Z(zFloor) - 4}" font-size="9">${esc(t('floor'))} +${Math.round(zFloor - L.zF)}</text>`);
-  const note = t(section ? 'Parts in the cut in colour, beyond the cut in grey. The rafters beside the dormer are doubled (trimmers); the upper header carries the short rafters above it.' : 'Cladding, roof boarding and covering left off so the framing shows; cropped at the dash-dot line.');
+  const low = D.parts.some((d) => d.name === 'Lower header (växel)');
+  const note = t(section ? 'Parts in the cut in colour, beyond the cut in grey. The rafters beside the dormer are doubled (trimmers); the upper header carries the short rafters above it.' : 'Cladding, roof boarding and covering left off so the framing shows; cropped at the dash-dot line.') + (section && low ? ` ${t('Set back from the facade: the lower header carries the rafters below the dormer, the front wall stands on the floor joists behind it.')}` : '');
   const wrap = Math.floor((W - 24) / 5.2), lines = note.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrap) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']);
   lines.forEach((l, i) => out.push(`<text x="12" y="${H - 8 - 13 * (lines.length - 1 - i)}" font-size="10">${esc(l)}</text>`));
   out.push('</svg>');

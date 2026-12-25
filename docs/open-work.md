@@ -13,8 +13,9 @@ because it is a closed triangle; the options below close the triangle, or shorte
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
 1. **Rafters with a tie – what is left** (collar ties, also on the ridge-beam roof, the ceiling joists of one storey or
-   a full upper storey, the eaves wedge in the energy balance and the stub post are done): plans with more than one roof strip; a gable dormer (*sadelkupa*) or a dormer set back from the
-   facade (the front dormer and the roof window are done).
+   a full upper storey, the eaves wedge in the energy balance, the stub post and the dormer set back from the facade
+   are done): plans with more than one roof strip; a gable dormer (*sadelkupa*) (the front dormer and the roof window
+   are done).
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 

@@ -46,6 +46,17 @@ export function footPostBungalow() {
 }
 
 /**
+ * The storey and a half on rafters with its front dormer (k2) set back 500 mm from the facade (dormer.setback): the
+ * roof runs on in front of it, the window higher (sill 1000, 800 high) to clear the roof and the apron flashing.
+ */
+export function setbackDormerHouse() {
+  const p = project.storeyAndHalfTie(), d = p.building.storeys[0].dormers.find((x) => x.id === 'k2');
+  p.name = 'Storey and a half on rafters, a dormer set back from the facade';
+  Object.assign(d, { setback: 500, window: { ...d.window, sill: 1000, height: 800 } });
+  return p;
+}
+
+/**
  * Purlins on a plan of two stepped roof strips (an L with its wing shortened to 12 m deep): the ridge beam and the
  * purlins of each strip end at the step with no wall across under them (roof.lRoof stepped, one purlin a side).
  */

@@ -1,5 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
-import { cat, rules, project, run, tieTwoStorey, footPostBungalow } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey, footPostBungalow, setbackDormerHouse } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -188,6 +188,28 @@ export const checks = [
     if (!run(odd, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.foot')) fail('stub posts of 220: not a rise of the list, not reported');
     const heavy = project.bungalowTorsby(); heavy.building.roof.footKind = 'post';
     if (!run(heavy, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'strength.roof' && /stub post/.test(m.text))) fail('stub posts under the snow of Torsby: the failing foot is not reported');
+  }],
+  ['a dormer set back from the facade', (fail) => {
+    // dormer.js: dormer k2 500 mm in from the facade – the joists under it run on to the eaves (no floor header), the
+    // rafters below it from the eaves to a lower header between the trimmers, the front wall on the floor joists; all
+    // of it calculated; the roof covered in front of it; too little set-back or a sill under the roof is an error
+    const r = run(setbackDormerHouse(), cat, rules).model, base = run(project.storeyAndHalfTie(), cat, rules).model;
+    for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && !base.messages.some((x) => x.text === m.text)) fail(`set-back dormer: [${m.type}] ${m.text}`);
+    if (r.parts.filter((d) => d.name === 'Lower header (växel)').length < 2) fail('set-back dormer: no lower header of 2 plies');
+    const below = r.parts.filter((d) => d.name === 'Rafter below the dormer').length;
+    if (below < 2) fail(`set-back dormer: ${below} rafters below it`);
+    if (r.parts.some((d) => d.name === 'Floor header (dormer)' && /\/k2\//.test(d.element))) fail('set-back dormer: a floor header in the facade under it');
+    if (!r.parts.some((d) => d.name === 'Floor header (dormer)' && /\/k1\//.test(d.element))) fail('set-back dormer: the other dormer lost its floor header');
+    const s = r.strength.find((x) => /^Dormer k2: lower header/.test(x.member));
+    for (const k of ['lower header: bending', 'lower header: shear', 'floor joists under the front wall', 'rafter below the dormer']) if (!s?.checks.some((c) => c.check.includes(k))) fail(`set-back dormer: no check of ${k}`);
+    if (!r.strength.find((x) => /^Dormer k2: trimmer/.test(x.member))?.checks.some((c) => c.check.includes('trimmer lower to upper header'))) fail('set-back dormer: the trimmer frame without the lower header');
+    const kg = (m) => m.shapes.filter((d) => /^Roof covering/.test(d.name)).reduce((a, d) => a + (d.kg ?? 0), 0);
+    if (kg(r) <= kg(base) + 1) fail(`set-back dormer: no roof covering in front of it (${kg(r).toFixed(0)} kg against ${kg(base).toFixed(0)} kg)`);
+    if (!r.steps?.some((x) => /set back from the facade/.test(x.text ?? x))) fail('set-back dormer: no build step');
+    const near = setbackDormerHouse(); near.building.storeys[0].dormers.find((d) => d.id === 'k2').setback = 200;
+    if (!run(near, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /set back 200/.test(m.text))) fail('set-back dormer: 200 mm of roof in front not reported');
+    const low = setbackDormerHouse(); low.building.storeys[0].dormers.find((d) => d.id === 'k2').window.sill = 700;
+    if (!run(low, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /window sill/.test(m.text))) fail('set-back dormer: a sill under the roof in front not reported');
   }],
 ];
 

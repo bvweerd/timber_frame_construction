@@ -122,7 +122,8 @@ function dormerFields(c, f) {
     ${gapFields(c, f)}
     ${number(t('Window width'), d.window?.width ?? 1200, { min: 400, max: 3000, step: 100, 'data-f': 'window.width' })}
     ${number(t('Window height'), d.window?.height ?? 1100, { min: 400, max: 2000, step: 100, 'data-f': 'window.height' })}
-    ${more('dormer-more', `${number(t('Sill above the floor'), d.window?.sill ?? 800, { min: 0, max: 1500, step: 50, 'data-f': 'window.sill' })}
+    ${more('dormer-more', `${number(t('Set back from the facade'), d.setback ?? 0, { min: 0, max: 3000, step: 50, 'data-f': 'setback' }, { help: t('0: the front wall in the facade; set back, the roof runs on in front of it (at least 400)') })}
+      ${number(t('Sill above the floor'), d.window?.sill ?? 800, { min: 0, max: 1500, step: 50, 'data-f': 'window.sill' })}
       ${number(t('Roof pitch (°)'), d.pitch ?? D.pitch, { min: c.rules.framing.house_roof.coverings[D.covering].min_pitch, max: 25, step: 1, 'data-f': 'pitch' }, { unit: '' })}
       ${select(t('Wall'), wallChoice(f, eaves), d.wall, { 'data-f': 'wall' }, { cls: 'wide' })}`, c.open)}
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;

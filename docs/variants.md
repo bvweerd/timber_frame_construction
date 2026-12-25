@@ -356,6 +356,22 @@ which takes the thrust. No ridge beam, no posts, no pads.
   carries the short rafters to the ridge, a floor header stops the joists. All of it is calculated. Errors: too narrow
   for the window, < 600 mm to a gable, < 1200 mm to another dormer, a wall across the ridge inside it, a dormer roof
   within 400 mm of the ridge, trimmers in the stairs opening.
+- **Set-back dormer** (*indragen takkupa*, `dormer.setback` in mm, 2026-12-25): the front wall stands on the floor
+  that far in from the facade and the roof runs on in front of it. The joists under the dormer run on to the eaves
+  like the others (no floor header). The rafters below the dormer run from the eaves, on their joist ends with the
+  usual heel plates, to a lower header (*nedre växel*) between the trimmers, just in front of the cladding of the front
+  wall, in joist hangers. The lower header is checked for bending down and sideways and for shear (6.1.6, 6.1.7). The
+  sideways load is the pull of the joist that ties the rafter opposite, which comes in through the heel and the rafter
+  below. The rafter below is checked as a member (6.3.2 with bending). The trimmer frame gets the lower header as a
+  fourth node. Each joist under the front wall carries its share of the dormer roof and the wall at `setback` from the
+  bearing, checked for bending with the tension of the tie (6.2.3). The bottom plate is screwed through the floor into
+  each joist under it. Roof covering, boarding and insulation run in front of the front wall. The cladding of the front
+  wall starts over the roof, above an apron flashing (*nockplåt*) that counts in the flashing length. The dormer roof
+  drips onto the roof below, so no gutter is counted for it. Errors: less than 400 mm of roof in front
+  (`setback_min_mm`, practice), a front wall at or behind the knee wall, and a window sill less than 150 mm above the
+  roof at the front wall (`sill_above_roof_mm`, AMA Hus / sheet-metal practice, `verify`). The build step has its own
+  order: lower header and rafters below before the front wall. Sheets: case *storey and a half on rafters, a dormer set
+  back*; check *a dormer set back from the facade* in `tieroof.mjs`.
 - **Roof windows** (*takfönster*, an entry of `storeys[1].dormers` with `type: 'roofWindow'`, `roofwindow.js`,
   2026-12-25): a centre-pivot window 55 cm wide (maker's size CK02/04/06) in the slope above an eaves wall, its lower
   edge 100 mm above the knee wall or where the user puts it. The rafters stand on the joists (c/c about 400), too close

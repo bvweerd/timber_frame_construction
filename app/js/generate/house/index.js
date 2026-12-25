@@ -51,7 +51,7 @@ import { onFloor, ATTIC } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
-import { dormerFloorCheck } from './dormer.js';
+import { dormerFloorCheck, dormerSteps } from './dormer.js';
 import { addFixings } from '../fixings.js';
 import { suctionChecks } from './suction.js';
 import { rad } from '../../core/geometry.js';
@@ -130,7 +130,9 @@ export function generateHouse(project, rules0, b) {
       if (lv === top && (R.siteBuilt || R.ridgeBeam) && R.ok && w.exterior) w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', strips: hRoof.strips.map(({ a0, a1, c0, c1 }) => ({ a0, a1, c0, c1 })), H: hRoof.H + (R.lift ?? 0) - (lv.z ?? 0), tan: R.tan, ov: R.ov, ovG: R.ovG };
       // the front wall of a dormer: its outer layers stop under the dormer rafters
       const dm = w.dormerFront && (lv.dormers ?? []).find((d) => d.front === w.id && d.calc);
-      if (dm) { const s = hRoof.strips[0], G = dm.calc.G; w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', plane: { c: dm.sd < 0 ? s.c0 : s.c1, dir: dm.sd < 0 ? 1 : -1, z: G.zf - (lv.z ?? 0), tan: G.tD } }; }
+      if (dm) { const s = hRoof.strips[0], G = dm.calc.G; w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', plane: { c: dm.sd < 0 ? s.c0 : s.c1, dir: dm.sd < 0 ? 1 : -1, z: G.zf - G.sb * G.tD - (lv.z ?? 0), tan: G.tD } }; }
+      // (set back from the facade: its cladding starts above the roof in front of it, over the apron flashing)
+      if (dm?.calc.low) w.outerFrom = hRoof.H + (dm.sb - dm.calc.low.lo) * R.tan + dm.calc.G.hm + R.build - (lv.z ?? 0) + 50;
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
       axesOf[w.id] = A;
       members.set(w.id, wall(lv, w, A, lv.openings.get(w.id) ?? []));
@@ -393,6 +395,7 @@ function buildSteps(h) {
     : B.roof.shape === 'hip'
     ? 'Roof: order the trusses of the hip roof from the truss maker with the truss order (span, pitch, loads); set the girder truss of each hip first, plumb and braced, then the trusses between them, the jack trusses from the end walls in their joist hangers on the girder, the hip rafters from the corners to the ridge and the short jacks against them; a truss anchor at every bearing, two at the girders; temporary and permanent bracing as the truss maker prescribes.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
+  if (tie) dormerSteps(b, h.levels?.[1]?.dormers ?? []);
   b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
   if (claddingKind(h.project) === 'battens') b.step('Cladding: level nailing battens (spikläkt) 28 × 70 c/c 600 on the wind barrier, screwed into every stud, one 100–150 mm from every end of the boards; an insect mesh at the bottom of the cavity; the bottom boards standing, heartwood side out, one nail in every batten; then the cover battens (lockläkt) over the joints, nailed between the boards; corner boards, window and door trims; seal and paint every sawn end.');
   if (claddingKind(h.project) === 'battens' && b.quantities.has('facade_flashing')) b.step('Level joint in the cladding, at the foot of the storey or gable above: saw the ends slanting outwards, a drip flashing falling at least 14° outwards over the lower boards and up behind the upper ones under the wind barrier lap, the upper boards 25 mm clear of it; the end grain sealed.');

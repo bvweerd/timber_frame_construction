@@ -136,7 +136,7 @@ export function joists(h, fl, g) {
   const extra = g.extra = Array.from({ length: n }, (_, k) => denseUnderWet(h, fl, g, k, pos));
   for (let k = 0; k < n; k++) for (const a of extra[k]) lay(a, k, k > 0 && extra[k - 1].includes(a), true);
   if (fl.tie) eavesBlocking(h, fl, g);
-  for (const d of fl.tie ? fl.dormers ?? [] : []) if (d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);
+  for (const d of fl.tie ? fl.dormers ?? [] : []) if (!d.sb && d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);
 }
 
 /**
@@ -172,7 +172,7 @@ function eavesBlocking(h, fl, g, sides = [0, 1]) {
   const note = fl.over ? 'between the cantilevered joists on the top plate of the wall under the overhang (closes the floor zone, holds the joists upright where they lever)' : 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)';
   for (const [side, c] of [[0, g.c0], [1, g.c1 - 45]].filter(([k]) => sides.includes(k))) {
     const xs = eavesMembers(fl, g, side), st = fl.stairs?.g === g && fl.stairs.k === (side ? g.sup.length - 2 : 0) ? fl.stairs : null;
-    const dm = (fl.dormers ?? []).filter((d) => (d.sd < 0 ? 0 : 1) === side).map((d) => [d.aL - 45, d.aR + 45]);
+    const dm = (fl.dormers ?? []).filter((d) => !d.sb && (d.sd < 0 ? 0 : 1) === side).map((d) => [d.aL - 45, d.aR + 45]);
     const occ = [[g.a0 - 1, g.a0 + (e0 ? 45 : 0)], ...dm, ...xs.map((a) => [a, a + 45 * (st && (Math.abs(a - (st.sa0 - st.nt * 45)) < 1 || Math.abs(a - st.sa1) < 1) ? st.nt : 1)]), [g.a1 - (e1 ? 45 : 0), g.a1 + 1]].sort((p, q) => p[0] - q[0]);
     for (let i = 0, top = -Infinity; i + 1 < occ.length; i++) {
       top = Math.max(top, occ[i][1]);

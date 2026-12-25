@@ -22,10 +22,12 @@ export function covering(h, R, g, out) {
     const holes = (R.dormerOut ?? []).filter((x) => x.sd === sd).sort((p, q) => p.a0 - q.a0);
     const cut = [a0, ...holes.flatMap((x) => [x.a0, x.a1]), a1], pieces = [];
     for (let i = 0; i + 1 < cut.length; i++) pieces.push({ u: cut[i], v: cut[i + 1], ce: i % 2 ? (sd < 0 ? s.c0 + holes[(i - 1) / 2].x1 : s.c1 - holes[(i - 1) / 2].x1) : ce });
+    // a dormer set back from the facade: the roof runs on in front of it, from the eaves up to its front wall (x0)
+    for (const x of holes.filter((y) => y.x0)) pieces.push({ u: x.a0, v: x.a1, ce, cm: sd < 0 ? s.c0 + x.x0 : s.c1 - x.x0 });
     let m2 = 0;
     for (const p of pieces) {
-      const quad = (off) => [[p.u, cm], [p.v, cm], [p.v, p.ce], [p.u, p.ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
-      const m = ((Math.abs(cm - p.ce) / R.ca) * (p.v - p.u)) / 1e6;
+      const top = p.cm ?? cm, quad = (off) => [[p.u, top], [p.v, top], [p.v, p.ce], [p.u, p.ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
+      const m = ((Math.abs(top - p.ce) / R.ca) * (p.v - p.u)) / 1e6;
       if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: quad(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
       b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
       m2 += m;
@@ -130,6 +132,8 @@ function slopeInsulation(h, R, th, hi, out) {
           wool([[s.c0, zU(s.c0)], [cm, zU(cm)], [cm, zU(cm) + th / R.ca], [s.c0, zU(s.c0) + th / R.ca]]);
           if (R.ridgeBeam) { const c = s.c0 + Math.max(0, H - zU(s.c0)) / R.tan; if (c < s.c0 + hi - 1) wool([[c, H], [s.c0 + hi, H], [s.c0 + hi, zU(s.c0 + hi)], ...(zU(c) > H + 1 ? [[c, zU(c)]] : [])]); }     // the wedge between the wall plate and the rafters
         }
+        // (below a set-back dormer: from the wall plate up to its front wall, the rafters there are the roof too)
+        if (d.x0) { const c1 = s.c0 + d.x0; b.shape({ name: `Insulation ${th} between the rafters`, role: ROLE.insulation, poly: [[s.c0, zU(s.c0)], [c1, zU(c1)], [c1, zU(c1) + th / R.ca], [s.c0, zU(s.c0) + th / R.ca]].map(([c, z]) => R.A.p(d.a0, m(c), z)), n: R.F.along, axis: R.F.across, t: d.a1 - d.a0, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 }); }
         from = Math.max(from, d.a1);
       }
     }

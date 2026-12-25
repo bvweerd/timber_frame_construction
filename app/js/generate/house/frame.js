@@ -114,7 +114,8 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
       joints.bottom.push(a, c);
       // on a timber floor: the bottom plate screwed through the floor board into the rim joist under the wall line
       const floor = timberFloor(h);
-      if (Math.abs(p) < 1 && w.exterior && floor) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([u, p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
+      // (the front wall of a set-back dormer stands on the floor between the joist ends: screwed into each joist under it, dormer.js)
+      if (Math.abs(p) < 1 && w.exterior && floor && !w.setback) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([u, p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
       if (ref && w.exterior && !floor) { b.item('expansion_bolt_120', Math.max(2, Math.ceil((c - a) / h.rules.framing.house.anchor_spacing_mm) + 1), 'bottom plate to slab, at most 1200 c/c and 300 from the ends'); b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls'); }
     }
     if (raked) rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL, centres, joints });
