@@ -17,6 +17,7 @@ import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
 import { floorPostParts } from './freeposts.js';
 import { denseUnderWet } from './wetfloor.js';
+import { buildLookouts } from './lookout.js';
 
 
 /** Build the intermediate floor: rim joists, joists, the stairs opening, boards, sound insulation, the ceiling below. */
@@ -29,8 +30,9 @@ export function buildFloor(h, fl, hU) {
   void hU;
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
-  if (fl.over) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0));
+  if (fl.over && !fl.tie) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0));
   if (fl.setback) setbackBlocking(h, fl);
+  if (fl.look) buildLookouts(h, fl);
   if (fl.stairs) opening(h, fl, fl.stairs);
   if (fl.stairs) { fl.flight = buildStairs(h, fl, hU); doorsAtStairs(h, hU, fl.flight, fl.stairs.rect); }
   surfaces(h, fl);
@@ -74,7 +76,8 @@ function rims(h, fl) {
   for (let i = 0; i < n; i++) {
     const p = P[i], q = P[(i + 1) % n], across = Math.abs(p[1] - q[1]) < 1, L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     // the rim on the ends of the cantilevers of an overhang (overhang.js): on no wall, screwed into every joist end
-    const free = across && !fl.P.some((x) => Math.abs(x[1] - p[1]) < 1);
+    // and the rim on the tips of the lookout joists over a gable (lookout.js)
+    const free = across ? !fl.P.some((x) => Math.abs(x[1] - p[1]) < 1) : !!fl.look && !fl.P.some((x) => Math.abs(x[0] - p[0]) < 1);
     if (across && fl.tie) continue;                 // under a tie roof: eaves blocking between the joists instead
     const d = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])], inw = ccw ? [-d[1], d[0]] : [d[1], -d[0]];
     // rims across c run through the corners; the others stop short of an outer corner and run into an inner one
@@ -101,7 +104,7 @@ function rims(h, fl) {
       const cs = fl.P.map((x) => x[1]), onPlate = (c) => c > Math.min(...cs) + 40 && c < Math.max(...cs) - 40;   // not over an overhang
       for (const u of u1 - u0 < 400 ? [(u0 + u1) / 2] : Array.from({ length: Math.floor((u1 - u0 - 250) / 600) + 1 }, (_, j) => u0 + 150 + j * 600)) {
         const [a, c] = at(u, 45);
-        if (!onPlate(c)) continue;
+        if (!onPlate(c) || (fl.look && (a < Math.min(...fl.P.map((x) => x[0])) + 40 || a > Math.max(...fl.P.map((x) => x[0])) - 40))) continue;
         b.screw({ pos: F.xy(a, c, z0 + 40), dir: norm(F.xy(-inw[0] * 0.25, -inw[1] * 0.25, -0.97)), through: 41, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'rim joist – top plate (toe screws)' });
       }
     }

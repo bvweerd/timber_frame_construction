@@ -12,6 +12,7 @@ import { windowHeight, municipalityOf } from '../common.js';
 import { extraLoss, outputPerK } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
 import { overhangArea } from './overhang.js';
+import { lookoutArea } from './lookout.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -87,9 +88,9 @@ export function physics(h, roof, members) {
   // an insulated storage attic kept above 10 °C (roof.loft.heated) is a vindsplan inside the envelope: its floor counts, bounded by
   // the sloping ceiling that runs down to the wall plate – taken as the inside area of the storey below (BFS 2026:9 1 kap. 5 §)
   // an upper storey that overhangs (overhang.js) has the floor over the outside air more (inside the wall lines)
-  const Aover = overhangArea(h.floor);
+  const Aover = overhangArea(h.floor) + lookoutArea(h.floor);
   // a smaller upper storey (setback.js) has its own, smaller inside area; the strip in front lies under the lean-to roof
-  const U1 = h.lean && levels[1] ? levels[1] : null, GU = U1 ? insideGeometry(U1, hi) : null;
+  const U1 = h.leans?.length && levels[1] ? levels[1] : null, GU = U1 ? insideGeometry(U1, hi) : null;
   const AfloorU = U1 ? (U1.area - U1.walls.filter((w) => w.exterior).reduce((s, w) => s + w.len, 0) * hi + (GU.convex - GU.concave) * hi * hi) / 1e6 : Afloor;
   const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor + AfloorU * (levels.length - 1) + attic + Aover;
   if (attic) b.message('info', `Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: ${attic.toFixed(1)} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp ${Atemp.toFixed(1)} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.`, 'energy.warmAttic');
@@ -126,8 +127,7 @@ export function physics(h, roof, members) {
     bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
   }
   if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
-  if (U1 && h.lean.ceilingM2) elements.push(leanCeiling(h, PH, buildUps));
-  if (U1 && h.lean.warm) elements.push(...leanWarmElements(h, buildUps));
+  if (U1) for (const L of h.leans) { if (L.ceilingM2) elements.push(leanCeiling(h, PH, buildUps, L)); if (L.warm) elements.push(...leanWarmElements(L, buildUps)); }
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
@@ -232,8 +232,8 @@ function extensionCheck(h, X, elements) {
  * The ceiling of the strip under the lean-to roof of a set-back upper storey (leanto.js): the loose-fill on the joists, as
  * deep as the rafters leave room for (thinner towards the eaves) – the mean U over the depth of the strip.
  */
-function leanCeiling(h, PH, buildUps) {
-  const S = PH.surface, M = PH.materials, F = h.rules.framing, C = F.house_roof.ceiling, L = h.lean, fl = h.floor, hj = fl.depth, batten = Number(C.batten.split('x')[0]);
+function leanCeiling(h, PH, buildUps, L) {
+  const S = PH.surface, M = PH.materials, F = h.rules.framing, C = F.house_roof.ceiling, fl = h.floor, hj = fl.depth, batten = Number(C.batten.split('x')[0]);
   const layersOf = (t) => [
     { name: 'loose-fill above the ceiling joists', d: Math.max(0, t - hj), lambda: M.loose_fill_wool.lambda, mu: 1, insulation: true },
     { name: `ceiling joists 45x${hj} + loose-fill`, d: Math.min(hj, t), lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / fl.spacing, lambdaFrame: M.timber.lambda },
@@ -247,8 +247,8 @@ function leanCeiling(h, PH, buildUps) {
 }
 
 /** The envelope of a warm lean-to (leanwarm.js): its sloping ceiling and the triangles over the gable walls. */
-function leanWarmElements(h, buildUps) {
-  const W = h.lean.warm, B = W.bu;
+function leanWarmElements(L, buildUps) {
+  const W = L.warm, B = W.bu;
   buildUps.set('lean', { name: 'Sloping ceiling of the warm lean-to', element: 'roof', layers: B.layers, u: { U: B.U }, ventilated: true, cladding: false, up: true });
   return [
     { name: 'Sloping ceiling of the warm lean-to', kind: 'roof', A: W.slope, U: B.U, detail: `mineral wool ${B.th} between the rafters + ${B.D2} between cross battens, ventilated above` },

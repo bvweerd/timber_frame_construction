@@ -59,7 +59,7 @@ export function aroundA(cuts, c, w, a0, a1) {
  * cantilevered ends), or – under a tie roof (tieroof.js) – past the wall line, cut along the underside of the rafter
  * foot. [start, end] in c.
  */
-export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g.c0 - ((g.over ?? fl.over)?.[0] ?? 0) + 45, g.c1 + ((g.over ?? fl.over)?.[1] ?? 0) - 45]);
+export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e - ((g.over ?? fl.over)?.[0] ?? 0), g.c1 + fl.tie.e + ((g.over ?? fl.over)?.[1] ?? 0)] : [g.c0 - ((g.over ?? fl.over)?.[0] ?? 0) + 45, g.c1 + ((g.over ?? fl.over)?.[1] ?? 0) - 45]);
 
 /**
  * The members of band g that reach the eaves on side 0 (c0) or 1 (c1): the regular joists, where the stairs bay
@@ -102,6 +102,14 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  // a set-back wall along the joists (setback.js): a doubled joist on the wall below, under the wall's frame
+  for (const S of (fl.setback ?? []).filter((x) => x.along && x.cw != null)) {
+    const ac = S.cw;
+    if (ac < g.a0 + 45 || ac > g.a1 - 45 || g.c1 < S.a0 + 1 || g.c0 > S.a1 - 1) continue;
+    out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
+    out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
+  }
+  if (fl.look) out = lookoutPositions(fl, g, out);
   return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
 }
 
@@ -147,4 +155,17 @@ export function tails(fl, g, st) {
 export function dormerAt(fl, g, a, side) {
   const bay = side ? g.sup.length - 2 : 0;
   return (fl.tie ? fl.dormers ?? [] : []).find((d) => (d.sd < 0 ? 0 : 1) === side && bay >= 0 && a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5) ?? null;
+}
+
+/**
+ * The joist positions of band g in a lookout zone (lookout.js) give way: the regular joists there go, the joist of several
+ * plies the lookouts hang on comes in. @param {any} fl @param {any} g @param {number[]} xs
+ */
+function lookoutPositions(fl, g, xs) {
+  let out = xs;
+  for (const z of fl.look ?? []) {
+    const lo = Math.min(z.aw, ...z.plies) - 1, hi = Math.max(z.aw, ...z.plies.map((a) => a + 45)) + 1;
+    out = [...out.filter((a) => a + 45 <= lo + 1 || a >= hi - 1 || z.plies.includes(a)), ...z.plies.filter((a) => a >= g.a0 - 1 && a + 45 <= g.a1 + 1)];
+  }
+  return [...new Set(out)].sort((x, y) => x - y);
 }

@@ -6,6 +6,7 @@ import { cat, rules, project, run } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { heights, permitRoofPlan, permitSection } from '../../app/js/output/permitviews.js';
+import { lTwo } from './overhang.mjs';
 
 const amount = (m, id) => [...(m.quantities.values?.() ?? m.quantities)].find((q) => q.id === id)?.amount ?? 0;
 const bad = (m) => m.messages.filter((x) => x.type !== 'info').map((x) => `[${x.type}] ${x.code}: ${x.text}`);
@@ -22,6 +23,66 @@ function moveUpper(p, k, v, d) {
     for (const o of U.openings.filter((x) => x.wall === w.id)) o.centre += L0 / 2 + back - len(w) / 2;
   }
   for (const r of U.rooms) r.poly = r.poly.map(mv);
+  return p;
+}
+/** The template with a second strip at the back: the ground storey 2000 mm deeper at the front and at the back (the front
+ * strip one room), wall i8 under the upper north wall, its windows above the second lean-to. */
+function twoSides(D = 2000) {
+  const p = project.setbackHouse(), B = p.building, X = 5700, Y = 3600, yn = Y + D, yi = Y - 100, ys0 = -Y - D, len = (w) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+  const mv = (q) => (Math.abs(q[1] - Y) < 1 ? [q[0], yn] : Math.abs(q[1] - ys) < 1 ? [q[0], ys0] : q);
+  B.walls = B.walls.filter((w) => !['i6', 'i7'].includes(w.id));
+  B.openings = B.openings.filter((o) => !['d8', 'd9', 'w3'].includes(o.id));
+  B.rooms = B.rooms.filter((r) => !['r7', 'r9'].includes(r.id));
+  B.rooms.find((r) => r.id === 'r8').poly = [[-X, ys0], [X, ys0], [X, -Y + 100], [-X, -Y + 100]];
+  for (const w of B.walls.filter((x) => ['south', 'east', 'north', 'west'].includes(x.id))) {
+    const L0 = len(w), a0 = w.a; w.a = mv(w.a); w.b = mv(w.b);
+    const back = ((a0[0] - w.a[0]) * (w.b[0] - w.a[0]) + (a0[1] - w.a[1]) * (w.b[1] - w.a[1])) / len(w);
+    for (const o of B.openings.filter((x) => x.wall === w.id)) o.centre += L0 / 2 + back - len(w) / 2;
+  }
+  B.walls.find((w) => w.id === 'i5').a = [500, yi];
+  B.walls.push({ id: 'i8', a: [-X, yi], b: [X, yi], exterior: false, buildUp: 'interior_120', loadBearing: true }, { id: 'i9', a: [500, yn], b: [500, yi], exterior: false });
+  const op = (id, wall, centre, width, extra) => ({ id, wall, kind: 'door', centre, width, height: 2100, sill: null, header: 'auto', ...extra });
+  B.openings.push(op('d10', 'i8', 2700, 1800, { product: 'passage' }), op('d11', 'i8', -4050, 900, { hinge: 'left' }));
+  for (const r of B.rooms.filter((x) => x.id === 'r4' || x.id === 'r6')) r.poly = r.poly.map((q) => (Math.abs(q[1] - Y) < 1 ? [q[0], yi] : q));
+  B.rooms.push({ id: 'r10', name: 'Garden room', type: 'living', poly: [[500, yi], [X, yi], [X, yn], [500, yn]] }, { id: 'r20', name: 'Pantry', type: 'storage', poly: [[-X, yi], [500, yi], [500, yn], [-X, yn]] });
+  const U = B.storeys[0];
+  U.openings = U.openings.map((o) => (o.wall === 'north2' ? { ...o, sill: 1500, height: 600 } : o));
+  return p;
+}
+
+/** The two-storey house with its upper storey set back 3250 mm from the west gable, its west wall on i2 and i7 (i2 run
+ * on through the house as two walls meeting i1 in a T) under a lean-to across the ridge. */
+function gableSet(shape = 'gable') {
+  const p = project.twoStorey(), B = p.building, X = 5700, Y = 3600, W = -2450, U = B.storeys[0];
+  p.building.roof.shape = shape;
+  const i2 = B.walls.find((w) => w.id === 'i2'); Object.assign(i2, { loadBearing: true, buildUp: 'interior_95' });
+  B.walls.push({ ...i2, id: 'i7', a: [W, 0], b: [W, Y] });
+  B.openings.find((o) => o.id === 'd2').centre = 4050;
+  B.openings.find((o) => o.id === 'd4').centre = -800;
+  B.openings.push({ id: 'p4', wall: 'i7', kind: 'door', centre: 0, width: 2400, height: 2100, sill: null, header: 'auto', product: 'passage' });
+  U.walls = U.walls.filter((w) => !['j1', 'j2'].includes(w.id));
+  for (const w of U.walls) for (const k of ['a', 'b']) if (Math.abs(w[k][0] + X) < 1) w[k] = [W, w[k][1]];
+  for (const o of U.openings.filter((x) => ['south2', 'north2'].includes(x.wall))) o.centre += (o.wall === 'south2' ? -1 : 1) * (W + X) / 2;
+  U.openings = U.openings.filter((o) => !['d11', 'd12', 'w17', 'w18', 'w11', 'w14'].includes(o.id));
+  U.rooms = U.rooms.filter((r) => !['r11', 'r12'].includes(r.id));
+  return p;
+}
+
+/** The L of overhang.mjs with its north wall (from the inner corner of the L to the west wall) set back 1500 mm upstairs. */
+function innerL() {
+  const p = lTwo(0, 'south'), U = p.building.storeys[0], mv = (q) => (Math.abs(q[1] - 3600) < 1 && q[0] < 2936 ? [q[0], 2100] : q);
+  for (const w of U.walls.filter((x) => x.exterior)) { w.a = mv(w.a); w.b = mv(w.b); }
+  return p;
+}
+
+/** The L of overhang.mjs with the end wall of its wing set back 1500 mm upstairs, on a new wall i9 across the wing. */
+function lSet(d = 1500) {
+  const p = lTwo(-d, 'northw'), B = p.building, X = 5700, K = 2935, N = 7600, yi = N - d - 100;
+  B.walls.push({ id: 'i9', a: [K, yi], b: [X, yi], exterior: false, buildUp: 'interior_120', loadBearing: true });
+  B.openings.push({ id: 'd12', wall: 'i9', kind: 'door', centre: 0, width: 900, height: 2100, sill: null, header: 'auto', hinge: 'left' });
+  Object.assign(B.storeys[0].openings.find((o) => o.id === 'w20'), { sill: 1500, height: 600 });
+  B.rooms.find((r) => r.id === 'r7').poly = [[K, 3600], [X, 3600], [X, yi], [K, yi]];
+  B.rooms.push({ id: 'r21', name: 'Boot room', type: 'storage', poly: [[K, yi], [X, yi], [X, N], [K, N]] });
   return p;
 }
 const lowest = (d) => Math.min(...[...d.bottom, ...d.top].map((q) => q[2]));
@@ -87,13 +148,13 @@ export const checks = [
       if (!m.parts.some((d) => /Rafter of the lean-to/.test(d.name))) fail(`${what}: no lean-to rafters`);
     }
   }],
-  ['refused: two sides, a gable side, too narrow, with an overhang, the ridge across', (fail) => {
+  ['refused: round a corner, a gable without a wall under it, too narrow, with an overhang; on an L an inner corner', (fail) => {
     const cases = [
-      ['set back from two sides', moveUpper(project.setbackHouse(), 1, 3600, -1500), /one long \(eaves\) wall/],
-      ['set back from a gable', moveUpper(project.twoStorey(), 0, -5700, 1500), /one long \(eaves\) wall/],
+      ['set back round a corner', moveUpper(project.setbackHouse(), 0, -5700, 1500), /round a corner: two lean-to roofs meeting in a valley/],
+      ['set back from a gable without a wall under it', moveUpper(project.twoStorey(), 0, -5700, 1500), /set-back wall west2 of the upper storey has no wall under it/],
+      ['an L: a wall ending in an inner corner', innerL(), /ends in an inner corner of the plan/],
       ['a strip of 600 mm', moveUpper(project.setbackHouse(), 1, yU, -2400), /set back 600 mm from wall south: a strip of 1200–3600 mm/],
       ['with an overhang', moveUpper(project.setbackHouse(), 1, 3600, 300), /one or the other is generated/],
-      ['the ridge across', edited((p) => { p.building.roof.ridge = 'y'; }), /turn the ridge along it/],
     ];
     for (const [what, p, re] of cases) if (!errorOf(p, 'storey.setback').some((m) => re.test(m.text))) fail(`${what} is not refused with ${re}: ${run(p, cat, rules).model.messages.filter((m) => m.type === 'error').map((m) => m.text).slice(0, 2).join(' | ')}`);
   }],
@@ -117,7 +178,7 @@ export const checks = [
     if (!(V > 6 && V < 9)) fail(`the ledger line load ${V} kN/m is not that of the triangle`);
   }],
   ['the lean-to on the roof framing plan and the roof plan as a strip of its own; not on the floor framing plan', (fail) => {
-    const p = project.setbackHouse(), m = run(p, cat, rules).model, L = m.layout.lean;
+    const p = project.setbackHouse(), m = run(p, cat, rules).model, L = m.layout.leans[0];
     if (!L || L.rafters.length < 18 || L.pitch !== 14) fail(`no lean-to in the layout: ${JSON.stringify(L)?.slice(0, 120)}`);
     const roofSvg = roofFramingPlan(m), floorSvg = roofFramingPlan(m, undefined, { floor: 'storey' });
     for (const re of [/class="lean-strip"/, /Ledger \(bärlina\) 45 × 195 on wall south2/, /Wall plate \(hammarband\) 45 × 145 on wall south/, /Lean-to roof: rafters 45 × \d+ C24 c\/c 600, 14°/]) if (!re.test(roofSvg)) fail(`roof framing plan without ${re}`);
@@ -128,10 +189,11 @@ export const checks = [
   }],
   ['the building height on the set-back side: from the ground facade and from the upper facade', (fail) => {
     const p = project.setbackHouse(), m = run(p, cat, rules).model, H = heights(m, p);
-    if (!H?.setback || !(H.setback.ground < H.setback.upper - 1500) || Math.abs(H.setback.upper - H.building) > 50) fail(`heights ${JSON.stringify(H?.setback)} against ${H?.building}`);
+    const SB = H?.setbacks?.[0];
+    if (H?.setbacks?.length !== 1 || !(SB.ground < SB.upper - 1500) || Math.abs(SB.upper - H.building) > 50) fail(`heights ${JSON.stringify(H?.setbacks)} against ${H?.building}`);
     const svg = permitSection(m, p);
     if (!/building height, lower facade/.test(svg) || !/which facade plane counts is for the municipality to decide/.test(svg)) fail('the section does not show both ways');
-    if (heights(run(project.twoStorey(), cat, rules).model, project.twoStorey())?.setback) fail('a set-back height without a set-back storey');
+    if (heights(run(project.twoStorey(), cat, rules).model, project.twoStorey())?.setbacks.length) fail('a set-back height without a set-back storey');
   }],
   ['the set-back wall over a wide open passage: its header is the glulam beam, with pads under its ends', (fail) => {
     const p = edited((q) => { Object.assign(q.building.openings.find((o) => o.id === 'd7'), { product: 'passage', width: 3600, centre: 0, height: 2000 }); });
@@ -178,5 +240,46 @@ export const checks = [
     const rafter = (x) => x.strength.find((r) => r.member === 'Rafters of the lean-to roof');
     const depth = (x) => Number(/45 × (\d+)/.exec(rafter(x)?.section ?? '')?.[1]);
     if (!(depth(m) > depth(cold) || (depth(m) === depth(cold) && rafter(m).utilisation > rafter(cold).utilisation))) fail('the weight of the warm lean-to is not on its rafters');
+  }],
+  ['set back on two opposite sides: two lean-tos, each with its gutter, rafters, drift and loads; both heights in the section', (fail) => {
+    const p = twoSides(), m = run(p, cat, rules).model;
+    for (const t of bad(m).filter((x) => !/rooms\./.test(x))) fail(t);
+    if (m.layout.leans?.length !== 2) fail(`${m.layout.leans?.length} lean-tos in the layout`);
+    for (const w of ['south', 'north']) {
+      const r = m.strength.find((x) => x.member === `Rafters of the lean-to roof on wall ${w}`);
+      if (!r?.ok) fail(`no lean-to rafters checked on wall ${w}`);
+      if (!m.messages.some((x) => x.code === 'roof.drift' && new RegExp(`against the upper wall ${w}2`).test(x.text))) fail(`no drift against wall ${w}2`);
+    }
+    for (const w of ['i0', 'i8']) if (!(m.strength.find((x) => x.member === `Studs, wall ${w}`)?.utilisation > 0.6)) fail(`wall ${w} does not carry its set-back wall`);
+    if ((m.layout.drainage?.runs ?? []).filter((r) => r.m2 > 20).length < 2) fail('no gutter on each lean-to with the main roof draining onto it');
+    if (m.physics.elements.filter((e) => e.name === 'Ceiling under the lean-to roof').length !== 2) fail('the two ceilings under the lean-tos are not in the energy balance');
+    if (heights(m, p)?.setbacks.length !== 2) fail('the section does not give the building height on both set-back sides');
+    if ((roofFramingPlan(m).match(/class="lean-strip"/g) ?? []).length !== 2 || !/wall north2/.test(permitRoofPlan(m, p))) fail('the plans do not show both lean-tos');
+  }],
+  ['set back from a gable: its lean-to across the ridge, a doubled joist on the walls below, the drift against the gable', (fail) => {
+    for (const shape of ['gable', 'mono']) {
+      const p = gableSet(shape), m = run(p, cat, rules).model;
+      for (const t of bad(m).filter((x) => !/rooms\./.test(x))) fail(`${shape}: ${t}`);
+      const L = m.layout.leans?.[0];
+      if (!L?.across || L.wall !== 'west2') fail(`${shape}: no lean-to across the ridge against wall west2`);
+      if (!m.messages.some((x) => x.code === 'storey.setback' && /over wall i2 and i7 on a doubled joist/.test(x.text))) fail(`${shape}: the set-back wall is not on a doubled joist over i2 and i7`);
+      // the doubled joist: two plies side by side, centred on the walls below (x = −2450)
+      if (!['-2495', '-2450'].every((a) => m.parts.some((d) => d.role === ROLE.joist && d.element?.startsWith(`storey/joist/${a}/`)))) fail(`${shape}: no doubled joist under the set-back wall`);
+      const dr = m.messages.find((x) => x.code === 'roof.drift')?.text ?? '';
+      if (!/eaves and the top of the gable/.test(dr) || /sliding onto it/.test(dr)) fail(`${shape}: the drift against the gable: ${dr}`);
+      if (!(m.layout.drainage?.runs ?? []).some((r) => Math.abs(r.line[0][0] - r.line[1][0]) < 1 && r.line[0][0] < -5700)) fail(`${shape}: no gutter along the lean-to eaves outside the west wall`);
+      if (heights(m, p)?.setbacks.length) fail(`${shape}: a set-back building height on a gable`);
+    }
+  }],
+  ['set back on an L: the end wall of the wing, its lean-to between the outer corners, the main roof draining onto it', (fail) => {
+    const m = run(lSet(), cat, rules).model;
+    for (const t of bad(m).filter((x) => !/rooms\./.test(x))) fail(t);
+    const L = m.layout.leans?.[0];
+    if (!L || L.wall !== 'northw2' || L.rafters.length < 5) fail(`no lean-to over the end of the wing: ${JSON.stringify(L)?.slice(0, 100)}`);
+    if (!(m.strength.find((x) => x.member === 'Studs, wall i9')?.utilisation > 0.5)) fail('wall i9 does not carry the set-back wall');
+    if (!/sliding onto it/.test(m.messages.find((x) => x.code === 'roof.drift')?.text ?? '')) fail('the snow of the wing roof does not slide onto the lean-to');
+    // the lean-to's gutter (outside the wing's end wall, y 7600) takes the wing roof's gutter above it too
+    const runs = m.layout.drainage?.runs ?? [], lean = runs.find((r) => r.line[0][1] > 7600), wing = runs.find((r) => r.line[0][1] > 6000 && r.line[0][1] < 7600);
+    if (!lean || !wing || !(lean.m2 > wing.m2 + 10)) fail(`the wing roof does not drain onto the lean-to: ${JSON.stringify(runs.map((r) => [Math.round(r.line[0][1]), Math.round(r.m2)]))}`);
   }],
 ];

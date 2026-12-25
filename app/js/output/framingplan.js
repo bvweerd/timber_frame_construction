@@ -43,10 +43,10 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const lw = legend.length || posLines.length ? Math.max(...[...legend, ...posLines].map((l) => l.length)) * 5.2 + 30 : 0;
   // the rafter spacing runs down the right side when the ridge runs along y: the legend right of it
   const sideDims = !floor && !!L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) <= 1, lgx = sideDims ? 75 : 40;
-  const lean = floor ? null : L.lean, pad = 50, W = (x1 - x0) * s + 2 * pad + lw + (legend.length || posLines.length ? lgx - 40 : 0) + (lean?.axis === 1 ? 24 : 0), wrapAt = Math.floor((W - 24) / 5.4);
+  const leans = floor ? [] : L.leans ?? [], lean = leans[0], rows = (k) => leans.filter((x) => x.axis === k).length, pad = 50, W = (x1 - x0) * s + 2 * pad + lw + (legend.length || posLines.length ? lgx - 40 : 0) + 24 * rows(1), wrapAt = Math.floor((W - 24) / 5.4);
   const noteText = `${noteOf(t, frame, floor, attic, L)}${lean ? ` ${t('Lean-to roof: its rafters from the wall plate (hammarband) on the rim of the floor to the ledger (bärlina) on the upper wall; their spacing in the outer row.')}` : ''}`;
   const note = [...loft, ...noteText.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrapAt) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, [''])];
-  const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13 + (lean?.axis === 0 ? 22 : 0);
+  const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13 + 22 * rows(0);
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor === 'storey' ? 'Floor framing plan (upper storey)' : floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
@@ -106,7 +106,8 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
       out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#fff" stroke="#333"/><text x="${cx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9">${esc(p.no)}</text>`);
     }
   }
-  if (lean) out.push(...leanStrip(lean, X, Y, tag, tv, lean.axis === 0 ? Y(y0) + 48 : X(x1) + 50));
+  // each lean-to its own row of rafter spacings outside the plan (one per side: below for those along x, right for those along y)
+  for (const x of leans) { const i = leans.filter((y) => y.axis === x.axis).indexOf(x); out.push(...leanStrip(x, X, Y, tag, tv, x.axis === 0 ? Y(y0) + 48 + 22 * i : X(x1) + 50 + 24 * i)); }
   // the position numbers: a circle on one member of each kind (the one nearest the middle of its kind), the legend
   for (const q of positions) {
     const c = (x) => [x.poly.reduce((a, p) => a + p[0], 0) / x.poly.length, x.poly.reduce((a, p) => a + p[1], 0) / x.poly.length];
@@ -135,7 +136,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
 }
 
 /**
- * The lean-to roof in front of a set-back upper storey (layout.lean, leanto.js) as a strip of its own: its outline dashed,
+ * The lean-to roof in front of a set-back upper storey (layout.leans, leanto.js) as a strip of its own: its outline dashed,
  * the wall plate and the ledger named along their lines, the rafters named in the middle and their spacing in a row of
  * its own outside the plan (at `row`: a y in px when the rafters stand along x, else an x).
  */

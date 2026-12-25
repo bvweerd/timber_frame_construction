@@ -44,10 +44,10 @@ export function leanWarmBuildUp(h, hr) {
 /**
  * The envelope of the warm lean-to: the cross battens (parts), the shapes of the wool, vapour barrier and plasterboard in
  * the slope, the quantities; L.warm for the energy balance (physics.js). The gable studs are turned (gableTriangles).
- * @param {any} h @param {any} fl @param {number[]} xs left edges of the rafters
+ * @param {any} h @param {any} fl @param {number[]} xs left edges of the rafters @param {any} L the lean-to
  */
-export function leanWarm(h, fl, xs) {
-  const { b } = h, L = h.lean, C = h.rules.framing.house.storey.setback, F = L.F, X = L.X, sg = L.sg, W = leanWarmBuildUp(h, L.hr), D2 = W.D2;
+export function leanWarm(h, fl, xs, L) {
+  const { b } = h, C = h.rules.framing.house.storey.setback, F = L.F, X = L.X, sg = L.sg, W = leanWarmBuildUp(h, L.hr), D2 = W.D2;
   const sa = Math.sin(Math.atan(L.tan)), nrm = F.xy(0, -sg * sa, L.ca), upS = F.xy(0, sg * L.ca, sa), xl = L.xw - 45, x0 = L.pw;
   const P = (a, x, d = 0) => F.xy(a, X(x), L.U(x)).map((v, i) => v - nrm[i] * d);
   const sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf, mid = xs.map((a) => a + 22.5);

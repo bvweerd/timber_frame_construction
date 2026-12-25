@@ -101,6 +101,10 @@ house:
       deep_from_mm: 220
       beam_max_mm: 900              # deeper than max_mm: the joists doubled or tripled as built-up cantilever beams (*sammansatta balkar*), by calculation only – beyond the practice limit, the structural engineer designs them
       backspan_ratio: 3             # back span ≥ 3 × overhang
+      # over a gable wall (the joists run along it, lookout.js): lookout joists (*utliggare*) at right angles, reaching this many
+      # times the overhang inside the wall to a doubled joist they hang on (NBC 9.23.9.9 (3): at least 6 × the cantilever,
+      # fastened to an interior doubled header joist; via obc-342.pages.dev/volume-1/division-b/part-9/b-9.23.9.9., read 2026-12-25)
+      lookout_ratio: 6
       # the underside (*undersida*, soffit): mineral wool between the joists over the full depth, the vapour barrier
       # under the floor board over the overhang, a wind barrier board (as under a crawl-space floor) under the joists, battens across them (air gap,
       # ventilated at both ends) and the same boards as the boxed-in eaves (practice, as a floor over a ventilated crawl

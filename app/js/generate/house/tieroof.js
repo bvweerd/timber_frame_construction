@@ -43,11 +43,12 @@ export const isTie = (project) => onFloor(project.building.roof.structure);
  * windows of the gables become ordinary windows of the gable walls (which run up to the rafters). Returns the
  * storey with its walls changed, or null when the plan is not one rectangle (reported).
  * @param {any} S upper storey of the project @param {any} h ground storey context @param {number} k knee height
+ * @param {any} [strip] the roof strip over an overhang (overhang.js tieOverhang), else that of the ground storey
  */
-export function tieStorey(S, h, k) {
+export function tieStorey(S, h, k, strip = null) {
   const { b, project, rules } = h, B = project.building, F = frameOf(B.roof.ridge ?? 'x');
   if (h.strips.length !== 1 || h.outline.length !== 4) { b.message('error', 'Rafters with the floor as tie: generated for a rectangular plan (one roof strip) so far; choose the ridge beam for this plan.', 'roof.tie'); return null; }
-  const s = h.strips[0], tan = Math.tan(rad(B.roof.pitch));
+  const s = strip ?? h.strips[0], tan = Math.tan(rad(B.roof.pitch));
   if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
   const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
@@ -164,14 +165,16 @@ export function prepareTie(h, R, fl) {
   if (R.rafterGroups[0] === 'structural_long') b.message('info', `Rafters: ${Math.round(rL)} mm from the eaves to the ridge – longer than the ${rMax} mm of the usual stock; ${rSec.replace('x', ' × ')} C24 in ${longMax} mm (long lengths, e.g. Bauhaus "Regel Vida 6 m"; order them in time).`, 'roof.rafterLength');
   else if (rL > rMax) b.message('error', `Rafters with the floor as tie: ${Math.round(rL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm); a smaller overhang, a lower pitch or a narrower house.`, 'roof.rafterLength');
   // the joist as tie: tension from the thrust with the bending of the floor (EN 1995-1-1 6.2.3), and over the wall
-  // plate the bending from the rafter foot (its reaction at the middle of the heel, e/2 outside the plate)
-  const g = fl.groups.find((x) => x.c0 <= s.c0 + 1 && x.c1 >= s.c1 - 1) ?? fl.groups[0], d = fl.depth;
+  // plate the bending from the rafter foot (its reaction at the middle of the heel, e/2 outside the plate; under an
+  // overhang (overhang.js tieOverhang) dOv further out, with the floor on that end)
+  const g = fl.groups.find((x) => x.c0 <= s.c0 + 1 && x.c1 >= s.c1 - 1) ?? fl.groups.find((x) => x.c0 - (x.over ?? fl.over ?? [0, 0])[0] <= s.c0 + 1 && x.c1 + (x.over ?? fl.over ?? [0, 0])[1] >= s.c1 - 1) ?? fl.groups[0], d = fl.depth;
+  const dOv = Math.max(0, ...(g.over ?? fl.over ?? [0]));
   const A = 45 * d, Wm = (45 * d * d) / 6, kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp));
   const ft = (kmod * kh * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M, sigT = (Hd * 1000) / A;
   // with a heel block the thrust enters the top edge of the joist through the nailing plates: its half depth as lever too
   // A heel block is nailed and screwed to the joist end over block_inside_mm past the wall: over the wall plate the two
   // act as one deeper section; at the inner end of the block the thrust has gone into the joist at its top edge
-  const foot = cold ? fl.foot ?? 0 : 0, Mf = ((g.joist.load?.uls ?? 0) * g.L ** 2) / 8, Me = V * 1000 * (e / 2);
+  const foot = cold ? fl.foot ?? 0 : 0, Mf = ((g.joist.load?.uls ?? 0) * g.L ** 2) / 8, Me = V * 1000 * (dOv + e / 2) + ((g.joist.load?.uls ?? 0) * dOv ** 2) / 2;
   const df = d + foot, We = foot ? (45 * df * df) / 6 : Wm, khe = Math.min(m.kh_max, Math.max(1, (m.kh_ref / df) ** m.kh_exp));
   const xb = R.HR.ceiling_tie?.block_inside_mm ?? 600, Mb = foot ? Hd * 1000 * (d / 2) + (((g.joist.load?.uls ?? 0) * xb) / 2) * (g.L - xb) : 0;
   const what = cold ? 'the ceiling' : 'the floor';
@@ -182,7 +185,7 @@ export function prepareTie(h, R, fl) {
     { check: `joist as tie: tension + bending of ${what}`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Mf / Wm / fm, limit: 1, u: sigT / ft + Mf / Wm / fm, unit: '' },
     foot
       ? { check: `joist and heel block (45 × ${df} together) as tie: tension + bending from the rafter foot over the wall plate`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh), limit: 1, u: (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh), unit: '' }
-      : { check: 'joist as tie: tension + bending from the rafter foot over the wall plate', ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Me / Wm / fm, limit: 1, u: sigT / ft + Me / Wm / fm, unit: '' },
+      : { check: `joist as tie: tension + bending from the rafter foot over the wall plate${dOv ? ` (${dOv} mm further out: the overhang)` : ''}`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Me / Wm / fm, limit: 1, u: sigT / ft + Me / Wm / fm, unit: '' },
     ...(foot ? [{ check: `joist as tie at the inner end of the heel block (${xb} mm in): tension + the thrust at its top edge + the ceiling`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Mb / Wm / fm, limit: 1, u: sigT / ft + Mb / Wm / fm, unit: '' }] : []),
     ...NP.checks,
   ];

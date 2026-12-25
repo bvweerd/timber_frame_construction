@@ -15,6 +15,7 @@ import { refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
 import { cantilevers } from './overhang.js';
 import { leanLoads } from './setback.js';
+import { prepareLookouts } from './lookout.js';
 
 /** The storeys above the ground storey (the ground storey is building.walls/openings/rooms): [] or one. */
 export function upperStoreys(project, b) {
@@ -42,7 +43,7 @@ export function sizeFloor(h, hU) {
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
   const over = hU.overhang?.over ?? null;
   // an overhang whose tip no single joist carries: doubled, then tripled joists (plies screwed together) are tried last
-  const options = [1, ...(over ? [2, 3] : [])].flatMap((plies) => C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d, plies }))));
+  const options = [1, ...(over && !hU.tie ? [2, 3] : [])].flatMap((plies) => C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d, plies }))));
   // a band with its supports: every span must pass (strength, vibration) and fit in a stock length
   const tryBand = (g, sup, { s, d, plies = 1 }) => {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
@@ -52,8 +53,9 @@ export function sizeFloor(h, hU) {
     const vib = vibration(S, d, L, s, cat.density('structural'), g0);
     j.result.checks.push(...vib);
     const fits = L + 90 + (g.over ? g.over[0] + g.over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);
-    // an overhang (overhang.js): the joists cantilever past the wall below on that side
-    const cant = g.over?.some((x) => x > 0) ? cantilevers(h, hU, F, { ...g, sup }, { s, d, plies }, g.over) : null;
+    // an overhang (overhang.js): the joists cantilever past the wall below on that side (under a tie roof the rafter feet
+    // stand on their ends: tieroof.js checks them as ties with that end)
+    const cant = g.over?.some((x) => x > 0) && !hU.tie ? cantilevers(h, hU, F, { ...g, sup }, { s, d, plies }, g.over) : null;
     return { ok: j.ok && vib.every((x) => x.u <= 1) && fits && (!cant || cant.ok), joist: j, L, fits, cant: cant?.res ?? null };
   };
   const groups = bands(P).map((g) => {
@@ -61,7 +63,7 @@ export function sizeFloor(h, hU) {
     const marked = across.filter((l) => l.w.loadBearing);
     const sets = [marked, across].filter((x, i, arr) => i === 0 || x.length > arr[0].length);
     // a smaller upper storey (setback.js): the wall under its set-back wall is always a support
-    const sb = hU.setback && hU.setback.cw > g.c0 + 1 && hU.setback.cw < g.c1 - 1 ? [hU.setback.cw] : [];
+    const sb = (hU.setback ?? []).filter((S) => !S.along && S.cw > g.c0 + 1 && S.cw < g.c1 - 1 && g.a0 > S.a0 - 1 && g.a1 < S.a1 + 1).map((S) => S.cw);
     return { ...g, over: hU.overhang?.bandOver(g) ?? null, sets: sets.map((ls) => [g.c0, ...[...new Set([...ls.map((l) => l.c), ...sb])].sort((x, y) => x - y), g.c1]), across };
   });
   // attic trusses (attictruss.js) are the floor: their bottom chord by the truss maker, on the walls the user marked or free
@@ -103,6 +105,9 @@ export function sizeFloor(h, hU) {
   const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, plies: pick.plies ?? 1, z0: h.H, board: C.floor_board, over, setback: hU.setback ?? null, outline: over || hU.setback ? hU.outline : outline, Pout: over ? hU.outline.map(F.ac) : P };
   fl.zTop = fl.z0 + fl.depth + fl.board;
   fl.stairs = stairsOf(h, hU, fl);
+  // an overhang over a gable wall: the lookout joists (lookout.js)
+  fl.look = prepareLookouts(h, hU, fl);
+  if (fl.look) fl.Pout = hU.outline.map(F.ac);
   return fl;
 }
 
@@ -172,20 +177,53 @@ export function lineLoads(h, hU, fl) {
   return (w) => {
     // under an overhang (overhang.js) the wall carries the cantilevers: the floor on them and the upper wall at their tips,
     // levered up by (1 + a / L) over the back span (the lift at the far wall is not taken off there: on the safe side)
-    const cant = fl.groups.flatMap((g) => g.cant ?? []).find((x) => x.below === w.id), k = cant ? 1 + cant.a / cant.L : 1;
+    // (under a tie roof the rafter feet on the longer joist ends: the same lever, the roof from the outer edge)
+    const cant = fl.groups.flatMap((g) => g.cant ?? []).find((x) => x.below === w.id) ?? tieCant(hU, fl, w), k = cant ? 1 + cant.a / cant.L : 1;
     const wf = (floorWidth(fl, w) + (cant ? cant.a * (1 + cant.a / (2 * cant.L)) : 0)) / 1000;
     // under the set-back wall of a smaller upper storey (setback.js) the wall below is in its frame, not on its line
-    const up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : fl.setback?.below === w.id ? hU.walls.find((x) => x.id === fl.setback.upper) ?? null : wallAbove(hU, w);
+    const sbk = (fl.setback ?? []).find((S) => S.belows.includes(w.id));
+    // under the lookouts over a gable (lookout.js): the floor on them over the back span and the overhang, the upper gable
+    // wall at their tips levered up by (1 + d / L)
+    const look = (fl.look ?? []).find((z) => z.wall === w.id), kl = look ? 1 + look.d / look.L : 1;
+    if (look) return lookLoads(h, hU, fl, look, kl);
+    const up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : sbk ? hU.walls.find((x) => x.id === sbk.upper) ?? null : wallAbove(hU, w);
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
     const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
-    const onWall = carrier ? (k * roofTributary(carrier, h.strips, project.building.roof, rules.framing.roof)) / 1000 : 0, roofW = onWall || mid;
+    const onWall = carrier ? (k * roofTributary(cant?.edge ?? carrier, h.strips, project.building.roof, rules.framing.roof)) / 1000 : 0, roofW = onWall || mid;
     const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
     // and the lean-to roof in front of it: its low side on the ground eaves wall, its high side through the upper wall
     const lean = leanLoads(h, w);
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q;
-    return { G: G + lean.G, Q, floor: wf > 0, roof: roofW, up: over + (w.id === fl.setback?.below ? lean.G : 0) };
+    return { G: G + lean.G, Q, floor: wf > 0, roof: roofW, up: over + (sbk ? lean.G : 0) };
   };
 }
 
+
+/**
+ * The line loads on a gable wall under lookout joists (lookout.js): the floor on them (its reaction over the wall, (d + L)² / 2L),
+ * the upper gable wall at their tips and the verge of the roof on it, levered up by k = 1 + d / L (the lift at the doubled
+ * joist is not taken off: on the safe side). @param {any} h @param {any} hU @param {any} fl @param {any} z @param {number} k
+ */
+function lookLoads(h, hU, fl, z, k) {
+  const S = h.rules.structure, I = S.imposed.floor, loads = h.loads, wf = ((z.d + z.L) ** 2) / (2 * z.L) / 1000;
+  const over = (k * z.P.G * 1000) / fl.spacing;   // the upper gable wall and the verge on it, per lookout → per metre
+  const roofW = (k * (h.project.building.roof.overhang ?? 0)) / 1000;
+  return { G: S.dead_loads.floor_intermediate * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, up: over };
+}
+
+/**
+ * An eaves wall of the ground storey under an overhang under a tie roof (overhang.js tieOverhang): { a, L, edge } – the
+ * overhang, the span of the joists and the wall moved out to the edge of the roof, or null. @param {any} hU @param {any} fl @param {any} w
+ */
+function tieCant(hU, fl, w) {
+  if (!hU.tie || !fl.over || !w.exterior) return null;
+  const F = fl.F, A = F.ac(w.a), B = F.ac(w.b);
+  if (Math.abs(A[1] - B[1]) > 1) return null;
+  for (const g of fl.groups) for (const side of [0, 1]) {
+    const d = (g.over ?? fl.over)[side], c = side ? g.c1 : g.c0, s = side ? 1 : -1;
+    if (d > 0 && Math.abs(A[1] - c) < 1) return { a: d, L: g.c1 - g.c0, edge: { ...w, a: F.xy(A[0], c + s * d).slice(0, 2), b: F.xy(B[0], c + s * d).slice(0, 2) } };
+  }
+  return null;
+}

@@ -97,7 +97,7 @@ template (beds, wardrobes, bathroom fixtures, a dining table).
 ## Two storeys and a storey and a half
 
 **Model.** The ground storey is the building itself; an upper storey is `building.storeys[0] = { id, wallHeight, walls,
-openings, rooms, stairs }`. Its exterior walls follow the outline of the ground storey, or overhang a long wall of it
+openings, rooms, stairs }`. Its exterior walls follow the outline of the ground storey, overhang it or are set back from it
 ([below](#overhanging-upper-storey-utkragning)); anything else is an error.
 Upper walls of at most `knee_wall_max_mm` (1600) are **knee walls**: the storey has a sloping ceiling, so the roof must
 be rafters on a ridge beam or with the floor as tie.
@@ -213,11 +213,26 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
 - **Loads below.** The wall under the overhang carries the cantilevers: the floor on them and the upper wall with its roof,
   levered up by (1 + a / L). The far wall is not relieved (on the safe side). The byggnadsarea is the outline of the upper
   storey.
+- **Over a gable wall** (2026-12-25, `generate/house/lookout.js`, rectangular plan, one or both gables): the joists run along
+  that wall, so lookout joists (*utliggare*) 45 × the floor depth at the floor spacing run at right angles to them over
+  its top plate, reaching `lookout_ratio` (6) × the overhang inside the wall, where they hang in joist hangers on a joist of
+  two, three or four plies (the first that carries them) in place of the regular joists of that zone – NBC 9.23.9.9 (3):
+  lookouts at right angles at least 6 × the cantilever inward, fastened to an interior doubled header joist (via the
+  Ontario mirror of the code, obc-342.pages.dev, read 2026-12-25; `verify`). Same limits as over a long wall (600 / 400 mm).
+  A rim joist on their tips carries the upper gable wall; blocking between them on the gable wall; the underside, the
+  facade joint and the drip flashing as over a long wall. Checked: the lookouts as cantilevers (floor, at the tip the upper
+  gable wall with the gable triangle on the mean and the verge; the uplift of the back end held by its hanger), each hanger
+  down and in uplift (R2 of the hanger taken as R3 until the R2 column of ETA-06/0270 is read: `verify`), the joist they hang
+  on as a beam with their reactions, and the net uplift on it against 0.9 × its weight and its half bay of floor, the rest
+  in angle brackets at its ends. The gable wall below carries the floor on the lookouts and the upper gable wall, levered by
+  (1 + d / L). A stairs opening in the zone is refused.
 
 **Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
-(below); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
-more than `beam_max_mm`; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
-trusses stand on the joist ends); on another plan, an upper storey whose corners are not over those of the ground storey or
+(below); more than `beam_max_mm`; over a gable more than 600 mm, or over a gable and a long wall at once (the lookouts
+and the cantilevers would meet over the corner); over a wall the joists run along on an L, T or U; under a roof with the
+floor as tie: set back (the rafter feet would stand on the floor inside the wall below, with a second roof over the strip),
+past a gable (the last rafter pair would need the rim of the lookouts as its tie), a dormer in the overhanging wall (its
+front on the tips of cantilevered trimmers), more than 600 mm; on another plan, an upper storey whose corners are not over those of the ground storey or
 that is set back (`storey.setback`). Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.
 
@@ -228,9 +243,20 @@ Template *Two-storey house with a smaller upper storey* (`setbackHouse`, 2026-12
 set: the setback is read from the upper exterior walls as they are drawn (drag the upper wall in, onto a load-bearing
 interior wall below).
 
-- **Where.** A rectangular plan, the upper storey set back along **one** long (eaves) wall by 1200–3600 mm (rule
-  `framing.house.storey.setback`, practice, `verify`); its other three walls stand on the ground walls. The main roof is a
-  gable roof on trusses with its ridge along the set-back wall; it covers the upper storey only.
+- **Where.** The upper storey set back from a wall of the ground storey by 1200–3600 mm (rule
+  `framing.house.storey.setback`, practice, `verify`); its other walls stand on the ground walls. The main roof covers the
+  upper storey only. Set back (2026-12-25):
+  - along a long (eaves) wall, as in the template;
+  - on **two opposite sides**: a lean-to on each, each with its rafters, drift, gutter, line loads and ceiling in the energy
+    balance (`h.leans`, `layout.leans`); the section gives the building height on each set-back side;
+  - from a **gable**: the lean-to stands across the ridge in front of the gable wall, in a frame of its own (along and
+    across changed over), its gutter a run of its own. The floor joists run along the set-back wall there, so a doubled
+    joist lies on the wall below under the wall's frame (`floorgeom.js positions`) in place of the blocking. The snow drifts
+    against the gable with the worse of its eaves and its top as the step (a higher step gives a smaller μw, EN 1991-1-3
+    5.3.6 (1)), b1 the length of the roof along the ridge, nothing sliding; against a hip end its eaves, with sliding;
+  - on an **L, T or U** plan (`overhangPlan` → `setbackPlan`): any wall moved in that has an outer corner at both ends (the
+    end wall of a wing in the check), its lean-to between those corners; the main roof's gutter above it empties onto it.
+  The wall below may be several walls on one line meeting others in a T (a wall crossing another is not framed).
 - **Main roof.** A gable or hip roof on trusses, site-built trusses or rafters on a ridge beam (purlins as over any
   upper storey), or a mono-pitch roof high or low over the lean-to: high over it, the step for the drift is its high side
   and its snow slides away from the lean-to. Knee walls (storey and a half under rafters on a ridge beam) work the same way:
@@ -289,8 +315,9 @@ interior wall below).
   set-back wall as the facade plane, MMD Vänersborg P 3094-11, Boverket's report 2014 on the definitions); the municipality
   decides which counts. The application document lists both. The other side, at full height, gives the building height.
 
-**Refused, with the way out** (`storey.setback`): set back on two sides or from a gable; set back and overhanging; a strip
-outside the rule; the ridge across the set-back wall; a roof with the floor as tie (`storey.overhang`); no load-bearing
+**Refused, with the way out** (`storey.setback`): set back round a corner (two lean-tos would meet in a valley over the
+corner); a wall that ends in an inner corner of the plan (its lean-to would run into the other wing); set back and
+overhanging; a strip outside the rule; a roof with the floor as tie (`storey.overhang`); no load-bearing
 wall under the set-back wall (or an open passage in it); a stairs opening over the strip; a pitch under the covering's
 minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
 Checks: `tools/checks/setback.mjs`; sheets: *two storeys, smaller upper storey with a lean-to roof*.
@@ -305,6 +332,14 @@ which takes the thrust. No ridge beam, no posts, no pads.
   faces at the heel and the ridge, blocking between the joists instead of a rim joist, a truss anchor at each end.
 - **Upper storey** (`tieStorey`). The eaves walls move in to where the ceiling reaches the knee height: partitions, no
   windows in them (use a dormer). Interior walls across the ridge end on them; the gable walls run up to the rafters.
+- **Overhang** (2026-12-25, `overhang.js tieOverhang`). Upper eaves walls drawn straight out past those of the ground storey
+  (one or both, up to 600 mm, the limit of an overhang over a long wall): the roof is as wide as the upper outline, the
+  joists run on that far further past the wall below (or, under attic trusses, the bottom chords: the truss maker is told)
+  with the rafter feet on their ends; the joist as tie is checked over the wall plate with the rafter foot that much
+  further out and the floor on that end (EN 1995-1-1 6.2.3). The underside is insulated and boarded as under any overhang
+  (the sloping ceiling runs down to the joist ends, so that floor is over the outside air); the ground eaves wall's outer
+  layers stop under the soffit; the gables get the level joint with a drip flashing. The eaves wall below carries the roof
+  from the outer edge, levered by (1 + d / L).
 - **Calculation.** A three-hinged frame: thrust H = (W1 + W2) D / 8r. The rafter as a strut with bending (EN 1995-1-1
   6.3.2), the joist in tension with bending (6.2.3), the plates also under snow on one side (EN 1991-1-3 5.3.3). At the stairs opening the headers are checked sideways and the trimmers tie the eaves.
 - **Nailing plates** (*hålplåt* 100 × 300 × 2 with anchor nails, *ankarspik* 4.0 × 40; not the toothed *spikplåt* that
