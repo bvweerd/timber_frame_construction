@@ -804,7 +804,8 @@ over it wherever its cover is less than the frost depth. In a crawl space the se
 VA company (or, with own sewage and a well, the installer with the municipality) decides the depths. On the site plan
 (`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground (dotted on to the soakaway, round
 the house), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
-as they run together) is given in m³ as an info.
+as they run together) is given in m³ as an info, and its length goes to the budget as the post *Trench for the water and sewage
+pipes* at 1 500 kr per metre (a quote on byggahus.se, `verify`; turn it off when the groundwork quote has it).
 Sources: Danderyd's fact sheet on private VA pipes (frost-free about 1.8 m in Stockholm), Eskilstuna Energi och Miljö's technical
 standard for VA (horizontal, horseshoe or box insulation where the pipe cannot lie deep), Ahlsell's heat cable (0.5 m of cover or
 30 mm insulation, a 30 mA breaker); prices of the cable from bygghemma.se.

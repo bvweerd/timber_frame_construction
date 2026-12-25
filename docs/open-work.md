@@ -88,7 +88,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   beam when no strip or edge of the rules passes (today an error).
 
 - **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
-  leaves; from a well round the house); the trench volume is an info, not in the groundwork total or the budget; the sewer is
+  leaves; from a well round the house); the sewer is
   insulated along its shallow part, not laid steeper to reach the depth of the connection point; the septic tank and the well head are the installer's.
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
