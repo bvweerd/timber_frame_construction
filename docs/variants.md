@@ -793,6 +793,12 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   300 mm in front and 100 mm beside (10 §), outside air through a duct (9 §, `air: false` leaves it out). On the list: stove, plate, chimney
   package with metres on top, air duct, platform for the sweep. The roof ladder moves beside the chimney, else a roof walkway leads to it (Gutters, downpipes and roof safety); furniture and floor heating
   keep clear. Drawn on the floor plan, foundation plan, roof plan, elevations, roof framing plan and in two construction details.
+  On a timber floor (crawl space) the weight of stove and chimney is calculated (2026-12-25, `stove.js floorUnder`): a
+  point load in the middle of the longest joist span, shared by the joists under the hearth plate, with the floor load
+  (EN 1995-1-1, `structure/members.js`); a joist that does not pass is a warning (double it, or a beam under the plate),
+  and the 400 kg the maker of the chimney gives for an ordinary timber floor is held as well. The heat of the stove is
+  left out of the energy number and the heat source on purpose: how often it burns is the owner's, so the house is
+  heated without it.
 - **Partition walls that carry no wind** (`building.innerBracing: false`, default: they do): only exterior and load-bearing walls, and interior walls
   with OSB, count in the racking check. The partition walls then need no hold-downs and no thicker slab. On the Torsby bungalow the gables
   need OSB for that (`wall.sheathing: osb`), and the hold-downs go from 30 to 18. OSB sits on the inside of the studs, behind the

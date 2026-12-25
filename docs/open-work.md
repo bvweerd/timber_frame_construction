@@ -107,10 +107,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   one screen; the GVK joist table (5.1.1: 45 × 195 C24 c/c 600 up to 3.0 m) is not checked against the floor; the falls are
   not drawn; the floor of the entrance on a timber floor gets no levelling compound; the prices of both heat exchangers are
   assumptions (no Swedish shop page found), and the RISE type approval (efficiency) could not be read.
-- **Wood stove** (`stove.js`, `chimneybay.js`): a floor joist between the storeys in the way is cut in a trimmed bay (headers in
-  hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend);
-  the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg
-  of the maker, not calculated. Prices of one shop, `verify`.
+- **Wood stove** (`stove.js`): only on the ground storey, with a straight steel chimney (no masonry chimney, no outlet
+  through the wall with a bend); prices of one shop, `verify`.
 - **Stairs**: straight, with a quarter landing, winding treads or a half landing, built on site (docs/variants.md, Stairs).
   Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that
   changes the trimming; the side of its wall an interior door opens to is
