@@ -37,7 +37,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Smaller upper storey – what is left** (docs/variants.md, `setback.js`, `leanto.js`): set back on more than one side,
   from a gable (a roof of its own across the ridge) or on an L. **Overhang – what is
   left** (docs/variants.md): an overhang on an L or other plan, over a gable wall (the joists would need to turn: a beam or
-  ledger at the cantilever), deeper than 600 mm (a cantilever beam), under a tie roof.
+  ledger at the cantilever), under a tie roof.
 - Hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
   an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
 - **Mono-pitch roof on rafters** (`monorafters.js`, 2026-12-24) – what it does not do yet: the top plate of the high wall, where

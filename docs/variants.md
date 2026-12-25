@@ -164,8 +164,13 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
   doubled – two plies 45 × depth beside each other, checked as one member of 90 (bending, shear, bearing, uplift and the
   tip's deflection with both plies), screwed together from alternate sides in two rows c/c 300 over the cantilever and
   twice its length behind the wall below. A warning says so and names the check that single joists failed: the engineer
-  confirms them. 400 and 500 mm take 2 × 45 × 220 c/c 400, 600 mm c/c 300; beyond that, or at sk 3.5 with 600 mm, an
-  error asks for a shorter overhang.
+  confirms them. 400 and 500 mm take 2 × 45 × 220 c/c 400, 600 mm c/c 300; where doubled joists fail too (600 mm at sk 3.5),
+  tripled ones are tried, the middle ply where the spacing put the joist.
+- **Deeper than 600 mm** (2026-12-25). Up to `beam_max_mm` (900) the joists are built up into cantilever beams of two or three
+  plies (*sammansatta balkar*), by calculation only – beyond the practice limit of single joists, so a warning says the
+  engineer designs them; the back span still at least 3 × the overhang. In the two-storey house 800 and 900 mm take
+  3 × 45 × 220 c/c 300 (900 mm at 100 %, the back ends strapped through wall i1). Deeper, or where three plies fail
+  (900 mm at sk 3.5), an error asks for a shorter overhang or steel or glulam by the engineer.
 - **Uplift.** The back end lifts when the tip is loaded and the back span is not (EN 1990 EQU, 0.9 · G holds it down): angle
   brackets 70 from each joist (a doubled joist: on its two outer faces; each trimmer pack of a stairs opening in that bay)
   into the top plate, one or two by `anchors.angle_bracket_uplift`. Tail joists hang in the header's hangers. The lift goes
@@ -193,7 +198,7 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
 
 **Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
 (below); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
-more than the rule; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
+more than `beam_max_mm`; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
 trusses stand on the joist ends); a plan other than a rectangle. Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.
 

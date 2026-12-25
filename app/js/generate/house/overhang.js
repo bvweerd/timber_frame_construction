@@ -1,5 +1,5 @@
 // An upper storey that overhangs the ground storey (*utkragning*, docs/variants.md; 2026-12-24): on a rectangular plan
-// the exterior wall of the upper storey stands up to rules framing.house.storey.overhang.max_mm outside a long wall of
+// the exterior wall of the upper storey stands up to rules framing.house.storey.overhang.max_mm (beam_max_mm with plies) outside a long wall of
 // the ground storey. The floor joists, which cross that wall, run on past it as cantilevers; a rim joist on their ends
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The
 // underside is insulated and boarded (soffit). A smaller upper storey (set back) goes to setback.js; an overhang over a
@@ -31,9 +31,10 @@ export function overhangOf(h, outline) {
   if (along) { b.message('error', `Overhang: the upper storey stands ${along.d} mm outside wall ${along.wall}, but the floor joists run along that wall (they span the short side of the plan) and cannot cantilever over it; an overhang is generated only over a long wall, which the joists cross – move the upper wall back onto wall ${along.wall}.`, 'storey.overhang'); return false; }
   const out = sides.filter((s) => s.k === 1 && s.d > 0);
   if (!out.length) return null;
-  const far = out.find((s) => s.d > C.max_mm);
-  if (far) { b.message('error', `Overhang of ${far.d} mm over wall ${far.wall}: at most ${C.max_mm} mm with joists of 45 × ${C.deep_from_mm} or deeper, ${C.max_shallow_mm} mm with shallower ones (practice: NBC 9.23.9.9); a deeper overhang needs a beam designed by the structural engineer – move the upper wall in.`, 'storey.overhang'); return false; }
-  const over = [sides[2].d, sides[3].d].map((d) => Math.max(0, d));
+  const far = out.find((s) => s.d > C.beam_max_mm);
+  if (far) { b.message('error', `Overhang of ${far.d} mm over wall ${far.wall}: at most ${C.max_mm} mm with joists of 45 × ${C.deep_from_mm} or deeper (practice: NBC 9.23.9.9), up to ${C.beam_max_mm} mm with the joists doubled or tripled as built-up cantilever beams; a deeper overhang needs steel or glulam designed by the structural engineer – move the upper wall in.`, 'storey.overhang'); return false; }
+  const over = [sides[2].d, sides[3].d].map((d) => Math.max(0, d)), deep = out.filter((s) => s.d > C.max_mm);
+  if (deep.length) b.message('warning', `Overhang of ${deep.map((s) => `${s.d} mm over wall ${s.wall}`).join(' and ')}: deeper than the ${C.max_mm} mm of practice for single joists (NBC 9.23.9.9), so the joists are built up into cantilever beams of two or three plies screwed together, checked by calculation only (EN 1995-1-1 6.1, 7.2; back span at least ${C.backspan_ratio} × the overhang). The structural engineer designs them.`, 'storey.overhang');
   b.message('info', `Overhang (utkragning): the upper storey stands ${out.map((s) => `${s.d} mm outside wall ${s.wall}`).join(' and ')}; the floor joists cantilever over it with a rim joist on their ends under the upper wall, blocking between them over the wall below and an insulated, boarded underside.`, 'storey.overhang');
   return { over, walls: [sides[2].wall, sides[3].wall] };
 }
@@ -83,10 +84,13 @@ export function cantilevers(h, hU, F, g, { s, d, plies = 1 }, over) {
     // as it takes, at most two), rules/structure.yaml anchors.angle_bracket_uplift
     const lift = cantilever(S, o).lift, brackets = lift > 0 ? Math.min(2, Math.ceil(lift / S.anchors.angle_bracket_uplift)) : 0;
     const r = cantilever(S, { ...o, anchor: brackets * S.anchors.angle_bracket_uplift });
-    const max = d >= C.deep_from_mm ? C.max_mm : C.max_shallow_mm;
+    // single joists: the limit of practice; built up of plies (a cantilever beam): by calculation up to beam_max_mm
+    const max = plies > 1 ? C.beam_max_mm : d >= C.deep_from_mm ? C.max_mm : C.max_shallow_mm;
     r.checks.push(
       { check: `back span at least ${C.backspan_ratio} × the overhang (practice, IRC R502.3.3)`, ref: 'IRC Table R502.3.3(1) note c', value: L, limit: C.backspan_ratio * a, u: (C.backspan_ratio * a) / L, unit: 'mm' },
-      { check: `overhang at most ${max} mm with joists 45 × ${d} (practice, NBC 9.23.9.9)`, ref: 'NBC 9.23.9.9', value: a, limit: max, u: a / max, unit: 'mm' },
+      plies > 1
+        ? { check: `overhang at most ${max} mm with ${plies} plies 45 × ${d} as a built-up cantilever beam (rules overhang.beam_max_mm)`, ref: 'rules framing.yaml', value: a, limit: max, u: a / max, unit: 'mm' }
+        : { check: `overhang at most ${max} mm with joists 45 × ${d} (practice, NBC 9.23.9.9)`, ref: 'NBC 9.23.9.9', value: a, limit: max, u: a / max, unit: 'mm' },
     );
     const top = r.checks.reduce((x, c) => (c.u > x.u ? c : x));
     Object.assign(r, { ok: top.u <= 1, utilisation: top.u, governs: top.check });
@@ -113,7 +117,7 @@ export function reportCantilevers(h, fl) {
   if (fl.plies > 1) plyScrews(h, fl);
   backUplift(h, fl);
   rimPoints(h, fl);
-  const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} C24 (doubled)` : `45 × ${fl.depth} C24`;
+  const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} C24 (${fl.plies > 2 ? 'tripled' : 'doubled'})` : `45 × ${fl.depth} C24`;
   for (const g of fl.groups) for (const c of g.cant ?? []) {
     h.b.strengthResult('beam', `Floor joists of the upper storey: overhang over wall ${c.below}`, { L: c.a, load: c.load, ok: c.result.ok, result: c.result }, `${joist} c/c ${fl.spacing}, ${c.a} mm past the wall, back span ${Math.round(c.L)} mm; at the tip wall ${c.wall}${c.trib > 0 ? ` with ${Math.round(c.trib * 1000)} mm of roof` : ''} (${c.P.uls.toFixed(1)} kN per joist, design)${c.brackets ? `; the back end lifts ${c.lift.toFixed(2)} kN: angle brackets into the top plate, ${c.brackets} per joist` : ''}`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
   }
@@ -168,9 +172,9 @@ function rimPoints(h, fl) {
 }
 
 /**
- * Doubled joists: the two plies screwed together from alternate sides in two rows, c/c 300 over the cantilever and a back
- * span of twice its length behind the wall below (practice: they act as one member where the moment is; Svenskt Trä,
- * spikning av sammansatta balkar). The rest of the length: c/c 600.
+ * Doubled or tripled joists: the plies screwed together from alternate sides in two rows (a screw through an outer ply
+ * into the next), c/c 300 over the cantilever and a back span of twice its length behind the wall below (practice: they
+ * act as one member where the moment is; Svenskt Trä, spikning av sammansatta balkar).
  */
 function plyScrews(h, fl) {
   const { b } = h, F = fl.F, z0 = fl.z0, hj = fl.depth, J = new Set([ROLE.joist, ROLE.tailJoist, ROLE.trimmerJoist]);
@@ -179,11 +183,11 @@ function plyScrews(h, fl) {
   for (const g of fl.groups) for (const side of [0, 1].filter((k) => fl.over[k] > 0)) {
     const cw = side ? g.c1 : g.c0, s = side ? 1 : -1, tip = cw + s * (fl.over[side] - 60), back = cw - s * 2 * fl.over[side];
     const st = fl.stairs?.g === g ? fl.stairs : null, clear = (x) => !st || x + 45 < st.sa0 - st.nt * 45 - 5 || x > st.sa1 + st.nt * 45 + 5;   // the trimmers have their own
-    for (const [a, w] of packsOf(positions(fl, g).filter(clear)).filter(([, w]) => w === 90)) {
+    for (const [a, w] of packsOf(positions(fl, g).filter(clear)).filter(([, w]) => w === 45 * fl.plies)) {
       for (let c = tip, k = 0; s * (c - back) > 0; c -= s * 300, k++) {
         const dd = k % 2 ? -1 : 1, x = dd > 0 ? a : a + w, z = z0 + (k % 2 ? hj * 0.7 : hj * 0.3);
-        if (!inside(F.xy(a + 22.5, c, z)) || !inside(F.xy(a + 67.5, c, z))) continue;
-        b.screw({ pos: F.xy(x, c, z), dir: F.xy(dd, 0, 0), through: 45, receive: 45, penetration: 40, type: 'structural_screw_6', label: 'ply – ply of the doubled joist under the overhang' });
+        if (!Array.from({ length: fl.plies }, (_, i) => a + 22.5 + 45 * i).every((m) => inside(F.xy(m, c, z)))) continue;
+        b.screw({ pos: F.xy(x, c, z), dir: F.xy(dd, 0, 0), through: 45, receive: 45, penetration: 40, type: 'structural_screw_6', label: `ply – ply of the ${fl.plies > 2 ? 'tripled' : 'doubled'} joist under the overhang` });
       }
     }
   }

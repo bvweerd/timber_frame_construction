@@ -99,6 +99,7 @@ house:
       max_mm: 600                   # 45 × 220 and deeper
       max_shallow_mm: 400           # 45 × 170 / 195
       deep_from_mm: 220
+      beam_max_mm: 900              # deeper than max_mm: the joists doubled or tripled as built-up cantilever beams (*sammansatta balkar*), by calculation only – beyond the practice limit, the structural engineer designs them
       backspan_ratio: 3             # back span ≥ 3 × overhang
       # the underside (*undersida*, soffit): mineral wool between the joists over the full depth, the vapour barrier
       # under the floor board over the overhang, a wind barrier board (as under a crawl-space floor) under the joists, battens across them (air gap,

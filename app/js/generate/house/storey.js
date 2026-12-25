@@ -41,8 +41,8 @@ export function sizeFloor(h, hU) {
   const extBearing = Math.min(...h.walls.filter((x) => x.exterior).map((w) => refOf(w).t)) - 45;
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
   const over = hU.overhang?.over ?? null;
-  // an overhang whose tip no single joist carries: doubled joists (two plies screwed together) are tried last
-  const options = [1, ...(over ? [2] : [])].flatMap((plies) => C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d, plies }))));
+  // an overhang whose tip no single joist carries: doubled, then tripled joists (plies screwed together) are tried last
+  const options = [1, ...(over ? [2, 3] : [])].flatMap((plies) => C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d, plies }))));
   // a band with its supports: every span must pass (strength, vibration) and fit in a stock length
   const tryBand = (g, sup, { s, d, plies = 1 }) => {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
@@ -82,12 +82,13 @@ export function sizeFloor(h, hU) {
   const last = options.filter((o) => o.plies === 1).at(-1);
   if (!pick) {
     pick = { ...last, res: groups.map((g) => { const sup = g.sets.at(-1); return { sup, ...tryBand(g, sup, last) }; }) };
-    for (const [i, r] of pick.res.entries()) if (!r.ok && r.cant?.some((x) => !x.result.ok) && r.joist.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s}, single or doubled, carries the overhang over wall ${r.cant.find((x) => !x.result.ok).below} (${r.cant.find((x) => !x.result.ok).result.governs}) – make the overhang shorter, or ask the engineer for a beam under it.`, 'strength.floor');
+    for (const [i, r] of pick.res.entries()) if (!r.ok && r.cant?.some((x) => !x.result.ok) && r.joist.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s}, single, doubled or tripled, carries the overhang over wall ${r.cant.find((x) => !x.result.ok).below} (${r.cant.find((x) => !x.result.ok).result.governs}) – make the overhang shorter, or ask the engineer for a beam under it.`, 'strength.floor');
     else if (!r.ok) b.message('error', `Floor of the upper storey: no joist up to 45 × ${last.d} c/c ${last.s} passes over ${Math.round(r.L)} mm${r.fits ? '' : ' (longer than a stock length)'} in band ${i + 1} – put a load-bearing wall under it (a wide open passage in that wall makes its header the glulam beam, up to about 3.6 m) or ask the engineer for a longer beam.`, 'strength.floor');
   }
   if (pick.plies > 1) {
     const single = groups.map((g) => { const sup = g.sets.at(-1); return tryBand(g, sup, last); }), c = single.flatMap((r) => r.cant ?? []).find((x) => !x.result.ok);
-    b.message('warning', `Floor of the upper storey: no single joist up to 45 × ${last.d} c/c ${last.s} carries the overhang${c ? ` over wall ${c.below} (${c.result.governs})` : ''}; the joists are doubled – two plies 45 × ${pick.d} c/c ${pick.s}, screwed together, checked as one member of 90 (EN 1995-1-1 6.1, 7.2). The structural engineer confirms them; a shorter overhang needs single joists.`, 'strength.floor');
+    const how = pick.plies > 2 ? 'tripled – three plies' : 'doubled – two plies';
+    b.message('warning', `Floor of the upper storey: no single joist up to 45 × ${last.d} c/c ${last.s} carries the overhang${c ? ` over wall ${c.below} (${c.result.governs})` : ''}; the joists are ${how} 45 × ${pick.d} c/c ${pick.s}, screwed together, checked as one member of ${45 * pick.plies} (EN 1995-1-1 6.1, 7.2). The structural engineer confirms them; a shorter overhang needs single joists.`, 'strength.floor');
   }
   const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null }));
   // the walls that carry the floor are load-bearing from now on (their headers and studs are checked with it)

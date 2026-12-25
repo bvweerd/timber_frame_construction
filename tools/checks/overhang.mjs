@@ -50,13 +50,13 @@ export const checks = [
       if (!m.messages.some((x) => x.code === 'storey.overhang' && x.type === 'info')) fail(`${what}: no info on the overhang`);
     }
   }],
-  ['refused: a smaller upper storey, an overhang over a gable wall, too far, under a tie roof, a cantilever that fails', (fail) => {
+  ['refused: a smaller upper storey, an overhang over a gable wall, deeper than 900 mm, under a tie roof, a cantilever that fails', (fail) => {
     if (!errorOf(moved('twoStorey', 1, -3600, 600), 'storey.setback').some((m) => /set back 600 mm from wall south/.test(m.text))) fail('a set-back upper storey is not refused');
     if (!errorOf(moved('twoStorey', 0, 5700, 300), 'storey.overhang').some((m) => /run along that wall/.test(m.text))) fail('an overhang over a gable wall is not refused');
-    if (!errorOf(moved('twoStorey', 1, -3600, -700), 'storey.overhang').some((m) => /at most 600 mm/.test(m.text))) fail('an overhang of 700 mm is not refused');
+    if (!errorOf(moved('twoStorey', 1, -3600, -950), 'storey.overhang').some((m) => /up to 900 mm with the joists doubled or tripled/.test(m.text))) fail('an overhang of 950 mm is not refused');
     if (!errorOf(moved('storeyAndHalfTie', 1, -3600, -300), 'storey.overhang').some((m) => /floor as tie/.test(m.text))) fail('an overhang under a tie roof is not refused');
-    const heavy = moved('twoStorey', 1, -3600, -600); heavy.site.snowLoad = 3.5;
-    if (!errorOf(heavy, 'strength.floor').some((m) => /single or doubled, carries the overhang over wall south/.test(m.text))) fail('a cantilever that fails also doubled is not refused');
+    const heavy = moved('twoStorey', 1, -3600, -900); heavy.site.snowLoad = 3.5;
+    if (!errorOf(heavy, 'strength.floor').some((m) => /single, doubled or tripled, carries the overhang over wall south/.test(m.text))) fail('a cantilever that fails also tripled is not refused');
   }],
   ['doubled joists where a single joist does not carry the tip: a warning, two plies screwed together, checked as 90', (fail) => {
     const m = run(moved('twoStorey', 1, -3600, -500), cat, rules).model;
@@ -82,5 +82,20 @@ export const checks = [
     const deep = run(moved('twoStorey', 1, -3600, -600), cat, rules).model, d = deep.strength.find((x) => /Uplift of the overhang through wall i1/.test(x.member));
     if (!d?.ok || !d.checks.some((c) => /steel strap/.test(c.check)) || !d.checks.some((c) => /anchor bolt/.test(c.check))) fail(`600 mm: no steel straps through wall i1: ${JSON.stringify(d?.checks?.map((c) => c.check))}`);
     if (!deep.items.some((i) => i.id === 'tension_strap' && /back ends of the cantilevered joists/.test(i.note ?? ''))) fail('the straps are not on the list');
+  }],
+  ['deeper than 600 mm: the joists built up into cantilever beams of three plies, by calculation, with a warning', (fail) => {
+    const m = run(moved('twoStorey', 1, -3600, -800), cat, rules).model;
+    // the bathroom upstairs is far from the stack between joists c/c 300 of 135: the template's plan, not the overhang
+    for (const t of bad(m).filter((x) => !/services\.|strength\.floor|storey\.overhang/.test(x))) fail(t);
+    const w = m.messages.filter((x) => x.type === 'warning' && x.code === 'storey.overhang');
+    if (w.length !== 1 || !/800 mm over wall south: deeper than the 600 mm of practice/.test(w[0].text) || !/structural engineer designs them/.test(w[0].text)) fail(`no warning on the deep overhang: ${w.map((x) => x.text).join(' | ')}`);
+    if (!m.messages.some((x) => x.type === 'warning' && x.code === 'strength.floor' && /tripled – three plies 45 × 220/.test(x.text))) fail('the joists are not tripled with a warning');
+    const c = m.strength.find((x) => /overhang over wall south/.test(x.member));
+    if (!c?.ok || !/3 × 45 × 220 C24 \(tripled\)/.test(c.section) || !c.checks.some((r) => /built-up cantilever beam/.test(r.check))) fail(`the cantilever beam is not checked: ${c?.section}`);
+    if (m.fixings.filter((f) => /ply – ply of the tripled joist/.test(f.label)).length < 100) fail('the plies of the tripled joists are not screwed together');
+    // the plies stand side by side, three to a pack, the middle one where the spacing put the joist
+    const xs = [...new Set(m.parts.filter((d) => d.role === ROLE.joist && /^storey\/joist\//.test(d.element ?? '')).map((d) => Number(d.element.split('/')[2])))].sort((a, b) => a - b);
+    const packs = []; for (const a of xs) { const l = packs.at(-1); if (l && Math.abs(l.at(-1) + 45 - a) < 1) l.push(a); else packs.push([a]); }
+    if (!packs.every((p) => p.length % 3 === 0)) fail(`joist packs of ${[...new Set(packs.map((p) => p.length))].join(', ')} plies`);
   }],
 ];

@@ -101,16 +101,23 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
-  return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0)) : out;
+  return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
 }
 
 /**
- * Doubled joists (an overhang whose tip a single joist does not carry, storey.js): a second ply beside each joist, on its
- * right where there is room, else on its left. @param {number[]} xs @param {number} lo @param {number} hi the free band
+ * Doubled or tripled joists (an overhang whose tip a single joist does not carry, storey.js): n - 1 plies beside each
+ * joist, on its right where there is room, else on its left. @param {number[]} xs @param {number} lo @param {number} hi
+ * the free band @param {number} n plies
  */
-function doubled(xs, lo, hi) {
+function doubled(xs, lo, hi, n = 2) {
   const out = [...xs], free = (a) => a >= lo - 0.5 && a + 45 <= hi + 0.5 && out.every((x) => Math.abs(x - a) >= 45 - 0.5);
-  for (const a of xs) { const p = [a + 45, a - 45].find(free); if (p != null) out.push(p); }
+  for (const a of xs) {
+    // k plies on the left, the rest on the right: centred on the joist first (it stays where the spacing put it, over the
+    // plates it was put over), the right before the left
+    const ks = Array.from({ length: n }, (_, k) => k).sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
+    const splits = ks.map((k) => [...Array.from({ length: k }, (_, i) => a - 45 * (i + 1)), ...Array.from({ length: n - 1 - k }, (_, i) => a + 45 * (i + 1))]);
+    out.push(...(splits.find((ps) => ps.every(free)) ?? []));
+  }
   return out.sort((x, y) => x - y);
 }
 
