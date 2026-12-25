@@ -370,6 +370,13 @@ relieve the ridge beam – at the price of more posts.
   sideways on its own between the rafters (EN 1995-1-1 6.3.3, on the safe side); the screws are checked for a rafter that
   bears on one plank only (8.7.1). Planks pass on spans up to about 3.3 m (the annex); on the 5 m spans of the reference
   house the deflection decides and the error names the largest of them – glulam there. Not under a mono-pitch roof.
+- **On a wall along it** (*mellanvägg under åsen*, 2026-12-25): an interior wall along the ridge that the user marks
+  load-bearing draws a purlin within reach (a quarter span) right over it, and carries it on posts on the wall – from
+  300 inside its ends, at most `purlin.wall_post_spacing_mm` (1800) apart, moved clear of its doors and windows, each on
+  a pack of studs and a pad in the slab like any post; on an upper storey only where a wall below runs under the post. The
+  purlin spans between those posts and the walls across; the walls across carry it too where that gives a smaller
+  section. Not marked, the wall gets a hint: marking it load-bearing makes its doors need jack studs, which a door close
+  to a junction may not have room for (an error then says so).
 - **Limits.** A rectangular strip; no column or floor beam under a post.
 
 **Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,

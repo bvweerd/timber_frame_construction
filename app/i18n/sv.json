@@ -4164,5 +4164,7 @@
  "{0}, roof strip {1}: no {2} section fits between the rafters and the wall plate there ({3} mm; pitch {4}°); choose fewer purlins or a steeper roof.": "{0}, taklängd {1}: ingen dimension av {2} får plats mellan sparrarna och hammarbandet där ({3} mm; lutning {4}°); välj färre åsar eller ett brantare tak.",
  "– each purlin of planks of 45 on edge screwed together on the ground first, in two rows as drawn": "– varje ås av plankor 45 på högkant hopskruvas först på marken, i två rader enligt ritning",
  "solid timber": "konstruktionsvirke",
- "plank": "plankan"
+ "plank": "plankan",
+ "{0}, roof strip {1}: carried by wall {2} along it, on {3} post{4} on the wall (at most {5} mm apart, clear of its doors and windows).": "{0}, taklängd {1}: bärs av vägg {2} längs den, på {3} stolpe{4} på väggen (högst {5} mm isär, fritt från dess dörrar och fönster).",
+ "{0}, roof strip {1}: wall {2} runs along under it ({3} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).": "{0}, taklängd {1}: vägg {2} löper längs under den ({3} mm vid sidan) – markera den som bärande så flyttas åsen dit, på stolpar på väggen (dess dörrar och avväxlingar bär då som i en bärande vägg)."
 }

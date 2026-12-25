@@ -161,16 +161,20 @@ export function purlinPlaces(h, R, s, n, run = (s.c1 - s.c0) / 2, sides = [-1, 1
   // door or window in a wall under a post is not (a header carries the post) but is avoided where it can be
   // the walls across the ridge, gable walls and interior walls, in every storey
   const across = [...new Set([s.a0, s.a1, ...(h.levels ?? [h]).flatMap((lv) => lv.walls).map((w) => [R.F.ac(w.a), R.F.ac(w.b)]).filter(([A, B]) => Math.abs(A[0] - B[0]) < 1 && A[0] > s.a0 + 600 && A[0] < s.a1 - 600).map(([A]) => Math.round(A[0]))])];
+  // an interior wall along the ridge marked load-bearing carries a purlin right over it (alongSupports): a place for one
+  const walls = h.walls.filter((w) => !w.exterior && w.userLoadBearing === true).map((w) => [R.F.ac(w.a), R.F.ac(w.b)])
+    .filter(([A, B]) => Math.abs(A[1] - B[1]) < 1 && A[1] > s.c0 + 300 && A[1] < s.c1 - 300 && Math.min(Math.max(A[0], B[0]), s.a1) - Math.max(Math.min(A[0], B[0]), s.a0) > 1200 && carried(h, R, (A[0] + B[0]) / 2, A[1])).map(([A]) => A[1]);
   for (const sd of sides) out[sd] = [...Array(n)].map((_, j) => {
-    const d0 = (j + 1) * Lp, cost = (x) => {
+    const d0 = (j + 1) * Lp, own = walls.map((cw) => (sd < 0 ? cw - s.c0 - d0 : s.c1 - d0 - cw)).filter((x) => Math.abs(x) <= P.max_shift * Lp + 0.5);
+    const cost = (x) => {
       const c = sd < 0 ? s.c0 + d0 + x : s.c1 - d0 - x, k = across.map((a) => postClash(h, R, { ...s, a0: a, a1: a }, c, P.clearance_mm));
       const inner = prefer ? h.walls.filter((w) => !w.exterior && w.userLoadBearing !== false && wallAcross(h, R.F, R.F.ac(w.a)[0], c) === w && R.F.ac(w.a)[0] > s.a0 + 600 && R.F.ac(w.a)[0] < s.a1 - 600) : [];
       // in an upper storey a post at a door of its wall splits to both sides of it (a pack of studs each): those must go down too
       const door = (w) => h.storey && (h.openingList ?? []).some((o) => o.wall === w.id && Math.abs(w.len / 2 + o.centre - Math.abs(c - R.F.ac(w.a)[1])) < o.width / 2 + 2 * P.clearance_mm);
       const on = inner.filter((w) => carried(h, R, R.F.ac(w.a)[0], c)), lost = on.filter(door).length, held = on.length - lost;
-      return k.reduce((t, y) => t + 100 * y.gable + y.wall, 0) - 2 * held + 100 * lost + Math.abs(x) / 1e5;
+      return k.reduce((t, y) => t + 100 * y.gable + y.wall, 0) - 2 * held + 100 * lost - 3 * own.some((y) => Math.abs(y - x) < 1) + Math.abs(x) / 1e5;
     };
-    return d0 + steps.reduce((best, x) => (cost(x) < cost(best) ? x : best), 0);
+    return d0 + [...steps, ...own].reduce((best, x) => (cost(x) < cost(best) ? x : best), 0);
   });
   return out;
 }
@@ -225,6 +229,14 @@ export function lineBeam(h, R, s, line, common) {
   // wall under the post in the storey below
   const across = h.walls.filter((w) => !w.exterior && !ends.includes(w) && w.userLoadBearing !== false).map((w) => ({ w, a: R.F.ac(w.a)[0] }))
     .filter(({ w, a }) => a > s.a0 + 600 && a < s.a1 - 600 && wallAcross(h, R.F, a, c) === w);
+  // an interior wall along the purlin marked load-bearing, right under it, carries it on posts along its length, on an
+  // upper storey where a wall of the storey below runs under the post; one near it not marked: a hint
+  const along = line.kind === 'purlin' ? alongSupports(h, R, s, c) : [];
+  const reach = s.mono ? 0 : (S.purlin.max_shift * (s.c1 - s.c0)) / 2 / ((R.purlins || 1) + 1);   // how far purlinPlaces moves a purlin
+  if (line.kind === 'purlin' && !along.length) for (const w of h.walls.filter((x) => !x.exterior && x.userLoadBearing == null)) {
+    const A = R.F.ac(w.a), B = R.F.ac(w.b);
+    if (Math.abs(A[1] - B[1]) < 1 && Math.abs(A[1] - c) <= reach + 0.5 && Math.min(Math.max(A[0], B[0]), s.a1) - Math.max(Math.min(A[0], B[0]), s.a0) > 1200 && carried(h, R, (A[0] + B[0]) / 2, A[1])) b.message('info', `${title}, roof strip ${s.id + 1}: wall ${w.id} runs along under it (${Math.round(Math.abs(A[1] - c))} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).`, 'roof.purlinWall');
+  }
   const inner = across.filter(({ a }) => carried(h, R, a, c)), below = across.filter(({ a }) => !carried(h, R, a, c));
   // the beam fits between the rafters and the wall plate: no deeper than the room under the rafters there
   const room = beamTop(s, h, R, c, 90) - h.H - 100;
@@ -235,7 +247,7 @@ export function lineBeam(h, R, s, line, common) {
   const roomy = line.kind === 'purlin' && h.project.heated && !line.pinned ? line.choice.filter((g) => beamTop(s, h, R, c, g.width) - g.depth - (h.z ?? 0) >= S.purlin.min_headroom_mm) : [];
   // the bearing at a support: the post (at most 90 along the beam) or the frame of the wall under it, half of it for
   // each piece where two meet; where that is what decides, a steel bearing plate spreads it (rules roof_beam_plate)
-  const BP = S.bearing_plate, wallAt = (a) => (a === s.a0 ? ends[0] : a === s.a1 ? ends[1] : across.find((x) => x.a === a).w);
+  const BP = S.bearing_plate, wallAt = (a) => (a === s.a0 ? ends[0] : a === s.a1 ? ends[1] : [...across, ...along].find((x) => x.a === a).w);
   const contact = (sup, plate) => Math.min(...sup.map((a, i) => { const t = Math.min(90, refOf(wallAt(a)).t), inner = i > 0 && i < sup.length - 1; return plate ? (inner ? BP.length_mm / 2 : t + (BP.length_mm - 90) / 2) : inner ? t / 2 : t; }));
   const pick = (sup) => {
     const spans = sup.slice(1).map((a, i) => a - sup[i]), L = Math.max(...spans), size = (candidates, plate) => { const x = sizeMember({ ...common, candidates, L, load: { g: loads.gRoof, q: loads.snow.s, width: line.width }, held: h.rules.framing.roof.rafter_spacing_mm, limit: S.deflection.header, bearing: contact(sup, plate), support: plate ? 'the steel plate on the post' : 'the post' }); return x && plate ? { ...x, plate: true } : x; };
@@ -243,10 +255,15 @@ export function lineBeam(h, R, s, line, common) {
     const r = roomy.length ? best(roomy) : null;
     return r?.ok ? r : best(line.choice);
   };
-  let sup = [s.a0, s.a1], beam = pick(sup);
-  const withInner = inner.length ? [s.a0, ...inner.map((x) => x.a).sort((p, q) => p - q), s.a1] : null;
+  const base = [s.a0, ...along.map((x) => x.a), s.a1];
+  let sup = base, beam = pick(sup);
+  const withInner = inner.length ? [...base, ...inner.map((x) => x.a)].sort((p, q) => p - q) : null;
   if (!beam?.ok && withInner) { sup = withInner; beam = pick(sup); }
-  else if (withInner && !line.pinned) {
+  else if (withInner && along.length) {
+    // on a wall along it the purlin has posts in any case: the walls across carry it too where that gives a smaller one
+    const alt = pick(withInner);
+    if (alt?.ok && alt.width * alt.depth < beam.width * beam.depth) { sup = withInner; beam = alt; }
+  } else if (withInner && !line.pinned) {
     const alt = pick(withInner);
     if (alt?.ok && alt.width * alt.depth < beam.width * beam.depth) b.message('info', `${title}, roof strip ${s.id + 1}: a post on wall ${inner.map((x) => x.w.id).join(', ')} would allow ${beamName(alt)} instead of ${beamName(beam)} (the wall and the slab under it then carry the post).`, 'roof.beamOption');
   }
@@ -266,7 +283,34 @@ export function lineBeam(h, R, s, line, common) {
     const clear = beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0), min = S.purlin.min_headroom_mm;
     if (clear < min) b.message('warning', `${title}, roof strip ${s.id + 1}: ${Math.round(clear)} mm above the floor under the purlin – less than ${min} mm headroom (practice); a steeper roof, a shallower purlin or purlins at another place.`, 'roof.purlinHeadroom');
   }
-  return { ...line, beam, sup, ends, inner };
+  if (along.length && beam) b.message('info', `${title}, roof strip ${s.id + 1}: carried by wall ${[...new Set(along.map((x) => x.w.id))].join(', ')} along it, on ${along.length} post${along.length > 1 ? 's' : ''} on the wall (at most ${S.purlin.wall_post_spacing_mm} mm apart, clear of its doors and windows).`, 'roof.purlinWall');
+  return { ...line, beam, sup, ends, inner: [...inner, ...along] };
+}
+
+/**
+ * The posts of a purlin on an interior wall along it marked load-bearing (the user's choice), right under it: from 300 inside each end of the wall
+ * (within the strip) at most purlin.wall_post_spacing_mm apart, each moved clear of the doors and windows of the wall
+ * (clearance_mm), on an upper storey only where a wall of the storey below runs under it. [{ w, a, along: true }]
+ */
+function alongSupports(h, R, s, c) {
+  const P = h.rules.structure.purlin, out = [];
+  for (const w of h.walls) {
+    if (w.exterior || w.userLoadBearing !== true) continue;
+    const A = R.F.ac(w.a), B = R.F.ac(w.b);
+    if (Math.abs(A[1] - B[1]) > 1 || Math.abs(A[1] - c) > 1) continue;
+    const lo = Math.max(Math.min(A[0], B[0]) + 300, s.a0 + 600), hi = Math.min(Math.max(A[0], B[0]) - 300, s.a1 - 600);
+    if (hi - lo < 0) continue;
+    const n = Math.max(1, Math.ceil((hi - lo) / P.wall_post_spacing_mm)), sg = Math.sign(B[0] - A[0]) || 1;
+    // the openings of the wall as intervals of a, widened by the clearance
+    const gaps = (h.openingList ?? h.project.building.openings ?? []).filter((o) => o.wall === w.id).map((o) => { const m = A[0] + sg * (w.len / 2 + o.centre), r = o.width / 2 + P.clearance_mm; return [m - r, m + r]; });
+    const clear = (a) => { const g = gaps.find(([p, q]) => a > p && a < q); return !g ? a : [g[0], g[1]].filter((x) => x >= lo && x <= hi).sort((p, q) => Math.abs(p - a) - Math.abs(q - a))[0]; };
+    for (let i = 0; i <= n; i++) {
+      const a = clear(hi - lo < 1 ? lo : lo + ((hi - lo) * i) / n);
+      if (a == null || out.some((x) => Math.abs(x.a - a) < 300) || !carried(h, R, a, c)) continue;
+      out.push({ w, a: Math.round(a), along: true });
+    }
+  }
+  return out;
 }
 
 /**
@@ -292,25 +336,27 @@ export function stockOf(cat, x) {
 export function linePosts(h, R, s, l, glulam) {
   const { b } = h, { beam, sup, ends, inner, c } = l;
   return sup.map((a, i) => {
-    const w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : inner.find((x) => x.a === a).w;
+    const at = i === 0 || i === sup.length - 1 ? null : inner.find((x) => x.a === a), w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : at.w;
     const frame = refOf(w);
-    const post = glulam.filter((g) => g.width <= Math.max(90, frame.t) && g.width >= 90 && g.depth >= (beam?.width ?? 90)).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
+    // on a wall along the beam the post turns: its width across the wall (and the beam), its depth along them
+    const fits = (g) => g.width <= Math.max(90, frame.t) && g.width >= 90 && (at?.along ? g.depth >= 90 : g.depth >= (beam?.width ?? 90));
+    const post = glulam.filter(fits).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
     if (!post) b.message('error', `${l.title}, roof strip ${s.id + 1}: no glulam post fits on wall ${w.id}.`, 'roof.post');
-    const pw = post?.width ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
-    const P = R.F.ac(w.a), ua = Math.abs(c - P[1]);           // along the wall from its start
+    const pw = (at?.along ? post?.depth : post?.width) ?? 90, pd = (at?.along ? post?.width : post?.depth) ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
+    const P = R.F.ac(w.a), ua = at?.along ? Math.abs(a - P[0]) : Math.abs(c - P[1]);           // along the wall from its start
     const share = ((i > 0 ? a - sup[i - 1] : 0) + (i < sup.length - 1 ? sup[i + 1] - a : 0)) / 2;   // mm of beam on this post
     // the studs: as high as the storey, or – an interior wall up to the sloping ceiling of a storey and a half – up
     // to the underside of the beam
     const N = beam?.load ? (beam.load.uls * share) / 1000 : 0, ts = 45;
     if (w.userLoadBearing === false) b.message('warning', `Wall ${w.id} is marked not load-bearing, but it carries the end of the ${l.kind === 'ridge' ? 'ridge beam' : `purlin ${l.letter}`} (roof strip ${s.id + 1}): it is checked as load-bearing – mark it load-bearing, or choose trusses.`, 'roof.notBearing');
     const L = h.knee && !w.exterior && beam ? beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0) - 2 * ts : undefined;
-    const nS = postStuds(h, w, N, Math.ceil((post?.depth ?? 90) / 45), L);
+    const nS = postStuds(h, w, N, Math.ceil((at?.along ? pw : pd) / 45), L);
     const name = postName(s, i, sup.length, w, h.strips.length, l.letter);
     // over a door or window of the wall, or a window in the gable above it: on a header (openings.js)
     const entries = postOverOpening(w, { u: ua, half: (nS * 45) / 2, wall: name, N, G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, w, x, 2, L), (post?.depth ?? 90) / 2);
     w.posts = [...(w.posts ?? []), ...entries];
     w.loadBearing = w.loadBearing || !w.exterior;
-    return { a0, pw, pd: post?.depth ?? 90, section: post?.section, w, name, N, ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
+    return { a0, pw, pd, section: post?.section, w, name, N, ...(at?.along ? { along: true } : {}), ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
   });
 }
 

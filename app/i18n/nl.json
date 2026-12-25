@@ -4165,5 +4165,7 @@
  "{0}, roof strip {1}: no {2} section fits between the rafters and the wall plate there ({3} mm; pitch {4}°); choose fewer purlins or a steeper roof.": "{0}, dakstrook {1}: geen maat {2} past daar tussen de sporen en de bovenregel ({3} mm; helling {4}°); kies minder gordingen of een steiler dak.",
  "– each purlin of planks of 45 on edge screwed together on the ground first, in two rows as drawn": "– elke gording van planken van 45 op hun kant eerst op de grond aan elkaar geschroefd, in twee rijen zoals getekend",
  "solid timber": "massief hout",
- "plank": "plank"
+ "plank": "plank",
+ "{0}, roof strip {1}: carried by wall {2} along it, on {3} post{4} on the wall (at most {5} mm apart, clear of its doors and windows).": "{0}, dakstrook {1}: gedragen door wand {2} eronder, op {3} kolom{4} op de wand (hoogstens {5} mm uit elkaar, vrij van de deuren en ramen).",
+ "{0}, roof strip {1}: wall {2} runs along under it ({3} mm aside) – mark it load-bearing and the purlin moves onto it, on posts on the wall (its doors and headers then carry as in a load-bearing wall).": "{0}, dakstrook {1}: wand {2} loopt eronder langs ({3} mm ernaast) – markeer hem als dragend en de gording schuift erop, op kolommen op de wand (de deuren en lateien dragen dan als in een dragende wand)."
 }

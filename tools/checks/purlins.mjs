@@ -75,4 +75,22 @@ export const checks = [
     const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
     if (!m || !/the largest, 3 × 45x220/.test(m.text)) fail(`solid purlins over 5 m: no error naming the planks (${m?.text ?? 'none'})`);
   }],
+  ['a purlin carried by a wall along it (mellanvägg under the purlin)', (fail) => {
+    // two purlins a side on the reference house: wall i2 runs along the ridge 500 mm beside purlin B. Not marked: a
+    // hint; marked load-bearing: purlin B moves onto it and stands on posts on the wall (studs and pads under them),
+    // no error from light to heavy snow
+    const hint = run(purlinHouse(2), cat, rules).model.messages.find((m) => m.code === 'roof.purlinWall');
+    if (!hint || !/Purlin B.*wall i2 runs along under it/.test(hint.text)) fail(`wall along a purlin: no hint (${hint?.text ?? 'none'})`);
+    for (const sk of [1.0, 2.5]) {
+      const p = purlinHouse(2); p.site.snowLoad = sk; p.building.walls.find((w) => w.id === 'i2').loadBearing = true;
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`wall along a purlin, sk ${sk}: [${m.type}] ${m.text}`);
+      const B = r.layout.roofFrame[0].purlins.find((q) => q.letter === 'B');
+      if (!B || Math.abs(B.line[0][0] + 2000) > 1) fail(`wall along a purlin, sk ${sk}: purlin B not over wall i2 (${JSON.stringify(B?.line)})`);
+      if (!r.messages.some((m) => m.code === 'roof.purlinWall' && /carried by wall i2/.test(m.text))) fail(`wall along a purlin, sk ${sk}: not reported as carried by the wall`);
+      const on = r.strength.filter((x) => /^Studs under purlin post B\d on wall i2/.test(x.member));
+      if (on.length < 2 || on.some((x) => !x.ok)) fail(`wall along a purlin, sk ${sk}: ${on.length} posts on wall i2`);
+      if (!(r.layout.slab.pads ?? []).some((x) => /purlin post B\d on wall i2/.test(x.post))) fail(`wall along a purlin, sk ${sk}: no pad under a post on the wall`);
+    }
+  }],
 ];
