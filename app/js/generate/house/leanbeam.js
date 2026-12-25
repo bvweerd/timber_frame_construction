@@ -23,9 +23,13 @@ export function existingOpenings(h, R, s, margin) {
   return out;
 }
 
-/** @param {any} h @param {any} R @param {any} g the geometry of the strip @param {number[]} xs the trusses along it */
-export function leanBeam(h, R, g, xs) {
-  const { b, H, rules, loads } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, S = rules.structure, cat = b.cat;
+/**
+ * @param {any} h @param {any} R @param {any} g the geometry of the strip @param {number[]} xs the trusses along it
+ * @param {{ topOf?: (bw: number) => number, width?: number }} [o] on rafters (leanrafters.js): the top of the beam under
+ * their bearing edge, and the width of roof it carries (mm of plan)
+ */
+export function leanBeam(h, R, g, xs, o = {}) {
+  const { b, rules, loads } = h, H = o.topOf ? o.topOf(rules.framing.house_roof.lean_to.beam_width_mm) : h.H, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, S = rules.structure, cat = b.cat;
   if ((h.project.building.foundation?.kind ?? 'slab') === 'crawl') { b.message('error', 'Lean-to roof on posts: the posts stand on a slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
   const [pc, pa] = L.post.split('x').map(Number), bw = L.beam_width_mm, cw = k > 0 ? s.c1 : s.c0, cOut = cw - k * L.beam_gap_mm, cIn = cOut - k * bw;
   const side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
@@ -45,13 +49,13 @@ export function leanBeam(h, R, g, xs) {
   });
   const longest = (P) => Math.max(...P.slice(1).map((a, i) => a - P[i]));
   const post = (span, d) => {
-    const N = (S.safety.gamma_d[loads.safetyClass] ?? 1) * (S.combination.g_610b * loads.gRoof + 1.5 * loads.snow.s) * (D / 2) / 1000 * (span / 1000);
+    const N = (S.safety.gamma_d[loads.safetyClass] ?? 1) * (S.combination.g_610b * loads.gRoof + 1.5 * loads.snow.s) * (o.width ?? D / 2) / 1000 * (span / 1000);
     return { N, r: stud(S, { cls: 'GL30c', b: Math.max(pa, pc), h: Math.min(pa, pc), L: H - d, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }) };
   };
   let n = 1, beam = null, col = null;
   for (; ; n++) {
     const span = longest(at(n));
-    beam = sizeMember({ ...common, candidates: choice, L: span, load: { g: loads.gRoof, q: loads.snow.s, width: D / 2 }, held: rules.framing.roof.rafter_spacing_mm, limit: S.deflection.header, bearing: pa, support: 'the post' });
+    beam = sizeMember({ ...common, candidates: choice, L: span, load: { g: loads.gRoof, q: loads.snow.s, width: o.width ?? D / 2 }, held: rules.framing.roof.rafter_spacing_mm, limit: S.deflection.header, bearing: pa, support: 'the post' });
     col = post(span, beam?.depth ?? choice.at(-1)?.depth ?? 315);
     if ((beam?.ok && col.r.ok) || span / 2 < L.post_spacing_min_mm || !choice.length) break;
   }
@@ -75,5 +79,6 @@ export function leanBeam(h, R, g, xs) {
   // each truss screwed down into the beam besides its anchor
   for (const a of xs.filter((x) => x > a0 && x + 45 < a1)) A.screw([a + 22.5, (cIn + cOut) / 2, H + 45], [0, 0, -1], { through: 45, receive: d, penetration: 60, type: 'structural_screw_6', label: 'truss bottom chord – lean-to beam (from above)' });
   b.end();
-  b.message('info', `Lean-to roof on its own posts: a glulam beam ${beam?.section} on ${posts.length} posts ${L.post} carries the high side of the roof, ${L.beam_gap_mm} mm clear of the existing wall ${s.lean.wall}: the existing building carries none of the roof; the slab under each post is the engineer's (a point load of ${N.toFixed(1)} kN, ULS).`, 'roof.lean');
+  b.message('info', `Lean-to roof on its own posts${o.topOf ? ' (on rafters: the beam under their high ends)' : ''}: a glulam beam ${beam?.section} on ${posts.length} posts ${L.post} carries the high side of the roof, ${L.beam_gap_mm} mm clear of the existing wall ${s.lean.wall}: the existing building carries none of the roof; the slab under each post is the engineer's (a point load of ${N.toFixed(1)} kN, ULS).`, 'roof.lean');
+  return { cIn, cOut, top: H, under: d };
 }

@@ -49,9 +49,13 @@ export const checks = [
     if (!/μ2 = 2\.90/.test(high.d)) fail(`extension: 2500 mm higher, ${high.d || 'no drift'}`);
   }],
   ['purlins without a wall below: advice where a wall would carry the posts', (fail, ctx) => {
-    // purlins on the storey and a half without the short walls below: the error says where a wall would carry the posts
+    // purlins on the storey and a half without the short walls below: over a crawl space (no free post on its floor)
+    // the error says where a wall would carry the posts; on a slab the posts go on down as free-standing posts
     {
-      const p = project.storeyAndHalf(); p.building.roof.purlins = 1;
+      const q = project.storeyAndHalf(); q.building.roof.purlins = 1;
+      const mq = run(q, cat, rules).model;
+      if (mq.messages.some((x) => x.code === 'strength.roof' && x.type === 'error') || mq.messages.filter((x) => x.code === 'storey.freePost').length < 2 || !mq.parts.some((d) => d.name === 'Post (free-standing)')) fail('purlins without a wall below, on a slab: no free-standing posts down to the slab');
+      const p = project.storeyAndHalf(); p.building.roof.purlins = 1; p.building.foundation = { ...p.building.foundation, kind: 'crawl' };
       const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
       if (!m || !/in line with walls? j1 under \(-2450, \d+\)/.test(m.text)) fail(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
     }

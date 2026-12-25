@@ -1,5 +1,6 @@
 // The mono-pitch roof (pulpettak, generate/house/monoroof.js).
 import { cat, rules, project, run, snowCases, monoRafterHouse } from './shared.mjs';
+import { detailDrawings } from '../../app/js/output/details.js';
 
 /** The true area of a flat 3D polygon: half the length of the summed cross products. */
 function polyArea(P) {
@@ -63,7 +64,7 @@ export const checks = [
       const zK = Math.max(...plates.flatMap((d) => pts(d).map((q) => q[2]))), xs = plates.flatMap((d) => pts(d).map((q) => q[0])), xIn = k > 0 ? Math.min(...xs) : Math.max(...xs);
       const under = (d, x) => { const P = d.bottom, z = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if ((p[0] - x) * (q[0] - x) <= 0 && p[0] !== q[0]) z.push(p[2] + ((q[2] - p[2]) * (x - p[0])) / (q[0] - p[0])); }); return z.length ? Math.min(...z) : null; };
       const atKnee = rafters.map((d) => under(d, xIn)).filter((z) => z != null);
-      if (atKnee.length < studs.length || atKnee.some((z) => Math.abs(z - zK) > 2)) fail(`${label}: the rafters do not meet the inner top edge of the knee wall plate (${zK.toFixed(0)}): ${[...new Set(atKnee.map(Math.round))].slice(0, 4).join(', ')}`);
+      if (atKnee.length < 10 || atKnee.some((z) => Math.abs(z - zK) > 2)) fail(`${label}: the rafters do not meet the inner top edge of the knee wall plate (${zK.toFixed(0)}): ${[...new Set(atKnee.map(Math.round))].slice(0, 4).join(', ')}`);
       if (!m.layout.roofFrame?.[0]?.knee?.section || !m.layout.roofFrame[0].purlins?.length) fail(`${label}: knee wall or purlins not on the framing plan`);
       if (!m.shapes.some((d) => /^Cladding of the knee wall/.test(d.name)) || !m.shapes.some((d) => /^Insulation \d+ between the rafters/.test(d.name))) fail(`${label}: knee wall not clad or slope not insulated`);
       const gables = m.physics.elements.find((e) => e.name === 'Gables above the wall plate')?.A ?? 0, D = 12, tan = Math.tan((pitch * Math.PI) / 180);
@@ -71,23 +72,82 @@ export const checks = [
       const runs = m.layout.drainage?.runs ?? [];
       if (runs.length !== 1) fail(`${label}: ${runs.length} gutter runs, one at the low eaves expected`);
     }
-    // a lean-to roof on rafters is refused with its way out
-    const q = project.leanTo(); q.building.roof.structure = 'ridge_beam';
-    if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && /lean-to roof on rafters/.test(x.text))) fail('lean-to roof on rafters: not refused');
+    // a lean-to roof on rafters (leanrafters.js): the rafters to a ledger on the existing wall, to a beam on posts or to
+    // a wall of its own beside it; no error or warning, nothing loose, every rafter screwed down at the high end
+    for (const leanSupport of ['ledger', 'posts', 'wall']) {
+      const q = project.leanTo(); Object.assign(q.building.roof, { structure: 'ridge_beam', leanSupport });
+      const m = run(q, cat, rules).model, label = `lean-to roof on rafters (${leanSupport})`;
+      for (const x of m.messages) if (x.type === 'error' || (x.type === 'warning' && !x.code.startsWith('energy.'))) fail(`${label}: [${x.type}] ${x.text}`);
+      const support = { ledger: 'Ledger on the existing wall (bärregel)', posts: 'Lean-to beam (limträ)', wall: 'Lean-to wall: top plate' }[leanSupport];
+      if (!m.parts.some((d) => d.role === 'rafter') || !m.parts.some((d) => d.name === support) || m.parts.some((d) => /^Knee wall/.test(d.name))) fail(`${label}: no rafters, no ${support}, or a knee wall`);
+      if (m.fixings.filter((f) => /^rafter – (seat on the|ledger)/.test(f.label)).length < m.parts.filter((d) => d.role === 'rafter').length - 2) fail(`${label}: rafters not screwed down at the high end`);
+    }
+    // an extension with a gable roof against the existing house on rafters: the ridge beam's end there on a free post
+    const ex = project.extension(); ex.building.roof.structure = 'ridge_beam';
+    const me = run(ex, cat, rules).model;
+    for (const x of me.messages) if (x.type === 'error') fail(`extension on rafters: [error] ${x.text}`);
+    if (!me.messages.some((x) => x.code === 'roof.freePost' && /against the existing building/.test(x.text)) || !me.parts.some((d) => d.name === 'Ridge post')) fail('extension on rafters: no free-standing post under the end of the ridge beam at the existing wall');
     // the number of purlins is the user's: two set, two built (the rafters then fail – said, not changed)
     const two = run(monoRafterHouse({ purlins: 2 }), cat, rules).model;
     if (two.layout.roofFrame[0].purlins?.length !== 2 || !two.messages.some((x) => x.type === 'error' && /Rafters, roof strip 1/.test(x.text))) fail('mono on rafters: the purlins set by the user are not kept, or the failing rafters not said');
   }],
+  ['mono-pitch roof on rafters, steep and low', (fail) => {
+    // steep (27°, 30° on the 12 m house): the knee wall and gable studs past the stock are spliced (two pieces and a lap),
+    // no material error, the laps checked and passing
+    for (const pitch of [27, 30]) {
+      const m = run(monoRafterHouse({ pitch }), cat, rules).model, label = `mono on rafters ${pitch}°`;
+      for (const x of m.messages) if (/^(material\.|check\.)/.test(x.code)) fail(`${label}: [${x.type}] ${x.text}`);
+      if (!m.parts.some((d) => d.name === 'Knee wall: stud lap (skarvlask)') || !m.parts.some((d) => d.name === 'Gable stud lap (skarvlask)')) fail(`${label}: no spliced knee wall or gable studs`);
+      for (const n of ['Studs of the knee wall', 'Gable studs past the stock length']) {
+        const r = m.strength.filter((x) => x.member.startsWith(n));
+        if (!r.length || r.some((x) => !x.ok) || !r.some((x) => x.checks.some((c) => /lap of a spliced stud/.test(c.check)))) fail(`${label}: ${n} – not checked with the lap, or failing`);
+      }
+    }
+    // low: 8° on sheet metal – the lowest purlin moved up the slope until a section passes; 6° – no room for that: two
+    // free-standing posts under it; over a crawl space (no free posts) an error that names the way out (the section
+    // that would pass, a pitch, fewer purlins or a wall across)
+    const low = run(monoRafterHouse({ pitch: 8, covering: 'sheet_metal' }), cat, rules).model;
+    for (const x of low.messages) if (x.type === 'error') fail(`mono on rafters 8°: [error] ${x.text}`);
+    if (!low.messages.some((x) => x.code === 'roof.purlinLift') || low.messages.some((x) => x.code === 'roof.freePost')) fail('mono on rafters 8°: the low purlin not moved up the slope (or free posts before that)');
+    const free = run(monoRafterHouse({ pitch: 6, covering: 'sheet_metal' }), cat, rules).model;
+    for (const x of free.messages) if (x.type === 'error') fail(`mono on rafters 6°: [error] ${x.text}`);
+    if (!free.messages.some((x) => x.code === 'roof.freePost') || !free.parts.some((d) => d.name === 'Purlin post' && Math.min(...[...d.bottom, ...d.top].map((q) => q[2])) < 1)) fail('mono on rafters 6°: no free-standing purlin post on the slab');
+    const crawl = monoRafterHouse({ pitch: 6, covering: 'sheet_metal' }); crawl.building.foundation = { ...crawl.building.foundation, kind: 'crawl' };
+    const six = run(crawl, cat, rules).model;
+    if (!six.messages.some((x) => x.type === 'error' && /^Strength: Purlin A/.test(x.text) && /would pass but needs .* a pitch of about \d+°, fewer purlins .* or a wall across under it/.test(x.text))) fail('mono on rafters 6° over a crawl space: the low purlin fails without its way out');
+  }],
+  ['mono-pitch roof on rafters, knee wall', (fail) => {
+    // the top plate of the high wall under the wind sideways: checked; at 22° a wind beam, screwed and bracketed, no
+    // overlap; the knee wall studs over the studs of the wall below; the knee wall detail on the D sheets
+    for (const pitch of [14, 22]) {
+      const m = run(monoRafterHouse({ pitch }), cat, rules).model, label = `mono on rafters ${pitch}°`;
+      const r = m.strength.find((x) => /^Top plate of wall .* under the knee wall/.test(x.member));
+      if (!r?.ok) fail(`${label}: the top plate under the knee wall is not checked against the wind, or fails`);
+      const beams = m.parts.filter((d) => d.name === 'Wind beam (vindbalk)');
+      if (pitch === 22 && (!beams.length || !m.fixings.some((f) => /wind beam – top plates/.test(f.label)))) fail(`${label}: no wind beam`);
+      const knee = m.parts.filter((d) => /^Knee wall: (end )?stud$/.test(d.name)), K = m.layout.roofFrame[0].knee, ax = Math.abs(K.line[0][0] - K.line[1][0]) < 1 ? 1 : 0;
+      // under each: a stud of the wall (a king and its jack count as one), or a header
+      const span = (d) => [Math.min(...[...d.bottom, ...d.top].map((q) => q[ax])), Math.max(...[...d.bottom, ...d.top].map((q) => q[ax]))];
+      const wall = m.parts.filter((d) => d.element?.startsWith(`wall/${K.wall}/`) && (/stud/i.test(d.name) || /header/i.test(d.name)) && Math.max(...[...d.bottom, ...d.top].map((q) => q[2])) > 2300).map(span);
+      const off = knee.filter((d) => !wall.some(([a, b]) => d.mid[ax] > a - 70 && d.mid[ax] < b + 70)).length;
+      if (off > 2) fail(`${label}: ${off} knee wall studs not over a stud of the wall below`);
+      if (!m.strength.some((x) => /^Top plate of the knee wall/.test(x.member) && x.ok)) fail(`${label}: the knee wall plate under the rafters is not checked`);
+    }
+    const D = detailDrawings(run(monoRafterHouse({}), cat, rules).model).find((x) => x.id === 'knee');
+    if (!D || !/vapour barrier of the wall lapped/.test(D.svg) || !/sloping ceiling and taped/.test(D.svg)) fail('mono on rafters: no knee wall detail with the vapour barrier joints');
+  }],
   ['mono-pitch roof on rafters over two storeys', (fail) => {
     // the two-storey template: the roof is built (rafters, knee wall, no overlap or loose part); its ground storey has no
-    // wall under the upper partitions north of i1, so a purlin there gets no post: an error that names the wall that
-    // would carry it (the plan is the user's to change)
+    // wall under the upper partitions north of i1, so the purlin posts there go on down as free-standing posts on the
+    // slab (freeposts.js): squash blocks in the floor, a post with a post base, a pad, no purlin error
     for (const pitch of [14, 22]) {
       const p = project.twoStorey(); p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch };
       const m = run(p, cat, rules).model;
       for (const x of m.messages) if (x.code.startsWith('check.')) fail(`mono on rafters over two storeys (${pitch}°): [${x.type}] ${x.text}`);
       if (!m.parts.some((d) => d.role === 'rafter') || !m.parts.some((d) => d.name === 'Knee wall: stud')) fail(`mono on rafters over two storeys (${pitch}°): no rafters or knee wall`);
-      if (!m.messages.some((x) => x.type === 'error' && /^Strength: Purlin/.test(x.text) && /in the storey below/.test(x.text))) fail(`mono on rafters over two storeys (${pitch}°): the purlin without a support is not said with its way out`);
+      for (const x of m.messages) if (x.type === 'error' && /^Strength: (Purlin|Post|Slab)/.test(x.text)) fail(`mono on rafters over two storeys (${pitch}°): ${x.text}`);
+      const free = m.parts.filter((d) => d.name === 'Post (free-standing)');
+      if (!free.length || !m.messages.some((x) => x.code === 'storey.freePost') || !m.shapes.some((d) => d.hardware?.id === 'pier_bracket') || (m.layout.slab?.pads ?? []).filter((x) => !x.wall).length < free.length) fail(`mono on rafters over two storeys (${pitch}°): no free-standing post down to the slab with its post base and pad`);
     }
   }],
   ['mono-pitch roof below 14°', (fail) => {
