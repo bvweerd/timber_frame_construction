@@ -316,11 +316,11 @@
   ],
   [
    "structural_screw_6×120",
-   408
+   398
   ],
   [
    "structural_screw_6×140",
-   88
+   98
   ],
   [
    "structural_screw_6×160",
@@ -461,11 +461,11 @@
  ],
  "costs": {
   "timber": 73139,
-  "fixings": 5221,
+  "fixings": 5391,
   "items": 82065,
   "units": 514094,
   "materials": 441054,
-  "total": 1115573
+  "total": 1115743
  },
  "weight": 38443,
  "geometry": {
