@@ -58,10 +58,11 @@ export function sizeCeiling(h) {
   // the joists: c/c the rafter spacing between the edge joists on the gable walls; the bay of a loft hatch widened
   const xs = spacedPositions(s.a0 + 45, s.a1 - 45, 45, sp);
   // the walls along the ridge that can carry a joist: interior, not marked "not load-bearing", clear of the eaves
-  const lines = h.walls.filter((w) => !w.exterior).map((w) => {
-    const A = F.ac(w.a), C = F.ac(w.b);
-    return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null;
-  }).filter((l) => l && l.c > s.c0 + 300 && l.c < s.c1 - 300 && l.w.userLoadBearing !== false);
+  // (on a full upper storey, h.lower the ground storey: only where an interior wall of the ground storey runs under it)
+  const seg = (w) => { const A = F.ac(w.a), C = F.ac(w.b); return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null; };
+  const below = h.lower ? h.lower.walls.filter((w) => !w.exterior && w.userLoadBearing !== false).map(seg).filter(Boolean) : null;
+  const lines = h.walls.filter((w) => !w.exterior).map(seg).filter((l) => l && l.c > s.c0 + 300 && l.c < s.c1 - 300 && l.w.userLoadBearing !== false)
+    .flatMap((l) => (!below ? [l] : below.filter((x) => Math.abs(x.c - l.c) < 1).map((x) => ({ ...l, a0: Math.max(l.a0, x.a0), a1: Math.min(l.a1, x.a1), under: x.w })).filter((x) => x.a1 - x.a0 > 600)));
   const supports = (a) => { const on = lines.filter((l) => l.a0 <= a + 1 && l.a1 >= a + 44); return { on, sup: [s.c0, ...[...new Set(on.map((l) => Math.round(l.c)))].sort((p, q) => p - q), s.c1] }; };
   const span = (j) => Math.max(...j.sup.slice(1).map((c, i) => c - j.sup[i]));
   // a hatch the app places itself: where the joists under the storage floor beside it span least

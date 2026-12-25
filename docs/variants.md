@@ -271,6 +271,13 @@ which takes the thrust. No ridge beam, no posts, no pads.
   collars in double shear; a brace along the ridge holds them sideways.
 - **Storage loft** as over trusses (`loft.js`), the joists and walls under it designed for it. The bay of the hatch is
   widened; no joist is ever cut.
+- **On a full upper storey** (2026-12-25): the same over two storeys (an upper storey higher than a knee wall): the
+  ceiling joists on the walls of the upper storey, the roof on them. An interior wall of the upper storey along the ridge
+  carries them only where an interior wall of the ground storey runs under it (the floor between is not designed for a
+  line load); there the joists get their butt joints, and their reaction goes down that wall to the slab with the floor's.
+  The two-storey template has its upper walls beside the middle wall below, so the joists would span 7.2 m and an error
+  asks for a wall; with the upper walls over it (`tools/lib.mjs tieTwoStorey`) it passes. The form offers the raised foot
+  and the loose-fill as on one storey.
 
 ### Option: an insulated storage attic (isolerat förråd, varm vind)
 

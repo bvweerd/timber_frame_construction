@@ -34,6 +34,21 @@ export function purlinHouse(n = 1) {
 }
 
 /**
+ * The two-storey house under rafters with the ceiling joists of the upper storey as tie (ceilingtie.js): the upper walls
+ * along the ridge moved over wall i1 (y = 0) so that they carry the joists, two doors moved and two added.
+ */
+export function tieTwoStorey() {
+  const p = project.twoStorey(), B = p.building;
+  B.roof.structure = 'rafter_tie';
+  const U = B.storeys[0];
+  for (const w of U.walls) for (const k of ['a', 'b']) if (['j2', 'j4', 'j5', 'j6'].includes(w.id) && (w[k][1] === -500 || w[k][1] === 800)) w[k] = [w[k][0], 0];
+  for (const r of U.rooms) r.poly = r.poly.map(([x, y]) => [x, y === -500 || y === 800 ? 0 : y]);
+  for (const o of U.openings) if (o.id === 'd12' || o.id === 'd14') o.centre = -600;
+  U.openings.push({ id: 'd17', wall: 'j1', kind: 'door', centre: 1500, width: 900, height: 2100, header: 'auto', hinge: 'left' }, { id: 'd18', wall: 'j3', kind: 'door', centre: 1500, width: 900, height: 2100, header: 'auto', hinge: 'left' });
+  return p;
+}
+
+/**
  * The reference house under a mono-pitch roof on rafters (roof.structure ridge_beam, monorafters.js): the ridge along
  * y, so the wall between the bedrooms and the living area runs across the slope and carries every purlin in the middle
  * (along x the north half has no wall across the purlins: a 7 m free span no glulam beam of the catalogue carries).

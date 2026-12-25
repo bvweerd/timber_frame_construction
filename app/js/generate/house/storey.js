@@ -178,8 +178,10 @@ export function lineLoads(h, hU, fl) {
     const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
     // and the lean-to roof in front of it: its low side on the ground eaves wall, its high side through the upper wall
     const lean = leanLoads(h, w);
-    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q;
-    return { G: G + lean.G, Q, floor: wf > 0, roof: roofW, up: over + (w.id === fl.setback?.below ? lean.G : 0) };
+    // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
+    const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
+    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q;
+    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, up: over + (w.id === fl.setback?.below ? lean.G : 0) };
   };
 }
 

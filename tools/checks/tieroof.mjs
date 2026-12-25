@@ -1,5 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
-import { cat, rules, project, run } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -111,10 +111,33 @@ export const checks = [
     const e = run(p, cat, rules).model.physics.elements.find((x) => x.name === 'Ceiling at the eaves (thinner loose-fill)');
     if (!(e?.A > 0) || !/under the rafters/.test(e.detail)) fail(`bungalow without a raised foot: no element for the eaves wedge (${JSON.stringify(e)})`);
   }],
-  ['two storeys with rafters on the floor is reported', (fail, ctx) => {
+  ['the ceiling joists of a full upper storey as the tie', (fail) => {
+    // two storeys under rafters with the ceiling joists as tie (ceilingtie.js on the upper storey): as built, the upper
+    // walls along the ridge stand beside the middle wall below (y = −500 and 800 over i1 at 0) and cannot carry the
+    // joists, which would span 7.2 m – an error says a wall is needed; with the upper walls moved over i1 (and two doors
+    // moved, two added) no error or warning from light to heavy snow, the joists butt-jointed over those walls, their
+    // reaction carried down to wall i1 and the slab
     {
       const p = project.twoStorey(); p.building.roof.structure = 'rafter_tie';
-      if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.tie' && m.type === 'error')) fail('two storeys with rafters on the floor: not reported (generated for a storey and a half only)');
+      const r = run(p, cat, rules).model;
+      if (!r.messages.some((m) => m.code === 'roof.ceilingTie' && m.type === 'error' && /need a wall/.test(m.text))) fail('two storeys, ceiling tie, no wall over the middle wall: no error asking for one');
+      if (r.messages.some((m) => m.code === 'generate.exception')) fail('two storeys, ceiling tie: exception');
+    }
+    const plain = run(project.twoStorey(), cat, rules).model;
+    const iPlain = plain.strength.find((x) => /thickened strip under wall i1/.test(x.member));
+    for (const sk of [1.0, 2.5]) {
+      const p = tieTwoStorey(); p.site.snowLoad = sk;
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if (m.type === 'error' || (m.type === 'warning' && !m.code.startsWith('energy.'))) fail(`two storeys, ceiling tie, sk ${sk}: [${m.type}] ${m.text}`);
+      const joists = r.parts.filter((d) => d.name === 'Ceiling joist (tie)');
+      if (joists.length < 20) fail(`two storeys, ceiling tie, sk ${sk}: ${joists.length} ceiling joists`);
+      if (!r.parts.some((d) => d.name === 'Rafter')) fail(`two storeys, ceiling tie, sk ${sk}: no rafters`);
+      if (!r.strength.some((x) => x.member === 'Ceiling joists as tie, rafter foot and ridge' && x.ok)) fail(`two storeys, ceiling tie, sk ${sk}: the tie is not checked`);
+      if (!r.messages.some((m) => m.code === 'roof.ceilingTie' && /Interior wall j5 carries the ceiling joists/.test(m.text))) fail(`two storeys, ceiling tie, sk ${sk}: upper wall j5 does not carry the joists`);
+      const i1 = r.strength.find((x) => /thickened strip under wall i1/.test(x.member));
+      if (sk === 1 && iPlain && i1 && !(Number(/(\d+\.\d) \+/.exec(i1.section)?.[1]) > Number(/(\d+\.\d) \+/.exec(iPlain.section)?.[1]))) fail(`two storeys, ceiling tie: the ceiling does not load wall i1 (${i1.section} vs ${iPlain.section})`);
+      if (!r.layout.roofFrame?.length) fail(`two storeys, ceiling tie, sk ${sk}: no roof framing plan`);
     }
   }],
 ];
+
