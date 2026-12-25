@@ -228,9 +228,25 @@ function carried(h, R, a, c) {
 export function lineBeam(h, R, s, line, common) {
   const { b, loads } = h, S = h.rules.structure, cat = b.cat, { c, title } = line;
   const ends = [s.a0, s.a1].map((a) => wallAcross(h, R.F, a, c));
+  // an end at the step to the next roof strip or against an existing building, over a wall along the beam (not across
+  // it): a post on that wall, turned along it, where the wall runs at least 300 mm on under the beam and a wall of the
+  // storey below carries it
+  const alongWall = (e) => { const a = e ? s.a1 : s.a0; return h.walls.find((w) => { const P = R.F.ac(w.a), Q = R.F.ac(w.b), lo = Math.min(P[0], Q[0]), hi = Math.max(P[0], Q[0]); return Math.abs(P[1] - Q[1]) < 1 && Math.abs(P[1] - c) < 1 && (e ? lo <= a - 300 && hi >= a - 1 : lo <= a + 1 && hi >= a + 300) && w.userLoadBearing !== false; }); };
+  const alongEnds = [0, 1].map((e) => !ends[e] && (s.ends?.[e]?.strip != null || !!s.ends?.[e]?.existing) && !!alongWall(e) && carried(h, R, e ? s.a1 : s.a0, c));
+  for (const e of [0, 1]) if (alongEnds[e]) {
+    ends[e] = alongWall(e);
+    if (!line.quietCramped) b.message('info', `${title}, roof strip ${s.id + 1}: its ${e ? 'end' : 'start'} ${s.ends[e].existing ? 'against the existing building' : `at the step to roof strip ${s.ends[e].strip + 1}`} stands on a post on wall ${ends[e].id}, which runs along under it.`, 'roof.purlinWall');
+  }
   // an end against an existing building (an extension): a free-standing post on the slab beside its wall (freeposts.js)
-  const freeEnds = [s.a0, s.a1].filter((a, e) => !ends[e] && s.ends?.[e]?.existing && canFree(h));
-  if (freeEnds.length && !line.quietCramped) for (const a of freeEnds) b.message('info', `${title}, roof strip ${s.id + 1}: its ${a === s.a0 ? 'start' : 'end'} against the existing building at (${R.F.xy(a, c).map(Math.round).join(', ')}) stands on a free-standing limträ post on a post base on the slab, beside the existing wall (which then carries none of it), a pad under it.`, 'roof.freePost');
+  // an end at the step to the next roof strip with no wall across under it (a plan of more than one strip): the same,
+  // a free-standing post in the room there, on the ground storey (an upper storey's floor cannot carry it)
+  const joined = (e) => s.ends?.[e] && !s.ends[e].existing && s.ends[e].strip != null && onGround(h);
+  const freeEnds = [s.a0, s.a1].filter((a, e) => !ends[e] && (s.ends?.[e]?.existing || joined(e)) && canFree(h));
+  if (freeEnds.length && !line.quietCramped) for (const a of freeEnds) {
+    const e = a === s.a0 ? 0 : 1, at = R.F.xy(a, c).map(Math.round).join(', '), room = roomAt(h, R.F.xy(a - (e ? 1 : -1) * 300, c));
+    if (s.ends[e]?.existing) b.message('info', `${title}, roof strip ${s.id + 1}: its ${e ? 'end' : 'start'} against the existing building at (${at}) stands on a free-standing limträ post on a post base on the slab, beside the existing wall (which then carries none of it), a pad under it.`, 'roof.freePost');
+    else b.message('info', `${title}, roof strip ${s.id + 1}: its ${e ? 'end' : 'start'} at the step to roof strip ${s.ends[e].strip + 1} (${at}) has no wall across under it – a free-standing limträ post${room ? ` in ${room}` : ''} on a post base on the slab carries it, a pad under it; a wall across there would carry it as well.`, 'roof.freePost');
+  }
   if (ends.some((x, e) => !x && !freeEnds.includes(e ? s.a1 : s.a0))) { b.message('error', `${title}, roof strip ${s.id + 1}: no wall under the ${ends[0] ? 'end' : 'start'} of the ${line.kind === 'ridge' ? 'ridge beam' : 'purlin'} (${R.F.xy(ends[0] ? s.a1 : s.a0, c).map(Math.round).join(', ')}); choose trusses or put a wall there.`, 'roof.post'); return null; }
   // inner supports: a wall across the ridge under the beam (over a door: on its header), on an upper storey with a
   // wall under the post in the storey below
@@ -322,7 +338,7 @@ export function lineBeam(h, R, s, line, common) {
     if (clear < min) b.message('warning', `${title}, roof strip ${s.id + 1}: ${Math.round(clear)} mm above the floor under the purlin – less than ${min} mm headroom (practice); a steeper roof, a shallower purlin or purlins at another place.`, 'roof.purlinHeadroom');
   }
   if (along.length && beam) b.message('info', `${title}, roof strip ${s.id + 1}: carried by wall ${[...new Set(along.map((x) => x.w.id))].join(', ')} along it, on ${along.length} post${along.length > 1 ? 's' : ''} on the wall (at most ${S.purlin.wall_post_spacing_mm} mm apart, clear of its doors and windows).`, 'roof.purlinWall');
-  return { ...line, beam, sup, ends, inner: [...inner, ...along, ...below.filter((x) => freeBelow.includes(x.a))], free: [...freeEnds, ...free], freeBelow, cramped: !!beam && !beam.ok && line.choice.length < all.length };
+  return { ...line, beam, sup, ends, inner: [...inner, ...along, ...below.filter((x) => freeBelow.includes(x.a))], free: [...freeEnds, ...free], freeBelow, alongEnds, cramped: !!beam && !beam.ok && line.choice.length < all.length };
 }
 
 /**
@@ -376,20 +392,26 @@ export function linePosts(h, R, s, l, glulam) {
   return sup.map((a, i) => {
     const share = ((i > 0 ? a - sup[i - 1] : 0) + (i < sup.length - 1 ? sup[i + 1] - a : 0)) / 2;   // mm of beam on this post
     if (l.free?.includes(a)) return freeSupport(h, R, s, l, glulam, a, share);
-    const at = i === 0 || i === sup.length - 1 ? null : inner.find((x) => x.a === a), w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : at.w;
+    const at0 = i === 0 || i === sup.length - 1 ? null : inner.find((x) => x.a === a), w = i === 0 ? ends[0] : i === sup.length - 1 ? ends[1] : at0.w;
+    const at = at0 ?? ((i === 0 && l.alongEnds?.[0]) || (i === sup.length - 1 && l.alongEnds?.[1]) ? { along: true } : null);
     const frame = refOf(w);
     // on a wall along the beam the post turns: its width across the wall (and the beam), its depth along them
     const fits = (g) => g.width <= Math.max(90, frame.t) && g.width >= 90 && (at?.along ? g.depth >= 90 : g.depth >= (beam?.width ?? 90));
     const post = glulam.filter(fits).sort((p, q) => p.width * p.depth - q.width * q.depth)[0];
     if (!post) b.message('error', `${l.title}, roof strip ${s.id + 1}: no glulam post fits on wall ${w.id}.`, 'roof.post');
-    const pw = (at?.along ? post?.depth : post?.width) ?? 90, pd = (at?.along ? post?.width : post?.depth) ?? 90, a0 = i === 0 ? s.a0 : i === sup.length - 1 ? s.a1 - pw : a - pw / 2;
-    const P = R.F.ac(w.a), ua = at?.along ? Math.abs(a - P[0]) : Math.abs(c - P[1]);           // along the wall from its start
+    const pw = (at?.along ? post?.depth : post?.width) ?? 90, pd = (at?.along ? post?.width : post?.depth) ?? 90;
+    const P = R.F.ac(w.a);
     // the studs: as high as the storey, or – an interior wall up to the sloping ceiling of a storey and a half – up
     // to the underside of the beam
     const N = beam?.load ? (beam.load.uls * share) / 1000 : 0, ts = 45;
     if (w.userLoadBearing === false) b.message('warning', `Wall ${w.id} is marked not load-bearing, but it carries the end of the ${l.kind === 'ridge' ? 'ridge beam' : `purlin ${l.letter}`} (roof strip ${s.id + 1}): it is checked as load-bearing – mark it load-bearing, or choose trusses.`, 'roof.notBearing');
     const L = h.knee && !w.exterior && beam ? beamTop(s, h, R, c, beam.width) - beam.depth - (h.z ?? 0) - 2 * ts : undefined;
     const nS = postStuds(h, w, N, Math.ceil((at?.along ? pw : pd) / 45), L);
+    // at an end on a wall along the beam that ends there too (against an existing building): in from the end stud
+    const P0 = R.F.ac(w.a), P1 = R.F.ac(w.b), e = i === 0 ? 0 : i === sup.length - 1 ? 1 : -1, wallEnds = at?.along && e >= 0 && Math.abs((e ? Math.max(P0[0], P1[0]) : Math.min(P0[0], P1[0])) - a) < 50;
+    const inset = wallEnds ? 55 + Math.max(0, (nS * 45 - pw) / 2) : 0;
+    const a0 = e === 0 ? s.a0 + inset : e === 1 ? s.a1 - pw - inset : a - pw / 2;
+    const ua = at?.along ? Math.abs(a0 + pw / 2 - P[0]) : Math.abs(c - P[1]);           // along the wall from its start
     const name = postName(s, i, sup.length, w, h.strips.length, l.letter);
     // over a door or window of the wall, or a window in the gable above it: on a header (openings.js)
     const entries = postOverOpening(w, { u: ua, half: (nS * 45) / 2, wall: name, N, ...(l.freeBelow?.includes(a) ? { freeBelow: true } : {}), G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, w, x, 2, L), (post?.depth ?? 90) / 2);
@@ -404,9 +426,22 @@ function freeSupport(h, R, s, l, glulam, a, share) {
   const { beam, c } = l, g0 = h.levels?.[0] ?? h, zt = beamTop(s, h, R, c, beam.width), L = zt - beam.depth - (h.z ?? 0);
   const N = (beam.load.uls * share) / 1000, G = (beam.load.G * share) / 1e3, Q = (beam.load.Q * share) / 1e3, post = freePost(h, glulam, beam.width, L, N);
   const name = `${l.kind === 'ridge' ? 'ridge' : 'purlin'} post ${h.strips.length > 1 ? `${s.id + 1}.` : ''}${l.letter ?? ''}${l.sup.indexOf(a) + 1}, free-standing`;
-  const i = l.sup.indexOf(a), a0 = i === 0 ? a + 10 : i === l.sup.length - 1 ? a - 10 - post.width : a - post.width / 2;   // at an end: 10 mm clear of the existing wall
-  (g0.freePosts ??= []).push({ at: R.F.xy(a0 + post.width / 2, c), name, N, G, Q, pw: post.width, pd: post.depth });
-  return { a0, pw: post.width, pd: post.depth, section: post.section, w: null, free: true, zFoot: h.z ?? 0, name, N };
+  const i = l.sup.indexOf(a), end = i === 0 ? 1 : i === l.sup.length - 1 ? -1 : 0;
+  // at an end: 10 mm clear of the existing wall (or the step to the next strip), moved in until it is 100 mm clear of the
+  // walls across there (10 mm of those along the beam) – at the existing building only of the walls along the beam (the existing wall
+  // across it is behind the post)
+  const e = i === 0 ? 0 : 1, existing = !!s.ends?.[e]?.existing;
+  const free = (x) => g0.walls.every((w) => {
+    const P = R.F.xy(x, c), d = [w.b[0] - w.a[0], w.b[1] - w.a[1]], L = Math.hypot(...d), u = ((P[0] - w.a[0]) * d[0] + (P[1] - w.a[1]) * d[1]) / L;
+    const along = Math.abs(R.F.ac(w.a)[1] - R.F.ac(w.b)[1]) < 1, off = Math.abs((P[0] - w.a[0]) * d[1] - (P[1] - w.a[1]) * d[0]) / L;
+    const r = refOf(w).t / 2 + (along ? post.depth / 2 + 10 : post.width / 2 + 100);   // beside a wall along the beam just clear of it
+    return (existing && !along) || off > r || u < -r || u > L + r;
+  });
+  const step = end ? Array.from({ length: 13 }, (_, k) => k * 100).find((k) => free(a + end * (10 + k + post.width / 2))) ?? null : 0;
+  if (step == null) h.b.message('error', `${l.title}, roof strip ${s.id + 1}: no room for a free-standing post at its ${e ? 'end' : 'start'} (${R.F.xy(a, c).map(Math.round).join(', ')}), clear of the walls there; put a wall across under it.`, 'roof.post');
+  const a0 = end > 0 ? a + 10 + (step ?? 0) : end < 0 ? a - 10 - (step ?? 0) - post.width : a - post.width / 2;
+  if (step != null) (g0.freePosts ??= []).push({ at: R.F.xy(a0 + post.width / 2, c), name, N, G, Q, pw: post.width, pd: post.depth });
+  return { a0, pw: post.width, pd: post.depth, section: step == null ? undefined : post.section, w: null, free: true, zFoot: h.z ?? 0, name, N };
 }
 
 /** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced). */

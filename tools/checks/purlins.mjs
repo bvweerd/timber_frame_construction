@@ -1,5 +1,5 @@
 // Purlins (åsar) under a ridge-beam roof (docs/variants.md).
-import { cat, rules, project, run, purlinHouse } from './shared.mjs';
+import { cat, rules, project, run, purlinHouse, steppedPurlinHouse } from './shared.mjs';
 
 export const checks = [
   ['purlins, light to heavy snow', (fail, ctx) => {
@@ -99,6 +99,21 @@ export const checks = [
       const on = r.strength.filter((x) => /^Studs under purlin post B\d on wall i2/.test(x.member));
       if (on.length < 2 || on.some((x) => !x.ok)) fail(`wall along a purlin, sk ${sk}: ${on.length} posts on wall i2`);
       if (!(r.layout.slab.pads ?? []).some((x) => /purlin post B\d on wall i2/.test(x.post))) fail(`wall along a purlin, sk ${sk}: no pad under a post on the wall`);
+    }
+  }],
+  ['purlins on a plan of two roof strips: their ends at the step', (fail) => {
+    // two stepped roof strips (an L): the ridge beam of the west strip ends at the step over wall i1, which runs along it
+    // (a post on that wall); the other ends at the step have no wall across under them – free-standing posts on the slab
+    // with a pad each; no error or warning but the unframed step gable and the shape of one room
+    for (const sk of [1.0, 2.0]) {
+      const p = steppedPurlinHouse(); p.site.snowLoad = sk;
+      const r = run(p, cat, rules).model;
+      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && !['roof.step', 'rooms.aspect'].includes(m.code)) fail(`stepped strips, sk ${sk}: [${m.type}] ${m.text}`);
+      const steps = r.messages.filter((m) => m.code === 'roof.freePost' && /at the step to roof strip/.test(m.text));
+      if (steps.length !== 5) fail(`stepped strips, sk ${sk}: ${steps.length} free-standing posts at the step, not 5`);
+      if (!r.messages.some((m) => m.code === 'roof.purlinWall' && /Ridge beam, roof strip 1: its end at the step to roof strip 2 stands on a post on wall i1/.test(m.text))) fail(`stepped strips, sk ${sk}: the ridge beam of strip 1 does not end on wall i1`);
+      if ((r.layout.slab.pads ?? []).filter((x) => /free-standing/.test(x.post)).length < 5) fail(`stepped strips, sk ${sk}: no pad under each free-standing post`);
+      if (!r.strength.some((x) => /^Purlin B, roof strip 2/.test(x.member) && x.ok)) fail(`stepped strips, sk ${sk}: purlin B of strip 2 not sized`);
     }
   }],
 ];

@@ -470,7 +470,11 @@ relieve the ridge beam – at the price of more posts.
   purlin spans between those posts and the walls across; the walls across carry it too where that gives a smaller
   section. Not marked, the wall gets a hint: marking it load-bearing makes its doors need jack studs, which a door close
   to a junction may not have room for (an error then says so).
-- **Limits.** A rectangular strip.
+- **More than one roof strip** (stepped strips, `roof.lRoof` stepped, 2026-12-25): where the ridge beam or a purlin of a
+  strip ends at the step to the next strip with no wall across under it, a free-standing limträ post on a post base on
+  the slab carries the end (on the ground storey), moved in clear of the walls there, a pad under it; over a wall that
+  runs along the beam under the step, a post on that wall, turned along it. The gable of the higher strip above the
+  lower roof stays a warning (the engineer frames it). A gable roof with a valley over an L stays on trusses.
 
 **Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,
 2026-12-25): a collar beside each rafter pair under the ridge beam carries the flat ceiling (`roof.collarCeiling`, default

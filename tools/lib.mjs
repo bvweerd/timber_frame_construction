@@ -34,6 +34,20 @@ export function purlinHouse(n = 1) {
 }
 
 /**
+ * Purlins on a plan of two stepped roof strips (an L with its wing shortened to 12 m deep): the ridge beam and the
+ * purlins of each strip end at the step with no wall across under them (roof.lRoof stepped, one purlin a side).
+ */
+export function steppedPurlinHouse() {
+  const p = project.lGableHouse(), B = p.building, W = (id) => B.walls.find((w) => w.id === id);
+  p.name = 'L-shaped house, stepped roof strips on purlins';
+  Object.assign(B.roof, { lRoof: 'stepped', structure: 'ridge_beam', purlins: 1 });
+  W('east').b = [6000, 7000]; W('north2').a = [6000, 7000]; W('north2').b = [-1000, 7000]; W('wing').a = [-1000, 7000];
+  B.openings = B.openings.filter((o) => o.wall !== 'wing' && o.id !== 'w9');
+  for (const r of B.rooms ?? []) r.poly = r.poly.map(([x, y]) => [x, Math.min(y, 7000)]);
+  return p;
+}
+
+/**
  * The two-storey house under rafters with the ceiling joists of the upper storey as tie (ceilingtie.js): the upper walls
  * along the ridge moved over wall i1 (y = 0) so that they carry the joists, two doors moved and two added.
  */
