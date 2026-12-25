@@ -157,19 +157,24 @@ function heel(model, t) {
   const cr = mid(rafter), joist = model.parts.filter((d) => J.has(d.role) && Math.abs(mid(d) - cr) < 70 && near(d, mid(d))).sort((a, b) => Math.abs(mid(a) - cr) - Math.abs(mid(b) - cr))[0]; if (!joist) return null;
   const zj = [...joist.bottom, ...joist.top].map((p) => p[2]), jt = Math.max(...zj), jb = Math.min(...zj), up = (x) => E.H + E.lift + (x - E.c0) * E.tan, x1 = E.c0 + 760, block = model.parts.find((d) => d.role === ROLE.heelBlock && Math.abs(mid(d) - cr) < 70 && near(d, mid(d)));
   const plates = model.shapes.filter((d) => d.hardware?.id === 'nail_plate_300' && Math.abs(mid(d) - cr) < 80 && project(d, F).poly.some((p) => p[0] < E.c0 + 700 && p[0] > E.c0 - 300)), pb = plates.length ? bbox(plates.map((d) => project(d, F).poly)) : null, n = plates.length;
-  const shown = new Set([rafter, joist, block]), H = model.strength.find((x) => /^(Rafter pairs?|Rafters?).*heel|heel/i.test(x.member));
+  const post = block?.name === 'Stub post (kortling)', gus = post ? model.shapes.filter((d) => d.role === ROLE.gusset && Math.abs(mid(d) - cr) < 80 && project(d, F).poly.some((p) => p[0] < E.c0 + 800)) : [], gb = gus.length ? bbox(gus.map((d) => project(d, F).poly)) : null;
+  const shown = new Set([rafter, joist, block, ...gus]), H = model.strength.find((x) => /^(Rafter pairs?|Rafters?).*heel|heel/i.test(x.member));
   return { structure: true, s: 0.4, scales: [10], title: t('Heel of the rafter pair (sparrfot), cut through the rafter'), F, c: cr, box: [E.c0 - E.ov - 60, jb - 260, x1, up(x1) + E.hT / E.ca + 90], hide: (d) => ON_ROOF.has(d.role) || d.layer === 'insulation' || (ROOF_FRAME.has(d.role) && !shown.has(d)) || (J.has(d.role) && d !== joist),
     beyond: (d) => d === joist && !cut(d, F, cr).length,
     hard: (d) => plates.includes(d) || (d.hardware?.id === 'truss_anchor' && Math.abs(mid(d) - cr) < 90),
-    marks: (g) => [dim(g, [x1 - 60, jb], [x1 - 60, jt])].join(''),
+    // the gusset on the near face: its outline dashed over the cut
+    marks: (g) => [dim(g, [x1 - 60, jb], [x1 - 60, jt]), ...gus.slice(0, 1).map((d) => `<path d="M ${(d.bottom ?? d.poly ?? []).map((p) => g.P([dot(p, F.r), dot(p, F.up)])).join(' L ')} Z" fill="none" stroke="#8a6a2a" stroke-width="1.2" stroke-dasharray="6 3"/>`)].join(''),
     notes: [
-      { at: [E.c0 + 420, up(E.c0 + 420) + E.hT / E.ca / 2], to: [E.c0 + 160, up(E.c0 + 420) + E.hT / E.ca + 60], text: tv(block ? 'rafter 45 × {h} in one plane with the joist, bearing on the sloping top of the heel block' : 'rafter 45 × {h} in one plane with the joist, whose end is cut to the slope of the roof: the rafter bears on it', { h: Math.round(E.hT) }) },
+      { at: [E.c0 + 420, up(E.c0 + 420) + E.hT / E.ca / 2], to: [E.c0 + 160, up(E.c0 + 420) + E.hT / E.ca + 60], text: tv(post ? 'rafter 45 × {h} in one plane with the joist, bearing on the bevelled top of the stub post' : block ? 'rafter 45 × {h} in one plane with the joist, bearing on the sloping top of the heel block' : 'rafter 45 × {h} in one plane with the joist, whose end is cut to the slope of the roof: the rafter bears on it', { h: Math.round(E.hT) }) },
       { at: [E.c0 + 560, (jb + jt) / 2], to: [E.c0 + 560, jb - 130], text: t(joist.role === ROLE.joist ? 'floor joist: the tie that takes the thrust of the rafter pair, in one piece or joined for that force' : 'ceiling joist: the tie that takes the thrust of the rafter pair, in one piece or joined for that force') },
-      ...(block ? [{ at: [(boxAt(block, F)[0] + boxAt(block, F)[2]) / 2, (boxAt(block, F)[1] + boxAt(block, F)[3]) / 2], to: [E.c0 - 230, jb - 60], text: t('heel block (fotklack) on the joist: the raised foot leaves room for the insulation') }] : []),
+      ...(block ? [{ at: [(boxAt(block, F)[0] + boxAt(block, F)[2]) / 2, (boxAt(block, F)[1] + boxAt(block, F)[3]) / 2], to: [E.c0 - 230, jb - 60], text: post ? tv('stub post (kortling) {s} on the joist over the wall plate: the raised foot; the thrust bends it, so it is a cantilever', { s: block.section.replace('x', ' × ') }) : t('heel block (fotklack) on the joist: the raised foot leaves room for the insulation') }] : []),
+      ...(gb ? [{ at: [gb[2] - 40, (gb[1] + jt) / 2], to: [E.c0 + 360, jb - 190], text: tv('plywood gusset 15 on both faces, glued and nailed (kamspik 2.8 × 50) into the rafter, the post and the joist: {n} nails a face, on the sheet with the nail patterns', { n: R0(model) }) }] : []),
       ...(pb ? [{ at: [(pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2], to: [E.c0 + 360, jb - 190], text: tv('nailing plates (hålplåt) on both faces, {n} at this heel; the nails and their places are on the sheet with the nailing plates', { n }) }] : []),
       { at: [E.c0 + 60, jb - 22], to: [E.c0 - 230, jb - 190], text: `${t('top plate of the wall, an anchor at every joist')}${H ? tv(' – the joint of the heel: {u} % of its capacity (planning basis)', { u: Math.round(H.utilisation * 100) }) : ''}` },
     ] };
 }
+/** The nails of one stub post gusset (in all, from the nailing rows). */
+const R0 = (model) => (model.layout.roofFrame ?? []).flatMap((f) => f.plates ?? []).find((j) => /^Stub post/.test(j.title))?.nails ?? 0;
 const boxAt = (d, F) => bbox([[...d.bottom, ...d.top].map((p) => [dot(p, F.r), dot(p, F.up)])]);
 
 export const junctionDetails = [['ridge', ridge], ['heel', heel], ['storeyJunction', storeyJunction], ['doorSill', doorSill]];

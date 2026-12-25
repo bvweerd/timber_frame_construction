@@ -34,6 +34,18 @@ export function purlinHouse(n = 1) {
 }
 
 /**
+ * The bungalow with a raised foot on stub posts (kortlingar, roof.footKind post): sheet metal, an overhang of 200 (too
+ * small for the heel block the loose-fill needs), snow 2.0 kN/m² on the ground.
+ */
+export function footPostBungalow() {
+  const p = project.bungalowTorsby();
+  p.name = 'Bungalow, raised foot on stub posts';
+  Object.assign(p.building.roof, { footKind: 'post', covering: 'sheet_metal', overhang: 200 });
+  delete p.site.municipality; p.site.snowLoad = 2;
+  return p;
+}
+
+/**
  * Purlins on a plan of two stepped roof strips (an L with its wing shortened to 12 m deep): the ridge beam and the
  * purlins of each strip end at the step with no wall across under them (roof.lRoof stepped, one purlin a side).
  */

@@ -383,6 +383,17 @@ which takes the thrust. No ridge beam, no posts, no pads.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the
   loose-fill keeps its depth over the eaves wall. Auto takes the lowest block that does and fits the overhang; if none
   does, a warning gives the depth left and what would solve it.
+- **Raised foot on stub posts** (*kortlingar*, `roof.footKind: 'post'`, `footpost.js`, 2026-12-25): instead of the heel
+  block, a plumb post 45 × 145…220 on each joist over the wall plate, its top bevelled along the rafter; the rafter tail
+  runs on by itself, so the joist ends at the wall line and the overhang does not limit the rise (200…500 mm). The
+  thrust now acts above the tie: the post is a cantilever and the joint post – joist a moment joint, made with a plywood
+  gusset (P30 15) glued and nailed on both faces over the joist, the post and the rafter foot. Checked against EN
+  1995-1-1: the post in compression and bending (6.2.4) and shear with the gussets beside it, each nail group of the
+  gusset (rafter, post, joist) for the force and its moment about the group (8.3, elastic, the kamspik capacity of the
+  site trusses; the glue not counted), the gussets in tension across the joint (lever arm 0.75 b, plywood strength
+  indicative), the joist as tie with the couple H · (f + b tan/2 + d/2) along its whole length. Drawn in the heel
+  detail and on the sheet with the nail patterns; blocking between the posts, the anchor over the gusset; a build step.
+  Heavy snow or tiles make it fail (the couple in the joist, the gusset across the joint): an error, not a quiet change.
 - **Collar ties** over the cold attic at `attic_clear_mm` (1200) above the loft floor; M12, else M16, else a pair of
   collars in double shear; a brace along the ridge holds them sideways.
 - **Storage loft** as over trusses (`loft.js`), the joists and walls under it designed for it. The bay of the hatch is

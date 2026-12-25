@@ -1,5 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
-import { cat, rules, project, run, tieTwoStorey } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey, footPostBungalow } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -166,6 +166,28 @@ export const checks = [
     if (!run(p, cat, rules).model.messages.some((m) => m.code === 'roof.roofWindow' && m.type === 'error' && /trimmers of a dormer/.test(m.text))) fail('roof window beside a dormer: no error');
     const dark = (rw) => { const q = project.storeyAndHalfTie(), U = q.building.storeys[0]; U.dormers = U.dormers.filter((d) => d.id !== 'k2'); U.openings = U.openings.filter((o) => !['w23', 'w24'].includes(o.id)); if (rw) U.dormers.push({ id: 't2', type: 'roofWindow', wall: 'north2', centre: -4000 }); return run(q, cat, rules).model.messages.some((m) => m.code === 'rooms.daylight' && /Bedroom 3/.test(m.text)); };
     if (!dark(false) || dark(true)) fail('roof window: the daylight of bedroom 3 does not follow it');
+  }],
+  ['one storey: the raised foot on stub posts (kortlingar)', (fail) => {
+    // footpost.js: an overhang of 200 leaves no room for the heel block the loose-fill needs (reported); on stub posts
+    // the rafters stand as high with no error or warning, a post with its plywood gussets at every joist end, all of it
+    // by calculation (post, nail groups, gussets, the joist with the couple of the thrust); a rise that is not in the
+    // list is an error; at the heavy snow of Torsby with concrete tiles the foot fails and says so
+    const r = run(footPostBungalow(), cat, rules).model;
+    for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.')) fail(`stub posts: [${m.type}] ${m.text}`);
+    const posts = r.parts.filter((d) => d.name === 'Stub post (kortling)').length;
+    if (!posts || posts % 2) fail(`stub posts: ${posts} posts`);
+    if (r.parts.some((d) => /Heel block/.test(d.name))) fail('stub posts: a heel block as well');
+    if (r.shapes.filter((d) => d.name === 'Stub post gusset (plywood)').length !== 2 * posts) fail('stub posts: not a gusset on each face of every post');
+    const s = r.strength.find((x) => x.member === 'Ceiling joists as tie, rafter foot and ridge');
+    for (const k of ['stub post 45', 'nails in the post', 'nails in the joist', 'nails in the rafter foot', 'across the joint', 'couple of the thrust']) if (!s?.checks.some((c) => c.check.includes(k))) fail(`stub posts: no check of ${k}`);
+    if (!r.items.some((x) => x.id === 'wood_glue_pu')) fail('stub posts: no glue for the gussets');
+    if (!r.messages.some((m) => m.code === 'strength.roof' && m.type === 'info' && /stub posts 45 × \d+ \(rise \d+\)/.test(m.text))) fail('stub posts: not named in the strength info');
+    const blocks = footPostBungalow(); delete blocks.building.roof.footKind;
+    if (!run(blocks, cat, rules).model.messages.some((m) => m.type === 'warning' && m.code === 'roof.eaves')) fail('heel blocks with an overhang of 200: the thin insulation at the eaves is not reported');
+    const odd = footPostBungalow(); odd.building.roof.raisedFoot = 220;
+    if (!run(odd, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.foot')) fail('stub posts of 220: not a rise of the list, not reported');
+    const heavy = project.bungalowTorsby(); heavy.building.roof.footKind = 'post';
+    if (!run(heavy, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'strength.roof' && /stub post/.test(m.text))) fail('stub posts under the snow of Torsby: the failing foot is not reported');
   }],
 ];
 

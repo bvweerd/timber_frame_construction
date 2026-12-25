@@ -118,7 +118,7 @@ export function nailing(h, R) {
   const P = R.plates, D = (h.dormers ?? []).find((d) => d.calc?.heel)?.calc, row = (title, r, n, faces, F, Rd = r.Rd) => ({ title, n, faces, nails: r.nails, F: Math.round(F * 10) / 10, Rd: Math.round(Rd * 10) / 10, drawing: r.drawing });
   const { H, V, Vr, fl } = R.tieInfo, a = (R.pitch * Math.PI) / 180;
   return [
-    row('Heel: rafter foot on the bevel', P.block ? { ...P.heel, drawing: { ...P.heel.drawing, members: [...P.heel.drawing.members, rect(0, 4000, -fl.depth, 0)] } } : P.heel, P.heel.n, 2, H * Math.cos(a) + V * Math.sin(a)),
+    P.post ? row('Stub post: plywood gusset each face, kamspik', { ...P.heel, nails: P.heel.nails / 2 }, 1, 1, H) : row('Heel: rafter foot on the bevel', P.block ? { ...P.heel, drawing: { ...P.heel.drawing, members: [...P.heel.drawing.members, rect(0, 4000, -fl.depth, 0)] } } : P.heel, P.heel.n, 2, H * Math.cos(a) + V * Math.sin(a)),
     ...(P.block ? [row('Heel block on the joist', P.block, P.block.n, 2, H)] : []),
     row('Butt joint of the joists over a wall', P.splice, P.splice.n, 2, H),
     row('Ridge of the rafter pair', P.ridge, 1, 2, Vr),

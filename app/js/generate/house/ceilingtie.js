@@ -6,7 +6,7 @@
 // above is cold and ventilated: the loose-fill lies on the ceiling between and over the joists, not in the slope.
 // The rafter foot on the joist end leaves little height over the eaves wall; a raised foot (*förhöjd sparrfot*) puts a
 // heel block (*fotklack*) on each joist end, in its plane, so the rafters stand higher and the insulation keeps its
-// depth there. Sizing: the joists for the ceiling, the insulation and a storage loft (EN 1995-1-1 6.1, deflection),
+// depth there – or a stub post (*kortling*) on each joist over the wall plate (footpost.js), free of the overhang. Sizing: the joists for the ceiling, the insulation and a storage loft (EN 1995-1-1 6.1, deflection),
 // with the thrust of the rafters in tension and bending (6.2.3, in tieroof.js). Practice: Svenskt Trä Träguiden
 // (sparrtak, kallvind), AMA Hus; the engineer checks the heel and the joists as ties.
 import { flatCeiling } from './loftladder.js';
@@ -19,6 +19,7 @@ import { carryUp } from './eavescladding.js';
 import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { placePlate, share } from './nailplates.js';
+import { buildFootPost, gussetArea } from './footpost.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
 const jointLength = (cat, d) => {
@@ -96,11 +97,13 @@ export function sizeCeiling(h) {
   const m = S.timber.C24, kmod = S.timber.kmod[loads.serviceClass][S.snow.duration];
   // the raised foot: the heel block that gives the full loose-fill over the inside face of the eaves walls (it depends
   // on the joist depth: a deeper joist needs a lower block)
-  const ins = HR.ceiling.insulation_mm, hi = insideFace(h), fits = (x) => x / tan + 50 <= roof.overhang, chosen = roof.raisedFoot;
+  // on stub posts (footpost.js) the rafter tail runs on by itself: the overhang does not limit the rise
+  const post = roof.footKind === 'post', list = post ? CT.foot_posts : CT.foot_blocks;
+  const ins = HR.ceiling.insulation_mm, hi = insideFace(h), fits = (x) => post || x / tan + 50 <= roof.overhang, chosen = roof.raisedFoot;
   const footFor = (d) => {
     const need = ins + 50 / ca - d - hi * tan;
     if (chosen != null && chosen !== 'auto') return Number(chosen) || 0;
-    return need > 0 ? CT.foot_blocks.find((x) => x >= need && fits(x)) ?? [...CT.foot_blocks].reverse().find(fits) ?? 0 : 0;
+    return need > 0 ? list.find((x) => x >= need && fits(x)) ?? [...list].reverse().find(fits) ?? 0 : 0;
   };
   // the joist as tie in tension + bending, at mid-span (the ceiling) and over the wall (the rafter foot: its reaction
   // outside the plate, with a heel block the thrust at the top of the joist) – as tieroof.js checks it
@@ -108,11 +111,14 @@ export function sizeCeiling(h) {
   const tieU = (d, r, L) => {
     const kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp)), ft = (kmod * kh * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M, Wm = (45 * d * d) / 6, t = (Hd * 1000) / (45 * d) / ft;
     const f = footFor(d), e = f ? f / tan : d / tan, Me = V * 1000 * (e / 2), We = (45 * (d + f) ** 2) / 6, xb = CT.block_inside_mm, q = r.load?.uls ?? 0;
+    // on stub posts: the couple of the thrust over the tie along its whole length (the widest post: its half bevel; a
+    // fifth more, as the thrust here is rough)
+    if (post && f) { const Mp = 1.2 * Hd * 1000 * (f + (Math.max(...CT.post_depths) / 2) * tan + d / 2); return t + Math.max(Mp, Math.abs((q * L ** 2) / 8 - Mp)) / Wm / fm; }
     return Math.max(t + (q * L ** 2) / 8 / Wm / fm, (f ? (Hd * 1000) / (45 * (d + f)) / ft : t) + Me / We / fm, f ? t + (Hd * 1000 * (d / 2) + ((q * xb) / 2) * (L - xb)) / Wm / fm : 0);
   };
   // the pieces of each joist: from end to end (past the walls: to the rafter, bevelled; under a heel block to just
   // short of the point of its bevel, square), butt joints over the walls under it, each piece in a stock length
-  const endOf = (d, f) => (f > 0 ? Math.floor((f / tan - 20) / 10) * 10 : d / tan);
+  const endOf = (d, f) => (f > 0 ? (post ? 0 : Math.floor((f / tan - 20) / 10) * 10) : d / tan);
   const cut = (d, f, keep) => {
     const ej = endOf(d, f), lo = s.c0 - ej, hi2 = s.c1 + ej, maxL = jointLength(cat, d), bad = [];
     for (const j of joists) {
@@ -147,11 +153,13 @@ export function sizeCeiling(h) {
   const need = ins + 50 / ca - d - hi * tan;
   let foot = footFor(d);
   if (chosen != null && chosen !== 'auto') {
-    if (foot && !CT.foot_blocks.includes(foot)) { b.message('error', `Raised foot: ${foot} mm is not a heel block of a stock section (${CT.foot_blocks.join(', ')} mm, or 0 for none).`, 'roof.foot'); foot = 0; }
+    if (foot && post && !CT.foot_posts.includes(foot)) { b.message('error', `Raised foot: ${foot} mm is not a rise of the stub posts (${CT.foot_posts.join(', ')} mm, or 0 for none).`, 'roof.foot'); foot = 0; }
+    else if (foot && !post && !CT.foot_blocks.includes(foot)) { b.message('error', `Raised foot: ${foot} mm is not a heel block of a stock section (${CT.foot_blocks.join(', ')} mm, or 0 for none).`, 'roof.foot'); foot = 0; }
     else if (foot && !fits(foot)) b.message('error', `Raised foot: a heel block of ${foot} mm runs ${Math.round(foot / tan)} mm past the wall – more than the eaves overhang of ${roof.overhang} mm allows (50 mm to spare); a lower block or a larger overhang.`, 'roof.foot');
   }
   // how far the joist runs past the wall line (e: to the point of the rafter foot; ej: the joist end)
-  const e = foot > 0 ? foot / tan : d / tan, ej = endOf(d, foot), bad = cut(d, foot, true);
+  // (on stub posts the joist ends square at the wall line, the post on it)
+  const fp = post && foot > 0, e = fp ? 0 : foot > 0 ? foot / tan : d / tan, ej = fp ? 0 : endOf(d, foot), bad = cut(d, foot, true);
   if (bad.length) b.message('error', `Ceiling joists: ${bad.length} joist${bad.length > 1 ? 's' : ''} (at ${bad.slice(0, 4).map((j) => Math.round(F.xy(j.a + 22.5, 0, 0)[ridge === 'x' ? 0 : 1])).join(', ')}${bad.length > 4 ? ' …' : ''}) span${bad.length > 1 ? '' : 's'} from eaves to eaves without a wall under ${bad.length > 1 ? 'them' : 'it'} for a butt joint – a joist is at most ${Math.round(maxL)} mm (stock length) and longer spans than ${Math.round(Lmax)} mm need a wall: put a load-bearing wall along the ridge under them.`, 'roof.ceilingTie');
   if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${Math.round(pick.r.result.utilisation * 100)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them.`, 'strength.roof');
   // the walls that carry the joists are load-bearing from now on; their width of ceiling
@@ -177,7 +185,7 @@ export function sizeCeiling(h) {
   const res = pick.r.result;
   b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} C24 c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
   if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${Math.round(res.utilisation * 100)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
-  return { F, P, groups: [g], depth: d, spacing: sp, trib, gC, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
+  return { F, P, groups: [g], depth: d, spacing: sp, trib, gC, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, footPost: fp, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
 }
 
 /**
@@ -204,13 +212,18 @@ export function buildCeiling(h, fl, R) {
       const cc = i === 0 ? c + 40 : i === j.sup.length - 1 ? c - 40 : c + 20;
       b.screw({ pos: F.xy(a + 44, cc, z0 + 35), dir: norm(F.xy(-0.35, 0, -0.94)), through: 37, receive: 200, penetration: 40, type: 'structural_screw_5', label: 'ceiling joist – top plate (toe screw)' });
     }
-    if (foot) for (const sd of [-1, 1]) heelBlock(h, fl, R, a, sd);
+    if (foot) for (const sd of [-1, 1]) (fl.footPost ? buildFootPost : heelBlock)(h, fl, R, a, sd);
   }
   edgeJoists(h, fl, maxL);
   eavesBlocking(h, fl);
+  if (fl.footPost) {
+    const ply = gussetArea(R.footPost, 2 * fl.joists.length), ST = rules.structure.site_truss;
+    b.quantity(ST.plywood, ply, 'gussets of the stub posts (kortlingar) at the eaves');
+    b.item('wood_glue_pu', Math.max(1, Math.ceil(ply / 4)), 'glue on every gusset of the stub posts (the nails carry the joint)');
+  }
   carryUp(h, R, h.strips[0], { name: 'Eaves cladding (over the joist ends)', z0: h.H, z1: h.H + fl.depth + fl.foot, note: 'over the ceiling joist ends along the eaves' });
   b.end();
-  b.infoLine('Ceiling joists (ties)', `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)` : 'the rafter feet on the bevelled joist ends'}`);
+  b.infoLine('Ceiling joists (ties)', `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? (fl.footPost ? `raised foot: a stub post (kortling) ${R.footPost.section.replace('x', ' × ')} with plywood gussets on each joist over the wall plate (the rafters ${foot} mm higher over the wall)` : `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)`) : 'the rafter feet on the bevelled joist ends'}`);
   void CT;
 }
 
@@ -239,9 +252,11 @@ function eavesBlocking(h, fl) {
   const { b } = h, { F } = fl, s = h.strips[0], z0 = h.H, d = fl.depth, f = fl.foot;
   const occ = [[s.a0 - 1, s.a0 + 45], ...fl.joists.map((j) => [j.a, j.a + 45]), [s.a1 - 45, s.a1 + 1]];
   for (const [side, c] of [[0, s.c0], [1, s.c1 - 45]]) for (let i = 0; i + 1 < occ.length; i++) {
-    const a0 = occ[i][1], a1 = occ[i + 1][0];
+    const g = fl.footPost ? h.rules.structure.site_truss.gusset_t : 0, a0 = occ[i][1] + (i > 0 ? g : 0), a1 = occ[i + 1][0] - (i + 1 < occ.length - 1 ? g : 0);
     if (a1 - a0 < 50) continue;
-    for (const [z, hgt, name] of [[z0, d, 'Eaves blocking'], ...(f ? [[z0 + d, f, 'Eaves blocking (raised foot)']] : [])]) {
+    // (between stub posts one stock depth up to their rise: it holds them sideways; the wind deflector closes above it)
+    const fr = fl.footPost ? [...h.rules.framing.house_roof.ceiling_tie.foot_blocks].reverse().find((x) => x <= f) ?? f : f;
+    for (const [z, hgt, name] of [[z0, d, 'Eaves blocking'], ...(f ? [[z0 + d, fr, 'Eaves blocking (raised foot)']] : [])]) {
       const p = F.xy(a0, c, z), q = F.xy(a1, c + 45, z + hgt);
       b.box({ name, role: ROLE.eavesBlocking, section: `45x${hgt}`, min: p.map((x, k) => Math.min(x, q[k])), max: p.map((x, k) => Math.max(x, q[k])), groups: ['structural'], origin: 'rule:roof.eavesBlocking', element: `ceiling/blocking/${side}/${Math.round(a0)}/${z - z0}`, note: name === 'Eaves blocking' ? 'between the ceiling joists on the top plate of the eaves wall' : 'between the heel blocks, on the eaves blocking, up to the rafters' });
       for (const [x, dir] of [[a0, 1], [a1, -1]]) b.screw({ pos: F.xy(x - dir * 45, c + 22.5, z + hgt / 2), dir: F.xy(dir, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
@@ -268,8 +283,8 @@ export function coldCeiling(h, R, out, inside) {
   const at = (f) => Math.round(Math.max(0, Math.min(ins, d + f + hi * R.tan - 50 / R.ca)));
   const full = Math.round(Math.max(0, (ins - d - R.lift + 50 / R.ca) / R.tan));
   if (at(R.lift) < ins) {
-    const need = h.rules.framing.house_roof.ceiling_tie.foot_blocks.find((x) => at(x) >= ins);
-    b.message('warning', `Insulation at the eaves: ${at(R.lift)} mm of ${ins} mm loose-fill over the inside face of the eaves walls (50 mm under the rafters)${R.lift ? ` with the raised foot of ${R.lift} mm` : ''}; ${need && need > R.lift ? `a raised foot (heel block) of ${need} mm gives the full depth${need / R.tan + 50 > R.roof.overhang ? ` with an eaves overhang of at least ${Math.ceil((need / R.tan + 50) / 10) * 10} mm` : ''}` : 'a larger raised foot would need more overhang'} – or accept the thinner insulation at the eaves (the energy rules count the average U).`, 'roof.eaves');
+    const post = R.roof.footKind === 'post', CT = h.rules.framing.house_roof.ceiling_tie, need = (post ? CT.foot_posts : CT.foot_blocks).find((x) => at(x) >= ins);
+    b.message('warning', `Insulation at the eaves: ${at(R.lift)} mm of ${ins} mm loose-fill over the inside face of the eaves walls (50 mm under the rafters)${R.lift ? ` with the raised foot of ${R.lift} mm` : ''}; ${need && need > R.lift ? `a raised foot (${post ? 'stub posts' : 'heel block'}) of ${need} mm gives the full depth${!post && need / R.tan + 50 > R.roof.overhang ? ` with an eaves overhang of at least ${Math.ceil((need / R.tan + 50) / 10) * 10} mm` : ''}` : 'a larger raised foot would need more overhang'} – or accept the thinner insulation at the eaves (the energy rules count the average U).`, 'roof.eaves');
   }
   b.infoLine('Insulation at the eaves', `${at(R.lift)} mm of ${ins} mm over the inside face of the eaves walls${R.lift ? ` with the raised foot of ${R.lift} mm (${at(0)} mm without it)` : ''}; full depth ${full} mm in from the outside of the framing`);
   out.chord = d; out.chordName = 'ceiling joists'; out.trussSpacing = fl.spacing; out.eavesInsulation = at(R.lift);

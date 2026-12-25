@@ -535,7 +535,10 @@ house_roof:
   # A window in the gable of the attic over a one-storey tie roof: the sill above the attic floor (without a floor above
   # the loose-fill) and the height when they are left on auto; a storage room asks no daylight
   gable_window: {sill_mm: 800, height_mm: 900, source: practice}
-  ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind), AMA Hus 21, practice", verify: true}
+  # The raised foot on heel blocks (foot_blocks, rise = the stock depth) or on stub posts (*kortlingar*, roof.footKind
+  # post, generate/house/footpost.js): rises foot_posts (practice: up to about half a metre keeps the post a short
+  # cantilever), post sections 45 × post_depths, the smallest that passes with its plywood gussets.
+  ceiling_tie: {joist_spacing_mm: 600, joist_depths: [170, 195, 220], foot_blocks: [95, 120, 145, 170, 195, 220], block_inside_mm: 600, foot_posts: [200, 250, 300, 350, 400, 450, 500], post_depths: [145, 170, 195, 220], source: "Svenskt Trä Träguiden (sparrtak med bindbjälke, kallvind; förhöjd sparrfot), AMA Hus 21, practice; stub posts 2026-12-25", verify: true}
   # Dormer (*takkupa*) in a roof with the floor as tie: a front dormer with a shed roof (*frontkupa med pulpettak*),
   # its front wall in the facade on the floor, cheeks on doubled rafters (*växelsparrar*) on doubled joists, an upper
   # header (*växel*) between them where the dormer roof meets the roof, and a floor header at the facade between the

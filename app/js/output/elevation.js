@@ -256,9 +256,9 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const joist = of(ROLE.joist, ROLE.ceilingJoist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
   if (joist) { const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72; label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + 40, Z(joist.b[1]) + (detail ? 70 : 34), f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)'), 'start'); }
   const heel = of(ROLE.heelBlock).sort((p, q) => p.b[0] - q.b[0])[0];
-  if (heel && detail && f.cold) label(X((heel.b[0] + heel.b[2]) / 2), Z((heel.b[1] + heel.b[3]) / 2), X(heel.b[0]) - 40, Z(heel.b[1]) + 38, tv('Heel block (fotklack) 45 × {h}: raised foot', { h: f.cold.foot }), 'end');
+  if (heel && detail && f.cold) label(X((heel.b[0] + heel.b[2]) / 2), Z((heel.b[1] + heel.b[3]) / 2), X(heel.b[0]) - 40, Z(heel.b[1]) + 38, f.cold.post ? tv('Stub post (kortling) {sec}, gussets: foot +{h}', { sec: sec(f.cold.post.section), h: f.cold.foot }) : tv('Heel block (fotklack) 45 × {h}: raised foot', { h: f.cold.foot }), 'end');
   const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate_300').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
-  if (plate && detail) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nailing plates on both faces at the heel'), 'end');
+  if (plate && detail && !f.cold?.post) label(X(plate.b[0]), Z(plate.b[1]), X(plate.b[0]) - 20, Z(plate.b[1]) + 70, t('Nailing plates on both faces at the heel'), 'end');
   if (!detail || !r || !r2) return;
   // the span between the rafter feet and the height of the ridge above the floor, the pitch
   const zf = L.floor ? L.floor.z + L.floor.depth : r.b[1], ya = Z(zFromOf(L, f)) + 26;

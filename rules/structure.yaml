@@ -396,6 +396,8 @@ site_truss:
   gusset_t: 15
   gusset_f_t_k: 9.0              # MPa, tension/compression of the gusset across a member end (spruce plywood, face
                                  # grain along; EN 12369-2 / manufacturer data, indicative)
+  gusset_f_v_k: 3.5              # MPa, panel shear of the gusset (spruce plywood, EN 12369-2 / manufacturer data, indicative;
+                                 # used beside the stub posts of a raised foot, generate/house/footpost.js, 2026-12-25)
   gusset_gamma_M: 1.2            # wood-based panels (EN 1995-1-1 table 2.3)
   nail: ring_nail                # catalogue screw type: kamspik 2.8 × 50, staggered from the two sides
   nail_d: 2.8

@@ -16,6 +16,7 @@ import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
 import { pairPlates, placePlate, share } from './nailplates.js';
+import { footPostDesign } from './footpost.js';
 import { positions } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
 import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
@@ -184,13 +185,18 @@ export function prepareTie(h, R, fl) {
   const what = cold ? 'the ceiling' : 'the floor';
   // the nailing plates at the heel, the heel block, the butt joints and the ridge, as many as the forces need
   const NP = pairPlates(h, { pitch: R.pitch, foot, d, hr: rafter.depth, inside: xb, H: Hd, V, Vr });
+  const FP = cold && fl.footPost ? stubPosts(h, R, NP, { f: foot, d, H: Hd, V, hr: rafter.depth }) : null;
   R.plates = fl.plates = NP.plates;
+  const Mp = FP ? Hd * 1000 * (FP.fe + d / 2) : 0;
+  const ck = (check, v) => ({ check, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: v, limit: 1, u: v, unit: '' });
   const tie = [
-    { check: `joist as tie: tension + bending of ${what}`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Mf / Wm / fm, limit: 1, u: sigT / ft + Mf / Wm / fm, unit: '' },
-    foot
-      ? { check: `joist and heel block (45 × ${df} together) as tie: tension + bending from the rafter foot over the wall plate`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh), limit: 1, u: (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh), unit: '' }
+    ck(`joist as tie: tension + bending of ${what}`, sigT / ft + Mf / Wm / fm),
+    FP
+      ? ck(`joist as tie: tension + the couple of the thrust on the stub posts, H · (${Math.round(FP.fe)} + ${d} / 2), along the whole joist, with ${what}`, sigT / ft + Math.max(Mp, Math.abs(Mf - Mp)) / Wm / fm)
+      : foot
+      ? ck(`joist and heel block (45 × ${df} together) as tie: tension + bending from the rafter foot over the wall plate`, (Hd * 1000) / (45 * df) / ft + Me / We / (fm * khe / kh))
       : { check: `joist as tie: tension + bending from the rafter foot over the wall plate${dOv ? ` (${dOv} mm further out: the overhang)` : ''}`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Me / Wm / fm, limit: 1, u: sigT / ft + Me / Wm / fm, unit: '' },
-    ...(foot ? [{ check: `joist as tie at the inner end of the heel block (${xb} mm in): tension + the thrust at its top edge + the ceiling`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: sigT / ft + Mb / Wm / fm, limit: 1, u: sigT / ft + Mb / Wm / fm, unit: '' }] : []),
+    ...(foot && !FP ? [ck(`joist as tie at the inner end of the heel block (${xb} mm in): tension + the thrust at its top edge + the ceiling`, sigT / ft + Mb / Wm / fm)] : []),
     ...NP.checks,
   ];
   // the rafters over the stairs opening stand on tail joists: their thrust bends the headers sideways (between the
@@ -206,12 +212,24 @@ export function prepareTie(h, R, fl) {
   if (g.sup.length > 2) tie.push(NP.splice);
   const round = round2;
   push(b, cold ? 'Rafters with the ceiling joists as tie' : 'Rafters with the floor as tie', `45 × ${rafter.depth} C24 c/c ${fl.spacing ?? sp}${sp !== (fl.spacing ?? sp) ? ` (sized for a strip of ${Math.round(sp)}, beside ${fl.roofWindows?.length ? 'a roof window' : 'the hatch'})` : ''} on the ${cold ? 'ceiling ' : ''}joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
-  push(b, cold ? 'Ceiling joists as tie, rafter foot and ridge' : 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${fl.spacing ?? sp}${foot ? `, heel block 45 × ${foot}` : ''}`, round(tie), 'a deeper joist, a closer spacing or a collar tie – ask the engineer');
+  push(b, cold ? 'Ceiling joists as tie, rafter foot and ridge' : 'Floor joists as tie, rafter foot and ridge', `thrust H = ${Hd.toFixed(1)} kN per rafter pair (design, balanced snow), joist 45 × ${d} c/c ${fl.spacing ?? sp}${FP ? `, stub posts ${FP.section.replace('x', ' × ')} (rise ${foot}) with plywood gussets ${FP.gw} mm` : foot ? `, heel block 45 × ${foot}` : ''}`, round(tie), 'a deeper joist, a closer spacing or a collar tie – ask the engineer');
   R.tieInfo = { e, rafter, H: Hd, V, N, Vr, spacing: sp, group: g, fl };
   if (h.dormers?.length) prepareDormers(h, R, push);
   if (cold) b.message('info', `Rafters with the ceiling as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the ceiling joists take it as ties, so they must be complete before the roof is loaded, and a joist may never be cut later (not for a hatch or a duct). The structural engineer checks the rafter foot.`, 'roof.tie');
   else b.message('info', `Rafters with the floor as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the floor joists take it as ties, so the floor must be complete before the roof is loaded, and a joist may not be cut later. The structural engineer checks the rafter foot.`, 'roof.tie');
   if (st) b.message('info', `Rafters with the floor as tie: the rafters over the stairs opening stand on tail joists; their thrust goes through the headers (${st.nh} × 45, checked for it sideways) into the trimmers, which tie the eaves together. Glue and screw the floor boards to the headers and trimmers too.`, 'roof.tie');
+}
+
+/**
+ * On stub posts (footpost.js): the post and its gussets take the place of the heel plates and the heel block (NP from
+ * pairPlates, changed in place); the thrust acts f + b tan / 2 above the top of the joist, a couple along the whole tie.
+ */
+function stubPosts(h, R, NP, { f, d, H, V, hr }) {
+  const FP = footPostDesign(h, { f, d, H, V, tan: R.tan, ca: R.ca, hr });
+  NP.plates = { ...NP.plates, heel: FP, block: null, post: true };
+  NP.checks = [...FP.checks, NP.checks.at(-1)];
+  R.footPost = FP;
+  return FP;
 }
 
 const round2 = (cs) => cs.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 }));
@@ -253,6 +271,10 @@ export function tieRafters(h, R, geo) {
     // the heel: nailing plates on each side across the bevel of the joist end and the rafter foot, a screw from above
     // holds it in place (a ply of a trimmer pair: plates on its outer face only, the plies are bolted together)
     const ch = sd < 0 ? c0 - e / 2 : c1 + e / 2, tip = sd < 0 ? c0 - e : c1 + e, tp = trimmerPly(h, a), faces = tp ? [tp.outer] : [0, 1], hp = tp ? tp.d.calc.heel : R.plates.heel;
+    if (R.footPost) {     // on a stub post: its plates with the post (ceilingtie.js); the anchor on the face of the gusset
+      b.hardware({ id: 'truss_anchor', pos: A.p(a + 46 + h.rules.structure.site_truss.gusset_t, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift), over the gusset of the stub post, nailed through it into the joist' });
+      ridgeJoint(h, R, geo, a, sd, hr); continue;
+    }
     A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nailing plates)' });
     for (const side of faces) for (const { p: [x, z] } of hp.at) placePlate(b, { pos: A.p(a + side * 45, tip - sd * x, zU(tip) + z), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, sd * R.tan * R.ca, R.ca), nails: share(hp.nails, faces.length * hp.n, side), note: tp ? `heel of the trimmer pair of dormer ${tp.d.id}: ${hp.n} plates on the outer face, across the joint` : `heel: rafter foot – joist end (the joist is the tie): ${hp.n} on each face, across the joint` });
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });

@@ -23,7 +23,7 @@ function eaves(model, t) {
   const F = frameAcross(L.wallAxes[w]), c = clearCut(model, w, F, 2400); if (c == null) return null;
   const { H, c0, hi, tan, ca, lift, hT, gap } = E, zU = (x) => H + lift + (x - c0) * tan, zT = (x) => zU(x) + hT / ca, zI = (x) => zT(x) - gap / ca;
   const vb = layerAt(model, F, c, H - 200, ROLE.vapourBarrier, c0)?.[0] ?? c0 + hi, cl = layerAt(model, F, c, H - 200, ROLE.cladding, c0)?.[0] ?? c0 - 59;
-  const tie = !!E.tie, ROOF = tie ? new Set([ROLE.rafter, ROLE.ceilingJoist, ROLE.heelBlock, ROLE.collar]) : TRUSS;      // rafter pairs on ceiling joists, or trusses
+  const post = (L.roofFrame ?? []).some((f) => f.cold?.post), tie = !!E.tie, ROOF = tie ? new Set([ROLE.rafter, ROLE.ceilingJoist, ROLE.heelBlock, ROLE.collar]) : TRUSS;      // rafter pairs on ceiling joists, or trusses
   const truss = [...model.shapes, ...model.parts].filter((d) => ROOF.has(d.role)).map((d) => ({ d, m: project(d, F).mid })).filter((x) => x.m > c).sort((a, b) => a.m - b.m), near = truss[0]?.m;
   const x1 = c0 + (lift > 200 ? 620 : 1050), zTop = Math.max(zT(x1) + 160, H + E.ins + 120), zc = H + lift;
   const cx = Math.min(c0 + 620, x1 - 420);
@@ -42,12 +42,12 @@ function eaves(model, t) {
     notes: [
       { at: [c0 + 400, zT(c0 + 400) + 80], to: [c0 + 330, zT(c0 + 330) + 250], text: tv('roof covering on battens and counter battens, underlay (green) on råspont 23') },
       { at: [c0 + 140, zI(c0 + 140)], to: [c0 + 30, zT(c0 + 30) + 270], text: tie ? tv('wind deflector (vindavledare) between the rafters, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) : tv('wind deflector (vindavledare) between the trusses, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) },
-      { at: [c0 - 2, H + lift + 40], to: [c0 - 230, zT(c0 - 230) + 220], text: lift > 0 && tie ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the heel blocks; the deflector folded down to it and taped – no air into the wool') : lift > 0 ? t('wind barrier and cladding carried up over the heel posts; the deflector folded down to it and taped – no air into the wool') : t('the deflector folded down to the wind barrier of the wall and taped to it – no air into the wool') },
+      { at: [c0 - 2, H + lift + 40], to: [c0 - 230, zT(c0 - 230) + 220], text: lift > 0 && tie && post ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the stub posts; the deflector folded down to it and taped – no air into the wool') : lift > 0 && tie ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the heel blocks; the deflector folded down to it and taped – no air into the wool') : lift > 0 ? t('wind barrier and cladding carried up over the heel posts; the deflector folded down to it and taped – no air into the wool') : t('the deflector folded down to the wind barrier of the wall and taped to it – no air into the wool') },
       ...(fin.boxed ? [] : [{ at: [cl, (zc + zT(cl)) / 2], to: [cl - 190, H - 40], text: tie ? t('eaves ventilation strip with insect mesh between the rafters (red: the air into the attic)') : t('eaves ventilation strip with insect mesh between the trusses (red: the air into the attic)') }]), ...fin.notes,
       { at: [Math.min(c0 + hi + 330, x1 - 190), H + 110], to: [Math.min(c0 + hi + 420, x1 - 100), H + 230], text: tv('loose-fill mineral wool {ins} mm, out over the wall plate to the deflector', { ins: E.ins }) },
       { at: [vb + 120, H], to: [Math.min(vb + 330, x1 - 170), H - 130], text: t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the ceiling and taped, unbroken behind the service cavity') },
       { at: [Math.min(c0 + hi + 480, x1 - 60), H - 35], to: [Math.min(c0 + hi + 480, x1 - 60), H - 200], text: t('ceiling battens 28 × 70 c/c 300, plasterboard 13') },
-      { at: [c0 + 60, H - 22], to: [c0 - 190, H - 220], text: tie ? t('top plate; an anchor at every ceiling joist (dashed: the joist, the heel block and the rafter behind the cut)') : t('top plate; a truss anchor at every truss (dashed: the truss behind the cut)') },
+      { at: [c0 + 60, H - 22], to: [c0 - 190, H - 220], text: tie && post ? t('top plate; an anchor at every ceiling joist (dashed: the joist, the stub post with its gussets and the rafter behind the cut)') : tie ? t('top plate; an anchor at every ceiling joist (dashed: the joist, the heel block and the rafter behind the cut)') : t('top plate; a truss anchor at every truss (dashed: the truss behind the cut)') },
     ] };
 }
 
