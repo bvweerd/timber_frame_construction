@@ -15,6 +15,7 @@ import { refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
 import { cantilevers } from './overhang.js';
 import { leanLoads } from './setback.js';
+import { prepareLookouts } from './lookout.js';
 
 /** The storeys above the ground storey (the ground storey is building.walls/openings/rooms): [] or one. */
 export function upperStoreys(project, b) {
@@ -103,6 +104,9 @@ export function sizeFloor(h, hU) {
   const fl = { attic: !!T, F, P, groups: out, depth: pick.d, spacing: pick.s, plies: pick.plies ?? 1, z0: h.H, board: C.floor_board, over, setback: hU.setback ?? null, outline: over || hU.setback ? hU.outline : outline, Pout: over ? hU.outline.map(F.ac) : P };
   fl.zTop = fl.z0 + fl.depth + fl.board;
   fl.stairs = stairsOf(h, hU, fl);
+  // an overhang over a gable wall: the lookout joists (lookout.js)
+  fl.look = prepareLookouts(h, hU, fl);
+  if (fl.look) fl.Pout = hU.outline.map(F.ac);
   return fl;
 }
 
@@ -176,6 +180,10 @@ export function lineLoads(h, hU, fl) {
     const wf = (floorWidth(fl, w) + (cant ? cant.a * (1 + cant.a / (2 * cant.L)) : 0)) / 1000;
     // under the set-back wall of a smaller upper storey (setback.js) the wall below is in its frame, not on its line
     const sbk = (fl.setback ?? []).find((S) => S.belows.includes(w.id));
+    // under the lookouts over a gable (lookout.js): the floor on them over the back span and the overhang, the upper gable
+    // wall at their tips levered up by (1 + d / L)
+    const look = (fl.look ?? []).find((z) => z.wall === w.id), kl = look ? 1 + look.d / look.L : 1;
+    if (look) return lookLoads(h, hU, fl, look, kl);
     const up = cant ? hU.walls.find((x) => x.id === cant.wall) ?? null : sbk ? hU.walls.find((x) => x.id === sbk.upper) ?? null : wallAbove(hU, w);
     // under a tie roof the rafter feet stand on the joist ends over the eaves walls (no wall above them)
     const carrier = up && (up.exterior || up.loadBearing) ? up : hU.tie && w.exterior && !up ? w : null;
@@ -190,3 +198,15 @@ export function lineLoads(h, hU, fl) {
   };
 }
 
+
+/**
+ * The line loads on a gable wall under lookout joists (lookout.js): the floor on them (its reaction over the wall, (d + L)² / 2L),
+ * the upper gable wall at their tips and the verge of the roof on it, levered up by k = 1 + d / L (the lift at the doubled
+ * joist is not taken off: on the safe side). @param {any} h @param {any} hU @param {any} fl @param {any} z @param {number} k
+ */
+function lookLoads(h, hU, fl, z, k) {
+  const S = h.rules.structure, I = S.imposed.floor, loads = h.loads, wf = ((z.d + z.L) ** 2) / (2 * z.L) / 1000;
+  const over = (k * z.P.G * 1000) / fl.spacing;   // the upper gable wall and the verge on it, per lookout → per metre
+  const roofW = (k * (h.project.building.roof.overhang ?? 0)) / 1000;
+  return { G: S.dead_loads.floor_intermediate * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, up: over };
+}

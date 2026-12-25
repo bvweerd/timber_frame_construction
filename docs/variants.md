@@ -89,7 +89,7 @@ template (beds, wardrobes, bathroom fixtures, a dining table).
 ## Two storeys and a storey and a half
 
 **Model.** The ground storey is the building itself; an upper storey is `building.storeys[0] = { id, wallHeight, walls,
-openings, rooms, stairs }`. Its exterior walls follow the outline of the ground storey, or overhang a long wall of it
+openings, rooms, stairs }`. Its exterior walls follow the outline of the ground storey, overhang it or are set back from it
 ([below](#overhanging-upper-storey-utkragning)); anything else is an error.
 Upper walls of at most `knee_wall_max_mm` (1600) are **knee walls**: the storey has a sloping ceiling, so the roof must
 be rafters on a ridge beam or with the floor as tie.
@@ -200,10 +200,23 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
 - **Loads below.** The wall under the overhang carries the cantilevers: the floor on them and the upper wall with its roof,
   levered up by (1 + a / L). The far wall is not relieved (on the safe side). The byggnadsarea is the outline of the upper
   storey.
+- **Over a gable wall** (2026-12-25, `generate/house/lookout.js`, rectangular plan, one or both gables): the joists run along
+  that wall, so lookout joists (*utliggare*) 45 × the floor depth at the floor spacing run at right angles to them over
+  its top plate, reaching `lookout_ratio` (6) × the overhang inside the wall, where they hang in joist hangers on a joist of
+  two, three or four plies (the first that carries them) in place of the regular joists of that zone – NBC 9.23.9.9 (3):
+  lookouts at right angles at least 6 × the cantilever inward, fastened to an interior doubled header joist (via the
+  Ontario mirror of the code, obc-342.pages.dev, read 2026-12-25; `verify`). Same limits as over a long wall (600 / 400 mm).
+  A rim joist on their tips carries the upper gable wall; blocking between them on the gable wall; the underside, the
+  facade joint and the drip flashing as over a long wall. Checked: the lookouts as cantilevers (floor, at the tip the upper
+  gable wall with the gable triangle on the mean and the verge; the uplift of the back end held by its hanger), each hanger
+  down and in uplift (R2 of the hanger taken as R3 until the R2 column of ETA-06/0270 is read: `verify`), the joist they hang
+  on as a beam with their reactions, and the net uplift on it against 0.9 × its weight and its half bay of floor, the rest
+  in angle brackets at its ends. The gable wall below carries the floor on the lookouts and the upper gable wall, levered by
+  (1 + d / L). A stairs opening in the zone is refused.
 
 **Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
-(below); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
-more than `beam_max_mm`; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
+(below); more than `beam_max_mm`; over a gable more than 600 mm, or over a gable and a long wall at once (the lookouts
+and the cantilevers would meet over the corner); over a wall the joists run along on an L, T or U; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
 trusses stand on the joist ends); on another plan, an upper storey whose corners are not over those of the ground storey or
 that is set back (`storey.setback`). Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.

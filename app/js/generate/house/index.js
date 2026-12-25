@@ -114,7 +114,7 @@ export function generateHouse(project, rules0, b) {
       for (const L of h.leans ?? []) { if (w.id === L.wall) w.topExtra = L.eavesTop; if (w.id === L.upper) w.outerFrom = L.outerFrom; }
       // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
       // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
-      if (fl?.over && w.exterior) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
+      if ((fl?.over || fl?.look) && w.exterior) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
       // over a crawl space they run on down over the rim joist and the sill, 20 mm past the top of the foundation wall
       if (lv === h && slabInfo?.zSill < 0 && w.exterior) w.down = 20 - slabInfo.zSill;
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists

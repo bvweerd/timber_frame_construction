@@ -130,6 +130,8 @@ function wallPipes(c, r) {
   const { h, top, R, G, D, P, lo, zGround, item, price } = c;
   const { b } = h, { centre, rim } = placeOf(r, D), len = r.v - r.u, facade = facadeOf(top, r), face = facade + r.sd * (lo + 30 + P / 2);
   const wall = [Math.min(...top.strips.map((x) => x.a0)), Math.max(...top.strips.map((x) => x.a1))];
+  // over an overhang past a gable (lookout.js) the pipe comes down the wall below: within the ground storey
+  if (h.floor?.look && !r.hip) { const ga = h.outline.map((p) => R.F.ac(p)[0]); wall[0] = Math.max(wall[0], Math.min(...ga)); wall[1] = Math.min(wall[1], Math.max(...ga)); }
   // clear of the corner board at the end of the wall (its width past the frame, half the pipe and a brush between, practice)
   const C = h.rules.framing.corner_boards, end = Math.max(150, (C?.width ?? 0) + P / 2 + 10);
   // under an overhang the pipe runs on down the wall below, back under the soffit: clear of its openings as well

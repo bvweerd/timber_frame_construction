@@ -10,15 +10,15 @@ const r2 = (x) => Math.round(x * 100) / 100;
 
 /**
  * A joist hanger, chosen by the number of plies and the depth, with the force it carries (checked in hangerChecks).
- * @param {any} h @param {{ plies: number, depth: number, F: number, H?: number, duration: string, what: string, pos: number[], n: number[], axis: number[], size: number[], note: string, second?: { along?: number[], up?: number, depth?: number } }} o
- *   second: it hangs on two planks, the second one takes half (planks.js) · F down and H sideways, kN design
+ * @param {any} h @param {{ plies: number, depth: number, F: number, H?: number, U?: number, duration: string, what: string, pos: number[], n: number[], axis: number[], size: number[], note: string, second?: { along?: number[], up?: number, depth?: number } }} o
+ *   second: it hangs on two planks, the second one takes half (planks.js) · F down, H sideways and U up, kN design
  */
-export function hanger(h, { plies, depth, F, H = 0, duration, what, second, ...o }) {
+export function hanger(h, { plies, depth, F, H = 0, U = 0, duration, what, second, ...o }) {
   const T = h.rules.structure.joist_hangers.types.filter((x) => plies <= x.plies), fit = T.filter((x) => x.plies === T[0]?.plies && depth >= x.min_depth);
   const t = fit.at(-1);
   if (!t) { h.b.message('error', `Joist hanger: none in the catalogue for ${plies} × 45 × ${depth} (${what}).`, 'strength.hanger'); return; }
   h.b.hardware({ id: t.item, label: 'joist hanger', ...o });
-  (h.b.hangers ??= []).push({ t, F, H, duration, what, second: second ? secondPlank(h, { depth, ...o, ...second, F, duration }) : null });
+  (h.b.hangers ??= []).push({ t, F, H, U, duration, what, second: second ? secondPlank(h, { depth, ...o, ...second, F, duration }) : null });
 }
 
 /** The most loaded hanger of each kind against its product data. */
@@ -29,6 +29,9 @@ export function hangerChecks(h) {
   for (const x of list) {
     const k = S.timber.kmod[loads.serviceClass][x.duration] / S.joist_hangers.gamma_M, R1 = k * x.t.R1_k, R3 = k * x.t.R3_k, u = Math.hypot(x.F / R1, x.H / R3);
     if (!(rows.get(x.what)?.u >= u)) rows.set(x.what, { check: `${x.what}${x.H ? `, with ${x.H.toFixed(1)} kN sideways` : ''}`, ref: 'ETA-06/0270 (Simpson), EN 1995-1-1 8.3', value: r2(x.F), limit: r2(R1), u, unit: 'kN' });
+    // up (the inner end of a lookout joist, lookout.js): against R2
+    const R2 = k * (x.t.R2_k ?? 0), uu = x.U > 0 ? (R2 > 0 ? x.U / R2 : Infinity) : 0, key = `${x.what} (uplift)`;
+    if (x.U > 0 && !(rows.get(key)?.u >= uu)) rows.set(key, { check: `${x.what}, uplift`, ref: 'ETA-06/0270 (Simpson) R2 (assumed as R3, verify), EN 1995-1-1 8.3', value: r2(x.U), limit: r2(R2), u: uu, unit: 'kN' });
   }
   const top = list.filter((x) => x.second).sort((x, y) => y.second.F / (y.second.n * y.second.R) - x.second.F / (x.second.n * x.second.R))[0], p = top?.second;
   if (p) rows.set('second plank', { check: `half of the load to the second plank on ${p.n} screws ø6 beside the hanger (${top.what})`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: r2(p.F), limit: r2(p.n * p.R), u: p.F / (p.n * p.R), unit: 'kN' });

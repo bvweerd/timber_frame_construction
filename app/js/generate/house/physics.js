@@ -12,6 +12,7 @@ import { windowHeight, municipalityOf } from '../common.js';
 import { extraLoss, outputPerK } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
 import { overhangArea } from './overhang.js';
+import { lookoutArea } from './lookout.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -87,7 +88,7 @@ export function physics(h, roof, members) {
   // an insulated storage attic kept above 10 °C (roof.loft.heated) is a vindsplan inside the envelope: its floor counts, bounded by
   // the sloping ceiling that runs down to the wall plate – taken as the inside area of the storey below (BFS 2026:9 1 kap. 5 §)
   // an upper storey that overhangs (overhang.js) has the floor over the outside air more (inside the wall lines)
-  const Aover = overhangArea(h.floor);
+  const Aover = overhangArea(h.floor) + lookoutArea(h.floor);
   // a smaller upper storey (setback.js) has its own, smaller inside area; the strip in front lies under the lean-to roof
   const U1 = h.leans?.length && levels[1] ? levels[1] : null, GU = U1 ? insideGeometry(U1, hi) : null;
   const AfloorU = U1 ? (U1.area - U1.walls.filter((w) => w.exterior).reduce((s, w) => s + w.len, 0) * hi + (GU.convex - GU.concave) * hi * hi) / 1e6 : Afloor;

@@ -108,6 +108,7 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  if (fl.look) out = lookoutPositions(fl, g, out);
   return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
 }
 
@@ -153,4 +154,17 @@ export function tails(fl, g, st) {
 export function dormerAt(fl, g, a, side) {
   const bay = side ? g.sup.length - 2 : 0;
   return (fl.tie ? fl.dormers ?? [] : []).find((d) => (d.sd < 0 ? 0 : 1) === side && bay >= 0 && a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5) ?? null;
+}
+
+/**
+ * The joist positions of band g in a lookout zone (lookout.js) give way: the regular joists there go, the joist of several
+ * plies the lookouts hang on comes in. @param {any} fl @param {any} g @param {number[]} xs
+ */
+function lookoutPositions(fl, g, xs) {
+  let out = xs;
+  for (const z of fl.look ?? []) {
+    const lo = Math.min(z.aw, ...z.plies) - 1, hi = Math.max(z.aw, ...z.plies.map((a) => a + 45)) + 1;
+    out = [...out.filter((a) => a + 45 <= lo + 1 || a >= hi - 1 || z.plies.includes(a)), ...z.plies.filter((a) => a >= g.a0 - 1 && a + 45 <= g.a1 + 1)];
+  }
+  return [...new Set(out)].sort((x, y) => x - y);
 }

@@ -1,5 +1,5 @@
 // An upper storey that overhangs the ground storey (utkragning, overhang.js): the template, an overhang on the other long
-// side and on both, and every refusal with its way out (a smaller upper storey, an overhang over a gable wall, too far,
+// side and on both, over a gable wall on lookout joists, and every refusal with its way out (a smaller upper storey, too far,
 // under a tie roof, a cantilever that does not pass also doubled); doubled joists where single ones fail, and the uplift of
 // the back ends through the wall under them.
 import { cat, rules, project, run } from './shared.mjs';
@@ -75,9 +75,34 @@ export const checks = [
       if (!m.messages.some((x) => x.code === 'storey.overhang' && x.type === 'info')) fail(`${what}: no info on the overhang`);
     }
   }],
-  ['refused: a smaller upper storey, an overhang over a gable wall, deeper than 900 mm, under a tie roof, a cantilever that fails', (fail) => {
+  ['over a gable wall: lookout joists on a doubled (or more) joist, hangers down and up, its net uplift, rim, soffit', (fail) => {
+    const p = moved('twoStorey', 0, -5700, -400), m = run(p, cat, rules).model, two = run(project.twoStorey(), cat, rules).model;
+    for (const t of bad(m)) fail(t);
+    const x = (d) => Math.min(...d.bottom.map((q) => q[0]));
+    const look = m.parts.filter((d) => d.role === ROLE.joist && /Lookout/.test(d.name));
+    if (look.length < 15 || !look.every((d) => Math.abs(x(d) - (-6100 + 45)) < 1)) fail(`${look.length} lookout joists, not all from the rim at x = −6100`);
+    if (!look.every((d) => d.length >= 6 * 400 - 100)) fail('a lookout joist does not reach 6 × the overhang inside the wall');
+    if (m.parts.some((d) => d.role === ROLE.joist && !/Lookout/.test(d.name) && x(d) < -5700 + 6 * 400 - 50 && x(d) > -5700 + 50 && d.section !== '45x220')) fail('a regular joist is left in the zone of the lookouts');
+    if (!m.parts.some((d) => d.role === ROLE.rimJoist && Math.abs(x(d) - -6100) < 1)) fail('no rim joist on the tips of the lookouts');
+    if (!m.parts.some((d) => d.role === ROLE.eavesBlocking && /gable wall under the overhang/.test(d.name))) fail('no blocking between the lookouts on the gable wall');
+    for (const role of [ROLE.soffit, ROLE.windBarrierBoard, ROLE.vapourBarrier, ROLE.insulation]) if (!m.shapes.some((d) => d.role === role && /lookout|over the gable/i.test(d.name))) fail(`no ${role} under the overhang over the gable`);
+    const s = (re) => m.strength.find((r) => re.test(r.member));
+    const lk = s(/^Lookout joists over gable wall west/), hd = s(/^Joist of [234] plies at the lookouts of gable wall west/), up = s(/^Net uplift on the joist of [234] plies at the lookouts/);
+    if (!lk?.ok || !lk.checks.some((c) => /uplift of the back end/.test(c.check)) || !lk.checks.some((c) => /NBC 9.23.9.9/.test(c.ref))) fail('the lookouts are not checked as cantilevers');
+    if (!hd?.ok) fail(`the joist the lookouts hang on is not checked: ${hd?.member} ${hd?.governs}`);
+    if (!up?.ok || !up.checks.some((c) => /uplift of the lookouts/.test(c.check))) fail('no net uplift on the joist the lookouts hang on');
+    const hg = s(/^Joist hangers/);
+    if (!hg?.checks.some((c) => /lookout joist on the joist of several plies, uplift/.test(c.check) && /R2/.test(c.ref))) fail('the hangers of the lookouts are not checked in uplift');
+    if (!m.messages.some((q) => q.code === 'storey.overhang' && /lookout joists \(utliggare\)/.test(q.text))) fail('no info on the lookouts');
+    if (!(m.physics.elements.some((e) => /overhang/.test(e.name) && e.A > 2))) fail('the floor over the overhang over the gable is not in the energy balance');
+    for (const id of ['wind_barrier_board_12', 'facade_flashing', 'eaves_vent']) if (!(amount(m, id) > amount(two, id))) fail(`${id} not more than without the overhang`);
+    // too far, or with an overhang over a long wall as well: refused with the way out
+    if (!errorOf(moved('twoStorey', 0, -5700, -700), 'storey.overhang').some((q) => /lookout joists carry at most 600 mm/.test(q.text))) fail('an overhang of 700 mm over a gable is not refused');
+    const both = moved('overhangHouse', 0, -5700, -300);
+    if (!errorOf(both, 'storey.overhang').some((q) => /would meet over the corner/.test(q.text))) fail('lookouts and cantilevers meeting over a corner are not refused');
+  }],
+  ['refused: a smaller upper storey, deeper than 900 mm, under a tie roof, a cantilever that fails', (fail) => {
     if (!errorOf(moved('twoStorey', 1, -3600, 600), 'storey.setback').some((m) => /set back 600 mm from wall south/.test(m.text))) fail('a set-back upper storey is not refused');
-    if (!errorOf(moved('twoStorey', 0, 5700, 300), 'storey.overhang').some((m) => /run along that wall/.test(m.text))) fail('an overhang over a gable wall is not refused');
     if (!errorOf(moved('twoStorey', 1, -3600, -950), 'storey.overhang').some((m) => /up to 900 mm with the joists doubled or tripled/.test(m.text))) fail('an overhang of 950 mm is not refused');
     if (!errorOf(moved('storeyAndHalfTie', 1, -3600, -300), 'storey.overhang').some((m) => /floor as tie/.test(m.text))) fail('an overhang under a tie roof is not refused');
     const heavy = moved('twoStorey', 1, -3600, -900); heavy.site.snowLoad = 3.5;

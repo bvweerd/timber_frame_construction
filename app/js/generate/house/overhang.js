@@ -28,9 +28,15 @@ export function overhangOf(h, outline) {
   const sides = [[ga0 - ua0, 0, ga0], [ua1 - ga1, 0, ga1], [gc0 - uc0, 1, gc0], [uc1 - gc1, 1, gc1]].map(([d, k, v]) => ({ d: Math.round(d), k, wall: wallAt(k, v) }));
   const inside = sides.filter((s) => s.d < 0);
   if (inside.length) { const S = setbackOf(h, sides, F); return S ? { setback: S } : false; }
-  const along = sides.find((s) => s.k === 0 && s.d > 0);
-  if (along) { b.message('error', `Overhang: the upper storey stands ${along.d} mm outside wall ${along.wall}, but the floor joists run along that wall (they span the short side of the plan) and cannot cantilever over it; an overhang is generated only over a long wall, which the joists cross – move the upper wall back onto wall ${along.wall}.`, 'storey.overhang'); return false; }
-  const out = sides.filter((s) => s.k === 1 && s.d > 0);
+  // over a gable wall (the joists run along it): lookout joists at right angles to them (lookout.js)
+  const along = sides.filter((s) => s.k === 0 && s.d > 0), out = sides.filter((s) => s.k === 1 && s.d > 0);
+  if (along.length) {
+    if (out.length) { b.message('error', `Overhang over gable wall ${along[0].wall} and over wall ${out[0].wall}: the lookout joists over the gable and the cantilevered joists over the long wall would meet over the corner – one or the other is generated; move one upper wall back onto the wall below.`, 'storey.overhang'); return false; }
+    const far = along.find((s) => s.d > C.max_mm);
+    if (far) { b.message('error', `Overhang of ${far.d} mm over gable wall ${far.wall}: lookout joists carry at most ${C.max_mm} mm (45 × ${C.deep_from_mm} or deeper, ${C.max_shallow_mm} mm with shallower joists; NBC 9.23.9.9 (3)) – move the upper wall in.`, 'storey.overhang'); return false; }
+    b.message('info', `Overhang over the gable (utkragning): the upper storey stands ${along.map((s) => `${s.d} mm outside wall ${s.wall}`).join(' and ')}; the floor joists run along that wall, so lookout joists (utliggare) at right angles cantilever over it, ${C.lookout_ratio} × the overhang inside it hung in joist hangers on a joist of two or more plies, with a rim joist on their tips under the upper wall and an insulated, boarded underside.`, 'storey.overhang');
+    return { over: null, gable: [sides[0].d, sides[1].d].map((d) => Math.max(0, d)), walls: [sides[0].wall, sides[1].wall], bandOver: () => null };
+  }
   if (!out.length) return null;
   const far = out.find((s) => s.d > C.beam_max_mm);
   if (far) { b.message('error', `Overhang of ${far.d} mm over wall ${far.wall}: at most ${C.max_mm} mm with joists of 45 × ${C.deep_from_mm} or deeper (practice: NBC 9.23.9.9), up to ${C.beam_max_mm} mm with the joists doubled or tripled as built-up cantilever beams; a deeper overhang needs steel or glulam designed by the structural engineer – move the upper wall in.`, 'storey.overhang'); return false; }
