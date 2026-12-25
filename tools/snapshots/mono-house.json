@@ -51,6 +51,7 @@
   "[info] sound.wall: Sound: a bedroom beside a bathroom, WC, kitchen or living room behind a 70 mm wall (i1 (Living room | Bedroom 1), i1 (Kitchen | Bedroom 2), i4 (Bathroom and laundry | Bedroom 2)): about R'w 35 dB. The 95 mm interior wall, or a second layer of plasterboard on one side, makes it quieter (practice; BBR asks nothing between rooms of one dwelling).",
   "[info] services.towel:r3: Heating of Bathroom and laundry: it needs about 204 W on the coldest day, the towel radiator gives 178 W on the water and up to 300 W on its element. Floor heating there is comfortable on tiles, or add a radiator: click the room.",
   "[info] services.heating: Heating pipes: from the heat source to 6 radiators and 1 towel radiators, about 3.5 kW at -13.3 °C outside. Radiators are sized for water of 45/35 °C (EN 442), which suits a heat pump. Every pipe in one piece in its protective pipe, joints only in the cabinet or in sight.",
+  "[info] services.balance: Radiators in balance: 5.3 l/min in all at 45/35 °C; the longest way loses 1.6 kPa in its pipes, so the pump moves the water against about 12 kPa plus the heat source (5 kPa for the manifold, 5 kPa at the valve – practice). Presets of the valves (Kv, m³/h at 1 bar): radiator r1 0.214, radiator r2 0.129, radiator r4 0.212, radiator r5 0.284, radiator r5:2 0.142, radiator r6 0.281, towel r3 0.06. Calculated for a smooth pipe (Blasius); the installer sets and checks them.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
   "[info] wet.fall: Room Bathroom and laundry: at the design falls the membrane at the door lies only 19 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 8 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.summary: Wet rooms: Bathroom and laundry with a membrane after GVK Säkra Våtrum 2026 – 30.0 m² (foil on the boards, rolled on on the slab), 9.2 m² of floor tiles and 23.7 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
@@ -233,8 +234,8 @@
   "sewer_branch ×6",
   "sewer_access ×1",
   "floor_drain_75 ×1",
-  "water_service_32 ×15",
   "pex_roll_50 ×1",
+  "water_service_32 ×15",
   "water_manifold ×1",
   "tap_box ×8",
   "outdoor_tap ×1",
@@ -314,10 +315,10 @@
  "costs": {
   "timber": 43630,
   "fixings": 3035,
-  "items": 59075,
+  "items": 59045,
   "units": 422823,
   "materials": 398472,
-  "total": 927035
+  "total": 927005
  },
  "weight": 35110,
  "geometry": {
@@ -360,7 +361,7 @@
   "shape: Insulation 70": "48 8065fbcfe841",
   "shape: Loose-fill insulation 500": "1 15b3426c26e2",
   "shape: Outdoor air vent": "6 557a50b54ad3",
-  "shape: Plasterboard": "154 8a73abf25194",
+  "shape: Plasterboard": "143 1f32469163c7",
   "shape: Roof boarding (råspont)": "1 0aa6be3d62cd",
   "shape: Roof covering: sheet metal": "1 36028aab350c",
   "shape: Roof hood of the cooker hood": "2 e59416763072",
@@ -376,6 +377,7 @@
   "shape: Truss web": "44 9e8928d7e4df",
   "shape: Vapour barrier": "32 6d2a8e1c0a3c",
   "shape: Verge batten (vindskiveläkt)": "2 537b25e70812",
+  "shape: Wet room board": "15 46fa1fb2802c",
   "shape: Wind barrier": "78 18e36cc31d6c",
   "shape: Wind barrier (eaves)": "1 ad19ce8944ed",
   "shape: Wind deflector (vindavledare)": "1 341bffc212c0",

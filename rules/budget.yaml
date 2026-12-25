@@ -3,6 +3,7 @@
 # (all of them verify: true: a model or an average, not a quote); a post without one stays empty and is counted as not
 # filled in, so the total never looks complete when it is not.
 #   per_m2   kr per m² of the ground storey   amount  kr   percent_of  share of another post, plus a fee
+#   per_m    a suggestion per metre of the trench of the pipes in the ground (servicefrost.js)
 #   types    the building types a suggestion is meant for (a garage has no groundwork of a villa)
 # All amounts in kr as a private person pays them. The source does not say whether VAT is in its model amounts.
 source: "https://hurbra.se/bygga-nytt-hus-2026-kommunranking/ (2026-08-25, model of a 120 m² one-storey house on an 800 m² plot, prices of 2025), read 2026-12-23; https://www.lantmateriet.se/sv/fastighet-och-mark/kopa-aga-salja-eller-ge-bort/Stampelskatt-och-avgifter/, read 2026-12-23"
@@ -28,6 +29,7 @@ posts:
   - {id: finishes, group: install, name: "Floors, painting, inner doors and trim"}
   - {id: groundwork, group: ground, name: "Groundwork (excavation, drainage, base)", per_m2: 8500, types: [house], note: "depends most of all on the plot: rock, clay and slope", source: "Hurbra: 1 020 000 kr for 120 m²", verify: true}
   - {id: water_connection, group: ground, name: "Connection to water and sewage, or a well and treatment plant", note: "a fee of the municipality: from 44 000 to 422 890 kr", source: "Hurbra, municipal fees 2026", verify: true}
+  - {id: trench, group: ground, name: "Trench for the water and sewage pipes outside the house", per_m: 1500, types: [house], note: "dug, bedded and backfilled, per metre of trench as the app routes it; rock costs more; turn it off when the quote for the groundwork already has the trench in it", source: "https://www.byggahus.se/forum/threads/rimligt-pris-pa-ingravning-va.65177/ (a quote of 1 500 kr per metre beyond the first 10 m), read 2026-12-25", verify: true}
   - {id: power_connection, group: ground, name: "Connection to the electricity grid", amount: 53750, types: [house], source: "Hurbra", verify: true}
   - {id: site_power, group: ground, name: "Building electricity, water, containers and waste"}
   - {id: garden, group: ground, name: "Driveway, terrace and garden"}

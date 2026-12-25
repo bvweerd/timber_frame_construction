@@ -13,6 +13,17 @@ export function plotOf(outline, prj) {
   return { x0: cx - p.width / 2, x1: cx + p.width / 2, y0: cy - p.depth / 2, y1: cy + p.depth / 2, assumed: !(prj.site?.plot?.width && prj.site?.plot?.depth) };
 }
 
+/**
+ * The soakaway (*stenkista*) of the stormwater: 4.5 m in from the corner of the plot where the existing ground is lowest
+ * (site.plot.levels), else from the south-west corner – a proposal. @param {number[][]} outline @param {any} prj
+ * @returns {number[]}
+ */
+export function soakawayOf(outline, prj) {
+  const Q = plotOf(outline, prj), g = prj.site?.plot?.levels, keys = ['sw', 'se', 'ne', 'nw'];
+  const low = g && keys.every((k) => g[k] != null) ? keys.reduce((a, k) => (g[k] < g[a] ? k : a)) : 'sw';
+  return [low[1] === 'w' ? Q.x0 + 4500 : Q.x1 - 4500, low[0] === 's' ? Q.y0 + 4500 : Q.y1 - 4500];
+}
+
 /** The rooms of every storey, and the people the bedrooms sleep (one more than the bedrooms, at least two). @param {any} prj */
 export function peopleOf(prj) {
   const B = prj.building, rooms = [...(B.rooms ?? []), ...(B.storeys ?? []).flatMap((s) => s.rooms ?? [])];

@@ -49,9 +49,13 @@ export const checks = [
     if (!/μ2 = 2\.90/.test(high.d)) fail(`extension: 2500 mm higher, ${high.d || 'no drift'}`);
   }],
   ['purlins without a wall below: advice where a wall would carry the posts', (fail, ctx) => {
-    // purlins on the storey and a half without the short walls below: the error says where a wall would carry the posts
+    // purlins on the storey and a half without the short walls below: over a crawl space (no free post on its floor)
+    // the error says where a wall would carry the posts; on a slab the posts go on down as free-standing posts
     {
-      const p = project.storeyAndHalf(); p.building.roof.purlins = 1;
+      const q = project.storeyAndHalf(); q.building.roof.purlins = 1;
+      const mq = run(q, cat, rules).model;
+      if (mq.messages.some((x) => x.code === 'strength.roof' && x.type === 'error') || mq.messages.filter((x) => x.code === 'storey.freePost').length < 2 || !mq.parts.some((d) => d.name === 'Post (free-standing)')) fail('purlins without a wall below, on a slab: no free-standing posts down to the slab');
+      const p = project.storeyAndHalf(); p.building.roof.purlins = 1; p.building.foundation = { ...p.building.foundation, kind: 'crawl' };
       const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
       if (!m || !/in line with walls? j1 under \(-2450, \d+\)/.test(m.text)) fail(`purlins without a wall below: no advice where a wall would carry the posts (${m?.text ?? 'no error'})`);
     }
@@ -71,9 +75,13 @@ export const checks = [
       if (!r.strength.some((x) => /planks screwed together$/.test(x.member) && x.ok)) fail(`solid purlins, sk ${sk}: the screws between the planks are not checked`);
       if (!r.layout.roofFrame?.[0]?.purlins?.every((q) => q.plies >= 2)) fail(`solid purlins, sk ${sk}: the framing plan does not show the planks`);
     }
+    // over 5 m on a slab a free-standing post splits the span (freeposts.js); over a crawl space an error naming the planks
     const p = purlinHouse(1); p.building.roof.purlinMaterial = 'solid';
+    const ms = run(p, cat, rules).model;
+    if (ms.messages.some((x) => x.code === 'strength.roof' && x.type === 'error') || !ms.messages.some((x) => x.code === 'roof.freePost')) fail('solid purlins over 5 m on a slab: no free-standing post');
+    p.building.foundation = { ...p.building.foundation, kind: 'crawl' };
     const m = run(p, cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
-    if (!m || !/the largest, 3 × 45x220/.test(m.text)) fail(`solid purlins over 5 m: no error naming the planks (${m?.text ?? 'none'})`);
+    if (!m || !/the largest, 3 × 45x220/.test(m.text)) fail(`solid purlins over 5 m over a crawl space: no error naming the planks (${m?.text ?? 'none'})`);
   }],
   ['a purlin carried by a wall along it (mellanvägg under the purlin)', (fail) => {
     // two purlins a side on the reference house: wall i2 runs along the ridge 500 mm beside purlin B. Not marked: a
@@ -91,25 +99,6 @@ export const checks = [
       const on = r.strength.filter((x) => /^Studs under purlin post B\d on wall i2/.test(x.member));
       if (on.length < 2 || on.some((x) => !x.ok)) fail(`wall along a purlin, sk ${sk}: ${on.length} posts on wall i2`);
       if (!(r.layout.slab.pads ?? []).some((x) => /purlin post B\d on wall i2/.test(x.post))) fail(`wall along a purlin, sk ${sk}: no pad under a post on the wall`);
-    }
-  }],
-  ['a column under a purlin post with no wall below', (fail) => {
-    // the storey and a half with purlins without the short walls i5 and i6 of the ground storey: purlin B's posts on
-    // the upper walls j1 and j3 have no wall under them. Without columns an error (naming the column as a way out);
-    // with roof.postColumns a glulam column under each, on a pad, squash blocks in the floor over it, no error
-    const make = (cols) => { const p = project.storeyAndHalfPurlins(), B = p.building; B.walls = B.walls.filter((w) => !['i5', 'i6'].includes(w.id)); B.openings = B.openings.filter((o) => !['i5', 'i6'].includes(o.wall)); if (cols) B.roof.postColumns = true; return p; };
-    const m = run(make(false), cat, rules).model.messages.find((x) => x.code === 'strength.roof' && x.type === 'error');
-    if (!m || !/a column under each/.test(m.text)) fail(`no column offered in the error (${m?.text ?? 'none'})`);
-    for (const sk of [1.0, 2.5]) {
-      const p = make(true); p.site.snowLoad = sk;
-      const r = run(p, cat, rules).model;
-      for (const x of r.messages) if (x.type === 'error' || (x.type === 'warning' && !x.code.startsWith('energy.') && x.code !== 'roof.purlinHeadroom')) fail(`columns, sk ${sk}: [${x.type}] ${x.text}`);
-      const cols = r.parts.filter((d) => d.name === 'Column (pelare)');
-      if (cols.length !== 2) fail(`columns, sk ${sk}: ${cols.length} columns`);
-      if (!r.strength.some((x) => /^Column \(pelare\) under purlin post B\d on wall j1/.test(x.member) && x.ok && x.checks.some((c) => /joist across the column top/.test(c.check)))) fail(`columns, sk ${sk}: the column under j1 is not checked`);
-      if ((r.layout.slab.pads ?? []).filter((x) => /^column under/.test(x.post)).length !== 2) fail(`columns, sk ${sk}: no pad under each column`);
-      if (!r.parts.some((d) => d.name === 'Squash block' && /over the column/.test(d.note ?? ''))) fail(`columns, sk ${sk}: no squash blocks over the columns`);
-      if (!r.items.some((x) => x.id === 'pier_bracket')) fail(`columns, sk ${sk}: no post base`);
     }
   }],
 ];

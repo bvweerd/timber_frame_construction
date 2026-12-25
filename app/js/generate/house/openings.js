@@ -146,7 +146,8 @@ export function resolveOpenings(h) {
     if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5 || tight) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
     const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
-    const tee = [...w.backing, ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable)].find((j) => j.u + j.half + ts > u0 - k && j.u - j.half - ts < u1 + k);
+    // a backing stud may stand against the king stud (it then backs the joining wall too); a post keeps a stud between
+    const tee = [...w.backing.map((j) => ({ ...j, gap: 0 })), ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable).map((j) => ({ ...j, gap: ts }))].find((j) => j.u + j.half + j.gap > u0 - k + 1 && j.u - j.half - j.gap < u1 + k - 1);
     if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header, points.length ? `, with ${points.length > 1 ? `${points.length} posts` : 'a post'} on it (${(w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => p.wall.replace(/ on wall \S+/, '')).join(', ')})` : '');
     if (lb && header.width > depth && header.kind === 'glulam') {
@@ -158,7 +159,7 @@ export function resolveOpenings(h) {
       b.message('info', `Opening ${o.id}: the glulam beam ${header.section} is wider than the ${depth} mm wall and stands ${2 * out} mm out of one face of the studs${h.floor?.stairs ? ' (away from the stairs)' : ''}; boxed in with plasterboard (sides and underside), the wall boards end against it (practice).`, 'opening.wideBeam');
       b.quantity('gypsum_13', len * (2 * header.depth + header.width) / 1000, `boxing in the beam over opening ${o.id}`);
     }
-    out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
+    out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, opens: o.opens, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
   return { openings: out };

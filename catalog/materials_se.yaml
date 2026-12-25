@@ -127,6 +127,8 @@ materials:
     pack: 2.25
     waste: 0.10
     price_each: 359
+    layer: sheets
+    colour: "#c9dcc6"    # drawn pale green in the 3D model, in place of the plasterboard
     source: "hornbach.se, Våtrumsgips Norgips Humidboard 2.0 13x900x2500 mm, 359 kr (search result 2026-12-24); check it is on GVK's list of approved wet room boards for the membrane chosen"
     date: 2026-12-24
     verify: true
@@ -229,6 +231,50 @@ materials:
     price_each: 449
     source: "bauhaus.se, Reparations och fallbyggnadsbruk LIP 240 spackel 15 kg, 449 kr (2026-12-24); the density is an assumption"
     date: 2026-12-24
+    verify: true
+  levelling_compound:
+    name: "Self-levelling compound, 20 kg, 3–20 mm (Kiilto Tasoflex, 1.6 kg/m² per mm)"
+    name_sv: "Flytspackel Kiilto Tasoflex 20 kg, 3–20 mm (1,6 kg/m² per mm)"
+    unit: m3
+    pack: 0.0125          # 20 kg at 1.6 kg/m² per mm = 12.5 m² × 1 mm
+    waste: 0.10
+    price_each: 369
+    source: "bauhaus.se, Flytspackel Kiilto Tasoflex 20kg 3-20mm, 369 kr; 1.6 kg/m²/mm; on wood and chipboard after undiluted Kiilto Start Primer (product page read 2026-12-25)"
+    date: 2026-12-25
+    verify: true
+  levelling_primer:
+    name: "Primer under the levelling compound, 3 l (Kiilto Start Primer, undiluted on chipboard, about 30 m²)"
+    name_sv: "Primer Kiilto Start Primer 3 l (outspädd på spånskiva, ca 30 m²)"
+    unit: m2
+    pack: 30
+    waste: 0.05
+    price_each: 449
+    source: "bauhaus.se, Startprimer Kiilto 3 liter, 449 kr (primer category page, search result 2026-12-25); about 10 m²/l undiluted (Kiilto) – the coverage on chipboard is an assumption"
+    date: 2026-12-25
+    verify: true
+  wet_room_vinyl_floor:
+    name: "Wet room vinyl for the floor, 2 m wide, 1.5 mm (Tarkett Aquarelle), per m²"
+    name_sv: "Våtrumsmatta golv Tarkett Aquarelle 2 m, 1,5 mm, pris per m²"
+    unit: m2
+    pack: 1
+    waste: 0.15          # cut from a 2 m roll, welded joints and the upstand
+    price_each: 469
+    layer: sheets
+    colour: "#b9c3c7"
+    source: "bauhaus.se, Våtrumsmatta Tarkett Aquarelle Raw Concrete ljusgrå 2m pris per m², 469 kr/m², VT-approved (product page read 2026-12-25); the adhesive and the welding of the approved system are the GVK fitter's, not on the list"
+    date: 2026-12-25
+    verify: true
+  wet_room_vinyl_wall:
+    name: "Wet room vinyl for the walls, 2 m wide, 1.5 mm (Tarkett Aquarelle Wall), per m²"
+    name_sv: "Våtrumsväggmatta Tarkett Aquarelle 2 m, 1,5 mm, pris per m²"
+    unit: m2
+    pack: 1
+    waste: 0.15
+    price_each: 359
+    layer: sheets
+    colour: "#eef0ec"
+    source: "bauhaus.se, Våtrumsvägg Tarkett Aquarelle Nostalgia vit 2m pris per m², 359 kr/m², VT-approved (search result 2026-12-25); the adhesive of the approved system is the GVK fitter's, not on the list"
+    date: 2026-12-25
     verify: true
 
   # ---- cladding (*ytterpanel*) on the cavity battens ----
@@ -934,6 +980,25 @@ units:
     price_base: 9000
     price_per_m2: 1500
     source: "indicative (Swedish garage door suppliers 2026)"
+    verify: true
+  # fire-rated (EI 30, fixed: not to be opened) for a wall nearer than 8 m to another building (generate/house/fire.js):
+  # VillaFönster, Villa Classic 26 brandklassat EI30, 2026-12-25: fast fönster aluminiumbeklätt from 8 575 kr (the
+  # smallest size, 4 × 4 modules = 0.16 m²), fönsterdörr aluminiumbeklädd from 22 900 kr (about 1.2 m²), the top of the
+  # range of the series 41 300 kr (taken as a door of about 2.4 m²); Skånska Byggvaror, Fast fönster - Brand (EI30,
+  # aluminium) from 10 249 kr. A price linear in the area between those points is an assumption.
+  window_fire_ei30:
+    name: "Window, fire-rated EI 30, fixed, aluminium-clad, with frame"
+    name_sv: "Brandklassat fönster EI30, fast, aluminiumbeklätt"
+    price_base: 6300
+    price_per_m2: 14000
+    source: "villafonster.se, Brandklassade fönster & fönsterdörrar (from-prices 8 575 / 22 900 / up to 41 300 kr), 2026-12-25; skanskabyggvaror.se, Fast fönster - Brand, 10 249 kr, 2026-12-25; linear in the area: assumption"
+    verify: true
+  door_fire_ei30:
+    name: "Glazed door, fire-rated EI 30, aluminium-clad, with frame"
+    name_sv: "Brandklassad fönsterdörr EI30, aluminiumbeklädd"
+    price_base: 6100
+    price_per_m2: 14000
+    source: "villafonster.se, Brandklassade fönster & fönsterdörrar (fönsterdörr aluminiumbeklädd from 22 900 kr, up to 41 300 kr), 2026-12-25; linear in the area: assumption"
     verify: true
   window_unheated:
     name: "Window for an unheated building, 2-pane, with frame"

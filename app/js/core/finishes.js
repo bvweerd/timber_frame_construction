@@ -2,12 +2,16 @@
 // user chose, else the default of rules/services.yaml wet_rooms. Pure; the generator (generate/house/wetrooms.js), the
 // furnishing, the plan and the panel read the same choice from here.
 
-/** tiles: the whole floor (klinker); entry: a tiled zone in front of the exterior door; other: counted in the budget. */
-export const FLOORS = ['tiles', 'entry', 'other'];
-/** tiles: every wall to the ceiling (kakel); shower: tiles in the shower to the ceiling, painted elsewhere; paint. */
-export const WALLS = ['tiles', 'shower', 'paint'];
+/** tiles: the whole floor (klinker); entry: a tiled zone in front of the exterior door; vinyl: wet room vinyl
+ * (våtrumsmatta, membrane and finish in one); other: counted in the budget. */
+export const FLOORS = ['tiles', 'entry', 'vinyl', 'other'];
+/** tiles: every wall to the ceiling (kakel); shower: tiles in the shower to the ceiling, painted elsewhere; vinyl: wet room
+ * vinyl on every wall (väggmatta); paint. */
+export const WALLS = ['tiles', 'shower', 'vinyl', 'paint'];
 export const DRAINS = ['round', 'linear'];
 export const SCREENS = ['none', 'fixed', 'door'];
+/** The wall of the plan the shower stands against (room.shower.wall), as the kitchen (room.kitchen). */
+export const SIDES = ['front', 'back', 'left', 'right'];
 
 /** Rooms with a shower: a bathroom unless the user chose only a bathtub. @param {any} room */
 export const hasShower = (room) => /^bathroom/.test(room?.type ?? '') && room.bath !== 'tub';
@@ -24,8 +28,8 @@ export function finishOf(room, W, door = false) {
   return { floor, wall, own: { floor: f.floor, wall: f.wall } };
 }
 
-/** The shower of a room: its drain, screen and drain water heat recovery. @param {any} room */
+/** The shower of a room: its drain, screen, drain water heat recovery and the wall it stands against (null: the furnishing chooses). @param {any} room */
 export function showerOf(room) {
   const s = room?.shower ?? {};
-  return { drain: DRAINS.includes(s.drain) ? s.drain : 'round', screen: SCREENS.includes(s.screen) ? s.screen : 'none', recovery: s.recovery === true };
+  return { drain: DRAINS.includes(s.drain) ? s.drain : 'round', screen: SCREENS.includes(s.screen) ? s.screen : 'none', recovery: s.recovery === true, wall: SIDES.includes(s.wall) ? s.wall : null };
 }

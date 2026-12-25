@@ -61,16 +61,20 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
 **Accessibility of the entrance storey** (a heated home, not an extension; BFS 2024:12, in force since 2025-07-01):
 
 - a **hall** at least 1.2 m wide (practice, every storey) with a free circle of Ø 1.3 m (1 kap. 6 §); a hall that is
-  not a rectangle is checked for the circle only;
+  not a rectangle (an L or a T) is checked for its narrowest leg too: the floor inside the finished faces that no
+  square of 1.2 m covers, more than 0.3 m² of it (a niche is let pass) a warning (2026-12-25);
 - a **door** into every room with a free passage of 0.76 m (1 kap. 6 §): the rough opening less about 110 mm, so a 9M
   door passes and an 8M door does not; storage, garage and technical rooms are left out;
 - a **bathroom** (2 kap. 9 and 12 §§) with 1.7 × 1.9 m of free floor (practice: Boverket's figure under the former
-  BBR; BFS 2024:12 names only the circle and room for the fixtures);
+  BBR; BFS 2024:12 names only the circle and room for the fixtures); with no bathroom there, a WC room of that size
+  is taken as the room for personal hygiene with an info that it must take a shower too (2026-12-25);
 - **room in front of a door** (2 kap. 3 §: room to open and close it from a wheelchair, no measure given): the plan
   measure of the wheelchair of a dwelling, 0.70 × 1.20 m (1 kap. 6 §), on the free floor on both sides of the door,
   square to it or along its wall over 700 mm of the opening, at one door into every room (an exterior door from inside;
-  storage, garage and technical rooms left out) – a warning; 0.5 m beside the handle on the side the door opens towards
-  is practice, an info;
+  storage, garage and technical rooms left out) – a warning. On the side the leaf opens to the chair stands clear of the
+  quarter circle the leaf sweeps (Boverket: open and close the door without being in the way of the leaf; 2026-12-25):
+  beside the swing, beyond the open leaf, or along the wall past the handle jamb. The Torsby bungalow hangs its laundry
+  and bathroom doors on the right for it. 0.5 m beside the handle on the side the door opens towards is practice, an info;
 - **help at a bed** (2 kap. 10 §, on the entrance storey by 12 §): one bedroom takes a bed of 0.9 × 2.0 m with 600 mm
   along its far long side and 1.2 × 1.2 m free in front of the near one (Boverket's figures after SS 91 42 21), together
   2.7 × 2.0 m clear of the walls in either direction – it has to be possible to arrange, so the furniture the app
@@ -81,6 +85,10 @@ unless a paragraph is given; SS 91 42 21 itself was not read (its figures come t
   room or dining room that takes it is named in an info (the two-storey templates: the office); none, a warning;
 - the **entrance door** gives 0.80 m of free passage (a door of 910 mm or more): Boverket's guidance to the former BBR,
   practice now (BFS 2024:12 keeps 0.76 m) – a warning;
+- the **entrance storey** is the ground storey, or the upper one where only it has an exterior door (a house on a slope
+  entered upstairs, *suterräng*; an info names it, 2026-12-25). Each storey has one floor level in this app, so there are
+  no level differences inside the entrance storey to check; the step from the ground to the floor is the path of the
+  site plan (1:24).
 
 A fritidshus with at most two dwellings is exempt (PBL 8 kap. 6 §): House → *Holiday home* leaves these checks out.
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every
@@ -106,6 +114,11 @@ be rafters on a ridge beam or with the floor as tie.
 - A post of the ridge beam goes down through the floor on squash blocks to a wall below and to the foundation; without
   a wall under it: an error. The studs under a post are sized for buckling and bearing, up to `post.max_studs`.
 - Layers: 22 mm chipboard, 95 mm wool, battens and 13 mm gypsum.
+
+**Doors: hinge side and the side they open to** (2026-12-25): every door has its hinges `left` or `right` (seen along the
+wall) and opens to the usual side – an exterior door outwards, an interior door to the side the plan draws – or, with
+`opens: 'other'` (panel of the door, "Opens to"), to the other side of its wall. The plans, the check of the doors at the
+stairs (`stairdoors.js`) and the free floor beside the handle (`rooms.js`) all follow it.
 
 **Stairs** (`stairs.js`, rules `framing.house.storey.stairs`):
 
@@ -150,7 +163,12 @@ Template *Two-storey house with an overhang* (`overhangHouse`, 2026-12-24; `gene
 two-storey house stands 300 mm outside the south wall. Nothing to set: the overhang is read from the upper exterior walls as
 they are drawn (drag the upper wall out in the plan of the upper storey).
 
-- **Where.** A rectangular plan, one or both long walls – the walls the floor joists cross (they span the short side). Up to
+- **Where.** A rectangular plan, one or both long walls – the walls the floor joists cross (they span the short side). On
+  an L, T or U (2026-12-25) any wall the joists cross, each band of the floor (between the corners along the joists) with
+  the overhang of the wall at its end: the upper storey has the corners of the ground storey in the same order, the walls
+  across the joists moved straight out. One joist depth, spacing and number of plies for the whole floor, as without an
+  overhang; one strength entry per wall (the band that governs). Checked on the two-storey house with a wing (both bands
+  over the south wall, or the wing band alone over its end wall). Up to
   600 mm with joists of 45 × 220 or deeper, 400 mm with 45 × 170/195 (practice abroad, no Swedish table found: the National
   Building Code of Canada 9.23.9.9 lets joists that carry roof loads cantilever 400 mm (38 × 184) or 600 mm (38 × 235); rule
   `framing.house.storey.overhang`, `verify`).
@@ -159,13 +177,30 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
   with its share of the roof (`roofplan.js tributary`) – bending, shear and bearing over the wall below (EN 1995-1-1 6.1.5–7),
   the tip's final deflection against 2 a / 300 (EN 1995-1-1 table 7.2 gives l/125–l/175 net for a cantilever), the back span
   at least 3 × the overhang (IRC table R502.3.3(1) note c, practice) and the depth rule above. The first spacing and depth
-  that passes everywhere is chosen. 300 mm under half of a 27° concrete-tile roof asks 45 × 220 c/c 300; 400 mm fails on
-  the deflection of the tip – the message names the overhang and the way out (shorter, or a beam by the engineer).
+  that passes everywhere is chosen. 300 mm under half of a 27° concrete-tile roof asks 45 × 220 c/c 300.
+- **Doubled joists** (2026-12-25). Where no single joist carries the tip (400 mm fails on its deflection), the joists are
+  doubled – two plies 45 × depth beside each other, checked as one member of 90 (bending, shear, bearing, uplift and the
+  tip's deflection with both plies), screwed together from alternate sides in two rows c/c 300 over the cantilever and
+  twice its length behind the wall below. A warning says so and names the check that single joists failed: the engineer
+  confirms them. 400 and 500 mm take 2 × 45 × 220 c/c 400, 600 mm c/c 300; where doubled joists fail too (600 mm at sk 3.5),
+  tripled ones are tried, the middle ply where the spacing put the joist.
+- **Deeper than 600 mm** (2026-12-25). Up to `beam_max_mm` (900) the joists are built up into cantilever beams of two or three
+  plies (*sammansatta balkar*), by calculation only – beyond the practice limit of single joists, so a warning says the
+  engineer designs them; the back span still at least 3 × the overhang. In the two-storey house 800 and 900 mm take
+  3 × 45 × 220 c/c 300 (900 mm at 100 %, the back ends strapped through wall i1). Deeper, or where three plies fail
+  (900 mm at sk 3.5), an error asks for a shorter overhang or steel or glulam by the engineer.
 - **Uplift.** The back end lifts when the tip is loaded and the back span is not (EN 1990 EQU, 0.9 · G holds it down): angle
-  brackets 70 from each joist (and each trimmer pack of a stairs opening in that bay) into the top plate, one or two by
-  `anchors.angle_bracket_uplift`. Tail joists hang in the header's hangers.
+  brackets 70 from each joist (a doubled joist: on its two outer faces; each trimmer pack of a stairs opening in that bay)
+  into the top plate, one or two by `anchors.angle_bracket_uplift`. Tail joists hang in the header's hangers. The lift goes
+  on down through the wall under the back ends (*Uplift of the overhang through wall …*): per metre against 0.9 × the wall's
+  own weight and the permanent load that stands on it (EN 1990 EQU); what is left goes into steel straps from the top plate
+  over a stud to the bottom plate (`anchors.tension_strap`, on the list) and the anchor bolts of the bottom plate in tension.
+  In the template the weight of wall i1 holds it (31 %); 600 mm with doubled joists needs the straps.
 - **Rim and blocking.** A rim joist on the joist ends in the wall line of the upper storey, screwed into every end; it carries
-  the upper wall. Over the wall below, blocking between the joists closes the floor zone. The edge rims along the gables run
+  the upper wall. Beside the widest window or door of that wall the jack studs put half its header's load on the rim
+  between two joists: the rim is checked as a beam over the joist spacing with that point load in the middle, the bottom
+  plate bearing across the joist top, the sheathing of the wall not counted (*Rim joist under wall … of the overhang*; 31 %
+  in the template). Over the wall below, blocking between the joists closes the floor zone. The edge rims along the gables run
   on past the wall below, with the first joist beside them.
 - **Underside.** Mineral wool between the joists over their depth, the vapour barrier under the floor board over the
   overhang (lapped onto the wall below), a wind barrier board 12 under the joists, battens 28 × 70 c/c 600 across them (an
@@ -173,15 +208,17 @@ they are drawn (drag the upper wall out in the plan of the upper storey).
   energy balance as a floor over the outside air (U ≈ 0.17); its area counts in Atemp.
 - **Facade.** The outer layers of the upper walls hang down over the floor zone to the underside of the soffit all round;
   those of the ground storey stop there, with a drip flashing in that level joint. The downpipes under an overhang turn
-  back to the wall below with two more bends under the soffit.
+  back to the wall below with two more bends under the soffit; their place along the wall is clear of the windows and
+  doors of the wall below as well as of the upper wall.
 - **Loads below.** The wall under the overhang carries the cantilevers: the floor on them and the upper wall with its roof,
   levered up by (1 + a / L). The far wall is not relieved (on the safe side). The byggnadsarea is the outline of the upper
   storey.
 
 **Refused, with the way out:** a smaller upper storey set back on more than one side or deeper or shallower than its rule
 (below); an overhang over a wall the joists run along (a gable wall: `storey.overhang`);
-more than the rule; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
-trusses stand on the joist ends); a plan other than a rectangle. Checks: `tools/checks/overhang.mjs`; sheets:
+more than `beam_max_mm`; an upper storey drawn off the ground outline under a roof with the floor as tie (rafters or attic
+trusses stand on the joist ends); on another plan, an upper storey whose corners are not over those of the ground storey or
+that is set back (`storey.setback`). Checks: `tools/checks/overhang.mjs`; sheets:
 *two storeys with an overhang*.
 
 ### Smaller upper storey with a lean-to roof (*pulpettak mot vägg*)
@@ -194,6 +231,12 @@ interior wall below).
 - **Where.** A rectangular plan, the upper storey set back along **one** long (eaves) wall by 1200–3600 mm (rule
   `framing.house.storey.setback`, practice, `verify`); its other three walls stand on the ground walls. The main roof is a
   gable roof on trusses with its ridge along the set-back wall; it covers the upper storey only.
+- **Main roof.** A gable or hip roof on trusses, site-built trusses or rafters on a ridge beam (purlins as over any
+  upper storey), or a mono-pitch roof high or low over the lean-to: high over it, the step for the drift is its high side
+  and its snow slides away from the lean-to. Knee walls (storey and a half under rafters on a ridge beam) work the same way:
+  the lean-to meets the knee wall under the main eaves. The posts of a ridge beam or a hip on the set-back wall go down
+  onto the wall in its frame below. Not under a roof with the floor as tie (rafters or attic trusses stand on the joist
+  ends of the whole ground storey, so its upper storey is the ground storey with knee walls): refused.
 - **The set-back wall.** It stands on the floor over a load-bearing interior wall of the ground storey whose centre line
   lies within its load-bearing frame and runs its whole length (in the template wall i0, 45 × 120 studs: 45 × 95 failed on
   the bearing on the bottom plate under the upper wall, half the main roof, the floor and the high side of the lean-to).
@@ -205,13 +248,25 @@ interior wall below).
   deep as the rafters leave room for, 50 mm of air under the boarding, a vapour barrier, wind deflectors at the eaves, eaves
   vents in the soffit and a vent in each triangle. In the energy balance as *Ceiling under the lean-to roof* (U averaged
   over the depth, joists 45/c/c); Atemp is the ground storey plus the smaller upper storey.
+- **Warm lean-to** (`building.roof.leanWarm`, Roof → *Warm lean-to*, `leanwarm.js`): the strip inside the envelope, insulated
+  in the slope like the sloping ceiling of the storage attic: mineral wool between the rafters under the 50 mm ventilated gap
+  (in at the eaves, out under the ventilated abutment flashing), cross battens 45 × D on edge c/c 600 under the rafters
+  (screwed to each rafter, lapped side by side under a rafter) with a second layer of wool, the depth D the first of
+  `warm_attic.cross_batten_depths` that reaches `target_u` (0.13), vapour barrier and plasterboard; the studs of the
+  triangles turned (`warm_gable_stud` 45 × 145) with wool between them. The ceiling under the strip stays (plasterboard on
+  battens) without loose-fill or vapour barrier. The rafters carry the extra dead load (`dead_loads.ceiling.insulated`). In
+  the energy balance as *Sloping ceiling of the warm lean-to* and *Triangles of the warm lean-to* in place of the cold ceiling;
+  the strip is not in Atemp (a void, not a room).
 - **Lean-to roof.** Rafters 45 × depth C24 c/c 600 from a wall plate 45 × 145 on the rim over the ground eaves wall (bird's
   mouth) to a ledger 45 × 195 (*bärlina*) screwed to every stud of the upper wall, its joints on studs (Svenskt Trä,
   *Tak över uterum*: beams on a bärlina at the wall). Each rafter end is screwed into the plate and the ledger and gets a
   rafter anchor at the plate. Pitch `building.roof.leanPitch` (Roof → *Pitch of the lean-to roof*), by default 14°, at
-  least the covering's minimum. The rafters are sized by `sizeMember` for the snow with the drift against the upper wall
-  (EN 1991-1-3 5.3.6: μ2 with the snow sliding from the main roof, counted over the whole strip on the safe side). The ledger
-  screws (8 mm, 2.0 kN each by hand, EN 1995-1-1 8.2.2, `verify`) are counted from the ULS line load per stud.
+  least the covering's minimum. The snow drifts against the upper wall as EN 1991-1-3 5.3.6 figure 5.7 draws it: μ2 (with
+  the snow sliding from a main roof steeper than 15°) at the wall, falling linearly to μ1 at ls = 2 h (5–15 m); a strip
+  shorter than ls ends with what is left at its eaves (5.3.6 (3)) – in the template 3.71 kN/m² at the wall, 2.48 over the
+  wall plate. The rafters are sized by `sizeMember` with the snow at the plate uniform and the rest of the triangle as ten
+  point loads along the rafter; the line loads on the wall plate and the ledger follow the triangle (the high side gets
+  more). The ledger screws (8 mm, 2.0 kN each by hand, EN 1995-1-1 8.2.2, `verify`) are counted from the ULS line load per stud.
 - **Covering and flashing.** The covering and boarding of the main roof, a fascia, a gutter of its own; an abutment flashing
   300 mm up the wall behind the upper cladding (Weber: *ståndskivor dras upp 300 mm*, practice); the upper wall's cladding and
   cavity stop 30 mm above the roof. A window or door of the upper wall whose sill lies under the flashing + 100 mm is refused
@@ -220,10 +275,24 @@ interior wall below).
 - **Gables.** Studs 45 × 70 on the rim under the end rafters fill the triangles over the gable walls, with wind barrier,
   battens and the cladding of the facade.
 
+- **A beam instead of the wall below.** Where the room under the set-back wall must stay open, a wide open passage in the
+  wall below (*Open passage, no door*) makes its header the glulam beam that carries the set-back wall, its half of the main
+  roof, the floor and the high side of the lean-to: 3.6 m in the template takes 190 × 405 GL30c on 6 jack studs each side,
+  a pad under the slab under each end (from 2.0 m, `slab.opening_pad_from_mm`).
+- **Drawings.** The roof framing plan shows the lean-to as a strip of its own: its outline dashed, the rafters named
+  (section, spacing, pitch), the ledger and the wall plate named along their lines and the spacing of its rafters in a row
+  of its own (the trusses' spacing in the row above). The floor framing plan leaves it out. The roof plan reaches over the
+  lean-to: an arrow down its slope with its pitch, a thick dashed line where it meets the upper wall under the main eaves.
+- **Building height** (*byggnadshöjd*, PBF 1 kap. 3 §): on the set-back side the section marks it both ways – from the
+  facade of the ground storey (*fasadytan eller dennas förlängning*, the wording of SOU 1945:15 that the 45° rule comes
+  from; 3.36 m above the floor in the template) and from the facade of the upper storey (some courts take the dominant,
+  set-back wall as the facade plane, MMD Vänersborg P 3094-11, Boverket's report 2014 on the definitions); the municipality
+  decides which counts. The application document lists both. The other side, at full height, gives the building height.
+
 **Refused, with the way out** (`storey.setback`): set back on two sides or from a gable; set back and overhanging; a strip
-outside the rule; the ridge across the set-back wall; a main roof other than a gable roof on trusses; knee walls; no
-load-bearing wall under the set-back wall (a beam in the floor is not generated – put a wall under it); a stairs opening
-over the strip; a pitch under the covering's minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
+outside the rule; the ridge across the set-back wall; a roof with the floor as tie (`storey.overhang`); no load-bearing
+wall under the set-back wall (or an open passage in it); a stairs opening over the strip; a pitch under the covering's
+minimum (`roof.pitch`); the ledger under the upper wall's bottom plate.
 Checks: `tools/checks/setback.mjs`; sheets: *two storeys, smaller upper storey with a lean-to roof*.
 
 ## Rafters with the floor as tie (sparrtak)
@@ -389,12 +458,6 @@ relieve the ridge beam – at the price of more posts.
   purlin spans between those posts and the walls across; the walls across carry it too where that gives a smaller
   section. Not marked, the wall gets a hint: marking it load-bearing makes its doors need jack studs, which a door close
   to a junction may not have room for (an error then says so).
-- **A column under a post** (*pelare*, `roof.postColumns`, `columns.js`, 2026-12-25): a post of the ridge beam or a
-  purlin on an upper storey with no wall under it stands on a glulam column in the ground storey, from a post base on a
-  pad in the slab up to the floor; squash blocks of 45 (grain vertical) fill the floor zone over it beside the joists,
-  which stay whole. Checked: buckling about the weak axis (EN 1995-1-1 6.3.2) and a joist that runs across the column top
-  in compression perpendicular to the grain (6.1.5, assumed for every column), the pad as under any post. Without the
-  option the error names the column as a way out. On a slab only (a crawl space would need a pier: the error stays).
 - **Limits.** A rectangular strip.
 
 **Collar ties on the ridge-beam roof** (`roof.collar` with `ridge_beam` and no purlins, `collar.js ridgeCollar`,
@@ -615,14 +678,46 @@ the high edge, a sloping ceiling insulated between them (as under a ridge beam: 
   bevelled seat block on it (or the notch), a screw from above and a rafter anchor per rafter. Its studs are as deep as the wall's,
   deeper where they do not pass as columns under the rafter reaction with the wind across (EN 1995-1-1 6.3.2; an info). Outside the
   wind barrier and the cladding up to the rafters; inside insulation, vapour barrier and plasterboard by quantity; its area is
-  heated wall in the energy balance ("Gables above the wall plate"). The top plate of the wall under it is held sideways only by
-  the walls across it: an info for the engineer.
+  heated wall in the energy balance ("Gables above the wall plate"). Its studs stand over the studs of the wall below
+  (`kneeframe.js`: the wall's studs that reach its top plate, the ends, gaps over c/c 600 filled), so a rafter may land
+  between two studs: the double top plate is checked laid flat under a rafter midway (EN 1995-1-1 6.1.6).
+- **Top plate under the knee wall, wind sideways** (`windbeam.js`, 2026-12-25). No ceiling at that height holds it: the wind on
+  half the wall and half the knee wall (qp at the top of the knee wall, cpe zone A plus cpi, rules `wind`) loads the wall top
+  plate and the knee wall bottom plate laid flat between the walls across (bending, deflection L/300). Where the two plies do
+  not pass, a glulam wind beam (*vindbalk*) laid flat on the room side of the service battens, in pieces between the walls
+  across: the smallest that passes, screws 8 mm into the top plate c/c 600–200 checked against their withdrawal (rule
+  `anchors.screw_8_withdrawal`), two angle brackets at each end; the end reaction is said for the engineer (the wall across as a
+  bracing wall). A failure is an error naming the way out.
+- **Spliced studs** (`studsplice.js`, rule `structure.stud_splice`, 2026-12-25). A knee wall or gable stud longer than the stock
+  (5400 less end trims) is two pieces with a butt joint and a lap piece (*skarvlask*) of the stud's section on one face,
+  screws 6 × 80 each side in rows, spacings by EN 1995-1-1 table 8.2 (as for nails); the joint at least 300 mm above the foot. The
+  most loaded screw under the wind moment and shear at the joint (polar moment of the group) is checked against its lateral
+  capacity (8.2.2) and is part of the stud's result. Gable studs past the stock get the depth (95–220) with which they pass as
+  columns under the end rafter and wind zone A.
+- **Low roofs.** Where the lowest purlin has too little height between the rafters and the wall plate for a section that
+  passes, it moves up the slope in steps (rules `purlin.shift_step_mm`, up to `max_shift` of its span; an info). Otherwise
+  free-standing posts (below); where those cannot stand (a crawl space), the error names the section that would pass, the
+  pitch at which it fits, fewer purlins or a wall across.
+- **Free-standing posts** (`freeposts.js`, 2026-12-25), the last way out, on a slab only: where a purlin or a ridge beam fails
+  with the walls across, up to two glulam posts split its longest spans (near the middle, 200 mm clear of the line of every
+  wall), each on a post base with 2 expansion anchors, its own pad under the slab (slab.js, the punching and bending checks of
+  the other pads) and an info naming the room. The post is the smallest glulam at least 90 wide that passes as a free column
+  (6.3.2). On an upper storey a post on a wall with no wall below goes on down: squash blocks in the floor zone (the joists
+  stand aside, as over interior walls) and a glulam post from the slab to the floor, checked. A 45 × 70 partition that cannot
+  carry a post even with the most studs (heavy snow) gets the post free beside it, 250 mm along the beam. A ridge beam ending
+  against an existing building stands there on a free post 10 mm clear of its wall. Over a crawl space the errors stay.
+- **Lean-to on rafters** (`leanrafters.js`, 2026-12-25): the rafters run from the low wall to the existing wall, their high end
+  10 mm short of it, on a ledger 45 × 195 screwed into its studs (rule `house_roof.lean_to`, the load the rafters' reaction),
+  on a glulam beam on posts beside it or on a stud wall of its own (`roof.leanSupport`, as under trusses; their tops under the
+  bearing edge of the rafters). The top of the support is planed to the pitch (or the rafter notched); a screw from above and a
+  rafter anchor per rafter; the end rafters stand on the gable walls. No knee wall.
 - **Gables** right-angled triangles, studs under the end rafters (clear of the knee wall and the purlin posts).
 - **Loads.** `s.eavesShare` = the rafter reactions at the low and the high wall (tributary of the walls, wind uplift, racking);
-  `s.beamLines` the purlins (uplift on their screws and brackets). The framing plan draws the purlins, their posts and the knee
-  wall.
-- **Not.** A lean-to roof on rafters is refused (choose trusses). The reference house is checked with the slope along x (ridge
-  `y`), where the wall between the bedrooms and the living area carries every purlin (tools/lib.mjs `monoRafterHouse`).
+  `s.beamLines` the purlins (uplift on their screws and brackets). The framing plan draws the purlins, their posts (free ones
+  in the legend) and the knee wall. The eaves detail is drawn at whichever side is low; the knee wall detail (D sheets) shows the
+  laps of the vapour barrier at the top plate and at the rafters.
+- The reference house is checked with the slope along x (ridge `y`), where the wall between the bedrooms and the living area
+  carries every purlin (tools/lib.mjs `monoRafterHouse`), and with the slope along y (free posts in the living room).
 
 ### Lean-to roof (pulpettak mot befintlig vägg)
 
@@ -707,9 +802,28 @@ The bottom chord is the floor joist of the upper storey, the collar carries its 
 - **Rule.** BFS 2024:7 6 kap. 5, 7 and 10 §§: the facing walls share the separation, at least EI 30 in each, with at most 1 m² of openings
   without a fire class at 2–5 m and 4 m² at 5–8 m, none under 2 m. An outbuilding of at most 15 m² is free.
 - **Walls.** A build-up passes with 95 mm of stone wool between the studs and gypsum on both faces (rule `ei30`, `verify`); the proof is the
-  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count and has no price.
+  approval of the boards. An opening can be marked fire-rated (`fireRated`); it then does not count, and it is bought as a fixed
+  EI 30 window or glazed door (`window_fire_ei30`, `door_fire_ei30`: from-prices of VillaFönster and Skånska Byggvaror, linear in
+  the area between them, `verify`). The eaves vent and the boards are chosen by their approval: the build sequence names them.
 - **Gable and eaves.** The triangle of a cold attic gets wool and plasterboard on the list; the step in the build sequence says how to
   close the eaves. The other building is taken as a wall along the whole side; an angle is not calculated.
+
+## Building permit set (A sheets, permit document)
+
+`output/permitset.js`, `permitviews.js`, `permitsite.js`, `permitdoc.js`, `rules/permit.yaml` (2026-12-25).
+
+- **Building height** (*byggnadshöjd*, PBF 1 kap. 3 §, read in the text): from the mean level of the ground beside the house up to
+  where the facade meets a plane at 45° that touches the roof. The new ground is graded level against the house (1:20 away from it
+  on A-06), so its mean by the area method is that level. When the house stands nearer than 6 m to the road (the public place:
+  `site.road`, else the side of the entrance) the heights count from the mean level of the road beside the plot: the existing ground
+  along that plot boundary, from the heights at the corners (`site.plot.levels`); without them the section says so and draws from the
+  new ground. The section A–A dimensions both heights from that level and says which; the permit document repeats it.
+- **Documents.** The list follows the checklists of Södertälje and Alingsås; Torsby asks the same four drawings and the
+  kontrollansvarig (*situationsplan eller nybyggnadskarta*). For the technical consultation the ventilation and the water and sewage
+  point to the K sheets *Ventilation ducts* and *Water and sewage* (and the pipes in the ground on A-04) as the proposal the
+  contractors check and complete.
+- **The municipality's map.** The site plan gives the dimensions, the boundary distances and the levels; drawing it on the
+  *nybyggnadskarta* is left to the user, as the map is ordered from the municipality and is not public.
 
 ## Gutters, downpipes and roof safety
 
@@ -729,26 +843,46 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
 - **Foot of the downpipes** (`roof.downpipeOutlet`, 2026-12-24): `spout` (default, the output of before): a shoe
   (*utkastare*) 200 mm above the ground; `ground`: the pipe goes down to the ground into a stormwater connection
   (*dagvattenanslutning*): per downpipe on the wall a cleaning funnel with a leaf guard (*renstratt*, Lindab RT) with its
-  sleeve (MRT), a bend 88.5° and 110 mm ground pipe (PP SN8, 3 m lengths, its own line in the shopping list). The pipe
-  length is an estimate (`drainage.ground.out_mm`, `verify`): along the facade to the nearer corner and 2 m out; the real
-  route and the connection point come from the site plan and the municipality. The funnel is made for 75 and 87 mm
-  downpipes; whether it takes 90 and 100 mm is to be checked (`verify`). The ground pipe is not drawn.
+  sleeve (MRT, for 79–105 mm downpipes: a 75 mm downpipe gets a warning that names the next gutter size), a bend 88.5°
+  and 110 mm ground pipe (PP SN8, 3 m lengths). From each downpipe the pipe runs along the facade to the nearer corner and
+  2 m out (`drainage.ground.out_mm`); from there one collector goes on to a soakaway (*stenkista*) 4.5 m in from the
+  lowest corner of the plot (`site.plot.levels`, else the south-west corner; `core/plot.js soakawayOf`): the end farthest
+  from it as an L that keeps 0.5 m clear of the house, the others straight to the nearest point of that line, a bend at
+  each turn and join. The whole length is counted and drawn on the site plan A-02. The soakaway is a row of stormwater
+  cassettes (*dagvattenkassett*, 11 m² of roof a cassette where the ground drains well, at least two, Markgrossen) with
+  two end plates, clips between them and a wrap of geotextile. It is a proposal: the municipality may ask the water into
+  its system, and the ground has to take it (a percolation test).
 - **Roof ladder** (*takstege*) on a heated house, to the ridge and the ventilation hood, clear of dormers, openings and
-  downpipes; a stop for a loose ladder (*glidskydd*) up to 5 m eaves height, above that a fixed wall ladder is asked for.
+  downpipes. Up to 4 m eaves height a loose ladder with a stop against sliding (*glidskydd*, TJB, approved to a climb of
+  5 m; Wibe and Lindab draw the line for a loose ladder at 4 m); above that a fixed wall ladder (*väggstege*, BFS 2024:9
+  17–18 §§) is priced: sections of 2.4 and 1.8 m (Lindab TVS) from 1.5 m above the ground (out of reach of children,
+  18 §) to 30 mm over the eaves, two wall consoles a section, a handrail over the eaves, and where the fall is over 4 m a
+  back cage (*skyddskorg*) from 2.5 m above the ground to 0.9 m over the eaves in hoops of 0.9 m, with rails and stays
+  after the parts table of Wibe Ladders (`roof_safety.wall_ladder`, `verify`).
 - **Roof walkways** (*takbrygga*, 2026-12-24) from the roof ladder to each hood or chimney that is serviced: the exhaust
   hood of the ventilation, the roof hood of the cooker hood and the chimney of the wood stove (the sewage vent asks no
   service). An object whose middle is more than 600 mm along the eaves from the edge of the ladder gets a walkway level
   along the roof, its upper edge 300 mm along the slope under the object, on to 300 mm past its middle; objects on the
   same side of the ladder within 1 m of each other up the slope share one. Bought as complete kits of 1.2 and 2.4 m with
-  their brackets for the covering (TJB, platonline.se; for shingles the price of the kit for tiles on råspont, `verify`),
+  their brackets for the covering (TJB, platonline.se; for shingles Norosteel's kits for felt and shingle roofs),
   drawn in 3D with a bracket every 1.2 m and on the roof plan as a double line. An object on the other side of the ridge
   gets a second roof ladder from the ridge down to its level, hooked over the ridge beside the first (practice), with
-  its own walkway if needed. One on a hip end or a wing of an L gets an info message, no walkway. A walkway or a second
-  ladder that runs into a dormer is a warning and is not moved. At the chimney the sweep's platform (*skorstensbrygga*,
-  counted by `stove.js` when the mouth is more than 1.2 m above the roof) is drawn 600 × 400 right under it, and the
-  walkway ends at it. The distances are practice (`roof_safety.walkway`, `verify`): BFS 2024:9 15–19 §§ ask for a safe
-  way to what has to be reached, not for these numbers.
-- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 §).
+  its own walkway if needed; where a dormer is under that place, the ladder moves along the ridge to the nearest place
+  clear of the dormers, with a walkway just under the ridge to it. A walkway that would cross a dormer goes over it,
+  higher up the roof (under the top of the ladder), with a short roof ladder down to the object; only where there is no
+  room above the dormer it stays a warning. An object on a hip end or on the wing of an L, out of reach of the ladder,
+  gets a roof ladder of its own from the eaves under it (with a ladder stop, or a wall ladder where those eaves are over
+  4 m); one with no eaves under it (in the corner of an L gable roof) keeps an info message. At the chimney the sweep's
+  platform (*skorstensbrygga*, Weland PF1218, counted by `stove.js` when the mouth is more than 1.2 m above the roof) is
+  drawn 600 × 400 right under it, and the walkway ends at it. The distances are practice (`roof_safety.walkway`,
+  `verify`): BFS 2024:9 15–19 §§ ask for a safe way to what has to be reached, not for these numbers.
+- **Snow guard** (*snörasskydd*) over an entrance under the eaves of a roof steeper than 18° (BFS 2024:9 24 § asks for
+  it where snow can slide onto people; the pitch is from the former rules, as in Lindab's chart).
+- **Sources read** (2026-12-25): Lindab's mounting guide for rectangular roof drainage (brackets c/c 600 and 100 from the
+  ends, a fall of 2.5 mm/m, at most 10 m of gutter per downpipe), Lindab's chart of roof safety, the catalogue of Wibe
+  Ladders, the TJB ladder stop, BFS 2024:9. Prices from Swedish shops (byggvaror.com, Byggmax, K-Bygg, Velltra, Duab,
+  Norosteel, stegar.se, Markgrossen; see `catalog/fasteners_se.yaml`). The shed keeps no gutters: it stays equal to
+  Buildplans.
 
 - **Outside of the eaves** (`roof.eaves`, `generate/house/eavesfinish.js`): `open` (default): the råspont and the rafter ends in
   sight, painted; or `boxed` (*inklädd takfot*): boards 22 × 120 under the rafter ends, a second fascia board over their full
@@ -767,6 +901,8 @@ and doors; the list has the boards by what they cover (125 mm), the cover batten
 monteringsanvisning* (after AMA Hus 18 HSD.16). Where a side is higher than a
 board is long (5.4 m), the boards get a level joint at the foot of the storey or gable above, with a drip flashing (*droppbleck*): the ends sawn
 slanting, 25 mm between the flashing and the upper boards. The battens behind gables, raised eaves and dormers are drawn too.
+The boards, cover battens, drip edge and drip flashing (an Areco *underbleck* of the same profile) are priced from shop
+pages, `verify: true` like every price (2026-12-23/24).
 
 **OSB on interior walls** (`wall.sheathing: osb` on an interior wall): OSB 12 on one side of the studs, under the
 plasterboard, which keeps the studs on the line of the wall. It braces along that wall (the board on the studs counts, the plasterboard over it
@@ -804,6 +940,12 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   300 mm in front and 100 mm beside (10 §), outside air through a duct (9 §, `air: false` leaves it out). On the list: stove, plate, chimney
   package with metres on top, air duct, platform for the sweep. The roof ladder moves beside the chimney, else a roof walkway leads to it (Gutters, downpipes and roof safety); furniture and floor heating
   keep clear. Drawn on the floor plan, foundation plan, roof plan, elevations, roof framing plan and in two construction details.
+  On a timber floor (crawl space) the weight of stove and chimney is calculated (2026-12-25, `stove.js floorUnder`): a
+  point load in the middle of the longest joist span, shared by the joists under the hearth plate, with the floor load
+  (EN 1995-1-1, `structure/members.js`); a joist that does not pass is a warning (double it, or a beam under the plate),
+  and the 400 kg the maker of the chimney gives for an ordinary timber floor is held as well. The heat of the stove is
+  left out of the energy number and the heat source on purpose: how often it burns is the owner's, so the house is
+  heated without it.
 - **Partition walls that carry no wind** (`building.innerBracing: false`, default: they do): only exterior and load-bearing walls, and interior walls
   with OSB, count in the racking check. The partition walls then need no hold-downs and no thicker slab. On the Torsby bungalow the gables
   need OSB for that (`wall.sheathing: osb`), and the hold-downs go from 30 to 18. OSB sits on the inside of the studs, behind the
@@ -836,6 +978,20 @@ balance and test.
   doors, windows and furniture; shafts beside each other become one; a hatch. A house of two storeys has a shaft for the stack and the water
   over both storeys, and one for the ducts upstairs.
 - **Water**: the service in a protective pipe, a manifold, every tap its own pipe in pipe; the wait for hot water.
+- **A moved drain takes its fixture along** (2026-12-25, `core/furnishplan.js`): a drain point the user placed moves the WC,
+  basin, shower, bathtub, kitchen or washing machine of the furnishing proposal by the same distance on the plan, so the
+  fixture stands where its pipe ends. The proposal is not checked again: a fixture moved onto another is the user's choice.
+- **Ducts with right-angled bends**: the ducts run along the axes of the plan with 90° bends, as the duct makers' bends
+  (Lindab Safe BU 90) are laid in a house; a straight diagonal is the installer's choice on site.
+- **Radiators in balance** (2026-12-25, `heatingpipes.js balance`, rules `heating.balance`): the flow of each radiator
+  from its watts at 45/35 °C, the friction in its pair of PEX 16 from the manifold (Blasius, 30 % for bends), and the
+  preset of its valve (Kv) that makes every way lose as much as the longest plus 5 kPa at the valve; the pump head is
+  that plus 5 kPa for the manifold, without the heat source (an info with the presets). The floor heating has had its
+  own pump calculation since 2026-12-23.
+- **The size of a heat pump** (2026-12-25, rules `physics.heating.sizing`): a ground source or air/water heat pump at 70 %
+  of the heat loss at DVUT, the next size of 6, 8, 10, 12 or 16 kW, which gives about 90–95 % of the heat of a year
+  (Sunne kommun's fact sheet, Installatörsföretagen, byggahus.se's expert; the rest from its electric heater). An info;
+  the installer sizes it with the hot water and the borehole or outdoor unit. The price stays that of one installed unit.
 - **Ventilation**: heat recovery (FTX): a unit with its four connections, supply to bedrooms and living room, exhaust from the kitchen,
   bathrooms, WC and laundry (a laundry like a bathroom, 15 l/s before balancing), an intake and a roof hood; else exhaust ventilation with
   vents in the outer walls. The ducts lie in the cold attic on a line clear of the trusses, elsewhere in a lowered ceiling.
@@ -852,9 +1008,10 @@ water stops the trench (`building.services.pipesFrost: 'insulated'`): 0.6 m deep
 heat cable (kits of 40 and 100 m, on a 30 mA breaker). The sewer leaves the house shallow and falls 15 ‰, so a board 1200 wide lies
 over it wherever its cover is less than the frost depth. In a crawl space the service comes up inside the foundation wall. The
 VA company (or, with own sewage and a well, the installer with the municipality) decides the depths. On the site plan
-(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground (dotted on to the soakaway, round
-the house), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
-as they run together) is given in m³ as an info.
+(`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground and the collector on to the soakaway
+(counted, see Gutters), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far
+as they run together) is given in m³ as an info, and its length goes to the budget as the post *Trench for the water and sewage
+pipes* at 1 500 kr per metre (a quote on byggahus.se, `verify`; turn it off when the groundwork quote has it).
 Sources: Danderyd's fact sheet on private VA pipes (frost-free about 1.8 m in Stockholm), Eskilstuna Energi och Miljö's technical
 standard for VA (horizontal, horseshoe or box insulation where the pipe cannot lie deep), Ahlsell's heat cable (0.5 m of cover or
 30 mm insulation, a 30 mA breaker); prices of the cable from bygghemma.se.
@@ -870,12 +1027,18 @@ standard for VA (horizontal, horseshoe or box insulation where the pipe cannot l
   60 × 70 m is assumed (4 200 m², the house in the middle): tank, bed and well then fit with 50 m between well and bed. The tap pressure then starts from the pump (200 kPa).
   `building.services.treatment` takes a sand filter bed (*markbädd*, 5 m² a person, a phosphorus trap and an outlet
   to a ditch) where the ground does not take the water, or a package plant (*minireningsverk*) in place of tank and bed.
-  The well is then measured from that bed or plant.
+  The well is then measured from that bed or plant. `closedtank` (2026-12-25): a closed tank (*sluten tank*) of 6 m³
+  for the WC water beside the septic tank, emptied a few times a year with a low-flush WC, and the BDT water (bath,
+  dishes, washing) through the septic tank to an infiltration bed of 3 m² a person; both tanks on the site plan
+  (price after byggahus.se quotes, `verify`).
 - **Hot water tank**: a peak of 40 l at 60 °C a person (one more than the bedrooms) and 100 l for a bathtub, against
   the tank of the heat source (180 l in a heat pump, 300 l for direct electric heating); advice when it is smaller.
 - **Tap pressure** (`waterpressure.js`): the street pressure (250 kPa assumed), the loss in the service pipe at the two
   largest taps together and in the PEX 16 to each tap (Darcy–Weisbach, Blasius), less the height; at least 100 kPa.
-  A tap short of it gets PEX 20 from the manifold, its own roll on the list.
+  A tap short of it gets PEX 20 from the manifold, its own roll on the list. The service pipe counts its metres in the
+  plot (to the boundary where the sewer leaves and 0.5 m beyond) and 10 m in the street; where 32 mm would leave a tap
+  short and 40 mm does not, it is PEM 40 inside and outside (an info; the municipality decides the connection; the price
+  of PEM 40 is indicative: Ahlsell shows it only with an account).
 - **Sound** (`sound.js`): R'w of the interior walls and R'w / L'n,w of the floor between the storeys from tabled
   build-ups; a word where a bedroom lies beside a wet room or kitchen behind 70 mm studs, and about the footsteps
   through the floor – resilient channels with two boards (`building.floorCeiling: channel`) take it away.
@@ -889,15 +1052,19 @@ builds the membrane and gives the wet room certificate (*våtrumsintyg*), the li
 (`rules/permit.yaml`). Every figure below is "checked against", never a claim that the room complies.
 
 - **A finish per room** (`room.finish: { floor, wall }`, panel of the room): floor `tiles` (klinker), `entry` (a tiled zone in
-  front of the exterior door, 2.4 × 1.5 m clipped to the room) or `other` (a post of the budget); wall `tiles` (kakel to the
-  ceiling), `shower` (tiles in the shower and round a bathtub to the ceiling, painted elsewhere) or `paint`. Defaults: tiles on
+  front of the exterior door, 2.4 × 1.5 m clipped to the room), `vinyl` (wet room vinyl, *våtrumsmatta*) or `other` (a post of
+  the budget); wall `tiles` (kakel to the ceiling), `shower` (tiles in the shower and round a bathtub to the ceiling, painted
+  elsewhere), `vinyl` (*väggmatta*) or `paint`. Defaults: tiles on
   the floor of a bathroom, WC, laundry, technical room and entrance, the zone in a hall with the front door; tiles on every
   wall of a bathroom, painted walls elsewhere. A value the app does not know is kept and reported (`wet.finish`). A floor
   with tiles gets the tile covering in the floor heating calculation.
 - **Build-up** (GVK): a bathroom has a membrane on the whole floor and every wall to the ceiling (8.1.1, 4.2), a WC, laundry
   and technical room on the floor with an upstand of 130 mm under wall tiles, 100 under paint (the figures of 8.2.4, used for
   every membrane). The walls of a bathroom get a wet room board (*våtrumsskiva*, Norgips Humidboard 2.0) in place of the
-  plasterboard on the list – the same m² less plasterboard; the 3D model still shows plasterboard. GVK 8.4.2 allows no liquid
+  plasterboard on the list – the same m² less plasterboard. In the 3D model every plasterboard sheet in the plane of a wall of
+  the bathroom, on its side, is cut at the corners of the room and the part in the room becomes the board (pale green); the
+  wall drawings show where it lies on each wall (a green band with the room). One membrane system (Kiilto) and one tile of
+  each kind are on the list: another system or tile is a change of the catalogue items named in `wet_rooms`. GVK 8.4.2 allows no liquid
   membrane on boards in the shower and wet zone 1 nor on a timber floor, so the walls and timber floors get a membrane foil
   (*tätskiktsfolie*, Kiilto KeraSafe+ glued in K2) and only a slab floor the roll-on K2 in two coats; Keraprimer under both, the
   joint strip, inner and outer corners, collars round every pipe through the wall membrane, the WC outlet and the floor drain.
@@ -928,6 +1095,41 @@ builds the membrane and gives the wet room certificate (*våtrumsintyg*), the li
   of the kWh, the money at 2 kr/kWh (assumption) and the payback. SBUF 13571 found it not profitable in apartment blocks at
   today's prices (13 % of the hot water of a family of 3.5 who all shower daily); it also tested the exchanger under a raised
   shower floor, which takes away the level access – said in the info. No Swedish shop price was found for either type: the
-  prices are assumptions (`verify`). The RISE type approval page (publiccert.ri.se 31277) could not be opened (moved to cert.ri.se).
+  prices are assumptions (`verify`). The RISE type approval SC0080-16 of Purus ShoweReheat (publiccert.ri.se 31276/31277,
+  issue 3 of 2023-12-04, valid to 2027-03-27) covers the product and its pressure drop; it gives no efficiency, so the
+  measured figures of SBUF 13571 stay.
+- **Wall height** (2026-12-25, `wetlining.js`): the walls of a wet room are counted to the real ceiling – the storey height
+  under a flat ceiling; in a storey with knee walls the knee height at their inner face, rising with the roof pitch, up under
+  the sloping ceiling of a dormer, capped by the ceiling under the collar ties (the inner faces from the band of standing
+  height of `rooms.js`). Tiles, membrane, board and vinyl on the walls follow from it.
+- **Wet room vinyl** (2026-12-25, GVK 8.2): membrane and finish in one, Tarkett Aquarelle from Bauhaus (469 kr/m² for the
+  floor, 359 kr/m² for the walls, read 2026-12-25, `verify`). On the floor with its upstand of 100 or 130 mm (8.2.4), no
+  foil, primer, corners or drain collar under it; on the walls on the plasterboard, which GVK 5.4 table 3 accepts in wet zones
+  1 and 2, so no wet room board behind it. A vinyl floor with tiled walls gets the foil on the walls. The floor still falls to
+  the drain; on a timber floor only the fall is made in mortar (the 12 mm of 5.1.3 is for ceramics; 5.1.4 recommends it).
+  The adhesive and the welding of the approved system are the GVK fitter's and not on the list.
+- **Levelling compound** (2026-12-25): tiles on a timber floor where no fall mortar lies – the tiled zone of the entrance
+  over a crawl space, a tiled hall, a WC without a floor drain – get 12 mm of self-levelling compound (Kiilto Tasoflex,
+  1.6 kg/m² per mm) on undiluted Kiilto Start Primer on the chipboard: the reinforcement GVK 5.1.3 asks under ceramics in a
+  wet room, practice in a dry room. A slab needs none.
+- **Joists under tiles** (2026-12-25, GVK 5.1.1 tables 1 and 2, after *Bygg Badrummet Rätt*): 45 × 195 c/c 600 C14 2.5 m,
+  C24 3.0 m, c/c 300 C14 3.2 m, C24 3.8 m; 45 × 220 c/c 600 C14 2.9 m, C24 3.4 m, c/c 300 C14 3.6 m, C24 4.2 m. A tiled
+  wet room on a timber floor is held against them: between the storeys the longest bay between the support lines the floor
+  was sized with (`storey.js`) under the room, over a crawl space the joist piece less 45 mm. A c/c between 300 and 600 takes
+  the 600 row; a deeper joist the 220 row; a shallower one (the 45 × 170 of a crawl space) is not in the table. Over the
+  table, or not in it, a warning (`wet.joists`) with the way out: a support under the middle, c/c 300, a load calculation, or
+  wet room vinyl (5.1: no reinforcement needed); within it an info. The generators build for it, as a builder does: between
+  the storeys, where a bay under a tiled wet room upstairs is too long for the table at the spacing of the floor but not at
+  half of it, a joist is laid between every two in that bay under the room (`floorparts.js`, from c/c 400 to 200, from 600
+  to 300; the original joists stay, so the board joints stay on joists) – the two-storey templates (45 × 220 c/c 400 over
+  3.6 m, GVK 3.4 m at c/c 600) get them; over a crawl space with a tiled wet room the one joist depth of the floor is at
+  least the one the table gives for its span (`crawl.js`, the crawl template 45 × 195 in place of 45 × 170; an info).
+- **Falls on the floor plan** (2026-12-25, `output/fallsymbol.js`): blue arrows from the corners of the floor and of the
+  shower towards the floor drain with the fall in mm/m (GVK 6.4.3), on the permit plan of each storey, with a note.
+- **Shower against a wall of the user's choice** (2026-12-25, `room.shower.wall`: front, back, left, right, as the kitchen):
+  the furnishing finds its place along that wall, the drain point and the falls follow; where it does not fit there it is
+  placed elsewhere with a warning (`wet.showerWall`). The choice is never changed.
+- **A screen on every open side** (2026-12-25): a shower in a corner is open at its front and on one side: the front gets the
+  fixed screen or the door chosen, every other open side a fixed screen of its own, counted and drawn on the permit plan.
 - **Budget**: the post *Bathrooms and laundry* now counts only labour and sanitary ware; membrane, tiles, drains and screens
   are in the material list.

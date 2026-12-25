@@ -59,7 +59,7 @@ export function aroundA(cuts, c, w, a0, a1) {
  * cantilevered ends), or – under a tie roof (tieroof.js) – past the wall line, cut along the underside of the rafter
  * foot. [start, end] in c.
  */
-export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g.c0 - (fl.over?.[0] ?? 0) + 45, g.c1 + (fl.over?.[1] ?? 0) - 45]);
+export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g.c0 - ((g.over ?? fl.over)?.[0] ?? 0) + 45, g.c1 + ((g.over ?? fl.over)?.[1] ?? 0) - 45]);
 
 /**
  * The members of band g that reach the eaves on side 0 (c0) or 1 (c1): the regular joists, where the stairs bay
@@ -67,10 +67,11 @@ export const ends = (fl, g) => (fl.tie ? [g.c0 - fl.tie.e, g.c1 + fl.tie.e] : [g
  */
 export function eavesMembers(fl, g, side = 0) {
   if (fl.attic) return atticMembers(fl, g);
-  const st = fl.stairs?.g === g ? fl.stairs : null, bay = side ? g.sup.length - 2 : 0;
-  if (!st || st.k !== bay) return positions(fl, g);
+  const st = fl.stairs?.g === g ? fl.stairs : null, bay = side ? g.sup.length - 2 : 0, extra = g.extra?.[bay] ?? [];
+  // the joists laid closer under a tiled wet room in this bay (wetfloor.js) are members too
+  if (!st || st.k !== bay) return [...positions(fl, g), ...extra].sort((x, y) => x - y);
   const zone = [st.sa0 - st.nt * 45 - 5, st.sa1 + st.nt * 45 + 5];
-  return [...positions(fl, g).filter((a) => !(a + 45 > zone[0] && a < zone[1]) || (a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5)), st.sa0 - st.nt * 45, st.sa1].sort((x, y) => x - y);
+  return [...[...positions(fl, g), ...extra].filter((a) => !(a + 45 > zone[0] && a < zone[1]) || (a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5)), st.sa0 - st.nt * 45, st.sa1].sort((x, y) => x - y);
 }
 
 /**
@@ -101,6 +102,30 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
+}
+
+/**
+ * Doubled or tripled joists (an overhang whose tip a single joist does not carry, storey.js): n - 1 plies beside each
+ * joist, on its right where there is room, else on its left. @param {number[]} xs @param {number} lo @param {number} hi
+ * the free band @param {number} n plies
+ */
+function doubled(xs, lo, hi, n = 2) {
+  const out = [...xs], free = (a) => a >= lo - 0.5 && a + 45 <= hi + 0.5 && out.every((x) => Math.abs(x - a) >= 45 - 0.5);
+  for (const a of xs) {
+    // k plies on the left, the rest on the right: centred on the joist first (it stays where the spacing put it, over the
+    // plates it was put over), the right before the left
+    const ks = Array.from({ length: n }, (_, k) => k).sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
+    const splits = ks.map((k) => [...Array.from({ length: k }, (_, i) => a - 45 * (i + 1)), ...Array.from({ length: n - 1 - k }, (_, i) => a + 45 * (i + 1))]);
+    out.push(...(splits.find((ps) => ps.every(free)) ?? []));
+  }
+  return out.sort((x, y) => x - y);
+}
+
+/** Touching members (the plies of a doubled joist, a trimmer pack) as packs [a, width]. @param {number[]} xs left edges, 45 wide */
+export function packsOf(xs) {
+  const out = [];
+  for (const a of [...xs].sort((x, y) => x - y)) { const l = out.at(-1); if (l && Math.abs(l[0] + l[1] - a) < 1) l[1] += 45; else out.push([a, 45]); }
   return out;
 }
 

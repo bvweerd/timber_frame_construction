@@ -15,6 +15,12 @@ const clearance = (m) => {
 };
 
 export const checks = [
+  ['a stove on a timber floor: its weight on the joists calculated, a heavy one a warning', (fail) => {
+    const make = (kg) => { const r = structuredClone(rules); if (kg) r.framing.house_roof.stove.body.kg = kg; const p = project.crawlHouse(); p.building.stove = true; return run(p, cat, r).model; };
+    const ok = make(0).messages.find((x) => x.code === 'stove.weight'), heavy = make(900).messages.find((x) => x.code === 'stove.weight');
+    if (!ok || ok.type !== 'info' || !/EN 1995-1-1 as [\d.]+ kN on each of \d+ joists/.test(ok.text)) fail(`the ordinary stove: ${ok?.type} ${ok?.text}`);
+    if (!heavy || heavy.type !== 'warning' || !/doubled|ask the maker/.test(heavy.text)) fail(`900 kg: ${heavy?.type} ${heavy?.text}`);
+  }],
   ['a wood stove: a place in the living room, the chimney clear of every member, 1 m over the roof, on the list', (fail) => {
     for (const make of ['bungalowTorsby', 'referenceHouse', 'crawlHouse', 'hipHouse', 'annex', 'extension', 'storeyAndHalfAttic']) {
       const m = build(make), q = m.layout.stove, n = (id) => m.items.filter((x) => id.test(x.id)).reduce((a, x) => a + x.count, 0);

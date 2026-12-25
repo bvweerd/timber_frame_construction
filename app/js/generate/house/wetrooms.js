@@ -3,10 +3,11 @@
 // (foil on boards and timber, roll-on on a slab: GVK 8.4.2), tiles with adhesive and grout, the fall to the drain – and
 // per shower its drain, screen and drain water heat recovery. Counted on the shopping list; checked against the figures
 // of GVK and Säker Vatten 2026:1 where they give one. The certified wet room company builds it and gives the certificate.
-import { ROLE } from '../../core/roles.js';
 import { areaOf } from '../../core/furnish.js';
 import { wallsOf } from '../../core/furnishplan.js';
 import { finishOf, showerOf, hasShower, FLOORS, WALLS } from '../../core/finishes.js';
+import { ceilingOf, wallUnder, boardIn3d, boardOnWalls } from './wetlining.js';
+import { joistPartsUnder, joistTable, levelling } from './wetfloor.js';
 
 const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 /** Distance from a point to a box [x0, y0, x1, y1]. */
@@ -42,13 +43,8 @@ function entryZone(net, d, [along, deep]) {
   return c.length > 2 ? areaOf(c) / 1e6 : 0;
 }
 
-/** The joists under a storey's floor (a timber floor: the intermediate floor or over a crawl space) as plan boxes, or null on a slab. */
-function joistsUnder(h, k) {
-  const fl = h.floor, crawl = h.foundation?.kind === 'crawl';
-  if (k ? !fl : !crawl) return null;
-  const roles = new Set([ROLE.joist, ROLE.trimmerJoist, ROLE.tailJoist]), z0 = k ? fl.z0 - 10 : -2000, z1 = k ? fl.z0 + fl.depth + 10 : 60;
-  return h.b.parts.filter((d) => roles.has(d.role)).map((d) => { const q = [...d.bottom, ...d.bottom.map((p) => p.map((x, i) => x + d.n[i] * d.t))], z = q.map((p) => p[2]); return { box: [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))], z0: Math.min(...z), z1: Math.max(...z) }; }).filter((x) => x.z1 > z0 && x.z0 < z1).map((x) => x.box);
-}
+/** The joists under a storey's floor as plan boxes, or null on a slab. */
+const joistsUnder = (h, k) => joistPartsUnder(h, k)?.map((x) => x.box) ?? null;
 
 /**
  * @param {any} h house context, after services and the floor heating @param {any} L layout @param {any[][]} furniture furnished(...).rooms per storey
@@ -67,53 +63,62 @@ export function wetRooms(h, L, furniture) {
   Q('wall_tiles', sum((x) => x.tilesWall), 'kakel on the walls');
   Q('tile_adhesive', sum((x) => x.tilesFloor + x.tilesWall), 'under the floor and wall tiles');
   Q('tile_grout', sum((x) => x.tilesFloor + x.tilesWall), 'the joints of the tiles');
-  board(h, W, sum((x) => x.board));
+  Q(W.vinyl.floor, sum((x) => x.vinylFloor), 'våtrumsmatta: membrane and finish of the floor, with its upstand on the walls (GVK 8.2.4)');
+  Q(W.vinyl.wall, sum((x) => x.vinylWall), 'våtrumsväggmatta on the plasterboard (GVK 5.4 table 3)');
+  board(h, L, W, list);
   membrane(h, W, list);
-  Q('fall_compound', sum((x) => x.compound), 'on the 22 mm floor chipboard: at least 12 mm, with the fall to the drain (GVK 5.1.3)');
-  for (const x of list) shower(h, L, W, x);
+  Q('fall_compound', sum((x) => x.compound), 'on the 22 mm floor chipboard, with the fall to the drain: at least 12 mm under tiles (GVK 5.1.3)');
+  levelling(h, W, list);
+  for (const x of list) { if (x.floor === 'tiles') joistTable(h, W, x); shower(h, L, W, x); }
   b.end();
-  const wet = list.filter((x) => x.membrane > 0);
-  if (wet.length) b.message('info', `Wet rooms: ${wet.map((x) => x.name).join(', ')} with a membrane after GVK Säkra Våtrum 2026 – ${sum((x) => x.membrane).toFixed(1)} m² (foil on the boards${list.some((x) => x.liquid) ? ', rolled on on the slab' : ''}), ${sum((x) => x.tilesFloor).toFixed(1)} m² of floor tiles and ${sum((x) => x.tilesWall).toFixed(1)} m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.`, 'wet.summary');
-  h.wetRooms = list.map(({ id, storey, name, floor, wall, falls, shower: s, drainAt }) => ({ id, storey, name, floor, wall, falls, shower: s, drainAt }));
+  const wet = list.filter((x) => x.membrane > 0 || x.vinylFloor > 0), vinyl = sum((x) => x.vinylFloor + x.vinylWall);
+  if (wet.length) b.message('info', `Wet rooms: ${wet.map((x) => x.name).join(', ')} with a membrane after GVK Säkra Våtrum 2026 – ${sum((x) => x.membrane).toFixed(1)} m² (foil on the boards${list.some((x) => x.liquid) ? ', rolled on on the slab' : ''})${vinyl > 0.005 ? `, ${vinyl.toFixed(1)} m² of wet room vinyl (membrane and finish in one)` : ''}, ${sum((x) => x.tilesFloor).toFixed(1)} m² of floor tiles and ${sum((x) => x.tilesWall).toFixed(1)} m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.`, 'wet.summary');
+  h.wetRooms = list.map(({ id, storey, name, floor, wall, falls, shower: s, drainAt, net, showerBox, boardOn, screens }) => ({ id, storey, name, floor, wall, falls, shower: s, drainAt, net, showerBox, boardOn, screens }));
 }
 
 /** The finish of one room: areas, the membrane and the fall. Null when nothing is counted. */
 function roomFinish(h, L, k, { room, net, pieces }, W) {
   const { b } = h, name = room.name ?? room.id, type = room.type ?? '';
   const around = openingsAround(L, k, net), door = around.doors.some((d) => d.exterior), f = finishOf(room, W, door);
-  if (f.own.floor != null && !FLOORS.includes(f.own.floor)) b.message('warning', `Room ${name}: floor finish "${f.own.floor}" is not known – counted as "${f.floor}"; choose tiles, a tiled zone at the door or other.`, 'wet.finish');
-  if (f.own.wall != null && !WALLS.includes(f.own.wall)) b.message('warning', `Room ${name}: wall finish "${f.own.wall}" is not known – counted as "${f.wall ?? 'none'}"; choose tiles, tiles in the shower or paint.`, 'wet.finish');
+  if (f.own.floor != null && !FLOORS.includes(f.own.floor)) b.message('warning', `Room ${name}: floor finish "${f.own.floor}" is not known – counted as "${f.floor}"; choose tiles, a tiled zone at the door, wet room vinyl or other.`, 'wet.finish');
+  if (f.own.wall != null && !WALLS.includes(f.own.wall)) b.message('warning', `Room ${name}: wall finish "${f.own.wall}" is not known – counted as "${f.wall ?? 'none'}"; choose tiles, tiles in the shower, wet room vinyl or paint.`, 'wet.finish');
   const all = (W.membrane_all ?? []).includes(type), floorOnly = (W.membrane_floor ?? []).includes(type);
   if (f.floor === 'other' && !f.wall && !all && !floorOnly) return null;
-  const H = h.levels?.[k]?.H ?? h.H, A = areaOf(net) / 1e6, edges = edgesOf(net), perim = edges.reduce((s, e) => s + e.L, 0) / 1000;
-  const wallArea = Math.max(0, (perim * H) / 1000 - around.area), shw = pieces.find((p) => p.kind === 'shower'), tub = pieces.find((p) => p.kind === 'tub');
-  const wet = all || floorOnly, tiled = f.floor === 'tiles', slab = !k && h.foundation?.kind !== 'crawl';
+  // the walls up to the real ceiling: under a sloping ceiling of a storey with knee walls they are higher than the knee wall
+  const ceil = ceilingOf(h, L, k), A = areaOf(net) / 1e6, edges = edgesOf(net), perim = edges.reduce((s, e) => s + e.L, 0) / 1000;
+  const gross = edges.reduce((s, e) => s + wallUnder(ceil, e.a, e.b), 0), H = perim > 0 ? (gross / perim) * 1000 : h.H;
+  const wallArea = Math.max(0, gross - around.area), shw = pieces.find((p) => p.kind === 'shower'), tub = pieces.find((p) => p.kind === 'tub');
+  const wet = all || floorOnly, tiled = f.floor === 'tiles', vinylF = f.floor === 'vinyl', sealed = tiled || vinylF, slab = !k && h.foundation?.kind !== 'crawl';
   // Säker Vatten 2026:1 B4.2.2: a washing machine stands in a room with a watertight floor and a floor drain
-  if (pieces.some((p) => p.kind === 'washer') && !tiled) b.message('warning', `Room ${name}: a washing machine on a floor finish "${f.floor}" – Säker Vatten 2026:1 B4.2.2 puts it in a room with a watertight floor and a floor drain (in a kitchen only on a tested drip tray with a leak sensor).`, 'wet.washer');
-  if (wet && !tiled) b.message('warning', `Room ${name}: the floor finish is "${f.floor}" – GVK 8.1.1 asks for a membrane on the whole floor of a ${type.replace('_', ' and ')} (an approved wet room vinyl is one); the app counts the membrane and the fall only under tiles.`, 'wet.floor');
+  if (pieces.some((p) => p.kind === 'washer') && !sealed) b.message('warning', `Room ${name}: a washing machine on a floor finish "${f.floor}" – Säker Vatten 2026:1 B4.2.2 puts it in a room with a watertight floor and a floor drain (in a kitchen only on a tested drip tray with a leak sensor).`, 'wet.washer');
+  if (wet && !sealed) b.message('warning', `Room ${name}: the floor finish is "${f.floor}" – GVK 8.1.1 asks for a membrane on the whole floor of a ${type.replace('_', ' and ')}: choose tiles on a membrane or an approved wet room vinyl; the app counts the membrane and the fall only under those.`, 'wet.floor');
   // tiles on the walls: every wall, or the walls of the shower and the bathtub to the ceiling
-  const touching = (p) => (p ? edges.reduce((s, e) => s + boxOnEdge(p.box, e), 0) : 0), showerWalls = ((touching(shw) + touching(tub)) * H) / 1e6;
+  const touching = (p) => (p ? edges.reduce((s, e) => { const q = boxOnEdge(p.box, e); return s + (q ? wallUnder(ceil, ...q) : 0); }, 0) : 0), showerWalls = touching(shw) + touching(tub);
   const tilesWall = f.wall === 'tiles' ? wallArea : f.wall === 'shower' ? Math.min(wallArea, showerWalls) : 0;
   const tilesFloor = tiled ? A : f.floor === 'entry' ? around.doors.filter((d) => d.exterior).reduce((s, d) => s + entryZone(net, d, W.entry_zone_mm), 0) : 0;
   if (all && f.wall === 'paint' && shw) b.message('warning', `Room ${name}: painted walls in the shower – the walls of the shower place need a membrane under tiles or an approved wet room vinyl (GVK 4.1, 8.1.1); a painted system (Måleribranschens Våtrumskontroll) is for wet zone 2.`, 'wet.wall');
-  const up = (W.upstand_mm?.[f.wall === 'tiles' ? 'tiles' : 'paint'] ?? 130) / 1000;
-  const membraneWall = !wet || !tiled ? 0 : all ? wallArea : perim * up, membrane = !wet || !tiled ? 0 : A + membraneWall;
+  const up = (W.upstand_mm?.[f.wall === 'tiles' || f.wall === 'shower' ? 'tiles' : 'paint'] ?? 130) / 1000, vinylW = f.wall === 'vinyl';
+  // the membrane: foil or roll-on under floor tiles; wet room vinyl is its own membrane (GVK 8.2), on the walls on plasterboard
+  const floorMembrane = wet && tiled ? A : 0, membraneWall = !wet || !sealed || vinylW ? 0 : all ? wallArea : tiled ? perim * up : 0, membrane = floorMembrane + membraneWall;
   const drainAt = (h.services?.points ?? []).filter((p) => p.storey === k && p.id.startsWith(`drain:${room.id}:floor-drain`)).map((p) => p.at);
-  const falls = wet && tiled && drainAt.length ? fallOf(h, W, { name, net, shw, drain: drainAt[0], doors: around.doors, laundry: !shw && !tub, linear: shw && showerOf(room).drain === 'linear' }) : null;
+  const falls = wet && sealed && drainAt.length ? fallOf(h, W, { name, net, shw, drain: drainAt[0], doors: around.doors, laundry: !shw && !tub, linear: shw && showerOf(room).drain === 'linear' }) : null;
   const sg = areaSign(net) > 0 ? 1 : -1, corners = net.length, reflex = net.filter((p, i) => { const a = net[(i + net.length - 1) % net.length], c = net[(i + 1) % net.length]; return sg * ((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0])) < 0; }).length;
   return {
-    id: room.id, storey: k, name, type, room, pieces, net, floor: f.floor, wall: f.wall, A, perim, H, all, tilesFloor, tilesWall, membrane, membraneWall, liquid: membrane > 0 && slab, slab,
-    board: (W.board_rooms ?? []).includes(type) ? wallArea : 0, corners, reflex, falls, drainAt: drainAt[0] ?? null,
-    compound: falls && !slab ? (A * (W.timber_compound_mm + falls.far / 2)) / 1000 : 0, shower: shw && hasShower(room) ? showerOf(room) : null,
+    id: room.id, storey: k, name, type, room, pieces, net, floor: f.floor, wall: f.wall, A, perim, H, all, tilesFloor, tilesWall, membrane, floorMembrane, membraneWall, liquid: floorMembrane > 0 && slab, slab,
+    vinylFloor: vinylF ? A + (wet ? perim * up : 0) : 0, vinylWall: vinylW ? wallArea : 0,
+    board: (W.board_rooms ?? []).includes(type) && !vinylW ? wallArea : 0, corners, reflex, falls, drainAt: drainAt[0] ?? null, showerBox: shw?.box ?? null,
+    compound: falls && !slab ? (A * ((tiled ? W.timber_compound_mm : 0) + falls.far / 2)) / 1000 : 0, shower: shw && hasShower(room) ? showerOf(room) : null,
   };
 }
 const areaSign = (poly) => poly.reduce((t, p, i) => { const q = poly[(i + 1) % poly.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0);
-/** Length (mm) of the side of a box that lies on an edge of the room. */
+/** The side of a box that lies on an edge of the room, as floor points [a, b], or null. */
 function boxOnEdge(box, e) {
-  const k = Math.abs(e.u[0]) > 0.99 ? 0 : Math.abs(e.u[1]) > 0.99 ? 1 : -1; if (k < 0) return 0;
+  const k = Math.abs(e.u[0]) > 0.99 ? 0 : Math.abs(e.u[1]) > 0.99 ? 1 : -1; if (k < 0) return null;
   const c = e.a[1 - k], lo = Math.min(e.a[k], e.b[k]), hi = Math.max(e.a[k], e.b[k]);
-  if (Math.abs(box[1 - k] - c) > 30 && Math.abs(box[3 - k] - c) > 30) return 0;
-  return Math.max(0, Math.min(hi, box[2 + k]) - Math.max(lo, box[k]));
+  if (Math.abs(box[1 - k] - c) > 30 && Math.abs(box[3 - k] - c) > 30) return null;
+  const s0 = Math.max(lo, box[k]), s1 = Math.min(hi, box[2 + k]); if (s1 - s0 <= 0) return null;
+  const pt = (v) => (k ? [c, v] : [v, c]);
+  return [pt(s0), pt(s1)];
 }
 
 /**
@@ -147,30 +152,34 @@ export function fallOf(h, W, { name, net, shw, drain, doors, laundry, linear }) 
   return { shower: fallShower, rest: fallRest, rise: Math.round(showerRise + (fallRest * (door ?? rest)) / 1000), far: Math.round(far), linear: !!linear };
 }
 
-/** The wet room board in place of the plasterboard on the walls of the bathrooms (the same area). */
-function board(h, W, area) {
-  if (!(area > 0.005)) return;
+/**
+ * The wet room board in place of the plasterboard on the walls of the bathrooms (the same area on the list); in the 3D
+ * model the plasterboard sheets on those walls become the board, and the wall drawings show where it lies.
+ */
+function board(h, L, W, list) {
+  const area = list.reduce((s, x) => s + x.board, 0); if (!(area > 0.005)) return;
   const { b } = h, g = b.quantities.get('gypsum_13');
   b.quantity(W.board, area, 'on the walls of the bathrooms, in place of the plasterboard (GVK 5.4)');
   if (g) { g.amount = Math.max(0, g.amount - area); g.notes.add('less the walls of the bathrooms (wet room board)'); }
+  for (const x of list.filter((r) => r.board > 0)) { boardIn3d(h, x, W.board); x.boardOn = boardOnWalls(L, x.storey, x.net); }
 }
 
 /** The membrane system: foil glued on the boards and timber floors, rolled on on a slab; primer, joint strip, corners, collars. */
 function membrane(h, W, list) {
   const { b } = h, M = W.membrane, rs = list.filter((x) => x.membrane > 0); if (!rs.length) return;
-  const foil = rs.reduce((s, x) => s + x.membraneWall + (x.liquid ? 0 : x.A), 0), liquid = rs.reduce((s, x) => s + (x.liquid ? x.A : 0), 0);
+  const foil = rs.reduce((s, x) => s + x.membraneWall + (x.liquid ? 0 : x.floorMembrane), 0), liquid = rs.reduce((s, x) => s + (x.liquid ? x.A : 0), 0), fl = rs.filter((x) => x.floorMembrane > 0);
   b.quantity(M.primer, foil + liquid, 'on the boards and the floor before the membrane');
   if (foil > 0) { b.quantity(M.foil, foil, 'tätskiktsfolie on the wet room boards and timber floors (GVK 8.4.2: no liquid membrane on boards in the shower and wet zone 1)'); b.quantity(M.adhesive, foil, 'glues the foil'); }
   if (liquid > 0) b.quantity(M.liquid, liquid, 'rolled on the slab floor in two coats');
-  const tape = rs.reduce((s, x) => s + x.perim + (x.all ? (x.corners * x.H) / 1000 : 0) + (x.liquid ? 0 : x.A) / (M.foil_width_mm / 1000) + x.membraneWall / (M.foil_width_mm / 1000), 0);
+  const tape = rs.reduce((s, x) => s + x.perim + (x.all && x.membraneWall ? (x.corners * x.H) / 1000 : 0) + (x.liquid ? 0 : x.floorMembrane) / (M.foil_width_mm / 1000) + x.membraneWall / (M.foil_width_mm / 1000), 0);
   b.quantity(M.tape, tape, 'the joints of the foil, the corners and the joint between floor and wall');
-  const inner = rs.reduce((s, x) => s + x.corners - x.reflex, 0), outer = rs.reduce((s, x) => s + x.reflex, 0);
-  b.item('membrane_inner_corner', inner, 'one in every inner corner of the floor');
+  const inner = fl.reduce((s, x) => s + x.corners - x.reflex, 0), outer = fl.reduce((s, x) => s + x.reflex, 0);
+  if (inner) b.item('membrane_inner_corner', inner, 'one in every inner corner of the floor');
   if (outer) b.item('membrane_outer_corner', outer, 'one on every outer corner of the floor');
-  const C = W.collars, pipes = rs.filter((x) => x.all).reduce((s, x) => s + x.pieces.reduce((t, p) => t + (C[p.kind] ?? 0), 0), 0), wcs = rs.reduce((s, x) => s + x.pieces.filter((p) => p.kind === 'wc').length, 0);
+  const C = W.collars, pipes = rs.filter((x) => x.all && x.membraneWall > 0).reduce((s, x) => s + x.pieces.reduce((t, p) => t + (C[p.kind] ?? 0), 0), 0), wcs = fl.reduce((s, x) => s + x.pieces.filter((p) => p.kind === 'wc').length, 0);
   if (pipes) b.item('membrane_collar_pipe', pipes, 'one per pipe through the membrane on the walls: the tap water and the 50 mm drains');
   if (wcs) b.item('membrane_collar_wc', wcs, 'the WC outlet through the floor membrane');
-  const round = rs.reduce((s, x) => s + (x.drainAt && !x.falls?.linear ? 1 : 0), 0);
+  const round = fl.reduce((s, x) => s + (x.drainAt && !x.falls?.linear ? 1 : 0), 0);
   if (round) b.item('membrane_drain_collar', round, 'connects the membrane to the clamping ring of the floor drain (GVK 9.1)');
 }
 
@@ -178,7 +187,7 @@ function membrane(h, W, list) {
 function shower(h, L, W, x) {
   const { b } = h, k = x.storey, s = x.shower, heat = (h.heating ?? []).find((q) => q.storey === k), hr = heat?.rooms?.find((q) => q.id === x.id);
   if (x.falls) {
-    const how = x.slab ? `the slab is cast about ${x.falls.far} mm lower in the room, with the fall to the drain${hr ? ' over the heating pipes under the mesh' : ''}` : `${W.timber_compound_mm} to ${W.timber_compound_mm + x.falls.far} mm of fall mortar on the 22 mm chipboard`;
+    const c0 = x.floor === 'tiles' ? W.timber_compound_mm : 0, how = x.slab ? `the slab is cast about ${x.falls.far} mm lower in the room, with the fall to the drain${hr ? ' over the heating pipes under the mesh' : ''}` : `${c0} to ${c0 + x.falls.far} mm of fall mortar on the 22 mm chipboard`;
     b.infoLine(`Wet room ${x.name}`, `fall ${x.falls.shower ? `${x.falls.shower} mm/m in the shower, ` : ''}${x.falls.rest} mm/m on the rest${x.falls.linear ? ', one way to the linear drain' : ''} (GVK 6.4.3); ${how}`);
     if (hr && heat.type === 'timber') {
       b.message('info', `Room ${x.name}: floor heating on a timber floor – it lies under the membrane in the levelling compound; on not before 28 days after the tiles, at most 3 °C a day up (GVK 5.3).`, 'wet.heating');
@@ -187,11 +196,23 @@ function shower(h, L, W, x) {
   }
   const shw = x.pieces.find((p) => p.kind === 'shower');
   if (!s || !shw) return;
+  if (shw.offWall) b.message('warning', `Room ${x.name}: the shower does not fit against the ${shw.offWall} wall (900 × 900 or 800 × 900 mm clear of the doors, the windows and the other pieces) – it is placed on another wall; choose another wall or auto.`, 'wet.showerWall');
   if (s.drain === 'linear') linearBetweenJoists(h, W, x, shw);
+  // a screen on every open side: the front gets the screen or door chosen, an open side beside it a fixed screen
+  x.screens = s.screen === 'none' ? [] : openSides(x.net, shw);
   if (s.screen !== 'none') b.item(s.screen === 'fixed' ? 'shower_screen_fixed' : 'shower_door', 1, `the shower of ${x.name}; fixed in the plywood or a noggin behind the tiles, every hole sealed`);
+  if (x.screens.length) b.item('shower_screen_fixed', x.screens.length, `the open side of the shower of ${x.name}, beside the ${s.screen === 'door' ? 'door' : 'front screen'}`);
   if (s.screen === 'fixed') accessible(h, L, W, x, shw);
   if (s.screen === 'door') b.message('info', `Room ${x.name}: a shower door that swings out and folds flat against the wall keeps the shower in the free floor of the bathroom (practice after Boverket's guidance to the former BBR 3:146; BFS 2024:12 gives no figure).`, 'wet.screen');
   if (s.recovery) recovery(h, L, x);
+}
+
+/** The sides of a shower beside its front that no wall closes, as plan segments [[x, y], [x, y]]. */
+function openSides(net, shw) {
+  const [x0, y0, x1, y1] = shw.box, [dx, dy] = shw.dir, edges = edgesOf(net);
+  const sides = [[[x0, y0], [x1, y0], [0, -1]], [[x1, y0], [x1, y1], [1, 0]], [[x1, y1], [x0, y1], [0, 1]], [[x0, y1], [x0, y0], [-1, 0]]];
+  const walled = (/** @type {number[][]} */ [p, q]) => edges.some((e) => { const o = (p[0] - e.a[0]) * -e.u[1] + (p[1] - e.a[1]) * e.u[0], o2 = (q[0] - e.a[0]) * -e.u[1] + (q[1] - e.a[1]) * e.u[0]; if (Math.abs(o) > 30 || Math.abs(o2) > 30) return false; const s0 = (p[0] - e.a[0]) * e.u[0] + (p[1] - e.a[1]) * e.u[1], s1 = (q[0] - e.a[0]) * e.u[0] + (q[1] - e.a[1]) * e.u[1]; return Math.min(e.L, Math.max(s0, s1)) - Math.max(0, Math.min(s0, s1)) > 0.5 * Math.abs(s1 - s0); });
+  return sides.filter(([, , n]) => !(n[0] === Math.sign(dx) && n[1] === Math.sign(dy)) && !(n[0] === -Math.sign(dx) && n[1] === -Math.sign(dy))).filter((sd) => !walled([sd[0], sd[1]])).map(([p, q]) => [p, q]);
 }
 
 /** A linear drain on a timber floor lies between two joists, on noggins on all four sides (Säker Vatten B4.4.5.2). */

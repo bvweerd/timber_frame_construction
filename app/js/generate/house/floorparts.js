@@ -15,20 +15,21 @@ import { around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR 
 import { HOLD, placePlate, share } from './nailplates.js';
 import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
-import { columnBlocks } from './columns.js';
+import { floorPostParts } from './freeposts.js';
+import { denseUnderWet } from './wetfloor.js';
 
 
 /** Build the intermediate floor: rim joists, joists, the stairs opening, boards, sound insulation, the ceiling below. */
 export function buildFloor(h, fl, hU) {
   const { b } = h;
-  b.begin('Intermediate floor', `joists 45 × ${fl.depth} c/c ${fl.spacing}, chipboard ${fl.board}`);
-  fl.cuts = [...squashBlocks(h, fl), ...columnBlocks(h, fl)];
+  b.begin('Intermediate floor', `joists ${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} c/c ${fl.spacing}, chipboard ${fl.board}`);
+  fl.cuts = [...squashBlocks(h, fl), ...floorPostParts(h, fl)];
   const st = fl.stairs;
   if (st) for (const k of fl.cuts) if (k.a1 > st.sa0 - st.nt * 45 - 5 && k.a0 < st.sa1 + st.nt * 45 + 5 && k.c1 > st.cs - 1 && k.c0 < st.ce + 1) h.b.message('error', 'Stairs opening: its trimmers run into the squash blocks under a post of the ridge beam; move the opening clear of the post.', 'storey.stairs');
   void hU;
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
-  if (fl.over) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => fl.over[k] > 0));
+  if (fl.over) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0));
   if (fl.setback) setbackBlocking(h, fl);
   if (fl.stairs) opening(h, fl, fl.stairs);
   if (fl.stairs) { fl.flight = buildStairs(h, fl, hU); doorsAtStairs(h, hU, fl.flight, fl.stairs.rect); }
@@ -36,7 +37,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.over) soffit(h, fl);
   b.end();
   if (fl.over) reportCantilevers(h, fl);
-  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**
@@ -112,18 +113,25 @@ export function joists(h, fl, g) {
   if (fl.attic) { eavesBlocking(h, fl, g); return; }              // the bottom chords of the trusses are the joists (attictruss.js)
   const { b } = h, { F } = fl, zU = fl.z0, hj = fl.depth, st = fl.stairs?.g === g ? fl.stairs : null, n = g.sup.length - 1;
   const maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;
-  for (const a of positions(fl, g)) for (let k = 0; k < n; k++) {
+  const lay = (/** @type {number} */ a, /** @type {number} */ k, joint = k > 0, inner = false) => {
     // in the bay of the stairs opening the trimmers and tail joists replace the joists that would cross it
-    if (st && k === st.k && a + 45 > st.sa0 - st.nt * 45 - 5 && a < st.sa1 + st.nt * 45 + 5) continue;
+    if (st && k === st.k && a + 45 > st.sa0 - st.nt * 45 - 5 && a < st.sa1 + st.nt * 45 + 5) return;
     // under a dormer the joist stops at the floor header in the facade (its rafter is cut at the upper header)
     const d0 = k === 0 && dormerAt(fl, g, a, 0), d1 = k === n - 1 && dormerAt(fl, g, a, 1);
-    const c0 = d0 ? g.c0 + 90 : k === 0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - 90 : k === n - 1 ? ends(fl, g)[1] : g.sup[k + 1];
+    // a joist added under a wet room spans its bay only, from support to support (never out over an overhang)
+    const out0 = inner && (g.over ?? fl.over)?.[0] > 0, out1 = inner && (g.over ?? fl.over)?.[1] > 0;
+    const c0 = d0 ? g.c0 + 90 : k === 0 && !out0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - 90 : k === n - 1 && !out1 ? ends(fl, g)[1] : g.sup[k + 1];
     // an edge joist on the top plate of a wall below stops at the squash blocks under a post
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
-    for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: k === 0 && x === c0 && !d0, last: k === n - 1 && y === c1 && !d1, name: 'Floor joist', role: ROLE.joist, element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
-    if (k > 0) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
-  }
+    for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: !out0 && k === 0 && x === c0 && !d0, last: !out1 && k === n - 1 && y === c1 && !d1, name: 'Floor joist', role: ROLE.joist, element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
+    if (joint) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
+  };
+  const pos = positions(fl, g);
+  for (const a of pos) for (let k = 0; k < n; k++) lay(a, k);
+  // closer under a tiled wet room upstairs where GVK 5.1.1 asks it (wetfloor.js)
+  const extra = g.extra = Array.from({ length: n }, (_, k) => denseUnderWet(h, fl, g, k, pos));
+  for (let k = 0; k < n; k++) for (const a of extra[k]) lay(a, k, k > 0 && extra[k - 1].includes(a), true);
   if (fl.tie) eavesBlocking(h, fl, g);
   for (const d of fl.tie ? fl.dormers ?? [] : []) if (d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);
 }

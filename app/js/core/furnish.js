@@ -95,9 +95,12 @@ function place(list, poly, zones, room) {
   const within = (b, tol) => !zones.stand || zones.stand.some((z) => b[0] >= z[0] - tol && b[1] >= z[1] - tol && b[2] <= z[2] + tol && b[3] <= z[3] + tol);
   for (const kind of list) {
     let best = null;
+    // the kitchen and the shower on the wall the user chose (room.kitchen, room.shower.wall: front, back, left or right in
+    // the plan); a shower that does not fit there is placed elsewhere and marked (wetrooms.js warns)
+    const side = kind === 'kitchen' ? room.kitchen : kind === 'shower' ? showerOf(room).wall : null;
+    for (const only of side && kind === 'shower' ? [true, false] : [!!side]) {
     for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'tub' ? [{ ...PIECE.tub, w: 1500 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'coats' ? [{ ...PIECE.coats, front: 300 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
-      // the kitchen on the wall the user chose (room.kitchen: front, back, left or right in the plan)
-      const E = kind === 'kitchen' && room.kitchen ? edges.filter((e) => sideOf([-e.u[1], e.u[0]]) === room.kitchen) : edges;
+      const E = only ? edges.filter((e) => sideOf([-e.u[1], e.u[0]]) === side) : edges;
       for (const e of E) for (let s = 0; s + P.w <= e.L + 1; s += 50) {
         const b = boxAt(e, s, P.w, P.d), g = P.sides ?? 0, f = boxAt(e, s - g, P.w + 2 * g, P.front ?? 300, P.d);
         // room to walk on both sides of a double bed
@@ -109,11 +112,13 @@ function place(list, poly, zones, room) {
         const corner = Math.min(s, e.L - s - P.w), last = out.at(-1)?.box, near = last ? Math.hypot((last[0] + last[2] - b[0] - b[2]) / 2, (last[1] + last[3] - b[1] - b[3]) / 2) : 0;
         const wet = /fridge|dryer|pump|basin/.test(kind) ? near : 0, away = kind === 'sofa' ? -near / 2 : 0;
         const score = Math.min(corner, 800) + wet + away - (/bed|kitchen|sofa/.test(kind) ? Math.min(e.L, 6000) / 10 : 0);
-        if (!best || score < best.score) best = { score, P, b, f, sides, dir: [-e.u[1], e.u[0]] };
+        if (!best || score < best.score) best = { score, P, b, f, sides, dir: [-e.u[1], e.u[0]], off: !!side && !only };
       }
       if (best) break;
     }
-    if (best) { out.push({ kind, name: best.P.n, mark: best.P.mark, box: best.b, dir: best.dir, ...(kind === 'shower' ? { drain: showerOf(room).drain, screen: showerOf(room).screen } : {}) }); free.push(best.f, ...best.sides); }
+    if (best) break;
+    }
+    if (best) { out.push({ kind, name: best.P.n, mark: best.P.mark, box: best.b, dir: best.dir, ...(kind === 'shower' ? { drain: showerOf(room).drain, screen: showerOf(room).screen, ...(best.off ? { offWall: side } : {}) } : {}) }); free.push(best.f, ...best.sides); }
   }
   // a table with chairs in the free floor of a kitchen, the largest circle for turning in an accessible bathroom
   const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);

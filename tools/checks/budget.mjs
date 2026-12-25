@@ -19,11 +19,18 @@ export const checks = [
     if (first.shell !== res.costs.total) fail('the shell is not the total of the shopping list');
     if (!first.empty || row(first, 'kitchen').state !== 'empty' || row(first, 'groundwork').state !== 'suggested') fail('empty posts or suggestions are not reported');
     p.budget = { posts: { kitchen: { amount: 100000 }, labour: { hours: 10, rate: 500 }, groundwork: { off: true }, permit: { amount: 0 }, plot: { amount: 400000 } }, own: [{ id: 'p1', name: 'Bastu', amount: 50000 }, { id: 'p2', name: '', amount: null }], contingency: 10 };
-    const x = budget(p, b, rules), design = row(x, 'design').amount, power = row(x, 'power_connection').amount, title = 400000 * 0.015 + 825;
-    const base = first.shell + 100000 + 5000 + design + power + 50000 + title;
+    const x = budget(p, b, rules), design = row(x, 'design').amount, power = row(x, 'power_connection').amount, trench = row(x, 'trench').amount ?? 0, title = 400000 * 0.015 + 825;
+    const base = first.shell + 100000 + 5000 + design + power + trench + 50000 + title;
     if (!near(row(x, 'title').amount, title)) fail(`lagfart ${row(x, 'title').amount}`);
     if (!near(x.total, base * 1.1 + 400000)) fail(`total ${x.total} instead of ${base * 1.1 + 400000}`);
     if (row(x, 'permit').state !== 'own' || row(x, 'groundwork').amount !== null) fail('an amount of 0 or "not needed" is replaced by the suggestion');
+  }],
+  ['the trench of the pipes in the ground: a suggestion per metre of the routes, none for a garage', (fail) => {
+    const p = project.referenceHouse(), res = run(p, cat, rules), b = brief(res), r = budget(p, b, rules).rows.find((x) => x.id === 'trench'), T = res.model.layout.services.frost.trench;
+    if (!(b.trench > 5000) || b.trench !== T.length) fail(`trench length ${b.trench}`);
+    if (r.state !== 'suggested' || r.amount !== Math.round((1500 * b.trench) / 1e6) * 1000) fail(`trench post ${r.amount}`);
+    const g = project.garage(), gb = brief(run(g, cat, rules));
+    if (budget(g, gb, rules).rows.find((x) => x.id === 'trench').amount !== null) fail('a garage gets the trench of a villa');
   }],
   ['groundwork follows the ground storey, and a garage gets no suggestions of a villa', (fail) => {
     const sum = (p) => { const b = brief(run(p, cat, rules)); return { b, x: budget(p, b, rules) }; }, two = sum(project.twoStorey()), g = sum(project.garage());

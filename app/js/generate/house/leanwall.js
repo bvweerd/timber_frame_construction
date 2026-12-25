@@ -11,18 +11,19 @@ import { struct } from '../common.js';
 import { existingOpenings } from './leanbeam.js';
 
 /** @param {any} h @param {any} R @param {any} g the geometry of the strip @param {number[]} xs the trusses along it */
-export function leanWall(h, R, g, xs) {
-  const { b, H, rules, loads } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, W = L.wall, S = rules.structure;
+export function leanWall(h, R, g, xs, opt = {}) {
+  const { b, rules, loads } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, W = L.wall, S = rules.structure;
   if ((h.project.building.foundation?.kind ?? 'slab') === 'crawl') { b.message('error', 'Lean-to roof on its own wall: the wall stands on the slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
   const cw = k > 0 ? s.c1 : s.c0, cOut = cw - k * L.beam_gap_mm;
   const side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
-  const D = s.c1 - s.c0, t = 45, sp = W.stud_spacing_mm, Ls = H - 3 * t;
+  // on rafters (leanrafters.js) the wall's top lies under their bearing edge: it depends on the depth of its studs
+  const D = s.c1 - s.c0, t = 45, sp = W.stud_spacing_mm, topOf = (d) => (opt.topOf ? opt.topOf(d) : h.H);
   // the line load of half the roof (ULS 6.10b, snow leading) on one stud
-  const q = (S.safety.gamma_d[loads.safetyClass] ?? 1) * (S.combination.g_610b * loads.gRoof + 1.5 * loads.snow.s) * (D / 2) / 1000, N = (q * sp) / 1000;
+  const q = (S.safety.gamma_d[loads.safetyClass] ?? 1) * (S.combination.g_610b * loads.gRoof + 1.5 * loads.snow.s) * (opt.width ?? D / 2) / 1000, N = (q * sp) / 1000;
   // the narrowest stud that passes: held about its weak axis by the plasterboard, buckling about the strong one over its length
   let depth = W.stud_depths[0], r = null;
-  for (const d of W.stud_depths) { depth = d; r = stud(S, { cls: 'C24', b: t, h: d, L: Ls, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }); if (r.ok) break; }
-  const cIn = cOut - k * depth, c = [Math.min(cIn, cOut), Math.max(cIn, cOut)], cm = (cIn + cOut) / 2, sec = `45x${depth}`;
+  for (const d of W.stud_depths) { depth = d; r = stud(S, { cls: 'C24', b: t, h: d, L: topOf(d) - 3 * t, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }); if (r.ok) break; }
+  const H = topOf(depth), cIn = cOut - k * depth, c = [Math.min(cIn, cOut), Math.max(cIn, cOut)], cm = (cIn + cOut) / 2, sec = `45x${depth}`;
   b.message(r?.ok ? 'info' : 'error', `Lean-to wall: studs ${sec} C24 c/c ${sp}, ${N.toFixed(1)} kN (ULS) each, utilisation ${Math.round((r?.utilisation ?? 9) * 100)} % (EN 1995-1-1 6.3.2, held by the plasterboard about the weak axis).`, 'strength.stud');
   b.begin('Lean-to wall', `studs ${sec} c/c ${sp} beside the existing wall`);
   const box = (name, role, x0, x1, z0, z1, id, note = undefined) => A.box(name, sec, [x0, c[0], z0], [x1, c[1], z1], { groups: ['structural'], origin: 'rule:house_roof.lean_to', role, element: `roof/${s.id}/lean/wall/${id}`, note });
@@ -42,7 +43,7 @@ export function leanWall(h, R, g, xs) {
     plateScrews(a, t, H - 2 * t);
   }
   for (const [j, o] of ops.entries()) {
-    const span = o.hi - o.lo + t, hdr = sizeMember({ S, cat: b.cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass, candidates: W.header_depths.map((d) => struct(d, 2)), L: span, load: { g: loads.gRoof, q: loads.snow.s, width: D / 2 }, held: rules.framing.roof.rafter_spacing_mm, limit: S.deflection.header, bearing: t, support: 'the jack stud' });
+    const span = o.hi - o.lo + t, hdr = sizeMember({ S, cat: b.cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass, candidates: W.header_depths.map((d) => struct(d, 2)), L: span, load: { g: loads.gRoof, q: loads.snow.s, width: opt.width ?? D / 2 }, held: rules.framing.roof.rafter_spacing_mm, limit: S.deflection.header, bearing: t, support: 'the jack stud' });
     const hd = hdr?.depth ?? W.header_depths.at(-1), z0 = zh(o), z1 = z0 + hd;
     b.strengthResult('beam', `Lean-to wall: header over ${o.id}`, hdr, `2 × 45 × ${hd} C24 over ${Math.round(o.hi - o.lo)} mm`, { code: 'strength.header' });
     if (z1 > H - 2 * t) b.message('error', `Lean-to wall: the header over opening ${o.id} of the existing wall (${hd} mm) does not fit under the top plates – ${Math.round(z1 - H + 2 * t)} mm too high; choose the ledger or the posts.`, 'roof.lean');
@@ -63,7 +64,7 @@ export function leanWall(h, R, g, xs) {
   }
   // the end of the upper top plate into the cap plate of each side wall, which runs on to the existing wall: they hold
   // the wall in its plane together with its plasterboard
-  for (const [a, dir] of [[a0 + t, -1], [a1 - t, 1]]) for (const dc of [-depth / 4, depth / 4]) A.screw([a, cm + dc, H - t / 2], [dir, 0, 0], { through: t, receive: 200, penetration: 60, type: 'structural_screw_6', label: 'lean-to wall top plate – side wall top plate' });
+  for (const [a, dir] of [[a0 + t, -1], [a1 - t, 1]]) for (const dc of [-depth / 4, depth / 4]) A.screw([a, cm + dc, h.H - t / 2], [dir, 0, 0], { through: t, receive: 200, penetration: 60, type: 'structural_screw_6', label: 'lean-to wall top plate – side wall top plate' });
   // the two top plates together, the bottom plate to the slab
   for (let a = a0 + 150; a < a1 - 100; a += 300) A.screw([a, cm, H], [0, 0, -1], { through: t, receive: t, penetration: 35, type: 'structural_screw_5', label: 'lean-to wall: top plates together' });
   const bolts = Math.max(2, Math.ceil((a1 - a0 - 600) / W.anchor_spacing_mm) + 1);
@@ -74,4 +75,5 @@ export function leanWall(h, R, g, xs) {
   for (const a of xs.filter((x) => x > a0 && x + 45 < a1)) A.screw([a + 22.5, cm, H + 45], [0, 0, -1], { through: 45, receive: 2 * t, penetration: 60, type: 'structural_screw_6', label: 'truss bottom chord – lean-to wall (from above)' });
   b.end();
   b.message('info', `Lean-to roof on its own wall: a stud wall ${sec} c/c ${sp} carries the high side of the roof, ${L.beam_gap_mm} mm clear of the existing wall ${s.lean.wall}: the existing building carries none of the roof; the slab edge under the wall carries ${q.toFixed(1)} kN/m (ULS) – the engineer's.`, 'roof.lean');
+  return { cIn, cOut, top: H, depth, under: 2 * t };
 }

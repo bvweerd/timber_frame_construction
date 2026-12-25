@@ -127,6 +127,7 @@ export function physics(h, roof, members) {
   }
   if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
   if (U1 && h.lean.ceilingM2) elements.push(leanCeiling(h, PH, buildUps));
+  if (U1 && h.lean.warm) elements.push(...leanWarmElements(h, buildUps));
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
@@ -245,6 +246,16 @@ function leanCeiling(h, PH, buildUps) {
   return { name: 'Ceiling under the lean-to roof', kind: 'roof', A: L.ceilingM2, U, detail: `${Math.round(Math.min(...L.fill))}–${Math.round(Math.max(...L.fill))} mm loose-fill on the joists 45 × ${hj} (cold lean-to attic)` };
 }
 
+/** The envelope of a warm lean-to (leanwarm.js): its sloping ceiling and the triangles over the gable walls. */
+function leanWarmElements(h, buildUps) {
+  const W = h.lean.warm, B = W.bu;
+  buildUps.set('lean', { name: 'Sloping ceiling of the warm lean-to', element: 'roof', layers: B.layers, u: { U: B.U }, ventilated: true, cladding: false, up: true });
+  return [
+    { name: 'Sloping ceiling of the warm lean-to', kind: 'roof', A: W.slope, U: B.U, detail: `mineral wool ${B.th} between the rafters + ${B.D2} between cross battens, ventilated above` },
+    { name: 'Triangles of the warm lean-to', kind: 'wall', A: W.gable, U: B.Ug, detail: `turned studs 45 × ${B.gst}, mineral wool` },
+  ];
+}
+
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
 function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps, gableWindows = 0 }) {
   const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing, C = F.house_roof.ceiling;
@@ -326,6 +337,8 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
     if (sys.max_kw) b.message('info', design > sys.max_kw
       ? `Energy: ${hs.name} gives at most ${sys.max_kw} kW (${sys.max_source}); at ${Te} °C the house needs ${design.toFixed(1)} kW, the last ${(design - sys.max_kw).toFixed(1)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole. A ground source heat pump if the cold days are many.`
       : `Energy: ${hs.name} gives at most ${sys.max_kw} kW (${sys.max_source}); the house needs ${design.toFixed(1)} kW at ${Te} °C – within what the compressor gives, if the exhaust air flow is large enough; the installer checks it against the maker's curve.`, 'energy.power');
+    const Z = PH.heating.sizing;
+    if (Z?.systems.includes(hsId)) { const kw = Z.sizes_kw.find((x) => x >= Z.share * design) ?? Z.sizes_kw.at(-1); b.message('info', `Energy: ${hs.name} of about ${kw} kW: ${Math.round(Z.share * 100)} % of the ${design.toFixed(1)} kW at ${Te} °C is ${(Z.share * design).toFixed(1)} kW, the next size the makers sell; it gives about ${Z.energy} of the heat of a year, the coldest days the rest from its electric heater (a rule of thumb of the municipal energy advisers). The installer sizes it with the hot water and the borehole or the outdoor unit.`, 'energy.size'); }
     b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${muni ? '' : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
   }
   const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };

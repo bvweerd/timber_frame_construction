@@ -5,6 +5,7 @@ import { drawingSet } from '../../app/js/output/sheets.js';
 import { permitMissing } from '../../app/js/output/permitset.js';
 import { permitAreas, permitDocument } from '../../app/js/output/permitdoc.js';
 import { boundaryDistances } from '../../app/js/output/permitsite.js';
+import { heights } from '../../app/js/output/permitviews.js';
 
 const HOUSES = ['referenceHouse', 'crawlHouse', 'twoStorey', 'storeyAndHalf', 'storeyAndHalfPurlins', 'storeyAndHalfTie', 'bungalowTorsby'];
 const count = (svg, name) => svg.split(`<title>${name}`).length - 1;
@@ -40,6 +41,23 @@ export const checks = HOUSES.map((name) => [`the permit set of ${name}`, (fail) 
     p.name = '<b>x</b>'; p.site.builder = '<img src=x>';
     const r2 = run(p, cat, rules), all = permitDocument(r2, rules) + drawingSet(r2, rules, (x) => x, { only: 'A' }).map((s) => s.svg).join('');
     if (/<img|<b>x/.test(all)) fail('permit: a text of the user goes into the page unescaped');
+  }],
+  ['the building height from the mean ground level (PBF 1 kap. 3 §)', (fail) => {
+    // far from the road: the new ground, graded level against the house
+    const p = filled(project.referenceHouse()), H0 = heights(run(p, cat, rules).model, p, rules.permit.heights);
+    if (H0.ground.from !== 'house' || Math.abs(H0.ground.z - run(p, cat, rules).model.layout.groundZ) > 1) fail(`permit: far from the road the heights count from ${JSON.stringify(H0.ground)}`);
+    // nearer than 6 m to the road: the mean level of the road along the plot; the plot slopes 0.6 m up from south to north
+    p.site.plot = { ...p.site.plot, width: 16000, depth: 20000, y: 0 };
+    for (const [road, sign] of [['bottom', 1], ['top', -1]]) {
+      p.site.road = road;
+      const res = run(p, cat, rules), H = heights(res.model, p, rules.permit.heights), svg = drawingSet(res, rules, (x) => x, { only: 'A' }).find((x) => x.id === 'A-03').svg;
+      if (H.ground.from !== 'road' || sign * (H.building - H0.building) < 100) fail(`permit: ${road} road at ${H.ground.d} mm: building height ${H.building.toFixed(0)} against ${H0.building.toFixed(0)} (${JSON.stringify(H.ground)})`);
+      if (!svg.includes('mean level of the road')) fail(`permit: the section does not say the heights count from the road (${road})`);
+      if (!permitDocument(res, rules).includes('the mean level of the road beside the plot')) fail('permit: the document does not say where the heights count from');
+    }
+    delete p.site.plot.levels;
+    const G = heights(run(p, cat, rules).model, p, rules.permit.heights).ground;
+    if (!G.unknown || G.from !== 'house') fail(`permit: near the road without the plot levels: ${JSON.stringify(G)}`);
   }],
   ['the building types that no longer exist', (fail) => {
     for (const [old, type] of [['friggebod', 'complement'], ['attefall', 'complement'], ['attefall_extension', 'extension']]) {

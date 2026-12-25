@@ -54,11 +54,11 @@ export function serviceFrost(h, sew, wat, own) {
       const need = L / 1000 + V.cable.spare_m, kit = V.cable.kits.find(([m]) => m >= need) ?? V.cable.kits.at(-1), count = Math.ceil(need / kit[0]);
       b.item(kit[1], count, `self-regulating heat cable along the ${own?.well ? 'pipe from the well' : 'water service'}, ${Math.ceil(need)} m, on a 30 mA earth-fault breaker`);
     }
-    b.item('water_service_32', Math.ceil(L / 1000), `${own?.well ? 'from the well to' : 'from the connection point to'} 1 m outside the house`);
+    b.item(wat.pressure?.serviceItem ?? 'water_service_32', Math.ceil(L / 1000), `${own?.well ? 'from the well to' : 'from the connection point to'} 1 m outside the house`);
   }
   // the trench: one for both pipes as far as they run together, to the depth of the deeper; the rest of the water on its own
   const together = wat ? Math.min(sewTo, own?.well ? 0 : watTo) : 0, wDepth = out.water ? out.water.depth : 0, sDepth = cover0 + (fall * sewTo) / 2 + rules.services.sewer.main_mm;   // its mean depth with the fall
-  out.trench = { m3: Math.round((((together / 1000) * Math.max(wDepth, sDepth) + ((sewTo - together) / 1000) * sDepth + (wat ? ((watTo - together) / 1000) * wDepth : 0)) / 1000) * (V.trench_width_mm / 1000)), width: V.trench_width_mm };
+  out.trench = { m3: Math.round((((together / 1000) * Math.max(wDepth, sDepth) + ((sewTo - together) / 1000) * sDepth + (wat ? ((watTo - together) / 1000) * wDepth : 0)) / 1000) * (V.trench_width_mm / 1000)), width: V.trench_width_mm, length: Math.round(sewTo + (wat ? watTo - together : 0)) };
   // the messages: what lies where, and what the municipality decides
   const w = out.water;
   b.message('info', `Frost: the ground freezes to about ${m1(H0)} m here (Fgeo of the municipality). ${w ? (w.mode === 'deep' ? `The ${own?.well ? 'pipe from the well' : 'water service'} lies ${m1(w.depth)} m deep over its ${m1(w.length)} m outside the house (frost depth + ${V.margin_mm} mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe.` : `The ${own?.well ? 'pipe from the well' : 'water service'} lies only ${m1(w.depth)} m deep: under insulation boards ${V.board_width_mm} mm wide and ${V.board_t_mm} mm thick, with a self-regulating heat cable along it.`) : ''} The sewer leaves the house with ${m1(out.sewer.cover)} m of cover${out.sewer.insulated ? ` and falls ${Math.round(fall * 1000)} ‰: a board ${V.board_width_mm} mm wide over it for the first ${m1(out.sewer.insulated)} m` : ''}.${own?.tank || own?.well ? ' The installer of the own sewage and well decides the depths with the municipality.' : ' The VA company of the municipality decides the depth at the connection point.'}`, 'services.frost');

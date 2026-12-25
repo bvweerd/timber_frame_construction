@@ -68,7 +68,7 @@ of each floor come along (`pointsOf`) with their storey (`storey: 1` upstairs):
 | Storey | a point is checked in the walls of its own storey (`storey`), the conduit drops from the floor above or the attic |
 | Conduit | from above, the usual way in a Swedish timber house (*förtrådat rör* 16 mm from the attic or the floor above): a hole Ø 20 in every member it crosses, **in the middle of the depth of the member**, a notch where the hole would take more than a third of that depth (TräGuiden allows h/2 in a joist; a stud in compression: h/3, practice) |
 | Box under an opening | fed sideways: a **horizontal run** at the height of the box (half a box higher or lower where that height runs along a sill or a horizontal batten) to the first stud bay beside the opening from which the drop is clear, on the side with the shorter run (at most 1.5 m); a hole in every stud it crosses – none between the horizontal battens of a service cavity. No such bay: info, the electrician routes it |
-| Ceiling box (*takdosa*) Ø 75, 40 deep | between the ceiling battens (*glespanel* 28 × 70 c/c 300) of its storey: across the joists of the floor above or the bottom chords of the trusses, the first batten against the inside of the exterior wall. Screwed to the side of a batten (within 10 mm) or to a **bridge** of batten between two (in the shopping list); a box that hits a batten is a **warning** with the nearest free place against its side – not moved. Outside the plan or in the stairs opening: a warning. Under the cold attic it is deeper than the battens: airtight ceiling box (info). Under a sloping ceiling: not checked (info) |
+| Ceiling box (*takdosa*) Ø 75, 40 deep | between the ceiling battens (*glespanel* 28 × 70 c/c 300) of its storey: across the joists of the floor above or the bottom chords of the trusses, the first batten against the inside of the exterior wall. Screwed to the side of a batten (within 10 mm) or to a **bridge** of batten between two (in the shopping list); a box that hits a batten is a **warning** with the nearest free place against its side – not moved. Outside the plan or in the stairs opening: a warning. Under the cold attic it is deeper than the battens: airtight ceiling box (info). Under a **sloping ceiling** (rafters on a ridge beam or on the floor, attic trusses) the battens lie across the rafters, c/c 300 *along the slope* from the inside of the eaves wall (a plan distance of 300 × cos pitch), under collar ties across the flat strip from its edge; the box is checked the same way, its height rises with the slope (`slope: true`). Under the ceiling of a dormer: not checked (info) |
 
 The result is `model.electrical = { boxes, holes, ceiling }`: red squares (boxes) and circles or squares (holes,
 notches; `run`: vertical or horizontal) in the wall drawings and the floor plan, the ceiling boxes as
@@ -77,8 +77,8 @@ batten, bridge, sloping; `batten`: where the nearest batten lies), and a step *E
 sequence. The boxes and the
 conduits are the electrician's, in the shopping list of home_electrical_plans, not in this one.
 
-What is still missing (sloping ceilings, a batten plan):
-[open-work.md](open-work.md#4-electrical-points). The points are edited in the electrical plan, not here.
+The sloping ceiling has no batten plan of its own (the ceiling batten plan shows the flat ceilings). The points are
+edited in the electrical plan, not here ([open-work.md](open-work.md#4-electrical-points)).
 
 Sources of the new rules (`rules/framing.yaml` `electrical`, `verify: true`): TräGuiden *håltagning i bjälkar* (as
 quoted on [Byggahus.se](https://www.byggahus.se/forum/threads/regelverk-for-urtag-haltagning-i-barande-konstruktioner.356432/),

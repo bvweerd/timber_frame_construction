@@ -111,7 +111,8 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
         out.push(`<line x1="${X(w(o.u0, (lo + hi) / 2)[0])}" y1="${Y(w(o.u0, (lo + hi) / 2)[1])}" x2="${X(w(o.u1, (lo + hi) / 2)[0])}" y2="${Y(w(o.u1, (lo + hi) / 2)[1])}" stroke="#333" stroke-width="1.4"/>`);
         out.push(`<polyline points="${[a2, a, c, c2].map(P).join(' ')}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="6 3"><title>${esc(t('sectional door, tracks under the ceiling'))}</title></polyline>`);
       } else {
-        const face = exterior ? Math.min(0, lo) : hi, dir = exterior ? -1 : 1;
+        // exterior doors open outwards, interior ones to the left of their wall; `opens: 'other'` the other way
+        const outward = exterior !== (o.opens === 'other'), face = outward ? Math.min(0, lo) : hi, dir = outward ? -1 : 1;
         // a wide door (patio door) has two leaves, each hinged at its side
         const leaves = o.u1 - o.u0 >= 1500 ? [[o.u0, (o.u0 + o.u1) / 2], [o.u1, (o.u0 + o.u1) / 2]] : [o.hinge === 'right' ? [o.u1, o.u0] : [o.u0, o.u1]];
         for (const [hingeU, free] of leaves) {

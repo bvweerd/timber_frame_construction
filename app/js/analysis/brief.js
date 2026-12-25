@@ -33,6 +33,7 @@ export function brief(res) {
     messages: ms.filter((m) => m.type !== 'info'),
     errors: ms.filter((m) => m.type === 'error').length, warnings: ms.filter((m) => m.type === 'warning').length,
     material: res.costs.total, area, ground: area / storeys, weight: res.weight,
+    trench: res.model.layout?.services?.frost?.trench?.length ?? 0,
     energy: P ? { EP: P.EP, limit: P.limit ?? null, bought: P.bought, Um: P.Um } : null,
   };
 }

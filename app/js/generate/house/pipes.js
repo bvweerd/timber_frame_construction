@@ -4,6 +4,7 @@
 import { ROLE } from '../../core/roles.js';
 import { insidePoly } from '../../core/furnishplan.js';
 import { tapPressure } from './waterpressure.js';
+import { plotOf } from '../../core/plot.js';
 
 const mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const man = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
@@ -16,7 +17,7 @@ export function fixturesOf(rooms, S, storey, C, b = null) {
   for (const { room, net, pieces } of rooms) {
     const add = (kind, at, size, tap = kind) => {
       const same = out.filter((x) => x.kind === kind && x.room === room).length, id = `drain:${room.id}:${kind.replace(/ /g, '-')}${same ? same + 1 : ''}`, x = { id, kind, tap, at: (C.at(id) ?? at).map(Math.round), d: S.sizes[size], room, storey };
-      out.push(x); C.mark({ id, name: `Drain: ${NAMES[kind]}`, at: x.at, storey, d: x.d, room: room.name });
+      out.push(x); C.mark({ id, name: `Drain: ${NAMES[kind]}`, at: x.at, storey, d: x.d, room: room.name, proposed: at.map(Math.round) });
     };
     // a bathtub has its own outlet and trap at its end, on a branch of its own; the floor drain of the room lies in
     // the shower, or in front of the tub when there is no shower (practice; Säker Vatten: a floor drain in a wet room)
@@ -194,10 +195,14 @@ export function water(h, S, fixtures, tech, sew, stack) {
     runs.push({ tap: x.tap, at: x.at, storey: x.storey, pts: way, hot: warm, length: L }); if (up && !runs.some((r) => r.riser)) runs.push({ tap: null, riser: true, at: up, storey: 0, pts: low, hot: true, length: 0 });
   }
   const start = sew ? sew.out.map((c, k) => c + (SIDES[sew.side][1 - k] ? 300 : 0)) : null, sideways = sew && SIDES[sew.side][0], service = start ? [start, sideways ? [tech.manifold[0], start[1]] : [start[0], tech.manifold[1]], tech.manifold] : null;
-  if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...service.map((p) => [...p, crawl ? -300 : sew.zStart]), [...tech.manifold, 400]], 50, BLUE); b.item('water_service_32', Math.ceil(lengthOf(service) / 1000 + 1), 'from 1 m outside the house to the manifold'); }
-  const pressure = tapPressure(h, runs, service ? lengthOf(service) : 0), mL = runs.filter((r) => r.large).reduce((t, r) => t + r.length * (1 + Number(r.hot)), 0), mS = m - mL;
+  if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...service.map((p) => [...p, crawl ? -300 : sew.zStart]), [...tech.manifold, 400]], 50, BLUE); }
+  // the service pipe outside the house: to the plot boundary where the sewer leaves and the connection point beyond it (servicefrost.js)
+  const Q = plotOf(h.outline, h.project), n = sew?.out && SIDES[sew.side], o = sew?.out, V2 = h.rules.services.frost;
+  const outside = n && V2 && h.project.building.services?.water !== 'well' ? Math.max(0, n[0] ? (n[0] > 0 ? Q.x1 - o[0] : o[0] - Q.x0) : (n[1] > 0 ? Q.y1 - o[1] : o[1] - Q.y0)) + V2.connection_beyond_mm : 0;
+  const pressure = tapPressure(h, runs, (service ? lengthOf(service) : 0) + outside), mL = runs.filter((r) => r.large).reduce((t, r) => t + r.length * (1 + Number(r.hot)), 0), mS = m - mL;
   if (mS > 0) b.item('pex_roll_50', Math.ceil((mS * 1.08) / 50000), `${Math.round(mS / 1000)} m to ${taps.length - runs.filter((r) => r.large).length} taps, each pipe in one piece from the manifold`);
   if (mL > 0) b.item(V.pipe_large.item, Math.ceil((mL * 1.08) / 50000), `${Math.round(mL / 1000)} m of ${V.pipe_large.outer_mm} mm to the taps that need the pressure`);
+  if (service) b.item(pressure?.serviceItem ?? 'water_service_32', Math.ceil(lengthOf(service) / 1000 + 1), 'from 1 m outside the house to the manifold');
   b.item('water_manifold', 1, `in ${tech.room.name}, with the water meter`);
   b.item('tap_box', runs.filter((x) => x.tap).reduce((s, x) => s + 1 + Number(x.hot), 0), 'one per pipe');
   b.item('outdoor_tap', 1, 'on the facade, beside a tap indoors');
