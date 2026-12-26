@@ -420,6 +420,23 @@ export function linePosts(h, R, s, l, glulam) {
   });
 }
 
+/**
+ * Beams of two roof strips that end over the same place of the wall between them (a mono-pitch roof over an L, ridges in
+ * one line): their posts stand side by side on the plate, the studs under them are one pack for both loads.
+ */
+export function joinPosts(h) {
+  for (const w of h.walls.filter((x) => (x.posts?.length ?? 0) > 1)) {
+    const plain = (p) => !p.header && !p.jack && !p.gable, out = [];
+    for (const p of [...w.posts].sort((x, y) => x.u - y.u)) {
+      const q = out.at(-1);
+      if (!q || !plain(p) || !plain(q) || q.L !== p.L || p.u - q.u >= p.half + q.half) { out.push(p); continue; }
+      const N = q.N + p.N, n = postStuds(h, w, N, Math.round((2 * Math.max(p.half, q.half)) / 45), p.L);
+      out[out.length - 1] = { ...q, u: (q.u * q.N + p.u * p.N) / (N || 1), half: (n * 45) / 2, N, G: q.G + p.G, Q: q.Q + p.Q, also: [...(q.also ?? []), p.wall] };
+    }
+    w.posts = out;
+  }
+}
+
 /** A free-standing post of a beam along the ridge (freeposts.js): standing on the slab, recorded for its pad (slab.js). */
 function freeSupport(h, R, s, l, glulam, a, share) {
   const { beam, c } = l, g0 = h.levels?.[0] ?? h, zt = beamTop(s, h, R, c, beam.width), L = zt - beam.depth - (h.z ?? 0);
@@ -433,7 +450,9 @@ function freeSupport(h, R, s, l, glulam, a, share) {
   const free = (x) => g0.walls.every((w) => {
     const P = R.F.xy(x, c), d = [w.b[0] - w.a[0], w.b[1] - w.a[1]], L = Math.hypot(...d), u = ((P[0] - w.a[0]) * d[0] + (P[1] - w.a[1]) * d[1]) / L;
     const along = Math.abs(R.F.ac(w.a)[1] - R.F.ac(w.b)[1]) < 1, off = Math.abs((P[0] - w.a[0]) * d[1] - (P[1] - w.a[1]) * d[0]) / L;
-    const r = refOf(w).t / 2 + (along ? post.depth / 2 + 10 : post.width / 2 + 100);   // beside a wall along the beam just clear of it
+    // beside a wall along the beam just clear of it; an exterior wall lies inside its line: clear of its lining too
+    const half = (along ? post.depth : post.width) / 2, lining = w.exterior && !existing ? Math.max(0, ...w.layers.map((x) => x.q)) + half + 10 : 0;
+    const r = Math.max(refOf(w).t / 2 + half + (along ? 10 : 100), lining);
     return (existing && !along) || off > r || u < -r || u > L + r;
   });
   const step = end ? Array.from({ length: 13 }, (_, k) => k * 100).find((k) => free(a + end * (10 + k + post.width / 2))) ?? null : 0;

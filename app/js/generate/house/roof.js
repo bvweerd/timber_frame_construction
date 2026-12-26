@@ -16,7 +16,7 @@ import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.j
 import { buildLoft, loftKind } from './loft.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { beamTop, ridgeSupports } from './ridgebeam.js';
+import { beamTop, joinPosts, ridgeSupports } from './ridgebeam.js';
 import { prepareNotch, rafterBoard, screwAt, seatOf } from './rafternotch.js';
 import { peakPressure, roofWind } from '../../structure/loads.js';
 import { gableWindows, exposure, gables } from './roofgable.js';
@@ -94,6 +94,7 @@ export function prepareRoof(h) {
     }
   } else if (R.mono) monoSupports(h, R);
   else ridgeSupports(h, R);
+  if (R.ridgeBeam && h.strips.length > 1) joinPosts(h);
   R.build = (cov.boarding ? Number(cov.boarding.split('x')[0]) : 0) + cov.counter_batten + cov.batten + cov.tile_mm;
   return R;
 }
@@ -182,7 +183,7 @@ function summaryParts(R, s) {
   const line = (l) => ({ section: l.beam.section, cls: l.beam.cls, ...(l.beam.kind === 'solid' ? { plies: l.beam.plies } : {}), line: [R.F.xy(s.a0, l.c), R.F.xy(s.a1, l.c)], joints: l.sup.slice(1, -1).map((a) => R.F.xy(a, l.c)), spans: l.sup.slice(1).map((a, i) => Math.round(a - l.sup[i])), sup: l.sup.map((a) => R.F.xy(a, l.c)) });
   const posts = (l) => l.posts.map((p) => {
     if (p.free) return { no: p.name.replace(/^(?:ridge|purlin) post (\S+), free-standing$/, '$1'), wall: null, free: true, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.section, studs: null, stud: null };
-    const pk = p.w.posts?.find((x) => x.wall === p.name);
+    const pk = p.w.posts?.find((x) => x.wall === p.name || x.also?.includes(p.name));
     const frame = refOf(p.w);
     return { no: p.name.replace(/^(?:ridge|purlin) post (\S+) on wall .*$/, '$1'), wall: p.w.id, at: R.F.xy(p.a0 + p.pw / 2, l.c), post: p.w.top ? null : p.section, studs: pk ? Math.round((2 * pk.half) / 45) : null, stud: frame?.stud };
   });

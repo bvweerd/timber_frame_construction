@@ -36,7 +36,6 @@ export function monoAllowed(h, R) {
   if (!s?.mono) return no('generated for a plan in strips along the ridge; choose a gable roof for this plan.');
   const structure = roof.structure ?? 'trusses';
   if (structure !== 'trusses' && structure !== 'ridge_beam') return no('built on factory mono trusses (pulpettakstolar) or on rafters (the ridge-beam structure: rafters on purlins and a knee wall) so far; choose one of those as the roof structure.');
-  if (h.strips.length > 1 && structure !== 'trusses') return no('over an L-shaped plan built on factory mono trusses so far; choose trusses as the roof structure, or a gable roof.');
   if (h.strips.length > 1 && h.existing?.length) return no('against an existing building generated over a rectangular plan; choose a gable roof.');
   if (h.strips.some((x) => x.ends.some((e) => e?.existing))) return no('the roof ends against an existing building there; choose a gable roof.');
   if (s.lean?.both) return no('existing walls on both eaves sides: a roof between two buildings is not generated.');

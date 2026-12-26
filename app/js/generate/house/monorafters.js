@@ -32,8 +32,13 @@ import { leanSupport, RAFTER_GAP } from './leanrafters.js';
  * @param {any} h @param {any} R
  */
 export function monoSupports(h, R) {
-  const { b, rules } = h, { roof, purlinChoice, glulam, common } = beamContext(h, R), s = h.strips[0], k = s.mono, sd = -k;
-  R.strip = new Map();
+  R.strip = new Map(); R.purlins = 0;
+  for (const s of h.strips) stripSupports(h, R, s);
+}
+
+/** The rafters and purlins of one strip (an L or a T: every strip its own span). */
+function stripSupports(h, R, s) {
+  const { b, rules } = h, { roof, purlinChoice, glulam, common } = beamContext(h, R), k = s.mono, sd = -k;
   const asked = roof.purlins == null || roof.purlins === '' ? null : Math.max(0, Math.min(MAX_PURLINS, Math.round(Number(roof.purlins)) || 0));
   // unset: the fewest purlins with which the rafters pass within the stock and every purlin finds a section (tried
   // without a word); else the fewest with which the rafters pass; else the most
@@ -45,7 +50,8 @@ export function monoSupports(h, R) {
   const raised = (x) => (fits(x) || !x.n || !cramped(x) ? x : liftSteps(h, x).map((d) => trial(h, R, s, x.n, d)).find(fits) ?? x);
   const tried = asked != null ? [raised(trial(h, R, s, asked))] : [...Array(MAX_PURLINS + 1).keys()].map((n) => trial(h, R, s, n));
   const t = asked != null ? tried[0] : tried.find(fits) ?? tried.map((x) => (x.ok ? raised(x) : x)).find(fits) ?? tried.find((x) => x.ok) ?? tried.at(-1);
-  const n = R.purlins = t.n, rafter = t.r, D = s.c1 - s.c0, rafterL = t.len(-R.ov, D + (s.lean ? -RAFTER_GAP : R.ov));
+  const n = t.n, rafter = t.r, D = s.c1 - s.c0, rafterL = t.len(-R.ov, D + (s.lean ? -RAFTER_GAP : R.ov));
+  R.purlins = Math.max(R.purlins, n);
   if (t.lift) b.message('info', `Purlin A, roof strip ${s.id + 1}: ${t.lift} mm further up the slope than at equal spans – at ${R.pitch}° there it had too little height between the rafters and the wall plate for a limträ section that passes.`, 'roof.purlinLift');
   if (asked == null) b.message('info', `Mono-pitch roof on rafters: ${n ? `${['', 'one purlin', 'two purlins', 'three purlins'][n]} (åsar)` : 'no purlins'} – ${t.ok ? 'the fewest with which the rafters pass and come within the stock lengths' : `none of 0–${MAX_PURLINS} purlins lets the rafters pass (see the strength result)`}; Roof → Purlins sets another number.`, 'roof.purlins');
   const spans = t.sup.slice(1).map((d, i) => Math.round(d - t.sup[i])).join(' + ');

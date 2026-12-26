@@ -231,6 +231,17 @@ export const checks = [
       const spans = new Set(m.items.filter((x) => /^(roof|gable)_truss:/.test(x.id)).map((x) => x.id.match(/span (\d+)/)?.[1] ?? x.id));
       if (spans.size < 2) fail(`mono L, ${high}: one truss for two depths`);
     }
-    if (!run(make('c0', 'ridge_beam'), cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.mono')) fail('mono L on rafters: not refused');
+    // on rafters: 6 m deep beside 9 m, every strip its own purlins; where the high sides are in line one wind beam along that
+    // wall, not one per strip over each other; posts of two purlins over one place of the wall between them share their studs
+    const P = [[-6000, 0], [6000, 0], [6000, 9000], [0, 9000], [0, 6000], [-6000, 6000]];
+    for (const [high, pitch] of [['c1', 14], ['c0', 14], ['c0', 8], ['c1', 20]]) {
+      const p = make(high, 'ridge_beam'), B = p.building; B.roof.pitch = pitch; B.rooms = [];
+      B.walls = [...P.map((a, i) => ({ id: `e${i}`, a, b: P[(i + 1) % 6], exterior: true })), { id: 'i1', a: [0, 0], b: [0, 6000], exterior: false, buildUp: 'interior_95' }];
+      B.openings = [{ id: 'd', wall: 'e0', kind: 'door', centre: 1500, width: 1000, height: 2100 }];
+      const m = run(p, cat, rules).model;
+      if (m.exception) { fail(`mono L on rafters, ${high} ${pitch}°: ${m.exception}`); continue; }
+      for (const x of m.messages) if (x.type === 'error') fail(`mono L on rafters, ${high} ${pitch}°: ${x.text}`);
+      if (m.strength.filter((x) => /^Rafters, roof strip/.test(x.member)).length !== 2) fail(`mono L on rafters, ${high} ${pitch}°: not every strip its rafters`);
+    }
   }],
 ];

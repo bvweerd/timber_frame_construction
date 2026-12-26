@@ -807,10 +807,11 @@ eaves to the high side.
 
 - **Pitch.** Mono trusses from 6° (the minimum of sheet metal; builders name about 9°, the truss maker decides, `verify`) to 45°;
   below 14° an info line on snow, leaves and the covering.
-- **Over an L or a T** (factory trusses, 2026-12-26): every strip of the plan its own span, all high on the same side. With the low
+- **Over an L or a T** (2026-12-26): every strip of the plan its own span, all high on the same side. With the low
   eaves in one line the roof is one plane; with the high sides in line there is a step, its wall clad and flashed as between stepped
-  gable roofs, and the snow drifted against it counts (EN 1991-1-3 5.3.6). Rafters, or an existing wall: a rectangular plan only.
-- **Where.** Factory trusses or rafters (below), rafters over a rectangular plan; over one storey or over the upper storey of two (2026-12-24:
+  gable roofs, and the snow drifted against it counts (EN 1991-1-3 5.3.6). On rafters every strip has its own purlins;
+  where the high sides stand on one wall one wind beam runs along it. Against an existing wall: a rectangular plan only.
+- **Where.** Factory trusses or rafters (below), over one storey or over the upper storey of two (2026-12-24:
   the trusses stand on the walls of the upper storey, as a gable roof does). Another structure, a raised heel, a storage loft or an
   interior truss support is refused with the reason. The eaves walls are the same height.
 - **Trusses.** Mono trusses (*pulpettakstolar*) with N webs: the bottom chord on both walls, a tall end post on the high wall, the

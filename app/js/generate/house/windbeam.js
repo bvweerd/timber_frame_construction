@@ -20,20 +20,20 @@ function flat(S, { cls, b, d, n = 1, L, qk, qd, duration, serviceClass, what }) 
 }
 
 /**
- * The supports of the top plate of the high wall along the strip (a): the gable walls at its ends and the walls across
+ * The supports of the top plate of the high wall along its length (a from aLo to aHi): the gable walls at its ends and the walls across
  * that meet it, each with the extent (lo, hi) of its framing at the top of the wall within 500 of the high wall's room
  * side (where the wind beam would run).
  */
-function supports(h, R, s, cw, k, inner) {
+function supports(h, R, [aLo, aHi], cw, k, inner) {
   const { b, H } = h, out = [], ac = (q) => R.F.ac([q[0], q[1]]);
   for (const x of h.walls) {
     const P = R.F.ac(x.a), Q = R.F.ac(x.b);
-    if (Math.abs(P[0] - Q[0]) > 1 || Math.min(Math.abs(P[1] - cw), Math.abs(Q[1] - cw)) > 400) continue;
+    if (Math.abs(P[0] - Q[0]) > 1 || Math.min(Math.abs(P[1] - cw), Math.abs(Q[1] - cw)) > 400 || P[0] < aLo - 1 || P[0] > aHi + 1) continue;
     const near = b.parts.filter((d) => d.element?.startsWith(`wall/${x.id}/`)).flatMap((d) => [...d.bottom, ...d.top]).filter((q) => q[2] > H - 300 && k * (cw - ac(q)[1]) > inner - 1 && k * (cw - ac(q)[1]) < inner + 500).map((q) => ac(q)[0]);
     const t = refOf(x).t;
     out.push(near.length ? { a: P[0], lo: Math.min(...near), hi: Math.max(...near) } : { a: P[0], lo: P[0] - t / 2, hi: P[0] + t / 2 });
   }
-  for (const a of [s.a0, s.a1]) if (!out.some((x) => Math.abs(x.a - a) < 2)) out.push({ a, lo: a, hi: a });
+  for (const a of [aLo, aHi]) if (!out.some((x) => Math.abs(x.a - a) < 2)) out.push({ a, lo: a, hi: a });
   return out.sort((p, q) => p.a - q.a).filter((x, i, arr) => !i || x.a - arr[i - 1].a > 50);
 }
 
@@ -44,9 +44,12 @@ function supports(h, R, s, cw, k, inner) {
  */
 export function plateWind(h, R, g, K) {
   const { b, H, rules, loads, project } = h, { s } = g, S = rules.structure, W = S.wind, site = project.site ?? {}, w = K.w, t = K.tw, k = K.k, A = R.A;
+  // strips with their high side on one wall (an L): one wind beam along it, under the higher knee wall
+  const line = (x) => (k > 0 ? x.c1 : x.c0), deep = (x) => x.c1 - x.c0, ends = [w.a, w.b].map((q) => R.F.ac(q)[0]), along = /** @type {[number, number]} */ ([Math.min(...ends), Math.max(...ends)]);
+  if (h.strips.some((x) => x !== s && Math.abs(line(x) - line(s)) < 1 && x.a0 < along[1] - 1 && x.a1 > along[0] + 1 && (deep(x) > deep(s) + 1 || (Math.abs(deep(x) - deep(s)) <= 1 && x.id < s.id)))) return;
   // the room side of the wall's framing (its service battens included) at the top: the wind beam goes on it
   const inner = Math.max(t, ...b.parts.filter((d) => d.element?.startsWith(`wall/${w.id}/`)).flatMap((d) => [...d.bottom, ...d.top]).filter((q) => q[2] > H - 200).map((q) => k * (K.cw - R.F.ac([q[0], q[1]])[1]))), lining = inner - t;
-  const sup = supports(h, R, s, K.cw, k, inner), L = Math.max(...sup.slice(1).map((x, i) => x.a - sup[i].a));
+  const sup = supports(h, R, along, K.cw, k, inner), L = Math.max(...sup.slice(1).map((x, i) => x.a - sup[i].a));
   const hw = H - (h.z ?? 0), hk = K.zK - H, qk = peakPressure(S, site.windSpeed ?? W.default_vb, site.terrain ?? W.default_terrain, K.zK / 1000).qp * (Math.abs(W.cpe.A) + W.cpi.pressure) * (hw + hk) / 2 / 1000;   // kN/m = N/mm
   const qd = S.safety.gamma_d[loads.safetyClass] * S.combination.q * qk, o = { L, qk, qd, duration: W.duration, serviceClass: loads.serviceClass };
   const plies = (n) => flat(S, { ...o, cls: 'C24', b: 45, d: t, n, what: `top plate laid flat, ${n} plies` }), ok = (cs) => cs.every((c) => c.u <= 1);
