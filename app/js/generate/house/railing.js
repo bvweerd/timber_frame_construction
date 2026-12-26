@@ -82,24 +82,24 @@ function count(h, where, pick, n, { depth, plies, length }) {
   result(b, 'joint', `Railing posts, ${where}`, `45 × 95 C24 c/c ${pick.s}, 2 bolts M${P.bolt.d} each, ${h.rules.structure.railing.line} kN/m on the handrail`, pick.rows, 'a deeper joist, or another fixing by the engineer.', 'strength.railing');
 }
 
-/** The spacing of the posts of a side of the stairs. @param {any} h @param {{ depth: number, deck?: number, sheet?: any }} s */
-export const postSpacing = (h, s) => spacingOf(h, { depth: s.depth, over: railOf(h).height + (s.deck ?? 0), sheet: s.sheet }).s;
+/** The spacing of the posts of a side of the stairs. @param {any} h @param {{ depth: number, hold?: number, deck?: number, sheet?: any }} s hold: the depth of the rim that takes the bolts, where the post runs on over it */
+export const postSpacing = (h, s) => spacingOf(h, { depth: s.hold ?? s.depth, over: railOf(h).height + (s.deck ?? 0), sheet: s.sheet }).s;
 
-/** The posts of open flights, on the side of the stringer. @param {any} h @param {number[]} sides length of each open side (mm) @param {{ depth: number, width: number, wall?: boolean }} str wall: cut stringers on a stud wall, the lower bolt in its studs */
-export function flightPosts(h, sides, str) {
-  if (!sides.length || !(str.depth > 0)) return;
+/** The posts of open flights, on the side of the stringer. @param {any} h @param {number} n the posts, as drawn (stairrail.js) @param {{ depth: number, width: number, wall?: boolean }} str wall: cut stringers on a stud wall, the lower bolt in its studs */
+export function flightPosts(h, n, str) {
+  if (!n || !(str.depth > 0)) return;
   const over = railOf(h).height, pick = spacingOf(h, { depth: str.depth, over });
-  count(h, str.wall ? 'flight of the stairs, down to the studs of its wall' : 'flight of the stairs', pick, sides.reduce((n, l) => n + Math.max(1, Math.ceil(l / pick.s)) + 1, 0), { depth: str.depth, plies: str.width, length: over + str.depth });
+  count(h, str.wall ? 'flight of the stairs, down to the studs of its wall' : 'flight of the stairs', pick, n, { depth: str.depth, plies: str.width, length: over + str.depth });
 }
 
 /**
- * The posts of the open sides of a landing, outside its rims. @param {any} h @param {number[]} lengths of the open sides
+ * The posts of the open sides of a landing, outside its rims. @param {any} h @param {number} n the posts, as drawn (stairrail.js)
  * @param {{ depth: number, rim: number, deck: number, screw: any }} o screw: of the deck in the rims
  */
-export function landingPosts(h, lengths, { depth, rim, deck, screw }) {
-  if (!lengths.length) return;
+export function landingPosts(h, n, { depth, rim, deck, screw }) {
+  if (!n) return;
   const over = railOf(h).height + deck, pick = spacingOf(h, { depth, over, sheet: screw });
-  count(h, 'landing of the stairs', pick, lengths.reduce((s, W) => s + Math.max(1, Math.ceil(W / pick.s)) + 1, 0), { depth, plies: rim, length: over + depth });
+  count(h, 'landing of the stairs', pick, n, { depth, plies: rim, length: over + depth });
 }
 
 /**

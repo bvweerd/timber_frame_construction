@@ -48,6 +48,9 @@ export const checks = [
         const c = [0, 1].map((k) => (d.bottom[0][k] + d.bottom[1][k]) / 2), z = (m.layout.stairs.treadZ ?? [])[i] ?? (i + 1) * m.layout.stairs.rise, near = [t[0], t[3]].find((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 100);
         if (near && Math.max(d.bottom[2][2], d.bottom[3][2]) - z < H - 2 * m.layout.stairs.rise) fail(`${what}: the handrail is too low at tread ${i + 1}`);
       }
+      // the list buys what is drawn: two bolts a post, and the metres of the bottom rails
+      const all = m.shapes.filter((d) => d.name === 'Railing: post').length, bolts = m.items.filter((i) => i.id.startsWith('railing_bolt_')).reduce((x, i) => x + i.count, 0);
+      if (bolts !== 2 * all) fail(`${what}: ${bolts} bolts for ${all} posts drawn`);
       const gaps = of('baluster').flatMap((d) => { const c = d.bottom[0], e = of('baluster').filter((x) => x !== d && Math.abs(x.n[0] - d.n[0]) < 0.01).map((x) => Math.hypot(x.bottom[0][0] - c[0], x.bottom[0][1] - c[1])); return e.length ? [Math.min(...e) - 45] : []; });
       if (Math.max(...gaps) > rules.framing.railing.infill.gap_mm + 1 + 95 + rules.framing.railing.infill.gap_mm) fail(`${what}: ${Math.round(Math.max(...gaps))} mm between two balusters`);
     }

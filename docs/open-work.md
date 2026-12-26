@@ -49,7 +49,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - Sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
   (R'w, L'n,w).
 - **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
-  baluster is an assumption; along a flight that comes up beside the opening the list counts the railing over the whole length, the drawing stops it at the ceiling.
+  baluster is an assumption.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses; on a plan with more than
   one roof strip only the strip of the hatch is insulated.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).

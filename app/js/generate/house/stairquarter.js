@@ -222,18 +222,17 @@ function flights(h, A2, G) {
 
 /** The railings of guarding() in 3D and on the drawings (stairrail.js): along the flights over the nosings, round the landing over its deck or winding treads. */
 function drawGuard(h, G, edges) {
-  const { Q, T, nos, tt, jt, k, rise, a0, a1, half, solid, str, frames, rect, zUnder, level } = G, up = Q.zS + rise, P = h.rules.framing.railing;
+  const { Q, T, nos, tt, k, rise, a0, a1, half, solid, str, frames, rect, zUnder, level } = G, up = Q.zS + rise, P = h.rules.framing.railing;
   const line = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return (z) => [z, z + L * k]; };
-  drawRails(h, edges.map(([p, q, n, , kind]) => {
+  return drawRails(h, edges.map(([p, q, n, , kind]) => {
     if (!kind) {
       const lower = Q.n1 > 1 && [0, G.W].some((c) => Math.hypot(...Q.atL(-nos, c).map((x, i) => x - p[i])) < 1), [zp, zq] = line(p, q)(lower ? rise : up);
       const across = half && Q.n1 > 1 && (p[0] - Q.at2(0, (Q.cA + Q.cB) / 2)[0]) * n[0] + (p[1] - Q.at2(0, (Q.cA + Q.cB) / 2)[1]) * n[1] < 0;
       return { p, q, n, zp, zq, over: solid ? 0 : T.stringer_above_nosing_mm, depth: str.depth, narrow: across };
     }
     const at = (f) => (kind === 'back' ? level(a0 + 20, Q.cA + f * (Q.cB - Q.cA)) : level(a0 + f * (a1 - a0), kind === 'A' ? Q.cA + 20 : Q.cB - 20)), [zp, zq] = overSteps(at);
-    return { p, q, n, zp, zq, depth: Math.min(...frames.map((f) => f.dF)) + Math.max(0, Math.min(zp, zq) - Q.zL), deck: tt, sheet: { ...P.deck_screw, t1: tt } };
+    return { p, q, n, zp, zq, depth: Math.min(...frames.map((f) => f.dF)) + Math.max(0, Math.min(zp, zq) - Q.zL), hold: Math.min(...frames.map((f) => f.dF)), deck: tt, sheet: { ...P.deck_screw, t1: tt } };
   }), { rect, zUnder });
-  void jt;
 }
 
 /** The guarding of a stair with a landing: a railing along every open edge (flights and the outer edges of the landing), a handrail on a wall. */
@@ -246,11 +245,10 @@ function guarding(h, A2, G) {
   const edges = [[at2(-nos, 0), at2(run2, 0), neg(K.v), (run2 + nos) * slope], [at2(-nos, W), at2(run2, W), K.v, (run2 + nos) * slope],
     [at2(a0, cA), at2(a0, cB), neg(K.e), Wl, 'back'], ...(half ? [sideA, sideB] : [Q.side < 0 ? sideB : sideA]),
     ...(n1 > 1 ? [[atL(-nos, 0), atL(run1, 0), neg(vL), (run1 + nos) * slope], [atL(-nos, W), atL(run1, W), vL, (run1 + nos) * slope]] : [])];
-  const openM = edges.filter(([p, q, nr]) => edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000, wallM = edges.filter(([p, q, nr]) => !edge(p, q, nr)).reduce((s, x) => s + x[3], 0) / 1000;
+  const free = edges.map(([p, q, nr]) => edge(p, q, nr)), open = edges.filter((x, i) => free[i]), drawn = drawGuard(h, G, open);
+  const openM = open.reduce((s, x, i) => s + x[3] * drawn[i].part, 0) / 1000, wallM = edges.reduce((s, x, i) => s + (free[i] ? 0 : x[3]), 0) / 1000;
   if (openM) railFill(h, openM, 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
-  const free = edges.map(([p, q, nr]) => edge(p, q, nr));
-  flightPosts(h, edges.filter((x, i) => free[i] && !x[4]).map((x) => x[3]), { depth: str.depth, width: ts });
-  drawGuard(h, G, edges.filter((x, i) => free[i]));
+  flightPosts(h, open.reduce((n, x, i) => n + (x[4] ? 0 : drawn[i].posts), 0), { depth: str.depth, width: ts });
   // the open sides of the landing: posts through the rims, the deck screwed closer there, a noggin behind the side rim
   const lands = edges.filter((x, i) => free[i] && x[4]);
   if (lands.length) {
@@ -263,7 +261,7 @@ function guarding(h, A2, G) {
       for (const [y, d] of [[p - jt, 1], [q + jt, -1]]) for (const f of [1 / 3, 2 / 3]) A2.screw([mid, y, zb + f * dF], [0, d, 0], { through: jt, receive: q - p, penetration: 70, type: 'structural_screw_6', label: 'stair landing: rim – noggin' });
     });
     if (lands.some((x) => x[4] === 'back')) for (const f of frames) row((u) => [a0 + jt / 2 + 12, u, f.zL - 10], f.cA, f.cB, f.dF);
-    landingPosts(h, lands.map((x) => x[3]), { depth: Math.min(...frames.map((f) => f.dF)), rim: jt, deck: tt, screw: { ...P, t1: tt } });
+    landingPosts(h, open.reduce((n, x, i) => n + (x[4] ? drawn[i].posts : 0), 0), { depth: Math.min(...frames.map((f) => f.dF)), rim: jt, deck: tt, screw: { ...P, t1: tt } });
   }
   if (wallM) b.item('stair_handrail', Math.ceil(wallM), 'm on the walls beside the stair, with brackets');
 }

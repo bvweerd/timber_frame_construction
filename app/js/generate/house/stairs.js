@@ -156,10 +156,10 @@ export function buildStairs(h, fl, hU) {
   const slope = Math.hypot(run + nos, Htot) / 1000;
   const sides = [[-120, 0], [W, W + 120]].map(([c0, c1]) => h.walls.some((w) => overlap([K.at(-nos, c0), K.at(run, c0), K.at(run, c1), K.at(-nos, c1)], wallPoly(w))));
   const open = sides.filter((x) => !x).length;
-  if (open) railFill(h, open * slope, `m along the open side${open > 1 ? 's' : ''} of the flight, with the handrail (BFS 2024:9 2 kap. 10–13 §§)`);
-  flightPosts(h, sides.filter((x) => !x).map(() => slope * 1000), cut ? { depth: cut.throat + h.rules.framing.railing.down_wall_mm, width: ts, wall: true } : { depth: D, width: ts });
   const line = (a) => rise + (a + nos) * k, dep = cut ? cut.throat + h.rules.framing.railing.down_wall_mm : D;
-  drawRails(h, [[0, -1], [W, 1]].filter((x, i) => !sides[i]).map(([c, s]) => ({ p: K.at(-nos, c), q: K.at(run, c), n: [v[0] * s, v[1] * s], zp: line(-nos), zq: line(run), over: cut ? 0 : T.stringer_above_nosing_mm, depth: dep })), { rect: st.rect, zUnder });
+  const drawn = drawRails(h, [[0, -1], [W, 1]].filter((x, i) => !sides[i]).map(([c, s]) => ({ p: K.at(-nos, c), q: K.at(run, c), n: [v[0] * s, v[1] * s], zp: line(-nos), zq: line(run), over: cut ? 0 : T.stringer_above_nosing_mm, depth: dep })), { rect: st.rect, zUnder });
+  if (open) railFill(h, slope * drawn.reduce((m, x) => m + x.part, 0), `m along the open side${open > 1 ? 's' : ''} of the flight, with the handrail (BFS 2024:9 2 kap. 10–13 §§)`);
+  flightPosts(h, drawn.reduce((m, x) => m + x.posts, 0), { depth: dep, width: ts, wall: !!cut });
   if (open < 2) b.item('stair_handrail', Math.ceil((2 - open) * slope), 'm on the wall beside the flight, with brackets');
   b.end();
   b.message('info', `Stairs: built on site (stringers ${mat} ${str.section}), ${n} risers of ${rise.toFixed(1)} mm and ${n - 1} treads, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°, run ${Math.round(run)} mm, free width ${Math.round(inner)} mm, arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(headroom) ? `${Math.round(headroom)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}) and the step rule (practice).`, 'storey.stairs');
