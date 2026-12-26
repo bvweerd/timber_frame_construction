@@ -20,6 +20,7 @@ export function fixText(f) {
     case 'beam': return t('a beam (limträ) on posts under the joists, {mm} mm from the outer wall', v);
     case 'beams': return t('two beams (limträ) on posts under the joists, {mm} mm from the outer wall', v);
     case 'collar': return t('collar ties (hanbjälkar) on the rafters');
+    case 'seatDepth': return t('the depth of the rafter notch by calculation');
     case 'seat': return t('rafters on a bevelled seat block, no notch');
     case 'ridge': return t('ridge in the other direction');
     case 'support': return t('trusses that span from eaves to eaves');

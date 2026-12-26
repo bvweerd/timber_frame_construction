@@ -46,6 +46,22 @@ export const checks = [
     if (!pieces.length || !f.messages.some((m) => m.code === 'roof.rafterJoint')) fail(`mono-pitch roof, notched: ${pieces.length} pieces, no butt joint to try`);
     if (run(project.storeyAndHalf(), cat, rules).model.strength.some((x) => x.checks?.some((c) => /notch/.test(c.check)))) fail('seat blocks: a notch in the strength');
   }],
+  ['the depth of the rafter notch: chosen, or by calculation', (fail) => {
+    const of = (make, depth) => { const p = make(); Object.assign(p.building.roof, { seat: 'notch' }, depth == null ? {} : { seatDepth: depth }); return run(p, cat, rules).model; }, deep = (m) => Math.round(m.layout.eavesDetail.notch.deep), errors = (m) => m.messages.filter((x) => x.type === 'error').map((x) => x.text);
+    const rafter = (m) => Number(m.layout.roofFrame[0].rafter.split('x')[1]);
+    if (deep(of(project.storeyAndHalf)) !== 35) fail('without a choice not the 35 mm of the rule');
+    // 38°: 25 mm gives a seat of 41 mm, 30 mm one of 49 – and the rafters stay as shallow as with 35; a low pitch needs more for the butt joints
+    for (const [name, make, want] of [['ridge beam', project.storeyAndHalf, 30], ['purlins', project.storeyAndHalfPurlins, 30], ['mono-pitch', monoRafterHouse, 35]]) {
+      const m = of(make, 'auto');
+      for (const t of errors(m)) fail(`${name}, by calculation: ${t}`);
+      if (deep(m) !== want || rafter(m) > rafter(of(make))) fail(`${name}, by calculation: ${deep(m)} mm in 45 × ${rafter(m)}, expected ${want}`);
+      if (!m.messages.some((x) => x.code === 'roof.notch' && x.type === 'info')) fail(`${name}: the depth found is not said`);
+      if ((m.layout.slab.pads ?? []).length !== (of(make).layout.slab.pads ?? []).length) fail(`${name}: posts of the trials stayed behind`);
+    }
+    for (const [d, re] of [['20', /seat of only 32 mm/], ['33', /not one of the depths/]]) if (!errors(of(project.storeyAndHalf, d)).some((t) => re.test(t))) fail(`${d} mm is not refused`);
+    if (!errors(of(project.storeyAndHalfPurlins, '50')).some((t) => /depth of the notch/.test(t))) fail('50 mm in a rafter of 170: more than a quarter, not refused');
+    if (!of(() => purlinHouse(1), 'auto').messages.some((x) => x.type === 'warning' && /no depth of the notch/.test(x.text))) fail('no depth passes: not said');
+  }],
   ['snow drifting against a higher existing building', (fail) => {
     const s = (v) => { const p = project.extension(); if (v != null) p.building.roof.existingAbove = v; const m = run(p, cat, rules).model; return { d: m.messages.filter((x) => x.code === 'roof.drift').map((x) => x.text).join(), u: m.strength.find((x) => x.member.startsWith('Header'))?.utilisation }; };
     const none = s(null), low = s(300), high = s(2500);

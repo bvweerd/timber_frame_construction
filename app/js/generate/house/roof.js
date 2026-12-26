@@ -62,10 +62,12 @@ export function prepareRoof(h) {
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
   const ext = h.walls.find((w) => w.exterior);
   // – or, notched (rafternotch.js), as deep as the notch under the top of the plate, the cladding fitted round it
-  if (R.ridgeBeam) prepareNotch(h, R);
-  R.lift = R.notch ? -seatOf(R, R.notch.t).dv : R.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0;
+  const lift = (x) => (x.notch ? -seatOf(x, x.notch.t).dv : x.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0);
   const site = project.site ?? {}, W = rules.structure.wind, zr = h.H + (Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 2) * tan + 600;
   R.windK = roofWind(rules.structure, { g: h.loads.gRoof, s: h.loads.snow.s, psi0: h.loads.snow.psi0, pitch, qp: peakPressure(rules.structure, site.windSpeed ?? W.default_vb, site.terrain ?? W.default_terrain, zr / 1000).qp, serviceClass: h.loads.serviceClass }).k;
+  const supports = (hx, Rx) => (Rx.mono ? monoSupports(hx, Rx) : ridgeSupports(hx, Rx));
+  if (R.ridgeBeam) prepareNotch(h, R, (hx, Rx) => { Rx.lift = lift(Rx); supports(hx, Rx); });
+  R.lift = lift(R);
   // site-built trusses with a raised heel (sitetruss.js): the whole roof is lifted by the heel at the wall line
   // a raised heel: site-built trusses (sitetruss.js) or factory trusses ordered with it (the truss maker designs the
   // heel; drawn as a heel post at each end) – the whole roof is lifted by the heel at the wall line
@@ -93,8 +95,7 @@ export function prepareRoof(h) {
       if (roof.trussSupport === 'interior') trussSupports(h, R);
       for (const s of h.strips) if (s.c1 - s.c0 > T.max_span_mm) b.message('error', `Roof: a truss span of ${Math.round(s.c1 - s.c0)} mm is more than the ${T.max_span_mm} mm truss makers deliver; add a load-bearing wall and ask the truss maker.`, 'roof.span');
     }
-  } else if (R.mono) monoSupports(h, R);
-  else ridgeSupports(h, R);
+  } else supports(h, R);
   if (R.ridgeBeam && h.strips.length > 1) joinPosts(h);
   R.build = (cov.boarding ? Number(cov.boarding.split('x')[0]) : 0) + cov.counter_batten + cov.batten + cov.tile_mm;
   return R;

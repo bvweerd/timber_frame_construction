@@ -6,13 +6,41 @@ import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { compressionAt, notchFactor } from '../../structure/notch.js';
 
-/** Sets R.notch when the project asks for a notch: its depth square to the rafter (mm). */
-export function prepareNotch(h, R) {
-  const N = h.rules.structure.rafter_notch, seat = N.depth_mm / Math.sin(Math.atan(R.tan));
+/**
+ * Sets R.notch when the project asks for a notch: its depth square to the rafter (mm). building.roof.seatDepth: a depth, or
+ * 'auto' – the smallest of the rule with which the shallowest rafters pass and every seat and butt joint is long enough,
+ * found by planning the rafters with each depth in turn (`plan`: without a word, on copies of the walls).
+ * @param {any} h @param {any} R @param {(h: any, R: any) => void} plan sets R.lift and plans the rafters and their supports
+ */
+export function prepareNotch(h, R, plan) {
+  const N = h.rules.structure.rafter_notch, seat = (d) => d / Math.sin(Math.atan(R.tan)), t = refOf(h.walls.find((w) => w.exterior)).t, asked = R.roof.seatDepth ?? N.depth_mm;
   R.notch = null;
   if (R.roof.seat !== 'notch') return;
-  if (seat < N.min_seat_mm) { h.b.message('error', `Rafters: a notch (hak) of ${N.depth_mm} mm at ${R.pitch}° gives a seat of only ${Math.round(seat)} mm (at least ${N.min_seat_mm}, practice); choose the bevelled seat block.`, 'roof.notch'); return; }
-  R.notch = { depth: N.depth_mm, t: refOf(h.walls.find((w) => w.exterior)).t };
+  if (asked === 'auto') {
+    const tried = N.depths_mm.filter((d) => seat(d) >= N.min_seat_mm).map((depth) => ({ depth, ...trial(h, R, { depth, t }, plan) })).sort((p, q) => p.errors - q.errors || p.rafter - q.rafter || p.depth - q.depth);
+    if (tried.length) {
+      const c = tried[0];
+      R.notch = { depth: c.depth, t };
+      if (c.errors) h.b.message('warning', `Rafters: no depth of the notch (hak) from ${N.depths_mm[0]} to ${N.depths_mm.at(-1)} mm passes at ${R.pitch}°; drawn with ${c.depth} mm. The bevelled seat block keeps the whole rafter.`, 'roof.notch');
+      else h.b.message('info', `Rafters notched (hak) ${c.depth} mm deep, by calculation: the smallest depth with which rafters of 45 × ${c.rafter} pass and every seat is at least ${N.min_seat_mm} mm long.`, 'roof.notch');
+      return;
+    }
+  }
+  const depth = asked === 'auto' ? N.depths_mm.at(-1) : Number(asked);
+  if (!N.depths_mm.includes(depth)) { h.b.message('error', `Rafters: a notch (hak) of ${R.roof.seatDepth} mm is not one of the depths of the rule (${N.depths_mm.join(', ')} mm); choose one of those, or by calculation.`, 'roof.notch'); return; }
+  if (seat(depth) < N.min_seat_mm) { h.b.message('error', `Rafters: a notch (hak) of ${depth} mm at ${R.pitch}° gives a seat of only ${Math.round(seat(depth))} mm (at least ${N.min_seat_mm}, practice); choose a deeper notch or the bevelled seat block.`, 'roof.notch'); return; }
+  R.notch = { depth, t };
+}
+
+/** The roof planned with one depth of the notch: how many errors, and the deepest rafter it takes. Nothing of it stays. */
+function trial(h, R, notch, plan) {
+  let errors = 0;
+  const b = Object.assign(Object.create(h.b), { message: (/** @type {string} */ type) => { if (type === 'error') errors++; }, infoLine() {}, strength: [] });
+  const copy = (/** @type {any} */ x) => ({ ...x, b, walls: x.walls.map((/** @type {any} */ w) => ({ ...w })), freePosts: x.freePosts && [...x.freePosts], floorPosts: x.floorPosts && [...x.floorPosts] });
+  const levels = h.levels?.map(copy), top = { ...copy(h), strips: h.strips.map((/** @type {any} */ s) => ({ ...s })), ...(levels ? { levels, walls: levels.at(-1).walls } : {}) }, Rt = { ...R, notch };
+  plan(top, Rt);
+  const rafters = [...(Rt.strip?.values() ?? [])].map((x) => x.rafter?.depth ?? 0);
+  return { errors: errors + (rafters.length ? 0 : 1), rafter: Math.max(0, ...rafters) };
 }
 
 /** The notch on a support of `width` mm across the ridge: dv its height at the plumb cut, len the level seat. */

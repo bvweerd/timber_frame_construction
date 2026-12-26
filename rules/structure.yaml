@@ -231,9 +231,10 @@ fasteners:
   verify: true
 
 # a notch (*hak*) in the underside of a rafter on the top plate and over a purlin (building.roof.seat: notch) instead of
-# the bevelled block: a level seat and a plumb cut. The same depth for every rafter; at most max_fraction of it; the seat
-# at least min_seat_mm. Practice (35 mm, a quarter), not looked up in a standard; what is left is calculated
-rafter_notch: {depth_mm: 35, max_fraction: 0.25, min_seat_mm: 45, verify: true}
+# the bevelled block: a level seat and a plumb cut. The same depth for every rafter: depth_mm, or one of depths_mm chosen
+# by the user or by calculation (building.roof.seatDepth); at most max_fraction of the rafter; the seat at least
+# min_seat_mm. Practice (35 mm, a quarter), not looked up in a standard; what is left is calculated
+rafter_notch: {depth_mm: 35, depths_mm: [20, 25, 30, 35, 40, 45, 50, 55, 60], max_fraction: 0.25, min_seat_mm: 45, verify: true}
 
 racking:
   # Racking capacity of a full-height wall panel by SS-EN 1995-1-1 9.2.4.2 (method A, simplified):

@@ -36,7 +36,7 @@ const named = (text, list) => { const words = new Set(text.match(/[\w-]+/g)); re
 function roofChanges(p, rules, only = null) {
   const R = p.building.roof, H = rules.framing.house_roof, knee = (p.building.storeys?.[0]?.wallHeight ?? 9999) <= rules.framing.house.storey.knee_wall_max_mm;
   const cov = H.coverings, s = R.structure ?? 'trusses', now = Number(R.pitch), out = {
-    seat: R.seat === 'notch' ? [roof('seat', 'seat', 'block')] : [],
+    seat: R.seat === 'notch' ? [...(R.seatDepth === 'auto' ? [] : [roof('seatDepth', 'seatDepth', 'auto')]), roof('seat', 'seat', 'block')] : [],
     collar: s === 'rafter_tie' && !R.collar ? [roof('collar', 'collar', true)] : [],
     purlins: s === 'ridge_beam' ? (R.shape === 'mono' ? [1, 2, 3] : [1, 2]).filter((n) => n > Number(R.purlins ?? 0)).map((n) => roof('purlins', 'purlins', n, { value: n, mono: R.shape === 'mono' })) : [],
     overhang: [500, 400, 300, 200].filter((v) => v < R.overhang).map((v) => roof('overhang', 'overhang', v)),
