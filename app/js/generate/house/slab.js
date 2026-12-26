@@ -49,7 +49,10 @@ export function slab(h) {
   b.quantity('concrete_c25', A * (S.concrete_mm / 1000) + P * (bw / 1000) * ((bd - S.concrete_mm) / 1000) + T.volume, `slab ${S.concrete_mm} mm + thickened edge ${bw} × ${bd}${extra}`);
   const under = P * (bw / 1000), rest = T.edgeEps === 'S100' ? 0 : under * Math.max(0, S.eps_mm - (bd - S.concrete_mm)) / 100;   // EPS left under the edge
   if (rest) b.quantity(`eps_${T.edgeEps.toLowerCase()}_100`, rest, `under the thickened edge, ${bw} wide`);
-  b.quantity('eps_s100_100', A * (S.eps_mm / 100) - rest - (T.volume + under * ((bd - S.concrete_mm) / 1000)) / 0.1, `${S.eps_mm / 100} layers of 100 mm, joints staggered, cut out under the thickened edge${T.volume ? ', the strips and pads' : ''}`);
+  // the same under a strip that needs a stiffer grade
+  let firm = 0;
+  for (const s of T.strips.filter((x) => x.eps)) { const q = (Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) / 1000) * (s.width / 1000) * Math.max(0, S.eps_mm - T.depth) / 100; firm += q; b.quantity(`eps_${s.eps.toLowerCase()}_100`, q, `under the strip of wall ${s.wall}, ${s.width} wide`); }
+  b.quantity('eps_s100_100', A * (S.eps_mm / 100) - rest - firm - (T.volume + under * ((bd - S.concrete_mm) / 1000)) / 0.1, `${S.eps_mm / 100} layers of 100 mm, joints staggered, cut out under the thickened edge${T.volume ? ', the strips and pads' : ''}`);
   b.quantity('edge_element', P, 'around the slab, corner elements at the corners');
   b.quantity('reinforcement_mesh', A, 'one layer in the slab');
   b.quantity('radon_membrane', A, 'under the EPS, laps taped');
@@ -98,14 +101,14 @@ export function thickenings(h) {
   const top = (r) => Math.max(...r.checks.map((c) => c.u));   // the first that passes, else the one that comes nearest
   const pick = (list, fn) => { let near = null; for (const x of list) { const r = fn(x); if (top(r) <= 1) return { ...r, ok: true }; if (!near || top(r) < top(near)) near = r; } return { ...near, ok: false }; };
   // a pad that cracks without bars counts the bars it gets anyway (groundwork.js: ø12 c/c 200 both ways at the bottom)
-  const reinforced = (r, a, area) => {
+  const reinforced = (r, a, area, across = false) => {
     const c = r.checks.at(-1), R = F.reinforced, br = rules.framing.house.groundwork.bars;
     if (c.u <= 1 || a <= 0) return r;
     const d = hF - br.cover_mm - 1.5 * br.d, As = (Math.PI * br.d ** 2 / 4) * (1000 / br.strip_cc_mm), sg = uls(r.G, r.Q) / area, m = (sg * (a / 1000) ** 2) / 2, mR = (As * R.f_yd * 0.9 * d) / 1e6;
     const v = sg * Math.max(0, a - d) / 1000, k = Math.min(2, 1 + Math.sqrt(200 / d)), vR = 0.035 * k ** 1.5 * Math.sqrt(R.f_ck) * d;
     return { ...r, bars: true, checks: [...r.checks.slice(0, -1),
-      { check: `concrete with bars ø${br.d} c/c ${br.strip_cc_mm} both ways at the bottom: bending`, ref: 'SS-EN 1992-1-1 6.1, 9.8.2', value: m, limit: mR, u: m / mR, unit: 'kNm/m' },
-      { check: 'concrete with bars at the bottom: shear at d from the post', ref: 'SS-EN 1992-1-1 6.2.2', value: v, limit: vR, u: v / vR, unit: 'kN/m' }] };
+      { check: across ? `concrete with bars ø${br.d} c/c ${br.strip_cc_mm} across the strip at the bottom: bending` : `concrete with bars ø${br.d} c/c ${br.strip_cc_mm} both ways at the bottom: bending`, ref: 'SS-EN 1992-1-1 6.1, 9.8.2', value: m, limit: mR, u: m / mR, unit: 'kNm/m' },
+      { check: across ? 'concrete with bars at the bottom: shear at d from the wall' : 'concrete with bars at the bottom: shear at d from the post', ref: 'SS-EN 1992-1-1 6.2.2', value: v, limit: vR, u: v / vR, unit: 'kN/m' }] };
   };
   const out = { edge: S.edge_beam, edgeEps: 'S100', strips: [], pads: [], volume: 0, depth };
   const box = ([name, role], poly) => b.shape({ name, role, poly: poly.map(([x, y]) => [x, y, -S.concrete_mm - depth]), n: [0, 0, 1], axis: [1, 0, 0], t: depth, colour: concrete.colour, layer: 'floor', kg: 0 });
@@ -120,12 +123,14 @@ export function thickenings(h) {
   }
   for (const w of h.walls.filter((x) => !x.exterior && x.loadBearing)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), G = line.G + (St.dead_loads.wall * h.H) / 1000, Q = line.Q, t = frameT(w);
-    const r = pick(S.strip_widths_mm, (B) => ({ B, checks: checks(G, Q, B / 1000, (B - t) / 2) }));
+    // as plain concrete on EPS S100; where no width passes, with bars across it at the bottom, then also on S200 or S300
+    const plain = pick(S.strip_widths_mm, (B) => ({ B, e: 'S100', checks: checks(G, Q, B / 1000, (B - t) / 2) }));
+    const r = plain.ok ? plain : pick(['S100', 'S200', 'S300'].flatMap((e) => S.strip_widths_mm.map((B) => ({ B, e }))), ({ B, e }) => reinforced({ B, e, G, Q, checks: checks(G, Q, B / 1000, (B - t) / 2, e) }, (B - t) / 2, B / 1000, true));
     const n = [-w.u[1], w.u[0]], o = (r.B / 2), p = (P, k) => [P[0] + n[0] * o * k, P[1] + n[1] * o * k];
     box(['Thickened strip under a load-bearing wall', ROLE.thickenedStrip], [p(w.a, -1), p(w.b, -1), p(w.b, 1), p(w.a, 1)]);
     out.volume += (w.len / 1000) * (r.B / 1000) * (depth / 1000);
-    out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok });
-    b.strengthResult('foundation', `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`, FOOTING);
+    out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok, ...(r.bars ? { bars: true } : {}), ...(r.e === 'S100' ? {} : { eps: r.e }) });
+    b.strengthResult('foundation', `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab${r.bars ? ' with bars across it' : ''}${r.e === 'S100' ? '' : `, on EPS ${r.e}`}, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`, FOOTING);
     // beside a wide opening the header brings half of its load down on one spot: a pad under the studs there, the opening's own
     // stretch of the strip counted as nothing (rules slab.opening_pad_from_mm)
     for (const o of (h.openings?.get(w.id) ?? []).filter((x) => x.width >= S.opening_pad_from_mm && x.header?.sums)) for (const [side, u] of [['left', o.u0 - o.k / 2], ['right', o.u1 + o.k / 2]]) {
@@ -172,5 +177,5 @@ export function roofLine(h, w) {
 const FOOTING = {
   code: 'strength.foundation',
   info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} %.`,
-  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(top.u * 100)} % in ${top.check}); ask the engineer (a reinforced ground beam).`,
+  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(top.u * 100)} % in ${top.check}); ask the engineer (a deeper, reinforced ground beam, or piles).`,
 };

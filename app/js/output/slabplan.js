@@ -24,7 +24,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const legend = [
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
     tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
-    ...strips.map((x) => tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width })),
+    ...strips.map((x) => (x.eps ? tv('strip under wall {wall}, {w} wide, on EPS {e}', { wall: x.wall, w: x.width, e: x.eps }) : tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width }))),
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: 'H', n: holds.length, w: holds[0].size })] : []),
     ...(L.stove ? [tv(L.stove.air ? 'K: the wood stove, about {k} kg; outside air to it in a duct Ø{d} under the slab, laid before the pour' : 'K: the wood stove, about {k} kg', { k: Math.round(L.stove.kg), d: L.stove.duct })] : []),

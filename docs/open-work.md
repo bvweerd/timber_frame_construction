@@ -60,7 +60,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; together with a butt joint over a
   purlin only where both pieces keep 45 mm on it, so on a low pitch (else an error); not for rafter pairs on the joists (they stand on the joist ends).
-- A reinforced ground beam when no strip or edge of the rules passes (today an error).
+- A deeper reinforced ground beam, or piles, when no strip with bars on EPS S300 and no edge of the rules passes (an error; the engineer's).
 
 - **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
   leaves; from a well round the house); the sewer is

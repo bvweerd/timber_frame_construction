@@ -55,7 +55,7 @@ export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
 
 /** What a row of the bar list is, in the language of the drawing. */
 function barText(tv, r) {
-  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
+  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it: needed by the calculation', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
   const [k, v] = T[r.kind]; return tv(k, v);
 }
 
@@ -83,13 +83,15 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     return { svg: out.join(''), h: 60 + rows.length * 15, w: 440 };
   };
   return planFrame({ title: t(crawl ? 'Reinforcement of the strip footing' : 'Reinforcement of the slab'), cls: 'bar-plan', around: crawl ? S.ground.edge : O, margin: 900, s, legend, extra: table,
-    foot: t('Customary bars for a small house on ground that carries well; the strips and the edge pass as unreinforced concrete in the calculation. The engineer decides the reinforcement.'),
+    foot: t(rows.some((r) => r.kind === 'strip_across') ? 'Customary bars for a small house on ground that carries well; the edge passes as unreinforced concrete in the calculation, a strip with bars across it needs them. The engineer decides the reinforcement.' : 'Customary bars for a small house on ground that carries well; the strips and the edge pass as unreinforced concrete in the calculation. The engineer decides the reinforcement.'),
     draw: (g) => {
       const out = [poly(g, crawl ? grow(O, 105) : O, `fill="${crawl ? '#d9d9d3' : '#d9d9d3'}" stroke="#222" stroke-width="1.2"`), poly(g, grow(O, crawl ? -395 : -w), `fill="${crawl ? '#fff' : '#eeeeea'}" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"`)];
       for (const x of S.strips ?? S.inner ?? []) {
         const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), u = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], at = (a, v) => [x.a[0] + u[0] * a - u[1] * v, x.a[1] + u[1] * a + u[0] * v], h = x.width / 2, r = rows.find((q) => q.kind === 'strip' && q.wall === (x.wall ?? x.name)), n = r?.n ?? 2;
         out.push(poly(g, [at(0, -h), at(l, -h), at(l, h), at(0, h)], 'fill="#d9d9d3" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"'));
         for (let i = 0; i < n; i++) { const v = -h + 60 + ((x.width - 120) * i) / (n - 1), [p, q] = [g.P(at(40, v)), g.P(at(l - 40, v))]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="1"/>`); }
+        const X = rows.find((q) => q.kind === 'strip_across' && q.wall === x.wall);
+        if (X) { for (let i = 0; i < X.n; i++) { const a = 40 + ((l - 80) * i) / (X.n - 1), [p, q] = [g.P(at(a, 40 - h)), g.P(at(a, h - 40))]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="0.7"/>`); } out.push(tag(g, at(l * 0.65, 0), X.mark)); }
         out.push(tag(g, at(l * 0.35, 0), r?.mark));
       }
       const padRows = rows.filter((r) => r.kind === 'pad');

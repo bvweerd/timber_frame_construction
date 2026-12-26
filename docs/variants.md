@@ -699,8 +699,9 @@ load-bearing with a warning – never quietly.
 
 **Slab on ground** (`slab.js` `thickenings`): a thickened strip under every load-bearing interior wall and a pad under
 every post, the narrowest that passes the long-term pressure on the EPS S100 (≤ 30 kPa, creep), its ultimate limit and
-the concrete as an unreinforced footing (SS-EN 1992-1-1 12.9.3). Values in `rules/structure.yaml` `foundation`
-(`verify`). The foundation plan shows strips, pads and anchor bolts; the engineer decides the reinforcement.
+the concrete as an unreinforced footing (SS-EN 1992-1-1 12.9.3). Where no width passes as plain
+concrete, bars ø12 c/c 200 across the strip count (bending and shear, EN 1992-1-1 6.1, 6.2.2), then EPS S200 or S300 under it (2026-12-26). Values in
+`rules/structure.yaml` `foundation` (`verify`). The foundation plan shows strips, pads and anchor bolts; the engineer decides the reinforcement.
 
 **Ridge** (`ridgecaps.js`): ridge tiles one by one on a ridge batten (*nockläkt*), or a folded cap on a sheet roof; in 3D since 2026-12-23,
 bought by the metre as before, the batten new on the list.

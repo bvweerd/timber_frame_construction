@@ -216,7 +216,7 @@ function innerStrip(model, t) {
     notes: [
       { at: [m, 120], to: [m + 220, 260], text: tv('the wall brings {G} + {Q} kN/m (G + Q, characteristic) from the floor above', { G: st.G.toFixed(1), Q: st.Q.toFixed(1) }) },
       { at: [m - 90, (low - 100) / 2], to: [m - 330, 140], text: `${tv('strip {w} × {h} under the slab, cast in one with it', { w: st.width, h })}${res ? tv(' – {u} % of the long-term pressure the EPS takes', { u: pct(res.utilisation) }) : ''}` },
-      { at: [m + st.width / 2 - 50, low + 50], to: [m + 330, 140], text: t('bars along the strip under the mesh: the engineer decides them') },
+      { at: [m + st.width / 2 - 50, low + 50], to: [m + 330, 140], text: t(st.bars ? 'bars along and across the strip under the mesh: those across it are needed by the calculation' : 'bars along the strip under the mesh: the engineer decides them') },
       { at: [m + 300, (zb - 100) / 2], to: [m + 400, zb + 60], text: t('EPS under the slab, the upper layers cut out along the strip') },
     ] };
 }
