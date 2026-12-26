@@ -168,7 +168,7 @@ export function prepareTie(h, R, fl) {
   const longMax = b.cat.findSection(rSec, ['structural_long']) ? b.cat.maxLengthOf('structural_long', rSec) : 0;
   R.rafterGroups = rL > rMax && rL + 2 * b.cat.endTrim + b.cat.kerf <= longMax ? ['structural_long'] : ['structural'];
   if (R.rafterGroups[0] === 'structural_long') b.message('info', `Rafters: ${Math.round(rL)} mm from the eaves to the ridge – longer than the ${rMax} mm of the usual stock; ${rSec.replace('x', ' × ')} C24 in ${longMax} mm (long lengths, e.g. Bauhaus "Regel Vida 6 m"; order them in time).`, 'roof.rafterLength');
-  else if (rL > rMax) b.message('error', `Rafters with the ${cold ? 'ceiling' : 'floor'} as tie: ${Math.round(rL)} mm from the eaves to the ridge – longer than the longest stock length (${Math.max(rMax, longMax)} mm); at ${R.pitch}° a rafter in stock reaches an overhang of ${reach(D, R, b.cat).ov} mm; ${reach(D, R, b.cat).p >= 14 ? `an overhang of ${R.ov} mm fits at ${reach(D, R, b.cat).p}° or less` : 'no pitch above 14° gives this overhang'} – or a narrower house.`, 'roof.rafterLength');
+  else if (rL > rMax) tooLong(b, R, D, rL, Math.max(rMax, longMax), cold);
   // the joist as tie: tension from the thrust with the bending of the floor (EN 1995-1-1 6.2.3), and over the wall
   // plate the bending from the rafter foot (its reaction at the middle of the heel, e/2 outside the plate; under an
   // overhang (overhang.js tieOverhang) dOv further out, with the floor on that end)
@@ -230,6 +230,12 @@ function stubPosts(h, R, NP, { f, d, H, V, hr }) {
   NP.checks = [...FP.checks, NP.checks.at(-1)];
   R.footPost = FP;
   return FP;
+}
+
+/** A rafter longer than the stock (max): the error, with the overhang and the pitch that would fit. */
+function tooLong(b, R, D, rL, max, cold) {
+  const at = reach(D, R, b.cat);
+  b.message('error', `Rafters with the ${cold ? 'ceiling' : 'floor'} as tie: ${Math.round(rL)} mm from the eaves to the ridge – longer than the longest stock length (${max} mm); at ${R.pitch}° a rafter in stock reaches an overhang of ${at.ov} mm; ${at.p >= 14 ? `an overhang of ${R.ov} mm fits at ${at.p}° or less` : 'no pitch above 14° gives this overhang'} – or a narrower house.`, 'roof.rafterLength');
 }
 
 /**
