@@ -150,7 +150,7 @@ export function edgeRailing(h, where, zF, runs) {
       // from both ends, past each other in a short noggin
       const ply = E.d1 - E.d0, len = E.next - E.d1, grip = Math.min(300, len - 4), pen = Math.min(80, grip);
       for (const z of [m - J.depth / 4, m + J.depth / 4]) {
-        b.screw({ pos: [...at(r, v + 22.5, E.d0), z], dir: [r.n[0], r.n[1], 0], through: ply, receive: grip, penetration: pen, type: 'structural_screw_8', label: 'joist – noggin at a railing post' });
+        b.screw({ pos: [...at(r, v + 22.5, E.d0), z], dir: [r.n[0], r.n[1], 0], through: ply, receive: grip, penetration: pen, type: ply + grip < 160 ? 'structural_screw_6' : 'structural_screw_8', label: 'joist – noggin at a railing post' });
         b.screw({ pos: [...at(r, v + 22.5, E.next + 45), z + 25], dir: [-r.n[0], -r.n[1], 0], through: 45, receive: grip, penetration: pen, type: 'structural_screw_6', label: 'joist – noggin at a railing post' });
       }
     }

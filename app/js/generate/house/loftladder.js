@@ -58,9 +58,14 @@ export function floorBefore(h, F, hatch, a, c) {
   return Math.max(...[1, -1].map((k) => clearance(h, { F }, a - W / 2, W, c - k * half, k))) - reach;
 }
 
-/** The free length (mm) from the hinge at c in direction sd to the first wall in the width of the hatch. */
+/** The free length (mm) from the hinge at c in direction sd to the first wall, or to the stairs opening in the floor, in the width of the hatch. */
 function clearance(h, R, ga, W, c, sd) {
   let free = 1e5;
+  const st = (h.src ?? h.levels?.at(-1)?.src)?.stairs;
+  if (st) {
+    const q = [[st.x0, st.y0], [st.x1, st.y1]].map(R.F.ac), as = q.map((p) => p[0]), cs = q.map((p) => (p[1] - c) * sd);
+    if (Math.max(...as) > ga && Math.min(...as) < ga + W && Math.max(...cs) > 0) free = Math.max(0, Math.min(...cs));
+  }
   for (const w of h.walls) {
     const v = w.layers.flatMap((l) => [l.p, l.q]), q = [0, w.len].flatMap((u) => [Math.min(...v), Math.max(...v)].map((x) => R.F.ac([w.a[0] + u * w.u[0] + x * w.v[0], w.a[1] + u * w.u[1] + x * w.v[1]])));
     const as = q.map((p) => p[0]), cs = q.map((p) => (p[1] - c) * sd);

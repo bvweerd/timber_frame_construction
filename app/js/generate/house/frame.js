@@ -218,11 +218,12 @@ function plateDepth(w, u, ts) {
 
 /** The top plates of a raked wall: a sloping piece per stretch of its top, cut plumb where they meet. */
 function rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL, centres, joints }) {
-  // a level stretch longer than the stock joins over a stud, a sloping one is one piece
+  // a stretch longer than the stock joins over a stud, a sloping one with a plumb cut
   const pieces = topSegments(w, u0, u1).flatMap(([a, za, c, zc]) => {
-    if (Math.abs(za - zc) > 0.5 || c - a <= maxL) return [[a, za, c, zc]];
-    const parts = splitAt(a, c, maxL, centres); joints.top.push(...parts.flat());
-    return parts.map(([p, q]) => [p, za, q, zc]);
+    const f = Math.hypot(c - a, zc - za) / (c - a), z = (u) => za + ((zc - za) * (u - a)) / (c - a);
+    if ((c - a) * f <= maxL) return [[a, za, c, zc]];
+    const parts = splitAt(a, c, maxL / f, centres); joints.top.push(...parts.flat().filter((u) => u > a && u < c));
+    return parts.map(([p, q]) => [p, z(p), q, z(q)]);
   });
   for (const [i, [a, za, c, zc]] of pieces.entries()) {
     const tv = ts * Math.hypot(1, (zc - za) / (c - a)), L = Math.hypot(c - a, zc - za);
