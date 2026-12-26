@@ -1193,7 +1193,9 @@ on the side where the sewage leaves) or the pipe from the own well lies at that 
 the frost insulation of the foundation in its protective pipe; its metres outside the house are on the list. Where rock or ground
 water stops the trench (`building.services.pipesFrost: 'insulated'`): 0.6 m deep under boards 1200 × 100 with a self-regulating
 heat cable (kits of 40 and 100 m, on a 30 mA breaker). The sewer leaves the house shallow and falls 15 ‰, so a board 1200 wide lies
-over it wherever its cover is less than the frost depth. In a crawl space the service comes up inside the foundation wall. The
+over it wherever its cover is less than the frost depth. With the depth of the connection point known (`building.services.sewerDepth`, the
+underside of the pipe, *vattengång*, below the ground; from the VA company; 2026-12-26) it falls evenly to it, so the board ends sooner and the
+trench is counted deeper; a point too shallow for 10 ‰ is a warning (a pump). The ground counts as level there. In a crawl space the service comes up inside the foundation wall. The
 VA company (or, with own sewage and a well, the installer with the municipality) decides the depths. On the site plan
 (`permitsite.js`): V the water, S the sewer, D the stormwater from each downpipe into the ground and the collector on to the soakaway
 (counted, see Gutters), FP the connection point; the pipe from a well goes round the house. The trench (600 mm wide, one for both pipes as far

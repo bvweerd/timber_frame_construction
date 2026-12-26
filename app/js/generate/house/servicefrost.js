@@ -4,7 +4,8 @@
 // same table as the frost insulation of the foundation). Water: in a trench below the frost depth ('deep', the default),
 // or shallower under horizontal insulation boards with a self-regulating heat cable along it ('insulated', where rock or
 // the ground water stops the digging). Sewer: it falls from under the floor, so near the house it lies shallower than the
-// frost depth: a board over it wherever its cover is less. The municipality and the VA company decide the depth.
+// frost depth: a board over it wherever its cover is less. With the depth of the connection point known (its invert,
+// *vattengång*, from the VA company; building.services.sewerDepth) the sewer falls evenly to it: steeper, sooner deep. The municipality and the VA company decide the depth.
 import { plotOf, toBoundary as boundaryAt } from '../../core/plot.js';
 import { municipalityOf } from '../common.js';
 import { frostInsulation } from './groundwork.js';
@@ -38,13 +39,15 @@ export function serviceFrost(h, sew, wat, own) {
   out.routes = { sewer: [o, sewEnd], water: wat ? [wStart, ...(wMid ?? []), wFar] : null, point: own?.tank && own?.well ? null : at(o, Math.max(0, toBoundary) + V.connection_beyond_mm) };
   if (out.routes.water && w0) watTo = out.routes.water.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - out.routes.water[i][0], q[1] - out.routes.water[i][1]), 0);
   // the sewer: its cover at the wall and where the frost depth is reached with the fall
-  const cover0 = zG - (sew.zStart ?? zG - 500) - rules.services.sewer.main_mm / 2, fall = rules.services.sewer.fall;
+  const cover0 = zG - (sew.zStart ?? zG - 500) - rules.services.sewer.main_mm / 2, W = rules.services.sewer;
+  const asked = !own?.tank && Number(S.sewerDepth) > 0 && sewTo > 0 ? (Number(S.sewerDepth) - cover0 - W.main_mm) / sewTo : null, fall = asked != null && asked >= W.fall_range[0] ? asked : W.fall;
+  if (asked != null && fall !== asked) b.message('warning', `Sewer: the connection point ${Number(S.sewerDepth)} mm deep is too shallow for a fall of ${W.fall_range[0] * 1000} ‰ over ${m1(sewTo)} m; the pipe would arrive ${Math.round(cover0 + W.main_mm + W.fall * sewTo)} mm deep with ${W.fall * 1000} ‰. A sewage pump, another side of the house, or a higher floor.`, 'services.sewer');
   const shallow = Math.max(0, Math.min(sewTo, (H0 - cover0) / fall));
   if (shallow > 0) {
     const A = (shallow / 1000) * (V.board_width_mm / 1000);
     b.quantity('ground_insulation_100', A, `over the sewer outside the house, ${m1(shallow)} m where it lies less than the frost depth deep`);
-    out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: Math.round(shallow) };
-  } else out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: 0 };
+    out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: Math.round(shallow), fall, end: Math.round(cover0 + W.main_mm + fall * sewTo) };
+  } else out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: 0, fall, end: Math.round(cover0 + W.main_mm + fall * sewTo) };
   // the water service (or the pipe from the well)
   if (wat) {
     const mode = S.pipesFrost === 'insulated' ? 'insulated' : 'deep', L = watTo;
@@ -61,7 +64,7 @@ export function serviceFrost(h, sew, wat, own) {
   out.trench = { m3: Math.round((((together / 1000) * Math.max(wDepth, sDepth) + ((sewTo - together) / 1000) * sDepth + (wat ? ((watTo - together) / 1000) * wDepth : 0)) / 1000) * (V.trench_width_mm / 1000)), width: V.trench_width_mm, length: Math.round(sewTo + (wat ? watTo - together : 0)) };
   // the messages: what lies where, and what the municipality decides
   const w = out.water;
-  b.message('info', `Frost: the ground freezes to about ${m1(H0)} m here (Fgeo of the municipality). ${w ? (w.mode === 'deep' ? `The ${own?.well ? 'pipe from the well' : 'water service'} lies ${m1(w.depth)} m deep over its ${m1(w.length)} m outside the house (frost depth + ${V.margin_mm} mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe.` : `The ${own?.well ? 'pipe from the well' : 'water service'} lies only ${m1(w.depth)} m deep: under insulation boards ${V.board_width_mm} mm wide and ${V.board_t_mm} mm thick, with a self-regulating heat cable along it.`) : ''} The sewer leaves the house with ${m1(out.sewer.cover)} m of cover${out.sewer.insulated ? ` and falls ${Math.round(fall * 1000)} ‰: a board ${V.board_width_mm} mm wide over it for the first ${m1(out.sewer.insulated)} m` : ''}.${own?.tank || own?.well ? ' The installer of the own sewage and well decides the depths with the municipality.' : ' The VA company of the municipality decides the depth at the connection point.'}`, 'services.frost');
+  b.message('info', `Frost: the ground freezes to about ${m1(H0)} m here (Fgeo of the municipality). ${w ? (w.mode === 'deep' ? `The ${own?.well ? 'pipe from the well' : 'water service'} lies ${m1(w.depth)} m deep over its ${m1(w.length)} m outside the house (frost depth + ${V.margin_mm} mm); it comes up into the house under the frost insulation of the foundation, in its protective pipe.` : `The ${own?.well ? 'pipe from the well' : 'water service'} lies only ${m1(w.depth)} m deep: under insulation boards ${V.board_width_mm} mm wide and ${V.board_t_mm} mm thick, with a self-regulating heat cable along it.`) : ''} The sewer leaves the house with ${m1(out.sewer.cover)} m of cover${out.sewer.insulated ? ` and falls ${Math.round(fall * 1000)} ‰: a board ${V.board_width_mm} mm wide over it for the first ${m1(out.sewer.insulated)} m` : ''}.${asked != null && fall === asked ? ` It falls evenly to the connection point, ${m1(out.sewer.end)} m deep at its underside.` : ''}${own?.tank || own?.well ? ' The installer of the own sewage and well decides the depths with the municipality.' : ' The VA company of the municipality decides the depth at the connection point.'}`, 'services.frost');
   if (crawl) b.message('info', 'Frost: in a crawl space the water service comes up inside the foundation wall in its protective pipe, insulated with the sewer; the crawl space itself is not frost-free.', 'services.frost');
   b.infoLine('Pipes in the ground', `trench about ${out.trench.m3} m³ (${V.trench_width_mm} mm wide); frost depth about ${m1(H0)} m; ${w ? `water ${w.mode === 'deep' ? `${m1(w.depth)} m deep` : `${m1(w.depth)} m deep, insulated, heat cable`}, ` : ''}sewer${out.sewer.insulated ? `: board over ${m1(out.sewer.insulated)} m` : ' below the frost'}`);
   return out;

@@ -237,6 +237,11 @@ checks.push(['the pipes in the ground stay frost-free: the water below the frost
   const w = project.referenceHouse(); w.building.services = { ...(w.building.services ?? {}), water: 'well', pipesFrost: 'insulated' };
   const mw = run(w, cat, rules).model, Fw = mw.layout.services.frost, cable = mw.items.filter((x) => /^frost_cable/.test(x.id)).reduce((t, x) => t + x.count * Number(x.id.split('_').pop()), 0);
   if (Fw?.water?.mode !== 'insulated' || !(cable >= Fw.water.length / 1000)) fail(`frost from a well, insulated: cable ${cable} m for ${Fw?.water?.length} mm`);
+  // the depth of the connection point known: the sewer falls evenly to it, the board shorter; too shallow: a warning, 15 ‰
+  const deepTo = (d) => { const p = project.referenceHouse(); p.building.services = { ...(p.building.services ?? {}), sewerDepth: d }; return run(p, cat, rules).model; };
+  const Fd = deepTo(2200).layout.services.frost, ms = deepTo(500);
+  if (Fd.sewer.end !== 2200 || !(Fd.sewer.fall > 0.015) || !(Fd.sewer.insulated < F.sewer.insulated) || !(Fd.trench.m3 >= F.trench.m3)) fail(`sewer to a point 2200 deep: ${JSON.stringify(Fd.sewer)} against ${JSON.stringify(F.sewer)}`);
+  if (!ms.messages.some((x) => x.type === 'warning' && x.code === 'services.sewer') || ms.layout.services.frost.sewer.fall !== F.sewer.fall) fail('sewer: a connection point too shallow is not reported');
   const n = project.referenceHouse(); n.site = { ...n.site, municipality: 'Kiruna' };
   const Fn = run(n, cat, rules).model.layout.services.frost;
   if (!(Fn?.H0 > F.H0)) fail(`frost: not deeper in Kiruna (${Fn?.H0} against ${F.H0})`);

@@ -61,8 +61,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - A deeper reinforced ground beam, or piles, when no strip with bars on EPS S300 and no edge of the rules passes (an error; the engineer's).
 
 - **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
-  leaves; from a well round the house); the sewer is
-  insulated along its shallow part, not laid steeper to reach the depth of the connection point; the septic tank and the well head are the installer's.
+  leaves; from a well round the house); the septic tank and the well head are the installer's.
 - **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
   towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
 - **Floor heating**: the pipes under a shower cabinet are shifted on site (the plan does not know its place).
