@@ -355,8 +355,8 @@
   "angle_bracket_70 ×6",
   "expansion_bolt ×4",
   "wood_glue_pu ×1",
-  "railing_indoor ×10",
-  "railing_bolt_160 ×34",
+  "railing_indoor ×9",
+  "railing_bolt_160 ×30",
   "stair_handrail ×5",
   "truss_anchor ×46",
   "attic_truss:8400x1000 ×23",
@@ -463,10 +463,10 @@
  "costs": {
   "timber": 73139,
   "fixings": 5391,
-  "items": 82035,
+  "items": 80589,
   "units": 514094,
-  "materials": 447104,
-  "total": 1121763
+  "materials": 447042,
+  "total": 1120255
  },
  "weight": 38443,
  "geometry": {
