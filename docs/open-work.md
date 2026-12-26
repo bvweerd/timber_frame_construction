@@ -56,8 +56,9 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the capacities of hold-downs and bearing plates and their prices (a hold-down from a Danish shop price, a bearing plate assumed), the core and head of the screws, the limits of
-  the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
-  not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
+  the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone (on the
+  safe side, and with little to gain: all rafters of a roof get one section, which has to carry the zone at the step anyway), and
+  not at a chimney or behind a dormer (no source found that asks it on a pitched roof); the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; together with a butt joint over a
   purlin only where both pieces keep 45 mm on it, so on a low pitch (else an error); not for rafter pairs on the joists (they stand on the joist ends).
 - A deeper reinforced ground beam, or piles, when no strip with bars on EPS S300 and no edge of the rules passes (an error; the engineer's).
