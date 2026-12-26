@@ -611,7 +611,7 @@ air/water heat pump, FTX and q50 0.3; the heat loss at DVUT 2.3 kW.
 
 - **Wall U ≈ 0.10** (2026-12-25): the generated framing puts studs at every opening, so the crossed layer 45 × 95 of
   `wall_passive_360` reaches only 0.12–0.14. `wall_passive_460` crosses 45 × 195 over the studs: stock timber and batts,
-  no I-joist stud; the screws through the crossed layer are 6 mm (up to 200 mm). The thicker wall brings the inside face in, so
+  no I-joist stud; the screws through the crossed layer are 8 × 240, 45 mm into the stud. The thicker wall brings the inside face in, so
   the auto choice would take a lower heel block and 45 × 195 ceiling joists whose nailing plates do not hold the thrust; the
   template chooses 45 × 220 (`roof.ceilingJoist`, Roof → Ceiling joists) and the heel block 195.
 - **Thermal bridges of passive details** (`rules/physics.yaml` `thermal_bridges.passive`): a slab on 400 mm EPS or more with

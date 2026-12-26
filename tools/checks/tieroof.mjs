@@ -186,7 +186,7 @@ export const checks = [
     if (!run(blocks, cat, rules).model.messages.some((m) => m.type === 'warning' && m.code === 'roof.eaves')) fail('heel blocks with an overhang of 200: the thin insulation at the eaves is not reported');
     const odd = footPostBungalow(); odd.building.roof.raisedFoot = 220;
     if (!run(odd, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.foot')) fail('stub posts of 220: not a rise of the list, not reported');
-    const heavy = project.bungalowTorsby(); heavy.building.roof.footKind = 'post';
+    const heavy = project.bungalowTorsby(); heavy.building.roof.footKind = 'post'; delete heavy.building.roof.raisedFoot; delete heavy.building.roof.ceilingJoist;
     if (!run(heavy, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'strength.roof' && /stub post/.test(m.text))) fail('stub posts under the snow of Torsby: the failing foot is not reported');
   }],
   ['a dormer set back from the facade', (fail) => {

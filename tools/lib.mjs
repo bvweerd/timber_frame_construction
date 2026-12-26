@@ -41,6 +41,7 @@ export function footPostBungalow() {
   const p = project.bungalowTorsby();
   p.name = 'Bungalow, raised foot on stub posts';
   Object.assign(p.building.roof, { footKind: 'post', covering: 'sheet_metal', overhang: 200 });
+  delete p.building.roof.raisedFoot; delete p.building.roof.ceilingJoist;   // chosen for the heel blocks of the template
   delete p.site.municipality; p.site.snowLoad = 2;
   return p;
 }

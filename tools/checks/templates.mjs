@@ -27,7 +27,8 @@ export const checks = [
         if (!run(p, cat, rules).model.messages.some((m) => m.code === 'strength.racking' && m.type === 'error' && /OSB/.test(m.text))) fail(`reference house, ${bu}: no board on the load-bearing frame and no error that names OSB`);
         p.building.sheathing = 'osb';           // 12 mm narrower rooms: the hall is 1290 instead of 1300, reported
       }
-      for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info' && !(bare && /turning space/.test(m.text))) fail(`reference house, ${bu}: [${m.type}] ${m.text}`);
+      const narrow = bare || bu === 'wall_passive_460';   // that wall takes about 100 mm more from the hall on each side, reported
+      for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info' && !(narrow && /turning space/.test(m.text))) fail(`reference house, ${bu}: [${m.type}] ${m.text}`);
     }
   }],
 ];

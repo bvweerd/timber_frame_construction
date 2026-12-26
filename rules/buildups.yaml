@@ -83,7 +83,7 @@ wall_passive_460:
   # wall_passive_360 with a crossed layer as deep as the studs (2026-12-25): the generated framing puts 15–31 % timber in
   # the load-bearing layer (studs at every opening), so U 0.10 needs about 460 mm of wool – the bungalow reaches 0.095–0.108,
   # 0.101 over its walls; 45 × 195 is stock timber and batts of 195 are sold, so the wall stays something a self-builder
-  # buys at a builders' merchant (no I-joist stud needed); screws of 6 mm through the crossed layer
+  # buys at a builders' merchant (no I-joist stud needed); screws of 8 × 240 through the crossed layer
   layers:
     - {kind: cladding, board: 22x120}
     - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
