@@ -10,9 +10,11 @@
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { lineLoad } from '../../structure/loads.js';
-import { add, mul, norm } from '../../core/geometry.js';
+import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { positions } from './floorgeom.js';
+import { turnR } from './hiproof.js';
+import { ridgeCaps } from './ridgecaps.js';
 
 /**
  * A gable dormer: its ridge beam (*kupnock*, plies of 45 × rafter depth, from the front gable to the upper header; the
@@ -202,12 +204,15 @@ function gableShapes(h, R, d, Lg, { ext, lo, e0 }) {
   let m2 = 0;
   for (const k of [0, 1]) {
     const ae = k ? e1 : e0, n = norm(A.d(k ? tG * cG : -tG * cG, 0, cG));
-    const plane = (off) => [[ae, f], [am, f], [am, G.xh0], [ae, xv(ae)]].map(([a, t]) => add(A.p(a, x(t), tp(a)), mul(n, off)));
+    const plane = (off) => [[ae, f], [am, f], [am, G.xh0], [ae, xv(ae)]].map(([a, t]) => A.p(a, x(t), tp(a) + off / cG));   // both planes up to the ridge line at every layer
     const area = ((Math.abs(am - ae) / cG) * ((G.xh0 - f) + (xv(ae) - f))) / 2 / 1e6;
     b.shape({ name: 'Dormer roof boarding (råspont)', role: ROLE.roofBoarding, poly: plane(0), n, axis: A.d(0, 1, 0), t: bt, colour: '#e3c590', layer: 'roof' });
     b.shape({ name: `Dormer roof: ${kind.replace(/_/g, ' ')}`, role: ROLE.dormerCovering, poly: plane(bt), n, axis: A.d(0, 1, 0), t: build - bt, colour: cov.colour, layer: 'roof', kg: area * rules.structure.dead_loads.roof[kind] * 100 });
     m2 += area;
   }
+  // its ridge closed like the main one: the caps of the covering, on the ridge line of the dormer
+  const T = turnR(h, R), ends = [x(f), x(G.xh0)].sort((p, q) => p - q);
+  ridgeCaps(h, { ...T, cov, build, tan: tG, ca: cG }, { a0: ends[0], a1: ends[1], c: am, z: tp(am) }, bt);
   // the gable over the front wall and the cheeks, clad on the outside of the framing
   const face = A.d(0, sd, 0), out = (a, z) => A.p(a, x(sb - lo), z), ga = [d.aL - 47.5 - lo, d.aR + 47.5 + lo];
   cladShape(b, { name: 'Gable cladding (dormer)', role: ROLE.cladding, poly: [out(ga[0], G.zf), out(ga[1], G.zf), out(am, zu(am))], n: face, axis: R.F.along, t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, face);

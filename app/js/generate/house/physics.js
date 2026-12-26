@@ -8,7 +8,7 @@ import { showerHeat } from './showerheat.js';
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
-import { windowHeight, municipalityOf } from '../common.js';
+import { windowHeight, municipalityOf, designTemperature } from '../common.js';
 import { extraLoss, outputPerK } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
 import { overhangArea } from './overhang.js';
@@ -67,6 +67,22 @@ function under(w, u0, u1) {
   return xs.slice(1).reduce((s, u, i) => s + ((u - xs[i]) * (Math.max(0, topAt(w, u - 0.01)) + Math.max(0, topAt(w, xs[i] + 0.01)))) / 2, 0);
 }
 
+/**
+ * The heat source against the heat loss at DVUT (rules/physics.yaml heating.systems): a heat pump is sized for most of the
+ * energy, not for the coldest day; a boiler should not be much larger than the house needs.
+ */
+function sourcePower(b, id, sys, design, Te) {
+  const kw = design.toFixed(1), at = `at ${Te} °C the house needs ${kw} kW`;
+  if (sys.max_kw && design > sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at}, the last ${(design - sys.max_kw).toFixed(1)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole${id === 'exhaust_air_heat_pump' ? '. A ground source heat pump if the cold days are many' : ''}.`, 'energy.power');
+  else if (sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at} – within what the compressor gives${id === 'exhaust_air_heat_pump' ? ', if the exhaust air flow is large enough' : ''}; the installer checks it against the maker's curve.`, 'energy.power');
+  else if (sys.min_kw && design < sys.min_kw) b.message('info', `Energy: ${sys.name} gives at least about ${sys.min_kw} kW (${sys.max_source}); ${at}: it would start and stop often – an accumulator tank (ackumulatortank) that it loads, or a smaller heat source.`, 'energy.power');
+  else if (sys.min_kw) b.message('info', `Energy: ${sys.name} gives from about ${sys.min_kw} kW (${sys.max_source}); ${at} – it fits.`, 'energy.power');
+  else b.message('info', `Energy: ${sys.name} has no fixed size: ${id === 'district_heating' ? `the utility sizes the substation for ${kw} kW at ${Te} °C and the hot water` : `the heaters are sized room by room, ${kw} kW in all at ${Te} °C`}.`, 'energy.power');
+}
+
+/** The psi around an opening: a passive product is fitted in the insulation layer (rules/physics.yaml thermal_bridges.passive). */
+const openingPsi = (PH, id) => (/_passive$/.test(id) ? PH.thermal_bridges.passive.opening : PH.thermal_bridges.opening);
+
 /** Compass direction of the outward normal of a wall (site.north: degrees from +y to north, clockwise). */
 function compass(w, north) {
   const out = [-w.v[0], -w.v[1]], a = (Math.atan2(out[0], out[1]) * 180) / Math.PI - north;
@@ -114,7 +130,7 @@ export function physics(h, roof, members) {
       const A0 = ((o.width - 20) * (o.height - 20)) / 1e6;
       windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g });
       elements.push({ name: `${o.kind === 'window' ? 'Window' : 'Door'} ${o.id} (${dir})`, kind: 'opening', opening: o.kind === 'window' ? 'window' : 'door', A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
-      bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + o.height)) / 1000, psi: PH.thermal_bridges.opening });
+      bridges.push({ name: `Around ${o.id}`, l: (2 * (o.width + o.height)) / 1000, psi: openingPsi(PH, id) });
     }
   }
   // windows in the gables of a storey and a half (framed with the roof)
@@ -124,7 +140,7 @@ export function physics(h, roof, members) {
     const A0 = ((o.width - 20) * (windowHeight(o, h.rules) - 20)) / 1e6;
     windows.push({ id: o.id, dir, A: A0, glass: A0 * (1 - P.frame), g: P.g, gable: true, warm });
     elements.push({ name: `Window ${o.id} (${dir}, gable)`, kind: 'opening', opening: 'window', warm, A: A0, U: P.U, detail: id.replace(/_/g, ' ') });
-    bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: PH.thermal_bridges.opening });
+    bridges.push({ name: `Around ${o.id}`, warm, l: (2 * (o.width + windowHeight(o, h.rules))) / 1000, psi: openingPsi(PH, id) });
   }
   // roof windows in the sloping ceiling (roofwindow.js): their own U, out of the sloping ceiling's area
   for (const o of roof?.roofWindows ?? []) {
@@ -138,7 +154,7 @@ export function physics(h, roof, members) {
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
-    h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: T.slab_edge },
+    h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: h.rules.framing.house.slab.eps_mm >= T.passive.eps_mm ? T.passive.slab_edge : T.slab_edge },
     { name: 'Outer corners', l: (G.convex * Hall) / 1000, psi: T.outer_corner },
     ...levels.slice(1).map((lv, i) => ({ name: `Intermediate floor${levels.length > 2 ? ` ${i + 1}` : ''} (rim joist)`, l: perimIn / 1000, psi: T.intermediate_floor })),
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
@@ -334,19 +350,16 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   const dhw = showerHeat(h, U.hot_water * Atemp, hs.scop), fan = (vs.sfp * (q / 1000) * 8760);
   // BFS 2026:9 looks at the energy at the site, BBR at the reference climate (rules/physics.yaml energy_rules)
   const local = ruleId !== 'bbr', pe = primaryEnergy({ heat: need.total * (local ? fgeo : 1), dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
-  const Te = muni?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15, design = ((HT + HV + HF) * (U.indoor_temperature - Te)) / 1000;
+  const Te = designTemperature(h.rules, site), design = ((HT + HV + HF) * (U.indoor_temperature - Te)) / 1000;
   const hsId = PH.heating.systems[heatId] ? heatId : PH.heating.default;
   if (!h.existing?.length && typeof b.item === 'function') {   // not in a trial run of the physics alone
     b.item(`heat_source_${hsId}`, 1, `${hs.name}: about ${design.toFixed(1)} kW at ${Te} °C (DVUT) for the house, plus hot water – the installer sizes it`);
     hotWaterTank(h, hsId);
-    // the heat source against the heat loss: a heat pump is sized for most of the energy, not for the coldest day
-    const sys = PH.heating.systems[hsId];
-    if (sys.max_kw) b.message('info', design > sys.max_kw
-      ? `Energy: ${hs.name} gives at most ${sys.max_kw} kW (${sys.max_source}); at ${Te} °C the house needs ${design.toFixed(1)} kW, the last ${(design - sys.max_kw).toFixed(1)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole. A ground source heat pump if the cold days are many.`
-      : `Energy: ${hs.name} gives at most ${sys.max_kw} kW (${sys.max_source}); the house needs ${design.toFixed(1)} kW at ${Te} °C – within what the compressor gives, if the exhaust air flow is large enough; the installer checks it against the maker's curve.`, 'energy.power');
     const Z = PH.heating.sizing;
+    // the heat pumps sold in sizes get the size (energy.size), the others are held against what they give (energy.power)
     if (Z?.systems.includes(hsId)) { const kw = Z.sizes_kw.find((x) => x >= Z.share * design) ?? Z.sizes_kw.at(-1); b.message('info', `Energy: ${hs.name} of about ${kw} kW: ${Math.round(Z.share * 100)} % of the ${design.toFixed(1)} kW at ${Te} °C is ${(Z.share * design).toFixed(1)} kW, the next size the makers sell; it gives about ${Z.energy} of the heat of a year, the coldest days the rest from its electric heater (a rule of thumb of the municipal energy advisers). The installer sizes it with the hot water and the borehole or the outdoor unit.`, 'energy.size'); }
-    b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${muni ? '' : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
+    else sourcePower(b, hsId, PH.heating.systems[hsId], design, Te);
+    b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${Number.isFinite(site.dvut) ? ' of the plot, as entered' : muni ? ` of ${muni.name}; a plot higher up or in a hollow is colder: enter its own under Energy` : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
   }
   const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
   if (h.existing?.length && Bb.extension) return { ...out, ...extensionCheck(h, Bb.extension, elements), limit: null };

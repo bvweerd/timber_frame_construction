@@ -159,4 +159,8 @@ checks.push(['a stair along the joists hangs on a header, across them on a trimm
   const [hA, tA] = along.split(' | '), [hX, tX] = across.split(' | ');
   if (!/stair along the joists hung on it/.test(hA) || /stringers/.test(tA ?? '')) fail(`along the joists: ${along}`);
   if (!/stair across the joists hung on it/.test(tX ?? '') || /stringers/.test(hX)) fail(`across the joists: ${across}`);
+  // two flights side by side: the upper one hangs in one half of the edge, its inner stringer near mid-span
+  const w = project.twoStorey(); w.building.storeys[0].stairs = { x0: -3250, y0: -3250, x1: -1150, y1: -330, shape: 'half' };
+  const split = msg(w).split(' | ')[0];
+  if (!/near mid-span/.test(split)) fail(`two flights along the joists: ${split}`);
 }]);

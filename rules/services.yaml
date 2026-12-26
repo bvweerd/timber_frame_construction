@@ -82,6 +82,16 @@ air:
   lowered_mm: 220                     # a lowered ceiling where the ducts cross the joists
   source: "practice (FEBY, installers); BFS 2024:8 3 kap. for the flow over the floor"
   verify: true
+# the outdoor unit of an air/water heat pump (generate/house/outdoorunit.js): on a ground stand beside the outer wall
+# nearest the technical room, clear of the openings and away from bedroom windows (noise; the fan runs at night)
+heat_pump_outdoor:
+  size_mm: [1130, 610, 1000]            # width × depth × height, NIBE F2120-8 class (makers 1000–1200 wide)
+  stand_mm: 470                         # the ground stand lifts it over the snow (NIBE stand: 46–48 cm)
+  wall_gap_mm: 300                      # free air behind it
+  bedroom_window_mm: 3000               # from the window of a bedroom, measured along the wall
+  pipes_m: 2                            # the insulated pipes through the wall to the indoor module, per metre beyond
+  source: "NIBE F2120 base lift 46–48 cm (Onninen product page, https://www.onninen.fi/en/nibe-varmepump-tillbehor-nibe-markstativ-till-nibe-f2120/p/CMG687, read 2026-12-25); size and distances practice (makers' installation manuals: free air behind and around the unit)"
+  verify: true
 cooker:                               # cooker hood (spiskåpa) and its duct (imkanal), generate/house/cooker.js
   hood: {width_mm: 600, depth_mm: 500, height_mm: 250, z_mm: 1450}   # 550 above a worktop of 900: at least 500 over an electric hob, 650 over gas (Franke, read 2026-12-23)
   duct_mm: {roof: 160, unit: 125}     # 160 for a hood with its own fan, 125 on the ventilation unit (makers)

@@ -154,7 +154,7 @@ export function quarterStairs(h, fl, o) {
     stringer: { kind: o.solid ? 'solid' : 'glulam', section: str.section, cls, depth: D, width: ts, length: Math.round(U.stringers[0].length), poly: U.poly, throat: cut?.upper.throat },
     lower: Lw ? { length: Math.round(Lw.stringers[0].length), n: n1, run: run1, ...(cut?.lower ? { wall: cut.lower.wall } : {}) } : null,
     ...(cut ? { wall: { ...cut.upper.wall, topLength: Math.round(cut.upper.wall.topLength) }, wallSection: T.wall } : {}),
-    landing: { size: W, length: Wl, joists: frames.reduce((t, f) => t + f.nj - 1, 0), postCount: frames.reduce((t, f) => t + f.postCount, 0), dF, zb, posts: F0.posts, zU: hw ? zU : null, joist: T.landing_joist, post: T.landing_post, poly: Q.land, strips: boards, stripWidth: wd, a0, a1, joistLength: Math.round(W - 2 * jt) },
+    landing: { size: W, length: Wl, joists: frames.reduce((t, f) => t + f.nj - 1, 0), postCount: frames.reduce((t, f) => t + f.postCount, 0), dF, zb, posts: F0.posts, zU: hw ? zU : null, frames: frames.map((f) => ({ length: f.cB - f.cA, joists: f.nj - 1, postCount: f.postCount, post: f.zt, dF: f.dF, strips: f.boards, stripWidth: f.wd })), joist: T.landing_joist, post: T.landing_post, poly: Q.land, strips: boards, stripWidth: wd, a0, a1, joistLength: Math.round(W - 2 * jt) },
     cut: cut ? { stringer: [rise / 2 - tt - vD, -tt], tread: [0, W], wall: [rise / 2 - tt - vD - cut.upper.tp, rise / 2 - tt - vD], ww: cut.upper.ww }
       : { stringer: [T.stringer_above_nosing_mm + (o.depth / 2) * k - vD, T.stringer_above_nosing_mm + (o.depth / 2) * k], tread: [ts - gd, W - ts + gd] },
     tread: { t: tt, depth: o.depth, length: cut ? W : o.inner + 2 * gd, board: T.tread }, housing: cut ? 0 : gd, strip: o.sh ? { section: T.strip, h: o.sh } : null,

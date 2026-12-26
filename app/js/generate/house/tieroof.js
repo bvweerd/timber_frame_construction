@@ -168,7 +168,7 @@ export function prepareTie(h, R, fl) {
   const longMax = b.cat.findSection(rSec, ['structural_long']) ? b.cat.maxLengthOf('structural_long', rSec) : 0;
   R.rafterGroups = rL > rMax && rL + 2 * b.cat.endTrim + b.cat.kerf <= longMax ? ['structural_long'] : ['structural'];
   if (R.rafterGroups[0] === 'structural_long') b.message('info', `Rafters: ${Math.round(rL)} mm from the eaves to the ridge – longer than the ${rMax} mm of the usual stock; ${rSec.replace('x', ' × ')} C24 in ${longMax} mm (long lengths, e.g. Bauhaus "Regel Vida 6 m"; order them in time).`, 'roof.rafterLength');
-  else if (rL > rMax) b.message('error', `Rafters with the floor as tie: ${Math.round(rL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm); a smaller overhang, a lower pitch or a narrower house.`, 'roof.rafterLength');
+  else if (rL > rMax) b.message('error', `Rafters with the ${cold ? 'ceiling' : 'floor'} as tie: ${Math.round(rL)} mm from the eaves to the ridge – longer than the longest stock length (${Math.max(rMax, longMax)} mm); at ${R.pitch}° a rafter in stock reaches an overhang of ${reach(D, R, b.cat).ov} mm; ${reach(D, R, b.cat).p >= 14 ? `an overhang of ${R.ov} mm fits at ${reach(D, R, b.cat).p}° or less` : 'no pitch above 14° gives this overhang'} – or a narrower house.`, 'roof.rafterLength');
   // the joist as tie: tension from the thrust with the bending of the floor (EN 1995-1-1 6.2.3), and over the wall
   // plate the bending from the rafter foot (its reaction at the middle of the heel, e/2 outside the plate; under an
   // overhang (overhang.js tieOverhang) dOv further out, with the floor on that end)
@@ -230,6 +230,20 @@ function stubPosts(h, R, NP, { f, d, H, V, hr }) {
   NP.checks = [...FP.checks, NP.checks.at(-1)];
   R.footPost = FP;
   return FP;
+}
+
+/**
+ * What a rafter in stock reaches (every depth with its longest piece): the widest overhang at this pitch and the steepest pitch (whole
+ * degrees, at least 14) at this overhang – a lower pitch keeps the wider overhang in one piece (a joint in a rafter of a
+ * three-hinged pair would need a support under it).
+ */
+function reach(D, R, cat) {
+  const stock = R.HR.rafter_depths.map((d) => [d, Math.max(cat.maxLengthOf('structural', `45x${d}`), cat.findSection(`45x${d}`, ['structural_long']) ? cat.maxLengthOf('structural_long', `45x${d}`) : 0) - 2 * cat.endTrim - cat.kerf]);
+  const fits = (p, ov) => stock.some(([d, L]) => (D / 2 + ov) / Math.cos(rad(p)) + d * Math.tan(rad(p)) <= L);
+  const ov = Math.max(0, ...stock.map(([d, L]) => Math.floor(((L - d * R.tan) * R.ca - D / 2) / 10) * 10));
+  let p = Math.floor(R.pitch);
+  while (p >= 14 && !fits(p, R.ov)) p--;
+  return { ov, p };
 }
 
 const round2 = (cs) => cs.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 }));

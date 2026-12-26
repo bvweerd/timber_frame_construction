@@ -272,6 +272,8 @@ units:
   duct_silencer: {name: "Duct silencer 160 mm", name_sv: "Ljuddämpare 160 mm", price_each: 890, source: "indicative (2026)", verify: true}
   duct_collar: {name: "Airtight collar for a duct or pipe through the vapour barrier", name_sv: "Tätmanschett för genomföring i ångspärr", price_each: 149, source: "indicative (2026)", verify: true}
   air_hood_160: {name: "Exhaust hood 160 mm, insulated, with the roof passage", name_sv: "Takhuv 160 mm isolerad med takgenomföring", price_each: 2990, source: "indicative (2026)", verify: true}
+  heat_pump_stand: {name: "Ground stand for the outdoor unit of a heat pump (markstativ)", name_sv: "Markstativ för värmepumpens utedel", price_each: 2360, source: "hornbach.se, Markstativ NIBE GSU 30, 2 360 kr (search summary 2026-12-25; listed for NIBE F2040 – check that it fits the unit)", verify: true}
+  heat_pump_wall_kit: {name: "Wall passage for the pipes of a heat pump outdoor unit, with the insulated pipes and a cover", name_sv: "Väggenomföring med isolerade rör och kåpa för värmepumpens utedel", price_each: 1490, source: "indicative (2026)", verify: true}
   air_intake_160: {name: "Outdoor air intake grille 160 mm", name_sv: "Uteluftsgaller 160 mm", price_each: 390, source: "indicative (2026)", verify: true}
   outdoor_vent: {name: "Outdoor air vent through the wall with a filter", name_sv: "Väggventil för uteluft med filter", price_each: 490, source: "indicative (2026)", verify: true}
   shaft_hatch: {name: "Access hatch for a pipe shaft, 300 × 300", name_sv: "Inspektionslucka 300×300", price_each: 249, source: "indicative (2026)", verify: true}

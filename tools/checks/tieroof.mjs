@@ -225,10 +225,11 @@ export const checks = [
     const front = run(project.storeyAndHalfTie(), cat, rules).model;
     if (kg(r) <= kg(front)) fail('gable dormer: the roof beside the valleys is not put back');
     if (!r.shapes.some((d) => d.name === 'Gable cladding (dormer)')) fail('gable dormer: no gable cladding');
-    if (!r.items.some((x) => x.id === 'valley_flashing')) fail('gable dormer: no valley flashing in the list');
+    if (!(r.quantities.get('valley_flashing')?.amount > 1.5)) fail('gable dormer: no valley flashing in the list');
     if (!r.steps.some((x) => /sadelkupa/.test(x))) fail('gable dormer: no build step');
     const back = gableDormerHouse(); back.building.storeys[0].dormers.find((d) => d.id === 'k2').setback = 500;
-    back.building.storeys[0].dormers.find((d) => d.id === 'k2').window.sill = 1000;
+    // (the sill over the roof in front of it, the window lower so the ridge still meets the roof below the main ridge)
+    Object.assign(back.building.storeys[0].dormers.find((d) => d.id === 'k2').window, { sill: 1000, height: 700 });
     const rb = run(back, cat, rules).model;
     for (const m of rb.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && !base.messages.some((x) => x.text === m.text)) fail(`gable dormer set back: [${m.type}] ${m.text}`);
     const flat = gableDormerHouse(); flat.building.storeys[0].dormers.find((d) => d.id === 'k2').pitch = 10;

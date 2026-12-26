@@ -342,6 +342,12 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="permit-roof" data-s="${s}" font-family="sans-serif" font-size="11">`, `<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Roof plan'))}</text>`];
   const cover = (model.shapes ?? []).filter((d) => family(d) === 'roof').map((d) => ({ d, ...project(d, F) })).sort((a, b) => a.mid - b.mid);
   for (const x of cover) out.push(`<polygon points="${x.poly.map(P).join(' ')}" fill="#fff"/>`, ...openEdges(x.poly, cover.filter((y) => y !== x && (Math.abs(y.mid - x.mid) < 50 || coplanar(x.d, y.d))).map((y) => y.poly)).map(([a, b]) => line(a, b, 1.1)));
+  // a gable dormer: its ridge and its valleys – the second and third edge of each of its planes, front eaves first
+  // (gabledormer.js gableShapes); the plane of a shed dormer is a rectangle, its third edge square to the plan
+  for (const { d } of cover.filter((x) => x.d.role === ROLE.dormerCovering && x.d.bottom.length === 4)) {
+    const [, a, b, c] = d.bottom;
+    if (Math.min(Math.abs(b[0] - c[0]), Math.abs(b[1] - c[1])) > 50) out.push(line(a, b, 1.6), line(b, c, 1.1));
+  }
   for (const w of wallsOf(L, 0).filter((q) => q.exterior)) out.push(line([w.o[0] + w.v[0] * w.lo, w.o[1] + w.v[1] * w.lo], [w.o[0] + w.v[0] * w.lo + w.u[0] * w.len, w.o[1] + w.v[1] * w.lo + w.u[1] * w.len], 0.5, 'stroke-dasharray="6 4"'));
   for (const r of L.roofRects) {
     const [a, b] = r.ridge, k = Math.abs(b[0] - a[0]) > 1 ? 0 : 1, m = 1 - k, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ends = k ? [r.x0, r.x1] : [r.y0, r.y1];

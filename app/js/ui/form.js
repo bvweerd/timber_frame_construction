@@ -7,6 +7,7 @@ import { all, nameOf, placeOf } from '../core/objects.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
 import { number, text, select, check, cards, group, more } from './fields.js';
+import { designTemperature } from '../generate/common.js';
 
 /** The settings that show when nothing is selected. @typedef {{ project: import('../types').Project, rules: any, templates: string[][], open: Set<string> }} FormContext */
 
@@ -155,6 +156,7 @@ function structureFields(rules, B, U, structure) {
   if (tie) out.push(check(t('Collar ties (hanbjälkar)'), R.collar, { 'data-path': 'building.roof.collar' }, { help: t('a collar tie (hanbjälke) on each rafter pair under a flat ceiling: the rafters span from the foot to the collar and from the collar to the ridge; collar and bolts by calculation') }));
   if (tie && !half) out.push(select(t('Raised foot on'), [['block', 'heel blocks (fotklack)'], ['post', 'stub posts (kortling) with plywood gussets']], R.footKind ?? 'block', { 'data-path': 'building.roof.footKind' }, { cls: 'wide', help: t('a heel block lies on the joist end and runs out past the wall along the rafter, so the overhang limits it; a stub post stands on the joist over the wall plate and the rafter tail runs on by itself – any rise up to half a metre, but the thrust then bends the post and the joist: plywood gussets on both faces, all by calculation') }));
   if (tie && !half) out.push(select(t('Raised foot (mm)'), [['auto', 'auto'], ['0', 'none'], ...(R.footKind === 'post' ? H.ceiling_tie.foot_posts.map((k) => [String(k), `${k}`]) : H.ceiling_tie.foot_blocks.map((k) => [String(k), `45 × ${k}`]))], R.raisedFoot ?? 'auto', { 'data-path': 'building.roof.raisedFoot' }, { help: t('a heel block (fotklack) on each ceiling joist end lifts the rafter foot, so the loose-fill keeps its full depth over the eaves wall; auto: the lowest block that gives it and fits the overhang') }));
+  if (tie && !half) out.push(select(t('Ceiling joists'), [['', 'auto'], ...H.ceiling_tie.joist_depths.map((k) => [`45x${k}`, `45 × ${k}`])], R.ceilingJoist ?? '', { 'data-path': 'building.roof.ceilingJoist' }, { help: t('auto: the shallowest that passes as a beam and in stock lengths; a deeper one when the nailing plates at the heel or the butt joints need it') }));
   if ((tie && R.collar && half) || (structure === 'attic_truss' && U) || (rb && R.collar)) out.push(number(t('Ceiling under the collars (mm)'), R.collarCeiling ?? H.collar.ceiling_mm, { min: 2100, max: 3000, step: 10, 'data-path': 'building.roof.collarCeiling' }, { unit: '' }));
   const hip = R.shape === 'hip';                         // no support, heel or loft under a hip roof (hiproof.js); one that is set stays to switch off
   if (truss && !(hip && (R.trussSupport ?? 'none') === 'none')) out.push(select(t('Truss support'), [['none', 'eaves to eaves (free span)'], ['interior', 'also on an interior wall (mellanstöd)']], R.trussSupport ?? 'none', { 'data-path': 'building.roof.trussSupport' }, { cls: 'wide', help: t('an interior wall along the ridge in the middle half of the span carries the trusses too: it becomes load-bearing; the truss maker designs two-span trusses, site-built trusses are designed here on the three supports') }));
@@ -214,7 +216,8 @@ function energyGroup({ project, rules, open }) {
     ${select(t('Ventilation'), list(P.ventilation.systems), s.ventilation ?? 'exhaust', { 'data-path': 'site.ventilation' }, { cls: 'wide' })}
     ${number(t('North (°)'), s.north ?? 0, { min: -180, max: 180, step: 15, 'data-path': 'site.north' }, { unit: '', help: t('direction of north in the plan, degrees clockwise from up') })}
     ${more('energy-more', select(t('Energy rules'), list(P.energy_rules), s.energyRules ?? P.energy_rules.default, { 'data-path': 'site.energyRules' }, { cls: 'wide', help: t('BFS 2026:9 is in force since 1 October 2026; the older BBR may be used when the municipality has the application before 1 October 2027, together with all other older rules') })
-      + number(t('Airtightness q50 (l/s·m²)'), s.q50 ?? P.airtightness.q50_default, { min: 0.1, max: 3, step: 0.1, 'data-path': 'site.q50' }, { unit: '', help: t('air leakage at 50 Pa per m² of envelope; a careful timber frame house reaches 0.3–0.6') }), open)}`, open);
+      + number(t('Airtightness q50 (l/s·m²)'), s.q50 ?? P.airtightness.q50_default, { min: 0.1, max: 3, step: 0.1, 'data-path': 'site.q50' }, { unit: '', help: t('air leakage at 50 Pa per m² of envelope; a careful timber frame house reaches 0.3–0.6') })
+      + number(t('Design winter temperature of the plot (°C)'), s.dvut ?? '', { min: -40, max: 0, step: 0.1, 'data-path': 'site.dvut', 'data-empty': true, placeholder: String(designTemperature(rules, { ...s, dvut: undefined })) }, { unit: '', help: t('DVUT for the heating power; empty: the town of the municipality. A plot higher up or in a hollow is colder: take the nearest station of SMHI\'s list') }), open)}`, open);
 }
 
 /** What only the user knows for the building permit: property, plot, levels, colours (rules/permit.yaml). */

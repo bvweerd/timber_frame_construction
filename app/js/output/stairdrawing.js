@@ -92,10 +92,16 @@ export function stairSide(S, floor, t = (x) => x, { s = 0.2 } = {}) {
   if (solid && S.lower) notes.push(S.lower.wall
     ? tv('Lower flight: cut stringers {L} mm long on their own stud walls, level cut on the bottom plate, plumb cut against the landing rim.', { L: S.lower.length })
     : tv('Lower flight: cut stringers {L} mm long standing on the floor (too low for a stud wall), plumb cut against the landing rim, an angle bracket to the floor each.', { L: S.lower.length }));
-  notes.forEach((n, i) => out.push(`<text x="${pad}" y="${yN + i * 13}" font-size="9">${esc(n)}</text>`));
+  const lines = wrap(notes, Math.floor((W - pad - 10) / 4.5));
+  lines.forEach((n, i) => out.push(`<text x="${pad}" y="${yN + i * 13}" font-size="9">${esc(n)}</text>`));
+  // as high as its notes need
+  out[0] = out[0].replace(/viewBox="0 0 (\S+) (\S+)"/, (m, w, h) => `viewBox="0 0 ${w} ${Math.max(Number(h), yN + lines.length * 13).toFixed(0)}"`);
   out.push('</svg>');
   return out.join('');
 }
+
+/** The texts broken into lines of at most `per` characters, every text on a new line. @param {string[]} texts @param {number} per */
+const wrap = (texts, per) => texts.flatMap((n) => n.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > per) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']));
 
 /** Section across the stair at a tread, the cut list and the notes. */
 export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
@@ -111,15 +117,17 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
     [S.treads.length, t('Stair tread (plansteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.tread.depth) }), Math.round(S.tread.length)],
     ...(S.riser ? [[S.treads.length, t('Stair riser (sättsteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.riser.section), d: f0(S.riser.h) }), Math.round(solid ? S.width : S.inner)]] : []),
     ...(S.strip ? [[S.treads.length, t('Stair child-safety strip'), tv('{s} C14, ripped to {h}', { s: sec(S.strip.section), h: S.strip.h }), Math.round(solid ? S.inner - 2 * ts : S.inner)]] : []),
-    ...(S.landing ? [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${S.landing.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(S.landing.dF) })}` : ''}`, `${f0(S.landing.length ?? S.landing.size)} / ${S.landing.joistLength}`], [S.landing.joists ?? 1, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
-      ...(S.landing.posts ? [[S.landing.postCount ?? 4, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(S.zL - S.tread.t)]] : []), [S.landing.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.landing.stripWidth) }), f0(S.landing.size)]] : []),
+    // (winding treads in a half turn stand on two frames, the second one higher)
+    ...(S.landing?.frames ?? []).flatMap((f) => [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${f.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(f.dF) })}` : ''}`, `${f0(f.length)} / ${S.landing.joistLength}`], [f.joists, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
+      ...(f.postCount ? [[f.postCount, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(f.post)]] : []), [f.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(f.stripWidth) }), f0(S.landing.size)]]),
     // the stud walls under the cut stringers: of the (upper) flight, and of the lower flight of a stair with a landing
     ...[S.wall, S.lower?.wall].filter(Boolean).flatMap((w, i) => {
       const fl = i ? `${t('lower flight')}, ` : '';
       return [[2, t('Stair wall bottom plate'), `${fl}${sec(S.wallSection)} C24`, Math.round(w.plates[1][0] - w.plates[0][0])], [2, t('Stair wall top plate'), fl + tv('{s} C24, sloping', { s: sec(S.wallSection) }), Math.round(w.topLength)], [2 * w.count, t('Stair wall stud'), fl + tv('{s} C24, {a} to {b} mm', { s: sec(S.wallSection), a: Math.min(...w.studLengths), b: Math.max(...w.studLengths) }), '']];
     }),
   ];
-  const tableY = top + (zM - z0 + 40) * s + 40, Wd = Math.max(W * s + 2 * pad, 330), Hd = tableY + 20 + rows.length * 13 + 140;
+  const texts = rows.map(([n, name, what, L]) => `${n} × ${name}, ${what}${L === '' ? '' : `, ${L} mm`}`);   // as wide as its longest line
+  const tableY = top + (zM - z0 + 40) * s + 40, Wd = Math.max(W * s + 2 * pad, 330, pad + 10 + Math.max(...texts.map((x) => x.length)) * 4.5), Hd = tableY + 20 + rows.length * 13 + 140;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd.toFixed(0)} ${Hd.toFixed(0)}" class="stair-section" data-s="${s}" font-family="sans-serif" font-size="10">`];
   out.push(`<text x="8" y="16" font-size="12" font-weight="bold">${esc(t('Section across the stair at a tread'))}</text>`);
   const r = (c0, c1, z0r, z1r, fill, dash = '') => out.push(`<rect x="${X(c0).toFixed(1)}" y="${Y(z1r).toFixed(1)}" width="${((c1 - c0) * s).toFixed(1)}" height="${((z1r - z0r) * s).toFixed(1)}" fill="${fill}" stroke="#5b4a2e" stroke-width="0.6"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
@@ -135,14 +143,14 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
   dim(solid ? 0 : ts, solid ? W : W - ts, Y(zT + Math.max(0, C.stringer[1])) - 8, tv('free width {w}', { w: f0(S.inner) }));
   dim(0, W, Y(z0) + 16, tv('{w} overall', { w: f0(W) }));
   out.push(`<text x="${pad}" y="${tableY}" font-size="11" font-weight="bold">${esc(t('Cut list of the stair'))}</text>`);
-  rows.forEach(([n, name, what, L], i) => out.push(`<text x="${pad}" y="${tableY + 15 + i * 13}" font-size="9">${n} × ${esc(name)}, ${esc(what)}${L === '' ? '' : `, ${L} mm`}</text>`));
+  texts.forEach((x, i) => out.push(`<text x="${pad}" y="${tableY + 15 + i * 13}" font-size="9">${esc(x)}</text>`));
   const ny = tableY + 15 + rows.length * 13 + 8;
   const notes = [
     solid ? t('Mark the seats and risers with a framing square, saw them out and copy the first stringer; treads glued and screwed from above into the seats (holes plugged), strips from below.') : t('Route the housings with a template (plunge router); treads glued in and screwed through the stringers into their ends (holes plugged); strips from below.'),
     solid ? t('Each stringer on its stud wall, screwed up through the top plate; bottom plates anchored to the floor; an angle bracket to the header; railing along the open sides. The walls can be clad as a closet.') : t('Treads and child-safety strips tie the stringers together: glued, screwed through the stringers into their ends; angle brackets to the header and the floor; railing along the open sides.'),
     t('Planning basis: the joiner checks the rise on site from the finished floors (flooring adds to both).'),
   ];
-  const per = Math.max(40, Math.floor((Wd - 2 * pad) / 4.6)), lines = notes.flatMap((n) => n.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > per) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']));
+  const per = Math.max(40, Math.floor((Wd - 2 * pad) / 4.6)), lines = wrap(notes, per);
   lines.forEach((n, i) => out.push(`<text x="${pad}" y="${ny + i * 11}" font-size="8.5">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');
