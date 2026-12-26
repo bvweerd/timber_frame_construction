@@ -39,7 +39,7 @@ const insideFace = (h) => Math.max(0, ...h.walls.filter((w) => w.exterior).flatM
  */
 export function atticFloor(h, d) {
   const HR = h.rules.framing.house_roof, L = HR.loft, ins = HR.ceiling.insulation_mm, jd = Number(L.joist.split('x')[1]);
-  if (loftKind(h.project.building.roof.loft) === 'warm') return h.loftHere === false ? { rel: Math.max(0, ins - d), riser: null } : { rel: L.floor_mm, riser: null, warm: true };   // the floor on the joists; a strip beside it: cold, no floor
+  if (loftKind(h.project.building.roof.loft) === 'warm') return h.warmHere === false ? { rel: Math.max(0, ins - d), riser: null } : { rel: L.floor_mm, riser: null, warm: true };   // the floor on the joists; a strip beside it: cold, no floor
   const riser = h.project.building.roof.loft ? [...L.riser_depths].reverse().find((r) => d + r + jd <= ins) ?? null : null;
   return riser ? { rel: riser + jd + L.floor_mm, riser } : { rel: Math.max(0, ins - d), riser: null };
 }
@@ -105,7 +105,7 @@ function sizeStrip(h) {
   // the joists under the storage loft (its risers stand on them: loft.js) carry its floor and imposed load too; under
   // an insulated storage attic (warmattic.js) every joist whose span a joist of the deepest section carries with the
   // storage load gets the floor (the others are not floored), and the ceiling has no loose-fill on it
-  const warm = loftKind(roof.loft) === 'warm' && !!loft, gC = warm ? S.dead_loads.ceiling.collar : S.dead_loads.ceiling.insulated;
+  const warm = loftKind(roof.loft) === 'warm' && project.heated && h.warmHere !== false, gC = warm ? S.dead_loads.ceiling.collar : S.dead_loads.ceiling.insulated;
   const common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
   const lb = loft && !warm && HR.loft && xs.length > 3 ? loftBays({ F: R0, coldTie: true }, s, xs, loft, rules, true) : null;
   const cap = (L) => sizeMember({ ...common, duration: I.duration, psi2: I.psi2, candidates: [struct(Math.max(...CT.joist_depths))], L, load: { g: gC + I.g, q: I.q, width: trib }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' }).ok;

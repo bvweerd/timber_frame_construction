@@ -314,6 +314,28 @@ export const checks = [
       if (Math.abs(more - (room - cold)) > 0.2) fail(`${what}: kept warm ${more.toFixed(1)} m² more Atemp, the strip has ${(room - cold).toFixed(1)}`);
     }
   }],
+  ['an insulated storage attic over both stepped roof strips: one partition with a doorway, no cold attic', (fail) => {
+    const make = (loft) => { const p = steppedTieHouse(); Object.assign(p.building.roof, { pitch: 35, loft: { kind: 'warm', ...loft } }); return run(p, cat, rules).model; };
+    const one = make({}), sum = (m, re) => m.physics.elements.filter((e) => re.test(e.name)).reduce((t, e) => t + e.A, 0);
+    for (const [what, loft] of [['hatch in the wide strip', {}], ['hatch in the narrow strip', { hatch: [-1600, -1700] }]]) {
+      const m = make({ allStrips: true, ...loft });
+      for (const x of m.messages) if (x.type !== 'info') fail(`${what}: [${x.type}] ${x.text}`);
+      if (sum(m, /cold attic/) || m.shapes.some((d) => /^Loose-fill insulation/.test(d.name))) fail(`${what}: part of the ceiling still under a cold attic`);
+      for (const n of [1, 2]) if (!m.physics.elements.some((e) => e.name === `Sloping ceiling of the storage attic, roof strip ${n}` && e.U <= 0.131)) fail(`${what}: strip ${n} not insulated to the target`);
+      // the gables: both ends of the house and of the step only what stands above and beside the lower attic
+      const g = [1, 2].map((n) => sum(m, new RegExp(`^Gables of the storage attic, roof strip ${n}`))), G2 = sum(one, /^Gables of the storage attic/);
+      if (Math.abs(g[1] + g[0] - G2) > 0.1) fail(`${what}: gables ${g.map((x) => x.toFixed(1))} m², the wide strip alone has ${G2.toFixed(1)} at its two ends`);
+      // one partition, in the wide strip, with a doorway a person walks through; a floor on both sides
+      const studs = m.parts.filter((d) => d.name === 'Stud of the attic partition' && !d.of), head = m.parts.filter((d) => /^Header of the doorway/.test(d.name)), c = (d) => d.bottom.map((q) => q[1]);
+      if (!studs.length || studs.some((d) => !d.element.startsWith('attic/step/1/')) || head.length !== 1) { fail(`${what}: ${studs.length} studs, ${head.length} headers`); continue; }
+      const [c0, c1] = [Math.min(...c(head[0])), Math.max(...c(head[0]))], z = Math.min(...head[0].bottom.map((q) => q[2])), foot = Math.min(...studs.flatMap((d) => d.bottom.map((q) => q[2]))) - 10;
+      if (Math.abs(c1 - c0 - 900) > 1 || z - foot < 1750) fail(`${what}: a doorway of ${Math.round(c1 - c0)} × ${Math.round(z - foot)}`);
+      if (studs.some((d) => Math.max(...c(d)) > c0 + 1 && Math.min(...c(d)) < c1 - 1 && Math.min(...d.bottom.map((q) => q[2])) < z)) fail(`${what}: a stud stands in the doorway`);
+      const x = m.layout.loftFloor ?? [], floors = m.shapes.filter((d) => /^Attic floor/.test(d.name)).map((d) => (d.poly ?? d.bottom).map((q) => q[0]));
+      if (!floors.some((v) => Math.min(...v) < -2000) || !floors.some((v) => Math.max(...v) > 2000) || ![-1000].every((s) => floors.some((v) => Math.abs(Math.max(...v) - s) < 1) && floors.some((v) => Math.abs(Math.min(...v) - s) < 1))) fail(`${what}: the floor does not run on through the doorway (${x.length})`);
+      if (new Set(m.parts.map((d) => d.element).filter((e) => /^attic\//.test(e ?? ''))).size !== m.parts.filter((d) => /^attic\//.test(d.element ?? '')).length) fail(`${what}: two parts of the attic with one name`);
+    }
+  }],
   ['a storey and a half over an L: knee walls, rafters and dormers per strip, the wall at the step insulated', (fail) => {
     const m = run(halfTieL(), cat, rules).model, of = (r) => m.parts.filter((d) => r.test(d.element ?? ''));
     for (const x of m.messages) if (x.type === 'error') fail(`[error] ${x.text}`);

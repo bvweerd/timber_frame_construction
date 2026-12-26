@@ -2,11 +2,11 @@
 // eaves ventilation, the vapour barrier and the ceiling under trusses or between rafters; and their quantities.
 import { flatCeiling } from './loftladder.js';
 import { seatOf } from './rafternotch.js';
-import { loftStrip, ofStrip, stripRoof, underside } from './roofplan.js';
+import { ofStrip, stripRoof, underside } from './roofplan.js';
 import { turned, hipFill, turnR } from './hiproof.js';
 import { lFill, lEaves } from './hipl.js';
 import { norm, add, mul } from '../../core/geometry.js';
-import { warmAttic } from './warmattic.js';
+import { warmAttic, warmSteps } from './warmattic.js';
 import { coldCeiling } from './ceilingtie.js';
 import { ridgeCaps } from './ridgecaps.js';
 import { ROLE } from '../../core/roles.js';
@@ -206,10 +206,11 @@ export function ceiling(h, R, out) {
   const perim = ext.reduce((x, w) => x + w.len, 0);
   const inside = (h.area - perim * hi + 4 * hi * hi) / 1e6;       // inside of the exterior walls (orthogonal plan)
   const vault = R.ridgeBeam || (R.tie && !R.coldTie);
-  // an insulated storage attic is the strip of the hatch (roofplan.js loftStrip); the others keep a cold attic
+  // an insulated storage attic is the strip of the hatch, or all of them (roofplan.js warmStrip); the others keep a cold attic
   const cold = R.coldTie && R.warm ? h.strips.filter((s) => !stripRoof(R, s).warm) : h.strips;
   if (R.coldTie && R.warm) {
-    const s = loftStrip(h); warmAttic(ofStrip(h, s), stripRoof(R, s), out);
+    for (const s of h.strips) if (stripRoof(R, s).warm) warmAttic(ofStrip(h, s), stripRoof(R, s), out);
+    warmSteps(h, out);
     if (cold.length) out.warm.cold = Math.max(0, inside - out.warm.room); else out.warm.room = inside;
   }
   if (R.coldTie && cold.length) {

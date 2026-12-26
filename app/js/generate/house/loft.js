@@ -15,13 +15,14 @@
 // stands in one of them (roofplan.js loftStrip). In factory trusses with a storage room (roomtruss.js) the floor is as wide
 // as the room between their knee posts.
 import { spacedPositions } from '../common.js';
-import { underside, loftStrip, ofStrip, stripRoof } from './roofplan.js';
+import { underside, loftStrip, ofStrip, stripRoof, warmStrip } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';
 import { hatchFraming } from './hatchframe.js';
 import { floorBefore, hatchRailing, loftLadder } from './loftladder.js';
 import { asksRoom, chordOf, hasRoom, roomAllowed, roomSection } from './roomtruss.js';
-import { warmBuildUp } from './warmattic.js';
+import { doorway } from './warmstep.js';
+import { warmBuildUp } from './warmbuildup.js';
 import { atticEdge } from './warmframe.js';
 import { loftLayout, loftFloor, edgeNoggins } from './loftfloor.js';
 
@@ -51,24 +52,15 @@ function hatchClear(h, R, ga, W, c0h, c1h) {
  * inside the envelope; the hatch with a loft ladder, no well (no loose-fill) and no airtight frame (the attic is inside).
  */
 function warmLoft(h, R, out, cfg) {
-  const { b } = h, L = R.HR.loft, A = R.A, s = h.strips[0], ct = R.tieInfo.fl, H = h.H - ct.depth, hb = ct.depth, xs = ct.xs;
+  const { b } = h, L = R.HR.loft, s = h.strips[0], ct = R.tieInfo.fl, H = h.H - ct.depth, hb = ct.depth, xs = ct.xs;
   const [ha, hc] = R.F.ac(cfg.hatch), E = atticEdge(R, warmBuildUp(h, R).D2), lo = s.c0 + E.x, hi = s.c1 - E.x, zJ = h.H;
   if (ha < s.a0 || ha > s.a1 || hc < s.c0 || hc > s.c1) { b.message('error', `Roof: the loft hatch at (${cfg.hatch.join(', ')}) is outside the house.`, 'roof.loft'); return; }
   const g = hatchBay(R, s, xs, cfg), W = L.hatch.width_mm, Lh = L.hatch.length_mm;
   if (cfg.chosen && !(ha >= xs[g] + 45 && ha <= xs[g + 1])) b.message('warning', `Roof: the loft hatch at (${cfg.hatch.join(', ')}) is on a joist; it is drawn in the bay beside it (joists ${g + 1}–${g + 2}) – move it there in the project.`, 'roof.loft');
   if (xs[g + 1] - xs[g] - 45 < W + 55) { b.message('error', `Roof: the loft hatch (${W} mm) does not fit between the joists with its trimmer.`, 'roof.loft'); return; }
   const c0h = Math.max(lo, Math.min(hc - Lh / 2, hi - Lh)), c1h = c0h + Lh, ga = xs[g] + 45, gb = xs[g + 1], ta = ga + W + 10;
-  // the floor: over each run of joists designed for it (an unfloored joist stops the run), the hatch left open
-  const on = ct.joists.map((j) => j.loft), runs = [];
-  for (let k = 0; k < xs.length; k++) if (on[k]) { if (runs.length && runs.at(-1)[1] === k - 1) runs.at(-1)[1] = k; else runs.push([k, k]); }
   b.begin('Storage attic floor', `floor chipboard ${L.floor_mm} on the ceiling joists, ${Math.round(hi - lo)} mm wide between the heel blocks at the eaves`);
-  let floorA = 0;
-  const rect = (a0, a1, c0, c1) => { if (a1 - a0 < 20 || c1 - c0 < 20) return; floorA += ((a1 - a0) * (c1 - c0)) / 1e6; (out.loftFloor ??= []).push([[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => A.p(a, c, 0).slice(0, 2))); b.shape({ name: `Attic floor: floor chipboard ${L.floor_mm}`, role: ROLE.floorSheet, poly: [[a0, c0, zJ], [a1, c0, zJ], [a1, c1, zJ], [a0, c1, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' }); };
-  for (const [k0, k1] of runs) {
-    const a0 = k0 === 0 && !s.ends[0] ? s.a0 + 45 : xs[k0], a1 = k1 === xs.length - 1 && !s.ends[1] ? s.a1 - 45 : xs[k1] + 45;
-    if (g >= k0 && g + 1 <= k1) { rect(a0, a1, lo, c0h); rect(a0, a1, c1h, hi); rect(a0, ga, c0h, c1h); rect(ta + 45, a1, c0h, c1h); } else rect(a0, a1, lo, hi);
-  }
-  b.quantity(L.floor, floorA, `floor of the storage attic ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the ceiling joists`);
+  const { on, floorA } = warmFloor(h, R, out, { g, c0h, c1h, ga, ta });
   b.end();
   b.begin('Loft hatch (vindslucka)', `${W} × ${Lh} in the bay of joists ${g + 1}–${g + 2}, a loft ladder`);
   hatchFraming(h, R, { ga, gb, ta, c0h, c1h, H, hb, chord: `45x${hb}`, ct, g });
@@ -82,6 +74,28 @@ function warmLoft(h, R, out, cfg) {
   if (n < xs.length) b.message('info', `Storage attic: ${xs.length - n} of ${xs.length} ceiling joists span too far for the storage load (no wall or beam under them close enough) and are not floored.`, 'roof.loft');
   b.step(`Storage attic: floor chipboard ${L.floor_mm} glued and screwed to the ceiling joists between the heel blocks at the eaves, notched round the gable studs (before the sloping ceiling), the hatch framed with noggins and a trimmer, the loft ladder.`);
   out.loft = { hatch: null, floor: floorA, insulation: 0, free: null, riser: null, bays: n, warm: true };
+}
+
+/**
+ * The floor of an insulated storage attic: over each run of joists designed for it (an unfloored joist stops the run), the
+ * bay of the hatch (at: hatchBay g, its edges) left open; at a step to an insulated attic beside it on to the doorway there.
+ */
+function warmFloor(h, R, out, at) {
+  const { b } = h, L = R.HR.loft, A = R.A, s = h.strips[0], ct = R.tieInfo.fl, xs = ct.xs, zJ = h.H, E = atticEdge(R, warmBuildUp(h, R).D2), lo = s.c0 + E.x, hi = s.c1 - E.x;
+  const on = ct.joists.map((j) => j.loft), runs = [];
+  for (let k = 0; k < xs.length; k++) if (on[k]) { if (runs.length && runs.at(-1)[1] === k - 1) runs.at(-1)[1] = k; else runs.push([k, k]); }
+  let floorA = 0;
+  const rect = (a0, a1, c0, c1) => { if (a1 - a0 < 20 || c1 - c0 < 20) return; floorA += ((a1 - a0) * (c1 - c0)) / 1e6; (out.loftFloor ??= []).push([[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => A.p(a, c, 0).slice(0, 2))); b.shape({ name: `Attic floor: floor chipboard ${L.floor_mm}`, role: ROLE.floorSheet, poly: [[a0, c0, zJ], [a1, c0, zJ], [a1, c1, zJ], [a0, c1, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' }); };
+  for (const [k0, k1] of runs) {
+    const a0 = k0 === 0 && !s.ends[0] ? s.a0 + 45 : xs[k0], a1 = k1 === xs.length - 1 && !s.ends[1] ? s.a1 - 45 : xs[k1] + 45;
+    if (at && at.g >= k0 && at.g + 1 <= k1) { rect(a0, a1, lo, at.c0h); rect(a0, a1, at.c1h, hi); rect(a0, at.ga, at.c0h, at.c1h); rect(at.ta + 45, a1, at.c0h, at.c1h); } else rect(a0, a1, lo, hi);
+    // through the doorway: past the end joist up to the step, where the floor of the other strip meets it
+    for (const [e, k, p, q] of [[0, 0, s.a0, a0], [1, xs.length - 1, a1, s.a1]]) { const d = s.ends[e]?.through && (e ? k1 : k0) === k && doorway(h, R, s, e); if (d) rect(p, q, d.c0, d.c1); }
+  }
+  b.quantity(L.floor, floorA, `floor of the storage attic ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the ceiling joists`);
+  out.atticFloor = (out.atticFloor ?? 0) + floorA;
+  if (out.loft?.warm) out.loft.floor = out.atticFloor;
+  return { on, floorA };
 }
 
 /** The kind of storage loft of roof.loft: 'cold' (on the ceiling, in the cold attic), 'warm' (an insulated attic) or null. */
@@ -201,7 +215,12 @@ function hatchBay(R, s, xs, cfg) {
 export function buildLoft(h, R, out) {
   const { b, rules, project } = h;
   if (!project.building.roof.loft || !R.ok || !allowed(h, R)) return;
-  if (h.strips.length > 1) { const s = loftStrip(h); buildLoft(ofStrip(h, s), stripRoof(R, s), out); return; }
+  if (h.strips.length > 1) {
+    const s = loftStrip(h); buildLoft(ofStrip(h, s), stripRoof(R, s), out);
+    // an insulated attic over the other strips as well: their floors, reached through the partition at the step
+    if (R.warm) for (const x of h.strips) if (x !== s && warmStrip(h, x)) { const A = ofStrip(h, x), Rx = stripRoof(R, x); b.begin('Storage attic floor', `roof strip ${x.id + 1}, reached through the doorway at the step`); warmFloor(A, Rx, out, null); b.end(); }
+    return;
+  }
   const cfg = loftConfig(h, R.F, h.strips[0], project.building.roof.loft);
   if (R.warm) { warmLoft(h, R, out, cfg); return; }
   const L = R.HR.loft, T = R.HR.truss, S = rules.structure, A = R.A, s = h.strips[0], site = R.siteBuilt && R.site?.get(s.id);

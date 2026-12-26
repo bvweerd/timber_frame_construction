@@ -178,9 +178,12 @@ export function physics(h, roof, members) {
  */
 function warmElements(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }) {
   const S = PH.surface, M = PH.materials, F = h.rules.framing, C = F.house_roof.ceiling, W = roof.warm, B = W.bu;
-  elements.push({ name: 'Sloping ceiling of the storage attic', kind: 'roof', warm: true, A: W.slope, U: B.U, detail: `mineral wool ${B.th} between the rafters + ${B.D2} between cross battens, ventilated above` });
-  elements.push({ name: 'Ceiling under the collar ties', kind: 'roof', warm: true, A: W.collar, U: B.Uc, detail: `${B.fill} mm loose-fill, a cold ventilated space above` });
-  elements.push({ name: 'Gables of the storage attic', kind: 'wall', warm: true, A: W.gable, U: B.Ug, detail: `gable studs 45 × 95 + cross battens 45 × ${B.D2}, mineral wool` });
+  for (const P of W.parts) {
+    const at = W.parts.length > 1 ? `, roof strip ${P.strip + 1}` : '', Q = P.bu;
+    elements.push({ name: `Sloping ceiling of the storage attic${at}`, kind: 'roof', warm: true, A: P.slope, U: Q.U, detail: `mineral wool ${Q.th} between the rafters + ${Q.D2} between cross battens, ventilated above` });
+    elements.push({ name: `Ceiling under the collar ties${at}`, kind: 'roof', warm: true, A: P.collar, U: Q.Uc, detail: `${Q.fill} mm loose-fill, a cold ventilated space above` });
+    elements.push({ name: `Gables of the storage attic${at}`, kind: 'wall', warm: true, A: P.gable, U: Q.Ug, detail: `gable studs 45 × 95 + cross battens 45 × ${Q.D2}, mineral wool` });
+  }
   buildUps.set('ceiling', { name: 'Sloping ceiling of the storage attic', element: 'roof', layers: B.layers, u: { U: B.U }, ventilated: true, cladding: false, up: true });
   buildUps.set('collar', { name: 'Ceiling under the collar ties', element: 'roof', layers: B.collar, u: { U: B.Uc }, ventilated: true, cladding: false, up: true });
   // the cold alternative: loose-fill over the ceiling joists over the whole ceiling, the airtight loft hatch in it

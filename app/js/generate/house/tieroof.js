@@ -10,7 +10,7 @@
 // Svenskt Trä (Träguiden, sparrtak), AMA Hus; the structural engineer checks the rafter foot and the floor as tie.
 import { gableWindow, gableWindows } from './roofgable.js';
 import { inWindow, ridgeStud, studFrom } from './gableframe.js';
-import { warmBuildUp } from './warmattic.js';
+import { warmBuildUp } from './warmbuildup.js';
 import { lineLoad, withWind } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
@@ -125,6 +125,9 @@ function openKnees(h, S, F, inset) {
   }
 }
 
+/** The rafter depths that hold the insulation: of a sloping ceiling, of an insulated storage attic; any over a cold attic. */
+const insulated = (R, cold) => R.HR.rafter_depths.filter((d) => d >= ((R.warm ? R.HR.warm_attic.rafter_min_depth : cold ? 0 : R.HR.vault_rafter_min_depth) ?? 0));
+
 /**
  * The rafters, the joist as tie and the connections by calculation. h: the roof context (H = top of the joists);
  * fl: the floor of the upper storey. Fills R.tieInfo.
@@ -149,10 +152,9 @@ export function prepareTie(h, R, fl) {
   let Vr = Math.abs(threeHinged({ W1: W(full.uls), W2: W(half.uls), D, r }).Vc);   // at the ridge, unbalanced snow
   const T = S.timber, m = T.C24, kmod = T.kmod[loads.serviceClass][S.snow.duration];
   // the rafter holds the insulation of the sloping ceiling too: never shallower than that needs (unless chosen)
-  // (over a cold attic the insulation lies on the ceiling: any rafter depth)
   // a rafter in one piece from the eaves to the ridge: only depths that come in a length for it (unless chosen)
   const inStock = (d) => { const sec = `45x${d}`, L = (D / 2 + R.ov) / R.ca + d * R.tan; return L <= b.cat.maxLengthOf('structural', sec) || (b.cat.findSection(sec, ['structural_long']) && L + 2 * b.cat.endTrim + b.cat.kerf <= b.cat.maxLengthOf('structural_long', sec)); };
-  const depths = R.HR.rafter_depths.filter((d) => cold || d >= (R.HR.vault_rafter_min_depth ?? 0));
+  const depths = insulated(R, cold);
   const choice = roof.rafter ? [Number(String(roof.rafter).split('x')[1])] : depths.filter(inStock).length ? depths.filter(inStock) : depths;
   let rafter = null;
   if (roof.collar) {

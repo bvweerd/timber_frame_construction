@@ -65,10 +65,13 @@ export function loftStrip(h) {
   return wide.find((s) => halls.some((as) => Math.min(s.a1, Math.max(...as)) - Math.max(s.a0, Math.min(...as)) > 1000)) ?? wide[0];
 }
 
-/** The context of one roof strip of a plan with several: only that strip, over its own rectangle; loftHere: a storage loft stands in it. */
+/** Does the insulated storage attic (roof.loft.kind 'warm') take in strip s: that of the hatch, or every one (roof.loft.allStrips)? */
+export const warmStrip = (h, s) => !!h.project.building.roof.loft?.allStrips || loftStrip({ ...h, strips: h.allStrips ?? h.strips }).id === s.id;
+
+/** The context of one roof strip of a plan with several: only that strip, over its own rectangle; loftHere: the hatch of a storage loft is in it, warmHere: an insulated one stands in it; allStrips: those of the whole plan. */
 export function ofStrip(h, s) {
   const F = frameOf(h.project.building.roof.ridge ?? 'x');
-  return { ...h, strips: [s], loftHere: loftStrip(h).id === s.id, outline: [[s.a0, s.c0], [s.a1, s.c0], [s.a1, s.c1], [s.a0, s.c1]].map(([a, c]) => F.xy(a, c)) };
+  return { ...h, strips: [s], loftHere: loftStrip(h).id === s.id, warmHere: warmStrip(h, s), allStrips: h.allStrips ?? h.strips, outline: [[s.a0, s.c0], [s.a1, s.c0], [s.a1, s.c1], [s.a0, s.c1]].map(([a, c]) => F.xy(a, c)) };
 }
 
 /** The roof as one strip sees it: under a tie roof over several strips each has its own rafters, plates and collars (roof.js prepareRoof). */

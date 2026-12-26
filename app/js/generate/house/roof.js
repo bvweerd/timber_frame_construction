@@ -6,7 +6,7 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip, loftStrip } from './roofplan.js';
+import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip, warmStrip } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
@@ -135,10 +135,11 @@ function tieStrips(h, R) {
   // a storey and a half: the floor band of each strip, with the stairs, dormers and roof windows in it (storey.js: one joist depth)
   const parts = h.ceilingTie?.parts ?? h.strips.map((s) => ({ ...fl, strip: s.id, groups: fl.groups.filter((g) => Math.abs(g.a0 - s.a0) < 1 && Math.abs(g.c0 - (g.over?.[0] ?? 0) - s.c0) < 1), stairs: fl.stairs && fl.stairs.g.a0 > s.a0 - 1 && fl.stairs.g.a1 < s.a1 + 1 ? fl.stairs : null }));
   const wide = h.ceilingTie?.strip ?? h.strips.reduce((p, q) => (q.c1 - q.c0 > p.c1 - p.c0 ? q : p)).id;
+  if (R.warm) atticsJoin(h);
   for (const p of parts) {
     const s = h.strips.find((x) => x.id === p.strip), n = `oof strip ${s.id + 1}`;
     const hb = Object.assign(Object.create(b), { message: (type, text, code) => b.message(type, `R${n} – ${text}`, code), strength: { push: (x) => b.strength.push({ ...x, member: `${x.member}, r${n}` }) } });
-    const Rs = { ...R, warm: R.warm && loftStrip(h).id === s.id };   // the insulated storage attic is one strip, the others stay cold
+    const Rs = { ...R, warm: R.warm && warmStrip(h, s) };   // the insulated storage attic is the strip of the hatch or all of them, the others stay cold
     prepareTie({ ...inStrip(h, s), b: hb }, Rs, p);
     if (!Rs.ok) R.ok = false;
     const { tieInfo, plates, collar, footPost, rafterGroups, warm, warmBU } = Rs;
@@ -147,6 +148,18 @@ function tieStrips(h, R) {
   R.tieStrips = own;
   Object.assign(R, own.get(wide), { warm: R.warm });
   if (fl) fl.plates = R.plates;
+}
+
+/**
+ * Insulated storage attics on both sides of a step: one room, a partition with a doorway between them on the side of every
+ * strip that is wider than the overlap (warmstep.js). ends[e].through: the attic beside is warm too; ends[e].bare: this
+ * strip lies within the other one, whose partition closes it – none of its own.
+ */
+function atticsJoin(h) {
+  for (const s of h.strips) for (const x of s.ends) {
+    if (x?.strip == null || !h.strips.every((y) => (y.id !== s.id && y.id !== x.strip) || warmStrip(h, y))) continue;
+    x.through = true; x.bare = x.c0 - s.c0 < 1 && s.c1 - x.c1 < 1;
+  }
 }
 
 /** The rafters of a tie roof over strip s; on a storey and a half over several strips with its own dormers and roof windows, gathered in R. */

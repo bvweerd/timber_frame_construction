@@ -4864,5 +4864,13 @@
  "Rafters: a notch (hak) of {0} mm is not one of the depths of the rule ({1} mm); choose one of those, or by calculation.": "Sporen: een keep (hak) van {0} mm is geen van de dieptes van de regel ({1} mm); kies een daarvan, of door berekening.",
  "Rafters: no depth of the notch (hak) from {0} to {1} mm passes at {2}°; drawn with {3} mm. The bevelled seat block keeps the whole rafter.": "Sporen: geen diepte van de keep (hak) van {0} tot {1} mm voldoet bij {2}°; getekend met {3} mm. Het schuine oplegblok laat de hele spoor heel.",
  "square to the rafter; by calculation: the smallest depth with which the shallowest rafters pass and every seat and butt joint is long enough": "haaks op de spoor; door berekening: de kleinste diepte waarbij de laagste sporen voldoen en elke oplegging en stuiknaad lang genoeg is",
- "the depth of the rafter notch by calculation": "de diepte van de keep in de sporen door berekening"
+ "the depth of the rafter notch by calculation": "de diepte van de keep in de sporen door berekening",
+ "Insulated over every roof strip": "Geïsoleerd over alle dakstroken",
+ "on a plan with stepped roof strips: the attics of all strips insulated, with a partition and a doorway at the step; otherwise only the strip with the hatch, the others keep a cold attic": "bij een plattegrond met verspringende dakstroken: de zolders van alle stroken geïsoleerd, met een wand en een doorgang bij de sprong; anders alleen de strook met het luik, de andere houden een koude zolder",
+ "Partition between the insulated attics of roof strips {0} and {1}: the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten, a header over the doorway; mineral wool and the wind barrier foil only above and beside the lower attic, the vapour barrier there taped to that of both slopes, plasterboard on both faces.": "Wand tussen de geïsoleerde zolders van dakstrook {0} en {1}: de stijlen hangen aan de eindsporen en hun hanenbalk, de voet 10 mm vrij van de vloer achter zijn lat, een latei boven de doorgang; minerale wol en winddichte folie alleen boven en naast de lagere zolder, de dampremmer daar aan die van beide schuine vlakken getapet, gipsplaat aan beide kanten.",
+ "Storage attic (insulated){0}": "Bergzolder (geïsoleerd){0}",
+ "Sloping ceiling of the storage attic{0}": "Schuin plafond van de bergzolder{0}",
+ "Ceiling under the collar ties{0}": "Plafond onder de hanenbalken{0}",
+ "Gables of the storage attic{0}": "Kopgevels van de bergzolder{0}",
+ "Storage attic: no room for a doorway of {0} mm between the insulated attics of roof strips {1} and {2} – a steeper roof, or the insulated attic over one strip only.": "Bergzolder: geen plaats voor een doorgang van {0} mm tussen de geïsoleerde zolders van dakstrook {1} en {2} – een steiler dak, of de geïsoleerde zolder over één strook."
 }

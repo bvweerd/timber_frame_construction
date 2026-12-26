@@ -39,7 +39,7 @@ export function fireSeparation(h, R, area, isEaves) {
   }
   // the triangle of a cold attic has no wool and no board inside; the eaves let the fire into the attic
   const warmGable = (w) => R.warm && h.strips.some((s) => stripRoof(R, s).warm && [s.a0, s.a1].some((a) => Math.abs(R.F.ac(w.a)[0] - a) < 1));   // of the insulated storage attic
-  const cold = R.ok && !R.hip && !(R.warm && h.strips.length === 1) && (R.coldTie || !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(R.roof.structure)), gable = list.filter((x) => !isEaves(x.w) && !warmGable(x.w)), eaves = list.filter((x) => isEaves(x.w));
+  const cold = R.ok && !R.hip && !(R.warm && h.strips.every((s) => stripRoof(R, s).warm)) && (R.coldTie || !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(R.roof.structure)), gable = list.filter((x) => !isEaves(x.w) && !warmGable(x.w)), eaves = list.filter((x) => isEaves(x.w));
   if (cold && gable.length) {
     const s = h.strips.reduce((a, x) => (x.c1 - x.c0 > a.c1 - a.c0 ? x : a)), A = ((s.c1 - s.c0) ** 2 / 4 * R.tan) / 1e6;
     b.quantity(`mineral_wool_${E.wool_mm}`, A, 'gable towards the other building, between the gable studs');

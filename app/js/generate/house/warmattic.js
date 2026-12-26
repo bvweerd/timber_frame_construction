@@ -8,39 +8,11 @@
 // ceiling joists (loft.js), with no insulation between the attic and the rooms below. A storage room, not a habitable
 // room: no daylight or room-height check; the floor with usable_height_mm or more is reported.
 import { flatCeiling } from './loftladder.js';
-import { uValue } from '../../physics/thermal.js';
 import { underside } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { atticEdge, crossBattens } from './warmframe.js';
-import { stepPartitions, studInside } from './warmstep.js';
-
-/**
- * The build-ups of the warm attic (cached on R.warmBU): the wool between the rafters (th), the depth of the
- * cross-battened layer (D2, the shallowest that reaches target_u), the layers for physics.js and their U.
- * @param {any} h @param {any} R
- */
-export function warmBuildUp(h, R) {
-  if (R.warmBU) return R.warmBU;
-  const { rules, b } = h, PH = rules.physics, M = PH.materials, S = PH.surface, WA = R.HR.warm_attic, C = R.HR.ceiling;
-  const hr = R.tieInfo.rafter.depth, sp = rules.framing.house_roof.ceiling_tie.joist_spacing_mm;
-  const th = b.cat.batts().filter((t) => t >= 70).find((t) => t <= hr - 50) ?? 70;
-  const framed = (name, d) => ({ name, d, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / sp, lambdaFrame: M.timber.lambda });
-  const inner = [{ name: 'vapour barrier pe', d: 0.2, lambda: M.vapour_barrier_pe.lambda, sd: M.vapour_barrier_pe.sd, membrane: true }, { name: 'gypsum', d: 13, lambda: M.gypsum.lambda, mu: M.gypsum.mu }];
-  const slope = (D2) => [framed(`rafters + mineral wool ${th}`, th), framed(`cross battens 45x${D2} + mineral wool ${D2}`, D2), ...inner];
-  const u = (layers, Rsi) => uValue(layers, { Rsi, Rse: Rsi });   // ventilated outside: Rse = Rsi (EN ISO 6946 6.9.4)
-  const D2 = WA.cross_batten_depths.find((d) => u(slope(d), S.Rsi.up).U <= WA.target_u) ?? WA.cross_batten_depths.at(-1);
-  const layers = slope(D2), us = u(layers, S.Rsi.up);
-  // the gables: wool between the gable studs (95), the same cross-battened layer inside
-  const gst = 95, gable = [framed(`gable studs 45x${gst} + mineral wool ${gst}`, gst), framed(`cross battens 45x${D2} + mineral wool ${D2}`, D2), ...inner];
-  const ug = u(gable, S.Rsi.wall);
-  // the flat ceiling under the collars: loose-fill on it, battens, vapour barrier, plasterboard
-  const batten = Number(C.batten.split('x')[0]), fill = WA.collar_fill_mm;
-  const collar = [{ name: 'loose-fill on the collar ceiling', d: fill, lambda: M.loose_fill_wool.lambda, mu: 1 }, inner[0], { name: `ceiling battens ${C.batten} (air)`, d: batten, R: Math.min(M.air_unventilated.R_max, batten * M.air_unventilated.R_per_mm), lambda: M.timber.lambda, mu: 1 }, inner[1]];
-  const uc = u(collar, S.Rsi.up);
-  if (us.U > WA.target_u) b.message('warning', `Storage attic: the sloping ceiling reaches U ${us.U.toFixed(3)} W/m²K with the deepest cross-battened layer (45 × ${D2}) – more than the ${WA.target_u} aimed at (rules warm_attic.target_u).`, 'roof.warmAttic');
-  R.warmBU = { th, D2, layers, U: us.U, gable, Ug: ug.U, collar, Uc: uc.U, fill };
-  return R.warmBU;
-}
+import { doorway, shared, stepPartitions, studInside } from './warmstep.js';
+import { warmBuildUp } from './warmbuildup.js';
 
 /** A convex polygon [c, z] cut off under z = zMin. */
 function above(p, zMin) {
@@ -73,7 +45,7 @@ export function warmAttic(h, R, out) {
     // the slope, each side: wool between the rafters, the cross-battened layer, plasterboard – from the wall line to the
     // collar ceiling (shapes in the plane of a section, extruded along the ridge)
     const E = atticEdge(R, W.D2);
-    crossBattens(h, R, s, W.D2, zc, [0, 1].map((e) => studInside(s, e)));
+    crossBattens(h, R, s, W.D2, zc, [0, 1].map((e) => studInside(s, e)), [0, 1].map((e) => (s.ends[e]?.through && !s.ends[e].bare ? doorway(h, R, s, e) : null)));
     stepPartitions(h, R, s, zc);
     // the low lining (fotskiva) on the ends of the heel blocks, between the floor and the sloping plasterboard
     if (E.knee > 20) for (const c of [s.c0 + E.x, s.c1 - E.x]) b.shape({ name: 'Low lining at the eaves of the storage attic: plasterboard', role: ROLE.ceiling, poly: [[a0, h.H + L.floor_mm], [a1, h.H + L.floor_mm], [a1, h.H + L.floor_mm + E.knee], [a0, h.H + L.floor_mm + E.knee]].map(([a, z]) => R.A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
@@ -96,7 +68,9 @@ export function warmAttic(h, R, out) {
     b.shape({ name: `Loose-fill on the collar ceiling ${W.fill}`, role: ROLE.looseFill, poly: [[cL, zc + 41], [cR, zc + 41], [cR, Math.min(top, zI(cR))], [e1, top], [e0, top], [cL, Math.min(top, zI(cL))]].map(([c, z]) => R.A.p(a0, c, z)), n: R.F.along, axis: R.F.across, t: len, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
     // the gables up to the collar ceiling (both ends): a rectangle up to the wall line of the rafters, two slope
     // triangles and the strip between them under the collar ceiling
-    gableA += (2 * ((s.c1 - s.c0) * (zU(s.c0) - h.H) + (cL - s.c0) * (zc - zU(s.c0)) + (cR - cL) * (zc - zU(s.c0)))) / 1e6;
+    // (at a step to an insulated attic beside it only what stands outside that one)
+    const section = ((s.c1 - s.c0) * (zU(s.c0) - h.H) + (cL - s.c0) * (zc - zU(s.c0)) + (cR - cL) * (zc - zU(s.c0))) / 1e6;
+    for (const e of [0, 1]) gableA += s.ends[e]?.bare ? 0 : s.ends[e]?.through ? Math.max(0, section - shared(h, R, s, e)) : section;
     gableA -= (R.gableWins ?? []).flat().reduce((x, w) => x + (w.c1 - w.c0) * (w.z1 - w.z0), 0) / 1e6;
     slopeA += (2 * (cL - s.c0) * len) / ca / 1e6;
     collarA += ((cR - cL) * len) / 1e6;
@@ -121,7 +95,13 @@ export function warmAttic(h, R, out) {
   b.quantity('vapour_barrier_tape', env / 2.5, 'storage attic: laps and joints');
   b.quantity('gypsum_13', env, 'storage attic: slope, collar ceiling and gables');
   out.chord = d; out.trussSpacing = fl.spacing;
-  out.warm = { bu: W, slope: slopeA, collar: collarA, gable: gableA, floor: floorA, usable: usableA, room, D2: W.D2, th: W.th };
-  b.infoLine('Storage attic (insulated)', `inside the envelope: sloping ceiling ${slopeA.toFixed(1)} m² (mineral wool ${W.th} between the rafters + ${W.D2} between cross battens, U ${W.U.toFixed(3)}), ceiling under the collars ${collarA.toFixed(1)} m² (${W.fill} mm loose-fill, U ${W.Uc.toFixed(3)}), gables ${gableA.toFixed(1)} m² (U ${W.Ug.toFixed(3)}); floor ${floorA.toFixed(1)} m² inside the walls (${(out.loft?.floor ?? 0).toFixed(1)} m² floored on the joists designed for it), ${usableA.toFixed(1)} m² with ${WA.usable_height_mm} mm or more – storage (förråd), not a habitable room`);
-  b.insideStep(`Storage attic: mineral wool ${W.th} between the rafters (the 50 mm gap under the råspont stays open from the eaves to the ridge), cross battens 45 × ${W.D2} c/c 600 under the rafters with wool between, the vapour barrier taped to that of the walls, plasterboard; the gables likewise; the ceiling under the collars with ${W.fill} mm loose-fill blown onto it.`);
+  const own = { bu: W, slope: slopeA, collar: collarA, gable: gableA, floor: floorA, usable: usableA, room }, all = [...(out.warm?.parts ?? []), { ...own, strip: s0.id }], sum = (k) => all.reduce((t, x) => t + x[k], 0);
+  out.warm = { bu: all.reduce((p, x) => (x.bu.U > p.bu.U ? x : p)).bu, slope: sum('slope'), collar: sum('collar'), gable: sum('gable'), floor: sum('floor'), usable: sum('usable'), room: sum('room'), parts: all };
+  b.infoLine(`Storage attic (insulated)${s0.ends.some((x) => x?.through) ? `, roof strip ${s0.id + 1}` : ''}`, `inside the envelope: sloping ceiling ${slopeA.toFixed(1)} m² (mineral wool ${W.th} between the rafters + ${W.D2} between cross battens, U ${W.U.toFixed(3)}), ceiling under the collars ${collarA.toFixed(1)} m² (${W.fill} mm loose-fill, U ${W.Uc.toFixed(3)}), gables ${gableA.toFixed(1)} m² (U ${W.Ug.toFixed(3)}); floor ${floorA.toFixed(1)} m² inside the walls (${(out.loft?.floor ?? 0).toFixed(1)} m² floored on the joists designed for it), ${usableA.toFixed(1)} m² with ${WA.usable_height_mm} mm or more – storage (förråd), not a habitable room`);
+}
+
+/** The step of the insulation, once for all the attics (after their partitions). @param {any} h @param {any} out */
+export function warmSteps(h, out) {
+  const kinds = new Map(out.warm.parts.map((p) => [`${p.bu.th}/${p.bu.D2}`, p.bu]));
+  for (const W of kinds.values()) h.b.insideStep(`Storage attic: mineral wool ${W.th} between the rafters (the 50 mm gap under the råspont stays open from the eaves to the ridge), cross battens 45 × ${W.D2} c/c 600 under the rafters with wool between, the vapour barrier taped to that of the walls, plasterboard; the gables likewise; the ceiling under the collars with ${W.fill} mm loose-fill blown onto it.`);
 }

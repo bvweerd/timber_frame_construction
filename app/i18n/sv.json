@@ -4866,5 +4866,13 @@
  "Rafters: a notch (hak) of {0} mm is not one of the depths of the rule ({1} mm); choose one of those, or by calculation.": "Sparrar: ett hak på {0} mm är inte ett av regelns djup ({1} mm); välj ett av dem, eller genom beräkning.",
  "Rafters: no depth of the notch (hak) from {0} to {1} mm passes at {2}°; drawn with {3} mm. The bevelled seat block keeps the whole rafter.": "Sparrar: inget djup på haket från {0} till {1} mm klarar sig vid {2}°; ritat med {3} mm. Den snedsågade klossen behåller hela sparren.",
  "square to the rafter; by calculation: the smallest depth with which the shallowest rafters pass and every seat and butt joint is long enough": "vinkelrätt mot sparren; genom beräkning: det minsta djup där de lägsta sparrarna klarar sig och varje upplag och stumskarv är lång nog",
- "the depth of the rafter notch by calculation": "sparrhakets djup genom beräkning"
+ "the depth of the rafter notch by calculation": "sparrhakets djup genom beräkning",
+ "Insulated over every roof strip": "Isolerad över alla taklängder",
+ "on a plan with stepped roof strips: the attics of all strips insulated, with a partition and a doorway at the step; otherwise only the strip with the hatch, the others keep a cold attic": "på en plan med förskjutna taklängder: alla längdernas vindar isolerade, med en vägg och en dörröppning vid språnget; annars bara längden med luckan, de andra behåller kallvind",
+ "Partition between the insulated attics of roof strips {0} and {1}: the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten, a header over the doorway; mineral wool and the wind barrier foil only above and beside the lower attic, the vapour barrier there taped to that of both slopes, plasterboard on both faces.": "Vägg mellan de isolerade vindarna i taklängd {0} och {1}: reglarna hängs i ändsparrarna och deras hanbjälke, foten 10 mm fri från golvet bakom sin läkt, en avväxling över dörröppningen; mineralull och vindduk bara ovanför och bredvid den lägre vinden, ångspärren där tejpad mot båda snedtakens, gipsskiva på båda sidor.",
+ "Storage attic (insulated){0}": "Förvaringsvind (isolerad){0}",
+ "Sloping ceiling of the storage attic{0}": "Snedtak på förvaringsvinden{0}",
+ "Ceiling under the collar ties{0}": "Tak under hanbjälkarna{0}",
+ "Gables of the storage attic{0}": "Förvaringsvindens gavlar{0}",
+ "Storage attic: no room for a doorway of {0} mm between the insulated attics of roof strips {1} and {2} – a steeper roof, or the insulated attic over one strip only.": "Förvaringsvind: ingen plats för en dörröppning på {0} mm mellan de isolerade vindarna i taklängd {1} och {2} – ett brantare tak, eller den isolerade vinden över en taklängd."
 }
