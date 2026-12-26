@@ -661,7 +661,8 @@ with the nosings; over winding treads high enough for every one). Where a flight
 - **The whole attic** (`roof.loft.side: 'all'`, in the panel of the hatch; `loftfloor.js`, 2026-12-26): from the second truss or joist to the
   last but one, round the hatch. The joists run in stock lengths that lap 100 mm over a riser (practice); at the hatch they stop at
   the members beside it, with a joist on each side of the well and, in the wide bay between factory trusses, a header. All trusses
-  or ceiling joists under it get the storage load; in the bungalow the joists then span too far (an error names it).
+  or ceiling joists under it get the storage load; in the bungalow the joists then span too far (an error names it) unless a beam on posts
+  lies under them (`wall.beam`).
 - **Building it**: risers (*påbyggnad*) on the bottom chords up to the top of the insulation, joists 45 × 220 along the
   ridge, 22 mm chipboard, the loose-fill blown under it. Storage load qk 1.0 kN/m², Qk 1.5 kN.
 - **Hatch**: an insulated loft ladder in a hall or landing, clear of walls, with noggins, a trimmer and a well of OSB. No joist or truss is cut: the two beside
@@ -1087,6 +1088,8 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   of two equal spans, on the safe side for three or four. Refused with a reason: a beam along the joists, over a crawl space, in a house
   without an upper storey, under a post of the upper storey, a post in the stairs. Not covered: a beam hidden in the floor (the joists in
   hangers against it).
+  In a house of **one storey** under rafters with the ceiling as tie the same beam lies under the ceiling joists: with one where no wall is
+  close enough the storage floor covers the whole attic, cold or insulated (the bungalow: 10 of 23 joists floored without, all with two beams).
 - **A longer passage** (2026-12-23): in a load-bearing interior wall the glulam may be wider than the wall (up to 190, `header.passage.wide_mm`), flush with one face and standing out of the other – away from the stairs when they run along the wall – and boxed in with plasterboard (on the list). Up to 6 studs side by side under each end (a built-up post). The bearing on the studs counts only the width of the wall. In the two-storey house a passage of 4.6 m takes 190 × 315 GL30c on 3 jack studs, utilisation 89 % (deflection). Practice, `verify`: the engineer may ask for a glulam post with a steel base.
 - **Hold-downs of interior walls** (`holddowns.js holdDownPads`): the anchor does not fit in a slab of 100 mm, so the concrete is 200 mm deeper
   over 500 × 500 under each one that stands on no strip, edge or pad; on the foundation plan and in the concrete. Practice, `verify`.

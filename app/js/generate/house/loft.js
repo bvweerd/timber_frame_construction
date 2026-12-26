@@ -76,7 +76,7 @@ function warmLoft(h, R, out, cfg) {
   hatchClear(h, R, ga, W, c0h, c1h);
   const n = on.filter(Boolean).length;
   if (!on[g] && !on[g + 1]) b.message('warning', `Storage attic: no floor beside the loft hatch – the joists on both sides of it (${g + 1}–${g + 2}) span too far to carry it. Move the hatch to a joist with a floor, or put a load-bearing wall under them.`, 'roof.loft');
-  if (n < xs.length) b.message('info', `Storage attic: ${xs.length - n} of ${xs.length} ceiling joists span too far for the storage load (no wall under them close enough) and are not floored.`, 'roof.loft');
+  if (n < xs.length) b.message('info', `Storage attic: ${xs.length - n} of ${xs.length} ceiling joists span too far for the storage load (no wall or beam under them close enough) and are not floored.`, 'roof.loft');
   b.step(`Storage attic: floor chipboard ${L.floor_mm} glued and screwed to the ceiling joists between the heel blocks at the eaves, notched round the gable studs (before the sloping ceiling), the hatch framed with noggins and a trimmer, the loft ladder.`);
   out.loft = { hatch: null, floor: floorA, insulation: 0, free: null, riser: null, bays: n, warm: true };
 }

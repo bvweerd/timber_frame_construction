@@ -51,7 +51,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Storage loft – what is left**: the insulated storage attic on a plan with more than one
   roof strip. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption; along a flight that comes up beside the opening the list counts the railing over the whole length, the drawing stops it at the ceiling.
-- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them). Windows in the gables are done; not under trusses.
+- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).

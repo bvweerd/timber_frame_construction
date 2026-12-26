@@ -9,6 +9,7 @@
 // depth there – or a stub post (*kortling*) on each joist over the wall plate (footpost.js), free of the overhang. Sizing: the joists for the ceiling, the insulation and a storage loft (EN 1995-1-1 6.1, deflection),
 // with the thrust of the rafters in tension and bending (6.2.3, in tieroof.js). Practice: Svenskt Trä Träguiden
 // (sparrtak, kallvind), AMA Hus; the engineer checks the heel and the joists as ties.
+import { beamParts } from './floorbeam.js';
 import { flatCeiling } from './loftladder.js';
 import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -86,7 +87,8 @@ function sizeStrip(h) {
   // (on a full upper storey, h.lower the ground storey: only where an interior wall of the ground storey runs under it)
   const seg = (w) => { const A = F.ac(w.a), C = F.ac(w.b); return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null; };
   const below = h.lower ? h.lower.walls.filter((w) => !w.exterior && w.userLoadBearing !== false).map(seg).filter(Boolean) : null;
-  const lines = h.walls.filter((w) => !w.exterior).map(seg).filter((l) => l && l.c > s.c0 + 300 && l.c < s.c1 - 300 && l.w.userLoadBearing !== false)
+  // (and the beams on posts instead of a wall, floorbeam.js)
+  const lines = [...h.walls.filter((w) => !w.exterior), ...(h.lower ? [] : h.beams ?? [])].map(seg).filter((l) => l && l.c > s.c0 + 300 && l.c < s.c1 - 300 && l.w.userLoadBearing !== false)
     .flatMap((l) => (!below ? [l] : below.filter((x) => Math.abs(x.c - l.c) < 1).map((x) => ({ ...l, a0: Math.max(l.a0, x.a0), a1: Math.min(l.a1, x.a1), under: x.w })).filter((x) => x.a1 - x.a0 > 600)));
   const supports = (a) => { const on = lines.filter((l) => l.a0 <= a + 1 && l.a1 >= a + 44); return { on, sup: [s.c0, ...[...new Set(on.map((l) => Math.round(l.c)))].sort((p, q) => p - q), s.c1] }; };
   const span = (j) => Math.max(...j.sup.slice(1).map((c, i) => c - j.sup[i]));
@@ -185,7 +187,7 @@ function sizeStrip(h) {
   // (on stub posts the joist ends square at the wall line, the post on it)
   const fp = post && foot > 0, e = fp ? 0 : foot > 0 ? foot / tan : d / tan, ej = fp ? 0 : endOf(d, foot), bad = cut(d, foot, true);
   if (bad.length) b.message('error', `Ceiling joists: ${bad.length} joist${bad.length > 1 ? 's' : ''} (at ${bad.slice(0, 4).map((j) => Math.round(F.xy(j.a + 22.5, 0, 0)[ridge === 'x' ? 0 : 1])).join(', ')}${bad.length > 4 ? ' …' : ''}) span${bad.length > 1 ? '' : 's'} from eaves to eaves without a wall under ${bad.length > 1 ? 'them' : 'it'} for a butt joint – a joist is at most ${Math.round(maxL)} mm (stock length) and longer spans than ${Math.round(Lmax)} mm need a wall: put a load-bearing wall along the ridge under them.`, 'roof.ceilingTie');
-  if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${Math.round(pick.r.result.utilisation * 100)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them.`, 'strength.roof');
+  if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${Math.round(pick.r.result.utilisation * 100)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them, or a beam on posts (panel of a wall: "Beam instead of a wall").`, 'strength.roof');
   // the walls that carry the joists are load-bearing from now on; their width of ceiling
   const width = new Map(), widthQ = new Map();
   for (const j of joists) for (const [i, c] of j.sup.entries()) {
@@ -196,7 +198,7 @@ function sizeStrip(h) {
     }
   }
   for (const w of width.keys()) {
-    if (!w.loadBearing) b.message('info', `Interior wall ${w.id} carries the ceiling joists (the ties of the rafter pairs): it is load-bearing – its headers and studs are checked with the ceiling${loft ? ' and the storage loft' : ''}.`, 'roof.ceilingTie');
+    if (!w.loadBearing && !w.beam) b.message('info', `Interior wall ${w.id} carries the ceiling joists (the ties of the rafter pairs): it is load-bearing – its headers and studs are checked with the ceiling${loft ? ' and the storage loft' : ''}.`, 'roof.ceilingTie');
     w.loadBearing = true; w.carriesCeiling = true;
   }
   h.lineLoads = (w) => {
@@ -218,6 +220,7 @@ function sizeStrip(h) {
  * @param {any} h ground storey (H at the top plate) @param {any} fl sizeCeiling @param {any} R the roof (prepareRoof)
  */
 export function buildCeiling(h, fl, R) {
+  beamParts(h, fl);
   if (fl.parts) for (const p of fl.parts) { const s = h.strips.find((x) => x.id === p.strip); buildStrip(ofStrip(h, s), p, stripRoof(R, s)); }
   else buildStrip(h, fl, R);
 }

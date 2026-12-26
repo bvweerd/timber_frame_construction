@@ -1,5 +1,6 @@
 // A beam under the intermediate floor instead of a wall (*bärlina* on posts, `wall.beam`, docs/variants.md): the line of an
-// inner wall of the ground storey without the wall. The joists lie on a glulam beam that hangs under the floor, on glulam
+// inner wall of the ground storey without the wall; in a house of one storey under the ceiling joists of rafters with the
+// ceiling as tie (ceilingtie.js), with the storage floor of the attic on them. The joists lie on a glulam beam that hangs under the floor, on glulam
 // posts from the slab: one at each end, and up to max_posts between where no section passes in one span. Where walls stand
 // in the line or meet it, the beam ends at them with a post on each side; nothing is cut into a wall. The posts stand on
 // post bases with a pad under the slab each (slab.js, freePosts). Checked: the beam under the line load of the floor and
@@ -56,10 +57,13 @@ function pieces(h, w) {
  * upper storey are known. Records h.floorBeams for the parts and the drawings.
  */
 export function sizeBeams(h, fl) {
-  const { b, rules, loads } = h, S = rules.structure, P = S.floor_beam, I = S.imposed.floor;
+  const { b, rules, loads } = h, S = rules.structure, P = S.floor_beam, I = fl.ceiling ? S.imposed.loft : S.imposed.floor;
   h.floorBeams = [];
   for (const w of h.beams ?? []) {
-    if (!fl.groups.some((g) => g.sup.slice(1, -1).some((c) => Math.abs(c - fl.F.ac(w.a)[1]) < 1) && Math.min(fl.F.ac(w.a)[0], fl.F.ac(w.b)[0]) < g.a1 - 1 && Math.max(fl.F.ac(w.a)[0], fl.F.ac(w.b)[0]) > g.a0 + 1)) {
+    if (fl.ceiling) {
+      if (!w.carriesCeiling) b.message('error', `Beam ${w.id} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.`, 'storey.beam');
+      if (!w.carriesCeiling) continue;
+    } else if (!fl.groups.some((g) => g.sup.slice(1, -1).some((c) => Math.abs(c - fl.F.ac(w.a)[1]) < 1) && Math.min(fl.F.ac(w.a)[0], fl.F.ac(w.b)[0]) < g.a1 - 1 && Math.max(fl.F.ac(w.a)[0], fl.F.ac(w.b)[0]) > g.a0 + 1)) {
       if (Math.abs(fl.F.ac(w.a)[1] - fl.F.ac(w.b)[1]) < 1) b.message('error', `Beam ${w.id} does not carry the joists: together with walls on its line it must run from outer wall to outer wall (at least 600 mm from the walls beside it).`, 'storey.beam');
       continue;
     }
@@ -87,7 +91,7 @@ export function sizeBeams(h, fl) {
       const L = r.L / 1000, N = (r.load.uls * L) * (n ? 1.25 : 0.5), dead = r.load.G, post = freePost(h, glulam, r.pd, h.H - r.depth, N), pw = post.depth;   // the long side along the beam: nothing stands out of its faces
       const us = at(n, pw), tag = `${w.id}${list.length > 1 ? `/${i + 1}` : ''}`, name = `beam ${tag}`, xy = (u) => [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u];
       const what = `limträ ${r.width} × ${r.depth} GL30c, ${n ? `${n + 1} spans of ` : ''}${Math.round(us[1] - us[0])} mm on ${n + 2} posts, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`;
-      b.strengthResult('beam', `Beam under the floor, ${tag}`, r, what, { ...FLOOR, error: (top) => `Strength: beam ${tag} under the floor, ${what}: ${Math.round(top.u * 100)} % in ${top.check}; one post more, a shorter beam, or ask the engineer.` });
+      b.strengthResult('beam', `Beam under the joists, ${tag}`, r, what, { ...FLOOR, error: (top) => `Strength: beam ${tag} under the joists, ${what}: ${Math.round(top.u * 100)} % in ${top.check}; one post more, a shorter beam, or ask the engineer.` });
       const col = stud(S, { cls: 'GL30c', b: Math.max(post.width, post.depth), h: Math.min(post.width, post.depth), L: h.H - r.depth, serviceClass: loads.serviceClass, combos: [{ name: 'floor and snow', N, q: 0, duration: I.duration }] });
       result(b, 'stud', `Posts under beam ${tag}`, `limträ ${post.width} × ${post.depth} GL30c, ${Math.round(h.H - r.depth)} mm, N = ${N.toFixed(1)} kN`, col.checks, 'one post more, or ask the engineer.', 'strength.stud');
       const inStairs = st ? us.findIndex((u) => { const [x, y] = xy(u); return x > st[0] - 60 && x < st[2] + 60 && y > st[1] - 60 && y < st[3] + 60; }) : -1;
@@ -97,7 +101,7 @@ export function sizeBeams(h, fl) {
         (h.freePosts ??= []).push({ at: xy(u), name: `post ${k + 1} of beam ${tag}`, N: r.load.uls * L * f, G: dead * L * f, Q: r.load.Q * L * f, pw: Math.min(post.width, post.depth) });
       });
       h.floorBeams.push({ id: w.id, name, w, u0: u0 + P.gap_mm, u1: u1 - P.gap_mm, tag, beam: r, post, us, posts: us.map(xy), at: [xy(u0 + P.gap_mm), xy(u1 - P.gap_mm)], width: r.width, depth: r.depth });
-      b.message('info', `Beam ${tag} under the floor instead of a wall: ${what}, ${Math.round(h.H - r.depth)} mm clear under it; each post on a post base with a pad under the slab. Left in sight or boxed in with plasterboard; the structural engineer confirms it.${list.length > 1 && !i ? ' A wall on or against its line interrupts the beam: a post stands on each side of it.' : ''}`, 'storey.beam');
+      b.message('info', `Beam ${tag} under the joists instead of a wall: ${what}, ${Math.round(h.H - r.depth)} mm clear under it; each post on a post base with a pad under the slab. Left in sight or boxed in with plasterboard; the structural engineer confirms it.${list.length > 1 && !i ? ' A wall on or against its line interrupts the beam: a post stands on each side of it.' : ''}`, 'storey.beam');
     }
   }
 }

@@ -81,8 +81,22 @@ export const checks = [
     has(beam((B) => { B.foundation = { kind: 'crawl' }; }), /its posts stand on a slab/, 'over a crawl space');
     has(beam((B) => { B.walls.find((x) => x.id === 'i2').beam = true; B.openings = B.openings.filter((o) => o.wall !== 'i2'); }), /runs along the floor joists/, 'along the joists');
     has(beam((B, w) => { clear(B); w.b = [2000, 0]; }), /does not carry the joists/, 'a beam that ends in the room');
-    has(beam((B) => { B.openings.push({ id: 'dx', wall: 'i1', centre: 0, width: 900, height: 2000, kind: 'door' }); }), /is a beam under the floor and no wall/, 'a door in the beam');
-    has(build(project.referenceHouse, ({ building: B }) => { B.walls.find((x) => x.id === 'i1').beam = true; }), /under the floor of an upper storey/, 'one storey');
+    has(beam((B) => { B.openings.push({ id: 'dx', wall: 'i1', centre: 0, width: 900, height: 2000, kind: 'door' }); }), /is a beam under the joists and no wall/, 'a door in the beam');
+    has(build(project.referenceHouse, ({ building: B }) => { B.walls.find((x) => x.id === 'i1').beam = true; }), /under the floor of an upper storey or the ceiling joists/, 'one storey under trusses');
+  }],
+  ['beams on posts under the ceiling joists of one storey: the storage floor over the whole attic, insulated or cold', (fail) => {
+    for (const loft of [{ kind: 'warm' }, { side: 'all' }]) {
+      const m = build(project.bungalowTorsby, ({ building: B }) => {
+        B.roof.loft = { ...B.roof.loft, ...loft };
+        B.walls.push({ id: 'b1', a: [-6600, -700], b: [-1000, -700], exterior: false, beam: true }, { id: 'b2', a: [-1000, 700], b: [1120, 700], exterior: false, beam: true });
+      }), what = loft.kind ?? 'cold';
+      for (const t of errors(m)) fail(`${what}: ${t}`);
+      if (m.layout.floorBeams.length !== 2) fail(`${what}: ${m.layout.floorBeams.length} beams`);
+      if (m.messages.some((x) => /are not floored/.test(x.text))) fail(`${what}: joists without a floor`);
+      if (m.layout.slab.pads.filter((x) => /of beam b/.test(x.post)).length !== 4) fail(`${what}: not a pad under every post`);
+    }
+    const m = build(project.bungalowTorsby, ({ building: B }) => { B.walls.push({ id: 'b1', a: [-3600, -4300], b: [-3600, 600], exterior: false, beam: true }); });
+    if (!m.messages.some((x) => x.type === 'error' && /carries no ceiling joists/.test(x.text))) fail('a beam across the ridge is not refused');
   }],
   ['a passage of 4.6 m: a glulam beam wider than the wall, out of the face away from the stairs, its bearing on the studs only as wide as the wall, boxed in', (fail) => {
     const m = build(project.twoStorey, ({ building: B }) => {
