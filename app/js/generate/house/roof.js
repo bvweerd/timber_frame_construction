@@ -6,7 +6,7 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip } from './roofplan.js';
+import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip, loftStrip } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
@@ -55,7 +55,6 @@ export function prepareRoof(h) {
   // an insulated storage attic (warmattic.js): only under a one-storey tie roof with collar ties
   R.warm = loftKind(roof.loft) === 'warm' && project.heated;
   if (R.warm && !(R.coldTie && roof.collar)) { b.message('error', 'Roof: an insulated storage attic (isolerat förråd) is built under rafter pairs with collar ties on a one-storey house (Roof structure: rafter pairs, collar ties); choose that, or the cold storage loft.', 'roof.loft'); R.warm = false; }
-  if (R.warm && h.strips.length > 1) { b.message('error', 'Roof: an insulated storage attic is generated on a plan with one roof strip so far; choose the cold storage loft.', 'roof.loft'); R.warm = false; }
   if (R.tie && !h.tie && !R.coldTie) { if (!h.ceilingTieTried) b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for one storey (the ceiling joists as ties) or a storey and a half (knee walls) on a rectangular plan so far; choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
@@ -132,14 +131,14 @@ function tieStrips(h, R) {
   for (const p of h.ceilingTie.parts) {
     const s = h.strips.find((x) => x.id === p.strip), n = `oof strip ${s.id + 1}`;
     const hb = Object.assign(Object.create(b), { message: (type, text, code) => b.message(type, `R${n} – ${text}`, code), strength: { push: (x) => b.strength.push({ ...x, member: `${x.member}, r${n}` }) } });
-    const Rs = { ...R };
+    const Rs = { ...R, warm: R.warm && loftStrip(h).id === s.id };   // the insulated storage attic is one strip, the others stay cold
     prepareTie({ ...ofStrip(h, s), b: hb }, Rs, p);
     if (!Rs.ok) R.ok = false;
-    const { tieInfo, plates, collar, footPost, rafterGroups } = Rs;
-    own.set(s.id, { tieInfo, plates, collar, footPost, rafterGroups });
+    const { tieInfo, plates, collar, footPost, rafterGroups, warm, warmBU } = Rs;
+    own.set(s.id, { tieInfo, plates, collar, footPost, rafterGroups, warm, warmBU });
   }
   R.tieStrips = own;
-  Object.assign(R, own.get(wide));
+  Object.assign(R, own.get(wide), { warm: R.warm });
 }
 
 /**
@@ -201,7 +200,7 @@ export function buildRoof(h, R, members) {
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
     b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? (s.mono ? `rafters of a mono-pitch roof${R.purlins ? ' on purlins (åsar)' : ''}, a knee wall on the high wall` : `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}`) : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     const Rs = stripRoof(R, s);
-    if (R.tie) { tieRafters(h, Rs, geo); if (R.coldTie) stepGable(h, Rs, geo); }
+    if (R.tie) { tieRafters(h, Rs, geo); if (R.coldTie) stepGable(h, Rs, geo); if (R.tieStrips) Object.assign(R.tieStrips.get(s.id), { gableWins: Rs.gableWins, warmBU: Rs.warmBU }); }
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.mono) { if (info.ok) monoRafters(h, R, geo, info, out); } else if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);

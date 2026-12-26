@@ -2,6 +2,8 @@
 // rules/building_types.yaml fire_distance): the walls that face it within 8 m, whether their build-up can be EI 30, the
 // windows and doors in them without a fire class, the gable triangle of a cold attic and the eaves. The user says how
 // near the building stands and on which side of the plan; it is taken as a wall along that whole side.
+import { stripRoof } from './roofplan.js';
+
 const SIDES = { left: [-1, 0], right: [1, 0], top: [0, 1], bottom: [0, -1] };
 const dot = (p, q) => p[0] * q[0] + p[1] * q[1];
 const m1 = (mm) => (mm / 1000).toFixed(1), m2 = (a) => a.toFixed(1);
@@ -36,7 +38,8 @@ export function fireSeparation(h, R, area, isEaves) {
     if (A > max + 1e-6) b.message('warning', `Fire separation: openings ${on.map((o) => o.id).join(', ')} are ${m2(A)} m² without a fire class at ${m1(lo)}–${m1(hi)} m from the other building, at most ${max} m² is allowed (BFS 2024:7 6 kap. 7 §). Make them smaller, move them to another wall, or mark some as fire-rated (${F.rating}, not to be opened).`, 'fire.distance');
   }
   // the triangle of a cold attic has no wool and no board inside; the eaves let the fire into the attic
-  const cold = R.ok && !R.hip && !R.warm && (R.coldTie || !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(R.roof.structure)), gable = list.filter((x) => !isEaves(x.w)), eaves = list.filter((x) => isEaves(x.w));
+  const warmGable = (w) => R.warm && h.strips.some((s) => stripRoof(R, s).warm && [s.a0, s.a1].some((a) => Math.abs(R.F.ac(w.a)[0] - a) < 1));   // of the insulated storage attic
+  const cold = R.ok && !R.hip && !(R.warm && h.strips.length === 1) && (R.coldTie || !['ridge_beam', 'rafter_tie', 'attic_truss'].includes(R.roof.structure)), gable = list.filter((x) => !isEaves(x.w) && !warmGable(x.w)), eaves = list.filter((x) => isEaves(x.w));
   if (cold && gable.length) {
     const s = h.strips.reduce((a, x) => (x.c1 - x.c0 > a.c1 - a.c0 ? x : a)), A = ((s.c1 - s.c0) ** 2 / 4 * R.tan) / 1e6;
     b.quantity(`mineral_wool_${E.wool_mm}`, A, 'gable towards the other building, between the gable studs');

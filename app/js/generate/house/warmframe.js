@@ -44,14 +44,21 @@ function windowBattens(A, w, g, dir, D2, { o, sec, screw, e }) {
   put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]));
 }
 
-/** @param {any} h top storey, H the top of the joists @param {any} R @param {any} s strip @param {number} D2 @param {number} zc underside of the collar ceiling */
-export function crossBattens(h, R, s, D2, zc) {
-  const { b } = h, A = R.A, sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf, gs = 95;
+/** Where the gable studs stand: c/c 600 from both eaves, one under the ridge where that leaves more. @param {any} s strip */
+export function studPlaces(s) {
+  const out = []; for (let c = s.c0 + 300; c < (s.c0 + s.c1) / 2 - 100; c += 600) out.push(c, s.c0 + s.c1 - c);
+  if (ridgeStud(s)) out.push((s.c0 + s.c1) / 2);
+  return out.sort((x, y) => x - y);
+}
+
+/** @param {any} h top storey, H the top of the joists @param {any} R @param {any} s strip @param {number} D2 @param {number} zc underside of the collar ceiling @param {number[]} ins the inside of the studs of its gables, from the ends */
+export function crossBattens(h, R, s, D2, zc, ins) {
+  const { b } = h, A = R.A, sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf;
   const { ca, tan } = R, sa = ca * tan, zU = (c) => underside(s, h.H, tan)(c) + R.lift, E = atticEdge(R, D2), on = R.tieInfo.fl.joists.map((j) => j.a), mid = on.map((a) => a + 22.5);
   const o = { groups: ['structural'], role: ROLE.batten }, screw = { through: D2, receive: 95, penetration: 60, type: 'structural_screw_8' };
   b.begin('Cross battens of the storage attic', `45 × ${D2} on edge c/c 600 under the rafters and inside the gable studs, mineral wool between them`);
   // the slope: rows along the ridge from the lining at the eaves up to the collars; m mirrors to the other eaves
-  const a0 = s.a0 + gs, a1 = s.a1 - gs, first = E.x + 45, last = (zc - zU(s.c0)) / tan - 45, rows = [];
+  const a0 = s.a0 + ins[0], a1 = s.a1 - ins[1], first = E.x + 45, last = (zc - zU(s.c0)) / tan - 45, rows = [];
   for (let x = first; x < last - 200; x += 600 * ca) rows.push(x);
   rows.push(last);
   for (const [side, m] of /** @type {[number, (x: number) => number][]} */ ([[1, (x) => s.c0 + x], [-1, (x) => s.c1 - x]])) for (const [k, x] of rows.entries()) {
@@ -66,12 +73,10 @@ export function crossBattens(h, R, s, D2, zc) {
     }
   }
   // the gables: level rows inside the studs, under the cross battens of the slope
-  const studs = []; for (let c = s.c0 + 300; c < (s.c0 + s.c1) / 2 - 100; c += 600) studs.push(c, s.c0 + s.c1 - c);
-  if (ridgeStud(s)) studs.push((s.c0 + s.c1) / 2);
-  studs.sort((x, y) => x - y);
-  for (const e of [0, 1]) if (!s.ends[e]) {
+  const studs = studPlaces(s);
+  for (const e of [0, 1]) {
     const wins = R.gableWins?.[e] ?? [], own = [...studs.filter((u) => !inWindow(wins, u - 22.5, u + 22.5)), ...wins.flatMap((w) => [w.c0 - 22.5, w.c1 + 22.5])].sort((x, y) => x - y);
-    const g = e ? s.a1 - gs : s.a0 + gs, dir = e ? -1 : 1, zs = [];
+    const g = e ? a1 : a0, dir = e ? -1 : 1, zs = [];
     for (let z = h.H + R.HR.loft.floor_mm; z < zc - 200; z += 600) zs.push(z);
     zs.push(zc - 45);
     for (const [k, z] of zs.entries()) {

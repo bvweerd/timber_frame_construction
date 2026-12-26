@@ -12,6 +12,7 @@ import { uValue } from '../../physics/thermal.js';
 import { underside } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { atticEdge, crossBattens } from './warmframe.js';
+import { stepPartitions, studInside } from './warmstep.js';
 
 /**
  * The build-ups of the warm attic (cached on R.warmBU): the wool between the rafters (th), the depth of the
@@ -59,17 +60,21 @@ export function warmAttic(h, R, out) {
   const { b } = h, fl = R.tieInfo.fl, d = fl.depth, H0 = h.H - d, hi = fl.insideFace, WA = R.HR.warm_attic, L = R.HR.loft;
   const W = warmBuildUp(h, R), C = R.collar, ca = R.ca, tan = R.tan;
   let slopeA = 0, collarA = 0, gableA = 0, floorA = 0, usableA = 0, endA = 0;
+  let room = 0;
   for (const s of h.strips) {
-    const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), len = a1 - a0;
+    // at a step to the next strip, a cold attic: up to the inside of the insulated partition there (warmstep.js)
+    const r0 = s.a0 + (s.ends[0] ? 0 : hi), r1 = s.a1 - (s.ends[1] ? 0 : hi), a0 = s.ends[0] ? s.a0 + studInside(s, 0) : r0, a1 = s.ends[1] ? s.a1 - studInside(s, 1) : r1, len = a1 - a0;
     // the room ceiling under the joists (inside the envelope)
-    flatCeiling(b, R, [a0, a1, s.c0 + hi, s.c1 - hi], H0 - 28 - 13, out.hatch);
+    flatCeiling(b, R, [r0, r1, s.c0 + hi, s.c1 - hi], H0 - 28 - 13, out.hatch);
+    room += ((r1 - r0) * (s.c1 - s.c0 - 2 * hi)) / 1e6;
     const zU = (c) => underside(s, h.H, tan)(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     const zc = C.flat?.z ?? zU(s.c0) + C.zu - 41;                                           // underside of the collar ceiling
     const cL = Math.min(cm, s.c0 + (zc + (W.D2 + 13) / ca - zU(s.c0)) / tan), cR = s.c0 + s.c1 - cL;
     // the slope, each side: wool between the rafters, the cross-battened layer, plasterboard – from the wall line to the
     // collar ceiling (shapes in the plane of a section, extruded along the ridge)
     const E = atticEdge(R, W.D2);
-    crossBattens(h, R, s, W.D2, zc);
+    crossBattens(h, R, s, W.D2, zc, [0, 1].map((e) => studInside(s, e)));
+    stepPartitions(h, R, s, zc);
     // the low lining (fotskiva) on the ends of the heel blocks, between the floor and the sloping plasterboard
     if (E.knee > 20) for (const c of [s.c0 + E.x, s.c1 - E.x]) b.shape({ name: 'Low lining at the eaves of the storage attic: plasterboard', role: ROLE.ceiling, poly: [[a0, h.H + L.floor_mm], [a1, h.H + L.floor_mm], [a1, h.H + L.floor_mm + E.knee], [a0, h.H + L.floor_mm + E.knee]].map(([a, z]) => R.A.p(a, c, z)), n: R.F.across, axis: R.F.along, t: 13, colour: '#f2f2ee', layer: 'sheets' });
     if (E.knee > 20) b.quantity('batten_28x70', (4 * len) / 1000, 'on the ends of the heel blocks and under the lowest cross batten: the edges of the low lining of the storage attic');
@@ -116,7 +121,7 @@ export function warmAttic(h, R, out) {
   b.quantity('vapour_barrier_tape', env / 2.5, 'storage attic: laps and joints');
   b.quantity('gypsum_13', env, 'storage attic: slope, collar ceiling and gables');
   out.chord = d; out.trussSpacing = fl.spacing;
-  out.warm = { bu: W, slope: slopeA, collar: collarA, gable: gableA, floor: floorA, usable: usableA, D2: W.D2, th: W.th };
+  out.warm = { bu: W, slope: slopeA, collar: collarA, gable: gableA, floor: floorA, usable: usableA, room, D2: W.D2, th: W.th };
   b.infoLine('Storage attic (insulated)', `inside the envelope: sloping ceiling ${slopeA.toFixed(1)} m² (mineral wool ${W.th} between the rafters + ${W.D2} between cross battens, U ${W.U.toFixed(3)}), ceiling under the collars ${collarA.toFixed(1)} m² (${W.fill} mm loose-fill, U ${W.Uc.toFixed(3)}), gables ${gableA.toFixed(1)} m² (U ${W.Ug.toFixed(3)}); floor ${floorA.toFixed(1)} m² inside the walls (${(out.loft?.floor ?? 0).toFixed(1)} m² floored on the joists designed for it), ${usableA.toFixed(1)} m² with ${WA.usable_height_mm} mm or more – storage (förråd), not a habitable room`);
   b.step(`Storage attic: mineral wool ${W.th} between the rafters (the 50 mm gap under the råspont stays open from the eaves to the ridge), cross battens 45 × ${W.D2} c/c 600 under the rafters with wool between, the vapour barrier taped to that of the walls, plasterboard; the gables likewise; the ceiling under the collars with ${W.fill} mm loose-fill blown onto it.`);
 }

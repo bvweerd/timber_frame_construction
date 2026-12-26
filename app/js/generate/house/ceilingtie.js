@@ -39,7 +39,7 @@ const insideFace = (h) => Math.max(0, ...h.walls.filter((w) => w.exterior).flatM
  */
 export function atticFloor(h, d) {
   const HR = h.rules.framing.house_roof, L = HR.loft, ins = HR.ceiling.insulation_mm, jd = Number(L.joist.split('x')[1]);
-  if (loftKind(h.project.building.roof.loft) === 'warm') return { rel: L.floor_mm, riser: null, warm: true };   // the floor on the joists
+  if (loftKind(h.project.building.roof.loft) === 'warm') return h.loftHere === false ? { rel: Math.max(0, ins - d), riser: null } : { rel: L.floor_mm, riser: null, warm: true };   // the floor on the joists; a strip beside it: cold, no floor
   const riser = h.project.building.roof.loft ? [...L.riser_depths].reverse().find((r) => d + r + jd <= ins) ?? null : null;
   return riser ? { rel: riser + jd + L.floor_mm, riser } : { rel: Math.max(0, ins - d), riser: null };
 }

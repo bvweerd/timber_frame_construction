@@ -2,7 +2,7 @@
 // eaves ventilation, the vapour barrier and the ceiling under trusses or between rafters; and their quantities.
 import { flatCeiling } from './loftladder.js';
 import { seatOf } from './rafternotch.js';
-import { underside } from './roofplan.js';
+import { loftStrip, ofStrip, stripRoof, underside } from './roofplan.js';
 import { turned, hipFill, turnR } from './hiproof.js';
 import { lFill, lEaves } from './hipl.js';
 import { norm, add, mul } from '../../core/geometry.js';
@@ -203,14 +203,20 @@ export function ceiling(h, R, out) {
   const perim = ext.reduce((x, w) => x + w.len, 0);
   const inside = (h.area - perim * hi + 4 * hi * hi) / 1e6;       // inside of the exterior walls (orthogonal plan)
   const vault = R.ridgeBeam || (R.tie && !R.coldTie);
-  if (R.coldTie && R.warm) warmAttic(h, R, out);
-  else if (R.coldTie) {
+  // an insulated storage attic is the strip of the hatch (roofplan.js loftStrip); the others keep a cold attic
+  const cold = R.coldTie && R.warm ? h.strips.filter((s) => !stripRoof(R, s).warm) : h.strips;
+  if (R.coldTie && R.warm) {
+    const s = loftStrip(h); warmAttic(ofStrip(h, s), stripRoof(R, s), out);
+    if (cold.length) out.warm.cold = Math.max(0, inside - out.warm.room); else out.warm.room = inside;
+  }
+  if (R.coldTie && cold.length) {
     // the loose-fill lies between the ceiling joists on the top plates, out over the wall plates (the joists and heel
     // blocks lift the rafters by joist depth + foot over it)
     const d = R.tieInfo.fl.depth;
-    for (const s of h.strips) eavesInsulation(h, R, s, hi, out, { H: H - d, lift: d + R.lift });
-    coldCeiling(h, R, out, inside);
+    for (const s of cold) eavesInsulation(h, R, s, hi, out, { H: H - d, lift: d + R.lift });
+    coldCeiling({ ...h, strips: cold }, R, out, out.warm?.cold ?? inside);
   }
+  else if (R.coldTie) { /* all of it insulated */ }
   else if (!vault) {
     for (const s of h.strips) {
       const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
@@ -253,10 +259,11 @@ export function ceiling(h, R, out) {
   b.quantity('gypsum_13', m2, 'ceiling');
   // under an insulated storage attic the room ceiling is inside the envelope: its vapour barrier is in the slope
   // (warmattic.js), joined to that of the walls at the eaves
-  if (!R.warm) b.quantity('vapour_barrier_pe', m2, 'ceiling, lapped onto the vapour barrier of the walls');
-  b.quantity('vapour_barrier_tape', (R.warm ? 0 : m2 / 2.5) + perim / 1000, R.warm ? 'the joint of the walls to the sloping ceiling of the storage attic' : 'ceiling laps and the joint to the walls');
+  const pe = R.warm ? out.warm.cold ?? 0 : m2;
+  if (pe) b.quantity('vapour_barrier_pe', pe, 'ceiling, lapped onto the vapour barrier of the walls');
+  b.quantity('vapour_barrier_tape', pe / 2.5 + perim / 1000, R.warm ? 'the joint of the walls to the sloping ceiling of the storage attic' : 'ceiling laps and the joint to the walls');
   b.quantity('batten_28x70', m2 / (C.batten_spacing_mm / 1000), `ceiling battens (glespanel) c/c ${C.batten_spacing_mm}`);
-  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${R.warm ? 'under the ceiling joists, plasterboard on battens, no insulation (the storage attic above is inside the envelope)' : vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the ${R.coldTie ? 'ceiling joists' : 'trusses'}, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
+  b.infoLine('Ceiling', `${m2.toFixed(1)} m² ${R.warm && pe ? `under the ceiling joists, plasterboard on battens: ${out.warm.room.toFixed(1)} m² under the insulated storage attic (no insulation), ${pe.toFixed(1)} m² beside it under a cold attic (${C.insulation_mm} mm loose-fill)` : R.warm ? 'under the ceiling joists, plasterboard on battens, no insulation (the storage attic above is inside the envelope)' : vault ? `sloping, insulated between the rafters${flat ? `, flat under the collar ties (${flat.toFixed(1)} m²)` : ''}` : `under the ${R.coldTie ? 'ceiling joists' : 'trusses'}, ${C.insulation_mm} mm loose-fill (cold attic, ventilated at the eaves)`}`);
   out.ceiling = m2;
 }
 

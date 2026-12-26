@@ -296,7 +296,22 @@ export const checks = [
       if (r.shapes.filter((d) => /^Loft floor/.test(d.name)).length !== 1) fail(`${what}: not one loft floor`);
       if (L.some((d) => (east ? d.mid[0] < -1000 : d.mid[0] > -1000))) fail(`${what}: the loft is in the other strip`);
     }
-    const warm = steppedTieHouse(); warm.building.roof.loft = { kind: 'warm' };
-    if (!run(warm, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.loft')) fail('an insulated storage attic over two strips: not reported');
+  }],
+  ['an insulated storage attic in one of two stepped roof strips: a partition at the step, a cold attic beside it', (fail) => {
+    for (const [what, loft, own] of [['east', {}, 1], ['west', { hatch: [-1600, -1700] }, 0]]) {
+      const p = steppedTieHouse(); Object.assign(p.building.roof, { pitch: 35, loft: { kind: 'warm', ...loft } });
+      const m = run(p, cat, rules).model, E = m.physics.elements, A = (n) => E.find((e) => e.name.startsWith(n))?.A ?? 0;
+      for (const x of m.messages) if (x.type === 'error') fail(`${what}: [error] ${x.text}`);
+      const studs = m.parts.filter((d) => d.name === 'Stud of the attic partition' && !d.of);
+      if (studs.length < 8 || studs.some((d) => !d.element.startsWith(`attic/step/${own}/`))) fail(`${what}: ${studs.length} studs of the partition, or in the wrong strip`);
+      if (!m.strength.some((x) => x.member === `Partition of the storage attic, roof strip ${own + 1}` && x.ok)) fail(`${what}: the end rafters with the partition not calculated`);
+      // every m² of ceiling is under one of the two attics: the cold part with the floor of the warm one is the inside area
+      const cold = A('Ceiling under the cold attic beside'), room = Number(m.info.find((i) => i.label === 'Ceiling').value.match(/^[\d.]+/)[0]);
+      if (!(cold > 10 && cold < room - 10)) fail(`${what}: ${cold.toFixed(1)} m² of ${room} m² under a cold attic`);
+      if (!m.shapes.some((d) => /^Loose-fill insulation/.test(d.name))) fail(`${what}: no loose-fill in the cold attic beside it`);
+      p.building.roof.loft.heated = true;
+      const h = run(p, cat, rules).model, more = h.physics.Atemp - m.physics.Atemp;
+      if (Math.abs(more - (room - cold)) > 0.2) fail(`${what}: kept warm ${more.toFixed(1)} m² more Atemp, the strip has ${(room - cold).toFixed(1)}`);
+    }
   }],
 ];

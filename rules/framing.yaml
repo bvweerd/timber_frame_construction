@@ -532,7 +532,7 @@ house_roof:
   # floor with usable_height_mm or more reported. collar_clear_mm: the clear height under the collar ceiling.
   # railing in the storage loft beside the hatch: open over step_off_mm at the top of the ladder.
   # (rules on falling, BFS 2024:9 2 kap. 10–11 §§, height as round a stairs opening; the layout is practice)
-  warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, practice", verify: true}
+  warm_attic: {collar_clear_mm: 1900, usable_height_mm: 1900, cross_batten_depths: [45, 70, 95, 145, 195], target_u: 0.13, collar_fill_mm: 500, partition_kn_m2: 0.3, source: "Svenskt Trä Träguiden (snedtak, hanbjälkstak), Isover snedtak details, practice", verify: true}
   # A window in the gable of the attic over a one-storey tie roof: the sill above the attic floor (without a floor above
   # the loose-fill) and the height when they are left on auto; a storage room asks no daylight
   gable_window: {sill_mm: 800, height_mm: 900, source: practice}

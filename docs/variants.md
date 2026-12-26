@@ -675,7 +675,9 @@ with the nosings; over winding treads high enough for every one). Where a flight
 - **Trusses**: site-built ones carry the loft in their design, and the two beside the hatch move apart (a truss is never
   cut); for factory trusses the order names the loads. On a plan with more than one roof strip (2026-12-26) the loft
   stands in one: the strip the hatch is in, else the widest with a hall under it; only its trusses or joists carry it. The
-  insulated storage attic stays on one strip (an error).
+  insulated storage attic is that strip too, the others keep a cold attic: at the step an insulated partition (`warmstep.js`, studs 45 × 95
+  hung from the end rafters and their collar, the foot clear of the floor so that the roof does not come down on the end joist – practice),
+  the end pair with it calculated as a plane frame, a deeper collar where it needs one.
 
 ### Headers made on site (`building.headers`)
 

@@ -108,7 +108,7 @@ export function physics(h, roof, members) {
   // a smaller upper storey (setback.js) has its own, smaller inside area; the strip in front lies under the lean-to roof
   const U1 = h.leans?.length && levels[1] ? levels[1] : null, GU = U1 ? insideGeometry(U1, hi) : null;
   const AfloorU = U1 ? (U1.area - U1.walls.filter((w) => w.exterior).reduce((s, w) => s + w.len, 0) * hi + (GU.convex - GU.concave) * hi * hi) / 1e6 : Afloor;
-  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? Afloor : 0, Atemp = Afloor + AfloorU * (levels.length - 1) + attic + Aover;
+  const attic = roof?.warm && h.project.building.roof?.loft?.heated ? roof.warm.room : 0, Atemp = Afloor + AfloorU * (levels.length - 1) + attic + Aover;
   if (attic) b.message('info', `Energy: the insulated storage attic is kept above 10 °C, so its floor counts in Atemp: ${attic.toFixed(1)} m² (the inside area of the storey below, the sloping ceiling reaching down to the wall plate), Atemp ${Atemp.toFixed(1)} m² (BFS 2026:9 1 kap. 5 §). It stays storage: no room checks.`, 'energy.warmAttic');
   const elements = [], bridges = [], buildUps = new Map(), windows = [];
   // exterior walls of every storey: per wall its U with the timber fraction of its own framing, minus the openings;
@@ -186,8 +186,13 @@ function warmElements(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps })
   // the cold alternative: loose-fill over the ceiling joists over the whole ceiling, the airtight loft hatch in it
   const d = roof.chord ?? 220, L = F.house_roof.loft;
   const layers = [{ name: 'loose-fill above the ceiling joists', d: C.insulation_mm - d, lambda: M.loose_fill_wool.lambda, mu: 1 }, { name: `ceiling joists 45x${d} + loose-fill`, d, lambda: M.loose_fill_wool.lambda, mu: 1, frac: 45 / (roof.trussSpacing ?? 600), lambdaFrame: M.timber.lambda }, B.collar[1], B.collar[2], B.collar[3]];
-  const A = Atemp, Ah = (L.hatch.width_mm * L.hatch.length_mm) / 1e6;
-  h.coldAlt = [{ name: 'Ceiling under the cold attic', kind: 'roof', A: A - Ah, U: uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up }).U }, { name: 'Loft hatch', kind: 'roof', A: Ah, U: L.hatch.U }];
+  const A = W.room, Uc = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up }), Ah = (L.hatch.width_mm * L.hatch.length_mm) / 1e6;
+  h.coldAlt = [{ name: 'Ceiling under the cold attic', kind: 'roof', A: A - Ah, U: Uc.U }, { name: 'Loft hatch', kind: 'roof', A: Ah, U: L.hatch.U }];
+  // the roof strips beside it keep a cold attic
+  if (W.cold) {
+    elements.push({ name: 'Ceiling under the cold attic beside the storage attic', kind: 'roof', A: W.cold, U: Uc.U, detail: `${C.insulation_mm} mm loose-fill` });
+    buildUps.set('ceilingCold', { name: 'Ceiling under the cold attic beside the storage attic', element: 'roof', layers, u: Uc, ventilated: true, cladding: false, up: true });
+  }
   elements.push(groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }));
 }
 

@@ -62,7 +62,7 @@ function warmLoft(h, R, out, cfg) {
   let floorA = 0;
   const rect = (a0, a1, c0, c1) => { if (a1 - a0 < 20 || c1 - c0 < 20) return; floorA += ((a1 - a0) * (c1 - c0)) / 1e6; (out.loftFloor ??= []).push([[a0, c0], [a1, c0], [a1, c1], [a0, c1]].map(([a, c]) => A.p(a, c, 0).slice(0, 2))); b.shape({ name: `Attic floor: floor chipboard ${L.floor_mm}`, role: ROLE.floorSheet, poly: [[a0, c0, zJ], [a1, c0, zJ], [a1, c1, zJ], [a0, c1, zJ]].map((p) => A.p(...p)), n: [0, 0, 1], axis: R.F.along, t: L.floor_mm, colour: '#d8c29a', layer: 'sheets' }); };
   for (const [k0, k1] of runs) {
-    const a0 = k0 === 0 ? s.a0 + 45 : xs[k0], a1 = k1 === xs.length - 1 ? s.a1 - 45 : xs[k1] + 45;
+    const a0 = k0 === 0 && !s.ends[0] ? s.a0 + 45 : xs[k0], a1 = k1 === xs.length - 1 && !s.ends[1] ? s.a1 - 45 : xs[k1] + 45;
     if (g >= k0 && g + 1 <= k1) { rect(a0, a1, lo, c0h); rect(a0, a1, c1h, hi); rect(a0, ga, c0h, c1h); rect(ta + 45, a1, c0h, c1h); } else rect(a0, a1, lo, hi);
   }
   b.quantity(L.floor, floorA, `floor of the storage attic ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the ceiling joists`);
