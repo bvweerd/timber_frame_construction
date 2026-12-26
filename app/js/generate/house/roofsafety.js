@@ -91,7 +91,7 @@ function wallLadder(b, eaves, W) {
 }
 
 function snowGuards(h, top, R, roof, S) {
-  const { b } = h, C = S.snow_guard, runs = [...roof.eavesRuns, ...(R.dormerOut ?? []).map((d) => d.eaves)], seen = new Set();
+  const { b } = h, C = S.snow_guard, runs = [...roof.eavesRuns, ...(R.dormerOut ?? []).filter((d) => !d.eaves.onRoof).map((d) => d.eaves)], seen = new Set();
   for (const r of runs) for (const { a: [p, q], o, ground } of openingsAlong(h, r.hip?.R ?? R, facadeOf(r.hip?.top ?? top, r))) {
     const mid = (p + q) / 2;
     // an entrance: a door on the ground storey; not a passage, a patio door or a garage door

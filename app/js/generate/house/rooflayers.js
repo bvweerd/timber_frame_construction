@@ -32,6 +32,14 @@ export function covering(h, R, g, out) {
       b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: quad(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
       m2 += m;
     }
+    // a gable dormer: the roof beside its valleys, between the cheek and the ridge end (triangles [a, x from the eaves wall])
+    for (const t of holes.flatMap((x) => x.tri ?? [])) {
+      const P = (off) => t.map(([a, x]) => { const c = sd < 0 ? s.c0 + x : s.c1 - x; return add(A.p(a, c, zT(c)), mul(n, off)); });
+      const m = Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])) / 2 / R.ca / 1e6;
+      if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: P(0), n, axis: R.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
+      b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: P(bt), n, axis: R.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m * h.rules.structure.dead_loads.roof[R.roof.covering] * 100 });
+      m2 += m;
+    }
     const slope = Math.abs(cm - ce) / R.ca;
     // fascia on the plumb ends of the trusses/rafters (not in front of a dormer: it has its own)
     const zf = zT(ce) - 145;

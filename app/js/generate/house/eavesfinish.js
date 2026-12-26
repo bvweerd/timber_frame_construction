@@ -38,7 +38,7 @@ export function eavesFinish(h, top, R, roof) {
       extra += (Math.ceil(more / 145) * len) / 1000;
     }
   }
-  if (flashed) b.quantity('eaves_flashing', roof.eaves + (R.dormerOut ?? []).reduce((x, d) => x + (d.eaves.v - d.eaves.u) / 1000, 0), 'on the råspont along the eaves under the edge of the underlay, down into the gutter');
+  if (flashed) b.quantity('eaves_flashing', roof.eaves + (R.dormerOut ?? []).reduce((x, d) => x + (d.eaves.length ?? d.eaves.v - d.eaves.u) / 1000, 0), 'on the råspont along the eaves under the edge of the underlay, down into the gutter');
   if (boxed) {
     b.quantity('cladding_panel_22x120', m2, 'boarding under the rafter ends of the eaves (takfotspanel), along the eaves');
     if (battens) b.quantity('verge_batten_45x70', battens, 'frame of the level boards under the eaves, from the rafter ends and the wall');

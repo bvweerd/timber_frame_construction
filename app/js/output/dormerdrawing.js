@@ -63,7 +63,9 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
   const things = [...model.parts, ...(model.shapes ?? [])].filter((d) => !(d.hardware && !section) && d.layer !== 'insulation' && d.role !== ROLE.vapourBarrier);
   // the cut: through the dormer rafter nearest the middle (E and N look along +x and +y)
   const dr = D.parts.filter((d) => d.role === ROLE.dormerRafter).map((d) => d.mid[0] * F.n[0] + d.mid[1] * F.n[1]);
-  const c = dr.length ? dr.reduce((a, r) => (Math.abs(r - D.mid) < Math.abs(a - D.mid) ? r : a)) : D.mid;
+  // (a gable dormer: through its ridge beam)
+  const rb = D.parts.find((d) => d.name === 'Ridge beam (dormer)');
+  const c = rb ? rb.mid[0] * F.n[0] + rb.mid[1] * F.n[1] : dr.length ? dr.reduce((a, r) => (Math.abs(r - D.mid) < Math.abs(a - D.mid) ? r : a)) : D.mid;
   // the extent of the dormer in this view, with a margin of roof around it
   const own = D.parts.map((d) => project(d, F)).filter((x) => x.poly.length);
   const [fx0, , fx1, fz1] = bbox(own.map((x) => x.poly));
@@ -79,7 +81,7 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="dormer" data-s="${s}" font-family="sans-serif" font-size="11">`];
   const names = { N: 'north', E: 'east', S: 'south', W: 'west' };
-  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(section ? t('Dormer: section through a dormer rafter') : t('Dormer: framing seen from outside'))} (${esc(t(`seen from the ${names[section ? D.cutDir : D.dir]}`))})</text>`);
+  out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(section ? t(rb ? 'Dormer: section through the ridge beam' : 'Dormer: section through a dormer rafter') : t('Dormer: framing seen from outside'))} (${esc(t(`seen from the ${names[section ? D.cutDir : D.dir]}`))})</text>`);
   // the view: the framing only (the cladding and the roof covering left off, so the members show)
   const shown = section ? items : items.filter((x) => !COVER.has(x.d.role));
   // the section: what lies beyond the cut in grey, for the context (the trimmers, the cheek, the window)
@@ -98,7 +100,7 @@ export function dormerDrawing(model, D, t = (x) => x, { s = 0.06, cut: section =
   }
   out.push(`<line x1="${X(x0) - 8}" y1="${Z(zFloor)}" x2="${X(x0)}" y2="${Z(zFloor)}" stroke="#333"/><text x="${X(x0) + 4}" y="${Z(zFloor) - 4}" font-size="9">${esc(t('floor'))} +${Math.round(zFloor - L.zF)}</text>`);
   const low = D.parts.some((d) => d.name === 'Lower header (växel)');
-  const note = t(section ? 'Parts in the cut in colour, beyond the cut in grey. The rafters beside the dormer are doubled (trimmers); the upper header carries the short rafters above it.' : 'Cladding, roof boarding and covering left off so the framing shows; cropped at the dash-dot line.') + (section && low ? ` ${t('Set back from the facade: the lower header carries the rafters below the dormer, the front wall stands on the floor joists behind it.')}` : '');
+  const note = t(section ? 'Parts in the cut in colour, beyond the cut in grey. The rafters beside the dormer are doubled (trimmers); the upper header carries the short rafters above it.' : 'Cladding, roof boarding and covering left off so the framing shows; cropped at the dash-dot line.') + (section && low ? ` ${t('Set back from the facade: the lower header carries the rafters below the dormer, the front wall stands on the floor joists behind it.')}` : '') + (section && rb ? ` ${t('Gable dormer: the ridge beam on the posts in the front gable and in a hanger on the upper header; the valley rafters run from the trimmers to its end.')}` : '');
   const wrap = Math.floor((W - 24) / 5.2), lines = note.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrap) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, ['']);
   lines.forEach((l, i) => out.push(`<text x="12" y="${H - 8 - 13 * (lines.length - 1 - i)}" font-size="10">${esc(l)}</text>`));
   out.push('</svg>');

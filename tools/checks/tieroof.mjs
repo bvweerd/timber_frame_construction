@@ -1,5 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
-import { cat, rules, project, run, tieTwoStorey, footPostBungalow, setbackDormerHouse } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -210,6 +210,31 @@ export const checks = [
     if (!run(near, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /set back 200/.test(m.text))) fail('set-back dormer: 200 mm of roof in front not reported');
     const low = setbackDormerHouse(); low.building.storeys[0].dormers.find((d) => d.id === 'k2').window.sill = 700;
     if (!run(low, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /window sill/.test(m.text))) fail('set-back dormer: a sill under the roof in front not reported');
+  }],
+  ['a gable dormer (sadelkupa) with its valleys', (fail) => {
+    // gabledormer.js: k2 as a gable dormer in the concrete tiles at 30° – the ridge beam, the valley rafters, the jacks
+    // of both roofs, all by calculation and every part fixed; the roof put back beside the valleys; set back as well;
+    // too low a pitch for the covering and a ridge that would meet the roof at the ridge are errors
+    const r = run(gableDormerHouse(), cat, rules).model, base = run(project.storeyAndHalfTie(), cat, rules).model;
+    for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && !base.messages.some((x) => x.text === m.text)) fail(`gable dormer: [${m.type}] ${m.text}`);
+    const n = (name) => r.parts.filter((d) => d.name === name && /\/k2\//.test(d.element)).length;
+    for (const [name, min] of [['Ridge beam (dormer)', 2], ['Ridge post (dormer)', 2], ['Valley rafter (dormer)', 4], ['Cheek top plate (dormer)', 2], ['Dormer rafter', 6], ['Jack rafter (dormer)', 2], ['Jack rafter (roof, dormer)', 2]]) if (n(name) < min) fail(`gable dormer: ${n(name)} × ${name}`);
+    const S = (re) => r.strength.find((x) => re.test(x.member));
+    for (const [re, k] of [[/^Dormer k2: ridge beam/, 'ridge beam of the dormer: bending'], [/^Dormer k2: ridge beam/, 'notched'], [/^Dormer k2: valley rafters/, 'valley rafter: bending'], [/^Dormer k2: valley rafters/, 'final deflection'], [/^Dormer k2: trimmer/, 'trimmer foot to valley'], [/^Dormer k2: upper header/, 'upper header: bending']]) if (!S(re)?.checks.some((c) => c.check.includes(k))) fail(`gable dormer: no check of ${k}`);
+    const kg = (m) => m.shapes.filter((d) => /^Roof covering/.test(d.name)).reduce((a, d) => a + (d.kg ?? 0), 0);
+    const front = run(project.storeyAndHalfTie(), cat, rules).model;
+    if (kg(r) <= kg(front)) fail('gable dormer: the roof beside the valleys is not put back');
+    if (!r.shapes.some((d) => d.name === 'Gable cladding (dormer)')) fail('gable dormer: no gable cladding');
+    if (!r.items.some((x) => x.id === 'valley_flashing')) fail('gable dormer: no valley flashing in the list');
+    if (!r.steps.some((x) => /sadelkupa/.test(x))) fail('gable dormer: no build step');
+    const back = gableDormerHouse(); back.building.storeys[0].dormers.find((d) => d.id === 'k2').setback = 500;
+    back.building.storeys[0].dormers.find((d) => d.id === 'k2').window.sill = 1000;
+    const rb = run(back, cat, rules).model;
+    for (const m of rb.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && !base.messages.some((x) => x.text === m.text)) fail(`gable dormer set back: [${m.type}] ${m.text}`);
+    const flat = gableDormerHouse(); flat.building.storeys[0].dormers.find((d) => d.id === 'k2').pitch = 10;
+    if (!run(flat, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /pitch of at least/.test(m.text))) fail('gable dormer at 10° under tiles: not reported');
+    const tall = gableDormerHouse(); tall.building.storeys[0].dormers.find((d) => d.id === 'k2').window.height = 1100;
+    if (!run(tall, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /from the ridge/.test(m.text))) fail('gable dormer meeting the roof at the ridge: not reported');
   }],
 ];
 

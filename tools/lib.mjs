@@ -57,6 +57,17 @@ export function setbackDormerHouse() {
 }
 
 /**
+ * The storey and a half on rafters with its front dormer k2 as a gable dormer (sadelkupa, dormer.roof 'gable') in the
+ * concrete tiles of the roof at 30°: the window 800 high so its ridge meets the roof clear of the ridge.
+ */
+export function gableDormerHouse() {
+  const p = project.storeyAndHalfTie(), d = p.building.storeys[0].dormers.find((x) => x.id === 'k2');
+  p.name = 'Storey and a half on rafters, a gable dormer';
+  Object.assign(d, { roof: 'gable', window: { ...d.window, height: 800 } });
+  return p;
+}
+
+/**
  * Purlins on a plan of two stepped roof strips (an L with its wing shortened to 12 m deep): the ridge beam and the
  * purlins of each strip end at the step with no wall across under them (roof.lRoof stepped, one purlin a side).
  */

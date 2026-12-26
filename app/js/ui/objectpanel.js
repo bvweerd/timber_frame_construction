@@ -124,7 +124,10 @@ function dormerFields(c, f) {
     ${number(t('Window height'), d.window?.height ?? 1100, { min: 400, max: 2000, step: 100, 'data-f': 'window.height' })}
     ${more('dormer-more', `${number(t('Set back from the facade'), d.setback ?? 0, { min: 0, max: 3000, step: 50, 'data-f': 'setback' }, { help: t('0: the front wall in the facade; set back, the roof runs on in front of it (at least 400)') })}
       ${number(t('Sill above the floor'), d.window?.sill ?? 800, { min: 0, max: 1500, step: 50, 'data-f': 'window.sill' })}
-      ${number(t('Roof pitch (°)'), d.pitch ?? D.pitch, { min: c.rules.framing.house_roof.coverings[D.covering].min_pitch, max: 25, step: 1, 'data-f': 'pitch' }, { unit: '' })}
+      ${select(t('Dormer roof'), [['shed', t('shed roof (pulpettak), sheet metal')], ['gable', t('gable roof (sadelkupa) with valleys, the covering of the roof')]], d.roof === 'gable' ? 'gable' : 'shed', { 'data-f': 'roof' }, { cls: 'wide' })}
+      ${d.roof === 'gable'
+    ? number(t('Roof pitch (°)'), d.pitch ?? D.gable_pitch, { min: c.rules.framing.house_roof.coverings[c.project.building.roof.covering]?.min_pitch ?? 14, max: 45, step: 1, 'data-f': 'pitch' }, { unit: '' })
+    : number(t('Roof pitch (°)'), d.pitch ?? D.pitch, { min: c.rules.framing.house_roof.coverings[D.covering].min_pitch, max: 25, step: 1, 'data-f': 'pitch' }, { unit: '' })}
       ${select(t('Wall'), wallChoice(f, eaves), d.wall, { 'data-f': 'wall' }, { cls: 'wide' })}`, c.open)}
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
 }

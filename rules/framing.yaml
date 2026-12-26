@@ -551,7 +551,10 @@ house_roof:
   # between the trimmers; at least setback_min_mm of roof in front (room for the apron flashing and the snow), the
   # window sill sill_above_roof_mm above the roof surface at the front wall (the apron flashing turned up; AMA Hus
   # JSE / plåtslagare practice 150 mm).
-  dormer: {setback_min_mm: 400, sill_above_roof_mm: 150, pitch: 7, covering: sheet_metal, width_mm: 2400, front_above_window_mm: 360, overhang_mm: 300, min_to_gable_mm: 600, min_between_mm: 1200, min_short_rafter_mm: 400, bolt_d: 12, bolt_spacing_mm: 800, source: "Svenskt Trä Träguiden (takkupa, växling av sparrar), AMA Hus 21, practice; sheet metal min pitch from product data", verify: true}
+  # A gable dormer (*sadelkupa*, dormer.roof 'gable', 2026-12-25): the main roof covering on its own pitch
+  # (gable_pitch, practice: steep enough for tiles and to look like the roof), a ridge beam (*kupnock*) from the front
+  # gable to the upper header, valley rafters (*ränndalssparrar*) from the end of each cheek to the ridge end.
+  dormer: {gable_pitch: 30, setback_min_mm: 400, sill_above_roof_mm: 150, pitch: 7, covering: sheet_metal, width_mm: 2400, front_above_window_mm: 360, overhang_mm: 300, min_to_gable_mm: 600, min_between_mm: 1200, min_short_rafter_mm: 400, bolt_d: 12, bolt_spacing_mm: 800, source: "Svenskt Trä Träguiden (takkupa, växling av sparrar), AMA Hus 21, practice; sheet metal min pitch from product data", verify: true}
   # Roof window (*takfönster*) in the sloping ceiling of a tie roof (generate/house/roofwindow.js): a centre-pivot
   # window 550 wide (maker's size CK) between two rafters c/c 600, no rafter cut; a header of the rafter section between
   # the rafters gap_mm above and below the frame (the maker's installation gap for the lining and the flashing), screwed
