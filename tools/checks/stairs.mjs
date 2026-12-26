@@ -124,3 +124,39 @@ checks.push(['the half landing: two flights side by side in an opening wide enou
   const r = run(q, cat, rules).model.layout.stairs;
   if (r?.shape !== 'half' || r.headroom < 2000) fail('half landing in a narrow opening: no headroom found');
 }]);
+
+checks.push(['winding treads with cut stringers, and winding treads in a half turn', (fail) => {
+  const bad = (m) => m.messages.filter((x) => x.type === 'error' || (x.type === 'warning' && /^(storey\.stairs|check\.)/.test(x.code)));
+  // winding treads with cut stringers: the boxes on the landing frame, each flight on its stud walls, no warning
+  {
+    const p = project.twoStorey(), s = p.building.storeys[0].stairs; p.building.stairs = 'cut';
+    Object.assign(s, { shape: 'winder', x0: s.x0 - 600 });
+    const m = run(p, cat, rules).model, S = m.layout.stairs;
+    if (S?.shape !== 'winder' || S.stringer.kind !== 'solid') fail(`winding treads with cut stringers: ${S?.shape} ${S?.stringer.kind}`);
+    if (!m.parts.some((d) => d.name === 'Stair wall stud') || !m.parts.some((d) => d.name === 'Stair winder rim')) fail('winding treads with cut stringers: no stud walls or no winder boxes');
+    for (const x of bad(m).filter((x) => !/headroom/.test(x.text))) fail(`winding treads with cut stringers: ${x.text}`);
+  }
+  // a half turn: both corners wind, the trappöga and the second corner on a frame one rise above the first corner's top
+  for (const kind of ['site', 'cut']) for (const turn of ['auto', 'left', 'right']) {
+    const p = project.twoStorey(); p.building.stairs = kind; Object.assign(p.building.storeys[0].stairs, { shape: 'halfwinder', turn, y0: -2210 });
+    const m = run(p, cat, rules).model, S = m.layout.stairs, T = rules.framing.house.storey.stairs;
+    if (S?.shape !== 'halfwinder') { fail(`half turn (${kind}, ${turn}): not built (${S?.shape})`); continue; }
+    const N = (S.winders.length - 1) / 2;
+    if (S.n1 + 2 * N - 1 + S.n2 !== S.n) fail(`half turn (${kind}, ${turn}): the risers do not add up (${S.n1} + ${2 * N - 1} + ${S.n2} of ${S.n})`);
+    if ((Math.PI * S.width) / 4 / N < T.going_min_mm) fail(`half turn (${kind}): the going on the walking line is under the least`);
+    if (Math.abs(S.landing.zU - S.zL - N * S.rise) > 0.5) fail(`half turn (${kind}): the second frame is not one rise above the first corner's top tread`);
+    if (m.parts.filter((d) => d.name === 'Stair winder rim' && /riser$/.test(d.element ?? '')).length !== 2 * (N - 1)) fail(`half turn (${kind}): a winding tread without a riser rim`);
+    if (turn !== 'auto' && S.turn !== turn) fail(`half turn: turning ${S.turn}, ${turn} asked`);
+    for (const x of bad(m)) fail(`half turn (${kind}, ${turn}): ${x.text}`);
+  }
+}]);
+
+checks.push(['a stair along the joists hangs on a header, across them on a trimmer', (fail) => {
+  // the joists of the two-storey house span in y: an opening long in y has the stringers on its short header
+  const msg = (p) => run(p, cat, rules).model.messages.filter((x) => /^Stairs opening: (headers|trimmers)/.test(x.text)).map((x) => x.text).join(' | ');
+  const p = project.twoStorey(); p.building.storeys[0].stairs = { x0: -2200, y0: -3250, x1: -1150, y1: -330, shape: 'winder' };
+  const along = msg(p), across = msg(project.twoStorey());
+  const [hA, tA] = along.split(' | '), [hX, tX] = across.split(' | ');
+  if (!/stair along the joists hung on it/.test(hA) || /stringers/.test(tA ?? '')) fail(`along the joists: ${along}`);
+  if (!/stair across the joists hung on it/.test(tX ?? '') || /stringers/.test(hX)) fail(`across the joists: ${across}`);
+}]);

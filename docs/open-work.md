@@ -67,9 +67,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   shop publishes one).
 - **Wood stove** (`stove.js`): only on the ground storey, with a straight steel chimney (no masonry chimney, no outlet
   through the wall with a bend); prices of one shop, `verify`.
-- **Stairs**: straight, with a quarter landing, winding treads or a half landing, built on site (docs/variants.md, Stairs).
-  Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that
-  changes the trimming.
+- **Stairs**: straight, with a quarter landing, winding treads in a quarter or a half turn or a half landing, built on
+  site with housed or cut stringers (docs/variants.md, Stairs).
 
 ## 4. Electrical points
 
