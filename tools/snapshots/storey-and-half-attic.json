@@ -1,6 +1,6 @@
 {
  "messages": [
-  "[info] strength.floor: Stairs opening: headers (växlar): 2 × 45 × 220 C24, span 1040 mm, in joist hangers, with half of the stair, utilisation 47 % (bearing on joist hangers on the trimmers (medium)).",
+  "[info] strength.floor: Stairs opening: headers (växlar): 2 × 45 × 220 C24, span 1040 mm, in joist hangers, the stringers of a stair along the joists hung on it (2 × 2.27 kN, 38 mm from the trimmers), utilisation 46 % (bearing on joist hangers on the trimmers (medium)).",
   "[info] strength.floor: Stairs opening: tail joists between the attic trusses: 2 × 45 × 220 C24 side by side, span 3860 mm, utilisation 73 % (final deflection).",
   "[info] strength.header: Header d1 (south, opening 1000 mm): 3 × 45x220 C24, a sandwich with 60 mm mineral wool (1 outside, 2 inside), on 2 jack studs each side, utilisation 87 % (shear (medium); line load 0.17 kN/m ULS).",
   "[info] strength.header: Header w1 (south, opening 1600 mm): 3 × 45x220 C24 on 2 jack studs each side, utilisation 88 % (shear (medium); line load 0.17 kN/m ULS).",
@@ -59,7 +59,7 @@
   "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 20 % (header and top plate with the wind on the window (opening w23, wall east2)).",
   "[info] strength.stud: Stud ends, upper storey: the screws through the top and bottom plates, utilisation 34 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east2)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 22 hold-downs, the pull 6.9 kN at the ends of a panel of 3515 mm in wall east, utilisation 69 % (pull at the end of a sheathed panel).",
-  "[info] strength.hanger: Joist hangers: 8 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 76 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
+  "[info] strength.hanger: Joist hangers: 8 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 74 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.43 kN/m², net -0.65 kN/m² (design, 0.9 × dead load), 0.20 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.65 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift on a screw of the bottom plate into the rim joist).",
   "[info] slab.holdDownPads: Slab: 11 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i5, i1, i2, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",

@@ -2,7 +2,7 @@
  "messages": [
   "[info] storey.stairs: Stairs opening: its edge lies at the face of wall i1, which carries the joists – no tail joists on that side, a 45 × 220 edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).",
   "[info] strength.floor: Stairs opening: headers (växlar): 2 × 45 × 220 C24, span 3060 mm, in joist hangers, utilisation 64 % (final deflection).",
-  "[info] strength.floor: Stairs opening: trimmers: 3 × 45 × 220 C24, span 3600 mm, with half of the stair, utilisation 78 % (final deflection).",
+  "[info] strength.floor: Stairs opening: trimmers: 2 × 45 × 220 C24, span 3600 mm, the stringers of a stair across the joists hung on it (2 × 2.30 kN), utilisation 95 % (final deflection).",
   "[info] strength.roof: Collar tie (hanbjälke): 45 × 145 C24, 1499 mm, 3 bolts M12 to each rafter, ceiling at 2400 mm; N = 5.5 kN, utilisation 75 % (collar: 3 bolts M12 to each rafter, single shear).",
   "[info] strength.roof: Rafters with the floor as tie: 45 × 220 C24 c/c 400 on the joist ends with a collar tie, N = 6.7 kN at the foot, utilisation 33 % (rafter: splitting at the bolts of the collar).",
   "[info] strength.roof: Floor joists as tie, rafter foot and ridge: thrust H = 4.3 kN per rafter pair (design, balanced snow), joist 45 × 220 c/c 400, utilisation 68 % (nailing plates at the heel (2 each side, 64 nails), rafter foot along the bevel).",
@@ -85,7 +85,7 @@
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.65 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
   "[info] slab.holdDownPads: Slab: 6 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i3, i5: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.87 kN/m², edge of the roof 1.24 kN/m² (design), utilisation 16 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
-  "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) gives at most 6 kW (NIBE F730 product sheet: compressor output 1.0–6.0 kW, inverter (search summary 2026-12-24); less at a small exhaust air flow); the house needs 5.1 kW at -13.3 °C – within what the compressor gives, if the exhaust air flow is large enough; the installer checks it against the maker's curve.",
+  "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) gives at most 6 kW (NIBE F730 product sheet: compressor output 1.0–6.0 kW, inverter (search summary 2026-12-24); less at a small exhaust air flow); at -13.3 °C the house needs 5.1 kW – within what the compressor gives, if the exhaust air flow is large enough; the installer checks it against the maker's curve.",
   "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 5.1 kW (35 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
   "[info] energy.um: Energy: Um 0.254 W/m²K, checked against ≤ 0.4 (BFS 2026:9).",
   "[info] energy.ep: Energy: primary energy number 82 kWh/m² Atemp per year, checked against ≤ 90 (BFS 2026:9, Atemp 143 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
@@ -144,7 +144,7 @@
   "38 Stair tread (plansteg) 40x625 942 ×13 rip 280",
   "39 Rafter 45x220 5341 ×70",
   "40 Floor joist 45x220 3862.2 ×58",
-  "41 Trimmer joist 45x220 3862.2 ×6",
+  "41 Trimmer joist 45x220 3862.2 ×4",
   "42 Rim joist 45x220 3600 ×4",
   "43 Floor joist 45x220 3510 ×15",
   "44 Dormer rafter 45x220 3279.1 ×2",
@@ -168,14 +168,14 @@
   "62 Eaves blocking 45x220 356.4 ×2",
   "63 Eaves blocking 45x220 343.4 ×36",
   "64 Eaves blocking 45x220 327.9 ×2",
-  "65 Eaves blocking 45x220 269 ×1",
+  "65 Eaves blocking 45x220 314 ×1",
   "66 Eaves blocking 45x220 162.2 ×1",
-  "67 Eaves blocking 45x220 135.3 ×1",
-  "68 Eaves blocking 45x220 129.1 ×2",
-  "69 Eaves blocking 45x220 124.3 ×1",
-  "70 Eaves blocking 45x220 118.1 ×2",
-  "71 Eaves blocking 45x220 110 ×1",
-  "72 Noggin at a railing post 45x220 110 ×3",
+  "67 Eaves blocking 45x220 155 ×1",
+  "68 Noggin at a railing post 45x220 155 ×3",
+  "69 Eaves blocking 45x220 135.3 ×1",
+  "70 Eaves blocking 45x220 129.1 ×2",
+  "71 Eaves blocking 45x220 124.3 ×1",
+  "72 Eaves blocking 45x220 118.1 ×2",
   "73 Eaves blocking 45x220 91.2 ×2",
   "74 Eaves blocking 45x220 78 ×1",
   "75 Eaves blocking 45x220 77 ×1",
@@ -407,7 +407,7 @@
   ],
   [
    "structural_screw_5×80",
-   1823
+   1799
   ],
   [
    "structural_screw_5×90",
@@ -435,11 +435,11 @@
   ],
   [
    "structural_screw_8×160",
-   56
+   66
   ],
   [
    "structural_screw_8×200",
-   33
+   23
   ],
   [
    "structural_screw_8×240",
@@ -569,30 +569,30 @@
   "battens 28x70: 41×5400, 5×4800, 1×3000",
   "glulam 56x270: 1×9600",
   "panels 40x625: 6×3010",
-  "structural 45x220: 104×5400, 5×5100, 1×4500, 42×3900, 17×3600, 1×3000, 1×2700",
+  "structural 45x220: 105×5400, 4×5100, 1×4500, 40×3900, 17×3600, 1×3000, 1×2700",
   "structural 45x195: 54×5400, 27×5100, 1×2700",
   "structural 45x145: 2×5400, 1×4800, 8×3900",
   "structural 45x95: 11×5400, 19×5100, 1×3600",
   "structural 45x70: 108×5400, 8×5100"
  ],
  "costs": {
-  "timber": 135455,
-  "fixings": 9206,
+  "timber": 134878,
+  "fixings": 8906,
   "items": 89003,
   "units": 414322,
   "materials": 381380,
-  "total": 1029366
+  "total": 1028489
  },
- "weight": 34647,
+ "weight": 34611,
  "geometry": {
-  "rule:railing": "3 7e53d9fa2347",
+  "rule:railing": "3 dbd5f140eeea",
   "rule:roof.collar": "22 2cedfa16221d",
   "rule:roof.dormer": "45 2a4a0f2ab4e1",
   "rule:roof.tieRafter": "70 ce390dc0e2e5",
   "rule:storey.dormerHeader": "4 64de2a174a88",
-  "rule:storey.eavesBlocking": "54 70fcc0d318d1",
+  "rule:storey.eavesBlocking": "54 c76a101ed531",
   "rule:storey.header": "5 397ad2462065",
-  "rule:storey.joist": "86 38a29fea4490",
+  "rule:storey.joist": "84 466e902d3385",
   "rule:storey.rim": "4 ec8a7d4fb2e7",
   "rule:storey.stairs": "41 75fdd94913b9",
   "rule:wall.backingStud": "24 38be2ada07c8",
@@ -645,10 +645,10 @@
   "shape: OSB sheathing": "89 3e0f8d8cdf5d",
   "shape: Outdoor air vent": "10 b43b875b600f",
   "shape: Plasterboard": "238 3ca574cd0b0f",
-  "shape: Railing: baluster": "34 2662ba9597b6",
-  "shape: Railing: bottom rail": "12 488dc660e02b",
-  "shape: Railing: handrail": "3 5f06b7e25b3a",
-  "shape: Railing: post": "15 0558cc6b87bb",
+  "shape: Railing: baluster": "34 826ffe02ce6d",
+  "shape: Railing: bottom rail": "12 0ec2265ce5ce",
+  "shape: Railing: handrail": "3 bd9ce2ca0fcf",
+  "shape: Railing: post": "15 7e52eeeee9d9",
   "shape: Ridge batten (nockläkt)": "1 50e02f380a66",
   "shape: Ridge tile (nockpanna)": "30 54bbde13c8c6",
   "shape: Roof boarding (råspont)": "6 e2e4766ebfc5",
