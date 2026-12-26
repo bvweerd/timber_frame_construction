@@ -168,7 +168,7 @@ export function hipCovering(h, R, g, out) {
     if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: poly(0), n, axis: Q.F.along, t: bt, colour: '#e3c590', layer: 'roof' });
     b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: poly(bt), n, axis: Q.F.along, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m2 * kg });
     b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[u, ce, zE - 145], [v, ce, zE - 145], [v, ce, zE], [u, ce, zE]].map((p) => Q.A.p(...p)), n: Q.A.d(0, sd, 0), axis: Q.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
-    out.eavesRuns.push({ sd, u, v, c: ce, z: zE, depth: g.hT, tan: R.tan, build: R.build, reach, covering: R.roof.covering, area: m2, corner: true, ...(main ? { clear: [s.a0 + D / 2 + 300, s.a1 - D / 2 - 300] } : { hip: { R: T.R, top: { strips: [T.s] } } }) });
+    out.eavesRuns.push({ sd, u, v, c: ce, z: zE, depth: g.hT, tan: R.tan, build: R.build, reach, covering: R.roof.covering, area: m2, corner: true, whole: true, ...(main ? { clear: [s.a0 + D / 2 + 300, s.a1 - D / 2 - 300] } : { hip: { R: T.R, top: { strips: [T.s] } } }) });
     out.area += m2; out.eaves += (v - u) / 1000;
   }
   const hip = reach * Math.hypot(Math.SQRT2, R.tan), zR = (x) => zT(s.c0 - R.ov) + x * R.tan + R.build / R.ca;

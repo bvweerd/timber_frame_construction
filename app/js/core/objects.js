@@ -313,7 +313,7 @@ export function objectOfPart(project, model, d) {
   if (/^stairs\//.test(el)) return { kind: 'stairs', id: 'stairs' };
   const wall = (el.match(/^wall\/([^/]+)/)?.[1] ?? asm.match(/^Wall (.+)$/)?.[1])?.replace(/-\d+$/, '');
   if (wall && find(project, { kind: 'wall', id: wall })) return { kind: 'wall', id: wall };
-  if (/^roof\//.test(el) || /^(roof|gutter|downpipe|snowGuard|dripEdge|fascia|bargeBoard)/.test(d.role)) return { kind: 'group', id: 'roof' };
+  if (/^roof\//.test(el) || /^(roof|gutter|downpipe|snowGuard|solarPanel|dripEdge|fascia|bargeBoard)/.test(d.role)) return { kind: 'group', id: 'roof' };
   if (/^(slab|groundInsulation|footing|foundationWall|pier|thickenedStrip|postPad)$/.test(d.role)) return { kind: 'group', id: 'foundation' };
   return null;
 }

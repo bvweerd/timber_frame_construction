@@ -128,7 +128,7 @@ function studs(h, q, members) {
 export function holdDown(h, list, Fd, above = () => null) {
   const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0), H = h.H / 1000;
   const all = list.map(({ wall, a, p, r }) => {
-    const roof = () => (loads.gRoof * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
+    const roof = () => ((loads.gRoof - loads.gSolar) * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
     const line = h.lineLoads?.(wall), pull = above(wall);
     const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
     return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + (pull ?? 0) };
@@ -229,9 +229,9 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
 function uplift(h, q, gd) {
   const { b, rules, project, loads } = h, S = rules.structure, W = S.wind, A = S.anchors;
   const up = q.qp * (Math.abs(W.cpe_roof_uplift) + W.cpi.pressure);
-  const net = gd * S.combination.q * up - 0.9 * loads.gRoof;            // kN/m² of plan, upwards when positive
+  const net = gd * S.combination.q * up - 0.9 * (loads.gRoof - loads.gSolar);            // kN/m² of plan, upwards when positive
   // the overhang: the pressure of the wall under it as well, and no ceiling to hold it down
-  const ceiling = project.heated ? S.dead_loads.ceiling.insulated : 0, netO = gd * S.combination.q * q.qp * (Math.abs(W.cpe_roof_uplift) + W.cpe_overhang) - 0.9 * (loads.gRoof - ceiling);
+  const ceiling = project.heated ? S.dead_loads.ceiling.insulated : 0, netO = gd * S.combination.q * q.qp * (Math.abs(W.cpe_roof_uplift) + W.cpe_overhang) - 0.9 * (loads.gRoof - loads.gSolar - ceiling);
   const tie = !!h.tie, sp = (tie ? h.levels[0].floor.spacing : project.building.roof.structure === 'ridge_beam' ? rules.framing.roof.rafter_spacing_mm : trussSpacing(rules.framing.roof, project.building.roof)) / 1000;
   const D = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 1000, ov = project.building.roof.overhang / 1000;
   const half = project.building.roof.structure === 'ridge_beam' ? Math.max(0, ...h.strips.flatMap((s) => s.eavesShare ?? [(s.c1 - s.c0) / 4])) / 1000 : D / 2;

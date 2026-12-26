@@ -12,6 +12,7 @@ import { parseSize } from '../../core/catalog.js';
 import { topMin } from './frame.js';
 import { tributary as roofTributary, underside } from './roofplan.js';
 import { sideStuds } from './stability.js';
+import { solarLoad } from './solar.js';
 
 /** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
 export function houseLoads(h) {
@@ -20,11 +21,12 @@ export function houseLoads(h) {
     sn = snow(S, sk, B.roof.pitch, !!held);
   roofDrift(h, sn);
   const ca = Math.cos((B.roof.pitch * Math.PI) / 180);
-  const gRoof = (S.dead_loads.roof[B.roof.covering] ?? S.dead_loads.roof.concrete_tiles) / ca + (project.heated ? S.dead_loads.ceiling.insulated : 0);
+  const gSolar = solarLoad(rules, B.roof) / ca;       // not counted where the dead load holds the roof down (stability.js)
+  const gRoof = (S.dead_loads.roof[B.roof.covering] ?? S.dead_loads.roof.concrete_tiles) / ca + gSolar + (project.heated ? S.dead_loads.ceiling.insulated : 0);
   const serviceClass = project.heated ? 1 : 2, safetyClass = project.settings.safetyClass ?? S.safety.default_class;
   // span of the trusses: the depth of each roof strip across the ridge (roofplan.js)
   const span = Math.max(0, ...h.strips.map((s) => s.c1 - s.c0));
-  return { sk, snow: sn, gRoof, serviceClass, safetyClass, span };
+  return { sk, snow: sn, gRoof, gSolar, serviceClass, safetyClass, span };
 }
 
 /**

@@ -24,6 +24,14 @@ Part of [variants.md](variants.md).
 - **Glass** lower than 600 mm: safety glass, laminated where the fall is more than 2 m (BFS 2024:9 30–31 §§). **Children** (4 §): a catch on
   windows with a fall over 2 m and a sill under 1.8 m.
 - **Daylight**: glass of 10 % of the floor (SS 91 42 01) for the daylight factor of BFS 2024:8 4 kap. 1 §, over half of the living area.
+- **Heat of the sun** in summer per room: 800 W/m² × g × glass ÷ floor (560 over two directions; Miljöbyggnad 3.1, bronze 38 W/m²),
+  with the shading that would bring it down. An info; a warning where a screen outside is not enough. Roof windows count as upright.
+
+## Solar panels
+
+`solar.js`, setting `roof.solar` ({ slopes: best | all, kw }), rules `house_roof.solar`: panels of 440 W in rows, standing or lying, 300 mm
+from the edges and clear of what stands on the roof. Their weight, 0.15 kN/m², is in the dead load of the whole roof, but not where that
+load holds the roof down against the wind. The yield is an estimate without shade; it is not in the energy number.
 
 ## Gutters and roof safety
 

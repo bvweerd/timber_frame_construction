@@ -58,9 +58,11 @@ function inBand(poly, band) {
   return cut(cut(poly, band.lo, 1), band.hi, -1);
 }
 
+const polyArea = (p) => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0)) / 2e6;
+
 /** Daylight: at least half of the floor of the rooms where people stay in rooms with enough glass. */
 function daylight(h, L, R, rows) {
-  const types = h.rules.framing.house.rooms?.daylight_types ?? [], area = (p) => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0)) / 2e6;
+  const types = h.rules.framing.house.rooms?.daylight_types ?? [], area = polyArea;
   // the floor inside the walls; under a sloping ceiling where one can stand (SS 21054), a dormer counted in
   const roofOf = h.project.building.roof ?? {}, usable = h.rules.framing.house.rooms?.usable_height_mm ?? 1900;
   const floorOf = (r, k) => {
@@ -78,6 +80,25 @@ function daylight(h, L, R, rows) {
   const list = poor.map((x) => `${x.r.name ?? x.r.id} ${x.glass.toFixed(2)} of ${(R.daylight_share * x.A).toFixed(2)} m²`).join(', '), pct = Math.round(R.daylight_share * 100);
   if (dark > total / 2) h.b.message('warning', `Daylight: more than half of the living area has less glass than ${pct} % of its floor (${list}) – BFS 2024:8 4 kap. 1 § asks a daylight factor of 1 % over at least half of it; ${pct} % glass is the simplified method of SS 91 42 01 (practice). Add or enlarge windows, or have the daylight factor calculated.`, 'windows.daylight');
   else h.b.message('info', `Daylight: less glass than ${pct} % of the floor in ${list}. BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice).`, 'windows.daylight');
+}
+
+/**
+ * The heat of the sun in summer per room (Miljöbyggnad 3.1, indicator 2, the simplified method): 800 W/m² on the glass of
+ * the worst direction, or 560 on two of them together, times g, over the floor of the room. North does not count.
+ */
+function summerHeat(h, L, R, rows) {
+  const Q = R.summer, types = h.rules.framing.house.rooms?.daylight_types ?? [], sun = new Map((h.sun ?? []).map((w) => [w.id, w])), hot = [];
+  L.storeys.forEach((st, k) => (st.rooms ?? []).filter((r) => types.includes(r.type) && r.poly?.length >= 3).forEach((r) => {
+    const by = { E: 0, S: 0, W: 0 }, A = polyArea(r.poly);
+    for (const w of rows) { const s = w.storey === k && w.room?.id === r.id && sun.get(w.id); if (s && by[s.dir] != null) by[s.dir] += s.glass * s.g; }
+    const v = Object.values(by).sort((p, q) => q - p), load = Math.max(Q.one_w * v[0], Q.two_w * (v[0] + v[1])) / A;
+    if (load > Q.limit) hot.push({ r, load, shade: load * Q.shade.outside > Q.limit ? 0 : load * Q.shade.between > Q.limit ? 1 : load * Q.shade.inside > Q.limit ? 2 : 3 });
+  }));
+  const need = ['less glass, or glass with a lower g-value: a screen or awning outside is not enough', 'a screen, awning or shutter outside', 'a blind between the panes, or a screen outside', 'a light-coloured blind inside'];
+  for (const [k, what] of need.entries()) {
+    const rooms = hot.filter((x) => x.shade === k); if (!rooms.length) continue;
+    h.b.message(k ? 'info' : 'warning', `Summer: the sun through the windows of ${rooms.map((x) => `${x.r.name ?? x.r.id} (${Math.round(x.load)} W/m²)`).join(', ')} gives more than ${Q.limit} W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: ${what}. A light timber house warms up fast: plan the shading with the windows.`, 'windows.summer');
+  }
 }
 
 /** A row of a door inside: its size, its room and its hinges. */
@@ -99,5 +120,6 @@ export function windowRules(h, L) {
   if (low || deep) h.b.message('info', `Glass lower than ${R.glass.low_mm} mm above the floor: ${[low && `safety glass (toughened or laminated) in ${low}`, deep && `laminated glass that a person does not fall through in ${deep}, more than ${R.glass.fall_mm / 1000} m above the ground`].filter(Boolean).join('; ')} – BFS 2024:9 30 and 31 §§; order the window with it.`, 'windows.glass');
   if (kids) h.b.message('info', `Child safety catches on the windows and doors ${kids}: they can be opened where a fall is more than ${R.child.fall_mm / 1000} m and start less than ${R.child.sill_mm / 1000} m above the floor (BFS 2024:9 4 §); below ${R.child.lock_below_mm} mm a catch that locks shut and holds an opening of at most 100 mm.`, 'windows.child');
   daylight(h, L, R, rows);
+  summerHeat(h, L, R, rows);
   return all;
 }

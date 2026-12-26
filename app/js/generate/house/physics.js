@@ -159,6 +159,7 @@ export function physics(h, roof, members) {
     ...levels.slice(1).map((lv, i) => ({ name: `Intermediate floor${levels.length > 2 ? ` ${i + 1}` : ''} (rim joist)`, l: perimIn / 1000, psi: T.intermediate_floor })),
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
   );
+  h.sun = windows;                           // for the heat of the sun per room (windowrules.js)
   const result = energy(h, PH, { Atemp, elements, bridges, windows, site });
   // an insulated storage attic: the same house with the cold storage loft, for the difference (warmattic.js)
   if (roof?.warm && h.coldAlt) {

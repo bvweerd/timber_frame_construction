@@ -21,7 +21,7 @@ stages:
     name: "Roof"
     note: "trusses are made to order: ask the delivery time; keep a tarpaulin ready until the underlay is on"
     assemblies: "^(Roof|Dormer|Lean-to|Ceiling joists|Storage loft|Loft hatch|Hip)"
-    goods: "^(roof_|roofing|concrete_tile|tile_batten|tile_screw|counter_batten|ridge_|verge_|eaves_|abutment|top_screw|sheet_screw|snow_guard|walkway|roof_ladder|gable_truss|gable_vent|attic_|hip_|jack_truss|girder_truss|valley_|mono_top|gable_framing|shingles|chimney|bearing_plate|truss_anchor|nail_plate|wind_deflector)"
+    goods: "^(roof_|roofing|concrete_tile|tile_batten|tile_screw|counter_batten|ridge_|verge_|eaves_|abutment|top_screw|sheet_screw|snow_guard|solar|walkway|roof_ladder|gable_truss|gable_vent|attic_|hip_|jack_truss|girder_truss|valley_|mono_top|gable_framing|shingles|chimney|bearing_plate|truss_anchor|nail_plate|wind_deflector)"
   - id: services
     name: "Pipes, ducts and heating"
     note: "before the inside of the walls is closed"

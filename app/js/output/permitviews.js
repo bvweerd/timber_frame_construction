@@ -301,6 +301,7 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
 function roofGear(L, X, Y, line) {
   const out = [], dot = (p, r, fill) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${r}" fill="${fill}" stroke="#000"/>`;
   for (const r of L.drainage?.runs ?? []) out.push(line(...r.line, 0.8), ...r.pipes.map((p) => dot(p, r.dormer ? 2.5 : 4, '#000')));
+  for (const q of L.solar?.panels ?? []) out.push(`<polygon points="${q.map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" fill="#d5dbe3" stroke="#000" stroke-width="0.5"/>`);
   const S = L.roofSafety, l = S?.ladder, hoods = L.services?.hoods ?? [];
   for (const { rails: [p, q] } of [...(l ? [l] : []), ...(S?.ladders ?? [])]) {
     const n = Math.max(1, Math.round(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) / 350)), at = ([a, b], i) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * i) / n);
@@ -389,6 +390,7 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
     ...(L.leans ?? []).map((lean) => fill(t('Lean-to roof {p}° in front of the upper storey: thick dashed line where it meets wall {wall} under the eaves of the main roof (abutment flashing, vägganslutning).'), { p: lean.pitch, wall: lean.wall })),
     ...(L.stove ? [fill(t('Double circle: the chimney of the wood stove, its mouth {h} m above the roof beside it.'), { h: metres(L.stove.mouth - L.stove.zRoof) })] : []),
     ...(L.services?.hoods.length ? [t('Circles with a dot: the exhaust hood of the ventilation and the roof hood of the cooker hood (large), the vent of the sewage pipe (small).')] : []),
+    ...(L.solar ? [fill(t('Grey: {n} solar panels (solceller), {kw} kW.'), { n: L.solar.count, kw: L.solar.kw.toFixed(1) })] : []),
     ...(S?.guards.length ? [t('Thick dashed line above an entrance: snow guard (snörasskydd).')] : []),
     ...(S?.ladder ? [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')] : []),
     ...(S?.walkways?.length || S?.ladders?.length || S?.platform ? [t("Double line with ticks: roof walkway (takbrygga) to a hood or the chimney; rectangle: sweep's platform (skorstensbrygga).")] : [])];

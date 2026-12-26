@@ -219,6 +219,13 @@ house:
     glazed_door_min_mm: 1200
     glass: {low_mm: 600, fall_mm: 2000}
     child: {fall_mm: 2000, sill_mm: 1800, lock_below_mm: 600}
+    summer:                     # the heat of the sun per room, W/m² of floor
+      limit: 38                 # bronze for homes (silver 29, gold 18)
+      one_w: 800                # W/m² on the glass of one direction; two_w on each of two together
+      two_w: 560
+      shade: {inside: 0.75, between: 0.5, outside: 0.25}    # what is left of the heat with a shade there (practice)
+      source: "SGBC Miljöbyggnad 3.1 Nybyggnad, indicator 2 solvärmelast (read 2026-12-26): SVL = 800 g Aglas/Aroom, or 560 for two directions; homes 38 / 29 / 18; the shares left by shading are usual values of makers"
+      verify: true
     daylight_share: 0.10
     source: "BFS 2024:7, 2024:8 and 2024:9 (rinfo.boverket.se, read 2026-12-26); 10 % glass: SS 91 42 01 through Boverket's guidance to the former BBR 6:322"
     verify: true
@@ -491,6 +498,24 @@ house_roof:
     rooms: [living, kitchen, hall]
     packages: {3540: chimney_3540, 3790: chimney_3790, 5250: chimney_5250, 6210: chimney_6210, 7160: chimney_7160, 7620: chimney_7620}
     source: "BFS 2024:7 4 kap. 8-21 §§ (rinfo.boverket.se, read 2026-12-23); Contura/NIBE, Installationsanvisning Premodul (150/280, G50, 12.5 kg/m, at most 2 m free over the last support, 400 kg on a timber floor; contura.eu, read 2026-12-23); Aduro 9-1 (150 behind, 450 beside, outlet 193 from the back at 928; bygghemma.se 2026-12-23); weight Contura 310 (product sheet, search summary)"
+    verify: true
+  # solar panels (solar.js, roof.solar)
+  solar:
+    panel_mm: [1134, 1762]      # a common panel of 440 W
+    panel_w: 440
+    panel_kg: 22
+    thick_mm: 30
+    stand_mm: 70                # rails on hooks: from the top of the covering to the back of the panel
+    gap_mm: 20
+    edge_mm: 300                # to the eaves, the ridge and the verge: the wind is strongest there, and room to walk (practice)
+    clear_mm: 150               # round what stands on the roof
+    load_kn_m2: 0.15            # panels 11 kg/m² with rails and hooks (makers' data 0.13-0.15)
+    yield_kwh_per_kw: 950       # a year, on the best slope without shade
+    best_tilt: [30, 50]
+    tilt_loss_per_deg: 0.0015   # 10 degrees off: 1-2 % less
+    ew_loss: 0.15               # east or west: 10-20 % less than south
+    north_loss: 0.35            # straight north at 45 degrees another 35 points less (estimate)
+    source: "Energimyndigheten, 'Producera din egen el med solceller' (copy at hjo.se, read 2026-12-26): 800-1100 kWh per kW and year facing south without shade, 6-7 m2 per kW, east or west 10-20 % less, 30-50 degrees optimal, 10 degrees off 1-2 %; sizes and weights from makers' data of panels of 440 W; the north side is an estimate"
     verify: true
   roof_safety:
     ladder: {sections_mm: [1200, 2400], from_eaves_mm: 300, below_ridge_mm: 150}
