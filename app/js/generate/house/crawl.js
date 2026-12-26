@@ -146,7 +146,7 @@ export function crawlSpace(h) {
   // under a tiled wet room the depth GVK 5.1.1 gives for the span (wetfloor.js), when the table has one
   const hj = Math.max(...groups.map((g) => g.depth ?? C.joist_depths.at(-1)), wetDepth(h, C, groups));
   for (const g of groups) if (g.depth && g.depth < hj) { g.needed = g.depth; g.depth = hj; }
-  const reactions = packs(h, groups, along, hj);
+  const reactions = packs(h, groups, along, hj, (g) => [g.a0 + (wallAlong(P, g.a0, g.c0, g.c1) ? 45 : 0), g.a1 - (wallAlong(P, g.a1, g.c0, g.c1) ? 45 : 0)]);
   const zJ = -C.floor_board, zU = zJ - hj, zS = zU - Number(C.sill.split('x')[0]), zG = -C.floor_above_ground_mm;
   const courses = Math.ceil((zS - (zG - C.footing_below_ground_mm)) / (C.block.height + 10)), zF = zS - courses * (C.block.height + 10);
   const A = h.area / 1e6, Pm = outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => outline[(i + 1) % outline.length][k] - p[k])), 0) / 1000;

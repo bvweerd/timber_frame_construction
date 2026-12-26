@@ -739,7 +739,7 @@ the crushed stone, whose weight counts; for the footings of a crawl space only o
 proposed on ground that heaves or is not known and left out on rock, gravel and sand; the user's own choice always wins.
 
 **Load-bearing walls on a crawl space** (2026-12-23): across the joists a wall stands on a glulam beam on piers, over the whole band
-also when the wall covers a part of it. Along the joists (`crawlwalls.js`) two or three joists right under it, screwed together, sized
+also when the wall covers a part of it. Along the joists (`crawlwalls.js`) two or three joists right under it – where it stands on the step of an L beside its line, with one joist more across the line screwed to them – screwed together, sized
 with its line load, on piers of their own where the bay is too long or a post stands on them. Where they end on a beam line the
 beam gets a pier; on the foundation wall their reaction counts in the check of the footing. Pads up to 1200 × 1200 × 400.
 

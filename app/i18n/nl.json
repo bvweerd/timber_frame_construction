@@ -1348,7 +1348,7 @@
  "Crawl space: load-bearing wall {0} stands too near a foundation wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).": "Kruipruimte: dragende wand {0} staat te dicht bij een funderingswand voor een eigen draagbalk – vraag de constructeur (een dubbele randbalk, of verplaats de wand).",
  "Crawl space: {0} – add a load-bearing line or ask the engineer.": "Kruipruimte: {0} – voeg een dragende lijn toe of vraag de constructeur.",
  "Crawl space: {0} mm between the ground insulation and the underside of the floor – less than the {1} mm to crawl in and inspect it (practice); raise the floor.": "Kruipruimte: {0} mm tussen de bodemisolatie en de onderkant van de vloer – minder dan de {1} mm om erin te kruipen en te inspecteren (praktijk); leg de vloer hoger.",
- "Crawl space: load-bearing wall {0} along the joists stands too near the edge of the floor for joists of its own under it – ask the engineer (a doubled rim joist, or move the wall).": "Kruipruimte: dragende wand {0} langs de balken staat te dicht bij de vloerrand voor eigen balken eronder – vraag de constructeur (een dubbele randbalk, of verplaats de wand).",
+ "Crawl space: load-bearing wall {0} along the joists stands on no joists of this floor – ask the engineer, or move the wall.": "Kruipruimte: dragende wand {0} langs de balken staat op geen enkele balk van deze vloer – vraag de constructeur of verplaats de wand.",
  "Dormer {0}: {1} mm between the cheeks is too narrow for a {2} mm window with its studs (at least {3} mm).": "Dakkapel {0}: {1} mm tussen de wangen is te smal voor een raam van {2} mm met zijn stijlen (minstens {3} mm).",
  "Dormer {0}: keep its cheeks at least {1} mm from the gable walls (the rafters beside it carry the gable).": "Dakkapel {0}: houd de wangen minstens {1} mm van de kopgevels (de sporen ernaast dragen de gevel).",
  "Dormers {0} and {1}: {2} mm between them; keep at least {3} mm of roof between two dormers.": "Dakkapellen {0} en {1}: {2} mm ertussen; houd minstens {3} mm dak tussen twee dakkapellen.",
@@ -4736,5 +4736,10 @@
  "end rafter of the lower strip – gable stud at the step": "eindspoor van de lagere strook – gevelstijl bij de sprong",
  "gable stud at the step – end rafter of the lower strip": "gevelstijl bij de sprong – eindspoor van de lagere strook",
  "Gable at the step between two roof strips: framing seen from outside": "Topgevel bij de sprong tussen twee dakstroken: skelet van buiten gezien",
- "on the lower roof along the gable at the step of roof strip {0} (vägganslutning), up behind its cladding": "op het lagere dak langs de topgevel bij de sprong van dakstrook {0} (vägganslutning), omhoog achter de gevelbekleding"
+ "on the lower roof along the gable at the step of roof strip {0} (vägganslutning), up behind its cladding": "op het lagere dak langs de topgevel bij de sprong van dakstrook {0} (vägganslutning), omhoog achter de gevelbekleding",
+ "Joist across the line of wall {0}, bay {1}": "Balk aan de andere kant van de lijn van wand {0}, vak {1}",
+ "its screws to the joists beside it: half of the wall": "de schroeven naar de balken ernaast: de helft van de wand",
+ "under the other half of wall {0}, screwed to the {1} joists beside it: 2 screws c/c 300": "onder de andere helft van wand {0}, geschroefd aan de {1} balken ernaast: 2 schroeven h.o.h. 300",
+ "one of {0}, screwed together c/c 300, beside the line of wall {1}": "een van {0}, h.o.h. 300 aan elkaar geschroefd, naast de lijn van wand {1}",
+ "45 × {0} C24, 2 screws 6 × 80 c/c 300": "45 × {0} C24, 2 schroeven 6 × 80 h.o.h. 300"
 }

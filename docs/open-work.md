@@ -31,7 +31,10 @@ choice under Roof structure, sized by calculation, with its connections, drawing
 
 1. **Rafters with a tie – what is left** (collar ties, also on the ridge-beam roof, the ceiling joists of one storey or
    a full upper storey, the eaves wedge in the energy balance, the stub post, the front, set-back and gable dormer and the
-   roof window are done): a storey and a half on a plan with more than one roof strip (one storey and a full upper storey are done).
+   roof window are done): a storey and a half on a plan with more than one roof strip (one storey and a full upper storey are done);
+   the floor bands and the rafters per strip are the easy part – at the step the knee walls jump, and an insulated wall with a sloping top is
+   needed between them, partly behind the knee space of the lower strip and partly outside over its roof, which no wall of the plan stands for
+   (2026-12-26). The ridge beam is the way for such a plan until then.
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 
@@ -57,8 +60,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
 - **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
   purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
-- A load-bearing wall on a crawl space close beside a foundation wall (a doubled rim joist; today a warning); a reinforced ground
-  beam when no strip or edge of the rules passes (today an error).
+- A reinforced ground beam when no strip or edge of the rules passes (today an error).
 
 - **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
   leaves; from a well round the house); the sewer is

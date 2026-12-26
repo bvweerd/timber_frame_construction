@@ -1348,7 +1348,7 @@
  "Crawl space: load-bearing wall {0} stands too near a foundation wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).": "Krypgrund: bärande vägg {0} står för nära en grundmur för en egen bärlina – fråga konstruktören (dubbel kantbalk, eller flytta väggen).",
  "Crawl space: {0} – add a load-bearing line or ask the engineer.": "Krypgrund: {0} – lägg till en bärande linje eller fråga konstruktören.",
  "Crawl space: {0} mm between the ground insulation and the underside of the floor – less than the {1} mm to crawl in and inspect it (practice); raise the floor.": "Krypgrund: {0} mm mellan markisoleringen och golvets undersida – mindre än de {1} mm som behövs för att krypa in och inspektera (praxis); höj golvet.",
- "Crawl space: load-bearing wall {0} along the joists stands too near the edge of the floor for joists of its own under it – ask the engineer (a doubled rim joist, or move the wall).": "Krypgrund: bärande vägg {0} längs bjälkarna står för nära golvets kant för egna bjälkar under den – fråga konstruktören (dubbel kantbalk, eller flytta väggen).",
+ "Crawl space: load-bearing wall {0} along the joists stands on no joists of this floor – ask the engineer, or move the wall.": "Krypgrund: bärande vägg {0} längs bjälkarna står inte på någon bjälke i detta golv – fråga konstruktören eller flytta väggen.",
  "Dormer {0}: {1} mm between the cheeks is too narrow for a {2} mm window with its studs (at least {3} mm).": "Takkupa {0}: {1} mm mellan kinderna är för smalt för ett {2} mm fönster med reglar (minst {3} mm).",
  "Dormer {0}: keep its cheeks at least {1} mm from the gable walls (the rafters beside it carry the gable).": "Takkupa {0}: håll kinderna minst {1} mm från gavelväggarna (sparrarna bredvid bär gaveln).",
  "Dormers {0} and {1}: {2} mm between them; keep at least {3} mm of roof between two dormers.": "Takkupor {0} och {1}: {2} mm mellan dem; håll minst {3} mm tak mellan två takkupor.",
@@ -4738,5 +4738,10 @@
  "end rafter of the lower strip – gable stud at the step": "den lägre taklängdens ändsparre – gavelregel vid språnget",
  "gable stud at the step – end rafter of the lower strip": "gavelregel vid språnget – den lägre taklängdens ändsparre",
  "Gable at the step between two roof strips: framing seen from outside": "Gavel vid språnget mellan två taklängder: stomme sedd utifrån",
- "on the lower roof along the gable at the step of roof strip {0} (vägganslutning), up behind its cladding": "på det lägre taket längs gaveln vid språnget på taklängd {0} (vägganslutning), upp bakom panelen"
+ "on the lower roof along the gable at the step of roof strip {0} (vägganslutning), up behind its cladding": "på det lägre taket längs gaveln vid språnget på taklängd {0} (vägganslutning), upp bakom panelen",
+ "Joist across the line of wall {0}, bay {1}": "Bjälke på andra sidan om linjen för vägg {0}, fack {1}",
+ "its screws to the joists beside it: half of the wall": "skruvarna till bjälkarna bredvid: halva väggen",
+ "under the other half of wall {0}, screwed to the {1} joists beside it: 2 screws c/c 300": "under andra halvan av vägg {0}, skruvad i de {1} bjälkarna bredvid: 2 skruvar c/c 300",
+ "one of {0}, screwed together c/c 300, beside the line of wall {1}": "en av {0}, hopskruvade c/c 300, bredvid linjen för vägg {1}",
+ "45 × {0} C24, 2 screws 6 × 80 c/c 300": "45 × {0} C24, 2 skruvar 6 × 80 c/c 300"
 }

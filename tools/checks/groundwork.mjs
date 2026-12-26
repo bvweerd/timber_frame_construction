@@ -84,6 +84,17 @@ export const checks = [
       const row = m.strength.find((x) => /^Joists under wall/.test(x.member)); if (!row?.ok || !row.checks.length) fail('walls along the joists: no calculation of the joists under them');
     }
   }],
+  ['crawl space: a load-bearing wall that goes on in the line of the step of an L', (fail) => {
+    // crawlwalls.js: the wall stands where two bands of the floor meet – two joists beside the line and one across it, screwed to them
+    const c = [[-6000, -4000], [6000, -4000], [6000, 4200], [-1000, 4200], [-1000, 3200], [-6000, 3200]], p = project.bungalowTorsby();
+    Object.assign(p.building, { walls: [...c.map((q, i) => ({ id: `e${i}`, a: q, b: c[(i + 1) % 6], exterior: true })), { id: 'i1', a: [-1000, -4000], b: [-1000, 3200], exterior: false, loadBearing: true }], openings: [], rooms: [] });
+    p.building.foundation = { kind: 'crawl' }; Object.assign(p.building.roof, { loft: null, structure: 'truss', collar: false });
+    const m = model(p); for (const x of m.messages) if (/^(check|crawl)\./.test(x.code) && x.type !== 'info') fail(x.text);
+    const J = m.parts.filter((d) => /^crawl\/joist\//.test(d.element ?? '')), P = J.filter((d) => /wall-i1/.test(d.element)), len = P.reduce((s, d) => s + d.length, 0);
+    if (len < 2 * 7000) fail(`${Math.round(len)} mm of joists beside the wall, not twice its length`);
+    if (P.some((d) => ![-1067.5, -1022.5, -977.5].some((x) => Math.abs(d.mid[0] - x) < 1)) || !P.some((d) => /fill$/.test(d.element))) fail('the joists do not stand on both sides of the line of the wall');
+    if (!m.strength.some((x) => /^Joist across the line of wall i1/.test(x.member) && x.ok)) fail('the screws across the line are not calculated');
+  }],
   ['groundwork: plans and details in the drawing set', (fail) => {
     for (const [n, want] of [['referenceHouse', ['Setting out, excavation and drain', 'Bar list', 'Corner of the slab edge', 'A drain through the slab']], ['crawlHouse', ['Setting out, excavation and drain', 'Bar list', 'at the footing of the crawl space']]]) {
       const svg = drawingSet(run(project[n](), cat, rules), rules, (x) => x, { date: '2026-01-01' }).map((s) => s.svg).join('');
