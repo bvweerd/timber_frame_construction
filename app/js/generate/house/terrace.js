@@ -22,7 +22,11 @@ function outside(h, w) {
 function along(h, w) {
   const p = h.project.building.walls.find((x) => x.id === w.id), L = w.len, back = Math.hypot(p.a[0] - w.a[0], p.a[1] - w.a[1]) > L / 2;
   const a = Math.max(0, w.terraceFrom ?? 0), c = Math.min(L, w.terraceTo ?? L);
-  return back ? [L - c, L - a] : [a, c];
+  const [u0, u1] = back ? [L - c, L - a] : [a, c];
+  // in an inner corner of the plan: clear of the facade of the other wall
+  const inner = (u) => { const e = [0, 1].map((k) => w.a[k] + w.u[k] * u), n = h.walls.find((x) => x.exterior && x !== w && [x.a, x.b].some((q) => Math.hypot(q[0] - e[0], q[1] - e[1]) < 5)); if (!n) return 0;
+    const far = Math.hypot(n.a[0] - e[0], n.a[1] - e[1]) > 5 ? n.a : n.b, out = -((far[0] - e[0]) * w.v[0] + (far[1] - e[1]) * w.v[1]); return out > 100 ? h.rules.framing.house.terrace.from_wall_mm - Math.min(...n.layers.map((l) => l.p)) : 0; };
+  return [Math.max(u0, inner(0)), Math.min(u1, L - inner(L))];
 }
 
 /** Treated timber is sold graded C24 from 145 up; what is thinner is not graded: taken as C14. */
@@ -49,36 +53,42 @@ function sizeFrame(h, T, { len, first, last, room }) {
   return out.sort((a, b) => a.piers - b.piers || a.d - b.d)[0];
 }
 
-/** @param {any} h the ground storey, after its walls and foundation @param {any} w an outer wall with a terrace */
-function terrace(h, w) {
+/** Whether two rectangles in plan overlap (their walls square to each other or along each other). */
+const box = (o) => [0, 1].map((k) => [Math.min(...o.map((p) => p[k])), Math.max(...o.map((p) => p[k]))]);
+const meet = (p, q) => { const [a, c] = [box(p), box(q)]; return [0, 1].every((k) => a[k][0] < c[k][1] - 1 && a[k][1] > c[k][0] + 1); };
+
+/** @param {any} h the ground storey, after its walls and foundation @param {any} w an outer wall with a terrace @param {any[]} others the terraces made before */
+function terrace(h, w, others) {
   const { b, rules } = h, T = rules.framing.house.terrace, depth = w.terrace, name = `Terrace at wall ${w.id}`;
   const [u0, u1] = along(h, w), len = u1 - u0, zD = -T.below_floor_mm, zJ = zD - 28, zG = groundOf(h), room = zJ - zG - T.air_mm;
   const no = (/** @type {string} */ text) => { b.message('error', text, 'terrace'); return null; };
   if (!(len >= 1000) || !(depth >= 1000) || depth > T.max_depth_mm) return no(`${name}: ${Math.round(len)} × ${depth} mm – make it at least 1000 × 1000 mm and at most ${T.max_depth_mm} mm deep.`);
   const first = T.first_beam_mm, last = depth - 45, F = room >= T.depths_mm[0] && sizeFrame(h, T, { len, first, last, room });
   if (!F) return no(`${name}: the floor is ${Math.round(-zG)} mm above the ground; the decking, joists of ${T.depths_mm[0]} mm and ${T.air_mm} mm of air under them need ${T.below_floor_mm + 28 + T.depths_mm[0] + T.air_mm} mm or more – a higher foundation, or paving on the ground.`);
-  const { A, at } = outside(h, w), { d, n, L, sp, m } = F, zB = zJ - d, was = b.fastenerMaterial, box = (o) => b.part({ groups: TREATED, ...o });
+  const { A, at } = outside(h, w), hit = others.find((o) => meet(o.outline, [at(u0, 0), at(u1, depth)]));
+  if (hit) return no(`${name}: it lies over the terrace at wall ${hit.wall} – let one of them start past the other (from and to along the wall).`);
+  const { d, n, L, sp, m } = F, zB = zJ - d, was = b.fastenerMaterial, timber = (o) => b.part({ groups: TREATED, ...o });
   b.fastenerMaterial = 'hot_dip_galvanised';
   b.begin(name, 'free of the house, on piers');
   // the beams along the wall, two planks screwed together, joined over the piers with the joints apart
-  const beams = Array.from({ length: n + 1 }, (_, i) => first + i * L), piersAt = Array.from({ length: m + 1 }, (_, i) => u0 + 150 + i * sp), maxL = b.cat.maxLengthOf('treated', `45x${d}`);
+  const beams = Array.from({ length: n + 1 }, (_, i) => first + i * L), piersAt = Array.from({ length: m + 1 }, (_, i) => u0 + 150 + i * sp), stock = (g, x) => b.cat.maxLengthOf(g, x) - 2 * b.cat.endTrim, maxL = stock('treated', `45x${d}`);
   for (const c of beams) for (const k of [0, 1]) for (const [p, q] of splitAt(u0, u1, maxL, piersAt.slice(1, -1).filter((_, i) => m < 4 || i % 2 === k))) {
-    box({ name: 'Terrace beam', role: ROLE.terraceBeam, section: `45x${d}`, poly: [A.p(p, c - 45 + 45 * k, zB), A.p(q, c - 45 + 45 * k, zB), A.p(q, c - 45 + 45 * k, zJ), A.p(p, c - 45 + 45 * k, zJ)], n: A.d(0, 1, 0), axis: A.d(1, 0, 0), origin: 'rule:terrace.beam' });
+    timber({ name: 'Terrace beam', role: ROLE.terraceBeam, section: `45x${d}`, poly: [A.p(p, c - 45 + 45 * k, zB), A.p(q, c - 45 + 45 * k, zB), A.p(q, c - 45 + 45 * k, zJ), A.p(p, c - 45 + 45 * k, zJ)], n: A.d(0, 1, 0), axis: A.d(1, 0, 0), origin: 'rule:terrace.beam' });
     if (k) for (let u = p + 100; u < q - 50; u += 600) for (const z of [zB + 35, zJ - 35]) b.screw({ pos: A.p(u, c + 45, z), dir: A.d(0, -1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'terrace beam – its second plank' });
   }
   // the joists between them in hangers; the first and the last at the ends of the beams
   const nj = Math.max(1, Math.ceil((len - 45) / T.joist_spacing_mm)), us = Array.from({ length: nj + 1 }, (_, i) => u0 + ((len - 45) * i) / nj);
   for (let i = 0; i < n; i++) for (const u of us) {
     const p = beams[i] + 45, q = beams[i + 1] - 45;
-    box({ name: 'Terrace joist', role: ROLE.terraceJoist, section: `45x${d}`, poly: [A.p(u, p, zB), A.p(u, q, zB), A.p(u, q, zJ), A.p(u, p, zJ)], n: A.d(1, 0, 0), axis: A.d(0, 1, 0), origin: 'rule:terrace.joist' });
+    timber({ name: 'Terrace joist', role: ROLE.terraceJoist, section: `45x${d}`, poly: [A.p(u, p, zB), A.p(u, q, zB), A.p(u, q, zJ), A.p(u, p, zJ)], n: A.d(1, 0, 0), axis: A.d(0, 1, 0), origin: 'rule:terrace.joist' });
     for (const [c, s] of [[p, 1], [q, -1]]) b.hardware({ id: 'joist_hanger_45', pos: A.p(u + 22.5, c + s * 1.5, zB + d / 2), n: A.d(0, s, 0), axis: A.d(0, 0, 1), size: [d - 20, 75, 3], label: 'joist hanger', note: 'joists of the terrace' });
   }
   // the decking along the wall, joined over the joists, two screws at every joist
-  const step = 120 + T.gap_mm, rows = Math.floor((depth - T.from_wall_mm + T.gap_mm) / step), start = depth - rows * step + T.gap_mm, mids = us.slice(1, -1).map((u) => u + 22.5), maxB = b.cat.maxLengthOf('decking', '28x120');
+  const step = 120 + T.gap_mm, rows = Math.floor((depth - T.from_wall_mm + T.gap_mm) / step), start = depth - rows * step + T.gap_mm, mids = us.slice(1, -1).map((u) => u + 22.5), maxB = stock('decking', '28x120');
   for (let r = 0; r < rows; r++) {
     const c = start + r * step;
     for (const [p, q] of splitAt(u0, u1, maxB, mids.filter((_, i) => i % 2 === r % 2 || mids.length < 4))) {
-      box({ name: 'Decking board', role: ROLE.terraceBoard, section: '28x120', groups: ['decking'], poly: [A.p(p, c, zJ), A.p(q, c, zJ), A.p(q, c + 120, zJ), A.p(p, c + 120, zJ)], n: [0, 0, 1], axis: A.d(1, 0, 0), origin: 'rule:terrace.board' });
+      timber({ name: 'Decking board', role: ROLE.terraceBoard, section: '28x120', groups: ['decking'], poly: [A.p(p, c, zJ), A.p(q, c, zJ), A.p(q, c + 120, zJ), A.p(p, c + 120, zJ)], n: [0, 0, 1], axis: A.d(1, 0, 0), origin: 'rule:terrace.board' });
       // into the joist, or into the beam where the board lies over one; at a joint into the half of the joist under this board
       for (const u of us.filter((x) => x + 22.5 >= p - 1 && x + 22.5 <= q + 1)) for (const x of [c + 25, c + 95]) {
         const beam = beams.find((y) => Math.abs(x - y) < 57), at = beam == null ? x : Math.max(beam - 33, Math.min(beam + 33, x));
@@ -134,7 +144,7 @@ function canopy(h, w, o) {
 export function outdoors(h) {
   const terraces = [];
   for (const w of h.walls.filter((x) => x.exterior && !x.existing)) {
-    if (w.terrace > 0) { const t = terrace(h, w); if (t) terraces.push(t); }
+    if (w.terrace > 0) { const t = terrace(h, w, terraces); if (t) terraces.push(t); }
     for (const o of h.levels[0].openings.get(w.id) ?? []) if (o.kind === 'door' && sourceOf(h.project, o.id)?.canopy) canopy(h, w, o);
   }
   return terraces;

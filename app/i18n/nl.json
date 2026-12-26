@@ -4981,5 +4981,6 @@
  "Beams 2 × 45 × {d} treated, joined over the piers, the joints of the two planks apart": "Balken 2 × 45 × {d} geïmpregneerd, gelast boven de poeren, de lassen van de twee planken versprongen",
  "Piers ø200 on pads {b} × {b} × {h}, {f} mm under the ground": "Poeren ø200 op platen {b} × {b} × {h}, {f} mm onder het maaiveld",
  "The ground under it falls away from the house: geotextile and gravel": "De grond eronder loopt af van het huis: worteldoek en grind",
- "Heights: the floor inside, the decking, the ground, under the pads": "Hoogten: de vloer binnen, de planken, het maaiveld, onder de platen"
+ "Heights: the floor inside, the decking, the ground, under the pads": "Hoogten: de vloer binnen, de planken, het maaiveld, onder de platen",
+ "{0}: it lies over the terrace at wall {1} – let one of them start past the other (from and to along the wall).": "{0}: het ligt over het terras bij wand {1} – laat een van de twee voorbij het andere beginnen (vanaf en tot langs de wand)."
 }

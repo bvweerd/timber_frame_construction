@@ -6,6 +6,13 @@ import { terraceDrawing } from '../../app/js/output/terracedrawing.js';
 const model = (p) => run(p, cat, rules).model;
 
 export const checks = [
+  ['two terraces in an inner corner: clear of the other wall, an error where they lie over each other', (fail) => {
+    const p = project.lHouse(), ext = p.building.walls.filter((w) => w.exterior), codes = (q) => model(q).messages.filter((x) => x.type === 'error').map((x) => x.code);
+    for (const w of ext) w.terrace = 2500;
+    if (codes(p).join() !== 'terrace') fail(`all round: ${codes(p)}`);
+    for (const w of ext) { delete w.terrace; }
+    for (const w of ext) { w.terrace = 2500; const c = codes(p); if (c.length) fail(`${w.id}: ${c}`); delete w.terrace; }
+  }],
   ['a terrace: calculated, fixed, free of the house, in front of a part of a wall too', (fail) => {
     for (const [key, id, part] of /** @type {any[]} */ ([['storeyAndHalfTie', 'south'], ['crawlHouse', 'north', [1000, 6000]], ['annex', 'south']])) {
       const p = project[key](), w = p.building.walls.find((x) => x.id === id); w.terrace = 3000; if (part) [w.terraceFrom, w.terraceTo] = part;

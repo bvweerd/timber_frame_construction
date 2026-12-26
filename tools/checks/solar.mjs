@@ -8,7 +8,7 @@ const plan = (d) => { const xs = d.bottom.map((p) => p[0]), ys = d.bottom.map((p
 
 export const checks = [
   ['solar panels: clear of each other and of what stands on the roof, weighed and priced', (fail) => {
-    for (const key of ['twoStorey', 'storeyAndHalfTie', 'hipHouse']) {
+    for (const key of ['twoStorey', 'storeyAndHalfTie', 'hipHouse', 'lHouse', 'lGableHouse']) {
       const p = project[key](), bare = model(p); p.building.roof.solar = { slopes: 'all' };
       const m = model(p), panels = m.shapes.filter((d) => d.role === ROLE.solarPanel), it = m.items.find((x) => x.id === 'solar_panel_installed');
       if (panels.length < 10 || it?.count !== panels.length) fail(`${key}: ${panels.length} panels, ${it?.count} bought`);

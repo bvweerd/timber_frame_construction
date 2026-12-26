@@ -35,9 +35,15 @@ function obstacles(b, R, r) {
   return out;
 }
 
+/** Whether the corners lie in a face (convex, in plan), at least m from its edges. */
+function within(face, pts, m) {
+  const turn = Math.sign(face.reduce((s, p, i) => { const q = face[(i + 1) % face.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0));
+  return face.every((p, i) => { const q = face[(i + 1) % face.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return l < 1 || pts.every((x) => (turn * ((q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0]))) / l >= m - 1); });
+}
+
 /** The panels that fit on a run, standing or lying: the layout with the most of them. */
 function fit(b, R, r, S) {
-  const [lo, hi] = r.whole ? [r.u, r.v] : r.clear ?? [r.u, r.v], k = Math.hypot(1, r.tan), m = S.edge_mm, g = S.gap_mm, busy = obstacles(b, R, r), len = r.reach * k;
+  const [lo, hi] = r.whole || r.faces ? [r.u, r.v] : r.clear ?? [r.u, r.v], k = Math.hypot(1, r.tan), m = S.edge_mm, g = S.gap_mm, busy = obstacles(b, R, r), len = r.reach * k;
   let best = [];
   for (const [w, l] of [S.panel_mm, [...S.panel_mm].reverse()]) {
     const rows = Math.floor((len - 2 * m + g) / (l + g)), wide = hi - lo - 2 * m;
@@ -47,7 +53,8 @@ function fit(b, R, r, S) {
       const put = [];
       for (let i = 0; i < rows; i++) for (let a = lo + m + shift; a + w <= hi - m + 0.5; a += w + g) {
         const t1 = (len - m - down - i * (l + g)) / k, t0 = t1 - l / k, c = S.clear_mm, x = r.whole ? t1 : 0;      // a hipped face narrows as it goes up
-        if (a >= lo + x + m && a + w <= hi - x - m && !busy.some((q) => a < q[1] + c && a + w > q[0] - c && t0 < q[3] + c / k && t1 > q[2] - c / k)) put.push({ a, w, t0, t1, row: i });
+        const fits = !r.faces || r.faces.some((q) => within(q, [[a, t0], [a + w, t0], [a + w, t1], [a, t1]].map(([y, t]) => [y, r.c - r.sd * t]), m / k));
+        if (fits && a >= lo + x + m && a + w <= hi - x - m && !busy.some((q) => a < q[1] + c && a + w > q[0] - c && t0 < q[3] + c / k && t1 > q[2] - c / k)) put.push({ a, w, t0, t1, row: i });
       }
       if (put.length > best.length) best = put;
     }
@@ -60,7 +67,7 @@ export function solarPanels(h, R, roof) {
   const want = h.project.building.roof.solar, S = R.HR.solar, { b } = h;
   if (!want || !S) return;
   const north = h.project.site?.north ?? 0;
-  const slopes = roof.eavesRuns.filter((r) => (r.whole || (!r.hip && (!r.corner || r.clear))) && r.reach > 0).map((r) => {
+  const slopes = roof.eavesRuns.filter((r) => (r.whole || r.faces?.length || (!r.hip && (!r.corner || r.clear))) && r.reach > 0).map((r) => {
     // down the slope is outwards: the angle of that direction from the south
     const { F } = r.hip?.R ?? R, p = F.xy(0, 0), q = F.xy(0, r.sd), az = ((((Math.atan2(q[0] - p[0], q[1] - p[1]) * 180) / Math.PI - north - 180) % 360) + 540) % 360 - 180;
     return { r, az, share: yieldShare(S, az, R.pitch) };

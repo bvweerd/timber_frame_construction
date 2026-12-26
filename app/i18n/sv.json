@@ -4983,5 +4983,6 @@
  "Beams 2 × 45 × {d} treated, joined over the piers, the joints of the two planks apart": "Bärlinor 2 × 45 × {d} tryckimpregnerade, skarvade över plintarna, skarvarna förskjutna",
  "Piers ø200 on pads {b} × {b} × {h}, {f} mm under the ground": "Plintar ø200 på plattor {b} × {b} × {h}, {f} mm under marken",
  "The ground under it falls away from the house: geotextile and gravel": "Marken under lutar från huset: markduk och grus",
- "Heights: the floor inside, the decking, the ground, under the pads": "Höjder: golvet inne, trallen, marken, under plattorna"
+ "Heights: the floor inside, the decking, the ground, under the pads": "Höjder: golvet inne, trallen, marken, under plattorna",
+ "{0}: it lies over the terrace at wall {1} – let one of them start past the other (from and to along the wall).": "{0}: den ligger över altanen vid vägg {1} – låt en av dem börja efter den andra (från och till längs väggen)."
 }

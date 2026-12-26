@@ -192,7 +192,7 @@ function eaves(h, R, g, S, zE, out) {
     const m2 = mine.reduce((x, f) => x + area(f.poly), 0) / R.ca / 1e6, reach = Math.max(R.ov, ...mine.flatMap((f) => f.poly.map((x) => Math.abs((along ? x[1] : x[0]) - c))));
     const wall = c - sd * R.ov, lo = u + R.ov, hi = v - R.ov;
     const clear = clearOf(e), main = whole(e) || (broken && own(e) && clear[1] - clear[0] > 600);
-    out.eavesRuns.push({ sd, u, v, c, z: zE, depth: g.hT, tan: R.tan, build: R.build, reach, covering: R.roof.covering, area: m2, corner: true,
+    out.eavesRuns.push({ sd, u, v, c, z: zE, depth: g.hT, tan: R.tan, build: R.build, reach, covering: R.roof.covering, area: m2, corner: true, faces: mine.map((f) => f.poly.map((p) => Q.F.ac(R.F.xy(...p)))),
       ...(main ? { clear } : { hip: { R: Q, top: { strips: [{ a0: lo, a1: hi, c0: wall, c1: wall }] } } }) });
     out.eaves += (v - u) / 1000;
   }
