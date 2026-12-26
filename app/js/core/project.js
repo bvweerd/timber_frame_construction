@@ -717,7 +717,7 @@ function normaliseShed(doc) {
  * one storey under factory trusses at 35° with a storage floor on raised joists over the bottom chords between the
  * web feet, reached by an insulated loft ladder (*vindstrappa*) from the hall. Living and kitchen open to the west and
  * south, three bedrooms, an accessible bathroom, a laundry with the heat pump off the hall, a storage room. Walls
- * 45 × 195 + 45 × 95 crossed + service cavity 45 × 70 (360 mm of mineral wool), 600 mm loose-fill on the ceiling,
+ * 45 × 195 + 45 × 195 crossed + service cavity 45 × 70 (460 mm of mineral wool, U ≈ 0.10), 600 mm loose-fill on the ceiling,
  * 400 mm EPS under the slab, windows and doors U 0.8, q50 0.3, FTX and an air/water heat pump. Snow and wind of
  * Torsby (rules/climate.yaml, verify), the main windows to the south. Interior doors 10M (a free passage over
  * 0.8 m for accessibility, BFS 2024:12); the loft hatch in the ceiling of the hall (y 800 … 2000), its ladder down towards the corridor.
@@ -732,13 +732,16 @@ export function bungalowTorsby() {
   p.site = { ...p.site, municipality: 'Torsby', snowLoad: 3.5, windSpeed: 24, terrain: 'III', heating: 'air_water_heat_pump', ventilation: 'ftx', q50: 0.3, north: 0 };
   Object.assign(p.building, {
     wallHeight: 2500,
-    buildUps: { exterior: 'wall_passive_360', interior: 'interior_70' },
+    buildUps: { exterior: 'wall_passive_460', interior: 'interior_70' },   // U ≈ 0.10: the crossed layer as deep as the studs
     foundation: { kind: 'slab', eps: 400 },
     headers: 'solid',   // made on site: 2–4 plies of 45 on edge screwed together, no glulam (limträ)
     // built by the owner, no plywood and no factory trusses: rafter pairs on the ceiling joists (sparrtak, the joists are
     // the ties) with bolted collar ties, a cold attic with the loose-fill on the ceiling, a raised foot (heel blocks,
     // chosen by the generator) so it keeps its depth over the eaves walls; rafters of 6 m, so the eaves overhang 350
-    roof: { shape: 'gable', pitch: 35, overhang: 350, covering: 'concrete_tiles', ridge: 'x', structure: 'rafter_tie', collar: true, insulation: 600, loft: { hatch: [850, 1400] } },   // the hatch in the hall: across the corridor there is no room to stand before the ladder
+    roof: { shape: 'gable', pitch: 35, overhang: 350, covering: 'concrete_tiles', ridge: 'x', structure: 'rafter_tie', collar: true, insulation: 600, loft: { hatch: [850, 1400] },
+      // the thick walls bring the inside face in, so the auto choice would take a lower heel block and 45 × 195 joists,
+      // whose nailing plates at the heel and the butt joints do not hold the thrust: the deep ones are chosen
+      ceilingJoist: '45x220', raisedFoot: 195 },   // the hatch in the hall: across the corridor there is no room to stand before the ladder
     walls: [
       ...box(X, Y),
       // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,

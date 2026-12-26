@@ -50,14 +50,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
   (R'w, L'n,w).
-- **Bungalow, Torsby – what the app cannot do yet** (docs/variants.md, 2026-12-22): the 6 m rafters need the
-  overhang of 350 – a wider overhang needs a rafter joint or a lower pitch; racking across the house is at 100 %
-  (sliding on the anchor bolts, which OSB does not change); thermal bridges of passive-house details (ψ of the slab edge with 400 mm EPS, the
-  window fitted in the insulation layer – today the ordinary values of rules/physics.yaml); a local climate for the
-  heating power; the ducts and units of FTX and the outdoor unit of the heat pump; the free floor beside and in front of doors (the
-  turning circle, door passages and the bathroom size are checked, BFS 2024:12); a wall with U ≈ 0.10 – the generated
-  framing has 14–26 % timber in the 45 × 195 layer (studs at every opening), so the crossed build-up reaches
-  0.12–0.14 (an I-joist or a thicker crossed layer would be the next step, if it can be bought).
+- **Bungalow, Torsby**: the free floor beside and in front of doors (the turning circle, door passages and the bathroom size
+  are checked, BFS 2024:12; see Room checks under 3).
 - **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
   the whole attic. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption; the infill along the flights is counted, not drawn.

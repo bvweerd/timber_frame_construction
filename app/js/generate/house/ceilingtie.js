@@ -131,7 +131,7 @@ export function sizeCeiling(h) {
   // whose joists come in stock lengths between the walls, where a deeper one does
   const pieces = (dd) => !cut(dd, footFor(dd), false).length;
   let pick = null;
-  for (const d of CT.joist_depths) {
+  for (const d of roof.ceilingJoist ? [Number(String(roof.ceilingJoist).split('x')[1])] : CT.joist_depths) {
     const rs = cases.map((x) => ({ x, r: sizeMember({ ...opts(x), candidates: [struct(d)], L: x.L, load: x.load, limit: S.deflection.joist, bearing: 45, support: 'the top plate' }) }));
     const bad = rs.find((y) => !y.r.ok) ?? null, top = bad ?? rs.reduce((p, q) => (q.r.result.utilisation > p.r.result.utilisation ? q : p));
     const tie = rs.reduce((p, q) => ((q.r.load?.uls ?? 0) * q.x.L ** 2 > (p.r.load?.uls ?? 0) * p.x.L ** 2 ? q : p));

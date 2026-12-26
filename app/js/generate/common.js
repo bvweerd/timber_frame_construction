@@ -87,6 +87,15 @@ export function municipalityOf(rules, site) {
   return name ? C?.municipalities.find((m) => m.name === name) : undefined;
 }
 
+/**
+ * The design winter temperature (DVUT, one day, 1991–2020) for the heating power: the plot's own when the project gives it
+ * (site.dvut, e.g. from SMHI's list for the nearest station or a correction for its height), else the town of the municipality,
+ * else Stockholm. @param {any} rules @param {any} site
+ */
+export function designTemperature(rules, site) {
+  return Number.isFinite(site?.dvut) ? site.dvut : municipalityOf(rules, site)?.dvut ?? municipalityOf(rules, { municipality: 'Stockholm' })?.dvut ?? -15;
+}
+
 /** Snow and wind of the project against the zones of its municipality (BFS 2024:6): too low is a warning. @param {any} b @param {any} rules @param {any} site @param {boolean} wind */
 export function siteClimate(b, rules, site, wind) {
   const m = municipalityOf(rules, site);

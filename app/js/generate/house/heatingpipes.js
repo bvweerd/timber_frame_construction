@@ -5,7 +5,7 @@
 import { ROLE } from '../../core/roles.js';
 import { insidePoly, wallsOf, zones } from '../../core/furnishplan.js';
 import { flow, radiatorOutput as output } from '../../physics/heating.js';
-import { municipalityOf } from '../common.js';
+import { designTemperature } from '../common.js';
 import { needOf } from './floorheating.js';
 import { boxOf, meets } from './stove.js';
 import { tube, lengthOf } from './pipes.js';
@@ -17,7 +17,7 @@ const turn = (p, q) => [p, [q[0], p[1]], q].filter((r, i, a) => !i || Math.abs(r
 export function heatingPipes(h, L, furniture) {
   const K = h.servicesKit; if (!K?.tech || !h.b.physics || !h.services) return;
   const { b, project } = h, V = h.rules.services.heating, { S } = K, electric = (project.site?.heating ?? h.rules.physics.heating.default) === 'direct_electric';
-  const Te = municipalityOf(h.rules, project.site)?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15, indoor = h.rules.physics.usage.indoor_temperature, FB = h.rules.physics.floor_heating.bathroom;
+  const Te = designTemperature(h.rules, project.site), indoor = h.rules.physics.usage.indoor_temperature, FB = h.rules.physics.floor_heating.bathroom;
   const mean = (V.supply_c + V.return_c) / 2, rads = [], towels = [];
   b.begin('Heating pipes and radiators', 'a proposal: the installer designs, balances and tests the system');
   for (const [k, lv] of h.levels.entries()) {

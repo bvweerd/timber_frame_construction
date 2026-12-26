@@ -3,7 +3,7 @@
 // storey). Per room the heat need on the coldest day, the spacing and the water temperature that cover it, the loops
 // with their way from the manifold, and what to buy. The pipes stay out from under the walls (heatinglayout.js).
 // Checked against EN 1264 (surface temperature) and the makers' loop length; the installer sizes and balances it.
-import { municipalityOf } from '../common.js';
+import { designTemperature } from '../common.js';
 import { finishOf } from '../../core/finishes.js';
 import { outputPerK, surfaceTemperature, flow, pressureLoss } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
@@ -62,7 +62,7 @@ function storeyHeating(h, lv, k, type, F, FH, furniture) {
   const fixed = furniture.flatMap((r) => r.pieces.filter((q) => FH.pipe_free.includes(q.kind) && (q.kind === 'tub' || !F.underKitchen)).map(({ kind, box: [x0, y0, x1, y1] }) => ({ kind, box: [x0, x1, y0, y1] }))).concat(h.stove && !k ? [{ kind: 'stove', box: plateBox(h.stove.plate) }] : []), units = fixed.map((x) => x.box);
   const rooms = list.map((r) => ({ id: r.id, name: r.name ?? r.id, type: r.type, finish: r.finish, poly: r.poly, follows: r.thermostat, area: areaOf(freeFloor(lv, r.poly, 0, holes)), free: freeFloor(lv, r.poly, FH.wall_gap_mm, holes, units) }));
   const walls = lv.walls.map((w) => wallBox(w, FH.wall_gap_mm - PITCH)).concat(holes, units), boxes = lv.walls.map((w) => wallBox(w, FH.bolt_gap_mm)).concat(holes, units), doors = doorways(lv, rooms, k ? lv.openingList ?? [] : B.openings ?? [], FH.wall_gap_mm);
-  const heat = rooms.filter((r) => !FH.skip_rooms.includes(r.type) && r.free.length), Te = municipalityOf(h.rules, project.site)?.dvut ?? municipalityOf(h.rules, { municipality: 'Stockholm' })?.dvut ?? -15;
+  const heat = rooms.filter((r) => !FH.skip_rooms.includes(r.type) && r.free.length), Te = designTemperature(h.rules, project.site);
   if (!heat.length) return null;
   const M = manifoldOf(lv, rooms, k ? F.manifoldUpper : F.manifold, FH, k ? lv.openings : h.openings), ways = feeds(rooms, doors, M.at, M.room, boxes);
   const joists = type === 'timber' ? (k ? h.floor.F.alongY : h.foundation.frame === 'y') : null;       // the runs lie across the joists

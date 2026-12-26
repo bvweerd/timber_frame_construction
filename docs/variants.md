@@ -366,7 +366,10 @@ computes (2026-12-22).
 
 - **Roof**: rafter pairs with collar ties on the ceiling joists
   ([above](#one-storey-the-ceiling-joists-as-tie-cold-attic)), because the owner builds it without factory trusses or
-  plywood. The 6 m stock length sets the overhang at 350. Walls along the whole ridge (i1, i2) carry the joists; the
+  plywood. The 6 m stock length sets the overhang at 350 at 35°; a wider overhang in one piece needs a lower pitch, and the
+  error of a too long rafter names both limits (at 35° a rafter in stock reaches 360 mm; 600 mm fits at 31° or less, and
+  the bungalow passes there) – the fix offers the pitch. A rafter joint is not offered: in a three-hinged pair a joint needs
+  a support under it, and at the heel the nailing plates take both faces. Walls along the whole ridge (i1, i2) carry the joists; the
   hatch lies in the corridor between them. Site-built trusses (heel 450, overhang 500) remain an option.
 - **A cold loft, not a storey and a half**: a heated storey needs a real stair, counts in Atemp and puts the insulation
   in the slope; here 600 mm of loose-fill lies flat on the ceiling.
@@ -377,15 +380,35 @@ computes (2026-12-22).
 
 | Element | Build-up | U (W/m²K) |
 |---|---|---|
-| Walls | `wall_passive_360`: studs 45 × 195, crossed 45 × 95, service cavity 45 × 70, all with wool | 0.120–0.136 (14–26 % timber) |
+| Walls | `wall_passive_460`: studs 45 × 195, crossed 45 × 195, service cavity 45 × 70, all with wool | 0.095–0.108, 0.101 over the walls (15–31 % timber in the studs) |
 | Ceiling | 600 mm loose-fill | 0.069 |
 | Loft hatch | insulated loft ladder | 0.51 |
 | Slab | 100 concrete on 400 EPS S100 | 0.079 |
 | Windows, doors | passive products | 0.8 |
 
-**Energy** (BFS 2026:9, monthly method): Um 0.166 W/m²K (≤ 0.30), primary energy number 45 kWh/m² Atemp (≤ 103), with an
-air/water heat pump, FTX and q50 0.3. **Structure**: racking across the house is at its limit (100 %, sliding on the
-anchor bolts). What is still missing: [open-work.md](open-work.md#2-structure-and-variants).
+**Energy** (BFS 2026:9, monthly method): Um 0.149 W/m²K (≤ 0.30), primary energy number 42 kWh/m² Atemp (≤ 103), with an
+air/water heat pump, FTX and q50 0.3; the heat loss at DVUT 2.3 kW.
+
+- **Wall U ≈ 0.10** (2026-12-25): the generated framing puts studs at every opening, so the crossed layer 45 × 95 of
+  `wall_passive_360` reaches only 0.12–0.14. `wall_passive_460` crosses 45 × 195 over the studs: stock timber and batts,
+  no I-joist stud; the screws through the crossed layer are 6 mm (up to 200 mm). The thicker wall brings the inside face in, so
+  the auto choice would take a lower heel block and 45 × 195 ceiling joists whose nailing plates do not hold the thrust; the
+  template chooses 45 × 220 (`roof.ceilingJoist`, Roof → Ceiling joists) and the heel block 195.
+- **Thermal bridges of passive details** (`rules/physics.yaml` `thermal_bridges.passive`): a slab on 400 mm EPS or more with
+  its edge element takes ψ 0.05 W/(m·K) (a ground junction hardly comes below 0.04, SINTEF Byggforsk), a passive window or door
+  (product `*_passive`) fitted in the insulation layer 0.02 (MDPI Sustainability 18(7) 3474: from 0.27 in the frame plane);
+  the other houses keep the ordinary values.
+- **Local climate**: the heating power uses the DVUT of the town of the municipality, or the plot's own (`site.dvut`, Energy →
+  Design winter temperature of the plot) – a plot higher up or in a hollow is colder; the message says which.
+- **Heat sources against the heat loss** (`sourcePower`): each heat pump with the size of a common series (exhaust air NIBE F730
+  6 kW, ground source NIBE F1155-6 1.5–6 kW, air/water NIBE F2120-8 6.8 kW), a pellet boiler with its least output (about 10 kW:
+  an accumulator tank for a small house), district and electric heating without a fixed size.
+- **FTX and the outdoor unit**: the unit, its ducts, valves, silencers and the outdoor air intake were already drawn and counted
+  (`ducts.js`); the outdoor unit of the air/water heat pump (`outdoorunit.js`) stands on a ground stand of 470 mm beside the
+  outer wall nearest the technical room, clear of the openings and 3 m from bedroom windows, with its wall passage on the list.
+  A place the user gives it (point `outdoor`) stays; one in front of an opening or by a bedroom window is a warning.
+- **Structure**: racking across the house 80 %, along it 60 % (the anchor bolts that the sliding needs are added by calculation,
+  `stability.js`).
 
 ### Storage loft (`roof.loft`, `loft.js`)
 

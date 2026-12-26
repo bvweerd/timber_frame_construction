@@ -47,6 +47,17 @@ thermal_bridges:
   opening: 0.03             # perimeter of a window/door set in the insulation plane
   source: "practice: Isover 'Köldbryggor i småhus' and Sveriges Byggindustrier 'Energieffektiva byggnader', typical values 2026"
   verify: true
+  # passive-house details (2026-12-25): a slab on at least eps_mm of EPS (400, against the usual 300) with its edge insulated as thick (the
+  # edge element of the same depth), and a passive window or door (product window_passive …) fitted in the insulation
+  # layer of the wall. A ground junction hardly comes below 0.04 W/(m·K) because of its geometry (SINTEF Byggforsk);
+  # moving the window from the frame plane into the insulation layer brings its installation psi from about 0.27 down
+  # to 0.02 W/(m·K) (MDPI Sustainability 18(7) 3474, 2026), with insulation over the frame near zero (PHI factsheet)
+  passive:
+    eps_mm: 400
+    slab_edge: 0.05
+    opening: 0.02
+    source: "SINTEF Byggforsk prosjektrapport 25 'Kuldebroer' (ground junctions hardly below 0.04 W/(m·K)), https://sintef.no/globalassets/upload/byggforsk/bibliotek/sb_prosjektrapport_25.pdf; window in the insulation layer 0.02 W/(m·K): https://www.mdpi.com/2071-1050/18/7/3474; Passivhaus Institut factsheet frame insulation, https://passipedia.org/_media/picopen/35_factsheet_frame-insulation-info_2025_elowes.pdf; read 2026-12-25"
+    verify: true
 
 openings:
   # U (W/(m²K)), g (total solar energy transmittance of the glazing), frame fraction of the rough opening
@@ -112,10 +123,13 @@ heating:
   systems:
     # max_kw: the most the heat pump itself gives (compressor), the rest comes from its electric heater
     exhaust_air_heat_pump:   {name: "Exhaust air heat pump (frånluftsvärmepump)", scop: 2.3, carrier: el, ventilation: exhaust, max_kw: 6.0, max_source: "NIBE F730 product sheet: compressor output 1.0–6.0 kW, inverter (search summary 2026-12-24); less at a small exhaust air flow"}
-    ground_source_heat_pump: {name: "Ground source heat pump (bergvärme)",        scop: 3.3, carrier: el}
-    air_water_heat_pump:     {name: "Air/water heat pump (luft/vatten)",          scop: 2.7, carrier: el}
+    # max_kw of the other heat pumps: the smallest size of a common series that covers a small house (the installer picks
+    # the size from the maker's curve); min_kw of a boiler: the least it gives without cycling; electric heating and
+    # district heating have no fixed size (radiators per room, a substation by the utility)
+    ground_source_heat_pump: {name: "Ground source heat pump (bergvärme)",        scop: 3.3, carrier: el, max_kw: 6.0, max_source: "NIBE F1155-6: 1.5–6 kW, inverter (the series also 3–12 and 4–16 kW), https://www.manualslib.com/manual/1730506/Nibe-F1155.html (read 2026-12-25)"}
+    air_water_heat_pump:     {name: "Air/water heat pump (luft/vatten)",          scop: 2.7, carrier: el, max_kw: 6.8, max_source: "NIBE F2120-8 with VVM 320: rated heat output 6.8 kW, cold climate, 35 °C (EU product sheet), https://nibe.eu/assets/documents/26507/NIBE%20F2120-8_VVM320%20-2.pdf (read 2026-12-25); less at the coldest outdoor temperature"}
     district_heating:        {name: "District heating (fjärrvärme)",              scop: 1.0, carrier: district}
-    pellets:                 {name: "Pellet boiler",                              scop: 0.85, carrier: bio}
+    pellets:                 {name: "Pellet boiler",                              scop: 0.85, carrier: bio, min_kw: 10, max_source: "practice: the smallest pellet boilers for houses give about 10 kW (makers' ranges 10–25 kW)", verify: true}
     direct_electric:         {name: "Direct electric heating",                    scop: 1.0, carrier: el}
   default: exhaust_air_heat_pump
   # the hot water tank (varmvattenberedare) of the heat source, or a tank of its own (direct electric; district

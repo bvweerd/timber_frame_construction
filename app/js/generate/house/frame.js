@@ -418,6 +418,8 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
 /** Screws from every member of a layer into the members of the layer it lies against (or behind a sheet of outer.gap mm), where they overlap. */
 export function screwCrossings(A, inner, innerLayer, outer, label) {
   const t = innerLayer.q - innerLayer.p + (outer.gap > 0.5 ? outer.gap : 0), pen = Math.min(40, innerLayer.q - innerLayer.p), tipV = innerLayer.q - t - pen + 2;
+  // through a deep crossed layer (45 × 145) the 5 mm screws are too short: 6 mm come up to 200 mm
+  const type = t > 100 ? 'structural_screw_6' : 'structural_screw_5';
   for (const m of inner) for (const n of outer) {
     if (n.v0 != null && (tipV < n.v0 + 1 || tipV > n.v1 - 1)) continue;   // the member behind does not reach the tip
     const a = Math.max(m.u0, n.u0), c = Math.min(m.u1, n.u1), z0 = Math.max(m.z0, n.z0), z1 = Math.min(m.z1, n.z1);
@@ -426,14 +428,14 @@ export function screwCrossings(A, inner, innerLayer, outer, label) {
       // a sloping top plate: where the member crosses its band, one screw in the middle of the crossing
       const [[pa, pl], [pc, ql], [, qh], [, ph]] = n.poly, u = (a + c) / 2, f = (u - pa) / (pc - pa);
       const lo = Math.max(m.z0, pl + (ql - pl) * f), hi = Math.min(m.z1, ph + (qh - ph) * f);
-      if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: 45, penetration: pen, type: 'structural_screw_5', label });
+      if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: 45, penetration: pen, type, label });
       continue;
     }
     // long overlaps (a lining over a jack stud): a screw every 600
     const nU = Math.max(1, Math.round((c - a) / 600)), nZ = Math.max(1, Math.round((z1 - z0) / 600));
     for (let i = 0; i < nU; i++) for (let k = 0; k < nZ; k++) {
       const u = a + ((i + 0.5) * (c - a)) / nU, z = z0 + ((k + 0.5) * (z1 - z0)) / nZ;
-      A.screw([u, innerLayer.q, z], [0, -1, 0], { through: t, receive: 45, penetration: pen, type: 'structural_screw_5', label });
+      A.screw([u, innerLayer.q, z], [0, -1, 0], { through: t, receive: 45, penetration: pen, type, label });
     }
   }
 }
