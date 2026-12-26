@@ -3,7 +3,7 @@
 // out), the finished floor and ground levels, the entrance, the drive with the parking, the bins and the stormwater.
 // The parking, path and bins are a proposal. SVG strings with data-s for the sheets. Pure.
 import { bbox } from './project2d.js';
-import { plotOf as plotOfOutline, soakawayOf } from '../core/plot.js';
+import { inPlot, plotCorners, plotOf as plotOfOutline, roadSide, soakawayOf, toBoundary, toSide } from '../core/plot.js';
 import { esc } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf, northArrow } from './permitplan.js';
@@ -14,11 +14,20 @@ import { sectionPlace } from './elevation.js';
 
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 
-/** The plot in plan coordinates: { x0, y0, x1, y1, assumed }. */
+/** The plot in plan coordinates (core/plot.js). */
 export const plotOf = (L, prj) => plotOfOutline(L.outline, prj);
 
+/**
+ * The distances of the house to the boundary, square to it. A plot by its points: to each side where the square falls on it,
+ * at most the four nearest, and in every case the nearest of all (negative where the house stands over the boundary).
+ */
 export function boundaryDistances(L, prj) {
-  const F = footprintOf(L), Q = plotOf(L, prj), by = (f) => F.reduce((m, p) => (f(p) < f(m) ? p : m));
+  const F = footprintOf(L), Q = plotOf(L, prj);
+  if (Q.poly) {
+    const over = F.some((p) => !inPlot(Q, p)), all = Q.poly.map((a, i) => ({ side: `side ${i + 1}`, ...toSide(F, [a, Q.poly[(i + 1) % Q.poly.length]]) })).sort((x, y) => x.d - y.d);
+    return all.filter((x, i) => i === 0 || x.square).slice(0, 4).map(({ side, from, to, d }, i) => ({ side, from, to, d: over && i === 0 ? -d : d }));
+  }
+  const by = (f) => F.reduce((m, p) => (f(p) < f(m) ? p : m));
   // left and bottom from one corner, right and top from the opposite one when they reach that far
   const lb = by((p) => p[0] + p[1]), rt = by((p) => -p[0] - p[1]), W = by((p) => p[0]), S = by((p) => p[1]), E = by((p) => -p[0]), N = by((p) => -p[1]);
   const pick = (p, q, k) => (Math.abs(p[k] - q[k]) < 1 ? p : q), out = [];
@@ -33,11 +42,15 @@ function parkingOf(F, Q, en, road, P) {
   const [a, b, c, d] = bbox([F]), k = road === 'left' || road === 'right' ? 0 : 1, hi = road === 'right' || road === 'top', len = P.length_mm, wid = P.width_mm * P.cars;
   let best = null;
   const lo = k ? Q.x0 : Q.y0, up = k ? Q.x1 : Q.y1, edge = k ? (hi ? Q.y1 : Q.y0) : (hi ? Q.x1 : Q.x0);
+  // on a plot by its points: the boundary straight out from the middle of the place, all of the place on the plot
+  const out = k ? [0, hi ? 1 : -1] : [hi ? 1 : -1, 0], edgeAt = (s) => { if (!Q.poly) return edge; const m = s + wid / 2, p = k ? [m, (b + d) / 2] : [(a + c) / 2, m]; return inPlot(Q, p) ? p[k] + (hi ? 1 : -1) * toBoundary(Q, p, out) : null; };
   // at the road, or (on a large plot) at the end of a drive, 6 m short of the house: a path of 1:20 up to the door
   const gap = Math.abs(edge - (k ? (hi ? d : b) : (hi ? c : a))) - len - 6000, backs = [1000, 2500, 5000, ...(gap > 5000 ? [gap] : [])];
   for (let s = lo + 600; s + wid <= up - 600; s += 250) for (const back of backs) {
+    const edge = edgeAt(s); if (edge == null) continue;
     const e0 = hi ? edge - back - len : edge + back, box = k ? [s, e0, s + wid, e0 + len] : [e0, s, e0 + len, s + wid];
     if (box[0] < c + 1000 && box[2] > a - 1000 && box[1] < d + 1000 && box[3] > b - 1000) continue;
+    if (Q.poly && ![[0, 1], [2, 1], [2, 3], [0, 3]].every(([i, j]) => inPlot(Q, [box[i], box[j]]))) continue;
     const m = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], q = [en.p[0] + en.n[0] * 2500, en.p[1] + en.n[1] * 2500], score = Math.hypot(m[0] - q[0], m[1] - q[1]) + (Math.abs(m[k ? 0 : 1] - en.p[k ? 0 : 1]) < wid / 2 + 900 ? 4000 : 0) + back / 10;
     if (!best || score < best.score) best = { score, box, k, hi, edge };
   }
@@ -51,7 +64,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   const Q = plotOf(L, prj), F = footprintOf(L), site = prj.site ?? {}, D = boundaryDistances(L, prj), en = entranceOf(L);
   const pad = 52, W = Math.max((Q.x1 - Q.x0) * s + 2 * pad + 40, 620);
   const notes = [
-    ...(Q.assumed ? [fill(t('Plot boundary ASSUMED ({w} × {d} m around the house): enter the real plot, and draw the house on the municipality\'s map (nybyggnadskarta).'), { w: metres(Q.x1 - Q.x0, 0), d: metres(Q.y1 - Q.y0, 0) })] : [t('Plot from the site settings. Draw the house on the municipality\'s map (nybyggnadskarta) with these dimensions.')]),
+    ...(Q.assumed ? [fill(t('Plot boundary ASSUMED ({w} × {d} m around the house): enter the real plot, and draw the house on the municipality\'s map (nybyggnadskarta).'), { w: metres(Q.x1 - Q.x0, 0), d: metres(Q.y1 - Q.y0, 0) })] : [Q.poly ? t('Plot from its boundary points. Draw the house on the municipality\'s map (nybyggnadskarta) with these dimensions.') : t('Plot from the site settings. Draw the house on the municipality\'s map (nybyggnadskarta) with these dimensions.')]),
     t('Distances square to the boundary from the outside of the cladding. Parking, path, bins and stormwater are a proposal.'),
     ...(D.some((x) => x.d < permit.boundary_mm) ? [t('Nearer than 4.5 m to the boundary: check the detailed plan and ask the neighbours\' consent in writing.')] : []),
   ];
@@ -62,16 +75,19 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   const u = 0.02 / s;            // texts and dimension lines keep their distance on paper: mm at 1:200 × u
   const line = (a, b, w = 0.6, o = '') => `<line x1="${X(a[0]).toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${X(b[0]).toFixed(1)}" y2="${Y(b[1]).toFixed(1)}" stroke="#000" stroke-width="${w}" ${o}/>`;
   const text = (p, tx, o = '', size = 10) => `<text x="${X(p[0]).toFixed(1)}" y="${Y(p[1]).toFixed(1)}" text-anchor="middle" font-size="${size}" stroke="#fff" stroke-width="3" paint-order="stroke" ${o}>${esc(tx)}</text>`;
-  const dim = (a, b, label) => { const v = Math.abs(a[0] - b[0]) < 1, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return `${line(a, b, 0.5)}${[a, b].map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="1.8" fill="#000"/>`).join('')}<text transform="translate(${X(m[0]).toFixed(1)},${Y(m[1]).toFixed(1)})${v ? ' rotate(-90)' : ''}" y="-3" text-anchor="middle" font-size="10" stroke="#fff" stroke-width="3" paint-order="stroke">${label}</text>`; };
+  const dim = (a, b, label) => { const v = Math.abs(a[0] - b[0]) < 1, turn = v ? -90 : (Math.atan((a[1] - b[1]) / (b[0] - a[0])) * 180) / Math.PI, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return `${line(a, b, 0.5)}${[a, b].map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="1.8" fill="#000"/>`).join('')}<text transform="translate(${X(m[0]).toFixed(1)},${Y(m[1]).toFixed(1)})${Math.abs(turn) < 0.1 ? '' : ` rotate(${v ? -90 : turn.toFixed(1)})`}" y="-3" text-anchor="middle" font-size="10" stroke="#fff" stroke-width="3" paint-order="stroke">${label}</text>`; };
   const rect = (q, o) => `<polygon points="${[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]].map(P).join(' ')}" ${o}/>`;
-  out.push(rect([Q.x0, Q.y0, Q.x1, Q.y1], 'fill="none" stroke="#000" stroke-width="1.6" stroke-dasharray="16 4 3 4"'));
-  if (site.property) out.push(text([(Q.x0 + Q.x1) / 2, Q.y1 - 1000 * u], site.property, 'font-weight="bold"', 12));
-  const g = site.plot?.levels; if (g) for (const [k, p, a] of /** @type {[string, number[], number][]} */ ([['sw', [Q.x0, Q.y0], 1], ['se', [Q.x1, Q.y0], -1], ['ne', [Q.x1, Q.y1], -1], ['nw', [Q.x0, Q.y1], 1]])) if (g[k] != null) out.push(text([p[0] + a * 1500 * u, p[1] + (k[0] === 's' ? 300 : -800) * u], `+${metres(g[k] * 1000)}`, '', 9));
+  out.push(`<polygon points="${plotCorners(Q).map(P).join(' ')}" fill="none" stroke="#000" stroke-width="1.6" stroke-dasharray="16 4 3 4"/>`);
+  const [f0, , f2, f3] = bbox([F]);
+  if (site.property) out.push(text(Q.poly ? [(f0 + f2) / 2, f3 + Math.min(4000 * u, toBoundary(Q, [(f0 + f2) / 2, f3], [0, 1]) / 2)] : [(Q.x0 + Q.x1) / 2, Q.y1 - 1000 * u], site.property, 'font-weight="bold"', 12));
+  if (Q.poly) for (const p of Q.poly) { if (p[2] != null) { const v = [p[0] - (Q.x0 + Q.x1) / 2, p[1] - (Q.y0 + Q.y1) / 2], r = (1700 * u) / (Math.hypot(...v) || 1); out.push(text([p[0] + v[0] * r, p[1] + v[1] * r - 150 * u], `+${metres(p[2] * 1000)}`, '', 9)); } }
+  const g = Q.poly ? null : site.plot?.levels; if (g) for (const [k, p, a] of /** @type {[string, number[], number][]} */ ([['sw', [Q.x0, Q.y0], 1], ['se', [Q.x1, Q.y0], -1], ['ne', [Q.x1, Q.y1], -1], ['nw', [Q.x0, Q.y1], 1]])) if (g[k] != null) out.push(text([p[0] + a * 1500 * u, p[1] + (k[0] === 's' ? 300 : -800) * u], `+${metres(g[k] * 1000)}`, '', 9));
   // drive and parking, path, bins, stormwater
   let park = null;
   if (en) {
     const road = roadOf(L, site, en), pk = parkingOf(F, Q, en, road, permit.parking);
     const mid = { left: [Q.x0 - 1000 * u, (Q.y0 + Q.y1) / 2], right: [Q.x1 + 1700 * u, (Q.y0 + Q.y1) / 2], top: [(Q.x0 + Q.x1) / 2, Q.y1 + 900 * u], bottom: [(Q.x0 + Q.x1) / 2, Q.y0 - 1900 * u] }[road];
+    if (Q.poly) { const [p, q] = roadSide(Q, road), L0 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; mid[0] = (p[0] + q[0]) / 2 + ((q[1] - p[1]) / L0) * 1900 * u; mid[1] = (p[1] + q[1]) / 2 - ((q[0] - p[0]) / L0) * 1900 * u; }
     out.push(text(mid, t('road'), Math.abs(mid[1] - (Q.y0 + Q.y1) / 2) < 1 ? `transform="rotate(-90 ${X(mid[0]).toFixed(1)} ${Y(mid[1]).toFixed(1)})"` : ''));
     if (pk) {
       park = pk.box;
@@ -88,7 +104,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
       out.push(text(at, fill(t('path 1:{n}'), { n: inclin }), '', 8));
       if (inclin < permit.path.max_slope) notes.push(fill(t('The path to the door is steeper than 1:{n}: make it longer or raise the ground at the entrance.'), { n: permit.path.max_slope }));
       const bin = pk.k ? [b[2] + 400, pk.hi ? far - 1400 : far + 400, b[2] + 1900, pk.hi ? far - 400 : far + 1400] : [pk.hi ? far - 1400 : far + 400, b[3] + 400, pk.hi ? far - 400 : far + 1400, b[3] + 1900];
-      if (bin[2] < Q.x1 && bin[3] < Q.y1) out.push(rect(bin, 'fill="#fff" stroke="#000" stroke-width="0.8"'), text([(bin[0] + bin[2]) / 2, bin[3] + 200 * u], t('bins'), '', 8));
+      if (Q.poly ? [[0, 1], [2, 1], [2, 3], [0, 3]].every(([i, j]) => inPlot(Q, [bin[i], bin[j]])) : bin[2] < Q.x1 && bin[3] < Q.y1) out.push(rect(bin, 'fill="#fff" stroke="#000" stroke-width="0.8"'), text([(bin[0] + bin[2]) / 2, bin[3] + 200 * u], t('bins'), '', 8));
     }
   }
   for (const r of L.roofRects ?? []) out.push(rect([r.x0, r.y0, r.x1, r.y1], 'fill="none" stroke="#000" stroke-width="0.5" stroke-dasharray="5 3"'));
@@ -106,7 +122,11 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   out.push(`<circle cx="${X(sx).toFixed(1)}" cy="${Y(sy).toFixed(1)}" r="${(700 * s).toFixed(1)}" fill="none" stroke="#000" stroke-dasharray="3 2"/>`, text([sx, sy - 700 - 500 * u], t('stormwater'), '', 8));
   out.push(...pipesOnSite(model.layout, { P, line, text, u, t, notes }));
   const by = Q.y0 - 700 * u, rx = Q.x1 + 700 * u;
-  out.push(dim([Q.x0, by], [Q.x1, by], metres(Q.x1 - Q.x0)), dim([rx, Q.y0], [rx, Q.y1], metres(Q.y1 - Q.y0)));
+  // a plot by its points: the length of each side along it, outside
+  if (Q.poly) for (const [i, a] of Q.poly.entries()) {
+    const b = Q.poly[(i + 1) % Q.poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 1000) continue;
+    const n = [((b[1] - a[1]) / len) * 700 * u, (-(b[0] - a[0]) / len) * 700 * u]; out.push(dim([a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], metres(len)));
+  } else out.push(dim([Q.x0, by], [Q.x1, by], metres(Q.x1 - Q.x0)), dim([rx, Q.y0], [rx, Q.y1], metres(Q.y1 - Q.y0)));
   out.push(northArrow(W - 40, 60, site.north, t));
   H = height(); out[0] = out[0].replace(/viewBox="0 0 (\S+) \S+"/, (m, w) => `viewBox="0 0 ${w} ${H.toFixed(0)}"`);   // notes added on the way
   notes.forEach((n, i) => out.push(`<text x="12" y="${(H - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
@@ -119,7 +139,8 @@ export function groundSection(model, prj, t = (x) => x, { s = 0.03 } = {}) {
   const L = model.layout, H = L?.outline && heights(model, prj);
   if (!H) return '';
   const { F, c } = sectionPlace(model, prj.building.roof.ridge ?? 'x'), Q = plotOf(L, prj), zg = groundZ(L), old = existingGround(model, prj), site = prj.site ?? {};
-  const ends = [[Q.x0, Q.y0], [Q.x1, Q.y1]].map((p) => p[0] * F.r[0] + p[1] * F.r[1]).sort((a, b) => a - b), at = (x) => [x * F.r[0] + c * F.n[0], x * F.r[1] + c * F.n[1]], eg = (x) => (old ? old(at(x)) : zg);
+  const at = (x) => [x * F.r[0] + c * F.n[0], x * F.r[1] + c * F.n[1]], mid = (H.a + H.b) / 2, on = Q.poly && inPlot(Q, at(mid));
+  const ends = on ? [mid - toBoundary(Q, at(mid), F.r.map((x) => -x)), mid + toBoundary(Q, at(mid), F.r)] : [[Q.x0, Q.y0], [Q.x1, Q.y1]].map((p) => p[0] * F.r[0] + p[1] * F.r[1]).sort((a, b) => a - b), eg = (x) => (old ? old(at(x)) : zg);
   // the new ground: falling 1:20 for 3 m from the house, then on at 1:3 to the existing ground
   const side = (x0, dir, end) => { const pts = [[x0, zg]]; let x = x0 + dir * 3000, z = zg - 150; if (dir * (end - x) < 0) x = end; pts.push([x, z]); while (dir * (end - x) > 0) { const e = eg(x); if (Math.abs(e - z) < 40) { pts.push([x, e]); break; } z += Math.sign(e - z) * Math.min(Math.abs(e - z), 250 / 3); x += dir * 250; pts.push([x, z]); } return { pts, x }; };
   const lft = side(H.a, -1, ends[0]), rgt = side(H.b, 1, ends[1]), exist = Array.from({ length: 41 }, (_, i) => { const x = ends[0] + (i * (ends[1] - ends[0])) / 40; return [x, eg(x)]; });

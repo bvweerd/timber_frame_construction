@@ -4,7 +4,7 @@
 import { ROLE } from '../../core/roles.js';
 import { insidePoly } from '../../core/furnishplan.js';
 import { tapPressure } from './waterpressure.js';
-import { plotOf } from '../../core/plot.js';
+import { plotOf, toBoundary } from '../../core/plot.js';
 
 const mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const man = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
@@ -198,7 +198,7 @@ export function water(h, S, fixtures, tech, sew, stack) {
   if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...service.map((p) => [...p, crawl ? -300 : sew.zStart]), [...tech.manifold, 400]], 50, BLUE); }
   // the service pipe outside the house: to the plot boundary where the sewer leaves and the connection point beyond it (servicefrost.js)
   const Q = plotOf(h.outline, h.project), n = sew?.out && SIDES[sew.side], o = sew?.out, V2 = h.rules.services.frost;
-  const outside = n && V2 && h.project.building.services?.water !== 'well' ? Math.max(0, n[0] ? (n[0] > 0 ? Q.x1 - o[0] : o[0] - Q.x0) : (n[1] > 0 ? Q.y1 - o[1] : o[1] - Q.y0)) + V2.connection_beyond_mm : 0;
+  const outside = n && V2 && h.project.building.services?.water !== 'well' ? Math.max(0, toBoundary(Q, o, n)) + V2.connection_beyond_mm : 0;
   const pressure = tapPressure(h, runs, (service ? lengthOf(service) : 0) + outside), mL = runs.filter((r) => r.large).reduce((t, r) => t + r.length * (1 + Number(r.hot)), 0), mS = m - mL;
   if (mS > 0) b.item('pex_roll_50', Math.ceil((mS * 1.08) / 50000), `${Math.round(mS / 1000)} m to ${taps.length - runs.filter((r) => r.large).length} taps, each pipe in one piece from the manifold`);
   if (mL > 0) b.item(V.pipe_large.item, Math.ceil((mL * 1.08) / 50000), `${Math.round(mL / 1000)} m of ${V.pipe_large.outer_mm} mm to the taps that need the pressure`);

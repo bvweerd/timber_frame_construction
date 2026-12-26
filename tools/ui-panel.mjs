@@ -93,6 +93,18 @@ const TESTS = [
     ok(Math.abs((await a.at('hatch', 'hatch'))[0] - from[0]) < 3, 'the plan does not draw the place of the app');
     await a.page.screenshot({ path: path.join(out, 'panel-hatch-auto.png') });
   }, { template: 'bungalow' }],
+  ['the plot by its boundary points: typed, the fields of the rectangle go, a wrong one is said, and back', async (a) => {
+    await a.unfold('Building permit (bygglov)');
+    await a.field('Plot width (m)').waitFor();
+    await a.fill('Boundary points of the plot', '6580822,10 674032,45 131.2\n6580860.5 674041 131.9\n6580858 674071.5 131.6');
+    equal(await a.field('Plot width (m)').count(), 0, 'the width beside the points');
+    await a.fill('Middle of the house on the map', '6580850 674050');
+    equal((await a.project()).site.plot.house, '6580850 674050', 'the middle of the house');
+    await a.page.screenshot({ path: path.join(out, 'panel-plot.png') });
+    await a.axe();
+    await a.fill('Boundary points of the plot', '');
+    ok(await a.field('Plot width (m)').isVisible(), 'the rectangle does not come back');
+  }],
   ['a wood stove: switched on, dragged in the plan it stays there, turned, and the app finds its own place again', async (a) => {
     const box = a.page.locator('#form [data-path="building.stove"]');
     await box.evaluate((x) => { for (let d = x.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });

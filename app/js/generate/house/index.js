@@ -14,6 +14,7 @@ import { markHip } from './hiproof.js';
 import { markMono } from './monoroof.js';
 import { markHipL } from './hipl.js';
 import { hipPosts } from './hipposts.js';
+import { plotMessages } from './plotcheck.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
@@ -76,6 +77,7 @@ export function generateHouse(project, rules0, b) {
   const up = upperStoreys(project, b);
   if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
   if (!up.length) againstExisting(h);
+  plotMessages(h);
   h.loads = houseLoads(h);
   const hU = up.length ? upperContext(h, up[0]) : null;
   // an upper storey that overhangs: the roof stands on its walls, so its strips (and the span of the roof) follow the

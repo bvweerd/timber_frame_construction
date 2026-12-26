@@ -976,6 +976,11 @@ The bottom chord is the floor joist of the upper storey, the collar carries its 
   `site.road`, else the side of the entrance) the heights count from the mean level of the road beside the plot: the existing ground
   along that plot boundary, from the heights at the corners (`site.plot.levels`); without them the section says so and draws from the
   new ground. The section A–A dimensions both heights from that level and says which; the permit document repeats it.
+- **Plot by its boundary points** (`site.plot.points`, `core/plot.js`, 2026-12-26): typed from the *nybyggnadskarta*, a line per point (east north level, or the
+  Swedish order of SWEREF 99), the middle of the house on the map (`site.plot.house`, else the middle of the plot), turned to the plan by
+  `site.north`. The site plan draws the real shape with the length of each side and the distances square to it; the existing ground is the plane
+  that fits the levels of the points best; the soakaway, the own well, the pipes and the parking keep to the shape. A house over the boundary,
+  too few points or crossing sides give a warning.
 - **Documents.** The list follows the checklists of Södertälje and Alingsås; Torsby asks the same four drawings and the
   kontrollansvarig (*situationsplan eller nybyggnadskarta*). For the technical consultation the ventilation and the water and sewage
   point to the K sheets *Ventilation ducts* and *Water and sewage* (and the pipes in the ground on A-04) as the proposal the

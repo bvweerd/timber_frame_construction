@@ -1,5 +1,6 @@
 // The drawings of the building permit application (*bygglovshandlingar*): the A sheets, what they need that only the
 // user knows (plot, levels, colours, property), and the status in the title block. Views for output/sheets.js. Pure.
+import { plotKnown } from '../core/plot.js';
 import { claddingKind } from '../generate/house/facade.js';
 import { viewFrame } from './project2d.js';
 import { permitPlan } from './permitplan.js';
@@ -8,12 +9,12 @@ import { permitSitePlan, groundSection } from './permitsite.js';
 
 /** What the application still misses from the user: [key, text]. @param {any} prj @param {(s: string) => string} t */
 export function permitMissing(prj, t = (x) => x) {
-  const s = prj.site ?? {}, g = s.plot?.levels, c = s.colours ?? {};
+  const s = prj.site ?? {}, plot = plotKnown(prj), c = s.colours ?? {};
   return [
     [!s.property, t('property name (fastighetsbeteckning)')], [!s.builder, t('builder (byggherre)')],
-    [!(s.plot?.width && s.plot?.depth), t('width and depth of the plot and the place of the house on it')],
+    [!plot.size, t('width and depth of the plot and the place of the house on it')],
     [s.floorLevel == null, t('level of the finished floor above the sea')],
-    [!g || ['sw', 'se', 'ne', 'nw'].some((k) => g[k] == null), t('ground levels at the corners of the plot')],
+    [!plot.levels, t('ground levels at the corners of the plot')],
     [!c.facade || !c.roof || !c.trim, t('colours of the facade, the roof and the trim')],
   ].filter(([no]) => no).map(([, text]) => text);
 }

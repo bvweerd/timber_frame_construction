@@ -3,7 +3,7 @@
 // sewer, an infiltration bed (infiltrationsbädd) beyond it, sized by the people the bedrooms sleep, and a drilled
 // well in the corner of the plot farthest from the bed. A proposal for the site plan and the shopping list: the
 // municipality gives the permit, and a percolation test and the groundwater decide the kind and the size.
-import { peopleOf, plotOf } from '../../core/plot.js';
+import { inPlot as onPlot, inset, peopleOf, plotOf } from '../../core/plot.js';
 import { SIDES } from './pipes.js';
 
 const mm = (x) => (x / 1000).toFixed(1).replace(/\.0$/, '');
@@ -13,7 +13,7 @@ export function ownSupply(h, sew) {
   const { b, project, rules } = h, S = project.building.services ?? {}, O = rules.services.own;
   const sewage = S.sewage === 'own', well = S.water === 'well';
   if (!O || (!sewage && !well)) return null;
-  const Q = plotOf(h.outline, project), { people } = peopleOf(project), inPlot = (p) => p[0] >= Q.x0 && p[0] <= Q.x1 && p[1] >= Q.y0 && p[1] <= Q.y1, out = { people, truck: O.truck_mm };
+  const Q = plotOf(h.outline, project), { people } = peopleOf(project), inPlot = (p) => onPlot(Q, p), out = { people, truck: O.truck_mm };
   if (sewage && sew?.out) {
     const n = SIDES[sew.side], v = [-n[1], n[0]], at = (p, a, c = 0) => [p[0] + n[0] * a + v[0] * c, p[1] + n[1] * a + v[1] * c];
     const m3 = (O.tank_m3.find(([k]) => people <= k) ?? O.tank_m3[O.tank_m3.length - 1])[1], tank = at(sew.out, O.tank_from_house_mm);
@@ -32,7 +32,7 @@ export function ownSupply(h, sew) {
     if (bed && !bed.every(inPlot)) b.message('warning', `Own sewage: the ${kind === 'sandfilter' ? 'sand filter bed' : 'infiltration bed'} of ${area} m² does not fit on the plot at the ${({ n: 'back', e: 'right', s: 'front', w: 'left' })[sew.side]} of the plan, where the sewage leaves – choose another side for the sewage, or enter the real plot.`, 'services.ownSewage');
   }
   if (well) {
-    const corners = [[Q.x0, Q.y0], [Q.x1, Q.y0], [Q.x1, Q.y1], [Q.x0, Q.y1]].map(([x, y]) => [x + Math.sign((Q.x0 + Q.x1) / 2 - x) * O.inset_mm, y + Math.sign((Q.y0 + Q.y1) / 2 - y) * O.inset_mm]);
+    const corners = Q.poly ? Q.poly.map((p) => inset(Q, p, O.inset_mm)) : [[Q.x0, Q.y0], [Q.x1, Q.y0], [Q.x1, Q.y1], [Q.x0, Q.y1]].map(([x, y]) => [x + Math.sign((Q.x0 + Q.x1) / 2 - x) * O.inset_mm, y + Math.sign((Q.y0 + Q.y1) / 2 - y) * O.inset_mm]);
     const from = out.bed?.poly ?? (out.tank ? [out.tank.at] : h.outline), dist = (p) => Math.min(...from.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
     const at = corners.reduce((x, y) => (dist(y) > dist(x) ? y : x)), d = dist(at);
     const src = out.bed ? (out.bed.kind === 'sandfilter' ? 'sand filter bed' : 'infiltration') : out.tank ? 'package plant' : null;

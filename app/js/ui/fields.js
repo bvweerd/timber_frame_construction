@@ -22,6 +22,11 @@ export function text(label, value, o, opt = {}) {
   const id = idOf(o);
   return wrap(label, id, `<input type="text" ${attrs({ id, ...o, value: value ?? '' })}>`, { cls: 'wide', ...opt });
 }
+/** Several lines of text. */
+export function area(label, value, o, opt = {}) {
+  const id = idOf(o);
+  return wrap(label, id, `<textarea ${attrs({ id, rows: 5, spellcheck: 'false', ...o })}>${esc(value ?? '')}</textarea>`, { cls: 'wide', ...opt });
+}
 export function select(label, list, cur, o, opt = {}) {
   const id = idOf(o);
   return wrap(label, id, `<select ${attrs({ id, ...o })}>${options(list, cur)}</select>`, opt);

@@ -203,6 +203,6 @@ framing drawings (K, D): `permitplan.js` (black walls, furnishing from `core/fur
 (site plan, ground section) and `permitset.js` (the list of sheets, what is still missing). The furnishing is a proposal
 and no part of the model. What only the user knows is in `project.site`: `property`, `address`, `builder`, `designer`,
 `revision`, `colours {facade, roof, trim}`, `floorLevel` (m above the sea), `road` and `plot {width, depth, x, y, levels
-{sw, se, ne, nw}}`. The title block says *draft* and names what is missing until all of it is filled in and the model has
+{sw, se, ne, nw}}`, or `plot {points, house}`: the boundary points and the middle of the house as text with map coordinates (`core/plot.js`). The title block says *draft* and names what is missing until all of it is filled in and the model has
 no error. `permitdoc.js` makes the document beside them: checklists, areas (BYA, BTA, rooms), technical description,
 draft *kontrollplan* and waste plan. The Drawing set tab prints both in Swedish in every language of the app.

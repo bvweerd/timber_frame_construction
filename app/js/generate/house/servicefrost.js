@@ -5,7 +5,7 @@
 // or shallower under horizontal insulation boards with a self-regulating heat cable along it ('insulated', where rock or
 // the ground water stops the digging). Sewer: it falls from under the floor, so near the house it lies shallower than the
 // frost depth: a board over it wherever its cover is less. The municipality and the VA company decide the depth.
-import { plotOf } from '../../core/plot.js';
+import { plotOf, toBoundary as boundaryAt } from '../../core/plot.js';
 import { municipalityOf } from '../common.js';
 import { frostInsulation } from './groundwork.js';
 import { SIDES } from './pipes.js';
@@ -20,7 +20,7 @@ export function serviceFrost(h, sew, wat, own) {
   const crawl = h.foundation?.kind === 'crawl', zG = -(crawl ? rules.framing.house.crawl.floor_above_ground_mm : rules.framing.house.floor_above_ground_mm);
   const Q = plotOf(h.outline, project), n = SIDES[sew.side], o = sew.out;
   // to the plot boundary on the side where the sewage leaves, and the connection point beyond it
-  const toBoundary = n[0] ? (n[0] > 0 ? Q.x1 - o[0] : o[0] - Q.x0) : (n[1] > 0 ? Q.y1 - o[1] : o[1] - Q.y0);
+  const toBoundary = boundaryAt(Q, o, n);
   const sewTo = own?.tank ? Math.hypot(own.tank.at[0] - o[0], own.tank.at[1] - o[1]) : Math.max(0, toBoundary) + V.connection_beyond_mm;
   let watTo = own?.well ? Math.abs(own.well.at[0] - o[0]) + Math.abs(own.well.at[1] - o[1]) : Math.max(0, toBoundary) + V.connection_beyond_mm;
   const deep = H0 + V.margin_mm, out = { H0: Math.round(H0), deep: Math.round(deep), sewer: null, water: null };

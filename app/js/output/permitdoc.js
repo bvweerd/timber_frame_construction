@@ -8,6 +8,7 @@ import { areaOf } from '../core/furnish.js';
 import { footprintOf } from './permitplan.js';
 import { roomAreas } from '../core/furnishplan.js';
 import { heights, metres } from './permitviews.js';
+import { plotKnown } from '../core/plot.js';
 import { boundaryDistances } from './permitsite.js';
 import { finishesOf, permitMissing } from './permitset.js';
 
@@ -28,7 +29,7 @@ export function permitDocument(res, rules, t = (x) => x, o = {}) {
   const M = res.model, P = res.project, L = M.layout, site = P.site ?? {}, R = rules.permit;
   if (!L?.outline?.length) return '';
   const A = permitAreas(L), H = heights(M, P, R.heights), fin = finishesOf(P, rules, t), miss = permitMissing(P, t), E = M.physics, date = o.date ?? new Date().toISOString().slice(0, 10);
-  const near = Math.min(...boundaryDistances(L, P).map((x) => x.d)), real = !!(site.plot?.width && site.plot?.depth), n1 = (x) => metres(x * 1000, 1);
+  const near = Math.min(...boundaryDistances(L, P).map((x) => x.d)), real = plotKnown(P).size, n1 = (x) => metres(x * 1000, 1);
   const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const facts = (rows) => `<table class="facts"><tbody>${rows.filter((r) => r && r[1] != null && r[1] !== '').map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
   const where = (s) => (s === null ? t('by others') : s === 'vent' ? t('K sheets Ventilation ducts') : s === 'vvs' ? t('K sheets Water and sewage, A-04') : s === 'doc' ? t('draft below') : s === 'calc' ? t('calculation report') : s === 'energy' ? t('tab Energy') : `${t('sheet')} ${s}${s === 'K' ? ', D' : ''}`);

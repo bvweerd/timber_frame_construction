@@ -8,7 +8,7 @@ import { ROLE } from '../core/roles.js';
 import { depthOf, openingQuads, sectionPlace } from './elevation.js';
 import { footprintOf, northArrow } from './permitplan.js';
 import { insidePoly, wallsOf } from '../core/furnishplan.js';
-import { plotOf } from '../core/plot.js';
+import { plotOf, roadSide, toSide } from '../core/plot.js';
 
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
@@ -20,15 +20,14 @@ export const groundZ = (L) => L.groundZ ?? 0;
 const levelText = (z, L, site) => `${Math.round(z - L.zF) === 0 ? '±0,00' : `${z > L.zF ? '+' : '−'}${metres(Math.abs(z - L.zF))}`}${site?.floorLevel == null ? '' : ` (+${metres(site.floorLevel * 1000 + z - L.zF)})`}`;
 
 /**
- * The existing ground from the heights at the corners of the plot (site.plot.levels sw, se, ne, nw in m above the sea)
+ * The existing ground from the heights at the corners of the plot (site.plot.levels sw, se, ne, nw in m above the sea, or those of the boundary points)
  * and the level of the finished floor (site.floorLevel): z in the model at a point of the plan, or null when unknown.
  * @returns {((p: number[]) => number) | null}
  */
 export function existingGround(model, prj) {
-  const L = model.layout, plot = prj.site?.plot, g = plot?.levels, F = prj.site?.floorLevel;
-  if (!L?.outline || F == null || !plot?.width || !plot?.depth || !g || ['sw', 'se', 'ne', 'nw'].some((k) => g[k] == null)) return null;
-  const [x0, y0, x1, y1] = bbox([L.outline]), px = (x0 + x1) / 2 + (plot.x ?? 0) - plot.width / 2, py = (y0 + y1) / 2 + (plot.y ?? 0) - plot.depth / 2;
-  return ([x, y]) => { const a = Math.max(0, Math.min(1, (x - px) / plot.width)), b = Math.max(0, Math.min(1, (y - py) / plot.depth)); return L.zF + ((g.sw * (1 - a) + g.se * a) * (1 - b) + (g.nw * (1 - a) + g.ne * a) * b - F) * 1000; };
+  const L = model.layout, F = prj.site?.floorLevel, Q = L?.outline && F != null ? plotOf(L.outline, prj) : null, g = Q?.levels;
+  if (!g || Q.assumed) return null;
+  return ([x, y]) => { const a = Math.max(0, Math.min(1, (x - Q.x0) / (Q.x1 - Q.x0))), b = Math.max(0, Math.min(1, (y - Q.y0) / (Q.y1 - Q.y0))); return L.zF + ((g.sw * (1 - a) + g.se * a) * (1 - b) + (g.nw * (1 - a) + g.ne * a) * b - F) * 1000; };
 }
 
 const BARRIERS = new Set([ROLE.vapourBarrier, ROLE.windBarrier, ROLE.windBarrierBoard]);
@@ -176,11 +175,10 @@ export function meanGround(model, prj, R = HEIGHT_RULE) {
   const L = model.layout, zg = groundZ(L), site = prj.site ?? {}, road = L.outline ? roadOf(L, site) : null;
   if (!road) return { z: zg, from: 'house', road };
   const Q = plotOf(L.outline, prj), F = footprintOf(L), xs = F.map((p) => p[0]), ys = F.map((p) => p[1]);
-  const d = { left: Math.min(...xs) - Q.x0, right: Q.x1 - Math.max(...xs), bottom: Math.min(...ys) - Q.y0, top: Q.y1 - Math.max(...ys) }[road];
+  const edge = roadSide(Q, road), d = Q.poly ? toSide(F, edge).d : { left: Math.min(...xs) - Q.x0, right: Q.x1 - Math.max(...xs), bottom: Math.min(...ys) - Q.y0, top: Q.y1 - Math.max(...ys) }[road];
   if (!(d < R.public_place_mm)) return { z: zg, from: 'house', road, d };
   const old = existingGround(model, prj);
   if (!old) return { z: zg, from: 'house', road, d, unknown: true };
-  const edge = { left: [[Q.x0, Q.y0], [Q.x0, Q.y1]], right: [[Q.x1, Q.y0], [Q.x1, Q.y1]], bottom: [[Q.x0, Q.y0], [Q.x1, Q.y0]], top: [[Q.x0, Q.y1], [Q.x1, Q.y1]] }[road];
   const n = 20, z = Array.from({ length: n + 1 }, (_, i) => old([0, 1].map((k) => edge[0][k] + ((edge[1][k] - edge[0][k]) * i) / n))).reduce((a, b) => a + b, 0) / (n + 1);
   return { z, from: 'road', road, d };
 }

@@ -6,7 +6,7 @@ import { LIMITS } from '../core/project.js';
 import { all, nameOf, placeOf } from '../core/objects.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
-import { number, text, select, check, cards, group, more } from './fields.js';
+import { area, number, text, select, check, cards, group, more } from './fields.js';
 import { designTemperature } from '../generate/common.js';
 
 /** The settings that show when nothing is selected. @typedef {{ project: import('../types').Project, rules: any, templates: string[][], open: Set<string> }} FormContext */
@@ -222,7 +222,7 @@ function energyGroup({ project, rules, open }) {
 
 /** What only the user knows for the building permit: property, plot, levels, colours (rules/permit.yaml). */
 function permitGroup({ project, open }) {
-  const s = project.site, P = s.plot ?? {}, g = P.levels ?? {}, c = s.colours ?? {};
+  const s = project.site, P = s.plot ?? {}, g = P.levels ?? {}, c = s.colours ?? {}, byPoints = String(P.points ?? '').trim() !== '';
   const line = (label, path, v, hint) => text(label, v, { 'data-path': path, placeholder: hint });
   const metre = (label, path, v, help = '', scale = 1) => number(label, v == null ? '' : v / scale, { 'data-path': path, 'data-scale': scale === 1 ? undefined : scale, 'data-empty': true, step: 0.1 }, { unit: '', help });
   return group('permit', t('Building permit (bygglov)'), s.property ?? '', `${line(t('Property (fastighetsbeteckning)'), 'site.property', s.property, 'Kommun Trakt 1:23')}
@@ -233,19 +233,21 @@ function permitGroup({ project, open }) {
     ${line(t('Colour of the facade'), 'site.colours.facade', c.facade, 'Falu rödfärg, NCS …')}
     ${line(t('Colour of the roof'), 'site.colours.roof', c.roof)}
     ${line(t('Colour of windows, doors and trim'), 'site.colours.trim', c.trim)}
-    ${metre(t('Plot width (m)'), 'site.plot.width', P.width, t('left to right in the plan'), 1000)}
+    ${area(t('Boundary points of the plot'), P.points, { 'data-path': 'site.plot.points', placeholder: '6580822.10 674032.45 131.2\n…' }, { help: t('from the new-building map (nybyggnadskarta): a line for each point, going round: east, north and, where known, the level, in metres (the Swedish order north, east of SWEREF 99 is recognised). Empty: the plot is a rectangle') })}
+    ${byPoints ? line(t('Middle of the house on the map'), 'site.plot.house', P.house, t('empty: the middle of the plot')) : ''}
+    ${byPoints ? '' : `${metre(t('Plot width (m)'), 'site.plot.width', P.width, t('left to right in the plan'), 1000)}
     ${metre(t('Plot depth (m)'), 'site.plot.depth', P.depth, t('bottom to top in the plan'), 1000)}
     ${metre(t('House right of the middle of the plot (m)'), 'site.plot.x', P.x, t('negative: left of the middle'), -1000)}
-    ${metre(t('House above the middle of the plot (m)'), 'site.plot.y', P.y, t('negative: below the middle'), -1000)}
+    ${metre(t('House above the middle of the plot (m)'), 'site.plot.y', P.y, t('negative: below the middle'), -1000)}`}
     ${metre(t('Distance to the nearest other building (m)'), 'site.neighbour.distance', s.neighbour?.distance, t('on your plot or beside it, wall to wall; under 8 m the fire rules ask a separation'), 1000)}
     ${check(t('That building is an outbuilding of at most 15 m²'), !!s.neighbour?.small, { 'data-path': 'site.neighbour.small' })}
     ${project.kind === 'house' && s.neighbour?.distance < 8000 && !s.neighbour?.small ? select(t('It stands on side'), [['', 'not set'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.neighbour?.side ?? '', { 'data-path': 'site.neighbour.side' }, { help: t('the side of the plan that faces the other building: its walls, windows, gable and eaves are checked as a fire separation (EI 30)') }) : ''}
     ${select(t('Road on side'), [['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.road ?? '', { 'data-path': 'site.road' })}
     ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
-    ${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
+    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
     ${metre(t('Ground level, corner bottom right (m)'), 'site.plot.levels.se', g.se)}
     ${metre(t('Ground level, corner top right (m)'), 'site.plot.levels.ne', g.ne)}
-    ${metre(t('Ground level, corner top left (m)'), 'site.plot.levels.nw', g.nw)}
+    ${metre(t('Ground level, corner top left (m)'), 'site.plot.levels.nw', g.nw)}`}
     <p class="small">${t('These appear in the drawings and in the permit document (tab Drawings). They stay in this browser and in the project you save or share.')}</p>`, open);
 }
 

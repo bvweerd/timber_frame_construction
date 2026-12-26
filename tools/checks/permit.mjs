@@ -4,6 +4,7 @@ import { cat, rules, project, run } from './shared.mjs';
 import { drawingSet } from '../../app/js/output/sheets.js';
 import { permitMissing } from '../../app/js/output/permitset.js';
 import { permitAreas, permitDocument } from '../../app/js/output/permitdoc.js';
+import { plotOf } from '../../app/js/core/plot.js';
 import { boundaryDistances } from '../../app/js/output/permitsite.js';
 import { heights } from '../../app/js/output/permitviews.js';
 
@@ -58,6 +59,23 @@ export const checks = HOUSES.map((name) => [`the permit set of ${name}`, (fail) 
     delete p.site.plot.levels;
     const G = heights(run(p, cat, rules).model, p, rules.permit.heights).ground;
     if (!G.unknown || G.from !== 'house') fail(`permit: near the road without the plot levels: ${JSON.stringify(G)}`);
+  }],
+  ['the plot by its boundary points: turned with north, the Swedish order, levels, distances', (fail) => {
+    // the rectangle of filled() as points on a map, the house 2 m under its middle: the same distances and heights
+    const rect = filled(project.referenceHouse()), byPoints = filled(project.referenceHouse()), E = 674000, N = 6580000;
+    byPoints.site.plot = { points: `${N - 20},0 ${E - 15} 130.6\n${N - 20} ${E + 15} 130.9\n${N + 20} ${E + 15} 131.4\n${N + 20} ${E - 15} 131.1`, house: `${N - 2} ${E}` };
+    const D = (p) => boundaryDistances(run(p, cat, rules).model.layout, p).map((x) => Math.round(x.d)).sort((x, y) => x - y).join(), at = (p) => heights(run(p, cat, rules).model, p, rules.permit.heights).building;
+    if (D(rect) !== D(byPoints).replace(/-/g, '')) fail(`the distances by points ${D(byPoints)}, of the rectangle ${D(rect)}`);
+    for (const p of [rect, byPoints]) p.site.road = 'bottom';
+    if (Math.abs(at(rect) - at(byPoints)) > 1) fail(`the building height by points ${at(byPoints)}, of the rectangle ${at(rect)}`);
+    // north to the right of the plan: the plot turns a quarter, east lies at the bottom
+    const Q = plotOf([[-1, -1], [1, 1]], { site: { north: 90, plot: { points: '0 0\n30 0\n30 40\n0 40', house: '10 5' } }, building: {} });
+    if ([Q.x0 + 5000, Q.x1 - 35000, Q.y0 + 20000, Q.y1 - 10000].some((x) => Math.abs(x) > 1)) fail(`north to the right: ${[Q.x0, Q.y0, Q.x1, Q.y1].map(Math.round)}`);
+    // drawn, and what is wrong said
+    const say = (points) => { const p = filled(project.referenceHouse()); p.site.plot = { points }; return run(p, cat, rules); };
+    const skew = say('0 0 10\n40 5 11\n35 45 12\n5 38 11'), svg = drawingSet(skew, rules, (x) => x, { only: 'A' }).map((x) => x.svg).join('');
+    if (/NaN|undefined/.test(svg) || !svg.includes('Plot from its boundary points') || permitMissing(skew.project).length) fail('a plot by its points is not drawn, or still asked for');
+    for (const [points, re] of [['0 0\n30 0', /fewer than three/], ['0 0\n30 40\n30 0\n0 40', /cross each other/], ['0 0\n8 0\n8 8\n0 8', /does not stand on the plot/]]) if (!say(points).model.messages.some((m) => m.code === 'site.plot' && re.test(m.text))) fail(`not reported: ${re}`);
   }],
   ['the building types that no longer exist', (fail) => {
     for (const [old, type] of [['friggebod', 'complement'], ['attefall', 'complement'], ['attefall_extension', 'extension']]) {

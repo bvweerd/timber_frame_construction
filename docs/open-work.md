@@ -72,7 +72,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 ## 3. Drawings
 
-- **Building permit**: the plot is a rectangle and the house square to it.
+- **Building permit**: the existing ground is a plane through the levels of the boundary points (or of the four corners), without contour lines.
 - **Pipes and ducts**: the electrical conduits are drawn room by room (`conduits.js`), not by circuit: the circuits live in
   the electrical plan (section 4).
 - **Wet rooms** (`wetrooms.js`, docs/variants.md): the prices of both drain water heat exchangers are assumptions (no Swedish
