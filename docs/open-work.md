@@ -14,14 +14,9 @@ site-built trusses on an interior support, collar ties on the ridge-beam roof, s
 than one roof strip, a roof window in the tie roof, the stub post (*kortling*) with plywood gussets and the dormer set
 back from the facade, and the trench in the budget.
 
-Work that was started but is not finished or checked lies on its own branches (not on main; merge main into it first):
-
-- `claude/wip-gable-dormer`: the gable dormer (*sadelkupa*) of item 1.
-- `claude/wip-stairs-section2a`: winding treads with cut stringers or in a half turn, a stair along the joists (section 3,
-  Stairs); the rest of that part of section 2 (fixes that move walls, hip/T/U/L roofs, attic trusses, a beam in the floor,
-  ISO 12354) was not started.
-- `claude/wip-section2b`: the Torsby bungalow (outdoor unit of the heat pump, climate, thermal bridges), floor heating and
-  racking; the other items of section 2 were not started.
+Since 2026-12-26 also the work of the three WIP branches: the gable dormer (*sadelkupa*), winding treads with cut stringers
+or in a half turn and a stair along the joists, the Torsby bungalow in its thicker wall with the outdoor unit, climate and
+thermal bridges.
 
 Everything still open is listed below.
 
