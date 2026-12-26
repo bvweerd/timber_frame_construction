@@ -75,9 +75,10 @@ functions over 150 lines.
 | `npm run gallery` | every template opened in the app by `?template=`, its 3D view cropped to the model and saved as `gallery/<template>.jpg` for the landing page (no errors in any) |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 
-GitHub Actions (`.github/workflows/check.yml`) runs `check`, `types`, `snapshot`, `i18n` and `reference` (with a checkout of
-Buildplans; skipped with a notice if it cannot be checked out) on Node 22 on every push and pull request. The browser
-tools (`ui`, `sheets`, `gallery`) and `detect` stay local.
+GitHub Actions, on Node 22: `.github/workflows/check.yml` runs `check`, `types`, `snapshot`, `i18n`, `ui:panel`, `reference` (with
+a checkout of Buildplans; skipped with a notice if it cannot be checked out), `detect`, `pins` and `ui:nextcloud` on every
+pull request and every push to main. `review.yml`, started by hand, runs `ui`, `sheets` and `gallery` and keeps their pictures
+for a week as artifacts.
 
 ## Pins (phase 5)
 

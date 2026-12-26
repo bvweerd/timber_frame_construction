@@ -1,6 +1,7 @@
 # The checks of CLAUDE.md "Before every commit" that run without a browser: npm run check (feature checks, the random
 # sweep, calc-check, layers), npm run types, npm run snapshot, npm run reference (against a checkout of Buildplans) and npm run i18n.
-# npm run ui:panel (a browser) runs here too; the other browser tools (ui, sheets, gallery) and detect stay local.
+# npm run ui:panel (a browser), detect and pins run here too; ui, sheets and gallery make pictures that somebody has to
+# look at: review.yml, started by hand.
 name: check
 
 on:
@@ -44,6 +45,20 @@ jobs:
         if: steps.buildplans.outcome == 'success'
         env:
           BUILDPLANS: ${{ github.workspace }}/Buildplans
+
+  generated: # generated houses: plans drawn, detected and imported again; random pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run detect
+      - run: npm run pins
+        if: ${{ !cancelled() }}
 
   nextcloud: # the app inside a real Nextcloud (docs/nextcloud.md)
     runs-on: ubuntu-latest
