@@ -361,7 +361,7 @@ export class PlanEditor {
     for (const w of B.walls) {
       const { at, L, lo, hi } = this.along(w, nrm), sel = on('wall', w.id);
       out.push(`<line x1="${w.a[0]}" y1="${-w.a[1]}" x2="${w.b[0]}" y2="${-w.b[1]}" stroke="transparent" stroke-width="${18 * k}" data-k="wall" data-id="${esc(w.id)}"/>`
-        + `<polygon points="${[at(0, lo), at(L, lo), at(L, hi), at(0, hi)].map(P).join(' ')}" fill="${w.exterior ? '#c9a66b' : '#dfc69a'}" stroke="${sel ? '#d0461b' : '#5b4a2e'}" stroke-width="${(sel ? 2.5 : 0.8) * k}" data-k="wall" data-id="${esc(w.id)}"><title>${esc(w.id)} ${Math.round(L)} mm</title></polygon>`);
+        + `<polygon points="${[at(0, lo), at(L, lo), at(L, hi), at(0, hi)].map(P).join(' ')}" fill="${w.exterior ? '#c9a66b' : w.beam ? 'none' : '#dfc69a'}"${w.beam ? ` stroke-dasharray="${6 * k} ${4 * k}"` : ''} stroke="${sel ? '#d0461b' : '#5b4a2e'}" stroke-width="${(sel ? 2.5 : 0.8) * k}" data-k="wall" data-id="${esc(w.id)}"><title>${esc(w.id)} ${Math.round(L)} mm</title></polygon>`);
     }
     for (const o of B.openings) {
       const w = f(o.wall);

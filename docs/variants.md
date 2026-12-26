@@ -1076,8 +1076,15 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
 - **A beam in the intermediate floor instead of a wall**: keep the wall line and make a wide *open passage* in it (panel of a door:
   "Open passage, no door"). The header in the wall is then the glulam beam that carries the joists, sized with the joists as point loads: about
   3.6 m with 90 × 315 under a normal floor. From 2.0 m (`slab.opening_pad_from_mm`) the studs on each side stand on a pad of their own under
-  the slab, sized as under a post, because the strip under the opening is unloaded there. Not covered: a beam from outer wall to outer wall
-  without any wall beside it, a beam hidden in the floor or hanging under it.
+  the slab, sized as under a post, because the strip under the opening is unloaded there.
+- **A beam under the floor without a wall** (`wall.beam`, `floorbeam.js`, 2026-12-26): tick "Beam instead of a wall" in the panel of an inner
+  wall of the ground storey. The wall line stays in the plan, dashed; the joists of the floor lie on a glulam beam (90–190 wide) that hangs
+  under them, on glulam posts on post bases with a pad under the slab each. One post at each end, more between them (`wall.beamPosts`,
+  0 to 3) as the calculation asks. 2.1 m must stay free under it (`structure.floor_beam`). A wall on the line or against it interrupts the
+  beam, with a post on each side; beam and walls together must run from outer wall to outer wall. An inner post is counted as the middle
+  of two equal spans, on the safe side for three or four. Refused with a reason: a beam along the joists, over a crawl space, in a house
+  without an upper storey, under a post of the upper storey, a post in the stairs. Not covered: a beam hidden in the floor (the joists in
+  hangers against it).
 - **A longer passage** (2026-12-23): in a load-bearing interior wall the glulam may be wider than the wall (up to 190, `header.passage.wide_mm`), flush with one face and standing out of the other – away from the stairs when they run along the wall – and boxed in with plasterboard (on the list). Up to 6 studs side by side under each end (a built-up post). The bearing on the studs counts only the width of the wall. In the two-storey house a passage of 4.6 m takes 190 × 315 GL30c on 3 jack studs, utilisation 89 % (deflection). Practice, `verify`: the engineer may ask for a glulam post with a steel base.
 - **Hold-downs of interior walls** (`holddowns.js holdDownPads`): the anchor does not fit in a slab of 100 mm, so the concrete is 200 mm deeper
   over 500 × 500 under each one that stands on no strip, edge or pad; on the foundation plan and in the concrete. Practice, `verify`.

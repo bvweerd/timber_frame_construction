@@ -16,6 +16,7 @@ import { HOLD, placePlate, share } from './nailplates.js';
 import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
 import { floorPostParts } from './freeposts.js';
+import { beamParts } from './floorbeam.js';
 import { denseUnderWet } from './wetfloor.js';
 import { buildLookouts } from './lookout.js';
 
@@ -28,6 +29,7 @@ export function buildFloor(h, fl, hU) {
   const st = fl.stairs;
   if (st) for (const k of fl.cuts) if (k.a1 > st.sa0 - st.nt * 45 - 5 && k.a0 < st.sa1 + st.nt * 45 + 5 && k.c1 > st.cs - 1 && k.c0 < st.ce + 1) h.b.message('error', 'Stairs opening: its trimmers run into the squash blocks under a post of the ridge beam; move the opening clear of the post.', 'storey.stairs');
   void hU;
+  fl.cuts.push(...beamParts(h, fl));
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
   if (fl.over && !fl.tie) for (const g of fl.groups) eavesBlocking(h, fl, g, [0, 1].filter((k) => (g.over ?? fl.over)[k] > 0));

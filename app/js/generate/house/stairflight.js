@@ -89,7 +89,8 @@ export function stringerToWall(h, A, { run, W, ts, poly, label = 'stair stringer
   for (const [c, s] of [[0, -1], [W, 1]]) {
     const p = A.p(0, c, 0), q = A.p(run, c, 0), off = A.d(0, s, 0);
     const band = [p, q, [q[0] + off[0] * 120, q[1] + off[1] * 120], [p[0] + off[0] * 120, p[1] + off[1] * 120]].map((x) => [x[0], x[1]]);
-    const w = h.walls.find((x) => overlap(band, wallPoly(x)));
+    // a wall along the flight only: one that ends against it has its studs behind each other
+    const w = h.walls.find((x) => Math.abs(x.u[0] * u[0] + x.u[1] * u[1]) > 0.99 && overlap(band, wallPoly(x)));
     if (!w) continue;
     used.push(w.id);
     // the layers between the face of the wall and its frame (the plasterboard): the screw passes them

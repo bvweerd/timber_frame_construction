@@ -16,6 +16,16 @@ const BOARDS = new Set([ROLE.claddingBoard, ROLE.cornerBoard, ROLE.roofBoarding,
 const TOP = viewFrame('top');
 const section = (d, c) => cut(d, TOP, c);
 
+/** The beams under the floor above instead of a wall (floorbeam.js): dashed, overhead, with their section. */
+function beamsOver(list, { P, X, Y, t }) {
+  return list.map((q) => {
+    const [a, c] = q.at, l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n = [(-(c[1] - a[1]) / l) * (q.width / 2), ((c[0] - a[0]) / l) * (q.width / 2)];
+    const x = X((a[0] + c[0]) / 2).toFixed(1), y = Y((a[1] + c[1]) / 2).toFixed(1), corners = [[a, 1], [c, 1], [c, -1], [a, -1]].map(([p, sd]) => P([p[0] + sd * n[0], p[1] + sd * n[1]]));
+    return `<polygon class="floor-beam" points="${corners.join(' ')}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="6 3"/>`
+      + `<text x="${x}" y="${y}" text-anchor="middle" font-size="8" fill="#5b4a2e" transform="${Math.abs(n[1]) > Math.abs(n[0]) ? '' : `rotate(-90 ${x} ${y}) `}translate(0 -6)">${esc(t('beam over'))} ${q.width}×${q.depth}</text>`;
+  });
+}
+
 /**
  * @param {any} model the builder after generation
  * @param {(s: string) => string} [t] translation
@@ -26,7 +36,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   if (!L?.wallAxes) return '';
   const st = L.storeys?.[storey] ?? { z: 0 }, multi = (L.storeys?.length ?? 1) > 1;
   const z = L.zF + st.z + CUT;
-  // the walls of this storey only (a house of one storey: all of them)
+  // the walls of this storey only
   const mine = (wall) => (L.storeyOf?.[wall] ?? 0) === storey;
   const wallAxes = Object.fromEntries(Object.entries(L.wallAxes).filter(([k]) => mine(k)));
   const openingsOf = Object.fromEntries(Object.entries(L.openings).filter(([k]) => mine(k)).map(([k, list]) => [k, list.filter((o) => !o.gable)]));  // gable windows lie above the cut
@@ -35,7 +45,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   // sheets, insulation and membranes (shapes without hardware) are drawn under the timber
   const layers = (model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing').map((d) => ({ d, poly: section(d, z) })).filter((x) => x.poly.length);
   if (!cuts.length) return '';
-  // extent: the roof outline (overhang) or the cut parts, whichever is larger
+  // extent: the roof outline or the cut parts
   // existing walls (an extension): a hatched band of 300 mm on their outside
   const old = (L.existing ?? []).map((w) => [w.a, w.b, [w.b[0] - w.v[0] * 300, w.b[1] - w.v[1] * 300], [w.a[0] - w.v[0] * 300, w.a[1] - w.v[1] * 300]]);
   const xs = [...cuts, ...old.map((poly) => ({ poly }))].flatMap((x) => x.poly.map((p) => p[0])), ys = [...cuts, ...old.map((poly) => ({ poly }))].flatMap((x) => x.poly.map((p) => p[1]));
@@ -86,6 +96,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     const clad = d.group === 'boards' || BOARDS.has(d.role);
     out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : colourOf(model, d)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
   }
+  if (!storey) out.push(...beamsOver(L.floorBeams ?? [], { P, X, Y, t }));
   // rooms: name and area of the room polygon (to the wall lines), under the cut parts
   for (const r of rooms ?? []) {
     if (!r.poly?.length) continue;

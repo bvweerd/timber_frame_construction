@@ -22,7 +22,7 @@ export function soundChecks(h) {
   const { b, rules, project } = h, S = rules.physics.sound; if (!S) return null;
   const B = project.building, levels = [{ walls: B.walls ?? [], rooms: B.rooms ?? [], def: B.buildUps?.interior }, ...(B.storeys ?? []).map((s) => ({ walls: s.walls ?? [], rooms: s.rooms ?? [], def: B.buildUps?.interior }))];
   const weak = [];
-  for (const lv of levels) for (const { w, A, B: C } of sides(lv.walls, lv.rooms)) {
+  for (const lv of levels) for (const { w, A, B: C } of sides(lv.walls.filter((x) => !x.beam), lv.rooms)) {
     const bu = w.buildUp ?? lv.def ?? 'interior_70', Rw = S.walls[bu]; if (Rw == null) continue;
     const quiet = [A, C].some((r) => S.quiet.includes(r.type)), loud = [A, C].some((r) => S.loud.includes(r.type));
     if (quiet && loud && Rw < Math.max(...Object.values(S.walls))) weak.push(`${w.id} (${A.name ?? A.id} | ${C.name ?? C.id})`);

@@ -7,6 +7,7 @@ import { insidePoly } from '../../core/furnishplan.js';
 import { stud, studPack } from '../../structure/timber.js';
 import { refOf } from './plan.js';
 import { ROLE } from '../../core/roles.js';
+import { result } from './bracing.js';
 
 /** Free posts are possible: on a slab (over a crawl space the floor cannot carry a post). */
 export const canFree = (h) => (h.levels?.[0] ?? h).project.building.foundation?.kind !== 'crawl';
@@ -116,13 +117,7 @@ export function floorPostParts(h, fl) {
     b.hardware({ id: 'pier_bracket', pos: [q.at[0], q.at[1], 0], n: [0, 0, 1], axis: [q.u[0], q.u[1], 0], size: [pw + 10, pd + 10, 3], label: 'post base, 2 expansion anchors', note: 'under a free-standing post of the ground storey, on the slab over its pad' });
     for (const sd of [-1, 1]) b.angleBracket({ c: [q.at[0] + q.v[0] * sd * pd / 2, q.at[1] + q.v[1] * sd * pd / 2, fl.z0], nA: [q.v[0] * sd, q.v[1] * sd, 0], nB: [0, 0, 1], note: 'free-standing post – squash blocks in the floor' });
     const r = stud(S, { cls: 'GL30c', b: pd, h: pw, L: fl.z0, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N: q.N, q: 0, duration: S.snow.duration }] });
-    b.strengthResult('stud', `Post under ${q.name.replace(/, free-standing in the ground storey$/, '')} (free-standing, ground storey)`, { ...r, ok: r.ok }, `limträ ${pw} × ${pd} GL30c, ${Math.round(fl.z0)} mm, N = ${q.N.toFixed(1)} kN`, SAY);
+result(b, 'stud', `Post under ${q.name.replace(/, free-standing in the ground storey$/, '')} (free-standing, ground storey)`, `limträ ${pw} × ${pd} GL30c, ${Math.round(fl.z0)} mm, N = ${q.N.toFixed(1)} kN`, r.checks, 'a wall under the post, or ask the engineer.', 'strength.stud');
   }
   return cuts;
 }
-
-const SAY = {
-  code: 'strength.stud',
-  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`,
-  error: (top, r, member, name) => `Strength: ${member} – ${name} reaches ${Math.round(top.u * 100)} % in ${top.check}; a wall under the post, or ask the engineer.`,
-};

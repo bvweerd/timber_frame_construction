@@ -161,6 +161,10 @@ header:
 post:
   max_studs: 8
 
+# a beam under the intermediate floor instead of an inner wall (wall.beam, generate/house/floorbeam.js): glulam on glulam
+# posts; min_clear_mm to walk under it (2.1 m, as a door), max_posts between those at the ends, gap_mm to the walls. Practice, 2026-12-26
+floor_beam: {min_width_mm: 90, max_width_mm: 190, min_clear_mm: 2100, min_length_mm: 900, max_posts: 3, gap_mm: 5, verify: true}
+
 wind:
   # qp(z) = [1 + 2 kp Iv(z)] · ½ ρ vm(z)², vm = cr(z) · co · vb, cr = kr ln(z/z0), kr = 0.19 (z0/0.05)^0.07,
   # Iv = 1 / (co ln(z/z0)), z ≥ zmin (BFS 2024:6 4 kap. 38 §: kp 3.0,

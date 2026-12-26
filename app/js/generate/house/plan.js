@@ -30,13 +30,15 @@ export function materialId(cat, l, depth = layerDepth(l)) {
  */
 export function resolvePlan(project, rules, b, { outline: given } = /** @type {{ outline?: number[][] }} */ ({})) {
   const B = project.building;
-  const walls = B.walls.map((w) => {
+  // an inner wall line with a beam under the floor instead of the wall (floorbeam.js) is no wall: kept apart
+  const all = B.walls.map((w) => {
     const { id: buId, bu } = wallBuildUp(B, rules.buildUps, w);
     if (!bu) throw new Error(`Build-up ${buId} of wall ${w.id} is not in rules/buildups.yaml`);
     const d = sub2(w.b, w.a), L = len2(d), u = [d[0] / L, d[1] / L];
     const layers = resolveLayers(bu);
     return { ...w, buId, bu, len: L, u, layers, ends: [null, null], backing: [], userLoadBearing: w.loadBearing };   // the user's choice, kept apart from what the generators add
   });
+  const beams = all.filter((w) => w.beam && !w.exterior), walls = all.filter((w) => !beams.includes(w));
   // exterior loop: chain the walls by their end points, orientation from the signed area
   const ext = walls.filter((w) => w.exterior);
   const outline = [], used = new Set();
@@ -67,7 +69,7 @@ export function resolvePlan(project, rules, b, { outline: given } = /** @type {{
   // an existing wall (an extension against a house) closes the loop but is not built: the new walls end on its face
   const existing = walls.filter((w) => w.exterior && w.existing);
   if (existing.length && existing.length === ext.length) b.message('error', 'Every exterior wall is marked existing: nothing to build.', 'plan.existing');
-  return { walls: walls.filter((w) => !existing.includes(w)), existing, outline, ccw, area: Math.abs(area) };
+  return { walls: walls.filter((w) => !existing.includes(w)), beams, existing, outline, ccw, area: Math.abs(area) };
 }
 
 /** Is point p on wall w (between its ends, on its line)? Returns the u along the wall or null. */

@@ -93,6 +93,7 @@ export function resolveOpenings(h) {
     const o = B.headers && B.headers !== 'auto' && (o0.header ?? 'auto') === 'auto' ? { ...o0, header: B.headers } : o0;
     const w = walls.find((x) => x.id === o.wall);
     if (!w && h.existing?.some((x) => x.id === o.wall)) continue;   // reported by index.js
+    if (!w && h.beams?.some((x) => x.id === o.wall)) { b.message('error', `Opening ${o.id} is in ${o.wall}, which is a beam under the floor and no wall: delete the opening, or make it a wall again.`, 'storey.beam'); continue; }
     if (!w && h.otherWalls?.has(o.wall)) { b.message('error', `Opening ${o.id} is on wall ${o.wall} of the other storey; an opening belongs to the storey of its wall.`, 'opening.wall'); continue; }
     if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
     // a window in the gable above the knee wall of a storey and a half is framed with the roof (roof.js)

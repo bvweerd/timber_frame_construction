@@ -23,7 +23,7 @@ const DEF = {
   // gables
   gableStud: L.framing, gableJack: L.framing, gableCripple: L.framing, gableTrimmer: L.framing, gableHeader: L.framing,
   // floors and foundations
-  joist: L.framing, ceilingJoist: L.framing, edgeJoist: L.framing, rimJoist: L.framing, beam: L.framing, sillPlate: L.framing, floorBoard: L.floor,
+  joist: L.framing, floorBeam: L.framing, ceilingJoist: L.framing, edgeJoist: L.framing, rimJoist: L.framing, beam: L.framing, sillPlate: L.framing, floorBoard: L.floor,
   tailJoist: L.framing, trimmerJoist: L.framing, headerJoist: L.framing, edgeHeader: L.framing,
   dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing,
   // roof

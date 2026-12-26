@@ -57,6 +57,32 @@ export const checks = [
     if (pads.length !== 2 || pads.some((x) => !x.ok)) fail(`${pads.length} pads beside the passage`);
     for (const t of errors(m)) fail(t);
   }],
+  ['a beam under the floor on posts instead of a wall, on its own and with a wall on its line, and what is refused', (fail) => {
+    const beam = (f) => build(project.twoStorey, (p) => { const B = p.building, w = B.walls.find((x) => x.id === 'i1'); w.beam = true; B.openings = B.openings.filter((o) => o.wall !== 'i1'); f?.(B, w, p); });
+    const has = (m, re, what) => { if (!m.messages.some((x) => x.type === 'error' && re.test(x.text))) fail(`${what}: not refused`); };
+    const m = beam(), L = m.layout, q = L.floorBeams;
+    for (const t of errors(m)) fail(t);
+    if (!q.length || L.wallAxes.i1 || L.slab.strips.some((x) => x.wall === 'i1')) fail(`beam: ${q.length} beams, or the wall is still there`);
+    if (q.some((x) => x.clear < rules.structure.floor_beam.min_clear_mm)) fail('beam: too low to walk under');
+    const posts = q.flatMap((x) => x.posts);
+    if (L.slab.pads.filter((x) => /of beam i1/.test(x.post)).length !== posts.length) fail('beam: not a pad under every post');
+    // the joists meet over the beam and nowhere past it
+    if (!m.strength.some((x) => /^Floor joists/.test(x.member) && /3600 \+ 3600/.test(x.section))) fail('beam: the joists do not lie on it');
+    if (m.parts.filter((d) => /^storey\/beam\//.test(d.element ?? '')).length !== q.length) fail('beam: not in the model');
+    // without the walls that end against it: one beam with posts between, as many as asked
+    const clear = (B) => { B.walls = B.walls.filter((x) => x.exterior || x.id === 'i1'); B.openings = B.openings.filter((o) => B.walls.some((w) => w.id === o.wall)); B.rooms = []; B.storeys[0].stairs = null; };
+    const one = beam(clear), n = one.layout.floorBeams; for (const t of errors(one)) fail(`one beam: ${t}`);
+    if (n.length !== 1 || n[0].posts.length < 3) fail(`one beam: ${n.length} beams, ${n[0]?.posts.length} posts`);
+    const asked = beam((B, w) => { clear(B); w.beamPosts = 3; }); if (asked.layout.floorBeams[0]?.posts.length !== 5) fail('three posts between the ends are not kept');
+    // beside the stairs: the posts stand within the width of the beam, clear of the flight and its landing
+    for (const t of errors(beam((B) => { B.walls = B.walls.filter((x) => x.id !== 'i5'); B.openings = B.openings.filter((o) => o.wall !== 'i5'); }))) fail(`beside the stairs: ${t}`);
+    has(beam((B, w) => { clear(B); w.beamPosts = 0; }), /^Strength: beam i1/, '11 m in one span');
+    has(beam((B) => { B.foundation = { kind: 'crawl' }; }), /its posts stand on a slab/, 'over a crawl space');
+    has(beam((B) => { B.walls.find((x) => x.id === 'i2').beam = true; B.openings = B.openings.filter((o) => o.wall !== 'i2'); }), /runs along the floor joists/, 'along the joists');
+    has(beam((B, w) => { clear(B); w.b = [2000, 0]; }), /does not carry the joists/, 'a beam that ends in the room');
+    has(beam((B) => { B.openings.push({ id: 'dx', wall: 'i1', centre: 0, width: 900, height: 2000, kind: 'door' }); }), /is a beam under the floor and no wall/, 'a door in the beam');
+    has(build(project.referenceHouse, ({ building: B }) => { B.walls.find((x) => x.id === 'i1').beam = true; }), /under the floor of an upper storey/, 'one storey');
+  }],
   ['a passage of 4.6 m: a glulam beam wider than the wall, out of the face away from the stairs, its bearing on the studs only as wide as the wall, boxed in', (fail) => {
     const m = build(project.twoStorey, ({ building: B }) => {
       B.walls = B.walls.filter((x) => x.id !== 'i5'); B.openings = B.openings.filter((o) => !['i1', 'i5'].includes(o.wall)); B.rooms = [];
