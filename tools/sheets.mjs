@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, cat, rules, project, run, rng, purlinHouse, monoRafterHouse, tieTwoStorey, steppedPurlinHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './lib.mjs';
+import { ROOT, cat, rules, project, run, rng, purlinHouse, monoRafterHouse, tieTwoStorey, steppedPurlinHouse, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './lib.mjs';
 import { randomHouse } from '../app/js/import/generate.js';
 import { drawingSet, printableSet } from '../app/js/output/sheets.js';
 import { planDxf, readDxf } from '../app/js/output/dxf.js';
@@ -16,7 +16,7 @@ const out = path.join(ROOT, 'tools/out/sheets');
 fs.mkdirSync(out, { recursive: true });
 const fails = [];
 const house = (name, f) => { const p = project.referenceHouse(); f?.(p); return [name, p]; };
-const VARIANTS = ['shower with a linear drain, a door and a screen', 'quarter landing, cut stringers', 'winding treads in a half turn, cut stringers', 'mono-pitch roof on rafters', 'gable roof on an L', 'lean-to roof', 'lean-to roof on posts', 'lean-to roof on its own wall', 'mono-pitch roof over two storeys', 'two storeys with an overhang', 'two storeys, smaller upper storey with a lean-to roof', 'hip roof on an L', 'mono-pitch roof', 'floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'site-built trusses on an interior support', 'storey and a half, collar ties on the ridge beam', 'annex, purlins of solid timber', 'purlins', 'two purlins a side, one on a wall along it', 'two storeys, rafters on the ceiling joists', 'storey and a half on rafters, a roof window', 'purlins on two stepped roof strips', 'bungalow, raised foot on stub posts', 'storey and a half on rafters, a dormer set back', 'storey and a half on rafters, a gable dormer'];
+const VARIANTS = ['rafters on the ceiling joists, two stepped roof strips', 'shower with a linear drain, a door and a screen', 'quarter landing, cut stringers', 'winding treads in a half turn, cut stringers', 'mono-pitch roof on rafters', 'gable roof on an L', 'lean-to roof', 'lean-to roof on posts', 'lean-to roof on its own wall', 'mono-pitch roof over two storeys', 'two storeys with an overhang', 'two storeys, smaller upper storey with a lean-to roof', 'hip roof on an L', 'mono-pitch roof', 'floor heating in the slab', 'floor heating on a crawl space', 'floor heating on two storeys', 'electrical', 'factory trusses, raised heel', 'annex', 'garage', 'extension', 'crawl space', 'crawl space with a wall under the middle', 'two storeys', 'storey and a half', 'storey and a half with purlins', 'storey and a half with purlins, notched rafters', 'storey and a half, rafters on the floor', 'bungalow with a storage loft, Torsby', 'bungalow with an insulated storage attic', 'site-built trusses', 'site-built trusses, raised heel', 'site-built trusses on an interior support', 'storey and a half, collar ties on the ridge beam', 'annex, purlins of solid timber', 'purlins', 'two purlins a side, one on a wall along it', 'two storeys, rafters on the ceiling joists', 'storey and a half on rafters, a roof window', 'purlins on two stepped roof strips', 'bungalow, raised foot on stub posts', 'storey and a half on rafters, a dormer set back', 'storey and a half on rafters, a gable dormer'];
 const CASES = [
   house('reference'),
   ...Object.keys(rules.buildUps).filter((k) => rules.buildUps[k].heated && !rules.buildUps[k].interior && k !== 'wall_standard_195').map((k) => house(k, (p) => { p.building.buildUps.exterior = k; })),
@@ -51,6 +51,7 @@ const CASES = [
   ['two storeys', project.twoStorey()],
   ['two storeys, rafters on the ceiling joists', tieTwoStorey()],
   ['purlins on two stepped roof strips', steppedPurlinHouse()],
+  ['rafters on the ceiling joists, two stepped roof strips', steppedTieHouse()],
   ['bungalow, raised foot on stub posts', footPostBungalow()],
   ['storey and a half on rafters, a dormer set back', setbackDormerHouse()],
   ['storey and a half on rafters, a gable dormer', gableDormerHouse()],

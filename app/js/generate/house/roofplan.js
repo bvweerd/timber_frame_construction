@@ -51,6 +51,9 @@ export function roofStrips(outline, ridge = 'x') {
   return { strips, error: null };
 }
 
+/** The roof as one strip sees it: under a tie roof over several strips each has its own rafters, plates and collars (roof.js prepareRoof). */
+export const stripRoof = (R, s) => (R.tieStrips?.has(s.id) ? { ...R, ...R.tieStrips.get(s.id) } : R);
+
 /** Underside of the top chords/rafters of a strip: through the outside top edge of the eaves walls (a mono-pitch strip: of its low wall). */
 export const underside = (s, H, tan) => (c) => H + (s.mono ? (s.mono > 0 ? c - s.c0 : s.c1 - c) : (s.c1 - s.c0) / 2 - Math.abs(c - (s.c0 + s.c1) / 2)) * tan;
 

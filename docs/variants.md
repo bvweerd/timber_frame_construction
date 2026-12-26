@@ -423,8 +423,14 @@ which takes the thrust. No ridge beam, no posts, no pads.
 
 - **Ceiling joists** (*bindbjälkar*) in the planes of the rafter pairs, on the eaves walls and on every interior wall
   along the ridge. Those walls become load-bearing. Joints only over such a wall; a joist longer than the stock
-  (5.4 m, 6 m in 45 × 220) without one, or a plan that is not a rectangle, is an error. Depth 170–220 by calculation,
-  deeper where that gives the full insulation at the eaves.
+  (5.4 m, 6 m in 45 × 220) without one is an error. Depth 170–220 by calculation, deeper where that gives the full
+  insulation at the eaves.
+- **More than one roof strip** (stepped strips, 2026-12-26): each strip is sized on its own span and walls – joists,
+  rafters, collars, nailing plates – with one joist depth for all, the deepest any strip needs, so the roof starts at one
+  height. At the step each strip has its own rafter pair on its own joist, 65 mm clear of the step, and the wider strip
+  an edge joist on the wall beside the narrower one. The part of its gable above the lower roof is drawn and counted,
+  not framed (a warning: the engineer frames it). Not with a storage loft (an error); a storey and a half stays on
+  one rectangle.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the
   loose-fill keeps its depth over the eaves wall. Auto takes the lowest block that does and fits the overhang; if none
   does, a warning gives the depth left and what would solve it.

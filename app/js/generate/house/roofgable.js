@@ -121,7 +121,7 @@ export function gableWindow(h, R, g, a, win, hr, e) {
 export function exposure(h, R, g, e) {
   if (g.s.ends[e]?.existing) return [];            // against the existing building: no gable of its own
   const { H } = h, { s } = g, zU = (c) => g.zU(c) + (R.ridgeBeam ? 0 : chordDepth(R, s) / R.ca), nb = s.ends[e] ? h.strips[s.ends[e].strip] : null;
-  const hN = nb && R.ridgeBeam ? R.strip.get(nb.id)?.rafter.depth ?? R.hT : R.hT;
+  const hN = nb && R.ridgeBeam ? R.strip.get(nb.id)?.rafter.depth ?? R.hT : nb && R.tie ? chordDepth(R, nb) : R.hT;
   const zN = nb ? (c) => underside(nb, H, R.tan)(c) + R.lift + (hN + R.build) / R.ca : null;
   const lowAt = (c, mid) => (nb && mid > s.ends[e].c0 && mid < s.ends[e].c1 ? Math.max(H, zN(c)) : H);
   const cut = [s.c0, s.c1, (s.c0 + s.c1) / 2, ...(nb ? [s.ends[e].c0, s.ends[e].c1, (nb.c0 + nb.c1) / 2] : [])].filter((c) => c >= s.c0 && c <= s.c1);
@@ -164,6 +164,6 @@ export function gables(h, R, g, out) {
     if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'gables above the top plate');
     b.quantity(windBarrier(h.project).id, m2, 'gables above the top plate');
     b.quantity('batten_28x70', (m2 / 0.6) * 1.1, 'nailing battens of the cladding on the gables c/c 600');
-    if (R.ridgeBeam && s.ends[e]) b.quantity('gable_framing', m2, `stepped gable of roof strip ${s.id + 1} above the lower roof`);
+    if ((R.ridgeBeam || R.coldTie) && s.ends[e]) b.quantity('gable_framing', m2, `stepped gable of roof strip ${s.id + 1} above the lower roof`);
   }
 }

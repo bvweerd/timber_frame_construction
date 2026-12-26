@@ -1,5 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
-import { cat, rules, project, run, tieTwoStorey, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -237,5 +237,27 @@ export const checks = [
     const tall = gableDormerHouse(); tall.building.storeys[0].dormers.find((d) => d.id === 'k2').window.height = 1100;
     if (!run(tall, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.dormer' && /from the ridge/.test(m.text))) fail('gable dormer meeting the roof at the ridge: not reported');
   }],
+  ['the ceiling as tie over two stepped roof strips', (fail) => {
+    // ceilingtie.js sizeCeiling: each strip with its own joists, rafter pairs, collars and calculation, one joist depth
+    // for both; at the step a rafter pair and a joist of each strip, clear of each other, and an edge joist on the wall
+    // beside the narrower strip; also on stub posts
+    for (const [what, roof] of [['heel blocks', {}], ['stub posts', { footKind: 'post', covering: 'sheet_metal' }]]) {
+      const p = steppedTieHouse(); Object.assign(p.building.roof, roof);
+      const r = run(p, cat, rules).model, at = (d) => Number(d.element.split('/')[d.name === 'Rafter' ? 3 : 2]);
+      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && m.code !== 'roof.step') fail(`${what}: [${m.type}] ${m.text}`);
+      const joists = r.parts.filter((d) => d.name === 'Ceiling joist (tie)'), rafters = r.parts.filter((d) => d.name === 'Rafter');
+      if (new Set(joists.map((d) => d.section)).size !== 1) fail(`${what}: ceiling joists of more than one depth`);
+      const J = [...new Set(joists.map((d) => Math.round(at(d))))].sort((x, y) => x - y), Q = new Set(rafters.map((d) => Math.round(at(d))));
+      for (const a of J) if (!Q.has(a)) fail(`${what}: no rafter pair on the joist at ${a}`);
+      if ([...Q].filter((a) => !J.includes(a)).length !== 2) fail(`${what}: not one gable pair at each end`);
+      if (J.some((a, i) => i && a - J[i - 1] > 601)) fail(`${what}: joists more than 600 apart at the step`);
+      // the step at x = -1000: a joist of each strip on either side of it
+      if (!J.includes(-1110) || !J.includes(-935)) fail(`${what}: no joist beside the step (${J.join(', ')})`);
+      if (!r.parts.some((d) => /^ceiling\/edge\/1\/0b?\//.test(d.element ?? ''))) fail(`${what}: no edge joist on the wall at the step`);
+      for (const n of [1, 2]) for (const m of ['Ceiling joists (ties)', 'Collar tie (hanbjälke)', 'Rafters with the ceiling joists as tie', 'Ceiling joists as tie, rafter foot and ridge']) if (!r.strength.some((x) => x.member === `${m}, roof strip ${n}` && x.ok)) fail(`${what}: ${m} of strip ${n} not calculated`);
+      if (r.layout.roofFrame.length !== 2 || r.layout.roofFrame.some((f) => f.kind !== 'rafter_tie')) fail(`${what}: the framing plan has not both strips`);
+    }
+    const loft = steppedTieHouse(); loft.building.roof.loft = true;
+    if (!run(loft, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.loft')) fail('a storage loft over two strips: not reported');
+  }],
 ];
-

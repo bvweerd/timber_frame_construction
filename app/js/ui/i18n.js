@@ -109,6 +109,8 @@ export function tm(text) {
   const list = split(s, '; ');   // a list of known names, before a pattern can swallow it
   const plain = (x) => { const m = x.match(/^(.*?)( \d+(?: × \d+| mm)*)$/); return book[x] ?? (m && book[m[1]] ? book[m[1]] + m[2] : null); };   // also with its size behind it
   if (list.length > 1 && list.every(plain)) return before + list.map(plain).join('; ') + after;
+  const strip = s.match(/^Roof strip (\d+) – ([^]+)$/);   // a message about one strip of the roof
+  if (strip) return `${before}${tm(`Roof strip ${strip[1]}`)} – ${tm(strip[2])}${after}`;
   const made = fromPattern(s);
   if (made != null) return before + made + after;
   const n = s.match(/^(.*?\p{L})( \d+| [a-z]+\d+)$/u);   // a name with its number: Bedroom 2, wall i3

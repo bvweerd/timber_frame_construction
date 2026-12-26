@@ -83,6 +83,28 @@ export function steppedPurlinHouse() {
 }
 
 /**
+ * Two stepped roof strips under rafter pairs on the ceiling joists (sparrtak, ceilingtie.js): the plan above narrowed
+ * to 7.2 m with a wing 1 m deeper (8.2 m), collar ties; the wing opens into the kitchen, wall i7 left out.
+ */
+export function steppedTieHouse() {
+  const p = steppedPurlinHouse(), B = p.building;
+  p.name = 'L-shaped house, stepped roof strips, the ceiling as tie';
+  const y = (v) => (v === 7000 ? 4200 : v === 5000 ? 3200 : v === -5000 ? -4000 : v);
+  B.walls = B.walls.filter((w) => w.id !== 'i7');
+  for (const w of B.walls) { w.a = [w.a[0], y(w.a[1])]; w.b = [w.b[0], y(w.b[1])]; }
+  B.openings = B.openings.filter((o) => !['p2', 'w11', 'd2'].includes(o.id));
+  // (the walls are shorter: their openings moved)
+  const at = { p1: 0, w5: -2100, w6: 1900, w7: -2000, w8: 1600, d4: 1310, d5: 1000 };
+  for (const o of B.openings) if (o.id in at) o.centre = at[o.id];
+  B.rooms = B.rooms.filter((r) => r.id !== 'r7');
+  for (const r of B.rooms) r.poly = r.id === 'r5' ? [[-6000, 0], [1200, 0], [1200, 4200], [-1000, 4200], [-1000, 3200], [-6000, 3200]] : r.poly.map(([x, v]) => [x, v === 5000 ? 4200 : y(v)]);
+  delete B.roof.purlins;
+  for (const w of B.walls) if (w.id === 'west' || w.id === 'east') w.sheathing = 'osb';   // the wind on the long side
+  Object.assign(B.roof, { structure: 'rafter_tie', collar: true });
+  return p;
+}
+
+/**
  * The two-storey house under rafters with the ceiling joists of the upper storey as tie (ceilingtie.js): the upper walls
  * along the ridge moved over wall i1 (y = 0) so that they carry the joists, two doors moved and two added.
  */

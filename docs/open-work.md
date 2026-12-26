@@ -14,7 +14,8 @@ choice under Roof structure, sized by calculation, with its connections, drawing
 
 1. **Rafters with a tie – what is left** (collar ties, also on the ridge-beam roof, the ceiling joists of one storey or
    a full upper storey, the eaves wedge in the energy balance, the stub post, the front, set-back and gable dormer and the
-   roof window are done): plans with more than one roof strip; snow drift in the valleys of a gable dormer.
+   roof window are done): a storey and a half on a plan with more than one roof strip (one storey and a full upper storey are done);
+   the gable at the step framed; snow drift in the valleys of a gable dormer.
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 

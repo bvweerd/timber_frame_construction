@@ -6,7 +6,8 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { frameOf, underside, tributary, trussSpacing } from './roofplan.js';
+import { frameOf, underside, tributary, trussSpacing, stripRoof } from './roofplan.js';
+import { ofStrip } from './ceilingtie.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
@@ -54,6 +55,7 @@ export function prepareRoof(h) {
   // an insulated storage attic (warmattic.js): only under a one-storey tie roof with collar ties
   R.warm = loftKind(roof.loft) === 'warm' && project.heated;
   if (R.warm && !(R.coldTie && roof.collar)) { b.message('error', 'Roof: an insulated storage attic (isolerat förråd) is built under rafter pairs with collar ties on a one-storey house (Roof structure: rafter pairs, collar ties); choose that, or the cold storage loft.', 'roof.loft'); R.warm = false; }
+  if (R.warm && h.strips.length > 1) { b.message('error', 'Roof: a storage loft is generated on a plan with one roof strip so far.', 'roof.loft'); R.warm = false; }
   if (R.tie && !h.tie && !R.coldTie) { if (!h.ceilingTieTried) b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for one storey (the ceiling joists as ties) or a storey and a half (knee walls) on a rectangular plan so far; choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)
@@ -73,7 +75,8 @@ export function prepareRoof(h) {
   else if ((roof.heel ?? 0) > 0) b.message('info', `Roof: a raised heel of ${roof.heel} mm is for trusses only; this roof is drawn without it.`, 'roof.heel');
   const HF = rules.structure.site_truss.heel;
   if (trussed && !R.siteBuilt && R.heel > 0 && (R.heel < HF.min_mm || R.heel > HF.max_mm)) { b.message('error', `Trusses: a raised heel of ${R.heel} mm – choose 0 (none) or ${HF.min_mm}–${HF.max_mm} mm (practice, rules site_truss.heel; higher heels need bracing out of the truss plane).`, 'roof.heel'); R.ok = false; }
-  if (R.tie) prepareTie(h, R, h.ceilingTie ?? h.levels?.[0]?.floor);
+  if (R.coldTie && h.ceilingTie.parts) tieStrips(h, R);
+  else if (R.tie) prepareTie(h, R, h.ceilingTie ?? h.levels?.[0]?.floor);
   else if (!R.ridgeBeam) {
     const T = HR.truss;
     // mono trusses go lower: a single slope with no ridge joint (the covering still sets its own minimum)
@@ -118,6 +121,25 @@ function trussSupports(h, R) {
     const lower = h.levels?.[0];
     if (lower && lower !== h && !lower.walls.some((x) => wallAbove(h, x) === w)) b.message('error', `Roof strip ${s.id + 1}: the support wall ${w.id} of the trusses has no wall under it in the ground storey – the floor is not sized for its line load; put a wall under it or let the trusses span free.`, 'roof.trussSupport');
   }
+}
+
+/**
+ * Rafters on the ceiling joists over several roof strips: each strip sized on its own span (R.tieStrips: rafters,
+ * plates, collars; roofplan.js stripRoof); the roof itself keeps those of the widest strip.
+ */
+function tieStrips(h, R) {
+  const { b } = h, wide = h.ceilingTie.strip, own = new Map();
+  for (const p of h.ceilingTie.parts) {
+    const s = h.strips.find((x) => x.id === p.strip), n = `oof strip ${s.id + 1}`;
+    const hb = Object.assign(Object.create(b), { message: (type, text, code) => b.message(type, `R${n} – ${text}`, code), strength: { push: (x) => b.strength.push({ ...x, member: `${x.member}, r${n}` }) } });
+    const Rs = { ...R };
+    prepareTie({ ...ofStrip(h, s), b: hb }, Rs, p);
+    if (!Rs.ok) R.ok = false;
+    const { tieInfo, plates, collar, footPost, rafterGroups } = Rs;
+    own.set(s.id, { tieInfo, plates, collar, footPost, rafterGroups });
+  }
+  R.tieStrips = own;
+  Object.assign(R, own.get(wide));
 }
 
 /**
@@ -178,12 +200,13 @@ export function buildRoof(h, R, members) {
     const hT = chordDepth(R, s);
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
     b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? (s.mono ? `rafters of a mono-pitch roof${R.purlins ? ' on purlins (åsar)' : ''}, a knee wall on the high wall` : `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}`) : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
-    if (R.tie) tieRafters(h, R, geo);
+    const Rs = stripRoof(R, s);
+    if (R.tie) { tieRafters(h, Rs, geo); if (R.coldTie) stepGable(h, R, geo); }
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.mono) { if (info.ok) monoRafters(h, R, geo, info, out); } else if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
-    if (!R.hip && (!R.tie || R.coldTie)) gables(h, R, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
+    if (!R.hip && (!R.tie || R.coldTie)) gables(h, Rs, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
     if (s.hipL?.gable) {
       // the gable at the outer end of the wing of an L under a gable roof (hipl.js), in the wing's frame
       const T = turnR(h, R), W = s.hipL.strip, first = !W.hip.gables[1];
@@ -196,9 +219,9 @@ export function buildRoof(h, R, members) {
     if (s.hipL) out.rects.push(lWingRect(R, s, out));
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
-  if (R.tie) out.rafterDepths = [R.tieInfo.rafter.depth];
+  if (R.tie) out.rafterDepths = R.tieStrips ? h.strips.map((s) => chordDepth(R, s)) : [R.tieInfo.rafter.depth];
   if (R.siteBuilt) Object.assign(out, { trussDrawings: R.siteDrawings ?? [], chord: Math.max(...[...R.site.values()].map((d) => d.hb)), trussSpacing: trussSpacing(h.rules.framing.roof, R.roof) });
-  out.frame = h.strips.map((s) => frameSummary(h, R, s));
+  out.frame = h.strips.map((s) => frameSummary(h, stripRoof(R, s), s));
   for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} does not stand in a gable (wall ${o.wall}): it needs a gable wall across the ridge, under rafters on a ridge beam or, on one storey, rafter pairs on the ceiling joists.`, 'opening.gable');
   // an opening window of an attic with a floor, more than 2 m above the ground
   const low = R.coldTie && R.roof.loft ? (h.gableList ?? []).filter((o) => o.placed && (o.sill ?? R.HR.gable_window.sill_mm) <= 1800).map((o) => o.id) : [];
@@ -282,5 +305,11 @@ function rafterRoof(h, R, g, info, members) {
   }
   gableStuds(h, R, g, info, hr, xs, winsAt);
   if (info.collar) { R.collar = info.collar; collars(h, R, g, xs, hr, info.lines[0].posts.map((p) => [p.a0, p.a0 + p.pw])); }
+  stepGable(h, R, g);
+}
+
+/** The gable of a strip above the lower roof next to it: reported as not framed. */
+function stepGable(h, R, g) {
+  const { b } = h, { s } = g;
   if (s.ends.some(Boolean) && [0, 1].some((e) => s.ends[e] && exposure(h, R, g, e).length)) b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
 }

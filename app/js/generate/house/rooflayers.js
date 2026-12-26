@@ -65,7 +65,7 @@ export function covering(h, R, g, out) {
 }
 
 /** Depth of the rafters or top chords of a strip. */
-export const chordDepth = (R, s) => (R.tie ? R.tieInfo.rafter.depth : R.ridgeBeam ? R.strip.get(s.id).rafter.depth : R.siteBuilt ? R.site.get(s.id).ht : R.hT);
+export const chordDepth = (R, s) => (R.tie ? (R.tieStrips?.get(s.id) ?? R).tieInfo.rafter.depth : R.ridgeBeam ? R.strip.get(s.id).rafter.depth : R.siteBuilt ? R.site.get(s.id).ht : R.hT);
 
 /**
  * The loose-fill of a strip and what holds it at the eaves (rules house_roof.eaves): it runs out over the wall plates to

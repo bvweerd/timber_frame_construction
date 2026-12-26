@@ -47,7 +47,7 @@ export function setLandings(h, hRoof, R, top) {
       }
     } else if (ct && R.ok) {
       const c = ct.F.ac(w.a)[1];
-      if (Math.abs(ct.F.ac(w.b)[1] - c) < 1) { used = { G: line.G, Q: line.Q }; add(ct.F, c, ct.xs, line.G, line.Q, 'ceiling joist', !!line.floor); }
+      if (Math.abs(ct.F.ac(w.b)[1] - c) < 1) { used = { G: line.G, Q: line.Q }; for (const p of ct.parts ?? [ct]) add(ct.F, c, p.xs, line.G, line.Q, 'ceiling joist', !!line.floor); }
     } else if (top && R.ok && (R.hip || hRoof.strips[0]?.hipL)) {
       out.push(...hipLandings(hRoof, R, w).filter((x) => x.what !== 'girder truss'));   // those stand on posts (hipPosts)
     } else if (top && R.ok && !R.tie) {

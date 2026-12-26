@@ -20,6 +20,7 @@ import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { placePlate, share } from './nailplates.js';
 import { buildFootPost, gussetArea } from './footpost.js';
+import { stripRoof } from './roofplan.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
 const jointLength = (cat, d) => {
@@ -43,21 +44,50 @@ export function atticFloor(h, d) {
   return riser ? { rel: riser + jd + L.floor_mm, riser } : { rel: Math.max(0, ins - d), riser: null };
 }
 
+/** At a step between two roof strips the last joist of each stands this far (mm) from the step: beside the edge joist on the wall there, with room for the nailing plates, gussets and collars of both. */
+const STEP_CLEAR = 65;
+
+/** The context of one roof strip of a plan with several: only that strip, over its own rectangle. */
+export const ofStrip = (h, s) => { const F = frameOf(h.project.building.roof.ridge ?? 'x'); return { ...h, strips: [s], outline: [[s.a0, s.c0], [s.a1, s.c0], [s.a1, s.c1], [s.a0, s.c1]].map(([a, c]) => F.xy(a, c)) }; };
+
 /**
- * The ceiling joists of a one-storey tie roof by calculation, and the raised foot. Sets h.lineLoads (the walls under
- * the joists carry the ceiling, the eaves walls the roof). Returns the joist layout in the form tieroof.js takes (the
- * floor of storey.js), or null when the plan is not one rectangle (reported).
- * @param {any} h ground storey context (index.js)
+ * The ceiling joists of a one-storey tie roof. On a plan with more than one roof strip each strip is sized on its own
+ * (its span, its walls), all with the deepest joist any of them needs: the roof starts at one height. The result is
+ * that of the widest strip, with those of all strips in `parts`. @param {any} h ground storey context (index.js)
  */
 export function sizeCeiling(h) {
+  const { b, project } = h, B = project.building;
+  if (h.stripError) { b.message('error', 'Rafters with the ceiling as tie (sparrtak): generated for a plan of rectangular roof strips along the ridge; choose trusses, or another ridge direction, for this plan.', 'roof.tie'); return null; }
+  if (h.strips.length === 1) return sizeStrip(h);
+  // first without messages and on copies of the walls: which joist does each strip need?
+  const quiet = Object.assign(Object.create(b), { message() {}, strength: [] });
+  const ds = h.strips.map((s) => sizeStrip({ ...ofStrip(h, s), b: quiet, walls: h.walls.map((w) => ({ ...w })) }).depth);
+  const one = { ...project, building: { ...B, roof: { ...B.roof, ceilingJoist: `45x${Math.max(...ds)}` } } }, loads = [];
+  const parts = h.strips.map((s) => {
+    const n = `roof strip ${s.id + 1}`, own = Object.assign(Object.create(b), { message: (type, text, code) => b.message(type, `R${n.slice(1)} – ${text}`, code), strength: { push: (x) => b.strength.push({ ...x, member: `${x.member}, ${n}` }) } });
+    const hs = { ...ofStrip(h, s), project: one, b: own }, fl = sizeStrip(hs);
+    loads.push(hs.lineLoads);
+    return { ...fl, strip: s.id };
+  });
+  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), floor: p.floor || q.floor }));
+  const span = (s) => s.c1 - s.c0, wide = h.strips.reduce((p, q) => (span(q) > span(p) ? q : p));
+  return { ...parts.find((x) => x.strip === wide.id), parts };
+}
+
+/**
+ * The ceiling joists of one roof strip by calculation, and the raised foot. Sets h.lineLoads (the walls under
+ * the joists carry the ceiling, the eaves walls the roof). Returns the joist layout in the form tieroof.js takes (the
+ * floor of storey.js). @param {any} h storey context with one roof strip
+ */
+function sizeStrip(h) {
   const { b, rules, project, outline, loads } = h, B = project.building, roof = B.roof, S = rules.structure, HR = rules.framing.house_roof;
   const CT = HR.ceiling_tie, I = S.imposed.loft, cat = b.cat;
-  if (h.stripError || h.strips.length !== 1 || outline.length !== 4) { b.message('error', 'Rafters with the ceiling as tie (sparrtak): generated for a rectangular plan (one roof strip) so far; choose trusses for this plan.', 'roof.tie'); return null; }
   const ridge = roof.ridge ?? 'x', R0 = frameOf(ridge), s = h.strips[0];
   const F = ridge === 'x' ? { alongY: true, ac: (p) => [p[0], p[1]], xy: (a, c, z) => [a, c, z] } : { alongY: false, ac: (p) => [p[1], p[0]], xy: (a, c, z) => [c, a, z] };
   const P = outline.map(F.ac), tan = Math.tan(rad(roof.pitch)), ca = Math.cos(rad(roof.pitch)), sp = CT.joist_spacing_mm;
   // the joists: c/c the rafter spacing between the edge joists on the gable walls; the bay of a loft hatch widened
-  const xs = spacedPositions(s.a0 + 45, s.a1 - 45, 45, sp);
+  // (at a step to the next roof strip no gable wall all along: the last joist, with its rafter pair, close to the step)
+  const step = s.ends.map((e) => e?.strip != null), xs = spacedPositions(s.a0 + (step[0] ? STEP_CLEAR : 45), s.a1 - (step[1] ? STEP_CLEAR : 45), 45, sp);
   // the walls along the ridge that can carry a joist: interior, not marked "not load-bearing", clear of the eaves
   // (on a full upper storey, h.lower the ground storey: only where an interior wall of the ground storey runs under it)
   const seg = (w) => { const A = F.ac(w.a), C = F.ac(w.b); return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null; };
@@ -70,7 +100,7 @@ export function sizeCeiling(h) {
   const under = (a) => { const k = loftBays({ F: R0, coldTie: true }, s, xs, { ...(typeof roof.loft === 'object' ? roof.loft : {}), hatch: F.xy(a, 0, 0) }, rules, true); return k.k0 < 0 || k.k1 >= xs.length ? 1e5 : 2 * Math.max(...xs.slice(k.k0, k.k1 + 1).map((x) => span(supports(x)))); };
   // an insulated attic is floored on the joists that can carry it: the hatch beside one of those, to step off the ladder
   const beside = (a) => { const [x, y] = [xs.filter((q) => q < a).at(-1), xs.find((q) => q > a)].map((q) => (q == null ? 1e5 : span(supports(q)))); return 2 * Math.min(x, y) + Math.max(x, y); };
-  const loft = roof.loft && project.heated ? loftConfig(h, F, h.strips[0], roof.loft, xs, loftKind(roof.loft) === 'warm' ? beside : under) : null;
+  const loft = roof.loft && project.heated && !step.some(Boolean) ? loftConfig(h, F, h.strips[0], roof.loft, xs, loftKind(roof.loft) === 'warm' ? beside : under) : null;
   if (loft && HR.loft && xs.length > 3) widenForHatch({ F: R0 }, s, xs, loft, HR.loft);
   const trib = Math.ceil(Math.max(sp, ...xs.map((a, i) => (i === 0 || i === xs.length - 1 ? 0 : (xs[i + 1] - xs[i - 1]) / 2))) / 10) * 10;
   const joists = /** @type {{ a: number, sup: number[], on: any[], joints?: number[], loft?: boolean }[]} */ (xs.map((a) => {
@@ -194,10 +224,16 @@ export function sizeCeiling(h) {
  * @param {any} h ground storey (H at the top plate) @param {any} fl sizeCeiling @param {any} R the roof (prepareRoof)
  */
 export function buildCeiling(h, fl, R) {
+  if (fl.parts) for (const p of fl.parts) { const s = h.strips.find((x) => x.id === p.strip); buildStrip(ofStrip(h, s), p, stripRoof(R, s)); }
+  else buildStrip(h, fl, R);
+}
+
+/** The ceiling joists of one roof strip. */
+function buildStrip(h, fl, R) {
   const { b, rules } = h, { F } = fl, z0 = h.H, d = fl.depth, zT = z0 + d, foot = fl.foot, s = h.strips[0];
   const CT = rules.framing.house_roof.ceiling_tie, cat = b.cat, maxL = cat.maxLengthOf('structural', `45x${d}`) - 2 * cat.endTrim - cat.kerf;
   const lo = s.c0 - fl.ej, hi = s.c1 + fl.ej;
-  b.begin('Ceiling joists (ties)', `45 × ${d} c/c ${fl.spacing}${foot ? `, raised foot ${foot}` : ''}`);
+  b.begin(`Ceiling joists (ties)${fl.strip == null ? '' : `, roof strip ${fl.strip + 1}`}`, `45 × ${d} c/c ${fl.spacing}${foot ? `, raised foot ${foot}` : ''}`);
   for (const j of fl.joists) {
     const cuts = [lo, ...j.joints, hi], a = j.a;
     for (let k = 0; k + 1 < cuts.length; k++) {
@@ -223,7 +259,7 @@ export function buildCeiling(h, fl, R) {
   }
   carryUp(h, R, h.strips[0], { name: 'Eaves cladding (over the joist ends)', z0: h.H, z1: h.H + fl.depth + fl.foot, note: 'over the ceiling joist ends along the eaves' });
   b.end();
-  b.infoLine('Ceiling joists (ties)', `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? (fl.footPost ? `raised foot: a stub post (kortling) ${R.footPost.section.replace('x', ' × ')} with plywood gussets on each joist over the wall plate (the rafters ${foot} mm higher over the wall)` : `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)`) : 'the rafter feet on the bevelled joist ends'}`);
+  b.infoLine(`Ceiling joists (ties)${fl.strip == null ? '' : `, roof strip ${fl.strip + 1}`}`, `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? (fl.footPost ? `raised foot: a stub post (kortling) ${R.footPost.section.replace('x', ' × ')} with plywood gussets on each joist over the wall plate (the rafters ${foot} mm higher over the wall)` : `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)`) : 'the rafter feet on the bevelled joist ends'}`);
   void CT;
 }
 
@@ -237,12 +273,13 @@ function heelBlock(h, fl, R, a, sd) {
   for (const c of [cw - sd * 150, inn + sd * 60]) b.screw({ pos: F.xy(a + 22.5, c, zT + f), dir: [0, 0, -1], through: f, receive: fl.depth, penetration: 60, type: 'structural_screw_8', label: 'heel block – ceiling joist (from above)' });
 }
 
-/** Edge joists on the top plates of the gable walls, from eaves to eaves; joined anywhere (they lie on the plate). */
+/** Edge joists on the top plates of the gable walls, from eaves to eaves – at a step to a narrower strip only over the wall beside it; joined anywhere (they lie on the plate). */
 function edgeJoists(h, fl, maxL) {
-  const { b } = h, { F } = fl, s = h.strips[0], z0 = h.H, d = fl.depth, L = s.c1 - s.c0, n = Math.max(1, Math.ceil(L / maxL));
-  for (const [e, a] of [[0, s.a0], [1, s.a1 - 45]]) for (let k = 0; k < n; k++) {
-    const c0 = s.c0 + (k * L) / n, c1 = s.c0 + ((k + 1) * L) / n, p = F.xy(a, c0, z0), q = F.xy(a + 45, c1, z0 + d);
-    b.box({ name: 'Edge joist (gable wall)', role: ROLE.edgeJoist, section: `45x${d}`, min: p.map((x, i) => Math.min(x, q[i])), max: p.map((x, i) => Math.max(x, q[i])), groups: ['structural'], origin: 'rule:roof.edgeJoist', element: `ceiling/edge/${e}/${k}`, note: 'on the top plate of the gable wall: carries the edge of the ceiling and the gable studs' });
+  const { b } = h, { F } = fl, s = h.strips[0], z0 = h.H, d = fl.depth;
+  const runs = [[0, s.a0], [1, s.a1 - 45]].flatMap(([e, a]) => (s.ends[e]?.strip == null ? [[s.c0, s.c1]] : [[s.c0, s.ends[e].c0], [s.ends[e].c1, s.c1]].filter(([p, q]) => q - p > 100)).map((r, i) => ({ e, a, r, id: `${e}${i ? 'b' : ''}` })));
+  for (const { e, a, r, id } of runs) for (let L = r[1] - r[0], n = Math.max(1, Math.ceil(L / maxL)), k = 0; k < n; k++) {
+    const c0 = r[0] + (k * L) / n, c1 = r[0] + ((k + 1) * L) / n, p = F.xy(a, c0, z0), q = F.xy(a + 45, c1, z0 + d);
+    b.box({ name: 'Edge joist (gable wall)', role: ROLE.edgeJoist, section: `45x${d}`, min: p.map((x, i) => Math.min(x, q[i])), max: p.map((x, i) => Math.max(x, q[i])), groups: ['structural'], origin: 'rule:roof.edgeJoist', element: `ceiling/edge/${fl.strip ? `${fl.strip}/` : ''}${id}/${k}`, note: 'on the top plate of the gable wall: carries the edge of the ceiling and the gable studs' });
     for (let c = c0 + 150; c < c1 - 100; c += 600) b.screw({ pos: F.xy(a + (e ? 1 : 44), c, z0 + 35), dir: norm(F.xy(e ? 0.35 : -0.35, 0, -0.94)), through: 37, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'edge joist – top plate (toe screws)' });
   }
 }
@@ -250,9 +287,10 @@ function edgeJoists(h, fl, maxL) {
 /** Blocking between the joists on the top plate of each eaves wall (with a raised foot a second row between the heel blocks). */
 function eavesBlocking(h, fl) {
   const { b } = h, { F } = fl, s = h.strips[0], z0 = h.H, d = fl.depth, f = fl.foot;
-  const occ = [[s.a0 - 1, s.a0 + 45], ...fl.joists.map((j) => [j.a, j.a + 45]), [s.a1 - 45, s.a1 + 1]];
+  // (at a step to the next roof strip there is no edge joist: the blocking ends on the last joist)
+  const step = s.ends.map((x) => x?.strip != null), js = fl.joists.map((j) => [j.a, j.a + 45]), occ = [...(step[0] ? [] : [[s.a0 - 1, s.a0 + 45]]), ...js, ...(step[1] ? [] : [[s.a1 - 45, s.a1 + 1]])];
   for (const [side, c] of [[0, s.c0], [1, s.c1 - 45]]) for (let i = 0; i + 1 < occ.length; i++) {
-    const g = fl.footPost ? h.rules.structure.site_truss.gusset_t : 0, a0 = occ[i][1] + (i > 0 ? g : 0), a1 = occ[i + 1][0] - (i + 1 < occ.length - 1 ? g : 0);
+    const g = fl.footPost ? h.rules.structure.site_truss.gusset_t : 0, a0 = occ[i][1] + (i > 0 || step[0] ? g : 0), a1 = occ[i + 1][0] - (i + 1 < occ.length - 1 || step[1] ? g : 0);
     if (a1 - a0 < 50) continue;
     // (between stub posts one stock depth up to their rise: it holds them sideways; the wind deflector closes above it)
     const fr = fl.footPost ? [...h.rules.framing.house_roof.ceiling_tie.foot_blocks].reverse().find((x) => x <= f) ?? f : f;
