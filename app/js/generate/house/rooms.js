@@ -30,7 +30,7 @@ const face = (w) => Math.max(0, ...w.layers.map((l) => l.q));
  * The free floor of a rectangular room: its box less the walls on its sides and, under a sloping ceiling, less the
  * floor where the ceiling is lower than usable_height_mm. [x0, y0, x1, y1] or null when the room is not a rectangle.
  */
-function freeFloor(lv, poly, band) {
+export function freeFloor(lv, poly, band) {
   const [x0, y0, x1, y1] = box(poly);
   if (polygonArea(poly) < 0.95 * (x1 - x0) * (y1 - y0)) return null;
   const on = (axis, c, lo, hi) => lv.walls.filter((w) => {

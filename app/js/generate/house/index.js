@@ -60,6 +60,7 @@ import { projectRules } from '../../core/buildups.js';
 import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
 import { fireSeparation, sourceOf } from './fire.js';
+import { windowRules } from './windowrules.js';
 import { ROLE } from '../../core/roles.js';
 import { roofWindowStrip } from './roofwindow.js';
 import { canFree, postBelow } from './freeposts.js';
@@ -190,10 +191,8 @@ export function generateHouse(project, rules0, b) {
   if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  return {
-    members: new Map([...members].map(([id, m]) => [id, m.ref])), loads,
-    layout: layout(h, axesOf, slabInfo, roof, top),
-  };
+  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L);
+  return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 
 /** The context of the upper storey: its own plan, walls and openings on the outline of the ground storey. */

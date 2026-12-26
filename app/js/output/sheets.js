@@ -10,6 +10,7 @@ import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
 import { airPlan, radiatorPlan, sewagePlan } from './servicesplan.js';
 import { ceilingPlan } from './ceilingplan.js';
+import { windowSchedule } from './windowschedule.js';
 import { buildUpDrawing, horizontalBuildUps, intermediateFloor } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
@@ -124,6 +125,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     const notes = [`${t('Roof')}: ${t(P.building.roof.covering.replace(/_/g, ' '))} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' && P.building.roof.shape === 'mono' ? 'mono-pitch roof, rafters on limträ purlins and a knee wall' : P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'attic_truss' ? 'attic trusses (vindsstolar)' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : (P.building.roof.loft?.kind === 'warm' ? 'rafter pairs with the ceiling joists as tie (sparrtak), insulated storage attic up to the collar ties' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic'))  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${t(ext?.name ?? '')}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${t(l.name.replace(/ \(.*\)|,.*$| on a .*$/, ''))}`).join(' · ')}`];
     add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
     for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
+    for (const page of windowSchedule(M, t)) add(nextK(), 'Windows and doors', [[page, [50, 100], full[0]]]);
     add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Nailing plates of the rafter pair', [[nailingDrawing(M, t), [5, 10, 20], full[0]]]);

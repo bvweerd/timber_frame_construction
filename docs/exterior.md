@@ -1,4 +1,4 @@
-# Outside: cladding, gutters, roof safety, fire and the permit set
+# Outside: cladding, windows, gutters, roof safety, fire and the permit set
 
 Part of [variants.md](variants.md).
 
@@ -12,6 +12,18 @@ Part of [variants.md](variants.md).
 - **Wind barrier** (`building.windBarrier`): exterior gypsum 9 mm, or a foil (*vindduk*), which does not brace and does not count for EI 30.
 - **Trim** (`openingtrim.js`): casings, flashings, strip insulation, sealant, linings and packers as amounts. **Ridge** (`ridgecaps.js`):
   tiles on a ridge batten, or a folded cap.
+
+## Windows and doors
+
+`windowrules.js`, rule `framing.house.windows`; the result is `layout.windows` and the sheet *Windows and doors*
+(`output/windowschedule.js`): every unit with its size, sill, hinges, U-value and what to order it with.
+
+- **Way out in a fire** (BFS 2024:7 26 §, 7 kap. 14 and 16 §§): every storey needs a window with a free opening of 500 × 600 mm, together
+  1500, at most 1200 above the floor and 5 m above the ground (or two outer doors on the ground storey); none is a warning, a bedroom
+  without one an info. The free opening is taken 110 mm less than the hole (practice).
+- **Glass** lower than 600 mm: safety glass, laminated where the fall is more than 2 m (BFS 2024:9 30–31 §§). **Children** (4 §): a catch on
+  windows with a fall over 2 m and a sill under 1.8 m.
+- **Daylight**: glass of 10 % of the floor (SS 91 42 01) for the daylight factor of BFS 2024:8 4 kap. 1 §, over half of the living area.
 
 ## Gutters and roof safety
 

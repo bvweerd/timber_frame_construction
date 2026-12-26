@@ -10,7 +10,7 @@ given; SS 91 42 21 itself was not read (its figures come through Boverket's guid
 | Subject | Check |
 |---|---|
 | Bedroom | ≥ 7 m², ≥ 2.4 m wide; under a sloping ceiling only the floor with 1.9 m headroom counts (SS 21054) |
-| Daylight | a window in every living room, bedroom, kitchen and office; a glazed door ≥ 1200 counts. BFS 2024:8 4 kap. asks a daylight factor, which is not computed |
+| Daylight | a window in every living room, bedroom, kitchen and office; a glazed door ≥ 1200 counts. BFS 2024:8 4 kap. asks a daylight factor: estimated by the glass area ([exterior.md](exterior.md#windows-and-doors)) |
 | Doors, stair | a door into every bedroom, bathroom, office and laundry; the stair in a hall or entrance on both storeys |
 | Laundry, heat pump | 1800 mm of wall, 600 deep, 800 free in front; a room to put the heat pump in |
 | Bathroom upstairs | ≥ 1.5 m wide, ≥ 2.8 m² |

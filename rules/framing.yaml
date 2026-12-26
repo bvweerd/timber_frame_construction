@@ -208,6 +208,20 @@ house:
     ceiling_fix_mm: 10
     source: "practice (Elsäkerhetsverket / Svensk Byggtjänst handbooks, Svenskt Trä: håltagning i reglar; TräGuiden håltagning i bjälkar; Byggahus.se forum, read 2026-12-22); verify"
     verify: true
+  # Windows as a way out, as something to fall against or out of, and as daylight (windowrules.js). Read 2026-12-26 on
+  # rinfo.boverket.se: BFS 2024:7 26 § (free opening), 7 kap. 14 § 3 (a dwelling with one exit: the lower edge at most 5.0 m
+  # above the ground) and 16 §; BFS 2024:9 4 § (children), 30 § (fall through glass) and 31 § (cuts: 0.6 m in dwellings);
+  # BFS 2024:8 4 kap. 1 § (daylight factor 1 % over half of the area). free_loss: frame and open sash of a side-hung window
+  # (makers' tables, practice); the glass is the hole less the frame fraction of rules/physics.yaml openings.
+  windows:
+    escape: {width_mm: 500, height_mm: 600, sum_mm: 1500, sill_mm: 1200, fall_mm: 5000}
+    free_loss_mm: 110
+    glazed_door_min_mm: 1200
+    glass: {low_mm: 600, fall_mm: 2000}
+    child: {fall_mm: 2000, sill_mm: 1800, lock_below_mm: 600}
+    daylight_share: 0.10
+    source: "BFS 2024:7, 2024:8 and 2024:9 (rinfo.boverket.se, read 2026-12-26); 10 % glass: SS 91 42 01 through Boverket's guidance to the former BBR 6:322"
+    verify: true
   # The plan as a home (generate/house/rooms.js): warnings only, the user decides. A bedroom for one bed of
   # 0.9 × 2.0 with a free strip beside it and in front of a wardrobe: about 7 m² and 2.4 m inside the walls (practice
   # after the furnishing dimensions of SS 91 42 21:2006, which BBR 3:22 points to for möblerbarhet; Boverket sets no
