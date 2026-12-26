@@ -4849,5 +4849,12 @@
  "Upper storey, at the step between roof strips {0} and {1}: the space behind the knee wall of strip {2} is open to the room beside it; a wall across the ridge on the step, from eaves to eaves, closes it.": "Övervåningen, vid språnget mellan taklängd {0} och {1}: utrymmet bakom stödbensväggen i taklängd {2} är öppet mot rummet bredvid; en vägg tvärs nocken på språnget, från takfot till takfot, stänger det.",
  "Rafters with the floor as tie: generated for a plan of rectangular roof strips along the ridge, an overhang for one strip; choose the ridge beam for this plan.": "Sparrar med bjälklaget som dragband: görs för en plan av rektangulära taklängder längs nocken, utkragning bara för en taklängd; välj nockbalk för den här planen.",
  "Attic trusses at a step between two roof strips: the last truss of each stands 120 mm from the other, and studs screwed to their top chords carry the gable above the lower roof (half a bay of roof each, and that wall); tell the truss maker.": "Ramverkstakstolar vid ett språng mellan två taklängder: den sista takstolen i vardera står 120 mm från den andra, och reglar skruvade i deras överramar bär gaveln ovanför det lägre taket (ett halvt fack tak vardera, och den väggen); meddela takstolstillverkaren.",
- "Wall {0} of the upper storey: {1} mm beside the step of the roof is too low for a frame of its own under the higher roof; the corner over the floor is packed with timber, insulated and clad on site.": "Vägg {0} på övervåningen: {1} mm bredvid språnget i taket är för lågt för en egen stomme under det högre taket; hörnet över bjälklaget kläs ut med virke, isoleras och panelas på plats."
+ "Wall {0} of the upper storey: {1} mm beside the step of the roof is too low for a frame of its own under the higher roof; the corner over the floor is packed with timber, insulated and clad on site.": "Vägg {0} på övervåningen: {1} mm bredvid språnget i taket är för lågt för en egen stomme under det högre taket; hörnet över bjälklaget kläs ut med virke, isoleras och panelas på plats.",
+ "Insulation in the gable": "Isolering i gaveln",
+ "cross batten – gable stud": "korsregel – gavelregel",
+ "batten round a gable window – framing": "regel runt gavelfönster – stomme",
+ "between the studs of the gables above the wall plate": "mellan reglarna i gavlarna ovanför hammarbandet",
+ "between the cross battens of the gables above the wall plate": "mellan korsreglarna i gavlarna ovanför hammarbandet",
+ "inside the gables above the wall plate, lapped onto that of the wall and the sloping ceiling": "på insidan av gavlarna ovanför hammarbandet, överlappad mot den i väggen och snedtaket",
+ "inside the gables above the wall plate": "på insidan av gavlarna ovanför hammarbandet"
 }

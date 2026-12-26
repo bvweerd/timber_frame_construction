@@ -170,6 +170,7 @@ export function monoRafters(h, R, g, info, out) {
     kneeSeat(h, R, g, K, a, NK);
   }
   if (!s.lean) { kneeWall(h, R, g, K, xs, out); info.knee = { section: `45x${K.t}`, height: Math.round(K.zK - H), wall: K.w.id }; }   // for the framing plan (roof.js frameSummary)
+  g.keep = [[Math.min(K.cIn, K.cw) - 5, Math.max(K.cIn, K.cw) + 5]];     // the knee wall, for the battens in the gable (gablewarm.js)
   gableStuds(h, R, g, info, hr, xs, winsAt, (c0, c1) => Math.min(c1, Math.max(K.cIn, K.cw)) - Math.max(c0, Math.min(K.cIn, K.cw)) > -10);
 }
 

@@ -552,6 +552,16 @@ backing strip, sealant, linings, window boards and packers are on the shopping l
 **Construction details** (`output/structuredetails.js`, the sheets after them): headers, seats, posts, piers and hold-downs, see
 [structural-review.md](structural-review.md#construction-drawings).
 
+## Gables above the wall plate (ridge beam)
+
+Under a sloping ceiling on a ridge beam the gables above the wall plate stand between the room and the outside. They get
+(`gablewarm.js`, 2026-12-26, practice, as the gables of an insulated storage attic): mineral wool between the 45 × 95 gable studs,
+level cross battens 45 × 95 on edge c/c 600 inside them with a second layer, clear of the ridge beam, the purlins and their posts and
+framed round the gable windows, the vapour barrier and plasterboard. The energy balance has them as a line of their own (U about 0.21);
+before, it took the U-value of the walls for them while no wool, foil or plasterboard was on the list, and took the area of the
+gable windows off twice. Under a tie roof the gable walls themselves run up to the rafters. Check *the gables above the wall
+plate are insulated* in `purlins.mjs`.
+
 ## Purlins (åsar)
 
 Roof structure `ridge_beam` with `roof.purlins` 1 or 2 (`ridgebeam.js`, `structure/continuous.js`; template *House, 1½

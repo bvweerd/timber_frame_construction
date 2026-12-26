@@ -20,7 +20,7 @@ export function atticEdge(R, D2) {
 }
 
 /** Pieces between p and q within the stock length, lapped side by side over one of `at` (a butt joint on 45 mm leaves the screws no end distance). @returns {number[][]} */
-function pieces(p, q, at, max) {
+export function pieces(p, q, at, max) {
   const cuts = [p];
   while (q - cuts[cuts.length - 1] + LAP > max) {
     const from = cuts[cuts.length - 1], next = at.filter((x) => x > from + 300 && x - from + 2 * LAP <= max && x < q - 300).at(-1);
@@ -30,17 +30,17 @@ function pieces(p, q, at, max) {
   return [...cuts, q].slice(1).map((x, i, all) => [cuts[i] - (i ? LAP : 0), x + (i < all.length - 1 ? LAP : 0)]);
 }
 
-/** Battens as deep as the cross-battened layer round a gable window: on the trimmers, the sill and the header. */
-function windowBattens(A, w, g, dir, D2, { o, sec, screw, e }) {
+/** Battens as deep as the cross-battened layer round a gable window: on the trimmers, the sill and the header; el: their place in the model; foot: the top of the wall plate, where a window stands on it. */
+export function windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el = `attic/gable/${e}`, foot = -Infinity }) {
   const lo = Math.min(g, g + dir * D2), hi = Math.max(g, g + dir * D2), x = { ...o, origin: 'rule:roof.crossBatten' };
   const put = (c0, c1, z0, z1, key, at) => {
-    A.box('Batten round a gable window', sec, [lo, c0, z0], [hi, c1, z1], { ...x, element: `attic/gable/${e}/${w.o.id}/${key}`, note: 'on edge inside the framing of the window: carries the lining and the edge of the plasterboard' });
+    A.box('Batten round a gable window', sec, [lo, c0, z0], [hi, c1, z1], { ...x, element: `${el}/${w.o.id}/${key}`, note: 'on edge inside the framing of the window: carries the lining and the edge of the plasterboard' });
     for (const [c, z] of at) A.screw([g + dir * D2, c, z], [-dir, 0, 0], { ...screw, label: 'batten round a gable window – framing' });
   };
-  const zs = [w.z0 + 40, (w.z0 + w.z1) / 2, w.z1 - 40], cs = [w.c0 + 100, w.c1 - 100];
-  put(w.c0 - 45, w.c0, w.z0 - 45, w.z1 + 45, 'left', zs.map((z) => [w.c0 - 22.5, z]));
-  put(w.c1, w.c1 + 45, w.z0 - 45, w.z1 + 45, 'right', zs.map((z) => [w.c1 + 22.5, z]));
-  put(w.c0, w.c1, w.z0 - 45, w.z0, 'sill', cs.map((c) => [c, w.z0 - 22.5]));
+  const zb = Math.max(foot, w.z0 - 45), zs = [w.z0 + 40, (w.z0 + w.z1) / 2, w.z1 - 40], cs = [w.c0 + 100, w.c1 - 100];
+  put(w.c0 - 45, w.c0, zb, w.z1 + 45, 'left', zs.map((z) => [w.c0 - 22.5, z]));
+  put(w.c1, w.c1 + 45, zb, w.z1 + 45, 'right', zs.map((z) => [w.c1 + 22.5, z]));
+  if (w.z0 - 45 >= foot - 1) put(w.c0, w.c1, w.z0 - 45, w.z0, 'sill', cs.map((c) => [c, w.z0 - 22.5]));
   put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]));
 }
 

@@ -42,8 +42,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - Hip roofs and gable roofs with a valley on site-built rafters (the hip and valley rafters push the corners of the walls apart and
   carry the jack rafters: the engineer's), or over a wing in steps (a wing wider than the main roof: turn the
   ridge direction, the wider part is the main roof then).
-- Attic trusses (*vindsstolar*): dormers and stairs across the trusses (the truss maker's own opening), an L-shaped plan (the same
-  insulated wall at the step as the rafters with a tie, section 1);
+- Attic trusses (*vindsstolar*): dormers and stairs across the trusses (the truss maker's own opening);
   the share of the roof on an interior support (estimate).
 - **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption.

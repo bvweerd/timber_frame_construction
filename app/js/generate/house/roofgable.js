@@ -1,5 +1,6 @@
 // The gables of a roof: the windows above the gable walls, the exposed part of a gable (over a lower roof or an existing
 // building) and the cladding up to the roof.
+import { warmGable } from './gablewarm.js';
 import { cladShape, windBarrier } from './facade.js';
 import { underside } from './roofplan.js';
 import { reportHeader, windowHeight } from '../common.js';
@@ -146,6 +147,7 @@ export function gables(h, R, g, out) {
   for (const e of [0, 1]) {
     const a = e === 0 ? s.a0 : s.a1, dir = e === 0 ? -1 : 1;
     let m2 = 0;
+    const polys = [];
     // (at a framed step the studs stand out over the lower roof: the cladding on them)
     const N = s.ends[e], out0 = (q) => { const m = (Math.min(...q.map((p) => p[0])) + Math.max(...q.map((p) => p[0]))) / 2; return g.stepOut?.[e] && m > N.c0 && m < N.c1 ? g.stepOut[e] : 0; };
     const wins = R.coldTie ? R.gableWins?.[e] ?? [] : R.ridgeBeam ? gableWindows({ ...h, b: { message() {}, cat: h.b.cat } }, R, g, e) : [];
@@ -156,6 +158,7 @@ export function gables(h, R, g, out) {
         const mid = (cs[i] + c1) / 2, win = wins.find((x) => mid > x.c0 && mid < x.c1);
         return [clipBox(q0, [cs[i], win ? win.z1 : -Infinity, c1, Infinity]), ...(win && win.z0 > h.H + 1 ? [clipBox(q0, [cs[i], -Infinity, c1, win.z0])] : [])];
       }).filter((q) => q.length && Math.max(...q.map((p) => p[0])) - Math.min(...q.map((p) => p[0])) > 1);
+      polys.push(...pieces);
       for (const q of pieces) {
         cladShape(b, { name: 'Gable cladding', role: ROLE.cladding, poly: q.map(([c, z]) => A.p(a + (dir < 0 ? -lo : 0) + dir * out0(q), c, z)), n: R.F.along, axis: [0, 0, 1], t: Math.max(1, lo), colour: '#c8b48c', layer: 'cladding' }, A.d(dir, 0, 0));
         for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; m2 += (p[0] * r[1] - r[0] * p[1]) / 2; }
@@ -164,6 +167,7 @@ export function gables(h, R, g, out) {
     m2 = Math.abs(m2) / 1e6;
     if (m2 < 0.05) continue;
     out.gable += m2;
+    if (R.ridgeBeam && h.project.heated) warmGable(h, R, g, e, polys, m2, wins, out);
     const clad = ext?.layers.find((l) => l.kind === 'cladding');
     if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'gables above the top plate');
     b.quantity(windBarrier(h.project).id, m2, 'gables above the top plate');
