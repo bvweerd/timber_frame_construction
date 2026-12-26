@@ -563,7 +563,7 @@ relieve the ridge beam – at the price of more posts.
   its reactions load the walls, purlins and ridge beam. A purlin spans from post to post, joints over the posts; lower
   than 2.0 m above the floor is a warning.
 - **Building it.** A long rafter gets a butt joint over a purlin and is calculated as such; a bevelled wedge gives full
-  bearing (the calculation counts the full depth), or a notch (*hak*) by choice, `roof.seat: notch`, 35 mm deep and calculated with what is left. K-01 names the purlins with spans and posts.
+  bearing (the calculation counts the full depth), or a notch (*hak*) by choice, `roof.seat: notch`, 35 mm deep and calculated with what is left; a butt joint over a purlin goes with it where the seat leaves both pieces 45 mm (up to about 20°, so mostly a mono-pitch roof). K-01 names the purlins with spans and posts.
 - **Solid timber** (`roof.purlinMaterial: solid`, 2026-12-25): a purlin of 2 or 3 planks of 45 on edge, C24, 145–220
   deep (`rules/structure.yaml purlin.solid`), screwed together with ø6 in two rows c/c 300 and every plank joint over a
   post; the long lengths of 45 × 220 (6 m) where 5.4 m is too short. Sized as a glulam purlin, but each plank buckles

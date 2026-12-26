@@ -7,7 +7,7 @@ import { postOverOpening } from './openings.js';
 import { continuousBeam } from '../../structure/continuous.js';
 import { studPack } from '../../structure/timber.js';
 import { refOf } from './plan.js';
-import { notchChecks, seatOf } from './rafternotch.js';
+import { notchChecks, seatOf, notchedJoints } from './rafternotch.js';
 import { withWind } from '../../structure/loads.js';
 import { ridgeCollar } from './collar.js';
 import { screw } from './planks.js';
@@ -106,8 +106,6 @@ export function ridgeSupports(h, R) {
     b.strengthResult('beam', `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}${spansText}`, roofSay(roof.rafter));
     const longest = Math.max(...[-1, 1].map((sd) => Math.max(...[-R.ov, ...joints[sd]].map((d0, i, arr) => len(d0, arr[i + 1] ?? D / 2)))));
     if (longest > rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the longest stock length (${rMax} mm)${n ? ', also with butt joints over the purlins' : ''}; choose trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null }); continue; }
-    // a butt joint over a purlin: the seat of a notch lies on the eaves side only, the upper rafter would not rest on it
-    if (R.notch && joints && Object.values(joints).some((x) => x.length)) b.message('error', `Rafters, roof strip ${s.id + 1}: notched (hak) and with butt joints over the purlins (${Math.round(rafterL)} mm, stock ${rMax} mm) – the upper piece has no bearing on the purlin; choose the bevelled seat block, or a smaller overhang so that the rafters come in one piece.`, 'roof.notch');
     const nj = joints[-1].length + joints[1].length;
     if (nj) b.message('info', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the eaves to the ridge – longer than the stock (${rMax} mm): in pieces with a butt joint over the purlin${nj > 2 ? 's' : ''} and a nailing plate each side.`, 'roof.rafterJoint');
     // the reactions of the rafters (mm of plan per mm along the ridge): the eaves walls, the purlins, the ridge beam
@@ -121,6 +119,7 @@ export function ridgeSupports(h, R) {
     });
     const planned = lines.map((l) => lineBeam(h, R, s, l, common));
     if (planned.some((x) => !x)) { R.strip.set(s.id, { rafter, beam: null }); continue; }
+    if (nj) notchedJoints(h, R, s, planned.filter((l) => l.kind === 'purlin' && [-1, 1].some((sd) => joints[sd].some((d) => Math.abs((sd < 0 ? s.c0 + d : s.c1 - d) - l.c) < 1))), rafterL);
     for (const l of planned) l.posts = linePosts(h, R, s, l, glulam);
     const ridge = planned[0];
     // collar ties under a flat ceiling (collar.js ridgeCollar), on a roof without purlins

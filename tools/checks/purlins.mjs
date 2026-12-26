@@ -1,5 +1,5 @@
 // Purlins (åsar) under a ridge-beam roof (docs/variants.md).
-import { cat, rules, project, run, purlinHouse, steppedPurlinHouse } from './shared.mjs';
+import { cat, rules, project, run, purlinHouse, steppedPurlinHouse, monoRafterHouse } from './shared.mjs';
 
 export const checks = [
   ['purlins, light to heavy snow', (fail, ctx) => {
@@ -39,6 +39,11 @@ export const checks = [
     }
     const long = purlinHouse(1); long.building.roof.seat = 'notch';
     if (!run(long, cat, rules).model.messages.some((m) => m.code === 'roof.notch' && m.type === 'error')) fail('notched rafters with a butt joint over the purlin: no error');
+    // a low pitch: the seat covers the purlin, so both pieces of a butt joint lie on it – no error, each piece on the beam
+    const flat = monoRafterHouse(); flat.building.roof.seat = 'notch';
+    const f = run(flat, cat, rules).model, pieces = f.parts.filter((x) => x.name === 'Rafter' && /\/\d$/.test(x.element ?? ''));
+    for (const m of f.messages) if (m.type === 'error') fail(`mono-pitch roof, notched with butt joints: ${m.text}`);
+    if (!pieces.length || !f.messages.some((m) => m.code === 'roof.rafterJoint')) fail(`mono-pitch roof, notched: ${pieces.length} pieces, no butt joint to try`);
     if (run(project.storeyAndHalf(), cat, rules).model.strength.some((x) => x.checks?.some((c) => /notch/.test(c.check)))) fail('seat blocks: a notch in the strength');
   }],
   ['snow drifting against a higher existing building', (fail) => {

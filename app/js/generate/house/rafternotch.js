@@ -23,6 +23,18 @@ export function seatOf(R, width) {
 }
 
 /**
+ * A butt joint in the middle of a purlin under notched rafters: the level seat starts at the eaves side of the purlin, so
+ * the lower piece lies on half its width and the upper one on what the seat runs on past the middle. On a low pitch the
+ * seat covers the whole purlin; on a steep one it ends too soon, and that is an error.
+ * @param {any} h @param {any} R @param {any} s strip @param {any[]} lines the purlins with a joint over them @param {number} length of the rafter
+ */
+export function notchedJoints(h, R, s, lines, length) {
+  if (!R.notch || !lines.length) return;
+  const min = h.rules.structure.rafter_notch.min_seat_mm, upper = Math.min(...lines.map((l) => seatOf(R, l.beam.width).len - l.beam.width / 2));
+  if (upper < min) h.b.message('error', `Rafters, roof strip ${s.id + 1}: notched (hak) and ${Math.round(length)} mm long, so with butt joints over the purlins – at ${R.pitch}° the upper piece lies on only ${Math.max(0, Math.round(upper))} mm of the purlin (at least ${min}); choose the bevelled seat block, or a smaller overhang so that the rafters come in one piece.`, 'roof.notch');
+}
+
+/**
  * The checks of a rafter of depth d at its notches. side: rafterSpans of the hardest side (mm of plan for q = 1),
  * load: the line load normal to the rafter (kN per m of rafter).
  */

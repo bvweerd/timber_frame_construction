@@ -58,8 +58,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the capacities of hold-downs and bearing plates and their prices (a hold-down from a Danish shop price, a bearing plate assumed), the core and head of the screws, the limits of
   the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone, and
   not at a chimney or behind a dormer; the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
-- **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; not together with a butt joint over a
-  purlin (an error); not for rafter pairs on the joists (they stand on the joist ends).
+- **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; together with a butt joint over a
+  purlin only where both pieces keep 45 mm on it, so on a low pitch (else an error); not for rafter pairs on the joists (they stand on the joist ends).
 - A reinforced ground beam when no strip or edge of the rules passes (today an error).
 
 - **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage

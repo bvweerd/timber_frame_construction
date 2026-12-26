@@ -11,7 +11,7 @@ import { sizeMember } from '../../structure/members.js';
 import { peakPressure, withWind } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
 import { beamContext, beamTop, lineBeam, linePosts, purlinPlaces, rafterSpans, roofSay } from './ridgebeam.js';
-import { notchChecks, rafterBoard, screwAt, seatOf } from './rafternotch.js';
+import { notchChecks, rafterBoard, screwAt, seatOf, notchedJoints } from './rafternotch.js';
 import { beamsAndPosts, gableStuds, seat, seatPlates } from './rafterparts.js';
 import { gableWindows } from './roofgable.js';
 import { refOf } from './plan.js';
@@ -51,13 +51,13 @@ export function monoSupports(h, R) {
   const spans = t.sup.slice(1).map((d, i) => Math.round(d - t.sup[i])).join(' + ');
   b.strengthResult('beam', `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}, from the low wall to ${s.lean ? { ledger: 'the ledger on the existing wall', posts: 'the lean-to beam beside the existing wall', wall: 'the lean-to wall beside the existing wall' }[roof.leanSupport ?? 'ledger'] : 'the knee wall on the high wall'}${n ? `, continuous over ${n === 1 ? 'a purlin' : `${n} purlins`}` : ''} (spans ${spans} mm in plan)`, roofSay(roof.rafter));
   if (t.longest > t.rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(t.longest)} mm in one piece${n ? ' between butt joints over the purlins' : ''} – longer than the longest stock length (${t.rMax} mm); choose ${n < MAX_PURLINS ? 'more purlins, ' : ''}trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null, mono: true }); return; }
-  if (R.notch && t.joints.length) b.message('error', `Rafters, roof strip ${s.id + 1}: notched (hak) and with butt joints over the purlins (${Math.round(rafterL)} mm, stock ${t.rMax} mm) – the upper piece has no bearing on the purlin; choose the bevelled seat block.`, 'roof.notch');
   if (t.joints.length) b.message('info', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the low eaves to the high edge – longer than the stock (${t.rMax} mm): in pieces with a butt joint over the purlin${t.joints.length > 1 ? 's' : ''} and a nailing plate each side.`, 'roof.rafterJoint');
   // the reactions (mm of plan per mm along the wall): [c0 side, c1 side]
   const lo = t.x.R[0], hi = t.x.R.at(-1);
   s.eavesShare = k > 0 ? [lo, hi] : [hi, lo];
   const planned = purlinLines(R, s, t, roof, purlinChoice).map((l) => lineBeam(h, R, s, l, common));
   if (planned.some((x) => !x)) { R.strip.set(s.id, { rafter, beam: null, mono: true }); return; }
+  if (t.joints.length) notchedJoints(h, R, s, planned.filter((l, j) => t.joints.includes(t.ds[j])), rafterL);
   for (const l of planned) l.posts = linePosts(h, R, s, l, glulam);
   R.strip.set(s.id, { rafter, beam: null, mono: true, ok: true, lines: planned, joints: { [sd]: t.joints }, high: hi });
 }
