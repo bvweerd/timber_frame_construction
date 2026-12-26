@@ -20,6 +20,13 @@ export const checks = [
     // on a wall the user marks load-bearing: it carries the floor and an anchor at each truss
     const mid = run(make((p) => { Object.assign(p.building.walls.find((w) => w.id === 'i3'), { a: [-6000, 600], b: [6000, 600], loadBearing: true }); p.building.walls = p.building.walls.filter((w) => w.id !== 'i5' && w.id !== 'i6'); p.building.openings = p.building.openings.filter((o) => o.wall !== 'i5' && o.wall !== 'i6'); }), cat, rules).model;
     if (mid.exception || !mid.info.some((x) => /on an interior support/.test(x.value)) || !mid.strength.some((x) => /wall i3/.test(x.member))) fail(`attic trusses: a load-bearing wall under them is not used ${mid.exception ?? ''}`);
+    // a roof window: a bay of its own between two trusses, ordered as such, no truss cut or left out
+    const lit = run(make((p) => { p.building.storeys[0].dormers = [{ id: 't1', type: 'roofWindow', wall: 'south2', centre: -3000, size: 'CK04' }, { id: 't2', type: 'roofWindow', wall: 'north2', centre: -3600, size: 'CK06' }]; }), cat, rules).model;
+    for (const x of lit.messages) if (x.type === 'error') fail(`attic trusses with roof windows: ${x.text}`);
+    if (lit.layout.roofWindows?.length !== 2 && lit.shapes.filter((d) => /^Roof window t/.test(d.name)).length !== 2) fail('attic trusses: not two roof windows');
+    if (lit.parts.filter((d) => d.name === 'Roof window header (växel)').length !== 4) fail('attic trusses: not two headers a roof window');
+    if (!lit.info.some((x) => /^Truss order/.test(x.label) && /605 at a roof window/.test(x.value))) fail('attic trusses: the bay of the roof window is not in the order');
+    if (lit.shapes.filter((d) => d.role === 'trussBottomChord').length < chords.length) fail('attic trusses: a truss left out for a roof window');
     for (const [name, f, want] of [
       ['ridge along the short side', (p) => { p.building.roof.ridge = 'y'; }, /turn the ridge|not an eaves|./],
       ['low pitch', (p) => { p.building.roof.pitch = 25; }, /pitches of/],

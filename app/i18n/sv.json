@@ -2695,7 +2695,6 @@
  ", free span (no wall under them)": ", fri spännvidd (ingen vägg under dem)",
  ", on an interior support {0} mm from the eaves": ", på ett inre stöd {0} mm från långsidan",
  "{0} × 45 × {1} C24 side by side, span {2} mm": "{0} × 45 × {1} C24 bredvid varandra, spännvidd {2} mm",
- "{0} attic trusses (vindsstolar), {1}, c/c {2}{3}; loads: snow sk {4} kN/m² (s = {5}), roof {6}, floor {7} + imposed {8} kN/m²": "{0} vindsstolar, {1}, c/c {2}{3}; laster: snö sk {4} kN/m² (s = {5}), tak {6}, golv {7} + nyttig last {8} kN/m²",
  "attic trusses": "vindsstolar",
  "attic trusses (vindsstolar)": "vindsstolar",
  "Attic trusses (vindsstolar) are generated over a storey and a half (an upper storey with knee walls) on a rectangular plan; choose that, or trusses.": "Vindsstolar genereras över en 1½-plansbyggnad (en övervåning med stödbensväggar) med rektangulär plan; välj det, eller vanliga takstolar.",
@@ -4611,7 +4610,6 @@
  "{0}, roof strip {1}: no {2} section fits between the rafters and the wall plate there ({3} mm; pitch {4}°){5}.": "{0}, taklängd {1}: ingen dimension av {2} får plats mellan sparrarna och hammarbandet där ({3} mm; lutning {4}°){5}.",
  "+ roof window": "+ takfönster",
  "A roof window: the two headers between the rafters of its bay, plumb, screwed through the rafters; the window and its flashing with the roofing, the vapour barrier collar taped to the ångspärr, the lining (smyg) plumb at the top and level at the bottom.": "Takfönster: de två växlarna mellan sparrarna i dess fack, lodräta, skruvade genom sparrarna; fönstret och dess beslagning med taktäckningen, ångspärrskragen tejpad mot ångspärren, smygen lodrät upptill och vågrät nertill.",
- "Attic trusses: a roof window between the trusses is the truss maker's design; not generated. Remove it or choose rafters with the floor as tie.": "Vindsstolar: ett takfönster mellan stolparna dimensioneras av takstolstillverkaren; genereras inte. Ta bort det eller välj sparrtak med bjälklaget som dragband.",
  "Lower edge above the floor": "Underkant över golvet",
  "Roof window (takfönster), centre-pivot, triple glazed U ≈ 1.1, with flashing for profiled roofing and a vapour barrier collar": "Takfönster mittpivå 3-glas U 1,1 med beslagning för profilerat tak och ångspärrskrage",
  "Roof window {0}: it lies in the opening or beside the trimmers of a dormer; move it along the wall.": "Takfönster {0}: det ligger i öppningen eller intill växelsparrarna för en takkupa; flytta det längs väggen.",
@@ -4819,5 +4817,8 @@
  "Plot from its boundary points. Draw the house on the municipality's map (nybyggnadskarta) with these dimensions.": "Tomten från gränspunkterna. Rita in huset på kommunens nybyggnadskarta med dessa mått.",
  "Plot: fewer than three boundary points could be read – one point on a line: east, north and, where known, the level, in metres. The plot is drawn as a rectangle until then.": "Tomt: färre än tre gränspunkter kunde läsas – en punkt per rad: öst, nord och där den är känd höjden, i meter. Tills dess ritas tomten som en rektangel.",
  "Plot: the sides between the boundary points cross each other – enter the points in the order of the boundary, going round. The plot is drawn as a rectangle until then.": "Tomt: sidorna mellan gränspunkterna korsar varandra – ange punkterna i gränsens ordning, runt tomten. Tills dess ritas tomten som en rektangel.",
- "Plot: the house does not stand on the plot with all its corners – check the middle of the house on the map and the direction of north.": "Tomt: huset står inte med alla hörn på tomten – kontrollera husets mitt på kartan och riktningen mot norr."
+ "Plot: the house does not stand on the plot with all its corners – check the middle of the house on the map and the direction of north.": "Tomt: huset står inte med alla hörn på tomten – kontrollera husets mitt på kartan och riktningen mot norr.",
+ ", {0} at a roof window": ", {0} vid ett takfönster",
+ "Attic trusses: roof windows between the trusses ({0}) – give the truss maker the bays of {1} mm c/c and the headers screwed to the top chords beside them; no truss is cut.": "Vindsstolar: takfönster mellan takstolarna ({0}) – lämna facken på {1} mm c/c och avväxlingarna som skruvas i överramarna bredvid till takstolstillverkaren; ingen takstol kapas.",
+ "{0} attic trusses (vindsstolar), {1}, c/c {2}{3}{4}; loads: snow sk {5} kN/m² (s = {6}), roof {7}, floor {8} + imposed {9} kN/m²": "{0} vindsstolar, {1}, c/c {2}{3}{4}; laster: snö sk {5} kN/m² (s = {6}), tak {7}, golv {8} + nyttig last {9} kN/m²"
 }

@@ -104,15 +104,7 @@ export function positions(fl, g) {
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
     fixed.push(ac - 45, ac);
   }
-  // a roof window (roofwindow.js): a bay of its own – a joist (and so a rafter) each side of it, the joists within one
-  // spacing of it spaced anew, evenly, so no other strip is wider than the spacing; not through the trimmers of a
-  // dormer or the stairs, nor up to the ends of the band
-  for (const w of fl.tie ? fl.roofWindows ?? [] : []) {
-    const [lo, hi] = w.bay, sp = fl.spacing, gone = (a) => a + 45 > lo - 45 - sp && a < hi + 45 + sp;
-    const keep = out.filter((a) => !gone(a)), pL = Math.max(...keep.filter((a) => a < lo)), pR = Math.min(...keep.filter((a) => a > hi));
-    if (!Number.isFinite(pL) || !Number.isFinite(pR) || fixed.some(gone)) continue;
-    out = [...new Set([...keep, ...spacedPositions(pL, lo, 45, sp), ...spacedPositions(hi, pR + 45, 45, sp)])].sort((x, y) => x - y);
-  }
+  out = windowBays(fl, out, fixed);
   // a set-back wall along the joists (setback.js): a doubled joist on the wall below, under the wall's frame
   for (const S of (fl.setback ?? []).filter((x) => x.along && x.cw != null)) {
     const ac = S.cw;
@@ -122,6 +114,22 @@ export function positions(fl, g) {
   }
   if (fl.look) out = lookoutPositions(fl, g, out);
   return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
+}
+
+/**
+ * A roof window (roofwindow.js): a bay of its own – a joist (and so a rafter, or an attic truss) each side of it, those within
+ * one spacing of it spaced anew, evenly, so no other strip is wider than the spacing; not through the trimmers of a dormer or
+ * the stairs (fixed), nor up to the ends of the band. @param {any} fl @param {number[]} xs @param {number[]} fixed
+ */
+function windowBays(fl, xs, fixed) {
+  let out = xs;
+  for (const w of fl.tie ? fl.roofWindows ?? [] : []) {
+    const [lo, hi] = w.bay, sp = fl.spacing, gone = (a) => a + 45 > lo - 45 - sp && a < hi + 45 + sp;
+    const keep = out.filter((a) => !gone(a)), pL = Math.max(...keep.filter((a) => a < lo)), pR = Math.min(...keep.filter((a) => a > hi));
+    if (!Number.isFinite(pL) || !Number.isFinite(pR) || fixed.some(gone)) continue;
+    out = [...new Set([...keep, ...spacedPositions(pL, lo, 45, sp), ...spacedPositions(hi, pR + 45, 45, sp)])].sort((x, y) => x - y);
+  }
+  return out;
 }
 
 /**
@@ -148,11 +156,11 @@ export function packsOf(xs) {
   return out;
 }
 
-/** Attic trusses (attictruss.js): the regular ones clear of the stairs opening, two on each side of it, none across it. */
+/** Attic trusses (attictruss.js): the regular ones clear of the stairs opening, two on each side of it, none across it; one each side of a roof window. */
 export function atticMembers(fl, g) {
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1), st = fl.stairs?.g === g ? fl.stairs : null;
   const run = (p, q) => (q - p < 45 ? [] : spacedPositions(p, q, 45, fl.spacing)), a0 = g.a0 + (e0 ? 45 : 0), a1 = g.a1 - (e1 ? 45 : 0);
-  return st ? [...run(a0, st.sa0 - 45), st.sa0 - 45, st.sa1, ...run(st.sa1 + 45, a1)].sort((x, y) => x - y) : run(a0, a1);
+  return windowBays(fl, st ? [...run(a0, st.sa0 - 45), st.sa0 - 45, st.sa1, ...run(st.sa1 + 45, a1)].sort((x, y) => x - y) : run(a0, a1), st ? [st.sa0 - 90, st.sa0 - 45, st.sa1, st.sa1 + 45] : []);
 }
 
 /** The tail joists beside the stairs opening: the regular joists in its width, between attic trusses evenly spaced. */

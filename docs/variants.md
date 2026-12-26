@@ -952,6 +952,8 @@ The bottom chord is the floor joist of the upper storey, the collar carries its 
   depends on the truss; the app takes a quarter (estimate, `roof_on_support`, `verify`).
 - **Stairs.** The opening lies between two doubled trusses, parallel to them and at most 1100 mm wide, with a header and tail
   joists by calculation. Stairs across the trusses are an error: a truss is never cut.
+- **Roof windows** (2026-12-26). 55 cm wide between two trusses, which stand 605 mm apart there; headers above and below screwed to the top
+  chords (`roofwindow.js`), the bays named in the order. No truss is cut.
 
 ## Fire separation towards another building
 

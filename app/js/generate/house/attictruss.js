@@ -8,6 +8,7 @@
 import { trussShapes } from './trussshape.js';
 import { atticMembers } from './floorgeom.js';
 import { carryUp, outsideDepth } from './eavescladding.js';
+import { buildRoofWindows } from './roofwindow.js';
 import { ROLE } from '../../core/roles.js';
 
 export const ATTIC = 'attic_truss';
@@ -63,10 +64,15 @@ export function atticTrusses(h, R, geo) {
     }
     b.unit('attic_gable_rafters', span, 1000, `roof strip ${s.id + 1}: a pair of loose top chords 45 × ${hr} on the gable wall, delivered with the trusses`, `span ${span} mm, ${R.pitch}°`);
   }
+  const bay = h.roofWindows?.[0]?.bay, bayW = bay ? Math.round(bay[1] - bay[0] + 45) : 0;
+  if (h.roofWindows?.length) {
+    buildRoofWindows(h, R, geo, [s.a0, s.a1 - 45, ...xs], hr);
+    if (R.roofWindowOut?.length) b.message('info', `Attic trusses: roof windows between the trusses (${R.roofWindowOut.map((w) => w.id).join(', ')}) – give the truss maker the bays of ${bayW} mm c/c and the headers screwed to the top chords beside them; no truss is cut.`, 'roof.attic');
+  }
   carryUp(h, R, s, { name: 'Cladding over the floor zone (eaves)', z0: H - hb, z1: zU(s.c0) - outsideDepth(h) * R.tan, note: 'over the floor zone along the eaves, fitted round the truss heels', skip: [] });
   flat(h, R, geo, cUnder(zb) + 1, zb - 41);
   const L = h.loads, S = rules.structure, I = S.imposed.floor;
-  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} attic trusses (vindsstolar), ${order}, c/c ${fl.spacing}${supports.length ? `, on an interior support ${supports.map((c) => Math.round(c - s.c0)).join(' and ')} mm from the eaves` : ', free span (no wall under them)'}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${L.gRoof.toFixed(2)}, floor ${S.dead_loads.floor_intermediate} + imposed ${(I.q + I.partitions).toFixed(1)} kN/m²`);
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} attic trusses (vindsstolar), ${order}, c/c ${fl.spacing}${R.roofWindowOut?.length ? `, ${bayW} at a roof window` : ''}${supports.length ? `, on an interior support ${supports.map((c) => Math.round(c - s.c0)).join(' and ')} mm from the eaves` : ', free span (no wall under them)'}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${L.gRoof.toFixed(2)}, floor ${S.dead_loads.floor_intermediate} + imposed ${(I.q + I.partitions).toFixed(1)} kN/m²`);
   b.message('info', `Attic trusses: ${xs.length} trusses c/c ${fl.spacing} over ${span} mm${supports.length ? ' on an interior support' : ' without a wall under them'}; the truss maker designs them for the snow, the wind and the floor load, and gives the reactions at the bearings. The chord sizes here are a proposal: the heights of the floor and the roof follow the truss maker's drawing. No member may be cut or drilled later.`, 'roof.attic');
   if (fl.stairs) b.message('info', `Attic trusses: the stairs opening lies between two doubled trusses, ${Math.round(fl.stairs.sa1 - fl.stairs.sa0)} mm apart; tell the truss maker, and that the header of the opening hangs on them.`, 'roof.attic');
 }

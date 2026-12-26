@@ -96,8 +96,7 @@ export function tieStorey(S, h, k, strip = null) {
     const { gable: _g, ...rest } = o;
     openings.push(shift.has(o.wall) ? { ...rest, centre: Number(o.centre ?? 0) + shift.get(o.wall) } : rest);
   }
-  if (B.roof.structure === ATTIC && roofWins.length) b.message('error', 'Attic trusses: a roof window between the trusses is the truss maker\'s design; not generated. Remove it or choose rafters with the floor as tie.', 'roof.attic');
-  const roofWindows = B.roof.structure === ATTIC ? [] : resolveRoofWindows(h, roofWins, { S, F, s, lo, hi, k });
+  const roofWindows = resolveRoofWindows(h, roofWins, { S, F, s, lo, hi, k });
   return { ...S, walls, openings: [...openings, ...extra], inset, dormers, roofWindows };
 }
 

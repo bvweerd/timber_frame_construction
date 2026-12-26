@@ -2696,7 +2696,6 @@
  ", free span (no wall under them)": ", vrije overspanning (geen wand eronder)",
  ", on an interior support {0} mm from the eaves": ", op een binnensteunpunt {0} mm vanaf de langsgevel",
  "{0} × 45 × {1} C24 side by side, span {2} mm": "{0} × 45 × {1} C24 naast elkaar, overspanning {2} mm",
- "{0} attic trusses (vindsstolar), {1}, c/c {2}{3}; loads: snow sk {4} kN/m² (s = {5}), roof {6}, floor {7} + imposed {8} kN/m²": "{0} zolderspanten (vindsstolar), {1}, h.o.h. {2}{3}; belastingen: sneeuw sk {4} kN/m² (s = {5}), dak {6}, vloer {7} + veranderlijk {8} kN/m²",
  "attic trusses": "zolderspanten",
  "attic trusses (vindsstolar)": "zolderspanten (vindsstolar)",
  "Attic trusses (vindsstolar) are generated over a storey and a half (an upper storey with knee walls) on a rectangular plan; choose that, or trusses.": "Zolderspanten (vindsstolar) worden gemaakt boven anderhalve verdieping (een verdieping met knieschotten) op een rechthoekig grondplan; kies dat, of gewone spanten.",
@@ -4609,7 +4608,6 @@
  "{0}, roof strip {1}: no {2} section fits between the rafters and the wall plate there ({3} mm; pitch {4}°){5}.": "{0}, dakstrook {1}: geen maat {2} past daar tussen de sporen en de bovenregel ({3} mm; helling {4}°){5}.",
  "+ roof window": "+ dakraam",
  "A roof window: the two headers between the rafters of its bay, plumb, screwed through the rafters; the window and its flashing with the roofing, the vapour barrier collar taped to the ångspärr, the lining (smyg) plumb at the top and level at the bottom.": "Een dakraam: de twee raveelbalken tussen de sporen van zijn vak, loodrecht, door de sporen geschroefd; het raam en zijn gootstuk met de dakbedekking, de dampremmende kraag op de ångspärr (dampremmende folie) getapet, de dagkant loodrecht boven en waterpas onder.",
- "Attic trusses: a roof window between the trusses is the truss maker's design; not generated. Remove it or choose rafters with the floor as tie.": "Zolderspanten: een dakraam tussen de spanten ontwerpt de spantenmaker; niet gegenereerd. Verwijder het of kies sporen met de vloer als trekband.",
  "Lower edge above the floor": "Onderkant boven de vloer",
  "Roof window (takfönster), centre-pivot, triple glazed U ≈ 1.1, with flashing for profiled roofing and a vapour barrier collar": "Dakraam (takfönster), tuimelraam, drievoudig glas U ≈ 1,1, met gootstuk voor geprofileerde dakbedekking en een dampremmende kraag",
  "Roof window {0}: it lies in the opening or beside the trimmers of a dormer; move it along the wall.": "Dakraam {0}: het ligt in de opening of naast de raveelsporen van een dakkapel; verschuif het langs de wand.",
@@ -4817,5 +4815,8 @@
  "Plot from its boundary points. Draw the house on the municipality's map (nybyggnadskarta) with these dimensions.": "Perceel uit de grenspunten. Teken het huis met deze maten op de kaart van de gemeente (nybyggnadskarta).",
  "Plot: fewer than three boundary points could be read – one point on a line: east, north and, where known, the level, in metres. The plot is drawn as a rectangle until then.": "Perceel: er konden minder dan drie grenspunten worden gelezen – één punt per regel: oost, noord en waar bekend de hoogte, in meters. Tot dan wordt het perceel als rechthoek getekend.",
  "Plot: the sides between the boundary points cross each other – enter the points in the order of the boundary, going round. The plot is drawn as a rectangle until then.": "Perceel: de zijden tussen de grenspunten kruisen elkaar – voer de punten in de volgorde van de grens in, rondom. Tot dan wordt het perceel als rechthoek getekend.",
- "Plot: the house does not stand on the plot with all its corners – check the middle of the house on the map and the direction of north.": "Perceel: het huis staat niet met alle hoeken op het perceel – controleer het midden van het huis op de kaart en de richting van het noorden."
+ "Plot: the house does not stand on the plot with all its corners – check the middle of the house on the map and the direction of north.": "Perceel: het huis staat niet met alle hoeken op het perceel – controleer het midden van het huis op de kaart en de richting van het noorden.",
+ ", {0} at a roof window": ", {0} bij een dakraam",
+ "Attic trusses: roof windows between the trusses ({0}) – give the truss maker the bays of {1} mm c/c and the headers screwed to the top chords beside them; no truss is cut.": "Vindsstolar: dakramen tussen de spanten ({0}) – geef de spantenmaker de vakken van {1} mm hart op hart door en de ravelen die aan de bovenregels ernaast geschroefd worden; er wordt geen spant doorgezaagd.",
+ "{0} attic trusses (vindsstolar), {1}, c/c {2}{3}{4}; loads: snow sk {5} kN/m² (s = {6}), roof {7}, floor {8} + imposed {9} kN/m²": "{0} zolderspanten (vindsstolar), {1}, h.o.h. {2}{3}{4}; belastingen: sneeuw sk {5} kN/m² (s = {6}), dak {7}, vloer {8} + veranderlijk {9} kN/m²"
 }
