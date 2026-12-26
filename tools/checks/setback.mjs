@@ -216,7 +216,8 @@ export const checks = [
       ['mono, low over the lean-to', (p) => { Object.assign(p.building.roof, { shape: 'mono', pitch: 14, high: 'c1' }); }], ['knee walls under rafters on a ridge beam', knee]];
     for (const [what, f] of cases) {
       const m = run(edited(f), cat, rules).model;
-      for (const t of bad(m).filter((x) => !/rooms\.|opening\.junction|energy\.|services\.far/.test(x))) fail(`${what}: ${t}`);
+      for (const t of bad(m).filter((x) => !/rooms\.|opening\.junction|energy\.|services\.far|windows\./.test(x))) fail(`${what}: ${t}`);
+      // windows: the case takes windows out of the upper storey
       // services.far: the plan of the case (bathroom far from the stack under the knee walls), not the roof
       if (!m.parts.some((d) => /Rafter of the lean-to/.test(d.name))) fail(`${what}: no lean-to rafters`);
     }
@@ -243,7 +244,7 @@ export const checks = [
   }],
   ['set back on two opposite sides: two lean-tos, each with its gutter, rafters, drift and loads; both heights in the section', (fail) => {
     const p = twoSides(), m = run(p, cat, rules).model;
-    for (const t of bad(m).filter((x) => !/rooms\./.test(x))) fail(t);
+    for (const t of bad(m).filter((x) => !/rooms\.|windows\.daylight/.test(x))) fail(t);      // the plan of the case, not the roof
     if (m.layout.leans?.length !== 2) fail(`${m.layout.leans?.length} lean-tos in the layout`);
     for (const w of ['south', 'north']) {
       const r = m.strength.find((x) => x.member === `Rafters of the lean-to roof on wall ${w}`);

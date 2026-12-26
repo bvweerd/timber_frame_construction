@@ -73,8 +73,8 @@ function squashBlocks(h, fl) {
 /** Rim joists on the top plates along the outline, joined anywhere (they lie on the plate); toe-screwed to it. */
 function rims(h, fl) {
   const { b } = h, { F } = fl, P = fl.Pout ?? fl.P, n = P.length, z0 = fl.z0, hj = fl.depth, maxL = b.cat.maxLengthOf('structural', `45x${hj}`) - 2 * b.cat.endTrim - b.cat.kerf;   // a piece with its end trims fits the stock length
-  const area = P.reduce((s, p, i) => s + p[0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * p[1], 0), ccw = area > 0;
-  const turn = (k) => { const a = P[(k + n - 1) % n], m = P[k], c = P[(k + 1) % n]; return ((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0])) * (ccw ? 1 : -1) > 0; };
+  const pts = P, area = P.reduce((s, p, i) => s + p[0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * p[1], 0), ccw = area > 0;
+  const turn = (k, P = pts) => { const n = P.length, a = P[(k + n - 1) % n], m = P[k % n], c = P[(k + 1) % n]; return ((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0])) * (ccw ? 1 : -1) > 0; };
   for (let i = 0; i < n; i++) {
     const p = P[i], q = P[(i + 1) % n], across = Math.abs(p[1] - q[1]) < 1, L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     // the rim on the ends of the cantilevers of an overhang (overhang.js): on no wall, screwed into every joist end
@@ -103,8 +103,11 @@ function rims(h, fl) {
       const ov = !free && !across && fl.over ? ', running on past the wall below as the edge of the overhang, screwed to the joist beside it every 300' : '';
       b.box({ name: 'Rim joist', role: ROLE.rimJoist, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.rim', element: `storey/rim/${i}/${k}`, note: free ? 'on the ends of the cantilevered joists of the overhang, outside face in the wall line of the upper storey; carries its exterior wall' : `on the top plate, outside face in the wall line${ov}; mineral wool on its inside, the vapour barrier lapped around it` });
       if (free) continue;
-      // not over an overhang: where a wall of the plan runs under the rim
-      const onPlate = (a, c) => fl.P.some((x, j) => { const y = fl.P[(j + 1) % fl.P.length], k = across ? 1 : 0; return Math.abs(x[k] - y[k]) < 1 && Math.abs(x[k] - [a, c][k]) < 60 && [a, c][1 - k] > Math.min(x[1 - k], y[1 - k]) + 40 && [a, c][1 - k] < Math.max(x[1 - k], y[1 - k]) - 40; });
+      // not over an overhang: where a wall of the plan runs under the rim (clear of its outer corners; at an inner one the plate of the other wall goes on)
+      const onPlate = (a, c) => fl.P.some((x, j) => {
+        const y = fl.P[(j + 1) % fl.P.length], k = across ? 1 : 0, v = [a, c][1 - k], e = Math.sign(y[1 - k] - x[1 - k]), clear = (i) => (turn(i, fl.P) ? 40 : -40);
+        return Math.abs(x[k] - y[k]) < 1 && Math.abs(x[k] - [a, c][k]) < 60 && (v - x[1 - k]) * e > clear(j) && (y[1 - k] - v) * e > clear(j + 1);
+      });
       for (const u of u1 - u0 < 400 ? [(u0 + u1) / 2] : Array.from({ length: Math.floor((u1 - u0 - 250) / 600) + 1 }, (_, j) => u0 + 150 + j * 600)) {
         const [a, c] = at(u, 45);
         if (!onPlate(a, c) || (fl.look && (a < Math.min(...fl.P.map((x) => x[0])) + 40 || a > Math.max(...fl.P.map((x) => x[0])) - 40))) continue;

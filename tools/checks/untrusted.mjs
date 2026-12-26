@@ -1,4 +1,5 @@
 // A project from a share link or a file of somebody else: no value of it may become markup in the page.
+import { deliveries } from '../../app/js/analysis/deliveries.js';
 import { cat, rules, project, run } from './shared.mjs';
 import { all } from '../../app/js/core/objects.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
@@ -41,7 +42,7 @@ export const checks = [
         sheets: () => drawingSet(res, rules).map((s) => s.svg).join(''), permit: () => (p.kind === 'house' ? permitDocument(res, rules) : ''), report: () => calcReport(res, t),
         plan: () => (m.layout.storeys ?? [0]).map((_, k) => planDrawing(m, t, { storey: k })).join(''), walls: () => [...m.members.keys()].map((w) => wallDrawing(w, m)).join(''),
         settings: () => formHtml(c), panels: () => all(p).map((f) => objectHtml(c, f)).join(''),
-        ...Object.fromEntries(Object.entries(tables).filter(([, f]) => typeof f === 'function').map(([k, f]) => [k, () => f(res, t)])),
+        ...Object.fromEntries(Object.entries(tables).filter(([, f]) => typeof f === 'function').map(([k, f]) => [k, () => (k === 'deliveriesTable' ? f(res, deliveries(res, rules.deliveries, cat), t) : f(res, t))])),
       };
       for (const [k, f] of Object.entries(out)) if (String(f()).includes('<img')) fail(`${make.name}: a text of the user is markup in: ${k}`);
     }
