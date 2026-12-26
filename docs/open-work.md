@@ -3,6 +3,28 @@
 What is missing or next, most important first: the one list of it (the docs of each area link here). Phases 1–11
 of [plan.md](plan.md) are done. When an item is done, remove it here and describe it in the docs of its area.
 
+## Status (2026-12-26)
+
+On main since 2026-12-24: wet rooms and the entrance (finishes, membrane, falls, linear drain, shower screen, drain water
+heat recovery, the wet room board in 3D, the GVK joist table), the mono-pitch roof on rafters (spliced studs, wind beam,
+free posts, lean-to on rafters), the smaller upper storey (set back on one or more sides, from a gable, on an L; a warm
+lean-to) and the overhang (deeper than 600 mm, on an L, T or U, over a gable wall on lookouts, under a tie roof), roof
+safety, pipes, room checks and electrical boxes under a sloping ceiling, the permit heights from the mean ground level,
+site-built trusses on an interior support, collar ties on the ridge-beam roof, solid-timber purlins, purlins over more
+than one roof strip, a roof window in the tie roof, the stub post (*kortling*) with plywood gussets and the dormer set
+back from the facade, and the trench in the budget.
+
+Work that was started but is not finished or checked lies on its own branches (not on main; merge main into it first):
+
+- `claude/wip-gable-dormer`: the gable dormer (*sadelkupa*) of item 1.
+- `claude/wip-stairs-section2a`: winding treads with cut stringers or in a half turn, a stair along the joists (section 3,
+  Stairs); the rest of that part of section 2 (fixes that move walls, hip/T/U/L roofs, attic trusses, a beam in the floor,
+  ISO 12354) was not started.
+- `claude/wip-section2b`: the Torsby bungalow (outdoor unit of the heat pump, climate, thermal bridges), floor heating and
+  racking; the other items of section 2 were not started.
+
+Everything still open is listed below.
+
 ## 1. Self-built roof structures as strong as trusses
 
 Status (2026-12-21): trusses, rafters on a limträ ridge beam, **rafters with the floor as tie** for a 1½ house on a
