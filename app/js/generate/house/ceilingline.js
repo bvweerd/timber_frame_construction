@@ -1,6 +1,7 @@
 // Where the interior walls stop under the roof: the line of the ceiling over a wall, flat, sloping or under a tie.
-import { stripRoof, underside } from './roofplan.js';
+import { CLEAR, stripRoof, underside } from './roofplan.js';
 import { beamTop } from './ridgebeam.js';
+import { refOf } from './plan.js';
 
 /**
  * The top of an interior wall under a sloping ceiling (a storey and a half): along the wall from u = −500 to its
@@ -8,10 +9,31 @@ import { beamTop } from './ridgebeam.js';
  * underside; local z above zBase. A polyline [[u, z]] (a vertical step where the beam begins), or null.
  */
 export function ceilingLine(h, R, w, zBase, off = 41) {
-  if (R.ok && R.tie) return tieLine(h, R, w, zBase, off);
+  const over = R.ok ? stripsAlong(h, R, w) : [];
+  if (over.length < 2) return lineUnder(h, R, w, zBase, off);
+  // a wall along the ridge under more than one roof strip: flat under each, down to the lower ceiling as far as the wall above that roof is deep
+  const tops = over.map((x) => ({ ...x, z: lineUnder(h, R, w, zBase, off, x.s)?.[0][1] ?? h.levels.at(-1).H })), deep = R.tie ? CLEAR.wall + 45 + 13 : 2 * 95 + 13, out = [[-500, tops[0].z]];
+  for (let i = 1; i < tops.length; i++) {
+    const p = tops[i - 1], q = tops[i], u = q.u0 + (Math.abs(p.z - q.z) < 1 ? 0 : p.z > q.z ? -deep : deep);
+    if (Math.abs(p.z - q.z) >= 1) out.push([u, p.z], [u, q.z]);
+  }
+  return [...out, [w.len + 500, tops.at(-1).z]];
+}
+
+/** The roof strips a wall along the ridge runs under, in its own direction, each from u0 on (at least 150 mm of the wall). */
+function stripsAlong(h, R, w) {
+  const A = R.F.ac(w.a), B = R.F.ac(w.b), sg = Math.sign(B[0] - A[0]);
+  if (Math.abs(A[1] - B[1]) >= 1 || w.exterior) return [];
+  return h.strips.filter((s) => A[1] > s.c0 - 1 && A[1] < s.c1 + 1).map((s) => ({ s, u0: (sg > 0 ? s.a0 - A[0] : A[0] - s.a1), u1: (sg > 0 ? s.a1 - A[0] : A[0] - s.a0) }))
+    .filter((x) => Math.min(x.u1, w.len) - Math.max(x.u0, 0) > 150).sort((p, q) => p.u0 - q.u0);
+}
+
+/** That line under one roof strip: the one over the middle of the wall, or `one`. */
+function lineUnder(h, R, w, zBase, off, one = null) {
+  if (R.ok && R.tie) return tieLine(h, R, w, zBase, off, one);
   if (!R.ok || !R.ridgeBeam) return null;
   const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-  const s = h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
+  const s = one ?? h.strips.find((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1), info = s && R.strip.get(s.id);
   if (!s || !(info?.beam || info?.ok)) return null;
   // collar ties (collar.js ridgeCollar): the wall stops at the flat ceiling under them, except under a post of a beam
   const cap = info.collar ? underside(s, h.H, R.tan)(s.c0) + R.lift + info.collar.zu : Infinity;
@@ -49,12 +71,12 @@ export function ceilingLine(h, R, w, zBase, off = 41) {
  * for an interior wall; 0 for a gable wall, which carries the gable rafter); an interior wall never lower than 150 mm (two plates and
  * a short stud where the roof comes down to the floor).
  */
-function tieLine(h, R, w, zBase, off) {
+function tieLine(h, R, w, zBase, off, one = null) {
   // a dormer: its front wall flat at its height, its cheeks up to the trimmer (as a gable wall up to the rafter)
   if (w.dormerFront) return [[-500, w.frontHeight], [w.len + 500, w.frontHeight]];
   if (w.cheek) off = 0;
   // on a plan of more than one roof strip: the strip over the wall; at a step (a wall between two strips) under the lower of both
-  const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], over = h.strips.filter((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1);
+  const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], over = one ? [one] : h.strips.filter((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1);
   const min = off ? 150 : 0, tops = (over.length ? over : [h.strips[0]]).map((s) => {
     // under collar ties an interior wall runs up to the flat ceiling under them (a gable wall on to the rafters)
     const Rs = stripRoof(R, s), zR = underside(s, h.H, R.tan), cap = off && Rs.collar ? h.H + Rs.collar.zu : Infinity, dc = (min + off + zBase - h.H) / R.tan;
@@ -62,7 +84,11 @@ function tieLine(h, R, w, zBase, off) {
   });
   const z = (c) => Math.max(min, Math.min(...tops.map((x) => x.zU(c))) - off - zBase);
   // along the ridge: flat; a knee wall (as high as the storey) is an ordinary wall with its plates in stock lengths
-  if (Math.abs(A[1] - B[1]) < 1) return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  // (its level top plate stays clear of the rafters over its lower face)
+  if (Math.abs(A[1] - B[1]) < 1) {
+    const t = refOf(w).t / 2, flat = off ? Math.min(z(A[1]), Math.max(min, Math.min(...[-t, t].flatMap((d) => tops.map((x) => x.zU(A[1] + d)))) - zBase - 2)) : z(A[1]);
+    return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, flat], [w.len + 500, flat]];
+  }
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg;
   // (where the lower roof comes down from its ridge the two lines part: a corner there too)
   const cs = [A[1] - sg * 500, B[1] + sg * 500, ...tops.flatMap((x) => x.cs)].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);

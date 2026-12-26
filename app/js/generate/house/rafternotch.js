@@ -19,9 +19,10 @@ export function prepareNotch(h, R, plan) {
   if (asked === 'auto') {
     const tried = N.depths_mm.filter((d) => seat(d) >= N.min_seat_mm).map((depth) => ({ depth, ...trial(h, R, { depth, t }, plan) })).sort((p, q) => p.errors - q.errors || p.rafter - q.rafter || p.depth - q.depth);
     if (tried.length) {
-      const c = tried[0];
+      // what fails without a notch too is not its fault
+      const c = tried[0], bare = c.errors ? trial(h, R, null, plan).errors : 0;
       R.notch = { depth: c.depth, t };
-      if (c.errors) h.b.message('warning', `Rafters: no depth of the notch (hak) from ${N.depths_mm[0]} to ${N.depths_mm.at(-1)} mm passes at ${R.pitch}°; drawn with ${c.depth} mm. The bevelled seat block keeps the whole rafter.`, 'roof.notch');
+      if (c.errors > bare) h.b.message('warning', `Rafters: no depth of the notch (hak) from ${N.depths_mm[0]} to ${N.depths_mm.at(-1)} mm passes at ${R.pitch}°; drawn with ${c.depth} mm. The bevelled seat block keeps the whole rafter.`, 'roof.notch');
       else h.b.message('info', `Rafters notched (hak) ${c.depth} mm deep, by calculation: the smallest depth with which rafters of 45 × ${c.rafter} pass and every seat is at least ${N.min_seat_mm} mm long.`, 'roof.notch');
       return;
     }

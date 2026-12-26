@@ -312,7 +312,7 @@ export function coldCeiling(h, R, out, inside) {
     const a0 = s.a0 + (s.ends[0] ? 0 : hi), a1 = s.a1 - (s.ends[1] ? 0 : hi), c0 = s.c0 + hi, c1 = s.c1 - hi;
     flatCeiling(b, R, [a0, a1, c0, c1], H0 - 28 - 13, out.hatch);
   }
-  const under = out.loft ? out.loft.floor * (ins - out.loft.insulation) / 1000 : 0;
+  const under = out.loft && !out.loft.warm ? out.loft.floor * (ins - out.loft.insulation) / 1000 : 0;
   b.quantity('loose_fill_wool', (out.looseFill ?? 0) / 1e9 - under, `ceiling ${inside.toFixed(1)} m² × ${ins} mm between the ceiling joists and out over the wall plates (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
   // the depth over the inside face of the eaves walls, 50 mm under the rafters (the ventilated gap)
   const at = (f) => Math.round(Math.max(0, Math.min(ins, d + f + hi * R.tan - 50 / R.ca)));

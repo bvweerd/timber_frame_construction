@@ -229,7 +229,7 @@ export function ceiling(h, R, out) {
       if (s.hipL) lInsulation(h, R, s, hi, out);
       else { eavesInsulation(h, R, s, hi, out); if (s.hip) { const T = turned(h, R); eavesInsulation(h, T.R, T.s, hi, out); } }
     }
-    const under = out.loft ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
+    const under = out.loft && !out.loft.warm ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
     b.quantity('loose_fill_wool', out.looseFill / 1e9 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm and over the wall plates, thinner under the roof at the eaves (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
     // a raised heel: the depth of the insulation over the inside face of the eaves wall (50 mm under the top chords)
     // every truss roof (a lesson of the bungalow): how deep the insulation is over the eaves walls, and the heel that

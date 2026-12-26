@@ -172,6 +172,6 @@ export function gables(h, R, g, out) {
     if (clad) b.quantity(`cladding_panel_${clad.board}`, m2, 'gables above the top plate');
     b.quantity(windBarrier(h.project).id, m2, 'gables above the top plate');
     b.quantity('batten_28x70', (m2 / 0.6) * 1.1, 'nailing battens of the cladding on the gables c/c 600');
-    if ((R.ridgeBeam || R.coldTie) && s.ends[e] && !g.stepFramed?.[e]) b.quantity('gable_framing', m2, `stepped gable of roof strip ${s.id + 1} above the lower roof`);
+    if ((R.ridgeBeam || R.tie) && s.ends[e] && !g.stepFramed?.[e]) b.quantity('gable_framing', m2, `stepped gable of roof strip ${s.id + 1} above the lower roof`);
   }
 }

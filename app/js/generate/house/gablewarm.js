@@ -33,22 +33,27 @@ export function warmGable(h, R, g, e, polys, m2, wins, out) {
   });
   if (!all.length) return;
   const depth = ({ a }) => (e ? E - a[0] : a[1] - E);
-  // how deep the studs are, and so the second layer (to about the depth of the wall below)
-  const deep = Math.round(Math.max(...all.map(depth))), studs = all.filter((d) => depth(d) > deep - 1), D2 = [95, 70, 45].find((d) => deep + d <= 195) ?? 45, wool = [195, 170, 145, 120, 95, 70, 45].find((t) => t <= deep) ?? 45;
-  const sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf, x0 = E + dir * deep, lo = Math.min(x0, x0 + dir * D2), hi = Math.max(x0, x0 + dir * D2);
+  // how deep the studs are, and so the second layer (to about the depth of the wall below); where they are shallower (flat
+  // studs over a lower roof strip) the battens are that much deeper, so that the lining is one plane
+  const deep = Math.round(Math.max(...all.map(depth))), studs = all.map((d) => ({ ...d, deep: Math.round(depth(d)) })), D2 = [95, 70, 45].find((d) => deep + d <= 195) ?? 45, wool = [195, 170, 145, 120, 95, 70, 45].find((t) => t <= deep) ?? 45;
+  const sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf, x0 = E + dir * deep;
   const o = { groups: ['structural'], role: ROLE.batten, origin: 'rule:roof.crossBatten' }, screw = { through: D2, receive: deep, penetration: Math.min(60, deep - 10), type: deep > 45 && D2 > 45 ? 'structural_screw_8' : 'structural_screw_6' }, el = `roof/${s.id}/gableBatten/${e}`;
   const bands = [...(R.strip.get(s.id)?.lines ?? []).map((l) => { const w = Math.max(l.beam.width, ...l.posts.map((p) => p.pd ?? 0)) / 2 + 5; return [l.c - w, l.c + w]; }), ...(g.keep ?? [])];
   const zs = polys.flat().map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const kind = (d) => { const D = deep + D2 - d, x = E + dir * d; return { d, D, x, sec: `45x${D}`, lo: Math.min(x, x + dir * D), hi: Math.max(x, x + dir * D), screw: d === deep ? screw : { through: D, receive: d, penetration: Math.min(60, d - 10), type: D > 45 ? 'structural_screw_8' : 'structural_screw_6' } }; };
   b.begin(`Insulated gable of roof strip ${s.id + 1}`, `cross battens ${sec.replace('x', ' × ')} on edge c/c 600 inside the gable studs, mineral wool between them`);
   for (let z = z0, k = 0; z < z1 - 100; z += 600, k++) {
     const keep = [...bands, ...wins.filter((w) => z + 45 > w.z0 - 50 && z < w.z1 + 50).map((w) => [w.c0 - 47, w.c1 + 47])];
     for (const [i, [p, q]] of runs(polys, z, keep).entries()) {
-      const at = studs.filter((d) => d.z[0] < z + 5 && d.z[1] > z + 40).map((d) => (d.c[0] + d.c[1]) / 2).sort((x, y) => x - y);
-      for (const [j, [u, v]] of pieces(p + 5, q - 5, at, max).entries()) {
+      const here = studs.filter((d) => d.z[0] < z + 5 && d.z[1] > z + 40).map((d) => ({ c: (d.c[0] + d.c[1]) / 2, deep: d.deep })).sort((x, y) => x.c - y.c), inside = here.filter((x) => x.c > p && x.c < q);
+      // the parts of the run with studs of one depth
+      const parts = inside.reduce((l, x) => { const t = l.at(-1); if (t?.deep === x.deep) t.on.push(x.c); else l.push({ deep: x.deep, on: [x.c] }); return l; }, /** @type {any[]} */ ([]));
+      for (const [n, t] of parts.entries()) { t.p = n ? (parts[n - 1].on.at(-1) + t.on[0]) / 2 : p; if (n) parts[n - 1].q = t.p; t.q = q; }
+      for (const [j, [u, v, K, at]] of parts.flatMap((t) => { const K = kind(t.deep); return pieces(t.p + 5, t.q - 5, t.on, K.d === deep ? max : b.cat.maxLengthOf('structural', K.sec) - 2 * b.cat.endTrim - b.cat.kerf).map((r) => [...r, K, t.on]); }).entries()) {
         const on = at.filter((c) => c > u + 20 && c < v - 20), zi = z + (j % 2 ? 45 : 0);
         if (v - u < 150 || !on.length) continue;
-        A.box('Cross batten of the gable', sec, [lo, u, zi], [hi, v, zi + 45], { ...o, element: `${el}/${k}/${i}${j ? `/${j}` : ''}`, note: 'level, on edge inside the gable studs, mineral wool between them' });
-        for (const c of on) A.screw([x0 + dir * D2, c, zi + 22.5], [-dir, 0, 0], { ...screw, label: 'cross batten – gable stud' });
+        A.box('Cross batten of the gable', K.sec, [K.lo, u, zi], [K.hi, v, zi + 45], { ...o, element: `${el}/${k}/${i}${j ? `/${j}` : ''}`, note: 'level, on edge inside the gable studs, mineral wool between them' });
+        for (const c of on) A.screw([K.x + dir * K.D, c, zi + 22.5], [-dir, 0, 0], { ...K.screw, label: 'cross batten – gable stud' });
       }
     }
   }

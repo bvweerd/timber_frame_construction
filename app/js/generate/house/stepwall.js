@@ -5,6 +5,7 @@
 import { uValue } from '../../physics/thermal.js';
 import { CLEAR, underside } from './roofplan.js';
 import { exposure } from './roofgable.js';
+import { pieces } from './warmframe.js';
 import { ROLE } from '../../core/roles.js';
 
 const DEEP = 120, D2 = 45;
@@ -28,14 +29,21 @@ export function stepWall(h, R, g, e, nb, knees, studs, out) {
     const run = [Math.max(hi[0], S.c0) + 10, Math.min(hi[1], S.c1) - 10];
     let parts = lo ? [[run[0], lo[0] - 10], [lo[1] + 10, run[1]]] : [run];
     for (const [p, q, top] of knees) if (z < top + 5) parts = parts.flatMap(([u, v]) => (p > u && q < v ? [[u, p - 5], [q + 5, v]] : p <= u && q > u ? [[q + 5, v]] : p < v && q >= v ? [[u, p - 5]] : [[u, v]]));
-    for (const [i, [p, q]] of parts.entries()) {
-      const on = studs.filter((c) => c - 22.5 > p && c + 22.5 < q);
-      if (q - p < 150 || !on.length || q - p > stock) continue;
-      A.box('Cross batten of the wall at the step', sec, [a0, p, z], [a0 + D2, q, z + 45], { groups: ['structural'], role: ROLE.batten, origin: 'rule:roof.stepWall', element: `roof/${s.id}/stepWall/${e}/${k}/${i}`, note: 'level inside the studs of the gable above the lower roof, mineral wool between them' });
-      for (const c of on) for (const dz of on.length > 1 ? [22.5] : [12, 33]) A.screw([x(CLEAR.wall + D2), c, z + dz], [-sg, 0, 0], { through: D2, receive: DEEP, penetration: 45, type: 'structural_screw_6', label: 'cross batten – stud of the gable at the step' });
+    // longer than the stock: lapped over a stud, the next piece on top of it
+    for (const [i, [p, q, dz0]] of parts.flatMap(([u, v]) => pieces(u, v, studs, stock).map(([x0, x1], j) => [x0, x1, j % 2 ? 45 : 0])).entries()) {
+      const on = studs.filter((c) => c - 22.5 > p && c + 22.5 < q), zi = z + dz0;
+      if (q - p < 150 || !on.length) continue;
+      A.box('Cross batten of the wall at the step', sec, [a0, p, zi], [a0 + D2, q, zi + 45], { groups: ['structural'], role: ROLE.batten, origin: 'rule:roof.stepWall', element: `roof/${s.id}/stepWall/${e}/${k}/${i}`, note: 'level inside the studs of the gable above the lower roof, mineral wool between them' });
+      for (const c of on) for (const dz of on.length > 1 ? [22.5] : [12, 33]) A.screw([x(CLEAR.wall + D2), c, zi + dz], [-sg, 0, 0], { through: D2, receive: DEEP, penetration: 45, type: 'structural_screw_6', label: 'cross batten – stud of the gable at the step' });
     }
   }
   b.end();
+  stepLining(h, R, g, e, nb, out);
+}
+
+/** The wool, the lining and the U-value of that wall, also where its studs are the engineer's (stepgable.js). */
+export function stepLining(h, R, g, e, nb, out) {
+  const { b } = h, { s } = g;
   const area = exposure(h, R, g, e).reduce((t, q) => t + Math.abs(q.reduce((y, p, i) => { const r = q[(i + 1) % q.length]; return y + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2e6, 0);
   const why = `the wall of roof strip ${s.id + 1} above the lower roof of strip ${nb.id + 1}`;
   b.quantity(`mineral_wool_${DEEP}`, area, `${why}, between the studs`);

@@ -94,6 +94,7 @@ function warmFloor(h, R, out, at) {
   }
   b.quantity(L.floor, floorA, `floor of the storage attic ${floorA.toFixed(1)} m², glued tongue and groove, screwed to the ceiling joists`);
   out.atticFloor = (out.atticFloor ?? 0) + floorA;
+  (out.atticFloors ??= {})[s.id] = floorA;
   if (out.loft?.warm) out.loft.floor = out.atticFloor;
   return { on, floorA };
 }

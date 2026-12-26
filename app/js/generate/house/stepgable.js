@@ -10,7 +10,7 @@ import { result } from './bracing.js';
 import { CLEAR, endClear, underside } from './roofplan.js';
 import { chordDepth } from './rooflayers.js';
 import { exposure } from './roofgable.js';
-import { stepWall } from './stepwall.js';
+import { stepLining, stepWall } from './stepwall.js';
 import { ROLE } from '../../core/roles.js';
 
 /**
@@ -26,6 +26,7 @@ export function stepGable(h, R, g, out = {}) {
     const nb = h.strips[s.ends[e].strip], tie = !!R.tie, pair = tie && [s, nb].some((x) => (R.tieStrips?.get(x.id) ?? R).collar?.pair);
     if (tie && (pair || endClear(s, e) + endClear(nb, 1 - e) !== CLEAR.wall + CLEAR.open)) {
       b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed: ${pair ? 'the pairs of collar ties fill the place between the end rafters' : 'both strips have a wall of their own at the step, their end rafters stand too far apart for studs'}; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
+      if (tie && !R.coldTie && h.project.heated) stepLining(h, R, g, e, nb, out);
       continue;
     }
     g.stepFramed[e] = true; if (tie) g.stepOut[e] = CLEAR.open;
@@ -57,12 +58,12 @@ function frame(h, R, g, e, nb, tie) {
   return made.map((m) => m.c);
 }
 
-/** The walls of the upper storey along the ridge that end at the step (knee walls), as bands [c0, c1, top]: no stud or batten through them. */
+/** The walls of the upper storey along the ridge that end at the step (knee walls, and those up to the ceiling), as bands [c0, c1, top]: no stud or batten through them. */
 export function kneesAt(h, R, E) {
-  const top = h.levels?.at(-1), z = (top?.z ?? 0) + (top?.H ?? 0);
+  const top = h.levels?.at(-1), z = (w) => (top?.z ?? 0) + (w.top ? Math.max(...w.top.map((p) => p[1])) : top?.H ?? 0);
   return h.walls.filter((w) => !w.exterior && Math.abs(R.F.ac(w.a)[1] - R.F.ac(w.b)[1]) < 1 && [w.a, w.b].some((P) => Math.abs(R.F.ac(P)[0] - E) < 150)).map((w) => {
     const c = R.F.ac(w.a)[1], t = Math.max(...w.layers.flatMap((l) => [Math.abs(l.p), Math.abs(l.q)]));
-    return [c - t, c + t, z];
+    return [c - t, c + t, z(w)];
   });
 }
 
