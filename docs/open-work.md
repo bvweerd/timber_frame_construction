@@ -43,16 +43,13 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
 - **Fixes** do not move walls. A floor that spans too far gets the offer of a beam or two on posts under it (a rectangular plan on a slab), else a template.
 - Hip roofs and gable roofs with a valley on site-built rafters, or over a wing in steps (a wing wider than the main roof: turn the
-  ridge direction, the wider part is the main roof then); a mono-pitch roof over an L-shaped plan.
+  ridge direction, the wider part is the main roof then); a mono-pitch roof on rafters over an L-shaped plan.
 - Attic trusses (*vindsstolar*): dormers, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
-- Sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
-  (R'w, L'n,w).
 - **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses; on a plan with more than
   one roof strip only the strip of the hatch is insulated.
-- **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the capacities of hold-downs and bearing plates and their prices (a hold-down from a Danish shop price, a bearing plate assumed), the core and head of the screws, the limits of

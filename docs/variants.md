@@ -807,7 +807,10 @@ eaves to the high side.
 
 - **Pitch.** Mono trusses from 6° (the minimum of sheet metal; builders name about 9°, the truss maker decides, `verify`) to 45°;
   below 14° an info line on snow, leaves and the covering.
-- **Where.** A rectangular plan, factory trusses or rafters (below), over one storey or over the upper storey of two (2026-12-24:
+- **Over an L or a T** (factory trusses, 2026-12-26): every strip of the plan its own span, all high on the same side. With the low
+  eaves in one line the roof is one plane; with the high sides in line there is a step, its wall clad and flashed as between stepped
+  gable roofs, and the snow drifted against it counts (EN 1991-1-3 5.3.6). Rafters, or an existing wall: a rectangular plan only.
+- **Where.** Factory trusses or rafters (below), rafters over a rectangular plan; over one storey or over the upper storey of two (2026-12-24:
   the trusses stand on the walls of the upper storey, as a gable roof does). Another structure, a raised heel, a storage loft or an
   interior truss support is refused with the reason. The eaves walls are the same height.
 - **Trusses.** Mono trusses (*pulpettakstolar*) with N webs: the bottom chord on both walls, a tall end post on the high wall, the
@@ -1056,7 +1059,7 @@ Every house gets them; the roof plan A-05, the 3D view and the shopping list use
   height, a 20 mm ventilation gap with mesh at the cladding. Both with an eaves flashing (*fotplåt*) from the råspont into
   the gutter (shingles have their drip edge). The gap and the layout are practice.
   Where joist ends stick out past the wall (the floor or the ceiling as tie, a raised foot) the boards lie level under them on a
-  frame of 45 × 70, with the fascia down to them.
+  frame of 45 × 70, with the fascia down to them. Under open eaves they stay in sight, painted: choose `boxed` to hide them.
 
 **Cladding: standing or lying** (`facade.js`, `nailers.js`, `building.cladding`): by default standing boards 22 × 120 with
 cover battens 22 × 45 (*stående lockläktspanel*). They are nailed to **level** battens 28 × 70 c/c 600 (*spikläkt*),

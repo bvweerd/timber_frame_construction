@@ -213,4 +213,24 @@ export const checks = [
     const q = project.leanTo(); q.building.roof.high = 'c0';
     if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.mono' && /low eaves/.test(x.text))) fail('lean-to roof: the low eaves against the existing wall is not refused');
   }],
+  ['mono-pitch roof over an L', (fail) => {
+    // the reference house with a deeper east half: the low eaves in line (one plane) and the high sides in line (a step)
+    const make = (high, structure) => {
+      const p = project.lGableHouse(), B = p.building; delete B.roof.lRoof; B.sheathing = 'osb';
+      Object.assign(B.roof, { shape: 'mono', pitch: 14, high, covering: 'sheet_metal', structure: structure ?? 'trusses' });
+      return p;
+    };
+    for (const [high, planes] of [['c1', 1], ['c0', 2]]) {
+      const m = run(make(high), cat, rules).model, cov = m.shapes.filter((d) => d.role === 'roofCovering');
+      if (m.exception) { fail(`mono L, ${high}: ${m.exception}`); continue; }
+      for (const x of m.messages) if (x.type === 'error') fail(`mono L, ${high}: ${x.text}`);
+      // the height of each plane at one place across: equal where the low eaves are in line
+      const at = cov.map((d) => { const [p, , q] = d.bottom, k = (q[2] - p[2]) / (q[1] - p[1]); return Math.round(p[2] - k * p[1]); });
+      if (cov.length !== 2 || (Math.abs(at[0] - at[1]) < 2 ? 1 : 2) !== planes) fail(`mono L, ${high}: ${cov.length} roof parts, offset ${at}`);
+      if (m.messages.some((x) => x.code === 'roof.drift') !== (planes === 2)) fail(`mono L, ${high}: snow drift ${planes === 2 ? 'missing at the step' : 'without a step'}`);
+      const spans = new Set(m.items.filter((x) => /^(roof|gable)_truss:/.test(x.id)).map((x) => x.id.match(/span (\d+)/)?.[1] ?? x.id));
+      if (spans.size < 2) fail(`mono L, ${high}: one truss for two depths`);
+    }
+    if (!run(make('c0', 'ridge_beam'), cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.mono')) fail('mono L on rafters: not refused');
+  }],
 ];

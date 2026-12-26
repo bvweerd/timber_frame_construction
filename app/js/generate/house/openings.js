@@ -10,7 +10,7 @@ import { extent, refOf } from './plan.js';
 import { plyScrews } from './planks.js';
 import { parseSize } from '../../core/catalog.js';
 import { topMin } from './frame.js';
-import { tributary as roofTributary } from './roofplan.js';
+import { tributary as roofTributary, underside } from './roofplan.js';
 import { sideStuds } from './stability.js';
 
 /** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
@@ -42,7 +42,7 @@ function roofDrift(h, sn) {
       if (roof.existingAbove == null) { b.message('info', `Snow: the roof ends against the existing building (wall ${e.existing}); when that is higher, snow drifts against it (EN 1991-1-3 5.3.6). Enter how much higher it is (Roof) and the app counts it.`, 'roof.drift'); continue; }
       all.push({ d: drift(S, { sk: sn.sk, h: roof.existingAbove / 1000, b1: S.snow.drift.existing_width_m, b2: (s.a1 - s.a0) / 1000, slides: true }), what: `the existing building, ${roof.existingAbove} mm higher` });
     } else if (e) {
-      const t = h.strips[e.strip], top = (x, c) => ((x.c1 - x.c0) / 2 - Math.abs(c - (x.c0 + x.c1) / 2)) * tan, step = Array.from({ length: 21 }, (_, i) => e.c0 + ((e.c1 - e.c0) * i) / 20).reduce((a, c) => a + Math.max(0, top(t, c) - top(s, c)), 0) / 21;
+      const t = h.strips[e.strip], top = (x, c) => underside(x, 0, tan)(c), step = Array.from({ length: 21 }, (_, i) => e.c0 + ((e.c1 - e.c0) * i) / 20).reduce((a, c) => a + Math.max(0, top(t, c) - top(s, c)), 0) / 21;
       all.push({ d: drift(S, { sk: sn.sk, h: step / 1000, b1: (t.a1 - t.a0) / 1000, b2: (s.a1 - s.a0) / 1000 }), what: `roof strip ${t.id + 1}, on average ${Math.round(step)} mm higher` });
     }
   }

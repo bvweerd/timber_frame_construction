@@ -16,11 +16,12 @@ import { exposure } from './roofgable.js';
 import { carryUp } from './eavescladding.js';
 import { frameOf } from './roofplan.js';
 
-/** The roof strip of a mono-pitch roof: one rectangle, high on the side the project names. @param {any} h */
+/** The roof strips of a mono-pitch roof, all high on the side the project names (against an existing wall: one rectangle). @param {any} h */
 export function markMono(h) {
   const roof = h.project.building.roof, s = h.strips[0];
-  if (roof.shape !== 'mono' || h.strips.length !== 1 || h.outline.length !== 4) return;
-  s.mono = roof.high === 'c0' ? -1 : 1;
+  if (roof.shape !== 'mono' || !s) return;
+  for (const x of h.strips) x.mono = roof.high === 'c0' ? -1 : 1;
+  if (h.strips.length !== 1 || h.outline.length !== 4) return;
   // an existing wall along the ridge: the high side of a lean-to roof, unless the project puts the high side elsewhere
   const F = frameOf(roof.ridge ?? 'x'), along = (h.existing ?? []).filter((w) => Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) < 1);
   const w = along[0]; if (!w) return;
@@ -32,10 +33,12 @@ export function markMono(h) {
 /** What a mono-pitch roof can be built on; errors name the way out. @param {any} h @param {any} R @returns {boolean} */
 export function monoAllowed(h, R) {
   const { b } = h, roof = R.roof, s = h.strips[0], no = (text) => { b.message('error', `Mono-pitch roof: ${text}`, 'roof.mono'); return false; };
-  if (!s?.mono) return no('generated for a rectangular plan (four exterior walls) so far; choose a gable roof for this plan.');
+  if (!s?.mono) return no('generated for a plan in strips along the ridge; choose a gable roof for this plan.');
   const structure = roof.structure ?? 'trusses';
   if (structure !== 'trusses' && structure !== 'ridge_beam') return no('built on factory mono trusses (pulpettakstolar) or on rafters (the ridge-beam structure: rafters on purlins and a knee wall) so far; choose one of those as the roof structure.');
-  if (s.ends.some(Boolean)) return no('the roof ends against an existing building there; choose a gable roof.');
+  if (h.strips.length > 1 && structure !== 'trusses') return no('over an L-shaped plan built on factory mono trusses so far; choose trusses as the roof structure, or a gable roof.');
+  if (h.strips.length > 1 && h.existing?.length) return no('against an existing building generated over a rectangular plan; choose a gable roof.');
+  if (h.strips.some((x) => x.ends.some((e) => e?.existing))) return no('the roof ends against an existing building there; choose a gable roof.');
   if (s.lean?.both) return no('existing walls on both eaves sides: a roof between two buildings is not generated.');
   if (s.lean?.against) return no(`the low eaves would lie against the existing wall ${s.lean.wall}: its water and snow would run against the building; set the high side to that wall.`);
   if (roof.trussSupport === 'interior') return no('mono trusses on an interior support are not generated; set the truss support to "eaves to eaves".');
