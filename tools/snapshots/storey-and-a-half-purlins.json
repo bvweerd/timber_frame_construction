@@ -154,7 +154,10 @@
   "[info] wet.summary: Wet rooms: Bathroom, Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 54.8 m² (foil on the boards, rolled on on the slab), 17.8 m² of floor tiles and 39.8 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] rooms.helpBed: Rooms: every bedroom is upstairs, so the bed place of the entrance storey (BFS 2024:12 2 kap. 10 and 12 §§) is in room Office: it takes a bed of 900 × 2000 mm with 600 mm along its far long side and 1.2 × 1.2 m free in front of the near one – it has to be possible to arrange there, after moving the furniture.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
-  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
+  "[info] windows.child: Child safety catches on the windows and doors w23, w24, w21, w22: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm.",
+  "[info] windows.daylight: Daylight: less glass than 10 % of the floor in Bedroom 2 0.74 of 0.83 m². BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice)."
  ],
  "parts": [
   "1 Cavity batten 28x70 5317.5 ×1",

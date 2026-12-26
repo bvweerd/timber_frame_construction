@@ -73,7 +73,8 @@
   "[info] wet.summary: Wet rooms: Bathroom and laundry with a membrane after GVK Säkra Våtrum 2026 – 30.0 m² (foil on the boards, rolled on on the slab), 9.2 m² of floor tiles and 23.7 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
-  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
  ],
  "parts": [
   "1 Cavity batten 28x70 5257.5 ×2",

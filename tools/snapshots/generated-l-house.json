@@ -43,7 +43,8 @@
   "[info] energy.ep: Energy: primary energy number 84 kWh/m² Atemp per year, checked against ≤ 95 (BFS 2026:9, Atemp 111 m²), monthly method at the site (Fgeo 1, no municipality chosen).",
   "[info] energy.power: Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most 32.0 W/m² Atemp (3.6 kW; BFS 2026:9 tabell 5). The energy calculation for the permit shows it with the data of the heat pump.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
-  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
  ],
  "parts": [
   "1 Cavity batten 28x70 5350 ×2",

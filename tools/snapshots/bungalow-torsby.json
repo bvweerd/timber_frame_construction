@@ -85,7 +85,8 @@
   "[info] wet.fall: Room Bathroom: at the design falls the membrane at the door lies only 16 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 18 mm/m in the shower and 10 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.summary: Wet rooms: Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 39.6 m² (foil on the boards, rolled on on the slab), 16.9 m² of floor tiles and 24.9 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
-  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
  ],
  "parts": [
   "1 Cavity batten 28x70 5287.5 ×2",
