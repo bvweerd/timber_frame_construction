@@ -75,6 +75,9 @@ export function eavesMembers(fl, g, side = 0) {
   return [...[...positions(fl, g), ...extra].filter((a) => !(a + 45 > zone[0] && a < zone[1]) || (a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5)), st.sa0 - st.nt * 45, st.sa1].sort((x, y) => x - y);
 }
 
+/** The roof strip over band g of a tie roof with several, else null: at a step the last joist, with its rafter pair, stands clear of it (roofplan.js endClear). */
+const stripOf = (fl, g) => (fl.tie && fl.strips?.length > 1 ? fl.strips.find((x) => Math.abs(x.a0 - g.a0) < 1 && Math.abs(x.c0 - g.c0) < 1) : null);
+
 /**
  * Regular joist positions of a band (clear of the rim joists along the edges of the plan); a joist that would run
  * into a squash block over an interior wall is replaced by one each side of it.
@@ -82,8 +85,7 @@ export function eavesMembers(fl, g, side = 0) {
 export function positions(fl, g) {
   if (fl.attic) return atticMembers(fl, g);
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
-  // (at a step to the next roof strip of a tie roof the last joist, with its rafter pair, stands clear of it: roofplan.js endClear)
-  const s = fl.tie && fl.strips?.length > 1 ? fl.strips.find((x) => Math.abs(x.a0 - g.a0) < 1 && Math.abs(x.c0 - g.c0) < 1) : null;
+  const s = stripOf(fl, g);
   let out = spacedPositions(g.a0 + (s?.ends[0] ? endClear(s, 0) : e0 ? 45 : 0), g.a1 - (s?.ends[1] ? endClear(s, 1) : e1 ? 45 : 0), 45, fl.spacing);
   for (const k of (fl.cuts ?? []).filter((x) => x.inner && x.c0 > g.c0 && x.c1 < g.c1 && x.a1 > g.a0 && x.a0 < g.a1)) {
     if (!out.some((a) => a + 45 > k.a0 - 1 && a < k.a1 + 1)) continue;
@@ -162,7 +164,7 @@ export function packsOf(xs) {
 /** Attic trusses (attictruss.js): the regular ones clear of the stairs opening, two on each side of it, none across it; one each side of a roof window. */
 export function atticMembers(fl, g) {
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1), st = fl.stairs?.g === g ? fl.stairs : null;
-  const run = (p, q) => (q - p < 45 ? [] : spacedPositions(p, q, 45, fl.spacing)), a0 = g.a0 + (e0 ? 45 : 0), a1 = g.a1 - (e1 ? 45 : 0);
+  const s = stripOf(fl, g), run = (p, q) => (q - p < 45 ? [] : spacedPositions(p, q, 45, fl.spacing)), a0 = g.a0 + (s?.ends[0] ? endClear(s, 0) : e0 ? 45 : 0), a1 = g.a1 - (s?.ends[1] ? endClear(s, 1) : e1 ? 45 : 0);
   return windowBays(fl, st ? [...run(a0, st.sa0 - 45), st.sa0 - 45, st.sa1, ...run(st.sa1 + 45, a1)].sort((x, y) => x - y) : run(a0, a1), st ? [st.sa0 - 90, st.sa0 - 45, st.sa1, st.sa1 + 45] : []);
 }
 

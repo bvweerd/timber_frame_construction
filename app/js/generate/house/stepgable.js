@@ -30,7 +30,7 @@ export function stepGable(h, R, g, out = {}) {
     }
     g.stepFramed[e] = true; if (tie) g.stepOut[e] = CLEAR.open;
     const studs = frame(h, R, g, e, nb, tie);
-    if (tie && !R.coldTie && h.project.heated && studs.length) stepWall(h, R, g, e, nb, studs, out);
+    if (tie && !R.coldTie && h.project.heated && studs.length) stepWall(h, R, g, e, nb, kneesAt(h, R, e ? s.a1 : s.a0), studs, out);
   }
 }
 
@@ -41,7 +41,7 @@ function frame(h, R, g, e, nb, tie) {
   const top = tie ? zT : zU, made = [];
   // a line of the roof from c0 to c1, with the ridge where the stud is under it
   const line = (f, c0, c1, r) => [[c0, f(c0)], ...(r > c0 + 0.5 && r < c1 - 0.5 ? [[r, f(r)]] : []), [c1, f(c1)]];
-  for (const c of places(R, g, e, tie)) {
+  for (const c of places(R, g, e, tie, tie && !R.coldTie ? kneesAt(h, R, E) : [])) {
     const c0 = c - 22.5, c1 = c + 22.5, over = c0 >= S.c0 && c1 <= S.c1;
     if (!over && ((c1 > S.c0 && c0 < S.c1) || (tie && !R.coldTie))) continue;          // half over the edge of the lower roof
     if (Math.min(top(c0) - (over ? zN(c0) + hN : H), top(c1) - (over ? zN(c1) + hN : H)) < 150) continue;
@@ -57,12 +57,22 @@ function frame(h, R, g, e, nb, tie) {
   return made.map((m) => m.c);
 }
 
-/** Where the studs go: c/c 600 from the eaves; on a ridge beam one on each side of a beam or post in the way. */
-function places(R, g, e, tie) {
+/** The walls of the upper storey along the ridge that end at the step (knee walls), as bands [c0, c1, top]: no stud or batten through them. */
+export function kneesAt(h, R, E) {
+  const top = h.levels?.at(-1), z = (top?.z ?? 0) + (top?.H ?? 0);
+  return h.walls.filter((w) => !w.exterior && Math.abs(R.F.ac(w.a)[1] - R.F.ac(w.b)[1]) < 1 && [w.a, w.b].some((P) => Math.abs(R.F.ac(P)[0] - E) < 150)).map((w) => {
+    const c = R.F.ac(w.a)[1], t = Math.max(...w.layers.flatMap((l) => [Math.abs(l.p), Math.abs(l.q)]));
+    return [c - t, c + t, z];
+  });
+}
+
+/** Where the studs go: c/c 600 from the eaves; on a ridge beam one on each side of a beam or post in the way; beside a knee wall that ends there. */
+function places(R, g, e, tie, knees) {
   const { s } = g, out = [], lines = tie ? [] : R.strip.get(s.id).lines.map((l) => ({ c: l.c, w: Math.max(l.beam.width, ...l.posts.map((p) => p.pd ?? 0)) / 2 + 55 }));
   for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
     const l = lines.find((x) => Math.abs(x.c - c) < x.w);
-    out.push(...(l ? [l.c - l.w, l.c + l.w] : [c]));
+    const k = knees.find((x) => c + 23 > x[0] && c - 23 < x[1]);
+    out.push(...(l ? [l.c - l.w, l.c + l.w] : k ? [c < g.cm ? k[1] + 25 : k[0] - 25] : [c]));
   }
   return out.filter((c, i) => i === 0 || c - out[i - 1] > 100);
 }

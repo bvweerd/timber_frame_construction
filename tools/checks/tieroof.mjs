@@ -337,4 +337,19 @@ export const checks = [
     const q = halfTieL(); q.building.storeys[0].dormers[0].centre = 300;
     if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && /step of the roof/.test(x.text))) fail('a dormer on the step is not refused');
   }],
+  ['attic trusses over an L: each strip its own trusses and knee posts, the step framed and told to the maker', (fail) => {
+    const p = halfTieL(), B = p.building; Object.assign(B.roof, { structure: 'attic_truss', pitch: 45 }); B.storeys[0].dormers = [];
+    // strips 7000 and 7900 deep, the narrow one 400 in on both sides
+    const P = [[-6000, 450], [0, 450], [0, 0], [6000, 0], [6000, 7900], [0, 7900], [0, 7450], [-6000, 7450]], up = B.storeys[0];
+    const outer = (s) => P.map((a, i) => ({ id: `e${i}${s}`, a, b: P[(i + 1) % P.length], exterior: true }));
+    B.walls = [...outer(''), { ...B.walls.find((w) => w.id === 'i1'), a: [0, 450], b: [0, 7450] }]; up.walls = [...outer('2'), { ...up.walls.find((w) => w.id === 'j1'), a: [0, 450], b: [0, 7450] }];
+    B.openings[0].wall = 'e3';
+    const m = run(p, cat, rules).model;
+    for (const x of m.messages) if (x.type === 'error') fail(`[error] ${x.text}`);
+    for (const [n, span] of [[1, 7000], [2, 7900]]) {
+      const v = m.info.find((i) => i.label === `Truss order, roof strip ${n}`)?.value ?? '', post = Number(v.match(/knee posts (\d+) mm/)?.[1]);
+      if (!v.includes(`span ${span} mm`) || !(post > 900)) fail(`strip ${n}: ${v.slice(0, 200)}`);
+    }
+    if (!m.strength.some((x) => /^Gable at the step/.test(x.member) && x.ok) || !m.messages.some((x) => /at a step between two roof strips/.test(x.text))) fail('the gable at the step is not framed, or the truss maker not told');
+  }],
 ];

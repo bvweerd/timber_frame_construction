@@ -51,7 +51,7 @@ export const isTie = (project) => onFloor(project.building.roof.structure);
 export function tieStorey(S, h, k, strip = null) {
   const { b, project, rules } = h, B = project.building, F = frameOf(B.roof.ridge ?? 'x');
   const many = h.strips.length > 1;
-  if (!h.strips.length || h.stripError || (many && (strip || B.roof.structure === ATTIC))) { b.message('error', 'Rafters with the floor as tie: generated for a plan of rectangular roof strips along the ridge, attic trusses and an overhang for one strip; choose the ridge beam for this plan.', 'roof.tie'); return null; }
+  if (!h.strips.length || h.stripError || (many && strip)) { b.message('error', 'Rafters with the floor as tie: generated for a plan of rectangular roof strips along the ridge, an overhang for one strip; choose the ridge beam for this plan.', 'roof.tie'); return null; }
   const s = strip ?? h.strips[0], tan = Math.tan(rad(B.roof.pitch)), roofWins = (S.dormers ?? []).filter(isRoofWindow);
   S = { ...S, dormers: (S.dormers ?? []).filter((d) => !isRoofWindow(d)) };
   if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
@@ -81,7 +81,12 @@ export function tieStorey(S, h, k, strip = null) {
       continue;
     }
     // a gable wall runs up to the rafters; it stops where they come down to 200 mm above the floor
-    if (w.exterior) { walls.push({ ...w, trim: Math.ceil((200 + board) / tan / 5) * 5 }); continue; }
+    // (at a step between two roof strips: only at the eaves of the higher roof, on to the lower one at its other end)
+    if (w.exterior) {
+      const t = Math.ceil((200 + board) / tan / 5) * 5, trim = [A, C].map((P) => (!many || h.strips.some((x) => Math.min(Math.abs(P[0] - x.a0), Math.abs(P[0] - x.a1)) < 1 && Math.min(Math.abs(P[1] - x.c0), Math.abs(P[1] - x.c1)) < 1 && (A[1] + C[1]) / 2 > x.c0 && (A[1] + C[1]) / 2 < x.c1) ? t : 0));
+      if (Math.abs(A[1] - C[1]) - trim[0] - trim[1] < 135) { b.message('info', `Wall ${w.id} of the upper storey: ${Math.round(Math.abs(A[1] - C[1]))} mm beside the step of the roof is too low for a frame of its own under the higher roof; the corner over the floor is packed with timber, insulated and clad on site.`, 'roof.tieStep'); continue; }
+      walls.push({ ...w, trim }); continue;
+    }
     if (along) {
       const at = [A[0] + Math.sign(C[0] - A[0]) * 2, C[0] - Math.sign(C[0] - A[0]) * 2].map(range);
       if (at.some(([p, q]) => A[1] < p - 1 || A[1] > q + 1)) { b.message('error', `Wall ${w.id} of the upper storey stands behind the knee wall (the sloping ceiling is lower than ${k} mm there); move it or choose the ridge beam.`, 'roof.tie'); continue; }

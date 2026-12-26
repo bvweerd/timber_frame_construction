@@ -30,8 +30,8 @@ trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-t
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
-1. **Rafters with a tie – what is left** (all shapes of roof strips are done, a storey and a half too, 2026-12-26): attic trusses
-   on a plan with more than one roof strip.
+1. **Rafters with a tie** – done, on stepped roof strips too (2026-12-26: a storey and a half and attic trusses). Not generated: an
+   overhang of the upper storey over a long wall together with stepped strips.
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 

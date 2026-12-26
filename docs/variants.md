@@ -443,7 +443,8 @@ which takes the thrust. No ridge beam, no posts, no pads.
   windows; a dormer keeps clear of the step as of a gable. An interior wall on the step runs up to the lower of the two ceilings; without
   one the space behind the knee wall of the narrower strip is open to the room beside it (an info). The gable above the lower roof is a
   heated wall (`stepwall.js`, practice): 120 mm wool between its studs, 45 mm between level cross battens inside them, its own line in the
-  energy balance. Attic trusses and an overhang: one strip. Check *a storey and a half over an L* in `tieroof.mjs`.
+  energy balance. Attic trusses (`attictruss.js`) the same, ordered per strip; the truss maker is told of the studs at the step. An overhang:
+  one strip. Check *a storey and a half over an L* in `tieroof.mjs`.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the
   loose-fill keeps its depth over the eaves wall. Auto takes the lowest block that does and fits the overhang; if none
   does, a warning gives the depth left and what would solve it.

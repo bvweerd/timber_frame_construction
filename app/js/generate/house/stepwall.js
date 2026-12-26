@@ -12,9 +12,9 @@ const DEEP = 120, D2 = 45;
 /**
  * The battens, the wool and the lining of the step at end e of strip g.s above strip nb.
  * @param {any} h @param {any} R the roof of this strip @param {any} g @param {number} e
- * @param {any} nb the lower strip @param {number[]} studs the centres of the studs of the step @param {any} out roof output: out.steps for the energy balance
+ * @param {any} nb the lower strip @param {number[][]} knees the knee walls that end there (stepgable.js kneesAt) @param {number[]} studs the centres of the studs of the step @param {any} out roof output: out.steps for the energy balance
  */
-export function stepWall(h, R, g, e, nb, studs, out) {
+export function stepWall(h, R, g, e, nb, knees, studs, out) {
   const { b, H } = h, { s, zU } = g, A = R.A, sg = e ? -1 : 1, E = e ? s.a1 : s.a0, x = (d) => E + sg * d, S = s.ends[e];
   const cm = (s.c0 + s.c1) / 2, cN = (nb.c0 + nb.c1) / 2, zN = (c) => underside(nb, H, R.tan)(c) + R.lift;
   const a0 = Math.min(x(CLEAR.wall), x(CLEAR.wall + D2)), sec = `45x${D2}`, stock = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf;
@@ -25,7 +25,9 @@ export function stepWall(h, R, g, e, nb, studs, out) {
   for (let z = zLow + 60, k = 0; z + 45 < zTop - 60; z += 600, k++) {
     const hi = wide(zU, z + 45, s.c0, s.c1, cm), lo = wide(zN, z, S.c0, S.c1, cN);
     if (!hi) break;
-    const run = [Math.max(hi[0], S.c0) + 10, Math.min(hi[1], S.c1) - 10], parts = lo ? [[run[0], lo[0] - 10], [lo[1] + 10, run[1]]] : [run];
+    const run = [Math.max(hi[0], S.c0) + 10, Math.min(hi[1], S.c1) - 10];
+    let parts = lo ? [[run[0], lo[0] - 10], [lo[1] + 10, run[1]]] : [run];
+    for (const [p, q, top] of knees) if (z < top + 5) parts = parts.flatMap(([u, v]) => (p > u && q < v ? [[u, p - 5], [q + 5, v]] : p <= u && q > u ? [[q + 5, v]] : p < v && q >= v ? [[u, p - 5]] : [[u, v]]));
     for (const [i, [p, q]] of parts.entries()) {
       const on = studs.filter((c) => c - 22.5 > p && c + 22.5 < q);
       if (q - p < 150 || !on.length || q - p > stock) continue;

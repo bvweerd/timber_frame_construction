@@ -126,7 +126,7 @@ function junctions(walls, ridge, b, open = false) {
         continue;
       }
       // trim: the frame of a gable wall under a tie roof stops short of the eaves, its outer layers run on to the corner
-      w.ends[e] = { type: 'free', ext: (l) => (w.trim && l.q > 0.5 ? -w.trim : 0) };
+      w.ends[e] = { type: 'free', ext: (l) => (w.trim?.[e] && l.q > 0.5 ? -w.trim[e] : 0) };
       if (w.exterior && !open) b.message('error', `Wall ${w.id}: its ${e ? 'end' : 'start'} is not connected to another exterior wall.`, 'plan.open');
     }
   }

@@ -66,5 +66,7 @@ function tieLine(h, R, w, zBase, off) {
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg;
   // (where the lower roof comes down from its ridge the two lines part: a corner there too)
   const cs = [A[1] - sg * 500, B[1] + sg * 500, ...tops.flatMap((x) => x.cs)].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
-  return [...new Set(cs.map((c) => Math.round(uOf(c))))].sort((p, q) => p - q).map((u) => [u, z(A[1] + sg * u)]);
+  const line = [...new Set(cs.map((c) => Math.round(uOf(c))))].sort((p, q) => p - q).map((u) => [u, z(A[1] + sg * u)]);
+  // at a step: a corner of the higher roof is none of this line (it would cut the top plate between two studs)
+  return tops.length < 2 ? line : line.filter((p, i) => { const l = line[i - 1], r = line[i + 1]; return !l || !r || Math.abs(l[1] + ((r[1] - l[1]) * (p[0] - l[0])) / (r[0] - l[0]) - p[1]) > 1; });
 }

@@ -28,9 +28,9 @@ export function prepareAttic(h, R, fl) {
   if (half < HC.min_length_mm / 2) { b.message('error', `Attic trusses: no room for a ceiling at ${ceil} mm under a ${R.pitch}° roof over ${Math.round(D)} mm – a steeper roof or a lower ceiling.`, 'roof.attic'); R.ok = false; return; }
   if (ceil < HC.ceiling_mm) b.message('warning', `Attic trusses: the ceiling at ${ceil} mm is lower than the room height of ${HC.ceiling_mm} mm in dwellings (practice, former BBR 3:311; BFS 2024:8 5 kap. asks a sufficient height).`, 'roof.attic');
   R.collar = { depth: Number(T.collar.split('x')[1]), zu, ceil };
-  const xs = atticMembers(fl, fl.groups[0]);
+  const group = fl.groups[0], xs = atticMembers(fl, group);
   R.atticBay = Math.max(...xs.slice(1).map((a, i) => a - xs[i]));
-  R.tieInfo = { e, rafter: { depth }, spacing: fl.spacing, group: fl.groups[0], fl, xs };
+  R.tieInfo = { e, rafter: { depth }, spacing: fl.spacing, group, fl, xs };
 }
 
 /** The trusses, the loose gable rafters on the gable walls, anchors, the flat ceiling and the order. */
@@ -39,9 +39,10 @@ export function atticTrusses(h, R, geo) {
   const { shape, bar } = trussShapes(h, R), hb = fl.depth, H = h.H, D = s.c1 - s.c0, C = R.collar, web = Number(T.web.split('x')[1]);
   const span = Math.round(D), over = R.hip ? 0 : R.ov, zb = zU(s.c0) + C.zu, cUnder = (z) => s.c0 + (z - zU(s.c0)) / R.tan;
   // the knee posts stand behind the knee walls
-  const kw = h.walls.filter((w) => w.knee || (!w.exterior && Math.abs(R.F.ac(w.a)[1] - R.F.ac(w.b)[1]) < 1)).map((w) => R.F.ac(w.a)[1]), tk = Math.max(50, ...h.walls.filter((w) => !w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
+  const here = (w) => { const p = R.F.ac(w.a)[0], q = R.F.ac(w.b)[0]; return Math.min(Math.max(p, q), s.a1) - Math.max(Math.min(p, q), s.a0) > 1; };   // (on a plan of more than one roof strip: those of this strip)
+  const kw = h.walls.filter((w) => (w.knee || (!w.exterior && Math.abs(R.F.ac(w.a)[1] - R.F.ac(w.b)[1]) < 1)) && here(w)).map((w) => R.F.ac(w.a)[1]), tk = Math.max(50, ...h.walls.filter((w) => !w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
   const post = Math.max(e, Math.min(...kw.map((c) => c - s.c0), D / 4) - tk - web - 5);
-  const supports = fl.groups[0].sup.slice(1, -1), order = `span ${span} mm (outside of the framing), pitch ${R.pitch}°, eaves overhang ${R.ov} mm, bottom chord 45 × ${hb}, ceiling ${C.ceil} mm above the floor, knee posts ${Math.round(post)} mm in from the eaves`;
+  const supports = R.tieInfo.group.sup.slice(1, -1), order = `span ${span} mm (outside of the framing), pitch ${R.pitch}°, eaves overhang ${R.ov} mm, bottom chord 45 × ${hb}, ceiling ${C.ceil} mm above the floor, knee posts ${Math.round(post)} mm in from the eaves`;
   const top = (a, sd, what) => { const ce = sd < 0 ? s.c0 - over : s.c1 + over; shape(what, a, [[ce, zU(ce)], [cm, zU(cm)], [cm, zU(cm) + hr / R.ca], [ce, zU(ce) + hr / R.ca]]); };
   for (const a of xs) {
     shape(['Truss bottom chord', ROLE.trussBottomChord], a, [[s.c0 - e, H - hb], [s.c1 + e, H - hb], [s.c1, H], [s.c0, H]]);
@@ -74,6 +75,7 @@ export function atticTrusses(h, R, geo) {
   const L = h.loads, S = rules.structure, I = S.imposed.floor;
   b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} attic trusses (vindsstolar), ${order}, c/c ${fl.spacing}${R.roofWindowOut?.length ? `, ${bayW} at a roof window` : ''}${supports.length ? `, on an interior support ${supports.map((c) => Math.round(c - s.c0)).join(' and ')} mm from the eaves` : ', free span (no wall under them)'}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${L.gRoof.toFixed(2)}, floor ${S.dead_loads.floor_intermediate} + imposed ${(I.q + I.partitions).toFixed(1)} kN/m²`);
   b.message('info', `Attic trusses: ${xs.length} trusses c/c ${fl.spacing} over ${span} mm${supports.length ? ' on an interior support' : ' without a wall under them'}; the truss maker designs them for the snow, the wind and the floor load, and gives the reactions at the bearings. The chord sizes here are a proposal: the heights of the floor and the roof follow the truss maker's drawing. No member may be cut or drilled later.`, 'roof.attic');
+  if (s.ends.some((x) => x?.strip != null)) b.message('info', 'Attic trusses at a step between two roof strips: the last truss of each stands 120 mm from the other, and studs screwed to their top chords carry the gable above the lower roof (half a bay of roof each, and that wall); tell the truss maker.', 'roof.attic');
   if (fl.stairs) b.message('info', `Attic trusses: the stairs opening lies between two doubled trusses, ${Math.round(fl.stairs.sa1 - fl.stairs.sa0)} mm apart; tell the truss maker, and that the header of the opening hangs on them.`, 'roof.attic');
 }
 
