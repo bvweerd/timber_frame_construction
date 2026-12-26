@@ -27,7 +27,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const L = model.layout, F = viewFrame('top');
   const attic = (L.roofFrame ?? []).some((f) => f.attic);         // attic trusses: their bottom chords are the joists
   // floor: true the crawl space, 'storey' the intermediate floor under an upper storey
-  const roofish = floor === 'storey' ? (d) => !d.hardware && !String(d.element ?? '').startsWith('lean/') && (String(d.origin ?? '').startsWith('rule:storey') || (attic && d.role === ROLE.trussBottomChord)) : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => (ROOF_PLAN.has(d.role) || /^lean\/(ledger|plate)\//.test(d.element ?? '')) && !d.hardware;
+  const roofish = floor === 'storey' ? (d) => !d.hardware && !String(d.element ?? '').startsWith('lean/') && (String(d.origin ?? '').startsWith('rule:storey') || (attic && d.role === ROLE.trussBottomChord)) : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => ((ROOF_PLAN.has(d.role) && (d.role !== ROLE.postPad || d.name === 'Pad under a post')) || /^lean\/(ledger|plate)\//.test(d.element ?? '')) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);

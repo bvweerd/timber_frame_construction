@@ -1539,7 +1539,7 @@
  "strip under wall {wall}, {w} wide, on EPS {e}": "strook onder wand {wall}, {w} breed, op EPS {e}",
  "with bars across it": "met wapening dwars erin",
  ", on EPS {0}": ", op EPS {0}",
- "across the strip under wall {wall}, c/c {cc}, under the bars along it: needed by the calculation": "dwars in de strook onder wand {wall}, h.o.h. {cc}, onder de staven in de lengte: nodig volgens de berekening",
+ "across the strip under wall {wall}, c/c {cc}, under the bars along it": "dwars in de strook onder wand {wall}, h.o.h. {cc}, onder de staven in de lengte",
  "Customary bars for a small house on ground that carries well; the edge passes as unreinforced concrete in the calculation, a strip with bars across it needs them. The engineer decides the reinforcement.": "Gebruikelijke wapening voor een klein huis op draagkrachtige grond; de rand voldoet in de berekening als ongewapend beton, een strook met dwarswapening heeft die nodig. De constructeur beslist over de wapening.",
  "bars along and across the strip under the mesh: those across it are needed by the calculation": "staven in de lengte en dwars in de strook onder het net: de dwarsstaven zijn nodig volgens de berekening",
  ", and ø{0} c/c {1} across the strip under wall {2}, under the bars along it: it needs them": ", en ø{0} h.o.h. {1} dwars in de strook onder wand {2}, onder de staven in de lengte: de strook heeft ze nodig",

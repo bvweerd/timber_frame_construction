@@ -1,5 +1,6 @@
 // The storage loft over the ceiling joists of a one-storey tie roof, over site-built and factory trusses (loft.js,
 // docs/variants.md, Bungalow).
+import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { cat, rules, project, run, snowCases } from './shared.mjs';
 
 /** The bungalow with its earlier roof: site-built W trusses c/c 600 with a raised heel, no collars. */
@@ -24,6 +25,8 @@ export const checks = [
       for (const d of joists) { const [x, y] = box(d); if (![x[0], x[1] - 1].every((e) => risers.some(([r]) => e >= r[0] - 101 && e <= r[1] + 101)) || risers.filter(([r]) => r[0] >= x[0] - 1 && r[1] <= x[1] + 1).length < 2) fail(`${what}: ${d.element} does not end on a riser`); if (x[1] > hx[0] && x[0] < hx[1] && y[1] > hy[0] && y[0] < hy[1]) fail(`${what}: ${d.element} stands in the hatch`); }
       if (structure === 'trusses' && hatch[0] > 0 && !of(/^loft\/header/).length) fail(`${what}: no header at the edge of the floor in the wide bay`);
     }
+    // the roof framing plan: no thickenings of the slab under hold-downs in it
+    { const m = run(siteTruss(), cat, rules).model, plan = roofFramingPlan(m), grey = m.shapes.find((d) => /under a hold-down/.test(d.name)); if (grey && (plan.match(new RegExp(`fill="${grey.colour}"`, 'g')) ?? []).length) fail('roof framing plan: the thickenings under hold-downs are drawn in it'); }
     const t = project.bungalowTorsby(); t.building.roof.loft.side = 'all';
     const e = run(t, cat, rules).model.messages.filter((x) => x.type === 'error');
     if (!e.some((x) => /no joist up to/.test(x.text)) || e.some((x) => !x.code.startsWith('strength'))) fail(`whole floor on ceiling joists: ${e.map((x) => x.text).join(' | ')}`);

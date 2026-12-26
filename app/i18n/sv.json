@@ -1539,7 +1539,7 @@
  "strip under wall {wall}, {w} wide, on EPS {e}": "förstärkning under vägg {wall}, {w} bred, på EPS {e}",
  "with bars across it": "med tvärgående armering",
  ", on EPS {0}": ", på EPS {0}",
- "across the strip under wall {wall}, c/c {cc}, under the bars along it: needed by the calculation": "tvärs förstärkningen under vägg {wall}, c/c {cc}, under de längsgående järnen: behövs enligt beräkningen",
+ "across the strip under wall {wall}, c/c {cc}, under the bars along it": "tvärs förstärkningen under vägg {wall}, c/c {cc}, under de längsgående järnen",
  "Customary bars for a small house on ground that carries well; the edge passes as unreinforced concrete in the calculation, a strip with bars across it needs them. The engineer decides the reinforcement.": "Vanlig armering för ett litet hus på bärkraftig mark; kanten klarar beräkningen som oarmerad betong, en förstärkning med tvärgående järn behöver dem. Konstruktören bestämmer armeringen.",
  "bars along and across the strip under the mesh: those across it are needed by the calculation": "järn längs och tvärs förstärkningen under nätet: de tvärgående behövs enligt beräkningen",
  ", and ø{0} c/c {1} across the strip under wall {2}, under the bars along it: it needs them": ", och ø{0} c/c {1} tvärs förstärkningen under vägg {2}, under de längsgående järnen: förstärkningen behöver dem",

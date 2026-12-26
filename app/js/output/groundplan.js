@@ -55,7 +55,7 @@ export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
 
 /** What a row of the bar list is, in the language of the drawing. */
 function barText(tv, r) {
-  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it: needed by the calculation', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
+  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
   const [k, v] = T[r.kind]; return tv(k, v);
 }
 
