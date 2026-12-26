@@ -656,6 +656,10 @@ balusters 45 × 45 with at most 100 mm between them instead of a railing per met
 
 - **Where**: between the inner webs of W trusses, or as wide as the rafters leave `min_free_height_mm`; beside the
   hatch, the joists in one stock length.
+- **The whole attic** (`roof.loft.side: 'all'`, in the panel of the hatch; `loftfloor.js`, 2026-12-26): from the second truss or joist to the
+  last but one, round the hatch. The joists run in stock lengths that lap 100 mm over a riser (practice); at the hatch they stop at
+  the members beside it, with a joist on each side of the well and, in the wide bay between factory trusses, a header. All trusses
+  or ceiling joists under it get the storage load; in the bungalow the joists then span too far (an error names it).
 - **Building it**: risers (*påbyggnad*) on the bottom chords up to the top of the insulation, joists 45 × 220 along the
   ridge, 22 mm chipboard, the loose-fill blown under it. Storage load qk 1.0 kN/m², Qk 1.5 kN.
 - **Hatch**: an insulated loft ladder in a hall or landing, clear of walls, with noggins, a trimmer and a well of OSB. No joist or truss is cut: the two beside

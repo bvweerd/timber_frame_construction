@@ -166,6 +166,7 @@ function hatchFields(c, f) {
   return `${place}
     <p class="small">${t(own ? 'Placed by you.' : 'Placed by the app: in a hall or landing, with floor in front of the ladder.')} ${t('The hatch lies between two joists or trusses, so the ladder always runs across the ridge: a joist that ties the roof together is never cut for it.')}</p>
     ${Number.isFinite(free) ? `<p class="small">${t('Free floor in front of the ladder')}: ${free > 9000 ? '> 9000' : Math.round(free)} mm (${t('at least {n} mm needed', { n: need })})</p>` : ''}
+    ${f.obj.loft?.kind === 'warm' ? '' : select(t('Floor in the loft'), [['east', 'beside the hatch'], ['west', 'beside the hatch, on the other side'], ['all', 'the whole attic, round the hatch']], f.obj.loft?.side ?? 'east', { 'data-f': 'loftSide' }, { cls: 'wide', help: t('the whole attic: the trusses or ceiling joists under all of it are designed for the storage load; joists that span too far then need a load-bearing wall under them') })}
     ${check(t('Railing beside the hatch'), f.obj.loft?.railing !== false, { 'data-f': 'hatchRail' }, { help: t('in the loft, at the edges where the floor touches the hatch; open where one steps off the ladder') })}
     ${f.obj.loft?.railing !== false ? railingFields(c) : ''}
     ${own ? `<div class="actions">${button('hatch-auto', t('Let the app find a place'))}</div>` : ''}`;
@@ -231,6 +232,11 @@ export function applyField(c, sel, key, value) {
   if (key === 'hatchRail') {
     const { railing, ...rest } = o.loft && typeof o.loft === 'object' ? o.loft : /** @type {any} */ ({});
     o.loft = value ? (Object.keys(rest).length ? rest : true) : { ...rest, railing: false };
+    return;
+  }
+  if (key === 'loftSide') {
+    const { side, ...rest } = o.loft && typeof o.loft === 'object' ? o.loft : /** @type {any} */ ({});
+    o.loft = value === 'east' ? (Object.keys(rest).length ? rest : true) : { ...rest, side: value };
     return;
   }
   if (key === 'hatchX' || key === 'hatchY') {

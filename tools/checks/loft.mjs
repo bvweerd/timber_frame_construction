@@ -8,6 +8,26 @@ const siteTruss = () => { const p = project.bungalowTorsby(); const { collar, ..
 const glued = (p) => { if (p.site.snowLoad >= 4) p.building.headers = 'auto'; return p; };
 
 export const checks = [
+  ['the storage floor over the whole attic', (fail) => {
+    // roof.loft.side 'all': the floor from the second truss to the last but one, round the hatch; joists in stock lengths,
+    // every end on a riser, nothing in the well; over site-built and factory trusses, the hatch in the middle, beside
+    // the edge and in the end bay; on ceiling joists without support an error about their span, not about the floor
+    for (const structure of ['site_truss', 'trusses']) for (const hatch of [[850, 1400], [850, 0], [-9999, 0]]) {
+      const p = siteTruss(), what = `whole floor, ${structure}, hatch ${hatch}`; p.building.roof.structure = structure; p.building.headers = 'auto';
+      if (structure === 'trusses') delete p.building.roof.heel;
+      const x0 = Math.min(...p.building.walls.map((w) => w.a[0])), at = [Math.max(hatch[0], x0 + 700), hatch[1]]; p.building.roof.loft = { hatch: at, side: 'all' };
+      const m = run(p, cat, rules).model, of = (re) => m.parts.filter((d) => re.test(d.element ?? ''));
+      for (const x of m.messages) if (x.type === 'error') fail(`${what}: ${x.text}`);
+      const box = (d) => { const V = [...d.bottom, ...d.top]; return [0, 1].map((k) => [Math.min(...V.map((q) => q[k])), Math.max(...V.map((q) => q[k]))]); };
+      const joists = of(/^loft\/joist/), risers = of(/^loft\/riser/).map(box), h = m.layout.loftHatch.hatch, hx = [Math.min(...h.map((q) => q[0])), Math.max(...h.map((q) => q[0]))], hy = [Math.min(...h.map((q) => q[1])), Math.max(...h.map((q) => q[1]))];
+      if (!joists.length || risers.length < 8) fail(`${what}: ${joists.length} joists on ${risers.length} risers`);
+      for (const d of joists) { const [x, y] = box(d); if (![x[0], x[1] - 1].every((e) => risers.some(([r]) => e >= r[0] - 101 && e <= r[1] + 101)) || risers.filter(([r]) => r[0] >= x[0] - 1 && r[1] <= x[1] + 1).length < 2) fail(`${what}: ${d.element} does not end on a riser`); if (x[1] > hx[0] && x[0] < hx[1] && y[1] > hy[0] && y[0] < hy[1]) fail(`${what}: ${d.element} stands in the hatch`); }
+      if (structure === 'trusses' && hatch[0] > 0 && !of(/^loft\/header/).length) fail(`${what}: no header at the edge of the floor in the wide bay`);
+    }
+    const t = project.bungalowTorsby(); t.building.roof.loft.side = 'all';
+    const e = run(t, cat, rules).model.messages.filter((x) => x.type === 'error');
+    if (!e.some((x) => /no joist up to/.test(x.text)) || e.some((x) => !x.code.startsWith('strength'))) fail(`whole floor on ceiling joists: ${e.map((x) => x.text).join(' | ')}`);
+  }],
   ['storage loft', (fail, ctx) => {
     // the storage loft over the bungalow's ceiling joists (rafter pairs with the ceiling as tie, loft.js,
     // docs/variants.md, Bungalow): floor, risers, joists, the hatch and its trimming, the joists checked, the joists
