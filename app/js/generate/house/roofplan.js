@@ -51,6 +51,24 @@ export function roofStrips(outline, ridge = 'x') {
   return { strips, error: null };
 }
 
+/**
+ * The roof strip a storage loft stands in: where the project puts the hatch, else the widest strip with a hall under it
+ * (the ladder folds down there), else the widest. @param {any} h storey context
+ */
+export function loftStrip(h) {
+  if (h.strips.length === 1) return h.strips[0];
+  const F = frameOf(h.project.building.roof.ridge ?? 'x'), cfg = h.project.building.roof.loft, wide = [...h.strips].sort((p, q) => q.c1 - q.c0 - (p.c1 - p.c0));
+  if (Array.isArray(cfg?.hatch)) { const [a] = F.ac(cfg.hatch); return h.strips.find((s) => a >= s.a0 && a <= s.a1) ?? wide[0]; }
+  const halls = ((h.rooms?.length ? h.rooms : h.project.building.rooms) ?? []).filter((r) => r.type === 'hall' && r.poly?.length > 2).map((r) => r.poly.map((p) => F.ac(p)[0]));
+  return wide.find((s) => halls.some((as) => Math.min(s.a1, Math.max(...as)) - Math.max(s.a0, Math.min(...as)) > 1000)) ?? wide[0];
+}
+
+/** The context of one roof strip of a plan with several: only that strip, over its own rectangle; loftHere: a storage loft stands in it. */
+export function ofStrip(h, s) {
+  const F = frameOf(h.project.building.roof.ridge ?? 'x');
+  return { ...h, strips: [s], loftHere: loftStrip(h).id === s.id, outline: [[s.a0, s.c0], [s.a1, s.c0], [s.a1, s.c1], [s.a0, s.c1]].map(([a, c]) => F.xy(a, c)) };
+}
+
 /** The roof as one strip sees it: under a tie roof over several strips each has its own rafters, plates and collars (roof.js prepareRoof). */
 export const stripRoof = (R, s) => (R.tieStrips?.has(s.id) ? { ...R, ...R.tieStrips.get(s.id) } : R);
 

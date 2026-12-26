@@ -429,7 +429,7 @@ which takes the thrust. No ridge beam, no posts, no pads.
   rafters, collars, nailing plates – with one joist depth for all, the deepest any strip needs, so the roof starts at one
   height. At the step each strip has its own rafter pair on its own joist, 65 mm clear of the step, and the wider strip
   an edge joist on the wall beside the narrower one. The part of its gable above the lower roof is drawn and counted,
-  not framed (a warning: the engineer frames it). Not with a storage loft (an error); a storey and a half stays on
+  not framed (a warning: the engineer frames it). A storey and a half stays on
   one rectangle.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the
   loose-fill keeps its depth over the eaves wall. Auto takes the lowest block that does and fits the overhang; if none
@@ -656,7 +656,9 @@ balusters 45 × 45 with at most 100 mm between them instead of a railing per met
   In the plan the hatch is an object like a door: drag it, type its place, or let the app find one (a hall, with floor before
   the ladder, beside joists that can carry the floor). A place of the user is never moved; K-01 shows the floor and the hatch.
 - **Trusses**: site-built ones carry the loft in their design, and the two beside the hatch move apart (a truss is never
-  cut); for factory trusses the order names the loads. More than one roof strip is an error.
+  cut); for factory trusses the order names the loads. On a plan with more than one roof strip (2026-12-26) the loft
+  stands in one: the strip the hatch is in, else the widest with a hall under it; only its trusses or joists carry it. The
+  insulated storage attic stays on one strip (an error).
 
 ### Headers made on site (`building.headers`)
 

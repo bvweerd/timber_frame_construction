@@ -257,7 +257,18 @@ export const checks = [
       for (const n of [1, 2]) for (const m of ['Ceiling joists (ties)', 'Collar tie (hanbjälke)', 'Rafters with the ceiling joists as tie', 'Ceiling joists as tie, rafter foot and ridge']) if (!r.strength.some((x) => x.member === `${m}, roof strip ${n}` && x.ok)) fail(`${what}: ${m} of strip ${n} not calculated`);
       if (r.layout.roofFrame.length !== 2 || r.layout.roofFrame.some((f) => f.kind !== 'rafter_tie')) fail(`${what}: the framing plan has not both strips`);
     }
-    const loft = steppedTieHouse(); loft.building.roof.loft = true;
-    if (!run(loft, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.loft')) fail('a storage loft over two strips: not reported');
+  }],
+  ['a storage loft in one of two stepped roof strips', (fail) => {
+    // roofplan.js loftStrip: in the strip the hatch is in, else the widest with a hall; only its joists or trusses carry it
+    for (const [what, roof, east] of [['tie', { pitch: 35 }, true], ['tie, hatch in the west', { pitch: 35, loft: { hatch: [-1600, -1700], bays: 4, side: 'west' } }, false], ['factory trusses', { structure: 'truss', collar: false, pitch: 35 }, true], ['site-built trusses', { structure: 'site_truss', collar: false, pitch: 35 }, true]]) {
+      const p = steppedTieHouse(); Object.assign(p.building.roof, { insulation: 600, loft: { hatch: [-600, -700] } }, roof);
+      const r = run(p, cat, rules).model, L = r.parts.filter((d) => d.name === 'Loft floor joist');
+      for (const m of r.messages) if (m.type === 'error') fail(`${what}: [${m.type}] ${m.text}`);
+      if (!L.length) { fail(`${what}: no loft floor`); continue; }
+      if (r.shapes.filter((d) => /^Loft floor/.test(d.name)).length !== 1) fail(`${what}: not one loft floor`);
+      if (L.some((d) => (east ? d.mid[0] < -1000 : d.mid[0] > -1000))) fail(`${what}: the loft is in the other strip`);
+    }
+    const warm = steppedTieHouse(); warm.building.roof.loft = { kind: 'warm' };
+    if (!run(warm, cat, rules).model.messages.some((m) => m.type === 'error' && m.code === 'roof.loft')) fail('an insulated storage attic over two strips: not reported');
   }],
 ];

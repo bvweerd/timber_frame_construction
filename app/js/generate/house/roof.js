@@ -6,8 +6,7 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
-import { frameOf, underside, tributary, trussSpacing, stripRoof } from './roofplan.js';
-import { ofStrip } from './ceilingtie.js';
+import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
@@ -55,7 +54,7 @@ export function prepareRoof(h) {
   // an insulated storage attic (warmattic.js): only under a one-storey tie roof with collar ties
   R.warm = loftKind(roof.loft) === 'warm' && project.heated;
   if (R.warm && !(R.coldTie && roof.collar)) { b.message('error', 'Roof: an insulated storage attic (isolerat förråd) is built under rafter pairs with collar ties on a one-storey house (Roof structure: rafter pairs, collar ties); choose that, or the cold storage loft.', 'roof.loft'); R.warm = false; }
-  if (R.warm && h.strips.length > 1) { b.message('error', 'Roof: a storage loft is generated on a plan with one roof strip so far.', 'roof.loft'); R.warm = false; }
+  if (R.warm && h.strips.length > 1) { b.message('error', 'Roof: an insulated storage attic is generated on a plan with one roof strip so far; choose the cold storage loft.', 'roof.loft'); R.warm = false; }
   if (R.tie && !h.tie && !R.coldTie) { if (!h.ceilingTieTried) b.message('error', 'Rafters with the floor as tie (sparrtak) are generated for one storey (the ceiling joists as ties) or a storey and a half (knee walls) on a rectangular plan so far; choose trusses or the ridge beam.', 'roof.tie'); R.ok = false; return R; }
   // rafters rest on the top plate with their underside through the outside of the cladding (clear of the wall);
   // trusses bear on the top plate with their heel (drawn through the outside top edge of the framing)

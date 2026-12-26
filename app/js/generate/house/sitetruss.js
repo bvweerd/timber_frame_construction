@@ -11,7 +11,7 @@
 // webs. The structural engineer (*konstruktör*) designs or checks the trusses, as the truss maker does for his.
 import { solveTruss } from '../../structure/truss.js';
 import { stud } from '../../structure/timber.js';
-import { trussSpacing } from './roofplan.js';
+import { trussSpacing, ofStrip } from './roofplan.js';
 import { refOf } from './plan.js';
 import { withWind } from '../../structure/loads.js';
 import { loftSection, trussPositions } from './loft.js';
@@ -119,7 +119,7 @@ export function prepareSiteTruss(h, R) {
   R.site = new Map();
   for (const s of h.strips) {
     const mw = s.mid != null ? h.walls.find((w) => w.id === s.midWall) : null;
-    const d = design(h, R, s.c1 - s.c0, mw ? { mid: s.mid - s.c0, midT: refOf(mw).t } : {});
+    const d = design(h.strips.length > 1 ? ofStrip(h, s) : h, R, s.c1 - s.c0, mw ? { mid: s.mid - s.c0, midT: refOf(mw).t } : {});
     R.site.set(s.id, d);
     // every member in one stock length (the chords spliced at the panel points); a longer web is another truss type
     const long = tooLong(h, d), tried = d.bigger ? 'W or double W truss' : 'W truss', way = d.bigger ? '' : 'without a raised heel and a storage loft a double W truss carries more; ';
@@ -141,7 +141,7 @@ export function prepareSiteTruss(h, R) {
 }
 
 /** A storage loft over the site-built trusses of a one-strip plan (loft.js reports the other cases). */
-const loftOn = (h, R) => Boolean(h.project?.building?.roof?.loft && R.HR?.loft && h.strips?.length === 1);
+const loftOn = (h, R) => Boolean(h.project?.building?.roof?.loft && R.HR?.loft && h.strips?.length === 1 && h.loftHere !== false);
 
 /** The pieces of a design that no stock length is long enough for. */
 const tooLong = (h, d) => d.pieces.filter((x) => x.length > h.b.cat.maxLengthOf('structural', x.section));

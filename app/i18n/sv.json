@@ -1415,7 +1415,7 @@
  "Insulation {0} ({1} mm) is not in the catalogue.": "Isoleringen {0} ({1} mm) finns inte i katalogen.",
  "Material {0} of wall {1} is not in the catalogue.": "Materialet {0} i vägg {1} finns inte i katalogen.",
  "Roof: a storage loft (vind) is built in a cold attic – over trusses, or over the ceiling joists of a one-storey tie roof; under these rafters the roof space is the heated room – choose another structure or remove the loft.": "Tak: ett förrådsloft (vind) byggs på en kall vind – över takstolar, eller över takbjälkarna i ett enplans sparrtak; under dessa sparrar är takrummet det uppvärmda rummet – välj en annan konstruktion eller ta bort loftet.",
- "Roof: a storage loft is generated on a plan with one roof strip so far.": "Tak: ett förrådsloft görs än så länge bara på en plan med en taklängd.",
+ "Roof: an insulated storage attic is generated on a plan with one roof strip so far; choose the cold storage loft.": "Tak: ett isolerat förråd på vinden görs än så länge bara på en plan med en taklängd; välj det kalla förrådsloftet.",
  "Roof: a storage loft with an insulated hatch is for a heated house; an unheated building has an open roof space.": "Tak: ett förrådsloft med isolerad lucka är för ett uppvärmt hus; en ouppvärmd byggnad har öppet takrum.",
  "Roof: the loft hatch lands on wall {0} – move it into a room (roof.loft.hatch, the hall is usual).": "Tak: vindsluckan hamnar på vägg {0} – flytta den till ett rum (roof.loft.hatch, vanligen hallen).",
  "Roof: the loft hatch at ({0}) is outside the house.": "Tak: vindsluckan vid ({0}) ligger utanför huset.",

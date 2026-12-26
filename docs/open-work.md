@@ -51,8 +51,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - A beam in the intermediate floor without a wall line (hidden in the floor, or hanging under it on posts); a passage in a load-bearing wall now reaches about 4.6 m with a beam wider than the wall (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
   (R'w, L'n,w).
-- **Storage loft – what is left**: on a plan with more than one roof strip, a floor over
-  the whole attic. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
+- **Storage loft – what is left**: a floor over the whole attic; the insulated storage attic on a plan with more than one
+  roof strip. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption; the infill along the flights is counted, not drawn.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them). Windows in the gables are done; not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).

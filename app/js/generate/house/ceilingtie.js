@@ -13,14 +13,13 @@ import { flatCeiling } from './loftladder.js';
 import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../common.js';
-import { frameOf, tributary as roofTributary } from './roofplan.js';
+import { frameOf, tributary as roofTributary, ofStrip, stripRoof } from './roofplan.js';
 import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
 import { carryUp } from './eavescladding.js';
 import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { placePlate, share } from './nailplates.js';
 import { buildFootPost, gussetArea } from './footpost.js';
-import { stripRoof } from './roofplan.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
 const jointLength = (cat, d) => {
@@ -47,9 +46,6 @@ export function atticFloor(h, d) {
 /** At a step between two roof strips the last joist of each stands this far (mm) from the step: beside the edge joist on the wall there, with room for the nailing plates, gussets and collars of both. */
 const STEP_CLEAR = 65;
 
-/** The context of one roof strip of a plan with several: only that strip, over its own rectangle. */
-export const ofStrip = (h, s) => { const F = frameOf(h.project.building.roof.ridge ?? 'x'); return { ...h, strips: [s], outline: [[s.a0, s.c0], [s.a1, s.c0], [s.a1, s.c1], [s.a0, s.c1]].map(([a, c]) => F.xy(a, c)) }; };
-
 /**
  * The ceiling joists of a one-storey tie roof. On a plan with more than one roof strip each strip is sized on its own
  * (its span, its walls), all with the deepest joist any of them needs: the roof starts at one height. The result is
@@ -67,6 +63,7 @@ export function sizeCeiling(h) {
     const n = `roof strip ${s.id + 1}`, own = Object.assign(Object.create(b), { message: (type, text, code) => b.message(type, `R${n.slice(1)} – ${text}`, code), strength: { push: (x) => b.strength.push({ ...x, member: `${x.member}, ${n}` }) } });
     const hs = { ...ofStrip(h, s), project: one, b: own }, fl = sizeStrip(hs);
     loads.push(hs.lineLoads);
+    if (hs.hatchPlace) h.hatchPlace = hs.hatchPlace;
     return { ...fl, strip: s.id };
   });
   h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), floor: p.floor || q.floor }));
@@ -100,7 +97,7 @@ function sizeStrip(h) {
   const under = (a) => { const k = loftBays({ F: R0, coldTie: true }, s, xs, { ...(typeof roof.loft === 'object' ? roof.loft : {}), hatch: F.xy(a, 0, 0) }, rules, true); return k.k0 < 0 || k.k1 >= xs.length ? 1e5 : 2 * Math.max(...xs.slice(k.k0, k.k1 + 1).map((x) => span(supports(x)))); };
   // an insulated attic is floored on the joists that can carry it: the hatch beside one of those, to step off the ladder
   const beside = (a) => { const [x, y] = [xs.filter((q) => q < a).at(-1), xs.find((q) => q > a)].map((q) => (q == null ? 1e5 : span(supports(q)))); return 2 * Math.min(x, y) + Math.max(x, y); };
-  const loft = roof.loft && project.heated && !step.some(Boolean) ? loftConfig(h, F, h.strips[0], roof.loft, xs, loftKind(roof.loft) === 'warm' ? beside : under) : null;
+  const loft = roof.loft && project.heated && h.loftHere !== false ? loftConfig(h, F, h.strips[0], roof.loft, xs, loftKind(roof.loft) === 'warm' ? beside : under) : null;
   if (loft && HR.loft && xs.length > 3) widenForHatch({ F: R0 }, s, xs, loft, HR.loft);
   const trib = Math.ceil(Math.max(sp, ...xs.map((a, i) => (i === 0 || i === xs.length - 1 ? 0 : (xs[i + 1] - xs[i - 1]) / 2))) / 10) * 10;
   const joists = /** @type {{ a: number, sup: number[], on: any[], joints?: number[], loft?: boolean }[]} */ (xs.map((a) => {

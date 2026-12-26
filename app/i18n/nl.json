@@ -1415,7 +1415,7 @@
  "Insulation {0} ({1} mm) is not in the catalogue.": "Isolatie {0} ({1} mm) staat niet in de catalogus.",
  "Material {0} of wall {1} is not in the catalogue.": "Materiaal {0} van wand {1} staat niet in de catalogus.",
  "Roof: a storage loft (vind) is built in a cold attic – over trusses, or over the ceiling joists of a one-storey tie roof; under these rafters the roof space is the heated room – choose another structure or remove the loft.": "Dak: een bergzolder (vind) komt op een koude zolder – boven spanten, of boven de plafondbalken van een eenlaags sporendak; onder deze sporen is de dakruimte de verwarmde kamer – kies een andere constructie of haal de zolder weg.",
- "Roof: a storage loft is generated on a plan with one roof strip so far.": "Dak: een bergzolder kan voorlopig alleen bij een plattegrond met één dakstrook.",
+ "Roof: an insulated storage attic is generated on a plan with one roof strip so far; choose the cold storage loft.": "Dak: een geïsoleerde bergzolder kan voorlopig alleen bij een plattegrond met één dakstrook; kies de koude bergzolder.",
  "Roof: a storage loft with an insulated hatch is for a heated house; an unheated building has an open roof space.": "Dak: een bergzolder met geïsoleerd luik is voor een verwarmd huis; een onverwarmd gebouw heeft een open dakruimte.",
  "Roof: the loft hatch lands on wall {0} – move it into a room (roof.loft.hatch, the hall is usual).": "Dak: het zolderluik komt op wand {0} – verplaats het naar een ruimte (roof.loft.hatch, meestal de hal).",
  "Roof: the loft hatch at ({0}) is outside the house.": "Dak: het zolderluik op ({0}) ligt buiten het huis.",

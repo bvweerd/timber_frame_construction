@@ -11,10 +11,10 @@
 // The floor joists are checked (EN 1995-1-1, imposed load of a storage loft). Over factory trusses the truss maker
 // designs the bottom chords for the floor – the truss order says so; over site-built trusses the loft load is part of
 // their design (sitetruss.js: the risers on the middle panel of the bottom chord), and the bay of the hatch is
-// widened by moving the two trusses beside it apart (trussPositions). Not yet: a plan with more than one roof strip
-// (an error), a floor over the whole attic, a loft in attic trusses (*vindsstol*).
+// widened by moving the two trusses beside it apart (trussPositions). On a plan with more than one roof strip it
+// stands in one of them (roofplan.js loftStrip). Not yet: a floor over the whole attic, a loft in attic trusses (*vindsstol*).
 import { spacedPositions } from '../common.js';
-import { underside } from './roofplan.js';
+import { underside, loftStrip, ofStrip, stripRoof } from './roofplan.js';
 import { sizeMember } from '../../structure/members.js';
 import { ROLE } from '../../core/roles.js';
 import { hatchFraming } from './hatchframe.js';
@@ -31,7 +31,6 @@ import { HOLD, placePlate } from './nailplates.js';
 function allowed(h, R) {
   const { b } = h;
   if (R.ridgeBeam || (R.tie && !R.coldTie)) { b.message('error', 'Roof: a storage loft (vind) is built in a cold attic – over trusses, or over the ceiling joists of a one-storey tie roof; under these rafters the roof space is the heated room – choose another structure or remove the loft.', 'roof.loft'); return false; }
-  if (h.strips.length !== 1) { b.message('error', 'Roof: a storage loft is generated on a plan with one roof strip so far.', 'roof.loft'); return false; }
   if (!h.project.heated) { b.message('error', 'Roof: a storage loft with an insulated hatch is for a heated house; an unheated building has an open roof space.', 'roof.loft'); return false; }
   return true;
 }
@@ -112,8 +111,8 @@ export function loftSection(h, R, s, hb, tw) {
  */
 export function trussPositions(h, R, s) {
   const { rules, project } = h, F = rules.framing.roof, sp = R.siteBuilt ? F.site_truss_spacing_mm : F.truss_spacing_mm;
-  const xs = spacedPositions(s.a0, s.a1, 45, sp), cfg = project.building.roof.loft && loftConfig(h, R.F, s, project.building.roof.loft, xs);
-  if (cfg && R.siteBuilt && R.HR.loft && h.strips.length === 1 && xs.length > 3) widenForHatch(R, s, xs, cfg, R.HR.loft);
+  const xs = spacedPositions(s.a0, s.a1, 45, sp), cfg = project.building.roof.loft && h.loftHere !== false && loftStrip(h).id === s.id && loftConfig(h, R.F, s, project.building.roof.loft, xs);
+  if (cfg && R.siteBuilt && R.HR.loft && xs.length > 3) widenForHatch(R, s, xs, cfg, R.HR.loft);
   const trib = Math.max(...xs.map((a, i) => ((xs[i + 1] ?? a) - (xs[i - 1] ?? a)) / (i === 0 || i === xs.length - 1 ? 1 : 2)));
   return { xs, trib: Math.max(sp, trib) };
 }
@@ -198,6 +197,7 @@ function hatchBay(R, s, xs, cfg) {
 export function buildLoft(h, R, out) {
   const { b, rules, project } = h;
   if (!project.building.roof.loft || !R.ok || !allowed(h, R)) return;
+  if (h.strips.length > 1) { const s = loftStrip(h); buildLoft(ofStrip(h, s), stripRoof(R, s), out); return; }
   const cfg = loftConfig(h, R.F, h.strips[0], project.building.roof.loft);
   if (R.warm) { warmLoft(h, R, out, cfg); return; }
   const L = R.HR.loft, T = R.HR.truss, S = rules.structure, A = R.A, s = h.strips[0], site = R.siteBuilt && R.site?.get(s.id);
