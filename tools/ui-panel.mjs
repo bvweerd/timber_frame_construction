@@ -417,6 +417,14 @@ const TESTS = [
     await a.page.locator('#tab-compare [data-do=delete]').click(); await a.page.waitForFunction(() => document.querySelectorAll('.compare thead th').length === 2);
     await a.page.reload(); await a.idle(); equal((await a.project()).name, 'Our <b>house</b>', 'after a reload');
   }],
+  ['solar panels, a terrace and a canopy from the panel', async (a) => {
+    await a.page.evaluate(() => { const f = /** @type {HTMLSelectElement} */ (document.querySelector('[data-solar]')); f.value = 'best'; f.dispatchEvent(new Event('change', { bubbles: true })); }); await a.idle();
+    equal((await a.project()).building.roof.solar?.slopes, 'best', 'solar panels');
+    await a.pick('wall', 'south'); await a.fill('Terrace in front of it (altan), depth', 2500); equal((await a.project()).building.walls.find((w) => w.id === 'south').terrace, 2500, 'terrace');
+    await a.pick('opening', 'd1'); await a.page.getByLabel('Canopy over the door (skärmtak)').check({ force: true }); await a.idle(); ok(opening(await a.project(), 'd1').canopy, 'canopy');
+    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors'); await a.axe(); await a.noOverflow();
+    await a.page.screenshot({ path: path.join(out, 'outdoors.png') });
+  }],
   ...[DESKTOP, PHONE].map((size) => /** @type {any} */ ([`deliveries, ${size.width} px: the shopping list per building stage`, async (a) => {
     await a.results('shopping'); const S = a.page.locator('#tab-shopping details.delivery');
     ok(await S.count() >= 6, 'stages'); await S.nth(1).locator('summary').click(); await S.last().locator('summary').click();

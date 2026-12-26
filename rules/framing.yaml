@@ -213,6 +213,31 @@ house:
   # above the ground) and 16 §; BFS 2024:9 4 § (children), 30 § (fall through glass) and 31 § (cuts: 0.6 m in dwellings);
   # BFS 2024:8 4 kap. 1 § (daylight factor 1 % over half of the area). free_loss: frame and open sash of a side-hung window
   # (makers' tables, practice); the glass is the hole less the frame fraction of rules/physics.yaml openings.
+  # a timber terrace on the ground (altan, terrace.js) in front of an outer wall
+  terrace:
+    below_floor_mm: 30          # the decking under the floor inside: rain and snow stay out of the door (practice)
+    from_wall_mm: 15            # free of the facade
+    first_beam_mm: 200          # the first beam from the facade
+    air_mm: 20                  # under the beams, on gravel over geotextile
+    gap_mm: 5
+    joist_spacing_mm: 600       # decking 28 x 120 (Svenskt Trä: 28 mm on joists c/c 600 at most)
+    depths_mm: [120, 145, 170, 195]     # treated timber; C24 from 145, 120 not graded (taken as C14)
+    pier_spacings_mm: [2700, 2400, 2100, 1800, 1500, 1200, 900]
+    live_kn_m2: 3.5             # balconies of dwellings, category A (BFS 2024:6 tabell 4:1)
+    dead_kn_m2: 0.25            # decking and joists, wet
+    max_depth_mm: 6000
+    step_mm: 200
+    railing_mm: 500
+    source: "BFS 2024:6 tabell 4:1 and BFS 2024:9 10-11 §§ (read 2026-12-26); spacing and gaps practice (Svenskt Trä, trall)"
+    verify: true
+  canopy:                       # a bought canopy over a door (skärmtak)
+    above_door_mm: 100
+    beside_mm: 100
+    kits:
+      - {id: canopy_1500, width_mm: 1500, depth_mm: 935, snow_kn_m2: 1.2}
+      - {id: canopy_2150, width_mm: 2150, depth_mm: 950, snow_kn_m2: 1.47}
+    source: "bauhaus.se (Canopia Bremen 1.5 x 0.94 m, 120 kg/m2) and hornbach.se (Canopia Sophia 215 x 95 cm, 1.471 kN/m2), search results read 2026-12-26; 10 cm over the door: bygghemma.se"
+    verify: true
   windows:
     escape: {width_mm: 500, height_mm: 600, sum_mm: 1500, sill_mm: 1200, fall_mm: 5000}
     free_loss_mm: 110

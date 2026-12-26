@@ -17,12 +17,22 @@ const TOP = viewFrame('top');
 const section = (d, c) => cut(d, TOP, c);
 
 /** The beams under the floor above instead of a wall (floorbeam.js): dashed, overhead, with their section. */
-function beamsOver(list, { P, X, Y, t }) {
-  return list.map((q) => {
+function beamsOver(L, { P, X, Y, t }) {
+  return [...terraceMarks(L.terraces ?? [], { X, Y, t }), ...(L.floorBeams ?? []).map((q) => {
     const [a, c] = q.at, l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n = [(-(c[1] - a[1]) / l) * (q.width / 2), ((c[0] - a[0]) / l) * (q.width / 2)];
     const x = X((a[0] + c[0]) / 2).toFixed(1), y = Y((a[1] + c[1]) / 2).toFixed(1), corners = [[a, 1], [c, 1], [c, -1], [a, -1]].map(([p, sd]) => P([p[0] + sd * n[0], p[1] + sd * n[1]]));
     return `<polygon class="floor-beam" points="${corners.join(' ')}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="6 3"/>`
       + `<text x="${x}" y="${y}" text-anchor="middle" font-size="8" fill="#5b4a2e" transform="${Math.abs(n[1]) > Math.abs(n[0]) ? '' : `rotate(-90 ${x} ${y}) `}translate(0 -6)">${esc(t(q.hidden ? 'beam in the floor' : 'beam over'))} ${q.width}×${q.depth}</text>`;
+  })];
+}
+
+/** Where a terrace stands in front of a wall: a line along its facade side with its size (its own sheet shows the rest). */
+function terraceMarks(list, { X, Y, t }) {
+  return list.map(({ outline: [a, b, c], len, depth }) => {
+    const out = [c[0] - b[0], c[1] - b[1]].map((v) => (v / Math.hypot(c[0] - b[0], c[1] - b[1])) * 60), p = [a, b].map((q) => [X(q[0] + out[0]), Y(q[1] + out[1])]), up = Math.abs(p[1][1] - p[0][1]) > 1;
+    const x = p[0][0] * 0.85 + p[1][0] * 0.15, y = p[0][1] * 0.85 + p[1][1] * 0.15, off = [out[0] < 0 ? -4 : 10, out[1] > 0 ? -3 : 9];
+    return `<line x1="${p[0][0].toFixed(1)}" y1="${p[0][1].toFixed(1)}" x2="${p[1][0].toFixed(1)}" y2="${p[1][1].toFixed(1)}" stroke="#7a6a3a" stroke-width="2"/>`
+      + `<text x="${(up ? x + off[0] : x).toFixed(1)}" y="${(up ? y : y + off[1]).toFixed(1)}" text-anchor="middle" font-size="8" fill="#7a6a3a" stroke="#fff" stroke-width="3" paint-order="stroke"${up ? ` transform="rotate(-90 ${(x + off[0]).toFixed(1)} ${y.toFixed(1)})"` : ''}>${esc(t('terrace (altan)'))} ${(len / 1000).toFixed(1)} × ${(depth / 1000).toFixed(1)} m</text>`;
   });
 }
 
@@ -96,7 +106,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     const clad = d.group === 'boards' || BOARDS.has(d.role);
     out.push(`<polygon points="${poly.map(P).join(' ')}" fill="${clad ? '#f0dfbd' : colourOf(model, d)}" stroke="#4a3b22" stroke-width="${clad ? 0.4 : 0.7}"><title>${esc(t(d.name))} ${esc(d.section ?? '')}</title></polygon>`);
   }
-  if (!storey) out.push(...beamsOver(L.floorBeams ?? [], { P, X, Y, t }));
+  if (!storey) out.push(...beamsOver(L, { P, X, Y, t }));
   // rooms: name and area of the room polygon (to the wall lines), under the cut parts
   for (const r of rooms ?? []) {
     if (!r.poly?.length) continue;

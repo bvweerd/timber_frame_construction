@@ -31,5 +31,6 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - Conduits are drawn room by room; circuits live in home_electrical_plans ([electrical.md](electrical.md)), without a third floor.
 - The pipes under a shower cabinet are shifted on site.
 - Wood stove on the ground storey with a straight steel chimney only: no masonry chimney or outlet through the wall.
+- A terrace is a rectangle in front of one wall; its steps and railing are not generated, and two of them do not share a corner.
 - Solar panels on a roof with a wing under one hip roof go only on the part of a slope under the ridge.
 - Daylight is checked by the 10 % of glass of SS 91 42 01, not by the daylight factor; a window is taken as side-hung.

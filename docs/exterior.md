@@ -27,6 +27,13 @@ Part of [variants.md](variants.md).
 - **Heat of the sun** in summer per room: 800 W/m² × g × glass ÷ floor (560 over two directions; Miljöbyggnad 3.1, bronze 38 W/m²),
   with the shading that would bring it down. An info; a warning where a screen outside is not enough. Roof windows count as upright.
 
+## Terrace and canopy
+
+`terrace.js`. **Terrace** (*altan*): `wall.terrace` (its depth, `terraceFrom`/`terraceTo` along the wall), rules `house.terrace`. Decking
+28 × 120 on treated joists in hangers between double beams on concrete piers, free of the facade; sized for 3.5 kN/m² (balconies, BFS 2024:6
+tabell 4:1) or the snow, in service class 3, with the fewest piers that pass. Over 500 mm above the ground it asks for a railing (not generated).
+Its sheet *Terrace* (`output/terracedrawing.js`) shows the piers, beams and joists with their dimensions. **Canopy** (*skärmtak*): `opening.canopy`, a bought unit; its snow load is held against the snow that drifts and slides from the roof above.
+
 ## Solar panels
 
 `solar.js`, setting `roof.solar` ({ slopes: best | all, kw }), rules `house_roof.solar`: panels of 440 W in rows, standing or lying, 300 mm
