@@ -1,7 +1,8 @@
 // The verge: the overhang of the roof at a gable. A batten 45 × 70 (vindskiveläkt) under the råspont along its edge takes the
 // barge board; the underside is open (the råspont in sight, painted) or boxed in with the eaves (roof.eaves): boards from
 // that batten to a second one at a ventilation gap from the cladding, and the end of the boxed eaves closed. The check:
-// the råspont cantilevers from the gable truss or rafter with the snow, or a person at the edge.
+// the råspont cantilevers from the gable truss or rafter with the snow, or a person at the edge. At a step to a lower roof
+// strip the edge runs just past the cladding of the gable there (step_mm), always open.
 import { ROLE } from '../../core/roles.js';
 import { result } from './bracing.js';
 
@@ -16,7 +17,7 @@ export function verge(h, R, out, { lo, boxed, E, level }) {
   const { b } = h, A = R.A, ca = R.ca, V = E.verge, [bw, bd] = V.batten.split('x').map(Number);
   let m2 = 0, battens = 0, closing = 0;
   for (const r of out.vergeRuns ?? []) {
-    const { a, dir, cm, ce, zT, wall } = r, w = R.ovG - lo, L = Math.abs(cm - ce) / ca, sd = Math.sign(ce - cm);
+    const { a, dir, cm, ce, zT, wall } = r, w = r.step ? V.step_mm : R.ovG - lo, L = Math.abs(cm - ce) / ca, sd = Math.sign(ce - cm);
     if (w < bw) continue;
     // a board or batten in a plane square to the ridge, from depth p to q under the råspont, t thick from x inwards
     const strip = (name, role, x, t, p, q, c0, c1, colour) => b.shape({ name, role, poly: [[c0, p], [c1, p], [c1, q], [c0, q]].map(([c, d]) => A.p(x + (dir > 0 ? -t : 0), c, zT(c) - d / ca)), n: R.F.along, axis: A.d(0, sd * ca, -sd * R.tan * ca), t, colour, layer: 'cladding' });
@@ -25,8 +26,8 @@ export function verge(h, R, out, { lo, boxed, E, level }) {
     battens += L;
     // the boxed eaves run on to the edge: the boards of the verge stop at the wall line
     const cw = wall + sd * lo;
-    m2 += (w * (boxed ? Math.abs(cm - cw) / ca : L)) / 1e6;
-    if (!boxed) continue;
+    m2 += (w * (boxed && !r.step ? Math.abs(cm - cw) / ca : L)) / 1e6;
+    if (!boxed || r.step) continue;
     const xi = a - dir * (w - E.vent_gap_mm), end = r.depth;
     strip('Verge batten at the wall', ROLE.bargeFiller, xi + dir * bw, bw, 0, bd, cm, cw, '#d9b36c');
     battens += Math.abs(cm - cw) / ca;

@@ -11,10 +11,34 @@ import { coldCeiling } from './ceilingtie.js';
 import { ridgeCaps } from './ridgecaps.js';
 import { ROLE } from '../../core/roles.js';
 
+/**
+ * The edge of the higher roof at a step to a lower strip: it runs on past the cladding of the gable there (its studs
+ * g.stepOut past the step), as far up and down each slope as its barge board stays clear of the lower roof.
+ * @returns {{ e: number, sd: number, w: number, c0: number, c1: number, on: number }[]} w past the step, from c0 (at the ridge) to c1 (at the
+ *   eaves), on: mm of it (in plan) over the lower roof
+ */
+function stepEdges(h, R, g) {
+  const { s, zT, cm } = g, out = [];
+  if (R.hip || s.mono || s.lean || s.hipL) return out;
+  const ext = h.walls.find((w) => w.exterior), lo = ext ? -Math.min(...ext.layers.map((l) => l.p)) : 0, V = R.HR.eaves_finish.verge;
+  for (const e of [0, 1]) if (s.ends[e]?.strip != null) for (const sd of [-1, 1]) {
+    const nb = h.strips[s.ends[e].strip], zN = underside(nb, h.H, R.tan), up = R.lift + (chordDepth(R, nb) + R.build) / R.ca, L = Math.abs((sd < 0 ? s.c0 - R.ov : s.c1 + R.ov) - cm);
+    const over = (c) => c >= nb.c0 - R.ov - 1 && c <= nb.c1 + R.ov + 1, c = (x) => cm + sd * x, clear = (x) => !over(c(x)) || zT(c(x)) - 145 / R.ca - zN(c(x)) - up > 20;
+    // the stretches that stay clear, at least 300 long (where the two roofs lie in one plane there is no edge)
+    for (let x = 0, from = null; x <= L + 10; x += 10) {
+      if (x <= L && clear(x)) { from ??= x; continue; }
+      const to = Math.min(L, x > L ? L : x - 10);
+      if (from != null && to - from >= 300) out.push({ e, sd, w: (g.stepOut?.[e] ?? 0) + lo + V.step_mm, c0: c(from), c1: c(to), on: Array.from({ length: Math.round((to - from) / 10) }, (_, k) => from + 10 * k).filter((y) => over(c(y))).length * 10 });
+      from = null;
+    }
+  }
+  return out;
+}
+
 /** The roof planes: boarding and covering as shapes, from the ridge to the eaves. */
 export function covering(h, R, g, out) {
   const { b } = h, { s, zT, cm } = g, A = R.A, cov = R.cov;
-  const bt = cov.boarding ? Number(cov.boarding.split('x')[0]) : 0, a0 = s.a0 - g.ext[0], a1 = s.a1 + g.ext[1];
+  const bt = cov.boarding ? Number(cov.boarding.split('x')[0]) : 0, a0 = s.a0 - g.ext[0], a1 = s.a1 + g.ext[1], steps = stepEdges(h, R, g);
   // a mono-pitch roof (monoroof.js): one plane, from the low eaves up to the high edge (cm)
   for (const sd of s.mono ? [-s.mono] : [-1, 1]) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, n = norm(A.d(0, sd * R.tan * R.ca, R.ca));
@@ -24,6 +48,14 @@ export function covering(h, R, g, out) {
     for (let i = 0; i + 1 < cut.length; i++) pieces.push({ u: cut[i], v: cut[i + 1], ce: i % 2 ? (sd < 0 ? s.c0 + holes[(i - 1) / 2].x1 : s.c1 - holes[(i - 1) / 2].x1) : ce });
     // a dormer set back from the facade: the roof runs on in front of it, from the eaves up to its front wall (x0)
     for (const x of holes.filter((y) => y.x0)) pieces.push({ u: x.a0, v: x.a1, ce, cm: sd < 0 ? s.c0 + x.x0 : s.c1 - x.x0 });
+    // (at a step to a lower strip: on past the cladding of the gable there, with its barge board)
+    for (const x of steps.filter((y) => y.sd === sd)) {
+      const a = x.e ? s.a1 + x.w : s.a0 - x.w, slope = Math.abs(x.c1 - x.c0) / R.ca / 1000;
+      pieces.push({ u: Math.min(a, x.e ? s.a1 : s.a0), v: Math.max(a, x.e ? s.a1 : s.a0), ce: x.c1, cm: x.c0, step: true });
+      out.barge += slope;
+      if (bt) (out.vergeRuns ??= []).push({ a, dir: x.e ? 1 : -1, cm: x.c0, ce: x.c1, zT, bt, depth: g.hT, wall: x.c1, step: true });
+      b.quantity('abutment_flashing', x.on / R.ca / 1000, `on the lower roof along the gable at the step of roof strip ${s.id + 1} (vägganslutning), up behind its cladding`);
+    }
     let m2 = 0;
     for (const p of pieces) {
       const top = p.cm ?? cm, quad = (off) => [[p.u, top], [p.v, top], [p.v, p.ce], [p.u, p.ce]].map(([a, c]) => add(A.p(a, c, zT(c)), mul(n, off)));
@@ -45,7 +77,7 @@ export function covering(h, R, g, out) {
     const zf = zT(ce) - 145;
     for (const p of pieces.filter((x) => x.ce === ce)) b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[p.u, ce, zf], [p.v, ce, zf], [p.v, ce, zf + 145], [p.u, ce, zf + 145]].map((q) => A.p(...q)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
     // the lines the water leaves the roof over, for the gutters and the roof safety (drainage.js, roofsafety.js)
-    for (const p of pieces.filter((x) => x.ce === ce)) out.eavesRuns.push({ sd, u: p.u, v: p.v, c: ce, z: zT(ce), depth: g.hT, tan: R.tan, build: R.build, reach: Math.abs(cm - ce), covering: R.roof.covering });
+    for (const p of pieces.filter((x) => x.ce === ce && !x.step)) out.eavesRuns.push({ sd, u: p.u, v: p.v, c: ce, z: zT(ce), depth: g.hT, tan: R.tan, build: R.build, reach: Math.abs(cm - ce), covering: R.roof.covering });
     out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
     for (const e of [0, 1]) if (!s.ends[e]) {
       out.barge += slope / 1000;
@@ -61,7 +93,8 @@ export function covering(h, R, g, out) {
     return;
   }
   out.ridge += (a1 - a0) / 1000;
-  ridgeCaps(h, R, { a0, a1, c: cm, z: zT(cm) }, bt);
+  const past = (e) => Math.max(0, ...steps.filter((x) => x.e === e && Math.abs(x.c0 - cm) < 1).map((x) => x.w));
+  ridgeCaps(h, R, { a0: a0 - past(0), a1: a1 + past(1), c: cm, z: zT(cm) }, bt);
 }
 
 /** Depth of the rafters or top chords of a strip. */

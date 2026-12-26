@@ -436,7 +436,9 @@ which takes the thrust. No ridge beam, no posts, no pads.
   lapped on the lower one, one on each side of a purlin. Nothing stands on the ceiling joists: the two end rafters, each with about half
   a bay of roof, sag together. By calculation: the studs under wind and the end rafter, the load on the two end rafters.
   Where both strips have a wall of their own at the step, or with pairs of collar ties, there is no place for studs: a warning
-  (the engineer frames it). The roof edge over the cladding there (verge board, flashing) is not listed.
+  (the engineer frames it). The higher roof runs on past the
+  cladding there with a barge board and its batten, as far as it stays clear of the lower roof, and an abutment flashing lies on the
+  lower roof (`rooflayers.js stepEdges`; under any roof structure with stepped strips).
 - A storey and a half stays on
   one rectangle.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the

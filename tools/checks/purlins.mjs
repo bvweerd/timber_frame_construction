@@ -112,6 +112,10 @@ export const checks = [
       for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && m.code !== 'rooms.aspect') fail(`stepped strips, sk ${sk}: [${m.type}] ${m.text}`);
       const S = r.parts.filter((d) => d.origin === 'rule:roof.stepGable');
       if (S.length !== 11 || !r.strength.some((x) => /^Gable at the step, roof strip 2/.test(x.member) && x.ok)) fail(`stepped strips, sk ${sk}: ${S.length} studs in the gable at the step, not 11`);
+      // rooflayers.js stepEdges: the edge of the higher roof with a barge board: the whole north slope (6500 / cos), on the south
+      // slope, which lies in one plane with the lower roof, only the top
+      const edge = r.shapes.filter((d) => /^Barge board/.test(d.name)).map((d) => [...d.bottom, ...d.top]).filter((q) => q.every((v) => v[0] < -1000 && v[0] > -1300)).map((q) => q.map((v) => v[1]));
+      if (!edge.some((y) => Math.max(...y) > 7400 && Math.min(...y) < 1100) || edge.some((y) => Math.min(...y) < 0)) fail(`stepped strips, sk ${sk}: the edge of the higher roof at the step: ${edge.map((y) => `${Math.round(Math.min(...y))}–${Math.round(Math.max(...y))}`).join(', ')}`);
       const steps = r.messages.filter((m) => m.code === 'roof.freePost' && /at the step to roof strip/.test(m.text));
       if (steps.length !== 5) fail(`stepped strips, sk ${sk}: ${steps.length} free-standing posts at the step, not 5`);
       if (!r.messages.some((m) => m.code === 'roof.purlinWall' && /Ridge beam, roof strip 1: its end at the step to roof strip 2 stands on a post on wall i1/.test(m.text))) fail(`stepped strips, sk ${sk}: the ridge beam of strip 1 does not end on wall i1`);

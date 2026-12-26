@@ -425,7 +425,8 @@ house_roof:
   # (30–50 mm; 50 for low pitches – taken for every pitch).
   # The outside of the eaves (eavesfinish.js): the gap for the air between the boarding under a boxed-in overhang and the
   # cladding, with mesh over it, and how far the eaves flashing comes down in front of the fascia into the gutter.
-  eaves_finish: {vent_gap_mm: 20, flashing_drop_mm: 50, verge: {batten: 45x70, edge_kn_m: 0.05, spread_mm: 600}, source: "practice (inklädd takfot, luftspalt 20 mm); fotplåt 145 × 50 (bauhaus.se, search summary 2026-12-23)", verify: true}
+  # verge step_mm: the higher roof past the cladding of the gable at a step to a lower strip (the batten 45 and a gap, practice).
+  eaves_finish: {vent_gap_mm: 20, flashing_drop_mm: 50, verge: {batten: 45x70, step_mm: 60, edge_kn_m: 0.05, spread_mm: 600}, source: "practice (inklädd takfot, luftspalt 20 mm); fotplåt 145 × 50 (bauhaus.se, search summary 2026-12-23)", verify: true}
   eaves:
     gap_mm: 50
     min_above_mm: 150
