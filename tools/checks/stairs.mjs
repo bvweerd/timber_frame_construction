@@ -33,6 +33,25 @@ export const checks = [
       if (!m.parts.some((d) => d.name === 'Stair landing noggin')) fail('no noggin behind the posts');
     }
   }],
+  ['the railing drawn along every open side of the flights and landings, stopped at the ceiling beside the opening', (fail) => {
+    const make = { quarter: () => project.twoStorey(), straight, cut: () => { const p = straight(); p.building.stairs = 'cut'; return p; } };
+    for (const shape of ['winder', 'half', 'halfwinder']) make[shape] = () => { const p = project.twoStorey(), s = p.building.storeys[0].stairs; s.shape = shape; if (shape !== 'winder') s.y0 -= 1000; return p; };
+    for (const [what, f] of Object.entries(make)) {
+      const p = f(), m = run(p, cat, rules).model, s = p.building.storeys[0].stairs, zU = m.layout.stairs.zUnder, H = rules.framing.railing.height_mm;
+      // the railing of the flights has upright faces across (n level); the one round the opening upstairs lies on its plan
+      const R = m.shapes.filter((d) => /^Railing/.test(d.name) && Math.abs(d.n[2]) < 0.5), of = (k) => R.filter((d) => d.name === `Railing: ${k}`), pts = (d) => [...d.bottom, ...d.top];
+      if (!of('handrail').length || !of('post').length || of('baluster').length < 10) { fail(`${what}: ${of('handrail').length} handrails, ${of('post').length} posts, ${of('baluster').length} balusters`); continue; }
+      for (const d of R) if (pts(d).some((q) => q[2] > zU + 1 && (q[0] < Math.min(s.x0, s.x1) - 25 || q[0] > Math.max(s.x0, s.x1) + 25 || q[1] < Math.min(s.y0, s.y1) - 25 || q[1] > Math.max(s.y0, s.y1) + 25))) { fail(`${what}: ${d.name} runs into the floor beside the opening`); break; }
+      if (R.some((d) => pts(d).some((q) => q[2] < -1))) fail(`${what}: a railing goes through the floor`);
+      // the handrail over the nosing of every tread beside it: the height asked, no less
+      for (const d of of('handrail')) for (const [i, t] of m.layout.stairs.treads.entries()) {
+        const c = [0, 1].map((k) => (d.bottom[0][k] + d.bottom[1][k]) / 2), z = (m.layout.stairs.treadZ ?? [])[i] ?? (i + 1) * m.layout.stairs.rise, near = [t[0], t[3]].find((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 100);
+        if (near && Math.max(d.bottom[2][2], d.bottom[3][2]) - z < H - 2 * m.layout.stairs.rise) fail(`${what}: the handrail is too low at tread ${i + 1}`);
+      }
+      const gaps = of('baluster').flatMap((d) => { const c = d.bottom[0], e = of('baluster').filter((x) => x !== d && Math.abs(x.n[0] - d.n[0]) < 0.01).map((x) => Math.hypot(x.bottom[0][0] - c[0], x.bottom[0][1] - c[1])); return e.length ? [Math.min(...e) - 45] : []; });
+      if (Math.max(...gaps) > rules.framing.railing.infill.gap_mm + 1 + 95 + rules.framing.railing.infill.gap_mm) fail(`${what}: ${Math.round(Math.max(...gaps))} mm between two balusters`);
+    }
+  }],
   ['the stair built on site', (fail, ctx) => {
     // the stair built on site (stairs.js): rise, going and step rule within the rules, headroom, the parts, no bought
     // stair; a bought stair is an item and no parts; a top end chosen by the user is kept and named, never moved

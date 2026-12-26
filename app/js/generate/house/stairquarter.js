@@ -10,6 +10,7 @@ import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
 import { stringerToWall, housedFlight, wallPoly, overlap, freeRun, insidePoly, report } from './stairflight.js';
 import { flightPosts, landingPosts, railFill } from './railing.js';
+import { drawRails, overSteps } from './stairrail.js';
 import { ROLE } from '../../core/roles.js';
 import { cutStringers, cutTreads } from './stairwall.js';
 import { beam } from '../../structure/timber.js';
@@ -131,7 +132,7 @@ export function quarterStairs(h, fl, o) {
   // --- the flights: upper from the landing to the floor, lower from the floor to the landing
   const { U, Lw, cut } = flights(h, A2, { ...o, Q, a1, zb, half });
   b.item('wood_glue_pu', 1, `stair: treads${o.solid ? '' : ' in the housings'}, strips and the landing deck glued`);
-  guarding(h, A2, { ...o, Q, a0, a1, jt, frames, fA, fB, half, str });
+  guarding(h, A2, { ...o, Q, a0, a1, jt, frames, fA, fB, half, str, rect, zUnder: o.zUnder, level: (a, c) => zL + turnLevel(ctx, Q.side, a, c) * rise });
   b.end();
   const head = Number.isFinite(Q.hr) ? `${Math.round(Q.hr)} mm` : 'open above';
   if (hw) b.message('info', `Stairs: built on site with ${2 * m} winding treads in a half turn (halvsvarvstrappa med vridna steg, stringers ${mat} ${str.section}): ${n} risers of ${rise.toFixed(1)} mm, going ${going} mm in the flights and ${Math.round(walkGoing(W, m))} mm on the walking line in the turns, ${angle.toFixed(1)}°; ${n1} riser${n1 > 1 ? 's' : ''} to the first corner (frame at ${Math.round(zL)} mm), the trappöga and the second corner on a frame at ${Math.round(zU)} mm, turning ${Q.turn}, ${n2} from the last winding tread to the floor; arriving at the ${K.id} end of the opening; headroom ${head}. The treads run to a point at the inner corners: keep the handrail on the outer side. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm} on the walking line, headroom ${T.headroom_mm}).`, 'storey.stairs');
@@ -219,6 +220,22 @@ function flights(h, A2, G) {
   return { U, Lw, cut: null };
 }
 
+/** The railings of guarding() in 3D and on the drawings (stairrail.js): along the flights over the nosings, round the landing over its deck or winding treads. */
+function drawGuard(h, G, edges) {
+  const { Q, T, nos, tt, jt, k, rise, a0, a1, half, solid, str, frames, rect, zUnder, level } = G, up = Q.zS + rise, P = h.rules.framing.railing;
+  const line = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return (z) => [z, z + L * k]; };
+  drawRails(h, edges.map(([p, q, n, , kind]) => {
+    if (!kind) {
+      const lower = Q.n1 > 1 && [0, G.W].some((c) => Math.hypot(...Q.atL(-nos, c).map((x, i) => x - p[i])) < 1), [zp, zq] = line(p, q)(lower ? rise : up);
+      const across = half && Q.n1 > 1 && (p[0] - Q.at2(0, (Q.cA + Q.cB) / 2)[0]) * n[0] + (p[1] - Q.at2(0, (Q.cA + Q.cB) / 2)[1]) * n[1] < 0;
+      return { p, q, n, zp, zq, over: solid ? 0 : T.stringer_above_nosing_mm, depth: str.depth, narrow: across };
+    }
+    const at = (f) => (kind === 'back' ? level(a0 + 20, Q.cA + f * (Q.cB - Q.cA)) : level(a0 + f * (a1 - a0), kind === 'A' ? Q.cA + 20 : Q.cB - 20)), [zp, zq] = overSteps(at);
+    return { p, q, n, zp, zq, depth: Math.min(...frames.map((f) => f.dF)) + Math.max(0, Math.min(zp, zq) - Q.zL), deck: tt, sheet: { ...P.deck_screw, t1: tt } };
+  }), { rect, zUnder });
+  void jt;
+}
+
 /** The guarding of a stair with a landing: a railing along every open edge (flights and the outer edges of the landing), a handrail on a wall. */
 function guarding(h, A2, G) {
   const { b, rules } = h, { K, Q, W, nos, ts, tt, cosA, a0, a1, jt, frames, fA, fB, half, str, T } = G, { n1, run1, run2, at2, atL, vL, cA, cB } = Q, Wl = cB - cA;
@@ -233,6 +250,7 @@ function guarding(h, A2, G) {
   if (openM) railFill(h, openM, 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
   const free = edges.map(([p, q, nr]) => edge(p, q, nr));
   flightPosts(h, edges.filter((x, i) => free[i] && !x[4]).map((x) => x[3]), { depth: str.depth, width: ts });
+  drawGuard(h, G, edges.filter((x, i) => free[i]));
   // the open sides of the landing: posts through the rims, the deck screwed closer there, a noggin behind the side rim
   const lands = edges.filter((x, i) => free[i] && x[4]);
   if (lands.length) {

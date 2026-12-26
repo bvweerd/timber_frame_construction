@@ -35,7 +35,8 @@ function fillRows(h, s) {
   ];
 }
 
-const r2 = (x) => Math.round(x * 100) / 100, TIMBER = '#d9b36c';
+export const TIMBER = '#d9b36c';
+const r2 = (x) => Math.round(x * 100) / 100;
 
 /**
  * A post on the side of a joist or stringer. Moments about where the post bears on the joist, `rest` from its edge.
@@ -80,6 +81,9 @@ function count(h, where, pick, n, { depth, plies, length }) {
   if (!pick.rows.length) { b.message('error', `Railing, ${where}: the ${Math.round(depth)} mm of the joist leaves no room for two bolts one above the other; the engineer decides on the fixing.`, 'strength.railing'); return; }
   result(b, 'joint', `Railing posts, ${where}`, `45 × 95 C24 c/c ${pick.s}, 2 bolts M${P.bolt.d} each, ${h.rules.structure.railing.line} kN/m on the handrail`, pick.rows, 'a deeper joist, or another fixing by the engineer.', 'strength.railing');
 }
+
+/** The spacing of the posts of a side of the stairs. @param {any} h @param {{ depth: number, deck?: number, sheet?: any }} s */
+export const postSpacing = (h, s) => spacingOf(h, { depth: s.depth, over: railOf(h).height + (s.deck ?? 0), sheet: s.sheet }).s;
 
 /** The posts of open flights, on the side of the stringer. @param {any} h @param {number[]} sides length of each open side (mm) @param {{ depth: number, width: number, wall?: boolean }} str wall: cut stringers on a stud wall, the lower bolt in its studs */
 export function flightPosts(h, sides, str) {

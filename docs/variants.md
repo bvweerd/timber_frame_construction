@@ -653,6 +653,8 @@ ladder (practice); green on K-01. Its posts are bolted to the joist and checked 
 those round the stairs opening. `building.railing: {height, infill}`: BFS 2024:9 2 kap. 11 § names no height (it follows from the
 use and the height of the fall), so 900, 1000 or 1100 can be chosen; `infill: built` lists a handrail 45 × 70, a bottom rail and
 balusters 45 × 45 with at most 100 mm between them instead of a railing per metre. `roof.loft.railing: false` or the checkbox in the panel of the hatch leaves it out.
+Along the open sides of the flights and landings the railing is drawn too (`stairrail.js`: posts, handrail, bottom rail and balusters, raking
+with the nosings; over winding treads high enough for every one). Where a flight comes up beside the edge of the opening it stops at the ceiling.
 
 - **Where**: between the inner webs of W trusses, or as wide as the rafters leave `min_free_height_mm`; beside the
   hatch, the joists in one stock length.
