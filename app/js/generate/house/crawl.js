@@ -1,4 +1,4 @@
-// Crawl space (*krypgrund*) under a timber floor (docs/variants.md): a foundation wall of lightweight concrete blocks
+// Crawl space (*krypgrund*) under a timber floor (docs/foundation.md): a foundation wall of lightweight concrete blocks
 // on a strip footing around the outline, a sill on sill seal anchored to it, rim joists, floor joists across the
 // short side of the plan sized by calculation (bending, shear, bearing, deflection and the 8 Hz of EN 1995-1-1 7.3.3
 // for a floor), and where one span is too long glulam beams (*bärlinor*) on concrete piers, also by calculation.

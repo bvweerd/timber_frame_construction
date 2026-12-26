@@ -1,4 +1,4 @@
-// The plan as a home (docs/variants.md, Rooms): checks of the rooms the user drew, not of the structure. A bedroom
+// The plan as a home (docs/rooms.md): checks of the rooms the user drew, not of the structure. A bedroom
 // big and wide enough for a bed with room beside it, daylight where people stay, a door to the rooms that need one,
 // the stair in the hall rather than in a living room, and a room for the heat pump. On the entrance storey of a home
 // the circulation and the accessibility of BFS 2024:12: halls wide enough to turn a wheelchair, doors with a free

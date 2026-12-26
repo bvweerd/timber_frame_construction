@@ -1,4 +1,4 @@
-// A beam under the intermediate floor instead of a wall (*bärlina* on posts, `wall.beam`, docs/variants.md): the line of an
+// A beam under the intermediate floor instead of a wall (*bärlina* on posts, `wall.beam`, docs/foundation.md): the line of an
 // inner wall of the ground storey without the wall; in a house of one storey under the ceiling joists of rafters with the
 // ceiling as tie (ceilingtie.js), with the storage floor of the attic on them. The joists lie on a glulam beam that hangs under the floor, on glulam
 // posts from the slab: one at each end, and up to max_posts between where no section passes in one span. Where walls stand

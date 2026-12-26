@@ -1,5 +1,5 @@
 // The storage loft over the ceiling joists of a one-storey tie roof, over site-built and factory trusses (loft.js,
-// docs/variants.md, Bungalow).
+// docs/roofs.md).
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { cat, rules, project, run, snowCases } from './shared.mjs';
 
@@ -33,7 +33,7 @@ export const checks = [
   }],
   ['storage loft', (fail, ctx) => {
     // the storage loft over the bungalow's ceiling joists (rafter pairs with the ceiling as tie, loft.js,
-    // docs/variants.md, Bungalow): floor, risers, joists, the hatch and its trimming, the joists checked, the joists
+    // docs/roofs.md): floor, risers, joists, the hatch and its trimming, the joists checked, the joists
     // under the loft designed for it, the hatch bay widened (no tie cut); the hatch and the floor in the energy balance;
     // from light to heavy snow without an error; the same over site-built trusses (the loft in the truss design) and
     // over factory trusses (the truss order); a loft under rafters, a hatch on a wall and a thinner EPS than a layer are
@@ -89,7 +89,7 @@ export const checks = [
     for (const roof of [{ pitch: 22 }, { pitch: 35, structure: 'site_truss' }, { pitch: 35, structure: 'rafter_tie' }]) if (!go(room('referenceHouse', roof)).messages.some((x) => x.type === 'error' && x.code === 'roof.loft')) fail(`storage room, ${JSON.stringify(roof)}: not refused`);
   }],
   ['insulated storage attic', (fail) => {
-    // the option of an insulated storage attic (warmattic.js, docs/variants.md, Bungalow): no errors or warnings from
+    // the option of an insulated storage attic (warmattic.js, docs/roofs.md): no errors or warnings from
     // light to heavy snow; the floor on the ceiling joists, no risers and no hatch well; the slope, the ceiling under the
     // collars and the gables in the energy balance in place of the cold ceiling and the hatch; the slope reaches the
     // target U; the energy difference against the cold loft and the floor areas reported; the default stays cold; on

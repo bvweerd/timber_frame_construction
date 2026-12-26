@@ -1,6 +1,6 @@
 // An insulated storage attic (*isolerat förråd*, *varm vind*; roof.loft.kind 'warm') under a one-storey roof of
 // rafter pairs with collar ties on the ceiling joists (ceilingtie.js, tieroof.js). The roof space up to the collars is
-// inside the envelope; the builder's usual detail (rules house_roof.warm_attic, docs/variants.md): mineral wool
+// inside the envelope; the builder's usual detail (rules house_roof.warm_attic, docs/roofs.md): mineral wool
 // between the rafters (a 50 mm ventilated gap under the råspont stays), a cross-battened layer under them (korsregling,
 // wool between) deep enough for the target U, the vapour barrier inside it and plasterboard – down to the wall plate,
 // no knee walls; a flat ceiling under the collars with loose-fill on it and a cold ventilated space above; the gables up

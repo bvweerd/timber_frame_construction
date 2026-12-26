@@ -1,4 +1,4 @@
-// Load-bearing interior walls (docs/variants.md).
+// Load-bearing interior walls (docs/foundation.md).
 import { cat, rules, project, run } from './shared.mjs';
 
 export const checks = [
@@ -21,7 +21,7 @@ export const checks = [
     const q = run(p, cat, heavy).model.layout.slab.strips; if (!q.some((x) => x.bars && x.ok)) fail(`weak concrete: no strip with bars across it: ${JSON.stringify(q.map((x) => [x.width, x.bars, x.ok]))}`);
   }],
   ['load-bearing interior walls', (fail, ctx) => {
-    // load-bearing interior walls (docs/variants.md): a strip in the slab under them, a pad under every post, a beam
+    // load-bearing interior walls (docs/foundation.md): a strip in the slab under them, a pad under every post, a beam
     // line on piers on a crawl space, the trusses on an interior support; the user's "not load-bearing" is kept
     {
       const two = run(project.twoStorey(), cat, rules).model.layout;

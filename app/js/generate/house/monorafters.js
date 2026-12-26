@@ -1,4 +1,4 @@
-// The mono-pitch roof (*pulpettak*) on rafters (roof.structure 'ridge_beam' with roof.shape 'mono', docs/variants.md):
+// The mono-pitch roof (*pulpettak*) on rafters (roof.structure 'ridge_beam' with roof.shape 'mono', docs/roofs.md):
 // one slope of rafters from the low eaves wall to the high one, a sloping ceiling insulated between them. There is no
 // ridge: the rafter is a continuous beam over its supports [low wall, purlins (*åsar*) on posts in the gables, high wall]
 // (ridgebeam.js sizes it the same way), in pieces with butt joints over the purlins where it is longer than the stock.

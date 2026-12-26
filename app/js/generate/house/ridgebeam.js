@@ -1,4 +1,4 @@
-// The rafter roof on a ridge beam (*ås*) and purlins (docs/variants.md), sized by calculation: the rafters as continuous
+// The rafter roof on a ridge beam (*ås*) and purlins (docs/roofs.md), sized by calculation: the rafters as continuous
 // beams over the purlins, the beams over the walls that carry them, and their posts down to the foundation.
 import { underside } from './roofplan.js';
 import { struct } from '../common.js';

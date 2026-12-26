@@ -78,7 +78,7 @@ sequence. The boxes and the
 conduits are the electrician's, in the shopping list of home_electrical_plans, not in this one.
 
 The sloping ceiling has no batten plan of its own (the ceiling batten plan shows the flat ceilings). The points are
-edited in the electrical plan, not here ([open-work.md](open-work.md#4-electrical-points)).
+edited in the electrical plan, not here ([known-limits.md](known-limits.md#services-and-finishes)).
 
 Sources of the new rules (`rules/framing.yaml` `electrical`, `verify: true`): TräGuiden *håltagning i bjälkar* (as
 quoted on [Byggahus.se](https://www.byggahus.se/forum/threads/regelverk-for-urtag-haltagning-i-barande-konstruktioner.356432/),

@@ -1,4 +1,4 @@
-// An upper storey that overhangs a gable wall of the ground storey (*utkragning över gaveln*, docs/variants.md;
+// An upper storey that overhangs a gable wall of the ground storey (*utkragning över gaveln*, docs/storeys.md;
 // 2026-12-25). The floor joists run along that wall, so they cannot cantilever over it: in a zone of rules
 // framing.house.storey.overhang.lookout_ratio × the overhang inside the wall they give way to lookout joists (*utliggare*)
 // at right angles to them, on the top plate of the gable wall, hung at their inner ends in joist hangers on a doubled

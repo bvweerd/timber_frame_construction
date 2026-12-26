@@ -1,0 +1,51 @@
+# Rooms and wet rooms
+
+Part of [variants.md](variants.md).
+
+## Rooms: the plan as a home
+
+`rooms.js` checks every storey, with warnings that name the rule (values in `house.rooms`, `verify`). Practice unless a paragraph is
+given; SS 91 42 21 itself was not read (its figures come through Boverket's guidance).
+
+| Subject | Check |
+|---|---|
+| Bedroom | ≥ 7 m², ≥ 2.4 m wide; under a sloping ceiling only the floor with 1.9 m headroom counts (SS 21054) |
+| Daylight | a window in every living room, bedroom, kitchen and office; a glazed door ≥ 1200 counts. BFS 2024:8 4 kap. asks a daylight factor, which is not computed |
+| Doors, stair | a door into every bedroom, bathroom, office and laundry; the stair in a hall or entrance on both storeys |
+| Laundry, heat pump | 1800 mm of wall, 600 deep, 800 free in front; a room to put the heat pump in |
+| Bathroom upstairs | ≥ 1.5 m wide, ≥ 2.8 m² |
+| Comfort | one bedroom (house from 50 m²) with a bed of 1800 × 2100 free on both sides; no room more than twice as long as wide |
+
+**Accessibility of the entrance storey** (a heated home, not an extension; BFS 2024:12). A *fritidshus* (House → *Holiday home*) is exempt
+(PBL 8 kap. 6 §). The entrance storey is the ground storey, or the upper one where only it has an exterior door.
+
+- **Hall** ≥ 1.2 m wide, the narrowest leg of an L or T too (practice), with a free circle of Ø 1.3 m (1 kap. 6 §).
+- **Doors** with a free passage of 0.76 m (1 kap. 6 §): 9M passes, 8M does not. The entrance door 0.80 m (former BBR, practice).
+- **Bathroom** (2 kap. 9, 12 §§) with 1.7 × 1.9 m of free floor (practice); without one a WC room of that size, with an info.
+- **Room in front of a door** (2 kap. 3 §): the wheelchair of 0.70 × 1.20 m on both sides, clear of the sweep of the leaf; 0.5 m beside the
+  handle is practice (an info).
+- **Help at a bed** (2 kap. 10 §): one bedroom takes a bed of 0.9 × 2.0 m with 600 mm on one side and 1.2 × 1.2 m on the other. With every
+  bedroom upstairs another room may take it (12 §).
+
+`npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every template.
+
+## Wet rooms, tiles and the entrance
+
+`wetrooms.js`, `wetlining.js`, `core/finishes.js`; numbers in `rules/services.yaml` `wet_rooms` and `shower_heat` (`verify`). Sources: GVK
+*Säkra Våtrum 2026*, Säker Vatten *Byggtekniska förutsättningar 2026:1*, SBUF 13571. The certified company (GVK or BKR) builds the membrane
+and gives the certificate (*våtrumsintyg*); every figure is "checked against", never a claim that the room complies.
+
+- **Finish per room** (`room.finish: { floor, wall }`): floor `tiles`, `entry` (a tiled zone of 2.4 × 1.5 m at the door), `vinyl`
+  (*våtrumsmatta*) or `other`; wall `tiles`, `shower` (tiles there, paint elsewhere), `vinyl` or `paint`. An unknown value is kept and reported.
+- **Build-up** (GVK): in a bathroom a membrane on the whole floor and every wall to the ceiling, elsewhere the floor with an upstand of
+  130 mm (100 under paint). Wet room board on the bathroom walls, in 3D and on the wall drawings. Membrane foil on walls and timber floors,
+  a roll-on membrane only on a slab. Walls are counted to the real ceiling, sloping or not.
+- **Fall** (6.4.3–6.4.4): 15 mm/m in the shower, 7 on the rest, steeper within GVK's range where the door is near; a warning where even that
+  does not reach (`wet.fall`). Drain at least 200 mm from the wall. A slab is cast with the fall; on a timber floor chipboard with at least
+  12 mm fall mortar. Arrows on the permit plan (`fallsymbol.js`).
+- **Joists under tiles** (GVK 5.1.1 tables 1 and 2): where a bay is too long an extra joist between every two under the room; over a crawl
+  space a deeper joist; else a warning (`wet.joists`).
+- **Vinyl** (8.2) is membrane and finish in one, on plasterboard. **Levelling compound** 12 mm under tiles on a timber floor without mortar.
+- **Shower** (`room.shower`): `wall` (the side the user chooses), `drain: linear` (*duschränna*, on a timber floor in one joist bay),
+  `screen: fixed | door` on every open side, `recovery` (*duschvärmeväxlare*: 25 % efficiency × 50 % of the hot water, prices assumed).
+- **Washing machine** in a room with a watertight floor and a floor drain (Säker Vatten B4.2.2).

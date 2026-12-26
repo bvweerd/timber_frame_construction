@@ -1,4 +1,4 @@
-// Trusses with a storage room (*takstolar med förrådsrum*, `roof.loft.kind: 'room'`, docs/variants.md, Storage loft): the
+// Trusses with a storage room (*takstolar med förrådsrum*, `roof.loft.kind: 'room'`, docs/roofs.md, Storage loft): the
 // factory trusses of a cold attic with two knee posts and a collar instead of the W webs, so the storage floor (loft.js)
 // is as wide as the room between the posts instead of the triangle between the webs. Cold storage over one storey or a
 // full upper storey: the insulation stays on the ceiling. Designed and delivered by the truss maker; the app gives the

@@ -1,88 +1,21 @@
 # Open work
 
-What is missing or next, most important first: the one list of it (the docs of each area link here). Phases 1–11
-of [plan.md](plan.md) are done. When an item is done, remove it here and describe it in the docs of its area.
+What is missing or next: the one list of it. When an item is done, remove it here and describe it in the docs of its area. What the app
+deliberately does not do is in [known-limits.md](known-limits.md).
 
-## Status (2026-12-26)
+## 1. To build
 
-On main since 2026-12-24: wet rooms and the entrance (finishes, membrane, falls, linear drain, shower screen, drain water
-heat recovery, the wet room board in 3D, the GVK joist table), the mono-pitch roof on rafters (spliced studs, wind beam,
-free posts, lean-to on rafters), the smaller upper storey (set back on one or more sides, from a gable, on an L; a warm
-lean-to) and the overhang (deeper than 600 mm, on an L, T or U, over a gable wall on lookouts, under a tie roof), roof
-safety, pipes, room checks and electrical boxes under a sloping ceiling, the permit heights from the mean ground level,
-site-built trusses on an interior support, collar ties on the ridge-beam roof, solid-timber purlins, purlins over more
-than one roof strip, a roof window in the tie roof, the stub post (*kortling*) with plywood gussets and the dormer set
-back from the facade, and the trench in the budget.
+Nothing planned at the moment.
 
-Since 2026-12-26 also the work of the three WIP branches: the gable dormer (*sadelkupa*), winding treads with cut stringers
-or in a half turn and a stair along the joists, the Torsby bungalow in its thicker wall with the outdoor unit, climate and
-thermal bridges.
+## 2. Structure and variants: waits for the engineer
 
-Also since 2026-12-26: a storey and a half with the floor as tie or on attic trusses over stepped roof strips, a mono-pitch roof over
-an L or T, hip and valley roofs over more wings and two storeys, trusses with a storage room, a beam hidden in the floor, the shape of
-the plot, a sewer with an even fall, and insulated gables above the wall plate under a ridge beam.
+- Hip and valley roofs on site-built rafters: hip and valley rafters push the corners of the walls apart.
+- The gable at a step where both strips have a wall of their own there, or pairs of collar ties (a warning).
+- A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).
+- Values to confirm (`verify`): bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
+  screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
 
-Everything still open is listed below, each with what it waits for: the structural engineer, the truss maker, a supplier or a
-price nobody publishes; what waits for nothing is work to do.
+## 3. Waits for a supplier or a price
 
-## 1. Self-built roof structures as strong as trusses
-
-Status (2026-12-21): trusses, rafters on a limträ ridge beam, **rafters with the floor as tie** for a 1½ house on a
-rectangular plan (option 1, [variants.md](variants.md#rafters-with-the-floor-as-tie-sparrtak)), **site-built W
-trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-trusses-egenbyggda-takstolar)) and
-**purlins** under a ridge-beam roof (option 3, [variants.md](variants.md#purlins-åsar)). A truss is strong
-because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
-choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
-
-1. **Rafters with a tie** – done, on stepped roof strips too (2026-12-26: a storey and a half and attic trusses). Not generated: an
-   overhang of the upper storey over a long wall together with stepped strips.
-
-A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
-
-## 2. Structure and variants
-
-- **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
-- **Fixes** do not move walls. A floor that spans too far gets the offer of a beam or two on posts under it (a rectangular plan on a slab), else a template.
-- Hip roofs and gable roofs with a valley on site-built rafters (the hip and valley rafters push the corners of the walls apart and
-  carry the jack rafters: the engineer's), or over a wing in steps (a wing wider than the main roof: turn the
-  ridge direction, the wider part is the main roof then).
-- Attic trusses (*vindsstolar*): dormers and stairs across the trusses (the truss maker's own opening);
-  the share of the roof on an interior support (estimate).
-- **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
-  baluster is an assumption.
-- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses (a storey and a half on attic trusses is
-  that room, to be furnished later); on a plan with more than
-  one roof strip only the strip of the hatch is insulated.
-- **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
-  OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
-- **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the capacities of hold-downs and bearing plates and their prices (a hold-down from a Danish shop price, a bearing plate assumed), the core and head of the screws, the limits of
-  the snow drift and the depth of a notch from practice (`verify`); drift counts on the whole roof, not on its zone (on the
-  safe side, and with little to gain: all rafters of a roof get one section, which has to carry the zone at the step anyway), and
-  not at a chimney or behind a dormer (no source found that asks it on a pitched roof); the shear beside the bolts of a collar counts with the bolts in the middle of the rafter.
-- **A notch (*hak*)** (`roof.seat: notch`): one depth (35 mm) for every rafter; together with a butt joint over a
-  purlin only where both pieces keep 45 mm on it, so on a low pitch (else an error); not for rafter pairs on the joists (they stand on the joist ends).
-- A deeper reinforced ground beam, or piles, when no strip with bars on EPS S300 and no edge of the rules passes (an error; the engineer's).
-
-- **Pipes in the ground** (`servicefrost.js`): the routes on the site plan are a proposal (straight out on the side the sewage
-  leaves; from a well round the house); the septic tank and the well head are the installer's.
-- **Groundwork – what is left** (docs/variants.md, 2026-12-22): the frost depth comes from Fgeo by interpolation between four
-  towns, not from a frost index; settlement is not calculated; the bars are customary, not calculated; the places of the drains under the slab are the plumber's.
-- **Floor heating**: the pipes under a shower cabinet are shifted on site (the plan does not know its place).
-
-## 3. Drawings
-
-- **Building permit**: the existing ground is a plane through the levels of the boundary points (or of the four corners), without contour lines.
-- **Pipes and ducts**: the electrical conduits are drawn room by room (`conduits.js`), not by circuit: the circuits live in
-  the electrical plan (section 4).
-- **Wet rooms** (`wetrooms.js`, docs/variants.md): the prices of both drain water heat exchangers are assumptions (no Swedish
-  shop publishes one).
-- **Wood stove** (`stove.js`): only on the ground storey, with a straight steel chimney (no masonry chimney, no outlet
-  through the wall with a bend: the makers' guides are there, but no Swedish price of the tee and the wall passage was found, 2026-12-26);
-  prices of one shop, `verify`.
-- **Stairs**: straight, with a quarter landing, winding treads in a quarter or a half turn or a half landing, built on
-  site with housed or cut stringers (docs/variants.md, Stairs).
-
-## 4. Electrical points
-
-- The electrical plan is shown and edited in home_electrical_plans (its points, circuits and lists), not here; a third
-  floor of an electrical project is left out (two storeys are generated).
+- Both drain water heat exchangers, hold-downs (now a Danish price), bearing plates, hip and mono trusses, PEM 40, and an outlet of the
+  stove through the wall (tee and wall passage).

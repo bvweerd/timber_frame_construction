@@ -16,7 +16,7 @@
 // stringers and the treads are sized by calculation (EN 1995-1-1 with the imposed load of a stair in a dwelling,
 // EN 1991-1-1 cat. A). The flight runs from the edge of the opening where it arrives, along the long side of the
 // opening, and down beyond it: it is checked against the walls of the ground storey and for headroom under the floor
-// edge (BFS 2024:9 2 kap. 25 §). With building.stairs 'bought' a ready-made stair is an item instead. docs/variants.md (Stairs).
+// edge (BFS 2024:9 2 kap. 25 §). With building.stairs 'bought' a ready-made stair is an item instead. docs/storeys.md (Stairs).
 import { storeyCeiling } from './floorceiling.js';
 import { sizeMember } from '../../structure/members.js';
 import { beam } from '../../structure/timber.js';

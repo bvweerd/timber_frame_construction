@@ -125,4 +125,4 @@ on the floor, the load line under a purlin post.
 
 ## What the engineer still has to do
 
-See [open-work.md](open-work.md#2-structure-and-variants): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.
+See [open-work.md](open-work.md#2-structure-and-variants-waits-for-the-engineer): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.

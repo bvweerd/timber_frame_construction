@@ -13,10 +13,11 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 - **Plan**: draw it in the editor, or import an image, a PDF or a home_electrical_plans project; one or two storeys.
 - **Structure**, every load-bearing member by calculation (BFS 2024:6/Eurocode 5): slab on ground or crawl space; wall
   frames with a service cavity or double framing; headers of solid timber or limträ; load-bearing interior walls;
-  an intermediate floor; a roof on trusses, rafters on a limträ ridge beam (with purlins), rafters with the floor as
-  tie or site-built trusses; a storage loft with a loft ladder over trusses; a wood stove with a steel chimney; sewage, water and ventilation ducts with pipe shafts; wind, racking, anchors.
-- **Stairs**: built on site – housed treads in limträ stringers or cut stringers on stud walls, straight or with a
-  quarter landing – or bought.
+  an intermediate floor; gable, mono-pitch and hip roofs on trusses, rafters
+  on a ridge beam with purlins, rafters with the floor as tie or site-built trusses, with dormers; a storage loft; an overhanging or
+  smaller upper storey; a wood stove; sewage, water, heating and ventilation; wind, racking, anchors.
+- **Stairs**: built on site – housed treads in limträ stringers or cut stringers on stud walls, straight, with
+  a landing or with winding treads – or bought.
 - **Groundwork**: excavation, drain, reinforcement and frost insulation for self-builders, with plans and details.
 - **Floor heating** in the slab or on a timber floor: loops per room, spacing, flows and the water temperature.
 - **Physics**: U-values with the real timber fraction, thermal bridges, energy by BFS 2026:9 (or the former BBR), moisture.
@@ -55,10 +56,12 @@ npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in
 
 - [CLAUDE.md](CLAUDE.md): working agreements
 - [docs/plan.md](docs/plan.md): goal, outputs, rules, data model, phases, decisions
-- [docs/variants.md](docs/variants.md): the templates, storeys, stairs and roofs beyond the reference house
+- [docs/variants.md](docs/variants.md): the templates; per subject [storeys](docs/storeys.md), [roofs](docs/roofs.md), [rooms](docs/rooms.md),
+  [foundation](docs/foundation.md), [services](docs/services.md), [exterior and permit](docs/exterior.md)
 - [docs/reference-house.md](docs/reference-house.md), [docs/electrical.md](docs/electrical.md), [docs/drive.md](docs/drive.md) (Google Drive)
 - [docs/nextcloud.md](docs/nextcloud.md): the app in your own Nextcloud, with every variant as a file
-- [docs/open-work.md](docs/open-work.md): what is missing or next
+- [docs/open-work.md](docs/open-work.md): what is missing or next; [docs/known-limits.md](docs/known-limits.md): what is left out on purpose
+- [docs/structural-review.md](docs/structural-review.md): the review of the calculations, finding by finding
 - [docs/architecture.md](docs/architecture.md): layers, data flow, tools
 - [docs/provenance.md](docs/provenance.md): what was ported from Buildplans
 - [docs/glossary.md](docs/glossary.md): English, Swedish and Dutch terms

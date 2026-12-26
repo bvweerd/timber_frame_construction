@@ -1,4 +1,4 @@
-// A smaller upper storey, set back from the walls of the ground storey (*indragen övervåning*, docs/variants.md;
+// A smaller upper storey, set back from the walls of the ground storey (*indragen övervåning*, docs/storeys.md;
 // 2026-12-24, 2026-12-25). The upper storey's wall on a set-back side stands d (rules framing.house.storey.setback) inside
 // the ground storey's wall; its other walls stand on the ground walls. Set back on one side, on two opposite sides (a
 // lean-to on each), in front of a gable (a lean-to across the ridge) or on an L, T or U plan (overhang.js overhangPlan:

@@ -234,7 +234,7 @@ try {
     if (!(calls > 0 && calls < 300)) errors.push(`3D view: ${calls} draw calls for the two-storey house`);
     console.log(`ui: two-storey house, a number field → 3D painted in ${Math.round(ms)} ms (with the 250 ms wait), ${calls} draw calls`);
   }
-  // purlins under the ridge-beam roof (docs/variants.md): the choice shows with the ridge beam and changes the model
+  // purlins under the ridge-beam roof (docs/roofs.md): the choice shows with the ridge beam and changes the model
   if (await page.$('#template option[value="storeyhalf"]')) {
     await page.selectOption('#template', 'storeyhalf');
     await settle(500);
@@ -249,7 +249,7 @@ try {
       console.log(`ui: purlins on the storey and a half: ${before} → ${st}`);
     }
   }
-  // site-built trusses with a raised heel (docs/variants.md): the field shows with site-built trusses and lifts the roof
+  // site-built trusses with a raised heel (docs/roofs.md): the field shows with site-built trusses and lifts the roof
   if (await page.$('#template option[value="house"]')) {
     await page.selectOption('#template', 'house');
     await settle(500);

@@ -1,4 +1,4 @@
-// An upper storey that overhangs the ground storey (*utkragning*, docs/variants.md; 2026-12-24): on a rectangular plan
+// An upper storey that overhangs the ground storey (*utkragning*, docs/storeys.md; 2026-12-24): on a rectangular plan
 // (or an L, T or U: per band of the floor, overhangPlan) the exterior wall of the upper storey stands up to rules framing.house.storey.overhang.max_mm (beam_max_mm with plies) outside a long wall of
 // the ground storey. The floor joists, which cross that wall, run on past it as cantilevers; a rim joist on their ends
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The

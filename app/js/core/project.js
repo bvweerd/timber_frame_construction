@@ -464,7 +464,7 @@ export function storeyAndHalf() {
 }
 
 /**
- * The storey and a half with a purlin (*ås*) per roof side under the rafters (docs/variants.md, Purlins): shallower
+ * The storey and a half with a purlin (*ås*) per roof side under the rafters (docs/roofs.md, Ridge beam and purlins): shallower
  * rafters (45 × 145) and a lighter ridge beam. The bedroom walls upstairs carry a post of each purlin, so the open
  * living and kitchen below gets a short wall under each of them, in line with the walls above (a pantry wall and the
  * end of the kitchen): stacked walls carry the posts down to the slab.

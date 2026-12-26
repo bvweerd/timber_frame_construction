@@ -1,0 +1,34 @@
+# Known limits
+
+What the app deliberately leaves out or assumes, so that nobody takes it for missing work. What is still to build or waits for somebody
+is in [open-work.md](open-work.md). What a variant refuses is named with that variant ([variants.md](variants.md)).
+
+## Dropped
+
+- A third storey; I-joists (*lättbalk*, a factory product); steeper stairs than the former BBR; labour in the shopping list (no public
+  time norm per part: Wikells is a subscription).
+
+## Structure
+
+- **Trusses**: factory trusses (also hip sets, girders, attic trusses, trusses with a storage room) are a proposal; the maker designs them.
+  Dormers and stairs across attic trusses are the maker's own opening. The share of a roof on an interior support is an estimate.
+- **Insulated storage attic**: only on a one-storey tie roof with collar ties, not under trusses.
+- **Notch**: not for rafter pairs, which stand on the joist ends.
+- **Snow drift** counts on the whole roof (on the safe side), not at a chimney or behind a dormer: no source asks it on a pitched roof.
+- **Collar bolts**: the shear beside them counts with the bolts in the middle of the rafter.
+- **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
+- **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
+- **Fixes** do not move walls; they offer beams, another section, pitch or template.
+
+## Ground
+
+- The frost depth is interpolated between four towns by Fgeo; settlement is not calculated; the bars are customary, not calculated.
+- The ground of the permit set is a plane through the levels, without contour lines.
+- The routes of pipes in the ground are a proposal; septic tank, well head and the drains under the slab are the installer's.
+
+## Services and finishes
+
+- Conduits are drawn room by room; circuits live in home_electrical_plans ([electrical.md](electrical.md)), without a third floor.
+- The pipes under a shower cabinet are shifted on site.
+- Wood stove on the ground storey with a straight steel chimney only: no masonry chimney or outlet through the wall.
+- Daylight is checked by window and room, not by the daylight factor.

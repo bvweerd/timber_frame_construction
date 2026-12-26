@@ -1,4 +1,4 @@
-// A storey above the ground storey (docs/variants.md): a two-storey house (2-plan) or a storey and a half (1½-plan,
+// A storey above the ground storey (docs/storeys.md): a two-storey house (2-plan) or a storey and a half (1½-plan,
 // low knee walls under a sloping ceiling). The upper storey has its own walls, openings, rooms and a stairs opening;
 // its exterior walls follow the outline of the ground storey. Between them an intermediate floor (*mellanbjälklag*)
 // on the top plates of the ground storey: rim joists on the outside edge of the load-bearing frame, floor joists

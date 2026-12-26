@@ -1,9 +1,9 @@
-// Site-built trusses (docs/variants.md), on an interior support, with a raised heel.
+// Site-built trusses (docs/roofs.md), on an interior support, with a raised heel.
 import { cat, rules, project, run, PENDING } from './shared.mjs';
 
 export const checks = [
   ['site-built trusses on an interior support', (fail) => {
-    // a truss on an interior wall (mellanstöd, docs/variants.md): designed on three supports – a king post over a wall
+    // a truss on an interior wall (mellanstöd, docs/roofs.md): designed on three supports – a king post over a wall
     // near the middle, else a node of the bottom chord over it; every web checked for both signs; the wall load-bearing,
     // an anchor on it, the reaction on the drawing. Without a wall under the support of an upper storey: an error.
     for (const [name, at] of [['near the middle', null], ['off the middle', 1200]]) for (const sk of [1.0, 2.5]) {
@@ -21,7 +21,7 @@ export const checks = [
     }
   }],
   ['raised heel', (fail, ctx) => {
-    // site-built trusses with a raised heel (docs/variants.md): no error from light to heavy snow; heel posts and heel
+    // site-built trusses with a raised heel (docs/roofs.md): no error from light to heavy snow; heel posts and heel
     // diagonals, the roof lifted by the heel, the loose-fill at full depth over the eaves wall; a heel out of range is an
     // error, a heel on factory trusses is reported and not drawn
     for (const [name, make] of [['reference house', project.referenceHouse], ['crawl space', project.crawlHouse]]) for (const sk of [1.0, 2.5]) {
@@ -68,7 +68,7 @@ export const checks = [
     for (const x of m.messages) if (x.type === 'error') fail(`double W, 14 m: ${x.text}`);
   }],
 ];
-// site-built trusses (docs/variants.md): from light to heavy snow without an error; only the message that the
+// site-built trusses (docs/roofs.md): from light to heavy snow without an error; only the message that the
 // structural engineer checks them; timber members, gussets, nails and the truss drawing. One check per template.
 const TEMPLATES = [['reference house', project.referenceHouse], ['annex', project.annex], ['garage', project.garage], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey]];
 for (const [name, make] of TEMPLATES) checks.push([`site-built trusses, ${name}`, (fail) => {

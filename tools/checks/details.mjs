@@ -1,4 +1,4 @@
-// The insulation at the eaves and the junction details (docs/variants.md, Site-built trusses).
+// The insulation at the eaves and the junction details (docs/roofs.md, Site-built trusses).
 import { sizeHeader } from '../../app/js/structure/members.js';
 import { cat, rules, project, run } from './shared.mjs';
 import { detailDrawings } from '../../app/js/output/details.js';

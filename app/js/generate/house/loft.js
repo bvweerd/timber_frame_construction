@@ -1,5 +1,5 @@
 // A storage loft (*förvaringsvind*) in the cold attic over W trusses, factory or site-built (`roof.loft`, rules
-// framing.house_roof.loft, docs/variants.md, Bungalow). The space a W truss leaves open is the triangle between its
+// framing.house_roof.loft, docs/roofs.md). The space a W truss leaves open is the triangle between its
 // two inner webs, which stand on the third points of the bottom chord and meet at the ridge; the floor goes there:
 //   - risers (*påbyggnad*) 45 × … on edge on the bottom chord of each truss over the floor, angle brackets to the
 //     chord, as deep as lets the joists and the floor reach the top of the loose-fill;

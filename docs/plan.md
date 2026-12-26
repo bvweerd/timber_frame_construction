@@ -1,6 +1,7 @@
 # Plan: online design tool for timber frame construction (Sweden)
 
-Status 2026-12-21: phases 1–11 done; what is missing or next is in [open-work.md](open-work.md). How it is built:
+Phases 1–11 are done; what is missing or next is in [open-work.md](open-work.md), what is left out on purpose in
+[known-limits.md](known-limits.md). How it is built:
 [architecture.md](architecture.md); the buildings beyond the reference house: [variants.md](variants.md). Basis:
 [Buildplans](https://github.com/bvweerd/Buildplans) (parametric timber model, cutting plan, drawings, checks) and
 [home_electrical_plans](https://github.com/bvweerd/home_electrical_plans) (floor plan editor, import, suggestions

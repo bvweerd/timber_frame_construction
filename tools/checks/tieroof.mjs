@@ -1,4 +1,4 @@
-// Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
+// Rafters with the floor as tie, collar ties and the dormer (docs/roofs.md).
 import { valleySnow } from '../../app/js/structure/loads.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { gablesOf, gableDrawing } from '../../app/js/output/gabledrawing.js';
@@ -29,7 +29,7 @@ export const checks = [
     }
   }],
   ['rafters on the floor, collars and the dormer, sk 2.0', (fail, ctx) => {
-    // rafters with the floor as tie (docs/variants.md): from light to heavy snow without an error; the joists run past
+    // rafters with the floor as tie (docs/roofs.md): from light to heavy snow without an error; the joists run past
     // the walls under the rafter feet, the eaves walls of the upper storey are knee walls inside, not load-bearing
     const sk = 2.0;
     {
@@ -74,7 +74,7 @@ export const checks = [
     }
   }],
   ['one storey: rafter pairs on the ceiling joists (bungalow)', (fail, ctx) => {
-    // rafters with the ceiling as tie on a one-storey house (ceilingtie.js, docs/variants.md, Bungalow): the ceiling
+    // rafters with the ceiling as tie on a one-storey house (ceilingtie.js, docs/roofs.md): the ceiling
     // joists across the house with butt joints over the walls along the ridge, heel blocks for the full loose-fill over
     // the eaves walls, collars bolted to the rafters with a brace, the cold attic in the energy balance; nothing made of
     // plywood or bought as a truss; a plan that is not made of roof strips and a missing wall along the ridge are reported

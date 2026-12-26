@@ -1,9 +1,9 @@
-// Purlins (åsar) under a ridge-beam roof (docs/variants.md).
+// Purlins (åsar) under a ridge-beam roof (docs/roofs.md).
 import { cat, rules, project, run, purlinHouse, steppedPurlinHouse, monoRafterHouse } from './shared.mjs';
 
 export const checks = [
   ['purlins, light to heavy snow', (fail, ctx) => {
-    // purlins (docs/variants.md): a house planned for them from light to heavy snow without an error (the energy
+    // purlins (docs/roofs.md): a house planned for them from light to heavy snow without an error (the energy
     // warning of a sloping ceiling aside); purlins, their posts, rafters jointed over a purlin with nailing plates
     for (const sk of [1.0, 2.0]) {
       const p = purlinHouse(1); p.site.snowLoad = sk;
