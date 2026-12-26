@@ -124,7 +124,9 @@ export function exposure(h, R, g, e) {
   const hN = nb && R.ridgeBeam ? R.strip.get(nb.id)?.rafter.depth ?? R.hT : nb && R.tie ? chordDepth(R, nb) : R.hT;
   const zN = nb ? (c) => underside(nb, H, R.tan)(c) + R.lift + (hN + R.build) / R.ca : null;
   const lowAt = (c, mid) => (nb && mid > s.ends[e].c0 && mid < s.ends[e].c1 ? Math.max(H, zN(c)) : H);
-  const cut = [s.c0, s.c1, (s.c0 + s.c1) / 2, ...(nb ? [s.ends[e].c0, s.ends[e].c1, (nb.c0 + nb.c1) / 2] : [])].filter((c) => c >= s.c0 && c <= s.c1);
+  // over a storey and a half with the floor as tie the gable walls run up to the rafters: only the part over the lower roof
+  const [cLo, cHi] = R.tie && !R.coldTie && nb ? [Math.max(s.c0, s.ends[e].c0), Math.min(s.c1, s.ends[e].c1)] : [s.c0, s.c1];
+  const cut = [cLo, cHi, (s.c0 + s.c1) / 2, ...(nb ? [s.ends[e].c0, s.ends[e].c1, (nb.c0 + nb.c1) / 2] : [])].filter((c) => c >= cLo && c <= cHi);
   const pts = [...new Set(cut.map((c) => Math.round(c)))].sort((p, q) => p - q), out = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     let u = pts[i], v = pts[i + 1];

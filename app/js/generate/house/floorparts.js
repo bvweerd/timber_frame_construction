@@ -170,11 +170,12 @@ function floorHeader(h, fl, g, d) {
  */
 function eavesBlocking(h, fl, g, sides = [0, 1]) {
   const { b } = h, { F } = fl, z0 = fl.z0, hj = fl.depth;
-  const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
   const note = fl.over ? 'between the cantilevered joists on the top plate of the wall under the overhang (closes the floor zone, holds the joists upright where they lever)' : 'between the joists on the top plate of the eaves wall (the joists run on as ties of the rafters)';
   for (const [side, c] of [[0, g.c0], [1, g.c1 - 45]].filter(([k]) => sides.includes(k))) {
+    // the edge joists along the plan here; at a step of the roof strips (no edge joist at this wall) the blocking ends free
+    const e0 = wallAlong(fl.P, g.a0, c, c + 45), e1 = wallAlong(fl.P, g.a1, c, c + 45);
     const xs = eavesMembers(fl, g, side), st = fl.stairs?.g === g && fl.stairs.k === (side ? g.sup.length - 2 : 0) ? fl.stairs : null;
-    const dm = (fl.dormers ?? []).filter((d) => !d.sb && (d.sd < 0 ? 0 : 1) === side).map((d) => [d.aL - 45, d.aR + 45]);
+    const dm = (fl.dormers ?? []).filter((d) => !d.sb && (d.sd < 0 ? 0 : 1) === side && d.aL >= g.a0 && d.aR <= g.a1).map((d) => [d.aL - 45, d.aR + 45]);
     const occ = [[g.a0 - 1, g.a0 + (e0 ? 45 : 0)], ...dm, ...xs.map((a) => [a, a + 45 * (st && (Math.abs(a - (st.sa0 - st.nt * 45)) < 1 || Math.abs(a - st.sa1) < 1) ? st.nt : 1)]), [g.a1 - (e1 ? 45 : 0), g.a1 + 1]].sort((p, q) => p[0] - q[0]);
     for (let i = 0, top = -Infinity; i + 1 < occ.length; i++) {
       top = Math.max(top, occ[i][1]);
@@ -182,7 +183,7 @@ function eavesBlocking(h, fl, g, sides = [0, 1]) {
       if (a1 - a0 < 50) continue;
       const lo = F.xy(a0, c, z0), hi = F.xy(a1, c + 45, z0 + hj);
       b.box({ name: 'Eaves blocking', role: ROLE.eavesBlocking, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.eavesBlocking', element: `storey/blocking/${side}/${Math.round(a0)}`, note });
-      for (const [x, d] of [[a0, 1], [a1, -1]]) b.screw({ pos: F.xy(x - d * 45, c + 22.5, z0 + hj / 2), dir: F.xy(d, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
+      for (const [x, d] of [[a0, 1], [a1, -1]]) if ((e0 || x > g.a0 + 1) && (e1 || x < g.a1 - 1)) b.screw({ pos: F.xy(x - d * 45, c + 22.5, z0 + hj / 2), dir: F.xy(d, 0, 0), through: 45, receive: a1 - a0, penetration: 60, type: 'structural_screw_6', label: 'joist – eaves blocking (through the joist)', pair: true });
     }
   }
 }

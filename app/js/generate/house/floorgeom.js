@@ -2,6 +2,7 @@
 // the wall lines and the cuts for the stairs opening and the dormers. The tie roof stands its rafters on these joists.
 import { spacedPositions } from '../common.js';
 import { wallAlong } from './crawl.js';
+import { endClear } from './roofplan.js';
 
 /** A floor member passes when its calculation does and no check exceeds 100 %. */
 export const FLOOR = { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 };
@@ -81,11 +82,13 @@ export function eavesMembers(fl, g, side = 0) {
 export function positions(fl, g) {
   if (fl.attic) return atticMembers(fl, g);
   const e0 = wallAlong(fl.P, g.a0, g.c0, g.c1), e1 = wallAlong(fl.P, g.a1, g.c0, g.c1);
-  let out = spacedPositions(g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), 45, fl.spacing);
+  // (at a step to the next roof strip of a tie roof the last joist, with its rafter pair, stands clear of it: roofplan.js endClear)
+  const s = fl.tie && fl.strips?.length > 1 ? fl.strips.find((x) => Math.abs(x.a0 - g.a0) < 1 && Math.abs(x.c0 - g.c0) < 1) : null;
+  let out = spacedPositions(g.a0 + (s?.ends[0] ? endClear(s, 0) : e0 ? 45 : 0), g.a1 - (s?.ends[1] ? endClear(s, 1) : e1 ? 45 : 0), 45, fl.spacing);
   for (const k of (fl.cuts ?? []).filter((x) => x.inner && x.c0 > g.c0 && x.c1 < g.c1 && x.a1 > g.a0 && x.a0 < g.a1)) {
     if (!out.some((a) => a + 45 > k.a0 - 1 && a < k.a1 + 1)) continue;
     out = out.filter((a) => !(a + 45 > k.a0 - 1 && a < k.a1 + 1));
-    for (const a of [k.a0 - 45, k.a1]) if (out.every((x) => Math.abs(x - a) >= 45)) out.push(a);
+    for (const a of [k.a0 - 45, k.a1]) if (a > g.a0 - 1 && a < g.a1 - 44 && out.every((x) => Math.abs(x - a) >= 45)) out.push(a);
     out.sort((x, y) => x - y);
   }
   // under a tie roof a rafter stands on every joist end: a joist that would run into the trimmers of the stairs opening

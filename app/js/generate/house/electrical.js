@@ -211,7 +211,7 @@ function ceilingBoxes(h, pts) {
  * not checked ({ dormer }). Returns the batten frame { g0, g1, g, c(g) → c, flat, rise }.
  */
 function sloped(h, F, a, c, c0, c1) {
-  const { ca, flat, dormers } = h.slope ?? { ca: 1, flat: null, dormers: [] }, tan = Math.sqrt(1 / (ca * ca) - 1), mid = (c0 + c1) / 2, side = c < mid ? -1 : 1;
+  const { ca, dormers, flats } = h.slope ?? { ca: 1, dormers: [] }, flat = (flats?.length > 1 && flats.find((x) => a > x.a0 && a < x.a1)?.flat) || (flats?.length > 1 ? null : h.slope?.flat ?? null), tan = Math.sqrt(1 / (ca * ca) - 1), mid = (c0 + c1) / 2, side = c < mid ? -1 : 1;
   if (dormers.some((d) => d.sd === side && a > d.a0 && a < d.a1)) return { dormer: true };
   const half = flat ? flat.width / 2 : 0;
   if (flat && Math.abs(c - mid) < half) return { g0: mid - half, g1: mid + half, g: c, c: (x) => x, flat: true, rise: (mid - half - c0) * tan };

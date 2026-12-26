@@ -439,8 +439,11 @@ which takes the thrust. No ridge beam, no posts, no pads.
   (the engineer frames it). The higher roof runs on past the
   cladding there with a barge board and its batten, as far as it stays clear of the lower roof, and an abutment flashing lies on the
   lower roof (`rooflayers.js stepEdges`; under any roof structure with stepped strips).
-- A storey and a half stays on
-  one rectangle.
+- **A storey and a half over stepped strips** (2026-12-26): each strip has its own knee walls, rafters, collars, dormers and roof
+  windows; a dormer keeps clear of the step as of a gable. An interior wall on the step runs up to the lower of the two ceilings; without
+  one the space behind the knee wall of the narrower strip is open to the room beside it (an info). The gable above the lower roof is a
+  heated wall (`stepwall.js`, practice): 120 mm wool between its studs, 45 mm between level cross battens inside them, its own line in the
+  energy balance. Attic trusses and an overhang: one strip. Check *a storey and a half over an L* in `tieroof.mjs`.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the
   loose-fill keeps its depth over the eaves wall. Auto takes the lowest block that does and fits the overhang; if none
   does, a warning gives the depth left and what would solve it.

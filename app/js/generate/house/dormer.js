@@ -61,6 +61,9 @@ export function dormerWalls(h, w, knee, ds, g) {
   const list = ds.map((d) => { const am = mid + dir * (d.centre ?? 0), wd = d.width ?? HD.width_mm; return { d, aL: am - wd / 2, aR: am + wd / 2 }; }).sort((p, q) => p.aL - q.aL);
   const ok = [];
   for (const x of list) {
+    // on a plan of more than one roof strip: within one of them, clear of the step as of a gable
+    const s = g.strips ? g.strips.find((y) => x.aL >= y.a0 && x.aR <= y.a1 && Math.min(Math.abs(y.c0 - A[1]), Math.abs(y.c1 - A[1])) < 1) : g.s;
+    if (!s || (g.strips && [0, 1].some((e) => s.ends[e] && (e ? s.a1 - x.aR : x.aL - s.a0) < half + HD.min_to_gable_mm))) { b.message('error', `Dormer ${x.d.id}: it stands on or too near a step of the roof; keep its cheeks at least ${HD.min_to_gable_mm + Math.ceil(half)} mm from it.`, 'roof.dormer'); continue; }
     const { d } = x, win = { width: 1200, height: 1100, sill: 800, ...(d.window ?? {}) };
     const need = win.width + 2 * (HW + 3 * 45 + 100);
     if (x.aR - x.aL < need) { b.message('error', `Dormer ${d.id}: ${Math.round(x.aR - x.aL)} mm between the cheeks is too narrow for a ${win.width} mm window with its studs (at least ${need} mm).`, 'roof.dormer'); continue; }

@@ -76,7 +76,7 @@ export function prepareRoof(h) {
   else if ((roof.heel ?? 0) > 0) b.message('info', `Roof: a raised heel of ${roof.heel} mm is for trusses only; this roof is drawn without it.`, 'roof.heel');
   const HF = rules.structure.site_truss.heel;
   if (trussed && !R.siteBuilt && R.heel > 0 && (R.heel < HF.min_mm || R.heel > HF.max_mm)) { b.message('error', `Trusses: a raised heel of ${R.heel} mm – choose 0 (none) or ${HF.min_mm}–${HF.max_mm} mm (practice, rules site_truss.heel; higher heels need bracing out of the truss plane).`, 'roof.heel'); R.ok = false; }
-  if (R.coldTie && h.ceilingTie.parts) tieStrips(h, R);
+  if (R.coldTie ? h.ceilingTie.parts : R.tie && h.strips.length > 1) tieStrips(h, R);
   else if (R.tie) prepareTie(h, R, h.ceilingTie ?? h.levels?.[0]?.floor);
   else if (!R.ridgeBeam) {
     const T = HR.truss;
@@ -130,19 +130,35 @@ function trussSupports(h, R) {
  * plates, collars; roofplan.js stripRoof); the roof itself keeps those of the widest strip.
  */
 function tieStrips(h, R) {
-  const { b } = h, wide = h.ceilingTie.strip, own = new Map();
-  for (const p of h.ceilingTie.parts) {
+  const { b } = h, fl = R.coldTie ? null : h.levels[0].floor, own = new Map();
+  // a storey and a half: the floor band of each strip, with the stairs, dormers and roof windows in it (storey.js: one joist depth)
+  const parts = h.ceilingTie?.parts ?? h.strips.map((s) => ({ ...fl, strip: s.id, groups: fl.groups.filter((g) => Math.abs(g.a0 - s.a0) < 1 && Math.abs(g.c0 - s.c0) < 1), stairs: fl.stairs && fl.stairs.g.a0 > s.a0 - 1 && fl.stairs.g.a1 < s.a1 + 1 ? fl.stairs : null }));
+  const wide = h.ceilingTie?.strip ?? h.strips.reduce((p, q) => (q.c1 - q.c0 > p.c1 - p.c0 ? q : p)).id;
+  for (const p of parts) {
     const s = h.strips.find((x) => x.id === p.strip), n = `oof strip ${s.id + 1}`;
     const hb = Object.assign(Object.create(b), { message: (type, text, code) => b.message(type, `R${n} – ${text}`, code), strength: { push: (x) => b.strength.push({ ...x, member: `${x.member}, r${n}` }) } });
     const Rs = { ...R, warm: R.warm && loftStrip(h).id === s.id };   // the insulated storage attic is one strip, the others stay cold
-    prepareTie({ ...ofStrip(h, s), b: hb }, Rs, p);
+    prepareTie({ ...inStrip(h, s), b: hb }, Rs, p);
     if (!Rs.ok) R.ok = false;
     const { tieInfo, plates, collar, footPost, rafterGroups, warm, warmBU } = Rs;
     own.set(s.id, { tieInfo, plates, collar, footPost, rafterGroups, warm, warmBU });
   }
   R.tieStrips = own;
   Object.assign(R, own.get(wide), { warm: R.warm });
+  if (fl) fl.plates = R.plates;
 }
+
+/** The rafters of a tie roof over strip s; on a storey and a half over several strips with its own dormers and roof windows, gathered in R. */
+function halfStrip(h, R, Rs, s, geo) {
+  if (!R.tieStrips || R.coldTie) { tieRafters(h, Rs, geo); return; }
+  const H = { ...inStrip(h, s), strips: [s], levels: h.levels };
+  tieRafters(H, Rs, geo);
+  if (Rs.dormerOut) R.dormerOut = Rs.dormerOut;                       // (Rs starts from those of the strips before it)
+  if (H.roofWindows.length) R.roofWindowOut = [...(R.roofWindowOut ?? []), ...(Rs.roofWindowOut ?? [])];
+}
+
+/** The context of one strip with only its own dormers and roof windows. */
+const inStrip = (h, s) => { const here = (d) => (d.aL ?? d.a ?? s.a0) >= s.a0 - 1 && (d.aR ?? d.a ?? s.a1) <= s.a1 + 1; return { ...ofStrip(h, s), dormers: (h.dormers ?? []).filter(here), roofWindows: (h.roofWindows ?? []).filter(here) }; };
 
 /**
  * What the roof framing plan writes on a strip, in plan coordinates: trusses (spacing) or rafters (section, spacing),
@@ -203,12 +219,13 @@ export function buildRoof(h, R, members) {
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
     b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? (s.mono ? `rafters of a mono-pitch roof${R.purlins ? ' on purlins (åsar)' : ''}, a knee wall on the high wall` : `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}`) : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     const Rs = stripRoof(R, s);
-    if (R.tie) { tieRafters(h, Rs, geo); if (R.coldTie) stepGable(h, Rs, geo); if (R.tieStrips) Object.assign(R.tieStrips.get(s.id), { gableWins: Rs.gableWins, warmBU: Rs.warmBU }); }
+    if (R.tie) { halfStrip(h, R, Rs, s, geo); stepGable(h, Rs, geo, out); if (R.tieStrips) Object.assign(R.tieStrips.get(s.id), { gableWins: Rs.gableWins, warmBU: Rs.warmBU }); }
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.mono) { if (info.ok) monoRafters(h, R, geo, info, out); } else if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
     if (!R.hip && (!R.tie || R.coldTie)) gables(h, Rs, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
+    else if (R.tieStrips) gables(h, Rs, { ...geo, s: { ...s, ends: s.ends.map((x) => x ?? { existing: 'gable wall' }) } }, out);   // only the part above the lower roof at a step
     if (s.hipL?.gable) for (const { strip: W } of s.hipL.wings) {
       // the gable at the outer end of a wing under a gable roof (hipl.js), in the wing's frame
       const T = turnR(h, R), first = !W.hip.gables[1];

@@ -10,25 +10,27 @@ import { result } from './bracing.js';
 import { CLEAR, endClear, underside } from './roofplan.js';
 import { chordDepth } from './rooflayers.js';
 import { exposure } from './roofgable.js';
+import { stepWall } from './stepwall.js';
 import { ROLE } from '../../core/roles.js';
 
 /**
  * The gables of strip g.s above the lower strips next to it: framed (g.stepFramed[e], g.stepOut[e] how far the studs
  * stand out past the step) or, where the studs find no place, reported.
- * @param {any} R the roof of this strip @param {{ zU: Function, zT: Function, s: any, cm: number, stepFramed?: boolean[], stepOut?: number[] }} g
+ * @param {any} R the roof of this strip @param {any} [out] roof output (stepwall.js) @param {{ zU: Function, zT: Function, s: any, cm: number, stepFramed?: boolean[], stepOut?: number[] }} g
  */
-export function stepGable(h, R, g) {
+export function stepGable(h, R, g, out = {}) {
   const { b } = h, { s } = g;
   g.stepFramed = [false, false]; g.stepOut = [0, 0];
   for (const e of [0, 1]) {
     if (s.ends[e]?.strip == null || !exposure(h, R, g, e).length) continue;
-    const nb = h.strips[s.ends[e].strip], tie = !!R.coldTie, pair = tie && [s, nb].some((x) => (R.tieStrips?.get(x.id) ?? R).collar?.pair);
+    const nb = h.strips[s.ends[e].strip], tie = !!R.tie, pair = tie && [s, nb].some((x) => (R.tieStrips?.get(x.id) ?? R).collar?.pair);
     if (tie && (pair || endClear(s, e) + endClear(nb, 1 - e) !== CLEAR.wall + CLEAR.open)) {
       b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed: ${pair ? 'the pairs of collar ties fill the place between the end rafters' : 'both strips have a wall of their own at the step, their end rafters stand too far apart for studs'}; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
       continue;
     }
     g.stepFramed[e] = true; if (tie) g.stepOut[e] = CLEAR.open;
-    frame(h, R, g, e, nb, tie);
+    const studs = frame(h, R, g, e, nb, tie);
+    if (tie && !R.coldTie && h.project.heated && studs.length) stepWall(h, R, g, e, nb, studs, out);
   }
 }
 
@@ -41,17 +43,18 @@ function frame(h, R, g, e, nb, tie) {
   const line = (f, c0, c1, r) => [[c0, f(c0)], ...(r > c0 + 0.5 && r < c1 - 0.5 ? [[r, f(r)]] : []), [c1, f(c1)]];
   for (const c of places(R, g, e, tie)) {
     const c0 = c - 22.5, c1 = c + 22.5, over = c0 >= S.c0 && c1 <= S.c1;
-    if (!over && c1 > S.c0 && c0 < S.c1) continue;          // half over the edge of the lower roof
+    if (!over && ((c1 > S.c0 && c0 < S.c1) || (tie && !R.coldTie))) continue;          // half over the edge of the lower roof
     if (Math.min(top(c0) - (over ? zN(c0) + hN : H), top(c1) - (over ? zN(c1) + hN : H)) < 150) continue;
     const flat = tie ? !over : over, w = flat ? 47.5 : 22.5, u0 = c - w, u1 = c + w, bot = over ? line(zN, u0, u1, cN) : [[u0, H], [u1, H]], up = line(top, u0, u1, cm);
     const [x0, x1] = tie ? (over ? [-CLEAR.open, CLEAR.wall] : [CLEAR.wall - 45, CLEAR.wall]) : over ? [0, 45] : [0, 95], a = low(x0, x1), deep = tie && over ? 120 : 95;
     const L = Math.max(...up.map((p) => p[1])) - Math.min(...bot.map((p) => p[1]));
     A.part('Gable stud', `45x${deep}`, [...bot, ...up.reverse()].map(([y, z]) => [a, y, z]), [1, 0, 0], [0, 0, 1], { groups: ['structural'], across: !flat, role: ROLE.gableStud, origin: 'rule:roof.stepGable', element: `roof/${s.id}/step/${e}/${Math.round(c)}`, length: L,
       note: over ? `at the step to roof strip ${nb.id + 1}: ${tie ? 'between the end rafters of the two strips, screwed to both' : 'under the end rafter, its foot lapped on the face of the end rafter of the lower strip'}; ends cut along the roof` : `on the ${tie ? 'edge joist' : 'top plate'} of the wall beside roof strip ${nb.id + 1}, top cut along the rafter` });
-    made.push({ L, h: flat ? 45 : deep });
+    made.push({ c, L, h: flat ? 45 : deep });
     fix(A, { c, at, sg, over, tie, H, zN, zU, hr, hN });
   }
   if (made.length) check(h, R, s, nb, e, made, tie);
+  return made.map((m) => m.c);
 }
 
 /** Where the studs go: c/c 600 from the eaves; on a ridge beam one on each side of a beam or post in the way. */

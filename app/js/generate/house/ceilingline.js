@@ -1,5 +1,5 @@
 // Where the interior walls stop under the roof: the line of the ceiling over a wall, flat, sloping or under a tie.
-import { underside } from './roofplan.js';
+import { stripRoof, underside } from './roofplan.js';
 import { beamTop } from './ridgebeam.js';
 
 /**
@@ -53,13 +53,18 @@ function tieLine(h, R, w, zBase, off) {
   // a dormer: its front wall flat at its height, its cheeks up to the trimmer (as a gable wall up to the rafter)
   if (w.dormerFront) return [[-500, w.frontHeight], [w.len + 500, w.frontHeight]];
   if (w.cheek) off = 0;
-  // under collar ties an interior wall runs up to the flat ceiling under them (a gable wall on to the rafters)
-  const s = h.strips[0], zR = underside(s, h.H, R.tan), cap = off && R.collar ? h.H + R.collar.zu : Infinity;
-  const zU = (c) => Math.min(zR(c), cap), min = off ? 150 : 0, z = (c) => Math.max(min, zU(c) - off - zBase);
-  const A = R.F.ac(w.a), B = R.F.ac(w.b);
+  // on a plan of more than one roof strip: the strip over the wall; at a step (a wall between two strips) under the lower of both
+  const A = R.F.ac(w.a), B = R.F.ac(w.b), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], over = h.strips.filter((x) => mid[0] > x.a0 - 1 && mid[0] < x.a1 + 1 && mid[1] > x.c0 - 1 && mid[1] < x.c1 + 1);
+  const min = off ? 150 : 0, tops = (over.length ? over : [h.strips[0]]).map((s) => {
+    // under collar ties an interior wall runs up to the flat ceiling under them (a gable wall on to the rafters)
+    const Rs = stripRoof(R, s), zR = underside(s, h.H, R.tan), cap = off && Rs.collar ? h.H + Rs.collar.zu : Infinity, dc = (min + off + zBase - h.H) / R.tan;
+    return { zU: (c) => Math.min(zR(c), cap), cs: [...(cap < Infinity ? [s.c0 + (cap - h.H) / R.tan, s.c1 - (cap - h.H) / R.tan] : [(s.c0 + s.c1) / 2]), s.c0 + dc, s.c1 - dc] };
+  });
+  const z = (c) => Math.max(min, Math.min(...tops.map((x) => x.zU(c))) - off - zBase);
   // along the ridge: flat; a knee wall (as high as the storey) is an ordinary wall with its plates in stock lengths
   if (Math.abs(A[1] - B[1]) < 1) return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, z(A[1])], [w.len + 500, z(A[1])]];
-  const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, dc = (min + off + zBase - h.H) / R.tan;
-  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...(cap < Infinity ? [s.c0 + (cap - h.H) / R.tan, s.c1 - (cap - h.H) / R.tan] : [(s.c0 + s.c1) / 2]), s.c0 + dc, s.c1 - dc].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
+  const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg;
+  // (where the lower roof comes down from its ridge the two lines part: a corner there too)
+  const cs = [A[1] - sg * 500, B[1] + sg * 500, ...tops.flatMap((x) => x.cs)].filter((c) => (c - A[1]) * sg >= -500 && (B[1] - c) * sg >= -500);
   return [...new Set(cs.map((c) => Math.round(uOf(c))))].sort((p, q) => p - q).map((u) => [u, z(A[1] + sg * u)]);
 }

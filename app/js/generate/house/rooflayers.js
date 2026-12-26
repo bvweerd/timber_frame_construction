@@ -43,7 +43,7 @@ export function covering(h, R, g, out) {
   for (const sd of s.mono ? [-s.mono] : [-1, 1]) {
     const ce = sd < 0 ? s.c0 - R.ov : s.c1 + R.ov, n = norm(A.d(0, sd * R.tan * R.ca, R.ca));
     // a dormer on this side: the roof plane in pieces around it, above it only from where the dormer roof meets it
-    const holes = (R.dormerOut ?? []).filter((x) => x.sd === sd).sort((p, q) => p.a0 - q.a0);
+    const holes = (R.dormerOut ?? []).filter((x) => x.sd === sd && x.a0 >= s.a0 && x.a1 <= s.a1).sort((p, q) => p.a0 - q.a0);
     const cut = [a0, ...holes.flatMap((x) => [x.a0, x.a1]), a1], pieces = [];
     for (let i = 0; i + 1 < cut.length; i++) pieces.push({ u: cut[i], v: cut[i + 1], ce: i % 2 ? (sd < 0 ? s.c0 + holes[(i - 1) / 2].x1 : s.c1 - holes[(i - 1) / 2].x1) : ce });
     // a dormer set back from the facade: the roof runs on in front of it, from the eaves up to its front wall (x0)
@@ -168,7 +168,7 @@ function slopeInsulation(h, R, th, hi, out) {
     const zU = (c) => underside(s, H, R.tan)(c) + R.lift, cm = (s.c0 + s.c1) / 2;
     if (s.mono) { monoSlope(h, R, s, th, hi, zU, out); continue; }
     for (const side of [-1, 1]) {
-      const m = (c) => (side > 0 ? s.c0 + s.c1 - c : c), gone = (R.dormerOut ?? []).filter((d) => d.sd === side).sort((x, y) => x.a0 - y.a0);
+      const m = (c) => (side > 0 ? s.c0 + s.c1 - c : c), gone = (R.dormerOut ?? []).filter((d) => d.sd === side && d.a0 >= s.a0 && d.a1 <= s.a1).sort((x, y) => x.a0 - y.a0);
       let from = s.a0;
       for (const d of [...gone, { a0: s.a1, a1: s.a1 }]) {
         const wool = (poly) => b.shape({ name: `Insulation ${th} between the rafters`, role: ROLE.insulation, poly: poly.map(([c, z]) => R.A.p(from, m(c), z)), n: R.F.along, axis: R.F.across, t: d.a0 - from, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
@@ -246,7 +246,7 @@ export function ceiling(h, R, out) {
     }
   } else {
     // vaulted: insulation between the rafters, a 50 mm ventilated gap under the boarding
-    const depth = (R.tie ? R.tieInfo.rafter.depth : Math.min(...[...R.strip.values()].map((x) => x.rafter.depth))) - 50;
+    const depth = Math.min(...h.strips.map((s) => chordDepth(R, s))) - 50;
     const th = b.cat.batts().filter((t) => t >= 70).find((t) => t <= depth);
     if (th) slopeInsulation(h, R, th, hi, out);
     // a dormer: its ceiling under the dormer rafters replaces the sloping ceiling over its opening
@@ -257,7 +257,7 @@ export function ceiling(h, R, out) {
     out.gable += (R.dormerOut ?? []).reduce((x, d) => x + d.cheek, 0);     // the cheeks of the dormers: walls above the roof
   }
   // under collar ties a flat strip replaces the top of the sloping ceiling (the insulation stays between the rafters)
-  const flat = R.collar?.flat ? (R.collar.flat.width * R.collar.flat.length) / 1e6 : 0, dormer = vault ? (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0) : 0;
+  const flat = [...(R.tieStrips?.values() ?? [R])].reduce((x, { collar: C }) => x + (C?.flat ? (C.flat.width * C.flat.length) / 1e6 : 0), 0), dormer = vault ? (R.dormerOut ?? []).reduce((x, d) => x + d.ceiling - d.removed, 0) : 0;
   const m2 = vault ? (inside - flat) / R.ca + flat + dormer : inside;
   b.quantity('gypsum_13', m2, 'ceiling');
   // under an insulated storage attic the room ceiling is inside the envelope: its vapour barrier is in the slope

@@ -2,7 +2,7 @@
 import { valleySnow } from '../../app/js/structure/loads.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { gablesOf, gableDrawing } from '../../app/js/output/gabledrawing.js';
-import { cat, rules, project, run, tieTwoStorey, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
+import { cat, rules, project, run, tieTwoStorey, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse, halfTieL } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
 export const checks = [
@@ -313,5 +313,28 @@ export const checks = [
       const h = run(p, cat, rules).model, more = h.physics.Atemp - m.physics.Atemp;
       if (Math.abs(more - (room - cold)) > 0.2) fail(`${what}: kept warm ${more.toFixed(1)} m² more Atemp, the strip has ${(room - cold).toFixed(1)}`);
     }
+  }],
+  ['a storey and a half over an L: knee walls, rafters and dormers per strip, the wall at the step insulated', (fail) => {
+    const m = run(halfTieL(), cat, rules).model, of = (r) => m.parts.filter((d) => r.test(d.element ?? ''));
+    for (const x of m.messages) if (x.type === 'error') fail(`[error] ${x.text}`);
+    if (![1, 2].every((n) => m.strength.some((x) => x.member === `Rafters with the floor as tie, roof strip ${n}` && x.ok))) fail('the rafters of each strip are not calculated');
+    // the step: battens inside the studs of the gable, clear of the lower roof, and a wall of its own in the energy balance
+    const E = m.physics.elements, step = E.find((e) => /^Wall at the step/.test(e.name)), battens = of(/stepWall/);
+    if (!step || !(step.A > 2 && step.A < 6) || !(step.U > 0.15 && step.U < 0.3)) fail(`the wall at the step: ${JSON.stringify(step)}`);
+    if (battens.length < 3) fail(`${battens.length} cross battens in the wall at the step`);
+    const clad = m.shapes.filter((d) => d.name === 'Gable cladding').flatMap((d) => d.poly ?? d.bottom);
+    if (!clad.length || clad.some((v) => v[0] > 0 || v[0] < -200 || v[1] > 5601)) fail('the cladding above the lower roof stands elsewhere than at the step');
+    if (!of(/^wall\/dk-front/).length || !m.items.some((x) => /roof_window/.test(x.id))) fail('the dormer or the roof window is not built');
+    // no joist lies in the other strip, and no two in one place
+    const xs = m.parts.filter((d) => d.name === 'Floor joist' && d.bottom).map((d) => [d.bottom, d.top].flat()).filter((v) => Math.min(...v.map((q) => q[1])) > 5600);
+    if (xs.some((v) => Math.min(...v.map((q) => q[0])) < -1)) fail('a joist of the wide strip in the narrow one');
+    // without a wall on the step the space behind the knee wall of the narrow strip is open: said
+    const p = halfTieL(); p.building.storeys[0].walls = p.building.storeys[0].walls.filter((w) => w.id !== 'j1');
+    const open = run(p, cat, rules).model.messages;
+    if (m.messages.some((x) => x.code === 'roof.tieStep') || !open.some((x) => x.code === 'roof.tieStep')) fail('the open knee space at the step is not reported, or with a wall there too');
+    if (open.some((x) => x.type === 'error')) fail('errors without the wall on the step');
+    // a dormer on the step is refused
+    const q = halfTieL(); q.building.storeys[0].dormers[0].centre = 300;
+    if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && /step of the roof/.test(x.text))) fail('a dormer on the step is not refused');
   }],
 ];

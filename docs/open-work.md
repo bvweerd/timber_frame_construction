@@ -30,12 +30,8 @@ trusses with plywood gussets** (option 2, [variants.md](variants.md#site-built-t
 because it is a closed triangle; the options below close the triangle, or shorten the span, on site. Each becomes a
 choice under Roof structure, sized by calculation, with its connections, drawings and a build step.
 
-1. **Rafters with a tie – what is left** (collar ties, also on the ridge-beam roof, the ceiling joists of one storey or
-   a full upper storey, the eaves wedge in the energy balance, the stub post, the front, set-back and gable dormer and the
-   roof window are done): a storey and a half on a plan with more than one roof strip (one storey and a full upper storey are done);
-   the floor bands and the rafters per strip are the easy part – at the step the knee walls jump, and an insulated wall with a sloping top is
-   needed between them, partly behind the knee space of the lower strip and partly outside over its roof, which no wall of the plan stands for
-   (2026-12-26). The ridge beam is the way for such a plan until then.
+1. **Rafters with a tie – what is left** (all shapes of roof strips are done, a storey and a half too, 2026-12-26): attic trusses
+   on a plan with more than one roof strip.
 
 A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as rafters were dropped (2026-12-21): a factory product, not something to build on site.
 

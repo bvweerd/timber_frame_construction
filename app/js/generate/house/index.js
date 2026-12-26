@@ -89,7 +89,7 @@ export function generateHouse(project, rules0, b) {
   if (hU) hU.levels = levels;
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
   const fl = h.floor = hU ? sizeFloor(h, hU) : null;
-  if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.dormers = hU.dormers; fl.roofWindows = hU.roofWindows; roofWindowStrip(fl); dormerFloorCheck(b, fl); }
+  if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.strips = h.strips; fl.dormers = hU.dormers; fl.roofWindows = hU.roofWindows; roofWindowStrip(fl); dormerFloorCheck(b, fl); }
   if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
   // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
   // one storey under rafters with the ceiling as tie (ceilingtie.js): the ceiling joists first, the roof on top of them
@@ -135,7 +135,7 @@ export function generateHouse(project, rules0, b) {
       if (lv === top && (R.siteBuilt || R.ridgeBeam) && R.ok && w.exterior) w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', strips: hRoof.strips.map(({ a0, a1, c0, c1 }) => ({ a0, a1, c0, c1 })), H: hRoof.H + (R.lift ?? 0) - (lv.z ?? 0), tan: R.tan, ov: R.ov, ovG: R.ovG };
       // the front wall of a dormer: its outer layers stop under the dormer rafters
       const dm = w.dormerFront && (lv.dormers ?? []).find((d) => d.front === w.id && d.calc);
-      if (dm) { const s = hRoof.strips[0], G = dm.calc.G; w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', plane: { c: dm.sd < 0 ? s.c0 : s.c1, dir: dm.sd < 0 ? 1 : -1, z: G.zf - G.sb * G.tD - (lv.z ?? 0), tan: G.tD } }; }
+      if (dm) { const s = hRoof.strips.find((x) => dm.aL >= x.a0 && dm.aR <= x.a1) ?? hRoof.strips[0], G = dm.calc.G; w.roofUnder = { ridge: R.F.along[0] ? 'x' : 'y', plane: { c: dm.sd < 0 ? s.c0 : s.c1, dir: dm.sd < 0 ? 1 : -1, z: G.zf - G.sb * G.tD - (lv.z ?? 0), tan: G.tD } }; }
       // (set back from the facade: its cladding starts above the roof in front of it, over the apron flashing)
       if (dm?.calc.low) w.outerFrom = hRoof.H + (dm.sb - dm.calc.low.lo) * R.tan + dm.calc.G.hm + R.build - (lv.z ?? 0) + 50;
       const A = axes(b, { o: [w.a[0], w.a[1], lv.z], u: [w.u[0], w.u[1], 0], v: [w.v[0], w.v[1], 0] });
@@ -148,7 +148,7 @@ export function generateHouse(project, rules0, b) {
   }
   const roof = buildRoof(hRoof, R, members);
   roof.roofWindows = R.roofWindowOut ?? [];
-  h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
+  h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, flats: h.strips.map((s) => ({ a0: s.a0, a1: s.a1, flat: R.tieStrips?.get(s.id)?.collar?.flat ?? null })), dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.leans) roof.leanRuns = h.leans.map((L) => buildLean(h, hU, fl, members, L));
   if (fl?.stairs) stairsRailing(h, fl, hU);         // after the roof: attic trusses are the joists of the floor
   if (fl?.stairs && R.ok) headroomUnderRoof(h);      // after the roof: the sloping ceiling over the stairs
@@ -339,13 +339,13 @@ function joints(h, axesOf, members) {
     const tgt = w.ends.map((J) => walls.find((x) => x.id === J.other));
     // the other wall where this one meets it (a gable up to the rafters is low near the eaves, high in the middle)
     const at = (x, P) => (P[0] - x.a[0]) * x.u[0] + (P[1] - x.a[1]) * x.u[1];
-    // (a dormer cheek rises from the facade to the knee wall: the height at the end that joins)
-    const own = (x, e) => (x.cheek ? topAt(x, e ? x.len : 0) : Math.min(topAt(x, 0), topAt(x, x.len)));
+    // (a dormer cheek rises from the facade to the knee wall, a wall at a step of the tie roof runs down to the floor under the lower roof: the height at the end that joins)
+    const own = (x, e) => { const lo = Math.min(topAt(x, 0), topAt(x, x.len)); return x.cheek || lo < 700 ? topAt(x, e ? x.len : 0) : lo; };
     const Hw = (e) => Math.min(...[w, ...tgt].map((x, i) => (!x ? Infinity : !x.top ? h.H : i === 0 ? own(x, e) - 100 : topAt(x, at(x, i === 1 ? w.a : w.b)) - 100)));
     const A = axesOf[w.id], ref = members.get(w.id).refLayer, ts = Number(ref.stud.split('x')[0]);
     const [u0, u1] = extent(w, ref);
     for (const e of [0, 1]) {
-      const H = Hw(e), zs = [300, H / 2, H - 300];
+      const H = Hw(e), zs = H < 600 ? (H > 100 ? [H / 2] : []) : [300, H / 2, H - 300];
       const J = w.ends[e], dir = e === 0 ? [-1, 0, 0] : [1, 0, 0], uFace = e === 0 ? u0 + ts : u1 - ts;
       if (J.type === 'corner' && !J.through && w.exterior) {
         const v = ref.p + (J.convex ? ts / 2 : ref.t - ts / 2);

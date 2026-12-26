@@ -50,13 +50,18 @@ export const isTie = (project) => onFloor(project.building.roof.structure);
  */
 export function tieStorey(S, h, k, strip = null) {
   const { b, project, rules } = h, B = project.building, F = frameOf(B.roof.ridge ?? 'x');
-  if (h.strips.length !== 1 || h.outline.length !== 4) { b.message('error', 'Rafters with the floor as tie: generated for a rectangular plan (one roof strip) so far; choose the ridge beam for this plan.', 'roof.tie'); return null; }
+  const many = h.strips.length > 1;
+  if (!h.strips.length || h.stripError || (many && (strip || B.roof.structure === ATTIC))) { b.message('error', 'Rafters with the floor as tie: generated for a plan of rectangular roof strips along the ridge, attic trusses and an overhang for one strip; choose the ridge beam for this plan.', 'roof.tie'); return null; }
   const s = strip ?? h.strips[0], tan = Math.tan(rad(B.roof.pitch)), roofWins = (S.dormers ?? []).filter(isRoofWindow);
   S = { ...S, dormers: (S.dormers ?? []).filter((d) => !isRoofWindow(d)) };
   if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
   const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
-  const lo = s.c0 + inset, hi = s.c1 - inset, xy = (a, c) => F.xy(a, c);
+  const xy = (a, c) => F.xy(a, c);
+  // on a plan of more than one roof strip: the strip of an eaves wall, and the free depth at a place along the ridge (at a
+  // step both strips: a wall there runs on behind the knee wall of the lower one, up to the wider room)
+  const eavesOf = (c, a0, a1) => (many ? h.strips.find((x) => Math.min(Math.abs(x.c0 - c), Math.abs(x.c1 - c)) < 1 && Math.min(x.a1, Math.max(a0, a1)) - Math.max(x.a0, Math.min(a0, a1)) > 1) ?? s : s);
+  const range = (a) => { const on = many ? h.strips.filter((x) => a > x.a0 - 1 && a < x.a1 + 1) : [s]; return [Math.min(...on.map((x) => x.c0)) + inset, Math.max(...on.map((x) => x.c1)) - inset]; };
   const walls = [], knee = new Set(), dormers = [], extra = [], shift = new Map();
   // the walls across the ridge (a dormer may not stand on one) and the depth of the gable walls
   const cross = S.walls.filter((w) => !w.exterior && Math.abs(F.ac(w.a)[1] - F.ac(w.b)[1]) >= 1).map((w) => ({ a: F.ac(w.a)[0], c: [F.ac(w.a)[1], F.ac(w.b)[1]] }));
@@ -65,12 +70,12 @@ export function tieStorey(S, h, k, strip = null) {
   for (const w of S.walls) {
     const A = F.ac(w.a), C = F.ac(w.b), along = Math.abs(A[1] - C[1]) < 1;
     if (w.exterior && along) {
-      const c = Math.abs(A[1] - s.c0) < 1 ? lo : hi;
+      const x = eavesOf(A[1], A[0], C[0]), c = Math.abs(A[1] - x.c0) < 1 ? x.c0 + inset : x.c1 - inset;
       const kw = { ...w, exterior: false, knee: true, loadBearing: false, buildUp: w.kneeBuildUp ?? B.buildUps.interior, a: xy(A[0], c), b: xy(C[0], c) };
       knee.add(w.id);
       const ds = (S.dormers ?? []).filter((d) => d.wall === w.id);
       if (!ds.length) { walls.push(kw); continue; }
-      const r = dormerWalls(h, w, kw, ds, { F, s, A, C, tan, inset, cross, gableDepths });
+      const r = dormerWalls(h, w, kw, ds, { F, s: x, strips: many ? h.strips : null, A, C, tan, inset, cross, gableDepths });
       walls.push(...r.walls); extra.push(...r.openings); dormers.push(...r.dormers);
       for (const x of r.walls.filter((y) => y.knee)) knee.add(x.id);
       continue;
@@ -78,10 +83,11 @@ export function tieStorey(S, h, k, strip = null) {
     // a gable wall runs up to the rafters; it stops where they come down to 200 mm above the floor
     if (w.exterior) { walls.push({ ...w, trim: Math.ceil((200 + board) / tan / 5) * 5 }); continue; }
     if (along) {
-      if (A[1] < lo - 1 || A[1] > hi + 1) { b.message('error', `Wall ${w.id} of the upper storey stands behind the knee wall (the sloping ceiling is lower than ${k} mm there); move it or choose the ridge beam.`, 'roof.tie'); continue; }
+      const at = [A[0] + Math.sign(C[0] - A[0]) * 2, C[0] - Math.sign(C[0] - A[0]) * 2].map(range);
+      if (at.some(([p, q]) => A[1] < p - 1 || A[1] > q + 1)) { b.message('error', `Wall ${w.id} of the upper storey stands behind the knee wall (the sloping ceiling is lower than ${k} mm there); move it or choose the ridge beam.`, 'roof.tie'); continue; }
       walls.push(w); continue;
     }
-    const clamp = (P) => { const [a, c] = F.ac(P); return xy(a, Math.min(hi, Math.max(lo, c))); };
+    const clamp = (P) => { const [a, c] = F.ac(P), [p, q] = range(a); return xy(a, Math.min(q, Math.max(p, c))); };
     const a = clamp(w.a), c = clamp(w.b), L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
     // an opening stays where the user put it: its offset is from the middle of the wall as drawn, not as cut off here
     const move = [0, 1].reduce((t, i) => t + (((w.a[i] + w.b[i]) / 2 - (a[i] + c[i]) / 2) * (w.b[i] - w.a[i])) / L, 0);
@@ -96,8 +102,21 @@ export function tieStorey(S, h, k, strip = null) {
     const { gable: _g, ...rest } = o;
     openings.push(shift.has(o.wall) ? { ...rest, centre: Number(o.centre ?? 0) + shift.get(o.wall) } : rest);
   }
-  const roofWindows = resolveRoofWindows(h, roofWins, { S, F, s, lo, hi, k });
+  if (many) openKnees(h, S, F, inset);
+  const roofWindows = resolveRoofWindows(h, roofWins, { S, F, at: (c, a) => eavesOf(c, a - 1, a + 1), inset, k });
   return { ...S, walls, openings: [...openings, ...extra], inset, dormers, roofWindows };
+}
+
+/** At a step the room of the wider strip looks into the space behind the knee wall of the narrower one, where no wall of the plan stands there: reported. */
+function openKnees(h, S, F, inset) {
+  for (const s of h.strips) for (const e of [0, 1]) {
+    const nb = s.ends[e]?.strip != null ? h.strips[s.ends[e].strip] : null, a = e ? s.a1 : s.a0;
+    if (!nb) continue;
+    // the eaves of this strip that lie inside those of the other one: its knee space, from the eaves to its knee wall
+    const gaps = [[s.c0, s.c0 + inset, s.c0 - nb.c0], [s.c1 - inset, s.c1, nb.c1 - s.c1]].filter((g) => g[2] > 100);
+    const on = S.walls.filter((w) => !w.exterior && [w.a, w.b].every((P) => Math.abs(F.ac(P)[0] - a) < 150)).map((w) => [F.ac(w.a)[1], F.ac(w.b)[1]].sort((p, q) => p - q));
+    if (gaps.some(([p, q]) => !on.some(([u, v]) => u < p + 250 && v > q - 1))) h.b.message('info', `Upper storey, at the step between roof strips ${nb.id + 1} and ${s.id + 1}: the space behind the knee wall of strip ${s.id + 1} is open to the room beside it; a wall across the ridge on the step, from eaves to eaves, closes it.`, 'roof.tieStep');
+  }
 }
 
 /**

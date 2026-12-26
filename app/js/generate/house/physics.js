@@ -309,7 +309,10 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     area = Math.max(0, roof.vaulted - (roof.roofWindows ?? []).reduce((x, o) => x + o.A, 0));
     // the gables above the wall plate are heated envelope too (outside area, on the safe side), as the walls
     const walls = elements.filter((e) => e.kind === 'wall'), Aw = walls.reduce((x, e) => x + e.A, 0);
-    if (roof.gable > 0 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: Math.max(0, roof.gable - gableWindows), U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
+    // (the wall at a step of a storey and a half has a build-up of its own: stepwall.js)
+    const steps = roof.steps ?? [], gable = roof.gable - steps.reduce((x, e) => x + e.A, 0);
+    elements.push(...steps.map((e) => ({ name: e.name, kind: 'wall', A: e.A, U: e.U, detail: e.detail })));
+    if (gable > 0.05 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: Math.max(0, gable - gableWindows), U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
   }
   const u = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up });
   // a storage loft (loft.js): the hatch is an element of its own, under the floor the loose-fill is a little thinner

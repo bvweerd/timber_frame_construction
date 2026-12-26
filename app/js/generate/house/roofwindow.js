@@ -17,17 +17,17 @@ export const isRoofWindow = (d) => d?.type === 'roofWindow';
 /**
  * The roof windows of the upper storey under a tie roof, resolved on their eaves wall: side sd (−1 at c0), the centre
  * along the ridge and a point in the room under it (for the daylight of the rooms). Errors for one not on an eaves wall.
- * @param {any} h @param {any[]} list @param {{ S: any, F: any, s: any, lo: number, hi: number, k: number }} g (k the knee height)
+ * @param {any} h @param {any[]} list @param {{ S: any, F: any, at: (c: number, a: number) => any, inset: number, k: number }} g at: the roof strip of an eaves line at a place along the ridge; inset, k: the place and height of the knee walls
  */
-export function resolveRoofWindows(h, list, { S, F, s, lo, hi, k }) {
+export function resolveRoofWindows(h, list, { S, F, at, inset, k }) {
   const { b, rules } = h, RW = rules.framing.house_roof.roof_window, out = [];
   for (const d of list) {
     const w = S.walls.find((x) => x.id === d.wall && x.exterior && Math.abs(F.ac(x.a)[1] - F.ac(x.b)[1]) < 1);
     if (!w) { b.message('error', `Roof window ${d.id}: wall ${d.wall} is not an eaves wall of the upper storey (a roof window sits in the slope above an eaves wall).`, 'roof.roofWindow'); continue; }
-    const A = F.ac(w.a), C = F.ac(w.b), sd = Math.abs(A[1] - s.c0) < 1 ? -1 : 1, dir = Math.sign(C[0] - A[0]) || 1;
+    const A = F.ac(w.a), C = F.ac(w.b), dir = Math.sign(C[0] - A[0]) || 1, a = (A[0] + C[0]) / 2 + dir * Number(d.centre ?? 0);
+    const s = at(A[1], a), sd = Math.abs(A[1] - s.c0) < 1 ? -1 : 1, knee = sd < 0 ? s.c0 + inset : s.c1 - inset;
     const size = RW.sizes[d.size] ? d.size : RW.default_size;
     if (d.size && !RW.sizes[d.size]) b.message('warning', `Roof window ${d.id}: size ${d.size} is not one that fits between rafters c/c 600 (${Object.keys(RW.sizes).join(', ')}); ${size} is used (Roof window: size).`, 'roof.roofWindow');
-    const a = (A[0] + C[0]) / 2 + dir * Number(d.centre ?? 0), knee = sd < 0 ? lo : hi;
     const half = RW.sizes[size][0] / 2 + RW.bay_clear_mm;
     out.push({ id: d.id, wall: w.id, sd, a, size, bay: [a - half, a + half], sill: d.sill == null ? null : Number(d.sill), knee: k, P: F.xy(a, knee - sd * 400), out: F.xy(0, sd).map((x, i) => x - F.xy(0, 0)[i]) });
   }

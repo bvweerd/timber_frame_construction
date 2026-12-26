@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as yaml from 'js-yaml';
+import { addStorey } from '../app/js/core/planedit.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
@@ -128,5 +129,17 @@ export function tieTwoStorey() {
 export function monoRafterHouse(roof = {}) {
   const p = project.referenceHouse();
   p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch: 14, ridge: 'y', ...roof };
+  return p;
+}
+
+/** A storey and a half with the floor as tie on an L: strips 5600 and 7400 deep, a wall on the step, a dormer over the wide strip, a roof window over the narrow one. */
+export function halfTieL() {
+  const p = project.referenceHouse(), B = p.building, P = [[-6000, 0], [6000, 0], [6000, 7400], [0, 7400], [0, 5600], [-6000, 5600]], wall = (id, a, b) => ({ id, a, b, exterior: false, buildUp: 'interior_95' });
+  B.walls = [...P.map((a, i) => ({ id: `e${i}`, a, b: P[(i + 1) % P.length], exterior: true })), wall('i1', [0, 0], [0, 5600]), wall('i2', [0, 3700], [6000, 3700]), wall('i3', [-6000, 2800], [0, 2800])];
+  Object.assign(B, { rooms: [], storeys: [], sheathing: 'osb', openings: [{ id: 'd', wall: 'e0', kind: 'door', centre: 2500, width: 1000, height: 2100 }], roof: { ...B.roof, ridge: 'x', pitch: 42, overhang: 350, structure: 'rafter_tie' } });
+  delete B.roof.loft;
+  addStorey(B, { knee: true, wallHeight: 1200 });
+  B.storeys[0].walls.push(wall('j1', [0, 0], [0, 5600]));
+  B.storeys[0].dormers = [{ id: 'dk', wall: 'e02', centre: 3000, width: 2280, window: { width: 600, height: 700, sill: 800 } }, { id: 'rw', type: 'roofWindow', wall: 'e02', centre: -3000 }];
   return p;
 }
