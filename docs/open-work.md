@@ -18,7 +18,8 @@ Since 2026-12-26 also the work of the three WIP branches: the gable dormer (*sad
 or in a half turn and a stair along the joists, the Torsby bungalow in its thicker wall with the outdoor unit, climate and
 thermal bridges.
 
-Everything still open is listed below.
+Everything still open is listed below, each with what it waits for: the structural engineer, the truss maker, a supplier or a
+price nobody publishes; what waits for nothing is work to do.
 
 ## 1. Self-built roof structures as strong as trusses
 
@@ -42,13 +43,16 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 - **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
 - **Fixes** do not move walls. A floor that spans too far gets the offer of a beam or two on posts under it (a rectangular plan on a slab), else a template.
-- Hip roofs and gable roofs with a valley on site-built rafters, or over a wing in steps (a wing wider than the main roof: turn the
+- Hip roofs and gable roofs with a valley on site-built rafters (the hip and valley rafters push the corners of the walls apart and
+  carry the jack rafters: the engineer's), or over a wing in steps (a wing wider than the main roof: turn the
   ridge direction, the wider part is the main roof then).
-- Attic trusses (*vindsstolar*): dormers, stairs across the trusses (the truss maker's own opening), an L-shaped plan;
+- Attic trusses (*vindsstolar*): dormers and stairs across the trusses (the truss maker's own opening), an L-shaped plan (the same
+  insulated wall at the step as the rafters with a tie, section 1);
   the share of the roof on an interior support (estimate).
 - **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption.
-- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses; on a plan with more than
+- **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses (a storey and a half on attic trusses is
+  that room, to be furnished later); on a plan with more than
   one roof strip only the strip of the hatch is insulated.
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
@@ -74,7 +78,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Wet rooms** (`wetrooms.js`, docs/variants.md): the prices of both drain water heat exchangers are assumptions (no Swedish
   shop publishes one).
 - **Wood stove** (`stove.js`): only on the ground storey, with a straight steel chimney (no masonry chimney, no outlet
-  through the wall with a bend); prices of one shop, `verify`.
+  through the wall with a bend: the makers' guides are there, but no Swedish price of the tee and the wall passage was found, 2026-12-26);
+  prices of one shop, `verify`.
 - **Stairs**: straight, with a quarter landing, winding treads in a quarter or a half turn or a half landing, built on
   site with housed or cut stringers (docs/variants.md, Stairs).
 
