@@ -389,8 +389,9 @@ house_roof:
   attic_truss: {top_chord: 45x220, bottom_chord: 45x220, collar: 45x145, web: 45x95, spacing_mm: 600, min_pitch: 27, max_pitch: 55, max_span_mm: 10000, max_opening_mm: 1100, roof_on_support: 0.25, source: "pitch 27–55°: uppsalatra.se/ramverkstakstol; span up to 10 m, bottom chord 45 × 220: supplier examples (search summary 2026-12-23); the rest practice or estimate", verify: true}
   # Hip roof (*valmat tak*, roof.shape 'hip', generate/house/hiproof.js) on factory trusses: the girder truss that carries the
   # jack trusses stands setback_mm from the end wall (two bays c/c 1200; half the span when that is less), flat-topped
-  # trusses up to the ridge, a ridge of at least min_ridge_mm.
-  hip: {setback_mm: 2400, min_ridge_mm: 600, layon_spacing_mm: 600, source: "the division of a hip end in girder, truncated and jack trusses: RMIT Learning Lab, roof trusses; Simpson Strong-Tie, Plated Wood Truss Hip End Styles (the setback varies per maker; search summaries 2026-12-23); 2 × 1200 mm from the spacing of Swedish truss makers; the lay-on trusses (påstolar) of the valley of an L c/c 600: practice, the truss maker decides", verify: true}
+  # trusses up to the ridge, a ridge of at least min_ridge_mm. Between two wings on one side (hipl.js) both eaves and
+  # between_wings_mm: room for two gutters and to build and maintain them (practice, no source).
+  hip: {setback_mm: 2400, min_ridge_mm: 600, layon_spacing_mm: 600, between_wings_mm: 1200, source: "the division of a hip end in girder, truncated and jack trusses: RMIT Learning Lab, roof trusses; Simpson Strong-Tie, Plated Wood Truss Hip End Styles (the setback varies per maker; search summaries 2026-12-23); 2 × 1200 mm from the spacing of Swedish truss makers; the lay-on trusses (påstolar) of the valley of an L c/c 600: practice, the truss maker decides", verify: true}
   # a lean-to roof against an existing wall (monoroof.js): the trusses on a ledger screwed into the studs of the existing wall.
   # fv_rd_kN: one 8 mm screw in single shear, 45 mm C24 to the stud of the existing wall, by EN 1995-1-1 8.2.2 (f) with
   # My,Rk ≈ 20 Nm (ETA of common 8 mm structural screws), ρk 350, kmod 0.8, γM 1.3 ≈ 2.5 kN, taken lower for the

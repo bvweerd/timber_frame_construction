@@ -327,6 +327,17 @@ function leanArrow(lean, X, Y, line, P) {
   return [line(a, b, 2.2, 'stroke-dasharray="10 4"'), line(p, q, 0.7), `<polygon points="${[q, off(len * 0.8 - 260, 110), off(len * 0.8 - 260, -110)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X((p[0] + q[0]) / 2) + 8).toFixed(1)}" y="${(Y((p[1] + q[1]) / 2) + 4).toFixed(1)}" font-size="11">${lean.pitch}°</text>`];
 }
 
+/**
+ * Where along its ridge the fall arrow of a roof goes: beside the middle on the main roof, clear of the wings on that side
+ * (null where they leave no room). @param {any} L layout @param {any} r one of L.roofRects @param {number} k the axis of the ridge @param {number} sg the side @param {number} mid
+ */
+function arrowAt(L, r, k, sg, mid) {
+  if (r !== L.roofRects[0]) return mid;
+  const [lo, hi] = k ? [r.y0, r.y1] : [r.x0, r.x1], over = L.roofRects.filter((x) => x.wing === sg).map((x) => (k ? [x.y0, x.y1] : [x.x0, x.x1]));
+  const free = (al) => al > lo + 300 && al < hi - 300 && !over.some(([p, q]) => al > p - 300 && al < q + 300);
+  return [mid + 1500, mid - 1500, mid, ...over.flatMap(([p, q]) => [(q + hi) / 2, (p + lo) / 2])].find(free) ?? null;
+}
+
 /** The roof plan. @param {any} model @param {any} prj @param {(s: string, v?: any) => string} t @param {{ s?: number, finishes?: any }} [o] */
 export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = {} } = {}) {
   const L = model.layout;
@@ -352,12 +363,17 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
     out.push(line(a, b, 1.6), ...(r.hips ?? []).map(([p, q]) => line(p, q, 1.1)));
     // a mono-pitch roof falls one way only: from the high edge (its "ridge") to the far eaves
     for (const e of ends.filter((x) => !r.mono || Math.abs(x - mid[m]) > 1500)) {
-      const at = (al, ac) => (k ? [ac, al] : [al, ac]), sg = Math.sign(e - mid[m]), al = mid[k] + (r === L.roofRects[0] ? 1500 : 0), p = at(al, mid[m] + sg * 900), q = at(al, e - sg * 700);
+      const at = (al, ac) => (k ? [ac, al] : [al, ac]), sg = Math.sign(e - mid[m]), al = arrowAt(L, r, k, sg, mid[k]);
+      if (al == null) continue;
+      // beside the end of a ridge between hips it starts below the hip
+      const past = r.hips ? Math.max(0, Math.min(a[k], b[k]) - al, al - Math.max(a[k], b[k])) : 0, start = Math.max(900, past + 300);
+      if (Math.abs(e - mid[m]) - 700 - start < 500) continue;
+      const p = at(al, mid[m] + sg * start), q = at(al, e - sg * 700);
       out.push(line(p, q, 0.7), `<polygon points="${[q, at(al - 110, q[m] - sg * 260), at(al + 110, q[m] - sg * 260)].map(P).join(' ')}" fill="#000"/>`, `<text x="${(X(at(al, (p[m] + q[m]) / 2)[0]) + 8).toFixed(1)}" y="${(Y(at(al, (p[m] + q[m]) / 2)[1]) + (k ? -6 : 4)).toFixed(1)}" font-size="11">${prj.building.roof.pitch}°</text>`);
     }
   }
   // a hip roof falls to its ends as well: an arrow in each end, the other way round
-  // (the wing of an L: down its own hip end only)
+  // (a wing: down its own hip end only)
   for (const r of L.roofRects.filter((x) => (x.hips || x.wing) && !x.gableEnds)) {
     const k = Math.abs(r.ridge[1][0] - r.ridge[0][0]) > 1 ? 0 : 1, at = (al, ac) => (k ? [ac, al] : [al, ac]), c = r.ridge[0][1 - k], pts = r.ridge.map((p) => p[k]).sort((p, q) => p - q), ends = k ? [r.y0, r.y1] : [r.x0, r.x1];
     for (const e of [0, 1].filter((x) => !r.wing || x === (r.wing > 0 ? 1 : 0))) {

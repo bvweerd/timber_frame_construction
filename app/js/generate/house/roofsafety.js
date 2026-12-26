@@ -247,7 +247,7 @@ function ownLadder(h, R, roof, S, g) {
     const eaves = r.z - (h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm), low = eaves <= S.loose_ladder_max_eaves_mm, wall = low ? null : wallLadder(b, eaves, S.wall_ladder);
     if (low) b.item('ladder_guard', 1, `at the foot of the roof ladder to ${g.what}`);
     roof.safety.ladders.push({ rails: [-200, 200].map((d) => [Q.F.xy(a + d, r.c - r.sd * from), Q.F.xy(a + d, r.c - r.sd * t1)]), length: n * short });
-    b.message('info', `Roof safety: ${g.what} lies on another part of the roof than the roof ladder (${r.hip ? 'a hip end or the wing of an L' : 'another wing'}): a roof ladder of ${(n * short) / 1000} m of its own from those eaves up beside it, ${low ? 'with a stop for a loose ladder at its foot' : `with a fixed wall ladder of ${(wall.length / 1000).toFixed(1)} m up to those eaves`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.walkway');
+    b.message('info', `Roof safety: ${g.what} lies on another part of the roof than the roof ladder (${r.hip ? 'a hip end or a wing' : 'another wing'}): a roof ladder of ${(n * short) / 1000} m of its own from those eaves up beside it, ${low ? 'with a stop for a loose ladder at its foot' : `with a fixed wall ladder of ${(wall.length / 1000).toFixed(1)} m up to those eaves`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.walkway');
     return true;
   }
   return false;

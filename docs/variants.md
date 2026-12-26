@@ -903,12 +903,14 @@ when `high` is not set; a low eaves against the existing wall is refused – wat
 - **Ventilation.** In at the low eaves, out through grilles high in both gable triangles (practice; HABO 150 × 150, `verify`).
 - **Snow.** With `existingAbove` the drift against the higher building (EN 1991-1-3 5.3.6) over the depth of the roof.
 
-## Hip roof on an L-shaped plan (vinkelhus)
+## Hip roof over a plan with wings (vinkelhus, L, T, U)
 
-`building.roof.shape: 'hip'` on a six-corner outline (`generate/house/hipl.js`, the roof surface in `roofsurface.js`; 2026-12-24).
+`building.roof.shape: 'hip'` on a plan with one or more wings (`generate/house/hipl.js`, the roof surface in `roofsurface.js`; an L
+2026-12-24, more wings 2026-12-26).
 
-- **Where.** One storey, factory trusses, a plan of two rectangles in an L. The leg along the ridge direction is the main roof, a
-  whole hip roof; the other leg, the wing, has a hip at its outer end. A wing wider than the main roof (its ridge would stand
+- **Where.** Factory trusses. The part along the ridge direction is the main roof, a whole hip roof; every wing across it, on one
+  side (an L, a T, a U) or on both (a cross), has a hip at its outer end. Two wings on one side stand at least both overhangs and
+  1200 mm apart (rule `hip.between_wings_mm`, practice); a wing in steps is refused. A wing wider than the main roof (its ridge would stand
   higher) or one that stands out less than its hip setback + 1200 mm is refused with the reason.
 - **Trusses.** The main roof as an ordinary hip roof. The first truss of the wing is a girder in line with the wall of the main roof:
   it carries the ends of the main trusses over the opening into the wing (the junction load is added to it, its posts in the walls
@@ -923,17 +925,17 @@ when `high` is not set; a low eaves against the existing wall is refused – wat
 
 ## Gable roof on an L-shaped plan with a valley (vinkelhus med sadeltak)
 
-`building.roof.shape: 'gable'` with `roof.lRoof: 'valley'` on a six-corner outline (`hipl.js`; 2026-12-24). Without `lRoof` an L
+`building.roof.shape: 'gable'` with `roof.lRoof: 'valley'` on a plan with wings (`hipl.js`; 2026-12-24). Without `lRoof` an L
 under a gable roof keeps its stepped roof strips, each with its own gables.
 
-- **Where.** As the hip roof on an L: one storey, factory trusses on the outer walls, no raised heel or storage loft; the wing at
+- **Where.** As the hip roof above, also a T, a U or a cross: one storey, factory trusses on the outer walls, no raised heel or storage loft; the wing at
   least 1200 mm out from the main roof and not wider than it. Anything else is refused with the reason.
 - **Trusses.** The hip set without hips: W trusses over the main roof with a gable truss (*gavelstol*, studs for the cladding) at
   both ends; in the wing the girder in line with the wall of the main roof, W trusses and a gable truss at its outer end; lay-on
   trusses (*påstolar*) on the main roof for the valley (truss makers' practice; `verify`). The girder is a plain girder truss
   (*bärande takstol*, indicative price, `verify`).
-- **Roof surface.** The upper envelope of the two gable roofs (`roofsurface.js`, gable sides with no hip): the ridges and one
-  valley. The verge overhang (`gableOverhang`, at most 300 mm by default) at the gables; where the end of the main roof is in line
+- **Roof surface.** The upper envelope of the two gable roofs (`roofsurface.js`, gable sides with no hip): the ridges and two
+  valleys a wing, also where the side of the wing runs on in line with the end of the main roof (the slope drains into it there). The verge overhang (`gableOverhang`, at most 300 mm by default) at the gables; where the end of the main roof is in line
   with a side of the wing the eaves overhang runs on. Barge boards (*vindskivor*) up the gables, fascia and gutters along the eaves.
 - **Gables and ceiling.** The gable cladding of the main roof with its strip, the wing's gable in its own frame. Eaves insulation and
   wind deflectors only along the eaves, not under the gables; the loose-fill thinner along the eaves only.

@@ -28,7 +28,7 @@ import { hipAllowed, hipTrusses, hipCovering, hipPlan, turnR } from './hiproof.j
 import { HOLD, nailing, placePlate } from './nailplates.js';
 import { monoAllowed, monoTrusses, highEdge } from './monoroof.js';
 import { monoRafters, monoSupports } from './monorafters.js';
-import { hipLAllowed, lTrusses, lCovering, lPlan, lWingRect, geometry as lGeometry } from './hipl.js';
+import { asksValley, hipLAllowed, lTrusses, lCovering, lPlan, lWingRect, geometry as lGeometry } from './hipl.js';
 
 /** Everything the roof needs before the walls are framed: geometry, checks and, for a ridge beam, its posts. */
 export function prepareRoof(h) {
@@ -42,7 +42,8 @@ export function prepareRoof(h) {
   if (h.stripError) { b.message('error', `Roof: ${h.stripError}. Only gable roofs over strips along the ridge are generated so far; change the ridge direction or the plan.`, 'roof.shape'); R.ok = false; return R; }
   R.hip = roof.shape === 'hip';
   if (R.hip) { R.ovG = R.ov; if (!hipAllowed(h, R) || (h.strips[0].hipL && !hipLAllowed(h, R))) { R.ok = false; return R; } }
-  else if (h.strips[0]?.hipL && !hipLAllowed(h, R)) { R.ok = false; return R; }   // a gable roof over an L with a valley
+  else if (h.strips[0]?.hipL && !hipLAllowed(h, R)) { R.ok = false; return R; }   // a gable roof over a plan with wings, with valleys
+  else if (asksValley(roof) && h.strips.length > 1) { b.message('error', 'Gable roof with a valley: generated for a plan with wings across the main roof (an L, a T, a U); turn the ridge direction, or choose stepped roof strips.', 'roof.lRoof'); R.ok = false; return R; }
   R.mono = roof.shape === 'mono';
   if (R.mono && !monoAllowed(h, R)) { R.ok = false; return R; }
   R.ridgeBeam = roof.structure === 'ridge_beam';
@@ -206,16 +207,16 @@ export function buildRoof(h, R, members) {
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
     b.end();
     if (!R.hip && (!R.tie || R.coldTie)) gables(h, Rs, geo, out);   // under a tie roof over a 1½ storey the gable walls run up to the rafters
-    if (s.hipL?.gable) {
-      // the gable at the outer end of the wing of an L under a gable roof (hipl.js), in the wing's frame
-      const T = turnR(h, R), W = s.hipL.strip, first = !W.hip.gables[1];
+    if (s.hipL?.gable) for (const { strip: W } of s.hipL.wings) {
+      // the gable at the outer end of a wing under a gable roof (hipl.js), in the wing's frame
+      const T = turnR(h, R), first = !W.hip.gables[1];
       gables(h, T, { ...lGeometry(h, T, W), s: { ...W, ends: first ? [null, { existing: 'L' }] : [{ existing: 'L' }, null] } }, out);
     }
     const lean = (k) => (s.lean?.k === k ? 0 : R.ov);   // a lean-to roof ends at the existing wall
     const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - lean(-1)), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + lean(1));
     out.rects.push({ frame: [R.F.xy(s.a0, s.c0), R.F.xy(s.a1, s.c1)], x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip || s.hipL ? { hips: (s.hipL ? lPlan(h, R, s, out) : hipPlan(h, R, s)).hips } : {}), ...(s.mono ? { mono: s.mono } : {}), ...(s.hipL?.gable ? { gableEnds: true } : {}) });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
-    if (s.hipL) out.rects.push(lWingRect(R, s, out));
+    for (const x of s.hipL?.wings ?? []) out.rects.push(lWingRect(R, s, out, x));
   }
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
   if (R.tie) out.rafterDepths = R.tieStrips ? h.strips.map((s) => chordDepth(R, s)) : [R.tieInfo.rafter.depth];

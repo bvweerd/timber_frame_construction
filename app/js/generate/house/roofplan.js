@@ -141,19 +141,19 @@ export function tributary(w, strips, roof, R) {
 }
 
 /**
- * The load width on a wall of an L under a hip roof (hipl.js), without the overhang: half the span of the roof part
+ * The load width on a wall of a plan with wings under a hip roof (hipl.js), without the overhang: half the span of the roof part
  * whose eaves it is, half the setback of the girder on a hip end; a wall that is both (the outer wall in line from the
  * main roof into the wing) the larger. A, B: the ends of the wall in the main frame.
  */
 function lTributary(M, A, B, eaves) {
-  const L = M.hipL, w = L.wing, lo = Math.min(A[eaves ? 0 : 1], B[eaves ? 0 : 1]), hi = Math.max(A[eaves ? 0 : 1], B[eaves ? 0 : 1]), x = eaves ? A[1] : A[0];
-  const over = (p, q) => p < hi - EPS && q > lo + EPS, D = M.c1 - M.c0, Wb = w.a1 - w.a0, out = [0];
+  const lo = Math.min(A[eaves ? 0 : 1], B[eaves ? 0 : 1]), hi = Math.max(A[eaves ? 0 : 1], B[eaves ? 0 : 1]), x = eaves ? A[1] : A[0];
+  const over = (p, q) => p < hi - EPS && q > lo + EPS, D = M.c1 - M.c0, out = [0];
   if (eaves) {
     if ((Math.abs(x - M.c0) < EPS || Math.abs(x - M.c1) < EPS) && over(M.a0, M.a1)) out.push(D / 2);
-    if (Math.abs(x - (L.k > 0 ? w.c1 : w.c0)) < EPS && over(w.a0, w.a1)) out.push(L.strip.hip.g / 2);
+    for (const { wing: w, k, strip } of M.hipL.wings) if (Math.abs(x - (k > 0 ? w.c1 : w.c0)) < EPS && over(w.a0, w.a1)) out.push(strip.hip.g / 2);
   } else {
     if ((Math.abs(x - M.a0) < EPS || Math.abs(x - M.a1) < EPS) && over(M.c0, M.c1)) out.push(M.hip.g / 2);
-    if ((Math.abs(x - w.a0) < EPS || Math.abs(x - w.a1) < EPS) && over(w.c0, w.c1)) out.push(Wb / 2);
+    for (const { wing: w } of M.hipL.wings) if ((Math.abs(x - w.a0) < EPS || Math.abs(x - w.a1) < EPS) && over(w.c0, w.c1)) out.push((w.a1 - w.a0) / 2);
   }
   return Math.max(...out);
 }

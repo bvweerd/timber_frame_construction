@@ -919,7 +919,7 @@ units:
     source: "indicative, derived from the W truss above (no public price found); the truss maker quotes per project"
     verify: true
   valley_truss:
-    name: "Lay-on truss (påstol) for the valley of an L, by the truss maker –"
+    name: "Lay-on truss (påstol) for the valley of a wing, by the truss maker –"
     name_sv: "Påstol till ränndal (vinkelhus)"
     price_base: 150
     price_per_m2: 120

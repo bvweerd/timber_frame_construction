@@ -21,7 +21,7 @@ export function markHip(h) {
 /** What a hip roof can be built on; errors name the way out. @returns {boolean} */
 export function hipAllowed(h, R) {
   const { b } = h, roof = R.roof, s = h.strips[0], C = R.HR.hip, no = (text) => { b.message('error', `Hip roof: ${text}`, 'roof.hip'); return false; };
-  if (!s?.hip) return no('generated for a rectangular plan (four exterior walls) so far; choose a gable roof for this plan.');
+  if (!s?.hip) return no('generated for a rectangular plan, or one with wings across the main roof (an L, a T, a U); choose a gable roof for this plan, or turn the ridge direction.');
   if ((roof.structure ?? 'trusses') !== 'trusses') return no('built on factory trusses so far (hip rafters and jacks sized by the truss maker); choose trusses as the roof structure, or a gable roof.');
   if (s.ends.some(Boolean)) return no('the roof ends against an existing building there; choose a gable roof.');
   const ridge = Math.round(s.a1 - s.a0 - (s.c1 - s.c0));
@@ -60,10 +60,10 @@ export function hipLandings(h, R, w) {
   return hipRects(h, R).flatMap(([Q, s]) => landingsOf(h, Q, s, w));
 }
 
-/** The hip strips with the frame each is seen in: the main roof, and the wing of an L in the turned frame. @returns {[any, any][]} */
+/** The hip strips with the frame each is seen in: the main roof, and the wings (hipl.js) in the turned frame. @returns {[any, any][]} */
 export function hipRects(h, R) {
-  const s = h.strips[0], W = s.hipL?.strip;
-  return W ? [[R, s], [turnR(h, R), W]] : [[R, s]];
+  const s = h.strips[0];
+  return [[R, s], ...(s.hipL?.wings ?? []).map((x) => [turnR(h, R), x.strip])];
 }
 
 /** The frame R with along and across changed over. */
@@ -91,7 +91,7 @@ export function hipTrusses(h, R, g) {
   const { b, H, rules } = h, { s, zU, cm } = g, T = R.HR.truss, A = R.A, D = s.c1 - s.c0, hb = Number(T.bottom_chord.split('x')[1]), hT = R.hT, setback = s.hip.g;
   const { shape, bar } = trussShapes(h, R), { xs, cs, as } = hipPositions(rules, s), last = xs.length - 1, t1 = s.c0 + D / 3, m = (c) => s.c0 + s.c1 - c, n = { full: 0, cut: 0 };
   // under a gable roof over an L (hipl.js) the same set without hips
-  const gableL = !!s.hip.gables, unit = (id, len, what) => b.unit(gableL && id === 'hip_girder_truss' ? 'girder_truss' : id, Math.round(len), 1000, gableL ? `gable roof on an L: ${what === 'between the hips' ? 'W truss' : what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm` : `hip roof: ${what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm`, `span ${Math.round(len)} mm, ${R.pitch}°`);
+  const gableL = !!s.hip.gables, unit = (id, len, what) => b.unit(gableL && id === 'hip_girder_truss' ? 'girder_truss' : id, Math.round(len), 1000, gableL ? `gable roof with a valley: ${what === 'between the hips' ? 'W truss' : what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm` : `hip roof: ${what}, pitch ${R.pitch}°, eaves overhang ${R.ov} mm`, `span ${Math.round(len)} mm, ${R.pitch}°`);
   const E = hipEnds(s), J = s.hip.junction;
   xs.forEach((a, i) => {
     const t = fromHip(s, a), full = t >= D / 2 - 1, cE = full ? cm : s.c0 + t, zE = zU(cE), junction = (J === 0 && i === 0) || (J === 1 && i === last), girder = (i === 0 && E[0]) || (i === last && E[1]) || junction;

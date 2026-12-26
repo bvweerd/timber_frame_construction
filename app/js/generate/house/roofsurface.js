@@ -70,7 +70,7 @@ export function roofSurface(plan, ov) {
         return x;
       })).filter((x) => x.length > 2 && area(x) > 100);
     });
-    for (const poly of merged(pieces.filter((x) => area(x) > 100)).filter((x) => area(x) > 2e4)) faces.push({ rect: i, side: s.key, fall: s.fall, edge: s, poly });
+    for (const poly of merged(pieces.filter((x) => area(x) > 100)).filter((x) => area(x) > 2e4).map(distinct)) faces.push({ rect: i, side: s.key, fall: s.fall, edge: s, poly });
   }));
   return { rects, faces, height, owner, lines: () => lines(rects, owner, height), edges: () => edges(rects, owner) };
 }
@@ -129,6 +129,9 @@ function hull(pts) {
   return [...half(P), ...half([...P].reverse())];
 }
 
+/** A polygon without corners that lie on each other (within 5 mm, from the cutting): its first three span its plane. */
+const distinct = (P) => P.filter((p, i) => { const q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 5; });
+
 /** Pieces of one plane joined again wherever two of them make one convex polygon. */
 function merged(pieces) {
   const out = [...pieces];
@@ -180,8 +183,9 @@ function lines(rects, owner, height) {
     if (i === j) continue;
     const r = rects[i], q = rects[j];
     for (const a of [r.a0, r.a1]) for (const c of [q.c0, q.c1]) {
-      // an inner corner: r's end line meets q's side line inside the other rectangle's span
-      if (!(c > r.c0 + 1 && c < r.c1 - 1 && a > q.a0 + 1 && a < q.a1 - 1)) continue;
+      // an inner corner: r's end line meets q's side line inside the other rectangle's span; or on q's end, where the side
+      // of a wing runs on in line with a gable: the slope of the main roof drains into the wing's there as well
+      if (!(c > r.c0 + 1 && c < r.c1 - 1 && a > q.a0 - 1 && a < q.a1 + 1)) continue;
       const da = a === r.a0 ? 1 : -1, dc = c === q.c0 ? 1 : -1, reach = Math.min(r.a1 - r.a0, q.c1 - q.c0);
       const v = creases(owner, [[a, c], [a + da * reach, c + dc * reach]], 'valley').filter((x) => Math.hypot(x.line[0][0] - a, x.line[0][1] - c) < 100);
       if (v.length) out.push(v[0]);
