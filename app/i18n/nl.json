@@ -4757,7 +4757,6 @@
  "under the other half of wall {0}, screwed to the {1} joists beside it: 2 screws c/c 300": "onder de andere helft van wand {0}, geschroefd aan de {1} balken ernaast: 2 schroeven h.o.h. 300",
  "one of {0}, screwed together c/c 300, beside the line of wall {1}": "een van {0}, h.o.h. 300 aan elkaar geschroefd, naast de lijn van wand {1}",
  "45 × {0} C24, 2 screws 6 × 80 c/c 300": "45 × {0} C24, 2 schroeven 6 × 80 h.o.h. 300",
- "A glulam beam (limträ) under the joists on posts, open underneath, sized by calculation. Walls on its line keep standing; the beam ends beside them.": "Een limträ-balk onder de balken op kolommen, open eronder, op berekening gedimensioneerd. Wanden op de lijn blijven staan; de balk eindigt ernaast.",
  "A wall on or against its line interrupts the beam: a post stands on each side of it.": "Een wand op of tegen de lijn onderbreekt de balk: aan elke kant ervan staat een kolom.",
  "Beam {0} does not carry the joists: together with walls on its line it must run from outer wall to outer wall (at least 600 mm from the walls beside it).": "Balk {0} draagt de vloerbalken niet: samen met wanden op de lijn moet hij van buitenwand tot buitenwand lopen (minstens 600 mm van de wanden ernaast).",
  "Beam {0} runs along the floor joists: it carries nothing. Turn it across the joists, or make it a wall again.": "Balk {0} loopt met de vloerbalken mee: hij draagt niets. Leg hem dwars op de balken, of maak er weer een wand van.",
@@ -4778,9 +4777,18 @@
  "Strength: beam {0} under the joists, {1}: {2} % in {3}; one post more, a shorter beam, or ask the engineer.": "Sterkte: balk {0} onder de balken, {1}: {2} % bij {3}; een kolom meer, een kortere balk, of vraag de constructeur.",
  "The post on wall {0} of the upper storey at ({1}) stands on beam {2} under the joists: a point load on that beam is not generated – keep a wall there, or move the wall above.": "De kolom op wand {0} van de verdieping op ({1}) staat op balk {2} onder de balken: een puntlast op die balk wordt niet berekend – houd daar een wand, of verplaats de wand erboven.",
  "beam {0}": "balk {0}",
- "Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top level with the top plates.": "Balk onder de balken (bärlina): de kolommen te lood op hun kolomvoeten boven de poeren en tijdelijk geschoord, de limträ-balk erop met hoekankers en schroeven, de bovenkant gelijk met de bovenregels.",
  "Beam {0}: a beam instead of a wall is generated in the ground storey, under the floor of an upper storey or the ceiling joists of rafters with the ceiling as tie; make it a wall again.": "Balk {0}: een balk in plaats van een wand wordt gemaakt op de begane grond, onder de vloer van een verdieping of de plafondbalken van sporen met het plafond als trekbalk; maak er weer een wand van.",
  "Beam {0} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.": "Balk {0} draagt geen plafondbalken: hij moet in de richting van de nok eronder lopen, minstens 300 mm van de gevels onder de dakvoet.",
  "a beam (limträ) on posts under the joists, {mm} mm from the outer wall": "een balk (limträ) op kolommen onder de balken, {mm} mm van de buitenwand",
- "two beams (limträ) on posts under the joists, {mm} mm from the outer wall": "twee balken (limträ) op kolommen onder de balken, {mm} mm van de buitenwand"
+ "two beams (limträ) on posts under the joists, {mm} mm from the outer wall": "twee balken (limträ) op kolommen onder de balken, {mm} mm van de buitenwand",
+ "beam in the floor": "balk in de vloer",
+ "no, a wall": "nee, een wand",
+ "under the joists": "onder de balken",
+ "hidden in the floor": "verborgen in de vloer",
+ "A glulam beam (limträ) under the joists on posts, open underneath, sized by calculation. Walls on its line keep standing; the beam ends beside them. Hidden in the floor the joists hang against it in joist hangers.": "Een limträ-balk onder de balken op kolommen, open eronder, op berekening gedimensioneerd. Wanden op de lijn blijven staan; de balk eindigt ernaast. Verborgen in de vloer hangen de vloerbalken er in balkschoenen tegenaan.",
+ "Beam {0}: the joists tie the roof together here and run through – a beam hidden in the floor would cut them; put it under the joists.": "Balk {0}: de balken houden hier het dak bij elkaar en lopen door – een verborgen balk in de vloer zou ze onderbreken; leg hem onder de balken.",
+ "Beam {0} hidden in the floor instead of a wall: {1}, its top flush with the joists, which hang against it in joist hangers; each post on a post base with a pad under the slab. The structural engineer confirms it.": "Balk {0} verborgen in de vloer in plaats van een wand: {1}, bovenkant gelijk met de vloerbalken, die er in balkschoenen tegenaan hangen; elke kolom op een kolomvoet met een poer onder de vloerplaat. De constructeur bevestigt het.",
+ "Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top {0}.": "Balk onder de balken (bärlina): de kolommen te lood op hun kolomvoeten boven de poeren en tijdelijk geschoord, de limträ-balk erop met hoekankers en schroeven, de bovenkant {0}.",
+ "level with the joists that hang in it": "gelijk met de vloerbalken die eraan hangen",
+ "level with the top plates": "gelijk met de bovenregels"
 }

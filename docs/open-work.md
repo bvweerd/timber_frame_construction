@@ -46,7 +46,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
-- A beam hidden in the intermediate floor (the joists in hangers against it); a beam under the floor on posts instead of a wall is done, and a passage in a load-bearing wall reaches about 4.6 m (docs/variants.md); sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
+- Sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354
   (R'w, L'n,w).
 - **Storage loft – what is left**: the insulated storage attic on a plan with more than one
   roof strip. **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one

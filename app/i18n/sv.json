@@ -4759,7 +4759,6 @@
  "under the other half of wall {0}, screwed to the {1} joists beside it: 2 screws c/c 300": "under andra halvan av vägg {0}, skruvad i de {1} bjälkarna bredvid: 2 skruvar c/c 300",
  "one of {0}, screwed together c/c 300, beside the line of wall {1}": "en av {0}, hopskruvade c/c 300, bredvid linjen för vägg {1}",
  "45 × {0} C24, 2 screws 6 × 80 c/c 300": "45 × {0} C24, 2 skruvar 6 × 80 c/c 300",
- "A glulam beam (limträ) under the joists on posts, open underneath, sized by calculation. Walls on its line keep standing; the beam ends beside them.": "En limträbalk under bjälkarna på stolpar, öppet under, dimensionerad genom beräkning. Väggar i linjen står kvar; balken slutar bredvid dem.",
  "A wall on or against its line interrupts the beam: a post stands on each side of it.": "En vägg i eller mot linjen bryter balken: på var sida om den står en stolpe.",
  "Beam {0} does not carry the joists: together with walls on its line it must run from outer wall to outer wall (at least 600 mm from the walls beside it).": "Balk {0} bär inte golvbjälkarna: tillsammans med väggar i linjen måste den gå från yttervägg till yttervägg (minst 600 mm från väggarna bredvid).",
  "Beam {0} runs along the floor joists: it carries nothing. Turn it across the joists, or make it a wall again.": "Balk {0} går längs golvbjälkarna: den bär ingenting. Lägg den tvärs bjälkarna, eller gör den till vägg igen.",
@@ -4780,9 +4779,18 @@
  "Strength: beam {0} under the joists, {1}: {2} % in {3}; one post more, a shorter beam, or ask the engineer.": "Hållfasthet: balk {0} under bjälklaget, {1}: {2} % i {3}; en stolpe till, en kortare balk, eller fråga konstruktören.",
  "The post on wall {0} of the upper storey at ({1}) stands on beam {2} under the joists: a point load on that beam is not generated – keep a wall there, or move the wall above.": "Stolpen på vägg {0} på övervåningen vid ({1}) står på balk {2} under bjälklaget: en punktlast på den balken genereras inte – behåll en vägg där, eller flytta väggen ovanför.",
  "beam {0}": "balk {0}",
- "Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top level with the top plates.": "Bärlina under bjälklaget: stolparna i lod på sina stolpfötter över förstärkningarna och tillfälligt stagade, limträbalken på dem med vinkelbeslag och skruv, ovankant i nivå med hammarbanden.",
  "Beam {0}: a beam instead of a wall is generated in the ground storey, under the floor of an upper storey or the ceiling joists of rafters with the ceiling as tie; make it a wall again.": "Balk {0}: en balk i stället för en vägg genereras i bottenvåningen, under bjälklaget till en övervåning eller takbjälkarna i ett sparrtak med bjälklaget som dragband; gör den till vägg igen.",
  "Beam {0} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.": "Balk {0} bär inga takbjälkar: den måste gå i nockens riktning under dem, minst 300 mm från långsidornas väggar.",
  "a beam (limträ) on posts under the joists, {mm} mm from the outer wall": "en balk (limträ) på stolpar under bjälkarna, {mm} mm från ytterväggen",
- "two beams (limträ) on posts under the joists, {mm} mm from the outer wall": "två balkar (limträ) på stolpar under bjälkarna, {mm} mm från ytterväggen"
+ "two beams (limträ) on posts under the joists, {mm} mm from the outer wall": "två balkar (limträ) på stolpar under bjälkarna, {mm} mm från ytterväggen",
+ "beam in the floor": "balk i bjälklaget",
+ "no, a wall": "nej, en vägg",
+ "under the joists": "under bjälkarna",
+ "hidden in the floor": "dold i bjälklaget",
+ "A glulam beam (limträ) under the joists on posts, open underneath, sized by calculation. Walls on its line keep standing; the beam ends beside them. Hidden in the floor the joists hang against it in joist hangers.": "En limträbalk under bjälkarna på stolpar, öppet under, dimensionerad genom beräkning. Väggar i linjen står kvar; balken slutar bredvid dem. Dold i bjälklaget hänger golvbjälkarna mot den i balkskor.",
+ "Beam {0}: the joists tie the roof together here and run through – a beam hidden in the floor would cut them; put it under the joists.": "Balk {0}: bjälkarna håller ihop taket här och går igenom – en balk dold i bjälklaget skulle kapa dem; lägg den under bjälkarna.",
+ "Beam {0} hidden in the floor instead of a wall: {1}, its top flush with the joists, which hang against it in joist hangers; each post on a post base with a pad under the slab. The structural engineer confirms it.": "Balk {0} dold i bjälklaget i stället för en vägg: {1}, ovankant i nivå med golvbjälkarna, som hänger mot den i balkskor; varje stolpe på en stolpfot med en platta under grundplattan. Konstruktören bekräftar.",
+ "Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top {0}.": "Bärlina under bjälklaget: stolparna i lod på sina stolpfötter över förstärkningarna och tillfälligt stagade, limträbalken på dem med vinkelbeslag och skruv, ovankant {0}.",
+ "level with the joists that hang in it": "i nivå med golvbjälkarna som hänger i den",
+ "level with the top plates": "i nivå med hammarbanden"
 }

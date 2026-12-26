@@ -196,12 +196,12 @@ const TESTS = [
   ['an inner wall turned into a beam on posts, one post more, and back', async (a) => {
     await a.open('two_storey');
     const id = (await a.project()).building.walls.find((w) => !w.exterior && w.a[1] === w.b[1]).id; await a.pick('wall', id);
-    await a.field('Beam instead of a wall').check(); await a.idle();
+    await a.field('Beam instead of a wall').selectOption('under'); await a.idle();
     ok((await a.project()).building.walls.find((w) => w.id === id).beam === true, 'the wall is no beam');
     ok(await a.field('Load-bearing').count() === 0, 'a beam still asks whether it is load-bearing');
     await a.fill('Posts between the ends', 1); equal((await a.project()).building.walls.find((w) => w.id === id).beamPosts, 1, 'posts between');
     await a.page.screenshot({ path: path.join(out, 'panel-beam.png') });
-    await a.field('Beam instead of a wall').uncheck(); await a.idle();
+    await a.field('Beam instead of a wall').selectOption(''); await a.idle();
     const w = (await a.project()).building.walls.find((x) => x.id === id); ok(!w.beam && w.beamPosts == null, 'the wall did not come back');
   }],
   ['a click in 3D selects: a window, and the roof opens its settings', async (a) => {

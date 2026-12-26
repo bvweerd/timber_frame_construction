@@ -1086,8 +1086,10 @@ is kept, with a warning. A dormer or window that leaves no free wall for a downp
   0 to 3) as the calculation asks. 2.1 m must stay free under it (`structure.floor_beam`). A wall on the line or against it interrupts the
   beam, with a post on each side; beam and walls together must run from outer wall to outer wall. An inner post is counted as the middle
   of two equal spans, on the safe side for three or four. Refused with a reason: a beam along the joists, over a crawl space, in a house
-  without an upper storey, under a post of the upper storey, a post in the stairs. Not covered: a beam hidden in the floor (the joists in
-  hangers against it).
+  without an upper storey, under a post of the upper storey, a post in the stairs. 
+  **Hidden in the floor** (`beam: 'hidden'`): the beam as deep as the joists, planed down a few mm where the limträ is a little deeper (225 to 220),
+  the joists and trimmers in joist hangers against its faces. It passes over light walls that cross it, its posts beside them, so there is no
+  gap in it. It spans less: about 2.7 m under a normal floor, so more posts. Refused where the joists tie the roof.
   In a house of **one storey** under rafters with the ceiling as tie the same beam lies under the ceiling joists: with one where no wall is
   close enough the storage floor covers the whole attic, cold or insulated (the bungalow: 10 of 23 joists floored without, all with two beams).
 - **A longer passage** (2026-12-23): in a load-bearing interior wall the glulam may be wider than the wall (up to 190, `header.passage.wide_mm`), flush with one face and standing out of the other – away from the stairs when they run along the wall – and boxed in with plasterboard (on the list). Up to 6 studs side by side under each end (a built-up post). The bearing on the studs counts only the width of the wall. In the two-storey house a passage of 4.6 m takes 190 × 315 GL30c on 3 jack studs, utilisation 89 % (deflection). Practice, `verify`: the engineer may ask for a glulam post with a steel base.

@@ -130,7 +130,7 @@ export function joists(h, fl, g) {
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
     for (const [i, [x, y, plate]] of around(fl.cuts ?? [], a, 45, c0, c1).flatMap(split).entries()) piece(h, fl, g, a, x, y, { first: !out0 && k === 0 && x === c0 && !d0, last: !out1 && k === n - 1 && y === c1 && !d1, name: 'Floor joist', role: ROLE.joist, element: `storey/joist/${Math.round(a)}/${k}${i ? `/${i}` : ''}`, plate, hangers: [...(d0 && x === c0 ? [1] : []), ...(d1 && y === c1 ? [-1] : [])] });
-    if (joint) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
+    if (joint && !flushAt(fl, a, g.sup[k])) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
   };
   const pos = positions(fl, g);
   for (const a of pos) for (let k = 0; k < n; k++) lay(a, k);
@@ -187,9 +187,19 @@ function eavesBlocking(h, fl, g, sides = [0, 1]) {
   }
 }
 
+/** The beam hidden in the floor that a joist of n plies at a ends against at c. */
+const flushAt = (fl, a, c, n = 1) => (fl.flush ?? []).find((f) => Math.abs(f.c - c) < 1 && a >= f.a0 - 1 && a + 45 * n <= f.a1 + 1);
+
 /** One joist piece from c0 to c1 at a, with its screws: through the rim into an end, toe screws into the plate. */
-function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, section = undefined, hangers = [], plate = [false, false] }) {
+function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, section = undefined, hangers = [], plate = [false, false], R = 0 }) {
   const { b } = h, { F } = fl, zU = fl.z0, hj = fl.depth, zJ = zU + hj;
+  // against a beam hidden in the floor (floorbeam.js) an end hangs in a joist hanger on its face
+  for (const [end, sgn] of [[c0, 1], [c1, -1]]) {
+    const f = flushAt(fl, a, end, n); if (!f) continue;
+    const c = end + sgn * f.half; hangers = [...hangers, sgn];
+    if (sgn > 0) c0 = c; else c1 = c;
+    hanger(h, { plies: n, depth: hj, F: Math.max(R, joistEnd(g, g.L)), duration: h.rules.structure.imposed.floor.duration, what: n > 1 ? 'trimmer joist on the beam in the floor' : 'joist on the beam in the floor', pos: F.xy(a + 22.5 * n, c, zU + hj / 2), n: F.xy(0, sgn, 0), axis: F.xy(1, 0, 0), size: [45 * n + 20, hj - 20, 2], note: 'joist in the beam hidden in the floor' });
+  }
   const lo = F.xy(a, c0, zU), hi = F.xy(a + 45 * n, c1, zJ);
   // under a tie roof the end past the wall is cut along the underside of the rafter foot (the heel)
   const heel = [fl.tie && first && c0 < g.c0 - 1, fl.tie && last && c1 > g.c1 + 1];
@@ -222,11 +232,12 @@ export function opening(h, fl, st) {
   // between attic trusses the tail joists stop on the top plate, behind the eaves blocking
   const c0 = first ? (fl.attic ? g.c0 + 45 : ends(fl, g)[0]) : st.cs, c1 = last ? (fl.attic ? g.c1 - 45 : ends(fl, g)[1]) : st.ce, plate = [!!fl.attic && first, !!fl.attic && last];
   const ta = [st.sa0 - st.nt * 45, st.sa1];
-  if (!fl.attic) for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt });
+  if (!fl.attic) for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt, R: st.trimmer.result?.reaction ?? 0 });
   // on the side of a wall (st.onWall) one 45 as the edge of the floor: it carries no tail joists
   const wall = st.onWall ?? [null, null], nOf = (i) => (wall[i] ? 1 : st.nh);
   const hc = [st.sc0 - nOf(0) * 45, st.sc1];
   for (const [i, c] of hc.entries()) {
+    if (wall[i] && (fl.flush ?? []).some((f) => f.id === wall[i])) continue;   // the beam in the floor is the edge
     for (let j = 0; j < nOf(i); j++) {
       const lo = F.xy(st.sa0, c + 45 * j, zU), hi = F.xy(st.sa1, c + 45 * (j + 1), zU + hj);
       b.box({ name: wall[i] ? 'Edge header (opening on the wall)' : 'Header joist (växel)', role: wall[i] ? ROLE.edgeHeader : ROLE.headerJoist, section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: wall[i] ? `the edge of the floor along wall ${wall[i]}, in joist hangers on the trimmers; the boards are screwed to it` : `${st.nh} × 45 screwed together, in joist hangers on the trimmers` });

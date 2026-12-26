@@ -113,11 +113,11 @@ export function edgeRailing(h, where, zF, runs) {
   const at = (r, u, d) => [0, 1].map((i) => r.p[i] + r.e[i] * u + r.n[i] * d), frames = runs.map((r) => { const l = Math.hypot(r.q[0] - r.p[0], r.q[1] - r.p[1]); return { ...r, l, e: [(r.q[0] - r.p[0]) / l, (r.q[1] - r.p[1]) / l] }; }).filter((r) => r.l > 150);
   // the joists as boxes, in the level of the floor frame
   const chords = b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.joist);
-  const boxes = [...b.parts, ...chords].map((d) => { const V = [...d.bottom, ...d.top], k = [0, 1, 2].map((i) => V.map((q) => q[i])); return { lo: k.map((x) => Math.min(...x)), hi: k.map((x) => Math.max(...x)) }; }).filter((q) => q.lo[2] < zT - 40 && q.hi[2] > zT - 90);
+  const boxes = [...b.parts, ...chords].map((d) => { const V = [...d.bottom, ...d.top], k = [0, 1, 2].map((i) => V.map((q) => q[i])); return { lo: k.map((x) => Math.min(...x)), hi: k.map((x) => Math.max(...x)), wide: d.role === ROLE.floorBeam }; }).filter((q) => q.lo[2] < zT - 40 && q.hi[2] > zT - 90);
   const hits = (r, u0, u1, d0, d1, z0 = zT - 90, z1 = zT) => { const [p, q] = [at(r, u0, d0), at(r, u1, d1)], lo = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), z0], hi = [Math.max(p[0], q[0]), Math.max(p[1], q[1]), z1]; return boxes.filter((x) => [0, 1, 2].every((i) => x.lo[i] < hi[i] - 1 && x.hi[i] > lo[i] + 1)); };
   // the joist along the edge: its plies from the edge on, narrower than they are long there; the next one behind it
   const span = (r, x) => { const k = [x.lo, x.hi].map((c) => [0, 1].reduce((s, i) => s + (c[i] - r.p[i]) * r.n[i], 0)), v = [x.lo, x.hi].map((c) => [0, 1].reduce((s, i) => s + (c[i] - r.p[i]) * r.e[i], 0)); return { d: [Math.min(...k), Math.max(...k)], u: [Math.min(...v), Math.max(...v)], x }; };
-  const along = (r, u) => hits(r, u - 2, u + 2, -60, 1300).map((x) => span(r, x)).filter((x) => x.d[1] - x.d[0] < 60 && Math.abs(x.x.hi[2] - zT) < 5 && x.u[1] - x.u[0] > 200).sort((p, q) => p.d[0] - q.d[0]);
+  const along = (r, u) => hits(r, u - 2, u + 2, -60, 1300).map((x) => span(r, x)).filter((x) => (x.x.wide || x.d[1] - x.d[0] < 60) && Math.abs(x.x.hi[2] - zT) < 5 && x.u[1] - x.u[0] > 200).sort((p, q) => p.d[0] - q.d[0]);
   const edge = (r, u) => { const l = along(r, u); if (!l.length || l[0].d[0] > 120) return null; let k = 1, d1 = l[0].d[1]; while (l[k] && l[k].d[0] < d1 + 2) d1 = Math.max(d1, l[k++].d[1]); return { d0: l[0].d[0], d1, depth: zT - l[0].x.lo[2], next: l[k]?.d[0] ?? null }; };
   const probe = frames.map((r) => [0.5, 0.3, 0.7, 0.1, 0.9].map((f) => edge(r, r.l * f)).find(Boolean) ?? null);
   const found = probe.filter((x) => x != null);
@@ -146,7 +146,7 @@ export function edgeRailing(h, where, zF, runs) {
       if (v == null) continue;
       const [p, q] = [at(r, v, E.d1), at(r, v + 45, E.next)], xy = (g) => p.map((c, j) => g(c, q[j])), m = zT - J.depth / 2;
       b.box({ name: 'Noggin at a railing post', section: `45x${Math.round(J.depth)}`, role: ROLE.hatchNoggin, groups: ['structural'], min: [...xy(Math.min), zT - J.depth], max: [...xy(Math.max), zT], origin: 'rule:railing', element: `railing/${where.replace(/\W+/g, '-')}/${i}/${k}`, note: 'keeps the joist from twisting under the load on the railing' });
-      boxes.push({ lo: [...xy(Math.min), zT - J.depth], hi: [...xy(Math.max), zT] });
+      boxes.push({ lo: [...xy(Math.min), zT - J.depth], hi: [...xy(Math.max), zT], wide: false });
       // from both ends, past each other in a short noggin
       const ply = E.d1 - E.d0, len = E.next - E.d1, grip = Math.min(300, len - 4), pen = Math.min(80, grip);
       for (const z of [m - J.depth / 4, m + J.depth / 4]) {

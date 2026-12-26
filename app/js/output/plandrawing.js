@@ -22,7 +22,7 @@ function beamsOver(list, { P, X, Y, t }) {
     const [a, c] = q.at, l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n = [(-(c[1] - a[1]) / l) * (q.width / 2), ((c[0] - a[0]) / l) * (q.width / 2)];
     const x = X((a[0] + c[0]) / 2).toFixed(1), y = Y((a[1] + c[1]) / 2).toFixed(1), corners = [[a, 1], [c, 1], [c, -1], [a, -1]].map(([p, sd]) => P([p[0] + sd * n[0], p[1] + sd * n[1]]));
     return `<polygon class="floor-beam" points="${corners.join(' ')}" fill="none" stroke="#333" stroke-width="0.6" stroke-dasharray="6 3"/>`
-      + `<text x="${x}" y="${y}" text-anchor="middle" font-size="8" fill="#5b4a2e" transform="${Math.abs(n[1]) > Math.abs(n[0]) ? '' : `rotate(-90 ${x} ${y}) `}translate(0 -6)">${esc(t('beam over'))} ${q.width}×${q.depth}</text>`;
+      + `<text x="${x}" y="${y}" text-anchor="middle" font-size="8" fill="#5b4a2e" transform="${Math.abs(n[1]) > Math.abs(n[0]) ? '' : `rotate(-90 ${x} ${y}) `}translate(0 -6)">${esc(t(q.hidden ? 'beam in the floor' : 'beam over'))} ${q.width}×${q.depth}</text>`;
   });
 }
 

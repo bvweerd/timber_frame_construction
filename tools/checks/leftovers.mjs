@@ -84,6 +84,17 @@ export const checks = [
     has(beam((B) => { B.openings.push({ id: 'dx', wall: 'i1', centre: 0, width: 900, height: 2000, kind: 'door' }); }), /is a beam under the joists and no wall/, 'a door in the beam');
     has(build(project.referenceHouse, ({ building: B }) => { B.walls.find((x) => x.id === 'i1').beam = true; }), /under the floor of an upper storey or the ceiling joists/, 'one storey under trusses');
   }],
+  ['a beam hidden in the floor: flush with the joists that hang in it, over the walls that cross it, no edge header beside the stairs', (fail) => {
+    const m = build(project.twoStorey, ({ building: B }) => { B.walls.find((x) => x.id === 'i1').beam = 'hidden'; B.openings = B.openings.filter((o) => o.wall !== 'i1'); });
+    for (const t of errors(m)) fail(t);
+    const q = m.layout.floorBeams, beam = m.parts.filter((d) => /^storey\/beam\//.test(d.element ?? '')), top = Math.max(...beam.flatMap((d) => [...d.bottom, ...d.top].map((x) => x[2]))), joists = m.parts.filter((d) => /^storey\/(joist|trimmer|tail)\//.test(d.element ?? ''));
+    if (q.length !== 1 || !q[0].hidden) fail(`${q.length} beams`);
+    if (Math.abs(top - Math.max(...joists.flatMap((d) => [...d.bottom, ...d.top].map((x) => x[2])))) > 1) fail('the beam is not flush with the joists');
+    if (!m.strength.some((x) => x.member === 'Joist hangers' && x.checks.some((c) => /beam in the floor/.test(c.check)))) fail('the hangers on the beam are not checked');
+    if (m.parts.some((d) => /Edge header/.test(d.name))) fail('an edge header beside the beam that is the edge itself');
+    const t = build(project.storeyAndHalfTie, ({ building: B }) => { B.walls.push({ id: 'b1', a: [-3000, 0], b: [3000, 0], exterior: false, beam: 'hidden' }); });
+    if (!t.messages.some((x) => x.type === 'error' && /tie the roof together here/.test(x.text))) fail('a hidden beam under a tie roof is not refused');
+  }],
   ['beams on posts under the ceiling joists of one storey: the storage floor over the whole attic, insulated or cold', (fail) => {
     for (const loft of [{ kind: 'warm' }, { side: 'all' }]) {
       const m = build(project.bungalowTorsby, ({ building: B }) => {
