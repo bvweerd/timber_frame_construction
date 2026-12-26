@@ -84,7 +84,7 @@ export function timberFloor(h) {
  * post that stands on the wall (ridge beam).
  * @returns {any[]} members { role, name, u0, u1, z0, z1 }
  */
-export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing = [], posts = [] }) {
+export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing = [], posts = [], behind = [] }) {
   const { b, H } = h, [ts, depth] = l.stud.split('x').map(Number), p = l.p, q = l.q, vm = (p + q) / 2, sec = l.stud;
   const [u0, u1] = extent(w, l), members = [], groups = ['structural'];
   const box = (name, role, s, a, c, z0, z1, section = sec, extra = {}) => {
@@ -151,6 +151,16 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   stud('End stud', 'endStud', u0, zs0, zs1);
   stud('End stud', 'endStud', u1 - ts, zs0, zs1);
   pinnedStuds(h, w, l, { grid, pins, pinAt, free, ts, stud, zs0, zs1 });
+  // a loose stud half past the end of the crossed layer it is screwed to (at an inner corner): too little of it left for
+  // a screw – a second stud beside it, all on that layer, and the two screwed together
+  if (behind.length) {
+    const lo = Math.min(...behind.map((m) => m.u0)), hi = Math.max(...behind.map((m) => m.u1));
+    for (const m of members.filter((x) => x.name === 'Stud')) for (const [on, a, d] of [[hi - m.u0, m.u0 - ts, 1], [m.u1 - lo, m.u1, -1]]) {
+      if (on >= 20 || on <= 0 || !free(a) || members.some((x) => x.u1 > a + 1 && x.u0 < a + ts - 1)) continue;
+      stud('Stud', 'stud', a, m.z0, m.z1);
+      for (let z = m.z0 + 150; z <= m.z1 - 100; z += 600) A.screw([d > 0 ? a : a + ts, vm, z], [d, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'stud – stud beside it (service layer, inner corner)' });
+    }
+  }
   // backing studs where a post stands at the junction: the post studs back the joining wall
   const underPost = (a) => posts.some((j) => a + ts > j.u - j.half + 1 && a < j.u + j.half - 1);
   // two walls that join from both sides at the same place share their backing studs

@@ -51,9 +51,6 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   baluster is an assumption; the infill along the flights is counted, not drawn.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): more floor where the joists span too far (a beam or a wall under them). Windows in the gables are done; not under trusses.
 - **Outside of the eaves – what is left** (docs/variants.md): joist ends that stick out past the wall stay in sight under open eaves (boxed in they lie behind level boards).
-- **An inner corner of the passive wall** (`wall_passive_460` on an L-shaped plan): a stud of the service layer that stands
-  half past the end of the crossed layer behind it (17 mm on it, a screw needs 20) gets no screw; the check reports it. It
-  has to move onto the crossed layer without leaving a board joint or a bay of more than 600.
 - **Racking**: an outer wind barrier on an insulation frame (`wall_double_parallel`) does not brace (an error asks for
   OSB); the size of the thickening under a hold-down of an inner wall is practice (`verify`).
 - **Left over from the structural review** ([structural-review.md](structural-review.md)): the bearing pressures per kind of ground (`verify`); the capacities of hold-downs and bearing plates and their prices (a hold-down from a Danish shop price, a bearing plate assumed), the core and head of the screws, the limits of
