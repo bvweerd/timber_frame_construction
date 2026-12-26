@@ -70,13 +70,12 @@ function candidates(h, hU, st, F, T) {
 
 /** A half landing in an opening wide enough for both flights: each flight takes half of it, less the gap between them. */
 const onSlab = (project) => (project.building.foundation?.kind ?? 'slab') !== 'crawl';
-const splitHalf = (K, src, solid, T) => !solid && src.shape === 'half' && K.W >= 2 * T.min_width_mm + T.half_gap_mm;
+const splitHalf = (K, src, solid, T) => ['half', 'halfwinder'].includes(src.shape) && K.W >= 2 * T.min_width_mm + T.half_gap_mm;
 
 /** Build the stair in the stairs opening of the floor; returns its layout for the drawings, or null. */
 export function buildStairs(h, fl, hU) {
   const { b, rules, project } = h, C = rules.framing.house.storey, T = C.stairs, st = fl.stairs, src = hU.src.stairs ?? {};
-  const kind = project.building.stairs ?? T.kind, solid = kind === 'cut', quarter = ['quarter', 'winder', 'half'].includes(src.shape);
-  if (src.shape === 'winder' && solid) b.message('warning', 'Stairs: winding treads are built with housed limträ stringers only; with cut stringers the stair stays straight – choose housed treads, or a landing, for the turn.', 'storey.stairs');
+  const kind = project.building.stairs ?? T.kind, solid = kind === 'cut', quarter = ['quarter', 'winder', 'half', 'halfwinder'].includes(src.shape);
   if (kind === 'bought') {
     b.item('stair_straight', 1, `straight stair in the opening ${Math.round(st.sa1 - st.sa0)} × ${Math.round(st.sc1 - st.sc0)}; the stair maker measures on site`);
     return null;
@@ -92,7 +91,7 @@ export function buildStairs(h, fl, hU) {
   const score = (c) => (c.clash.length ? -1e6 : 0) + Math.min(c.up, c.down);
   const K = want ?? cands.slice().sort((p, q) => score(q) - score(p))[0];
   const split = splitHalf(K, src, solid, T), { e, v, o, Lg } = K, W = split ? (K.W - T.half_gap_mm) / 2 : K.W, n = F.n, rise = F.h, going = F.d, run = F.run, nos = T.nosing_mm;
-  const straight = !quarter || (solid && src.shape === 'winder');
+  const straight = !quarter;
   if (straight && !K.clash.length) for (const [where, free] of [['upstairs in front of the top step', K.up], ['in front of the bottom step', K.down]]) if (free < T.landing_min_mm) b.message('warning', `Stairs: ${Math.round(free)} mm free ${where} (to a wall) – keep at least ${T.landing_min_mm} mm (practice), or arrive at the other end of the opening (top).`, 'storey.stairs');
   if (straight && K.clash.length) b.message('warning', `Stairs: the flight (run ${Math.round(run)} mm from the ${K.id} end of the opening) runs into wall${K.clash.length > 1 ? 's' : ''} ${K.clash.map((w) => w.id).join(', ')} of the ground storey; ${want ? 'arrive at the other end, ' : ''}move or lengthen the opening, or move the wall.`, 'storey.stairs');
   const tread = String(T.tread).split('x').map(Number), strip = String(T.strip).split('x').map(Number);

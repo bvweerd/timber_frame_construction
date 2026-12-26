@@ -112,9 +112,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
   hangers, the joists beside it doubled); a ceiling joist, a rafter or a truss is never cut. One stove, only on the ground storey, with a round steel chimney (no masonry chimney, no wall outlet with a bend);
   the heat of the stove is not in the energy calculation (said; on purpose: how often it burns is unknown); the weight on a timber floor is held against the 400 kg
   of the maker, not calculated. Prices of one shop, `verify`.
-- **Stairs**: straight, with a quarter landing, winding treads or a half landing, built on site (docs/variants.md, Stairs).
-  Not yet: winding treads with cut stringers or in a half turn, a stair along the joists that
-  changes the trimming; the side of its wall an interior door opens to is
+- **Stairs**: straight, with a quarter landing, winding treads in a quarter or a half turn or a half landing, built on
+  site with housed or cut stringers (docs/variants.md, Stairs); the side of its wall an interior door opens to is
   fixed (the drawn one), only the hinge side is a choice.
 - **Room checks** (`rooms.js`): halls, door passages (the entrance door 0.80 m, practice after the former BBR guidance), the room in front of the doors, the free space for help at a bed
   (in another room of the entrance storey when every bedroom is upstairs: office, living or dining, the first that takes it)

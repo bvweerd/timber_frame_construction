@@ -37,8 +37,8 @@ the message that a structural engineer checks them.
 | Storey and a half, rafters on the floor | limträ stair stringers | – |
 | Bungalow, Torsby | nothing: rafter pairs, sawn C24, nailing plates and bolts | `site_truss` as the option |
 
-Cut stringers of sawn timber (`stairs: cut`) only make a straight stair, which does not fit the openings of the
-templates (headroom, room in front of the bottom step). Headers are made on site in every template at its default site.
+Cut stringers of sawn timber (`stairs: cut`) make every shape of stair (straight, landings, winding treads in a quarter or
+a half turn); the straight one does not fit the openings of the templates (headroom, room in front of the bottom step). Headers are made on site in every template at its default site.
 A **storage loft** fits in the reference, crawl-space and two-storey house and the bungalow; the roofs of the annex,
 garage and extension are too low or unheated.
 
@@ -135,7 +135,25 @@ be rafters on a ridge beam or with the floor as tie.
   of the landing deck to the landing rim, plumb cut against it with an angle bracket, and their stud walls go down to the
   floor beside the landing. A short lower flight whose wall would be under 300 mm high (`wall_min_mm`, practice) has no
   wall: its stringers stand on the floor, an angle bracket each, and span to the rim on their throat (checked as a
-  beam, EN 1995-1-1). Winding treads stay with housed stringers (a warning keeps the stair straight).
+  beam, EN 1995-1-1). **Winding treads with cut stringers** (2026-12-25): the boxes of the winding treads stand on the
+  landing frame as with housed stringers; the upper flight's cut stringers are plumb cut against the rim of the top box,
+  an angle bracket each, and both flights stand on their stud walls.
+- **Winding treads in a half turn** (*halvsvarvstrappa med vridna steg*, `stairs.shape: 'halfwinder'`, 2026-12-25;
+  `stairquarter.js`, `stairwinder.js`): the half landing with two or three winding treads in each corner instead of the
+  flat landing, as many in each as the walking line keeps a going of 250 mm. The first corner (over the lower flight) is
+  a square landing frame with its boxes; the trappöga and the second corner stand on a frame of their own, one rise
+  above the first corner's top tread, on four posts, with the boxes of the second corner on it – no box higher than
+  one rise. The lower flight arrives over the edge of the first frame, the upper flight leaves from the top box of the
+  second. Headroom over every winding tread is checked under the floor beside the opening; the frames are sized as the
+  landing joist (EN 1995-1-1). With housed or cut stringers; in an opening at least 2 × 900 + 100 wide each flight
+  takes half of it (also with cut stringers now), else the lower flight runs under the floor.
+- **The direction of the stair and the trimming** (2026-12-25, `storey.js`): the stair hangs on the edge it arrives at,
+  each stringer as a point load of half the flight over half the width, where it meets that edge. A stair **along the
+  joists** hangs on a header, its stringers next to the trimmers (the header carries them mostly in shear and the
+  hanger reaction grows), and the trimmer gets them through the header nearer its mid-span; a stair **across the
+  joists** hangs on a trimmer between its headers. So the direction changes which member is heavier: in the templates
+  (across the joists) the trimmers came down from three plies to two once the stringers stand where they are and not at
+  the header.
 - **Against a wall**: an edge of the opening may lie at the face of the wall that carries the joists: no tail joists, a
   single edge header, the stringer screwed to the studs. Between the face and 300 mm is an error.
 - Sheet K-0n shows the stair with section and cut list.
