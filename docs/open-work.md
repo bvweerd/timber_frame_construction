@@ -18,6 +18,10 @@ Since 2026-12-26 also the work of the three WIP branches: the gable dormer (*sad
 or in a half turn and a stair along the joists, the Torsby bungalow in its thicker wall with the outdoor unit, climate and
 thermal bridges.
 
+Also since 2026-12-26: a storey and a half with the floor as tie or on attic trusses over stepped roof strips, a mono-pitch roof over
+an L or T, hip and valley roofs over more wings and two storeys, trusses with a storage room, a beam hidden in the floor, the shape of
+the plot, a sewer with an even fall, and insulated gables above the wall plate under a ridge beam.
+
 Everything still open is listed below, each with what it waits for: the structural engineer, the truss maker, a supplier or a
 price nobody publishes; what waits for nothing is work to do.
 
