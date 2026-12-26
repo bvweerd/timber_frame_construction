@@ -399,7 +399,9 @@ which takes the thrust. No ridge beam, no posts, no pads.
   hanger, the point load of the ridge end on the upper header, the cheek and the valley rafter on the trimmer frame. The
   roof beside the valleys is put back in the areas and the lists; valley flashing (*ränndalsplåt*), ridge and barge boards
   count. The ridge must meet the roof at least 400 mm of short rafter below the main ridge: a lower window or a narrower
-  dormer, else an error. It can be set back as well. Drift in the valleys is not counted (the engineer checks it).
+  dormer, else an error. It can be set back as well. Snow drifts
+  into the valleys (EN 1991-1-3 5.3.4, μ2 up to 1.6 for the mean of the two pitches, `structure.yaml` snow.valley, `verify`): counted on
+  the whole dormer roof and the jack rafters of the roof beside it, on the safe side.
   Sheets: case *storey and a half on rafters, a gable dormer*; check in `tieroof.mjs`.
 - **Roof windows** (*takfönster*, an entry of `storeys[1].dormers` with `type: 'roofWindow'`, `roofwindow.js`,
   2026-12-25): a centre-pivot window 55 cm wide (maker's size CK02/04/06) in the slope above an eaves wall, its lower

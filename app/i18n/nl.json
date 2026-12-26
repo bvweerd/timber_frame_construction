@@ -4714,5 +4714,8 @@
  ", roof strip {0}": ", dakstrook {0}",
  "Ceiling joists (ties){0}": "Plafondbalken (trekbanden){0}",
  "Roof strip {0}": "Dakstrook {0}",
- "stud – stud beside it (service layer, inner corner)": "stijl – stijl ernaast (installatielaag, binnenhoek)"
+ "stud – stud beside it (service layer, inner corner)": "stijl – stijl ernaast (installatielaag, binnenhoek)",
+ "45 × {0} C24, {1} pairs at c/c {2}, {3}° (snow {4} kN/m², drifted into the valleys)": "45 × {0} C24, {1} paar op h.o.h. {2}, {3}° (sneeuw {4} kN/m², opgehoopt in de kilgoten)",
+ "bearing on the top plate of the cheek (medium)": "oplegdruk op de bovenregel van de wang (middellang)",
+ "bearing on the top plate of the cheek": "oplegdruk op de bovenregel van de wang"
 }

@@ -12,7 +12,7 @@
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
-import { snow, lineLoad } from '../../structure/loads.js';
+import { snow, valleySnow, lineLoad } from '../../structure/loads.js';
 import { sizeMember } from '../../structure/members.js';
 import { solveFrame } from '../../structure/frame.js';
 import { beamColumn } from '../../structure/timber.js';
@@ -97,7 +97,7 @@ export function dormerWalls(h, w, knee, ds, g) {
     const fh = d.frontHeight ?? Math.ceil((win.sill + win.height + HD.front_above_window_mm) / 10) * 10;
     // where the undersides of the two roofs meet (a gable dormer: where its ridge meets the roof)
     const sb = setbackOf(d), tD = gable ? 0 : Math.tan(rad(pitch)), xi = (board + fh - sb * tD + (gable ? ((x.aR - x.aL) / 2) * Math.tan(rad(pitch)) : 0)) / (tan - tD);
-    const sn = h.loads.snow.s, sD = snow(rules.structure, h.loads.sk, pitch, true).s;
+    const sn = h.loads.snow.s, sD = dormerSnow(h, pitch, gable);
     const [p, q] = dir > 0 ? [x.aL + HW, x.aR - HW] : [x.aR - HW, x.aL + HW];
     // the front wall carries the dormer rafters: half their span and the overhang (snow on the low pitch counted by
     // the ratio of the snow loads, the dead load of the roof as on the main roof)
@@ -138,6 +138,9 @@ export function dormerGeometry(h, R, d, hD) {
   return { tD, cD, zf, hd, hm, xh0, xm, sb, cOf, zd: (x) => zf + (x - sb) * tD, zTop: h.H + xh0 * tan + hm, D: s.c1 - s.c0, ...(gable ? { gable: true, tG: tP, w2 } : {}) };
 }
 
+/** Snow on a dormer roof, kN/m² of plan: held on it (it cannot slide off); on a gable dormer with the drift in its valleys. */
+const dormerSnow = (h, pitch, gable) => Math.max(snow(h.rules.structure, h.loads.sk, pitch, true).s, gable ? valleySnow(h.rules.structure, h.loads.sk, pitch, h.project.building.roof.pitch).s : 0);
+
 /**
  * The dormers by calculation (after the rafters of the tie roof): the dormer rafters, the short rafter pairs, the upper
  * header, the trimmer pairs, the floor header and the joist pairs under the trimmers. Fills d.calc for each dormer.
@@ -146,7 +149,7 @@ export function dormerGeometry(h, R, d, hD) {
 export function prepareDormers(h, R, push) {
   const { b, rules, loads } = h, S = rules.structure, HD = rules.framing.house_roof.dormer, info = R.tieInfo, fl = info.fl;
   for (const d of h.dormers ?? []) {
-    const sD = snow(S, loads.sk, d.pitch, true).s, cD = Math.cos(rad(d.pitch)), cov = coveringOf(h, d);
+    const sD = dormerSnow(h, d.pitch, d.gable), cD = Math.cos(rad(d.pitch)), cov = coveringOf(h, d);
     if (d.pitch < R.HR.coverings[cov].min_pitch) b.message('error', `Dormer ${d.id}: ${cov.replace(/_/g, ' ')} needs a pitch of at least ${R.HR.coverings[cov].min_pitch}° (product data); the dormer roof has ${d.pitch}°.`, 'roof.dormer');
     // the dormer rafters: from the top plate of the front wall to the upper header, as deep as the insulation needs
     // (a gable dormer: pairs from the top plates of the cheeks to the ridge beam, spaced along the dormer)
@@ -165,7 +168,7 @@ export function prepareDormers(h, R, push) {
     if (short < HD.min_short_rafter_mm) { b.message('error', `Dormer ${d.id}: its roof would meet the roof only ${Math.round(short)} mm from the ridge (at least ${HD.min_short_rafter_mm} mm of short rafter); a lower window or sill, or a lower dormer pitch.`, 'roof.dormer'); d.calc = null; continue; }
     if (G.xm - G.sb < 300) { b.message('error', `Dormer ${d.id}: the front wall (${d.fh} mm) is too low for the cheeks to stand on the trimmers; raise it.`, 'roof.dormer'); d.calc = null; continue; }
     const nG = d.gable ? Math.max(1, Math.floor((G.xm - G.sb - 45) / spD) + 1) : 0;
-    push(b, `Dormer ${d.id}: dormer rafters`, `45 × ${hD} C24, ${d.gable ? `${nG} pairs` : n + 1} at c/c ${Math.round(spD)}, ${d.pitch}° (snow ${sD.toFixed(2)} kN/m²)`, dr.result.checks.map(round), 'a steeper dormer roof or a narrower dormer');
+    push(b, `Dormer ${d.id}: dormer rafters`, `45 × ${hD} C24, ${d.gable ? `${nG} pairs` : n + 1} at c/c ${Math.round(spD)}, ${d.pitch}° (snow ${sD.toFixed(2)} kN/m²${d.gable ? ', drifted into the valleys' : ''})`, dr.result.checks.map(round), 'a steeper dormer roof or a narrower dormer');
     const g = info.group, nS = positions(fl, g).filter((a) => a >= d.aL + 45 - 0.5 && a + 45 <= d.aR - 45 + 0.5).length;
     const pair = shortPairs(h, R, G, sD, gD);
     const gab = d.gable ? gableMembers(h, R, d, G, { gD, sD, hD, spD }) : null;

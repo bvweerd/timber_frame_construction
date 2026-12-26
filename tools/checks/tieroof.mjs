@@ -1,4 +1,5 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
+import { valleySnow } from '../../app/js/structure/loads.js';
 import { cat, rules, project, run, tieTwoStorey, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
@@ -227,6 +228,11 @@ export const checks = [
     if (!r.shapes.some((d) => d.name === 'Gable cladding (dormer)')) fail('gable dormer: no gable cladding');
     if (!(r.quantities.get('valley_flashing')?.amount > 1.5)) fail('gable dormer: no valley flashing in the list');
     if (!r.steps.some((x) => /sadelkupa/.test(x))) fail('gable dormer: no build step');
+    // snow drifted into the valleys (EN 1991-1-3 5.3.4), by hand: both roofs 30°, μ2 = 1.6 – twice the 0.8 of the roof
+    const drift = valleySnow(rules.structure, 2, 30, 30), low = valleySnow(rules.structure, 2, 10, 20);
+    if (Math.abs(drift.s - 3.2) > 1e-9 || Math.abs(low.mu - 1.2) > 1e-9) fail(`gable dormer: snow in the valley ${drift.s} kN/m² (3.2 by hand), μ2 at 10° and 20° ${low.mu} (1.2)`);
+    const own = gableDormerHouse(); delete own.site.municipality; own.site.snowLoad = 2;
+    if (!run(own, cat, rules).model.strength.some((x) => /^Dormer k2: dormer rafters/.test(x.member) && /snow 3\.20 kN\/m², drifted into the valleys/.test(x.section))) fail('gable dormer: the drift in the valleys is not in its rafters');
     const back = gableDormerHouse(); back.building.storeys[0].dormers.find((d) => d.id === 'k2').setback = 500;
     // (the sill over the roof in front of it, the window lower so the ridge still meets the roof below the main ridge)
     Object.assign(back.building.storeys[0].dormers.find((d) => d.id === 'k2').window, { sill: 1000, height: 700 });

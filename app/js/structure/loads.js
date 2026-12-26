@@ -20,6 +20,16 @@ export function snow(S, sk, pitch, held = false) {
 }
 
 /**
+ * Snow drifted into a valley between two slopes (EN 1991-1-3 5.3.4, multi-span roofs): μ2 for the mean of the two
+ * pitches, 0.8 rising to 1.6 at 30°, on both slopes at the valley (it falls to μ1 at the ridges).
+ * @param {any} S rules.structure @param {number} sk @param {number} a1 @param {number} a2 degrees @returns {{ mu: number, s: number }} kN/m² of plan
+ */
+export function valleySnow(S, sk, a1, a2) {
+  const V = S.snow.valley, mu = Math.min(V.max, V.min + ((V.max - V.min) * (a1 + a2)) / 2 / V.full_pitch);
+  return { mu, s: mu * S.snow.Ce * S.snow.Ct * sk };
+}
+
+/**
  * Line load on a member from a load per m² of plan over a tributary width.
  * ULS: max(6.10a, 6.10b) × gamma_d; SLS: characteristic G and Q separately (for creep).
  * @param {any} S rules.structure @param {{ g: number, q: number, width: number, gSelf?: number, gLine?: number, qLine?: number, safetyClass?: number }} o

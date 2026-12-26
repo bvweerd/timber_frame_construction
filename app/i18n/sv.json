@@ -4716,5 +4716,8 @@
  ", roof strip {0}": ", taklängd {0}",
  "Ceiling joists (ties){0}": "Takbjälkar (dragband){0}",
  "Roof strip {0}": "Taklängd {0}",
- "stud – stud beside it (service layer, inner corner)": "regel – regeln bredvid (installationsskikt, innerhörn)"
+ "stud – stud beside it (service layer, inner corner)": "regel – regeln bredvid (installationsskikt, innerhörn)",
+ "45 × {0} C24, {1} pairs at c/c {2}, {3}° (snow {4} kN/m², drifted into the valleys)": "45 × {0} C24, {1} par med c/c {2}, {3}° (snö {4} kN/m², hopdriven i ränndalarna)",
+ "bearing on the top plate of the cheek (medium)": "upplagstryck på kindens hammarband (medellång)",
+ "bearing on the top plate of the cheek": "upplagstryck på kindens hammarband"
 }

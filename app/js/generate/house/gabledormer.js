@@ -5,8 +5,8 @@
 // plates of the cheeks; behind the cheeks two valley rafters (*ränndalssparrar*) from the end of each cheek on the
 // trimmer to the ridge end on the upper header; jack rafters of the dormer from the valley rafter to the ridge beam,
 // jack rafters of the roof from the valley rafter up to the upper header. Valley flashing (*ränndalsplåt*) on a valley
-// board in the boarding. Snow on the dormer roof for its own pitch (EN 1991-1-3 5.3.2); drift in the valleys is not
-// counted (the engineer checks it).
+// board in the boarding. Snow drifted into the valleys (EN 1991-1-3 5.3.4) counts on the whole dormer roof and on the
+// jack rafters of the roof beside it: on the safe side, as it falls towards the ridges.
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -60,7 +60,7 @@ export function gableMembers(h, R, d, G, { gD, sD, hD, spD }) {
     const fv = (T.kmod[sc][dur] * m.f_v_k) / m.gamma_M, tau = (1.5 * ((qa[k] * spD * w2) / 2) * cG) / (T.k_cr * 45 * hef);
     ridge.checks.push({ check: `dormer rafter end in its hanger, notched to ${Math.round(hef)} mm: shear (${cn})`, ref: 'EN 1995-1-1 6.5.2', value: tau, limit: fv, u: tau / fv, unit: 'N/mm²' });
   }
-  const jacks = lineLoad(S, { g: loads.gRoof, q: loads.snow.s, width: (G.xh0 - G.xm) / 2, safetyClass: sf });
+  const jacks = lineLoad(S, { g: loads.gRoof, q: Math.max(loads.snow.s, sD), width: (G.xh0 - G.xm) / 2, safetyClass: sf });
   return { ridge, valley, W, Pmid: by((q) => (q * w2 * Lr) / 2 + (2 * (q * (G.xh0 - G.xm) * w2)) / 2 / 3), low: by((q) => (2 * ((q * (G.xh0 - G.xm) * w2) / 2)) / 3), cheek: by((q) => (q * w2) / 2), jacks };
 }
 
