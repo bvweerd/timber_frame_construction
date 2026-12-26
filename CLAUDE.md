@@ -37,10 +37,15 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 6. **Build like a builder**: every part supported and fixed, members within stock lengths (joints over a support),
    sheet and board joints on studs.
 
-## Before every commit
+## Before every commit and before main
 
-`npm run check`, `npm run types`, `npm run snapshot`, `npm run reference`; after changes to the import `npm run detect`; after
-changes to the framing or the pins `npm run pins`; after changes to the drawings `npm run sheets` (look at `tools/out/sheets/`); after UI changes `npm run ui:panel` and `npm run ui` (and look at the
-screenshots in `tools/out/`) and `npm run i18n` (a new text gets its Swedish and Dutch translation at once); after a
-change that shows in 3D `npm run gallery` (look at `gallery/`). A deliberate change of output gets its own snapshot commit
-(`npm run snapshot -- --update`).
+This computer has few cores and also does other work: locally only what the change touches, the full run on GitHub.
+
+- **Before a commit**: `npm run types` and `npm run check -- "<part of the name of a check>"` for what changed; `npm run i18n` after a
+  new text (it gets its Swedish and Dutch translation at once); `npm run snapshot` after a change of the output. A
+  deliberate change of output gets its own snapshot commit (`npm run snapshot -- --update`).
+- **Before main**: a pull request; merge only when `check.yml` is green. It runs all of `check`, `types`, `snapshot`, `i18n`,
+  `reference`, `ui:panel`, `detect`, `pins` and the app in Nextcloud. No direct pushes to main.
+- **Pictures**: after changes to the drawings (`sheets`), the UI (`ui`) or what shows in 3D (`gallery`) also
+  `gh workflow run review.yml --ref <branch>`; it must be green too. Fetch the pictures with `gh run download <run id> --dir <new folder>`
+  and look at them; after a change in 3D copy the new ones to `gallery/`.
