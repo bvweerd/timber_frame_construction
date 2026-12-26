@@ -76,6 +76,7 @@ export const checks = [
     const asked = beam((B, w) => { clear(B); w.beamPosts = 3; }); if (asked.layout.floorBeams[0]?.posts.length !== 5) fail('three posts between the ends are not kept');
     // beside the stairs: the posts stand within the width of the beam, clear of the flight and its landing
     for (const t of errors(beam((B) => { B.walls = B.walls.filter((x) => x.id !== 'i5'); B.openings = B.openings.filter((o) => o.wall !== 'i5'); }))) fail(`beside the stairs: ${t}`);
+    for (const t of errors(beam((B) => { const st = B.storeys[0].stairs; clear(B); B.storeys[0].stairs = st; }))) fail(`one beam beside the stairs: ${t}`);
     has(beam((B, w) => { clear(B); w.beamPosts = 0; }), /^Strength: beam i1/, '11 m in one span');
     has(beam((B) => { B.foundation = { kind: 'crawl' }; }), /its posts stand on a slab/, 'over a crawl space');
     has(beam((B) => { B.walls.find((x) => x.id === 'i2').beam = true; B.openings = B.openings.filter((o) => o.wall !== 'i2'); }), /runs along the floor joists/, 'along the joists');
