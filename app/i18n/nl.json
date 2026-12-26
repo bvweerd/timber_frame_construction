@@ -4780,5 +4780,7 @@
  "beam {0}": "balk {0}",
  "Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top level with the top plates.": "Balk onder de balken (bärlina): de kolommen te lood op hun kolomvoeten boven de poeren en tijdelijk geschoord, de limträ-balk erop met hoekankers en schroeven, de bovenkant gelijk met de bovenregels.",
  "Beam {0}: a beam instead of a wall is generated in the ground storey, under the floor of an upper storey or the ceiling joists of rafters with the ceiling as tie; make it a wall again.": "Balk {0}: een balk in plaats van een wand wordt gemaakt op de begane grond, onder de vloer van een verdieping of de plafondbalken van sporen met het plafond als trekbalk; maak er weer een wand van.",
- "Beam {0} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.": "Balk {0} draagt geen plafondbalken: hij moet in de richting van de nok eronder lopen, minstens 300 mm van de gevels onder de dakvoet."
+ "Beam {0} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.": "Balk {0} draagt geen plafondbalken: hij moet in de richting van de nok eronder lopen, minstens 300 mm van de gevels onder de dakvoet.",
+ "a beam (limträ) on posts under the joists, {mm} mm from the outer wall": "een balk (limträ) op kolommen onder de balken, {mm} mm van de buitenwand",
+ "two beams (limträ) on posts under the joists, {mm} mm from the outer wall": "twee balken (limträ) op kolommen onder de balken, {mm} mm van de buitenwand"
 }

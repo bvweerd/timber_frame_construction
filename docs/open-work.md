@@ -41,7 +41,7 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 ## 2. Structure and variants
 
 - **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
-- **Fixes** do not move walls: a floor that spans too far gets only the offer of a template.
+- **Fixes** do not move walls. A floor that spans too far gets the offer of a beam or two on posts under it (a rectangular plan on a slab), else a template.
 - Hip roofs on site-built rafters, over a T- or U-shaped plan or with a wing wider than the main roof,
   an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
 - Attic trusses (*vindsstolar*): dormers and roof windows, stairs across the trusses (the truss maker's own opening), an L-shaped plan,

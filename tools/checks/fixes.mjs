@@ -24,11 +24,16 @@ export const checks = [
     if (n < 5) fail(`${n} fixes for the racking and the studs of a second storey (expected 5)`);
     if (JSON.stringify(p) !== text) fail('the search changed the project itself');
   }],
-  ['solve all: a second storey keeps only the errors of its floor, and the template for it is clean', async (fail) => {
+  ['solve all: a second storey gets beams on posts under its floor, and the template for it is clean', async (fail) => {
     const p = twoStoreys(), r = await fixAll(p, evaluate(p), rules, evaluate);
-    if (r.brief.messages.some((m) => m.type === 'error' && m.code !== 'strength.floor')) fail(`left: ${r.brief.messages.map((m) => m.code)}`);
+    if (r.brief.errors || !r.steps.some((s) => s.id === 'beams')) fail(`by ${r.steps.map((s) => s.id)}, left: ${r.brief.messages.map((m) => m.code)}`);
     const [key] = templatesFor(p, rules);
     if (key !== 'twostorey' || evaluate(project.twoStorey()).errors) fail(`template ${key}`);
+  }],
+  ['solve all: the storage floor over the whole attic of the bungalow, on beams on posts', async (fail) => {
+    const p = project.bungalowTorsby(); p.building.roof.loft = { ...p.building.roof.loft, side: 'all' };
+    const r = await fixAll(p, evaluate(p), rules, evaluate);
+    if (r.brief.errors || r.steps[0]?.id !== 'beams' || !r.project.building.roof.loft) fail(`by ${r.steps.map((s) => s.id)}, ${r.brief.errors} errors left`);
   }],
   ['solve all: the storey and a half in Torsby', async (fail) => {
     for (const make of [project.storeyAndHalf, project.storeyAndHalfTie]) {

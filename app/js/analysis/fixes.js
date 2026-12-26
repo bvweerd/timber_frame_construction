@@ -5,7 +5,7 @@
 // The candidates of a message come in the order of how little they change the house; the first one that helps is the
 // fix. What a fix says is made in ui/fixtext.js from its id and vars.
 import { views } from '../core/objects.js';
-import { setStairs } from '../core/planedit.js';
+import { setStairs, addWall } from '../core/planedit.js';
 
 /** @typedef {{ id: string, vars?: Record<string, any>, apply: (p: any) => void }} Candidate */
 /** @typedef {{ id: string, vars: Record<string, any>, project: any, brief: any }} Fix */
@@ -96,6 +96,23 @@ function stairs(p, rules) {
   return out.slice(0, 40);
 }
 
+/**
+ * A beam on posts under joists that span too far (wall.beam, generate/house/floorbeam.js), from outer wall to outer wall
+ * of a rectangular plan: on the line of an inner wall first, else in the middle, then two of them; along the axes given (0: x, 1: y).
+ */
+function beams(p, axes = [0, 1]) {
+  const walls = p.building.walls, ext = walls.filter((w) => w.exterior); if (ext.length !== 4) return [];
+  return axes.flatMap((k) => {
+    const c = 1 - k, U = ext.flatMap((w) => [w.a[k], w.b[k]]), C = ext.flatMap((w) => [w.a[c], w.b[c]]), lo = Math.min(...C), hi = Math.max(...C), mid = (lo + hi) / 2;
+    const lines = walls.filter((w) => !w.exterior && !w.beam && Math.abs(w.a[c] - w.b[c]) < 1 && w.a[c] > lo + 900 && w.a[c] < hi - 900).sort((a, b) => Math.abs(a.a[c] - mid) - Math.abs(b.a[c] - mid)).map((w) => w.a[c]);
+    const r = (v) => Math.round(v / 10) * 10, one = [...new Set([...lines, r(mid)])].slice(0, 4), quarter = (hi - lo) / 4;
+    const two = [...(one.length > 1 ? [[one[0], one[1]]] : []), [r(lo + quarter), r(hi - quarter)]];
+    return [...one.map((x) => [x]), ...two].map((at) => change(at.length > 1 ? 'beams' : 'beam', (q) => {
+      for (const x of at) { const P = (u) => (k ? [x, u] : [u, x]); addWall(q.building, P(Math.min(...U)), P(Math.max(...U)), { exterior: false }).beam = true; }
+    }, { mm: at.map((x) => Math.round(x - lo)).sort((a, b) => a - b).join(', ') }));
+  });
+}
+
 const others = (o, now) => Object.entries(o).filter(([k, v]) => v.name && k !== now);
 /** Heating, ventilation, insulation: what lowers the energy number. */
 function energy(p, rules) {
@@ -128,7 +145,8 @@ export function candidates(project, m, rules) {
   if (/^heating\./.test(code)) return others(rules.physics.heating.systems, p.site.heating).map(([k, v]) => site('heating', 'heating', k, v.name));
   if (code === 'strength.racking') { const dir = /wind along y/.test(m.text) ? 'y' : 'x'; return [...osbAlong(p, dir), ...osb(p), ...osbInner(p, dir), ...r('structure')]; }
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
-  if (code === 'strength.floor') return [...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
+  if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
+  if (code === 'strength.roof' && /ceiling joists/i.test(m.text) && !all[1] && B.roof.structure === 'rafter_tie') return [...beams(p, [(B.roof.ridge ?? 'x') === 'x' ? 0 : 1]), ...r('loft', 'pitch', 'covering', 'structure')];
   if (code === 'roof.loft') return r('pitch', 'loft');
   if (/^storey\./.test(code)) return r('structure');
   if (/^(roof|strength|crawl|material|check)\./.test(code)) return r('support', 'heel', 'foot', 'ceiling', 'seat', 'collar', 'purlins', 'overhang', 'covering', 'pitch', 'structure', 'ridge', 'loft');

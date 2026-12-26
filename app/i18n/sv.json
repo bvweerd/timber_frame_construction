@@ -4782,5 +4782,7 @@
  "beam {0}": "balk {0}",
  "Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top level with the top plates.": "Bärlina under bjälklaget: stolparna i lod på sina stolpfötter över förstärkningarna och tillfälligt stagade, limträbalken på dem med vinkelbeslag och skruv, ovankant i nivå med hammarbanden.",
  "Beam {0}: a beam instead of a wall is generated in the ground storey, under the floor of an upper storey or the ceiling joists of rafters with the ceiling as tie; make it a wall again.": "Balk {0}: en balk i stället för en vägg genereras i bottenvåningen, under bjälklaget till en övervåning eller takbjälkarna i ett sparrtak med bjälklaget som dragband; gör den till vägg igen.",
- "Beam {0} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.": "Balk {0} bär inga takbjälkar: den måste gå i nockens riktning under dem, minst 300 mm från långsidornas väggar."
+ "Beam {0} carries no ceiling joists: it must run along the ridge under them, at least 300 mm from the eaves walls.": "Balk {0} bär inga takbjälkar: den måste gå i nockens riktning under dem, minst 300 mm från långsidornas väggar.",
+ "a beam (limträ) on posts under the joists, {mm} mm from the outer wall": "en balk (limträ) på stolpar under bjälkarna, {mm} mm från ytterväggen",
+ "two beams (limträ) on posts under the joists, {mm} mm from the outer wall": "två balkar (limträ) på stolpar under bjälkarna, {mm} mm från ytterväggen"
 }
