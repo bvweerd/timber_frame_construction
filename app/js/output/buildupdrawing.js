@@ -21,7 +21,7 @@ function layerName(l) {
  */
 export function horizontalBuildUps(rules, foundation, frame = undefined) {
   const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, site = frame?.find((f) => f.site);
-  const ch = site?.chord ?? rules.framing.house_roof.truss.bottom_chord, sp = site?.spacing ?? rules.framing.roof.truss_spacing_mm;
+  const ch = site?.chord ?? frame?.find((f) => f.bottom)?.bottom ?? rules.framing.house_roof.truss.bottom_chord, sp = site?.spacing ?? rules.framing.roof.truss_spacing_mm;
   return {
     ceiling: [
       { name: `loose-fill mineral wool (${site ? 'site-built trusses' : 'trusses'} ${ch.replace('x', ' × ')} c/c ${sp})`, t: C.insulation_mm, fill: LAYER_FILL.loose },

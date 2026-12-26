@@ -574,7 +574,10 @@ house_roof:
   # The truss maker designs the bottom chords for the floor and its imposed load (rules/structure.yaml imposed.loft).
   # Practice: Svenskt Trä Träguiden (vindsbjälklag), truss makers' notes on storage over W trusses, Fakro product data
   # (LWT: hatch 600 × 1200 for a ceiling up to 2800, U 0.51 W/m²K), 2026-12-22.
-  loft: {railing: {step_off_mm: 600}, joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {ladder_kn: 0.35, id: loft_ladder, width_mm: 600, length_mm: 1200, angle: 68, ladder_mm: 420, tread_mm: 260, free_at_foot_mm: 700, U: 0.51, well: osb_12}, min_free_height_mm: 600, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
+  # room: trusses with a storage room (roof.loft.kind 'room', generate/house/roomtruss.js): knee posts where the top chord is
+  # wall_mm above the floor, a collar at ceiling_mm; pitch and span as attic_truss. The sections are a proposal for the
+  # drawing, the truss maker designs them.
+  loft: {railing: {step_off_mm: 600}, joist: 45x220, joist_spacing_mm: 600, riser_depths: [95, 120, 145, 170, 195, 220], floor: floor_chipboard_22, floor_mm: 22, web_clear_mm: 60, bays: 4, hatch: {ladder_kn: 0.35, id: loft_ladder, width_mm: 600, length_mm: 1200, angle: 68, ladder_mm: 420, tread_mm: 260, free_at_foot_mm: 700, U: 0.51, well: osb_12}, min_free_height_mm: 600, room: {bottom_chord: 45x220, post: 45x95, collar: 45x145, wall_mm: 1200, ceiling_mm: 2100, standing_mm: 1900}, source: "Svenskt Trä Träguiden (vindsbjälklag); truss makers (storage over W trusses); Fakro LWT product data; practice", verify: true}
   # cold attic: ventilated at the eaves (both sides) and the gables
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true

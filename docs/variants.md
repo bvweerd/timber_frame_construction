@@ -658,6 +658,11 @@ with the nosings; over winding treads high enough for every one). Where a flight
 
 - **Where**: between the inner webs of W trusses, or as wide as the rafters leave `min_free_height_mm`; beside the
   hatch, the joists in one stock length.
+- **A storage room in the trusses** (`roof.loft.kind: 'room'`, *förrådsrum*, `roomtruss.js`, 2026-12-26): factory trusses with two knee
+  posts and a collar instead of the W webs, over one storey or a full upper storey. The knee posts stand where the top chord is 1200 mm
+  above the floor, the collar at 2100 mm where the ridge leaves room for it, the room no wider than one riser in a stock length
+  (practice, `loft.room` in `rules/framing.yaml`). It stays a cold attic: the loose-fill lies on the ceiling. Pitch 27–55° and a span up to 10 m, as attic
+  trusses; the truss maker designs them, the app gives the order. Less than 1900 mm free height is a warning. Gable trusses keep their webs.
 - **The whole attic** (`roof.loft.side: 'all'`, in the panel of the hatch; `loftfloor.js`, 2026-12-26): from the second truss or joist to the
   last but one, round the hatch. The joists run in stock lengths that lap 100 mm over a riser (practice); at the hatch they stop at
   the members beside it, with a joist on each side of the well and, in the wide bay between factory trusses, a header. All trusses

@@ -44,8 +44,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 - **Fixes** do not move walls. A floor that spans too far gets the offer of a beam or two on posts under it (a rectangular plan on a slab), else a template.
 - Hip roofs and gable roofs with a valley on site-built rafters, or over a wing in steps (a wing wider than the main roof: turn the
   ridge direction, the wider part is the main roof then).
-- Attic trusses (*vindsstolar*): dormers, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
-  a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
+- Attic trusses (*vindsstolar*): dormers, stairs across the trusses (the truss maker's own opening), an L-shaped plan;
+  the share of the roof on an interior support (estimate).
 - **Railings**: a railing bought per metre is checked as a handrail of at least 45 × 45, the rest of it is the maker's; the load on one
   baluster is an assumption.
 - **Insulated storage attic – what is left** (docs/variants.md, 2026-12-22): not under trusses; on a plan with more than

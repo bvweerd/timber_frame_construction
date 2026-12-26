@@ -69,6 +69,25 @@ export const checks = [
       for (const m of run(q, cat, rules).model.messages) if (m.type !== 'info') fail(`reference house with a loft: [${m.type}] ${m.text}`);
     }
   }],
+  ['trusses with a storage room', (fail) => {
+    // roof.loft.kind 'room' (roomtruss.js): knee posts and a collar instead of the W webs, the floor between them clear of the
+    // truss, wider than between the webs; ordered as such; over one storey and a full upper storey; what a truss maker does
+    // not make, or a roof without a truss maker, is an error
+    const room = (mk, roof) => { const p = project[mk](); p.building.roof = { ...p.building.roof, structure: 'trusses', loft: { kind: 'room', side: 'all' }, ...roof }; return p; };
+    const go = (p) => run(p, cat, rules).model, errs = (m) => m.messages.filter((x) => x.type === 'error').map((x) => x.text);
+    for (const [mk, pitch] of [['referenceHouse', 35], ['referenceHouse', 27], ['twoStorey', 38]]) {
+      const m = go(room(mk, { pitch })), what = `${mk} ${pitch}°`, W = go(room(mk, { pitch, loft: { side: 'all' } }));
+      for (const x of errs(m)) fail(`storage room, ${what}: ${x}`);
+      const posts = m.shapes.filter((d) => d.name === 'Truss knee post').flatMap((d) => d.bottom.map((q) => q[1])), risers = m.parts.filter((d) => /^loft\/riser/.test(d.element ?? ''));
+      const lo = Math.max(...posts.filter((y) => y < 0)), hi = Math.min(...posts.filter((y) => y > 0)), y = risers.flatMap((d) => [...d.bottom, ...d.top]).map((q) => q[1]);
+      if (!posts.length || Math.min(...y) < lo - 1 || Math.max(...y) > hi + 1) fail(`storage room, ${what}: the floor ${Math.min(...y)}–${Math.max(...y)} is not between the knee posts ${lo}–${hi}`);
+      const area = (q) => (q.layout.loftFloor ?? []).reduce((t, f) => t + Math.abs(f[1][0] - f[0][0]) * Math.abs(f[2][1] - f[1][1]), 0);
+      if (pitch > 30 && area(m) <= area(W)) fail(`storage room, ${what}: no wider than between the webs`);
+      if (!m.items.some((x) => /^attic_truss/.test(x.id)) || m.items.some((x) => /^roof_truss/.test(x.id))) fail(`storage room, ${what}: not ordered as trusses with a room`);
+      if (pitch === 35 && !m.shapes.some((d) => d.name === 'Truss collar')) fail(`storage room, ${what}: no collar`);
+    }
+    for (const roof of [{ pitch: 22 }, { pitch: 35, structure: 'site_truss' }, { pitch: 35, structure: 'rafter_tie' }]) if (!go(room('referenceHouse', roof)).messages.some((x) => x.type === 'error' && x.code === 'roof.loft')) fail(`storage room, ${JSON.stringify(roof)}: not refused`);
+  }],
   ['insulated storage attic', (fail) => {
     // the option of an insulated storage attic (warmattic.js, docs/variants.md, Bungalow): no errors or warnings from
     // light to heavy snow; the floor on the ceiling joists, no risers and no hatch well; the slope, the ceiling under the
