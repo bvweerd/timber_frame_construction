@@ -2,7 +2,7 @@
 // side and on both, over a gable wall on lookout joists, under a tie roof, and every refusal with its way out (a smaller
 // upper storey, too far, a cantilever that does not pass also doubled, under a tie roof a dormer, a set-back or a gable);
 // doubled joists where single ones fail, and the uplift of the back ends through the wall under them.
-import { cat, rules, project, run } from './shared.mjs';
+import { cat, rules, project, run, halfTieL } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 
 const amount = (m, id) => [...(m.quantities.values?.() ?? m.quantities)].find((q) => q.id === id)?.amount ?? 0;
@@ -119,6 +119,31 @@ export const checks = [
     for (const [what, p, re] of [['a dormer', moved('storeyAndHalfTie', 1, -3600, -300), /dormer k2 stands in wall south2/], ['set back', tieOver(-300), /set back 300 mm from wall north/], ['a gable', moved('storeyAndHalfTie', 0, -5700, -300), /outside gable wall west/], ['too far', tieOver(700), /more than the 600 mm/]]) {
       if (!errorOf(p, 'storey.overhang').some((q) => re.test(q.text) && /floor as tie/.test(q.text))) fail(`under a tie roof, ${what} is not refused`);
     }
+  }],
+  ['under a tie roof over two roof strips (an L): each strip its own overhang', (fail) => {
+    // the eaves walls of the upper storey (north wide y 7400, north narrow y 5600, south y 0) moved out, the walls at their ends with them
+    const over = (wide, narrow, south = 0, structure = 'rafter_tie') => {
+      const p = halfTieL(), S = p.building.storeys[0], along = (w) => Math.abs(w.a[1] - w.b[1]) < 1;
+      p.building.roof.structure = structure; S.dormers = [];
+      const d = (w, q) => (q[1] === 7400 ? wide : q[1] === 0 ? -south : q[1] === 5600 && (along(w) || q[0] === -6000 || w.exterior) ? narrow : 0);
+      for (const w of S.walls.filter((x) => x.exterior)) [w.a, w.b] = [w.a, w.b].map((q) => [q[0], q[1] + d(w, q)]);
+      return p;
+    };
+    const base = run(over(0, 0), cat, rules).model, y1 = (d) => Math.max(...d.bottom.map((q) => q[1])), y0 = (d) => Math.min(...d.bottom.map((q) => q[1])), x = (d) => Math.min(...d.bottom.map((q) => q[0]));
+    for (const [what, wide, narrow, south] of [['the wide strip', 300, 0, 0], ['the narrow strip', 0, 300, 0], ['each its own', 200, 400, 0], ['the straight side', 0, 0, 300]]) {
+      const m = run(over(wide, narrow, south), cat, rules).model;
+      for (const t of bad(m).filter((q) => !/storey.stairs/.test(q))) fail(`${what}: ${t}`);
+      for (const [east, d] of [[true, wide], [false, narrow]]) for (const role of [ROLE.joist, ROLE.rafter]) {
+        const of = (mm) => mm.parts.filter((q) => q.role === role && (x(q) >= 0) === east), n = Math.max(...of(m).map(y1)) - Math.max(...of(base).map(y1)), s = Math.min(...of(base).map(y0)) - Math.min(...of(m).map(y0));
+        if (Math.abs(n - d) > 1 || Math.abs(s - south) > 1) fail(`${what}, ${east ? 'wide' : 'narrow'} strip: ${role} ${Math.round(n)} mm further out north and ${Math.round(s)} south, not ${d} and ${south}`);
+      }
+      const A = m.physics.elements.filter((e) => /overhang/.test(e.name)).reduce((t, e) => t + e.A, 0), want = (6000 * (wide + narrow) + 12000 * south) / 1e6;
+      if (Math.abs(A - want) > 0.25 * want) fail(`${what}: ${A.toFixed(2)} m² of floor over the outside air, drawn ${want.toFixed(2)}`);
+      // the rafter foot stands on the whole bevel: the top of the joist runs on to the line of the rafters
+      const j = m.parts.filter((q) => q.role === ROLE.joist && x(q) >= 0 && y1(q) > 7400), top = Math.max(...j.flatMap((q) => q.bottom).filter((q) => q[2] > 2700).map((q) => q[1]));
+      if (Math.abs(top - 7400 - wide) > 1) fail(`${what}: the top of the joist ends at ${Math.round(top)}, not on the line of the rafters (${7400 + wide})`);
+    }
+    for (const [what, p, re] of [['set back', over(-300, 0), /set back 300 mm from wall e2/], ['too far', over(0, 700), /700 mm outside wall e4/]]) if (!errorOf(p, 'storey.overhang').some((q) => re.test(q.text))) fail(`${what} is not refused`);
   }],
   ['refused: a smaller upper storey, deeper than 900 mm, a cantilever that fails', (fail) => {
     if (!errorOf(moved('twoStorey', 1, -3600, 600), 'storey.setback').some((m) => /set back 600 mm from wall south/.test(m.text))) fail('a set-back upper storey is not refused');

@@ -76,7 +76,7 @@ export function eavesMembers(fl, g, side = 0) {
 }
 
 /** The roof strip over band g of a tie roof with several, else null: at a step the last joist, with its rafter pair, stands clear of it (roofplan.js endClear). */
-const stripOf = (fl, g) => (fl.tie && fl.strips?.length > 1 ? fl.strips.find((x) => Math.abs(x.a0 - g.a0) < 1 && Math.abs(x.c0 - g.c0) < 1) : null);
+const stripOf = (fl, g) => (fl.tie && fl.strips?.length > 1 ? fl.strips.find((x) => Math.abs(x.a0 - g.a0) < 1 && Math.abs(x.c0 - g.c0 + (g.over?.[0] ?? 0)) < 1) : null);
 
 /**
  * Regular joist positions of a band (clear of the rim joists along the edges of the plan); a joist that would run

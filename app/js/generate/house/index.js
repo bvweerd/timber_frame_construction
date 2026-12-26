@@ -204,7 +204,7 @@ function upperContext(h, S) {
   // under a tie roof the eaves walls move in as knee walls and the gables run up to the rafters (tieroof.js)
   // (or past them: an overhang, the roof as wide as the upper outline)
   const tov = knee && onFloor(structure) ? tieOverhang(h, S) : null;
-  const T = knee && onFloor(structure) ? tieStorey(S, h, H, tov ? roofStripsOf(tov.outline, project.building.roof.ridge).strips[0] : null) : null;
+  const T = knee && onFloor(structure) ? tieStorey(S, h, H, tov ? roofStripsOf(tov.outline, project.building.roof.ridge).strips : null) : null;
   const plan = resolvePlan({ ...project, building: { ...project.building, walls: (T ?? S).walls } }, rules, b, T ? { outline: tov?.outline ?? h.outline } : {});
   // the same outline, an overhang over a long wall (overhang.js) or a smaller upper storey set back from one (setback.js)
   const res = T ? tov || null : !sameOutline(h.outline, plan.outline) ? overhangOf(h, plan.outline) : null, overhang = res && !res.setback ? res : null;

@@ -103,10 +103,11 @@ function rims(h, fl) {
       const ov = !free && !across && fl.over ? ', running on past the wall below as the edge of the overhang, screwed to the joist beside it every 300' : '';
       b.box({ name: 'Rim joist', role: ROLE.rimJoist, section: `45x${hj}`, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: 'rule:storey.rim', element: `storey/rim/${i}/${k}`, note: free ? 'on the ends of the cantilevered joists of the overhang, outside face in the wall line of the upper storey; carries its exterior wall' : `on the top plate, outside face in the wall line${ov}; mineral wool on its inside, the vapour barrier lapped around it` });
       if (free) continue;
-      const cs = fl.P.map((x) => x[1]), onPlate = (c) => c > Math.min(...cs) + 40 && c < Math.max(...cs) - 40;   // not over an overhang
+      // not over an overhang: where a wall of the plan runs under the rim
+      const onPlate = (a, c) => fl.P.some((x, j) => { const y = fl.P[(j + 1) % fl.P.length], k = across ? 1 : 0; return Math.abs(x[k] - y[k]) < 1 && Math.abs(x[k] - [a, c][k]) < 60 && [a, c][1 - k] > Math.min(x[1 - k], y[1 - k]) + 40 && [a, c][1 - k] < Math.max(x[1 - k], y[1 - k]) - 40; });
       for (const u of u1 - u0 < 400 ? [(u0 + u1) / 2] : Array.from({ length: Math.floor((u1 - u0 - 250) / 600) + 1 }, (_, j) => u0 + 150 + j * 600)) {
         const [a, c] = at(u, 45);
-        if (!onPlate(c) || (fl.look && (a < Math.min(...fl.P.map((x) => x[0])) + 40 || a > Math.max(...fl.P.map((x) => x[0])) - 40))) continue;
+        if (!onPlate(a, c) || (fl.look && (a < Math.min(...fl.P.map((x) => x[0])) + 40 || a > Math.max(...fl.P.map((x) => x[0])) - 40))) continue;
         b.screw({ pos: F.xy(a, c, z0 + 40), dir: norm(F.xy(-inw[0] * 0.25, -inw[1] * 0.25, -0.97)), through: 41, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'rim joist – top plate (toe screws)' });
       }
     }
@@ -202,12 +203,12 @@ function piece(h, fl, g, a, c0, c1, { first, last, name, role, element, n = 1, s
     hanger(h, { plies: n, depth: hj, F: Math.max(R, joistEnd(g, g.L)), duration: h.rules.structure.imposed.floor.duration, what: n > 1 ? 'trimmer joist on the beam in the floor' : 'joist on the beam in the floor', pos: F.xy(a + 22.5 * n, c, zU + hj / 2), n: F.xy(0, sgn, 0), axis: F.xy(1, 0, 0), size: [45 * n + 20, hj - 20, 2], note: 'joist in the beam hidden in the floor' });
   }
   const lo = F.xy(a, c0, zU), hi = F.xy(a + 45 * n, c1, zJ);
-  // under a tie roof the end past the wall is cut along the underside of the rafter foot (the heel)
-  const heel = [fl.tie && first && c0 < g.c0 - 1, fl.tie && last && c1 > g.c1 + 1];
+  // under a tie roof the end past the wall (or past the overhang) is cut along the underside of the rafter foot (the heel)
+  const ov = g.over ?? fl.over ?? [0, 0], heel = [fl.tie && first && c0 < g.c0 - 1, fl.tie && last && c1 > g.c1 + 1];
   for (let i = 0; i < n; i++) {
     const l2 = F.xy(a + 45 * i, c0, zU), h2 = F.xy(a + 45 * (i + 1), c1, zJ);
     const note = [n > 1 ? `${n} × 45 screwed together every 300` : '', heel.some(Boolean) ? 'end past the wall cut along the rafter foot (heel), a nailing plate each side' : ''].filter(Boolean).join('; ') || undefined;
-    if (heel.some(Boolean)) b.part({ name, role, section: section ?? `45x${hj}`, poly: [[c0, zU], [c1, zU], [heel[1] ? g.c1 : c1, zJ], [heel[0] ? g.c0 : c0, zJ]].map(([c, z]) => F.xy(a + 45 * i, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
+    if (heel.some(Boolean)) b.part({ name, role, section: section ?? `45x${hj}`, poly: [[c0, zU], [c1, zU], [heel[1] ? g.c1 + ov[1] : c1, zJ], [heel[0] ? g.c0 - ov[0] : c0, zJ]].map(([c, z]) => F.xy(a + 45 * i, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, 1, 0), length: c1 - c0, groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
     else b.box({ name, role, section: section ?? `45x${hj}`, min: l2.map((x, j) => Math.min(x, h2[j])), max: l2.map((x, j) => Math.max(x, h2[j])), groups: ['structural'], origin: 'rule:storey.joist', element: `${element}/${i}`, note });
     if (i > 0) for (let c = (heel[0] ? g.c0 : c0) + 150; c < (heel[1] ? g.c1 : c1) - 100; c += 300) b.screw({ pos: F.xy(a + 45 * (i + 1), c, zU + hj / 2), dir: F.xy(-1, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_5', label: `${name.toLowerCase()} – ${n} × 45 together` });
   }

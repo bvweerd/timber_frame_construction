@@ -132,7 +132,7 @@ function trussSupports(h, R) {
 function tieStrips(h, R) {
   const { b } = h, fl = R.coldTie ? null : h.levels[0].floor, own = new Map();
   // a storey and a half: the floor band of each strip, with the stairs, dormers and roof windows in it (storey.js: one joist depth)
-  const parts = h.ceilingTie?.parts ?? h.strips.map((s) => ({ ...fl, strip: s.id, groups: fl.groups.filter((g) => Math.abs(g.a0 - s.a0) < 1 && Math.abs(g.c0 - s.c0) < 1), stairs: fl.stairs && fl.stairs.g.a0 > s.a0 - 1 && fl.stairs.g.a1 < s.a1 + 1 ? fl.stairs : null }));
+  const parts = h.ceilingTie?.parts ?? h.strips.map((s) => ({ ...fl, strip: s.id, groups: fl.groups.filter((g) => Math.abs(g.a0 - s.a0) < 1 && Math.abs(g.c0 - (g.over?.[0] ?? 0) - s.c0) < 1), stairs: fl.stairs && fl.stairs.g.a0 > s.a0 - 1 && fl.stairs.g.a1 < s.a1 + 1 ? fl.stairs : null }));
   const wide = h.ceilingTie?.strip ?? h.strips.reduce((p, q) => (q.c1 - q.c0 > p.c1 - p.c0 ? q : p)).id;
   for (const p of parts) {
     const s = h.strips.find((x) => x.id === p.strip), n = `oof strip ${s.id + 1}`;

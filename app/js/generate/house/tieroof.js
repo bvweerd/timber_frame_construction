@@ -46,13 +46,14 @@ export const isTie = (project) => onFloor(project.building.roof.structure);
  * windows of the gables become ordinary windows of the gable walls (which run up to the rafters). Returns the
  * storey with its walls changed, or null when the plan is not one rectangle (reported).
  * @param {any} S upper storey of the project @param {any} h ground storey context @param {number} k knee height
- * @param {any} [strip] the roof strip over an overhang (overhang.js tieOverhang), else that of the ground storey
+ * @param {any[]|null} [strips] the roof strips over an overhang (overhang.js tieOverhang), else those of the ground storey
  */
-export function tieStorey(S, h, k, strip = null) {
+export function tieStorey(S, h, k, strips = null) {
+  if (strips) h = { ...h, strips };
   const { b, project, rules } = h, B = project.building, F = frameOf(B.roof.ridge ?? 'x');
   const many = h.strips.length > 1;
-  if (!h.strips.length || h.stripError || (many && strip)) { b.message('error', 'Rafters with the floor as tie: generated for a plan of rectangular roof strips along the ridge, an overhang for one strip; choose the ridge beam for this plan.', 'roof.tie'); return null; }
-  const s = strip ?? h.strips[0], tan = Math.tan(rad(B.roof.pitch)), roofWins = (S.dormers ?? []).filter(isRoofWindow);
+  if (!h.strips.length || h.stripError) { b.message('error', 'Rafters with the floor as tie: generated for a plan of rectangular roof strips along the ridge; choose the ridge beam for this plan.', 'roof.tie'); return null; }
+  const s = h.strips[0], tan = Math.tan(rad(B.roof.pitch)), roofWins = (S.dormers ?? []).filter(isRoofWindow);
   S = { ...S, dormers: (S.dormers ?? []).filter((d) => !isRoofWindow(d)) };
   if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
   // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here

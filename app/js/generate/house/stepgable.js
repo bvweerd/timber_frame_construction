@@ -41,7 +41,7 @@ function frame(h, R, g, e, nb, tie) {
   const top = tie ? zT : zU, made = [];
   // a line of the roof from c0 to c1, with the ridge where the stud is under it
   const line = (f, c0, c1, r) => [[c0, f(c0)], ...(r > c0 + 0.5 && r < c1 - 0.5 ? [[r, f(r)]] : []), [c1, f(c1)]];
-  for (const c of places(R, g, e, tie, tie && !R.coldTie ? kneesAt(h, R, E) : [])) {
+  for (const c of places(R, g, e, tie, tie && !R.coldTie ? kneesAt(h, R, E) : [], tie && !R.coldTie ? lowest(h, zN, nb, R.tan) : null)) {
     const c0 = c - 22.5, c1 = c + 22.5, over = c0 >= S.c0 && c1 <= S.c1;
     if (!over && ((c1 > S.c0 && c0 < S.c1) || (tie && !R.coldTie))) continue;          // half over the edge of the lower roof
     if (Math.min(top(c0) - (over ? zN(c0) + hN : H), top(c1) - (over ? zN(c1) + hN : H)) < 150) continue;
@@ -66,10 +66,21 @@ export function kneesAt(h, R, E) {
   });
 }
 
+/**
+ * How far out a stud on the lower roof can stand: its foot over a wall of the upper storey at the step, whose top is never
+ * lower than 150 mm above the floor (ceilingline.js tieLine). [from, to] in c.
+ */
+function lowest(h, zN, nb, tan) {
+  const d = (h.levels.at(-1).z + 155 - zN(nb.c0)) / tan + 47.5;
+  return [nb.c0 + d, nb.c1 - d];
+}
+
 /** Where the studs go: c/c 600 from the eaves; on a ridge beam one on each side of a beam or post in the way; beside a knee wall that ends there. */
-function places(R, g, e, tie, knees) {
+function places(R, g, e, tie, knees, room = null) {
   const { s } = g, out = [], lines = tie ? [] : R.strip.get(s.id).lines.map((l) => ({ c: l.c, w: Math.max(l.beam.width, ...l.posts.map((p) => p.pd ?? 0)) / 2 + 55 }));
-  for (let c = s.c0 + 300; c < s.c1 - 200; c += 600) {
+  const S = s.ends[e], over = (c) => c - 22.5 >= S.c0 && c + 22.5 <= S.c1;
+  for (let x = s.c0 + 300; x < s.c1 - 200; x += 600) {
+    const c = room && over(x) ? Math.max(room[0], Math.min(room[1], x)) : x;
     const l = lines.find((x) => Math.abs(x.c - c) < x.w);
     const k = knees.find((x) => c + 23 > x[0] && c - 23 < x[1]);
     out.push(...(l ? [l.c - l.w, l.c + l.w] : k ? [c < g.cm ? k[1] + 25 : k[0] - 25] : [c]));
