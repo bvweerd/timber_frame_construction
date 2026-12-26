@@ -50,7 +50,8 @@
   "[info] wet.summary: Wet rooms: Shower room with a membrane after GVK Säkra Våtrum 2026 – 26.8 m² (foil on the boards, rolled on on the slab), 5.3 m² of floor tiles and 21.5 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] rooms.helpBedFoot: Rooms: no bedroom takes a bed of 900 × 2000 mm with 600 mm along its far long side, 1.2 × 1.2 m free in front of the near one and 600 mm at its foot (2700 × 2600 mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help at the foot as well; the 600 mm is practice, verify (not for a holiday home, fritidshus, PBL 8 kap. 6 §: set it under House).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
-  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
+  "[info] windows.summer: Summer: the sun through the windows of Living and kitchen (48 W/m²), Bedroom (42 W/m²) gives more than 38 W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: a light-coloured blind inside. A light timber house warms up fast: plan the shading with the windows."
  ],
  "parts": [
   "1 Cavity batten 28x70 5117.5 ×3",

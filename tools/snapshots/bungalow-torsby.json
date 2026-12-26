@@ -86,7 +86,9 @@
   "[info] wet.summary: Wet rooms: Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 39.6 m² (foil on the boards, rolled on on the slab), 16.9 m² of floor tiles and 24.9 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
-  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
+  "[info] windows.summer: Summer: the sun through the windows of Living room (66 W/m²) gives more than 38 W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: a blind between the panes, or a screen outside. A light timber house warms up fast: plan the shading with the windows.",
+  "[info] windows.summer: Summer: the sun through the windows of Bedroom 2 (44 W/m²) gives more than 38 W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: a light-coloured blind inside. A light timber house warms up fast: plan the shading with the windows."
  ],
  "parts": [
   "1 Cavity batten 28x70 5287.5 ×2",

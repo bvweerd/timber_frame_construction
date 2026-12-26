@@ -113,7 +113,8 @@
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
   "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
   "[info] windows.child: Child safety catches on the windows and doors w12, w13, w19, w16, w15, w14, w17, w18: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm.",
-  "[info] windows.daylight: Daylight: less glass than 10 % of the floor in Dining room 0.97 of 0.98 m², Kitchen 1.32 of 1.58 m². BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice)."
+  "[info] windows.daylight: Daylight: less glass than 10 % of the floor in Dining room 0.97 of 0.98 m², Kitchen 1.32 of 1.58 m². BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice).",
+  "[info] windows.summer: Summer: the sun through the windows of Bedroom 1 (58 W/m²), Office (53 W/m²) gives more than 38 W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: a blind between the panes, or a screen outside. A light timber house warms up fast: plan the shading with the windows."
  ],
  "parts": [
   "1 Cavity batten 28x70 5340 ×3",
