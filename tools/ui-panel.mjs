@@ -420,8 +420,8 @@ const TESTS = [
   ['solar panels, a terrace and a canopy from the panel', async (a) => {
     await a.page.evaluate(() => { const f = /** @type {HTMLSelectElement} */ (document.querySelector('[data-solar]')); f.value = 'best'; f.dispatchEvent(new Event('change', { bubbles: true })); }); await a.idle();
     equal((await a.project()).building.roof.solar?.slopes, 'best', 'solar panels');
-    await a.pick('wall', 'south'); await a.fill('Terrace in front of it (altan), depth', 2500); equal((await a.project()).building.walls.find((w) => w.id === 'south').terrace, 2500, 'terrace');
-    await a.pick('opening', 'd1'); await a.page.getByLabel('Canopy over the door (skärmtak)').check({ force: true }); await a.idle(); ok(opening(await a.project(), 'd1').canopy, 'canopy');
+    await a.page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('[data-pick="wall:east"]')).click()); await a.fill('Terrace in front of it (altan), depth', 2500); equal((await a.project()).building.walls.find((w) => w.id === 'east').terrace, 2500, 'terrace');
+    await a.pick('opening', 'd1'); await a.page.locator('[data-f=canopy]').check({ force: true }); await a.idle(); ok(opening(await a.project(), 'd1').canopy, 'canopy');
     ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors'); await a.axe(); await a.noOverflow();
     await a.page.screenshot({ path: path.join(out, 'outdoors.png') });
   }],
