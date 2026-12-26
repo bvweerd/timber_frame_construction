@@ -1,5 +1,6 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
 import { valleySnow } from '../../app/js/structure/loads.js';
+import { gablesOf, gableDrawing } from '../../app/js/output/gabledrawing.js';
 import { cat, rules, project, run, tieTwoStorey, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
 
@@ -250,7 +251,7 @@ export const checks = [
     for (const [what, roof] of [['heel blocks', {}], ['stub posts', { footKind: 'post', covering: 'sheet_metal' }]]) {
       const p = steppedTieHouse(); Object.assign(p.building.roof, roof);
       const r = run(p, cat, rules).model, at = (d) => Number(d.element.split('/')[d.name === 'Rafter' ? 3 : 2]);
-      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && m.code !== 'roof.step') fail(`${what}: [${m.type}] ${m.text}`);
+      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.')) fail(`${what}: [${m.type}] ${m.text}`);
       const joists = r.parts.filter((d) => d.name === 'Ceiling joist (tie)'), rafters = r.parts.filter((d) => d.name === 'Rafter');
       if (new Set(joists.map((d) => d.section)).size !== 1) fail(`${what}: ceiling joists of more than one depth`);
       const J = [...new Set(joists.map((d) => Math.round(at(d))))].sort((x, y) => x - y), Q = new Set(rafters.map((d) => Math.round(at(d))));
@@ -258,11 +259,30 @@ export const checks = [
       if ([...Q].filter((a) => !J.includes(a)).length !== 2) fail(`${what}: not one gable pair at each end`);
       if (J.some((a, i) => i && a - J[i - 1] > 601)) fail(`${what}: joists more than 600 apart at the step`);
       // the step at x = -1000: a joist of each strip on either side of it
-      if (!J.includes(-1110) || !J.includes(-935)) fail(`${what}: no joist beside the step (${J.join(', ')})`);
+      if (!J.includes(-1110) || !J.includes(-945)) fail(`${what}: no joist beside the step (${J.join(', ')})`);
       if (!r.parts.some((d) => /^ceiling\/edge\/1\/0b?\//.test(d.element ?? ''))) fail(`${what}: no edge joist on the wall at the step`);
       for (const n of [1, 2]) for (const m of ['Ceiling joists (ties)', 'Collar tie (hanbjälke)', 'Rafters with the ceiling joists as tie', 'Ceiling joists as tie, rafter foot and ridge']) if (!r.strength.some((x) => x.member === `${m}, roof strip ${n}` && x.ok)) fail(`${what}: ${m} of strip ${n} not calculated`);
+      // the gable of the wider strip above the lower roof (stepgable.js): studs 45 × 120 between the end rafters 120 apart
+      const S = r.parts.filter((d) => d.origin === 'rule:roof.stepGable');
+      if (S.filter((d) => d.section === '45x120').length < 5 || S.filter((d) => d.section === '45x95').length !== 1) fail(`${what}: studs of the gable at the step: ${S.map((d) => d.section).join(', ')}`);
+      if (S.some((d) => d.section === '45x120' && Math.abs(d.mid[0] + 1005) > 1)) fail(`${what}: the studs at the step do not fill the gap between the end rafters`);
+      const G = gablesOf(r).filter((g) => g.step), svg = G.length === 1 ? gableDrawing(r, G[0]) : '';
+      if (gablesOf(r).length !== 3 || !/Gable at the step/.test(svg) || !svg.includes('45 × 120')) fail(`${what}: no drawing of the gable at the step`);
+      if (!r.strength.some((x) => x.member === 'Gable at the step, roof strip 2 above strip 1' && x.ok)) fail(`${what}: the gable at the step not calculated`);
       if (r.layout.roofFrame.length !== 2 || r.layout.roofFrame.some((f) => f.kind !== 'rafter_tie')) fail(`${what}: the framing plan has not both strips`);
     }
+  }],
+  ['two strips that both have a wall of their own at the step: the gable there reported, not framed', (fail) => {
+    // the west strip moved 1 m to the south: the end rafters keep clear of both walls, too far apart for studs
+    const p = steppedTieHouse(), B = p.building;
+    for (const w of B.walls) for (const k of ['a', 'b']) if (w.id !== 'south' && w[k][0] <= -1000 && w[k][1] === -4000) w[k] = [w[k][0], -5000];
+    B.walls = B.walls.filter((w) => w.exterior); B.rooms = []; B.openings = [];
+    const S = B.walls.find((w) => w.id === 'south'), east = { ...S, id: 'southEast' }, [l, r] = S.a[0] < S.b[0] ? ['a', 'b'] : ['b', 'a'];
+    S[l] = [S[l][0], -5000]; S[r] = [-1000, -5000]; east[l] = [-1000, -4000]; east[r] = [Math.max(...B.walls.map((w) => Math.max(w.a[0], w.b[0]))), -4000];
+    B.walls.push(east, { ...S, id: 'jog', a: l === 'a' ? [-1000, -5000] : [-1000, -4000], b: l === 'a' ? [-1000, -4000] : [-1000, -5000] });
+    const m = run(p, cat, rules).model;
+    if (!m.messages.some((x) => x.code === 'roof.step' && /both strips have a wall of their own/.test(x.text))) fail(`not reported: ${m.messages.filter((x) => x.type === 'error').slice(0, 3).map((x) => x.text).join(' | ')}`);
+    if (m.parts.some((d) => d.origin === 'rule:roof.stepGable')) fail('studs drawn at the step');
   }],
   ['a storage loft in one of two stepped roof strips', (fail) => {
     // roofplan.js loftStrip: in the strip the hatch is in, else the widest with a hall; only its joists or trusses carry it

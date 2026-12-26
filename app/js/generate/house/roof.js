@@ -20,6 +20,7 @@ import { beamTop, ridgeSupports } from './ridgebeam.js';
 import { prepareNotch, rafterBoard, screwAt, seatOf } from './rafternotch.js';
 import { peakPressure, roofWind } from '../../structure/loads.js';
 import { gableWindows, exposure, gables } from './roofgable.js';
+import { stepGable } from './stepgable.js';
 import { beamsAndPosts, gableStuds, seat, seatPlates } from './rafterparts.js';
 import { covering, chordDepth, ceiling, roofQuantities } from './rooflayers.js';
 import { trussShapes } from './trussshape.js';
@@ -200,7 +201,7 @@ export function buildRoof(h, R, members) {
     const geo = { s, zU, cm, hT, zT: (c) => zU(c) + hT / R.ca, ext: [s.ends[0] ? 0 : R.ovG, s.ends[1] ? 0 : R.ovG] };
     b.begin(`Roof strip ${s.id + 1}`, R.attic ? 'attic trusses (vindsstolar)' : R.coldTie ? 'rafters with the ceiling joists as tie (sparrtak)' : R.tie ? 'rafters with the floor as tie (sparrtak)' : R.ridgeBeam ? (s.mono ? `rafters of a mono-pitch roof${R.purlins ? ' on purlins (åsar)' : ''}, a knee wall on the high wall` : `rafters on a glulam ridge beam${R.purlins ? ' and purlins (åsar)' : ''}`) : R.siteBuilt ? 'site-built trusses (egenbyggda takstolar) c/c 1200' : 'trusses (takstolar) c/c 1200');
     const Rs = stripRoof(R, s);
-    if (R.tie) { tieRafters(h, Rs, geo); if (R.coldTie) stepGable(h, R, geo); }
+    if (R.tie) { tieRafters(h, Rs, geo); if (R.coldTie) stepGable(h, Rs, geo); }
     else if (R.siteBuilt) siteTrusses(h, R, { ...geo, exposed: [0, 1].map((e) => exposure(h, R, geo, e).length > 0) });
     else if (R.ridgeBeam) { if (info.mono) { if (info.ok) monoRafters(h, R, geo, info, out); } else if (info.beam) rafterRoof(h, R, geo, info, members); } else if (s.hipL) lTrusses(h, R, geo); else if (R.hip) hipTrusses(h, R, geo); else if (s.mono) monoTrusses(h, R, geo); else trusses(h, R, geo);
     (s.hipL ? lCovering : R.hip ? hipCovering : covering)(h, R, geo, out);
@@ -213,7 +214,7 @@ export function buildRoof(h, R, members) {
     }
     const lean = (k) => (s.lean?.k === k ? 0 : R.ov);   // a lean-to roof ends at the existing wall
     const [x0, y0] = R.F.xy(s.a0 - geo.ext[0], s.c0 - lean(-1)), [x1, y1] = R.F.xy(s.a1 + geo.ext[1], s.c1 + lean(1));
-    out.rects.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip || s.hipL ? { hips: (s.hipL ? lPlan(h, R, s, out) : hipPlan(h, R, s)).hips } : {}), ...(s.mono ? { mono: s.mono } : {}), ...(s.hipL?.gable ? { gableEnds: true } : {}) });
+    out.rects.push({ frame: [R.F.xy(s.a0, s.c0), R.F.xy(s.a1, s.c1)], x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ridge: R.hip ? [R.F.xy(s.a0 + (s.c1 - s.c0) / 2, cm), R.F.xy(s.a1 - (s.c1 - s.c0) / 2, cm)] : [R.F.xy(s.a0 - geo.ext[0], cm), R.F.xy(s.a1 + geo.ext[1], cm)], ...(R.hip || s.hipL ? { hips: (s.hipL ? lPlan(h, R, s, out) : hipPlan(h, R, s)).hips } : {}), ...(s.mono ? { mono: s.mono } : {}), ...(s.hipL?.gable ? { gableEnds: true } : {}) });
     out.ridgeHeight = Math.max(out.ridgeHeight, geo.zT(cm) + R.build / R.ca);
     if (s.hipL) out.rects.push(lWingRect(R, s, out));
   }
@@ -305,10 +306,4 @@ function rafterRoof(h, R, g, info, members) {
   gableStuds(h, R, g, info, hr, xs, winsAt);
   if (info.collar) { R.collar = info.collar; collars(h, R, g, xs, hr, info.lines[0].posts.map((p) => [p.a0, p.a0 + p.pw])); }
   stepGable(h, R, g);
-}
-
-/** The gable of a strip above the lower roof next to it: reported as not framed. */
-function stepGable(h, R, g) {
-  const { b } = h, { s } = g;
-  if (s.ends.some(Boolean) && [0, 1].some((e) => s.ends[e] && exposure(h, R, g, e).length)) b.message('warning', `Roof strip ${s.id + 1}: the part of its gable above the lower roof next to it is drawn and counted, not framed; it needs a beam or a gable truss – ask the structural engineer.`, 'roof.step');
 }

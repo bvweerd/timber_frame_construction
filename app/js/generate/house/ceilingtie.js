@@ -13,7 +13,7 @@ import { flatCeiling } from './loftladder.js';
 import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions } from '../common.js';
-import { frameOf, tributary as roofTributary, ofStrip, stripRoof } from './roofplan.js';
+import { frameOf, tributary as roofTributary, ofStrip, stripRoof, endClear } from './roofplan.js';
 import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
 import { carryUp } from './eavescladding.js';
 import { rad, norm } from '../../core/geometry.js';
@@ -42,9 +42,6 @@ export function atticFloor(h, d) {
   const riser = h.project.building.roof.loft ? [...L.riser_depths].reverse().find((r) => d + r + jd <= ins) ?? null : null;
   return riser ? { rel: riser + jd + L.floor_mm, riser } : { rel: Math.max(0, ins - d), riser: null };
 }
-
-/** At a step between two roof strips the last joist of each stands this far (mm) from the step: beside the edge joist on the wall there, with room for the nailing plates, gussets and collars of both. */
-const STEP_CLEAR = 65;
 
 /**
  * The ceiling joists of a one-storey tie roof. On a plan with more than one roof strip each strip is sized on its own
@@ -84,7 +81,7 @@ function sizeStrip(h) {
   const P = outline.map(F.ac), tan = Math.tan(rad(roof.pitch)), ca = Math.cos(rad(roof.pitch)), sp = CT.joist_spacing_mm;
   // the joists: c/c the rafter spacing between the edge joists on the gable walls; the bay of a loft hatch widened
   // (at a step to the next roof strip no gable wall all along: the last joist, with its rafter pair, close to the step)
-  const step = s.ends.map((e) => e?.strip != null), xs = spacedPositions(s.a0 + (step[0] ? STEP_CLEAR : 45), s.a1 - (step[1] ? STEP_CLEAR : 45), 45, sp);
+  const xs = spacedPositions(s.a0 + endClear(s, 0), s.a1 - endClear(s, 1), 45, sp);
   // the walls along the ridge that can carry a joist: interior, not marked "not load-bearing", clear of the eaves
   // (on a full upper storey, h.lower the ground storey: only where an interior wall of the ground storey runs under it)
   const seg = (w) => { const A = F.ac(w.a), C = F.ac(w.b); return Math.abs(A[1] - C[1]) < 1 ? { w, c: A[1], a0: Math.min(A[0], C[0]), a1: Math.max(A[0], C[0]) } : null; };

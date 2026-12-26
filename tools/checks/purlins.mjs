@@ -104,11 +104,14 @@ export const checks = [
   ['purlins on a plan of two roof strips: their ends at the step', (fail) => {
     // two stepped roof strips (an L): the ridge beam of the west strip ends at the step over wall i1, which runs along it
     // (a post on that wall); the other ends at the step have no wall across under them – free-standing posts on the slab
-    // with a pad each; no error or warning but the unframed step gable and the shape of one room
+    // with a pad each; no error or warning but the shape of one room; the gable at the step framed: studs under the end
+    // rafter, lapped on the end rafter of the lower strip, one on each side of a purlin
     for (const sk of [1.0, 2.0]) {
       const p = steppedPurlinHouse(); p.site.snowLoad = sk;
       const r = run(p, cat, rules).model;
-      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && !['roof.step', 'rooms.aspect'].includes(m.code)) fail(`stepped strips, sk ${sk}: [${m.type}] ${m.text}`);
+      for (const m of r.messages) if ((m.type === 'error' || m.type === 'warning') && !m.code.startsWith('energy.') && m.code !== 'rooms.aspect') fail(`stepped strips, sk ${sk}: [${m.type}] ${m.text}`);
+      const S = r.parts.filter((d) => d.origin === 'rule:roof.stepGable');
+      if (S.length !== 11 || !r.strength.some((x) => /^Gable at the step, roof strip 2/.test(x.member) && x.ok)) fail(`stepped strips, sk ${sk}: ${S.length} studs in the gable at the step, not 11`);
       const steps = r.messages.filter((m) => m.code === 'roof.freePost' && /at the step to roof strip/.test(m.text));
       if (steps.length !== 5) fail(`stepped strips, sk ${sk}: ${steps.length} free-standing posts at the step, not 5`);
       if (!r.messages.some((m) => m.code === 'roof.purlinWall' && /Ridge beam, roof strip 1: its end at the step to roof strip 2 stands on a post on wall i1/.test(m.text))) fail(`stepped strips, sk ${sk}: the ridge beam of strip 1 does not end on wall i1`);

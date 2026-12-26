@@ -18,7 +18,8 @@ export function frameOf(ridge) {
  * @param {number[][]} outline exterior wall line (outside of the framing), orthogonal
  * @param {'x'|'y'} ridge
  * @returns {{ strips: { id: number, a0: number, a1: number, c0: number, c1: number, ends: any[] }[], error: string|null }}
- *   ends[0|1]: null for an exterior gable, else { strip, c0, c1 } – the neighbour and the part of the end they share
+ *   ends[0|1]: null for an exterior gable, else { strip, c0, c1, wider } – the neighbour, the part of the end they share and
+ *   whether the neighbour has a wall of its own beside it
  */
 export function roofStrips(outline, ridge = 'x') {
   const F = frameOf(ridge), P = outline.map(F.ac), n = P.length;
@@ -45,8 +46,9 @@ export function roofStrips(outline, ridge = 'x') {
     if (s === t) continue;
     const c0 = Math.max(s.c0, t.c0), c1 = Math.min(s.c1, t.c1);
     if (c1 - c0 < EPS) continue;
-    if (Math.abs(s.a1 - t.a0) < EPS) s.ends[1] = { strip: t.id, c0, c1 };
-    if (Math.abs(s.a0 - t.a1) < EPS) s.ends[0] = { strip: t.id, c0, c1 };
+    const wider = c0 - t.c0 > 100 || t.c1 - c1 > 100;
+    if (Math.abs(s.a1 - t.a0) < EPS) s.ends[1] = { strip: t.id, c0, c1, wider };
+    if (Math.abs(s.a0 - t.a1) < EPS) s.ends[0] = { strip: t.id, c0, c1, wider };
   }
   return { strips, error: null };
 }
@@ -71,6 +73,16 @@ export function ofStrip(h, s) {
 
 /** The roof as one strip sees it: under a tie roof over several strips each has its own rafters, plates and collars (roof.js prepareRoof). */
 export const stripRoof = (R, s) => (R.tieStrips?.has(s.id) ? { ...R, ...R.tieStrips.get(s.id) } : R);
+
+/**
+ * At a step the last joist and rafter of a tie roof stand this far (mm) from it: 65 clear of the cladding of the wall
+ * that the strip next to it has there (the joist tails and rafters run past it over the eaves), 55 clear of the edge
+ * joist on a wall of its own – together room for a stud 120 deep between the end rafters of the two (stepgable.js).
+ */
+export const CLEAR = { wall: 55, open: 65 };
+
+/** The place of the last joist of a tie roof at end e of strip s (mm from the end). */
+export const endClear = (s, e) => { const x = s.ends[e]; return x?.strip == null ? 45 : (x.c0 - s.c0 > 100 || s.c1 - x.c1 > 100) && !x.wider ? CLEAR.wall : CLEAR.open; };
 
 /** Underside of the top chords/rafters of a strip: through the outside top edge of the eaves walls (a mono-pitch strip: of its low wall). */
 export const underside = (s, H, tan) => (c) => H + (s.mono ? (s.mono > 0 ? c - s.c0 : s.c1 - c) : (s.c1 - s.c0) / 2 - Math.abs(c - (s.c0 + s.c1) / 2)) * tan;

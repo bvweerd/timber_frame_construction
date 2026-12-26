@@ -429,9 +429,15 @@ which takes the thrust. No ridge beam, no posts, no pads.
   insulation at the eaves.
 - **More than one roof strip** (stepped strips, 2026-12-26): each strip is sized on its own span and walls – joists,
   rafters, collars, nailing plates – with one joist depth for all, the deepest any strip needs, so the roof starts at one
-  height. At the step each strip has its own rafter pair on its own joist, 65 mm clear of the step, and the wider strip
-  an edge joist on the wall beside the narrower one. The part of its gable above the lower roof is drawn and counted,
-  not framed (a warning: the engineer frames it). A storey and a half stays on
+  height. At the step each strip has its own rafter pair on its own joist, clear of the step, and the wider strip an
+  edge joist on the wall beside the narrower one.
+- **The gable at the step** (`stepgable.js`, 2026-12-26; tie roof and ridge beam): studs c/c 600 screwed to the end rafters
+  of both strips – 45 × 120 in the gap of 120 between them on a tie roof; on a ridge beam 45 × 95 flat under the upper end rafter,
+  lapped on the lower one, one on each side of a purlin. Nothing stands on the ceiling joists: the two end rafters, each with about half
+  a bay of roof, sag together. By calculation: the studs under wind and the end rafter, the load on the two end rafters.
+  Where both strips have a wall of their own at the step, or with pairs of collar ties, there is no place for studs: a warning
+  (the engineer frames it). The roof edge over the cladding there (verge board, flashing) is not listed.
+- A storey and a half stays on
   one rectangle.
 - **Raised foot** (*upplyft takfot*, `roof.raisedFoot`): a heel block on the end of each joist lifts the roof so the
   loose-fill keeps its depth over the eaves wall. Auto takes the lowest block that does and fits the overhang; if none
