@@ -74,7 +74,7 @@ export const checks = [
     // rafters with the ceiling as tie on a one-storey house (ceilingtie.js, docs/variants.md, Bungalow): the ceiling
     // joists across the house with butt joints over the walls along the ridge, heel blocks for the full loose-fill over
     // the eaves walls, collars bolted to the rafters with a brace, the cold attic in the energy balance; nothing made of
-    // plywood or bought as a truss; a plan that is not a rectangle and a missing wall along the ridge are reported
+    // plywood or bought as a truss; a plan that is not made of roof strips and a missing wall along the ridge are reported
     const r = run(project.bungalowTorsby(), cat, rules).model;
     for (const n of ['Ceiling joist (tie)', 'Heel block (fotklack)', 'Collar tie (hanbjälke)', 'Collar brace (hanbjälkssträva)', 'Rafter', 'Edge joist (gable wall)']) if (!r.parts.some((d) => d.name === n)) fail(`bungalow: no ${n}`);
     if (!r.strength.some((s) => s.member === 'Ceiling joists as tie, rafter foot and ridge') || !r.strength.some((s) => s.member === 'Ceiling joists (ties)')) fail('bungalow: the ceiling joists are not checked as ties');
@@ -85,7 +85,7 @@ export const checks = [
     const run2 = (f) => { const p = project.bungalowTorsby(); f(p); return run(p, cat, rules).model.messages; };
     const ext = (id, a, b) => ({ id, a, b, exterior: true });
     for (const [name, f, type, code] of [
-      ['an L-shaped plan', (p) => { p.building.walls = [ext('s', [-6000, -4000], [6000, -4000]), ext('e', [6000, -4000], [6000, 4000]), ext('n', [6000, 4000], [0, 4000]), ext('m', [0, 4000], [0, 0]), ext('n2', [0, 0], [-6000, 0]), ext('w', [-6000, 0], [-6000, -4000])]; p.building.openings = []; p.building.rooms = []; p.building.roof.loft = null; }, 'error', 'roof.tie'],
+      ['a plan two pieces wide across the ridge (a C)', (p) => { const c = [[-6000, -4000], [6000, -4000], [6000, -1000], [0, -1000], [0, 1000], [6000, 1000], [6000, 4000], [-6000, 4000]]; Object.assign(p.building, { walls: c.map((q, k) => ext(`c${k}`, q, c[(k + 1) % c.length])), openings: [], rooms: [] }); p.building.roof.loft = null; }, 'error', 'roof.tie'],
       ['no wall along the ridge under the kitchen', (p) => { p.building.walls.find((w) => w.id === 'i2').loadBearing = false; }, 'error', 'roof.ceilingTie'],
       ['no raised foot', (p) => { p.building.roof.raisedFoot = 0; p.building.roof.overhang = 400; }, 'warning', 'roof.eaves'],
       ['a heel block longer than the overhang allows', (p) => { p.building.roof.raisedFoot = 220; }, 'error', 'roof.foot'],
