@@ -2,6 +2,7 @@
 // a message and change only that object in its panel; the settings of the whole building; every language, a desktop and
 // a phone. Elements are found by role, label and text; a wait is for a state (data-busy), never a fixed time. Fails on
 // a console error, a page wider than the window, or a serious accessibility fault (axe-core). Runs in CI on every PR.
+// UI_WORKERS: the number of pages at once (default 4; 1 on a computer without a GPU, where they share its cores).
 //   node tools/ui-panel.mjs            all tests        node tools/ui-panel.mjs wall     the tests with "wall" in the name
 import http from 'node:http';
 import fs from 'node:fs';
@@ -456,7 +457,7 @@ async function runTest([name, test, o = {}]) {
   } finally { await context.close(); }
 }
 const queue = [...list];
-await Promise.all(Array.from({ length: 4 }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await runTest(x); }));
+await Promise.all(Array.from({ length: Number(process.env.UI_WORKERS) || 4 }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await runTest(x); }));
 await browser.close(); server.close();
 console.log(`ui:panel: ${list.length - failed.length} of ${list.length} ok`);
 process.exit(failed.length ? 1 : 0);
