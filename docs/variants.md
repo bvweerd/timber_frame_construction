@@ -928,7 +928,7 @@ when `high` is not set; a low eaves against the existing wall is refused – wat
 `building.roof.shape: 'gable'` with `roof.lRoof: 'valley'` on a plan with wings (`hipl.js`; 2026-12-24). Without `lRoof` an L
 under a gable roof keeps its stepped roof strips, each with its own gables.
 
-- **Where.** As the hip roof above, also a T, a U or a cross: one storey, factory trusses on the outer walls, no raised heel or storage loft; the wing at
+- **Where.** As the hip roof above, also a T, a U or a cross: one or two storeys, factory trusses on the outer walls, no raised heel or storage loft; the wing at
   least 1200 mm out from the main roof and not wider than it. Anything else is refused with the reason.
 - **Trusses.** The hip set without hips: W trusses over the main roof with a gable truss (*gavelstol*, studs for the cladding) at
   both ends; in the wing the girder in line with the wall of the main roof, W trusses and a gable truss at its outer end; lay-on

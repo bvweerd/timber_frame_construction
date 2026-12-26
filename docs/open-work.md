@@ -42,8 +42,8 @@ A third storey was dropped (2026-12-23, not wanted). I-joists (*lättbalk*) as r
 
 - **Budget**: no labour suggestion: no public time norm per part was found (Wikells Sektionsfakta is a subscription).
 - **Fixes** do not move walls. A floor that spans too far gets the offer of a beam or two on posts under it (a rectangular plan on a slab), else a template.
-- Hip roofs on site-built rafters, or with a wing wider than the main roof or in steps,
-  an L with gables over more than one storey or on site-built rafters; a mono-pitch roof over an L-shaped plan.
+- Hip roofs and gable roofs with a valley on site-built rafters, or over a wing in steps (a wing wider than the main roof: turn the
+  ridge direction, the wider part is the main roof then); a mono-pitch roof over an L-shaped plan.
 - Attic trusses (*vindsstolar*): dormers, stairs across the trusses (the truss maker's own opening), an L-shaped plan,
   a one-storey house with only a storage room in the truss; the share of the roof on an interior support (estimate).
 - Sound insulation is estimated from tabled build-ups (`sound.js`: the walls beside a bedroom, the footsteps through the floor) – resilient channels under the floor are a choice (`building.floorCeiling`), no calculation by SS-EN ISO 12354

@@ -64,7 +64,6 @@ export function hipLAllowed(h, R) {
   if (L.gable) {
     if ((roof.structure ?? 'trusses') !== 'trusses') return no('built on factory trusses (the girder and the lay-on trusses by the truss maker); choose trusses, or stepped roof strips.');
     if (roof.trussSupport === 'interior' || (roof.heel ?? 0) > 0 || roof.loft) return no('an interior truss support, a raised heel or a storage loft is not generated with it; switch it off, or choose stepped roof strips.');
-    if ((h.project.building.storeys ?? []).length) return no('generated over one storey; choose stepped roof strips.');
   }
   return true;
 }

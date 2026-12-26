@@ -41,7 +41,30 @@ export function winged(wings, roof) {
 export const T = [[-4000, 3000, 5000, 1]], U = [[-6000, -1800, 5000, 1], [1800, 6000, 5000, 1]], CROSS = [[-4000, 3000, 5000, 1], [-4000, 3000, 4500, -1]], ODD = [[-6000, -1000, 5000, 1], [0, 6000, 4500, -1]];
 export const HIP = { shape: 'hip', pitch: 22 }, VALLEY = { shape: 'gable', lRoof: 'valley', pitch: 27 };
 
+/** The two-storey house with a wing of both storeys on its north side, a load-bearing wall across its opening. */
+function twoStoreyL(roof) {
+  const p = project.twoStorey(), B = p.building, [X0, X1, Y0, Y1] = [-5700, 5700, -3600, 3600], xw = X0 + 3900, yw = Y1 + 3900;
+  const pts = [[X0, Y0], [X1, Y0], [X1, Y1], [xw, Y1], [xw, yw], [X0, yw]];
+  for (const [S, suf] of [[B, ''], [B.storeys[0], '2']]) {
+    const old = S.walls.find((w) => w.exterior), inner = S.walls.filter((w) => !w.exterior), ids = ['south', 'eastx', 'north', 'wingE', 'wingN', 'westx'].map((x) => x + suf);
+    S.walls = [...pts.map((a, i) => ({ ...old, id: ids[i], a, b: pts[(i + 1) % 6] })), ...inner, { ...inner[0], id: `opening${suf}`, a: [X0, Y1], b: [xw, Y1], loadBearing: true, buildUp: 'interior_95' }];
+    const known = new Set(S.walls.map((w) => w.id)); S.openings = S.openings.filter((o) => known.has(o.wall) && !/^north/.test(o.wall));
+  }
+  Object.assign(B.roof, { structure: 'trusses', trussSupport: 'eaves' }, roof); delete B.roof.loft;
+  return p;
+}
+
 export const checks = [
+  ['roof with a wing over two storeys', (fail) => {
+    // the girder at the inner corner stands on a post at the end of the upper wall, and that on the wall below it
+    for (const roof of [HIP, VALLEY]) {
+      const m = run(twoStoreyL(roof), cat, rules).model, name = `two storeys, ${roof.shape}`;
+      if (m.exception) { fail(`${name}: ${m.exception}`); continue; }
+      for (const x of m.messages) if (x.type === 'error') fail(`${name}: ${x.text}`);
+      if (m.parts.some((d) => d.name === 'Post (free-standing)')) fail(`${name}: a free-standing post where a wall stands under the girder`);
+      if (m.shapes.filter((d) => /^Valley flashing/.test(d.name)).length !== (roof === VALLEY ? 2 : 1)) fail(`${name}: not the valleys of the wing`);
+    }
+  }],
   ...Object.entries({ T, U, cross: CROSS, 'wings on opposite sides': ODD }).map(([what, wings]) => [`roof with wings: ${what}`, (fail) => {
     for (const roof of [HIP, VALLEY]) {
       const name = `${what}, ${roof.shape}`, p = winged(wings, roof), m = run(p, cat, rules).model, ov = p.building.roof.overhang, a = (roof.pitch * Math.PI) / 180, gable = roof.shape === 'gable';
