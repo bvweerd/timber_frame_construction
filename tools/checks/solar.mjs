@@ -7,6 +7,12 @@ const S = rules.framing.house_roof.solar, model = (p) => run(p, cat, rules).mode
 const plan = (d) => { const xs = d.bottom.map((p) => p[0]), ys = d.bottom.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
 
 export const checks = [
+  ['the panels do not hold the walls down', (fail) => {
+    for (const k of ['twoStorey', 'storeyAndHalfTie', 'referenceHouse']) {
+      const pull = (/** @type {any} */ solar) => { const p = project[k](); p.building.roof.solar = solar; return run(p, cat, rules).model.strength.filter((x) => /^Hold-downs|^Sheathed/.test(x.member)).map((x) => x.section).join(); };
+      if (pull({ slopes: 'all' }) !== pull(undefined)) fail(`${k}: the hold-downs change with the panels`);
+    }
+  }],
   ['solar panels: clear of each other and of what stands on the roof, weighed and priced', (fail) => {
     for (const key of ['twoStorey', 'storeyAndHalfTie', 'hipHouse', 'lHouse', 'lGableHouse']) {
       const p = project[key](), bare = model(p); p.building.roof.solar = { slopes: 'all' };

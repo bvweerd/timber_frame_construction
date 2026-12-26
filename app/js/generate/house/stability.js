@@ -121,7 +121,7 @@ function studs(h, q, members) {
  * The pull at the ends of the sheathed panels of one direction (EN 1995-1-1 9.2.4.2 (method A): F = Fv · h / b), the wind
  * shared over the panels by their capacity, less the weight that stands on the panel (0.9 × permanent, half at each end).
  * The pull of the storey above on the same wall comes on top; the weight on that wall is already taken off it, so it does
- * not count again here. Returns the largest and all of them (all).
+ * not count again here, nor do solar panels (they can come off again). Returns the largest and all of them (all).
  * @param {any} h storey @param {{ wall: any, a?: number, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
  * @param {(wall: any) => number | null} [above] the pull from the storey above (kN), null without a sheathed panel there
  */
@@ -130,7 +130,7 @@ export function holdDown(h, list, Fd, above = () => null) {
   const all = list.map(({ wall, a, p, r }) => {
     const roof = () => ((loads.gRoof - loads.gSolar) * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
     const line = h.lineLoads?.(wall), pull = above(wall);
-    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
+    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads.wall * H, b = p / 1000;
     return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + (pull ?? 0) };
   });
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };

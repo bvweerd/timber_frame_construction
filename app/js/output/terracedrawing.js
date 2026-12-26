@@ -40,7 +40,7 @@ export function terraceDrawing(T, t = (x) => x) {
   chainV(out, [-T.below, 0, ground, foot], D(T.depth + 300) + 26, yTop, s2);
   const xt = D(T.depth + 300) + 50, lines = [
     template(t, 'Decking 28 × 120 with 5 mm between the boards, two deck screws at every joist', {}), template(t, 'Joists 45 × {d} treated, c/c {c}, in joist hangers', { d: T.joist, c: Math.round(T.us[1] - T.us[0]) }),
-    template(t, 'Beams 2 × 45 × {d} treated, joined over the piers, the joints of the two planks apart', { d: T.joist }), template(t, 'Piers ø200 on pads {b} × {b} × {h}, {f} mm under the ground', { b: T.pad[0], h: T.pad[1], f: Math.round(T.deep - T.pad[1]) }),
+    template(t, 'Beams 2 × 45 × {d} treated, joined over the piers, the joints of the two planks over different piers where the stock lengths allow it', { d: T.joist }), template(t, 'Piers ø200 on pads {b} × {b} × {h}, {f} mm under the ground', { b: T.pad[0], h: T.pad[1], f: Math.round(T.deep - T.pad[1]) }),
     t('The ground under it falls away from the house: geotextile and gravel'), t('Heights: the floor inside, the decking, the ground, under the pads')];
   const small = xt + 420 > W, H = Math.max(Z(foot) + 20, yTop) + (small ? lines.length * 14 + 10 : 0);
   lines.forEach((l, i) => out.push(`<text x="${small ? 12 : xt}" y="${(small ? Z(foot) + 34 + i * 14 : yTop + 12 + i * 14).toFixed(1)}" font-size="9.5">${esc(l)}</text>`));

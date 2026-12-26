@@ -72,7 +72,9 @@ function terrace(h, w, others) {
   b.begin(name, 'free of the house, on piers');
   // the beams along the wall, two planks screwed together, joined over the piers with the joints apart
   const beams = Array.from({ length: n + 1 }, (_, i) => first + i * L), piersAt = Array.from({ length: m + 1 }, (_, i) => u0 + 150 + i * sp), stock = (g, x) => b.cat.maxLengthOf(g, x) - 2 * b.cat.endTrim, maxL = stock('treated', `45x${d}`);
-  for (const c of beams) for (const k of [0, 1]) for (const [p, q] of splitAt(u0, u1, maxL, piersAt.slice(1, -1).filter((_, i) => m < 4 || i % 2 === k))) {
+  // (every other pier for each plank, where the pieces then stay within the stock)
+  const over = piersAt.slice(1, -1), pieces = [0, 1].map((k) => { const x = splitAt(u0, u1, maxL, over.filter((_, i) => i % 2 === k)); return x.every(([p, q]) => q - p <= maxL) ? x : splitAt(u0, u1, maxL, over); });
+  for (const c of beams) for (const k of [0, 1]) for (const [p, q] of pieces[k]) {
     timber({ name: 'Terrace beam', role: ROLE.terraceBeam, section: `45x${d}`, poly: [A.p(p, c - 45 + 45 * k, zB), A.p(q, c - 45 + 45 * k, zB), A.p(q, c - 45 + 45 * k, zJ), A.p(p, c - 45 + 45 * k, zJ)], n: A.d(0, 1, 0), axis: A.d(1, 0, 0), origin: 'rule:terrace.beam' });
     if (k) for (let u = p + 100; u < q - 50; u += 600) for (const z of [zB + 35, zJ - 35]) b.screw({ pos: A.p(u, c + 45, z), dir: A.d(0, -1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'terrace beam – its second plank' });
   }

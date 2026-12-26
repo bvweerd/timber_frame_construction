@@ -31,13 +31,15 @@ function sketch(r, x, base, s, t) {
   return out.join('');
 }
 
+const sizeKey = (r) => [r.kind, r.outer, r.width, r.height, r.sill, r.hinge, !!r.glass].join();
+
 /** The pages of the schedule as SVG strings. @param {any} model @param {(s: string) => string} [t] @returns {string[]} */
 export function windowSchedule(model, t = (x) => x, { s = 0.05 } = {}) {
   const rows = [...(model.layout?.windows ?? [])].sort((a, b) => Number(b.outer) - Number(a.outer) || a.storey - b.storey || (a.kind < b.kind ? 1 : a.kind > b.kind ? -1 : 0) || a.id.localeCompare(b.id, 'en', { numeric: true }));
   const storeys = (model.layout?.storeys ?? []).length > 1, pages = [];
   for (let i = 0; i < rows.length; i += PER_PAGE) {
     const mine = rows.slice(i, i + PER_PAGE), sizes = new Map();
-    for (const r of mine) { const k = [r.kind, r.outer, r.width, r.height, r.sill, r.hinge, !!r.glass].join(); if (sizes.has(k)) sizes.get(k).n++; else sizes.set(k, { ...r, n: 1 }); }
+    for (const r of mine) { const k = sizeKey(r); if (!sizes.has(k)) sizes.set(k, { ...r, n: rows.filter((x) => sizeKey(x) === k).length }); }   // of the whole house
     // the sketches in lines as wide as the sheet
     const lines = [[]]; let x = 14;
     for (const r of sizes.values()) { const w = Math.max(56, (r.width - 20) * s) + 18; if (x + w > W) { lines.push([]); x = 14; } lines.at(-1).push([r, x + (w - 18 - (r.width - 20) * s) / 2]); x += w; }

@@ -12,7 +12,9 @@ export function ceilingLine(h, R, w, zBase, off = 41) {
   const over = R.ok ? stripsAlong(h, R, w) : [];
   if (over.length < 2) return lineUnder(h, R, w, zBase, off);
   // a wall along the ridge under more than one roof strip: flat under each, down to the lower ceiling as far as the wall above that roof is deep
-  const tops = over.map((x) => ({ ...x, z: lineUnder(h, R, w, zBase, off, x.s)?.[0][1] ?? h.levels.at(-1).H })), deep = R.tie ? CLEAR.wall + 45 + 13 : 2 * 95 + 13, out = [[-500, tops[0].z]];
+  const lines = over.map((x) => lineUnder(h, R, w, zBase, off, x.s));
+  if (lines.every((l) => !l)) return null;     // a knee wall as high as the storey: an ordinary wall
+  const tops = over.map((x, i) => ({ ...x, z: lines[i]?.[0][1] ?? h.levels.at(-1).H })), deep = R.tie ? CLEAR.wall + 45 + 13 : 2 * 95 + 13, out = [[-500, tops[0].z]];
   for (let i = 1; i < tops.length; i++) {
     const p = tops[i - 1], q = tops[i], u = q.u0 + (Math.abs(p.z - q.z) < 1 ? 0 : p.z > q.z ? -deep : deep);
     if (Math.abs(p.z - q.z) >= 1) out.push([u, p.z], [u, q.z]);

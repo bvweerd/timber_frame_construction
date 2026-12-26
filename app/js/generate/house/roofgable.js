@@ -36,7 +36,7 @@ export function gableWindows(h, R, g, e) {
     o.placed = true;
     const c0 = c - o.width / 2, c1 = c + o.width / 2, at = inAttic(R, g, o), z0 = H + at.up, z1 = z0 + windowHeight(o, h.rules);
     // for the lists, the drawings and the energy: the sill above the wall plate; a window of a cold attic
-    Object.assign(o, { up: R.coldTie ? at.up + R.tieInfo.fl.depth : 0, cold: !!R.coldTie && !R.warm });
+    Object.assign(o, { up: R.coldTie ? at.up + R.tieInfo.fl.depth : 0, cold: !!R.coldTie && !R.warm, attic: !!R.coldTie });
     const posts = (R.strip?.get(s.id)?.lines ?? []).map((l) => ({ c: l.c, p: l.posts[e === 0 ? 0 : l.posts.length - 1], ridge: l.kind === 'ridge', title: l.title, under: Math.min(zU(l.c - l.beam.width / 2), zU(l.c + l.beam.width / 2)) - l.beam.depth }));
     // a post over the window (linePosts → openings.js postOverOpening) stands on a header that carries it, with a
     // king (trimmer) stud and jack studs each side, as many as the studs under them in the wall below

@@ -7,8 +7,9 @@ import { insidePoly } from '../../core/furnishplan.js';
 import { sourceOf } from './fire.js';
 import { dormerFloors, freeFloor, usableBand } from './rooms.js';
 
-/** The room behind an opening: the first one 300 mm inside or outside the wall. */
+/** The room behind an opening: the first one 300 mm inside or outside the wall; none behind a window of the attic. */
 function roomAt(L, wid, o) {
+  if (o.attic) return null;
   const A = L.wallAxes[wid], [lo, hi] = L.spans[wid], u = (o.u0 + o.u1) / 2, k = L.storeyOf?.[wid] ?? 0;
   for (const v of [hi + 300, lo - 300]) {
     const p = [A.o[0] + A.u[0] * u + A.v[0] * v, A.o[1] + A.u[1] * u + A.v[1] * v], r = (L.storeys[k].rooms ?? []).find((x) => x.poly?.length >= 3 && insidePoly(p, x.poly));
@@ -22,7 +23,7 @@ function rowOf(h, L, R, wid, o) {
   const k = L.storeyOf?.[wid] ?? 0, src = sourceOf(h.project, o.id) ?? {}, width = Math.round(o.u1 - o.u0), height = Math.round(o.z1 - o.z0), sill = Math.round(o.z0);
   const fall = Math.round((L.storeys[k].z ?? 0) + o.z0 - (L.groundZ ?? 0)), window = o.kind === 'window', free = [width - R.free_loss_mm, height - R.free_loss_mm];
   const glazed = window || (o.product !== 'garage_door' && width >= R.glazed_door_min_mm), fire = !!src.fireRated;
-  const E = R.escape, escape = window && !fire && free[0] >= E.width_mm && free[1] >= E.height_mm && free[0] + free[1] >= E.sum_mm && sill <= E.sill_mm && fall <= E.fall_mm;
+  const E = R.escape, escape = window && !o.attic && !fire && free[0] >= E.width_mm && free[1] >= E.height_mm && free[0] + free[1] >= E.sum_mm && sill <= E.sill_mm && fall <= E.fall_mm;
   const low = glazed && sill < R.glass.low_mm, G = R.glass;
   const U = h.rules.physics.openings, id = U[o.product] ? o.product : window ? 'window_house' : width >= 1500 ? 'patio_door' : 'door_house';
   return {
@@ -33,16 +34,19 @@ function rowOf(h, L, R, wid, o) {
   };
 }
 
+/** An outer door one walks out of. */
+const wayOut = (r) => r.kind === 'door' && r.product !== 'garage_door';
+
 /** A storey needs a second way out: a window for escape, or on the ground storey two outer doors. */
 function escapes(h, L, R, rows) {
   const E = R.escape, where = (k) => (L.storeys.length > 1 ? (k ? 'the upper storey' : 'the ground storey') : 'the house');
   L.storeys.forEach((st, k) => {
-    const mine = rows.filter((r) => r.storey === k), ways = mine.filter((r) => r.escape).length + (k ? 0 : mine.filter((r) => r.kind === 'door').length);
+    const mine = rows.filter((r) => r.storey === k), ways = mine.filter((r) => r.escape).length + (k ? 0 : mine.filter(wayOut).length);
     if (!(st.rooms ?? []).length) return;
     const size = `a free opening of at least ${E.width_mm} × ${E.height_mm} mm, width and height together ${E.sum_mm} mm, its lower edge at most ${E.sill_mm} mm above the floor and ${E.fall_mm / 1000} m above the ground`;
     if (ways < (k ? 1 : 2)) h.b.message('warning', `Windows: ${where(k)} has no second way out in a fire – no window with ${size} (BFS 2024:7 7 kap. 14 and 16 §§, 26 §; the free opening is taken ${R.free_loss_mm} mm less than the hole in the wall). Make one window larger or lower its sill.`, 'windows.escape');
     else {
-      const beds = (st.rooms ?? []).filter((r) => r.type === 'bedroom' && !mine.some((w) => w.room?.id === r.id && (w.escape || (!k && w.kind === 'door'))));
+      const beds = (st.rooms ?? []).filter((r) => r.type === 'bedroom' && !mine.some((w) => w.room?.id === r.id && (w.escape || (!k && wayOut(w)))));
       if (beds.length) h.b.message('info', `Windows: no window to climb out of in ${beds.map((r) => r.name ?? r.id).join(', ')} – ${where(k)} has another one, which is what BFS 2024:7 asks; one in every bedroom is good practice: ${size}.`, 'windows.escapeBedroom');
     }
   });
@@ -112,13 +116,15 @@ const roofRows = (h, L) => (L.roofWindows ?? []).map((w) => {
 
 /** The rows of the schedule and, for a heated dwelling, the messages. @param {any} h the context of the ground storey @param {any} L its layout */
 export function windowRules(h, L) {
-  const R = h.rules.framing.house.windows, home = h.project.heated !== false && !h.existing?.length;
+  const R = h.rules.framing.house.windows, home = h.project.heated !== false, joined = !!h.existing?.length;
   const all = Object.entries(L.openings).flatMap(([wid, list]) => list.filter((o) => o.product !== 'passage').map((o) => (L.exterior?.[wid] === false || o.exterior === false ? innerRow(L, wid, o) : rowOf(h, L, R, wid, o)))).concat(roofRows(h, L)), rows = all.filter((r) => r.outer);
   if (!home) return all.map((r) => ({ ...r, escape: false, child: null }));
-  escapes(h, L, R, rows);
+  if (!joined) escapes(h, L, R, rows);
   const names = (f) => rows.filter(f).map((r) => r.id).join(', '), low = names((r) => r.glass === 'safety'), deep = names((r) => r.glass === 'laminated'), kids = names((r) => r.child);
   if (low || deep) h.b.message('info', `Glass lower than ${R.glass.low_mm} mm above the floor: ${[low && `safety glass (toughened or laminated) in ${low}`, deep && `laminated glass that a person does not fall through in ${deep}, more than ${R.glass.fall_mm / 1000} m above the ground`].filter(Boolean).join('; ')} – BFS 2024:9 30 and 31 §§; order the window with it.`, 'windows.glass');
   if (kids) h.b.message('info', `Child safety catches on the windows and doors ${kids}: they can be opened where a fall is more than ${R.child.fall_mm / 1000} m and start less than ${R.child.sill_mm / 1000} m above the floor (BFS 2024:9 4 §); below ${R.child.lock_below_mm} mm a catch that locks shut and holds an opening of at most 100 mm.`, 'windows.child');
+  // an extension: the ways out and the light of its rooms also come through the existing house, which is not in the project
+  if (joined) { h.b.message('info', 'Windows: the ways out in a fire, the daylight and the sun in summer are not checked for an extension – they also depend on the existing house.', 'windows.extension'); return all; }
   daylight(h, L, R, rows);
   summerHeat(h, L, R, rows);
   return all;

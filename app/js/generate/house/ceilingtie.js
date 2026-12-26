@@ -64,7 +64,7 @@ export function sizeCeiling(h) {
     if (hs.hatchPlace) h.hatchPlace = hs.hatchPlace;
     return { ...fl, strip: s.id };
   });
-  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), floor: p.floor || q.floor }));
+  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), solar: Math.max(p.solar ?? 0, q.solar ?? 0), floor: p.floor || q.floor }));
   const span = (s) => s.c1 - s.c0, wide = h.strips.reduce((p, q) => (span(q) > span(p) ? q : p));
   return { ...parts.find((x) => x.strip === wide.id), parts };
 }
@@ -202,7 +202,7 @@ function sizeStrip(h) {
     w.loadBearing = true; w.carriesCeiling = true;
   }
   h.lineLoads = (w) => {
-    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000; return { G: loads.gRoof * t, Q: loads.snow.s * t, floor: false }; }
+    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000; return { G: loads.gRoof * t, Q: loads.snow.s * t, solar: loads.gSolar * t, floor: false }; }
     const wf = (width.get(w) ?? 0) / 1000, wq = (widthQ.get(w) ?? 0) / 1000;
     return { G: gC * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
   };

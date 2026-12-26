@@ -3,6 +3,7 @@
 # fixings, `goods` for the ids of materials, items and units. A grouping from practice, not a rule: every line can be
 # ordered earlier.
 source: "practice (order the next stage while the one before is being built); no standard"
+date: 2026-12-26
 verify: true
 
 stages:
@@ -16,7 +17,7 @@ stages:
     note: "windows and doors: order them early (often 6–12 weeks), after the holes in the frame are measured"
     roles: "^(cavityBatten|claddingBoard|coverBatten|cornerBoard|fascia|soffit|casing)$"
     assemblies: "^(Terrace|Facade|Corner boards|Outside of the eaves)"
-    goods: "^(window_(?!board)|door_(?!interior)|patio_door|garage_door|cladding|cover_batten|corner_board|casing_outside|facade|head_flashing|sill_flashing|sill_seal|unit_packer|frame_screw|joint_|batten_28|backing_strip|fascia|panel_nail|downpipe|gutter|falu_red|drip_edge|hammer_plug|pipe_tie|wall_ladder|ladder_|canopy|outdoor_|wire_nail)"
+    goods: "^(window_(?!board)|door_(?!interior)|patio_door|garage_door|cladding|cover_batten|corner_board|casing_outside|facade|head_flashing|sill_flashing|sill_seal|unit_packer|frame_screw|joint_(?!sealant)|batten_28|backing_strip|fascia|panel_nail|downpipe|gutter|falu_red|drip_edge|hammer_plug|pipe_tie|wall_ladder|ladder_|canopy|outdoor_|wire_nail)"
   - id: roof
     name: "Roof"
     note: "trusses are made to order: ask the delivery time; keep a tarpaulin ready until the underlay is on"
@@ -45,4 +46,5 @@ order: [foundation, frame, roof, shell, services, inside, finish]
 lift:
   kg_per_person: 25
   source: "Arbetsmiljöverket, guidance on manual lifting: above 25 kg close to the body a lift is a risk (read as a limit per person; practice)"
+  date: 2026-12-26
   verify: true

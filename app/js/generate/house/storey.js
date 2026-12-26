@@ -215,7 +215,7 @@ export function lineLoads(h, hU, fl) {
     // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
     const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q;
-    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, up: over + (sbk ? lean.G : 0) };
+    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0) };
   };
 }
 
