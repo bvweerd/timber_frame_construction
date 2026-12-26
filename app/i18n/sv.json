@@ -4906,5 +4906,22 @@
  "Windows: no window to climb out of in {0} – {1} has another one, which is what BFS 2024:7 asks; one in every bedroom is good practice: {2}.": "Fönster: inget fönster att utrymma genom i {0} – {1} har ett annat, vilket är vad BFS 2024:7 kräver; ett i varje sovrum är god praxis: {2}.",
  "a free opening of at least {0} × {1} mm, width and height together {2} mm, its lower edge at most {3} mm above the floor and {4} m above the ground": "en fri öppning på minst {0} × {1} mm, bredd och höjd tillsammans {2} mm, underkanten högst {3} mm över golvet och {4} m över marken",
  "the upper storey": "övervåningen",
- "the ground storey": "bottenvåningen"
+ "the ground storey": "bottenvåningen",
+ "after the roof and the windows: wool and plasterboard must stay dry": "efter taket och fönstren: isolering och gips måste hållas torra",
+ "before the concrete lorry comes; the pipes in the ground go in first": "innan betongbilen kommer; rören i marken läggs först",
+ "before the inside of the walls is closed": "innan väggarnas insida stängs",
+ "windows and doors: order them early (often 6–12 weeks), after the holes in the frame are measured": "fönster och dörrar: beställ tidigt (ofta 6–12 veckor), när hålen i stommen är mätta",
+ "Windows, facade and outside": "Fönster, fasad och utsida",
+ "Deliveries per building stage": "Leveranser per byggskede",
+ "Finishing": "Ytskikt och inredning",
+ "Frame: walls and floors": "Stomme: väggar och bjälklag",
+ "Insulation and inside of the walls": "Isolering och väggarnas insida",
+ "People": "Personer",
+ "Pipes, ducts and heating": "Rör, kanaler och värme",
+ "store the timber off the ground and under a cover, with air round it": "lagra virket ovan mark och under täckning, med luft runt om",
+ "The same list, by when it has to be on the site. What is used in more than one stage stands under the first.": "Samma lista, efter när det måste finnas på bygget. Det som används i flera skeden står under det första.",
+ "The timber frame alone, as it is raised from the floor, without sheets, battens and windows. The people are for raising it at the top plate, where half of the weight lies on the hands, 25 kg each; a sheet of OSB adds about 22 kg. Too heavy: make the wall in two lengths, or raise it with a crane or wall jacks.": "Bara trästommen, så som den reses från golvet, utan skivor, reglar på tvären och fönster. Antalet personer gäller resning vid hammarbandet, där halva vikten vilar på händerna, 25 kg var; en OSB-skiva väger ungefär 22 kg till. För tungt: bygg väggen i två längder, eller res den med kran eller väggdomkrafter.",
+ "trusses are made to order: ask the delivery time; keep a tarpaulin ready until the underlay is on": "takstolar tillverkas på beställning: fråga om leveranstiden; ha en presenning redo tills underlagstaket är på",
+ "Weight of the wall frames": "Väggstommarnas vikt",
+ "when the house is dry and warm; keep wood that goes inside in the room for a few days first": "när huset är torrt och varmt; låt trä som ska vara inne ligga i rummet några dagar först"
 }

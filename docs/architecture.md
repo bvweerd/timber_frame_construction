@@ -35,7 +35,8 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   whole run; it is offered only when its message is gone and no new error came. The user clicks; nothing is changed by itself.
   `brief.js` is the summary of a run that fixes, budget and the comparison share; `ui/trial.js` runs them in a worker of their own.
 - **Variants** (`ui/store.js`): every project in the browser has its own place (`tfc-variant:<id>`); a tab remembers which it has
-  open. **Budget** (`analysis/budget.js`, `rules/budget.yaml`): `project.budget` holds only what the user filled in; a suggestion
+  open. **Deliveries** (`analysis/deliveries.js`, `rules/deliveries.yaml`): the shopping list by building stage and the weight of each
+  wall frame, under the shopping list. **Budget** (`analysis/budget.js`, `rules/budget.yaml`): `project.budget` holds only what the user filled in; a suggestion
   comes from the rules with its source, and a post without either is reported as empty, never counted as 0 in silence.
 - `analysis/index.js` `run()` is the whole pipeline; it runs without the DOM, so the Node tools use it directly.
 

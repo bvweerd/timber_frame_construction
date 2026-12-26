@@ -59,6 +59,17 @@ export function shoppingTable(res, t, tm = (s) => s) {
     + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified.')}</p>`;
 }
 
+/** The shopping list per building stage, each to fold open, and the weight of the wall frames. @param {any} res @param {ReturnType<typeof import('../analysis/deliveries.js').deliveries>} D @param {(s: string) => string} t @param {(s: string) => string} [tm] */
+export function deliveriesTable(res, D, t, tm = (s) => s) {
+  const head = `<thead><tr><th>${t('Item')}</th><th>${t('Buy')}</th><th>${t('Price')}</th></tr></thead>`, row = (a, b, c) => `<tr><td>${a}</td><td>${b}</td><td class="n">${kr(c)}</td></tr>`;
+  const stage = (s, i) => `<details class="stage"><summary>${i + 1}. ${esc(t(s.name))} · ${kr(s.price)}</summary><p class="small">${esc(t(s.note))}</p><table class="goods">${head}<tbody>`
+    + s.timber.map((x) => row(`${esc(x.section.replace('x', ' × '))} ${esc(tm(res.model.groups[x.group]?.name ?? x.group))}`, `${x.count} × ${x.length} mm`, x.price)).join('')
+    + s.goods.map((l) => row(esc(tm(l.name)), esc(tm(l.buy)), l.price)).join('') + '</tbody></table></details>';
+  const walls = `<details class="stage"><summary>${t('Weight of the wall frames')}</summary><p class="small">${t('The timber frame alone, as it is raised from the floor, without sheets, battens and windows. The people are for raising it at the top plate, where half of the weight lies on the hands, 25 kg each; a sheet of OSB adds about 22 kg. Too heavy: make the wall in two lengths, or raise it with a crane or wall jacks.')}</p>`
+    + `<table class="goods"><thead><tr><th>${t('Wall')}</th><th>${t('Weight')}</th><th>${t('People')}</th></tr></thead><tbody>${D.walls.map((w) => `<tr><td>${esc(tm(w.name))}</td><td class="n">${w.kg} kg</td><td class="n">${w.people}</td></tr>`).join('')}</tbody></table></details>`;
+  return `<h3>${t('Deliveries per building stage')}</h3><p class="small">${t('The same list, by when it has to be on the site. What is used in more than one stage stands under the first.')}</p>${D.stages.map(stage).join('')}${walls}`;
+}
+
 /**
  * The structural calculations: the loads, then per member the chosen section and every check (value, limit,
  * utilisation, clause of the standard). @param {any} res @param {(s: string) => string} t

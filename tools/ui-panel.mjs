@@ -417,6 +417,12 @@ const TESTS = [
     await a.page.locator('#tab-compare [data-do=delete]').click(); await a.page.waitForFunction(() => document.querySelectorAll('.compare thead th').length === 2);
     await a.page.reload(); await a.idle(); equal((await a.project()).name, 'Our <b>house</b>', 'after a reload');
   }],
+  ...[DESKTOP, PHONE].map((size) => /** @type {any} */ ([`deliveries, ${size.width} px: the shopping list per building stage`, async (a) => {
+    await a.results('shopping'); const S = a.page.locator('#tab-shopping details.stage');
+    ok(await S.count() >= 6, 'stages'); await S.nth(1).locator('summary').click(); await S.last().locator('summary').click();
+    ok(await S.nth(1).locator('tbody tr').count() > 10 && await S.last().locator('tbody tr').count() >= 4, 'rows');
+    await a.axe(); await a.noOverflow(); await S.nth(0).scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `deliveries-${size.width}.png`) });
+  }, { lang: 'nl', size }])),
   ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`budget, ${lang}, ${size.width} px: amounts, own posts, kept after a reload`, async (a) => {
     await a.results('budget');
     const total = async () => Number((await a.page.locator('.budget-total strong').textContent() ?? '').replace(/\D/g, '')), was = await total();

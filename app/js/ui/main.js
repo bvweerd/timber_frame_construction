@@ -32,7 +32,8 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
-import { messagesTable, partsTable, cuttingTable, shoppingTable, structureTable, physicsTable } from '../output/tables.js';
+import { deliveries } from '../analysis/deliveries.js';
+import { messagesTable, partsTable, cuttingTable, shoppingTable, deliveriesTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
 const params = new URLSearchParams(location.search);
@@ -44,8 +45,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
 const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(dataUrl(p))).text()));
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -259,7 +260,7 @@ const TABS = {
   drawings: () => drawings(),
   parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
   cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
-  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm); },
+  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, rules.deliveries, cat), t, tm); },
   budget: () => budgetTab.render(),
   compare: () => { variants.compare(); },
 };

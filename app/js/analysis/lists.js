@@ -1,6 +1,8 @@
 // Lists: parts list, cutting plan (first-fit-decreasing over stock lengths), fixings and items with packs, costs.
 // Ported from Buildplans analyse/lijsten.js (docs/provenance.md); sheets and own stock follow in later phases.
 
+import { fixingKey } from './deliveries.js';
+
 const r1 = (x) => Math.round(x * 10) / 10;
 const rnd = (x) => Math.round(x);
 
@@ -108,28 +110,28 @@ export function shoppingList(fixings, items, cat, quantities = new Map()) {
   const F = cat.fasteners, matName = (m) => F.materials[m]?.name ?? m;
   const map = new Map();
   for (const f of fixings) {
-    const key = f.kind === 'bolt' ? `bolt|${f.d}|${f.L}|${f.mat}` : `screw|${f.type}|${f.L}|${f.mat}`;
-    if (!map.has(key)) map.set(key, { ...f, count: 0, labels: new Set() });
+    const key = fixingKey(f);
+    if (!map.has(key)) map.set(key, { ...f, count: 0, key, labels: new Set() });
     const e = map.get(key); e.count += f.count ?? 1; if (f.label) e.labels.add(f.label);
   }
   const lines = [];
   for (const e of map.values()) {
     if (e.kind === 'bolt') {
       const price = cat.boltPrice(e.d, e.L, e.mat), B = F.bolts;
-      lines.push({ kind: 'fixing', name: `Carriage bolt M${e.d}×${e.L}`, nameSv: B.carriage_bolt.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: price, price: r1(price * e.count), note: `hole Ø${e.hole} mm – ${[...e.labels].join(', ')}`, notes: [`hole Ø${e.hole} mm`, ...e.labels] });
-      lines.push({ kind: 'fixing', name: `Washer M${e.d} (large)`, nameSv: B.washer.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.washer.price_each[e.mat], price: r1(B.washer.price_each[e.mat] * e.count), note: 'under the nut' });
-      lines.push({ kind: 'fixing', name: `Nut M${e.d}`, nameSv: B.nut.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.nut.price_each[e.mat], price: r1(B.nut.price_each[e.mat] * e.count), note: '' });
+      lines.push({ kind: 'fixing', id: e.key, name: `Carriage bolt M${e.d}×${e.L}`, nameSv: B.carriage_bolt.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: price, price: r1(price * e.count), note: `hole Ø${e.hole} mm – ${[...e.labels].join(', ')}`, notes: [`hole Ø${e.hole} mm`, ...e.labels] });
+      lines.push({ kind: 'fixing', id: e.key, name: `Washer M${e.d} (large)`, nameSv: B.washer.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.washer.price_each[e.mat], price: r1(B.washer.price_each[e.mat] * e.count), note: 'under the nut' });
+      lines.push({ kind: 'fixing', id: e.key, name: `Nut M${e.d}`, nameSv: B.nut.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.nut.price_each[e.mat], price: r1(B.nut.price_each[e.mat] * e.count), note: '' });
     } else {
       const s = F.screws[e.type], v = pack(Math.ceil(e.count * 1.1), s.packs), priceEach = cat.screwPrice(e.type, e.L, e.mat);
-      lines.push({ kind: 'fixing', name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), note: [...e.labels].join(', '), notes: [...e.labels] });
+      lines.push({ kind: 'fixing', id: e.key, name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), note: [...e.labels].join(', '), notes: [...e.labels] });
     }
   }
   for (const q of quantities.values()) {
     const m = cat.material(q.id), need = q.amount * (1 + (m.waste ?? 0)), n = Math.ceil(need / m.pack - 1e-9);
     const u = { m2: 'm²', m3: 'm³', m: 'm' }[m.unit] ?? m.unit;
-    lines.push({ kind: 'material', name: m.name, nameSv: m.name_sv, mat: '', count: n, buy: `${n} × ${m.pack} ${u} (${q.amount.toFixed(1)} ${u} + ${Math.round((m.waste ?? 0) * 100)} %)`, priceEach: m.price_each, price: r1(m.price_each * n), note: [...q.notes].join(', '), notes: [...q.notes], verify: !!m.verify });
+    lines.push({ kind: 'material', id: q.id, name: m.name, nameSv: m.name_sv, mat: '', count: n, buy: `${n} × ${m.pack} ${u} (${q.amount.toFixed(1)} ${u} + ${Math.round((m.waste ?? 0) * 100)} %)`, priceEach: m.price_each, price: r1(m.price_each * n), note: [...q.notes].join(', '), notes: [...q.notes], verify: !!m.verify });
   }
-  for (const it of items) if (it.count > 0) lines.push({ kind: it.unit || it.id in (F.units ?? {}) ? 'unit' : 'item', name: it.name, nameSv: it.nameSv ?? '', mat: '', count: it.count, buy: `${it.count} pcs`, priceEach: it.priceEach, price: r1(it.priceEach * it.count), note: it.note, notes: it.notes, verify: it.verify });
+  for (const it of items) if (it.count > 0) lines.push({ kind: it.unit || it.id in (F.units ?? {}) ? 'unit' : 'item', id: it.id, name: it.name, nameSv: it.nameSv ?? '', mat: '', count: it.count, buy: `${it.count} pcs`, priceEach: it.priceEach, price: r1(it.priceEach * it.count), note: it.note, notes: it.notes, verify: it.verify });
   return lines;
 }
 
