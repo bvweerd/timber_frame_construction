@@ -115,7 +115,7 @@ export function beamsAndPosts(h, R, g, info, zb) {
 /**
  * The studs in the exterior gables under the end rafters, clear of the posts and the gable windows; skip(c0, c1): more
  * places to keep clear (the knee wall of a mono-pitch roof). A stud past the stock length (a steep mono-pitch roof) is
- * spliced (studsplice.js) and checked under the wind on the gable: the spliced ones of a gable as deep as the tallest needs.
+ * spliced (studsplice.js) and checked under the wind on the gable: all studs of that gable as deep as the tallest needs (one plane inside).
  */
 export function gableStuds(h, R, g, info, hr, xs, winsAt, skip = (c0, c1) => false) {
   const { H } = h, { s, zU } = g, A = R.A, STRUCT = { groups: ['structural'] };
@@ -134,7 +134,7 @@ export function gableStuds(h, R, g, info, hr, xs, winsAt, skip = (c0, c1) => fal
     }
     const long = studs.filter((x) => x.L > max), t = long.length ? tallGable(h, R, s, e, long.reduce((x, y) => (y.L > x.L ? y : x))) : null;
     for (const { c, c0, c1, L } of studs) {
-      const d = L > max && t ? t.t : 95, aS = e ? a + 45 - d : a, sec = `45x${d}`, el = `roof/${s.id}/gable/${e}/${Math.round(c)}`;
+      const d = t ? t.t : 95, aS = e ? a + 45 - d : a, sec = `45x${d}`, el = `roof/${s.id}/gable/${e}/${Math.round(c)}`;
       const poly = (z0, z1) => [[aS, c0, z0], [aS, c1, z0], [aS, c1, Math.min(z1, zU(c1))], [aS, c0, Math.min(z1, zU(c0))]];
       const put = (piece, z0, z1) => A.part('Gable stud', sec, poly(z0, z1), [1, 0, 0], [0, 0, 1], { ...STRUCT, across: true, role: ROLE.gableStud, origin: 'rule:roof.gableStud', element: piece == null ? el : `${el}/${piece}`, length: Math.min(z1, Math.max(zU(c0), zU(c1))) - z0, note: piece == null ? 'top cut sloping under the rafter' : piece ? 'upper piece, top cut sloping under the rafter; butt joint cut square and tight' : 'lower piece, butt joint cut square and tight' });
       const sp = L > max && t?.sp?.half ? t.sp : null;

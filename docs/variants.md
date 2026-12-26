@@ -859,7 +859,7 @@ the high edge, a sloping ceiling insulated between them (as under a ridge beam: 
   bevelled seat block on it (or the notch), a screw from above and a rafter anchor per rafter. Its studs are as deep as the wall's,
   deeper where they do not pass as columns under the rafter reaction with the wind across (EN 1995-1-1 6.3.2; an info). Outside the
   wind barrier and the cladding up to the rafters; inside insulation, vapour barrier and plasterboard by quantity; its area is
-  heated wall in the energy balance ("Gables above the wall plate"). Its studs stand over the studs of the wall below
+  heated wall in the energy balance ("Knee wall above the wall plate"). Its studs stand over the studs of the wall below
   (`kneeframe.js`: the wall's studs that reach its top plate, the ends, gaps over c/c 600 filled), so a rafter may land
   between two studs: the double top plate is checked laid flat under a rafter midway (EN 1995-1-1 6.1.6).
 - **Top plate under the knee wall, wind sideways** (`windbeam.js`, 2026-12-25). No ceiling at that height holds it: the wind on

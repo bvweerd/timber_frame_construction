@@ -151,7 +151,7 @@ export function physics(h, roof, members) {
   }
   if (Aover) elements.push(overhangFloor(h, PH, Aover, buildUps));
   if (U1) for (const L of h.leans) { if (L.ceilingM2) elements.push(leanCeiling(h, PH, buildUps, L)); if (L.warm) elements.push(...leanWarmElements(L, buildUps)); }
-  ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps, gableWindows: windows.filter((x) => x.gable).reduce((a, x) => a + x.A, 0) });
+  ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
     h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: h.rules.framing.house.slab.eps_mm >= T.passive.eps_mm ? T.passive.slab_edge : T.slab_edge },
@@ -285,7 +285,7 @@ function leanWarmElements(L, buildUps) {
 }
 
 /** The ceiling under the cold attic (or the sloping ceiling under the rafters) and the slab on ground. */
-function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps, gableWindows = 0 }) {
+function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }) {
   const { rules } = h, S = PH.surface, M = PH.materials, F = rules.framing, C = F.house_roof.ceiling;
   if (roof?.warm) { warmElements(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps }); return; }
   const vaulted = !!roof?.vaulted;
@@ -312,7 +312,7 @@ function ceilingAndSlab(h, roof, PH, { Atemp, perim, hi, lo, elements, buildUps,
     // (the wall at a step of a storey and a half has a build-up of its own: stepwall.js)
     const steps = roof.steps ?? [], gable = roof.gable - steps.reduce((x, e) => x + e.A, 0);
     elements.push(...steps.map((e) => ({ name: e.name, kind: 'wall', A: e.A, U: e.U, detail: e.detail })));
-    if (gable > 0.05 && Aw > 0) elements.push({ name: 'Gables above the wall plate', kind: 'wall', A: Math.max(0, gable - gableWindows), U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
+    if (gable > 0.05 && Aw > 0) elements.push({ name: steps.some((e) => e.name === 'Gables above the wall plate') ? 'Knee wall above the wall plate' : 'Gables above the wall plate', kind: 'wall', A: gable, U: walls.reduce((x, e) => x + e.A * e.U, 0) / Aw, detail: 'heated under the sloping ceiling; U of the walls' });
   }
   const u = uValue(layers, { Rsi: S.Rsi.up, Rse: S.Rsi.up });
   // a storage loft (loft.js): the hatch is an element of its own, under the floor the loose-fill is a little thinner

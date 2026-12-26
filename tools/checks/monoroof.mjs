@@ -67,7 +67,7 @@ export const checks = [
       if (atKnee.length < 10 || atKnee.some((z) => Math.abs(z - zK) > 2)) fail(`${label}: the rafters do not meet the inner top edge of the knee wall plate (${zK.toFixed(0)}): ${[...new Set(atKnee.map(Math.round))].slice(0, 4).join(', ')}`);
       if (!m.layout.roofFrame?.[0]?.knee?.section || !m.layout.roofFrame[0].purlins?.length) fail(`${label}: knee wall or purlins not on the framing plan`);
       if (!m.shapes.some((d) => /^Cladding of the knee wall/.test(d.name)) || !m.shapes.some((d) => /^Insulation \d+ between the rafters/.test(d.name))) fail(`${label}: knee wall not clad or slope not insulated`);
-      const gables = m.physics.elements.find((e) => e.name === 'Gables above the wall plate')?.A ?? 0, D = 12, tan = Math.tan((pitch * Math.PI) / 180);
+      const gables = m.physics.elements.filter((e) => / above the wall plate$/.test(e.name)).reduce((x, e) => x + e.A, 0), D = 12, tan = Math.tan((pitch * Math.PI) / 180);
       if (gables < D * D * tan + 10 * (D - 0.2) * tan * 0.9) fail(`${label}: ${gables.toFixed(1)} m² of heated wall above the wall plate – the knee wall is not in the envelope`);
       const runs = m.layout.drainage?.runs ?? [];
       if (runs.length !== 1) fail(`${label}: ${runs.length} gutter runs, one at the low eaves expected`);
