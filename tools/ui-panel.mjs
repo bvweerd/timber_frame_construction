@@ -384,15 +384,21 @@ const TESTS = [
     await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
     const before = JSON.stringify(await a.project());
     await a.page.locator('.msg.error button.solve').first().click(); await a.idle();
-    const fixed = (await a.project()).building; ok(fixed.sheathing === 'osb' || fixed.walls.some((w) => w.sheathing === 'osb'), 'the fix is not in the project');
+    const fixed = (await a.project()).building; ok(fixed.walls.some((w) => w.beam), 'the fix is not in the project');   // the first error: a floor that spans too far
     await a.page.locator('.fixbar .done').waitFor();
     await a.page.locator('#undo').click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
     await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor({ timeout: 90000 }); await a.idle(); await a.solved();
-    ok(/ 2 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
+    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
     await a.axe(); await a.noOverflow();
-    await a.page.locator('.start-from').click(); await a.idle();
-    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'the template has errors'); equal(await a.page.locator('#variant option').count(), 2, 'the first plan is kept');
   }, { template: 'house' }],
+  ['an error of the plan no change solves: the template without errors is offered, this plan stays', async (a) => {
+    // (a stairs opening outside the house)
+    const p = await a.project(); Object.assign(p.building.storeys[0].stairs, { x0: 20000, x1: 23000 });
+    await a.page.setInputFiles('#open', { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(p)) });
+    await a.page.locator('.start-from').waitFor(); const n = await a.page.locator('#variant option').count();
+    await a.page.locator('.start-from').click(); await a.idle();
+    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'the template has errors'); equal(await a.page.locator('#variant option').count(), n + 1, 'the first plan is kept');
+  }, { template: 'twostorey' }],
   ['a fix that was offered is gone as soon as something changes', async (a) => {
     await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
     ok(await a.page.locator('button.solve').count() > 0, 'no fix');
