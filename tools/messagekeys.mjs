@@ -55,7 +55,7 @@ export function messageKeys() {
       // the summary under the messages, and the messages of an import
       for (const m of src.matchAll(/\.infoLine\(/g)) { const x = args(src, m.index + m[0].length - 1); if (x[1]) collect(x[1], f, true); if (/^\s*`/.test(x[0] ?? '')) collect(x[0], f, true); }
       // the building steps
-      for (const m of src.matchAll(/\.step\(/g)) for (const x of args(src, m.index + m[0].length - 1)) collect(x, f, true);
+      for (const m of src.matchAll(/\.(?:step|insideStep)\(/g)) for (const x of args(src, m.index + m[0].length - 1)) collect(x, f, true);
       for (const m of src.matchAll(/\bmessages\.push\(/g)) collect(args(src, m.index + m[0].length - 1)[0] ?? '', f, true);
       for (const m of src.matchAll(/\bmessages: \[(?=['"`.])/g)) for (const x of args(src, m.index + m[0].length - 1)) collect(x, f, true);
       // the member and its section in a strength result, and the names of the checks: parts of those texts

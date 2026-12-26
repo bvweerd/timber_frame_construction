@@ -63,6 +63,7 @@ export function warmGable(h, R, g, e, polys, m2, wins, out) {
   b.quantity('gypsum_13', m2, 'inside the gables above the wall plate');
   const M = h.rules.physics.materials, Rsi = h.rules.physics.surface.Rsi.wall, framed = (name, d) => ({ name, d, lambda: M.mineral_wool.lambda, mu: 1, frac: 45 / 600, lambdaFrame: M.timber.lambda });
   const layers = [framed(`gable studs + mineral wool ${wool}`, wool), framed(`cross battens ${sec} + mineral wool ${D2}`, D2), { name: 'vapour barrier pe', d: 0.2, lambda: M.vapour_barrier_pe.lambda, sd: M.vapour_barrier_pe.sd, membrane: true }, { name: 'gypsum', d: 13, lambda: M.gypsum.lambda, mu: M.gypsum.mu }];
+  if (!(out.steps ?? []).some((x) => x.name === 'Gables above the wall plate')) b.insideStep('Gables above the wall plate, from the inside once the house is closed: mineral wool between the gable studs, level cross battens on edge c/c 600 inside them and round the gable windows, the second layer of mineral wool between them; the vapour barrier lapped onto that of the walls and the sloping ceiling and taped, plasterboard.');
   const U = uValue(layers, { Rsi, Rse: Rsi }).U, name = 'Gables above the wall plate', same = (out.steps ??= []).find((x) => x.name === name && Math.abs(x.U - U) < 1e-6);
   if (same) same.A += m2; else out.steps.push({ A: m2, U, name, detail: `gable studs 45 × ${deep} + cross battens 45 × ${D2}, mineral wool` });
 }

@@ -48,7 +48,7 @@ function partition(h, R, s, e, zc) {
   const half = (s.c1 - s.c0) / 2, slope = Math.min(half, (zc - zU(s.c0)) / R.tan), area = (2 * half * (zU(s.c0) - h.H) + (2 * half - slope) * (zc - zU(s.c0))) / 1e6;
   b.quantity('wind_barrier_foil', area, `the partition of the storage attic towards the cold attic of roof strip ${n}`);
   b.quantity('mineral_wool_95', (2 * half * fl.depth) / 1e6, 'against the end joist under the partition of the storage attic, down to the ceiling of the rooms');
-  b.step(`Partition of the storage attic towards the cold attic of roof strip ${n}: the wind barrier foil on the outside, the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten; mineral wool between them and against the end joist, the vapour barrier taped to that of the slope.`);
+  b.insideStep(`Partition of the storage attic towards the cold attic of roof strip ${n}: the wind barrier foil on the outside, the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten; mineral wool between them and against the end joist, the vapour barrier taped to that of the slope.`);
   if (made.length) carried(h, R, s, e, Math.max(...made), made.length);
 }
 

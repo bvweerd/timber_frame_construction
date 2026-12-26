@@ -132,6 +132,8 @@ export const checks = [
     for (const [what, p] of [['the 1½ house', project.storeyAndHalf()], ['purlins', purlinHouse()], ['stepped strips', steppedPurlinHouse()]]) {
       const m = run(p, cat, rules).model, E = m.physics.elements.filter((e) => e.name === 'Gables above the wall plate'), A = E.reduce((x, e) => x + e.A, 0);
       for (const x of m.messages) if (x.type === 'error') fail(`${what}: [error] ${x.text}`);
+      const at = (re) => m.steps.findIndex((t) => re.test(t));
+      if (!(at(/^Gables above the wall plate/) > at(/^Sloping ceiling/) && at(/^Sloping ceiling/) > at(/^Roof/))) fail(`${what}: the insulation of the gables is not after the ceiling in the build sequence`);
       if (E.length !== 1 || !/cross battens/.test(E[0].detail) || !(E[0].U > 0.18 && E[0].U < 0.24)) fail(`${what}: ${JSON.stringify(E)}`);
       const battens = m.parts.filter((d) => d.name === 'Cross batten of the gable').reduce((x, d) => x + d.length, 0) / 1000;
       if (!(battens > A / 0.6 * 0.6 && battens < A / 0.6 * 1.4)) fail(`${what}: ${battens.toFixed(1)} m of cross battens for ${A.toFixed(1)} m²`);

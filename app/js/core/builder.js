@@ -107,6 +107,7 @@ export class Builder {
     this.messages = [];
     /** @type {string[]} */
     this.steps = [];
+    /** @type {string[]} */ this.insideSteps = [];
     /** @type {{ label: string, value: string }[]} */
     this.info = [];
     /** @type {any[]} */
@@ -325,6 +326,8 @@ export class Builder {
   infoLine(label, value) { this.info.push({ label, value }); }
   /** @param {string} text */
   step(text) { this.steps.push(text); }
+  /** A step of the work inside, after the ceiling (insulated gables, a storage attic): it is known before the build sequence is written. */
+  insideStep(text) { this.insideSteps.push(text); }
   /** Dimension line. view: front|side|top ; dir: h|v ; side: top|bottom|left|right */
   dimension(view, p1, p2, dir, side, level = 0, text = undefined) { this.dimensions.push({ view, p1, p2, dir, side, level, text }); }
 
