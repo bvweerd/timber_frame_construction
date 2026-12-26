@@ -31,8 +31,6 @@
   "[info] storey.stairs: Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers limträ 56x270): 15 risers of 182.8 mm, going 250 mm (2 · rise + going = 616 mm), 36.2°; 2 risers to the landing 1030 × 1030 at 366 mm, turning right, 13 to the floor; arriving at the x1 end of the opening; headroom 2093 mm. Checked against BFS 2024:9 and practice (going ≥ 250, headroom 2000, landing as wide as the stair) and the step rule (practice).",
   "[info] strength.floor: Floor joists of the upper storey, band 1: 45 × 220 C24 c/c 400, spans 3600 + 3600 mm, utilisation 86 % (floor vibration: deflection under 1 kN).",
   "[info] strength.stud: Posts under the ridge beam and purlins, roof strip 1: worst ridge post 1 on wall west2: limträ 90 × 225 GL30c, 2380 mm, N = 21.8 kN, kc 0.47, utilisation 15 % (post: buckling about its weak axis).",
-  "[warning] material.screw: cross batten – gable stud: no Structural screw 8 mm (washer head) short enough (max 135 mm).",
-  "[warning] material.screw: batten round a gable window – framing: no Structural screw 8 mm (washer head) short enough (max 135 mm).",
   "[info] strength.railing: Railing posts, stairs opening: 45 × 95 C24 c/c 700, 2 bolts M12 each, 0.5 kN/m on the handrail, utilisation 89 % (two screws 6 mm from the handrail into each post).",
   "[info] services.stack: Sewage pipe up to the roof: on one storey its pipe shaft stands free in the room, because no wall of both storeys and no free bay meet nearer by. Drag it, or put a wall of the upper storey over one below.",
   "[info] services.lowered: Sewage of the upper storey: 3 of the 3 pipes would cross the joists. They go under the joists in a lowered ceiling: no hole of that size in a joist.",

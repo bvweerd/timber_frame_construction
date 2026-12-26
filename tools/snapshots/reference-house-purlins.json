@@ -31,7 +31,6 @@
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] strength.stud: Posts under the ridge beam and purlins, roof strip 1: worst ridge post 2 on wall i1: limträ 90 × 180 GL30c, 2730 mm, N = 49.7 kN, kc 0.36, utilisation 54 % (post: buckling about its weak axis).",
-  "[warning] material.screw: cross batten – gable stud: no Structural screw 8 mm (washer head) short enough (max 135 mm).",
   "[info] services.cooker:r6: Duct of the cooker hood: insulated to EI 15 against wood all the way out (BFS 2024:7 4 kap. 22 §), with a hatch to clean it.",
   "[info] services.cooker:r6: Cooker hood with a fan of its own: about 80 l/s through a duct Ø160 through the roof, with a damper that closes when it is off. That air has to come in again: open a window a little.",
   "[info] services.lowered: Ventilation: where no cold attic lies above, the ducts lie under the ceiling, in a lowered part of about 220 mm (hall, storage) or boxed in. No hole of that size in a joist.",
