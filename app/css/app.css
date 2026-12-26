@@ -153,3 +153,4 @@ footer { padding: .4rem 1rem 1rem; font-size: 12px; color: var(--muted); text-al
 .cloud-note { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); z-index: 9; max-width: 90vw; background: #222; color: #fff; padding: 8px 14px; border-radius: 8px; visibility: hidden; } .cloud-note.on { visibility: visible; }
 .cloud-box { border: 1px solid #bbb; border-radius: 8px; padding: 16px 18px; } .cloud-box::backdrop { background: #0006; } .cloud-box h2 { margin: 0 0 10px; font-size: 1.1rem; }
 .cloud-box .btn { display: inline-block; font: inherit; color: #222; background: #fff; border: 1px solid #bbb; border-radius: 10px; padding: .25rem .6rem; text-decoration: none; cursor: pointer; } .cloud-box .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.delivery { border-bottom: 1px solid var(--line); } .delivery summary { padding: 9px 2px; font-weight: 600; cursor: pointer; }

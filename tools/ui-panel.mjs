@@ -418,7 +418,7 @@ const TESTS = [
     await a.page.reload(); await a.idle(); equal((await a.project()).name, 'Our <b>house</b>', 'after a reload');
   }],
   ...[DESKTOP, PHONE].map((size) => /** @type {any} */ ([`deliveries, ${size.width} px: the shopping list per building stage`, async (a) => {
-    await a.results('shopping'); const S = a.page.locator('#tab-shopping details.stage');
+    await a.results('shopping'); const S = a.page.locator('#tab-shopping details.delivery');
     ok(await S.count() >= 6, 'stages'); await S.nth(1).locator('summary').click(); await S.last().locator('summary').click();
     ok(await S.nth(1).locator('tbody tr').count() > 10 && await S.last().locator('tbody tr').count() >= 4, 'rows');
     await a.axe(); await a.noOverflow(); await S.nth(0).scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `deliveries-${size.width}.png`) });
