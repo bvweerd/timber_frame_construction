@@ -1,5 +1,6 @@
 // Rafters with the floor as tie, collar ties and the dormer (docs/variants.md).
 import { valleySnow } from '../../app/js/structure/loads.js';
+import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { gablesOf, gableDrawing } from '../../app/js/output/gabledrawing.js';
 import { cat, rules, project, run, tieTwoStorey, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse } from './shared.mjs';
 import { nailRk, plateJoint } from '../../app/js/structure/nailplate.js';
@@ -266,6 +267,7 @@ export const checks = [
       const S = r.parts.filter((d) => d.origin === 'rule:roof.stepGable');
       if (S.filter((d) => d.section === '45x120').length < 5 || S.filter((d) => d.section === '45x95').length !== 1) fail(`${what}: studs of the gable at the step: ${S.map((d) => d.section).join(', ')}`);
       if (S.some((d) => d.section === '45x120' && Math.abs(d.mid[0] + 1005) > 1)) fail(`${what}: the studs at the step do not fill the gap between the end rafters`);
+      if (/Trimmer \(doubled rafter\)/.test(roofFramingPlan(r))) fail(`${what}: the framing plan calls a rafter at a gable or the step a trimmer`);
       const G = gablesOf(r).filter((g) => g.step), svg = G.length === 1 ? gableDrawing(r, G[0]) : '';
       if (gablesOf(r).length !== 3 || !/Gable at the step/.test(svg) || !svg.includes('45 × 120')) fail(`${what}: no drawing of the gable at the step`);
       if (!r.strength.some((x) => x.member === 'Gable at the step, roof strip 2 above strip 1' && x.ok)) fail(`${what}: the gable at the step not calculated`);

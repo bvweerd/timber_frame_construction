@@ -11,6 +11,14 @@ const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, R
   ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.chimneyNoggin]);
 
 
+/** An end rafter of a roof strip: on a gable wall beside the first one on the joists, or against that of the next strip – not a trimmer. */
+function atEnd(L, d) {
+  const m = /^roof\/(\d+)\/rafter\/(-?\d+)/.exec(d.element ?? ''), r = m && L.roofRects?.[Number(m[1])];
+  if (!r?.frame) return false;
+  const k = Math.abs(r.ridge[1][0] - r.ridge[0][0]) > 1 ? 0 : 1, a = Number(m[2]);
+  return a - r.frame[0][k] < 40 || r.frame[1][k] - a < 85;
+}
+
 /**
  * Roof framing plan: the trusses or rafters, ridge beam and posts seen from above over the outline of the walls.
  * @param {any} model @param {(s: string) => string} [t] @param {{ s?: number, floor?: boolean | string }} [o]
@@ -29,7 +37,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const loft = !floor && L.loftHatch ? [...(L.loftFloor?.length ? [t('Blue dashed: the floor of the storage loft')] : []), t('Red with a cross: the loft hatch with its ladder'), ...(L.loftHatch.rails?.length ? [t('Green: the railing beside the hatch, open where one steps off the ladder')] : [])] : [];
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => p.free ? tv('{no} · free-standing on the slab · limträ {post} on a post base', { no: p.no, post: sec(p.post) }) : tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
   // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
-  const near = (x) => items.some((y) => y !== x && y.d.role === x.d.role && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
+  const near = (x) => !atEnd(L, x.d) && items.some((y) => y !== x && y.d.role === x.d.role && !atEnd(L, y.d) && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
   const kindOf = (x) => (x.d.role === ROLE.rafter && near(x) ? t('Trimmer (doubled rafter)') : t(x.d.name));
   const positions = [];
   if (!floor && (L.roofFrame ?? []).some((f) => ['ridge_beam', 'rafter_tie'].includes(f.kind))) for (const x of items.filter((y) => !POSTS.has(y.d.role))) {
