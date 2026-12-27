@@ -13,9 +13,13 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  check: # the feature checks and the random sweep, in two halves side by side
+    name: check (${{ matrix.part }}/2)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,12 +27,39 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npm run check -- --shard ${{ matrix.part }}/2
+
+  panel: # the page as a user has it, in two halves side by side
+    name: ui:panel (${{ matrix.part }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --only-shell chromium
+      - run: npm run ui:panel -- --shard ${{ matrix.part }}/2
+
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run types
+      - run: npm run preload -- --check
       - run: npm run snapshot
       - run: npm run i18n
-      - run: npx playwright install --only-shell chromium
-      - run: npm run ui:panel
       # the reference test needs Buildplans next to this repository; if it cannot be checked out (private, renamed),
       # the step is skipped with a note and the reference test says "skipped"
       - name: Check out Buildplans for the reference test

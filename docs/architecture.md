@@ -68,6 +68,7 @@ functions over 150 lines.
 | `npm run snapshot` | summaries of every template of `core/project.js` (found by itself: every function without arguments that returns a project) and variants of the shed and the houses (19 cases) against `tools/snapshots/`: messages, parts, fixings, items, cutting, costs, wall members and per group (a part's `origin`, a shape's name) a hash of the rounded geometry, so a part that moves is caught (`-- --update` for a deliberate change, own commit; a file without a case is reported, and removed by `--update`) |
 | `npm run reference` | the garden shed equals Buildplans' garden house part for part (fails when the design is not found; needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | the "may import" column of the table above for static `import`, `export … from` and `import()` (a computed `import()` only in `ui`), cycles, and the size of every function: at most 150 lines and 15 000 characters; the 10 largest are printed as a warning list, so the limits can come down as the code is split |
+| `npm run preload [-- --check]` | the `modulepreload` links in `app/index.html`, one for every module `main.js` needs, so the browser fetches them at once; run it after adding, removing or renaming a module (`--check` in CI) |
 | `npm run types` | TypeScript over the JSDoc (no build, nothing emitted): wrong fields, wrong arguments, unused imports and names (`tsconfig.types.json`) |
 | `npm run ui:panel` | Playwright, in CI: select an object in the plan, 3D, the list or a message and change it; drag, keyboard, invalid input, undo, save / open / share; en, sv and nl on a desktop and a phone, without overflow or serious axe-core faults |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
@@ -75,7 +76,8 @@ functions over 150 lines.
 | `npm run gallery` | every template opened in the app by `?template=`, its 3D view cropped to the model and saved as `gallery/<template>.jpg` for the landing page (no errors in any) |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 
-GitHub Actions, on Node 22: `.github/workflows/check.yml` runs `check`, `types`, `snapshot`, `i18n`, `ui:panel`, `reference` (with
+GitHub Actions, on Node 22: `.github/workflows/check.yml` runs `check` and `ui:panel` (each in two halves side by side, `--shard 1/2`),
+`types`, `preload --check`, `snapshot`, `i18n`, `reference` (with
 a checkout of Buildplans; skipped with a notice if it cannot be checked out), `detect`, `pins` and `ui:nextcloud` on every
 pull request and every push to main. `review.yml`, started by hand, runs `ui`, `sheets` and `gallery` and keeps their pictures
 for a week as artifacts.
