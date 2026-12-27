@@ -4,6 +4,7 @@
 // a console error, a page wider than the window, or a serious accessibility fault (axe-core). Runs in CI on every PR.
 // UI_WORKERS: the number of pages at once (default 4; 1 on a computer without a GPU, where they share its cores).
 //   node tools/ui-panel.mjs            all tests        node tools/ui-panel.mjs wall     the tests with "wall" in the name
+//   node tools/ui-panel.mjs --shard 1/2   the first of two equal parts (CI)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -481,7 +482,9 @@ const TESTS = [
   }, { template: 'storeyhalftie', size, lang }]))),
 ];
 
-const only = process.argv[2], list = TESTS.filter(([n]) => !only || n.includes(only)), browser = await chromium.launch(), failed = [];
+const words = process.argv.slice(2), at = words.indexOf('--shard'), [part, parts] = at < 0 ? [1, 1] : words.splice(at, 2)[1].split('/').map(Number);
+if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 to n');
+const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch(), failed = [];
 async function runTest([name, test, o = {}]) {
   const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), errors = [], a = new App(page, o.lang ?? 'en');
   page.setDefaultTimeout(10000);
