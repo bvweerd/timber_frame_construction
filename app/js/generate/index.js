@@ -1,4 +1,4 @@
-// The generators in order: project → layout → foundation → walls → rafters → roofing → cladding → units → summary.
+// The generators in order: project → layout → foundation → walls → rafters → eaves blocks → roofing → cladding → units → summary.
 // Each step adds its parts to the builder and returns what the next steps need; the context `c` is not changed
 // afterwards. docs/architecture.md.
 import { addFixings } from './fixings.js';
@@ -6,7 +6,7 @@ import { Builder } from '../core/builder.js';
 import { layout } from './layout.js';
 import { foundation } from './foundation.js';
 import { walls } from './walls.js';
-import { rafters, roofing } from './roof.js';
+import { rafters, eavesBlocks, roofing } from './roof.js';
 import { cladding } from './cladding.js';
 import { units, summary } from './summary.js';
 import { generateHouse } from './house/index.js';
@@ -42,6 +42,7 @@ export function generate(project, cat, rules) {
     Object.assign(c, foundation(c));
     Object.assign(c, walls(c));
     Object.assign(c, rafters(c));
+    eavesBlocks(c);
     Object.assign(c, roofing(c));
     cladding(c);
     units(c);

@@ -16,7 +16,7 @@ Ported from Buildplans at commit `81a40a9` (2026-12-18); the paths and names bel
 | `app/js/generate/foundation.js` | `ontwerpen/tuinhuis.js` (`fundering`) | |
 | `app/js/generate/walls.js` | `ontwerpen/tuinhuis.js` (`wand`, `wanden`), `bouwstenen/balk.js` (`kskr`) | **changed**: the header (solid or glulam) and the number of jack studs come from the calculation in `structure/members.js` instead of a span table (same result for the reference); screws through the floor move onto a board; short bottom plates keep their screws inside |
 | `app/js/generate/summary.js` | `ontwerpen/tuinhuis.js` (sterkte) | **changed**: the header check of Buildplans (point load, `b.buiging`) is replaced by the Eurocode 5 calculation of every header; rafter and joist checks follow in phase 2 |
-| `app/js/generate/roof.js` | `ontwerpen/tuinhuis.js` (`spanten`, `dak`), `bouwstenen/dak.js` | |
+| `app/js/generate/roof.js` | `ontwerpen/tuinhuis.js` (`spanten`, `dak`), `bouwstenen/dak.js` | the eaves follow Buildplans `53d2481` (2026-12-26, `blocks/house/trusses.js`): rafter tails cut to the fascia, boarding over the fascia, eaves blocking with insect mesh |
 | `app/js/generate/cladding.js` | `ontwerpen/tuinhuis.js` (`bekleed`, `gevelbekleding`) | **changed**: a gable tip with no framing behind it and inside the barge board band is left out (Buildplans left it unfixed; found by `npm run check`) |
 | `app/js/analysis/lists.js` | `analyse/lijsten.js` | parts list, cutting plan, fixings; no own stock, sheets or finishes yet |
 | `app/js/analysis/checks.js` | `analyse/controle.js` (rules 1–4, 7) | overlap, fixings in timber, every part fixed, catalogue |

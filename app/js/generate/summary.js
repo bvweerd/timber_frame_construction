@@ -46,6 +46,7 @@ export function summary(c) {
   b.step('Floor: joists at ≤ 600 c/c between the rim joists (2 structural screws per end), check that it is square; screw the floor boards on.');
   b.step('Walls: build them flat on the floor – bottom plate, studs, top plate; king and jack studs with a double header around the door and windows. Raise them, plumb them and screw them together; brace them temporarily.');
   b.step('Rafter pairs: make them on the ground (two rafters + tie, carriage bolts, nail plate at the ridge), set them at 600 on the top plates and screw them down. Gable studs under the end pairs.');
+  b.step('Close the eaves: a block between every two rafter pairs on the top plate, insect mesh over the gap above it.');
   b.step('Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), drip edge along the edges, shingles and ridge strips. Fascia and barge boards.');
   b.step('Cladding: horizontal boards from the bottom up (tongue up), one countersunk screw per stud; corner boards on the corners.');
   b.step('Windows and door: set the units in the rough openings with wedges, frame screws and sealing strip; paint or oil everything.');
