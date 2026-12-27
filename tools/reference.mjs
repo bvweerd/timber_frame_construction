@@ -44,7 +44,7 @@ const NAMES = {
   'Edge beam': 'Rim joist', 'Floor joist': 'Floor joist', Floorboard: 'Floor board', 'Bottom rail': 'Bottom plate', 'Top rail': 'Top plate',
   Stud: 'Stud', 'King stud': 'King stud', 'Jack stud': 'Jack stud', Header: 'Header', 'Upper cripple': 'Cripple stud',
   'Sill rail': 'Sill', 'Lower cripple': 'Sill cripple', 'Roof rafter': 'Rafter', 'Tie beam': 'Tie', 'Gable rail': 'Gable stud',
-  'Roof boarding (råspont)': 'Roof boarding (råspont)', Fascia: 'Fascia', Bargeboard: 'Barge board', 'Bargeboard filler rail': 'Barge filler',
+  'Roof boarding (råspont)': 'Roof boarding (råspont)', Fascia: 'Fascia', Bargeboard: 'Barge board', 'Bargeboard filler rail': 'Barge filler', 'Eaves blocking': 'Eaves blocking',
   'Cladding board': 'Cladding board', 'Front corner board': 'Corner board front', 'Side corner board': 'Corner board side',
 };
 const r = (x) => Math.round(x * 2) / 2;
