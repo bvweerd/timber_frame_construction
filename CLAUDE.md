@@ -43,7 +43,8 @@ This computer has few cores and also does other work: locally only what the chan
 
 - **Before a commit**: `npm run types` and `npm run check -- "<part of the name of a check>"` for what changed; `npm run i18n` after a
   new text (it gets its Swedish and Dutch translation at once); `npm run preload` after adding, removing or renaming a module;
-  `npm run snapshot` after a change of the output. A
+  `npm run snapshot` after a change of the output;
+  `npm run pages` after a change of a template, a price, a rule or their texts (the landing pages; `check` fails without it). A
   deliberate change of output gets its own snapshot commit (`npm run snapshot -- --update`).
 - **Before main**: a pull request; merge only when `check.yml` is green. It runs all of `check`, `types`, `snapshot`, `i18n`,
   `reference`, `ui:panel`, `detect`, `pins` and the app in Nextcloud. No direct pushes to main.

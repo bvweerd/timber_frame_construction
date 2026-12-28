@@ -73,6 +73,7 @@ functions over 150 lines.
 | `npm run ui:panel` | Playwright, in CI: select an object in the plan, 3D, the list or a message and change it; drag, keyboard, invalid input, undo, save / open / share; en, sv and nl on a desktop and a phone, without overflow or serious axe-core faults |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
 | `npm run i18n` | the texts of the UI (literal `t('…')`, `data-t` in `index.html`, choice labels, the names in `rules/` and the part and member names of every template) against `app/i18n/sv.json` and `nl.json`: none missing, none unused, no lost `{placeholder}` |
+| `npm run pages` | the landing page and a page per example of `tools/pages-texts.mjs` in English, Dutch and Swedish, and `sitemap.xml`: plain HTML, because search engines do not read `?template=`. The numbers come from the run of the template; never edited by hand. A slug that is live stays. `google*.html` proves to Google Search Console who owns the site |
 | `npm run gallery` | every template opened in the app by `?template=`, its 3D view cropped to the model and saved as `gallery/<template>.jpg` for the landing page (no errors in any) |
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 

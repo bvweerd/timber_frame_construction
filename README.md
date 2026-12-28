@@ -49,6 +49,7 @@ npm run ui:panel     # select and edit objects as a user: languages, phone, acce
 npm run ui           # browser smoke test (also in sv and nl, the OCR import and the landing page)
 npm run i18n         # translations complete
 npm run gallery      # the pictures of the landing page
+npm run pages        # the landing pages in three languages, for search engines (index.html, en/, nl/, sv/, sitemap.xml)
 npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in a real Nextcloud (needs PHP 8.3)
 ```
 
