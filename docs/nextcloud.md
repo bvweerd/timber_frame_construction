@@ -6,20 +6,24 @@ each change.
 
 For Nextcloud 35 with PHP 8.3 or later, on a server where you may add apps.
 
-1. Get `timber_frame_construction.tar.gz`: `npm run nextcloud` makes it in `dist/`.
-2. Unpack it in the folder for apps, as the user of the web server:
-   ```sh
-   cd /var/www/nextcloud/apps        # or custom_apps
-   sudo -u www-data tar xzf /path/to/timber_frame_construction.tar.gz
-   sudo -u www-data php ../occ app:enable timber_frame_construction
-   ```
-   In Docker (official image): `docker cp timber_frame_construction.tar.gz <container>:/tmp/`, then
-   `docker exec -u www-data <container> sh -c 'cd custom_apps && tar xzf /tmp/timber_frame_construction.tar.gz && php ../occ app:enable timber_frame_construction'`.
-3. *Timber frame* is in the menu of apps. For some people only: *Apps* → the app → *Limit to groups*.
+On the server itself (over SSH):
 
-**Update**: remove the folder `timber_frame_construction`, unpack the new one and run `php occ upgrade` in the same way (without it
-Nextcloud shows its update page). The plans are in Files, not in that folder.
-**Remove**: `occ app:remove timber_frame_construction`; the plans stay in Files.
+```sh
+curl -fsSL https://bvweerd.github.io/timber_frame_construction/site/nextcloud.sh | sudo bash
+```
+
+That is all: the script finds Nextcloud, also in Docker or Podman, puts the app in the folder for apps and switches it on. After that it is in
+the menu of apps. For some people only: *Apps* → the app → *Limit to groups*; an update keeps that.
+
+- **Update**: the same line again. The plans are in Files, not in the folder of the app. When something goes wrong the version you had comes back.
+- **Not found**: give the folder with `occ`, `… | sudo bash -s -- /path/to/nextcloud`, or the container, `… | sudo bash -s -- --container <name>`.
+- **Remove**: `occ app:remove timber_frame_construction`; the plans stay in Files.
+- **By hand**: unpack [timber_frame_construction.tar.gz](https://github.com/bvweerd/timber_frame_construction/releases/download/nextcloud/timber_frame_construction.tar.gz) in the folder for apps as the
+  user of the web server, and `occ app:enable timber_frame_construction`.
+- Where you cannot run commands on the server (hosted Nextcloud, the snap) this does not work.
+
+CI puts the package there after every change on main, once all tests are green (the release *nextcloud*). `npm run nextcloud` makes the same one in
+`dist/`; `site/nextcloud.sh --package <file>` installs that. The app store is no option: it asks for an open licence.
 
 An existing plan comes along with *Open* and a file saved on the public site.
 

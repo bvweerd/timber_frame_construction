@@ -120,3 +120,29 @@ jobs:
           path: .cache/nextcloud
           key: ${{ steps.installed.outputs.cache-primary-key }}
       - run: npm run ui:nextcloud -- --shard=${{ matrix.part }}/2
+
+  release: # the package that site/nextcloud.sh installs: only of what passed every test
+    needs: [check, panel, static, generated, nextcloud]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run nextcloud
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="Made from ${GITHUB_SHA::7}. Install or update: docs/nextcloud.md"
+          gh release view nextcloud >/dev/null 2>&1 || gh release create nextcloud --target "$GITHUB_SHA" --title "Nextcloud app" --notes "$notes"
+          gh release upload nextcloud dist/timber_frame_construction.tar.gz --clobber
+          gh release edit nextcloud --notes "$notes"
