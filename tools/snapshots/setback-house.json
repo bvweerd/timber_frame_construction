@@ -501,7 +501,7 @@
   "panel_nail ×4455",
   "sheet_screw ×426",
   "trim_nail ×556",
-  "panel_nail_70 ×7467",
+  "panel_nail_70 ×7466",
   "roofing_nails ×7",
   "frame_screw ×233"
  ],
@@ -520,10 +520,10 @@
  "costs": {
   "timber": 135239,
   "fixings": 7175,
-  "items": 122392,
+  "items": 122391,
   "units": 541859,
   "materials": 537397,
-  "total": 1344062
+  "total": 1344061
  },
  "weight": 42656,
  "geometry": {
@@ -558,7 +558,7 @@
   "shape: Cladding": "57 36db79362d83",
   "shape: Cladding of the lean-to triangle": "2 f3cf300c774d",
   "shape: Concrete slab": "1 c1073e18694c",
-  "shape: Corner board": "8 030811771eac",
+  "shape: Corner board": "8 3ab33ebda738",
   "shape: Cover batten (lockläkt)": "940 8ee67eac621e",
   "shape: Covering of the lean-to roof (concrete tiles)": "1 b309f9009fab",
   "shape: Downpipe 90 mm": "18 2d2e37a47466",

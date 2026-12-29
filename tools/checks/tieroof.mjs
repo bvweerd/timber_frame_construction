@@ -344,7 +344,7 @@ export const checks = [
     const E = m.physics.elements, step = E.find((e) => /^Wall at the step/.test(e.name)), battens = of(/stepWall/);
     if (!step || !(step.A > 2 && step.A < 6) || !(step.U > 0.15 && step.U < 0.3)) fail(`the wall at the step: ${JSON.stringify(step)}`);
     if (battens.length < 3) fail(`${battens.length} cross battens in the wall at the step`);
-    const clad = m.shapes.filter((d) => d.name === 'Gable cladding').flatMap((d) => d.poly ?? d.bottom);
+    const clad = m.shapes.filter((d) => d.name === 'Gable cladding' && !d.strip).flatMap((d) => d.poly ?? d.bottom);
     if (!clad.length || clad.some((v) => v[0] > 0 || v[0] < -200 || v[1] > 5601)) fail('the cladding above the lower roof stands elsewhere than at the step');
     if (!of(/^wall\/dk-front/).length || !m.items.some((x) => /roof_window/.test(x.id))) fail('the dormer or the roof window is not built');
     // no joist lies in the other strip, and no two in one place

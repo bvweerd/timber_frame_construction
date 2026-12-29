@@ -3,8 +3,11 @@
 // that batten to a second one at a ventilation gap from the cladding, and the end of the boxed eaves closed. The check:
 // the råspont cantilevers from the gable truss or rafter with the snow, or a person at the edge. At a step to a lower roof
 // strip the edge runs just past the cladding of the gable there (step_mm), always open.
+// Under a roof on rafters (ridge beam, floor as tie, attic trusses) the gable wall ends under the end rafter: rafterBand
+// carries its wind barrier, battens and cladding on over that rafter to the råspont.
 import { ROLE } from '../../core/roles.js';
 import { result } from './bracing.js';
+import { cladShape, windBarrier } from './facade.js';
 
 const WHITE = '#f1ede4', r2 = (x) => Math.round(x * 100) / 100;
 
@@ -14,6 +17,7 @@ const WHITE = '#f1ede4', r2 = (x) => Math.round(x * 100) / 100;
  * @returns {number} m² of underside
  */
 export function verge(h, R, out, { lo, boxed, E, level }) {
+  rafterBand(h, R, out, lo);
   const { b } = h, A = R.A, ca = R.ca, V = E.verge, [bw, bd] = V.batten.split('x').map(Number);
   let m2 = 0, battens = 0, closing = 0;
   for (const r of out.vergeRuns ?? []) {
@@ -47,6 +51,31 @@ export function verge(h, R, out, { lo, boxed, E, level }) {
   if (boxed) b.quantity('eaves_vent', battens / 2000, 'mesh over the ventilation gap in the boarding under the verges');
   check(h, R, V);
   return m2 + (boxed ? closing : 0);
+}
+
+/**
+ * The outside of the gable over the end rafter, from its underside to the råspont, along both slopes: without it the
+ * wool between the last two rafters would lie open to the wind. The gables of trusses are clad up to the råspont already
+ * (roofgable.js). @param {any} h @param {any} R @param {any} out @param {number} lo
+ */
+function rafterBand(h, R, out, lo) {
+  if (!R.ridgeBeam && !(R.tie && !R.coldTie)) return;
+  const { b } = h, A = R.A, clad = h.walls.find((w) => w.exterior)?.layers.find((l) => l.kind === 'cladding'), barrier = windBarrier(h.project);
+  if (!clad) return;
+  const board = Math.min(lo, clad.t ?? 22), note = 'over the end rafters at the gables, up to the råspont';
+  let m2 = 0;
+  for (const { cm, zT, wall: end, line, at, dir, depth, past } of out.vergeRuns ?? []) {
+    const wall = line ?? end;                                   // at a step the run itself goes on over the eaves
+    if (Math.abs(cm - wall) < 1) continue;
+    const band = (x, t) => ({ poly: [[wall, zT(wall) - depth / R.ca], [cm, zT(cm) - depth / R.ca], [cm, zT(cm)], [wall, zT(wall)]].map(([c, z]) => A.p(at + dir * (past + x) - (dir > 0 ? t : 0), c, z)), n: R.F.along, axis: [0, 0, 1], t });
+    cladShape(b, { name: 'Gable cladding', role: ROLE.cladding, ...band(lo, Math.max(1, board)), colour: '#c8b48c', layer: 'cladding' }, A.d(dir, 0, 0)).strip = true;
+    if (lo > board + barrier.t) b.shape({ name: 'Wind barrier (gable)', role: ROLE.windBarrier, ...band(barrier.t, barrier.t), colour: '#e9e4da', layer: 'sheets' });
+    m2 += (Math.abs(cm - wall) * depth) / R.ca / 1e6;
+  }
+  if (m2 < 0.01) return;
+  b.quantity(`cladding_panel_${clad.board}`, m2, note);
+  b.quantity(barrier.id, m2, note);
+  b.quantity('batten_28x70', (m2 / 0.6) * 1.1, `nailing battens of the cladding ${note}`);
 }
 
 /** The råspont out over the gable, per metre along the slope: snow and its own weight, or a person on the batten at the edge. */

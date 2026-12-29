@@ -115,6 +115,28 @@ function holdDownDetail(model, t) {
     ] };
 }
 
+/** The end of a braced panel over a crawl space: the pull goes through the floor into the foundation wall. */
+function holdDownCrawl(model, t) {
+  const L = model.layout, tv = mapped(t), list = (L.holdDowns ?? []).filter((x) => L.wallAxes[x.wall]?.o[2] === 0); if (L.slab?.kind !== 'crawl' || !list.length) return null;
+  const outer = list.filter((x) => L.exterior[x.wall]), ground = (outer.length ? outer : list).sort((a, b) => b.T - a.T)[0], ext = L.exterior[ground.wall], A = L.wallAxes[ground.wall], F = frameAlong(A);
+  const end = ground.at?.[0] ?? ground.u0, x = dot(A.o, F.r) + end;
+  // the anchor stands in the middle of the wall's load-bearing frame, the cut through it
+  const st = model.parts.filter((d) => STUDS.has(d.role) && d.element.startsWith(`wall/${ground.wall}/`)).map((d) => ({ d, q: boxOf(d, F) })).filter((s) => s.q[1] < 60 && Math.min(Math.abs(s.q[0] - x), Math.abs(s.q[2] - x)) < 4)[0]; if (!st) return null;
+  const ds = [...st.d.bottom, ...st.d.top].map((p) => dot(p, F.n)), c = (Math.min(...ds) + Math.max(...ds)) / 2 + 1, k = Math.abs(st.q[2] - x) < 4 ? 1 : -1, rod = x + k * 42;
+  const at = (r) => model.shapes.concat(model.parts).filter((d) => d.role === r).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[0] < rod && q[2] > rod).sort((a, b) => b[3] - a[3])[0], fw = at(ROLE.foundationWall), ft = at(ROLE.footing), sill = at(ROLE.sillPlate), low = ft ? ft[1] + 70 : fw ? fw[1] + 100 : -600;
+  return { structure: true, s: 0.25, scales: [20], title: t('Hold-down over the crawl space (förankring)'), F, c, minW: 600, box: [x - 620, (ft ? ft[1] : low) - 70, x + 620, 520], hide: (d) => SHEETS.has(d.role) || d.layer === 'insulation' || d.role === ROLE.groundInsulation,
+    marks: (g) => [rect(g, x, 48, x + k * 4, 390, '#444'), rect(g, x, 45, x + k * 75, 50, '#444'), pl(g, [[rod, 90], [rod, low]], '#222', 3), rect(g, rod - 40, low, rod + 40, low + 8, '#222'), sill ? pl(g, [[sill[0], sill[1]], [sill[2], sill[1]]], GREEN, 2.5) : '',
+      ...[110, 160, 210, 260, 310, 360].map((z) => pl(g, [[x + k * 6, z], [x - k * 40, z]], RED, 1.2)),
+      `<path d="M ${g.P([x - k * 22, 425])} L ${g.P([x - k * 22, 475])}" stroke="${RED}" stroke-width="2"/><path d="M ${g.P([x - k * 22, 490])} l -4.5 9 l 9 0 z" fill="${RED}"/>`].join(''),
+    notes: [
+      { at: [x - k * 22, 450], to: [x - k * 260, 440], text: tv('the wind pulls the end of the panel up: {T} kN here (design, EN 1995-1-1 9.2.4.2), the storey above counted', { T: ground.T.toFixed(1) }) },
+      { at: [x + k * 2, 330], to: [x + k * 280, 400], text: tv('hold-down (förankringsbeslag) on the side of the end stud, {n} at each end of this panel, all nail holes filled – type and capacity by the maker', { n: ground.n }) },
+      { at: [rod, -90], to: [rod + k * 330, 140], text: t('threaded rod straight down through the bottom plate, the floor and the sill, clear of the joists: the floor boards and screws do not carry the pull') },
+      { at: [rod, low + 30], to: [rod + k * 330, low + 200], text: ext ? t('anchored low in the foundation: a plate in the strip footing, or an anchor in a core of the block wall filled with concrete. An anchor in the lightweight blocks alone is not enough proof; the structural engineer decides') : t('anchored in the pier, the inner wall or a pad of its own under this end; the structural engineer decides how the pull gets into the ground') },
+      ...(sill ? [{ at: [x - k * 330, (sill[1] + sill[3]) / 2], to: [x - k * 430, sill[1] - 170], text: t('sill on the sill seal (green); its own anchors at most 1200 c/c hold it against sliding, not against this pull') }] : []),
+    ] };
+}
+
 /** The stairs opening in the floor, from above: trimmers, headers, tail joists and hangers. */
 function stairsOpening(model, t) {
   const tv = mapped(t), P = (r) => model.parts.filter((d) => d.role === r), trim = P(ROLE.trimmerJoist).filter((d) => d.element.startsWith('storey/')), heads = [...P(ROLE.headerJoist), ...P(ROLE.edgeHeader)].filter((d) => !d.element?.startsWith('stove/'));
@@ -303,4 +325,4 @@ function railingPost(model, t) {
     ] };
 }
 
-export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail], ['chimneyBay', chimneyBay], ['chimneyCeiling', chimneyCeiling], ['chimneyRoof', chimneyRoof], ['hoodRoof', hoodRoof]];
+export const structureDetails = [['crawlFoot', crawlFoot], ['pier', pier], ['crawlInner', crawlInner], ['header', header], ['landing', landing], ['rafterSeat', rafterSeat], ['rafterNotch', rafterNotch], ['ridgePost', ridgePost], ['stairsOpening', stairsOpening], ['railingPost', railingPost], ['innerStrip', innerStrip], ['holdDown', holdDownDetail], ['holdDownCrawl', holdDownCrawl], ['chimneyBay', chimneyBay], ['chimneyCeiling', chimneyCeiling], ['chimneyRoof', chimneyRoof], ['hoodRoof', hoodRoof]];

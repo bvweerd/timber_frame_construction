@@ -69,9 +69,10 @@ export function buildRoofWindows(h, R, geo, xs, hr) {
       A.box('Roof window header (växel)', `45x${hr}`, [x0, cc(c0), z0], [x1, cc(c1), z0 + hr], { groups: ['structural'], role: ROLE.upperHeader, origin: 'rule:roof.roofWindow', element: `roof/roofwindow/${w.id}/${k ? 'upper' : 'lower'}`, note: `between the rafters ${k ? 'above' : 'below'} roof window ${w.id}, plumb, ${RW.gap_mm} mm from its frame; screwed through the rafters` });
       for (const [x, dx] of [[x0, -1], [x1, 1]]) for (let j = 0; j < RW.screws_per_end; j++) A.screw([x - dx * -45, cc((c0 + c1) / 2), z0 + (hr * (j + 1)) / (RW.screws_per_end + 1)], [-dx, 0, 0], { through: 45, receive: x1 - x0, penetration: 100, type: 'structural_screw_8', label: 'rafter – roof window header (into its end grain)' });
     }
-    // the window in the plane of the roofing (it stands that high above the rafters with its flashing), centred in the bay
-    const top = (c) => zU(c) + (hr + (R.build ?? 0)) / Math.cos(Math.atan(R.tan)) + 10, wa = mid - W / 2, wb = mid + W / 2;
-    b.shape({ name: `Roof window ${w.id} (${w.size})`, role: ROLE.window, poly: [[wa, cc(cIn), top(cIn)], [wb, cc(cIn), top(cIn)], [wb, cc(cTop), top(cTop)], [wa, cc(cTop), top(cTop)]].map((p) => A.p(...p)), n: A.d(0, w.sd * sa, Math.cos(Math.atan(R.tan))), axis: A.d(1, 0, 0), t: 20, colour: '#9fc4d8', opacity: 0.8, layer: 'roof' });
+    // the window in the plane of the roofing (it stands that high above the rafters with its flashing), centred in the bay;
+    // its frame stands square to the slope over the opening between the headers, so its face lies that much lower down it
+    const lift = (R.build ?? 0) + 10 * Math.cos(Math.atan(R.tan)), top = (c) => zU(c) + hr / Math.cos(Math.atan(R.tan)) + lift * Math.cos(Math.atan(R.tan)), dn = lift * sa, wa = mid - W / 2, wb = mid + W / 2;
+    b.shape({ name: `Roof window ${w.id} (${w.size})`, role: ROLE.window, poly: [[wa, cc(cIn - dn), top(cIn)], [wb, cc(cIn - dn), top(cIn)], [wb, cc(cTop - dn), top(cTop)], [wa, cc(cTop - dn), top(cTop)]].map((p) => A.p(...p)), n: A.d(0, w.sd * sa, Math.cos(Math.atan(R.tan))), axis: A.d(1, 0, 0), t: 20, colour: '#9fc4d8', opacity: 0.8, layer: 'roof' });
     b.unit('roof_window', W, L, `${w.id} between the rafters, lower edge ${Math.round(sill)} mm above the floor`, `${w.size} (${W / 10} × ${L / 10} cm)`);
     // the headers: the roof (boarding, roofing, snow) over half the window and the gap each, as a beam between the rafters
     const span = x1 - x0, q = lineLoad(S, { g: loads.gRoof, q: loads.snow.s, width: L / 2 + RW.gap_mm, safetyClass: loads.safetyClass });

@@ -2,6 +2,7 @@
 // outside door. Crops of the generated model like details.js; lines and pieces the model holds as quantities only are
 // drawn on it. Practice (Svenskt Trä, Lathunden; Boverket on accessible entrances); the engineer and the makers decide.
 import { cut, project, bbox } from './project2d.js';
+import { coldRoof } from './roofdetails.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, dim, pl, area, rect, frameAcross, layerAt } from './detailkit.js';
 
@@ -18,7 +19,7 @@ const behind = (list, F, c) => list.map((d) => project(d, F).mid).filter((m) => 
 
 /** The ridge (nock): trusses or rafters, råspont, underlay over the ridge, battens and the ridge tile or cap. */
 function ridge(model, t) {
-  const L = model.layout, E = L.eavesDetail, tv = mapped(t); if (!E || !(L.roofFrame ?? []).length) return null;
+  const L = model.layout, E = L.eavesDetail ?? coldRoof(model), tv = mapped(t); if (!E || !(L.roofFrame ?? []).length) return null;
   const F = { r: E.across, up: [0, 0, 1], n: E.along }, frame = things(model).filter((d) => ROOF_FRAME.has(d.role)), top = Math.max(...things(model).filter((d) => d.role === ROLE.roofBoarding).flatMap((d) => [...d.bottom, ...d.top].map((p) => p[2])));
   if (!Number.isFinite(top)) return null;
   const c = clear([...frame, ...things(model).filter((d) => ON_ROOF.has(d.role))], F, E.a0 + 1500, E.a1 - 900, (b) => b[3] > top - 700); if (c == null) return null;
@@ -58,6 +59,8 @@ function storeyJunction(model, t) {
     if (c == null) continue;
     const zt = fl.z + fl.depth, zf = zt + (fl.board ?? 22), upper = L.storeys[1], tie = L.eavesDetail?.tie || upper.knee && !L.storeys[1].walls.some((k) => L.exterior[k] && Math.abs(dot(L.wallAxes[k].o, F.r) - o) < 60);
     if (tie) return null;                     // the eaves detail shows the floor of a tie roof
+    // a wall with a wall of the upper storey on it, not one under a lean-to roof
+    if (!model.parts.some((d) => d.role === ROLE.bottomPlate && cut(d, F, c).some((p) => Math.abs(p[0] - o) < 60 && Math.abs(p[1] - zf) < 5))) continue;
     const lay = (z, role) => layerAt(model, F, c, z, role, o), vb = lay(fl.z - 200, ROLE.vapourBarrier)?.[0], vu = lay(zf + 250, ROLE.vapourBarrier)?.[0] ?? vb, cl = lay(fl.z - 200, ROLE.cladding)?.[0] ?? o - 59, m = behind(land, F, c);
     return { title: t('Exterior wall at the intermediate floor (bjälklagskant)'), F, c, box: [o - 260, fl.z - 330, o + 820, zf + 420], beyond: (d) => land.includes(d) && Math.abs(project(d, F).mid - m) < 30,
       marks: (g) => [

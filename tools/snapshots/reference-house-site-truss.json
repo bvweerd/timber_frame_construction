@@ -328,7 +328,7 @@
   "panel_nail ×2864",
   "sheet_screw ×210",
   "trim_nail ×363",
-  "panel_nail_70 ×4785",
+  "panel_nail_70 ×4783",
   "roofing_nails ×7",
   "frame_screw ×118"
  ],
@@ -345,10 +345,10 @@
  "costs": {
   "timber": 79299,
   "fixings": 6970,
-  "items": 66347,
+  "items": 66346,
   "units": 380167,
-  "materials": 394639,
-  "total": 927422
+  "materials": 394608,
+  "total": 927390
  },
  "weight": 44020,
  "geometry": {
@@ -375,7 +375,7 @@
   "shape: Ceiling: plasterboard on battens": "1 cf93404582f6",
   "shape: Cladding": "32 690db3299630",
   "shape: Concrete slab": "1 08baa607cba7",
-  "shape: Corner board": "8 f9c35c0dd17a",
+  "shape: Corner board": "8 d204dc34999e",
   "shape: Cover batten (lockläkt)": "618 e59b1022ce63",
   "shape: Downpipe 90 mm": "12 bd3b26aefe1b",
   "shape: EPS under the slab": "1 2dfbd82107e5",

@@ -53,7 +53,7 @@ export function covering(h, R, g, out) {
       const a = x.e ? s.a1 + x.w : s.a0 - x.w, slope = Math.abs(x.c1 - x.c0) / R.ca / 1000;
       pieces.push({ u: Math.min(a, x.e ? s.a1 : s.a0), v: Math.max(a, x.e ? s.a1 : s.a0), ce: x.c1, cm: x.c0, step: true });
       out.barge += slope;
-      if (bt) (out.vergeRuns ??= []).push({ a, dir: x.e ? 1 : -1, cm: x.c0, ce: x.c1, zT, bt, depth: g.hT, wall: x.c1, step: true });
+      if (bt) (out.vergeRuns ??= []).push({ a, dir: x.e ? 1 : -1, cm: x.c0, ce: x.c1, zT, bt, depth: g.hT, wall: x.c1, step: true, at: x.e ? s.a1 : s.a0, past: g.stepOut?.[x.e] ?? 0, line: Math.min(Math.max(x.c1, s.c0), s.c1) });
       b.quantity('abutment_flashing', x.on / R.ca / 1000, `on the lower roof along the gable at the step of roof strip ${s.id + 1} (vägganslutning), up behind its cladding`);
     }
     let m2 = 0;
@@ -81,7 +81,7 @@ export function covering(h, R, g, out) {
     out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
     for (const e of [0, 1]) if (!s.ends[e]) {
       out.barge += slope / 1000;
-      if (bt && !s.hip) (out.vergeRuns ??= []).push({ a: e ? a1 : a0, dir: e ? 1 : -1, cm, ce, zT, bt, depth: g.hT, wall: sd < 0 ? s.c0 : s.c1 });
+      if (bt && !s.hip) (out.vergeRuns ??= []).push({ a: e ? a1 : a0, dir: e ? 1 : -1, cm, ce, zT, bt, depth: g.hT, wall: sd < 0 ? s.c0 : s.c1, at: e ? s.a1 : s.a0, past: 0 });
     } else if (s.ends[e].existing) out.abutment = (out.abutment ?? 0) + slope / 1000;
   }
   if (s.lean) { out.abutment = (out.abutment ?? 0) + (a1 - a0) / 1000; return; }   // against the existing wall

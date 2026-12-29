@@ -80,10 +80,11 @@ function coverBattens(b, F, { uz, from, near, corners, P, n, falu, joints }) {
 
 /**
  * The heights of the level joints in the boards of one side: where it is higher than a board is long, at the foot of the
- * storey or gable above, where the walls have a nailing batten under and over it. @param {any} b @param {any} F rules facade @param {any[]} list plates @param {(p: number[]) => number} U along the side
+ * storey or gable above, where the walls have a nailing batten under and over it. @param {any} b @param {any} F rules facade @param {any[]} all plates @param {(p: number[]) => number} U along the side
  */
-function boardJoints(b, F, list, U) {
-  const zs = list.map((d) => { const z = [...d.bottom, ...d.top].map((v) => v[2]); return [Math.min(...z), Math.max(...z)]; }), top = Math.max(...zs.map((z) => z[1])), out = [];
+function boardJoints(b, F, all, U) {
+  // the strip over the end rafters (verge.js) counts for the height only: the boards of the gable run on over it
+  const list = all.filter((d) => !d.strip), zs = list.map((d) => { const z = [...d.bottom, ...d.top].map((v) => v[2]); return [Math.min(...z), Math.max(...z)]; }), top = Math.max(...all.flatMap((d) => [...d.bottom, ...d.top].map((v) => v[2]))), out = [];
   // a foot over (nearly) the whole width there, not the piece over a gable window
   const wide = (list2) => list2.reduce((a, d) => { const u = [...d.bottom, ...d.top].map(U); return a + Math.max(...u) - Math.min(...u); }, 0);
   const feet = [...new Set(zs.map((z) => Math.round(z[0])))].sort((p, q) => p - q).filter((z) => wide(list.filter((_, i) => Math.abs(zs[i][0] - z) < 2)) > 0.8 * wide(list.filter((_, i) => zs[i][0] < z + 2 && zs[i][1] > z + 2)));
