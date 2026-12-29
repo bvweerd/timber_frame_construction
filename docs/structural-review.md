@@ -136,7 +136,8 @@ details of the garden shed. They are crops of the model; drawing them showed fou
 - In an insulated storage attic the wool, vapour barrier and plasterboard of the slope stopped at the inside of the wall of the storey
   below; they now run on to the thinner gable of the attic (`warmattic.js`). The energy balance counts that strip too.
 
-`tools/checks/detailset.mjs` checks which details each building must have, and these four points.
+The detail of the exterior wall at the intermediate floor of a house with a smaller upper storey showed the wall under the lean-to roof; it now
+shows one with a wall on it. `tools/checks/detailset.mjs` checks which details each building must have, and these points.
 
 ## What the engineer still has to do
 

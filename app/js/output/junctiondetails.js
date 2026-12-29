@@ -59,6 +59,8 @@ function storeyJunction(model, t) {
     if (c == null) continue;
     const zt = fl.z + fl.depth, zf = zt + (fl.board ?? 22), upper = L.storeys[1], tie = L.eavesDetail?.tie || upper.knee && !L.storeys[1].walls.some((k) => L.exterior[k] && Math.abs(dot(L.wallAxes[k].o, F.r) - o) < 60);
     if (tie) return null;                     // the eaves detail shows the floor of a tie roof
+    // a wall with a wall of the upper storey on it, not one under a lean-to roof
+    if (!model.parts.some((d) => d.role === ROLE.bottomPlate && cut(d, F, c).some((p) => Math.abs(p[0] - o) < 60 && Math.abs(p[1] - zf) < 5))) continue;
     const lay = (z, role) => layerAt(model, F, c, z, role, o), vb = lay(fl.z - 200, ROLE.vapourBarrier)?.[0], vu = lay(zf + 250, ROLE.vapourBarrier)?.[0] ?? vb, cl = lay(fl.z - 200, ROLE.cladding)?.[0] ?? o - 59, m = behind(land, F, c);
     return { title: t('Exterior wall at the intermediate floor (bjälklagskant)'), F, c, box: [o - 260, fl.z - 330, o + 820, zf + 420], beyond: (d) => land.includes(d) && Math.abs(project(d, F).mid - m) < 30,
       marks: (g) => [

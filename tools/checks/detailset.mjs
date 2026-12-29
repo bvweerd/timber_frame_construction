@@ -14,7 +14,7 @@ const warmLoft = () => { const p = project.bungalowTorsby(); p.building.roof.lof
 const NEED = [
   ['reference house', project.referenceHouse, ['gable', 'wallTee', 'holdDown']], ['L with hips', project.lHouse, ['valley', 'hip', 'wallTee']], ['L with gables', project.lGableHouse, ['valley', 'verge']],
   ['hip roof', project.hipHouse, ['hip']], ['hip roof in sheet metal', sheetHip, ['hip']], ['mono-pitch roof', project.monoHouse, ['verge']], ['mono-pitch roof on rafters', monoRafterHouse, ['verge', 'knee']],
-  ['smaller upper storey', project.setbackHouse, ['leanUpper', 'gable']], ['smaller upper storey, warm lean-to', leanWarm, ['leanUpper']], ['overhang', project.overhangHouse, ['overhang', 'storeyJunction']],
+  ['smaller upper storey', project.setbackHouse, ['leanUpper', 'gable', 'storeyJunction']], ['smaller upper storey, warm lean-to', leanWarm, ['leanUpper']], ['overhang', project.overhangHouse, ['overhang', 'storeyJunction']],
   ['storey and a half', project.storeyAndHalf, ['verge']], ['storey and a half, purlins', project.storeyAndHalfPurlins, ['verge']], ['storey and a half, tie roof with a roof window', windowHouse, ['verge', 'roofWindow']],
   ['insulated storage attic', warmLoft, ['verge']], ['attic trusses', project.storeyAndHalfAttic, ['verge']], ['garage', project.garage, ['verge', 'ridge', 'holdDown']], ['crawl space', project.crawlHouse, ['holdDownCrawl', 'crawlFoot']],
 ];
@@ -27,6 +27,10 @@ export const checks = [
       if (list.some((d) => d.id === 'gable') && list.some((d) => d.id === 'verge')) fail(`${name}: the gable drawn twice`);
       for (const d of list) if (/NaN|Infinity|undefined|null|\{\w+\}/.test(d.svg)) fail(`${name}, ${d.id}: a number or a text that is not filled in`);
     }
+  }],
+  ['the exterior wall at the intermediate floor is one with a wall on it, not one under a lean-to roof', (fail) => {
+    const m = run(project.setbackHouse(), cat, rules).model, all = detailDrawings(m).find((d) => d.id === 'storeyJunction')?.svg, bare = detailDrawings({ ...m, shapes: m.shapes.filter((d) => d.role !== 'roofCovering') }).find((d) => d.id === 'storeyJunction')?.svg;
+    if (!all || all !== bare) fail('the roof runs through the junction');
   }],
   ['the shed has its detail sheets', (fail) => {
     const res = run(project.gardenShed(), cat, rules), ids = detailDrawings(res.model).map((d) => d.id);
