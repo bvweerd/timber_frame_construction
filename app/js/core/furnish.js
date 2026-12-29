@@ -4,7 +4,7 @@
 // Swedish furnishing practice (SS 91 42 21 names them; the values here are practice, not copied from it). Pure; mm.
 
 import { corners } from './geometry.js';
-import { showerOf } from './finishes.js';
+import { hungWc, showerOf } from './finishes.js';
 
 /** @type {Record<string, { n: string, w: number, d: number, tall?: boolean, mark?: string, front?: number, sides?: number }>} w along the wall, d from it, front and sides: free floor before and beside it */
 const PIECE = {
@@ -15,11 +15,12 @@ const PIECE = {
   pump: { n: 'heat pump', w: 600, d: 650, tall: true, mark: 'VP', front: 600 }, desk: { n: 'desk', w: 1400, d: 700, front: 600 },
   sofa: { n: 'sofa', w: 2200, d: 900, mark: 'sofa' }, kitchen: { n: 'kitchen', w: 3600, d: 600, mark: 'kitchen', front: 1100 }, fridge: { n: 'fridge and freezer', w: 1200, d: 600, tall: true, mark: 'K/F', front: 900 },
   coats: { n: 'coats', w: 1000, d: 600, front: 900, tall: true, mark: 'KPR' }, shelf: { n: 'shelves', w: 1500, d: 400, tall: true },
+  panel: { n: 'consumer unit', w: 500, d: 150, tall: true, mark: 'EL', front: 100 },
 };
 const SETS = {
   bedroom: (a) => [a >= 8e6 ? 'bed2' : 'bed1', 'wardrobe'], bathroom: () => ['shower', 'wc', 'basin'], bathroom_laundry: () => ['shower', 'wc', 'basin', 'washer', 'dryer', 'pump'],
   laundry: () => ['washer', 'dryer', 'pump'], wc: () => ['wc', 'basin'], kitchen: () => ['kitchen', 'fridge'], living: (a, r) => (/kitchen|kök|keuken/i.test(r.name ?? '') ? ['kitchen', 'fridge', 'sofa'] : /dining|mat(sal|rum|plats)|eet/i.test(r.name ?? '') ? [] : ['sofa']),
-  hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'],
+  hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'], meter: () => ['panel'],
 };
 
 /** Rooms with a place to wash: a shower, or the bathtub the user chose (room.bath). @param {any} room */
@@ -99,18 +100,20 @@ function place(list, poly, zones, room) {
     // the plan); a shower that does not fit there is placed elsewhere and marked (wetrooms.js warns)
     const side = kind === 'kitchen' ? room.kitchen : kind === 'shower' ? showerOf(room).wall : null;
     for (const only of side && kind === 'shower' ? [true, false] : [!!side]) {
-    for (const P of [PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'tub' ? [{ ...PIECE.tub, w: 1500 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'coats' ? [{ ...PIECE.coats, front: 300 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
+    for (const P of [...(kind === 'wc' && hungWc(room) ? [{ ...PIECE.wc, w: 600, mark: 'wch' }] : []), PIECE[kind], ...(kind === 'bed2' ? [PIECE.bed1] : kind === 'kitchen' ? [{ ...PIECE.kitchen, w: 2400 }] : kind === 'shower' ? [{ ...PIECE.shower, w: 800 }, { ...PIECE.shower, d: 800 }] : kind === 'tub' ? [{ ...PIECE.tub, w: 1500 }] : kind === 'sofa' ? [{ ...PIECE.sofa, w: 1600 }] : kind === 'coats' ? [{ ...PIECE.coats, front: 300 }] : kind === 'wardrobe' ? [{ ...PIECE.wardrobe, w: 600 }, { ...PIECE.wardrobe, w: 1000, tall: false }, { ...PIECE.wardrobe, w: 600, tall: false }] : [])]) {
       const E = only ? edges.filter((e) => sideOf([-e.u[1], e.u[0]]) === side) : edges;
       for (const e of E) for (let s = 0; s + P.w <= e.L + 1; s += 50) {
         const b = boxAt(e, s, P.w, P.d), g = P.sides ?? 0, f = boxAt(e, s - g, P.w + 2 * g, P.front ?? 300, P.d);
         // room to walk on both sides of a double bed
         const sides = g ? [boxAt(e, s - g, g, P.d), boxAt(e, s + P.w, g, P.d)] : [];
         if (g && (s < g || s + P.w + g > e.L + 1 || sides.some((q) => !fits(q, poly) || out.some((o) => hits(o.box, q))))) continue;
-        if (!fits(b, poly) || !fits(f, poly) || out.some((o) => hits(o.box, b) || hits(o.box, f)) || free.some((x) => hits(x, b)) || zones.keep.some((z) => hits(z, b)) || ((P.tall || kind === 'shower') && zones.low.some((z) => hits(z, b)))) continue;
+        if (!fits(b, poly) || !fits(f, poly) || out.some((o) => hits(o.box, b) || hits(o.box, f)) || free.some((x) => hits(x, b)) || (kind !== 'panel' && zones.keep.some((z) => hits(z, b))) || ((P.tall || kind === 'shower') && zones.low.some((z) => hits(z, b)))) continue;
         if (((P.tall || /shower|tub|basin|kitchen|desk/.test(kind)) && !within(b, 200)) || (kind === 'wc' && !within(f, 200))) continue;
         // in a corner first; a bed or a kitchen rather on a long wall; near what was placed before (kitchen and fridge, washer and dryer)
         const corner = Math.min(s, e.L - s - P.w), last = out.at(-1)?.box, near = last ? Math.hypot((last[0] + last[2] - b[0] - b[2]) / 2, (last[1] + last[3] - b[1] - b[3]) / 2) : 0;
-        const wet = /fridge|dryer|pump|basin/.test(kind) ? near : 0, away = kind === 'sofa' ? -near / 2 : 0;
+        // the consumer unit hangs opposite the door of its cupboard, whose floor is all in front of that door
+        const door = kind === 'panel' ? Math.min(...zones.keep.filter((z) => hits(z, b)).map((z) => { const c = [0, 1].map((k) => (b[k] + b[k + 2] - z[k] - z[k + 2]) / 2), i = Math.abs(e.u[0]) > 0.5 ? 1 : 0; return 4 * Math.abs(c[i]) - 2 * Math.abs(c[1 - i]); }), 20000) : 0;
+        const wet = /fridge|dryer|pump|basin/.test(kind) ? near : -door, away = kind === 'sofa' ? -near / 2 : 0;
         const score = Math.min(corner, 800) + wet + away - (/bed|kitchen|sofa/.test(kind) ? Math.min(e.L, 6000) / 10 : 0);
         if (!best || score < best.score) best = { score, P, b, f, sides, dir: [-e.u[1], e.u[0]], off: !!side && !only };
       }

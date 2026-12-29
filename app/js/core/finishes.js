@@ -28,8 +28,11 @@ export function finishOf(room, W, door = false) {
   return { floor, wall, own: { floor: f.floor, wall: f.wall } };
 }
 
-/** The shower of a room: its drain, screen, drain water heat recovery and the wall it stands against (null: the furnishing chooses). @param {any} room */
+/** A toilet on a frame in front of the wall (room.wc 'wall'), not on the floor. @param {any} room */
+export const hungWc = (room) => room?.wc === 'wall' && /^(bathroom|wc)/.test(room?.type ?? '');
+
+/** The shower of a room: its head (rain: a rain shower, takdusch), drain, screen, drain water heat recovery and the wall it stands against (null: the furnishing chooses). @param {any} room */
 export function showerOf(room) {
   const s = room?.shower ?? {};
-  return { drain: DRAINS.includes(s.drain) ? s.drain : 'round', screen: SCREENS.includes(s.screen) ? s.screen : 'none', recovery: s.recovery === true, wall: SIDES.includes(s.wall) ? s.wall : null };
+  return { head: s.head === 'rain' ? 'rain' : 'hand', drain: DRAINS.includes(s.drain) ? s.drain : 'round', screen: SCREENS.includes(s.screen) ? s.screen : 'none', recovery: s.recovery === true, wall: SIDES.includes(s.wall) ? s.wall : null };
 }

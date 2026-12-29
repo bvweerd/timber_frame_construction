@@ -8,6 +8,7 @@ sewer:
   main_mm: 110
   sizes: {wc: 110, floor_drain: 75, bath: 50, basin: 50, sink: 50, washer: 50}   # practice
   linear_from_wall_mm: 75             # middle of a linear drain (duschränna) to the wall of the shower (Unidrain HighLine, verify)
+  wc_hung_from_wall_mm: 75             # the drain bend in the frame of a wall-hung WC (practice: the sheet of the frame decides)
   wc_from_wall_mm: 230                # outlet of a floor-standing WC, middle to the wall: the sheet of the WC decides (practice)
   under_mm: 50                        # sand between the insulation and the top of the pipe (practice)
   outside_mm: 1000                    # the pipe ends this far outside the facade in the material list
@@ -23,6 +24,7 @@ water:
   # a tap that would get too little pressure through the 16 mm pipe gets a 20 × 2.8 one (inner 14.4) from the manifold
   # (waterpressure.js; practice: 20 mm to a bathtub or a far tap, SS-EN 806-3 sizes the pipe by the flow and the loss)
   pipe_large: {outer_mm: 20, inner_mm: 14.4, duct_mm: 28, item: pex20_roll_50}
+  rain_l_s: 0.26                      # a rain shower: 0.20–0.32 l/s at 3 bar (Oras Nova 0.26, Hansgrohe S240 19 l/min; bygghemma.se, read 2026-12-29)
   flow_l_s: {shower: 0.2, tub: 0.3, sink: 0.2, basin: 0.1, wc: 0.1, washer: 0.2}   # normal flows (normflöden), SS-EN 806-3 table 2
   hot_wait_s: 10                      # practice (advice of the former BBR); a longer wait asks for a circulation pipe
   rise_mm: 800                        # up to a tap, at both ends
@@ -108,7 +110,7 @@ heating:                              # pipes from the heat source, radiators an
   electric: {watts: [500, 1000], w_per_m: 1000, length_mm: 1000}
   # towel radiator about 500 × 1200: W at 30 K over the room (0.76 m gives 246 W, hornbach.se, Duschbyggarna Bone, read 2026-12-23; scaled by height)
   towel: {w_at_30: 390, exponent: 1.25, width_mm: 500, height_mm: 1200, depth_mm: 100, from_floor_mm: 600, element_w: 300, from_shower_mm: 600}
-  skip_rooms: [garage, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
+  skip_rooms: [garage, meter, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
   least_w: 100                        # a room that needs less gets its heat from the rooms beside it
   pipe_mm: 25                         # pipe in pipe 16 mm to every radiator
   mains_mm: [18, 22, 28]              # outside, copper or multilayer

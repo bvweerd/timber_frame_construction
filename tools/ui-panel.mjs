@@ -228,6 +228,23 @@ const TESTS = [
     }
     for (const x of ['Window', 'Door', 'Front facade', 'Dormer', 'Roof']) ok(hit.has(x), `nothing in 3D selects "${x}" (${[...hit].join(', ')})`);
   }],
+  ['comfort: a window that tilts and turns with a screen, a wall-hung toilet, a rain shower, wall cupboards, and back', async (a) => {
+    const f = (/** @type {string} */ k) => a.page.locator(`#form [data-f="${k}"]`), rooms = (await a.project()).building.rooms, bath = rooms.find((x) => /^bath/.test(x.type)).id, kitchen = rooms.find((x) => /kitchen/.test(x.type)).id;
+    await a.pick('opening', 'w1');
+    await f('opens').selectOption('tilt_turn'); await a.idle(); await f('hinge').selectOption('right'); await a.idle(); await f('screen').check(); await a.idle();
+    const w = async () => { const o = opening(await a.project(), 'w1'); return JSON.stringify([o.opens, o.hinge, o.screen]); };
+    equal(await w(), '["tilt_turn","right",true]', 'the window'); await a.axe();
+    await a.page.screenshot({ path: path.join(out, 'panel-screen.png') });
+    await a.pick('room', bath); await f('wc').selectOption('wall'); await a.idle(); await f('shower.head').selectOption('rain'); await a.idle();
+    await a.page.screenshot({ path: path.join(out, 'panel-hung-wc.png') });
+    await a.pick('room', kitchen); await f('wallCupboards').check(); await a.idle();
+    const r = async () => { const R = (await a.project()).building.rooms; return JSON.stringify([R.find((x) => x.id === bath).wc, R.find((x) => x.id === bath).shower, R.find((x) => x.id === kitchen).wallCupboards]); };
+    equal(await r(), '["wall",{"head":"rain"},true]', 'the rooms');
+    await f('wallCupboards').uncheck(); await a.idle(); await a.pick('room', bath); await f('wc').selectOption(''); await a.idle(); await f('shower.head').selectOption(''); await a.idle();
+    equal(await r(), '[null,null,null]', 'back to the standard');
+    await a.pick('opening', 'w1'); await f('opens').selectOption(''); await a.idle(); await f('screen').uncheck(); await a.idle();
+    equal(JSON.stringify([opening(await a.project(), 'w1').opens, opening(await a.project(), 'w1').screen]), '[null,null]', 'the window as it was');
+  }, { template: 'bungalow' }],
   ['room: rename it and change its use', async (a) => {
     await a.pick('room', 'r1'); await a.fill('Name', '<b>Study</b>');
     equal(await a.title(), '<b>Study</b>', 'a name is text, not HTML');

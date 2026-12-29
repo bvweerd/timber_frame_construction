@@ -89,7 +89,7 @@ read 2026-12-22); ceiling boxes on glespanel: [Byggahus.se, *eldosor i tak*](htt
 ## Conduits
 
 `generate/house/conduits.js`: from the consumer unit (the main panel kept with the electrical plan, else the
-technical room) up into the ceiling of each storey and room by room from box to box, nearest first; the legs along
+meter cupboard, else the technical room) up into the ceiling of each storey and room by room from box to box, nearest first; the legs along
 the joists in a joist bay, across them in the layer of the ceiling battens, so no joist is drilled. Drawn on the
 ceiling batten plan, counted as pre-wired conduit 16 mm with a loop at each box and 10 % waste, with the wall and
 ceiling boxes. A proposal for the amounts: the circuits are the electrical plan's (`verify` prices).

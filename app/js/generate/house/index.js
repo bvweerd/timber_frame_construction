@@ -63,6 +63,8 @@ import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
 import { fireSeparation, sourceOf } from './fire.js';
 import { windowRules } from './windowrules.js';
+import { fittings } from './fittings.js';
+import { meterRoom } from './meterroom.js';
 import { ROLE } from '../../core/roles.js';
 import { roofWindowStrip } from './roofwindow.js';
 import { canFree, postBelow } from './freeposts.js';
@@ -171,6 +173,7 @@ export function generateHouse(project, rules0, b) {
   }
   // the rooms with their furnishing proposal: the pipes of a floor heating stay out from under the kitchen
   const furniture = levels.map((_, k) => furnished(layout(h, axesOf, slabInfo, roof, top), k).rooms);
+  h.furniture = furniture;
   kitchenChecks(h, furniture);
   if (drawn) h.sound = soundChecks(h);
   h.heating = floorHeating(h, furniture);
@@ -183,6 +186,7 @@ export function generateHouse(project, rules0, b) {
   facadeAmounts(h, roof.eavesFinish);
   consumers(h, layout(h, axesOf, slabInfo, roof, top), furniture, axesOf);
   electrical(h, axesOf);
+  if (drawn) fittings(h, layout(h, axesOf, slabInfo, roof, top), furniture);
   if (drawn && R.ok) h.ceilings = ceilingBattens(h, roof.hatch?.hatch);
   buildSteps(h);
   addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge, closed: !!R.battenScrews });
@@ -194,7 +198,7 @@ export function generateHouse(project, rules0, b) {
   if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L);
+  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L);
   return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 
@@ -417,6 +421,7 @@ function buildSteps(h) {
   b.step(`Insulation and vapour barrier: mineral wool in the walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, lapped onto the ceiling barrier${service ? ', then the service cavity (installationsskikt) battens with insulation – cables and boxes go here, not through the barrier' : ''}.`);
   b.step(ct ? 'Ceiling: vapour barrier under the ceiling joists, ceiling battens (glespanel), plasterboard; wind deflectors (vindavledare) between the rafters at the eaves, then the loose-fill on the ceiling by the installer (under the loft floor too), the eaves vents kept open.' : rb ? 'Sloping ceiling: insulation between the rafters with the ventilated gap above, vapour barrier, battens, plasterboard.' : 'Ceiling: vapour barrier under the trusses, ceiling battens (glespanel), plasterboard; loose-fill insulation in the attic by the installer, eaves vents kept open.');
   for (const t of b.insideSteps) b.step(t);
+  if (h.fittingsStep) b.step(h.fittingsStep);
   if (h.electricalStep) b.step(h.electricalStep);
   const F = h.floor?.flight;
   if (F) b.step(`Stairs (trappa), after the plasterboard and before the flooring: cut the two limträ stringers ${F.stringer.section.replace('x', ' × ')} from the stair drawing (level cut on the floor, plumb cut at the top), mark the treads at ${F.rise.toFixed(1)} mm rise and ${F.going} mm going on their inside, glue and screw the cleats; set the stringers in the opening (angle brackets to the header and the floor), then the treads ${F.tread.t} × ${Math.round(F.tread.depth)} from the bottom up, screwed from below, and the child-safety strips; railing and handrail last. Check the rise from the finished floors first.`);
@@ -444,7 +449,7 @@ function houseUnits(h) {
     const heated = h.project.heated;
     // a window or door marked fire-rated (fire.js, a wall nearer than 8 m to another building) is bought as one
     const fire = o.exterior && sourceOf(h.project, o.id)?.fireRated && (o.kind === 'window' ? 'window_fire_ei30' : 'door_fire_ei30');
-    const id = o.product ?? (fire || (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house'));
+    const id = fire || (o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house'));
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
     if (o.product !== 'garage_door') b.item('unit_packer', 1, 'round every window and door frame');
     if (o.exterior) openingTrim(b, h.rules.framing, o, o.width, Math.round(o.height), heated);
@@ -483,5 +488,5 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
   const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
   // OSB on some of the exterior walls only (wall.sheathing)
   const outer = levels.flatMap((lv) => lv.walls.filter((w) => w.exterior && w.bu.heated)), braced = outer.filter((w) => w.layers.some((l) => l.bracing)).map((w) => w.id);
-  return { kind: 'house', floorBeams: (h.floorBeams ?? []).map(({ id, name, at, posts, post, width, depth, hidden, z0 }) => ({ id, name, at, posts, post: [post.width, post.depth], width, depth, hidden, clear: Math.min(h.H, z0) })), sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, solar: roof.solar ?? null, terraces: h.terraces ?? [], roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), leans: (h.leans ?? []).map((L) => L.plan).filter(Boolean), roofWindows: (roof.roofWindows ?? []).map(({ id, size, poly, sill }) => ({ id, size, poly, sill })) };
+  return { kind: 'house', fittings: h.fittings ?? [], floorBeams: (h.floorBeams ?? []).map(({ id, name, at, posts, post, width, depth, hidden, z0 }) => ({ id, name, at, posts, post: [post.width, post.depth], width, depth, hidden, clear: Math.min(h.H, z0) })), sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, solar: roof.solar ?? null, terraces: h.terraces ?? [], roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), leans: (h.leans ?? []).map((L) => L.plan).filter(Boolean), roofWindows: (roof.roofWindows ?? []).map(({ id, size, poly, sill }) => ({ id, size, poly, sill })) };
 }

@@ -69,6 +69,7 @@ openings:
   # low-e coatings, warm edge and an insulated frame – Swedish makers list U 0.7–0.8 for whole windows; FEBY 18
   # (Sveriges Centrum för Nollenergihus) uses windows of about 0.8 for passive houses
   window_passive:     {U: 0.8, g: 0.45, frame: 0.25}
+  window_tilt_turn:   {U: 0.8, g: 0.45, frame: 0.25}   # kipp-dreh of the passive series (Nordiska Fönster: U under 0.80, read 2026-12-29)
   patio_door_passive: {U: 0.8, g: 0.45, frame: 0.20}
   door_passive:       {U: 0.8, g: 0,    frame: 1.0}
   shading: 0.7              # dirt, curtains, surroundings (practice for a monthly method)
@@ -181,7 +182,7 @@ floor_heating:
   wall_gap_mm: 100                        # pipes at least this far from the finished walls: no bolt or plug hits one
   bolt_gap_mm: 60                         # from an anchor in the slab to the nearest pipe
   manifold_rooms: [technical, laundry, storage, hall, bathroom_laundry]
-  skip_rooms: [garage]
+  skip_rooms: [garage, meter]
   pipe_free: [kitchen, fridge, tub]            # pieces of the furnishing proposal (core/furnish.js) without pipes under them (practice)
   # 17 × 2.0; water of about 35 °C; bends of a snake add about a tenth to its friction (practice)
   pipe: {inner_mm: 13, nu_m2_s: 7.2e-7, rho: 994, bends: 1.1}

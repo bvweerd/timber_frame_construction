@@ -87,7 +87,7 @@ function roomFinish(h, L, k, { room, net, pieces }, W) {
   // the walls up to the real ceiling: under a sloping ceiling of a storey with knee walls they are higher than the knee wall
   const ceil = ceilingOf(h, L, k), A = areaOf(net) / 1e6, edges = edgesOf(net), perim = edges.reduce((s, e) => s + e.L, 0) / 1000;
   const gross = edges.reduce((s, e) => s + wallUnder(ceil, e.a, e.b), 0), H = perim > 0 ? (gross / perim) * 1000 : h.H;
-  const wallArea = Math.max(0, gross - around.area), shw = pieces.find((p) => p.kind === 'shower'), tub = pieces.find((p) => p.kind === 'tub');
+  const wallArea = Math.max(0, gross - around.area) + (pieces.some((p) => p.mark === 'wch') ? boxed(h.rules.framing.house.fittings.wc_frame) : 0), shw = pieces.find((p) => p.kind === 'shower'), tub = pieces.find((p) => p.kind === 'tub');
   const wet = all || floorOnly, tiled = f.floor === 'tiles', vinylF = f.floor === 'vinyl', sealed = tiled || vinylF, slab = !k && h.foundation?.kind !== 'crawl';
   // Säker Vatten 2026:1 B4.2.2: a washing machine stands in a room with a watertight floor and a floor drain
   if (pieces.some((p) => p.kind === 'washer') && !sealed) b.message('warning', `Room ${name}: a washing machine on a floor finish "${f.floor}" – Säker Vatten 2026:1 B4.2.2 puts it in a room with a watertight floor and a floor drain (in a kitchen only on a tested drip tray with a leak sensor).`, 'wet.washer');
@@ -110,6 +110,8 @@ function roomFinish(h, L, k, { room, net, pieces }, W) {
     compound: falls && !slab ? (A * ((tiled ? W.timber_compound_mm : 0) + falls.far / 2)) / 1000 : 0, shower: shw && hasShower(room) ? showerOf(room) : null,
   };
 }
+/** The sides and the top of the box round the frame of a wall-hung toilet (m²); its front takes the place of the wall behind it. */
+const boxed = (B) => (B.depth_mm * (2 * B.height_mm + B.width_mm)) / 1e6;
 const areaSign = (poly) => poly.reduce((t, p, i) => { const q = poly[(i + 1) % poly.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0);
 /** The side of a box that lies on an edge of the room, as floor points [a, b], or null. */
 function boxOnEdge(box, e) {

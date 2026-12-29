@@ -62,6 +62,7 @@ const storeyMarks = (L, t) => (L.storeys ?? []).slice(1).map((st) => [L.zF + st.
 
 /** The depth to sort a part by: what lies on a roof slope that faces the view comes in front of the whole slope. */
 export const depthOf = (x, F) => x.near + ([ROLE.roofLadder, ROLE.snowGuard, ROLE.window].includes(x.d.role) && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05 ? 1e5 : 0)
+  + (x.d.role === ROLE.screen && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05 ? 80 : 0)               // in front of its window
   + (x.d.slope && x.d.slope[0] * F.n[0] + x.d.slope[1] * F.n[1] > 0.05 ? 2e5 : 0);   // a hood or chimney on the slope that faces the view
 
 /**

@@ -26,6 +26,11 @@ Part of [variants.md](variants.md).
 - **Daylight**: glass of 10 % of the floor (SS 91 42 01) for the daylight factor of BFS 2024:8 4 kap. 1 §, over half of the living area.
 - **Heat of the sun** in summer per room: 800 W/m² × g × glass ÷ floor (560 over two directions; Miljöbyggnad 3.1, bronze 38 W/m²),
   with the shading that would bring it down. An info; a warning where a screen outside is not enough. Roof windows count as upright.
+- **Tilt and turn** (kipp-dreh, inwards; `opening.opens: 'tilt_turn'`, `hinge` left or right): a unit of its own with U 0.8. A warning over
+  1650 × 2600 mm, 3 m² or a width of 1.5 × the height (product data of MACO). Not for a fire-rated window (fixed) or one in an attic gable.
+- **External screen** (zipscreen; `opening.screen`, `screens.js`): on a window or a glazed door, bought with its guides and motor, drawn in 3D
+  and the elevations, and counted in the check on summer heat as closed. A warning outside the widths of the product, on a door
+  without glass, and where the window opens outwards and so against the closed screen.
 
 ## Terrace and canopy
 

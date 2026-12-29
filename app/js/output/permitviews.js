@@ -96,7 +96,7 @@ function openingLines(q, F, P) {
   const rect = (a, b, c, d, w = 0.6) => `<polygon points="${[[a, b], [c, b], [c, d], [a, d]].map(P).join(' ')}" fill="#fff" stroke="#000" stroke-width="${w}"/>`, line = (...p) => `<polyline points="${p.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.4"/>`;
   const trim = 95, out = [rect(x0 - trim, z0 - (q.o.kind === 'window' ? trim : 0), x1 + trim, z1 + trim), rect(x0, z0, x1, z1, 0.8)], wide = x1 - x0 >= 1500 && q.o.kind === 'door';
   if (q.o.product === 'garage_door') { for (let k = 1; k < 5; k++) out.push(line([x0, z0 + (k * (z1 - z0)) / 5], [x1, z0 + (k * (z1 - z0)) / 5])); return out.join(''); }
-  const n = wide || (q.o.kind === 'window' && x1 - x0 >= 1200) ? 2 : 1, w = (x1 - x0) / n;
+  const n = wide || (q.o.kind === 'window' && q.o.product !== 'window_tilt_turn' && x1 - x0 >= 1200) ? 2 : 1, w = (x1 - x0) / n;
   for (let k = 0; k < n; k++) {
     const a = x0 + k * w + 70, b = x0 + (k + 1) * w - 70, solid = q.o.kind === 'door' && !wide;
     out.push(rect(a, z0 + 70, b, z1 - 70, 0.5));

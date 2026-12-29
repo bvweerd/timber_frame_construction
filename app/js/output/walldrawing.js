@@ -21,7 +21,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
   const X = (u) => pad + (u - f0) * s, Z = (z) => pad + (zTop - z) * s;
   const out = [];
   // data-*: the scale, so the framing mode of the UI can turn a click into a place on the wall
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + 135}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + (model.layout.fittings?.some((x) => x.wall === wall) ? 162 : 135)}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
   out.push(`<text x="${pad}" y="20" font-size="14" font-weight="bold">${esc(t('Wall'))} ${esc(t(wall))} – ${Math.round(W)} × ${Math.round(H)} mm</text>`);
   // gable windows (1½) lie above the wall, in the gable framed with the roof
   // id, size and sill on one line when the opening is wide enough, else on lines of their own
@@ -42,6 +42,12 @@ export function wallDrawing(wall, model, t = (s) => s) {
     const shape = m.poly ? `<polygon points="${m.poly.map(([u, z]) => `${X(u).toFixed(1)},${Z(z).toFixed(1)}`).join(' ')}"` : `<rect x="${X(m.u0)}" y="${Z(m.z1)}" width="${(m.u1 - m.u0) * s}" height="${(m.z1 - m.z0) * s}"`;
     out.push(`${shape} fill="${FILL[m.role] ?? '#e6c88f'}" stroke="${pinned ? '#c0392b' : '#5b4a2e'}" stroke-width="${pinned ? 1.6 : 0.7}" data-role="${m.role}" data-u0="${m.u0}"><title>${esc(t(m.name ?? m.role))} ${Math.round(m.u1 - m.u0)} × ${Math.round(m.z1 - m.z0)} · u ${Math.round(m.u0 - f0)}</title>${m.poly ? '</polygon>' : '</rect>'}`);
   }
+  // the noggins behind what hangs on the wall (generate/house/fittings.js): between the studs, over the whole length
+  const hung = (model.layout.fittings ?? []).filter((x) => x.wall === wall);
+  const uprights = members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0), at = (z) => uprights.filter((m) => m.z0 < zF + z && m.z1 > zF + z);
+  // out to the stud at both ends
+  const reach = (x, z) => [Math.max(f0, ...at(z).filter((m) => m.u0 <= x.u0 + 1).map((m) => m.u1)), Math.min(f1, ...at(z).filter((m) => m.u1 >= x.u1 - 1).map((m) => m.u0))];
+  for (const x of hung) for (const z of x.rows) out.push(`<rect class="fitting" x="${X(reach(x, z)[0]).toFixed(1)}" y="${Z(zF + z + x.d / 2).toFixed(1)}" width="${(Math.max(0, reach(x, z)[1] - reach(x, z)[0]) * s).toFixed(1)}" height="${(x.d * s).toFixed(1)}" fill="#8e6bb0" fill-opacity="0.45" stroke="#6b4a8c" stroke-width="0.7" stroke-dasharray="4 2"><title>${esc(t('noggins'))} · ${esc(t(x.name))} · ${z} mm</title></rect>`);
   // electrical boxes (home_electrical_plans) and the holes and notches for their conduits (phase 10)
   const E = model.electrical;
   for (const x of (E?.boxes ?? []).filter((x) => x.wall === wall)) {
@@ -75,6 +81,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
   });
   out.push(`<text x="${pad}" y="${yDim + 104}" font-size="10">${esc(t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.'))}</text>`);
   if (wet.length) out.push(`<text x="${pad}" y="${yDim + 132}" font-size="10" fill="#3d6b33">${esc(t('Green: wet room board (våtrumsskiva) in place of the plasterboard on the side of the bathroom'))} – ${esc([...new Set(wet.map((x) => t(x.name)))].join(', '))}</text>`);
+  if (hung.length) out.push(`<text x="${pad}" y="${yDim + 146}" font-size="10" fill="#6b4a8c">${esc(t('Purple: noggins 45 × 95 on the flat between the studs, flush with the side of the room, behind what hangs there'))}</text><text x="${pad}" y="${yDim + 159}" font-size="10" fill="#6b4a8c">${esc([...new Set(hung.map((x) => `${t(x.name)}: ${x.rows.join(' / ')} mm`))].join('; '))}</text>`);
   if (holds.length) out.push(`<text x="${pad}" y="35" font-size="10" fill="#c0392b">${esc(t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, with its own anchor; see the construction details.'))}</text>`);
   if (E?.boxes?.some((x) => x.wall === wall)) out.push(`<text x="${pad}" y="${yDim + 118}" font-size="10" fill="#c0392b">${esc(t('Red: electrical boxes from the electrical plan (filled: hits the framing; in an exterior wall in the service cavity, in front of this frame), holes ○ and notches ■ for the conduits from above.'))}</text>`);
   out.push('</svg>');

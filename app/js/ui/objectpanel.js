@@ -15,7 +15,7 @@ import { number, text, select, check, cards, more } from './fields.js';
  */
 
 const button = (act, label, cls = '') => `<button type="button" data-act="${act}" class="${cls}">${esc(label)}</button>`;
-const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['entrance', 'Entrance'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['garage', 'Garage']];
+const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['entrance', 'Entrance'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['meter', 'Meter cupboard (meterkast)'], ['garage', 'Garage']];
 
 /** The panel of the selection, or null when the object is gone. @param {PanelContext} c @param {any} sel */
 export function objectHtml(c, sel) {
@@ -54,6 +54,7 @@ function openingFields(c, f) {
     ${door && o.product !== 'passage' ? select(t('Opens to'), [['usual', 'the usual side'], ['other', 'the other side']], o.opens ?? 'usual', { 'data-f': 'opens' }, { help: t('the usual side: an exterior door outwards, an interior door to the side the plan draws; the other side turns the leaf over') }) : ''}
     ${door && wallOf(f, o)?.exterior === false ? check(t('Open passage, no door'), o.product === 'passage', { 'data-f': 'passage' }, { help: t('a beam instead of a wall: in a load-bearing wall the header over a wide passage is the glulam beam that carries the floor, sized by calculation up to about 3.6 m; its studs stand on their own pads') }) : ''}
     ${door && !f.storey && c.project.kind === 'house' && o.product !== 'garage_door' && wallOf(f, o)?.exterior ? check(t('Canopy over the door (skärmtak)'), o.canopy, { 'data-f': 'canopy' }, { help: t('a bought canopy, held against the snow that drifts and slides from the roof') }) : ''}
+    ${windowFields(c, f, o)}
     ${more('opening-more', `${select(t('Kind'), [['door', 'door'], ['window', 'window']], o.kind, { 'data-f': 'kind' })}
       ${select(t('Wall'), wallChoice(f, f.view.walls), o.wall, { 'data-f': 'wall' }, { cls: 'wide' })}
       ${select(t('Header'), c.headerChoices.map((k) => [k, header(k)]), o.header ?? 'auto', { 'data-f': 'header' }, { help: t('auto: the smallest section that passes the calculation, solid timber before glulam') })}
@@ -61,6 +62,15 @@ function openingFields(c, f) {
       ${c.project.kind === 'house' && c.project.site?.neighbour?.distance < 8000 && c.project.site.neighbour.side ? check(t('Fire-rated (EI 30), not to be opened'), o.fireRated, { 'data-f': 'fireRated' }, { help: t('for a window or door in a wall nearer than 8 m to another building; priced as a fire-rated unit from the from-prices of one shop') }) : ''}
       ${gable ? check(t(attic ? 'In the gable, in the attic' : 'In the gable, above the knee walls'), o.gable, { 'data-f': 'gable' }, { help: t(attic ? 'a window of the attic above the ceiling joists, framed with the gable; the sill counts from the attic floor' : 'a window of the upper storey in the gable, above the knee walls; framed with the roof') }) : ''}`, c.open)}
     <div class="actions">${button('duplicate', t('Duplicate'))}${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+/** How a window opens, and an external screen in front of a window or a glazed door: bought units of a house. */
+function windowFields(c, f, o) {
+  if (c.project.kind !== 'house' || (o.gable && !f.storey) || !wallOf(f, o)?.exterior) return '';
+  const door = o.kind === 'door', tilt = o.opens === 'tilt_turn', glazed = !door || (o.width >= c.rules.framing.house.windows.glazed_door_min_mm && o.product !== 'garage_door');
+  return `${door || o.fireRated ? '' : select(t('Opens as'), [['', 'side-hung, outwards'], ['tilt_turn', 'tilt and turn, inwards (kipp-dreh)']], tilt ? 'tilt_turn' : '', { 'data-f': 'opens' }, { help: t('tilt and turn: tips inwards at the top to air, or turns inwards to clean and to climb out; bought as a window with U 0.8') })}
+    ${tilt && !door && !o.fireRated ? select(t('Hinges'), [['left', 'left'], ['right', 'right']], o.hinge ?? 'left', { 'data-f': 'hinge' }, { help: t('The side the sash turns on, seen from outside.') }) : ''}
+    ${glazed && !o.gable && c.project.heated !== false ? check(t('External screen (zipscreen)'), o.screen, { 'data-f': 'screen' }, { help: t('a cloth in side guides with a motor, outside in front of the glass; it keeps most of the summer sun out and is counted in the check on summer heat') }) : ''}`;
 }
 
 function wallFields(c, f) {
@@ -92,6 +102,8 @@ function roomFields(c, f) {
   return `${text(t('Name'), f.obj.name, { 'data-f': 'name' })}
     ${select(t('Use'), ROOM_TYPES, f.obj.type ?? '', { 'data-f': 'type' }, { help: t('The use decides the checks (size, daylight, door width) and the furniture in the plan.') })}
     ${hasKitchen(f.obj) ? select(t('Kitchen against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], f.obj.kitchen ?? '', { 'data-f': 'kitchen' }, { help: t('the wall in the plan the kitchen units stand against; the permit plan draws them there and a floor heating keeps its pipes out from under them') }) : ''}
+    ${hasKitchen(f.obj) ? check(t('Wall cupboards (överskåp)'), f.obj.wallCupboards, { 'data-f': 'wallCupboards' }, { help: t('cupboards over the worktop, beside the windows and the cooker hood; the wall gets noggins behind the boards to carry them') }) : ''}
+    ${/^(bathroom|wc)/.test(f.obj.type ?? '') ? select(t('Toilet'), [['', 'on the floor'], ['wall', 'wall-hung, on a frame']], f.obj.wc ?? '', { 'data-f': 'wc' }, { help: t('wall-hung: a steel frame with the cistern in a box 150 mm deep in front of the wall') }) : ''}
     ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub'], ['both', 'shower and bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
     ${finishFields(f.obj)}
     ${heated(c, f) ? select(t('Thermostat of the floor heating'), [['', 'its own'], ...others(c, f)], f.obj.thermostat ?? '', { 'data-f': 'thermostat' }, { help: t('rooms on one thermostat get warm and cool together; fewer thermostats, less control') }) : ''}
@@ -106,7 +118,8 @@ function finishFields(r) {
   const wet = /^(bathroom|wc|laundry|technical)/.test(r.type ?? ''), s = r.shower ?? {}, fin = r.finish ?? {};
   return `${select(t('Floor finish'), [['', 'as proposed for this use'], ['tiles', 'tiles (klinker)'], ['entry', 'tiles in front of the exterior door'], ['vinyl', 'wet room vinyl (våtrumsmatta)'], ['other', 'other (in the budget)']], fin.floor ?? '', { 'data-f': 'finish.floor' }, { help: t('Tiles are proposed in wet rooms and the entrance, a tiled zone in a hall with the front door; they are counted with adhesive and grout (on a timber floor with levelling compound). Wet room vinyl is membrane and finish in one. Other floors are a post of the budget.') })}
     ${wet ? select(t('Wall finish'), [['', 'as proposed for this use'], ['tiles', 'tiles (kakel)'], ['shower', 'tiles in the shower only'], ['vinyl', 'wet room vinyl (väggmatta)'], ['paint', 'painted']], fin.wall ?? '', { 'data-f': 'finish.wall' }, { help: t('A bathroom gets a membrane on every wall (GVK Säkra Våtrum 2026) and a wet room board instead of the plasterboard; tiles are counted where chosen. Wet room vinyl on the walls is the membrane itself, on the plasterboard.') }) : ''}
-    ${hasShower(r) ? `${select(t('Shower drain'), [['', 'round floor drain'], ['linear', 'linear drain (duschränna)']], s.drain === 'linear' ? 'linear' : '', { 'data-f': 'shower.drain' }, { help: t('A linear drain lets the floor fall one way; on a timber floor it has to lie between two joists.') })}
+    ${hasShower(r) ? `${select(t('Shower head'), [['', 'hand shower'], ['rain', 'rain shower (takdusch)']], s.head ?? '', { 'data-f': 'shower.head' }, { help: t('A rain shower hangs on a pipe over your head, with a hand shower beside it: it asks for noggins in the wall, about 2.2 m of height and more hot water.') })}
+    ${select(t('Shower drain'), [['', 'round floor drain'], ['linear', 'linear drain (duschränna)']], s.drain === 'linear' ? 'linear' : '', { 'data-f': 'shower.drain' }, { help: t('A linear drain lets the floor fall one way; on a timber floor it has to lie between two joists.') })}
     ${select(t('Shower against'), [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], s.wall ?? '', { 'data-f': 'shower.wall' }, { help: t('the wall in the plan the shower stands against; the furnishing finds its place along it, the drain and the falls follow') })}
     ${select(t('Shower screen'), [['', 'none'], ['fixed', 'fixed screen (duschvägg)'], ['door', 'swinging door (duschdörr)']], s.screen ?? '', { 'data-f': 'shower.screen' }, { help: t('A fixed screen takes the shower out of the free floor of an accessible bathroom; a door that folds against the wall keeps it.') })}
     ${check(t('Drain water heat recovery (duschvärmeväxlare)'), s.recovery === true, { 'data-f': 'shower.recovery' }, { help: t('Warms the cold water to the shower with the water that runs off: horizontal under a shower on the ground storey, vertical in the drain under a shower upstairs. Counted in the energy number.') })}` : ''}`;
@@ -266,7 +279,7 @@ export function applyField(c, sel, key, value) {
   if (key === 'passage') { if (value) o.product = 'passage'; else delete o.product; o.pinned = true; return; }
   if (key === 'beam') { if (value) o.beam = value === 'hidden' ? 'hidden' : true; else { delete o.beam; delete o.beamPosts; } return; }
   if (key === 'beamPosts') { if (value == null || value === '') delete o.beamPosts; else o.beamPosts = value; return; }
-  if (['terrace', 'terraceFrom', 'terraceTo', 'canopy'].includes(key)) { if (value == null || value === '' || value === false) { delete o[key]; if (key === 'terrace') { delete o.terraceFrom; delete o.terraceTo; } } else o[key] = value; return; }
+  if (['terrace', 'terraceFrom', 'terraceTo', 'canopy', 'screen', 'wallCupboards', 'wc'].includes(key)) { if (value == null || value === '' || value === false) { delete o[key]; if (key === 'terrace') { delete o.terraceFrom; delete o.terraceTo; } } else o[key] = value; return; }
   if (key === 'loadBearing') { if (value) o.loadBearing = value === 'yes'; else delete o.loadBearing; return; }
   if (key === 'sheathing') { if (value) o.sheathing = value; else delete o.sheathing; return; }
   if (key === 'sizeX' || key === 'sizeY') { const k = key === 'sizeX' ? 0 : 1, now = k ? o.y1 - o.y0 : o.x1 - o.x0; moveStairs(f.view, k ? [0, value - now] : [value - now, 0], 2); return; }
@@ -274,7 +287,8 @@ export function applyField(c, sel, key, value) {
   // a finish or shower choice back to the proposal ('' or off) leaves the project: the rules decide again
   if (at.length > 1 && ['finish', 'shower'].includes(at[0]) && (value === '' || value === false)) { const { [at[1]]: _, ...rest } = o[at[0]] ?? {}; if (Object.keys(rest).length) o[at[0]] = rest; else delete o[at[0]]; return; }
   if (at.length > 1) o[at[0]] = { ...(o[at[0]] ?? {}), [at[1]]: value }; else o[key] = value;
-  if (key === 'kind' && value === 'door') { o.sill = null; delete o.gable; }
+  if (key === 'kind') { delete o.opens; if (value === 'door') { o.sill = null; delete o.gable; } }
+  if (key === 'opens' && !value) delete o.opens;
   if ((key === 'type' || key === 'kitchen') && !value) delete o[key];
   o.pinned = true;
 }

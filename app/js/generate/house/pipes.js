@@ -3,7 +3,8 @@
 // tap. A proposal that keeps the pipes clear of the timber; the plumber designs the system.
 import { ROLE } from '../../core/roles.js';
 import { insidePoly } from '../../core/furnishplan.js';
-import { tapPressure } from './waterpressure.js';
+import { showerOf } from '../../core/finishes.js';
+import { flowOf, tapPressure } from './waterpressure.js';
 import { plotOf, toBoundary } from '../../core/plot.js';
 
 const mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
@@ -26,10 +27,10 @@ export function fixturesOf(rooms, S, storey, C, b = null) {
     for (const f of pieces) {
       const c = mid(f.box), [dx, dy] = f.dir, w = dx ? f.box[3] - f.box[1] : f.box[2] - f.box[0], d = dx ? f.box[2] - f.box[0] : f.box[3] - f.box[1];
       const at = (off, along = 0) => [c[0] + dx * (off - d / 2) - dy * along, c[1] + dy * (off - d / 2) + dx * along];      // off: from the wall
-      if (f.kind === 'wc') add('wc', at(S.wc_from_wall_mm), 'wc');
+      if (f.kind === 'wc') add('wc', at(f.mark === 'wch' ? S.wc_hung_from_wall_mm : S.wc_from_wall_mm), 'wc');
       else if (f.kind === 'basin') add('basin', at(60), 'basin');
       // a linear drain (duschränna) lies along the wall of the shower, the floor falls one way to it (wetrooms.js)
-      else if (f.kind === 'shower') { add('floor drain', f.drain === 'linear' ? at(S.linear_from_wall_mm) : c, 'floor_drain', 'shower'); out.at(-1).linear = f.drain === 'linear'; drain = true; }
+      else if (f.kind === 'shower') { add('floor drain', f.drain === 'linear' ? at(S.linear_from_wall_mm) : c, 'floor_drain', 'shower'); out.at(-1).linear = f.drain === 'linear'; if (showerOf(room).head === 'rain') out.at(-1).rain = true; drain = true; }
       else if (f.kind === 'tub') {
         add('bath', at(d / 2, -(w / 2 - 150)), 'bath', 'tub');
         if (!shower) { const p = at(d + 300); if (insidePoly(p, net)) { add('floor drain', p, 'floor_drain', null); drain = true; } }
@@ -190,9 +191,9 @@ export function water(h, S, fixtures, tech, sew, stack) {
       const p = [...low.map((q) => [q[0] + off, q[1] + off, zLow]), ...high.map((q) => [q[0] + off, q[1] + off, zUp])], beside = (/** @type {any[]} */ q) => (up && Math.hypot(q[0] - off - up[0], q[1] - off - up[1]) < 1 ? [q[0] + 90 * S.free[0], q[1] + 90 * S.free[1], q[2]] : q);
       const r = p.map(beside); tube(S, ROLE.waterPipe, name, [[r[0][0], r[0][1], V.rise_mm], ...r, [r.at(-1)[0], r.at(-1)[1], base + V.rise_mm]], V.pipe.duct_mm, colour); m += L;
     }
-    const wait = ((L / 1000) * Math.PI * (V.pipe.inner_mm / 2) ** 2) / 1000 / (V.flow_l_s[x.tap] ?? 0.2);
+    const wait = ((L / 1000) * Math.PI * (V.pipe.inner_mm / 2) ** 2) / 1000 / flowOf(V, x);
     if (warm && wait > V.hot_wait_s) slow.push(`${x.tap === 'sink' ? 'kitchen sink' : x.tap} ${x.room.name} ${Math.round(wait)} s`);
-    runs.push({ tap: x.tap, at: x.at, storey: x.storey, pts: way, hot: warm, length: L }); if (up && !runs.some((r) => r.riser)) runs.push({ tap: null, riser: true, at: up, storey: 0, pts: low, hot: true, length: 0 });
+    runs.push({ tap: x.tap, ...(x.rain ? { rain: true } : {}), at: x.at, storey: x.storey, pts: way, hot: warm, length: L }); if (up && !runs.some((r) => r.riser)) runs.push({ tap: null, riser: true, at: up, storey: 0, pts: low, hot: true, length: 0 });
   }
   const start = sew ? sew.out.map((c, k) => c + (SIDES[sew.side][1 - k] ? 300 : 0)) : null, sideways = sew && SIDES[sew.side][0], service = start ? [start, sideways ? [tech.manifold[0], start[1]] : [start[0], tech.manifold[1]], tech.manifold] : null;
   if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...service.map((p) => [...p, crawl ? -300 : sew.zStart]), [...tech.manifold, 400]], 50, BLUE); }
