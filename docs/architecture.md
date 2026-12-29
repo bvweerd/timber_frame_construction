@@ -197,7 +197,7 @@ now: the notes on the shopping list and some labels in the drawings.
 `site.north`); the floor plan, the elevations and the section (`output/elevation.js`) and the DXF (`output/dxf.js`)
 use it, so every drawing shows exactly what the generators built. Windows and doors are bought units, not parts: the
 elevations draw them from the layout. `output/framingplan.js` draws the roof framing plan, `slabplan.js` the foundation, `groundplan.js` the excavation and the reinforcement, `heatingplan.js` the floor heating (both in the frame of `planframe.js`), `buildupdrawing.js` the build-ups. `details.js` (junctions) and
-`junctiondetails.js` (ridge, storey junction, door sill), `structuredetails.js` (headers, posts, piers …) and `foundationdetails.js` (groundwork, bars, heating pipes: drawn from the layout, not from parts) crop and annotate the model with the helpers of `detailkit.js`. Every view is an SVG
+`junctiondetails.js` (ridge, storey junction, door sill), `roofdetails.js` (gable and verge, valley, hip, lean-to roof on the upper wall, roof window, the roof of an unheated building), `walldetails.js` (outer corner and interior wall on exterior wall from above, overhang), `sheddetails.js` (the garden shed), `structuredetails.js` (headers, posts, piers …) and `foundationdetails.js` (groundwork, bars, heating pipes: drawn from the layout, not from parts) crop and annotate the model with the helpers of `detailkit.js`. Every view is an SVG
 string with `data-s` (px per mm); `output/sheets.js` places it on an A3 sheet at the first of its scales that fits its
 cell and reports a view that fits at none (`problems`, shown in the Drawing set tab), never clipping it. The sheets
 print to PDF from one HTML page (A3 landscape, true scale).

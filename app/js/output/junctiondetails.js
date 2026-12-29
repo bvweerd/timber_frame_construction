@@ -2,6 +2,7 @@
 // outside door. Crops of the generated model like details.js; lines and pieces the model holds as quantities only are
 // drawn on it. Practice (Svenskt Trä, Lathunden; Boverket on accessible entrances); the engineer and the makers decide.
 import { cut, project, bbox } from './project2d.js';
+import { coldRoof } from './roofdetails.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, dim, pl, area, rect, frameAcross, layerAt } from './detailkit.js';
 
@@ -18,7 +19,7 @@ const behind = (list, F, c) => list.map((d) => project(d, F).mid).filter((m) => 
 
 /** The ridge (nock): trusses or rafters, råspont, underlay over the ridge, battens and the ridge tile or cap. */
 function ridge(model, t) {
-  const L = model.layout, E = L.eavesDetail, tv = mapped(t); if (!E || !(L.roofFrame ?? []).length) return null;
+  const L = model.layout, E = L.eavesDetail ?? coldRoof(model), tv = mapped(t); if (!E || !(L.roofFrame ?? []).length) return null;
   const F = { r: E.across, up: [0, 0, 1], n: E.along }, frame = things(model).filter((d) => ROOF_FRAME.has(d.role)), top = Math.max(...things(model).filter((d) => d.role === ROLE.roofBoarding).flatMap((d) => [...d.bottom, ...d.top].map((p) => p[2])));
   if (!Number.isFinite(top)) return null;
   const c = clear([...frame, ...things(model).filter((d) => ON_ROOF.has(d.role))], F, E.a0 + 1500, E.a1 - 900, (b) => b[3] > top - 700); if (c == null) return null;

@@ -9,6 +9,8 @@ Nothing planned at the moment.
 
 ## 2. Structure and variants: waits for the engineer
 
+- The anchor of a hold-down over a crawl space: how deep, and into what (footing, a core of the block wall filled with concrete, a pad of its
+  own). The list has the hold-down with its anchor, the detail shows the principle.
 - Hip and valley roofs on site-built rafters: hip and valley rafters push the corners of the walls apart.
 - The gable at a step where both strips have a wall of their own there, or pairs of collar ties (a warning).
 - A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).

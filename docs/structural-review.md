@@ -123,6 +123,21 @@ its jack studs is calculated with the extra length of EN 1995-1-1 6.1.5 (`struct
 (hak) of a rafter (bearing at the angle to the grain and the shear at the notch calculated), the heel of a rafter pair
 on the floor, the load line under a purlin post. 
 
+## Detail review 3: the junctions that had no drawing yet (2026-12-29)
+
+New details: gable and verge under an insulated, mono-pitch, L or unheated roof, valley, hip, lean-to roof on the upper wall, roof
+window, eaves and ridge of the garage, outer corner, interior wall on the exterior wall, overhang, hold-down over a crawl space, and four
+details of the garden shed. They are crops of the model; drawing them showed four faults in it, now repaired:
+
+- Under a roof on rafters (ridge beam, floor as tie, attic trusses) the cladding, its battens and the wind barrier of the gable ended under
+  the end rafter: the strip up to the råspont was neither in the model nor on the list (`verge.js`, `rafterBand`).
+- The corner boards ran up through the råspont at the eaves; they now end under it (`cornerboards.js`).
+- A roof window lay a little too high up the slope for the opening between its headers (`roofwindow.js`).
+- In an insulated storage attic the wool, vapour barrier and plasterboard of the slope stopped at the inside of the wall of the storey
+  below; they now run on to the thinner gable of the attic (`warmattic.js`). The energy balance counts that strip too.
+
+`tools/checks/detailset.mjs` checks which details each building must have, and these four points.
+
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants-waits-for-the-engineer): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.

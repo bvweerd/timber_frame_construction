@@ -153,9 +153,9 @@ export const checks = [
       if (E.length !== 1 || !/cross battens/.test(E[0].detail) || !(E[0].U > 0.18 && E[0].U < 0.24)) fail(`${what}: ${JSON.stringify(E)}`);
       const battens = m.parts.filter((d) => d.name === 'Cross batten of the gable').reduce((x, d) => x + d.length, 0) / 1000;
       if (!(battens > A / 0.6 * 0.6 && battens < A / 0.6 * 1.4)) fail(`${what}: ${battens.toFixed(1)} m of cross battens for ${A.toFixed(1)} m²`);
-      // the area is the cladding of the gables, without their windows
+      // the area is the cladding of the gables, without their windows and the strip over the end rafters (verge.js)
       const poly = (P) => Math.abs(P.reduce((t, q, i) => { const r = P[(i + 1) % P.length], u = (v) => (Math.abs(P[0][0] - P[1][0]) < 1 && Math.abs(P[0][0] - P[2][0]) < 1 ? v[1] : v[0]); return t + u(q) * r[2] - u(r) * q[2]; }, 0)) / 2e6;
-      const clad = m.shapes.filter((d) => d.name === 'Gable cladding').reduce((x, d) => x + poly(d.poly ?? d.bottom), 0);
+      const clad = m.shapes.filter((d) => d.name === 'Gable cladding' && !d.strip).reduce((x, d) => x + poly(d.poly ?? d.bottom), 0);
       if (Math.abs(clad - A) > 0.1) fail(`${what}: ${A.toFixed(1)} m² of gable in the energy balance, ${clad.toFixed(1)} m² clad`);
     }
   }],

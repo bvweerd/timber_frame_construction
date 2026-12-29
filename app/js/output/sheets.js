@@ -119,6 +119,8 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   if (!house) {
     add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
     add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
+    const shed = detailDrawings(M, t);
+    for (let i = 0; i < shed.length; i += 2) add(`D-${String(i / 2 + 1).padStart(2, '0')}`, 'Details', shed.slice(i, i + 2).map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
   } else {
     // the A sheets are the drawings of the building permit; K and D are for the builder and the engineer
     for (const [id, title, views] of permitSheets(M, P, rules, t, { full: full[0], quad })) add(id, title, views);

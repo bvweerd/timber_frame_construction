@@ -12,6 +12,9 @@ import { structureDetails } from './structuredetails.js';
 import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
 import { kneeWall } from './kneedetail.js';
+import { roofDetails, coldEaves } from './roofdetails.js';
+import { shedDetails } from './sheddetails.js';
+import { wallDetails } from './walldetails.js';
 
 const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard, ROLE.ridgeCap, ROLE.ridgeBatten]);      // further along the roof: not part of a detail
 
@@ -19,6 +22,7 @@ const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard, ROLE.ridgeCap, ROLE.ri
 function eaves(model, t) {
   const L = model.layout, E = L.eavesDetail, tv = mapped(t);
   if (E?.sloping) return slopingEaves(model, t);
+  if (!E) return coldEaves(model, t, finish);
   const w = E && wallOn(L, E.across, E.c0); if (!w) return null;
   const F = frameAcross(L.wallAxes[w]), c = clearCut(model, w, F, 2400); if (c == null) return null;
   const { H, c0, hi, tan, ca, lift, hT, gap } = E, zU = (x) => H + lift + (x - c0) * tan, zT = (x) => zU(x) + hT / ca, zI = (x) => zT(x) - gap / ca;
@@ -259,8 +263,10 @@ function windowDetail(model, t) {
  * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]}
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
-  if (!model.layout?.wallAxes) return [];
-  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
+  if (model.layout?.kind !== 'house') return shedDetails(model, t);
+  if (!model.layout.wallAxes) return [];
+  return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...roofDetails, ...wallDetails, ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
+    if (id === 'verge' && gable(model, t)) return [];                       // the cold attic has its own
     const D = /** @type {any} */ (f)(model, t);
     return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
   });
