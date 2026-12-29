@@ -32,4 +32,4 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - The pipes under a shower cabinet are shifted on site.
 - Wood stove on the ground storey with a straight steel chimney only: no masonry chimney or outlet through the wall.
 - A terrace is a rectangle in front of one wall; its steps and railing are not generated, and two of them do not share a corner.
-- Daylight is checked by the 10 % of glass of SS 91 42 01, not by the daylight factor; a window is taken as side-hung.
+- Daylight is checked by the 10 % of glass of SS 91 42 01, not by the daylight factor; a window is side-hung or tilts and turns, never sliding or folding.

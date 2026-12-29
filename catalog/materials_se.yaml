@@ -842,6 +842,14 @@ materials:
     waste: 0.10
     price_each: 16.45
     source: "Byggmax 45×45, 2026-11-30 (catalog/timber_se.yaml); plane and sand it"
+  noggin_45x95:
+    name: "Noggin (kortling) 45 × 95 C24 between the studs, behind what hangs on the wall"
+    name_sv: "Kortling 45×95 C24 mellan reglar"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 30.75
+    source: "Byggmax 45×95, 2026-11-30 (catalog/timber_se.yaml)"
   railing_post_45x95:
     name: "Railing post 45 × 95 C24, planed"
     name_sv: "Räckesstolpe 45×95 C24 hyvlad"
@@ -966,6 +974,20 @@ units:
     price_base: 4000
     price_per_m2: 6800
     source: "indicative (Swedish window makers' price lists for U 0.7–0.8 windows, 2026)"
+    verify: true
+  window_tilt_turn:
+    name: "Window that tilts and turns inwards (kipp-dreh), triple glazed U ≈ 0.8, with frame (wood/aluminium)"
+    name_sv: "Fönster kipp-dreh inåtgående 3-glas U 0,8 trä/aluminium"
+    price_base: 4000
+    price_per_m2: 6800
+    source: "Nordiska Fönster Norrland Passiv, 1-luft kipp-dreh, from 5 931 kr, U under 0.80 (nordiskafonster.se, search result and page read 2026-12-29); the price per m² taken as window_passive, which meets that from-price at about 0.3 m²"
+    verify: true
+  window_screen:
+    name: "External screen (zipscreen) with motor, cassette and side guides, total width × height"
+    name_sv: "Utvändig screen (vertikalmarkis, zipscreen) med motor, kassett och sidoskenor, totalmått"
+    price_base: 7000
+    price_per_m2: 2000
+    source: "Billy Zipscreen from 8 285 kr for the smallest size, 800 mm wide, motor included (billymarkiser.se, product sheet April–August 2026, read 2026-12-29); the price per m² above it is an estimate"
     verify: true
   patio_door_passive:
     name: "Patio door (glazed), passive-house level, U ≈ 0.8, with frame"

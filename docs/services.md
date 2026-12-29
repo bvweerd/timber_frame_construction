@@ -14,6 +14,7 @@ balance and test. Electrical points: [electrical.md](electrical.md).
   roof; the upper storey through a stack. **Pipe shafts** (*rörschakt*) over both storeys, against a wall, with a hatch.
 - **Water**: a manifold, every tap its own pipe in pipe; the wait for hot water. `waterpressure.js`: 250 kPa in the street assumed, at least
   100 kPa at the tap; PEX 20 or a PEM 40 service where it falls short. The tank against 40 l a person and 100 l for a bathtub.
+  A rain shower is counted with 0.26 l/s; the drain of a wall-hung toilet stands 75 mm from the wall.
 - **Ventilation**: heat recovery (FTX) with supply, exhaust, intake and roof hood, or exhaust ventilation with vents in the walls. Ducts in
   the cold attic clear of the trusses, elsewhere in a lowered ceiling, with 90° bends.
 - **Cooker hood** (`services.cooker`): a fan and duct of its own through the roof (default), `unit`, `recirculate` or `none`; EI 15.

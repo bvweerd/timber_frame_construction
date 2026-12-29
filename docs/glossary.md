@@ -157,3 +157,11 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | registration of title | lagfart | inschrijving van het eigendom |
 | mortgage deed | pantbrev | hypotheekakte |
 | inspection manager | kontrollansvarig (KA) | kwaliteitscontroleur |
+| tilt-and-turn window | kipp-dreh-fönster (inåtgående) | draaikiepraam |
+| external screen, zipscreen | utvändig screen, vertikalmarkis | screen, zipscreen |
+| meter cupboard | elskåp, elnisch | meterkast |
+| consumer unit | elcentral | groepenkast |
+| meter cabinet on the facade | fasadmätarskåp | meterkast aan de gevel |
+| frame of a wall-hung toilet | WC-fixtur | inbouwreservoir met frame |
+| rain shower | takdusch | regendouche, stortdouche |
+| wall cupboard (kitchen) | överskåp | bovenkastje |

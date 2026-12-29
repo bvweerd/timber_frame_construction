@@ -22,12 +22,12 @@ function roomAt(L, wid, o) {
 function rowOf(h, L, R, wid, o) {
   const k = L.storeyOf?.[wid] ?? 0, src = sourceOf(h.project, o.id) ?? {}, width = Math.round(o.u1 - o.u0), height = Math.round(o.z1 - o.z0), sill = Math.round(o.z0);
   const fall = Math.round((L.storeys[k].z ?? 0) + o.z0 - (L.groundZ ?? 0)), window = o.kind === 'window', free = [width - R.free_loss_mm, height - R.free_loss_mm];
-  const glazed = window || (o.product !== 'garage_door' && width >= R.glazed_door_min_mm), fire = !!src.fireRated;
+  const glazed = window || (o.product !== 'garage_door' && width >= R.glazed_door_min_mm), fire = !!src.fireRated, tilt = o.product === 'window_tilt_turn';
   const E = R.escape, escape = window && !o.attic && !fire && free[0] >= E.width_mm && free[1] >= E.height_mm && free[0] + free[1] >= E.sum_mm && sill <= E.sill_mm && fall <= E.fall_mm;
   const low = glazed && sill < R.glass.low_mm, G = R.glass;
   const U = h.rules.physics.openings, id = U[o.product] ? o.product : window ? 'window_house' : width >= 1500 ? 'patio_door' : 'door_house';
   return {
-    outer: true, u: h.project.heated === false ? null : U[id]?.U ?? null, id: o.id, wall: wid, storey: k, kind: o.kind, room: roomAt(L, wid, o), width, height, sill, fall, hinge: window ? null : o.hinge ?? 'left', product: o.product ?? null, fire, escape,
+    outer: true, u: h.project.heated === false ? null : U[id]?.U ?? null, id: o.id, wall: wid, storey: k, kind: o.kind, room: roomAt(L, wid, o), width, height, sill, fall, hinge: window && !tilt ? null : o.hinge ?? 'left', product: o.product ?? null, fire, escape, ...(tilt ? { tilt } : {}), ...(glazed && !o.gable && src.screen ? { screen: true } : {}),
     glass: low ? (fall > G.fall_mm ? 'laminated' : 'safety') : null,
     child: glazed && !fire && k > 0 && fall >= R.child.fall_mm && sill < R.child.sill_mm ? (sill < R.child.lock_below_mm ? 'lock' : 'catch') : null,
     light: glazed ? (width * height * (1 - (U[id]?.frame ?? 0.25))) / 1e6 : 0,
@@ -91,18 +91,36 @@ function daylight(h, L, R, rows) {
  * the worst direction, or 560 on two of them together, times g, over the floor of the room. North does not count.
  */
 function summerHeat(h, L, R, rows) {
-  const Q = R.summer, types = h.rules.framing.house.rooms?.daylight_types ?? [], sun = new Map((h.sun ?? []).map((w) => [w.id, w])), hot = [];
+  const Q = R.summer, types = h.rules.framing.house.rooms?.daylight_types ?? [], sun = new Map((h.sun ?? []).map((w) => [w.id, w])), hot = [], down = [];
   L.storeys.forEach((st, k) => (st.rooms ?? []).filter((r) => types.includes(r.type) && r.poly?.length >= 3).forEach((r) => {
-    const by = { E: 0, S: 0, W: 0 }, A = polyArea(r.poly);
-    for (const w of rows) { const s = w.storey === k && w.room?.id === r.id && sun.get(w.id); if (s && by[s.dir] != null) by[s.dir] += s.glass * s.g; }
-    const v = Object.values(by).sort((p, q) => q - p), load = Math.max(Q.one_w * v[0], Q.two_w * (v[0] + v[1])) / A;
-    if (load > Q.limit) hot.push({ r, load, shade: load * Q.shade.outside > Q.limit ? 0 : load * Q.shade.between > Q.limit ? 1 : load * Q.shade.inside > Q.limit ? 2 : 3 });
+    const A = polyArea(r.poly);
+    // f: what a shade on the windows without a screen lets through; s: what the screens of the project do
+    const loadAt = (f, s = Q.shade.outside) => {
+      const by = { E: 0, S: 0, W: 0 };
+      for (const w of rows) { const x = w.storey === k && w.room?.id === r.id && sun.get(w.id); if (x && by[x.dir] != null) by[x.dir] += x.glass * x.g * (w.screen ? Math.min(s, f) : f); }
+      const v = Object.values(by).sort((p, q) => q - p);
+      return Math.max(Q.one_w * v[0], Q.two_w * (v[0] + v[1])) / A;
+    };
+    const load = loadAt(1), bare = loadAt(1, 1);
+    if (load < bare - 0.5) down.push(`${r.name ?? r.id} from ${Math.round(bare)} to ${Math.round(load)} W/m²`);
+    if (load > Q.limit) hot.push({ r, load, shade: loadAt(Q.shade.outside) > Q.limit ? 0 : loadAt(Q.shade.between) > Q.limit ? 1 : loadAt(Q.shade.inside) > Q.limit ? 2 : 3 });
   }));
+  if (down.length) h.b.message('info', `Summer: the external screens bring the sun in ${down.join(', ')} of floor, counted with ${Math.round(Q.shade.outside * 100)} % of the heat left behind a closed screen (a usual value of makers; bronze is ${Q.limit}). They only help while they are down: a sun and wind sensor closes them when nobody is at home.`, 'windows.screenSummer');
   const need = ['less glass, or glass with a lower g-value: a screen or awning outside is not enough', 'a screen, awning or shutter outside', 'a blind between the panes, or a screen outside', 'a light-coloured blind inside'];
   for (const [k, what] of need.entries()) {
     const rooms = hot.filter((x) => x.shade === k); if (!rooms.length) continue;
     h.b.message(k ? 'info' : 'warning', `Summer: the sun through the windows of ${rooms.map((x) => `${x.r.name ?? x.r.id} (${Math.round(x.load)} W/m²)`).join(', ')} gives more than ${Q.limit} W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: ${what}. A light timber house warms up fast: plan the shading with the windows.`, 'windows.summer');
   }
+}
+
+/** The windows that tilt and turn: the largest sash of their fittings, and what opening inwards asks. */
+function tiltTurn(h, R, rows) {
+  const T = R.tilt_turn, list = rows.filter((r) => r.tilt); if (!list.length) return;
+  for (const r of list) {
+    const w = r.width - T.frame_mm, z = r.height - T.frame_mm, m2 = (w * z) / 1e6;
+    if (w > T.max_width_mm || z > T.max_height_mm || m2 > T.max_m2 || w > T.max_ratio * z) h.b.message('warning', `Window ${r.id}: one tilt-and-turn sash of ${w} × ${z} mm is larger than its fittings carry (at most ${T.max_width_mm} × ${T.max_height_mm} mm, ${T.max_m2} m², width at most ${T.max_ratio} × the height; product data of MACO) – split it in two windows, or make it smaller.`, 'windows.tiltTurn');
+  }
+  h.b.message('info', `Windows ${list.map((r) => r.id).join(', ')} tilt and turn inwards (kipp-dreh): the sash turns into the room over its full width, so keep the window board, the tap of a worktop and tall furniture out of its way. Air with it wide open for a few minutes: tilted for hours it cools the wall round it, and a tilted window does not keep a burglar out.`, 'windows.tiltTurnUse');
 }
 
 /** A row of a door inside: its size, its room and its hinges. */
@@ -120,6 +138,7 @@ export function windowRules(h, L) {
   const all = Object.entries(L.openings).flatMap(([wid, list]) => list.filter((o) => o.product !== 'passage').map((o) => (L.exterior?.[wid] === false || o.exterior === false ? innerRow(L, wid, o) : rowOf(h, L, R, wid, o)))).concat(roofRows(h, L)), rows = all.filter((r) => r.outer);
   if (!home) return all.map((r) => ({ ...r, escape: false, child: null }));
   if (!joined) escapes(h, L, R, rows);
+  tiltTurn(h, R, rows);
   const names = (f) => rows.filter(f).map((r) => r.id).join(', '), low = names((r) => r.glass === 'safety'), deep = names((r) => r.glass === 'laminated'), kids = names((r) => r.child);
   if (low || deep) h.b.message('info', `Glass lower than ${R.glass.low_mm} mm above the floor: ${[low && `safety glass (toughened or laminated) in ${low}`, deep && `laminated glass that a person does not fall through in ${deep}, more than ${R.glass.fall_mm / 1000} m above the ground`].filter(Boolean).join('; ')} – BFS 2024:9 30 and 31 §§; order the window with it.`, 'windows.glass');
   if (kids) h.b.message('info', `Child safety catches on the windows and doors ${kids}: they can be opened where a fall is more than ${R.child.fall_mm / 1000} m and start less than ${R.child.sill_mm / 1000} m above the floor (BFS 2024:9 4 §); below ${R.child.lock_below_mm} mm a catch that locks shut and holds an opening of at most 100 mm.`, 'windows.child');

@@ -251,6 +251,10 @@ house:
       shade: {inside: 0.75, between: 0.5, outside: 0.25}    # what is left of the heat with a shade there (practice)
       source: "SGBC Miljöbyggnad 3.1 Nybyggnad, indicator 2 solvärmelast (read 2026-12-26): SVL = 800 g Aglas/Aroom, or 560 for two directions; homes 38 / 29 / 18; the shares left by shading are usual values of makers"
       verify: true
+    # a window that tilts and turns: the largest sash of the fittings (the rebate of the sash, about the hole less frame_mm)
+    tilt_turn: {max_width_mm: 1650, max_height_mm: 2600, max_m2: 3, max_ratio: 1.5, frame_mm: 110, source: "MACO Multi-Matic application range: 1650 × 2600, 3 m², 120 kg, width at most 1.5 × the height (maco.eu, read 2026-12-29); the window maker decides"}
+    # an external screen: its total width is the window with a guide on both sides
+    screen: {guide_mm: 41, cassette_mm: 95, wide_from_mm: 2700, wide_cassette_mm: 125, min_width_mm: 800, max_width_mm: 5000, source: "Billy vertikalmarkis, product sheet April–August 2026 (read 2026-12-29)"}
     daylight_share: 0.10
     source: "BFS 2024:7, 2024:8 and 2024:9 (rinfo.boverket.se, read 2026-12-26); 10 % glass: SS 91 42 01 through Boverket's guidance to the former BBR 6:322"
     verify: true
@@ -261,6 +265,23 @@ house:
   # room is measured under a roof (SS 21054, area and volume of buildings). Daylight in rooms where people stay more than
   # for a moment: practice from the former BBR 6:322; BFS 2024:8 4 kap. asks a daylight factor of 1 % over half the area, which the app does not compute (a glazed door of at least 1.2 m counts as a window). The stair in the hall or on a
   # landing, a heat pump in a laundry or technical room: practice.
+  # What hangs on a light wall and needs timber between the studs behind the boards (generate/house/fittings.js)
+  fittings:
+    noggin: 45x95
+    wall_cupboards: {bottom_mm: 1400, height_mm: 700, depth_mm: 400, row_in_mm: 50, min_mm: 300}   # 500 over a worktop at 900
+    wc_frame: {width_mm: 600, depth_mm: 150, height_mm: 1150, row_mm: 1075}
+    rain_shower: {rows_mm: [1100, 2100], width_mm: 600, free_mm: 2200}
+    source: "about 500 mm between worktop and cupboard, 400 deep: byggahus.se, vedum.se (search results read 2026-12-29); frame 1120 high and 120 deep with boards and tiles: Geberit Duofix; heights of the noggins practice"
+    verify: true
+  # The meter cupboard (room type meter): in Sweden the consumer unit (elcentral) and the fibre; the meter of the grid
+  # owner usually hangs outside in a facade cabinet (fasadmätarskåp)
+  meter_room:
+    width_mm: 770
+    depth_mm: 350
+    free_mm: 700
+    from_types: [hall, entrance, laundry, technical, storage]
+    source: "770 × 350 inside: the Dutch meterkast (Liander, richtlijnen meterkast 2024-11, after NEN 2768); 0.7 m free in front of a metering place and a facade cabinet with the meter 0.9–2.2 m above the ground: Energiföretagen, Granska mätplatser (both read 2026-12-29); its place in the hall is practice"
+    verify: true
   rooms:
     bedroom_min_m2: 7
     bedroom_min_width_mm: 2400
@@ -338,7 +359,7 @@ house:
     # ordnas i ett annat rum", e.g. the living room or an office): these types are looked in, an info names the one
     help_other_types: [office, living, dining]
     source_help: "BFS 2024:12 2 kap. 3 och 10 §§, 1 kap. 6 § (2026-12-24, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf); Boverket, Tillgängliga bostäder – Fritt utrymme för hjälp vid säng (2026-12-24, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); Boverket, Dimensionerande mått – slagdörr (2026-12-24, https://boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/dimensionerande-matt); 600 mm and 1.2 × 1.2 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Plats för medhjälpare vid sängplats and Dörrar (2026-12-24, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); the foot 600 mm and the bed 900 × 2000: practice"
-    access_exempt_types: [storage, garage, outdoor, technical]
+    access_exempt_types: [meter, storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
     # a WC room of the accessible size stands in for the bathroom of the entrance storey when none is there: personal
@@ -750,6 +771,7 @@ fixings:
     conduit_prewired_16:   {none: "clipped by the electrician with the clips of the conduit"}
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
+    noggin_45x95:          {item: batten_screw, per: 7}        # two screws at each end of a noggin of about 555 mm between studs c/c 600
     stud_45x45_shaft:      {item: batten_screw, per: 4}        # the frame of a pipe shaft, two screws in every joint
     verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
     ridge_batten_45x70:    {item: batten_screw, per: 3.4}      # into the holders and the counter battens, c/c 300

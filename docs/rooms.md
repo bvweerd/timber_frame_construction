@@ -27,6 +27,15 @@ given; SS 91 42 21 itself was not read (its figures come through Boverket's guid
 - **Help at a bed** (2 kap. 10 §): one bedroom takes a bed of 0.9 × 2.0 m with 600 mm on one side and 1.2 × 1.2 m on the other. With every
   bedroom upstairs another room may take it (12 §).
 
+**Meter cupboard** (room type `meter`, `meterroom.js`, rule `house.meter_room`): the consumer unit hangs opposite its door and the conduits
+start there. Warnings: smaller than 770 × 350 mm inside (the Dutch size; Sweden sets none), no door, a door that is not reached from the
+hall or entrance (practice), less than 700 mm free in front. The meter of the grid owner usually hangs outside on the facade in Sweden.
+
+**What hangs on a wall** (`fittings.js`, rule `house.fittings`; the result is `layout.fittings`): wall cupboards over the worktop
+(`room.wallCupboards`), a wall-hung toilet on a frame in a box 150 mm deep (`room.wc: 'wall'`) and a rain shower (`room.shower.head:
+'rain'`). Each gets noggins 45 × 95 between the studs, in the wall drawings and on the list. The cupboards stay clear of the windows and
+the hood; they belong to the post of the kitchen. No place for one is a warning.
+
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every template.
 
 ## Wet rooms, tiles and the entrance

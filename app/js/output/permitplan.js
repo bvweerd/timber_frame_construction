@@ -33,6 +33,7 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
   const pad = u < 1 ? 175 : 140, W = (x1 - x0) * s + 2 * pad, notes = [
     t('Dimensions in mm to the outside of the cladding. Door 9M = opening 900 mm, window 12 × 13 = opening 1200 × 1300 mm. Areas inside the walls. Dashed: the roof.'),
     ...(project.heated === false ? [] : [t('Furnishing is a proposal. BV smoke alarm, TM washing machine, TT tumble dryer, VP heat pump, K/F fridge and freezer, G wardrobe, KPR coats. Dashed circle: 1.3 m to turn a wheelchair.')]),
+    ...((L.fittings ?? []).some((x) => x.kind === 'cupboards' && x.storey === storey) ? [t('Dashed over the worktop: wall cupboards.')] : []), ...(((storey ? L.storeys?.[storey]?.rooms : L.rooms) ?? []).some((r) => r.type === 'meter') ? [t('EL: the consumer unit (elcentral).')] : []),
     ...((L.wetRooms ?? []).some((x) => x.storey === storey && x.falls) ? [t('Blue arrows in the wet rooms: the floor falls to the floor drain, in mm/m (GVK Säkra Våtrum 2026, 6.4.3).')] : []),
   ].flatMap((n) => wrapName(n, Math.floor((W - 24) / 4.9))), H = (y1 - y0) * s + 2 * pad + 20 + notes.length * 13;
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 10 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
@@ -88,7 +89,7 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
     out.push(`<text x="${X(c[0]).toFixed(1)}" y="${(Y(c[1]) + (words.length / 2) * 13 + 5).toFixed(1)}" text-anchor="middle" font-size="11" ${halo}>${m2(a)}</text>`);
     if (project.heated !== false && ['hall', 'entrance'].includes(room.type)) out.push(`<circle cx="${(X(c[0]) + 46).toFixed(1)}" cy="${Y(c[1]).toFixed(1)}" r="8" fill="#fff" stroke="#000" stroke-width="0.8"/><text x="${(X(c[0]) + 46).toFixed(1)}" y="${(Y(c[1]) + 3).toFixed(1)}" text-anchor="middle" font-size="8">BV</text>`);
   }
-  out.push(...fallSymbols(L, storey, { X, Y }, t), ...sideScreens(L, storey, { X, Y }));
+  out.push(...cupboardsOver(L, storey, { X, Y }, t), ...fallSymbols(L, storey, { X, Y }, t), ...sideScreens(L, storey, { X, Y }));
   if (entrance) { const { w, mid } = entrance, p = at(w, mid, w.lo - 1150), q = at(w, mid, w.lo - 1150 - 600 * u), n = [w.u[0] * 130 * u, w.u[1] * 130 * u]; out.push(pg([p, [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]]], '#000')); const l = at(w, mid, w.lo - 1150 - 1000 * u); out.push(text(l, t('Entrance'), 11, 'font-weight="bold"')); }
   dimensions(out, walls, { x0, x1, y0, y1, X, Y, line, opens, u });
   // section A–A: its line at both ends, arrows in the direction of view
@@ -106,6 +107,9 @@ export function permitPlan(model, project, t = (x) => x, { s = 0.05, storey = 0 
   out.push('</svg>');
   return out.join('');
 }
+
+/** The wall cupboards over the worktop (generate/house/fittings.js), dashed: they hang above the height of the plan. */
+const cupboardsOver = (L, storey, { X, Y }, t) => (L.fittings ?? []).filter((x) => x.kind === 'cupboards' && x.storey === storey).map(({ box: [x0, y0, x1, y1] }) => `<rect class="wall-cupboards" x="${X(x0).toFixed(1)}" y="${Y(y1).toFixed(1)}" width="${(X(x1) - X(x0)).toFixed(1)}" height="${(Y(y0) - Y(y1)).toFixed(1)}" fill="none" stroke="#555" stroke-width="0.8" stroke-dasharray="5 3"><title>${esc(t('wall cupboards'))}</title></rect>`);
 
 /** The overall outside size on two sides, and the openings of the walls on the outside of the plan. */
 function dimensions(out, walls, { x0, x1, y0, y1, X, Y, line, opens, u }) {
@@ -166,6 +170,7 @@ function piece(f, { X, Y, s, t }) {
   const ang = f.dir[0] > 0.5 ? -90 : f.dir[0] < -0.5 ? 90 : f.dir[1] > 0.5 ? 180 : 0, turned = Math.abs(ang) === 90, w1 = turned ? h : w, h1 = turned ? w : h, l = -w1 / 2, u = -h1 / 2;
   let g = R(l, u, w1, h1);
   if (/^bed/.test(f.mark ?? '')) { const n = f.mark === 'bed2' ? 2 : 1; for (let i = 0; i < n; i++) g += R(l + 3 + (i * w1) / n, u + 3, w1 / n - 6, 17, 2); g += `<line x1="${l}" y1="${u + 28}" x2="${-l}" y2="${u + 28}" stroke="#555" stroke-width="0.6"/>`; }
+  else if (f.mark === 'wch') { const b = h1 * 0.215; g = R(l, u, w1, b) + `<ellipse cx="0" cy="${(u + b + (h1 - b) / 2).toFixed(1)}" rx="${(w1 * 0.3).toFixed(1)}" ry="${((h1 - b) / 2).toFixed(1)}" fill="#fff" stroke="#555" stroke-width="0.6"/>`; }
   else if (f.mark === 'wc') g = R(l, u, w1, 9) + `<ellipse cx="0" cy="${(u + 9 + (h1 - 9) / 2).toFixed(1)}" rx="${(w1 / 2 - 1).toFixed(1)}" ry="${((h1 - 9) / 2).toFixed(1)}" fill="#fff" stroke="#555" stroke-width="0.6"/>`;
   else if (f.mark === 'basin') g += `<ellipse cx="0" cy="1" rx="${(w1 / 3).toFixed(1)}" ry="${(h1 / 3).toFixed(1)}" fill="none" stroke="#555" stroke-width="0.6"/>`;
   else if (f.mark === 'shower') g += showerSymbol(f, l, u, w1);
@@ -173,6 +178,6 @@ function piece(f, { X, Y, s, t }) {
   else if (f.mark === 'sofa') g += R(l + 8, u + 10, w1 - 16, h1 - 10, 2);
   else if (f.mark === 'kitchen') { g += R(l + w1 * 0.18, u + 6, 26, h1 - 12, 3); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g += `<circle cx="${(l + w1 * (0.48 + (f.hob ?? 0.2)) + i * 13).toFixed(1)}" cy="${(u + 9 + j * 12).toFixed(1)}" r="4.5" fill="none" stroke="#555" stroke-width="0.6"/>`; }
   else if (f.mark === 'table') { const k = w1 >= h1 ? Math.floor(w1 / 30) : 1, v = w1 >= h1 ? 1 : Math.floor(h1 / 30); g = ''; for (let i = 0; i < k; i++) for (const e of w1 >= h1 ? [-1, 1] : []) g += R(l + ((i + 0.5) * w1) / k - 10, e < 0 ? u - 14 : -u - 6, 20, 20, 3); for (let i = 0; i < v; i++) for (const e of w1 < h1 ? [-1, 1] : []) g += R(e < 0 ? l - 14 : -l - 6, u + ((i + 0.5) * h1) / v - 10, 20, 20, 3); g += R(l, u, w1, h1); }
-  const label = /^(G|TM|TT|VP|K\/F|KPR)$/.test(f.mark ?? '') ? `<text x="${cx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="middle" font-size="9">${f.mark}</text>` : '';
+  const label = /^(G|TM|TT|VP|K\/F|KPR|EL)$/.test(f.mark ?? '') ? `<text x="${cx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="middle" font-size="9">${f.mark}</text>` : '';
   return `<g data-mark="${esc(f.mark ?? f.kind)}"><title>${esc(t(f.name))}</title><g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${ang})${k5 === 1 ? '' : ` scale(${k5})`}">${g}</g>${label}</g>`;
 }

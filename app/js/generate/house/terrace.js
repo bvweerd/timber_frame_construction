@@ -2,6 +2,7 @@
 // along the wall; rules house.terrace): decking on joists in hangers between beams on concrete piers. It stands free of
 // the house, so nothing goes through the facade. And the canopy (*skärmtak*) over a door (opening.canopy), a bought unit
 // held against the snow that drifts and slides from the roof above it.
+import { screens } from './screens.js';
 import { ROLE } from '../../core/roles.js';
 import { axes } from '../../core/builder.js';
 import { sizeMember } from '../../structure/members.js';
@@ -13,7 +14,7 @@ import { pierPad, GROUND } from './piers.js';
 const TREATED = ['treated'], groundOf = (h) => h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm;
 
 /** The frame of a wall outside: u along it, d out from its facade, z from the ground floor. */
-function outside(h, w) {
+export function outside(h, w) {
   const face = Math.min(...w.layers.map((l) => l.p)), at = (u, d) => [0, 1].map((k) => w.a[k] + w.u[k] * u + w.v[k] * (face - d));
   return { face, at, A: axes(h.b, { o: [...at(0, 0), 0], u: [w.u[0], w.u[1], 0], v: [-w.v[0], -w.v[1], 0] }) };
 }
@@ -142,12 +143,13 @@ function canopy(h, w, o) {
   b.message('info', `Canopy over ${o.id}: its brackets need timber behind them – put a noggin or a stud at ${Math.round(z)} mm above the floor on both sides of the door before the wind barrier goes on.`, 'canopy.fixing');
 }
 
-/** The terraces and canopies the user asked for. @param {any} h the ground storey */
+/** The terraces, canopies and external screens the user asked for. @param {any} h the ground storey */
 export function outdoors(h) {
   const terraces = [];
   for (const w of h.walls.filter((x) => x.exterior && !x.existing)) {
     if (w.terrace > 0) { const t = terrace(h, w, terraces); if (t) terraces.push(t); }
     for (const o of h.levels[0].openings.get(w.id) ?? []) if (o.kind === 'door' && sourceOf(h.project, o.id)?.canopy) canopy(h, w, o);
   }
+  h.screens = screens(h, outside);
   return terraces;
 }

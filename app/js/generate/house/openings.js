@@ -29,6 +29,9 @@ export function houseLoads(h) {
   return { sk, snow: sn, gRoof, gSolar, serviceClass, safetyClass, span };
 }
 
+/** The product of an opening: a window that tilts and turns (opens 'tilt_turn') is a unit of its own, unless it is fire-rated and fixed. @param {any} o */
+const productOf = (o) => (o.kind === 'window' && o.opens === 'tilt_turn' && !o.fireRated ? 'window_tilt_turn' : o.product);
+
 /**
  * Snow drifted against a higher roof strip or an existing building: raises the snow load sn.s (kN/m² of plan). It lies in
  * a zone along the step; the app counts it on the whole roof, on the safe side, and says so.
@@ -99,7 +102,7 @@ export function resolveOpenings(h) {
     if (!w && h.otherWalls?.has(o.wall)) { b.message('error', `Opening ${o.id} is on wall ${o.wall} of the other storey; an opening belongs to the storey of its wall.`, 'opening.wall'); continue; }
     if (!w) { b.message('error', `Opening ${o.id} is on an unknown wall "${o.wall}".`, 'opening.wall'); continue; }
     // a window in the gable above the knee wall of a storey and a half is framed with the roof (roof.js)
-    if (o.gable) { if (h.gableList && w.exterior && o.kind === 'window') h.gableList.push({ ...o, ...(h.ceilingTie ? { height: o.height ?? rules.framing.house_roof.gable_window.height_mm } : {}) }); else b.message('error', `Opening ${o.id}: only a window in an exterior wall can sit in the gable: of the upper storey, or on one storey under rafter pairs with the ceiling joists as tie.`, 'opening.gable'); continue; }
+    if (o.gable) { if (h.gableList && w.exterior && o.kind === 'window') h.gableList.push({ ...o, product: productOf(o), ...(h.ceilingTie ? { height: o.height ?? rules.framing.house_roof.gable_window.height_mm } : {}) }); else b.message('error', `Opening ${o.id}: only a window in an exterior wall can sit in the gable: of the upper storey, or on one storey under rafter pairs with the ceiling joists as tie.`, 'opening.gable'); continue; }
     const frame = refOf(w);
     const ts = Number(frame.stud.split('x')[0]), depth = frame.t;
     const lb = w.exterior || w.loadBearing;
@@ -162,7 +165,7 @@ export function resolveOpenings(h) {
       b.message('info', `Opening ${o.id}: the glulam beam ${header.section} is wider than the ${depth} mm wall and stands ${2 * out} mm out of one face of the studs${h.floor?.stairs ? ' (away from the stairs)' : ''}; boxed in with plasterboard (sides and underside), the wall boards end against it (practice).`, 'opening.wideBeam');
       b.quantity('gypsum_13', len * (2 * header.depth + header.width) / 1000, `boxing in the beam over opening ${o.id}`);
     }
-    out.get(w.id).push({ id: o.id, kind: o.kind, product: o.product, u0, u1, z0, z1, hinge: o.hinge, opens: o.opens, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
+    out.get(w.id).push({ id: o.id, kind: o.kind, product: productOf(o), u0, u1, z0, z1, hinge: o.hinge, opens: o.opens, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
   return { openings: out };

@@ -11,6 +11,9 @@ export function friction(q, d, L, nu = 1.31e-6) {
   return (f * (L / d) * 1000 * v * v) / 2 / 1000;
 }
 
+/** The flow of a tap (l/s): the normal flow, more for a rain shower. @param {any} V rules.services.water @param {any} r */
+export const flowOf = (V, r) => (r.rain && V.rain_l_s) || (V.flow_l_s[r.tap] ?? 0.2);
+
 /**
  * The pressure at every tap; a warning where a tap gets less than its flow pressure. @param {any} h
  * @param {{ tap: string, length: number, storey: number, large?: boolean }[]} runs @param {number} service length of the service pipe in the plot (mm)
@@ -19,15 +22,15 @@ export function tapPressure(h, runs, service) {
   const { b } = h, V = h.rules.services.water, P = V.pressure, taps = runs.filter((r) => r.tap);
   if (!taps.length || !P) return null;
   const well = h.project.building.services?.water === 'well', street = well ? h.rules.services.own.pump_kpa : P.street_kpa;
-  const flows = taps.map((r) => V.flow_l_s[r.tap] ?? 0.2).sort((x, y) => y - x), Q = flows[0] + (flows[1] ?? 0);
+  const flows = taps.map((r) => flowOf(V, r)).sort((x, y) => y - x), Q = flows[0] + (flows[1] ?? 0);
   // the service pipe: 32 mm, or 40 mm where 32 mm leaves a tap short and 40 mm does not (not from a well: the pump is sized)
   const lossOf = (d) => friction(Q, d, (service + (well ? 0 : P.street_m * 1000)) * P.fittings), L = P.service_large;
-  const lowest = (loss) => Math.min(...taps.map((r) => street - loss - (9.81 * ((r.storey ? h.floor.zTop : 0) + V.rise_mm)) / 1000 - friction(V.flow_l_s[r.tap] ?? 0.2, (V.pipe_large ?? V.pipe).inner_mm, r.length * P.fittings)));
+  const lowest = (loss) => Math.min(...taps.map((r) => street - loss - (9.81 * ((r.storey ? h.floor.zTop : 0) + V.rise_mm)) / 1000 - friction(flowOf(V, r), (V.pipe_large ?? V.pipe).inner_mm, r.length * P.fittings)));
   const wide = !well && L && lowest(lossOf(P.service_inner_mm)) < P.at_tap_kpa && lowest(lossOf(L.inner_mm)) >= P.at_tap_kpa;
   const lossService = lossOf(wide ? L.inner_mm : P.service_inner_mm);
   if (wide) b.message('info', `Tap water: a ${L.outer_mm} mm service pipe instead of 32 mm – through 32 mm the ${Q.toFixed(2)} l/s of the two largest taps would lose ${Math.round(lossOf(P.service_inner_mm))} kPa and leave a tap under ${P.at_tap_kpa} kPa (SS-EN 806-3). The municipality decides the size of the connection.`, 'services.pipeSize');
   const at = taps.map((r) => {
-    const q = V.flow_l_s[r.tap] ?? 0.2, z = (r.storey ? h.floor.zTop : 0) + V.rise_mm;
+    const q = flowOf(V, r), z = (r.storey ? h.floor.zTop : 0) + V.rise_mm;
     const head = street - lossService - (9.81 * z) / 1000, p = head - friction(q, V.pipe.inner_mm, r.length * P.fittings);
     // too little through 16 mm: the larger pipe for this tap, if there is one
     if (p >= P.at_tap_kpa || !V.pipe_large) return { r, q, p };

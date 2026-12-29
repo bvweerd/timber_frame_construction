@@ -1,5 +1,5 @@
 // The conduits of the electrical points (rules/framing.yaml house.electrical): from the consumer unit (centralen of the
-// electrical plan, else the technical room) up into the ceiling of each storey, then room by room from box to box –
+// electrical plan, else the meter cupboard, else the technical room) up into the ceiling of each storey, then room by room from box to box –
 // the legs along the joists in a joist bay, those across them in the layer of the ceiling battens, so no joist is
 // drilled; down to each wall box in its drop and back up to the next. A proposal for the rough-in and its amounts:
 // the electrician lays the circuits (the electrical plan has them); the lengths here are for the shopping list.
@@ -7,10 +7,15 @@ import { insidePoly } from '../../core/furnishplan.js';
 
 const man = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
 
-/** The consumer unit: the main panel of the electrical plan (metres, y down), else the manifold of the technical room. */
+const bounds = (q) => [0, 1].map((i) => Math.min(...q.map((p) => p[i]))).concat([0, 1].map((i) => Math.max(...q.map((p) => p[i]))));
+
+/** The consumer unit: the main panel of the electrical plan (metres, y down), else the meter cupboard, else the manifold of the technical room. */
 function consumerUnit(h) {
   const d = h.project.building.electrical?.data?.floors?.[0]?.panels?.find((x) => x.kind === 'main');
   if (d) return { at: [Math.round(d.x * 1000), Math.round(-d.y * 1000)], z: (d.h ?? 1.5) * 1000, from: 'plan' };
+  // the cupboard the user drew for it: where the furnishing hangs the consumer unit, else its middle
+  const m = (h.furniture ?? []).flatMap((rooms, k) => rooms.filter((r) => r.room.type === 'meter').map((r) => ({ ...r, k })))[0], p = m?.pieces.find((x) => x.kind === 'panel')?.box ?? (m && bounds(m.net));
+  if (p) return { at: [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2].map(Math.round), z: (h.levels?.[m.k]?.z ?? 0) + 1500, from: 'meter' };
   const t = h.servicesKit?.tech?.manifold;
   return t ? { at: t, z: 1500, from: 'tech' } : null;
 }
@@ -49,9 +54,9 @@ export function conduits(h, E, axesOf) {
       metres += (len * (1 + R.waste)) / 1000;
     }
   }
-  b.quantity(R.item, metres, `conduits from the consumer unit to ${pts.length} boxes, room by room${cu.from === 'tech' ? ' (the consumer unit assumed in the technical room)' : ''}`);
+  b.quantity(R.item, metres, `conduits from the consumer unit to ${pts.length} boxes, room by room${cu.from === 'tech' ? ' (the consumer unit assumed in the technical room)' : cu.from === 'meter' ? ' (the consumer unit in the meter cupboard)' : ''}`);
   b.item(R.wall_box, E.boxes.filter((x) => x.ok).length, 'wall boxes (apparatdosor) of the electrical plan');
   if (E.ceiling.length) b.item(R.ceiling_box, E.ceiling.length, 'ceiling boxes (takdosor) of the electrical plan');
-  b.infoLine('Electrical conduits', `about ${Math.round(metres)} m of pre-wired conduit in ${runs.length} runs from the consumer unit${cu.from === 'tech' ? ' (assumed in the technical room)' : ''}: the legs along the joists in a joist bay, across them in the layer of the ceiling battens, so no joist is drilled; a proposal – the electrician lays the circuits`);
+  b.infoLine('Electrical conduits', `about ${Math.round(metres)} m of pre-wired conduit in ${runs.length} runs from the consumer unit${cu.from === 'tech' ? ' (assumed in the technical room)' : cu.from === 'meter' ? ' (in the meter cupboard)' : ''}: the legs along the joists in a joist bay, across them in the layer of the ceiling battens, so no joist is drilled; a proposal – the electrician lays the circuits`);
   return { cu, runs, metres: Math.round(metres) };
 }
