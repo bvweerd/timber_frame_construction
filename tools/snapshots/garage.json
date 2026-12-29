@@ -113,7 +113,7 @@
   "batten_screw ×538",
   "sheet_screw ×107",
   "panel_nail ×1139",
-  "panel_nail_70 ×2027",
+  "panel_nail_70 ×2026",
   "roofing_nails ×2",
   "frame_screw ×14"
  ],
@@ -125,10 +125,10 @@
  "costs": {
   "timber": 6670,
   "fixings": 1520,
-  "items": 18198,
+  "items": 18197,
   "units": 37346,
   "materials": 95999,
-  "total": 159733
+  "total": 159732
  },
  "weight": 8264,
  "geometry": {
@@ -149,7 +149,7 @@
   "shape: Cavity batten": "8 ce7d62086698",
   "shape: Cladding": "11 d5fdb03ebe6b",
   "shape: Concrete slab": "1 3fedd78a9d05",
-  "shape: Corner board": "8 91f339e01e34",
+  "shape: Corner board": "8 609fe50c6cc7",
   "shape: Cover batten (lockläkt)": "264 c1c64a5cbc39",
   "shape: Downpipe 75 mm": "6 7b465fdfa689",
   "shape: EPS under the slab": "1 0a5d508845af",

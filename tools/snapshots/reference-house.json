@@ -310,7 +310,7 @@
   "panel_nail ×2853",
   "sheet_screw ×210",
   "trim_nail ×363",
-  "panel_nail_70 ×4762",
+  "panel_nail_70 ×4761",
   "roofing_nails ×7",
   "frame_screw ×118"
  ],
@@ -355,7 +355,7 @@
   "shape: Ceiling: plasterboard on battens": "1 cf93404582f6",
   "shape: Cladding": "32 690db3299630",
   "shape: Concrete slab": "1 08baa607cba7",
-  "shape: Corner board": "8 b023a0a7dece",
+  "shape: Corner board": "8 14e7c10e7801",
   "shape: Cover batten (lockläkt)": "618 6e1090db67f2",
   "shape: Downpipe 90 mm": "12 41f38f9e7121",
   "shape: EPS under the slab": "1 2dfbd82107e5",
