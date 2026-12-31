@@ -48,7 +48,7 @@
   "[info] strength.racking: Racking, wind along y: wind 38.7 kN (design) on 67.7 m²; sheathed walls along y, utilisation 99 % (sliding: sill anchors in the foundation wall).",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 89 % (screws ø6 between the planks, two every 300 (opening d2, wall north)).",
   "[info] strength.stud: Stud ends: the screws through the top and bottom plates, utilisation 23 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.racking: Tops of the bracing interior walls: screws into the trusses, joists or noggins above, utilisation 51 % (wind into the top of wall i4 on 10 screws).",
+  "[info] strength.racking: Tops of the bracing interior walls: screws into the trusses, joists or noggins above, utilisation 50 % (wind into the top of wall i4 on 10 screws).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 20 hold-downs, the pull 3.3 kN at the ends of a panel of 1415 mm in wall east, utilisation 33 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.24 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",

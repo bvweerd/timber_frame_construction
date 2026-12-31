@@ -35,6 +35,7 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
+import { Walk } from './walk.js';
 import { PurchaseTabs } from './purchasetab.js';
 import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
 
@@ -76,7 +77,7 @@ const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty
 // (in Nextcloud neither is the house one starts with: it becomes a file with the first change)
 let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
-const viewer = new Viewer($('#view3d'));
+const viewer = new Viewer($('#view3d')), walk = new Walk({ box: $('#walk'), button: $('#walk-in'), viewer, t });
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
 /** From now on the project is the user's own: saved, and no longer read from the link after a reload. */
@@ -158,6 +159,7 @@ function select(sel) {
 function lookAtSelected() {
   const f = find(project, panel.sel), loops = f ? outline3d(f, res?.model.layout) : [];
   if (!f || !loops.length) return;
+  walk.leave();
   const look = lookAt(f, res.model.layout);
   viewer.focus(loops, look); $('#uncut').hidden = look.cut == null;
 }
@@ -237,6 +239,7 @@ function update() {
 
 /** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
 function present() {
+  walk.update(res, firstView);
   current = !timer; $('#tab-site').inert = !current;
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;

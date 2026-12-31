@@ -48,7 +48,7 @@ export class PlanEditor {
     this.svg.addEventListener('dblclick', () => { this.draft = null; this.render(); });
     this.keys = (e) => {
       if (!this.el.offsetParent || /INPUT|SELECT|TEXTAREA/.test(/** @type {HTMLElement} */ (e.target).tagName)) return;
-      if (e.key === 'Escape') { if (this.draft) { this.draft = null; this.render(); } else if (this.mode !== 'select') { this.mode = 'select'; this.render(); } else if (this.sel) this.select(null); }
+      if (e.key === 'Escape') { if (this.draft || this.mode !== 'select') { e.preventDefault(); if (this.draft) this.draft = null; else this.mode = 'select'; this.render(); } else if (this.sel) this.select(null); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && document.activeElement === this.svg) { e.preventDefault(); this.remove(); }
       const step = /** @type {Record<string, number[]>} */ ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] })[e.key];
       if (step && this.sel && document.activeElement === this.svg) { e.preventDefault(); this.nudge(step.map((v) => v * (e.shiftKey ? 100 : 10))); }

@@ -317,7 +317,7 @@ function railingPost(model, t) {
       dim(g, [X(-120), Q.zF], [X(-120), top]), dim(g, [X(-60), zb + 45], [X(-60), Q.zT - 45])].join(''),
     notes: [
       { at: [X(d1 + 120), top - 22], to: [X(d1 + 230), top - 120], text: tv('someone leans on the handrail: 0.5 kN/m (BFS 2024:6 18 §, tabell 4:2), outwards or inwards, {F} kN on a post (design)', { F: Q.F.toFixed(2) }) },
-      { at: [X(d1 + 22), Q.zF + 450], to: [X(d1 + 200), Q.zF + 560], text: `${tv('post 45 × 95 C24, 95 along the edge, at most {s} apart, on the floor side of the joist; the floor sheet fitted round it', { s: Q.s })}${reaches(S, tv)}` },
+      { at: [X(d1 + 22), Q.zF + 450], to: [X(d1 + 200), Q.zF + 560], text: `${tv('post 45 × 95 {c}, 95 along the edge, at most {s} apart, on the floor side of the joist; the floor sheet fitted round it', { c: Q.cls, s: Q.s })}${reaches(S, tv)}` },
       { at: [X(d1 + 54), zb + 45], to: [X(d1 + 190), zb - 60], text: tv('two bolts M12 through post and joist, a washer 37 mm on both sides, 45 mm from the edges of the joist; the pull on one is {T} kN (design). Screws alone do not hold it', { T: Q.T.toFixed(1) }) },
       { at: [X((Q.d0 + d1) / 2), Q.zT - 100], to: [X(-210), Q.zT - 160], text: tv('the joist, trimmer or header at the edge, {t} × {h}', { t: Math.round(d1 - Q.d0), h: Math.round(Q.depth) }) },
       { at: [X(d1 + 170), Q.zT + 11], to: [X(d1 + 290), Q.zF + 160], text: t('floor sheet glued and screwed c/c 75 to this joist: it holds the top of the joist when it wants to twist') },
