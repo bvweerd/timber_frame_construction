@@ -1,0 +1,140 @@
+// The top of every wall to what lies on it, sized for the wind the wall takes (EN 1995-1-1 8.7.1): the trusses, joists
+// and rim joists are screwed to the top plate, on top of the screws they have already; between trusses or joists that run
+// along a wall come noggins (kortlingar) on the flat over its top plate. After the racking calculation (stability.js).
+import { ROLE } from '../../core/roles.js';
+import { plateAnchors } from './connections.js';
+import { result } from './bracing.js';
+import { screw, worst } from './planks.js';
+import { rakedTop } from './raketops.js';
+import { farthest, present, solids, surroundings, wallForce } from './wallfix.js';
+
+const r2 = (x) => Math.round(x * 100) / 100, HALF = 47.5, T = 45, TOL = 3;
+/** A screw ø6 this far from the edge of a plate and of a member along it: 3 d, on the half millimetre of a plate of 70 on the edge of a joist. */
+export const EDGE = 17.5;
+const SLOPE = [0.25, 0.97];                          // a toe screw: sideways and down, from 40 mm above the plate
+
+/** The rule a noggin comes from, which is also the plan it is on: the floor over a crawl space, a floor between the storeys, or the roof. */
+export const nogginRule = (h, up) => (up ? (h.levels?.[1] && !h.onFloor ? 'rule:storey.plateNoggin' : 'rule:wall.topNoggin') : h.onFloor ? 'rule:storey.plateNoggin' : 'rule:crawl.plateNoggin');
+
+/** A noggin at u between the members beside the wall: its ends and where its screws come in the plate, or null. */
+function bay(s, u, level, on) {
+  const beside = on.filter((x) => x.u0 < u - 60 && x.u1 > u + 60 && x.u1 - x.u0 > 400);
+  const left = beside.filter((x) => x.v1 <= s.q - 2 * EDGE + 0.1).sort((a, c) => c.v1 - a.v1)[0], right = beside.filter((x) => x.v0 >= s.p + 2 * EDGE - 0.1 && x !== left).sort((a, c) => a.v0 - c.v0)[0];
+  if (!left || !right || right.v0 - left.v1 > 1400 || right.v0 - left.v1 < 120) return null;
+  const v0 = left.v1, v1 = right.v0, a = Math.max(s.p, v0), c = Math.min(s.q, v1), [z0, z1] = level;
+  if (c - a < 2 * EDGE - 0.1) return null;
+  if (s.near.some((x) => x.kind !== 'hardware' && x.u1 > u - HALF + 1 && x.u0 < u + HALF - 1 && x.v1 > v0 + 1 && x.v0 < v1 - 1 && x.z1 > z0 + 1 && x.z0 < z1 - 1)) return null;
+  const m = (a + c) / 2;
+  return { u, v0, v1, m, at: c - a >= 70 ? [m - 17, m + 17] : [m] };
+}
+
+/**
+ * Noggins between the members along a wall, for the top (up) or under the floor for the bottom plate: on the flat, with
+ * an angle bracket at each end, spread over the wall. Returns those placed. need: kN still to carry; count: at least.
+ */
+export function noggins(h, w, A, s, { up, z, on, need, count, R, plates }) {
+  const { b, rules } = h, An = rules.structure.anchors, level = up ? [z, z + T] : [z - T, z], lo = plates[0].u0, hi = plates.at(-1).u1, free = [], out = [];
+  for (let u = lo + 120; u <= hi - 120; u += 20) { if (plates.some((x) => x.u0 < u - 60 && x.u1 > u + 60)) { const g = bay(s, u, level, on); if (g) free.push(g); } }
+  // what one carries: its screws, and its bracket nearest to the wall
+  const each = (g) => { const L = g.v1 - g.v0, near = Math.max(g.m - g.v0, g.v1 - g.m) / L; return Math.min(g.at.length * R, An.angle_bracket_shear / near); };
+  let left = need;
+  while (free.length && (out.length < count || left > 1e-6)) {
+    const f = farthest(free.filter((g) => out.every((x) => Math.abs(x.u - g.u) >= 2 * HALF + 55)), out, [lo, hi]);
+    if (!f || (out.length >= count && f.g < 150)) break;
+    out.push(f.x); left -= each(f.x);
+  }
+  out.sort((a, c) => a.u - c.u);
+  for (const [i, g] of out.entries()) {
+    A.box(up ? 'Noggin over an interior wall' : 'Noggin under an interior wall', '45x95', [g.u - HALF, g.v0, level[0]], [g.u + HALF, g.v1, level[1]], { role: ROLE.plateNoggin, groups: ['structural'], origin: nogginRule(h, up), element: `${up ? 'top' : 'foot'}noggin/${w.id}/${i}`, note: `on the flat between the ${on[0]?.d.role === ROLE.trussBottomChord ? 'trusses' : 'joists'} ${up ? 'over the top plate' : 'under the floor and the bottom plate'} of wall ${w.id}, an angle bracket at each end` });
+    for (const [v, d] of [[g.v0, 1], [g.v1, -1]]) b.angleBracket({ c: A.p(g.u, v, up ? level[1] : level[0]), nA: A.d(0, d, 0), nB: A.d(0, 0, up ? 1 : -1), note: 'both ends of the noggins over and under interior walls' });
+  }
+  return out.map((g) => ({ ...g, R: each(g), L: g.v1 - g.v0, a: g.m - g.v0 }));
+}
+
+/** The checks of the noggins of a wall that carry F together. @returns {any[]} */
+export function nogginRows(h, w, list, F, where) {
+  const S = h.rules.structure, C = S.timber.C24, kmod = S.timber.kmod[h.loads.serviceClass][S.wind.duration], all = list.reduce((a, x) => a + x.R, 0);
+  if (!list.length || !F) return [];
+  const rows = list.map((x) => { const P = (F * x.R) / all, M = (P * x.a * (x.L - x.a)) / x.L / 1000, sig = (M * 1e6) / ((T * (2 * HALF) ** 2) / 6), fd = (kmod * C.f_m_k) / C.gamma_M; return { u: sig / fd, sig, fd, P, near: (P * Math.max(x.a, x.L - x.a)) / x.L }; }), m = worst(rows), e = rows.reduce((a, x) => (x.near > a.near ? x : a));
+  return [{ check: `noggin ${where} wall ${w.id} across its flat side, ${m.P.toFixed(1)} kN in it`, ref: 'EN 1995-1-1 6.1.6', value: r2(m.sig), limit: r2(m.fd), u: m.u, unit: 'N/mm²' },
+    { check: `angle bracket at the end of a noggin ${where} wall ${w.id}`, ref: 'EN 1995-1-1 8.3.1, product data', value: r2(e.near), limit: S.anchors.angle_bracket_shear, u: e.near / S.anchors.angle_bracket_shear, unit: 'kN' }];
+}
+
+/** Where a member on the plate can be toe-screwed: from the face that stands on the plate, clear of anchors and of timber against it. */
+function toes(s, x, z, plates, rim) {
+  const out = [], [sl, dn] = SLOPE, tip = 78 * sl, blocked = (u, v) => s.near.some((y) => y !== x && y.u0 < u + 4 && y.u1 > u - 4 && y.v0 < v + 22 && y.v1 > v - 22 && y.z0 < z + 120 && y.z1 > z + 5 && (y.kind === 'hardware' || y.kind === 'timber'));
+  const onPlate = (u) => plates.some((p) => u > p.u0 + 40 && u < p.u1 - 40);
+  if (x.u1 - x.u0 <= 200) {
+    // it crosses the wall: from both its sides, first in the middle of the plate, then beside it
+    const m = (s.p + s.q) / 2, w = s.q - s.p, rows = w >= 110 ? [m + 15, m + 45, m - 25, m - 55].filter((v) => v > s.p + 18 && v < s.q - 18) : [m - 14, m + 14];
+    for (const [i, dv] of rows.entries()) for (const d of [1, -1]) {
+      const u = d > 0 ? x.u0 : x.u1;
+      if (dv > x.v0 + 15 && dv < x.v1 - 15 && onPlate(u) && !blocked(u - d * 5, dv)) out.push({ u, v: dv, dir: [d * sl, 0, -dn], x, row: i, d, five: false });
+    }
+    return out;
+  }
+  // it runs along the wall: the face with timber and plate behind it for the slope of the screw and its edge distance
+  for (const [v, d] of [[x.v1, -1], [x.v0, 1]]) {
+    if (v < s.p - 1 || v > s.q + 1) continue;
+    const under = d < 0 ? v - Math.max(x.v0, s.p) : Math.min(x.v1, s.q) - v;
+    // the tip 3 d from the edge of the plate: ø6, else ø5 under a member that stands on half of the plate
+    if (under < tip + 15) continue;
+    const five = rim || under < tip + 18;
+    for (let u = x.u0 + 60; u <= x.u1 - 60; u += 5) if (onPlate(u) && (rim || !blocked(u, v - d * 25))) out.push({ u, v, dir: [0, d * sl, -dn], x, row: 0, d: 0, five });
+    break;
+  }
+  if (out.length) return out;
+  // both its faces are beside the plate (two chords over a partition): straight up through the plate, between the studs
+  const a = Math.max(x.v0, s.p) + EDGE, c = Math.min(x.v1, s.q) - EDGE;
+  if (c > a - 0.1) for (let u = x.u0 + 60; u <= x.u1 - 60; u += 10) if (onPlate(u) && s.studs.every((y) => y.u1 < u - 15 || y.u0 > u + 15 || y.z1 < z - 250)) out.push({ u, v: (a + c) / 2, dir: [0, 0, 1], x, row: 0, d: 0, five: false, up: true });
+  return out;
+}
+
+/** The top of one wall. Returns what is on it and what it carries. */
+function wallTop(h, w, A, all) {
+  const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = wallForce(h, w);
+  if (!s?.top.length) return null;
+  const under = !w.exterior && (w.top || !s.near.some((x) => x.kind === 'timber' && Math.abs(x.z0 - h.H) < TOL && x.z1 - x.z0 > 60));
+  if (under) { const x = rakedTop(h, w, A, all, s); return { w, ...x, braces: x.F > 0, over: [], floor: false, rows: nogginRows(h, w, x.nogg, Math.max(0, x.F - (x.cap - x.nogg.reduce((a, y) => a + y.R, 0))), 'over') }; }
+  if (w.top) return null;                          // a gable up to the rafters: their screws (tieroof.js, attictruss.js)
+  const z = h.H, plates = s.top, len = plates.at(-1).u1 - plates[0].u0, there = present(h, w, all, ROLE.topPlate).filter((x) => x.z > z - 60);
+  const on = s.near.filter((x) => x.kind === 'timber' && Math.abs(x.z0 - z) < TOL && x.z1 - x.z0 > 60 && x.d.role !== ROLE.squashBlock), over = on.filter((x) => Math.min(x.v1, s.q) - Math.max(x.v0, s.p) > 15 && Math.min(x.u1, plates.at(-1).u1) - Math.max(x.u0, plates[0].u0) > 15);
+  const braces = w.exterior || (plateAnchors(h, w).each > 0 && F > 0), load = braces ? F : 0;
+  const n0 = Math.ceil(len / (braces || w.loadBearing ? I.bracing_mm : I.spacing_mm)) + 1, floor = over.some((x) => x.d.role === ROLE.rimJoist), TYPE = (c) => (c.five ? 'structural_screw_5' : 'structural_screw_6'), Rof = (c) => (c.up ? screw(S, TYPE(c), T, 55, h, dur) : screw(S, TYPE(c), 41, c.five ? 38 : 38.7, h, dur));
+  let cap = there.reduce((a, x) => a + x.R, 0), n = there.length;
+  const placed = there.map((x) => ({ u: x.u })), mine = [], free = over.flatMap((x) => toes(s, x, z, plates, x.d.role === ROLE.rimJoist));
+  // along: closer together as far as 12 d (table 8.2, along the grain); across: one from each side, then two, at most four in a member
+  const near = (c) => (c.five ? 60 : 72), fits = (c) => mine.every((x) => (c.d ? x.x !== c.x || x.v !== c.v || x.d !== c.d : Math.abs(x.u - c.u) >= near(c))) && (c.d || there.every((x) => Math.abs(x.u - c.u) >= near(c))) && (!c.d || mine.filter((x) => x.x === c.x).length < 4);
+  while (cap < load - 1e-6 || n < n0) {
+    const forLoad = cap < load - 1e-6, open = free.filter((c) => fits(c) && (forLoad || !c.d || mine.filter((x) => x.x === c.x).length < 2)), row = Math.min(...open.map((c) => c.row)), f = farthest(open.filter((c) => c.row === row), placed, [plates[0].u0, plates.at(-1).u1]);
+    if (!f) break;
+    const c = f.x; mine.push(c); placed.push({ u: c.u }); cap += Rof(c); n++;
+  }
+  for (const c of mine) if (c.up) A.screw([c.u, c.v, z - T], c.dir, { through: T, receive: 90, penetration: 55, type: TYPE(c), label: 'top plate – joist or truss over it (from below)' });
+  else A.screw([c.u, c.v, z + 40], c.dir, { through: 41, receive: 45.5, penetration: c.five ? 35 : 38, type: TYPE(c), label: c.x.d.role === ROLE.rimJoist ? 'rim joist – top plate (toe screws)' : `${c.x.d.kind === 'shape' ? 'truss' : 'joist'} – top plate (toe screws)` });
+  // between members along it: noggins, on the flat over the plate
+  let nogg = [];
+  if (!w.exterior && (cap < load - 1e-6 || !n)) {
+    const Rn = screw(S, 'structural_screw_6', T, 35, h, dur);
+    nogg = noggins(h, w, A, s, { up: true, z, on, need: Math.max(0, load - cap), count: Math.max(2, Math.ceil((len - 600) / (braces || w.loadBearing ? I.bracing_mm : I.spacing_mm)) + 1), R: Rn, plates });
+    for (const g of nogg) { for (const v of g.at) A.screw([g.u, v, z + T], [0, 0, -1], { through: T, receive: T, penetration: 35, type: 'structural_screw_6', label: 'noggin – top plate of an interior wall' }); cap += g.R; n += g.at.length; }
+  }
+  return { w, F: load, cap, n, there: there.length, added: mine, nogg, floor, over, braces, u: [...there, ...mine].map((x) => x.u), rows: nogginRows(h, w, nogg, Math.max(0, load - (cap - nogg.reduce((a, x) => a + x.R, 0))), 'over') };
+}
+
+const at = (h) => ((h.levels?.length ?? 1) > 1 ? (h.onFloor ? ', upper storey' : ', ground storey') : '');
+
+/** The tops of all walls of the house. @param {any} h ground storey @param {Record<string, any>} axesOf per wall */
+export function wallTops(h, axesOf) {
+  const { b } = h; const all = solids(b);
+  for (const lv of h.levels ?? [h]) {
+    const list = lv.walls.filter((w) => !w.cheek && axesOf[w.id]).map((w) => { const r = wallTop(lv, w, axesOf[w.id], all); if (r?.nogg.length) solids(b, all); return r; }).filter(Boolean);
+    lv.tops = list;
+    for (const x of list) if (!x.n && !x.F) b.message('info', `Interior wall ${x.w.id}: no joist, truss, rafter or room for a noggin over its top plate; its top is held by the walls it joins and by the ceiling.`, 'wall.top');
+    const row = (x, what) => ({ check: `wind into the top of wall ${x.w.id}: ${what}`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: r2(x.F), limit: r2(x.cap), u: x.cap > 0 ? x.F / x.cap : 9, unit: 'kN' });
+    const loaded = list.filter((x) => x.F > 0), outer = loaded.filter((x) => x.w.exterior), inner = loaded.filter((x) => !x.w.exterior);
+    const rims = worst(outer.filter((x) => x.floor).map((x) => row(x, `${x.n} toe screws ø5 of the rim joist and the floor joists`))), chords = worst(outer.filter((x) => !x.floor).map((x) => row(x, `${x.n} screws of the trusses, rafters or joists on it`)));
+    if (rims || chords) result(b, 'joint', `Tops of the exterior walls${at(lv)}`, 'screws of what lies on the top plate', [rims, chords].filter(Boolean), 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.racking');
+    if (inner.length) result(b, 'joint', `Tops of the bracing interior walls${at(lv)}`, 'screws from the trusses, joists or noggins above', [worst(inner.map((x) => row(x, x.nogg.length ? `${x.nogg.length} noggins over it, ${x.n} screws` : `${x.n} screws`))), ...inner.flatMap((x) => x.rows).reduce((a, r) => { const k = r.unit, o = a.find((y) => y.unit === k); if (!o) a.push(r); else if (r.u > o.u) a[a.indexOf(o)] = r; return a; }, [])], 'more screws, or noggins closer together.', 'strength.racking');
+  }
+}

@@ -265,11 +265,11 @@ function backUplift(h, fl) {
     const up = h.lineLoads?.(w)?.up ?? 0, hold = 0.9 * (up + (S.dead_loads.wall * h.H) / 1000), q = (c.lift * 1000) / fl.spacing, net = q - hold;
     const rows = [{ check: `uplift of the back ends against 0.9 × the weight of wall ${w.id} and what stands on it`, ref: 'EN 1990 6.4.3.1 (EQU)', value: Math.round(q * 100) / 100, limit: Math.round(hold * 100) / 100, u: q / hold, unit: 'kN/m' }];
     if (net > 0) {
-      const cc = Math.max(600, Math.min(sp, Math.floor((A.tension_strap / net) * 1000 / 600) * 600)), straps = Math.ceil(w.len / cc) + 1;
+      const cc = Math.max(600, Math.min(sp, Math.floor((A.tension_strap / net) * 1000 / 600) * 600));
       rows[0].u = Math.min(rows[0].u, 1);
       rows.push({ check: `on a steel strap from the top plate over a stud to the bottom plate, c/c ${cc}`, ref: 'EN 1995-1-1 8.2.3, product data', value: Math.round(net * cc) / 1000, limit: A.tension_strap, u: (net * cc) / 1000 / A.tension_strap, unit: 'kN' },
         { check: `on an anchor bolt of the bottom plate, c/c ${sp}`, ref: 'product data', value: Math.round(net * sp) / 1000, limit: A.expansion_bolt_tension, u: (net * sp) / 1000 / A.expansion_bolt_tension, unit: 'kN' });
-      b.item('tension_strap', straps, `wall ${w.id}: from the top plate over a stud to the bottom plate, at most ${cc} c/c (the back ends of the cantilevered joists lift)`);
+      (h.straps ??= []).push({ wall: w.id, cc, why: 'the back ends of the cantilevered joists lift' });      // placed by floorstraps.js
     }
     const top = rows.reduce((x, r) => (r.u > x.u ? r : x));
     b.strengthResult('anchor', `Uplift of the overhang through wall ${w.id}`, { ok: top.u <= 1, result: { checks: rows, utilisation: top.u, governs: top.check } }, `the back ends of the joists that cantilever over wall ${c.below} lift ${q.toFixed(2)} kN/m (design); wall ${w.id} and the load on it hold ${hold.toFixed(2)} kN/m${net > 0 ? `, the rest in steel straps and the anchor bolts` : ''}`, { code: 'strength.anchor' });

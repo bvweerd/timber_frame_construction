@@ -1,8 +1,6 @@
 // Joints and members checked after the walls are framed: the screws between the planks of a header, the wind on a window
-// passed to its header, the ends of the studs, and the tops of the interior walls (docs/structural-review.md).
+// passed to its header, and the ends of the studs (docs/structural-review.md).
 import { refOf } from './plan.js';
-import { wallAbove } from './floorgeom.js';
-import { plateAnchors } from './connections.js';
 import { rackingSheets, result } from './bracing.js';
 import { plyScrews, screw, worst } from './planks.js';
 
@@ -48,19 +46,4 @@ export function studEnds(h) {
     rows.push({ check: `end of a stud under the wind on two screws ø5${own ? '' : ' and the edge fasteners of the sheathing'} (wall ${w.id})`, ref: 'EN 1995-1-1 8.3.1.2 (4), 8.7.1', value: r2(F), limit: r2(cap), u: F / cap, unit: 'kN' });
   }
   if (rows.length) result(b, 'joint', `Stud ends${at(h)}`, 'the screws through the top and bottom plates', [worst(rows)], 'angle brackets at the ends of the studs.', 'strength.stud');
-}
-
-/**
- * The top of an interior wall under trusses, joists or noggins between them: screws at the spacing of practice, and in a
- * wall that braces the house as many as its share of the wind needs (h.feet, stability.js).
- */
-export function interiorTops(h) {
-  const { b, rules } = h, sp = rules.framing.fixings.interior_top, each = rules.structure.anchors.floor_screw_shear, rows = [], over = h.levels?.[1] && !h.onFloor ? h.levels[1] : null;
-  for (const w of h.walls.filter((x) => !x.exterior && !x.cheek)) {
-    const F = Math.max(0, ...(h.feet ?? []).filter((x) => x.wall === w).map((x) => x.F)), braces = plateAnchors(h, w).each > 0 && F > 0;
-    const n = Math.max(Math.ceil(w.len / (braces || w.loadBearing ? sp.bracing_mm : sp.spacing_mm)) + 1, Math.ceil(F / each));
-    b.item('top_screw', n, `top plate of interior wall ${w.id} into the ${over ? 'joists' : 'trusses, joists or rafters'} or noggins between them${over && wallAbove(over, w) ? ' (under a wall of the upper storey)' : ''}${w.loadBearing || braces ? '' : '; a wall that carries nothing with some play, the trusses move under snow'}`);
-    if (braces) rows.push({ check: `wind into the top of wall ${w.id} on ${n} screws`, ref: 'EN 1995-1-1 8.7.1', value: r2(F), limit: r2(n * each), u: F / (n * each), unit: 'kN' });
-  }
-  if (rows.length) result(b, 'joint', `Tops of the bracing interior walls${at(h)}`, 'screws into the trusses, joists or noggins above', [worst(rows)], 'more screws, or noggins closer together.', 'strength.racking');
 }

@@ -44,7 +44,7 @@ export function check(b) {
   if (clashes.length) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes)].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
   // 2 + 3. fixings in timber; parts fixed
   // (the chords of a bought truss are timber too: a header or a blocking is screwed to them)
-  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord));
+  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord || d.role === ROLE.hipJack));
   const fixed = new Set(), badStart = [], badTip = [];
   for (const f of b.fixings) {
     const headP = add(f.pos, mul(f.dir, 1)), head = idx.at(headP, 0.6)[0] ?? truss.at(headP, 0.6)[0];

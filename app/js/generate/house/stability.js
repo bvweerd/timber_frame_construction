@@ -10,8 +10,8 @@ import { landingUls } from './landings.js';
 import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
 import { rackingSheets, panels, result } from './bracing.js';
-import { headerJoints, interiorTops, studEnds } from './joints.js';
-import { hangerChecks, interiorPlates, plateAnchors, sillAnchors, upliftPath } from './connections.js';
+import { headerJoints, studEnds } from './joints.js';
+import { hangerChecks, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
 const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
@@ -61,7 +61,6 @@ export function stability(h, roof, members) {
   const levels = h.levels ?? [h], top = levels.at(-1), zTop = (top.z ?? 0) + top.H;
   const zr = Math.max(zTop, roof.ridgeHeight ?? zTop) / 1000, q = siteWind(h, zr * 1000), { vb, terrain } = q;
   loads.wind = q;
-  for (const lv of levels) interiorPlates(lv);
   const gd = S.safety.gamma_d[loads.safetyClass];
   for (const [i, lv] of [...levels.entries()].reverse()) {
     studs(lv, q, members);
@@ -71,7 +70,7 @@ export function stability(h, roof, members) {
     // wind on the walls from the base of this storey up, and on the roof
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
-  for (const lv of levels) { headerJoints(lv); studEnds(lv); interiorTops(lv); }
+  for (const lv of levels) { headerJoints(lv); studEnds(lv); }
   holdDowns(h);
   hangerChecks(h);
   uplift(top, q, gd);
@@ -145,6 +144,7 @@ function holdDowns(h) {
     const per = (x) => Math.min(A.max_hold_downs, Math.ceil(x.T / A.hold_down)), n = pulled.reduce((a, x) => a + 2 * per(x), 0), w = pulled.reduce((a, x) => (x.T > a.T ? x : a));
     const at = (h.levels?.length ?? 1) > 1 ? (lv.onFloor ? ', upper storey' : ', ground storey') : '';
     lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x), note: `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((y) => y.wall))].join(', ')}` }));     // placed by holddowns.js
+    if (lv.onFloor) continue;                      // past the floor: steel straps, floorstraps.js
     result(b, 'anchor', `Hold-downs of the sheathed panels${at}`, `${n} hold-downs, the pull ${w.T.toFixed(1)} kN at the ends of a panel of ${Math.round(w.p)} mm in wall ${w.wall}`,
       [{ check: `pull at the end of a sheathed panel${per(w) > 1 ? `, ${per(w)} hold-downs` : ''}`, ref: 'EN 1995-1-1 9.2.4.2, product data', value: r2(w.T), limit: per(w) * A.hold_down, u: w.T / (per(w) * A.hold_down), unit: 'kN' }],
       'longer closed walls along the wind or a stronger hold-down – ask the engineer.', 'strength.holdDown');
@@ -211,7 +211,6 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     });
     h.feet = [...(h.feet ?? []), ...feet];
     const more = feet.filter((x) => x.each && x.n > x.own), hold = feet.reduce((a, x) => a + x.n * x.each, 0), weak = feet.filter((x) => x.F > 0 && x.each).reduce((a, x) => (!a || x.F / x.n > a.F / a.n ? x : a), null);
-    for (const x of more) b.item(x.item, x.n - x.own, `extra in the bottom plate of wall ${x.wall.id}, from the racking calculation`);
     if (more.length) b.message('info', `Anchors: the wind along ${dir}${label} needs more fasteners in the bottom plates than at their usual spacing: ${more.map((x) => `wall ${x.wall.id} ${x.n} instead of ${x.own}`).join(', ')}; they are on the shopping list.`, 'strength.anchors');
     (h.rackU ??= {})[dir] = R > 0 ? (Fd * kE) / R : 1;
     result(b, 'racking', `Racking, wind along ${dir}${label}`, `wind ${Fd.toFixed(1)} kN (design) on ${(face * Hf / 1000 + roofFace).toFixed(1)} m²; sheathed walls along ${dir}`,

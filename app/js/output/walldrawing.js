@@ -2,6 +2,7 @@
 // dimensioned from the start of the wall and the openings with their rough size and sill. Returns SVG as a string.
 import { saunaLegend, saunaOnWall } from './saunadrawing.js';
 import { esc } from './svgkit.js';
+import { jointLinesHeight, jointLinesText, wallJointLines, wallJointMarks } from './wallmarks.js';
 
 const FILL = { plate: '#d9b77a', stud: '#e6c88f', kingStud: '#cfa865', jackStud: '#dcb978', header: '#b98d4c', headCloser: '#d9b77a', crippleStud: '#e6c88f', sill: '#d9b77a', sillCripple: '#e6c88f', gableStud: '#efd6a6' };
 
@@ -20,9 +21,10 @@ export function wallDrawing(wall, model, t = (s) => s) {
   const longest = Math.max(...Object.values(frames).map(([a, c]) => c - a));
   const W = f1 - f0, H = zTop - zF, pad = 45, s = 900 / longest;
   const X = (u) => pad + (u - f0) * s, Z = (z) => pad + (zTop - z) * s;
+  const joints = wallJointLines(model.layout, wall, f0, t), base = (model.layout.fittings?.some((x) => x.wall === wall) ? 162 : 135) + saunaLegend(model.layout, wall);
   const out = [];
   // data-*: the scale, so the framing mode of the UI can turn a click into a place on the wall
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + (model.layout.fittings?.some((x) => x.wall === wall) ? 162 : 135) + saunaLegend(model.layout, wall)}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W * s, 560) + 2 * pad} ${H * s + 2 * pad + base + jointLinesHeight(joints)}" style="max-width:${Math.max(W * s, 560) + 2 * pad}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
   out.push(`<text x="${pad}" y="20" font-size="14" font-weight="bold">${esc(t('Wall'))} ${esc(t(wall))} – ${Math.round(W)} × ${Math.round(H)} mm</text>`);
   // gable windows (1½) lie above the wall, in the gable framed with the roof
   // id, size and sill on one line when the opening is wide enough, else on lines of their own
@@ -61,11 +63,12 @@ export function wallDrawing(wall, model, t = (s) => s) {
       : `<rect x="${X(x.u) - rr}" y="${Z(zF + cz) - rr}" width="${2 * rr}" height="${2 * rr}" fill="#c0392b"><title>${esc(t('notch'))} ${x.d} ${esc(t('in the'))} ${esc(t(x.member.toLowerCase()))}</title></rect>`);
   }
   // the hold-downs at the ends of the braced panels (generate/house/holddowns.js)
-  const holds = (model.layout.holdDowns ?? []).filter((x) => x.wall === wall).flatMap((x) => (x.at ?? []).map((u, i) => ({ u, dir: i ? -1 : 1, n: x.n })));
+  const holds = (model.layout.holdDowns ?? []).filter((x) => x.wall === wall).flatMap((x) => (x.at ?? []).map((u, i) => ({ u, dir: i ? -1 : 1, n: x.n, strap: x.straps?.[i] }))).filter((x) => !x.strap);
   for (const x of holds) {
     out.push(`<path class="hold-down" d="M ${X(x.u).toFixed(1)} ${Z(zF + 390).toFixed(1)} V ${Z(zF + 48).toFixed(1)} h ${(x.dir * 9).toFixed(1)}" fill="none" stroke="#c0392b" stroke-width="2.4"><title>${esc(t('hold-down'))}${x.n > 1 ? ` × ${x.n}` : ''}</title></path>`);
     if (x.n > 1) out.push(`<text x="${(X(x.u) + x.dir * 7).toFixed(1)}" y="${Z(zF + 260).toFixed(1)}" font-size="9" fill="#c0392b" text-anchor="${x.dir > 0 ? 'start' : 'end'}">${x.n}×</text>`);
   }
+  out.push(...wallJointMarks(model.layout, wall, members, { X, Z, s }));
   // stud positions from the start of the wall (left edge of each vertical member)
   const verticals = [...new Set(members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0).map((m) => Math.round(m.u0 - f0)))].sort((a, b) => a - b);
   const yDim = Z(zF) + 22;
@@ -86,6 +89,7 @@ export function wallDrawing(wall, model, t = (s) => s) {
   if (hung.length) out.push(`<text x="${pad}" y="${yDim + 146}" font-size="10" fill="#6b4a8c">${esc(t('Purple: noggins 45 × 95 on the flat between the studs, flush with the side of the room, behind what hangs there'))}</text><text x="${pad}" y="${yDim + 159}" font-size="10" fill="#6b4a8c">${esc([...new Set(hung.map((x) => `${t(x.name)}: ${x.rows.join(' / ')} mm`))].join('; '))}</text>`);
   if (holds.length) out.push(`<text x="${pad}" y="35" font-size="10" fill="#c0392b">${esc(t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, with its own anchor; see the construction details.'))}</text>`);
   if (E?.boxes?.some((x) => x.wall === wall)) out.push(`<text x="${pad}" y="${yDim + 118}" font-size="10" fill="#c0392b">${esc(t('Red: electrical boxes from the electrical plan (filled: hits the framing; in an exterior wall in the service cavity, in front of this frame), holes ○ and notches ■ for the conduits from above.'))}</text>`);
+  out.push(jointLinesText(joints, pad, H * s + 2 * pad + base));
   out.push('</svg>');
   return out.join('');
 }

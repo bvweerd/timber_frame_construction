@@ -21,6 +21,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   if (!L?.outline?.length || !F || F.kind === 'crawl' || !F.edge) return '';
   const tv = (k, v) => template(t, k, v);
   const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], all = F.pads ?? [], pads = all.filter((x) => !x.holdDown), holds = all.filter((x) => x.holdDown);
+  const bolts = (F.anchors ?? []).filter((x) => x.kind === 'bolt'), plugs = (F.anchors ?? []).filter((x) => x.kind === 'plug'), held = (L.holdDowns ?? []).filter((x) => L.wallAxes[x.wall]?.o[2] === 0).flatMap((x) => (x.at ?? []).map((u, i) => { const A = L.wallAxes[x.wall], v = (L.spans[x.wall][0] + L.spans[x.wall][1]) / 2, m = x.v ?? v, e = u + (i ? -42 : 42); return { at: [0, 1].map((k) => A.o[k] + A.u[k] * e + A.v[k] * m), n: x.n }; }));
   const legend = [
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
     tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
@@ -28,7 +29,9 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: 'H', n: holds.length, w: holds[0].size })] : []),
     ...(L.stove ? [tv(L.stove.air ? 'K: the wood stove, about {k} kg; outside air to it in a duct Ø{d} under the slab, laid before the pour' : 'K: the wood stove, about {k} kg', { k: Math.round(L.stove.kg), d: L.stove.duct })] : []),
-    tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
+    tv('●: {n} anchor bolts in the bottom plates, at the places in the wall drawings', { n: bolts.length }),
+    ...(plugs.length ? [tv('○: {n} hammer-in plugs in the other interior walls', { n: plugs.length })] : []),
+    ...(L.holdDowns?.length ? [tv('Red: the {n} hold-downs with their own anchors', { n: held.length })] : []),
   ];
   const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20;
   const pad = 40, W = (x1 - x0) * s + 2 * pad + 50 + lw, H = Math.max((y1 - y0) * s, 13 * (legend.length + 1)) + 2 * pad + 60;
@@ -53,7 +56,9 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">${x.holdDown ? 'H' : `P${i + 1}`}</text>`);
   });
   if (L.stove) { const [kx, ky] = P(L.stove.at); out.push(`<polygon points="${pts(L.stove.plate)}" fill="#fff" stroke="#8a4b2a" stroke-width="1"/><circle cx="${kx}" cy="${ky}" r="8" fill="#fff" stroke="#8a4b2a"/><text x="${kx}" y="${ky + 3.5}" text-anchor="middle" font-size="9">K</text>`); }
-  for (const a of F.anchors ?? []) { const [ax, ay] = P(a); out.push(`<circle cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
+  for (const a of bolts) { const [ax, ay] = P(a.at); out.push(`<circle class="anchor-bolt" cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
+  for (const a of plugs) { const [ax, ay] = P(a.at); out.push(`<circle class="anchor-plug" cx="${ax}" cy="${ay}" r="1.7" fill="#fff" stroke="#222" stroke-width="0.7"/>`); }
+  for (const a of held) { const [ax, ay] = P(a.at); out.push(`<rect class="hold-down" x="${ax - 2.6}" y="${ay - 2.6}" width="5.2" height="5.2" fill="#c0392b"/>`); }
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);
   dim(out, [x0, y0 - 800], [x1, y0 - 800], P, `${Math.round(x1 - x0)}`);
   dim(out, [x1 + 800, y0], [x1 + 800, y1], P, `${Math.round(y1 - y0)}`);

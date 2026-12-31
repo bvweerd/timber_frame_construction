@@ -50,17 +50,12 @@ export function plateAnchors(h, wall) {
   return bolted ? { item: 'expansion_bolt_120', each: A.expansion_bolt_shear, min: 300, n: Math.max(2, Math.ceil(len / HF.anchor_spacing_mm) + 1) } : { item: I.slab, each: 0, min: 300, n: Math.max(2, Math.ceil(len / I.spacing_mm) + 1) };
 }
 
-/** The bottom plates of the interior walls on the shopping list (the exterior ones: frame.js). */
-export function interiorPlates(h) {
-  for (const w of h.walls.filter((x) => !x.exterior && !x.cheek)) { const p = plateAnchors(h, w); h.b.item(p.item, p.n, `bottom plate of interior wall ${w.id}${p.item === 'plate_screw' ? '' : '; mind the pipes of a floor heating'}`); }
-}
-
 /** The sill of a crawl space on its block wall against sliding: more anchors than c/c 1200 where the wind asks for them. */
 export function sillAnchors(h, dir, Fd) {
   const { b, rules } = h, A = rules.structure.anchors, sp = rules.framing.house.anchor_spacing_mm;
   const on = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (dir === 'x')), own = on.reduce((a, w) => a + Math.ceil(w.len / sp) + 1, 0), n = Math.max(own, Math.ceil(Fd / A.chemical_anchor_shear));
+  (h.sillNeed ??= {})[dir] = n;                     // placed by wallfeet.js
   if (n > own) {
-    b.item('chemical_anchor', n - own, 'extra sill anchors from the racking calculation');
     b.message('info', `Anchors: the wind along ${dir} needs ${n} anchors in the sills along ${dir} instead of ${own} at ${sp} c/c; the extra ${n - own} are on the shopping list.`, 'strength.anchors');
   }
   return { check: 'sliding: sill anchors in the foundation wall', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(n * A.chemical_anchor_shear), u: Fd / (n * A.chemical_anchor_shear), unit: 'kN' };
@@ -69,9 +64,9 @@ export function sillAnchors(h, dir, Fd) {
 /** Where the edge nails are used up by the racking: a steel strap from the top plate over a stud to the bottom plate, at every anchor bolt spacing or closer. */
 function straps(h, line, ridge, rows) {
   const { b, rules } = h, T = rules.structure.anchors.tension_strap, walls = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (ridge === 'x'));
-  const c = Math.min(rules.framing.house.anchor_spacing_mm, Math.floor((T / line) * 1000 / 600) * 600 || 600), n = walls.reduce((a, w) => a + Math.ceil(w.len / c) + 1, 0);
-  b.item('tension_strap', n, `on the studs of the eaves walls, at most ${c} c/c and beside the openings (wind uplift)`);
-  b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking; ${n} steel straps from the top plate over a stud to the bottom plate, at most ${c} c/c, on the shopping list.`, 'strength.anchor');
+  const c = Math.min(rules.framing.house.anchor_spacing_mm, Math.floor((T / line) * 1000 / 600) * 600 || 600);
+  (h.straps ??= []).push(...walls.map((w) => ({ wall: w.id, cc: c })));                    // placed by floorstraps.js
+  b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking: steel straps from the top plate over a stud to the bottom plate, at most ${c} c/c and beside the openings, at the places in the wall drawings.`, 'strength.anchor');
   rows.push({ check: `uplift on a steel strap over a stud, c/c ${c}`, ref: 'EN 1995-1-1 8.2.3', value: r2((line * c) / 1000), limit: T, u: (line * c) / 1000 / T, unit: 'kN' });
 }
 
