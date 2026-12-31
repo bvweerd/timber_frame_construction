@@ -382,7 +382,11 @@ function joints(h, axesOf, members) {
         const gyp = -J.ext() - Math.max(...[...tm.framed.keys()].map((l) => l.q));   // finished face − face of the framing
         const zRows = behind.filter((m) => m.role === 'batten').map((m) => (m.z0 + m.z1) / 2);
         const zt = [...new Set(zRows.length ? zRows.filter((z) => z > 200 && z < H - 200) : zs)].slice(0, 4);
-        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-25, 25]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
+        // either side of the middle, where both sides meet a stud: under a wall of studs of 120 the backing studs stand further apart
+        const P = e === 0 ? w.a : w.b, uT = (v) => (P[0] + w.v[0] * v - target.a[0]) * target.u[0] + (P[1] + w.v[1] * v - target.a[1]) * target.u[1];
+        const meets = (v) => behind.some((m) => m.role !== 'batten' && m.z1 - m.z0 > m.u1 - m.u0 && uT(v) > m.u0 + 5 && uT(v) < m.u1 - 5);
+        const off = zRows.length ? 25 : Array.from({ length: Math.floor((ref.t / 2 - 40) / 5) + 1 }, (_, i) => 25 + 5 * i).find((v) => meets(v) && meets(-v)) ?? 25;
+        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-off, off]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
       }
     }
   }

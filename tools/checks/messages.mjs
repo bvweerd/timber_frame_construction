@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cat, rules, project, run, ROOT, monoRafterHouse } from './shared.mjs';
 import { setLanguage, tm } from '../../app/js/ui/i18n.js';
-import { digitsOver } from '../../app/js/core/rounding.js';
+import { digitsOver, percentOf } from '../../app/js/core/rounding.js';
+import { result } from '../../app/js/generate/house/bracing.js';
+import { roofSay } from '../../app/js/generate/house/ridgebeam.js';
 
 const messages = (/** @type {any} */ p, /** @type {any} */ r = rules) => run(project.normalise(p), cat, r).model.messages;
 /** The message in English and with every translation of its pattern: the numbers and names must stay in it. */
@@ -52,5 +54,30 @@ export const checks = [
     const tight = messages(project.referenceHouse(), under((/** @type {any} */ b) => { b.um_max = { one: house.Um - 0.0002, more: house.Um - 0.0002 }; b.ep_limits = [{ below_atemp: null, max_atemp: null, base: house.EP - 0.2, geo: 0, ep: house.EP - 0.2 }]; }));
     over('Um', warn(tight, 'energy.um'), /Um ([\d.]+) W.*above ([\d.]+) \(/);
     over('primary energy number', warn(tight, 'energy.ep'), /number ([\d.]+) kWh.*above ([\d.]+) \(.*– ([\d.]+) too much/);
+  }],
+  ['a member just over 100 % does not read as 100 %', (fail) => {
+    for (const [u, want] of [[0.996, '100'], [1, '100'], [0.874, '87'], [1.003, '100.3'], [1.0004, '100.04'], [1.05, '105'], [1.058, '106']]) if (`${percentOf(Number(u))}` !== want) fail(`${u}: ${percentOf(Number(u))} %, by hand ${want}`);
+    /** @type {any[]} */ const out = [], b = { strength: [], message: (/** @type {string} */ type, /** @type {string} */ text) => out.push([type, text]) };
+    for (const u of [0.998, 1.003]) result(b, 'stud', 'Studs, wall x', '45 × 95', [{ check: 'buckling', u }], 'ask the engineer.', 'strength.stud');
+    if (!/utilisation 100 % /.test(out[0][1]) || !/reaches 100.3 % /.test(out[1][1])) fail(out.map((x) => x[1]).join(' | '));
+    const say = roofSay(false).error({}, { section: '45x220', result: { utilisation: 1.003, governs: 'bending' } }, 'Rafters');
+    if (!say.includes('reaches 100.3 %')) fail(say);
+    // every text of a utilisation goes through percentOf
+    (function walk(/** @type {string} */ d) {
+      for (const n of fs.readdirSync(d)) {
+        const p = path.join(d, n); if (fs.statSync(p).isDirectory()) { walk(p); continue; }
+        if (n.endsWith('.js')) for (const m of fs.readFileSync(p, 'utf8').matchAll(/\$\{Math\.round\([^`]{0,40}\b(?:u|utilisation)\b[^`]{0,8}\* 100\)\} ?%/g)) fail(`${n}: ${m[0]} rounds a utilisation`);
+      }
+    })(path.join(ROOT, 'app/js'));
+  }],
+  ['an opening whose studs reach a joining wall says what takes the room', (fail) => {
+    const p = project.storeyAndHalf(); delete p.site.municipality; p.site.snowLoad = 3;
+    const m = messages(p).find((x) => x.code === 'opening.junction');
+    // by hand: 8 studs of 45 under ridge post 3 (snow 3 kN/m2), the door itself 258 mm clear of the wall
+    if (!m || !/^Opening d3 is clear of wall i3, .* 8 studs side by side \(360 mm\) .* ridge post 3/.test(m.text)) fail(m?.text ?? 'no message');
+    else translated(fail, m.text, ['d3', 'i3', '360 mm'], ['studs', 'load of', 'clear']);
+    // a door drawn in the junction keeps the plain text
+    const q = project.storeyAndHalf(); q.building.openings.find((/** @type {any} */ o) => o.id === 'd3').centre = 2935;
+    if (!messages(q).some((x) => x.text === 'Opening d3 is where wall i3 joins wall i1.')) fail(messages(q).filter((x) => x.type === 'error').map((x) => x.text).join(' | ') || 'a door in the junction is not refused');
   }],
 ];

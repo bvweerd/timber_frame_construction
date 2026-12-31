@@ -85,6 +85,9 @@ export function postOverOpening(w, p, list, studs, reach = 0) {
   return [{ ...p, header: o.id, ...(o.gable ? { gable: true } : {}) }, part(x.f, x.ua, n[0]), part(1 - x.f, x.ub, n[1])];
 }
 
+/** The posts whose studs stand beside an opening, named without the storey they come from. */
+const postsBeside = (w, o) => [...new Set((w.posts ?? []).filter((p) => p.jack === o.id).map((p) => p.wall.replace(/ \((?:from|beside) .*$/, '').replace(/ on wall \S+/, '')))];
+
 /** @param {any} h house context (index.js) */
 export function resolveOpenings(h) {
   const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
@@ -154,7 +157,8 @@ export function resolveOpenings(h) {
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
     // a backing stud may stand against the king stud (it then backs the joining wall too); a post keeps a stud between
     const tee = [...w.backing.map((j) => ({ ...j, gap: 0 })), ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable).map((j) => ({ ...j, gap: ts }))].find((j) => j.u + j.half + j.gap > u0 - k + 1 && j.u - j.half - j.gap < u1 + k - 1);
-    if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.`, 'opening.junction'); continue; }
+    const beside = postsBeside(w, o);
+    if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : u0 - 2 * ts < tee.u + tee.half && u1 + 2 * ts > tee.u - tee.half ? `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.` : `Opening ${o.id} is clear of wall ${tee.wall}, but its studs are not: ${1 + header.jacks} studs side by side (${k} mm) stand on each side of it, for its header${beside.length ? ` and the load of ${beside.join(', ')}` : ''}, and reach the place where wall ${tee.wall} joins wall ${w.id}. Move the opening away from that wall.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header, points.length ? `, with ${points.length > 1 ? `${points.length} posts` : 'a post'} on it (${(w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => p.wall.replace(/ on wall \S+/, '')).join(', ')})` : '');
     if (lb && header.width > depth && header.kind === 'glulam') {
       // it stands out of one face: away from the stairs when they run along this wall (their stringer is fixed to it)

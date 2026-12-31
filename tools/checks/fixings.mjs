@@ -1,6 +1,7 @@
 // Everything on the shopping list is fixed: each material and item of the catalogue has its fasteners or a reason why it
 // needs none (rules/framing.yaml, fixings), and the connections that are calculated show up with their result.
-import { cat, rules, project, run } from './shared.mjs';
+import { addWall } from '../../app/js/core/planedit.js';
+import { cat, rules, project, run, setbackDormerHouse } from './shared.mjs';
 import { trimOf } from '../../app/js/generate/house/openingtrim.js';
 import { entryOf, frameScrews } from '../../app/js/generate/fixings.js';
 import { bounds, inside } from '../../app/js/core/geometry.js';
@@ -70,6 +71,32 @@ export const checks = [
       for (const x of m.messages) if (x.code.startsWith('check.')) fail(`${k}: ${x.text}`);
       if (!screws.length) fail(`${k}: no screws into the rim joist`);
       for (const f of screws) if (!rims.some((/** @type {any} */ d) => inside(d, [f.pos[0], f.pos[1], f.pos[2] - f.L + 2], 0.6))) fail(`${k}: the screw at ${f.pos.map(Math.round)} misses the rim joist`);
+    }
+  }],
+  ['thick exterior walls: joining walls, floor joists and a set-back dormer are fixed in timber', (fail) => {
+    for (const [name, make] of /** @type {[string, () => any][]} */ ([['setbackHouse', project.setbackHouse], ['setbackDormerHouse', setbackDormerHouse]])) for (const bu of ['wall_double_crossed', 'wall_passive_460']) {
+      const p = make(); p.building.buildUps.exterior = bu;
+      const m = model(project.normalise(p));
+      for (const x of m.messages) if (x.code.startsWith('check.')) fail(`${name}, ${bu}: ${x.text}`);
+      if (name !== 'setbackHouse') continue;
+      // every joist lies on the frame of the exterior wall or on the plate of wall i0 beside it, and no two are further apart than the spacing
+      const box = (/** @type {any} */ d) => bounds([d]), plate = m.parts.filter((/** @type {any} */ d) => /^wall\/(i0\/partition|west\/loadbearing|east\/loadbearing)\/topPlate/.test(d.element ?? '')).map(box);
+      const js = m.parts.filter((/** @type {any} */ d) => /^storey\/joist\/-?\d+\/[01]\//.test(d.element ?? '')).map(box).filter((/** @type {any} */ j) => Math.min(Math.abs(j.min[1] + 3500), Math.abs(j.max[1] + 3500)) < 1);
+      for (const j of js) if (!plate.some((/** @type {any} */ t) => t.min[1] < -3490 && t.max[1] > -3510 && Math.min(t.max[0], j.max[0]) - Math.max(t.min[0], j.min[0]) > 20)) fail(`${bu}: the joist at ${Math.round(j.min[0])} has no plate under it at wall i0`);
+      const xs = [...new Set(js.map((/** @type {any} */ j) => Math.round(j.min[0])))].sort((x, y) => x - y).filter((x) => x < -2500), gap = Math.max(...xs.slice(1).map((x, i) => x - xs[i]));
+      if (!js.length || gap > 401) fail(`${bu}: ${js.length} joists, ${gap} mm apart`);
+    }
+  }],
+  ['a floor on a beam on posts is generated beside a thick exterior wall too', (fail) => {
+    for (const bu of ['wall_standard_195', 'wall_passive_460']) {
+      const p = project.twoStorey(), B = p.building, xs = B.walls.filter((/** @type {any} */ w) => w.exterior).flatMap((/** @type {any} */ w) => [w.a, w.b]);
+      const lo = [0, 1].map((k) => Math.min(...xs.map((/** @type {number[]} */ q) => q[k]))), hi = [0, 1].map((k) => Math.max(...xs.map((/** @type {number[]} */ q) => q[k])));
+      B.buildUps.exterior = bu;
+      for (const c of [0, 1]) {
+        const q = structuredClone(p), at = Math.round((lo[c] + hi[c]) / 2) + 400;
+        addWall(q.building, c ? [lo[0], at] : [at, lo[1]], c ? [hi[0], at] : [at, hi[1]], { exterior: false }).beam = true;
+        for (const x of model(project.normalise(q)).messages) if (x.code === 'generate.exception') fail(`${bu}, beam ${c ? 'along x' : 'along y'}: ${x.text}`);
+      }
     }
   }],
 ];

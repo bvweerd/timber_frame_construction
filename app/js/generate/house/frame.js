@@ -8,6 +8,7 @@ import { extent } from './plan.js';
 import { plateCheck } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 import { plyPositions } from '../../structure/members.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** Pieces of [a0, a1], joined over the centre of a stud from `centres` where a piece would exceed maxL. */
 export function splitAt(a0, a1, maxL, centres) {
@@ -208,7 +209,7 @@ function underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks }
       const su = Math.min(q.u0 - ts, Math.max(p.u1, x.u - ts / 2)), rm = pins.find((y) => y.kind === 'stud.remove' && Math.abs(y.u - su) < ts);
       if (q.u0 - p.u1 < ts || rm) {
         blocked.add(x);
-        if (rm) { h.pinReport.set(rm.id, 'applied'); h.b.message('warning', `Wall ${w.id}: a ${x.what} stands on the top plate at ${Math.round(x.u)} without a stud under it; between its studs the plate reaches ${Math.round(r.result.utilisation * 100)} % in ${r.result.governs} (EN 1995-1-1). The stud was removed by pin ${rm.id}.`, 'pin.landing'); }
+        if (rm) { h.pinReport.set(rm.id, 'applied'); h.b.message('warning', `Wall ${w.id}: a ${x.what} stands on the top plate at ${Math.round(x.u)} without a stud under it; between its studs the plate reaches ${percentOf(r.result.utilisation)} % in ${r.result.governs} (EN 1995-1-1). The stud was removed by pin ${rm.id}.`, 'pin.landing'); }
       } else stud(`Stud under a ${x.what}`, 'stud', su, zs0, zs1);
       again = true;
     }

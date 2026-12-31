@@ -5,6 +5,7 @@ import { cut, project, bbox } from './project2d.js';
 import { coldRoof } from './roofdetails.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, dim, pl, area, rect, frameAcross, layerAt } from './detailkit.js';
+import { percentOf } from '../core/rounding.js';
 
 const ROOF_FRAME = new Set([...TRUSS, ROLE.rafter, ROLE.collar, ROLE.collarBrace, ROLE.purlinPost, ROLE.ridgePost]);
 const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard]);
@@ -173,7 +174,7 @@ function heel(model, t) {
       ...(block ? [{ at: [(boxAt(block, F)[0] + boxAt(block, F)[2]) / 2, (boxAt(block, F)[1] + boxAt(block, F)[3]) / 2], to: [E.c0 - 230, jb - 60], text: post ? tv('stub post (kortling) {s} on the joist over the wall plate: the raised foot; the thrust bends it, so it is a cantilever', { s: block.section.replace('x', ' × ') }) : t('heel block (fotklack) on the joist: the raised foot leaves room for the insulation') }] : []),
       ...(gb ? [{ at: [gb[2] - 40, (gb[1] + jt) / 2], to: [E.c0 + 360, jb - 190], text: tv('plywood gusset 15 on both faces, glued and nailed (kamspik 2.8 × 50) into the rafter, the post and the joist: {n} nails a face, on the sheet with the nail patterns', { n: R0(model) }) }] : []),
       ...(pb ? [{ at: [(pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2], to: [E.c0 + 360, jb - 190], text: tv('nailing plates (hålplåt) on both faces, {n} at this heel; the nails and their places are on the sheet with the nailing plates', { n }) }] : []),
-      { at: [E.c0 + 60, jb - 22], to: [E.c0 - 230, jb - 190], text: `${t('top plate of the wall, an anchor at every joist')}${H ? tv(' – the joint of the heel: {u} % of its capacity (planning basis)', { u: Math.round(H.utilisation * 100) }) : ''}` },
+      { at: [E.c0 + 60, jb - 22], to: [E.c0 - 230, jb - 190], text: `${t('top plate of the wall, an anchor at every joist')}${H ? tv(' – the joint of the heel: {u} % of its capacity (planning basis)', { u: percentOf(H.utilisation) }) : ''}` },
     ] };
 }
 /** The nails of one stub post gusset (in all, from the nailing rows). */

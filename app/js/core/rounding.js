@@ -10,3 +10,6 @@ export function digitsOver(value, limit, digits, max = 6) {
   if (value > limit) while (d < max && !(Number(value.toFixed(d)) > Number(limit.toFixed(d)) && Number((value - limit).toFixed(d)) > 0)) d++;
   return d;
 }
+
+/** A utilisation in %: whole, with decimals only where a value just over 1 would read as 100. @param {number} u */
+export const percentOf = (u) => (u > 1 ? Number((u * 100).toFixed(digitsOver(u * 100, 100, 0))) : Math.round(u * 100));

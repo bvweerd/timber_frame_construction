@@ -28,6 +28,7 @@ import { carryUp, outsideDepth } from './eavescladding.js';
 import { prepareAttic, atticTrusses, onFloor, ATTIC } from './attictruss.js';
 import { ROLE } from '../../core/roles.js';
 import { buildRoofWindows, isRoofWindow, resolveRoofWindows } from './roofwindow.js';
+import { percentOf } from '../../core/rounding.js';
 
 
 /**
@@ -287,8 +288,8 @@ const round2 = (cs) => cs.map((c) => ({ ...c, value: Math.round(c.value * 100) /
 function push(b, member, section, checks, help) {
   const top = checks.reduce((a, c) => (c.u > a.u ? c : a));
   b.strength.push({ kind: 'beam', member, section, ok: top.u <= 1, utilisation: top.u, governs: top.check, checks });
-  if (top.u <= 1) b.message('info', `${member}: ${section}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, 'strength.roof');
-  else b.message('error', `Strength: ${member} – ${section} reaches ${Math.round(top.u * 100)} % in ${top.check}; ${help}.`, 'strength.roof');
+  if (top.u <= 1) b.message('info', `${member}: ${section}, utilisation ${percentOf(top.u)} % (${top.check}).`, 'strength.roof');
+  else b.message('error', `Strength: ${member} – ${section} reaches ${percentOf(top.u)} % in ${top.check}; ${help}.`, 'strength.roof');
 }
 
 /** The rafters of the tie roof on the joist ends, the gable rafters on the gable walls, nailing plates, anchors. */
