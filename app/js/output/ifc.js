@@ -80,16 +80,47 @@ function units(L) {
   }));
 }
 
+/** Can a piece be drawn: every number of it is one, its axes have a length, and its outline (3 corners or more) and thickness a size. @param {any} d */
+function sound(d) {
+  if (!Number.isFinite(d.t) || d.t <= 0 || ![d.U, d.n, ...d.bottom, ...d.top].every((v) => v?.length === 3 && v.every(Number.isFinite))) return false;
+  if ([d.U, d.n].some((v) => Math.abs(Math.hypot(...v) - 1) > 1e-3)) return false;
+  const distinct = d.bottom.filter((p, i) => d.bottom.findIndex((q) => Math.hypot(...sub(p, q)) <= 0.05) === i);
+  if (distinct.length < 3) return false;
+  return Math.hypot(...distinct.reduce((s, p, i) => add(s, cross(sub(p, distinct[0]), sub(distinct[(i + 1) % distinct.length], distinct[0]))), [0, 0, 0])) > 0.1;
+}
+
 /**
- * What the file holds, in order: every timber part with the pieces of its board (a notched rafter is drawn in convex
+ * Everything of the model, in order: every timber part with the pieces of its board (a notched rafter is drawn in convex
  * pieces, `of`), the shapes, the installations, the windows and doors.
  * @param {any} model @returns {{ d: any, pieces: any[] }[]}
  */
-export function ifcElements(model) {
+function everything(model) {
   const L = model.layout ?? {}, of = new Map();
   for (const d of model.parts) if (d.of) of.set(d.of, [...(of.get(d.of) ?? []), d]);
   const whole = model.parts.filter((d) => !d.of).map((d) => ({ d, pieces: [d, ...(of.get(d) ?? [])] }));
   return [...whole, ...[...model.shapes, ...(L.services?.shapes ?? []), ...units(L)].map((d) => ({ d, pieces: [d] }))];
+}
+
+/** What the file holds: everything that can be drawn (an unfinished plan can give a part without a size). @param {any} model @returns {{ d: any, pieces: any[] }[]} */
+export const ifcElements = (model) => everything(model).filter(({ d }) => sound(d)).map(({ d, pieces }) => ({ d, pieces: pieces.filter(sound) }));
+/** How many pieces the file leaves out. @param {any} model @returns {number} */
+const leftOut = (model) => { const n = (/** @type {{ pieces: any[] }[]} */ es) => es.reduce((s, e) => s + e.pieces.length, 0); return n(everything(model)) - n(ifcElements(model)); };
+
+/**
+ * The names the user gave the rooms, for in the messages of the file: who reads "Anna's room" there reads who sleeps where.
+ * They become the use and the id of the room: Bedroom r1. `hide` works before the translation, `show` after it.
+ * @param {any} project @param {(s: string) => string} t
+ */
+function rooms(project, t) {
+  const all = [project.building, ...(project.building?.storeys ?? [])].flatMap((s) => s?.rooms ?? []).filter((r) => /\p{L}/u.test(r.name ?? ''));
+  const names = [...new Map(all.map((r) => [String(r.name).trim(), r])).entries()].sort(([a], [b]) => b.length - a.length);
+  const own = { living: 'Living room', wc: 'Toilet', technical: 'Technical room', meter: 'Meter cupboard (meterkast)' };
+  const use = (type) => own[type] ?? (type ? `${type[0].toUpperCase()}${type.slice(1).replace(/_/g, ' and ')}` : 'Room');
+  const re = names.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(([n]) => n.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
+  return {
+    hide: (s) => (re ? s.replace(re, (x) => `§${names.findIndex(([n]) => n === x)}§`) : s),
+    show: (s) => s.replace(/§(\d+)§/g, (x, i) => { const r = names[Number(i)]?.[1]; return r ? `${t(use(r.type))} ${r.id}` : x; }),
+  };
 }
 
 /** The project's name, or a word for one without. @param {any} res */
@@ -101,8 +132,8 @@ const statusOf = (res) => { const n = openErrors(res); return `${STATUS} Open er
 /** @param {string} what @param {string[]} texts @returns {[string, string, string][]} */
 const numbered = (what, texts) => texts.map((x, i) => [`${what}${String(i + 1).padStart(2, '0')}`, 'IfcText', x]);
 
-/** What the user must know before the file goes out: nothing in it, or how many errors are open. @param {any} res */
-export const ifcState = (res) => ({ empty: !res?.model || !ifcElements(res.model).length, errors: res?.model ? openErrors(res) : 0 });
+/** What the user must know before the file goes out: nothing in it, how many errors are open, how many parts are left out. @param {any} res */
+export const ifcState = (res) => ({ empty: !res?.model || !ifcElements(res.model).length, errors: res?.model ? openErrors(res) : 0, leftOut: res?.model ? leftOut(res.model) : 0 });
 
 /** Writes the elements of one model: keeps the file, the storeys and what several elements share. */
 class Writer {
@@ -112,7 +143,7 @@ class Writer {
     /** @type {Map<string, number>} */ this.used = new Map();
     /** @type {Map<string, { refs: string[], make: () => string }>} what is stated of several elements at once: sets of properties, materials */ this.shared = new Map();
     /** @type {Map<string, string[]>} */ this.layers = new Map();
-    const said = (type) => (this.model.messages ?? []).filter((m) => m.type === type).map((m) => o.tm(m.text));
+    const R = rooms(res.project, o.t), said = (type) => (this.model.messages ?? []).filter((m) => m.type === type).map((m) => R.show(o.tm(R.hide(m.text))));
     this.errors = said('error'); this.warnings = said('warning'); this.status = statusOf(res);
     this.levels = levelsOf(this.model); this.wallOf = wallFinder(this.model);
     const f = this.f, app = text(APP), stamp = String(Math.floor(o.date.getTime() / 1000));
@@ -124,7 +155,7 @@ class Writer {
   /** The name in the language of the app; a window or a door keeps its id: Raam w1. @param {any} d */
   nameOf(d) {
     const m = d.role === ROLE.window || d.role === ROLE.door ? /^(Roof window|Window|Door) (.+)$/.exec(d.name) : null;
-    return m ? `${this.t(m[1])} ${m[2]}` : this.t(d.name);
+    return m ? `${this.t(m[1])} ${m[2]}` : this.t(d.role === ROLE.windBarrier && d.board ? d.board : d.name);
   }
 
   /** A GlobalId for a key; the same key again (two plies of a header) gets a number. @param {string} key */
@@ -198,7 +229,7 @@ class Writer {
 
   /** One element. @param {{ d: any, pieces: any[] }} e @param {{ z: number, place: string, refs: string[] }[]} storeys */
   element({ d, pieces }, storeys) {
-    const kind = kindOf(d.role), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls);
+    const kind = kindOf(d), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls);
     const level = storeys[levelOf(d, kind, this.levels, L.storeyOf?.[wall ?? ''])], [place, shape] = this.body(pieces, linear, level);
     const mid = [0, 1, 2].map((i) => Math.round(d.bottom.reduce((s, p) => s + p[i], 0) / d.bottom.length + (d.n[i] * d.t) / 2));
     const tag = d.pos ?? d.id, cls = d.section ? this.model.groups[d.group]?.classes?.[d.section] : undefined, { loadBearing, bracing } = duty(d, kind, L);
@@ -226,7 +257,7 @@ class Writer {
     const at = (z, parent) => f.add('IfcLocalPlacement', parent, this.axes([0, 0, z])), ground = at(0, '$'), house = at(0, ground);
     const site = f.add('IfcSite', this.id('site'), own, text('Site'), '$', '$', ground, '$', '$', '.ELEMENT.', '$', '$', '$', '$', '$');
     const building = f.add('IfcBuilding', this.id('building'), own, name, text(this.status, 2000), '$', house, '$', '$', '.ELEMENT.', '$', '$', '$');
-    this.properties(building, 'TimberFrame_Checks', [['OpenErrors', 'IfcInteger', this.errors.length], ['Warnings', 'IfcInteger', this.warnings.length], ['Bracing', 'IfcText', BRACING],
+    this.properties(building, 'TimberFrame_Checks', [['OpenErrors', 'IfcInteger', this.errors.length], ['Warnings', 'IfcInteger', this.warnings.length], ['LeftOut', 'IfcInteger', leftOut(this.model)], ['Bracing', 'IfcText', BRACING],
       ...numbered('Error', this.errors), ...numbered('Warning', this.warnings)]);
     const names = [t('Foundation'), t('Ground floor'), ...this.levels.slice(2, -1).map(() => t('Upper floor')), t('Roof')];
     const storeys = this.levels.map((l, i) => { const place = at(l.z, house); return { z: l.z, place, refs: /** @type {string[]} */ ([]), ref: f.add('IfcBuildingStorey', this.id(l.key), own, text(names[i]), '$', '$', place, '$', '$', '.ELEMENT.', real(l.z)) }; });
