@@ -142,3 +142,16 @@ shows one with a wall on it. `tools/checks/detailset.mjs` checks which details e
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants-waits-for-the-engineer): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.
+
+## Wind and stability review (2026-12-31)
+
+An audit of the sideways load path, recalculated by hand; the checks are in `tools/checks/stability.mjs`.
+
+| No | Sev. | Finding | Done |
+|---|---|---|---|
+| U1 | A | The twist of the building was put only on the walls along the wind; a narrow garage passed at 81 % | on every bracing wall for both winds, forces per wall in `h.windForces` ([architecture.md](architecture.md)); the same garage is an error, 197 % |
+| U2 | A | Without a ceiling (garage) nothing brought the wind from the long walls to the gables | crosses of steel strap and runners under the trusses, sized and on the list (`windbracing.js`); an error where they do not fit |
+| U3 | A | The ceiling and the floor were taken as stiff plates without a check | shear calculated, closer screws where it asks for them (`diaphragm.js`) |
+| U7 | A | Mono-pitch roofs took the wind and the uplift of a gable roof | own coefficients, the high wall in the wind, straps and anchors along the walls |
+| U9 | A | The garden shed had no wind calculation; its cladding braces nothing | strap crosses, hold-down and pads under the piers (`shedwind.js`) |
+| W1, W2, W5, W6 | B | Uplift beside wide openings and under an attic truss, the weight of a partition on its hold-down, kmod of the sheets | per wall and storey; partition 0.22 kN/m²; √(kmod timber · kmod sheet), a second face of another kind at 50 % |
