@@ -112,7 +112,7 @@ ${bars}
  * @returns {{ id: string, title: string, scales: string, svg: string, problems: string[] }[]}
  */
 export function drawingSet(res, rules, t = (x) => x, o = {}) {
-  const M = res.model, P = res.project, house = P.kind === 'house';
+  const M = res.model, P = M.layout?.sheathing ? { ...res.project, building: { ...res.project.building, sheathing: M.layout.sheathing } } : res.project, house = P.kind === 'house';
   const north = P.site?.north ?? 0, full = [AREA], quad = grid(2, 2), two = grid(1, 2);
   const list = [];
   const add = (id, title, views) => list.push([id, title, views.filter(([svg]) => svg)]);

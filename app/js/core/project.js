@@ -809,7 +809,8 @@ export function bungalowTorsby() {
       // whose nailing plates at the heel and the butt joints do not hold the thrust: the deep ones are chosen
       ceilingJoist: '45x220', raisedFoot: 195 },   // the hatch in the hall: across the corridor there is no room to stand before the ladder
     walls: [
-      ...box(X, Y),
+      // OSB on the two gables: the wind along them would use nearly all of the wind barrier board (stability.js)
+      ...box(X, Y).map((w) => (['east', 'west'].includes(w.id) ? { ...w, sheathing: 'osb' } : w)),
       // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,
       // i2 from the west gable to the hall (the kitchen opens to the living room through a passage), i3
       int('i1', [W.hall, W.cS], [X, W.cS], { buildUp: 'interior_95' }),      // living (a short piece) and bedrooms 1, 2 | corridor

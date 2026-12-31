@@ -62,7 +62,7 @@ function thicker(p, rules, ids) {
   const outer = !ids.length || ids.some((w) => w.exterior) ? list(false, B.buildUps.exterior).map((k) => change('exterior', (q) => { q.building.buildUps.exterior = k; }, { value: rules.buildUps[k].name })) : [];
   return [...inner, ...outer];
 }
-const osb = (p) => (p.kind === 'house' && !p.building.sheathing ? [change('osb', (q) => { q.building.sheathing = 'osb'; })] : []);
+const osb = (p) => (p.kind === 'house' && p.building.sheathing !== 'osb' ? [change('osb', (q) => { q.building.sheathing = 'osb'; })] : []);
 
 /** OSB on the exterior walls of one direction only: the two or more walls that brace the house against that wind. */
 const osbAlong = (p, dir) => {
@@ -143,7 +143,11 @@ export function candidates(project, m, rules) {
   if (code === 'roof.ladder') return B.roof.ladder === false ? [roof('ladder', 'ladder', true)] : [];
   if (/^(energy|moisture)\./.test(code)) return [...(code === 'energy.system' || code === 'energy.ep' ? [] : r('fill')), ...energy(p, rules)];
   if (/^heating\./.test(code)) return others(rules.physics.heating.systems, p.site.heating).map(([k, v]) => site('heating', 'heating', k, v.name));
-  if (code === 'strength.racking') { const dir = /wind along y/.test(m.text) ? 'y' : 'x'; return [...osbAlong(p, dir), ...osb(p), ...osbInner(p, dir), ...r('structure')]; }
+  if (/^strength\.(racking|holdDown|diaphragm)$/.test(code)) {
+    // a hold-down does not name its wind: across the ridge first, the side of the roof
+    const dirs = /wind along x/.test(m.text) ? ['x'] : /wind along y/.test(m.text) ? ['y'] : (B.roof?.ridge ?? 'x') === 'x' ? ['y', 'x'] : ['x', 'y'];
+    return [...dirs.flatMap((d) => osbAlong(p, d)), ...osb(p), ...dirs.flatMap((d) => osbInner(p, d)), ...r(...(code === 'strength.racking' ? [] : ['pitch', 'covering']), 'structure')];
+  }
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
   if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
   if (code === 'strength.roof' && /ceiling joists/i.test(m.text) && !all[1] && B.roof.structure === 'rafter_tie') return [...beams(p, [(B.roof.ridge ?? 'x') === 'x' ? 0 : 1]), ...r('loft', 'pitch', 'covering', 'structure')];
