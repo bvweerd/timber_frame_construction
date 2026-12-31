@@ -44,7 +44,7 @@ export function carportPlan(M, t = (x) => x, { framing = true } = {}) {
   p.text(xm, p.Y(-oy1) - 22, t('high side'), ` text-anchor="end" dx="${((ox1 - ox0) * s) / 2}"`); p.text(p.X(ox0), p.Y(-oy1) - 22, t('low side, with the gutter'));
   p.text(xm, p.Y(-oy1) - 8, `→ ${C.pitch}° ${t('up')}`, ' text-anchor="middle"');
   const lines = !framing ? [template(t, 'Posts {p}, open on all sides; dashed: the beams and the edge of the roof', { p: sec(C.post) }), `${t('Roof')}: ${((ox1 - ox0) * (oy1 - oy0) / 1e6).toFixed(1)} m²`] : [
-    template(t, 'Posts {p} and beams {b} of glulam GL30c, c/c {c}', { p: sec(C.post), b: sec(C.beam), c: Math.round(C.ys[1] - C.ys[0]) }), template(t, 'Rafters {r}, c/c at most {c}; over every post they carry the knee braces', { r: sec(C.rafter.section), c: C.rafter.spacing }),
+    template(t, 'Posts {p} and beams {b} of glulam {g}, c/c {c}', { g: C.glulam, p: sec(C.post), b: sec(C.beam), c: Math.round(C.ys[1] - C.ys[0]) }), template(t, 'Rafters {r}, c/c at most {c}; over every post they carry the knee braces', { r: sec(C.rafter.section), c: C.rafter.spacing }),
     template(t, 'Knee braces {b} (brown), two bolts M{d} at each end', { b: sec(C.brace.section), d: C.brace.d }), template(t, 'Dashed: the pads {b} × {b} × {h} under the piers ø200, and the edge of the roof', { b: C.pad.B, h: C.pad.t })];
   lines.forEach((l, i) => p.text(12, yb + 46 + i * 14, l));
   return p.done(Math.max(p.X(ox1) + 30, 470), yb + 54 + lines.length * 14, 'carport-plan');
@@ -105,7 +105,7 @@ export function carportDetails(M, t = (x) => x) {
   // the section through the middle of the post; what is bolted beside it lies in front
   const node = { title: t('Post, beam, rafter and knee brace (snedsträva)'), F, c: -y, box: [-C.X - C.ov - 60, low - 200, r.xc + C.a + 260, r.zTop + hr + C.a * Math.tan((C.pitch * Math.PI) / 180) + 170], hard: () => true,
     beyond: (d) => (d.role === ROLE.kneeBrace || d.role === ROLE.rafter || /^angle_bracket/.test(d.hardware?.id ?? '')) && Math.abs(d.mid[1] - y) < C.d / 2 + 60, beyondFill: '#e9d3a6', notes: [
-      { at: [r.xc, r.zPost - 60], to: [r.xc - 330, r.zPost - 230], text: t('nailing plate 100 × 300 on each face of post and beam, all the nails in, against the uplift; an angle bracket under the beam on the front and the back of the post against the push across') },
+      { at: [r.xc, r.zPost - 60], to: [r.xc - 330, r.zPost - 230], text: t('nailing plate 100 × 300 on each face of post and beam, all the nails in, against the uplift; an angle bracket under the beam on the front and the back of the post, its long leg down, against the push across') },
       { at: [r.xc + C.a, zt + C.a * Math.tan((C.pitch * Math.PI) / 180) - hr / 2], to: [r.xc + C.a + 130, r.zPost - 40], text: template(t, 'two bolts M{d} through brace and rafter; the rafter over the post lies flush with the face of the post', { d: C.brace.d }) },
       { at: [r.xc, low], to: [r.xc + 330, low - 90], text: template(t, 'two bolts M{d} through brace and post, washers under the nuts, tightened again after a year', { d: C.brace.d }) },
       { at: [r.x1 - 10, r.zTop + 4], to: [r.x1 + 260, r.zTop - 190], text: t('bevelled seat block 45 mm wide on the beam under every rafter, with a rafter anchor on each side and screws from above') }] };

@@ -45,12 +45,18 @@ the width, or the number of posts leaves no room for the braces, there is only t
   eccentric strut, its bolts, splitting at the bolts, nailing plates, angle brackets, rafter anchors, post base, pad pressure, the
   weight of pier and fill against uplift, the pier sideways in the ground (Broms), its bars.
 
-- **Post base**: the capacity by post width is from memory; a warning gives the forces that the approval (ETA) of the shoe bought has to cover.
+- **Angle brackets**: only the nails count that stand far enough from the end and the edge of the post or beam and from each other, by
+  the force on each nail (EN 1995-1-1 table 8.2, not pre-drilled; `cornerLeg`). The long leg stands on the post, its first nails 60 mm from the end.
+  Sizes from product data, the places of the nails assumed.
+- **Post base**: the capacity by post width is from memory, so the sizes are chosen to stay below 80 % of it (`canopy.target_base`); a warning gives the forces that the approval (ETA) of the shoe bought has to cover.
 - **Ground**: the pier holds as a short pier in friction soil that is drained (sand, gravel, till, and ground that is not known). With high
   groundwater pier and fill weigh less. In clay, silt and peat and on rock there is no such check but an error: an engineer designs it. On
   ground that heaves or is not known the pads stand under the frost of the municipality, with a warning.
 
-`tools/checks/carport.mjs` holds the calculations by hand, `carportfaults.mjs` what a review found.
+`tools/checks/carport.mjs` holds the calculations by hand, `carportfaults.mjs` what the reviews found.
+
+**Speed**: every frame is solved once per set of sizes for unit loads and added up per situation (`kneeModel`), and a set that differs only in what
+hardly changes a check that is far too high is left out. A run takes under 0.5 s for usual sizes, about 1.3 s for the worst found.
 
 ## Permit
 

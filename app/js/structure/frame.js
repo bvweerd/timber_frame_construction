@@ -35,7 +35,9 @@ export function frameSolver(o) {
     const a = (e.E * e.A) / L, b = (12 * e.E * e.I) / L ** 3, d = (6 * e.E * e.I) / L ** 2, f = (4 * e.E * e.I) / L, g = (2 * e.E * e.I) / L;
     const kl = [[a, 0, 0, -a, 0, 0], [0, b, d, 0, -b, d], [0, d, f, 0, -d, g], [-a, 0, 0, a, 0, 0], [0, -b, -d, 0, b, -d], [0, d, g, 0, -d, f]];
     const T = [[c, s, 0, 0, 0, 0], [-s, c, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, c, s, 0], [0, 0, 0, -s, c, 0], [0, 0, 0, 0, 0, 1]];
-    const Tt = tr(T), kg = mul(Tt, mul(kl, T));
+    // Tᵀ · kl · T, written out
+    const Tt = tr(T), x = a * c * c + b * s * s, y = (a - b) * c * s, z = a * s * s + b * c * c, m = d * s, n = d * c;
+    const kg = [[x, y, -m, -x, -y, -m], [y, z, n, -y, -z, n], [-m, n, f, m, -n, g], [-x, -y, m, x, y, m], [-y, -z, -n, y, z, -n], [-m, n, g, m, -n, f]];
     for (let p = 0; p < 6; p++) for (let r = 0; r < 6; r++) K[dofs[p]][dofs[r]] += kg[p][r];
     return { L, c, s, dofs, kl, T, Tt, E: e.E, I: e.I };
   });
@@ -45,7 +47,7 @@ export function frameSolver(o) {
   const used = new Set(ends.flat());
   for (let n = 0; n < nN; n++) if (!used.has(3 * n + 2)) fixed.add(3 * n + 2);
   const free = [...Array(nd).keys()].filter((x) => !fixed.has(x));
-  const lu = factor(free.map((p) => Float64Array.from(free, (r) => K[p][r])));
+  const lu = factor(free.map((p) => { const from = K[p], to = new Float64Array(free.length); for (let i = 0; i < to.length; i++) to[i] = from[free[i]]; return to; }));
   return ({ loads, qz }) => {
     const F = new Float64Array(nd), under = geo.map((g, k) => {
       // the vertical load per horizontal length: per element length qz |c|, across (local v) −qz |c| c, along −qz |c| s
@@ -80,8 +82,7 @@ export function frameSolver(o) {
 }
 
 const tr = (A) => A[0].map((_, j) => A.map((r) => r[j]));
-const mul = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((t, x, k) => t + x * B[k][j], 0)));
-const mulv = (A, v) => A.map((r) => r.reduce((t, x, k) => t + x * v[k], 0));
+const mulv = (A, v) => A.map((r) => { let t = 0; for (let k = 0; k < r.length; k++) t += r[k] * v[k]; return t; });
 
 /** Gaussian elimination with partial pivoting: the matrix once (in place), then any number of right-hand sides. @param {Float64Array[]} M */
 function factor(M) {
