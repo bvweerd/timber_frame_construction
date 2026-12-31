@@ -12,6 +12,8 @@ const ENDS = 'pointerup pointercancel'.split(' ');
 const SPEED = 1700, TURN = 1.7, UP = 1.2, EYE = { least: 1200, most: 1900, usual: 1600 };   // mm/s, radians/s, radians
 /** The keys: [forward, right, turn left, look up]. WASD by their place on the keyboard. @type {Record<string, number[]>} */
 const KEYS = { KeyW: [1, 0, 0, 0], KeyS: [-1, 0, 0, 0], KeyA: [0, -1, 0, 0], KeyD: [0, 1, 0, 0], ArrowUp: [1, 0, 0, 0], ArrowDown: [-1, 0, 0, 0], ArrowLeft: [0, 0, 1, 0], ArrowRight: [0, 0, -1, 0], KeyQ: [0, 0, 1, 0], KeyE: [0, 0, -1, 0], PageUp: [0, 0, 0, 1], PageDown: [0, 0, 0, -1] };
+const NARROW = '(max-width: 899px)';   // here the walk covers the page (app.css)
+const APPLE = /Mac|iPhone|iPad/.test(navigator.platform);
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export class Walk {
@@ -22,6 +24,7 @@ export class Walk {
     /** @type {any} the result of the last run */ this.res = null; /** @type {any} */ this.space = null; /** @type {any} */ this.extra = null; /** @type {any} where the feet are */ this.at = null;
     /** @type {number | null} the height of the camera, following the feet */ this.lens = null; this.now = 0; this.frame = 0; this.ticking = false; this.wired = false;
     /** @type {Set<string>} */ this.keys = new Set(); /** @type {number[]} the pad: forward, right */ this.pad = [0, 0];
+    /** @type {any[]} what cannot be reached while the walk covers the page */ this.behind = []; this.scroll = 0; /** @type {string | null} the last key in the list of rooms; null: a pointer */ this.chose = null; this.waits = false;
     try { const k = JSON.parse(localStorage.getItem(key('tfc-walk')) ?? '{}'); if (k.eye >= EYE.least && k.eye <= EYE.most) this.eye = k.eye; if (k.furniture === false) this.furnished = false; } catch { /* the usual ones */ }
     button.addEventListener('click', () => this.enter());
   }
@@ -29,7 +32,8 @@ export class Walk {
   /** A new result: the button shows when there is something to walk in; during a walk the house changes around the walker. @param {any} res @param {boolean} fresh another project */
   update(res, fresh) {
     this.res = res;
-    if (!this.on) { this.button.hidden = !walkSpace({ ...res, model: { ...res.model, parts: [], shapes: [] } }); const name = this.button.querySelector('span'); if (name) name.textContent = res.project.kind === 'house' && res.project.heated !== false ? this.t('Walk through the house') : this.t('Walk through the building'); return; }
+    const name = this.button.querySelector('span'); if (name) name.textContent = res.project.kind === 'house' && res.project.heated !== false ? this.t('Walk through the house') : this.t('Walk through the building');
+    if (!this.on) { this.button.hidden = !walkSpace({ ...res, model: { ...res.model, parts: [], shapes: [] } }); return; }
     if (!this.build()) { this.leave(); this.button.hidden = true; return; }
     this.places();
     if (fresh) this.go('start'); else this.settle();
@@ -58,7 +62,7 @@ export class Walk {
     if (this.on || !this.res) return;
     this.page();
     if (!this.build()) return;
-    this.on = true; this.box.hidden = false; this.places();
+    this.scroll = window.scrollY; this.on = true; this.box.hidden = false; this.cover(); this.places();
     this.viewer.stroll({ camera: this.camera, look: FINISHED });
     this.go('start'); this.stage().focus({ preventScroll: true });
   }
@@ -67,9 +71,18 @@ export class Walk {
     if (!this.on) return;
     this.on = false; this.rest(); this.strip(); cancelAnimationFrame(this.frame); this.frame = 0;
     const mine = this.box.contains(document.activeElement);
-    this.box.hidden = true; this.box.innerHTML = '';
+    this.box.hidden = true; this.box.innerHTML = ''; this.cover();
     this.viewer.stroll(null);
     if (mine) this.button.focus({ preventScroll: true });
+  }
+
+  /** On a narrow window the walk covers the page: what lies behind it cannot be reached, and afterwards the page is where it was. */
+  cover() {
+    const full = this.on && matchMedia(NARROW).matches, was = this.behind.length > 0; if (full === was) return;
+    if (full) {
+      for (let e = /** @type {HTMLElement} */ (this.box.parentElement); e !== document.body && e.parentElement; e = e.parentElement) this.behind.push(...[.../** @type {any} */ (e.parentElement).children].filter((x) => x !== e && !x.inert && !/SCRIPT|STYLE|DIALOG/.test(x.tagName)));
+      for (const x of this.behind) x.inert = true;
+    } else { for (const x of this.behind) x.inert = false; this.behind = []; window.scrollTo({ top: this.scroll, behavior: 'instant' }); }
   }
 
   /** Nothing is pressed any more. */
@@ -90,14 +103,26 @@ export class Walk {
       <p class="walk-help" id="walk-help">${esc(matchMedia('(pointer: coarse)').matches ? t('Pad: walk. Drag: look around.') : t('Arrow keys or W A S D: walk and turn. Drag: look around. Page Up and Page Down: look up and down. Shift: faster. Esc: leave.'))}</p>
       <span class="sr" role="status"></span>`;
     drawIcons(box);
-    const eye = /** @type {HTMLInputElement} */ (box.querySelector('[type=range]')), out = /** @type {HTMLElement} */ (box.querySelector('output')), said = () => { out.textContent = `${(this.eye / 1000).toFixed(2)} m`; eye.setAttribute('aria-valuetext', out.textContent); };
+    const eye = /** @type {HTMLInputElement} */ (box.querySelector('[type=range]')), out = /** @type {HTMLElement} */ (box.querySelector('output')), said = () => { out.textContent = `${(this.eye / 1000).toLocaleString(document.documentElement.lang || 'en', { minimumFractionDigits: 2 })} m`; eye.setAttribute('aria-valuetext', out.textContent); };
     said();
     eye.addEventListener('input', () => { this.eye = Number(eye.value); said(); this.save(); this.look(); });
     box.querySelector('[type=checkbox]')?.addEventListener('change', (e) => { this.furnished = /** @type {HTMLInputElement} */ (e.target).checked; this.save(); if (this.build()) this.settle(); });
     box.querySelector('.walk-out')?.addEventListener('click', () => this.leave());
-    const sel = /** @type {HTMLSelectElement} */ (box.querySelector('select')); sel.addEventListener('change', () => { this.go(sel.value); });
-    if (!this.wired) { this.wired = true; box.addEventListener('keydown', (e) => this.down(e)); box.addEventListener('keyup', (e) => { this.keys.delete(e.code); this.keys.delete(e.key); }); box.addEventListener('focusout', () => this.keys.clear()); window.addEventListener('blur', () => this.rest()); }
+    const sel = /** @type {HTMLSelectElement} */ (box.querySelector('select')); this.choice(sel);
+    if (!this.wired) { this.wired = true; box.addEventListener('keydown', (e) => this.down(e)); box.addEventListener('keyup', (e) => { this.keys.delete(e.code); this.keys.delete(e.key); }); box.addEventListener('focusout', () => this.keys.clear()); window.addEventListener('blur', () => this.rest());
+      matchMedia(NARROW).addEventListener('change', () => this.cover());
+      document.addEventListener('keydown', (e) => { if (this.on && e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) { e.preventDefault(); this.leave(); } }); }
     this.pointers();
+  }
+
+  /** The room chosen: at once with a pointer or from the opened list, after which the keys walk again. Where the arrow keys change a closed list, only with Enter, or on going on to something else. @param {HTMLSelectElement} sel */
+  choice(sel) {
+    const help = /** @type {HTMLElement} */ (this.box.querySelector('.walk-help')), usual = help.textContent, go = (/** @type {boolean} */ on) => { this.waits = false; help.textContent = usual; this.go(sel.value); if (on) this.stage().focus({ preventScroll: true }); };
+    this.waits = false; this.chose = null;
+    sel.addEventListener('pointerdown', () => { this.chose = null; });
+    sel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.waits) { e.preventDefault(); go(true); } else if (!/^(Shift|Alt|Control|Meta|Tab)/.test(e.key)) this.chose = e.altKey ? null : e.key; });
+    sel.addEventListener('change', () => { if (APPLE || this.chose == null || /^(Enter| |F4)$/.test(this.chose)) go(true); else { this.waits = true; help.textContent = this.t('Enter: stand there.'); } });
+    sel.addEventListener('blur', () => { if (this.on && this.waits) go(false); });
   }
 
   save() { try { localStorage.setItem(key('tfc-walk'), JSON.stringify({ eye: this.eye, furniture: this.furnished })); } catch { /* no room: for this time only */ } }
@@ -119,7 +144,8 @@ export class Walk {
   /** @param {KeyboardEvent} e */
   down(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.leave(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(/** @type {HTMLElement} */ (e.target).tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) { this.keys.clear(); return; }   // (a Mac tells nothing of a key let go while Cmd is down)
+    const on = /** @type {HTMLInputElement} */ (e.target); if (on.tagName === 'SELECT' || (on.type === 'range' && !/^Key/.test(e.code))) return;
     const k = KEYS[e.code] ? e.code : KEYS[e.key] ? e.key : null;
     if (e.key === 'Shift') this.keys.add(e.code);
     if (!k) return;

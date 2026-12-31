@@ -584,6 +584,36 @@ const TESTS = [
     await a.button('Duplicate').click(); await a.idle(); equal((await a.project()).building.openings.length, 4, 'openings');
     ok(!(await a.page.getByRole('button', { name: 'Interior wall' }).isVisible()), 'a shed offers inner walls');
   }, { template: 'shed' }],
+  ['walk, desktop: the keys after a room is chosen, a key held under Cmd, another building, Esc from the form', async (a) => {
+    const { page } = a, box = page.locator('#walk'), list = box.locator('select'), room = () => box.getAttribute('data-room'), at = () => box.getAttribute('data-at');
+    const focus = () => page.evaluate(() => document.activeElement?.className), walks = async (k) => { const p = await at(); await page.keyboard.down(k); for (let i = 0; i < 40 && (await at()) === p; i++) await page.waitForTimeout(100); await page.keyboard.up(k); return (await at()) !== p; };
+    await page.locator('[data-view="3d"]').click(); await page.locator('#walk-in').click({ timeout: 40000 }); await box.waitFor();
+    // with a pointer: the keys walk at once
+    await list.focus(); await list.dispatchEvent('pointerdown'); await list.selectOption('0:r5');
+    equal(await room(), '0:r5', 'the room'); equal(await focus(), 'walk-stage', 'the focus after a choice'); ok(await walks('KeyW'), 'W does not walk after choosing a room');
+    // with the keys in the closed list: nothing happens until Enter
+    await list.focus(); const from = await room(), stood = await at(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    if ((await list.inputValue()) !== from) { equal(await at(), stood, 'moved before Enter'); const to = await list.inputValue(); await page.keyboard.press('Enter'); equal(await room(), to, 'the room after Enter'); equal(await focus(), 'walk-stage', 'the focus after Enter'); }
+    else throw new Error('the closed list does not follow the arrow keys here: this test needs another way');
+    ok(await walks('ArrowUp') || await walks('ArrowDown'), 'the arrow keys do not walk after Enter');
+    // a Mac sends no keyup for a key let go under Cmd
+    await list.dispatchEvent('pointerdown'); await list.selectOption('start'); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(400); await page.keyboard.down('Meta'); await page.waitForTimeout(500);
+    const yaw = await box.getAttribute('data-yaw'); await page.waitForTimeout(500); equal(await box.getAttribute('data-yaw'), yaw, 'still turns under Cmd'); await page.keyboard.up('Meta'); await page.keyboard.up('ArrowLeft');
+    // another building during the walk: the button is named after it
+    const kind = page.locator('#form select').filter({ has: page.locator('option[value=garage]') }).first(); await kind.selectOption('garage'); await page.waitForTimeout(600); await a.idle(); ok(await box.isVisible(), 'the walk ends with another building');
+    const field = page.locator('#form input[type=number], #form input[type=text]').first(); await field.focus(); await page.keyboard.press('Escape'); ok(!(await box.isVisible()), 'Esc in the form does not leave the walk');
+    equal(await page.locator('#walk-in').textContent(), 'Walk through the building', 'the button');
+  }, { template: 'house' }],
+  ['walk, phone: nothing behind it can be reached, the page is where it was, and fingers fit the buttons', async (a) => {
+    const { page } = a, box = page.locator('#walk');
+    await page.locator('[data-view=both]').click(); await page.locator('#walk-in').waitFor(); await page.evaluate(() => window.scrollTo(0, 200)); const y = await page.evaluate(() => window.scrollY); ok(y > 50, 'the page does not scroll');
+    await page.locator('#walk-in').evaluate((b) => /** @type {HTMLElement} */ (b).click()); await box.waitFor({ timeout: 40000 });
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => { const e = document.activeElement; return !e || e === document.body || !!e.closest('#walk'); }), `Tab ${i + 1} goes behind the walk: ${await page.evaluate(() => document.activeElement?.textContent?.slice(0, 40))}`); }
+    for (const x of await box.locator('.walk-out, select, summary').all()) { const r = await x.boundingBox(); ok(r && r.height >= 44 && r.width >= 44, `a target of ${r?.width} × ${r?.height}`); }
+    await box.locator('.walk-more summary').click(); equal(await box.locator('output').textContent(), '1,60 m', 'eye height');
+    await box.locator('.walk-out').click(); ok(!(await box.isVisible()), 'the walk goes on'); await page.waitForTimeout(300);
+    equal(await page.evaluate(() => window.scrollY), y, 'the place on the page'); equal(await page.evaluate(() => document.querySelectorAll('header[inert], main > [inert], nav[inert], footer[inert]').length), 0, 'still inert');
+  }, { template: 'house', size: PHONE, lang: 'nl' }],
   ...[['desktop', DESKTOP, 'en'], ['phone', PHONE, 'nl']].map(([name, size, lang]) => /** @type {any} */ ([`walk through the house, ${name}: a wall stops, a room is chosen, the design changes, and the view is as it was`, async (a) => {
     const { page } = a, box = page.locator('#walk'), view = page.locator('#view3d');
     const at = async () => String(await box.getAttribute('data-at')).split(' ').map(Number), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);

@@ -16,12 +16,13 @@ const ON_WALL = 90;    // battens and boards on a wall belong to it
  * @typedef {{ x: number, y: number, z: number }} Spot
  * @typedef {{ poly: number[][], z0: number, z1: number, r: number, box: number[], kind: string }} Solid convex, counterclockwise
  * @typedef {{ k: number, z: number, H: number, outline: number[][], rooms: any[], hole: number[] | null, slope: any }} Level
- * @typedef {{ levels: Level[], solids: Solid[], treads: { poly: number[][], z: number, kind: string }[], doors: any[], steps: any[], leaves: any[], bounds: number[], ground: (x: number, y: number) => number }} Space
+ * @typedef {{ levels: Level[], solids: Solid[], treads: { poly: number[][], z: number, kind: string }[], doors: any[], steps: any[], leaves: any[], furniture: any[], bounds: number[], ground: (x: number, y: number) => number }} Space
  */
 
 const boxOf = (/** @type {number[][]} */ P) => [Math.min(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[0])), Math.max(...P.map((p) => p[1]))];
 const rect = (/** @type {number[]} */ [x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const inBox = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number[]} */ b, m = 0) => x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m;
+const finite = (/** @type {number[][] | null | undefined} */ P) => !!P && P.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
 const signed = (/** @type {number[][]} */ P) => P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 
 /** The convex hull of points in the plan, counterclockwise. @param {number[][]} pts */
@@ -49,7 +50,7 @@ function gap(s, x, y) {
 
 /**
  * The height of the ground at a place, outside the building. Flat at the ground level of the layout; the one place to change when the
- * model gets a ground that slopes. @param {any} L model.layout
+ * model gets a ground that slopes: everything here asks it for the height at a place, and walkSpace takes another one for a test. @param {any} L model.layout
  */
 export const groundOf = (L) => (/** @type {number} */ _x, /** @type {number} */ _y) => L.groundZ ?? 0;
 
@@ -67,7 +68,7 @@ function chain(walls) {
 /** The walls of the building by storey: { id, o, u, v, from, len, lo, hi, exterior, storey }. A shed measures from the middle of a wall. @param {any} L */
 function walls(L) {
   const n = L.storeys?.length ?? 1;
-  return Array.from({ length: n }, (_, k) => wallsOf(L, k).map((w) => ({ ...w, storey: k, from: L.lengths ? 0 : L.frames?.[w.id]?.[0] ?? 0 }))).flat();
+  return Array.from({ length: n }, (_, k) => wallsOf(L, k).map((w) => ({ ...w, storey: k, from: L.lengths ? 0 : L.frames?.[w.id]?.[0] ?? 0 })).filter((w) => finite([w.o, w.u, w.v, [w.from, w.len], [w.lo, w.hi]]))).flat();
 }
 
 /** @param {any} L @param {any[]} W @param {any} roof the roof of the project @returns {Level[]} */
@@ -76,8 +77,8 @@ function levelsOf(L, W, roof) {
   return S.map((s, k) => {
     const mine = W.filter((w) => w.storey === k), ext = mine.filter((w) => w.exterior && !/-(front|cheek)/.test(w.id)), pts = mine.flatMap((w) => [w.from, w.len].map((u) => [w.o[0] + w.u[0] * u, w.o[1] + w.u[1] * u]));
     const outline = (k === 0 && L.outline?.length > 2 ? L.outline : chain(ext)) ?? (pts.length ? rect(boxOf(pts)) : L.outline ?? (L.roofOutline ? rect(L.roofOutline) : []));
-    const st = s.stairs, B = s.band;
-    return { k, z: s.z ?? 0, H: s.H ?? 2400, outline, rooms: s.rooms ?? [], hole: st ? [Math.min(st.x0, st.x1), Math.min(st.y0, st.y1), Math.max(st.x0, st.x1), Math.max(st.y0, st.y1)] : null,
+    const st = s.stairs, B = s.band, known = finite(outline) && Number.isFinite(s.z ?? 0);   // a storey of a half drawn plan has no floor yet
+    return { k, z: known ? s.z ?? 0 : 0, H: s.H ?? 2400, outline: known ? outline : [], rooms: known ? (s.rooms ?? []).filter((r) => finite(r.poly)) : [], hole: st ? [Math.min(st.x0, st.x1), Math.min(st.y0, st.y1), Math.max(st.x0, st.x1), Math.max(st.y0, st.y1)] : null,
       slope: B ? { i: B.axis === 'y' ? 1 : 0, lo: B.lo, hi: B.hi, tan, free: s.dormers ?? [] } : null };
   });
 }
@@ -132,7 +133,7 @@ function openLeaves(doors, inWalls) {
   });
 }
 
-const STANDS = new Set([ROLE.stove, ROLE.chimney, ROLE.serviceUnit, ROLE.pipeShaft, ROLE.existing]), LOOSE = new Set([ROLE.downpipe, ROLE.sewer, ROLE.waterPipe, ROLE.heatingPipe, ROLE.airDuct, ROLE.railing, ROLE.screen]);
+const STANDS = new Set([ROLE.stove, ROLE.chimney, ROLE.serviceUnit, ROLE.pipeShaft, ROLE.existing, ROLE.saunaBench, ROLE.saunaHeater]), LOOSE = new Set([ROLE.downpipe, ROLE.sewer, ROLE.waterPipe, ROLE.heatingPipe, ROLE.airDuct, ROLE.railing, ROLE.screen, ROLE.saunaPanel]);
 /** What stands free of the walls: stove, shafts, units, an existing building, and every post (upright and slender), whatever it carries. @param {any} model @param {Solid[]} inWalls */
 function standing(model, inWalls) {
   const out = [];
@@ -149,31 +150,34 @@ function standing(model, inWalls) {
 
 /** How high a piece of the furnishing proposal is (practice), mm. @type {Record<string, number>} */
 const HIGH = { bed2: 500, bed1: 500, wardrobe: 2100, wc: 420, basin: 850, tub: 560, washer: 850, dryer: 850, pump: 1900, desk: 740, sofa: 780, kitchen: 900, fridge: 2050, coats: 2000, shelf: 1900, table: 740, panel: 2000 };
+const BUILT = new Set(['benchTop', 'benchLow', 'heater']);   // of a sauna: in the model
 /** The furnishing proposal of the permit plan (core/furnish.js) as boxes: not part of the model. @param {any} L @returns {{ kind: string, box: number[], dir: number[], z: number, h: number, storey: number }[]} */
 export function furnitureOf(L) {
   if (!L?.storeys || !L.wallAxes) return [];
-  return L.storeys.flatMap((s, k) => furnished(L, k).rooms.flatMap((r) => r.pieces.filter((p) => p.kind !== 'turn').map((p) => ({ kind: p.kind, box: p.box, dir: p.dir, z: s.z ?? 0, h: p.kind === 'wardrobe' && !p.mark ? 1100 : HIGH[p.kind] ?? 30, storey: k }))));
+  return L.storeys.flatMap((s, k) => furnished(L, k).rooms.flatMap((r) => r.pieces.filter((p) => p.kind !== 'turn' && !BUILT.has(p.kind)).map((p) => ({ kind: p.kind, box: p.box, dir: p.dir, z: s.z ?? 0, h: p.kind === 'wardrobe' && !p.mark ? 1100 : HIGH[p.kind] ?? 30, storey: k }))));
 }
 
 /**
- * The space one can walk in, or null when there is nothing to walk in (an empty plan).
- * @param {any} res result of run() @param {{ furniture?: ReturnType<typeof furnitureOf> }} [o] pieces that stand in the way
+ * The space one can walk in, or null when there is nothing to walk in (an empty plan, or one of which so little is drawn that nobody can stand in it).
+ * @param {any} res result of run() @param {{ furniture?: ReturnType<typeof furnitureOf>, ground?: (x: number, y: number) => number }} [o] pieces that stand in the way; another ground
  * @returns {Space | null}
  */
-export function walkSpace(res, { furniture = [] } = {}) {
+export function walkSpace(res, { furniture = [], ground = groundOf(res?.model?.layout ?? {}) } = {}) {
   const L = res?.model?.layout; if (!L) return null;
-  const W = L.wallAxes ? walls(L) : [], levels = levelsOf(L, W, res.project?.building?.roof), ground = groundOf(L);
+  const W = L.wallAxes ? walls(L) : [], levels = levelsOf(L, W, res.project?.building?.roof);
   if (!(levels[0]?.outline.length > 2)) return null;
   const { solids, doors } = wallSolids(L, W, levels);
   const terraces = (L.terraces ?? []).filter((t) => t.outline?.length > 2).map((t) => ({ poly: t.outline, z: levels[0].z - (t.below ?? 40), kind: 'terrace' }));
   // the door sill reaches the facade, so there is no gap between the floor and what lies before the door
   const sills = doors.filter((d) => d.exterior).map((d) => ({ poly: [d.sill(d.w.lo - 160, 0), d.sill(d.w.lo - 160, 1), d.sill(d.w.hi, 1), d.sill(d.w.hi, 0)], z: d.z, kind: 'sill' }));
   const steps = doors.flatMap((d) => doorSteps(d, ground, terraces)), stairs = stairTreads(L, levels[0].z), b = boxOf(levels.flatMap((l) => l.outline));
-  return {
+  const space = {
     levels, doors, steps, leaves: openLeaves(doors, solids), treads: [...sills, ...stairs, ...steps, ...terraces], ground, bounds: [b[0] - ROUND, b[1] - ROUND, b[2] + ROUND, b[3] + ROUND],
-    solids: [...solids, ...standing(res.model, solids), ...stairs.map((t) => solid(t.poly, t.z - 60, t.z, 'tread', TREAD_GAP)),
-      ...furniture.filter((f) => f.h > 100).map((f) => solid(rect(f.box), f.z, f.z + f.h, f.kind, 170))],
+    solids: [...solids, ...standing(res.model, solids), ...stairs.map((t) => solid(t.poly, t.z - 60, t.z, 'tread', TREAD_GAP)), ...steps.map((t) => solid(t.poly, t.foot, t.z, 'step', TREAD_GAP)),
+      ...furniture.filter((f) => f.h > 100).map((f) => solid(rect(f.box), f.z, f.z + f.h, f.kind, 120))],
+    furniture,
   };
+  return canStand(space, startOf(space)) ? space : null;
 }
 
 // ---------- standing and walking ----------
@@ -276,7 +280,7 @@ export function roomAt(s, p) {
 
 /** Where the walk starts: just outside the entrance door looking in, else inside it, else before the building. @param {Space} s @returns {Spot & { yaw: number }} */
 export function startOf(s) {
-  const out = s.doors.filter((d) => d.exterior), first = Math.min(...out.map((d) => d.storey)), type = (d) => { const [x, y] = d.at(d.w.hi + 400); return s.levels[d.storey].rooms.find((r) => r.poly?.length > 2 && insidePoly([x, y], r.poly))?.type ?? ''; };
+  const out = s.doors.filter((d) => d.exterior), zero = Math.max(0, s.levels.findIndex((l) => l.outline.length && l.z >= -10)), first = out.some((d) => d.storey === zero) ? zero : Math.min(...out.map((d) => d.storey)), type = (d) => { const [x, y] = d.at(d.w.hi + 400); return s.levels[d.storey].rooms.find((r) => r.poly?.length > 2 && insidePoly([x, y], r.poly))?.type ?? ''; };
   const score = (d) => (/entrance|hall/.test(type(d)) ? 0 : 4) + (d.o.product === 'garage_door' ? 3 : d.width >= 1500 ? 2 : 0);
   for (const d of out.filter((x) => x.storey === first).sort((a, b) => score(a) - score(b))) {
     const yaw = Math.atan2(d.w.v[1], d.w.v[0]);
@@ -303,17 +307,28 @@ function sight(s, x, y, z, a, poly) {
   return 8000;
 }
 
+const SEEN = new Set([ROLE.saunaBench, ROLE.saunaHeater, ROLE.stove]);
+/** What makes a view of a room worth looking at, by direction: furniture (up to three pieces) counts for it, an open door close by against it. @param {Space} s @param {Level} l @param {number[][]} poly */
+function sights(s, l, poly) {
+  const mid = (/** @type {number[]} */ b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], here = (/** @type {any} */ q) => insidePoly(mid(q.box), poly);
+  const things = [...s.furniture.filter((f) => f.storey === l.k && f.h > 100 && here(f)), ...s.solids.filter((q) => SEEN.has(q.kind) && Math.abs(q.z0 - l.z) < 1500 && here(q))].map((q) => mid(q.box));
+  const open = s.leaves.filter((q) => Math.abs(q.z0 - l.z) < 300).map((q) => mid(q.seen.box));
+  const within = (/** @type {number[]} */ p, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {number} */ wide) => Math.cos(Math.atan2(p[1] - y, p[0] - x) - a) > Math.cos(wide);
+  return (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a) => 4000 * Math.min(3, things.filter((p) => { const d = Math.hypot(p[0] - x, p[1] - y); return d > 900 && d < 7000 && within(p, x, y, a, 0.5); }).length)
+    - open.reduce((t, p) => { const d = Math.hypot(p[0] - x, p[1] - y); return t + (d < 2600 && within(p, x, y, a, 0.85) ? 3 * (2600 - d) : 0); }, 0);
+}
+
 /** A place to stand in a room, with the widest view of it; null when there is no room for it. @param {Space} s @param {string} id of placesOf @returns {(Spot & { yaw: number }) | null} */
 export function standIn(s, id) {
   const l = s.levels[Number(id.split(':')[0])], poly = l?.rooms.find((r) => `${l.k}:${r.id}` === id)?.poly ?? l?.outline; if (!poly) return null;
   const doors = s.doors.filter((d) => d.storey === l.k).map((d) => ({ box: boxOf(d.poly) })), inDoor = (/** @type {number} */ x, /** @type {number} */ y) => doors.some((d) => inBox(x, y, d.box, 350));   // not in the way of a door
-  const b = boxOf(poly), z = l.z, look = (/** @type {number} */ step, /** @type {number} */ wide) => {
+  const b = boxOf(poly), z = l.z, worth = sights(s, l, poly), look = (/** @type {number} */ step, /** @type {number} */ wide) => {
     /** @type {any} */ let best = null;
     for (let x = b[0] + step / 2; x < b[2]; x += step) for (let y = b[1] + step / 2; y < b[3]; y += step) {
       if (!insidePoly([x, y], poly) || surfaceAt(s, x, y, z, 1) == null || !canStand(s, { x, y, z }) || inDoor(x, y)) continue;
       const free = Math.min(wide, ...near(s, x, y, z).map((q) => gap(q, x, y).d), ...s.solids.filter((q) => q.z1 > z + 300 && q.z0 < z + 1700 && inBox(x, y, q.box, wide)).map((q) => gap(q, x, y).d), ...s.leaves.map((q) => gap(q.seen, x, y).d)), far = Array.from({ length: 16 }, (_, i) => sight(s, x, y, z, (i * Math.PI) / 8, poly));
       for (let i = 0; i < 16; i++) {
-        const [p, q, m, n, o] = [14, 15, 0, 1, 2].map((k) => far[(i + k) % 16]), v = m + q + n + (p + o) / 2 + 2 * free;
+        const [p, q, m, n, o] = [14, 15, 0, 1, 2].map((k) => far[(i + k) % 16]), v = m + q + n + (p + o) / 2 + 2 * free + worth(x, y, (i * Math.PI) / 8);
         if (!best || v > best.v) best = { v, x, y, z, yaw: (i * Math.PI) / 8 };
       }
     }

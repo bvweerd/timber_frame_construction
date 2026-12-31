@@ -9,14 +9,16 @@ import { clip } from '../core/geometry.js';
 const HIDDEN = new Set([ROLE.vapourBarrier, ROLE.hardware, ROLE.loftLadder, ROLE.windDeflector, ROLE.waterPipe, ROLE.sewer, ROLE.heatingPipe, ROLE.door]);
 const WALL = '#ebe6dc', CEILING = '#fbfaf6', WET = '#d9e4e7', TRIM = '#f2f0ea';
 /**
- * How the parts look while walking. @type {{ hide: (d: any) => boolean, colour: (d: any, c: string) => string, opacity: (d: any, o: number) => number, grow: (d: any) => number }}
+ * How the parts look while walking. @type {{ hide: (d: any) => boolean, colour: (d: any, c: string) => string, opacity: (d: any, o: number) => number, grow: (d: any) => number, back: (layer: string) => boolean }}
  */
 export const FINISHED = {
   hide: (d) => layerOf(d) === LAYER.insulation || HIDDEN.has(d.role),
   colour: (d, c) => (d.role === ROLE.ceiling ? CEILING : d.role === ROLE.plasterboard ? (/wet/i.test(d.name) ? WET : WALL) : d.role === ROLE.lining || d.role === ROLE.airDuct ? TRIM : c),
+  /** The sides of studs and rafters right behind a board shone through it in dashes: the depth of a face seen on its edge is not exact. */
+  back: (layer) => layer === LAYER.framing,
   /** Boards on the walls and the ceiling meet: the joints are filled and painted. */
   grow: (d) => (d.role === ROLE.plasterboard || d.role === ROLE.ceiling ? 5 : 0),
-  opacity: (d, o) => (d.role === ROLE.existing ? 1 : d.role === ROLE.window ? 0.25 : o),
+  opacity: (d, o) => (d.role === ROLE.existing || d.role === ROLE.pipeShaft ? 1 : d.role === ROLE.window ? 0.25 : o),
 };
 
 const WETROOM = /^(bathroom|wc|laundry)/, BARE = /^(garage|shed)/;

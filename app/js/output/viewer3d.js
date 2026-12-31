@@ -149,10 +149,10 @@ export class Viewer {
     this.redraw();
   }
 
-  /** @param {string} c @param {number} o @param {string} surface */
-  mat(c, o = 1, surface = 'plain') {
-    const k = `${c}|${o}|${surface}`;
-    if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: c, map: picture(surface), vertexColors: true, transparent: o < 1, opacity: o, depthWrite: o >= 1 }));
+  /** @param {string} c @param {number} o @param {string} surface @param {boolean} [back] drawn a little further away, the more the steeper it is seen */
+  mat(c, o = 1, surface = 'plain', back = false) {
+    const k = `${c}|${o}|${surface}${back ? '|back' : ''}`;
+    if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: c, map: picture(surface), vertexColors: true, transparent: o < 1, opacity: o, depthWrite: o >= 1, polygonOffset: back, polygonOffsetFactor: back ? 1 : 0, polygonOffsetUnits: back ? 1 : 0 }));
     return /** @type {any} */ (this.mats.get(k));
   }
 
@@ -199,7 +199,7 @@ export class Viewer {
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = new THREE.Mesh(g, this.mat(b.colour, b.opacity, b.surface));
+      const m = new THREE.Mesh(g, this.mat(b.colour, b.opacity, b.surface, this.look?.back(b.layer) ?? false));
       m.castShadow = b.opacity >= 1; m.receiveShadow = true;
       m.userData = { layer: b.layer, ranges };
       m.visible = !this.hidden.has(b.layer);
