@@ -243,7 +243,8 @@ load; what the model does not know is left out. A new role needs a line there (`
 IfcBuildingElementProxy of which nothing is claimed. `TimberFrame_Part.Bracing` is TRUE on the sheets and the frame of a wall the racking
 calculation counts on (`layout.racking` per wall, from `stability.js`; `braces` on a sheet): `LoadBearing` is never FALSE there, but left out.
 The project, the building and FILE_DESCRIPTION say how many errors are open, `TimberFrame_Checks` on the building has their texts and the
-warnings; the user hears of them at the download, and an empty model gives no file. `TimberFrame_Part` holds position number,
+warnings; the user hears of them at the download, and an empty model gives no file. A piece without a usable shape (an unfinished plan) is left
+out and counted there (`LeftOut`) and at the download. A name the user gave a room appears in those texts as the use and the id of the room. `TimberFrame_Part` holds position number,
 section, strength class (`model.groups[g].classes`), length, cuts and rule. A GlobalId is a hash of the project name and the `element` of the
 part, or its role, name and place: it stays between exports, not after renaming the project. Not in it: screws and nails (`fixings`), loads,
 an analysis model, rooms, walls as objects of their own, and the address and names of `project.site`. The file says that it is a planning basis.
