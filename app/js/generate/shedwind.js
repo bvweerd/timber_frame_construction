@@ -115,7 +115,7 @@ function holdDown(c, winds, qp, k) {
     row('overturning across the shed, with its piers', 'EN 1990 6.4.3.2 (EQU)', M, ((g * G) / 2 + nP * holds) * d, 'kNm'),
     row(size ? 'pull on a corner pier: its weight, its pad and the soil on it' : 'pull on a corner pier: its weight', 'EN 1990 6.4.3.2 (EQU)', T, holds, 'kN'),
     row(`pull on the ${brackets > 1 ? '2 brackets' : 'bracket'} of a corner pier`, 'EN 1995-1-1 8.2.3', T, brackets * A.angle_bracket_shear, 'kN'),
-    row(`pull on the expansion anchor${brackets > 1 ? 's' : ''} in a corner pier`, 'product data', T, brackets * A.expansion_bolt_tension, 'kN'),
+    row(`pull on the ${brackets > 1 ? '2 expansion anchors' : 'expansion anchor'} in a corner pier`, 'product data', T, brackets * A.expansion_bolt_tension, 'kN'),
     row('uplift of a rafter pair on its two screws through the tie into the top plate', 'EN 1995-1-1 8.7.2', per, 2 * P.tie_screw_kn, 'kN'),
     row('uplift on a strap from the top plate over a stud to the rim joist, c/c 1200', 'EN 1995-1-1 8.2.3', F * 1.2, A.tension_strap, 'kN'),
   ], 'a lower or wider shed, or let the structural engineer design the foundation.', 'strength.anchor');

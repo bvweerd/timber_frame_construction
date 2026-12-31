@@ -139,6 +139,13 @@ for the joint to the trusses, the ceiling or the floor above). `twist`: the part
 gives the larger of the two winds. `h.feet` (one per wall: `{ wall, dir, F, item, each, own, n }`, F the larger wind with the twist) and `h.holdDowns`
 follow from it and are used by the joints; `h.upliftStraps` has the straps against uplift per eaves wall.
 
+**The plate on the walls.** The shares above need a plate that is really there. `diaphragm.js` takes the wind through it as a
+beam between the walls (`shearFlow`, from `h.plate`) and checks the plasterboard ceiling of a heated building and the chipboard of an
+intermediate floor. A building without a ceiling gets a lying lattice of steel strap and runners under the bottom chords
+(`windbracing.js`: the generator picks the grid, draws it, lists it and adds a step); for a roof this is not calculated for (hip, more
+than one part, no ties, against an existing building) the result is an error, never a green check. The garden shed has its own
+calculation in `generate/shedwind.js`: straps in the walls and on the top plates, uplift straps, pads under the piers.
+
 `generate/house/landings.js` runs before the openings: every truss, rafter and joist is a point load on its wall, for the
 studs, the plate between them and the headers ([structural-review.md](structural-review.md)).
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into

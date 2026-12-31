@@ -18,6 +18,11 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Collar bolts**: the shear beside them counts with the bolts in the middle of the rafter.
 - **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
 - **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
+- **The plate that carries the wind** (`diaphragm.js`): the ceiling and the floor are taken whole, without the stairs opening, a hatch or an interior
+  wall that interrupts them; chords over the walls are checked only for the straps of an open roof. Straps are calculated for trusses on one
+  gable or mono-pitch roof; other roofs without a ceiling are an error. The upper storey under a tie roof is left to the engineer (a message says so).
+- **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
+  A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
 - **Fixes** do not move walls; they offer beams, another section, pitch or template.
 
 ## Ground
