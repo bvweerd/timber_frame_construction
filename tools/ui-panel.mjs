@@ -485,6 +485,60 @@ const TESTS = [
     await a.button('Duplicate').click(); await a.idle(); equal((await a.project()).building.openings.length, 4, 'openings');
     ok(!(await a.page.getByRole('button', { name: 'Interior wall' }).isVisible()), 'a shed offers inner walls');
   }, { template: 'shed' }],
+  ...[['desktop', DESKTOP, 'en'], ['phone', PHONE, 'nl']].map(([name, size, lang]) => /** @type {any} */ ([`walk through the house, ${name}: a wall stops, a room is chosen, the design changes, and the view is as it was`, async (a) => {
+    const { page } = a, box = page.locator('#walk'), view = page.locator('#view3d');
+    const at = async () => String(await box.getAttribute('data-at')).split(' ').map(Number), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    // a key held until something is so: how fast the picture comes differs per machine
+    const hold = async (k, done) => { await page.keyboard.down(k); for (let i = 0; i < 60 && !(await done()); i++) await page.waitForTimeout(250); await page.keyboard.up(k); await page.waitForTimeout(300); };
+    const stopped = () => { let last = [1e9, 0], n = 0; return async () => { const p = await at(); n = far(p, last) < 1 ? n + 1 : 0; last = p; return n >= 5; }; };
+    const settled = async () => { await page.evaluate(() => /** @type {any} */ (document.activeElement)?.blur()); await page.mouse.move(2, 2); await page.waitForTimeout(700); return view.screenshot(); };   // (without the ring round a focused button)
+    await page.locator('[data-view="3d"]').click();
+    await page.locator('.layers summary').click(); await page.locator('[data-layer=cladding]').uncheck(); await page.locator('.layers summary').click();
+    const before = await settled(), parts = await page.locator('#status').textContent();
+    await page.locator('#walk-in').click({ timeout: 40000 }); await box.waitFor();   // (the first picture without a graphics card takes a while)
+    ok(await page.evaluate(() => document.activeElement?.className === 'walk-stage'), 'the keys do not reach the walk');
+    ok(!(await page.locator('.layers').isVisible()), 'the layers stand over the walk');
+    const start = await at(); await a.noOverflow(); await a.axe();
+    if (size === PHONE) equal(Math.round((await box.boundingBox())?.height ?? 0), PHONE.height, 'the walk fills the phone');
+    await page.screenshot({ path: path.join(out, `panel-walk-${name}.png`) });
+    // in at the door, and on until a wall stops
+    await hold('ArrowUp', async () => (await box.getAttribute('data-room')) !== ''); ok(far(await at(), start) > 500 && (await box.getAttribute('data-room')) !== '', `did not walk in: ${start} to ${await at()}`);
+    await box.locator('select').selectOption('0:r3'); equal(await box.getAttribute('data-room'), '0:r3', 'the room');
+    const free = await at(); await hold('KeyW', stopped()); const wall = await at(); ok(far(wall, free) > 100, 'did not walk to the wall');
+    await page.keyboard.down('KeyW'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW'); await page.waitForTimeout(300);
+    ok(far(await at(), wall) < 100, `through the wall: ${wall} to ${await at()}`);   // (free it is 2.5 m; along the wall one may still slide a little)
+    equal(await box.getAttribute('data-room'), '0:r3', 'the room after walking into the wall');
+    // looking and walking with two pointers at once
+    await box.locator('select').selectOption('0:r4');
+    const pad = await box.locator('.walk-pad').boundingBox(), stage = await box.locator('.walk-stage').boundingBox(), yaw = await box.getAttribute('data-yaw'), from = await at();
+    if (!pad || !stage) throw new Error('no pad');
+    const cdp = await page.context().newCDPSession(page), one = { x: pad.x + pad.width / 2, y: pad.y + pad.height / 2, id: 1 }, two = { x: stage.x + stage.width * 0.7, y: stage.y + stage.height * 0.5, id: 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [one, two] });
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...one, y: one.y - 6 * i }, { ...two, x: two.x + 8 * i }] }); await page.waitForTimeout(80); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(150);
+    const to = await at(); ok(far(to, from) > 50, `the pad does not walk: ${from} to ${to}`);
+    ok((await box.getAttribute('data-yaw')) !== yaw, 'dragging does not turn');
+    await page.waitForTimeout(400); equal(String(await at()), String(to), 'goes on after the thumb is lifted');
+    // upstairs, without furniture
+    await box.locator('select').selectOption('1:r24'); ok((await at())[2] > 2000, 'not on the upper storey');
+    await box.locator('.walk-more summary').click(); await box.locator('[type=checkbox]').uncheck(); equal(await box.getAttribute('data-furniture'), '0', 'furniture');
+    const more = await box.locator('.walk-more > div').boundingBox(); ok(more && more.x >= 0 && more.x + more.width <= size.width, `the settings fall off the screen: ${JSON.stringify(more)}`);
+    await a.noOverflow(); await a.axe(); await page.screenshot({ path: path.join(out, `panel-walk-${name}-up.png`) });
+    // the design changes under the walker (on a phone the walk covers the page)
+    if (size === DESKTOP) {
+      await box.locator('.walk-more summary').click();
+      const steepness = page.locator('#form [data-path="building.roof.pitch"]').first(), old = await steepness.inputValue();
+      await steepness.evaluate((el) => { const i = /** @type {HTMLInputElement} */ (el); i.value = '42'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(600); await a.idle();
+      equal((await a.project()).building.roof.pitch, 42, 'the pitch'); ok(await box.isVisible() && (await at())[2] > 2000, 'the walk ends with a change');
+      await page.locator('#undo').click(); await page.waitForTimeout(600); await a.idle(); equal((await a.project()).building.roof.pitch, Number(old), 'undone');
+      ok(await box.isVisible(), 'the walk ends with undo'); await box.locator('.walk-stage').focus();
+    }
+    if (size === PHONE) await box.locator('.walk-out').click(); else await page.keyboard.press('Escape');
+    ok(!(await box.isVisible()), 'the walk goes on');
+    ok(await page.evaluate(() => document.activeElement?.id === 'walk-in'), 'the focus is not back on the button');
+    ok(!(await page.locator('[data-layer=cladding]').isChecked()), 'the layer'); equal(await page.locator('#status').textContent(), parts, 'the design');
+    ok(before.equals(await settled()), 'the 3D view is not as it was');
+  }, { template: 'storeyhalftie', size, lang }])),
   ...['en', 'sv', 'nl'].flatMap((lang) => [['desktop', DESKTOP], ['phone', PHONE]].map(([name, size]) => /** @type {any} */ ([`${lang}, ${name}: no overflow, accessible, the object panel works`, async (a) => {
     await a.noOverflow(); await a.axe();
     await a.pick('opening', 'd1');
