@@ -46,10 +46,10 @@ export function groundOf(St, F) {
 
 /**
  * Pressure (kPa, design) on the ground under a footing of B mm (square: B × B) that brings `su`: through the crushed stone
- * it spreads 2 : 1, and the stone adds its weight.
+ * it (S mm) it spreads 2 : 1, and the stone adds its weight.
  */
-export function onGround(rules, su, B, square = false) {
-  const S = rules.framing.house.groundwork.stone_mm, k = B / (B + S);
+export function onGround(rules, su, B, square = false, S = rules.framing.house.groundwork.stone_mm) {
+  const k = B / (B + S);
   return su * (square ? k * k : k) + (1.35 * rules.structure.foundation.ground.stone_kn_m3 * S) / 1000;
 }
 
@@ -109,27 +109,37 @@ function dig(h, { bottom, ground, over, wide = 0, inner = 0, more = [] }) {
 const steps = (h, g) => {
   const [x, y] = [0, 1].map((k) => Math.max(...h.outline.map((p) => p[k])) - Math.min(...h.outline.map((p) => p[k])));
   h.b.step(`Setting out: mark the outside of the framing with batter boards (profiler) and strings clear of the excavation, ${Math.round(x)} × ${Math.round(y)} mm overall, the diagonals of that rectangle equal at ${Math.round(Math.hypot(x, y))} mm; a fixed level mark beside the site (finished floor = 0). The municipality may ask for an official setting out (utstakning).`);
-  h.b.step(`Excavation: strip all topsoil and dig ${g.trench ? 'a trench ' : ''}to ${Math.round(-g.zDig)} mm below the finished floor (${Math.round(g.ground - g.zDig)} mm below the ground outside), ${g.over} mm outside the framing, onto undisturbed ground; ask the geotechnical engineer to look when it is clay, silt, peat or fill. Geotextile, then the drain (dräneringsrör) around the house with a fall of at least ${g.drain.fall * 1000} mm per m from its highest point to the outlet (${g.drain.drop} mm lower), then ${g.stone} mm washed crushed stone (makadam) in layers of at most 200, each compacted with a plate; level it within ± 10 mm.`);
+  h.b.step(`Excavation: strip all topsoil and dig ${g.trench ? 'a trench ' : ''}to ${Math.round(-g.zDig)} mm below the finished floor (${Math.round(g.ground - g.zDig)} mm below the ground outside), ${g.over} mm outside the framing, onto undisturbed ground; ask the geotechnical engineer to look when it is clay, silt, peat or fill. Geotextile, then the drain (dräneringsrör) around the house with a fall of at least ${g.drain.fall * 1000} mm per m from its highest point to the outlet (${g.drain.drop} mm lower), then ${g.stone} mm washed crushed stone (makadam) in layers of at most 200, each compacted with a plate; level it within ± 10 mm.${g.heavy ? ` Under the edge at the heavy posts (excavation plan) dig ${g.heavy.more} mm deeper, ${g.heavy.wide} mm wide, for ${g.heavy.stone} mm of stone.` : ''}`);
 };
+
+/** The leg (mm) of a bar at the top across the edge, bent down at the outside. */
+const LEG = 200;
 
 /**
  * Around a slab on ground: digging, stone, drain, bars, spacers, frost insulation, collars, and the steps.
- * @param {any} h @param {{ perimeter: number, area: number, edge: number[], strips: any[], runs: any[], pads: any[] }} S
+ * @param {any} h @param {{ perimeter: number, area: number, edge: number[], strips: any[], runs: any[], pads: any[], high?: number, heavy?: any }} S
  */
 export function slabGround(h, S) {
   const { b, rules } = h, Sl = rules.framing.house.slab, G = rules.framing.house.groundwork, R = G.bars, lap = R.bond * R.d;
   const g = /** @type {any} */ (dig(h, { bottom: -Sl.concrete_mm - Sl.eps_mm, ground: -rules.framing.house.floor_above_ground_mm, over: G.overdig_mm }));
-  const across = (w) => Math.max(2, Math.ceil((w - 2 * R.cover_mm) / R.strip_cc_mm - 1e-9) + 1), low = across(S.edge[0]), edge = low + 2, cs = cornersOf(h.outline), rows = [];
+  const across = (w) => Math.max(2, Math.ceil((w - 2 * R.cover_mm) / R.strip_cc_mm - 1e-9) + 1), low = across(S.edge[0]), high = S.high ?? 2, edge = low + high, cs = cornersOf(h.outline), rows = [];
   const sides = h.outline.map((p, i) => { const q = h.outline[(i + 1) % h.outline.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) - 2 * R.cover_mm; });
-  rows.push({ mark: 'A', kind: 'edge', low, n: edge, length: null, total: (edge * sides.reduce((s, L) => s + lapped(L, R.stock_mm, lap), 0)) / 1000 });
+  rows.push({ mark: 'A', kind: 'edge', low, high, n: edge, length: null, total: (edge * sides.reduce((s, L) => s + lapped(L, R.stock_mm, lap), 0)) / 1000 });
   rows.push({ mark: 'B', kind: 'corner', n: edge * cs.length, length: 1500, item: 'starter_corner_12' });
   for (const s of S.strips) {
     const top = s.top ?? 2, n = across(s.width) + top, L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) - 2 * R.cover_mm;   // two or more of them at the top (slabbeams.js)
     rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'strip', wall: s.wall, n, low: n - top, top, length: Math.round(L), total: (n * lapped(L, R.stock_mm, lap)) / 1000 });
     if (s.bars) { const k = Math.ceil(L / R.strip_cc_mm) + 1, l = s.width - 2 * R.cover_mm; rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'strip_across', wall: s.wall, cc: R.strip_cc_mm, n: k, length: l, total: (k * l) / 1000 }); }
   }
-  if (S.runs.length) { const s = S.runs[0], L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) + lap - R.cover_mm; rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'run', low, n: edge * S.runs.length, length: Math.round(L), total: (edge * S.runs.length * L) / 1000 }); }
+  if (S.runs.length) { const s = S.runs[0], L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) + lap - R.cover_mm; rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'run', low, high, n: edge * S.runs.length, length: Math.round(L), total: (edge * S.runs.length * L) / 1000 }); }
   for (const s of S.pads) { const n = 2 * across(s.size), L = s.size - 2 * R.cover_mm; rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'pad', size: s.size, n, length: L, total: (n * L) / 1000 }); }
+  if (S.heavy) {
+    const X = S.heavy, more = X.stone - g.stone, len = (p) => Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), zones = X.at.filter((x) => x.bars), n = zones.reduce((s, x) => s + Math.ceil(len(x.bars) / X.cc) + 1, 0), L = X.length + LEG;
+    if (n) rows.push({ mark: String.fromCharCode(65 + rows.length), kind: 'edge_top', cc: X.cc, leg: LEG, n, length: L, total: (n * L) / 1000 });
+    // the stone laid deeper there: past the edge on both sides by half its depth, as the load spreads
+    const area = X.at.reduce((s, x) => s + len([x.a, x.b]) * (S.edge[0] + X.stone), 0) / 1e6;
+    if (more > 0) { g.heavy = { stone: X.stone, more, area, wide: S.edge[0] + X.stone, at: X.at.map((x) => [[x.a, -1], [x.b, -1], [x.b, 1], [x.a, 1]].map(([p, k]) => [0, 1].map((i) => p[i] + x.v[i] * (k < 0 ? -X.stone / 2 : S.edge[0] + X.stone / 2)))) }; b.quantity('crushed_stone', (area * more) / 1000, `${X.stone} mm deep under the edge at the heavy posts`); g.volume += (area * more) / 1000; }
+  }
   const tops = [...new Set(S.strips.map((s) => s.top ?? 2))].sort((x, y) => x - y).join(' or ') || 2;
   b.quantity('rebar_12', rows.reduce((s, r) => s + (r.total ?? 0), 0), `edge ${edge} ø${R.d}, strips and pads c/c ${R.strip_cc_mm} at the bottom, ${tops} at the top of a strip, laps ${lap}; the engineer decides the reinforcement`);
   b.item('starter_corner_12', edge * cs.length, `corners of the slab edge, ${edge} each`);
@@ -141,7 +151,7 @@ export function slabGround(h, S) {
   steps(h, g);
   if (pipes) b.step('Pipes under the slab: drains, water in a protective pipe, the electricity and any ground source pipes, at the places and levels of the plumber and the electrician, measured from the strings; bedded in sand, pressure-tested and photographed before they are covered.');
   b.step(`Edge and insulation: the edge elements (kantelement) along the strings, level and strutted, the corners first; the radon membrane on the levelled stone with laps of 200 taped, up between the edge element and the EPS, a collar taped around every pipe; the EPS in ${Sl.eps_mm / 100} layers with staggered joints, cut out under the edge${S.strips.length || S.pads.length ? ', the strips and the pads' : ''}.`);
-  b.step(`Reinforcement: ${edge} ø${R.d} in the edge (${low} low, 2 high) with ${R.cover_mm} mm cover, laps of ${lap} mm that do not lie beside each other, corner bars at every corner; mesh ø6 c/c 150 over the whole slab on spacers in the middle of the concrete, lapped at least 250 mm${S.strips.length ? `, ø${R.d} c/c ${R.strip_cc_mm} at the bottom of the strips and ${g.bars.tops} at their top` : ''}${S.strips.some((s) => s.bars) ? `, and ø${R.d} c/c ${R.strip_cc_mm} across the strip under wall ${S.strips.filter((s) => s.bars).map((s) => s.wall).join(', ')}, under the bars along it: it needs them` : ''}. Photograph it; the inspector (kontrollansvarig) sees it before the pour.`);
+  b.step(`Reinforcement: ${edge} ø${R.d} in the edge (${low} low, ${high} high) with ${R.cover_mm} mm cover, laps of ${lap} mm that do not lie beside each other, corner bars at every corner${S.heavy ? `; at the heavy posts ø${R.d} c/c ${S.heavy.cc} across the edge at the top, ${LEG} mm bent down at the outside and ${S.heavy.length} mm into the house, ${R.cover_mm} mm under the top of the slab` : ''}; mesh ø6 c/c 150 over the whole slab on spacers in the middle of the concrete, lapped at least 250 mm${S.strips.length ? `, ø${R.d} c/c ${R.strip_cc_mm} at the bottom of the strips and ${g.bars.tops} at their top` : ''}${S.strips.some((s) => s.bars) ? `, and ø${R.d} c/c ${R.strip_cc_mm} across the strip under wall ${S.strips.filter((s) => s.bars).map((s) => s.wall).join(', ')}, under the bars along it: it needs them` : ''}. Photograph it; the inspector (kontrollansvarig) sees it before the pour.`);
   if (h.project.building.floorHeating?.ground && h.project.heated) b.step('Floor heating in the slab: the pipes tied under the mesh to the floor heating plan, each loop in one piece, none under a wall; pressure-tested by the installer (SS-EN 1264-4) and kept under pressure during the pour. Heat it up no sooner than 21 days after the pour, first 3 days at 20–25 °C.');
   b.step(`Around the edge: ${g.frost ? `frost insulation (markisolering) ${g.frost.t} mm, ${g.frost.side} wide and ${g.frost.corner} at the corners, on a level bed of sand or stone falling away from the house (a shallow ledge outside the excavation), ` : ''}stone over the drain to 300 below the ground with geotextile on it, then fill against the edge elements so the pour does not push them out; the last layer falls ${`1:${G.fall_ground[0]}`} over ${G.fall_ground[1] / 1000} m away from the house.`);
   b.step('Pour: order the concrete C25/30 in a consistency the pump takes, for all the concrete in one day; vibrate the edge and the strips, keep the mesh at its height, level to ± 5 mm and float. Not on frozen ground, and above +5 °C or with winter concrete. Cover with plastic or keep it wet for a week; walls after about a week, the expansion bolts at full strength (28 days), and a floor covering only when the slab is measured dry (RH 85 % for most wood floors and glues).');

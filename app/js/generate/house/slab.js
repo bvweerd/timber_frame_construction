@@ -2,6 +2,7 @@
 // edge, reinforcement mesh and a moisture/radon membrane; drawn as shapes, counted by volume, area and length. An
 // orthogonal plan of any shape is split into rectangles (the shapes must be convex). docs/plan.md §7.
 
+import { barsAcross, heavyEdge, heavySays } from './edgeacross.js';
 import { tributary } from './roofplan.js';
 import { valleyLine } from './hiproof.js';
 import { ROLE } from '../../core/roles.js';
@@ -59,7 +60,7 @@ export function slab(h) {
   b.quantity('edge_element', P, 'around the slab, corner elements at the corners');
   b.quantity('reinforcement_mesh', A, 'one layer in the slab');
   b.quantity('radon_membrane', A, 'under the EPS, laps taped');
-  const ground = slabGround(h, { area: A, perimeter: P, edge: T.edge, strips: T.strips, runs: T.runs, pads: T.pads });
+  const ground = slabGround(h, { area: A, perimeter: P, edge: T.edge, high: T.edgeHigh, heavy: T.across, strips: T.strips, runs: T.runs, pads: T.pads });
   b.end();
   b.infoLine('Slab', `${A.toFixed(1)} m², perimeter ${P.toFixed(1)} m, ${S.concrete_mm} mm concrete on ${S.eps_mm} mm EPS`);
   // anchor bolts in the bottom plates of the exterior walls (counted with the walls, frame.js): ≤ the spacing c/c,
@@ -70,7 +71,7 @@ export function slab(h) {
     const n = Math.max(2, Math.ceil(w.len / sp) + 1), L0 = Math.min(300, w.len / 4);
     for (let i = 0; i < n; i++) { const u = L0 + ((w.len - 2 * L0) * i) / (n - 1); anchors.push([w.a[0] + w.u[0] * u + w.v[0] * o, w.a[1] + w.u[1] * u + w.v[1] * o]); }
   }
-  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, strips: T.strips, runs: T.runs, pads: T.pads, thickening: T.depth, anchors, ground };
+  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, edgeHigh: T.edgeHigh, across: T.across, strips: T.strips, runs: T.runs, pads: T.pads, thickening: T.depth, anchors, ground };
 }
 
 /**
@@ -90,9 +91,9 @@ export function thickenings(h) {
   // (with the concrete's own weight and the floor load on the slab over it, kN/m²; not in the bending of the footing)
   const own = (F.concrete_kn_m3 * hF) / 1000, I = St.imposed.floor;
   const ground = groundOf(St, h.project.building.foundation), kpa = ground.kpa;
-  const checks = (G, Q, area, a, grade = 'S100', B = area * 1000, square = false) => {
+  const checks = (G, Q, area, a, grade = 'S100', B = area * 1000, square = false, stone = undefined) => {
     const E = F.eps[grade];
-    const sq = (G + psi2 * Q) / area + own + I.psi2 * I.q, su = uls(G, Q) / area + uls(own, I.q), fcd = E.sigma10_kpa / E.gamma_M, sg = onGround(rules, su, B, square);
+    const sq = (G + psi2 * Q) / area + own + I.psi2 * I.q, su = uls(G, Q) / area + uls(own, I.q), fcd = E.sigma10_kpa / E.gamma_M, sg = onGround(rules, su, B, square, stone);
     const need = Math.sqrt((3 * uls(G, Q) / area / 1000) / fctd), have = a > 0 ? (0.85 * hF) / a : Infinity;
     return [
       { check: `EPS ${grade} under the thickening: long-term pressure (G + ψ2·Q)`, ref: 'SS-EN 13163 (creep)', value: sq, limit: E.long_term_kpa, u: sq / E.long_term_kpa, unit: 'kPa' },
@@ -123,22 +124,32 @@ export function thickenings(h) {
   const edges = h.walls.filter((x) => x.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + wallWeight(h), Q: l.Q }; });
   if (edges.length) {
     const { w, G, Q } = edges.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), reach = S.edge_reach_mm;
+    // one spot of the edge with the mesh of the slab alone
+    const edgeAt = (beams, s, B, e) => {
+      const side = beams[s.i], f = refOf(side.walls[0] ?? w), at = middle(side.walls[0] ?? w), line = uls(s.G, s.Q), inside = s.u < side.j0 - 1 || s.u > side.j1 + 1, wide = inside ? B : Math.min(B, 2 * (at + (mRd / line) * 1000)), held = (line * (inside ? 0 : Math.max(0, wide / 2 - at))) / 1000;
+      return { B, e, spot: s, ...(wide < B ? { level: Math.round(wide) } : {}), checks: [...checks(s.G, s.Q, wide / 1000, inside ? (wide - frameT(side.walls[0] ?? w)) / 2 : Math.max(0, wide - (f?.q ?? 95)), e), ...(held > mRd * 0.999 ? [] : [{ check: 'slab mesh: holds the edge level under the wall near its outside', ref: 'SS-EN 1992-1-1 6.1', value: held, limit: mRd, u: held / mRd, unit: 'kNm/m' }])] };
+    };
     const size = (beams) => { const ms = new Map(), at1 = (B) => ms.get(B) ?? ms.set(B, on(beams, B, true)).get(B); return { beams, ...pick(['S100', 'S200', 'S300'].flatMap((e) => S.edge_widths_mm.filter((x) => x >= S.edge_beam[0]).map((B) => ({ B, e }))), ({ B, e }) => {
-      const m = at1(B); return worst(m.spots.map((s) => {
-        const side = beams[s.i], f = refOf(side.walls[0] ?? w), at = middle(side.walls[0] ?? w), line = uls(s.G, s.Q), inside = s.u < side.j0 - 1 || s.u > side.j1 + 1, wide = inside ? B : Math.min(B, 2 * (at + (mRd / line) * 1000)), held = (line * (inside ? 0 : Math.max(0, wide / 2 - at))) / 1000;
-        return { B, e, spot: s, ...(wide < B ? { level: Math.round(wide) } : {}), checks: [...checks(s.G, s.Q, wide / 1000, inside ? (wide - frameT(side.walls[0] ?? w)) / 2 : Math.max(0, wide - (f?.q ?? 95)), e), ...(held > mRd * 0.999 ? [] : [{ check: 'slab mesh: holds the edge level under the wall near its outside', ref: 'SS-EN 1992-1-1 6.1', value: held, limit: mRd, u: held / mRd, unit: 'kNm/m' }]), ...alongChecks(h, m, B, { low: low(B), high: 2 })] };
-      }));
+      const m = at1(B); return worst(m.spots.map((s) => { const x = edgeAt(beams, s, B, e); return { ...x, checks: [...x.checks, ...alongChecks(h, m, B, { low: low(B), high: 2 })] }; }));
     }) }; };
     // a post beside an inward corner stands on the ends of two edges: where that is too much, both run on into the slab
     let r = size(edgeBeams(h));
     if (!r.ok) { const x = size(edgeBeams(h, reach)); if (x.ok && x.beams.some((y) => y.runs.length)) r = x; }
+    // still too much: bars at the top across the edge where the heavy posts stand, and deeper stone (edgeacross.js)
+    if (!r.ok) for (const beams of [edgeBeams(h), edgeBeams(h, reach)]) {
+      const x = heavyEdge(h, beams, { on: (y, B) => on(y, B, true), uls, tried: pick, alone: (s, B) => top(edgeAt(beams, s, B, 'S300')),
+        checks: (G, Q, A, a, e, B, stone) => checks(G, Q, A, a, e, B, false, stone), side: (i) => { const y = beams[i].walls[0] ?? w; return { at: middle(y), t: frameT(y), q: refOf(y)?.q ?? 95 }; },
+        along: (m, B) => { let list, high = 1; do list = alongChecks(h, m, B, { low: low(B), high: ++high }); while (high < low(B) && list[1].u > 1); return { high, list }; } });
+      if (x.ok || top(x) < top(r)) r = { ...x, beams }; if (r.ok) break;
+    }
     for (const [p, q] of r.beams.flatMap((x) => x.runs)) {
       const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [((q[1] - p[1]) / l) * (r.B / 2), (-(q[0] - p[0]) / l) * (r.B / 2)];
       box(['Thickened edge run on into the slab', ROLE.thickenedStrip], [[p[0] - n[0], p[1] - n[1]], [q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]]);
       out.volume += (l / 1000) * (r.B / 1000) * (depth / 1000); out.runs.push({ run: true, a: p, b: q, width: r.B });
     }
-    out.edge = [r.B, S.edge_beam[1]]; out.edgeEps = r.e;
-    b.strengthResult('foundation', 'Slab: thickened edge under the exterior walls', r, `${r.B} × ${S.edge_beam[1]} mm on EPS ${r.e} all round, wall ${w.id} ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)${near(r.beams, r)}${out.runs.length ? `, run on ${reach} mm into the slab at the inward corner` : ''}`, FOOTING);
+    if (r.across) out.across = barsAcross(r);
+    out.edge = [r.B, S.edge_beam[1]]; out.edgeEps = r.e; out.edgeHigh = r.high ?? 2;
+    b.strengthResult('foundation', 'Slab: thickened edge under the exterior walls', r, `${r.B} × ${S.edge_beam[1]} mm on EPS ${r.e} all round, wall ${w.id} ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)${near(r.beams, r)}${out.runs.length ? `, run on ${reach} mm into the slab at the inward corner` : ''}${heavySays(rules, r)}`, FOOTING);
   }
   for (const w of h.walls.filter((x) => !x.exterior && x.loadBearing)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), G = line.G + wallWeight(h), Q = line.Q, t = frameT(w);

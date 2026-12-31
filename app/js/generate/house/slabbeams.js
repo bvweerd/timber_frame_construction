@@ -38,6 +38,8 @@ export function edgeBeams(h, reach = 0) {
       for (const s of f.segs) o.segs.push({ ...s, u0: Math.min(a + k * s.u0, a + k * s.u1), u1: Math.max(a + k * s.u0, a + k * s.u1) });
     }
     const w = o.walls[0], m = w ? { v: w.v, at: middle(w) } : { v: turn > 0 ? [-d[1], d[0]] : [d[1], -d[0]], at: 100 }, line = (u) => [p[0] + d[0] * u + m.v[0] * m.at, p[1] + d[1] * u + m.v[1] * m.at];
+    // a place on the outside of the edge at u, and the way into the house
+    Object.assign(o, { place: (u) => [p[0] + d[0] * (u - r0), p[1] + d[1] * (u - r0)], v: turn > 0 ? [-d[1], d[0]] : [d[1], -d[0]] });
     if (r0) o.runs.push([line(0), line(-r0)]);
     if (r1) o.runs.push([line(L), line(L + r1)]);
     return o;
@@ -70,8 +72,9 @@ export function onEps(h, beams, B, { ring, psi2, uls }) {
     for (const x of [uls(1, 0) * G, uls(1, 0) * (1.2 / 1.35) * G + (uls(0, 1) * r.MQ[j])]) { m.low = Math.max(m.low, x); m.high = Math.max(m.high, -x); }
     m.V = Math.max(m.V, Math.abs(uls(1, 0) * r.VG[j]), Math.abs(uls(1, 0) * (1.2 / 1.35) * r.VG[j] + uls(0, 1) * r.VQ[j]));
   });
+  const slack = soft.flatMap((r, i) => r.us.map((u, j) => ({ i, u, G: Math.max(0, r.pG[j]), Q: Math.max(0, r.pQ[j]) }))).reduce((a, b) => (uls(b.G, b.Q) > uls(a.G, a.Q) ? b : a));
   const most = (f) => spots.reduce((a, b) => (f(b) > f(a) ? b : a));
-  return { spots: [most((s) => uls(s.G, s.Q)), most((s) => s.G + psi2 * s.Q)], ...m };
+  return { spots: [most((s) => uls(s.G, s.Q)), most((s) => s.G + psi2 * s.Q)], all: spots, soft: slack, ...m };
 }
 
 /** The heaviest load within reach of a spot, for the text of the result. @param {any[]} beams @param {any} s */

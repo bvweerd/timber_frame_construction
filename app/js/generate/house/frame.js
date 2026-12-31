@@ -5,7 +5,7 @@
 // (service cavity, crossed insulation frame) as rows of battens with a lining around each opening. Every member is
 // screwed: studs through the plates, battens and linings into the layer behind where they cross.
 import { extent } from './plan.js';
-import { plateCheck } from './landings.js';
+import { plateCheck, tooMuch } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 import { plyPositions } from '../../structure/members.js';
 import { percentOf } from '../../core/rounding.js';
@@ -185,7 +185,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     last = on;
   }
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, exterior: w.exterior, wall: w.id, layer: l.role, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
-  if (ref && plates && !raked && w.landings) underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks });
+  if (ref && plates && !raked && w.landings) underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks, beside: (a, d) => { for (let z = zs0 + 150; z < zs1 - 100; z += 600) A.screw([d < 0 ? a + ts : a, vm, z], [d, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'stud – stud beside it (under a heavy load)', pair: true }); } });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
   removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 });
   return members;
@@ -197,7 +197,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
  * Over an opening the header stands tight under the plate and takes them itself. A stud the user removed there is not put
  * back: a warning.
  */
-function underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks }) {
+function underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks, beside }) {
   const blocked = new Set(), uprights = () => members.filter((m) => m.u1 - m.u0 < ts + 1 && m.z1 >= zs1 - 1 && m.z1 - m.z0 > 5).sort((p, q) => p.u0 - q.u0);
   const overHeader = (a, c) => opens.find((o) => { const e = jacks(o) * ts; return a >= o.u0 - e - 1 && c <= o.u1 + e + 1; });
   for (let again = true; again;) {
@@ -218,6 +218,15 @@ function underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks }
       } else stud(`Stud under a ${x.what}`, 'stud', su, zs0, zs1);
       again = true;
     }
+  }
+  // a load that would crush the plate over one stud (landings.js tooMuch): a second one tight beside it, screwed to it
+  const place = w.landings.filter((x) => tooMuch(h, w, x)).sort((x, y) => x.u - y.u);
+  for (const x of place) {
+    const V = uprights(), m = V.find((y) => x.u > y.u0 - 1 && x.u < y.u1 + 1); if (!m || overHeader(m.u0, m.u1)) continue;
+    const touch = V.some((y) => y !== m && (Math.abs(y.u0 - m.u1) < 1 || Math.abs(y.u1 - m.u0) < 1)), free = (a) => V.every((y) => y.u1 <= a + 1 || y.u0 >= a + ts - 1);
+    const a = touch ? null : [m.u1, m.u0 - ts].filter((y) => free(y) && !pins.some((q) => q.kind === 'stud.remove' && Math.abs(q.u - y) < ts))[0];
+    if (a != null && stud(`Stud under a ${x.what}`, 'stud', a, zs0, zs1) !== false) beside(a, a > m.u0 ? -1 : 1);
+    if (touch || a != null) x.studs = 2;
   }
 }
 

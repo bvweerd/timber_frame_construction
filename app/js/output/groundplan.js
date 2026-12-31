@@ -22,6 +22,7 @@ export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const m = (v) => (v / 1000).toFixed(2), legend = [
     [line('#8a5a00', 1.4, '8 4'), tv('edge of the excavation at the bottom, {o} outside the framing{tr}: dig to {z} m, that is {d} m below the ground outside', { o: Math.round(g0.over), tr: g0.trench ? t(' (a trench, its inner edge too)') : '', z: m(g0.zDig), d: m(g0.ground - g0.zDig) })],
     [patch('#e9e4d8'), tv('crushed stone (makadam) {n} mm on geotextile, compacted, its top at {z} m', { n: g0.stone, z: m(g0.bottom) })],
+    ...(g0.heavy ? [[patch('#cfc6b4'), tv('{m} mm deeper under the edge at the heavy posts: {n} mm crushed stone there, {w} wide', { m: g0.heavy.more, n: g0.heavy.stone, w: g0.heavy.wide })]] : []),
     [line('#1f5fbf', 2.2), tv('drain 110 mm, {o} outside the framing, falling at least {f} mm per m from H to U ({d} mm lower)', { o: Math.round(D.off), f: D.fall * 1000, d: D.drop })],
     ...(f ? [[patch('#cfe3f5'), tv('frost insulation (markisolering) {t} mm: {a} wide, {b} at the outward corners over {c}, on a shallow ledge; only on ground that heaves', { t: f.t, a: f.side, b: f.corner, c: f.cornerLength })]] : []),
     [line('#c0392b', 0.9, '10 3 2 3'), t('strings on the batter boards (profiler): the outside of the framing')],
@@ -37,6 +38,7 @@ export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
       out.push(poly(g, O, 'fill="#f4f3ef" stroke="#222" stroke-width="1.4"'));
       for (const q of g0.more ?? []) out.push(poly(g, q, 'fill="#e9e4d8" stroke="#8a5a00" stroke-width="1" stroke-dasharray="8 4"'));
       out.push(poly(g, g0.edge, 'fill="none" stroke="#8a5a00" stroke-width="1.4" stroke-dasharray="8 4"'), D.open ? `<polyline points="${g.pts(D.line)}" fill="none" stroke="#1f5fbf" stroke-width="2.2"/>` : poly(g, D.line, 'fill="none" stroke="#1f5fbf" stroke-width="2.2"'));
+      for (const q of g0.heavy?.at ?? []) out.push(poly(g, q, 'fill="#cfc6b4" stroke="#8a5a00" stroke-width="0.8"'));
       // the sides against an existing building: no batter boards there, the strings end at its wall
       const old = g0.existing.flatMap((x, i) => (x ? [[O[i], O[(i + 1) % O.length]]] : [])), hit = (k, c) => old.some((q) => q.every((p) => Math.abs(p[k] - c) < 1)), end = (k, c, d) => (hit(k, c) ? c : c + d);
       for (const q of old) { const [p, r] = q.map(g.P); out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#555" stroke-width="6"/><text x="${(p[0] + r[0]) / 2}" y="${(p[1] + r[1]) / 2 - 8}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(t('existing building'))}</text>`); }
@@ -55,7 +57,7 @@ export function excavationPlan(model, t = (x) => x, { s = 0.05 } = {}) {
 
 /** What a row of the bar list is, in the language of the drawing. */
 function barText(tv, r) {
-  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_high: ['strip under wall {wall}, {low} at the bottom and {top} at the top, tied to the edge bars it meets', r], run: ['edge run on into the slab at the inward corner, {low} at the bottom and 2 at the top, lapped with the edge bars', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
+  const T = { edge: ['edge all round: {low} at the bottom, {high} at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_high: ['strip under wall {wall}, {low} at the bottom and {top} at the top, tied to the edge bars it meets', r], run: ['edge run on into the slab at the inward corner, {low} at the bottom and {high} at the top, lapped with the edge bars', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it', r], edge_top: ['across the edge at the heavy posts, at the top, c/c {cc}', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
   const [k, v] = T[r.kind === 'strip' && r.low ? 'strip_high' : r.kind]; return tv(k, v);
 }
 
@@ -68,6 +70,7 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     [line('#b3261e', 1.6), tv('bars ø{d} K500C-T, {c} mm cover, in stock lengths of {l} m, laps {lap} mm that do not lie beside each other', { d: B.d, c: B.cover_mm, l: B.stock_mm / 1000, lap: B.lap })],
     [line('#222', 2.6), tv('corner bars at every corner, legs 750 × 750', {})],
     ...(S.wider?.length ? [[patch('#d9d9d3'), tv('the strip footing is wider under a post: {list}', { list: [...new Set(S.wider.map((x) => `${x.width} × ${x.t}`))].join(', ') })]] : []),
+    ...(S.across ? [[line('#1f5fbf', 1.2), tv('bars at the top across the edge at the heavy posts, ø{d} c/c {c}', { d: B.d, c: S.across.cc })]] : []),
     ...(crawl ? [] : [[patch('#eeeeea'), t('mesh ø6 c/c 150 over the whole slab, in the middle of the concrete on spacers, laps 250')], [patch('#d9d9d3'), tv('thickened edge {w} × {d}', { w: S.edge[0], d: S.edge[1] })]]),
   ];
   const table = (x, y) => {
@@ -94,6 +97,13 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
         const X = rows.find((q) => q.kind === 'strip_across' && q.wall === x.wall);
         if (X) { for (let i = 0; i < X.n; i++) { const a = 40 + ((l - 80) * i) / (X.n - 1), [p, q] = [g.P(at(a, 40 - h)), g.P(at(a, h - 40))]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="0.7"/>`); } out.push(tag(g, at(l * 0.65, 0), X.mark)); }
         out.push(tag(g, at(l * 0.35, 0), r?.mark));
+      }
+      // the bars at the top across the edge where the heavy posts stand
+      const Y = rows.find((q) => q.kind === 'edge_top');
+      if (Y) for (const x of S.across.at.filter((q) => q.bars)) {
+        const [p, q] = x.bars, l = Math.hypot(q[0] - p[0], q[1] - p[1]), k = Math.max(1, Math.ceil(l / Y.cc)), at = (i, d) => [p[0] + ((q[0] - p[0]) * i) / k + x.v[0] * d, p[1] + ((q[1] - p[1]) * i) / k + x.v[1] * d];
+        for (let i = 0; i <= k; i++) { const [m, n] = [g.P(at(i, B.cover_mm)), g.P(at(i, S.across.length))]; out.push(`<line x1="${m[0]}" y1="${m[1]}" x2="${n[0]}" y2="${n[1]}" stroke="#1f5fbf" stroke-width="0.8"/>`); }
+        out.push(tag(g, at(k / 2, S.across.length * 0.7), Y.mark));
       }
       const padRows = rows.filter((r) => r.kind === 'pad');
       (S.pads ?? []).forEach((x, i) => {

@@ -2,6 +2,7 @@
 // plate, a girder truss on its wall, the pads beside a wide opening, a beam end in the foundation wall, the steel plates on the
 // list, the studs of a post, a post in a doorway, the stairs in a wall. Every number worked out by hand.
 import { cat, rules, project, run, purlinHouse } from './shared.mjs';
+import { acrossEdge, slabTop } from '../../app/js/generate/house/edgeacross.js';
 import { onBed } from '../../app/js/structure/elastic.js';
 
 const model = (p) => run(p, cat, rules).model;
@@ -19,9 +20,9 @@ export const checks = [
     const p = say(model(project.storeyAndHalfPurlins()), /^Top plates under the posts/); if (!(p?.ok && p.utilisation > 0.8 && p.utilisation < 0.9)) fail(`storeyAndHalfPurlins: ${p?.utilisation} (84 % on timber alone)`);
   }],
   ['the bearing length a girder truss needs, for its order', (fail) => {
-    // lGableHouse 68.7 kN on a plate of 195: 68700/(195·1.92) − 60 = 123 mm; a girder of 90 mm would be at 122 %
+    // lGableHouse 81.6 kN with the snow of the valley on a plate of 195: 81600/(195·1.92) − 60 = 158 mm; a girder of 90 mm would be at 145 %
     const t = model(project.lGableHouse()).messages.find((x) => x.code === 'roof.girderBearing')?.text, mm = Number(t?.match(/at least (\d+) mm/)?.[1]);
-    if (!(mm >= 123 && mm <= 130)) fail(`girder truss: ${t}`);
+    if (!(mm >= 158 && mm <= 165)) fail(`girder truss: ${t}`);
   }],
   ['the pads beside a wide opening get what comes down on their own side', (fail) => {
     const p = project.twoStorey(), B = p.building; B.walls = B.walls.filter((w) => !['i3', 'i5'].includes(w.id)); B.openings = B.openings.filter((o) => !['i3', 'i5'].includes(o.wall));
@@ -55,9 +56,21 @@ export const checks = [
     const a = moved(0, 50); if (a.some((x) => /^check\./.test(x.code)) || !a.some((x) => /lies 51 mm inside wall i1/.test(x.text))) fail(`50 mm into the wall: ${a.map((x) => x.text.slice(0, 120))}`);
     const b = moved(100, 0); if (b.length) fail(`100 mm along it: ${b.map((x) => x.text.slice(0, 120))}`);
   }],
-  ['an edge of the slab that a wider one does not help says so', (fail) => {
-    const t = model(snow(project.lHouse(), 3)).messages.find((x) => x.code === 'strength.foundation' && x.type === 'error')?.text ?? '';
-    if (!/no width up to 800 mm/.test(t) || !/holds it level over 2\d\d mm only/.test(t)) fail(t || 'no error');
+  ['an edge of the slab that nothing carries says how wide it was tried', (fail) => {
+    const p = snow(project.lHouse(), 3.5); p.building.foundation = { ...p.building.foundation, ground: 'silt' };   // 50 kPa
+    const t = model(p).messages.find((x) => x.code === 'strength.foundation' && x.type === 'error')?.text ?? ''; if (!/no width up to 1200 mm/.test(t)) fail(t || 'no error');
+  }],
+  ['the slab edge under a heavy post: bars at the top across it and deeper stone', (fail) => {
+    // Hetényi, a load at the end of a long strip: p = 2·λ·q, λ = (k/4EI)^¼ = (60/(4·15500·1000·300³/12))^¼ = 8.10·10⁻⁴ per mm: as if on 1/(2λ) = 617 mm
+    const x = acrossEdge(rules, { B: 6000, at: 0, q: 20 }); if (Math.abs(x.wide - 617) > 12) fail(`${x.wide.toFixed(0)} mm, 617 by hand`);
+    // ø12 c/c 200 at 54 mm: 565·435 = 246 kN/m, a = 14.7 mm: 246·(54 − 7.4) = 11.5 kNm/m; shear 0.035·2^1.5·5·54 = 26.7 kN/m
+    const t = slabTop(rules, 200); if (Math.abs(t.m - 11.5) > 0.1 || Math.abs(t.v - 26.7) > 0.2) fail(`bars c/c 200: ${t.m.toFixed(1)} kNm/m, ${t.v.toFixed(1)} kN/m`);
+    // a girder truss of 92 kN beside the inward corner at sk 3.5: the mesh holds 0.26 m level, 301 % in the ground
+    for (const k of ['lHouse', 'lGableHouse']) {
+      const m = model(snow(project[k](), 3.5)), e = say(m, /^Slab: thickened edge/), S = m.layout.slab, row = S.ground.bars.rows.find((r) => r.kind === 'edge_top');
+      if (!e?.ok || !/at the heavy posts bars/.test(e.section)) fail(`${k}: ${e?.section} ${e?.utilisation}`);
+      if (!row?.n || !(row.length > S.edge[0]) || !S.ground.heavy || !m.steps.some((s) => /at the heavy posts ø12/.test(s))) fail(`${k}: bars ${JSON.stringify(row)}, stone ${JSON.stringify(S.ground.heavy)}`);
+    }
   }],
   ['a corner of the slab edge: the bed under two crossing strips is there once', (fail) => {
     // four sides of 3 m on a very stiff beam settle evenly: p = q·L / (L − B), with B = 300 half the bed of each at both ends: 10·3/2.7 = 11.1 kN/m
