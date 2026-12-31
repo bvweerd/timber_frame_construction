@@ -94,7 +94,9 @@ products:
   gypsum_13: {group: sheets, factor: gypsum, mm: 12.5}
   wet_room_board_13: {group: sheets, factor: gypsum_wet, mm: 12.5}
   wind_barrier_gypsum_9: {group: sheets, factor: gypsum_outside, kg: 7.2, basis: "9.5 mm × 760 kg/m³"}
-  osb_12: {group: sheets, factor: osb, mm: 12}
+  wind_barrier_gypsum_9_3000: {group: sheets, factor: gypsum_outside, kg: 7.2, basis: "9.5 mm × 760 kg/m³"}
+  osb_11: {group: sheets, factor: osb, mm: 11}
+  osb_11_2700: {group: sheets, factor: osb, mm: 11}
   plywood_15: {group: sheets, factor: plywood, mm: 15}
   floor_chipboard_22: {group: sheets, factor: chipboard, mm: 22}
   floor_chipboard_grooved_22: {group: sheets, factor: chipboard, mm: 22, stand_in: "a full board; the grooves are not deducted"}

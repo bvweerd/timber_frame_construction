@@ -9,6 +9,7 @@ import { plateCheck } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 import { plyPositions } from '../../structure/members.js';
 import { percentOf } from '../../core/rounding.js';
+import { across, backSheets } from './sheetframe.js';
 
 /** Pieces of [a0, a1], joined over the centre of a stud from `centres` where a piece would exceed maxL. */
 export function splitAt(a0, a1, maxL, centres) {
@@ -135,14 +136,14 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (plates && above && zc === zs1) for (const x of at(joints.top, su)) A.screw([x, vm, H], [0, 0, -1], { through: ts, receive: zc - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}`, pair: true });
   };
   const stud = (name, role, su, za, zc, o = {}) => {
-    if (zc !== Infinity) { box(name, role, V, su, su + ts, za, zc, sec, o.pinned ? { pinned: true } : {}); screwPlates(su, za, zc, name, o.below, o.above); return; }
+    if (zc !== Infinity) { box(name, role, V, su, su + ts, za, zc, sec, { ...(o.pinned ? { pinned: true } : {}), ...(o.id ? { element: `wall/${w.id}/${l.role}/${role}/${o.id}/${Math.round(za)}` } : {}) }); screwPlates(su, za, zc, name, o.below, o.above); return; }
     // up to the sloping top plate: the top cut follows the slope (a flat cut where the stud stands under a vertex)
     // a vertical step of the top right at the side of the stud (beside a post under a beam): the side over the stud
     const step = (u) => w.top.some(([x], i) => i > 0 && Math.abs(x - u) < 0.01 && Math.abs(w.top[i - 1][0] - x) < 0.01);
     const under = (u) => topAt(w, u) - (plates ? plateDepth(w, u, ts) : 0), z0 = under(step(su) ? su + 0.5 : su), z1 = under(step(su + ts) ? su + ts - 0.5 : su + ts);
     const flat = w.top.some(([u]) => u > su && u < su + ts), za0 = flat ? Math.min(z0, z1) : z0, zc0 = flat ? Math.min(z0, z1) : z1;
     if (Math.min(za0, zc0) - za < 60) return false;
-    A.part(name, sec, [[su, p, za], [su + ts, p, za], [su + ts, p, zc0], [su, p, za0]], [0, 1, 0], [0, 0, 1], { groups, role, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${Math.round(su)}/${Math.round(za)}`, across: true, length: Math.max(za0, zc0) - za, note: flat ? undefined : `top cut sloping under the ${plates ? 'top plate' : 'ceiling'}` });
+    A.part(name, sec, [[su, p, za], [su + ts, p, za], [su + ts, p, zc0], [su, p, za0]], [0, 1, 0], [0, 0, 1], { groups, role, origin: `rule:wall.${role}`, element: `wall/${w.id}/${l.role}/${role}/${o.id ?? Math.round(su)}/${Math.round(za)}`, across: true, length: Math.max(za0, zc0) - za, note: flat ? undefined : `top cut sloping under the ${plates ? 'top plate' : 'ceiling'}` });
     members.push({ role, name, u0: su, u1: su + ts, z0: za, z1: Math.max(za0, zc0), v0: p, v1: q, poly: [[su, za], [su + ts, za], [su + ts, zc0], [su, za0]], ...(o.pinned ? { pinned: true } : {}) });
     screwPlates(su, za, Math.min(za0, zc0), name, o.below, false);
     if (!plates) return;
@@ -182,7 +183,8 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, exterior: w.exterior, wall: w.id, layer: l.role, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
   if (ref && plates && !raked && w.landings) underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
-  removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 });
+  removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 });
+  sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates });
   return members;
 }
 
@@ -277,16 +279,42 @@ function pinnedStuds(h, w, l, c) {
   }
 }
 
-/** The rules a removed stud can break: the spacing of the build-up and sheet joints on studs (after all members). */
-function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0, zs1 }) {
-  const W = h.rules.framing.house.sheet_width_mm;
+/** The rule a removed stud can break: the spacing of the build-up (after all members; its sheet joints: sheetframe.js). */
+function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 }) {
   const verticals = members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0 && m.z0 <= zs0 + 1).map((m) => [m.u0, m.u1]);
   for (const x of pins.filter((y) => y.kind === 'stud.remove' && h.pinReport.get(y.id) === 'applied')) {
     const left = Math.max(u0, ...verticals.filter(([, b]) => b <= x.u + 1).map(([, b]) => b)), right = Math.min(u1, ...verticals.filter(([a]) => a >= x.u + ts - 1).map(([a]) => a));
     if (right - left + ts > l.spacing + 50) h.b.message('warning', `Wall ${w.id}: without the stud at ${Math.round(x.u)} the studs are ${Math.round(right - left + ts)} mm apart (rule: c/c ≤ ${l.spacing} for the build-up, rules/buildups.yaml).`, 'pin.spacing');
-    const centre = x.u + ts / 2 - u0;
-    if (centre > W / 2 && Math.abs(centre / W - Math.round(centre / W)) * W < 2) h.b.message('warning', `Wall ${w.id}: a sheet joint falls at ${Math.round(x.u + ts / 2)} where the stud was removed (rule: sheet joints on studs, Gyproc / AMA Hus).`, 'pin.sheetJoint');
   }
+}
+
+/** The timber behind the edges of the sheets on a vertical layer (sheetframe.js): studs between the plates, short studs at an opening, rows of noggins. */
+function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates }) {
+  const screw = (u, m, dir) => { const t = m.z1 - m.z0; A.screw([u, ((m.v0 ?? V[0]) + (m.v1 ?? V[1])) / 2, dir > 0 ? m.z0 : m.z1], [0, 0, dir], { through: t, receive: 100, penetration: 60, type: t > 100 ? 'structural_screw_8' : 'structural_screw_5', label: 'short stud behind a sheet joint', pair: t <= 100 }); };
+  backSheets(h, w, l, {
+    members, opens, pins, ts, topAt, plateDepth, applied: (pin) => h.pinReport.set(pin.id, 'applied'),
+    add: ({ u, su, below, above, full, under }) => {
+      const za = !below || below.role === 'bottomPlate' ? zs0 : below.z1, zc = !above || above.role === 'topPlate' ? zs1 : above.z0;
+      const [name, role] = full ? ['Stud at a sheet joint', 'stud'] : under ? ['Sill cripple', 'sillCripple'] : ['Cripple stud', 'crippleStud'];
+      if (stud(name, role, su, za, zc, { below: za === zs0, above: zc === zs1, id: `joint${Math.round(u)}` }) === false) return;
+      // on a head or under a sill: through the thinnest of the two
+      const ends = [[za === zs0 ? null : below, 1], [zc === zs1 ? null : above, -1]].filter(([m]) => m).sort(([p], [q]) => p.z1 - p.z0 - q.z1 + q.z0);
+      if (ends.length) screw(su + ts / 2, ends[0][0], ends[0][1]);
+    },
+    noggin: (a, c, z) => {
+      box('Noggin behind a sheet edge', 'noggin', V, a.u1, c.u0, z - ts / 2, z + ts / 2);
+      for (const [m, u, d] of [[a, a.u0, 1], [c, c.u1, -1]]) if (m.slope && !plates) continue; else if (m.slope) { const x = u + d * 20, zt = topAt(w, x); A.screw([x, vm, zt], [0, 0, -1], { through: zt - z - ts / 2, receive: ts, penetration: 40, type: 'structural_screw_5', label: 'top plate – noggin behind a sheet edge' }); } else A.screw([u, vm, z], [d, 0, 0], { through: ts, receive: c.u0 - a.u1, penetration: 50, type: 'structural_screw_5', label: 'stud – noggin (through the stud)', pair: true });
+    },
+    // loose studs under a sloping ceiling: noggins along it, screwed to the batten along the ceiling behind them
+    rake: (a, c) => {
+      for (const [p, zp, q, zq] of topSegments(w, a.u1, c.u0)) {
+        const d = ts * Math.hypot(1, (zq - zp) / (q - p)), poly = [[p, zp - d], [q, zq - d], [q, zq], [p, zp]];
+        if (q - p < 60) continue;
+        A.part('Noggin behind a sheet edge', l.stud, poly.map(([u, z]) => [u, V[0], z]), [0, 1, 0], [q - p, 0, zq - zp], { groups: ['structural'], role: ROLE.noggin, origin: 'rule:wall.noggin', element: `wall/${w.id}/${l.role}/rake/${Math.round(p)}`, across: true, length: Math.hypot(q - p, zq - zp), note: 'along the sloping ceiling; plumb cuts' });
+        members.push({ role: 'noggin', sloping: true, name: 'Noggin behind a sheet edge', u0: p, u1: q, z0: Math.min(zp, zq) - d, z1: Math.max(zp, zq), v0: V[0], v1: V[1], poly });
+      }
+    },
+  });
 }
 
 /** A noggin (*kortling*) between the vertical members either side of a point, flat at height z. */
@@ -424,9 +452,11 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
   const rows = [[0, ts]];
   for (let c = l.spacing; c < Hr - ts - ts / 2; c += l.spacing) rows.push([c - ts / 2, c + ts / 2]);
   if (!w.top) rows.push([H - ts, H]);
+  // a raked wall: a batten along its top as well, behind the upper edge of the boards; the rows end against it
+  const slopes = w.top ? topSegments(w, u0, u1).filter(([a, , c]) => c - a > 60) : [], tv = Math.max(ts, ...slopes.map(([a, za, c, zc]) => ts * Math.hypot(1, (zc - za) / (c - a))));
   const maxL = b.cat.maxLengthOf('structural', sec) - 20;
   for (const [z0, z1] of rows) {
-    let pieces = w.top ? under(w, z1 + 20, u0, u1) : [[u0, u1]];
+    let pieces = w.top ? under(w, z1 + tv + 1, u0, u1) : [[u0, u1]];
     for (const x of lin) if (z0 < x.z1 && z1 > x.z0) pieces = pieces.flatMap(([s, e]) => (s < x.c && e > x.a ? [[s, x.a], [x.c, e]] : [[s, e]]));
     // (under a raked top a short end that crosses no stud behind it has nothing to be screwed to: left out)
     for (const [s, e] of pieces) if (e - s > 50 && (!w.top || centresBehind.some((x) => x > s + 10 && x < e - 10))) for (const [a, c] of splitAt(s, e, maxL, centresBehind)) box('Batten', 'batten', a, c, z0, z1);
@@ -436,6 +466,30 @@ export function frameHorizontal(h, w, A, l, opens, centresBehind) {
     box('Lining', 'lining', x.a, x.c, x.o.z1, x.z1);
     for (const [a, c] of [[x.a, x.o.u0], [x.o.u1, x.c]]) box('Lining', 'lining', a, c, x.o.kind === 'door' ? 0 : x.o.z0, x.o.z1);
   }
+  for (const [a, za, c, zc] of slopes) {
+    const f = Math.hypot(c - a, zc - za) / (c - a), z = (u) => za + ((zc - za) * (u - a)) / (c - a), d = ts * f;
+    for (const [p, q] of splitAt(a, c, maxL / f, centresBehind)) {
+      const poly = [[p, z(p) - d], [q, z(q) - d], [q, z(q)], [p, z(p)]];
+      if (Math.abs(zc - za) < 1) { box('Batten', 'batten', p, q, za - ts, za); continue; }
+      A.part('Sloping batten', sec, poly.map(([u, y]) => [u, V[0], y]), [0, 1, 0], [c - a, 0, zc - za], { groups, role: ROLE.lining, origin: 'rule:wall.lining', element: `wall/${w.id}/${l.role}/slope/${Math.round(p)}`, across: true, length: (q - p) * f, note: 'along the sloping ceiling; plumb cuts' });
+      members.push({ role: 'lining', sloping: true, name: 'Sloping batten', u0: p, u1: q, z0: Math.min(z(p), z(q)) - d, z1: Math.max(z(p), z(q)), v0: V[0], v1: V[1], poly });
+    }
+  }
+  // upright noggins between the battens behind the upright edges of the boards (one layer of plasterboard on battens c/c 600:
+  // Gyproc Monteringshandbok); on a stud behind they are screwed like the battens (screwCrossings), and through the battens
+  backSheets(h, w, l, {
+    members, opens, ts, topAt,
+    add: ({ su, below, above }) => {
+      const za = below?.z1 ?? 0, zc = above?.z0 ?? (w.top ? topMin(w, su, su + ts) : H), v = (V[0] + V[1]) / 2;
+      if (zc - za < 60) return;
+      box('Noggin behind a sheet edge', 'noggin', su, su + ts, za, zc);
+      // through the batten or the lining it ends on, where that lies over it
+      for (const [m, d] of [[above && !above.poly && above.z1 < H - 1 ? above : null, -1], [below && below.z0 > 1 ? below : null, 1]]) {
+        const a = Math.max(su, m?.u0 ?? su), c = Math.min(su + ts, m?.u1 ?? su);
+        if (m && m.z1 - m.z0 <= ts + 1 && c - a >= 20) A.screw([(a + c) / 2, v, d > 0 ? m.z0 : m.z1], [0, 0, d], { through: m.z1 - m.z0, receive: zc - za, penetration: 60, type: 'structural_screw_5', label: 'batten – noggin behind a sheet edge', pair: true });
+      }
+    },
+  });
   return members;
 }
 
@@ -451,6 +505,15 @@ export function screwCrossings(A, inner, innerLayer, outer, label) {
     if (type === 'structural_screw_8' && deep(n) < pen + 5) continue;           // a flat member behind a deep layer: no length that holds in it, the studs beside it take the screws
     const a = Math.max(m.u0, n.u0), c = Math.min(m.u1, n.u1), z0 = Math.max(m.z0, n.z0), z1 = Math.min(m.z1, n.z1);
     if (c - a < 20 || z1 - z0 < 20) continue;                                // half a stud under a joint still takes a screw
+    if (m.sloping) {
+      // a sloping batten or noggin: where it crosses a stud, along a sloping plate every 600
+      const k = Math.max(1, Math.round((c - a) / 600));
+      for (let i = 0; i < k; i++) {
+        const u = a + ((i + 0.5) * (c - a)) / k, p = across(m, 0, u), q = across(n, 0, u), lo = p && q ? Math.max(p[0], q[0]) : 0, hi = p && q ? Math.min(p[1], q[1]) : 0;
+        if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type, label });
+      }
+      continue;
+    }
     if (n.poly) {
       // a sloping top plate: where the member crosses its band, one screw in the middle of the crossing
       const [[pa, pl], [pc, ql], [, qh], [, ph]] = n.poly, u = (a + c) / 2, f = (u - pa) / (pc - pa);

@@ -120,9 +120,13 @@ vb and terrain from the project site, defaults and coefficients in `rules/struct
 load-bearing wall the worst stud (`structure/timber.js` `stud`: buckling about the strong axis with wind bending,
 eq. 6.23, and bearing on the bottom plate) and the post studs under a ridge beam, the racking of the house in both
 directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheathing, `racking`; only sheets fixed to the
-load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 12 on
+load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 11 on
 the inside of the load-bearing studs, `projectBuildUps`, `wall.sheathing: osb | none` on one exterior wall, `wallBuildUp`; sliding on the anchor
 bolts, extra bolts proposed by calculation) and the uplift of the roof against the truss/rafter anchors (`anchors`).
+`generate/house/sheetframe.js` plans every layer of sheets with its frame (`l.sheets`: joints, rows, the board by `size_mm` and `longer` in the
+catalogue) and puts timber behind each edge: studs, short studs, noggins. `layers.js` draws that plan and `bracing.js` `panels` counts it, so the
+racking is that of the sheets as laid; the joints of a bracing layer are chosen where they leave the widest sheets. A pin that takes such a stud
+away gives `pin.sheetJoint`, an edge without room `sheet.bearing`. `tools/checks/sheetedges.mjs` measures the finished model.
 `generate/house/connections.js` holds the connections outside the racking: joist hangers, the bottom plates of interior
 walls, sill anchors, the wind uplift down to the foundation. `generate/fixings.js` runs last, over the quantities and
 items: the nails, screws and staples of what is counted and not drawn, by `fixings` in `rules/framing.yaml` (a new

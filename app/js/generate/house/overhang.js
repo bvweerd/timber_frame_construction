@@ -337,7 +337,7 @@ export function soffit(h, fl) {
     b.shape({ name: `Mineral wool ${t1}${t2 ? ` + ${t2}` : ''} between the joists of the overhang`, role: ROLE.insulation, poly: R(cw, ce - s * 45, z0), n, axis, t: hj, colour: '#f3d36b', layer: 'insulation', opacity: 0.35 });
     b.shape({ name: 'Vapour barrier PE under the floor board of the overhang', role: ROLE.vapourBarrier, poly: R(cw - s * 100, ce - s * 45, z0 + hj - 0.2), n, axis, t: 0.2, colour: '#9fc3d6', layer: 'sheets', opacity: 0.5 });
     b.shape({ name: `Wind barrier board ${K.wind_barrier_t} under the joists of the overhang`, role: ROLE.windBarrierBoard, poly: R(cw, ce, z0 - K.wind_barrier_t), n, axis, t: K.wind_barrier_t, colour: '#5a4630', layer: 'sheets' });
-    b.shape({ name: `Soffit boards ${K.board.split('_').at(-1)} under the overhang, on battens ${K.batten}`, role: ROLE.soffit, poly: R(cw, ce, z0 - t), n, axis, t: K.board_t, colour: '#c8b48c', layer: 'cladding' });
+    b.shape({ name: `Soffit boards ${K.board.split('_').at(-1)} under the overhang, on battens ${K.batten}`, role: ROLE.soffit, poly: R(cw + s * K.wind_barrier_t, ce, z0 - t), n, axis, t: K.board_t, colour: '#c8b48c', layer: 'cladding' });
     A += ((g.a1 - g.a0) * d) / 1e6; edge += (g.a1 - g.a0) / 1000;
   }
   if (!A) return;

@@ -261,6 +261,7 @@ export function extension() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
+    buildUps: { exterior: 'wall_double_crossed', interior: 'interior_70' },     // with timber behind every sheet edge the 195 wall has U 0.19
     sheathing: 'osb',                                                          // little closed wall beside the openings
     roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
     walls,
