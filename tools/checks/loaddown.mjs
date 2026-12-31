@@ -39,9 +39,10 @@ export const checks = [
   ['a loft on trusses comes down on the walls, the slab and its EPS', (fail) => {
     const make = (loft) => { const p = project.referenceHouse(); p.building.roof.pitch = 40; p.site.snowLoad = 1.5; if (loft) p.building.roof.loft = { kind: 'room' }; else delete p.building.roof.loft; return model(p); }, a = make(false), b = make(true);
     const at = (m) => num(m.strength.find((s) => /under a truss \(/.test(s.section)), /under a truss \(([\d.]+) \+ ([\d.]+) kN/), [p, q] = [at(a), at(b)];
-    // truss c/c 1196, the floor of the loft 5.35 m wide: 1.0·5.35/2·1.196 = 3.2 kN, 0.15·… = 0.5 kN at each end
-    if (!(Math.abs(q[1] - p[1] - 3.2) < 0.4) || !(Math.abs(q[0] - p[0] - 0.48) < 0.2)) fail(`truss on its stud ${p.join(' + ')} kN without the loft, ${q.join(' + ')} kN with it (3.2 kN more by hand)`);
-    const sum = (m) => m.layout.loadBook.walls.filter((w) => w.exterior).reduce((s, w) => s + w.ground.Q, 0); if (!(sum(b) - sum(a) > 20)) fail(`the slab gets ${(sum(b) - sum(a)).toFixed(1)} kN from the loft`);
+    // truss c/c 1196, the floor of the loft 5.35 m wide: 1.0·5.35/2·1.196 = 3.2 kN, 0.15·… = 0.5 kN at each end – more than its
+    // chord takes on the plate (1.2·9.4 + 1.5·11.1 = 25.4 kN), so c/c 598: half of the roof, 1.6 and 0.24 kN of the loft
+    if (!(Math.abs(q[1] - p[1] / 2 - 1.6) < 0.2) || !(Math.abs(q[0] - p[0] / 2 - 0.24) < 0.1)) fail(`truss on its stud ${p.join(' + ')} kN without the loft, ${q.join(' + ')} kN with it (half, and 1.6 kN more by hand)`);
+    const sum = (m) => m.layout.loadBook.walls.filter((w) => /north|south/.test(w.id)).reduce((s, w) => s + w.ground.Q, 0); if (!(sum(b) - sum(a) > 20)) fail(`the slab gets ${(sum(b) - sum(a)).toFixed(1)} kN from the loft`);
   }],
   ['a post at the edge of the slab: the edge as a beam on the EPS, no pad with its load at the rim', (fail) => {
     const m = model(project.lGableHouse()), edge = say(m, /^Slab: thickened edge/), pads = m.layout.slab.pads ?? [];

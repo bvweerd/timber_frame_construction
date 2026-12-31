@@ -158,7 +158,7 @@ the whole roof. That is on the safe side, and a message asks the engineer to con
 
 ## Bought trusses: spacing, bearing, order
 
-- **Spacing** (`trussbearing.js`): c/c 1200; c/c 600 where the real reaction of one truss, with its drifted snow, is more than 45 mm of
+- **Spacing** (`trussbearing.js`): c/c 1200; c/c 600 where the real reaction of one truss, with its drifted snow and storage loft, is more than 45 mm of
   chord takes across the grain on the plate or the ledger (EN 1995-1-1 6.1.5), and always over an interior support. A message says why. Each
   wall under trusses has a row `Truss on the top plate`.
 - **Order** (`trussorder.js`): the same lines for every roof on bought trusses: snow with its drift, dead load with solar panels, wind,

@@ -15,7 +15,7 @@ export const checks = [
     // the edge and in the end bay; on ceiling joists without support an error about their span, not about the floor
     for (const structure of ['site_truss', 'trusses']) for (const hatch of [[850, 1400], [850, 0], [-9999, 0]]) {
       const p = siteTruss(), what = `whole floor, ${structure}, hatch ${hatch}`; p.building.roof.structure = structure; p.building.headers = 'auto';
-      if (structure === 'trusses') delete p.building.roof.heel;
+      if (structure === 'trusses') { delete p.building.roof.heel; p.site.snowLoad = 1; }   // (little snow: the trusses stay c/c 1200)
       const x0 = Math.min(...p.building.walls.map((w) => w.a[0])), at = [Math.max(hatch[0], x0 + 700), hatch[1]]; p.building.roof.loft = { hatch: at, side: 'all' };
       const m = run(p, cat, rules).model, of = (re) => m.parts.filter((d) => re.test(d.element ?? ''));
       for (const x of m.messages) if (x.type === 'error') fail(`${what}: ${x.text}`);

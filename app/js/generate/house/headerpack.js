@@ -19,7 +19,7 @@ export function planks(cat, n, depth) {
  * deep and at most as deep as a rafter cut plumb (room). plies: the size of the joist hanger, in planks of 45.
  */
 export function dormerPacks(cat, depth, room) {
-  const gl = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w, d]) => (w === 90 || w === 140) && d >= depth && d <= room).sort((p, q) => p[0] * p[1] - q[0] * q[1]);
+  const gl = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w, d]) => (w === 90 || w === 140) && d >= depth && d <= room).sort((p, q) => p[1] - q[1] || p[0] - q[0]);   // a deeper one hangs lower in the room: a wider one first
   const cls = cat.glulamClass();
   return [planks(cat, 2, depth), planks(cat, 3, depth), ...gl.map(([w, d]) => ({ n: 1, width: w, depth: d, plies: w === 90 ? 2 : 3, glulam: true, cls, groups: ['glulam'], section: `${w}x${d}`, text: `${w} × ${d} ${cls}` })), ...(gl.length ? [] : [planks(cat, 4, depth)])];
 }

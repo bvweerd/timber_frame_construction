@@ -15,7 +15,7 @@ import { rad } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters, collars } from './tieroof.js';
 import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
-import { buildLoft, loftKind } from './loft.js';
+import { buildLoft, loftKind, trussPositions } from './loft.js';
 import { chordOf, hasRoom, roomSection, roomWebs } from './roomtruss.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
@@ -272,7 +272,7 @@ export function buildRoof(h, R, members) {
 export function trusses(h, R, g) {
   const { b, H, rules } = h, T = R.HR.truss, { s, zU, cm } = g, D = s.c1 - s.c0, A = R.A;
   const hb = Number(chordOf(h, R, s).split('x')[1]), tw = Number(T.web.split('x')[1]), cE = R.ov, room = hasRoom(h, R, s) ? roomSection(h, R, s) : null;
-  const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
+  const xs = trussPositions(h, R, s).xs;
   closeMessage(h);
   const { shape, bar } = trussShapes(h, R);
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
