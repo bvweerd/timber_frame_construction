@@ -239,14 +239,14 @@ export class PlanEditor {
     for (const b of /** @type {NodeListOf<HTMLElement>} */ (this.el.querySelectorAll('[data-mode]'))) {
       const m = b.dataset.mode ?? '', on = m === this.mode;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      b.hidden = (m === 'stairs' && !this.storey) || (B.fixed && !['select', 'door', 'window'].includes(m));
+      b.hidden = (m === 'stairs' && !this.storey) || (B.fixed && !(B.walls.length ? ['select', 'door', 'window'] : ['select']).includes(m));
     }
     if (B.fixed && !['select', 'door', 'window'].includes(this.mode)) this.mode = 'select';
   }
 
   /** The part of the plan in view, and the mm of one pixel. */
   frame(B) {
-    const pts = B.walls.flatMap((w) => [w.a, w.b]);
+    const roof = this.project().kind === 'carport' ? this.layout()?.roofOutline : null, pts = roof ? [roof.slice(0, 2), roof.slice(2)] : B.walls.flatMap((w) => [w.a, w.b]);
     if (this.port.auto && (!this.port.view || (!this.drag && !this.draft && this.mode === 'select'))) {
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = B.fixed ? 700 : 1300;
       const box = pts.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : [-6000, -5000, 6000, 5000];
@@ -274,6 +274,7 @@ export class PlanEditor {
       const lines = two ? [name.slice(0, cut), name.slice(cut + 1)] : [name], font = two ? Math.min(12 * k, (w * 0.9) / (0.55 * Math.max(...lines.map((s) => s.length)))) : size;
       lines.forEach((line, i) => out.push(`<text x="${x}" y="${-y + (i - (lines.length - 1) / 2) * 1.15 * font}" text-anchor="middle" font-size="${font}" fill="#555" pointer-events="none">${esc(line)}</text>`));
     }
+    if (this.project().kind === 'carport') this.drawCarport(k, out);
     this.drawStairs(B, k, out);
     this.drawWalls(B, k, out, on);
     if (this.mode === 'select' && !B.fixed) for (const p of [...new Map(B.walls.flatMap((w) => [w.a, w.b]).map((p) => [p.join(','), p])).values()]) out.push(handle(p, k, `data-k="joint" data-p="${JSON.stringify(p)}"`, 'move'));
@@ -287,7 +288,7 @@ export class PlanEditor {
     if (this.draft && !this.draft.rect) out.push(`<line x1="${a[0]}" y1="${-a[1]}" x2="${b[0]}" y2="${-b[1]}" stroke="#d0461b" stroke-width="${2 * k}" stroke-dasharray="${6 * k} ${4 * k}"/><text x="${(a[0] + b[0]) / 2}" y="${-(a[1] + b[1]) / 2 - 8 * k}" font-size="${11 * k}" text-anchor="middle" fill="#b3390f">${Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))}</text>`);
     this.svg.innerHTML = out.join('');
     this.quickBar(B);
-    if (!this.drag) this.info(t({ select: 'Click an object to change it. Drag it to move it, drag a handle to resize it; the arrow keys move it by 10 mm.', exterior: 'Click the corners of the outline; click the first corner again to close it.', interior: 'Click the start and the end of the wall, on or near other walls.', door: 'Click on a wall, or drag the button onto it.', window: 'Click on a wall, or drag the button onto it.', room: 'Click inside a room.', stairs: 'Drag a rectangle: the opening in the floor for the stairs.' }[this.mode]));
+    if (!this.drag) this.info(t(this.project().kind === 'carport' ? 'The posts and beams follow from the sizes in the panel and the calculation.' : { select: 'Click an object to change it. Drag it to move it, drag a handle to resize it; the arrow keys move it by 10 mm.', exterior: 'Click the corners of the outline; click the first corner again to close it.', interior: 'Click the start and the end of the wall, on or near other walls.', door: 'Click on a wall, or drag the button onto it.', window: 'Click on a wall, or drag the button onto it.', room: 'Click inside a room.', stairs: 'Drag a rectangle: the opening in the floor for the stairs.' }[this.mode]));
   }
 
   /** The buttons at the selected object. */
@@ -296,6 +297,16 @@ export class PlanEditor {
     const acts = !el ? [] : [...(kind === 'opening' || kind === 'dormer' ? [['centre', 'In the middle']] : []), ...(kind === 'opening' ? [['copy', 'Duplicate']] : []), ...(/^(opening|dormer|room)$/.test(kind) || (kind === 'wall' && !B.fixed) ? [['delete', 'Delete']] : [])];
     bar.innerHTML = acts.map(([act, name]) => `<button type="button" data-act="${act}" title="${esc(this.t(name))}" aria-label="${esc(this.t(name))}">${icon(act === 'delete' ? 'remove' : act)}</button>`).join('');
     placeBar(bar, el && acts.length ? el.getBoundingClientRect() : null, this.svg, 26);
+  }
+
+  /** A carport: the edge of its roof, the beams and the posts where the calculation put them (they are set by the sizes in the panel). */
+  drawCarport(k, out) {
+    const L = this.layout(), C = L?.carport;
+    if (!C) return;
+    const box = (x0, y0, x1, y1, style) => out.push(`<rect x="${x0}" y="${-y1}" width="${x1 - x0}" height="${y1 - y0}" stroke="#5b4a2e" stroke-width="${k}" ${style}/>`), [x0, y0, x1, y1] = L.roofOutline;
+    box(x0, y0, x1, y1, `fill="#f6f1e4" stroke-dasharray="${6 * k} ${4 * k}"`);
+    for (const r of C.rows) { box(r.x0, C.yE[0], r.x1, C.yE[1], 'fill="#efdcb0"'); for (const y of C.ys) box(r.x0, y - C.d / 2, r.x1, y + C.d / 2, 'fill="#a9793f"'); }
+    out.push(`<text x="0" y="${-y1 - 10 * k}" text-anchor="middle" font-size="${12 * k}" fill="#555">${Math.round(C.X * 2)} × ${Math.round(C.Y * 2)}</text>`);
   }
 
   /** The stairs opening, or the rectangle being drawn for it. */

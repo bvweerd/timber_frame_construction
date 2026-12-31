@@ -196,6 +196,12 @@ export const checks = [
     }
     if (n === 2 && !left) fail('no part without a shape any more: this check has lost its reason');
   }])),
+  ['ifc: a carport has columns, braces and pads; a crawl space strips', (fail) => {
+    const n = (make) => { const c = {}; for (const { d } of ifcElements(run(make(), cat, rules).model)) { const k = kindOf(d); c[`${k.cls}.${k.type}`] = (c[`${k.cls}.${k.type}`] ?? 0) + 1; } return c; };
+    const c = n(project.carport), h = n(project.crawlHouse);
+    if (!c['IfcColumn.COLUMN'] || !c['IfcMember.BRACE'] || !c['IfcFooting.PAD_FOOTING'] || c['IfcFooting.STRIP_FOOTING'] || c['IfcBuildingElementProxy.NOTDEFINED']) fail(`carport: ${JSON.stringify(c)}`);
+    if (!h['IfcFooting.STRIP_FOOTING']) fail('a crawl space without strip footings');
+  }],
   ['ifc: a wind barrier is a board or a foil', (fail) => {
     const p = project.referenceHouse(), r = run(p, cat, rules), F = read(modelIfc(r)), els = ifcElements(r.model), built = [...F.values()].filter((e) => F.get(e.args[6])?.type === 'IFCPRODUCTDEFINITIONSHAPE'), name = cat.material('wind_barrier_gypsum_9').name;
     const barriers = built.map((e, i) => ({ e, d: els[i].d })).filter(({ d }) => d.role === 'windBarrier'), boards = barriers.filter(({ d }) => d.braces);

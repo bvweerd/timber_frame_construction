@@ -60,7 +60,7 @@ npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in
 
 - [CLAUDE.md](CLAUDE.md): working agreements
 - [docs/plan.md](docs/plan.md): goal, outputs, rules, data model, phases, decisions
-- [docs/variants.md](docs/variants.md): the templates; per subject [storeys](docs/storeys.md), [roofs](docs/roofs.md), [rooms](docs/rooms.md),
+- [docs/variants.md](docs/variants.md): the templates; per subject [carport](docs/carport.md), [storeys](docs/storeys.md), [roofs](docs/roofs.md), [rooms](docs/rooms.md),
   [foundation](docs/foundation.md), [services](docs/services.md), [exterior and permit](docs/exterior.md)
 - [docs/reference-house.md](docs/reference-house.md), [docs/electrical.md](docs/electrical.md), [docs/drive.md](docs/drive.md) (Google Drive)
 - [docs/nextcloud.md](docs/nextcloud.md): the app in your own Nextcloud, with every variant as a file
