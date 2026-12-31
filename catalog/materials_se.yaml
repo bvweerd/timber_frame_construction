@@ -383,6 +383,16 @@ materials:
     waste: 0.12
     price_each: 30.9
     source: "beijerbygg.se, 22x95 ytterpanel grund vit 5.4 m, 166.85 kr = 30.90 kr/m, search result, 2026-12-23"
+  wind_strap_40:
+    name: "Perforated steel strap (hålband, vinddragband) 40 × 1.5, galvanised"
+    name_sv: "Hålband/vinddragband 40×1,5 förzinkat"
+    unit: m
+    pack: 10
+    waste: 0.05
+    price_each: 250
+    source: "indicative: about 25 kr/m for 40 mm wide; a narrower band 7.99 kr/m at jula.se (search summary 2026-12-31)"
+    date: 2026-12-31
+    verify: true
   corner_board:
     name: "Corner board (knutbräda) 22 × 95, primed"
     name_sv: "Knutbräda 22×95 grundmålad"

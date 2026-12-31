@@ -92,7 +92,7 @@ function toes(s, x, z, plates, rim) {
 
 /** The top of one wall. Returns what is on it and what it carries. */
 function wallTop(h, w, A, all) {
-  const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = wallForce(h, w);
+  const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = wallForce(h, w, 'top');
   if (!s?.top.length) return null;
   const under = !w.exterior && (w.top || !s.near.some((x) => x.kind === 'timber' && Math.abs(x.z0 - h.H) < TOL && x.z1 - x.z0 > 60));
   if (under) { const x = rakedTop(h, w, A, all, s); return { w, ...x, braces: x.F > 0, over: [], floor: false, rows: nogginRows(h, w, x.nogg, Math.max(0, x.F - (x.cap - x.nogg.reduce((a, y) => a + y.R, 0))), 'over') }; }

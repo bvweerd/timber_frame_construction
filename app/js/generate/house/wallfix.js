@@ -3,10 +3,11 @@
 import { ROLE } from '../../core/roles.js';
 import { bounds, inside } from '../../core/geometry.js';
 import { refOf } from './plan.js';
+import { windForce } from './bracing.js';
 import { screw } from './planks.js';
 
-/** The horizontal force along a wall from the racking calculation (stability.js), kN design: the largest of its directions. */
-export const wallForce = (h, wall) => Math.max(0, ...(h.feet ?? []).filter((x) => x.wall === wall).map((x) => x.F));
+/** The horizontal force along a wall (kN design) at its top or its bottom plate: the wind forces per wall of stability.js. */
+export const wallForce = (h, wall, at) => windForce(h, wall.id, at);
 
 /** The chords of bought trusses are timber one screws into, like the parts. */
 const CHORDS = new Set([ROLE.trussBottomChord, ROLE.trussTopChord, ROLE.hipJack]);

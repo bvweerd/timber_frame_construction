@@ -854,6 +854,7 @@ fixings:
     facade_paint:          {none: "paint"}
     falu_red:              {none: "paint"}
     trim_paint:            {none: "paint"}
+    wind_strap_40:         {none: "anchor nails, counted per joint by calculation"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
@@ -893,6 +894,7 @@ fixings:
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
     concrete_pier:         {none: "cast"}
+    concrete_bag_25:       {none: "cast"}
     foundation_vent:       {none: "set in mortar"}
     mesh_spacer:           {none: "stands under the mesh"}
     starter_corner_12:     {none: "tied"}

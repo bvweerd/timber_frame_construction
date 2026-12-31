@@ -31,6 +31,32 @@ export function panels(h, wall, min) {
   });
 }
 
+/**
+ * Design capacity of one fastener at the edge of a sheet under wind (kN), null for a sheet that does not brace. The joint has
+ * two materials: kmod = √(kmod of the timber · kmod of the sheet) (EN 1995-1-1 2.3.2.1 (2)), the sheet in its own service class.
+ * @param {any} h @param {string} material
+ */
+export function edgeFastener(h, material) {
+  const S = h.rules.structure, x = S.racking.sheets[material];
+  if (!x) return null;
+  const c = h.loads.serviceClass, kmod = Math.sqrt(S.timber.kmod[c][S.wind.duration] * x.kmod[Math.max(c, x.class ?? 1) - 1]);
+  return (kmod * x.F_f_Rk) / x.gamma_M;
+}
+
+/** Racking capacity of a full-height wall of these layers per metre (kN/m, EN 1995-1-1 9.2.4.2 (4), (5)). close: OSB nailed closer at its edges. */
+export function rackingPerMetre(h, layers, close = false) {
+  const RK = h.rules.structure.racking, other = RK.other_face;
+  const f = rackingSheets(layers).map(({ material }) => { const x = RK.sheets[material]; return { material, v: x ? (edgeFastener(h, material) ?? 0) / ((close && x.s_close ? x.s_close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
+  return (f[0]?.v ?? 0) + f.slice(1).reduce((a, x) => a + (x.material === f[0].material ? other.alike : other.different) * x.v, 0);
+}
+
+/**
+ * The wind force a wall takes (kN, design), the largest of the two wind directions with the twist of the building
+ * (stability.js; docs/architecture.md). at: 'top' what comes in at its top plate, 'foot' what leaves at its bottom plate.
+ * @param {any} h ground storey or a level of it @param {string} id wall @param {'top'|'foot'} [at]
+ */
+export function windForce(h, id, at = 'foot') { return Math.max(0, ...(h.windForces ?? []).filter((x) => x.wall === id).map((x) => x[at])); }
+
 /** Push a result and report it. */
 export function result(b, kind, member, section, checks, help, code) {
   const worst = checks.reduce((a, c) => (c.u > a.u ? c : a), checks[0]);

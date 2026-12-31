@@ -64,7 +64,7 @@ function between(s, P, R, u) {
 
 /** The top of one wall under the slope: what it is fixed with and what that carries. */
 export function rakedTop(h, w, A, all, s) {
-  const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, F = plateAnchors(h, w).each > 0 ? wallForce(h, w) : 0, R = rays(h, w, A, all, s), Ps = tops(h, w, s), len = Ps.at(-1).u1 - Ps[0].u0, step = F || w.loadBearing ? I.bracing_mm : I.spacing_mm, ends = [Ps[0].u0, Ps.at(-1).u1];
+  const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, F = plateAnchors(h, w).each > 0 ? wallForce(h, w, 'top') : 0, R = rays(h, w, A, all, s), Ps = tops(h, w, s), len = Ps.at(-1).u1 - Ps[0].u0, step = F || w.loadBearing ? I.bracing_mm : I.spacing_mm, ends = [Ps[0].u0, Ps.at(-1).u1];
   const Rs = screw(S, 'structural_screw_6', T, 40, h, dur), free = Ps.flatMap((P) => direct(s, P, R).map((c) => ({ ...c, P }))), mine = [], n0 = Math.max(2, Math.ceil(len / step) + 1);
   const fits = (c) => mine.every((x) => (x.x === c.x && x.row !== c.row && Math.abs(x.u - c.u) < 1) || Math.abs(x.u - c.u) >= 75);
   let cap = 0;

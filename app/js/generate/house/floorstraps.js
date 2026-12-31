@@ -83,13 +83,17 @@ export function floorStraps(h, lower, axesOf, members) {
  */
 export function tensionStraps(h, axesOf, members) {
   for (const lv of h.levels ?? [h]) {
-    const by = new Map(); for (const x of lv.straps ?? []) { const y = by.get(x.wall); by.set(x.wall, { cc: Math.min(x.cc, y?.cc ?? Infinity), why: [...new Set([...(y?.why ?? []), x.why ?? 'wind uplift'])] }); }
-    lv.strapped = [...by].map(([id, { cc, why }]) => {
-      const m = members.get(id), l = m.refLayer, A = axesOf[id], w = lv.walls.find((x) => x.id === id), H = w.top ? Math.min(...w.top.map(([, z]) => z)) : lv.H;
-      const studs = m.ref.filter((x) => x.u1 - x.u0 < 100 && x.z1 - x.z0 > H - 200).map((x) => (x.u0 + x.u1) / 2).sort((a, c) => a - c), jamb = (u) => (lv.openings.get(id) ?? []).some((o) => Math.min(Math.abs(u - o.u0), Math.abs(u - o.u1)) < 150), us = [];
-      for (const [i, u] of studs.entries()) if (!us.length || i === studs.length - 1 || studs[i + 1] - us.at(-1) > cc || (jamb(u) && u - us.at(-1) > 200)) us.push(u);
+    const by = new Map(), join = (id, cc, why, sides = []) => { const y = by.get(id) ?? { cc: Infinity, why: [], sides: [] }; by.set(id, { cc: Math.min(cc, y.cc), why: y.why.includes(why) ? y.why : [...y.why, why], sides: [...y.sides, ...sides] }); };
+    for (const x of lv.straps ?? []) join(x.wall, x.cc, x.why);
+    for (const x of lv.upliftStraps ?? []) join(x.wall, x.spacing, 'wind uplift', x.sides);
+    lv.strapped = [...by].filter(([id]) => axesOf[id]).map(([id, { cc, why, sides }]) => {
+      const m = members.get(id), l = m.refLayer, A = axesOf[id], w = lv.walls.find((x) => x.id === id), H = w.top ? Math.min(...w.top.map(([, z]) => z)) : lv.H, opens = lv.openings.get(id) ?? [];
+      const studs = m.ref.filter((x) => x.u1 - x.u0 < 100 && x.z1 - x.z0 > H - 200).map((x) => (x.u0 + x.u1) / 2).sort((a, c) => a - c), us = new Set(studs.length ? [studs[0], studs.at(-1)] : []);
+      // beside the openings on the studs next to them, two where one does not carry the half of the roof over it
+      for (const o of opens) for (const [e, d] of [[o.u0, -1], [o.u1, 1]]) for (const u of studs.filter((x) => d * (x - e) > 0 && d * (x - e) < 700).sort((a, c) => d * (a - c)).slice(0, sides.find((x) => x.opening === o.id)?.straps ?? 1)) us.add(u);
+      for (const [i, u] of studs.entries()) { const last = Math.max(...[...us].filter((x) => x <= u)), next = Math.min(...[...us].filter((x) => x > u)); if (i + 1 < studs.length && next - last > cc && studs[i + 1] - last > cc) us.add(u); }
       for (const u of us) h.b.hardware({ id: 'tension_strap', pos: A.p(u, l.p - 1, H / 2), n: A.d(0, -1, 0), axis: [0, 0, 1], size: [H - 10, 40, 2], label: 'steel strap', note: `from the top plate over a stud to the bottom plate, at most ${cc} c/c and beside the openings (${why.join('; ')})` });
-      return { wall: id, u: us };
+      return { wall: id, u: [...us].sort((a, c) => a - c) };
     });
   }
 }

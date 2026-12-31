@@ -3,7 +3,7 @@
 // values are in rules/structure.yaml (anchors, joist_hangers); docs/structural-review.md.
 import { extent, refOf } from './plan.js';
 import { timberFloor } from './frame.js';
-import { rackingSheets, panels, result } from './bracing.js';
+import { edgeFastener, rackingSheets, panels, result, windForce } from './bracing.js';
 import { secondPlank } from './planks.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -50,24 +50,44 @@ export function plateAnchors(h, wall) {
   return bolted ? { item: 'expansion_bolt_120', each: A.expansion_bolt_shear, min: 300, n: Math.max(2, Math.ceil(len / HF.anchor_spacing_mm) + 1) } : { item: I.slab, each: 0, min: 300, n: Math.max(2, Math.ceil(len / I.spacing_mm) + 1) };
 }
 
-/** The sill of a crawl space on its block wall against sliding: more anchors than c/c 1200 where the wind asks for them. */
+/**
+ * The sill of a crawl space on its block wall against sliding: more anchors than c/c 1200 where the wind along the walls asks for
+ * them, in every wall for its own share (with the twist) and together for the whole wind (the inner walls pass theirs through the floor).
+ */
 export function sillAnchors(h, dir, Fd) {
   const { b, rules } = h, A = rules.structure.anchors, sp = rules.framing.house.anchor_spacing_mm;
-  const on = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (dir === 'x')), own = on.reduce((a, w) => a + Math.ceil(w.len / sp) + 1, 0), n = Math.max(own, Math.ceil(Fd / A.chemical_anchor_shear));
-  (h.sillNeed ??= {})[dir] = n;                     // placed by wallfeet.js
+  const on = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (dir === 'x')).map((w) => { const own = Math.ceil(w.len / sp) + 1, F = windForce(h, w.id); return { w, own, F, n: Math.max(own, Math.ceil(F / A.chemical_anchor_shear - 1e-9)) }; });
+  const own = on.reduce((a, x) => a + x.own, 0), n = Math.max(on.reduce((a, x) => a + x.n, 0), Math.ceil(Fd / A.chemical_anchor_shear));
+  (h.sillNeed ??= {})[dir] = { n, walls: Object.fromEntries(on.map((x) => [x.w.id, x.n])) };     // placed by wallfeet.js
   if (n > own) {
     b.message('info', `Anchors: the wind along ${dir} needs ${n} anchors in the sills along ${dir} instead of ${own} at ${sp} c/c; the extra ${n - own} are on the shopping list.`, 'strength.anchors');
   }
   return { check: 'sliding: sill anchors in the foundation wall', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(n * A.chemical_anchor_shear), u: Fd / (n * A.chemical_anchor_shear), unit: 'kN' };
 }
 
-/** Where the edge nails are used up by the racking: a steel strap from the top plate over a stud to the bottom plate, at every anchor bolt spacing or closer. */
-function straps(h, line, ridge, rows) {
-  const { b, rules } = h, T = rules.structure.anchors.tension_strap, walls = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (ridge === 'x'));
-  const c = Math.min(rules.framing.house.anchor_spacing_mm, Math.floor((T / line) * 1000 / 600) * 600 || 600);
-  (h.straps ??= []).push(...walls.map((w) => ({ wall: w.id, cc: c })));                    // placed by floorstraps.js
-  b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking: steel straps from the top plate over a stud to the bottom plate, at most ${c} c/c and beside the openings, at the places in the wall drawings.`, 'strength.anchor');
-  rows.push({ check: `uplift on a steel strap over a stud, c/c ${c}`, ref: 'EN 1995-1-1 8.2.3', value: r2((line * c) / 1000), limit: T, u: (line * c) / 1000 / T, unit: 'kN' });
+/**
+ * An eaves wall whose sheathing does not hold the uplift beside the racking, or that has none: steel straps from the top plate
+ * over a stud to the bottom plate, at the spacing they carry, and beside every opening for the half of the roof over it, with the
+ * bolts that pass that pull into the slab. Adds the check rows; the places by wall are in h.upliftStraps.
+ * @param {any} lv storey @param {any} w eaves wall @param {number} line kN/m at its top plate @param {number} foot the same less the weight of the wall
+ */
+function straps(lv, w, line, foot, rows) {
+  const { b, rules } = lv, A = rules.structure.anchors, T = A.tension_strap, sp = rules.framing.house.anchor_spacing_mm;
+  const c = Math.min(sp, Math.floor((T / line) * 1000 / 600) * 600 || 600), opens = lv.openings.get(w.id) ?? [];
+  // a strap at both ends of the wall, beside every opening and every c between them
+  const sides = opens.map((o) => { const F = (line * (o.u1 - o.u0 + c)) / 2000; return { o, F, n: Math.min(2, Math.max(1, Math.ceil(F / T - 1e-9))), Fb: (foot * (o.u1 - o.u0 + sp)) / 2000 }; });
+  const at = { wall: w.id, spacing: c, line, sides: sides.map((x) => ({ opening: x.o.id, straps: x.n, bolts: 1, F: r2(x.F) })) };     // placed by floorstraps.js, the bolts by wallfeet.js
+  (lv.upliftStraps ??= []).push(at);
+  rows.push({ check: `uplift on a steel strap over a stud of wall ${w.id}, c/c ${c}`, ref: 'EN 1995-1-1 8.2.3', value: r2((line * c) / 1000), limit: T, u: (line * c) / 1000 / T, unit: 'kN' });
+  const top = sides.reduce((a, x) => (!a || x.F / x.n > a.F / a.n ? x : a), null);
+  if (top) rows.push({ check: `uplift on the ${top.n === 1 ? 'strap' : '2 straps'} beside opening ${top.o.id} in wall ${w.id}`, ref: 'EN 1995-1-1 8.2.3', value: r2(top.F), limit: top.n * T, u: top.F / (top.n * T), unit: 'kN' });
+  // into the slab: the bolt beside the opening, and as many more as the pull asks for (at most 3 in the foot of the wall there)
+  if (!timberFloor(lv) && foot > 0 && sides.length) {
+    const Z = A.expansion_bolt_tension, list = sides.map((x) => ({ ...x, k: Math.min(3, Math.max(1, Math.ceil(x.Fb / Z - 1e-9))) })), worst = list.reduce((a, x) => (x.Fb / x.k > a.Fb / a.k ? x : a));
+    for (const [i, x] of list.entries()) at.sides[i].bolts = x.k;
+    rows.push({ check: `uplift on the ${worst.k === 1 ? 'anchor bolt' : `${worst.k} anchor bolts`} beside opening ${worst.o.id} in wall ${w.id}`, ref: 'EN 1991-1-4, product data', value: r2(worst.Fb), limit: worst.k * Z, u: worst.Fb / (worst.k * Z), unit: 'kN' });
+  }
+  return { w, c };
 }
 
 /**
@@ -75,20 +95,28 @@ function straps(h, line, ridge, rows) {
  * plate past the studs to the bottom plate (the screws into the end grain of the studs are not counted), together with
  * the racking of the same wall; the bottom plate of an upper storey into the rim joist; a ridge beam or purlin through
  * its rafter screws, and the brackets at both ends of its posts.
+ * Every eaves wall is looked at on its own, in every storey: the roof of a storey and a half stands on the ones of the ground storey.
  * @param {any} h top storey @param {{ net: number, line: number, wallLine: number }} o kN/m² on the roof, kN/m at the top
  *   plate of an eaves wall, and the same less the weight of the wall
  */
 export function upliftPath(h, { net, line, wallLine }) {
-  const { b, rules, project } = h, S = rules.structure, A = S.anchors, RK = S.racking, kmod = S.timber.kmod[h.loads.serviceClass][S.wind.duration], rows = [];
-  const ridge = project.building.roof.ridge ?? 'x', rack = Math.min(0.99, h.rackU?.[ridge] ?? 0);
-  const caps = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (ridge === 'x')).map((w) => {
-    const per = Math.max(0, ...rackingSheets(w.layers).map((l) => RK.sheets[l.material]).filter(Boolean).map((x) => ((kmod * x.F_f_Rk) / x.gamma_M / x.s) * 1000));
-    const [u0, u1] = extent(w, refOf(w));
-    return (per * panels(h, w, RK.min_panel_mm).reduce((a, p) => a + p.p, 0)) / (u1 - u0);
-  }).filter((x) => x > 0);
-  const cap = caps.length ? Math.min(...caps) * Math.sqrt(1 - rack * rack) : 0;
-  if (line > cap) straps(h, line, ridge, rows);
-  else if (cap) rows.push({ check: 'uplift through the edge nails of the sheathing, with the racking of the wall', ref: 'EN 1995-1-1 9.2.4.2', value: r2(line), limit: r2(cap), u: line / cap, unit: 'kN/m' });
+  const { b, rules, project } = h, S = rules.structure, A = S.anchors, RK = S.racking, rows = [], strapped = [];
+  const ridge = project.building.roof.ridge ?? 'x';
+  let load = line;                                                   // at the top plate of the storey, less the weight of the walls above
+  for (const lv of [...(h.levels ?? [h])].reverse()) {
+    const eaves = lv.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (ridge === 'x') && !w.top), rack = Math.min(0.99, lv.rackU?.[ridge] ?? 0), foot = Math.max(0, load - (0.9 * S.dead_loads.wall * lv.H) / 1000), held = [];
+    if (!eaves.length) continue;
+    for (const w of eaves) {
+      const per = Math.max(0, ...rackingSheets(w.layers).map((l) => ((edgeFastener(lv, l.material) ?? 0) / (RK.sheets[l.material]?.s ?? 1)) * 1000)), [u0, u1] = extent(w, refOf(w));
+      // a wall without a closed panel holds nothing with its sheathing
+      const cap = ((per * panels(lv, w, RK.min_panel_mm).reduce((a, p) => a + p.p, 0)) / (u1 - u0)) * Math.sqrt(1 - rack * rack);
+      if (load > cap) strapped.push(straps(lv, w, load, foot, rows)); else if (cap > 0) held.push({ w, cap });
+    }
+    const low = held.reduce((a, x) => (!a || x.cap < a.cap ? x : a), null);
+    if (low) rows.push({ check: `uplift through the edge nails of the sheathing, with the racking of the wall (wall ${low.w.id})`, ref: 'EN 1995-1-1 9.2.4.2', value: r2(load), limit: r2(low.cap), u: load / low.cap, unit: 'kN/m' });
+    load = foot;
+  }
+  if (strapped.length) b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking, or a wall has no closed sheathed panel: steel straps from the top plate over a stud to the bottom plate (${strapped.map((x) => `wall ${x.w.id}: at most ${x.c} c/c`).join('; ')}; and beside every opening), at the places in the wall drawings.`, 'strength.anchor');
   if (h.onFloor) { const F = (wallLine * (h.onFloor.spacing ?? 600)) / 1000; rows.push({ check: 'uplift on a screw of the bottom plate into the rim joist', ref: 'EN 1995-1-1 8.7.2', value: r2(F), limit: A.floor_screw_withdrawal, u: F / A.floor_screw_withdrawal, unit: 'kN' }); }
   const up = Math.max(0, net), sp = rules.framing.roof.rafter_spacing_mm / 1000;
   for (const s of h.strips) for (const l of s.beamLines ?? []) {

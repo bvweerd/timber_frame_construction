@@ -11,7 +11,7 @@ import { screw, worst } from './planks.js';
 import { farthest, inWall, present, solids, surroundings, wallForce } from './wallfix.js';
 import { norm } from '../../core/geometry.js';
 
-const r2 = (x) => Math.round(x * 100) / 100, T = 45;
+const r2 = (x) => Math.round(x * 100) / 100, T = 45, BESIDE = 600;
 const at = (h) => ((h.levels?.length ?? 1) > 1 ? (h.onFloor ? ', upper storey' : ', ground storey') : '');
 
 /** Places along pieces [u0, u1]: at most `max` apart and `end` from the ends of a piece, `n` or more in all, moved off what stands on the plate. */
@@ -34,6 +34,16 @@ function onSlab(h, w, A, s, members) {
   const holds = (h.holdDowns ?? []).filter((x) => x.wall === w.id).flatMap((x) => (x.at ?? []).map((f, i) => [f - (i ? 80 : 0), f + (i ? 0 : 80)]));
   const stand = (members.get(w.id)?.ref ?? []).filter((m) => m.z0 < 60 && m.z1 > 100 && m.u1 - m.u0 < 200).map((m) => [m.u0, m.u1]);
   const us = spread(s.bottom.map((x) => [x.u0, x.u1]), { max: bolt ? rules.framing.house.anchor_spacing_mm : rules.framing.fixings.interior_plate.spacing_mm, end: 300, n: need, min: bolt ? 150 : 200, busy: [...stand, ...holds] }), v = (s.p + s.q) / 2;
+  // beside the openings of a wall with straps against uplift (connections.js): as many bolts as pass that pull into the slab
+  const clear = (u) => [...stand, ...holds].every(([a, c]) => u < a - 35 || u > c + 35) && us.every((y) => Math.abs(y - u) >= 100);
+  for (const x of (h.upliftStraps ?? []).filter((y) => bolt && y.wall === w.id).flatMap((y) => y.sides)) {
+    const o = (h.openings.get(w.id) ?? []).find((y) => y.id === x.opening); if (!o) continue;
+    for (const [e, d] of [[o.u0, -1], [o.u1, 1]]) {
+      const piece = s.bottom.find((y) => y.u0 < e + d * 60 && y.u1 > e + d * 60), near = (u) => d * (u - e) > 0 && d * (u - e) <= BESIDE; if (!piece) continue;
+      for (let r = 60; r <= BESIDE && us.filter(near).length < x.bolts; r += 5) { const u = e + d * r; if (u > piece.u0 + 40 && u < piece.u1 - 40 && clear(u)) us.push(u); }
+    }
+  }
+  us.sort((x, y) => x - y);
   for (const u of us) b.hardware({ id: p.item, pos: A.p(u, v, T), n: [0, 0, 1], axis: A.d(1, 0, 0), size: bolt ? [40, 40, 4] : [20, 20, 2], label: bolt ? 'anchor bolt' : 'hammer-in plug', note: bolt ? 'bottom plates of the exterior and the bracing interior walls to the slab, at the places on the foundation plan and the wall drawings' : 'bottom plates of the other interior walls to the slab; mind the pipes of a floor heating' });
   return { kind: bolt ? 'bolt' : 'plug', u: us, need, points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
 }
@@ -68,7 +78,7 @@ function blocking(h, w, A, s, { z, on, clear, need, count, R }) {
 
 /** On a timber floor: screws ø6 through the plate and the floor boards into the rim joist, the joists or noggins. */
 function onFloor(h, w, A, all, s) {
-  const { b, rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = wallForce(h, w), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
+  const { b, rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = wallForce(h, w, 'foot'), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
   const there = present(h, w, all, ROLE.bottomPlate).filter((x) => x.z < 60), on = s.near.filter((x) => x.kind === 'timber' && Math.abs(x.z1 - z) < 4 && x.z1 - x.z0 > 60), free = [];
   const onPlate = (u, e) => s.bottom.some((p) => u > p.u0 + e && u < p.u1 - e), clear = (u) => onPlate(u, 40) && s.studs.every((y) => y.u1 < u - 14 || y.u0 > u + 14 || y.z0 > 60);
   for (const x of on) {
@@ -100,7 +110,7 @@ function onFloor(h, w, A, all, s) {
 
 /** Over a crawl space: the rim joist on its sill (toe screws ø5), closer where the wall above slides on it, and the anchors of the sill. */
 function onSill(h, w, A, all, need) {
-  const { b, rules } = h, S = rules.structure, F = wallForce(h, w), C = rules.framing.house.crawl, sp = rules.framing.house.anchor_spacing_mm, zU = h.foundation.zSill + Number(C.sill.split('x')[0]);
+  const { b, rules } = h, S = rules.structure, F = wallForce(h, w, 'foot'), C = rules.framing.house.crawl, sp = rules.framing.house.anchor_spacing_mm, zU = h.foundation.zSill + Number(C.sill.split('x')[0]);
   const local = (role, re) => all.filter((x) => x.d.role === role && re.test(x.d.element ?? '')).map((x) => inWall(w, h.z ?? 0, x)).filter((x) => x.v0 > -30 && x.v0 < 30 && x.u1 - x.u0 > 200), rims = local(ROLE.rimJoist, /^crawl\/rim/), sills = local(ROLE.sillPlate, /^crawl\/sill/);
   const have = b.fixings.filter((f) => f.label === 'rim joist – sill (toe screws)').map((f) => { const p = [f.pos[0] - w.a[0], f.pos[1] - w.a[1]]; return { u: p[0] * w.u[0] + p[1] * w.u[1], v: p[0] * w.v[0] + p[1] * w.v[1], along: f.dir[0] * w.u[0] + f.dir[1] * w.u[1] }; }).filter((x) => Math.abs(x.along) < 0.1 && x.v > 0 && x.v < 90 && x.u > 0 && x.u < w.len);
   const R = screw(S, 'structural_screw_5', 41, 38, h, S.wind.duration), free = [], placed = [...have];
@@ -124,8 +134,8 @@ export function wallFeet(h, axesOf, members) {
   for (const lv of h.levels ?? [h]) {
     lv.footing = [];
     const floor = timberFloor(lv), rims = [];
-    // the sill anchors of a direction (connections.js sillAnchors) shared over the walls by their force
-    const crawl = lv === h && h.foundation?.kind === 'crawl', sills = (w) => { const dir = Math.abs(w.u[0]) >= 0.5 ? 'x' : 'y', on = lv.walls.filter((x) => x.exterior && (Math.abs(x.u[0]) >= 0.5) === (dir === 'x')), own = (x) => Math.ceil(x.len / rules.framing.house.anchor_spacing_mm) + 1, more = Math.max(0, (h.sillNeed?.[dir] ?? 0) - on.reduce((a, x) => a + own(x), 0)), F = on.reduce((a, x) => a + wallForce(lv, x), 0); return own(w) + (F ? Math.ceil((more * wallForce(lv, w)) / F - 1e-9) : 0); };
+    // the sill anchors of a direction (connections.js sillAnchors): what each wall needs, and together what the whole wind needs
+    const crawl = lv === h && h.foundation?.kind === 'crawl', sills = (w) => { const dir = Math.abs(w.u[0]) >= 0.5 ? 'x' : 'y', N = h.sillNeed?.[dir], own = N?.walls[w.id] ?? Math.ceil(w.len / rules.framing.house.anchor_spacing_mm) + 1, sum = Object.values(N?.walls ?? {}).reduce((a, x) => a + x, 0); return N && N.n > sum ? Math.ceil((own * N.n) / sum - 1e-9) : own; };
     for (const w of lv.walls.filter((x) => !x.cheek && axesOf[x.id])) {
       const A = axesOf[w.id], s = surroundings(lv, w, all);
       if (!s?.bottom.length) continue;
