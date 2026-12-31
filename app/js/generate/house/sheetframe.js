@@ -49,11 +49,11 @@ export function boardsOf(cat, id) {
   return out;
 }
 
-/** The vertical joints of a layer over [u0, u1]: on the studs of the grid, no column wider than a board (the first at most `first`) and no sliver at the end. */
-export function columns(u0, u1, W, spacing, offset = 0, first = W) {
+/** The vertical joints of a layer over [u0, u1]: on the studs of the grid, no column wider than a board and no sliver at the end. */
+export function columns(u0, u1, W, spacing, offset = 0) {
   const out = [];
   for (let s = u0; u1 - s > W + 1;) {
-    let j = Math.floor((s + (s === u0 ? first : W) + 1e-6 - offset) / spacing) * spacing + offset;
+    let j = Math.floor((s + W + 1e-6 - offset) / spacing) * spacing + offset;
     if (u1 - j < STRIP && j - spacing > s + STRIP) j -= spacing;
     if (j <= s + 1) j = s + W;                    // no stud of the grid within a board
     out.push(j); s = j;
@@ -94,9 +94,8 @@ function plan(h, w, l, f, members, opens) {
   // the narrower wet room board on every half bay
   const lay = (x, from = x.u0) => columns(from, x.u1, x.wet && inWet ? inWet.w : W, x.wet && inWet ? grid.spacing / 2 : grid.spacing, grid.stagger ?? 0);
   const full = parts.flatMap((x, i) => [...(i ? [x.u0] : []), ...lay(x)]);
-  // a layer that braces: started with half a sheet where that leaves wider sheets beside the openings
-  const half = rackingSheets(w.layers).includes(l) && !wet && parts.length === 1 ? columns(u0, u1, W, grid.spacing, grid.stagger ?? 0, W / 2) : full;
-  const laid = braces(h, opens, u0, u1, half) > braces(h, opens, u0, u1, full) * 1.05 ? half : full;
+  // a layer that braces: the joints on the studs of the grid that leave the widest sheets beside the openings
+  const laid = rackingSheets(w.layers).includes(l) && !wet && parts.length === 1 ? widest(h, opens, u0, u1, W, grid.spacing, grid.stagger ?? 0, full) : full;
   // the last joint not past the end stud: the outer sheet of a gable runs on under the eaves
   const joints = laid.map((u, i) => (i === laid.length - 1 && u > f1 - ts / 2 && u1 > f1 + COVER ? f1 - ts / 2 : u));
   // joint i moved to u, on a stud that stands in the way; the columns after it laid again
@@ -114,10 +113,25 @@ function plan(h, w, l, f, members, opens) {
   return { sheets: { id: boards.find((x) => x.l >= tall - 1)?.id ?? boards.at(-1)?.id ?? id, u0, u1, z0, z1, joints, rows }, move };
 }
 
-/** What the full-height sheets between the openings count for in the racking calculation (bracing.js panels) with these joints. */
-function braces(h, opens, u0, u1, joints) {
+/** A board more is worth this much wider sheets in the racking calculation (mm of effective length). */
+const BOARD = 150;
+
+/**
+ * The joints on the grid with which the full-height sheets between the openings count for the most in the racking calculation
+ * (bracing.js panels), each further board at the price of BOARD; `full` where nothing is gained.
+ */
+function widest(h, opens, u0, u1, W, spacing, offset, full) {
   const at = opens.map((o) => [o.u0 - (o.k ?? 0), o.u1 + (o.k ?? 0)]).sort((a, b) => a[0] - b[0]), min = h.rules.structure?.racking?.min_panel_mm ?? 600;
-  return [u0, ...at.map((o) => o[1])].reduce((t, a, i) => { const c = at[i]?.[0] ?? u1; return t + (c - a >= min ? sheetWidths(h, a, c, joints) : 0); }, 0);
+  const panels = [u0, ...at.map((o) => o[1])].map((a, i) => [a, at[i]?.[0] ?? u1]).filter(([a, c]) => c - a >= min);
+  const worth = (s, e) => panels.reduce((t, [a, c]) => { const x = Math.max(a, s), y = Math.min(c, e); return t + (y > x ? sheetWidths(h, x, y, []) : 0); }, 0) - BOARD;
+  const us = [u0]; for (let u = Math.ceil((u0 - offset + STRIP) / spacing) * spacing + offset; u < u1 - STRIP; u += spacing) us.push(u); us.push(u1);
+  const best = [{ v: 0, from: -1 }];
+  for (let j = 1; j < us.length; j++) { best[j] = { v: -Infinity, from: -1 }; for (let i = j - 1; i >= 0 && us[j] - us[i] <= W + 1; i--) { const v = best[i].v + worth(us[i], us[j]); if (v > best[j].v + 0.5) best[j] = { v, from: i }; } }
+  if (best.at(-1).v === -Infinity) return full;
+  const cuts = [u0, ...full, u1], own = cuts.slice(1).reduce((t, x, i) => t + worth(cuts[i], x), 0), out = [];
+  if (best.at(-1).v <= own + 1) return full;
+  for (let j = best.at(-1).from; j > 0; j = best[j].from) out.unshift(us[j]);
+  return out;
 }
 
 /** The height of a horizontal joint, at most z: on a batten of a horizontal layer; else a row that another sheet of the frame has, or one clear of the members of the openings. */
@@ -206,7 +220,7 @@ export function backSheets(h, w, f, c) {
     }
     keep(back({ u: p.u1, sides: [-1] }));
     // beside a beam: the steps in the top of a raked wall
-    (w.top ?? []).forEach(([u, z], i, T) => { const zp = T[i - 1]?.[1]; if (i && Math.abs(T[i - 1][0] - u) < 1 && Math.abs(zp - z) > FREE) keep(back({ u, sides: [zp > z ? -1 : 1], from: Math.min(z, zp), to: Math.max(z, zp) })); });
+    (w.top ?? []).forEach(([u, z], i, T) => { const zp = T[i - 1]?.[1]; if (i && u > p.u0 + 1 && u < p.u1 - 1 && Math.abs(T[i - 1][0] - u) < 1 && Math.abs(zp - z) > FREE) keep(back({ u, sides: [zp > z ? -1 : 1], from: Math.min(z, zp), to: Math.max(z, zp) })); });
     // loose studs (a service layer across another) have no plates: a row at the floor and at the ceiling as well
     const loose = noggin && !members.some((m) => m.role === 'bottomPlate');
     if (loose && w.top && !members.some((m) => m.sloping)) {
