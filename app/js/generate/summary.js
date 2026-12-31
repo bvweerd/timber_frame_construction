@@ -42,12 +42,12 @@ export function summary(c) {
   b.dimension('front', [-X, 0, 0], [-X, 0, zRidge], 'v', 'left', 0);
   b.dimension('side', [0, -Y, 0], [0, Y, 0], 'h', 'bottom', 0);
   b.dimension('side', [0, -Y, 0], [0, -Y, zTop], 'v', 'left', 0);
-  b.step('Piers: dig the holes below the frost depth, set the form tubes level at height (diagonals equal) and fill them. Lay the rim joists on them and fix them with angle brackets and expansion anchors.');
-  b.step('Floor: joists at ≤ 600 c/c between the rim joists (2 structural screws per end), check that it is square; screw the floor boards on.');
-  b.step('Walls: build them flat on the floor – bottom plate, studs, top plate; king and jack studs with a double header around the door and windows. Raise them, plumb them and screw them together; brace them temporarily.');
-  b.step('Rafter pairs: make them on the ground (two rafters + tie, carriage bolts, nail plate at the ridge), set them at 600 on the top plates and screw them down. Gable studs under the end pairs.');
-  b.step('Close the eaves: a block between every two rafter pairs on the top plate, insect mesh over the gap above it.');
-  b.step('Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), drip edge along the edges, shingles and ridge strips. Fascia and barge boards.');
-  b.step('Cladding: horizontal boards from the bottom up (tongue up), one countersunk screw per stud; corner boards on the corners.');
-  b.step('Windows and door: set the units in the rough openings with wedges, frame screws and sealing strip; paint or oil everything.');
+  b.step('piers', 'Piers: dig the holes below the frost depth, set the form tubes level at height (diagonals equal) and fill them. Lay the rim joists on them and fix them with angle brackets and expansion anchors.');
+  b.step('floor', 'Floor: joists at ≤ 600 c/c between the rim joists (2 structural screws per end), check that it is square; screw the floor boards on.');
+  b.step('walls', 'Walls: build them flat on the floor – bottom plate, studs, top plate; king and jack studs with a double header around the door and windows. Raise them, plumb them and screw them together; brace them temporarily.');
+  b.step('roof', 'Rafter pairs: make them on the ground (two rafters + tie, carriage bolts, nail plate at the ridge), set them at 600 on the top plates and screw them down. Gable studs under the end pairs.');
+  b.step('close_eaves', 'Close the eaves: a block between every two rafter pairs on the top plate, insect mesh over the gap above it.');
+  b.step('weathertight', 'Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), drip edge along the edges, shingles and ridge strips. Fascia and barge boards.');
+  b.step('cladding', 'Cladding: horizontal boards from the bottom up (tongue up), one countersunk screw per stud; corner boards on the corners.');
+  b.step('openings', 'Windows and door: set the units in the rough openings with wedges, frame screws and sealing strip; paint or oil everything.');
 }
