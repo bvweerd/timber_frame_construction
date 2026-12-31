@@ -226,7 +226,7 @@ energy_rules:
     ref: "BBR 9:2 (BFS 2020:4)"
     ep_limits: [{max_atemp: 90, ep: 100}, {max_atemp: 130, ep: 95}, {max_atemp: null, ep: 90}]
     um_max: {one: 0.30, more: 0.30}
-    small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:4 (BFS 2020:4)"}   # only Um (an annex to live in)
+    small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:2 (BFS 2020:4)"}   # only Um (an annex to live in)
     extension: {roof: 0.13, wall: 0.18, floor: 0.15, window: 1.2, door: 1.2, ref: "BBR 9:92 (BFS 2020:4)"}
     weights: {el: 1.8, district: 0.7, bio: 0.6}
     source: "BBR tables 9:2a, 9:2b and 9:92 (BFS 2011:6 up to BFS 2020:4), https://www.boverket.se/resources/constitutiontextstore/bbr/PDF/konsoliderad_bbr_2011-6.pdf, read 2026-12-31"
