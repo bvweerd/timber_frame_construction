@@ -2,12 +2,15 @@
 // every variant side by side: size, cost, energy, errors.
 import { budget } from '../analysis/budget.js';
 import { projectName } from '../core/project.js';
+import { digitsOver } from '../core/rounding.js';
 import { esc } from '../output/svgkit.js';
 import { freeName } from './store.js';
 import { t } from './i18n.js';
 import { host } from './host.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
+/** The decimals of the primary energy number beside its limit. */
+const energyDigits = (e) => (e.limit == null ? 0 : digitsOver(e.EP, e.limit, 0));
 const STRUCTURES = () => ({ trusses: t('trusses (takstolar)'), ridge_beam: t('rafters on a ridge beam (limträ)'), rafter_tie: t('rafter pairs with the floor or ceiling as tie (sparrtak)'), attic_truss: t('attic trusses with a room (vindsstolar)'), site_truss: t('site-built trusses, plywood gussets (egenbyggda)') });
 
 export class Variants {
@@ -82,7 +85,7 @@ export class Variants {
       ${num(t('Material of the shell'), (c) => c.b.material, kr, 'kr')}
       ${num(t('The same per m²'), (c) => (c.b.area ? c.b.material / c.b.area : null), (x) => `${kr(x)} / m²`, 'kr')}
       ${line(t('Whole project'), (c) => `${kr(c.sum.total)}${diff(c, (x) => x.sum.total, 'kr')}${c.sum.empty ? `<span class="place">${t('{n} posts not filled in', { n: c.sum.empty })}</span>` : ''}`)}
-      ${line(t('Primary energy number'), (c) => (c.b.energy ? `<span class="${c.b.energy.limit == null || c.b.energy.EP <= c.b.energy.limit ? 'ok' : 'fail'}">${c.b.energy.EP.toFixed(0)}</span> kWh/m²${c.b.energy.limit == null ? '' : ` (≤ ${c.b.energy.limit.toFixed(0)})`}` : '–'))}
+      ${line(t('Primary energy number'), (c) => (c.b.energy ? `<span class="${c.b.energy.limit == null || c.b.energy.EP <= c.b.energy.limit ? 'ok' : 'fail'}">${c.b.energy.EP.toFixed(energyDigits(c.b.energy))}</span> kWh/m²${c.b.energy.limit == null ? '' : ` (≤ ${c.b.energy.limit.toFixed(energyDigits(c.b.energy))})`}` : '–'))}
       ${num(t('Bought energy per year'), (c) => c.b.energy?.bought, (x) => `${Math.round(x).toLocaleString('sv-SE')} kWh`, 'kWh')}
       ${line(t('Checks'), (c) => `${count(c.b.errors, t('errors'), 'fail')}, ${c.b.warnings} ${t('warnings')}`)}
       <tr><th></th>${cols.map((c) => `<td class="${c === base ? 'open' : ''}"><div class="actions">${c.id === store.id ? '' : `<button type="button" data-do="open" data-v="${esc(c.id)}">${t('Open')}</button>`}<button type="button" data-do="copy" data-v="${esc(c.id)}">${t('Copy')}</button>${c.id === store.id ? '' : `<button type="button" class="danger" data-do="delete" data-v="${esc(c.id)}">${t('Delete')}</button>`}</div></td>`).join('')}</tr></tbody></table>
