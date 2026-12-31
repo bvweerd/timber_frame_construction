@@ -13,12 +13,15 @@ post, the ceiling joists or the trusses need it (an info). A post on a wall mark
   S300. Strips are beams on the EPS under the loads at their places.
 - **The edge of a slab** (`slabbeams.js`, `structure/elastic.js`): a closed ring on an elastic bed (Hetényi) with every stud, jack stud and
   post at its place; checked on the EPS, across and along (bending, shear). A post at an exterior wall has no pad: its load stood at the rim
-  of one. At an inward corner with a post the edges run on 1200 mm into the slab. Stiffness of the bed: `foundation.elastic` (`verify`).
+  of one. At an inward corner with a post the edges run on 1200 mm into the slab. Where the mesh
+  does not hold the edge level under a heavy post (`edgeacross.js`): EPS S300, up to 1200 wide, bars ø12 at the top across it far into the
+  slab and 300 or 450 mm crushed stone, only at those posts; edge and slab together as a strip on the EPS that cannot pull. Stiffness of the bed: `foundation.elastic` (`verify`).
 - **On a crawl space** (`crawl.js sizeBand`, `crawlwalls.js`, `crawlload.js`): across the joists a beam line with piers, sized with the wall's
   loads at their places; along them two or three joists under the wall, on piers where the bay is too long; pads up to 1200 × 1200 × 400.
 - **Timber under the walls over a crawl space** (`crawlblocks.js`): blocking between the joists over the beam, short studs on end under a
   post or a pack of studs that is too much for it, also behind the rim joist on the sill. The strip footing and the block wall are checked
-  under the heaviest studs; a cast block in the top course or a wider piece of footing where they ask for it.
+  under the heaviest studs; a cast block in the top course or a wider piece of footing where they ask for it. The ends of the floor beams are checked in their pockets
+  (145 mm deep), on a cast block where the blocks are too soft.
 - **OSB on interior walls** (`wall.sheathing: osb`) braces along that wall. `building.innerBracing: false` leaves partition walls without
   OSB out of the racking check, so they need no hold-downs.
 - **Hold-downs** (`holddowns.js`): the slab 200 mm deeper over 500 × 500 under each one that stands on no strip, edge or pad.

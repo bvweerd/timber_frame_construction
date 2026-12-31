@@ -21,7 +21,7 @@ export const checks = [
   }],
   ['the bearing length a girder truss needs, for its order', (fail) => {
     // lGableHouse 81.6 kN with the snow of the valley on a plate of 195: 81600/(195·1.92) − 60 = 158 mm; a girder of 90 mm would be at 145 %
-    const t = model(project.lGableHouse()).messages.find((x) => x.code === 'roof.girderBearing')?.text, mm = Number(t?.match(/at least (\d+) mm/)?.[1]);
+    const t = model(project.lGableHouse()).info.find((x) => x.label === 'Truss order, bearing of the girders')?.value, mm = Number(t?.match(/plate asks for (\d+) mm/)?.[1]);
     if (!(mm >= 158 && mm <= 165)) fail(`girder truss: ${t}`);
   }],
   ['the pads beside a wide opening get what comes down on their own side', (fail) => {

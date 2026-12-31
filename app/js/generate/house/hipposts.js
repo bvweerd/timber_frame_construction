@@ -21,13 +21,12 @@ export function hipPosts(h, R, storey) {
       w.posts = [...(w.posts ?? []), ...postOverOpening(w, p, storey.openingList ?? h.project.building.openings ?? [], (y) => postStuds(h, w, y, 2, L))];
     });
   }
-  const X = R.girderBearing; if (X) h.b.message('info', `Girder trusses: the heaviest brings ${X.N.toFixed(1)} kN (design) onto the top plate of wall ${X.wall}; it must bear on at least ${X.mm} mm along the wall there (EN 1995-1-1, 6.1.5) – as many plies or a bearing block that wide: write it in the truss order.`, 'roof.girderBearing');
 }
 
 /**
  * The length along the wall (mm) a girder truss must bear on the top plate, compression across the grain with 30 mm more on
  * each side (EN 1995-1-1 6.1.5): as many plies or as wide a bearing block as that. The app does not know the width of the
- * girder, so it is a demand to the truss maker: R.girderBearing (the largest) for the order.
+ * girder, so it is a demand to the truss maker: R.girderBearing (the largest) for the order (trussorder.js).
  */
 function girderBearing(h, R, w, N) {
   const mm = Math.ceil(((N * 1000) / (refOf(w).t * plateStrength(h, w)) - 2 * h.rules.structure.timber.bearing_extra_mm) / 5) * 5;

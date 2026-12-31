@@ -13,9 +13,10 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Trusses**: factory trusses (also hip sets, girders, attic trusses, trusses with a storage room) are a proposal; the maker designs them.
   Dormers and stairs across attic trusses are the maker's own opening. The share of a roof on an interior support is an estimate.
 - **Insulated storage attic**: only on a one-storey tie roof with collar ties, not under trusses.
-- **L roofs in much snow**: with the snow in the valley the template with a gable roof ends in an error from sk 3 kN/m², the one with a
-  hip roof from sk 2.5 (the slab edge under the girder posts), and from sk 4 the bearing of the trusses too: a smaller span, a wider
-  frame or the engineer.
+- **L roofs in much snow**: with the snow in the valley the slab edge under the girder posts carries the template with a hip roof up to
+  sk 3.5 kN/m², the one with a gable roof up to sk 4; from sk 4 the bearing of the trusses fails too: a smaller span, a wider frame, or
+  the engineer (piles, a pad on the ground). Attic trusses in a storey and a half: up to sk 4.5. One width of edge goes all round.
+- **Floor beams on the foundation wall** of a crawl space: beam and blocks are checked in the pocket, not the strip footing under that spot.
 - **Notch**: not for rafter pairs, which stand on the joist ends.
 - **Snow drift** counts on the whole roof (on the safe side), not at a chimney or behind a dormer: no source asks it on a pitched roof.
 - **Collar bolts**: the shear beside them counts with the bolts in the middle of the rafter.
