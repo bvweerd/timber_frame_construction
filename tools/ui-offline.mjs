@@ -102,8 +102,9 @@ const STEPS = [
       const w = new Worker(new URL('js/ui/worker.js', location.href), { type: 'module' }); w.onerror = () => done(false); w.onmessage = (e) => done(!!e.data.error); w.postMessage({ id: 1 });
     })), 'a worker of version 1 does not start');
     await page.evaluate(() => { const w = /** @type {any} */ (window); w.setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; });
+    await page.locator('#project-name').fill('Not saved'); await page.locator('#project-name').press('Tab'); await idle();
     await page.locator('#toast button').click(); await toast('no room left to save');   // no reload: the project would be lost
-    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).setItem; }); await again();
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).setItem; }); await page.locator('#project-name').fill('Saved'); await page.locator('#project-name').press('Tab'); await idle(); await again();
     await page.waitForFunction(() => /version 2/.test(document.querySelector('#undo')?.getAttribute('title') ?? '')); await idle();
     ok(/version 2/.test(await got('app/js/ui/worker.js')) && !/version 2/.test(await got('app/js/ui/worker.js', other)), 'the versions are mixed');
     await other.close();
@@ -132,6 +133,7 @@ const STEPS = [
   ['a change without npm run offline: the worker steps aside, and comes back with the next list', async () => {
     edit('app/index.html', 'version 3', 'version 4');
     await again(); ok(/version 3/.test(await title() ?? ''), 'mixed');
+    await page.evaluate(async () => { for (const k of await caches.keys()) if (k.includes(' files ')) await (await caches.open(k)).delete(new URL('./~whole', location.href).href); });   // also when a part is gone
     await look('checked'); await noted('suspect'); await look('suspect'); await toast('new version of the app');
     await again(); ok(/version 4/.test(await title() ?? ''), 'stuck on the old files');
     await again(); ok(/version 4/.test(await title() ?? ''), 'back to the old files');

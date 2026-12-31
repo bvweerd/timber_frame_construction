@@ -256,7 +256,7 @@ const FILES = {
   'app/js/ui/host.js': 'ada3de57a1cf609d281b',
   'app/js/ui/i18n.js': '3365e163e39049ebf0e8',
   'app/js/ui/importer.js': 'a794cfb09b81a425fc83',
-  'app/js/ui/main.js': '67178093765469a2c052',
+  'app/js/ui/main.js': 'e4dd81bfbd94219d675b',
   'app/js/ui/objectpanel.js': '971130ec950c026f3399',
   'app/js/ui/offline.js': '8704c8facf6ce9af2b23',
   'app/js/ui/panel.js': 'f8bcd987c389e0ff8b66',
@@ -359,9 +359,10 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
 
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   const version = await current, first = !(await versions()).some((n) => n !== version);
+  const ours = new Set((await self.clients.matchAll({ type: 'window' })).map((c) => c.id));   // one of these without a note: no room for it, not known what it has
   for (const c of await pages()) {
     const was = await started(c.id);
-    if (was && was !== version) c.postMessage({ offline: 'new' });
+    if (was ? was !== version : ours.has(c.id)) c.postMessage({ offline: 'new' });
     else if (!was && first) { await start(c.id, version); c.postMessage({ offline: 'ready' }); }   // loaded from the site just now
   }
   if (first) await self.clients.claim();
@@ -389,10 +390,12 @@ self.addEventListener('fetch', (e) => {
 async function check() {
   if (await note('retired')) return;
   await tidy();
-  if (!(await whole())) { await store(await collect(false)); return; }   // the browser cleaned up, or stopped halfway
-  const suspect = await note('suspect'), last = await note('checked');
-  if (Date.now() < (suspect ? suspect + SURE : (last ?? 0) + LOOK)) return;
-  try { await collect(false); await setNote('checked', Date.now()); await setNote('suspect', null); } catch (e) {
+  const all = await whole(), suspect = await note('suspect'), last = await note('checked');   // not all: the browser cleaned up, or stopped halfway
+  if (suspect ? Date.now() < suspect + SURE : all && Date.now() < (last ?? 0) + LOOK) return;
+  try {
+    const files = await collect(false);
+    if (all) { await setNote('checked', Date.now()); await setNote('suspect', null); } else await store(files);
+  } catch (e) {
     if (!(e instanceof Changed)) return;   // no network: nothing is known
     if (!suspect) { await setNote('suspect', Date.now()); return; }
     await setNote('retired', Date.now());
