@@ -1,4 +1,9 @@
 {
+ "From now on this app also works without internet.": "Vanaf nu werkt deze app ook zonder internet.",
+ "There is a new version of the app.": "Er is een nieuwe versie van de app.",
+ "Reload": "Herladen",
+ "reading a PDF needs internet. Without it, import a picture of the plan (PNG or JPEG).": "een PDF lezen kan alleen met internet. Importeer anders een afbeelding van de plattegrond (PNG of JPEG).",
+ "The room names in the picture were not read: that needs internet.": "De kamernamen in de afbeelding zijn niet gelezen: daar is internet voor nodig.",
  "Support on Ko-fi": "Steun via Ko-fi",
  "+ door": "+ deur",
  "+ window": "+ raam",

@@ -32,6 +32,7 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
+import { offline } from './offline.js';
 import { deliveries } from '../analysis/deliveries.js';
 import { messagesTable, partsTable, cuttingTable, shoppingTable, deliveriesTable, structureTable, physicsTable } from '../output/tables.js';
 
@@ -348,6 +349,7 @@ if (host) await startCloud();
 form();
 update();
 cloud?.begin();
+offline(page).catch((e) => console.warn('Offline', e));
 
 /** In Nextcloud: every variant is a file. The one that was open here, else the latest file, else the house to start with. */
 async function startCloud() {

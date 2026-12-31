@@ -1,4 +1,9 @@
 {
+ "From now on this app also works without internet.": "Från och med nu fungerar appen även utan internet.",
+ "There is a new version of the app.": "Det finns en ny version av appen.",
+ "Reload": "Ladda om",
+ "reading a PDF needs internet. Without it, import a picture of the plan (PNG or JPEG).": "att läsa en PDF kräver internet. Importera annars en bild av planen (PNG eller JPEG).",
+ "The room names in the picture were not read: that needs internet.": "Rumsnamnen i bilden lästes inte: det kräver internet.",
  "Support on Ko-fi": "Stöd via Ko-fi",
  "+ door": "+ dörr",
  "+ window": "+ fönster",
