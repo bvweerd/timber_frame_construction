@@ -32,6 +32,7 @@ const DEF = {
   purlinPost: L.framing, post: L.framing, kneeBrace: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing, trussWebBrace: L.framing,
   hipJack: L.framing, hipRafter: L.framing, hipCap: L.roof, valleyFlashing: L.roof, ridgeCap: L.roof, ridgeBatten: L.roof,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
+  windStrap: L.framing, bracingRunner: L.framing,
   roofBoarding: L.roof, eavesMesh: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, solarPanel: L.roof, terraceBeam: L.framing, terraceJoist: L.framing, terraceBoard: L.floor, canopy: L.cladding, screen: L.cladding, soffit: L.cladding, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
   // cladding

@@ -19,6 +19,7 @@ import { notchFactor, splitting, lateral, compressionAt } from '../app/js/struct
 import { shearOf, pullOf } from '../app/js/structure/screws.js';
 import { outputPerK, surfaceTemperature, extraLoss, flow, pressureLoss, radiatorOutput } from '../app/js/physics/heating.js';
 import { frostInsulation, lapped } from '../app/js/generate/house/groundwork.js';
+import { wallShares, plateShear, monoWind } from '../app/js/structure/racking.js';
 import { drift, roofWind } from '../app/js/structure/loads.js';
 import { onBed, overSupports } from '../app/js/structure/elastic.js';
 import { flight } from '../app/js/generate/house/stairs.js';
@@ -236,6 +237,30 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   const g = rules.structure.dead_loads.wall * 2.4, h = { H: 2400, rules, project: {}, loads: {}, lineLoads: () => ({ G: 2.4, up: 1.4 }) }, list = [{ wall: { id: 'a' }, p: 2000, r: 1 }];
   near('hold-down of the ground storey under a pulled wall (kN)', holdDown(h, list, 10, () => 3).T, 10 * 2.4 / 2 + 3 - 0.9 * (1 + g) * 1, 1e-9, 'moments about the end of the panel: F h / b + 3 − 0.9 (floor + own wall) b / 2');
   near('hold-down of the ground storey without a panel above (kN)', holdDown(h, list, 10, () => null).T, 10 * 2.4 / 2 - 0.9 * (2.4 + g) * 1, 1e-9, 'the whole weight on the panel holds it down');
+}
+// a partition holds its panel down with its own weight, 0.22 kN/m², not with the 0.5 of an insulated wall
+{
+  const h = { H: 2500, rules, project: {}, loads: {}, lineLoads: () => ({ G: 0 }) };
+  near('hold-down of a partition (kN)', holdDown(h, [{ wall: { id: 'i', exterior: false }, p: 2000, r: 1 }], 5).T, 5.755, 1e-3, 'by hand: 5 · 2.5 / 2 − 0.9 · 0.22 · 2.5 · 2 / 2 = 6.25 − 0.495');
+}
+// a box of 4 × 8 m open at one end: 15.24 kN along x on the one wall at y = 4 m; the couple of 60.96 kNm goes into the long
+// walls, 4 m apart: 15.24 kN each, against each other. Then four equal walls, the wind 1 m out of the middle
+{
+  const box = [{ dir: 'x', at: 4, r: 20 }, { dir: 'y', at: -2, r: 6 }, { dir: 'y', at: 2, r: 6 }], w = wallShares(/** @type {any} */ (box), { dir: 'x', F: 15.24, centre: 0 });
+  near('twist: the wall along the wind (kN)', w.shares[0].force, 15.24, 1e-9, 'F · r / R, one wall');
+  near('twist: a wall across the wind (kN)', w.shares[1].force, 15.24, 1e-9, 'by hand: 15.24 · 4 m / 4 m');
+  near('twist: the two walls across the wind work against each other (kN)', w.shares[1].signed + w.shares[2].signed, 0, 1e-9, 'equilibrium across the wind');
+  const sq = [{ dir: 'x', at: -5, r: 10 }, { dir: 'x', at: 5, r: 10 }, { dir: 'y', at: -5, r: 10 }, { dir: 'y', at: 5, r: 10 }], q = wallShares(/** @type {any} */ (sq), { dir: 'x', F: 20, centre: 1 });
+  near('twist: four equal walls, the worst along the wind (kN)', Math.max(...q.shares.map((x) => x.force)), 11, 1e-9, 'by hand: 10 + 20 · 1 · 10 · 5 / (4 · 10 · 25)');
+}
+// a plate of 12 m under 3 kN/m on walls at its ends and in the middle that hold 9, 18 and 9 kN
+near('shear in the ceiling plate (kN)', Math.max(...plateShear({ lo: 0, hi: 12, w: 3, walls: [{ at: 0, F: 9 }, { at: 6, F: 18 }, { at: 12, F: 9 }] }).map((x) => x.V)), 9, 1e-9, 'by hand: 3 · 6 − 9');
+// a mono-pitch roof of 10° at 0.5 of the way between 5° and 15°, 12 m along the high edge, 10 m deep, 4 m high: e = 8, strip 0.8 m
+{
+  const w = monoWind([[5, -2.3, -1.3, -0.8], [15, -2.5, -1.3, -0.9]], 10, { b: 12, d: 10, h: 4 });
+  near('mono-pitch roof: cpe of the strip along the high edge', w.edge, -1.6667, 1e-4, 'by hand: F −2.4 over 4 of 12 m, G −1.3 over 8');
+  near('mono-pitch roof: mean cpe', w.mean, -0.9153, 1e-4, 'by hand: (1.6667 · 0.8 + 0.85 · 9.2) / 10');
+  near('mono-pitch roof: even cpe with the same reaction at the high wall', w.high, -0.9754, 1e-4, 'by hand: 0.85 + 0.8167 · 0.8 · (1 − 0.04) / 5');
 }
 // a beam with two point loads (a truss lands off the middle): by hand, L = 2 m, 10 kN at 0.5 m and 6 kN at 1.5 m:
 // R = 7.5 + 1.5 = 9.0 kN, M under the first load 9.0 · 0.5 = 4.5 kNm

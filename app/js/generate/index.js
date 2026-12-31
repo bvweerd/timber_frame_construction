@@ -8,6 +8,7 @@ import { foundation } from './foundation.js';
 import { walls } from './walls.js';
 import { rafters, eavesBlocks, roofing } from './roof.js';
 import { cladding } from './cladding.js';
+import { shedWind } from './shedwind.js';
 import { units, summary } from './summary.js';
 import { generateHouse } from './house/index.js';
 import { generateCarport } from './carport/index.js';
@@ -46,6 +47,7 @@ export function generate(project, cat, rules) {
     eavesBlocks(c);
     Object.assign(c, roofing(c));
     cladding(c);
+    shedWind(c);
     units(c);
     summary(c);
     addFixings(b, rules.framing);

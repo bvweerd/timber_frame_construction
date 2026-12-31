@@ -1,0 +1,92 @@
+// Wind and stability with hand numbers: the twist on the walls across the wind, the plate that brings the wind to the walls,
+// mono-pitch wind, uplift per eaves wall, and the garden shed (docs/architecture.md, "The wind force per wall").
+import { cat, rules, project, run } from './shared.mjs';
+
+const model = (p) => run(p, cat, rules).model;
+const row = (m, member, check) => m.strength.filter((s) => member.test(s.member)).flatMap((s) => s.checks).find((c) => check.test(c.check));
+const about = (fail, what, value, hand, tol = 0.02) => { if (!(Math.abs(value - hand) <= tol * Math.abs(hand))) fail(`${what}: ${value}, by hand ${hand}`); };
+const items = (m, id) => m.items.filter((x) => x.id === id).reduce((a, x) => a + x.count, 0);
+
+/** A garage of 4 × 8 m, the door in the south gable, three wide windows in each long wall: only wall north braces along x. */
+function narrowGarage() {
+  const p = project.garage(), B = p.building, X = 2000, Y = 4000, wall = (id, a, b) => ({ id, a, b, exterior: true });
+  B.walls = [wall('south', [-X, -Y], [X, -Y]), wall('east', [X, -Y], [X, Y]), wall('north', [X, Y], [-X, Y]), wall('west', [-X, Y], [-X, -Y])];
+  B.wallHeight = 2500; B.roof.ridge = 'y';
+  const w = (id, on, centre) => ({ id, wall: on, kind: 'window', centre, width: 1800, height: 1200, sill: 800, header: 'auto' });
+  B.openings = [{ id: 'g1', wall: 'south', kind: 'door', centre: 0, width: 2800, height: 2000, sill: null, header: 'auto', product: 'garage_door' }, ...['east', 'west'].flatMap((s) => [w(`a${s}`, s, -2050), w(`b${s}`, s, 0), w(`c${s}`, s, 2050)])];
+  B.rooms = [{ id: 'r1', name: 'Garage', type: 'garage', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }];
+  return p;
+}
+
+export const checks = [
+  ['stability: the twist of the building loads the walls across the wind', (fail) => {
+    // by hand: 15.24 kN along x on wall north alone, 4 m out of the middle: a couple of 61 kNm over the 4 m between east and west
+    const m = model(narrowGarage()), of = (id) => (m.windForces ?? []).find((x) => x.wall === id && x.wind === 'x')?.foot;
+    about(fail, 'narrow garage, wall north along the wind (kN)', of('north'), 15.24);
+    for (const id of ['east', 'west']) about(fail, `narrow garage, wall ${id} from the twist (kN)`, of(id), 15.24);
+    if (!m.messages.some((x) => x.type === 'error' && x.code === 'strength.racking')) fail('narrow garage: walls at more than twice their capacity and no error');
+    // without any bracing wall along one direction the house does not stand
+    const q = narrowGarage(); q.building.openings.push({ id: 'n1', wall: 'north', kind: 'door', centre: 0, width: 2800, height: 2000, sill: null, header: 'auto', product: 'garage_door' });
+    if (!row(model(q), /^Racking, wind along x/, /nothing holds the twist/)) fail('a garage open at both ends: no word about the twist');
+  }],
+  ['stability: the message names the interior walls that carry wind', (fail) => {
+    const m = model(project.referenceHouse());
+    if (!m.messages.some((x) => x.code === 'strength.racking' && /interior walls .*i1 \([\d.]+ kN\)/.test(x.text) && /Do not take one away/.test(x.text))) fail('reference house: the bracing interior walls are not named');
+    if (m.windForces.some((x) => x.wall === 'i1' && x.foot > 1) !== true) fail('reference house: wall i1 without its share of the wind');
+  }],
+  ['stability: a building without a ceiling gets wind bracing under its trusses', (fail) => {
+    const m = model(project.garage()), n = (role) => [...m.parts, ...m.shapes].filter((x) => x.role === role).length, t = m.steps.map((x) => x.text ?? x).join('\n');
+    if (!n('windStrap') || !n('bracingRunner') || !m.quantities.get('wind_strap_40')) fail('garage: no straps or runners, or not on the list');
+    const c = row(m, /^Roof bracing against the wind/, /^pull in a strap, \d/);
+    // by hand: v = 5.34 · 3.229 / 5.34 / 4.9 … the largest wall force at its top 3.67 kN over 4.9 m, with the twist, over a bay of 3.43 × 2.40 m
+    if (!c) fail('garage: the straps are not calculated'); else if (c.value < 0.749 * 4.186 * 0.9 || c.value > 0.749 * 4.186 * 1.1) fail(`garage: ${c.value} kN in a strap, by hand about 0.75 kN/m · 4.19 m = 3.1`);
+    if (/vapour barrier under|loose-fill|[Pp]lasterboard on the walls|mineral wool in the walls/.test(t)) fail('garage: the steps speak of insulation or a ceiling it does not have');
+    if (!/crosses of perforated steel strap/.test(t)) fail('garage: no step for the wind bracing');
+    // a roof it is not calculated for says so
+    const h = project.garage(); h.building.roof.shape = 'hip';
+    if (!model(h).messages.some((x) => x.type === 'error' && x.code === 'strength.diaphragm')) fail('an unheated hip roof: nothing holds the walls, and no error');
+  }],
+  ['stability: the ceiling and the floor that share the wind are checked', (fail) => {
+    const r = model(project.referenceHouse()), t = model(project.twoStorey());
+    if (!row(r, /^Ceiling as a stiff plate/, /plasterboard/)) fail('reference house: the ceiling is not checked as a plate');
+    const f = row(t, /^Floor as a stiff plate/, /floor sheet/);
+    if (!f) fail('two storeys: the floor is not checked as a plate');
+    // plasterboard 0.60 kN, √(0.9 · 0.8) / 1.3 · 0.60 = 0.392 kN every 300 mm, × 0.965 in a batten of C14 (strengthclass.mjs)
+    about(fail, 'plasterboard ceiling, one screw per batten (kN/m)', row(r, /^Ceiling/, /plasterboard/)?.limit, 1.26);
+  }],
+  ['stability: wind and uplift of a mono-pitch roof by its own coefficients', (fail) => {
+    const p = project.monoHouse(); p.building.roof.pitch = 8; Object.assign(p.site, { terrain: 'II', windSpeed: 25 });
+    const m = model(p);
+    // qp 0.653, 12 × 10 m, wall 2.5, high side 1.734 above it; H −0.83, edge strip −1.67 over 0.85 m, mean −0.90:
+    // 0.653 · (1.105 · 12 · 2.5 + (0.8 · 0.85 + 0.90) · 12 · 1.734) · 1.365 = 58.9 kN (with −0.7 and 1.105 on everything it was much less)
+    about(fail, 'mono-pitch house, wind on the high side (kN)', row(m, /^Racking, wind along y/, /^racking: sheathed/)?.value, 58.9);
+    // (0.364 · 5 + 1.98 · 0.5) · 1.2 = 3.37 kN on a bearing at the high side
+    about(fail, 'mono-pitch house, uplift on a bearing (kN)', row(m, /^Anchors against roof uplift/, /per bearing|rafter anchor/)?.value, 3.37);
+  }],
+  ['stability: uplift is held in every eaves wall, in every storey', (fail) => {
+    const p = project.garage(); p.building.wallHeight = 2700; p.building.openings[0].width = 4600; Object.assign(p.site, { terrain: 'II', windSpeed: 26 });
+    const m = model(p);
+    if (!row(m, /^Wind uplift/, /beside opening g1 in wall south/) || !items(m, 'tension_strap')) fail('a wall that is one door: no straps beside the door');
+    const q = project.storeyAndHalfAttic(); q.building.roof.covering = 'sheet_metal'; Object.assign(q.site, { terrain: 'III', windSpeed: 26 });
+    const a = model(q), c = row(a, /^Wind uplift/, /edge nails|steel strap over a stud/);
+    if (!c) fail('attic trusses: the eaves walls of the ground storey are not checked for uplift');
+    if (/0 steel straps/.test(a.messages.map((x) => x.text).join())) fail('attic trusses: 0 steel straps that hold');
+  }],
+  ['stability: the sheet joints with the kmod of both materials, a partition with its own weight', (fail) => {
+    // garage, service class 2, OSB at c/c 150 outside: √(0.9 · 0.7) · 0.90 / 1.3 / 0.15 = 3.66 kN/m (with 0.9 alone 4.15) and half
+    // of the gypsum wind barrier beside it where there is one, √(0.9 · 0.6) · 0.50 / 1.3 / 0.2 / 2 = 0.71
+    const m = model(project.garage()), c = m.windForces.find((x) => x.wall === 'north').capacity;
+    const per = 3.66 + 0.5 * 1.41, metres = c / per;
+    if (metres > 5.8 || metres < 5) fail(`garage: wall north ${c} kN is ${metres.toFixed(2)} m of ${per.toFixed(2)} kN/m, the wall is 5.8 m long`);
+  }],
+  ['stability: the garden shed is calculated for wind', (fail) => {
+    const m = model(project.gardenShed());
+    // qp 0.414, 3.6 m long, 2.323 from the piers to the top plate, 0.528 to the ridge: 0.414 · 3.6 · (1.105 · 2.323 + 0.62 · 0.528) · 1.365 = 5.89 kN;
+    // on the gable 0.414 · 2.5 · 1.105 · (2.323 + 0.264) · 1.365 = 4.04 kN
+    about(fail, 'shed, wind on its long side (kN)', row(m, /^Racking of the shed, wind along y/, /^racking/)?.value, 5.89);
+    about(fail, 'shed, wind on its gable (kN)', row(m, /^Racking of the shed, wind along x/, /^racking/)?.value, 4.04);
+    if (!row(m, /^The shed held down/, /overturning/)) fail('shed: overturning is not checked');
+    if (!m.shapes.some((x) => x.role === 'windStrap') || !m.quantities.get('wind_strap_40')) fail('shed: no straps in its walls');
+    if (!m.steps.some((x) => /Wind bracing, before the cladding/.test(x.text ?? x))) fail('shed: no step for the straps');
+  }],
+];

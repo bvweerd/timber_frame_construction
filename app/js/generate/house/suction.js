@@ -20,7 +20,7 @@ export const closedCovering = (roof) => roof.covering === 'sheet_metal';
 export function suctionChecks(h, R) {
   const { b, rules, project, loads } = h, S = rules.structure, W = S.wind, M = rules.framing.fixings.materials, gd = S.safety.gamma_d[loads.safetyClass] * S.combination.q;
   const qp = loads.wind.qp, cov = R.cov, support = R.ridgeBeam || R.tie ? Math.max(rules.framing.roof.rafter_spacing_mm, R.atticBay ?? 0) : trussSpacing(rules.framing.roof, project.building.roof);
-  const wall = gd * qp * Math.abs(W.cpe_1.wall), roof = gd * qp * Math.abs(W.cpe_1.roof), inside = gd * qp * W.cpi.pressure, rows = [];
+  const wall = gd * qp * Math.abs(W.cpe_1.wall), roof = gd * qp * Math.abs(h.strips?.[0]?.mono ? W.cpe_1.roof_mono : W.cpe_1.roof), inside = gd * qp * W.cpi.pressure, rows = [];
   const pull = (item, cls, through, thick) => { const f = S.fasteners[item]; return pullOf(S, { ...f, cls, d: f.thread ?? f.d, pen: Math.min(f.L - through, thick ?? 200), serviceClass: 2, duration: W.duration }); };
   // perM2: fasteners per m² of the surface; F: kN/m² on them
   const row = (what, F, perM2, Rd, table) => rows.push({ check: `suction on ${what}`, ref: `EN 1991-1-4 ${table}, EN 1995-1-1 8.3.2`, value: r2(Math.max(0, F)), limit: r2(perM2 * Rd), u: Math.max(0, F) / (perM2 * Rd), unit: 'kN/m²' });
@@ -45,7 +45,13 @@ export function suctionChecks(h, R) {
       const n = [entryOf(M, 'counter_batten_25').per / line, entryOf(M, 'tile_batten_38').per / (cov.batten_spacing_mm / 1000)];
       const hold = (f) => [pull(f, under, cov.counter_batten + 23), pull(f, LOWEST_CLASS, cov.batten, cov.counter_batten + 23)].map((x, i) => x * n[i]);
       R.battenScrews = closedCovering(R.roof) || hold('wire_nail_75').some((x) => x < F);
-      const [c, t] = hold(R.battenScrews ? 'batten_screw' : 'wire_nail_75'), word = R.battenScrews ? 'screws' : 'nails';
+      const one = hold(R.battenScrews ? 'batten_screw' : 'wire_nail_75'), two = R.battenScrews && one.some((x) => x < F) ? 2 : 1, [c, t] = one.map((x) => x * two), word = two > 1 ? 'two screws at each crossing' : R.battenScrews ? 'screws' : 'nails';
+      if (two > 1) {
+        // the edge of the roof, zone F and G: a strip of 1 m along the eaves, the ridge and the verges
+        const lim = (k) => { const v = h.outline.map((p) => p[k]); return (Math.max(...v) - Math.min(...v)) / 1000 + (2 * R.roof.overhang) / 1000; }, m = Math.ceil(2 * (lim(0) + lim(1)) * (n[0] + n[1]));
+        b.item('batten_screw', m, 'a second screw at each crossing of the battens in the strip of 1 m along the edges of the roof');
+        b.message('info', `Roof: the wind suction at the edges (${roof.toFixed(2)} kN/m² design) is more than one screw holds in the battens: two at each crossing in a strip of 1 m along the eaves, the ridge and the verges; ${m} more are on the shopping list.`, 'strength.joint');
+      }
       if (R.battenScrews && !closedCovering(R.roof)) b.message('info', `Roof: the wind suction at the edges (${roof.toFixed(2)} kN/m² design) is more than nails hold in the counter battens; screws 5 × 90 in the counter battens and the tile battens are on the shopping list.`, 'strength.suction');
       row(`the counter battens: ${word} through the boarding in the rafters or trusses`, F, 1, c, '7.4, 7.2.10');
       row(`the battens of the covering: ${word} in the counter battens and the boarding`, F, 1, t, '7.4, 7.2.10');

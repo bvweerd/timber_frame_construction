@@ -5,6 +5,7 @@
 // stands on the chipboard alone, between two joists. Along the joists the wall stands on joists; the pressure is checked.
 import { norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 import { studGroups } from './crawlload.js';
 
 /** The design value across the grain, N/mm². @param {any} h @param {string} cls @param {'solid' | 'glulam'} kind */
@@ -22,7 +23,7 @@ const blockOf = (h, most) => Math.max(45, ...h.b.cat.sections(['structural']).ma
 export function planBlocks(h, F, g, hj) {
   const { b, rules } = h, S = rules.structure, C = rules.framing.house.crawl, e = S.timber.bearing_extra_mm, sill = Number(C.sill.split('x')[1]), cls = classOf(h, `45x${hj}`), fj = across(h, cls), fs = across(h, classOf(h, C.sill));
   g.blocks = []; g.rows = []; g.edges = [0, 0];
-  const say = (w, name, checks) => { const u = Math.max(...checks.map((c) => c.u)), r = { ok: u <= 1, result: { checks, utilisation: u, governs: checks.find((c) => c.u === u)?.check } }; b.strengthResult('beam', `Floor over the crawl space under wall ${w.id}`, r, name, { code: 'strength.floor', ok: (top, x) => x.ok, error: (top) => `Strength: the floor over the crawl space under wall ${w.id} – ${name} reaches ${Math.round(top.u * 100)} % in ${top.check}; ask the engineer (a post on a pier of its own, or steel).` }); };
+  const say = (w, name, checks) => { const u = Math.max(...checks.map((c) => c.u)), r = { ok: u <= 1, result: { checks, utilisation: u, governs: checks.find((c) => c.u === u)?.check } }; b.strengthResult('beam', `Floor over the crawl space under wall ${w.id}`, r, name, { code: 'strength.floor', ok: (top, x) => x.ok, error: (top) => `Strength: the floor over the crawl space under wall ${w.id} – ${name} reaches ${percentOf(top.u)} % in ${top.check}; ask the engineer (a post on a pier of its own, or steel).` }); };
   const press = (check, N, A, f) => ({ check, ref: 'EN 1995-1-1 6.1.5', value: (N * 1000) / A, limit: f, u: (N * 1000) / A / f, unit: 'N/mm²' });
   for (const w of h.walls.filter((x) => x.exterior || x.loadBearing)) {
     const A = F.ac(w.a), B = F.ac(w.b), groups = studGroups(h, w), at = (u) => F.ac([w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u])[0];

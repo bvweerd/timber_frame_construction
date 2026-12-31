@@ -884,6 +884,7 @@ fixings:
     facade_paint:          {none: "paint"}
     falu_red:              {none: "paint"}
     trim_paint:            {none: "paint"}
+    wind_strap_40:         {none: "anchor nails, counted per joint by calculation"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
@@ -894,7 +895,8 @@ fixings:
     sauna_gap_grille:      {none: "clamped in its hole"}
     sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
-    angle_bracket_105:     {item: anchor_nail_40, per: 24}    # 12 in each leg (structure.yaml canopy.post_bracket)
+    angle_bracket_135:     {item: anchor_nail_40, per: 10}    # 6 in the post, 4 in the beam (structure.yaml canopy.post_bracket)
+    angle_bracket_170:     {item: anchor_nail_40, per: 20}    # 12 in the post, 8 in the beam
     pier_bracket:          {item: anchor_nail_40, per: 8}
     post_base*:            {none: "sold with its two bolts; its rod or leg cast into the pier"}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²
@@ -925,6 +927,7 @@ fixings:
     bearing_plate:         {none: "between beam and post, held by their brackets"}
     bearing_plate_cross:   {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
     concrete_pier:         {none: "cast"}
+    concrete_bag_25:       {none: "cast"}
     foundation_vent:       {none: "set in mortar"}
     mesh_spacer:           {none: "stands under the mesh"}
     starter_corner_12:     {none: "tied"}
