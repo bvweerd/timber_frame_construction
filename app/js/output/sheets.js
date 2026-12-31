@@ -1,6 +1,7 @@
 // The drawing set on A3 sheets (420 × 297 mm, landscape): every view at a true scale chosen from the scales a builder
 // expects (the first one that fits its cell), a frame and a title block. A view that does not fit at any of its scales
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
+import { saunaLayers } from './saunadrawing.js';
 import { projectName } from '../core/project.js';
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
@@ -13,6 +14,7 @@ import { airPlan, radiatorPlan, sewagePlan } from './servicesplan.js';
 import { ceilingPlan } from './ceilingplan.js';
 import { windowSchedule } from './windowschedule.js';
 import { terraceDrawing } from './terracedrawing.js';
+import { carportPlan, carportRow, carportSection } from './carportdrawing.js';
 import { buildUpDrawing, horizontalBuildUps, intermediateFloor } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
@@ -118,8 +120,12 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const nextK = () => `K-${String(list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1).padStart(2, '0')}`;
   const storeys = M.layout?.storeys?.length ?? 1;
   if (!house) {
-    add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
+    add('A-01', 'Floor plan', [[M.layout?.carport ? carportPlan(M, t, { framing: false }) : planDrawing(M, t), [50, 100, 200], full[0]]]);
     add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
+    if (M.layout?.carport) {
+      add('K-01', 'Framing plan', [[carportPlan(M, t), [50, 100], full[0]]]);
+      add('K-02', 'Section and row of posts', [carportSection(M, t), carportRow(M, t)].map((x, i) => [x, [50, 100], grid(2, 1)[i]]));
+    }
     const shed = detailDrawings(M, t);
     for (let i = 0; i < shed.length; i += 2) add(`D-${String(i / 2 + 1).padStart(2, '0')}`, 'Details', shed.slice(i, i + 2).map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
   } else {
@@ -169,9 +175,10 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     ]);
     const fl = M.layout?.floor, pair = grid(2, 1), extra = [
       ...(mixed ? [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20]]] : []),
+      ...saunaLayers(M.layout).map((x, _, all) => [buildUpDrawing(`${t('Lining of the sauna, in front of the wall')}${all.length > 1 ? `: ${x.names.map((n) => t(n)).join(', ')}` : ''}`, x.layers, { t }), [5, 10, 20]]),
       ...(fl ? [[buildUpDrawing(t('Floor between the storeys'), intermediateFloor(rules, fl, P), { vertical: true, t }), [10, 20]]] : []),
     ];
-    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 1 ? pair[j] : full[0]]));
+    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 4 ? grid(3, 2)[j] : extra.length > 2 ? quad[j] : extra.length > 1 ? pair[j] : full[0]]));
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
     let n = extra.length ? 2 : 1;
     for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {

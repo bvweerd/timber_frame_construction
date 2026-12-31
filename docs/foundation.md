@@ -8,10 +8,17 @@ and the geotechnical survey decide).
 Each interior wall is *auto*, *load-bearing* or *not load-bearing* (`loadBearing`). On auto it becomes load-bearing when the floor, a
 post, the ceiling joists or the trusses need it (an info). A post on a wall marked *not load-bearing* is checked with a warning.
 
-- **On a slab** (`slab.js thickenings`): a strip under every such wall and a pad under every post, the narrowest that passes the long-term
-  pressure on EPS S100 (≤ 30 kPa) and SS-EN 1992-1-1 12.9.3 as plain concrete; then bars ø12 c/c 200, then EPS S200 or S300.
-- **On a crawl space** (`crawl.js sizeBand`, `crawlwalls.js`): across the joists a beam line with piers; along them two or three joists
-  under the wall, on piers where the bay is too long; pads up to 1200 × 1200 × 400.
+- **On a slab** (`slab.js thickenings`): a strip under every such wall and a pad under every post of an interior wall, the narrowest that
+  passes the long-term pressure on EPS S100 (≤ 30 kPa) and SS-EN 1992-1-1 12.9.3 as plain concrete; then bars ø12 c/c 200, then EPS S200 or
+  S300. Strips are beams on the EPS under the loads at their places.
+- **The edge of a slab** (`slabbeams.js`, `structure/elastic.js`): a closed ring on an elastic bed (Hetényi) with every stud, jack stud and
+  post at its place; checked on the EPS, across and along (bending, shear). A post at an exterior wall has no pad: its load stood at the rim
+  of one. At an inward corner with a post the edges run on 1200 mm into the slab. Stiffness of the bed: `foundation.elastic` (`verify`).
+- **On a crawl space** (`crawl.js sizeBand`, `crawlwalls.js`, `crawlload.js`): across the joists a beam line with piers, sized with the wall's
+  loads at their places; along them two or three joists under the wall, on piers where the bay is too long; pads up to 1200 × 1200 × 400.
+- **Timber under the walls over a crawl space** (`crawlblocks.js`): blocking between the joists over the beam, short studs on end under a
+  post or a pack of studs that is too much for it, also behind the rim joist on the sill. The strip footing and the block wall are checked
+  under the heaviest studs; a cast block in the top course or a wider piece of footing where they ask for it.
 - **OSB on interior walls** (`wall.sheathing: osb`) braces along that wall. `building.innerBracing: false` leaves partition walls without
   OSB out of the racking check, so they need no hold-downs.
 - **Hold-downs** (`holddowns.js`): the slab 200 mm deeper over 500 × 500 under each one that stands on no strip, edge or pad.

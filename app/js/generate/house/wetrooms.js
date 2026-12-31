@@ -71,8 +71,9 @@ export function wetRooms(h, L, furniture) {
   levelling(h, W, list);
   for (const x of list) { if (x.floor === 'tiles') joistTable(h, W, x); shower(h, L, W, x); }
   b.end();
-  const wet = list.filter((x) => x.membrane > 0 || x.vinylFloor > 0), vinyl = sum((x) => x.vinylFloor + x.vinylWall);
-  if (wet.length) b.message('info', `Wet rooms: ${wet.map((x) => x.name).join(', ')} with a membrane after GVK Säkra Våtrum 2026 – ${sum((x) => x.membrane).toFixed(1)} m² (foil on the boards${list.some((x) => x.liquid) ? ', rolled on on the slab' : ''})${vinyl > 0.005 ? `, ${vinyl.toFixed(1)} m² of wet room vinyl (membrane and finish in one)` : ''}, ${sum((x) => x.tilesFloor).toFixed(1)} m² of floor tiles and ${sum((x) => x.tilesWall).toFixed(1)} m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.`, 'wet.summary');
+  // a sauna is not in the rules of GVK: its floor has a message of its own (sauna.js)
+  const wet = list.filter((x) => x.type !== 'sauna' && (x.membrane > 0 || x.vinylFloor > 0)), own = (f) => list.reduce((s, x) => s + (x.type === 'sauna' ? 0 : f(x)), 0), vinyl = own((x) => x.vinylFloor + x.vinylWall);
+  if (wet.length) b.message('info', `Wet rooms: ${wet.map((x) => x.name).join(', ')} with a membrane after GVK Säkra Våtrum 2026 – ${own((x) => x.membrane).toFixed(1)} m² (foil on the boards${wet.some((x) => x.liquid) ? ', rolled on on the slab' : ''})${vinyl > 0.005 ? `, ${vinyl.toFixed(1)} m² of wet room vinyl (membrane and finish in one)` : ''}, ${own((x) => x.tilesFloor).toFixed(1)} m² of floor tiles and ${own((x) => x.tilesWall).toFixed(1)} m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.`, 'wet.summary');
   h.wetRooms = list.map(({ id, storey, name, floor, wall, falls, shower: s, drainAt, net, showerBox, boardOn, screens }) => ({ id, storey, name, floor, wall, falls, shower: s, drainAt, net, showerBox, boardOn, screens }));
 }
 
@@ -91,7 +92,7 @@ function roomFinish(h, L, k, { room, net, pieces }, W) {
   const wet = all || floorOnly, tiled = f.floor === 'tiles', vinylF = f.floor === 'vinyl', sealed = tiled || vinylF, slab = !k && h.foundation?.kind !== 'crawl';
   // Säker Vatten 2026:1 B4.2.2: a washing machine stands in a room with a watertight floor and a floor drain
   if (pieces.some((p) => p.kind === 'washer') && !sealed) b.message('warning', `Room ${name}: a washing machine on a floor finish "${f.floor}" – Säker Vatten 2026:1 B4.2.2 puts it in a room with a watertight floor and a floor drain (in a kitchen only on a tested drip tray with a leak sensor).`, 'wet.washer');
-  if (wet && !sealed) b.message('warning', `Room ${name}: the floor finish is "${f.floor}" – GVK 8.1.1 asks for a membrane on the whole floor of a ${type.replace('_', ' and ')}: choose tiles on a membrane or an approved wet room vinyl; the app counts the membrane and the fall only under those.`, 'wet.floor');
+  if (wet && !sealed && type !== 'sauna') b.message('warning', `Room ${name}: the floor finish is "${f.floor}" – GVK 8.1.1 asks for a membrane on the whole floor of a ${type.replace('_', ' and ')}: choose tiles on a membrane or an approved wet room vinyl; the app counts the membrane and the fall only under those.`, 'wet.floor');
   // tiles on the walls: every wall, or the walls of the shower and the bathtub to the ceiling
   const touching = (p) => (p ? edges.reduce((s, e) => { const q = boxOnEdge(p.box, e); return s + (q ? wallUnder(ceil, ...q) : 0); }, 0) : 0), showerWalls = touching(shw) + touching(tub);
   const tilesWall = f.wall === 'tiles' ? wallArea : f.wall === 'shower' ? Math.min(wallArea, showerWalls) : 0;

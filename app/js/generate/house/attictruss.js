@@ -5,6 +5,7 @@
 // walls inside, a flat ceiling under the collar. The stairs opening lies between two trusses, parallel to them, both
 // doubled; the header and the tail joists between them are timber (floorparts.js). Practice: Uppsala Trä and Folkhus,
 // ramverkstakstol (search summary 2026-12-23).
+import { ORDER_END } from './trusstexts.js';
 import { trussShapes } from './trussshape.js';
 import { atticMembers } from './floorgeom.js';
 import { carryUp, outsideDepth } from './eavescladding.js';
@@ -35,7 +36,7 @@ export function prepareAttic(h, R, fl) {
 
 /** The trusses, the loose gable rafters on the gable walls, anchors, the flat ceiling and the order. */
 export function atticTrusses(h, R, geo) {
-  const { b, rules } = h, { s, zU, cm } = geo, A = R.A, { rafter: { depth: hr }, fl, e, xs } = R.tieInfo, T = R.HR.attic_truss;
+  const { b } = h, { s, zU, cm } = geo, A = R.A, { rafter: { depth: hr }, fl, e, xs } = R.tieInfo, T = R.HR.attic_truss;
   const { shape, bar } = trussShapes(h, R), hb = fl.depth, H = h.H, D = s.c1 - s.c0, C = R.collar, web = Number(T.web.split('x')[1]);
   const span = Math.round(D), over = R.hip ? 0 : R.ov, zb = zU(s.c0) + C.zu, cUnder = (z) => s.c0 + (z - zU(s.c0)) / R.tan;
   // the knee posts stand behind the knee walls
@@ -72,8 +73,7 @@ export function atticTrusses(h, R, geo) {
   }
   carryUp(h, R, s, { name: 'Cladding over the floor zone (eaves)', z0: H - hb, z1: zU(s.c0) - outsideDepth(h) * R.tan, note: 'over the floor zone along the eaves, fitted round the truss heels', skip: [] });
   flat(h, R, geo, cUnder(zb) + 1, zb - 41);
-  const L = h.loads, S = rules.structure, I = S.imposed.floor;
-  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} attic trusses (vindsstolar), ${order}, c/c ${fl.spacing}${R.roofWindowOut?.length ? `, ${bayW} at a roof window` : ''}${supports.length ? `, on an interior support ${supports.map((c) => Math.round(c - s.c0)).join(' and ')} mm from the eaves` : ', free span (no wall under them)'}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${L.gRoof.toFixed(2)}, floor ${S.dead_loads.floor_intermediate} + imposed ${(I.q + I.partitions).toFixed(1)} kN/m²`);
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} attic trusses (vindsstolar), ${order}, c/c ${fl.spacing}${R.roofWindowOut?.length ? `, ${bayW} at a roof window` : ''}${supports.length ? `, on an interior support ${supports.map((c) => Math.round(c - s.c0)).join(' and ')} mm from the eaves` : ', free span (no wall under them)'}; ${ORDER_END}`);
   b.message('info', `Attic trusses: ${xs.length} trusses c/c ${fl.spacing} over ${span} mm${supports.length ? ' on an interior support' : ' without a wall under them'}; the truss maker designs them for the snow, the wind and the floor load, and gives the reactions at the bearings. The chord sizes here are a proposal: the heights of the floor and the roof follow the truss maker's drawing. No member may be cut or drilled later.`, 'roof.attic');
   if (s.ends.some((x) => x?.strip != null)) b.message('info', 'Attic trusses at a step between two roof strips: the last truss of each stands 120 mm from the other, and studs screwed to their top chords carry the gable above the lower roof (half a bay of roof each, and that wall); tell the truss maker.', 'roof.attic');
   if (fl.stairs) b.message('info', `Attic trusses: the stairs opening lies between two doubled trusses, ${Math.round(fl.stairs.sa1 - fl.stairs.sa0)} mm apart; tell the truss maker, and that the header of the opening hangs on them.`, 'roof.attic');

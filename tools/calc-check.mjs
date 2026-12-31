@@ -19,7 +19,9 @@ import { notchFactor, splitting, lateral, compressionAt } from '../app/js/struct
 import { shearOf, pullOf } from '../app/js/structure/screws.js';
 import { outputPerK, surfaceTemperature, extraLoss, flow, pressureLoss, radiatorOutput } from '../app/js/physics/heating.js';
 import { frostInsulation, lapped } from '../app/js/generate/house/groundwork.js';
+import { wallShares, plateShear, monoWind } from '../app/js/structure/racking.js';
 import { drift, roofWind } from '../app/js/structure/loads.js';
+import { onBed, overSupports } from '../app/js/structure/elastic.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 import { basementWall, bendingRd, compaction, earthAtRest, floats, footingCases, masonryPhi, plainPier, shearRd } from '../app/js/structure/groundwall.js';
 
@@ -113,7 +115,7 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
 {
   const c = uCrawl({ A: 100, P: 40, w: 0.3, Uf: 0.2, Rg: 0.1 / 0.036, lambda: 2, Rsi: 0.17, Rse: 0.04, h: 0.8, Uw: 0.5, eps: 0.015 / 4, v: 4, fw: 0.05 });
   near('U of a floor over a ventilated crawl space', c.U, 0.15069, 5e-5, 'EN ISO 13370 9.3 by hand: B′ 5, dg 6.276 ≥ B′ → Ug 0.2336, Ux 0.16 + 0.2175, U = 1/(1/0.2 + 1/0.6111)');
-  near('fundamental frequency, joists 45 × 220 c/c 600 over 3.333 m', frequency(S, 220, 3333, 600, 450), 18.42, 0.02, 'EN 1995-1-1 (7.5) by hand: EI 7.32e5 Nm²/m, m 43.1 kg/m², f1 = π/(2L²)·√(EI/m)');
+  near('fundamental frequency, joists 45 × 220 c/c 600 over 3.333 m', frequency(S, 220, 'C24', 3333, 600, 450), 18.42, 0.02, 'EN 1995-1-1 (7.5) by hand: EI 7.32e5 Nm²/m, m 43.1 kg/m², f1 = π/(2L²)·√(EI/m)');
 }
 
 // trusses on an interior support in the middle: a two-span continuous beam, uniform load (any beam table)
@@ -237,6 +239,30 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   near('hold-down of the ground storey under a pulled wall (kN)', holdDown(h, list, 10, () => 3).T, 10 * 2.4 / 2 + 3 - 0.9 * (1 + g) * 1, 1e-9, 'moments about the end of the panel: F h / b + 3 − 0.9 (floor + own wall) b / 2');
   near('hold-down of the ground storey without a panel above (kN)', holdDown(h, list, 10, () => null).T, 10 * 2.4 / 2 - 0.9 * (2.4 + g) * 1, 1e-9, 'the whole weight on the panel holds it down');
 }
+// a partition holds its panel down with its own weight, 0.22 kN/m², not with the 0.5 of an insulated wall
+{
+  const h = { H: 2500, rules, project: {}, loads: {}, lineLoads: () => ({ G: 0 }) };
+  near('hold-down of a partition (kN)', holdDown(h, [{ wall: { id: 'i', exterior: false }, p: 2000, r: 1 }], 5).T, 5.755, 1e-3, 'by hand: 5 · 2.5 / 2 − 0.9 · 0.22 · 2.5 · 2 / 2 = 6.25 − 0.495');
+}
+// a box of 4 × 8 m open at one end: 15.24 kN along x on the one wall at y = 4 m; the couple of 60.96 kNm goes into the long
+// walls, 4 m apart: 15.24 kN each, against each other. Then four equal walls, the wind 1 m out of the middle
+{
+  const box = [{ dir: 'x', at: 4, r: 20 }, { dir: 'y', at: -2, r: 6 }, { dir: 'y', at: 2, r: 6 }], w = wallShares(/** @type {any} */ (box), { dir: 'x', F: 15.24, centre: 0 });
+  near('twist: the wall along the wind (kN)', w.shares[0].force, 15.24, 1e-9, 'F · r / R, one wall');
+  near('twist: a wall across the wind (kN)', w.shares[1].force, 15.24, 1e-9, 'by hand: 15.24 · 4 m / 4 m');
+  near('twist: the two walls across the wind work against each other (kN)', w.shares[1].signed + w.shares[2].signed, 0, 1e-9, 'equilibrium across the wind');
+  const sq = [{ dir: 'x', at: -5, r: 10 }, { dir: 'x', at: 5, r: 10 }, { dir: 'y', at: -5, r: 10 }, { dir: 'y', at: 5, r: 10 }], q = wallShares(/** @type {any} */ (sq), { dir: 'x', F: 20, centre: 1 });
+  near('twist: four equal walls, the worst along the wind (kN)', Math.max(...q.shares.map((x) => x.force)), 11, 1e-9, 'by hand: 10 + 20 · 1 · 10 · 5 / (4 · 10 · 25)');
+}
+// a plate of 12 m under 3 kN/m on walls at its ends and in the middle that hold 9, 18 and 9 kN
+near('shear in the ceiling plate (kN)', Math.max(...plateShear({ lo: 0, hi: 12, w: 3, walls: [{ at: 0, F: 9 }, { at: 6, F: 18 }, { at: 12, F: 9 }] }).map((x) => x.V)), 9, 1e-9, 'by hand: 3 · 6 − 9');
+// a mono-pitch roof of 10° at 0.5 of the way between 5° and 15°, 12 m along the high edge, 10 m deep, 4 m high: e = 8, strip 0.8 m
+{
+  const w = monoWind([[5, -2.3, -1.3, -0.8], [15, -2.5, -1.3, -0.9]], 10, { b: 12, d: 10, h: 4 });
+  near('mono-pitch roof: cpe of the strip along the high edge', w.edge, -1.6667, 1e-4, 'by hand: F −2.4 over 4 of 12 m, G −1.3 over 8');
+  near('mono-pitch roof: mean cpe', w.mean, -0.9153, 1e-4, 'by hand: (1.6667 · 0.8 + 0.85 · 9.2) / 10');
+  near('mono-pitch roof: even cpe with the same reaction at the high wall', w.high, -0.9754, 1e-4, 'by hand: 0.85 + 0.8167 · 0.8 · (1 − 0.04) / 5');
+}
 // a beam with two point loads (a truss lands off the middle): by hand, L = 2 m, 10 kN at 0.5 m and 6 kN at 1.5 m:
 // R = 7.5 + 1.5 = 9.0 kN, M under the first load 9.0 · 0.5 = 4.5 kNm
 {
@@ -261,8 +287,8 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   near('compression at 50° to the grain, kc90 1.5 (N/mm²)', compressionAt(21, 2.5, 1.5, 50), 5.677, 0.001, 'EN 1995-1-1 (6.16) by hand');
   near('splitting of 45 × 220 at its middle, medium (kN)', splitting(S, { b: 45, h: 220, he: 110, serviceClass: 1, duration: 'medium' }), 5.750, 0.001, 'EN 1995-1-1 (8.4) by hand: 14 · 45 √(110 / 0.5) · 0.8 / 1.3');
   near('kcrit 45 × 220 held every 3000', lateral(S.timber.C24, { b: 45, h: 220, held: 3000 }), 0.6668, 0.001, 'EN 1995-1-1 (6.32), (6.34) by hand: σcrit 16.92, λ 1.191');
-  near('screw ø6 through 45 into 35, medium (kN)', shearOf(S, { ...S.fasteners.structural_screw_6, t1: 45, t2: 35, serviceClass: 1, duration: 'medium' }), (1307.2 * 0.8) / 1.3 / 1000, 0.001, 'EN 1995-1-1 (8.6e) by hand: 1307 N; no rope effect with the thread under 6 d deep, 8.7.2 (3)');
-  near('plain nail 2.8 pulled out of 27 mm (kN, characteristic × kmod / γ)', pullOf(S, { d: 2.8, dh: 6, pen: 27, serviceClass: 2, duration: 'medium' }), (76.07 * 0.8) / 1.3 / 1000, 1e-4, 'EN 1995-1-1 (8.24), (8.26), 8.3.2 (7) by hand');
+  near('screw ø6 through 45 into 35, medium (kN)', shearOf(S, { cls: 'C24', ...S.fasteners.structural_screw_6, t1: 45, t2: 35, serviceClass: 1, duration: 'medium' }), (1307.2 * 0.8) / 1.3 / 1000, 0.001, 'EN 1995-1-1 (8.6e) by hand: 1307 N; no rope effect with the thread under 6 d deep, 8.7.2 (3)');
+  near('plain nail 2.8 pulled out of 27 mm (kN, characteristic × kmod / γ)', pullOf(S, { cls: 'C24', d: 2.8, dh: 6, pen: 27, serviceClass: 2, duration: 'medium' }), (76.07 * 0.8) / 1.3 / 1000, 1e-4, 'EN 1995-1-1 (8.24), (8.26), 8.3.2 (7) by hand');
   const d = drift(S, { sk: 2.5, h: 2.5, b1: 10, b2: 6 });
   near('snow drift: μ2 beside a building 2.5 m higher', d.mu, 2.0, 1e-9, 'EN 1991-1-3 (5.8): (10 + 6) / 5 = 3.2, at most 2 · 2.5 / 2.5');
   near('wind and snow on a slope of 30° against snow alone', roofWind(S, { g: 0.5, s: 2, psi0: 0.7, pitch: 30, qp: 0.6, serviceClass: 1 }).k, 0.9511, 0.001, 'EN 1990 (6.10b) by hand: snow 2.70, with the wind 2.889 kN/m², kmod 0.8 / 0.9');
@@ -310,6 +336,21 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   near('tipping of a basement footing of 1.2 m on the high side, before the plate (e / B)', x.e / 1200, 0.3755, 0.001, 'by hand: 19.58 kNm and 27.7 kN per m, at 1051 mm from the outer edge; at most 0.333');
   const u = uBasement({ A: 100, P: 40, w: 0.3, Uf: 0.19, Rf: 2.8, Rw: 2.9, lambda: 2, Rsi: 0.17, RsiW: 0.13, Rse: 0.04, z: 1.5, h: 0.8, Uw: 3.5, n: 0.3, V: 230 });
   near('U of a floor over an unheated basement', u.U, 0.17108, 5e-5, 'EN ISO 13370 9.3–9.4 by hand: B′ 5, dt 6.32, Ubf 2/9.355 = 0.2138, Ubw 0.2601, 21.4 + 15.6 + 112 + 22.8 W/K');
+}
+{
+  // beam on an elastic bed (the slab edge): the closed solutions of Hetényi. A beam 500 × 300, E 31 000, bed 0.02 N/mm³, P 60 kN
+  const EI = (31000 * 500 * 300 ** 3) / 12, k = 0.02 * 500, b = (k / (4 * EI)) ** 0.25, P = 60, L = 3000, l = b * L, src = 'Hetényi, Beams on Elastic Foundation', big = (a) => Math.max(...a), at = (u, len) => onBed([{ L: len, points: [{ u, G: P, Q: 0 }], segs: [] }], { EI, k })[0];
+  const inf = at(10000, 20000), semi = at(0, 20000), fin = at(L / 2, L), den = Math.sinh(l) + Math.sin(l);
+  near('elastic bed, long beam, load in the middle: pressure (kN/m)', big(inf.pG), 500 * P * b, 0.05, `${src}: P·β/2`);
+  near('elastic bed, long beam, load in the middle: moment (kNm)', big(inf.MG), P / (4 * b) / 1000, 0.05, `${src}: P/4β`);
+  near('elastic bed, long beam, load at its end: pressure (kN/m)', semi.pG[0], 2000 * P * b, 0.1, `${src}: 2·P·β`);
+  near('elastic bed, long beam, load at its end: moment (kNm)', Math.min(...semi.MG), (-0.3224 * P) / b / 1000, 0.1, `${src}: 0.3224·P/β`);
+  near('elastic bed, beam of 3 m, load in the middle: pressure (kN/m)', big(fin.pG), (500 * P * b * (Math.cosh(l) + Math.cos(l) + 2)) / den, 0.05, `${src}: finite beam`);
+  near('elastic bed, beam of 3 m, load in the middle: moment (kNm)', big(fin.MG), ((P / (4 * b) / 1000) * (Math.cosh(l) - Math.cos(l))) / den, 0.05, `${src}: finite beam`);
+  const ring = [8000, 6000, 8000, 6000].map((x, i) => ({ L: x, points: i ? [] : [{ u: 0, G: P, Q: 0 }], segs: [] }));
+  near('elastic bed, closed ring, load at a corner: pressure (kN/m)', onBed(ring, { EI, k, ring: true })[0].pG[0], 1000 * P * b, 0.05, 'two semi-infinite beams share the load: P·β');
+  const r = overSupports({ L: 4000, at: [0, 2000, 4000], points: [], segs: [{ u0: 0, u1: 4000, q: 10 }] });
+  near('beam over three supports 2 m apart, 10 kN/m: moment (kNm)', Math.abs(r.M), 5, 0.01, 'q·L²/8'); near('the same: reaction in the middle (kN)', r.R[1], 25, 0.01, '1.25·q·L');
 }
 console.log(rows.join('\n'));
 

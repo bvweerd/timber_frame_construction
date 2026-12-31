@@ -5,6 +5,7 @@
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { compressionAt, notchFactor } from '../../structure/notch.js';
+import { clsOf } from '../common.js';
 
 /**
  * Sets R.notch when the project asks for a notch: its depth square to the rafter (mm). building.roof.seatDepth: a depth, or
@@ -69,7 +70,7 @@ export function notchedJoints(h, R, s, lines, length) {
  */
 export function notchChecks(h, R, { d, load, sides, purlin }) {
   if (!R.notch) return [];
-  const S = h.rules.structure, T = S.timber, m = T.C24, sc = h.loads.serviceClass, out = [], N = S.rafter_notch;
+  const S = h.rules.structure, T = S.timber, m = T[clsOf(h, d)], sc = h.loads.serviceClass, out = [], N = S.rafter_notch;
   const most = (f) => Math.max(...sides.map(f));
   for (const [q, dur] of [[load.uls, S.snow.duration], [load.ulsPermanent, 'permanent']]) {
     const k = T.kmod[sc][dur] / m.gamma_M, fv = k * m.f_v_k, kh = (x) => Math.min(m.kh_max, Math.max(1, (m.kh_ref / x) ** m.kh_exp));

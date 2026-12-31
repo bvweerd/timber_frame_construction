@@ -89,7 +89,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   }
   const tag = (x, y, text, anchor = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`;
   for (const f of frame) {
-    const rect = L.roofRects?.[f.strip - 1], members = f.site ? tv('Site-built trusses c/c {s}, chords {sec}, webs {web}', { s: f.spacing, sec: sec(f.chord), web: sec(f.web) }) : f.attic ? tv('Attic trusses (vindsstolar) c/c {s}', { s: f.spacing }) : f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: f.spacing }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing });
+    const rect = L.roofRects?.[f.strip - 1], members = f.site ? tv('Site-built trusses c/c {s}, chords {sec}, webs {web}', { s: f.spacing, sec: sec(f.chord), web: sec(f.web) }) : f.attic ? tv('Attic trusses (vindsstolar) c/c {s}', { s: f.spacing }) : f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: f.spacing }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: f.spacing });
     // the rafters: their name between the ridge and the eaves (with purlins between the ridge and the purlin)
     if (rect) {
       const [[ax, ay], [bx, by]] = rect.ridge, along = Math.abs(bx - ax) > Math.abs(by - ay), k = f.purlins ? 3 / 8 : 1 / 4;
@@ -158,7 +158,7 @@ function leanStrip(lean, X, Y, tag, tv, row) {
   const k = lean.axis, vertical = k === 1, out = [`<polygon class="lean-strip" points="${lean.poly.map(P).join(' ')}" fill="none" stroke="#7a4b1e" stroke-width="1.2" stroke-dasharray="8 4"/>`];
   const say = (at, text) => { const [x, y] = [X(at[0]), Y(at[1])]; out.push(vertical ? `<g transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})">${tag(x, y + 3, text)}</g>` : tag(x, y + 3, text)); };
   const centre = [0, 1].map((j) => lean.poly.reduce((a, p) => a + p[j], 0) / 4);
-  say(centre, tv('Lean-to roof: rafters {sec} C24 c/c {s}, {p}°', { sec: sec(lean.rafter), s: lean.spacing, p: lean.pitch }));
+  say(centre, tv('Lean-to roof: rafters {sec} {cls} c/c {s}, {p}°', { sec: sec(lean.rafter), cls: lean.cls, s: lean.spacing, p: lean.pitch }));
   say(mid(lean.ledger, 260), tv('Ledger (bärlina) {sec} on wall {wall}', { sec: sec(lean.ledgerSection), wall: lean.wall }));
   say(mid(lean.plate, -300), tv('Wall plate (hammarband) {sec} on wall {wall}', { sec: sec(lean.plateSection), wall: lean.eavesWall }));
   const pos = lean.rafters.map((a) => (k === 0 ? X(a) : Y(a))), ln = (a, b, c, d, w = 1) => `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="#7a4b1e" stroke-width="${w}"/>`;

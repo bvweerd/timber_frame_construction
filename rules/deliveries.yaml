@@ -11,7 +11,7 @@ stages:
     name: "Foundation"
     note: "before the concrete lorry comes; the pipes in the ground go in first"
     assemblies: "^(Slab|Crawl space|Basement|Foundation)"
-    goods: "^(concrete_c25|crushed|drain_board|drain_pipe|edge_element|eps_|geotextile|ground_insulation|radon|rebar|reinforcement|lightweight_block|mesh_spacer|starter_corner|cast_in|concrete_pier|pier_|foundation_vent|sewer_110|sewer_branch|sewer_access|inspection_well|water_service|floor_drain|heating_rir|heating_main|joist_hanger_140|ground_bend|stormwater|soakaway|frost_cable|own_sewage|well_|stove_air)"
+    goods: "^(concrete_c25|concrete_bag|crushed|drain_board|drain_pipe|edge_element|eps_|geotextile|ground_insulation|radon|rebar|reinforcement|lightweight_block|mesh_spacer|starter_corner|cast_in|concrete_pier|post_base|pier_|foundation_vent|sewer_110|sewer_branch|sewer_access|inspection_well|water_service|floor_drain|heating_rir|heating_main|joist_hanger_140|ground_bend|stormwater|soakaway|frost_cable|own_sewage|well_|stove_air)"
   - id: shell
     name: "Windows, facade and outside"
     note: "windows and doors: order them early (often 6–12 weeks), after the holes in the frame are measured"
@@ -30,7 +30,7 @@ stages:
   - id: finish
     name: "Finishing"
     note: "when the house is dry and warm; keep wood that goes inside in the room for a few days first"
-    goods: "^(casing_inside|door_interior|floor_tiles|wall_tiles|tile_|trim_|window_board|levelling|membrane|radiator|towel|stair_handrail|railing|loft_ladder|joint_sealant|fall_compound|wood_stove|hearth|room_thermostat|linear_drain|shower|wc_flush_plate|stair_straight)"
+    goods: "^(casing_inside|door_interior|floor_tiles|wall_tiles|tile_|trim_|window_board|levelling|membrane|radiator|towel|stair_handrail|railing|loft_ladder|joint_sealant|fall_compound|wood_stove|hearth|room_thermostat|linear_drain|shower|wc_flush_plate|stair_straight|sauna)"
   - id: inside
     name: "Insulation and inside of the walls"
     note: "after the roof and the windows: wool and plasterboard must stay dry"
@@ -39,7 +39,7 @@ stages:
   - id: frame
     name: "Frame: walls and floors"
     note: "store the timber off the ground and under a cover, with air round it"
-    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plate_screw|plywood|tension_strap|wood_glue)"
+    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plate_screw|plywood|tension_strap|wind_strap|wood_glue)"
 order: [foundation, frame, roof, shell, services, inside, finish]
 
 # Raising a wall frame that is made lying down: at the start about half of its weight is on the hands at the top plate.

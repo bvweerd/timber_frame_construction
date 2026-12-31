@@ -13,6 +13,7 @@ import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
 import { kneeWall } from './kneedetail.js';
 import { roofDetails, coldEaves } from './roofdetails.js';
+import { carportDetails } from './carportdrawing.js';
 import { shedDetails } from './sheddetails.js';
 import { wallDetails } from './walldetails.js';
 
@@ -44,7 +45,7 @@ function eaves(model, t) {
       `<line x1="${g.X(cx + 330)}" y1="${g.Z(H)}" x2="${g.X(cx + 330)}" y2="${g.Z(Math.min(H + E.ins, zI(cx + 330)))}" stroke="#222" stroke-width="0.7"/><text x="${g.X(cx + 330) + 4}" y="${g.Z(H + 60)}" paint-order="stroke" stroke="#fff" stroke-width="3">${Math.round(Math.min(E.ins, zI(cx + 330) - H))}</text>`,
     ].join(''),
     notes: [
-      { at: [c0 + 400, zT(c0 + 400) + 80], to: [c0 + 330, zT(c0 + 330) + 250], text: tv('roof covering on battens and counter battens, underlay (green) on råspont 23') },
+      { at: [c0 + 400, zT(c0 + 400) + 80], to: [c0 + 330, zT(c0 + 330) + 250], text: tv('roof covering on battens and counter battens c/c 600 (also between trusses c/c 1200), underlay (green) on råspont 23') },
       { at: [c0 + 140, zI(c0 + 140)], to: [c0 + 30, zT(c0 + 30) + 270], text: tie ? tv('wind deflector (vindavledare) between the rafters, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) : tv('wind deflector (vindavledare) between the trusses, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) },
       { at: [c0 - 2, H + lift + 40], to: [c0 - 230, zT(c0 - 230) + 220], text: lift > 0 && tie && post ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the stub posts; the deflector folded down to it and taped – no air into the wool') : lift > 0 && tie ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the heel blocks; the deflector folded down to it and taped – no air into the wool') : lift > 0 ? t('wind barrier and cladding carried up over the heel posts; the deflector folded down to it and taped – no air into the wool') : t('the deflector folded down to the wind barrier of the wall and taped to it – no air into the wool') },
       ...(fin.boxed ? [] : [{ at: [cl, (zc + zT(cl)) / 2], to: [cl - 190, H - 40], text: tie ? t('eaves ventilation strip with insect mesh between the rafters (red: the air into the attic)') : t('eaves ventilation strip with insect mesh between the trusses (red: the air into the attic)') }]), ...fin.notes,
@@ -101,7 +102,7 @@ function slopingEaves(model, t) {
       `<line x1="${g.X(cl - 90)}" y1="${g.Z(zT(cl - 90) - 22)}" x2="${g.X(c0 + 520)}" y2="${g.Z(zT(c0 + 520) - 22)}" stroke="${RED}" stroke-width="1" stroke-dasharray="6 3"/><path d="M ${g.P([c0 + 520, zT(c0 + 520) - 22])} l -8 0 l 5 7 z" fill="${RED}"/>`,
     ].join(''),
     notes: [
-      { at: [c0 + 330, zT(c0 + 330) + 80], to: [c0 + 230, zT(c0 + 230) + 280], text: t('roof covering on battens and counter battens, underlay on råspont 23') },
+      { at: [c0 + 330, zT(c0 + 330) + 80], to: [c0 + 230, zT(c0 + 230) + 280], text: t('roof covering on battens and counter battens c/c 600 (also between trusses c/c 1200), underlay on råspont 23') },
       { at: [c0 + 420, zU(c0 + 420) + (th + 2) / ca], to: [c0 + 40, zT(c0 + 40) + 260], text: tv('wind-tight board or deflector (vindavledare, green) between the rafters over the wool, {gap} mm ventilation gap to the råspont, folded down to the wind barrier of the wall and taped', { gap }) },
       { at: [c0 + 560, zU(c0 + 560) + th / 2 / ca], to: at ? [c0 + 470, zU(c0 + 470) - 215] : [c0 + 690, zU(c0 + 690) - 170], text: tv('mineral wool {th} mm between the rafters, over the wall plate to the wind barrier', { th }) },
       { at: at ? [vb, H + 90] : [vb + 130, zU(vb + 130)], to: [vb + 210, Hw - (at ? 90 : 170)], text: at ? t('vapour barrier (ångspärr, blue) of the wall in strips between the joists, inside the wool at their ends, taped to the joists and the heel blocks; from there up under the cross-battened layer') : E.tie ? t('vapour barrier (ångspärr, blue) under the rafters, strips between the joists at the end of the floor, inside the insulation there, taped to the joists, the wall and the roof') : t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the sloping ceiling and taped, unbroken behind the service cavity') },
@@ -263,6 +264,7 @@ function windowDetail(model, t) {
  * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]}
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
+  if (model.layout?.kind === 'carport') return carportDetails(model, t);
   if (model.layout?.kind !== 'house') return shedDetails(model, t);
   if (!model.layout.wallAxes) return [];
   return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...roofDetails, ...wallDetails, ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {

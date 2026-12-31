@@ -79,8 +79,8 @@ function slopeMarks(g, T, S, O, m, far) {
 function barText(tv, r) {
   const W = { wall_out: ['basement wall, upright on the ground side c/c {cc}', r], wall_in: ['basement wall, upright on the inside c/c {cc}', r], wall_level: ['basement wall, level, both faces c/c {cc}', r], starter: ['starters from the footing into the wall, both faces, as the uprights', r], foot_across: ['footing, across it at the bottom c/c {cc}', r], foot_along: ['footing, along it at the bottom c/c {cc}', r] }[r.kind];
   if (W) return tv(/** @type {string} */ (W[0]), r);
-  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
-  const [k, v] = T[r.kind]; return tv(k, v);
+  const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_high: ['strip under wall {wall}, {low} at the bottom and 2 at the top, tied to the edge bars it meets', r], run: ['edge run on into the slab at the inward corner, {low} at the bottom and 2 at the top, lapped with the edge bars', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
+  const [k, v] = T[r.kind === 'strip' && r.low ? 'strip_high' : r.kind]; return tv(k, v);
 }
 
 /** The bar list as a table beside the plan. */
@@ -109,16 +109,17 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const legend = [
     [line('#b3261e', 1.6), tv('bars ø{d} K500C-T, {c} mm cover, in stock lengths of {l} m, laps {lap} mm that do not lie beside each other', { d: B.d, c: B.cover_mm, l: B.stock_mm / 1000, lap: B.lap })],
     [line('#222', 2.6), tv('corner bars at every corner, legs 750 × 750', {})],
+    ...(S.wider?.length ? [[patch('#d9d9d3'), tv('the strip footing is wider under a post: {list}', { list: [...new Set(S.wider.map((x) => `${x.width} × ${x.t}`))].join(', ') })]] : []),
     ...(crawl ? [] : [[patch('#eeeeea'), t('mesh ø6 c/c 150 over the whole slab, in the middle of the concrete on spacers, laps 250')], [patch('#d9d9d3'), tv('thickened edge {w} × {d}', { w: S.edge[0], d: S.edge[1] })]]),
   ];
   const table = barTable(rows, B, t);
   if (S.basement) return basementBars(model, t, table, s);
   return planFrame({ title: t(crawl ? 'Reinforcement of the strip footing' : 'Reinforcement of the slab'), cls: 'bar-plan', around: crawl ? S.ground.edge : O, margin: 900, s, legend, extra: table,
-    foot: t(rows.some((r) => r.kind === 'strip_across') ? 'Customary bars for a small house on ground that carries well; the edge passes as unreinforced concrete in the calculation, a strip with bars across it needs them. The engineer decides the reinforcement.' : 'Customary bars for a small house on ground that carries well; the strips and the edge pass as unreinforced concrete in the calculation. The engineer decides the reinforcement.'),
+    foot: t(rows.some((r) => r.kind === 'strip_across') ? 'Customary bars for a small house on ground that carries well; across the wall the edge passes as unreinforced concrete in the calculation, a strip with bars across it needs them; along the wall the edge and the strips are calculated with their bars. The engineer decides the reinforcement.' : 'Customary bars for a small house on ground that carries well; across the wall the strips and the edge pass as unreinforced concrete in the calculation, along the wall they are calculated with their bars. The engineer decides the reinforcement.'),
     draw: (g) => {
       const out = [poly(g, crawl ? grow(O, 105) : O, `fill="${crawl ? '#d9d9d3' : '#d9d9d3'}" stroke="#222" stroke-width="1.2"`), poly(g, grow(O, crawl ? -395 : -w), `fill="${crawl ? '#fff' : '#eeeeea'}" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"`)];
-      for (const x of S.strips ?? S.inner ?? []) {
-        const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), u = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], at = (a, v) => [x.a[0] + u[0] * a - u[1] * v, x.a[1] + u[1] * a + u[0] * v], h = x.width / 2, r = rows.find((q) => q.kind === 'strip' && q.wall === (x.wall ?? x.name)), n = r?.n ?? 2;
+      for (const x of S.strips ? [...S.strips, ...(S.runs ?? [])] : S.inner ?? []) {
+        const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), u = [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l], at = (a, v) => [x.a[0] + u[0] * a - u[1] * v, x.a[1] + u[1] * a + u[0] * v], h = x.width / 2, r = rows.find((q) => (x.run ? q.kind === 'run' : q.kind === 'strip' && q.wall === (x.wall ?? x.name))), n = r?.low ?? r?.n ?? 2;
         out.push(poly(g, [at(0, -h), at(l, -h), at(l, h), at(0, h)], 'fill="#d9d9d3" stroke="#888" stroke-width="0.7" stroke-dasharray="5 3"'));
         for (let i = 0; i < n; i++) { const v = -h + 60 + ((x.width - 120) * i) / (n - 1), [p, q] = [g.P(at(40, v)), g.P(at(l - 40, v))]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="1"/>`); }
         const X = rows.find((q) => q.kind === 'strip_across' && q.wall === x.wall);
@@ -133,6 +134,7 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
         for (let j = 0; j < n; j++) { const v = -k + 60 + ((x.size - 120) * j) / (n - 1); for (const [a, b] of [[[X - k + 40, Y + v], [X + k - 40, Y + v]], [[X + v, Y - k + 40], [X + v, Y + k - 40]]]) { const [p, q] = [g.P(a), g.P(b)]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="0.8"/>`); } }
         out.push(tag(g, [X, Y], padRows[i]?.mark));
       });
+      for (const x of S.wider ?? []) out.push(poly(g, x.poly, 'fill="#d9d9d3" stroke="#222" stroke-width="1.2"'));
       const shift = crawl ? 105 : 0, inner = crawl ? 395 : w;
       for (const d of crawl ? [shift - c, (105 - 395) / 2, -(inner - c)] : [-c, -(inner - c)]) out.push(poly(g, grow(O, d), 'fill="none" stroke="#b3261e" stroke-width="1.4"'));
       // the corner bars on the outer and the inner line

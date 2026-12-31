@@ -31,14 +31,11 @@ function along(h, w) {
   return [Math.max(u0, inner(0)), Math.min(u1, L - inner(L))];
 }
 
-/** Treated timber is sold graded C24 from 145 up; what is thinner is not graded: taken as C14. */
-const gradeOf = (d) => (d >= 145 ? 'C24' : 'C14');
-
 /** Beams, joists and piers of the fewest piers, then the least timber, that pass. */
 function sizeFrame(h, T, { len, first, last, room }) {
   const { rules, loads, b: { cat } } = h, S = rules.structure, sk = loads.snow.sk, q = Math.max(T.live_kn_m2, S.snow.mu1_held * sk);
   const common = { S, cat, snow: loads.snow, serviceClass: 3, safetyClass: loads.safetyClass, duration: S.imposed.floor.duration, psi2: S.imposed.floor.psi2, limit: S.deflection.joist, bearing: 45, held: T.joist_spacing_mm };
-  const one = (d, plies) => ({ kind: 'solid', width: 45 * plies, depth: d, section: `45x${d}`, groups: TREATED, cls: gradeOf(d), ...(plies > 1 ? { plies } : {}) }), out = [];
+  const one = (d, plies) => ({ kind: 'solid', width: 45 * plies, depth: d, section: `45x${d}`, groups: TREATED, ...(plies > 1 ? { plies } : {}) }), out = [];
   for (const d of T.depths_mm.filter((x) => x <= room)) for (let n = 1; n <= 6; n++) {
     const L = (last - first) / n, joist = sizeMember({ ...common, candidates: [one(d, 1)], L, load: { g: T.dead_kn_m2, q, width: T.joist_spacing_mm }, support: 'the hanger' });
     if (!joist.ok) continue;
@@ -121,8 +118,8 @@ function terrace(h, w, others) {
   b.item('concrete_pier', count, 'under the terrace');
   b.quantity('concrete_c25', count * (pad.B / 1000) ** 2 * (pad.t / 1000), `pads ${pad.B} × ${pad.B} × ${pad.t} under the terrace`);
   b.end(); b.fastenerMaterial = was;
-  b.strengthResult('beam', `${name}: joists`, F.joist, `45 × ${d} ${gradeOf(d)} treated c/c ${Math.round((len - 45) / nj)}, span ${Math.round(L)} mm`, { code: 'strength.terrace' });
-  b.strengthResult('beam', `${name}: beams`, F.beam, `2 × 45 × ${d} ${gradeOf(d)} treated, piers c/c ${Math.round(sp)} mm`, { code: 'strength.terrace' });
+  b.strengthResult('beam', `${name}: joists`, F.joist, `45 × ${d} ${F.joist.cls} treated c/c ${Math.round((len - 45) / nj)}, span ${Math.round(L)} mm`, { code: 'strength.terrace' });
+  b.strengthResult('beam', `${name}: beams`, F.beam, `2 × 45 × ${d} ${F.beam.cls} treated, piers c/c ${Math.round(sp)} mm`, { code: 'strength.terrace' });
   b.strengthResult('foundation', `${name}: pads`, pad, `${pad.B} × ${pad.B} × ${pad.t} mm, ${pad.load.toFixed(1)} kN with the weight of the pier`, GROUND);
   const high = zD - under.min;
   b.step(`Terrace at wall ${w.id}: ${count} piers on pads, the beams, the joists in hangers, the decking with ${T.gap_mm} mm between the boards; it stands ${T.from_wall_mm} mm or more free of the facade.`);

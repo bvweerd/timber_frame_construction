@@ -7,7 +7,11 @@
 import { basementWall, bendingRd, compaction, earthAtRest, floats, footingCases, shearRd } from '../../structure/groundwall.js';
 import { alongOutline, groundBy } from '../../core/ground.js';
 import { ROLE } from '../../core/roles.js';
-import { band, crawlSpace, edgeStrips, floorInfo, houseLines, layers, sillAndRim, timberFloor } from './crawl.js';
+import { design as designOf, heaviestStretch, studGroups } from './crawlload.js';
+import { joistWeight } from './loadpath.js';
+import { wallFoot } from './slabbeams.js';
+import { overSupports } from '../../structure/elastic.js';
+import { band, crawlSpace, edgeStrips, floorInfo, layers, sillAndRim, timberFloor } from './crawl.js';
 import { basementGround, cornersOf, frostInsulation, groundOf, onGround } from './groundwork.js';
 import { GROUND } from './piers.js';
 import { allSteps } from './slope.js';
@@ -73,24 +77,33 @@ function checkFooting(h, D, B) {
   return { B, checks, cases, ok: checks.every((x) => x.u <= 1) };
 }
 
+/** What rests on the walls besides the walls of the house: half the span of the floor over the basement, kN/m. @param {any} h @param {any} T timberFloor() */
+const floorOn = (h, T) => { const S = h.rules.structure, I = S.imposed.floor, half = Math.max(0, ...T.groups.map((g) => g.L ?? 0)) / 2000; return { G: (S.dead_loads.floor + joistWeight(h.b.cat, T.hj, h.rules.framing.house.crawl.joist_spacing_mm)) * half, Q: (I.q + I.partitions) * half }; };
+
+/** The heaviest metre of the walls: every load where it comes down (loadpath.js footOf), spread over `m` mm at its foot. */
+const heaviest = (h, T, m) => { const f = floorOn(h, T); return h.walls.filter((w) => w.exterior).flatMap((w) => heaviestStretch(h, w, Math.min(w.len, m)).map((x) => ({ w, G: x.G + f.G, Q: x.Q + f.Q }))); };
+
 /** The wall and its footing by calculation. @param {any} h @param {any} T timberFloor() @param {{ H: number, hr: number, low: boolean }[]} P heights() */
 function design(h, T, P) {
   const { b, rules, loads } = h, S = rules.structure, K = rules.framing.house.basement, gd = S.safety.gamma_d[loads.safetyClass], g = gd * S.combination.g_610a, q = gd * S.combination.q;
-  const uls = (G, Q) => gd * Math.max(S.combination.g_610a * G, S.combination.g_610b * G + S.combination.q * Q), lines = houseLines(h, T.groups), all = [...lines];
+  const uls = (G, Q) => gd * Math.max(S.combination.g_610a * G, S.combination.g_610b * G + S.combination.q * Q), spread = 2 * Math.min(...P.map((p) => p.H)), lines = heaviest(h, T, spread), all = [...lines];   // posts, jack studs and trusses at 45° down the wall
   // the end of a pack of joists or a beam: its reaction spreads at 45° down the wall
-  for (const r of T.reactions) { const w = lines.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), m = (2 * Math.min(...P.map((p) => p.H)) + r.width) / 1000; all.push({ w: w.w, G: w.G + r.G / m, Q: w.Q + r.Q / m }); }
+  for (const r of T.reactions) { const w = lines.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), m = (spread + r.width) / 1000; all.push({ w: w.w, G: w.G + r.G / m, Q: w.Q + r.Q / m }); }
   const top = all.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), N = uls(top.G, top.Q), own = (H) => g * ((S.foundation.concrete_kn_m3 * K.wall_mm * H) / 1e6);
   const wall = (cc) => P.map(({ H, hr }) => basementWall({ h: hr, H, t: K.wall_mm, cover: K.bars.cover_mm, dia: K.bars.d, cc, across: K.bars.across_mm, N: N + own(H), F: S.foundation.reinforced, E: S.foundation.earth, g, q }));
   let cc = K.bars.spacings_mm.at(-1), Ws = wall(cc);
   for (const x of K.bars.spacings_mm) { const r = wall(x); if (r.every((w) => w.checks.every((c) => c.u <= 1))) { cc = x; Ws = r; break; } }
   const k = Ws.reduce((x, w, i) => (w.M > Ws[x].M ? i : x), 0), W = Ws[k], hr = P[k].hr, checks = worstOf(Ws.map((w) => w.checks)), pass = checks.every((c) => c.u <= 1);
   b.strengthResult('foundation', 'Basement: the walls against the earth', { checks, ok: pass }, `${K.wall_mm} mm C25/30, ø${K.bars.d} c/c ${cc} on the ground side and c/c ${K.bars.across_mm} inside, ${m2(Math.max(0, hr))} m of earth over the foot`, { code: 'strength.basement', info: (t) => `Basement: walls ${K.wall_mm} mm of reinforced concrete, ø${K.bars.d} c/c ${cc} upright on the ground side, hold ${m2(Math.max(0, hr))} m of earth at rest and the push of the plate that compacts it by themselves (${W.M.toFixed(1)} kNm/m at the foot), utilisation ${percentOf(t.u)} % – a proposal, the structural engineer decides.`, error: (t) => `Strength: the walls of the basement reach ${percentOf(t.u)} % in ${t.check} with ø${K.bars.d} c/c ${cc}; let the engineer design a thicker wall, or choose a lower basement.` });
+  // the concrete right under the studs beside an opening or under a post
+  const sill = T.sill, C = S.foundation.concrete, fcd = (C.alpha_cc_pl * S.foundation.reinforced.f_ck) / C.gamma_c, studs = h.walls.filter((w) => w.exterior).flatMap((w) => studGroups(h, w).map((x) => ({ w, x, s: (x.N * 1000) / ((x.u1 - x.u0 + 90) * sill) }))).reduce((/** @type {any} */ x, y) => (!x || y.s > x.s ? y : x), null);
+  if (studs) b.strengthResult('foundation', 'Basement: the walls right under the studs of the house', { ok: studs.s <= fcd, checks: [{ check: 'concrete under the sill, counted as unreinforced', ref: 'SS-EN 1992-1-1 12.3.1, 6.7', value: studs.s, limit: fcd, u: studs.s / fcd, unit: 'N/mm²' }] }, `wall ${studs.w.id}, ${studs.x.N.toFixed(1)} kN (design) of ${studs.x.what}`, { code: 'strength.basement', error: (t) => `Strength: the concrete of the basement wall under the studs of the house reaches ${percentOf(t.u)} %; let the engineer add a steel plate.` });
   const D = { H: Math.max(...P.map((p) => p.H)), hr, W, uls: N, g, cc }; let ft = null;
   // every height with its own weight and its own earth: the narrowest footing that passes under all of them, its bars as the wall's or closer
   for (const [B, c] of K.footing_widths_mm.flatMap((B) => K.bars.spacings_mm.filter((x) => x <= cc).map((x) => [B, x]))) { const all = P.map((p, i) => checkFooting(h, { ...D, ...p, cc: c, W: Ws[i] }, B)); ft = { B, cc: c, checks: worstOf(all.map((x) => x.checks)), cases: all.flatMap((x) => x.cases), ok: all.every((x) => x.ok) }; if (ft.ok) break; }
   const f = /** @type {any} */ (ft), tight = f.cases.reduce((x, y) => (y.su > x.su ? y : x));
   b.strengthResult('foundation', 'Basement: strip footing under the walls', f, `${f.B} × ${K.footing_mm} mm, wall ${top.w.id} ${top.G.toFixed(1)} + ${top.Q.toFixed(1)} kN/m (G + Q)${P.length > 1 ? `, the worst of ${P.length} heights along the slope` : ''}`, { ...GROUND, code: 'strength.foundation', error: (t) => `Strength: the footing under the walls of the basement reaches ${percentOf(t.u)} % in ${t.check} at ${f.B} mm; let the engineer design it (wider, or on better ground).` });
-  return { ...D, B: f.B, ccFoot: f.cc, G: lines.reduce((s, x) => s + (x.G * x.w.len) / 1000, 0), line: { G: top.G, Q: top.Q }, su: tight.su, ok: f.ok && pass };
+  return { ...D, B: f.B, ccFoot: f.cc, G: h.walls.filter((w) => w.exterior).reduce((s, w) => { const a = wallFoot(h, w); return s + a.points.reduce((x, y) => x + y.G, 0) + a.segs.reduce((x, y) => x + (y.G * (y.u1 - y.u0)) / 1000, 0) + (floorOn(h, T).G * w.len) / 1000; }, 0), line: { G: top.G, Q: top.Q }, su: tight.su, ok: f.ok && pass };
 }
 
 /** On a slope: a door and windows along one side where the ground stays low enough, clear of beam ends. */
@@ -129,8 +142,19 @@ function drawEdge(h, F, E, e, open, { zS, B }) {
   return { wall, foot, face, boards, len };
 }
 
+/** What the house brings down on the wall with opening `o`, along that wall from its corner o.a: design values, kN and kN/m. */
+function above(h, o) {
+  const len = Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]), d = [(o.b[0] - o.a[0]) / len, (o.b[1] - o.a[1]) / len], at = (/** @type {number[]} */ p) => (p[0] - o.a[0]) * d[0] + (p[1] - o.a[1]) * d[1], off = (/** @type {number[]} */ p) => Math.abs((p[0] - o.a[0]) * d[1] - (p[1] - o.a[1]) * d[0]);
+  const out = { points: /** @type {{ u: number, q: number }[]} */ ([]), segs: /** @type {{ u0: number, u1: number, q: number }[]} */ ([]) };
+  for (const w of h.walls.filter((x) => x.exterior && off(x.a) < 60 && off(x.b) < 60)) {
+    const f = wallFoot(h, w), a = at(w.a), k = at(w.b) > a ? 1 : -1;
+    out.points.push(...f.points.map((x) => ({ u: a + k * x.u, q: designOf(h, x) }))); out.segs.push(...f.segs.map((x) => ({ u0: Math.min(a + k * x.u0, a + k * x.u1), u1: Math.max(a + k * x.u0, a + k * x.u1), q: designOf(h, x) })));
+  }
+  return out;
+}
+
 /** The door and windows as shapes and on the list, and their lintels by calculation. */
-function drawOpenings(h, F, list, D) {
+function drawOpenings(h, F, T, list, D) {
   if (!list.length) return;
   const { b, rules } = h, S = rules.structure, K = rules.framing.house.basement, R = S.foundation.reinforced, no = { door: 0, window: 0 };
   for (const o of list) {
@@ -139,12 +163,25 @@ function drawOpenings(h, F, list, D) {
     b.shape({ name: o.kind === 'door' ? 'Basement door' : 'Basement window', role: o.kind === 'door' ? ROLE.door : ROLE.window, poly: P, n: out, axis: F.xy(E.d[0], E.d[1], 0), t: 60, colour: o.kind === 'door' ? '#5b4a3a' : '#9fc4dd', layer: 'floor' });
     b.unit(o.kind === 'door' ? 'door_unheated' : 'window_unheated', o.w - 20, o.z1 - o.z0 - 20, `${o.id} in the basement wall`);
   }
-  const w = Math.max(...list.map((o) => o.w)), d = K.lintel_mm - K.bars.cover_mm - K.bars.d / 2, L = (w + 200) / 1000, As = (2 * Math.PI * K.bars.d ** 2) / 4, MR = (As * R.f_yd * 0.9 * d) / 1e6, VR = shearRd({ b: K.wall_mm, d, As, f_ck: R.f_ck }), M = (D.uls * L * L) / 8, V = (D.uls * Math.max(0, w / 1000 - (2 * d) / 1000)) / 2;
+  // every load of the house where it comes down on the lintel, the floor all along it; beside the opening what comes down on
+  // the wall there spreads to one side only, with the end of the lintel (without earth against the wall)
+  const d = K.lintel_mm - K.bars.cover_mm - K.bars.d / 2, side = Math.min(D.H, 2000), base = designOf(h, floorOn(h, T)), lintel = (/** @type {any} */ o) => {
+    const L = o.w + 200, z = o.u0 - 100, f = above(h, o), points = f.points.map((x) => ({ u: x.u - z, P: x.q })), segs = [{ u0: 0, u1: L, q: base + (D.g * S.foundation.concrete_kn_m3 * K.wall_mm * K.lintel_mm) / 1e6 }, ...f.segs.map((x) => ({ u0: Math.max(0, x.u0 - z), u1: Math.min(L, x.u1 - z), q: x.q })).filter((x) => x.u1 - x.u0 > 1)], on = points.filter((x) => x.u > 0 && x.u < L);
+    const r = overSupports({ L, at: [0, L], points: on, segs });
+    // close to the end a load goes straight into the wall: β = a / 2d (at least a quarter)
+    const V = [0, 1].map((e) => { const a = (/** @type {number} */ u) => (e ? L - u : u) - 100; return overSupports({ L, at: [0, L], points: on.map((x) => ({ ...x, P: x.P * Math.max(0.25, Math.min(1, a(x.u) / (2 * d))) })), segs: segs.map((x) => (e ? { ...x, u1: Math.min(x.u1, L - 100 - d) } : { ...x, u0: Math.max(x.u0, 100 + d) })).filter((x) => x.u1 > x.u0) }).R[e]; });
+    const beside = [0, 1].map((e) => { const [p, q] = e ? [L - 100, L - 100 + side] : [100 - side, 100]; return (r.R[e] * 1000 + points.filter((x) => (e ? x.u >= L : x.u <= 0) && x.u > p && x.u < q).reduce((t, x) => t + x.P * 1000, 0) + f.segs.reduce((t, x) => t + x.q * Math.max(0, Math.min(q, x.u1 - z) - Math.max(p, x.u0 - z)), 0)) / side + base; });
+    return { o, M: Math.abs(r.M), V: Math.max(...V), beside: Math.max(...beside), P: on.reduce((x, y) => x + y.P, 0) };
+  };
+  const all = list.map(lintel), worst = all.reduce((x, y) => (y.M > x.M ? y : x)), M = worst.M, V = Math.max(...all.map((x) => x.V));
+  const As = (2 * Math.PI * K.bars.d ** 2) / 4, MR = (As * R.f_yd * 0.9 * d) / 1e6, VR = shearRd({ b: K.wall_mm, d, As, f_ck: R.f_ck });
   const checks = [
     { check: 'lintel: bending, two bars at its underside', ref: 'SS-EN 1992-1-1 6.1', value: M, limit: MR, u: M / MR, unit: 'kNm' },
-    { check: 'lintel: shear at d from the opening, without links', ref: 'SS-EN 1992-1-1 6.2.2', value: V, limit: VR, u: V / VR, unit: 'kN' },
+    { check: 'lintel: shear at its end, without links', ref: 'SS-EN 1992-1-1 6.2.2 (6)', value: V, limit: VR, u: V / VR, unit: 'kN' },
   ];
-  b.strengthResult('foundation', 'Basement: lintels over the openings in the walls', { checks, ok: checks.every((x) => x.u <= 1) }, `${K.wall_mm} × ${K.lintel_mm} mm with 2 ø${K.bars.d}, opening ${w} mm, ${D.uls.toFixed(1)} kN/m (design)`, { code: 'strength.basement', error: (t) => `Strength: a lintel in the basement wall reaches ${percentOf(t.u)} % in ${t.check}; leave the openings out or let the engineer add links and bars.` });
+  b.strengthResult('foundation', 'Basement: lintels over the openings in the walls', { checks, ok: checks.every((x) => x.u <= 1) }, `${K.wall_mm} × ${K.lintel_mm} mm with 2 ø${K.bars.d}, opening ${worst.o.w} mm (${worst.o.id}), ${worst.P.toFixed(1)} kN (design) of studs and trusses on it`, { code: 'strength.basement', error: (t) => `Strength: a lintel in the basement wall reaches ${percentOf(t.u)} % in ${t.check}; leave the openings out or let the engineer add links and bars.` });
+  const N = Math.max(...all.map((x) => x.beside)), jamb = checkFooting(h, { ...D, hr: 0, W: { M: 0, V: 0 }, low: false, uls: N, cc: D.ccFoot }, D.B);
+  b.strengthResult('foundation', 'Basement: strip footing beside the openings', jamb, `${D.B} × ${K.footing_mm} mm, ${N.toFixed(1)} kN/m (design) with the end of a lintel`, { ...GROUND, code: 'strength.foundation', error: (t) => `Strength: the footing beside an opening in the basement wall reaches ${percentOf(t.u)} % in ${t.check}; leave the openings out or let the engineer widen it.` });
   b.quantity('rebar_12', list.reduce((s, o) => s + (4 * (o.w + 1200) + 4 * (o.z1 - o.z0 + 1200)) / 1000, 0), 'two bars above, under and on both sides of every opening in the basement walls, 600 past it');
 }
 
@@ -220,7 +257,7 @@ export function basement(h) {
   const own = new Map();
   for (const { i } of order) { const e = steps[i], len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), pa = F.ac(e.a), pb = F.ac(e.b), clearAt = ends.filter(([a, c]) => Math.abs((a - pa[0]) * (pb[1] - pa[1]) - (c - pa[1]) * (pb[0] - pa[0])) / len < 5).map(([a, c]) => Math.hypot(a - pa[0], c - pa[1])); const list = openingsOn(h, e, { zB, zS, len, clear: clearAt, door: !open.some((o) => o.kind === 'door') }); own.set(i, list); for (const o of list) open.push({ ...o, side: i, E: edges[i], a: e.a, b: e.b }); }
   for (const E of edges) { const r = drawEdge(h, F, E, steps[E.i], own.get(E.i) ?? [], { zS, B: D.B }); for (const k of ['wall', 'foot', 'face', 'boards']) sum[k] += r[k]; sillAndRim(h, F, E, { zS, zU, hj: T.hj }); }
-  drawOpenings(h, F, open, D);
+  drawOpenings(h, F, T, open, D);
   // floor, columns under the beams, the timber floor
   const t = K.wall_mm, xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]), [x0, x1, y0, y1] = [Math.min(...xs) + t, Math.max(...xs) - t, Math.min(...ys) + t, Math.max(...ys) - t], R = (z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], inner = ((x1 - x0) * (y1 - y0)) / 1e6, k = down >= K.eps_mm ? 0 : D.B - K.heel_mm - t, eps = Math.max(0, (x1 - x0 - 2 * k) * (y1 - y0 - 2 * k)) / 1e6;
   b.shape({ name: 'Floor of the basement (concrete)', role: ROLE.slab, poly: R(zF), n: [0, 0, 1], axis: [1, 0, 0], t: K.slab_mm, colour: '#b8b8b4', layer: 'floor' });

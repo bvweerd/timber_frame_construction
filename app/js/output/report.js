@@ -15,13 +15,13 @@ export function calcReport(res, t, o = {}) {
   const strength = (M.strength ?? []).filter((s) => s.kind && s.checks);
   const failing = strength.filter((s) => !s.ok), errors = M.messages.filter((m) => m.type === 'error');
   // every error, whatever it is about: a report without them would call a house in order that is not
-  const structural = M.messages.filter((m) => m.type === 'error' || (m.type === 'warning' && /^(basement|foundation|slope|terrace)\b/.test(m.code ?? '')) || /^(strength|roof|opening|stability|energy|moisture)\b/.test(m.code ?? '') && (m.type !== 'info' || m.code === 'strength.anchors' || m.code === 'roof.beamOption'));
+  const structural = M.messages.filter((m) => m.type === 'error' || (m.type === 'warning' && /^(basement|foundation|slope|terrace)\b/.test(m.code ?? '')) || /^(strength|roof|opening|stability|energy|moisture|carport)\b/.test(m.code ?? '') && (m.type !== 'info' || m.code === 'strength.anchors' || m.code === 'roof.beamOption' || m.code === 'carport.wind'));
   const facts = [
     [t('Project'), P.name],
     [t('Date'), date],
     site.municipality ? [t('Municipality'), site.municipality] : null,
-    [t('Building type'), P.kind === 'house' ? t('House') : t('Small building')],
-    ...['Plan', 'Outside size', 'Slab', 'Crawl space', 'Basement', 'Sloping plot', 'Floor', 'Walls', 'Roof', 'Ceiling', 'Wind'].flatMap((l) => M.info.filter((i) => i.label === l)).map((i) => [tm(i.label), tm(i.value)]),
+    [t('Building type'), P.kind === 'house' ? t('House') : P.kind === 'carport' ? t('Carport') : t('Small building')],
+    ...['Plan', 'Outside size', 'Slab', 'Crawl space', 'Basement', 'Sloping plot', 'Floor', 'Walls', 'Roof', 'Ceiling', 'Wind', 'Wind on the open roof', 'Each post'].flatMap((l) => M.info.filter((i) => i.label === l)).map((i) => [tm(i.label), tm(i.value)]),
   ].filter(Boolean);
   const standards = [...new Set(strength.flatMap((s) => s.checks.flatMap((c) => String(c.ref ?? '').match(/SS-EN \d{4}(-\d)*/g) ?? [])))].sort();
   const open = errors.length ? `<p class="fail"><b>${errors.length} ${esc(t(errors.length === 1 ? 'error stands open: this design is not in order. It is in the list below.' : 'errors stand open: this design is not in order. They are in the list below.'))}</b></p>` : '';

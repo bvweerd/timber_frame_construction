@@ -13,6 +13,7 @@ import { topMin } from './frame.js';
 import { tributary as roofTributary, underside } from './roofplan.js';
 import { sideStuds } from './stability.js';
 import { solarLoad } from './solar.js';
+import { restOver } from './loadpath.js';
 
 /** Loads on the roof and the classes of the calculation. @param {any} h house context (index.js) */
 export function houseLoads(h) {
@@ -54,7 +55,7 @@ function roofDrift(h, sn) {
   const w = all.filter((x) => x.d && x.d.s > sn.s).sort((x, y) => y.d.s - x.d.s)[0];
   if (!w) return;
   b.message('info', `Snow drifts against ${w.what}: μ2 = ${w.d.mu.toFixed(2)}, ${w.d.s.toFixed(2)} kN/m² instead of ${sn.s.toFixed(2)} at the step, less over ${w.d.ls.toFixed(1)} m (EN 1991-1-3 5.3.6); counted on the whole roof, on the safe side.`, 'roof.drift');
-  sn.s = w.d.s; sn.drift = w.d;
+  sn.s = w.d.s; sn.drift = { ...w.d, what: w.what };
 }
 
 /**
@@ -88,6 +89,24 @@ export function postOverOpening(w, p, list, studs, reach = 0) {
 /** The posts whose studs stand beside an opening, named without the storey they come from. */
 const postsBeside = (w, o) => [...new Set((w.posts ?? []).filter((p) => p.jack === o.id).map((p) => p.wall.replace(/ \((?:from|beside) .*$/, '').replace(/ on wall \S+/, '')))];
 
+/**
+ * Has opening o room in its wall with a king stud and n jack studs on each side? tight: against the ends of the wall, clash:
+ * the opening beside it, tee: a joining wall or a post there.
+ */
+function clearOf(w, o, n, list) {
+  const frame = refOf(w), ts = Number(frame.stud.split('x')[0]), [f0, f1] = extent(w, frame), mid = w.len / 2;
+  const u0 = mid + o.centre - o.width / 2, u1 = mid + o.centre + o.width / 2, k = (1 + n) * ts;
+  // clear of the end studs of every framed layer (inner layers end earlier at a corner)
+  const tight = u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5 || w.layers.filter((l) => l.kind === 'frame').some((l) => {
+    const [g0, g1] = extent(w, l), tl = Number(l.stud.split('x')[0]), kl = l === frame ? k : tl;
+    return u0 - kl < g0 + tl + 5 || u1 + kl > g1 - tl - 5;
+  });
+  const clash = list.find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
+  // a backing stud may stand against the king stud (it then backs the joining wall too); a post keeps a stud between
+  const tee = [...w.backing.map((j) => ({ ...j, gap: 0 })), ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable).map((j) => ({ ...j, gap: ts }))].find((j) => j.u + j.half + j.gap > u0 - k + 1 && j.u - j.half - j.gap < u1 + k - 1);
+  return { u0, u1, k, tight, clash, tee, ok: !tight && !clash && !tee };
+}
+
 /** @param {any} h house context (index.js) */
 export function resolveOpenings(h) {
   const { project, rules, b, walls, H } = h, B = project.building, R = rules.framing.opening, S = rules.structure;
@@ -116,19 +135,23 @@ export function resolveOpenings(h) {
     const minJacks = Math.max(1, ...(w.posts ?? []).filter((p) => p.jack === o.id).map((p) => Math.round((2 * p.half) / ts) - 1));
     // the trusses, rafters and joists over the opening stand on the header one by one (landings.js)
     const lands = (w.landings ?? []).filter((x) => x.u > uL - ts && x.u < uL + o.width + ts).map((x) => ({ u: x.u - uL, G: x.G, Q: x.Q }));
-    const load = w.landings ? { g: 0, q: 0, width: 0, gLine: w.rest.G, qLine: w.rest.Q } : { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q };
+    const rest = restOver(w, uL, uL + o.width);
+    const load = w.landings ? { g: 0, q: 0, width: 0, gLine: rest.G, qLine: rest.Q } : { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q };
     const P = o.product === 'passage' && !w.exterior ? S.header.passage : null, maxJacks = P?.max_jacks ?? S.header.max_jacks;
-    const size = (jacks) => {
-      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, ...(P ? { wide: P.wide_mm, maxJacks } : {}), choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
+    const size = (jacks, max = maxJacks) => {
+      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, ...(P ? { wide: P.wide_mm } : {}), maxJacks: max, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: b.cat.calcClass(frame.stud) }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
       const m = (x.L ?? 0) / 1000, t = (k) => (x.load?.[k] ?? 0) * m + all.reduce((a, y) => a + y[k], 0);
       Object.assign(x, { sums: { G: t('G'), Q: t('Q') } });   // everything on the header (kN), for the studs beside it
       return Object.assign(x, { screws: plyScrews(h, x, o.width, ts) });
     };
-    // more jack studs where the king and jack studs do not carry the header and the wind on the opening
+    // more jack studs where the king and jack studs do not carry the header and the wind on the opening; in an inner wall
+    // (45 × 70 is C14) as many as beside an open passage: a built-up post
     const enough = (x) => !x.result || w.top || sideStuds(h, w, o, x, H - 2 * ts).ok;
-    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1; x.ok && j <= maxJacks && !enough(x); j++) x = size(j); return x; };
+    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1, to = w.exterior ? maxJacks : Math.max(maxJacks, S.header.passage.max_jacks); x.ok && j <= to && !enough(x); j++) x = size(j); return x; };
+    // where its jack studs do not fit beside a wall, a post or another opening: a heavier header on fewer of them
+    const fitting = (x) => { for (let j = x.jacks - 1; lb && j >= minJacks && !clearOf(w, o, x.jacks, out.get(w.id)).ok; j--) { const y = size(j, j); if (y.ok && enough(y)) x = y; } return x; };
     const header = lb
-      ? sized(minJacks)
+      ? fitting(sized(minJacks))
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
     if (!header.depth && !HEADER_KINDS.includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }
@@ -145,18 +168,9 @@ export function resolveOpenings(h) {
       z0 = sill; z1 = sill + hgt;
       if (z1 > top + 0.5) { b.message('error', `Window ${o.id}: head at ${Math.round(z1)} mm is above the header (max ${Math.round(top)} mm).`, 'opening.height'); continue; }
     }
-    const [f0, f1] = extent(w, frame), mid = w.len / 2;
-    const u0 = mid + o.centre - o.width / 2, u1 = mid + o.centre + o.width / 2, k = (1 + header.jacks) * ts;
-    // clear of the end studs of every framed layer (inner layers end earlier at a corner)
-    const tight = w.layers.filter((l) => l.kind === 'frame').some((l) => {
-      const [g0, g1] = extent(w, l), tl = Number(l.stud.split('x')[0]), kl = l === frame ? k : tl;
-      return u0 - kl < g0 + tl + 5 || u1 + kl > g1 - tl - 5;
-    });
-    if (u0 - k < f0 + ts + 5 || u1 + k > f1 - ts - 5 || tight) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
-    const clash = out.get(w.id).find((q) => u0 - k < q.u1 + q.k && u1 + k > q.u0 - q.k);
+    const { u0, u1, k, tight, clash, tee } = clearOf(w, o, header.jacks, out.get(w.id));
+    if (tight) { b.message('error', `Opening ${o.id} does not fit in wall ${w.id}: it needs ${o.width + 2 * k} mm with its studs, clear of the ends.`, 'opening.fit'); continue; }
     if (clash) { b.message('error', `Openings ${clash.id} and ${o.id} overlap in wall ${w.id} (including their studs).`, 'opening.overlap'); continue; }
-    // a backing stud may stand against the king stud (it then backs the joining wall too); a post keeps a stud between
-    const tee = [...w.backing.map((j) => ({ ...j, gap: 0 })), ...(w.posts ?? []).filter((j) => j.header !== o.id && j.jack !== o.id && !j.gable).map((j) => ({ ...j, gap: ts }))].find((j) => j.u + j.half + j.gap > u0 - k + 1 && j.u - j.half - j.gap < u1 + k - 1);
     const beside = postsBeside(w, o);
     if (tee) { b.message('error', /passes over/.test(tee.wall) ? `Opening ${o.id} is under ${tee.wall.replace(/ \(passes over\)/, '')}, which passes over wall ${w.id} here; move the opening clear of it.` : /\bpost\b/.test(tee.wall) ? `Opening ${o.id} is where the ${tee.wall.replace(/ on wall \S+/, '')} stands on wall ${w.id}; move the opening clear of the post.` : u0 - 2 * ts < tee.u + tee.half && u1 + 2 * ts > tee.u - tee.half ? `Opening ${o.id} is where wall ${tee.wall} joins wall ${w.id}.` : `Opening ${o.id} is clear of wall ${tee.wall}, but its studs are not: ${1 + header.jacks} studs side by side (${k} mm) stand on each side of it, for its header${beside.length ? ` and the load of ${beside.join(', ')}` : ''}, and reach the place where wall ${tee.wall} joins wall ${w.id}. Move the opening away from that wall.`, 'opening.junction'); continue; }
     if (lb) reportHeader(b, o, header, points.length ? `, with ${points.length > 1 ? `${points.length} posts` : 'a post'} on it (${(w.posts ?? []).filter((p) => p.header === o.id && !p.gable).map((p) => p.wall.replace(/ on wall \S+/, '')).join(', ')})` : '');

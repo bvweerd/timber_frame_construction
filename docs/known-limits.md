@@ -13,11 +13,25 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Trusses**: factory trusses (also hip sets, girders, attic trusses, trusses with a storage room) are a proposal; the maker designs them.
   Dormers and stairs across attic trusses are the maker's own opening. The share of a roof on an interior support is an estimate.
 - **Insulated storage attic**: only on a one-storey tie roof with collar ties, not under trusses.
+- **L roofs in much snow**: with the snow in the valley the template with a gable roof ends in an error from sk 3 kN/m², the one with a
+  hip roof from sk 2.5 (the slab edge under the girder posts), and from sk 4 the bearing of the trusses too: a smaller span, a wider
+  frame or the engineer.
 - **Notch**: not for rafter pairs, which stand on the joist ends.
 - **Snow drift** counts on the whole roof (on the safe side), not at a chimney or behind a dormer: no source asks it on a pitched roof.
 - **Collar bolts**: the shear beside them counts with the bolts in the middle of the rafter.
+- **Vertical loads**: all variable loads count together without ψ0; beams on piers and on the EPS are calculated with the full load everywhere,
+  not with every pattern of loaded spans (never less than the two-span coefficients). The chipboard under a wall is not checked in compression.
 - **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
 - **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
+- **The plate that carries the wind** (`diaphragm.js`): the ceiling and the floor are taken whole, without the stairs opening, a hatch or an interior
+  wall that interrupts them; chords over the walls are checked only for the straps of an open roof. Straps are calculated for trusses on one
+  gable or mono-pitch roof; other roofs without a ceiling are an error. The upper storey under a tie roof is left to the engineer (a message says so).
+- **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
+  A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
+- **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
+  part. Not calculated: a car hitting a post, drifted or uneven snow, a limit on the sway (reported only). Wide roofs in open terrain
+  ask more than the bolted braces carry: an error. Piers are worked out in friction soil only; clay, silt and rock ask an engineer. The wind
+  coefficients and post bases are from memory (`verify`).
 - **Fixes** do not move walls; they offer beams, another section, pitch or template.
 
 ## Ground
@@ -39,6 +53,11 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - Wood stove on the ground storey with a straight steel chimney only: no masonry chimney or outlet through the wall.
 - A terrace is a rectangle in front of one wall; its steps and railing are not generated, and two of them do not share a corner.
 - Daylight is checked by the 10 % of glass of SS 91 42 01, not by the daylight factor; a window is side-hung or tilts and turns, never sliding or folding.
+- A sauna is a room inside a heated house. There is no template for a sauna building outside (its insulation, foundation and frost are not
+  sized), no wood-fired heater, and one maker's range of heaters up to 14 m³. Points of an electrical plan inside a sauna are not checked,
+  the budget counts its paint and trim as in any room, and its joists have a largest span from practice, not a calculation. Under a sloping ceiling its height is that of the lowest
+  corner, so a room with a knee wall gets no sauna. The guard rail of the heater, duckboards and the trim of its door and windows through the lining are not counted.
+  Its vents and gap openings are not checked against the fire or sound classes of the walls.
 
 ## Climate impact of the materials
 

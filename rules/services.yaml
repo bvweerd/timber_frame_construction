@@ -112,7 +112,7 @@ heating:                              # pipes from the heat source, radiators an
   electric: {watts: [500, 1000], w_per_m: 1000, length_mm: 1000}
   # towel radiator about 500 × 1200: W at 30 K over the room (0.76 m gives 246 W, hornbach.se, Duschbyggarna Bone, read 2026-12-23; scaled by height)
   towel: {w_at_30: 390, exponent: 1.25, width_mm: 500, height_mm: 1200, depth_mm: 100, from_floor_mm: 600, element_w: 300, from_shower_mm: 600}
-  skip_rooms: [garage, meter, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
+  skip_rooms: [garage, meter, sauna, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
   least_w: 100                        # a room that needs less gets its heat from the rooms beside it
   pipe_mm: 25                         # pipe in pipe 16 mm to every radiator
   mains_mm: [18, 22, 28]              # outside, copper or multilayer
@@ -139,14 +139,14 @@ electricity:                          # what of the installations needs a connec
 # Säker Vatten = "Byggtekniska förutsättningar för Säker Vatteninstallation 2026:1" (read 2026-12-24).
 wet_rooms:
   # floor tiles (klinker) by default; a hall with an exterior door gets a tiled zone in front of it (practice)
-  floor_tiles: [bathroom, bathroom_laundry, wc, laundry, technical, entrance]
+  floor_tiles: [bathroom, bathroom_laundry, wc, laundry, technical, entrance, sauna]
   entry_zone_mm: [2400, 1500]         # along the wall around the door, into the hall (practice: 1.2 m each side of the door middle, 1.5 m deep)
   # wall finish by default: tiles (kakel) to the ceiling on every wall of a bathroom; painted (practice) elsewhere
   walls: {bathroom: tiles, bathroom_laundry: tiles, wc: paint, laundry: paint, technical: paint}
   # GVK 8.1.1: a bathroom or shower room has a membrane on the whole floor and all walls; a WC, laundry and technical
   # room on the whole floor with an upstand on the walls
   membrane_all: [bathroom, bathroom_laundry]
-  membrane_floor: [wc, laundry, technical]
+  membrane_floor: [wc, laundry, technical, sauna]   # sauna: practice – GVK does not describe a sauna (gvk.se, Frågor och svar, search result 2026-12-31)
   upstand_mm: {tiles: 130, paint: 100}   # GVK 8.2.4 gives these for a vinyl membrane (130 under wall tiles, 100 under paint); used here for every membrane (practice)
   # GVK 8.4.2: a liquid membrane is NOT used in the shower place and wet zone 1 on boards or on a timber floor: there a
   # membrane foil system (tätskiktsfolie) glued with its adhesive; a liquid (roll-on) membrane only on a slab floor.
@@ -178,13 +178,12 @@ wet_rooms:
   vinyl: {floor: wet_room_vinyl_floor, wall: wet_room_vinyl_wall}
   # GVK 5.1.1 tables 1 and 2 (after Bygg Badrummet Rätt): floor joists of a timber floor under ceramics, 45 × depth:
   # [max distance between the supports mm, max c/c mm, timber class]. A section not in the table needs a load
-  # calculation (5.1.1). The joists of the app are C24 (rules/framing.yaml). The span between the storeys is the bay
+  # calculation (5.1.1). The class of the joists is that of the catalogue. The span between the storeys is the bay
   # between the support lines the floor was sized with (storey.js); over a crawl space the length of the joist piece less
   # 45 mm (half a 45 mm bearing at each end; practice). A c/c between 300 and 600 is held against the 600 row.
   joist_table:
     195: [[2500, 600, C14], [3000, 600, C24], [3200, 300, C14], [3800, 300, C24]]
     220: [[2900, 600, C14], [3400, 600, C24], [3600, 300, C14], [4200, 300, C24]]
-  joist_class: C24
   joist_bearing_mm: 45
   # tiles on a timber floor outside the falls (a tiled zone at the door, a WC without a floor drain): the same
   # reinforcement as GVK 5.1.3 – 12 mm of self-levelling compound on the primed 22 mm chipboard (practice outside the

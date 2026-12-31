@@ -14,6 +14,9 @@ house:
     # the edge is as wide as the EPS under it asks for (the first that passes, one width all round; the check of
     # docs/structural-review.md F1). Edge elements and EPS cut to these widths are practice (Sundolitt/Jackon slab guides)
     edge_widths_mm: [200, 300, 350, 400, 500, 600, 800]
+    # beside an inward corner a post (of a girder truss, a ridge beam) stands on the ends of two edges: where they do not carry
+    # it both run on into the slab this far, more than the length over which such a beam spreads a load (engineering, 2026-12-31)
+    edge_reach_mm: 1200
     # under a load-bearing interior wall a thickened strip (*förstärkning under bärande innervägg*), under a post a
     # square pad: the concrete runs this much deeper into the EPS, as wide as the checks of the EPS and the concrete
     # ask (the first that passes; rules/structure.yaml foundation). Practice (Sundolitt/Jackon slab guides).
@@ -112,6 +115,7 @@ house:
     joist_depths: [170, 195, 220]   # 45 × … C24 by calculation (structure/members.js), c/c joist_spacing_mm
     joist_spacing_mm: 600
     beam_widths_max: 115            # glulam beams (bärlinor) on piers, as wide as they fit on a pier
+    post_bearing_mm: 200            # a post over a pier: the beam on a steel plate as long as the pier is wide (practice, 2026-12-31)
     pier_spacings_mm: [2400, 2100, 1800, 1500, 1200]   # the widest that lets a glulam beam pass
     # a pier stands on a cast pad (*plintplatta*), the smallest that keeps the pressure on the ground within
     # rules/structure.yaml foundation.ground (docs/structural-review.md F4); sizes and thickness: practice
@@ -338,6 +342,45 @@ house:
     from_types: [hall, entrance, laundry, technical, storage]
     source: "770 × 350 inside: the Dutch meterkast (Liander, richtlijnen meterkast 2024-11, after NEN 2768); 0.7 m free in front of a metering place and a facade cabinet with the meter 0.9–2.2 m above the ground: Energiföretagen, Granska mätplatser (both read 2026-12-29); its place in the hall is practice"
     verify: true
+  # A sauna (bastu, room type sauna; generate/house/sauna.js): a room in the room. Its lining stands on its own frame in
+  # front of the finished walls and under the ceiling, so the frame, the plasterboard and the vapour barrier of the house
+  # stay as they are. No page was read at the source: every figure comes from search results (2026-12-31), or is practice.
+  sauna:
+    height_mm: 2100                     # inside, under the panel of its ceiling
+    height_range_mm: [1900, 2200]       # Tylö, Badhuset, Bygghemma: at least 1900, a family sauna 1900–2200; higher is slow to heat below
+    min_inner_mm: [1200, 1200]          # room for one bench and the heater (practice)
+    # the lining, from the finished wall inwards: ventilated air gap on battens, frame with mineral wool, aluminium foil on
+    # the warm side with taped laps, battens (the air gap behind the panel), tongue-and-groove panel. The ceiling: joists on
+    # the frame with 95 mm of wool, foil, battens, panel; free air over the wool
+    lining: {gap_mm: 22, frame_mm: 45, batten_mm: 22, panel_mm: 15, cc_mm: 600, joist_mm: 95, void_mm: 20, max_span_mm: 3000, tape_roll_width_mm: 1200}
+    # the heater: 1 kW per m³ on average (Bauhaus); 1 m² of glass, tile or stone without insulation counts as 1.2 m³ more
+    # (Bauhaus; Badhuset: 1 m³ for glass, tile or stone, 2 m³ for solid concrete). The range of m³ of the maker decides
+    uninsulated_m3_per_m2: 1.2
+    heaters:                            # Harvia The Wall SW45, SW60, SW80, SW90; size_mm: along the wall, from it, high
+      - {item: sauna_heater_45, kw: 4.5, m3: [3, 6], fuse_a: 10, cable: "5 × 1.5", size_mm: [430, 260, 610]}
+      - {item: sauna_heater_60, kw: 6, m3: [5, 8], fuse_a: 10, cable: "5 × 1.5", size_mm: [430, 260, 610]}
+      - {item: sauna_heater_80, kw: 8, m3: [7, 12], fuse_a: 16, cable: "5 × 2.5", size_mm: [430, 260, 700]}
+      - {item: sauna_heater_90, kw: 9, m3: [8, 14], fuse_a: 16, cable: "5 × 2.5", size_mm: [430, 260, 700]}
+    # free distance of the heater to wood: sellers of The Wall give 35–80 at the sides, 30–40 in front, 80 under it and 1200
+    # to the ceiling, by model; the largest is used at the sides, more in front (practice)
+    clearance_mm: {side: 80, front: 100, floor: 80, ceiling: 1200}
+    connection_mm: 300                  # the height of the connection point: low, where it stays cool (practice)
+    bench: {depth_mm: 600, low_depth_mm: 400, under_ceiling_mm: 1100, board_mm: 90, gap_mm: 10, lie_mm: 1800, sit_mm: 600}   # practice
+    # six air changes an hour; the exhaust as far from the heater as possible, near the floor, its pipe twice the intake, the
+    # intake 50 to 100 mm. Where it is depends on the exhaust: into a room with an exhaust valve (mechanical) the intake is
+    # above the heater, at least 500 mm over it; without one (gravity) low beside the heater (Harvia manuals L30, Spirit, JM30
+    # on manualslib.com and support.harvia.com, search results read 2026-12-31, pages not opened; Byggtjänst puts the intake
+    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice
+    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000}
+    # the openings of the air gap behind the lining, through an inner wall to the room beside it: low at the floor and high over
+    # the ceiling of the sauna, so the air goes through (practice; Isover asks for a ventilated gap, not for a size)
+    gap_openings: {size_mm: 100, each: 2, low_mm: [100, 200], apart_mm: 400}
+    # a window lower than this over the top of the heater does not go behind it; glass lower than this over a bench is within
+    # reach of who sits there (practice)
+    window: {over_heater_mm: 300, over_bench_mm: 600}
+    source: "search results read 2026-12-31, the pages themselves could not be opened: bauhaus.se/harvia (kW per m³, 1.2 m³ per m²); badhuset.se/hemmaspa and bygghemma.se guide bygga-bastu (height); shymsaunas.co.nz and sdsaustralia.com, Harvia The Wall (m³, fuses, cable, size); support.harvia.com, Ventilation i bastun; tylo.se, Bygga bastu guide, and isover.se, Bygga bastu (45 mm of wool, about 20 mm of ventilated air against an outer wall, the drain outside the sauna); Harvia manuals (foil with taped laps on the warm side, at least 10 mm of air behind a panel of 12–16 mm); the rest practice"
+    date: 2026-12-31
+    verify: true
   rooms:
     bedroom_min_m2: 7
     bedroom_min_width_mm: 2400
@@ -415,7 +458,7 @@ house:
     # ordnas i ett annat rum", e.g. the living room or an office): these types are looked in, an info names the one
     help_other_types: [office, living, dining]
     source_help: "BFS 2024:12 2 kap. 3 och 10 §§, 1 kap. 6 § (2026-12-24, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf); Boverket, Tillgängliga bostäder – Fritt utrymme för hjälp vid säng (2026-12-24, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); Boverket, Dimensionerande mått – slagdörr (2026-12-24, https://boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/dimensionerande-matt); 600 mm and 1.2 × 1.2 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Plats för medhjälpare vid sängplats and Dörrar (2026-12-24, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); the foot 600 mm and the bed 900 × 2000: practice"
-    access_exempt_types: [meter, storage, garage, outdoor, technical]
+    access_exempt_types: [meter, sauna, storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
     # a WC room of the accessible size stands in for the bathroom of the entrance storey when none is there: personal
@@ -478,10 +521,10 @@ floor:
 roof:
   rafter_spacing_mm: 600
   truss_spacing_mm: 1200          # house: trusses (*takstolar*) c/c 1200 on the eaves walls (practice, truss makers)
-  # closer trusses where the reaction of one c/c 1200 crushes the plates of the wall: from this snow load × span
-  # (sk, kN/m² × m across the ridge) on a 195 frame, in proportion on a thinner one, and always on a load-bearing
-  # interior wall (its frame is 70–95 thick); by calculation, docs/structural-review.md
-  truss_spacing_close: {sk_span: 43, frame_mm: 195, mm: 600}
+  # closer trusses where the reaction of one c/c 1200, with the drifted snow, is more than 45 mm of chord takes across the
+  # grain on the top plate or the ledger under it (EN 1995-1-1 6.1.5, generate/house/trussbearing.js), and always on a
+  # load-bearing interior wall (its frame is 70–95 thick). frame_mm: where the build-up names no stud
+  truss_spacing_close: {frame_mm: 195, mm: 600}
   site_truss_spacing_mm: 600      # site-built trusses: c/c 600 keeps the members and the gussets small (practice, Svenskt Trä)
   # rafter depth by slope length from ridge to wall (horizontal half-depth / cos pitch)
   rafter_depths:
@@ -519,7 +562,10 @@ house_roof:
   # fv_rd_kN: one 8 mm screw in single shear, 45 mm C24 to the stud of the existing wall, by EN 1995-1-1 8.2.2 (f) with
   # My,Rk ≈ 20 Nm (ETA of common 8 mm structural screws), ρk 350, kmod 0.8, γM 1.3 ≈ 2.5 kN, taken lower for the
   # unknown layers between (sheathing, wind barrier); hand calculation, the engineer checks it
-  lean_to: {ledger: 45x195, screw: structural_screw_8, fv_rd_kN: 2.0, min_screws_per_stud: 2, stud_spacing_mm: 600, cladding_mm: 30, penetration_mm: 100,
+  # ledgers: from small to large, the first that takes one truss or rafter across the grain (its end 10 mm short of the
+  # wall), between two studs and on the screws of the stud beside it (leanledger.js); screws above each other c/c
+  # screw_step_mm (5 d) and screw_edge_mm (4 d) from the edges (EN 1995-1-1 table 8.2)
+  lean_to: {ledgers: [45x195, 45x220, 90x225, 90x270, 140x270], screw_step_mm: 40, screw_edge_mm: 32, screw: structural_screw_8, fv_rd_kN: 2.0, min_screws_per_stud: 2, stud_spacing_mm: 600, cladding_mm: 30, penetration_mm: 100,
     # roof.leanSupport: posts – a glulam beam on posts of its own close beside the existing wall instead of the ledger: the
     # existing building carries nothing (its wall need not be checked); beam width as the post, posts on post bases on
     # the slab (2 expansion anchors each), the beam on the posts with two angle brackets each
@@ -723,6 +769,29 @@ house_roof:
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true
 
+# A free-standing carport (project kind carport, generate/carport/, docs/carport.md): two rows of glulam posts on piers, a glulam
+# beam on each row, rafters across them with a mono-pitch roof, knee braces both ways. Every member by calculation
+# (structure/canopy.js, rules structure.yaml canopy); here the sizes to choose from and what is practice.
+carport:
+  pier_above_ground_mm: 100       # top of the pier above the ground
+  post_above_pier_mm: 50          # the end grain of the post clear of the concrete and of splashing water
+  # top of the pad below the ground: the first that holds; on ground that heaves or is not known also the first with the pad on
+  # ground free of frost (structure.yaml foundation.frost)
+  pier_depths_mm: [900, 1100, 1300, 1500, 1700, 1900, 2100, 2300]
+  post_counts: [2, 3, 4, 5, 6, 7]       # posts in each row, the cheapest that passes unless the user sets it
+  post_sections: [90x135, 90x180, 140x180]   # the first number across the row, as wide as the beam on it; at most 180 for the bolts
+  beam_depths: [180, 225, 270, 315]
+  rafter_spacings_mm: [600, 450, 300]
+  rafters: [[45x170, structural], [45x195, structural], [45x220, structural], [45x220, structural_long], [56x225, glulam], [56x270, glulam], [56x315, glulam]]
+  brace_reach_mm: [900, 1050, 1200, 1350]     # from the post to the top of the brace, and as much down the post
+  plate: {id: nail_plate_300, size: [300, 100]}   # from the post onto the beam, one on each face
+  # room for one car (practice, as a parking space); the width is also asked at the height of the roof of a car, where the knee
+  # braces come in from the posts
+  car: {width_mm: 2500, length_mm: 5000, height_mm: 1500}
+  pier_price: 2500                # a pier with its pad, shoe and digging to about 1.7 m, only to compare numbers of posts (estimate)
+  source: "practice for Swedish timber carports (glulam posts on piers, beam on the posts, knee braces); no standard, 2026-12-31"
+  verify: true
+
 cladding:
   board: 22x95                    # horizontal ytterpanel, tongue up
   corner_boards: [22x95, 22x120]
@@ -827,6 +896,13 @@ fixings:
     conduit_prewired_16:   {none: "clipped by the electrician with the clips of the conduit"}
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
+    sauna_batten_22x45:    {item: panel_nail_70, per: 2}         # one in every stud, as a batten c/c 600
+    sauna_stud_45x45:      {item: batten_screw, per: 4}
+    sauna_joist_45x95:     {item: batten_screw, per: 3}
+    sauna_foil:            {item: staple, per: 10}
+    sauna_foil_tape:       {none: "tape"}
+    sauna_panel_15:        {item: trim_nail, per: 20}
+    sauna_bench_board_28x90: {none: "screwed from below with the stainless screws of the bench, on the list (sauna_bench_screw)"}
     noggin_45x95:          {item: batten_screw, per: 7}        # two screws at each end of a noggin of about 555 mm between studs c/c 600
     stud_45x45_shaft:      {item: batten_screw, per: 4}        # the frame of a pipe shaft, two screws in every joint
     verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
@@ -865,12 +941,21 @@ fixings:
     facade_paint:          {none: "paint"}
     falu_red:              {none: "paint"}
     trim_paint:            {none: "paint"}
+    wind_strap_40:         {none: "anchor nails, counted per joint by calculation"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
   items:
+    sauna_heater_*:        {none: "hangs on the rack of its maker, sold with its screws"}
+    sauna_stones:          {none: "laid in the heater"}
+    sauna_vent:            {none: "sold with its screws"}
+    sauna_gap_grille:      {none: "clamped in its hole"}
+    sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
+    angle_bracket_135:     {item: anchor_nail_40, per: 10}    # 6 in the post, 4 in the beam (structure.yaml canopy.post_bracket)
+    angle_bracket_170:     {item: anchor_nail_40, per: 20}    # 12 in the post, 8 in the beam
     pier_bracket:          {item: anchor_nail_40, per: 8}
+    post_base*:            {none: "sold with its two bolts; its rod or leg cast into the pier"}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²
     gutter_hook_*:         {item: panel_nail, per: 3}
     gutter_leaf_guard:     {none: "pressed into the gutter outlet"}
@@ -897,7 +982,9 @@ fixings:
     tension_strap:         {none: "sold with anchor nails"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
+    bearing_plate_cross:   {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
     concrete_pier:         {none: "cast"}
+    concrete_bag_25:       {none: "cast"}
     foundation_vent:       {none: "set in mortar"}
     mesh_spacer:           {none: "stands under the mesh"}
     starter_corner_12:     {none: "tied"}
@@ -946,7 +1033,7 @@ fixings:
     stove_air_duct:        {none: "laid in the ground or hung with its own clips"}
     wood_glue_pu:          {none: "glue"}
     unit_packer:           {none: "clamped between the frame and the studs"}
-    fasteners: [roofing_nails, anchor_nail_40, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+    fasteners: [roofing_nails, anchor_nail_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
@@ -975,7 +1062,7 @@ railing:
   infill: {gap_mm: 100, under_mm: 50}
   deck_screw: {what: the deck, d_ef: 3.6, fu: 900, L: 100, spacing_mm: 60}      # structural screws 5 mm in the rim of a landing
   spacings_mm: [1000, 900, 800, 700, 600, 500, 400]
-  bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250]}   # large washers ISO 7093, outside 37
+  bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250, 280]}   # large washers ISO 7093, outside 37
   down_wall_mm: 200     # beside a cut stringer the post runs on down its stud wall, the lower bolt in a stud
   sheet_screw: {d_ef: 3.1, fu: 900, t1: 22, L: 55, spacing_mm: 75}
   source: "practice: bolted posts, noggins between the joists; washers SS-EN ISO 7093"

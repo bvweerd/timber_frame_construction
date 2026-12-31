@@ -3,6 +3,11 @@
   "[info] strength.header: Header d1 (front, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 20 % (bending (medium); line load 3.96 kN/m ULS).",
   "[info] strength.header: Header w1 (front, opening 700 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 16 % (shear (medium); line load 3.96 kN/m ULS).",
   "[info] strength.header: Header w2 (front, opening 700 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 16 % (shear (medium); line load 3.96 kN/m ULS).",
+  "[info] strength.racking: Racking of the shed, wind along x: wind 4.0 kN (design), crosses in: back (2), utilisation 70 % (racking: crosses of steel strap in the walls along the wind).",
+  "[info] strength.racking: Racking of the shed, wind along y: wind 5.9 kN (design), crosses in: left (1), right (1), utilisation 90 % (strap crosses of the left wall, with the twist of the building).",
+  "[info] strength.diaphragm: Straps on the top plates of the shed: 1 cross under the ties, bays of 3556 × 2456 mm, 3 anchor nails at each end, utilisation 84 % (pull in a strap on its nails).",
+  "[info] strength.anchor: The shed held down against the wind: own weight 7.6 kN without the piers, wind uplift 5.6 kN (design), a concrete pad 400 × 400 × 150 mm under each of the 8 piers, utilisation 81 % (pull on a corner pier: its weight, its pad and the soil on it).",
+  "[info] strength.racking: Wind on the shed: the cladding boards, one screw in every stud, are not counted as bracing. The steel straps go on the frame before the cladding. The shingles, the boarding and the studs under wind are not calculated for a shed.",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
@@ -104,11 +109,13 @@
   "shingles ×7",
   "roofing_nails ×2",
   "drip_edge ×8",
+  "tension_strap ×8",
+  "concrete_bag_25 ×24",
+  "anchor_nail_40 ×147",
   "window_outbuilding ×2",
   "frame_screw ×16",
   "door_outbuilding ×1",
-  "panel_nail ×20",
-  "anchor_nail_40 ×71"
+  "panel_nail ×20"
  ],
  "cutting": [
   "boards 22x145: 1×5100, 2×3900",
@@ -124,10 +131,10 @@
  "costs": {
   "timber": 15722,
   "fixings": 2358,
-  "items": 6082,
+  "items": 8182,
   "units": 8770,
-  "materials": 273,
-  "total": 33205
+  "materials": 1273,
+  "total": 36305
  },
  "weight": 1222,
  "geometry": {
@@ -157,7 +164,9 @@
   "shape: Door d1": "1 76c56344fdad",
   "shape: Drip edge (droppkantsplåt)": "6 236d19a5bf4c",
   "shape: Insect mesh": "12 0f1e1a69741d",
+  "shape: Pad under a pier": "8 1122c59d18ed",
   "shape: Shingles on underlay": "2 859e46c13348",
+  "shape: Wind bracing strap": "10 5ba75253eb95",
   "shape: Window w1": "1 81b5e398d3ef",
   "shape: Window w2": "1 28e596cc81f0",
   "shape: angle bracket 70": "16 db3004061a03",

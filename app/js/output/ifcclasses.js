@@ -31,7 +31,7 @@ set('IfcBeam.JOIST', FLOOR, [R.joist, R.edgeJoist, R.rimJoist, R.tailJoist, R.tr
 set('IfcBeam.BEAM', FLOOR, [R.floorBeam, R.beam]);
 set('IfcMember.PLATE', FLOOR, [R.sillPlate]);
 set('IfcMember.STRUT', FLOOR, [R.squashBlock]);
-set('IfcMember.MEMBER', { at: 'floor' }, [R.eavesBlocking, R.hatchNoggin]);
+set('IfcMember.MEMBER', { at: 'floor' }, [R.eavesBlocking, R.hatchNoggin, R.floorBlocking]);
 set('IfcBeam.JOIST', FLOOR, [R.loftJoist, R.hatchTrimmer]);
 set('IfcMember.MEMBER', { at: 'floor' }, [R.loftRiser]);
 set('IfcCovering.FLOORING', { at: 'floor' }, [R.floorBoard]);
@@ -43,9 +43,11 @@ set('IfcBeam.BEAM', ROOF, [R.upperHeader, R.ridgeBeam]);
 set('IfcMember.PURLIN', ROOF, [R.purlin]);
 set('IfcMember.COLLAR', ROOF, [R.collar, R.tie]);
 set('IfcMember.BRACE', { at: 'roof' }, [R.collarBrace, R.trussWebBrace]);
-set('IfcMember.STRUT', ROOF, [R.heelBlock]);
+set('IfcMember.STRUT', ROOF, [R.heelBlock, R.bracingRunner]);
+set('IfcMember.BRACE', { at: 'roof', bearing: true, material: 'Steel' }, [R.windStrap]);
 set('IfcMember.MEMBER', { at: 'roof' }, [R.chimneyNoggin]);
-set('IfcColumn.COLUMN', { bearing: true }, [R.ridgePost, R.leanPost, R.purlinPost]);
+set('IfcColumn.COLUMN', { bearing: true }, [R.ridgePost, R.leanPost, R.purlinPost, R.post]);
+set('IfcMember.BRACE', { bearing: true }, [R.kneeBrace]);
 const TRUSS = { ...ROOF, material: 'Timber, strength class by the maker of the trusses' };
 set('IfcMember.CHORD', TRUSS, [R.trussTopChord, R.trussBottomChord, R.hipJack]);
 set('IfcMember.STRUT', TRUSS, [R.trussWeb, R.trussHeelDiagonal]);
@@ -100,6 +102,9 @@ set('IfcPipeSegment.RIGIDSEGMENT', NO, [R.sewer]);
 set('IfcPipeSegment.FLEXIBLESEGMENT', NO, [R.waterPipe, R.heatingPipe]);
 set('IfcDuctSegment.RIGIDSEGMENT', NO, [R.airDuct]);
 set('IfcSpaceHeater.RADIATOR', NO, [R.radiator]);
+// a sauna: its panel, and the benches and the heater, for which IFC4 has no class of its own
+set('IfcCovering.CLADDING', { ...NO, material: 'Timber boards' }, [R.saunaPanel]);
+set('IfcBuildingElementProxy.ELEMENT', NO, [R.saunaBench, R.saunaHeater]);
 set('IfcBuildingElementProxy.ELEMENT', NO, [R.pipeShaft, R.serviceUnit, R.cookerHood, R.wallVent, R.stove, R.hearthPlate]);
 set('IfcBuildingElementProxy.ELEMENT', { at: 'roof', ...NO }, [R.roofHood]);
 set('IfcChimney.NOTDEFINED', NO, [R.chimney]);
@@ -111,4 +116,13 @@ set('IfcBuildingElementProxy.ELEMENT', {}, [R.existing]);
 export const IFC_KIND = Object.freeze(KIND);
 
 /** What a role is; one without an entry is a thing with a place and a shape, and nothing is claimed of it. @param {string} role @returns {IfcKind} */
-export const kindOf = (role) => (Object.hasOwn(IFC_KIND, role) ? IFC_KIND[role] : { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' });
+const roleKind = (role) => (Object.hasOwn(IFC_KIND, role) ? IFC_KIND[role] : { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' });
+
+const WIND_BOARD = Object.freeze({ cls: 'IfcPlate', type: 'SHEET', bearing: false, material: 'Wind barrier board' });
+const PAD = Object.freeze({ ...KIND[ROLE.footing], type: 'PAD_FOOTING' });
+/** What a part is: its role, but a wind barrier is a foil or a board (the role is the same): a board has a thickness; and a square footing is the pad under a pier. @param {any} d @returns {IfcKind} */
+export function kindOf(d) {
+  if (d.role === ROLE.footing && Math.abs(d.length - d.w) < 1) return PAD;
+  const kind = d.role === ROLE.windBarrier && (d.board || d.braces || d.t > 2) ? WIND_BOARD : roleKind(d.role);
+  return d.board ? { ...kind, material: d.board } : kind;
+}

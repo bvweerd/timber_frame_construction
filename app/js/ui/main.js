@@ -6,7 +6,7 @@
 // whole building.
 import * as yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { gardenShed, referenceHouse, crawlHouse, basementHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, overhangHouse, setbackHouse, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
+import { gardenShed, referenceHouse, crawlHouse, basementHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, overhangHouse, setbackHouse, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, carport, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
 import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -15,6 +15,7 @@ import { Panel } from './panel.js';
 import { all, find, nameOf, outline3d, objectOfPart, lookAt } from '../core/objects.js';
 import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
+import { carportPlan, carportRow, carportSection } from '../output/carportdrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { driveMenu } from './drivemenu.js';
 import { drawingSet } from '../output/sheets.js';
@@ -34,6 +35,7 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
+import { Walk } from './walk.js';
 import { PurchaseTabs } from './purchasetab.js';
 import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
 
@@ -68,14 +70,14 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, basement: basementHouse, hip: hipHouse, lhip: lHouse, lgable: lGableHouse, mono: monoHouse, twostorey: twoStorey, overhang: overhangHouse, setback: setbackHouse, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, extension, leanto: leanTo, shed: gardenShed };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['basement', 'House on a basement in a slope (källare)'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['overhang', 'House, two storeys with an overhang (utkragning)'], ['setback', 'House, smaller upper storey with a lean-to roof'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, basement: basementHouse, hip: hipHouse, lhip: lHouse, lgable: lGableHouse, mono: monoHouse, twostorey: twoStorey, overhang: overhangHouse, setback: setbackHouse, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, carport, extension, leanto: leanTo, shed: gardenShed };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['basement', 'House on a basement in a slope (källare)'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['overhang', 'House, two storeys with an overhang (utkragning)'], ['setback', 'House, smaller upper storey with a lean-to roof'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['carport', 'Carport for two cars (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
 
 // a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
 // (in Nextcloud neither is the house one starts with: it becomes a file with the first change)
 let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
-const viewer = new Viewer($('#view3d'));
+const viewer = new Viewer($('#view3d')), walk = new Walk({ box: $('#walk'), button: $('#walk-in'), viewer, t });
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
 /** From now on the project is the user's own: saved, and no longer read from the link after a reload. */
@@ -157,6 +159,7 @@ function select(sel) {
 function lookAtSelected() {
   const f = find(project, panel.sel), loops = f ? outline3d(f, res?.model.layout) : [];
   if (!f || !loops.length) return;
+  walk.leave();
   const look = lookAt(f, res.model.layout);
   viewer.focus(loops, look); $('#uncut').hidden = look.cut == null;
 }
@@ -236,6 +239,7 @@ function update() {
 
 /** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
 function present() {
+  walk.update(res, firstView);
   current = !timer; $('#tab-site').inert = !current;
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
@@ -258,11 +262,11 @@ const TABS = {
     for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('#tab-checks details[data-fold]'))) { d.open = unfolded.has(d.dataset.fold ?? ''); d.addEventListener('toggle', () => { if (d.open) unfolded.add(d.dataset.fold ?? ''); else unfolded.delete(d.dataset.fold ?? ''); }); }
     linkMessages(); fixer.show(res);
   },
-  plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
+  plan: () => { $('#tab-plan').innerHTML = res.model.layout?.carport ? carportPlan(res.model, t) : (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm, true); },
   energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t) + carbonTable(res, rules.carbon, t, tm); },
   walls: () => {
-    $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
+    $('#tab-walls').innerHTML = `<div class="framing-host"></div>${carportSection(res.model, t)}${carportRow(res.model, t)}` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
     framingMode?.render();
   },
   drawings: () => drawings(),
@@ -324,7 +328,9 @@ for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('c
 const facade = /** @type {HTMLSelectElement} */ ($('#facade'));
 facade.value = localStorage.getItem(key('tfc-facade')) ?? 'wood'; viewer.facade = facade.value || 'wood';
 facade.addEventListener('change', () => { localStorage.setItem(key('tfc-facade'), facade.value); viewer.paint(facade.value); });
-$('#new').addEventListener('click', () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()));
+/** A new project of the kind that is open. */
+const fresh = () => (project.kind === 'house' ? referenceHouse() : project.kind === 'carport' ? carport() : gardenShed());
+$('#new').addEventListener('click', () => newVariant(fresh()));
 files({ rules, project: () => project, res: () => res, sheets: () => sheets, ready,
   add: (p) => newVariant(normalise(p)),
   draw: (p, background) => { change(); editor.background = background; openProject(p); if ($('.stage').dataset.show === '3d') showView('plan'); },
@@ -367,7 +373,7 @@ async function startCloud() {
       list: () => store.list().map((v) => ({ id: v.id, name: variants.label(v.project) })), read: (id) => store.get(id)?.project ?? null,
       open: openVariant, add: newVariant, take: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); },
       link: (id) => store.link(id), setLink: (id, link) => store.setLink(id, link),
-      busy: () => !!timer || !!editor.drag, fresh: () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()),
+      busy: () => !!timer || !!editor.drag, fresh: () => newVariant(fresh()),
     },
   });
   if (!kept) { shared = true; await cloud.first(); }

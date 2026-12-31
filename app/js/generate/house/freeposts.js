@@ -54,7 +54,7 @@ export function besideWeak(h, R, s, c, sup, inner, beam, pick) {
   const weak = inner.filter(({ w, a }) => {
     if (at(a) < 1) return false;
     const [ts, depth] = refOf(w).stud.split('x').map(Number), N = (beam.load.uls * share(a)) / 1000;
-    return !studPack(S, { cls: 'C24', ts, depth, L: h.H - (h.z ?? 0) - 2 * ts, N, serviceClass: h.loads.serviceClass, duration: S.snow.duration, nMin: 2, nMax: S.post.max_studs }).r.ok;
+    return !studPack(S, { cls: h.b.cat.calcClass(refOf(w).stud), ts, depth, L: h.H - (h.z ?? 0) - 2 * ts, N, serviceClass: h.loads.serviceClass, duration: S.snow.duration, nMin: 2, nMax: S.post.max_studs }).r.ok;
   });
   if (!weak.length) return null;
   const walls = (h.levels?.[0] ?? h).walls, clear = (a) => {
@@ -72,7 +72,7 @@ export function besideWeak(h, R, s, c, sup, inner, beam, pick) {
  * as a column free over its length L (mm) under N (kN, design; EN 1995-1-1 6.3.2 by stud()).
  */
 export function freePost(h, glulam, beamWidth, L, N) {
-  const S = h.rules.structure, ok = (g) => stud(S, { cls: 'GL30c', b: Math.max(g.width, g.depth), h: Math.min(g.width, g.depth), L, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }).ok;
+  const S = h.rules.structure, ok = (g) => stud(S, { cls: h.b.cat.glulamClass(), b: Math.max(g.width, g.depth), h: Math.min(g.width, g.depth), L, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }).ok;
   const cands = glulam.filter((g) => g.width >= 90 && g.depth >= beamWidth).sort((p, q) => p.width * p.depth - q.width * q.depth);
   return cands.find(ok) ?? cands.at(-1);
 }
@@ -117,8 +117,8 @@ export function floorPostParts(h, fl) {
     b.box({ name: 'Post (free-standing)', role: ROLE.purlinPost, section: q.post.section, min: lo, max: hi, groups: ['glulam'], origin: 'rule:storey.freePost', element: `storey/freePost/${q.upper}/${Math.round(q.at[0])}/${Math.round(q.at[1])}`, note: `under ${q.name.replace(/, free-standing in the ground storey$/, '')}: on a post base on the slab, squash blocks over it in the floor` });
     b.hardware({ id: 'pier_bracket', pos: [q.at[0], q.at[1], 0], n: [0, 0, 1], axis: [q.u[0], q.u[1], 0], size: [pw + 10, pd + 10, 3], label: 'post base, 2 expansion anchors', note: 'under a free-standing post of the ground storey, on the slab over its pad' });
     for (const sd of [-1, 1]) b.angleBracket({ c: [q.at[0] + q.v[0] * sd * pd / 2, q.at[1] + q.v[1] * sd * pd / 2, fl.z0], nA: [q.v[0] * sd, q.v[1] * sd, 0], nB: [0, 0, 1], note: 'free-standing post – squash blocks in the floor' });
-    const r = stud(S, { cls: 'GL30c', b: pd, h: pw, L: fl.z0, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N: q.N, q: 0, duration: S.snow.duration }] });
-result(b, 'stud', `Post under ${q.name.replace(/, free-standing in the ground storey$/, '')} (free-standing, ground storey)`, `limträ ${pw} × ${pd} GL30c, ${Math.round(fl.z0)} mm, N = ${q.N.toFixed(1)} kN`, r.checks, 'a wall under the post, or ask the engineer.', 'strength.stud');
+    const r = stud(S, { cls: h.b.cat.glulamClass(), b: pd, h: pw, L: fl.z0, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N: q.N, q: 0, duration: S.snow.duration }] });
+result(b, 'stud', `Post under ${q.name.replace(/, free-standing in the ground storey$/, '')} (free-standing, ground storey)`, `limträ ${pw} × ${pd} ${h.b.cat.glulamClass()}, ${Math.round(fl.z0)} mm, N = ${q.N.toFixed(1)} kN`, r.checks, 'a wall under the post, or ask the engineer.', 'strength.stud');
   }
   return cuts;
 }

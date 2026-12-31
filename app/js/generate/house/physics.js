@@ -428,7 +428,7 @@ function moisture(h, PH, buildUps) {
     if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BFS 2024:8 7 kap.).`, 'moisture.barrier'); continue; }
     const warm = warmSide(L, k);
     bu.warm = warm;
-    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${Math.round(warm * 100)} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
+    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${(warm * 100).toFixed(digitsOver(warm * 100, Mo.warm_third * 100, 0))} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
     // the outside of the insulation must be far more vapour open than the inside
     const ins = L.findIndex((l) => l.frac > 0 || l.insulation);
     const sdOf = (xs) => xs.reduce((s, l) => s + (l.sd ?? ((l.mu ?? 1) * l.d) / 1000), 0);

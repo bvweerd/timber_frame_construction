@@ -24,6 +24,7 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 - **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
   stair, build sequence) as PDF at true scale, DXF, the 3D model as IFC4 for the structural engineer, cut list and cutting plan, a priced shopping list, a calculation
   report; electrical points checked against the framing ([docs/electrical.md](docs/electrical.md)).
+- **Walk through it** in 3D at eye height: keys and mouse, or two thumbs on a phone; up the stairs, with or without furniture.
 - **Buy**: your own supplier prices beside the catalogue, boards you already have in the cutting plan, and the lists as CSV.
 - **Decide**: variants side by side (size, cost, energy, climate impact of the materials, errors), a *Solve* button at an error the app knows a change for, and a
   budget of the whole project with your own amounts beside the calculated shell.
@@ -60,7 +61,7 @@ npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in
 
 - [CLAUDE.md](CLAUDE.md): working agreements
 - [docs/plan.md](docs/plan.md): goal, outputs, rules, data model, phases, decisions
-- [docs/variants.md](docs/variants.md): the templates; per subject [storeys](docs/storeys.md), [roofs](docs/roofs.md), [rooms](docs/rooms.md),
+- [docs/variants.md](docs/variants.md): the templates; per subject [carport](docs/carport.md), [storeys](docs/storeys.md), [roofs](docs/roofs.md), [rooms](docs/rooms.md),
   [foundation](docs/foundation.md), [services](docs/services.md), [exterior and permit](docs/exterior.md)
 - [docs/reference-house.md](docs/reference-house.md), [docs/electrical.md](docs/electrical.md), [docs/drive.md](docs/drive.md) (Google Drive)
 - [docs/nextcloud.md](docs/nextcloud.md): the app in your own Nextcloud, with every variant as a file
