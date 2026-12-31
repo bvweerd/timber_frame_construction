@@ -14,6 +14,7 @@ import { ventilation } from './ducts.js';
 import { risers } from './risers.js';
 import { cooker } from './cooker.js';
 import { outdoorUnit } from './outdoorunit.js';
+import { groundNear } from './slope.js';
 
 /** @param {any} h ground storey @param {any} R the roof @param {any} L the layout so far */
 export function services(h, R, L) {
@@ -88,7 +89,7 @@ function techRoom(h, S, rooms) {
 const WAY = { n: 'the back of the plan', e: 'the right', s: 'the front of the plan', w: 'the left' };
 
 function report(h, V, { sew, wat, air, shafts }) {
-  const { b } = h, ground = h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm, crawl = h.foundation?.kind === 'crawl';
+  const { b } = h, ground = h.terrain && sew ? Math.round(groundNear(h, sew.out)) : h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm, crawl = h.foundation?.kind === 'crawl';
   if (sew) b.message('info', `Sewage: a main Ø${V.sewer.main_mm} under the floor to ${WAY[sew.side]}, fall ${Math.round(V.sewer.fall * 1000)} mm per m, branches at 45°. At the facade its underside lies ${Math.round(-sew.zEnd)} mm below the finished floor, ${Math.round(ground - sew.zEnd)} mm below the ground: check that level against the connection of the municipality before you dig.`, 'services');
   if (sew && crawl) b.message('info', 'Pipes in a crawl space: insulate the sewage pipe, and keep tap water out of the cold space (Säker Vatten 2026:1 B4.1.8): in the insulated floor on the warm side, the service with a heating cable.', 'services.frost');
   if (wat) b.message('info', `Water: a manifold in ${wat.room}, from there one pipe in pipe without joints to each of the ${wat.runs.length} taps, ${Math.round(wat.length / 1000)} m together. An authorised plumber (Säker Vatten) does the work.`, 'services.water');

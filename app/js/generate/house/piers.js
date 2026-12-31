@@ -2,6 +2,7 @@
 // ground: the pressure (rules/structure.yaml foundation.ground) and the concrete as an unreinforced footing.
 import { lineLoad } from '../../structure/loads.js';
 import { groundOf, onGround } from './groundwork.js';
+import { groundNear, pierOnSlope } from './slope.js';
 import { ROLE } from '../../core/roles.js';
 
 /** The pressure on the ground (design, kPa) and the concrete as an unreinforced footing (EN 1992-1-1 12.9.3). */
@@ -27,12 +28,16 @@ export function pierPad(h, N) {
 }
 
 /** Piers on their pads under a beam or a pack of joists `width` wide at the places [a, c] of the crawl frame, their top at zTop. */
-export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, what }) {
-  const { b, rules } = h, C = rules.framing.house.crawl, z0 = -C.floor_above_ground_mm - C.footing_below_ground_mm, { B, t } = pad;
+export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, what, N = 0 }) {
+  const { b, rules } = h, C = rules.framing.house.crawl, { B, t } = pad;
+  // on a slope the pad goes down with the ground
+  const base = (a, c) => (h.terrain ? Math.round(groundNear(h, F.xy(a, c, 0))) : -C.floor_above_ground_mm) - C.footing_below_ground_mm;
   if (!places.length) return;
   b.quantity('concrete_c25', places.length * (B / 1000) ** 2 * (t / 1000), `pads ${B} × ${B} × ${t} under the piers`);
   const sq = (a, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => F.xy(a + x * k, c + y * k, z));
+  if (h.terrain) pierOnSlope(h, N, zTop - Math.min(...places.map(([a, c]) => base(a, c))), what);
   for (const [a, c] of places) {
+    const z0 = base(a, c);
     b.shape({ name: 'Pad under a pier', role: ROLE.footing, poly: sq(a, c, B / 2, z0 - t), n: [0, 0, 1], axis: F.xy(1, 0, 0), t, colour: '#bdbdbd', layer: 'floor' });
     b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: sq(a, c, 100, z0), n: [0, 0, 1], axis: F.xy(1, 0, 0), t: zTop - z0, colour: '#a8a8a8', layer: 'floor' });
     b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zTop - 3), n: [0, 0, 1], axis: acrossA ? F.xy(0, 1, 0) : F.xy(1, 0, 0), size: [width + 10, 150, 3], label: 'pier bracket', note });

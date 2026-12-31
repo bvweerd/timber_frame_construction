@@ -95,5 +95,5 @@ export function addPack(h, F, g, p, { zJ, zU }) {
   if (!p.piers.length) return;
   const pad = pierPad(h, N);
   b.strengthResult('foundation', `Crawl space: pads under the joists of wall ${p.wall.id}, bay ${p.k + 1}`, pad, `${pad.B} × ${pad.B} × ${pad.t} mm, ${N.toFixed(1)} kN (design) on a pier`, GROUND);
-  piers(h, F, p.piers.map((c) => [p.a, c]), { pad, zTop: zU, width: p.n * 45, acrossA: true, note: 'joists on pier', what: `under the joists of wall ${p.wall.id}` });
+  piers(h, F, p.piers.map((c) => [p.a, c]), { pad, zTop: zU, width: p.n * 45, acrossA: true, note: 'joists on pier', what: `under the joists of wall ${p.wall.id}`, N });
 }

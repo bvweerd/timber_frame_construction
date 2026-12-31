@@ -6,6 +6,7 @@ import { insidePoly } from '../../core/furnishplan.js';
 import { showerOf } from '../../core/finishes.js';
 import { flowOf, tapPressure } from './waterpressure.js';
 import { plotOf, toBoundary } from '../../core/plot.js';
+import { groundNear } from './slope.js';
 
 const mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const man = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
@@ -110,14 +111,15 @@ export function sewer(h, S, fixtures, stack) {
   const under = crawl ? F.zSill + (F.joistDepth ? 45 : 0) : Math.min(-100, ...b.shapes.filter((x) => x.role === ROLE.groundInsulation).map((x) => x.bottom[0][2]), ...b.shapes.filter((x) => x.role === ROLE.groundInsulation).map((x) => x.top[0][2]));
   const z0 = under - V.under_mm - V.main_mm / 2, longest = Math.max(...M.branches.map((x) => lengthOf(x.pts) + 0)), n = SIDES[M.side], on = (p) => p[0] * n[0] + p[1] * n[1];
   const zAt = (a) => z0 - V.fall * (longest + a - M.start), main = M.main.map((p) => [...p, zAt(on(p))]), out = [...M.main[1].map((x, k) => x + n[k] * V.outside_mm), zAt(M.end + V.outside_mm)];
-  tube(S, ROLE.sewer, 'Sewage main under the floor', [...main, out], V.main_mm, GREY);
+  const drop = crawl ? dropAtWall(h, out, V) : 0, back = Math.min(V.outside_mm, (M.end - M.start) / 2), inside = M.main[1].map((x, k) => x - n[k] * back);   // down inside the wall, and out through it under the ground
+  tube(S, ROLE.sewer, 'Sewage main under the floor', drop ? [main[0], [...inside, zAt(M.end - back)], ...[[inside, M.end - back], [M.main[1], M.end]].map(([p, a]) => [...p, zAt(a) + drop]), [out[0], out[1], out[2] + drop]] : [...main, out], V.main_mm, GREY);
   for (const x of M.branches) {
     const L = lengthOf(x.pts); let s = 0;
     const p3 = x.pts.map((p, i) => { if (i) s += man(p, x.pts[i - 1]) > 0 ? Math.hypot(p[0] - x.pts[i - 1][0], p[1] - x.pts[i - 1][1]) : 0; return [...p, zAt(x.join) + V.fall * (L - s)]; });
     tube(S, ROLE.sewer, 'Sewage branch', p3, x.d, GREY);
     if (x.kind !== 'stack' && x.kind !== 'vent') tube(S, ROLE.sewer, 'Drain up through the floor', [p3[0], [...x.at, x.kind === 'floor drain' ? 0 : x.kind === 'wc' ? 10 : 450]], x.d, GREY);
   }
-  const zEnd = zAt(M.end) - V.main_mm / 2, up = upper(h, S, high, stack, V);
+  const zEnd = zAt(M.end) + drop - V.main_mm / 2, up = upper(h, S, high, stack, V);
   if (stack) {
     const x = M.branches.find((q) => q.kind === 'stack' || q.kind === 'vent'), z = zAt(x.join) + V.fall * lengthOf(x.pts);
     tube(S, ROLE.sewer, high.length ? 'Sewage stack with its vent' : 'Vent of the sewage pipe', [[...stack.at, z], [...stack.at, stack.zRoof]], V.main_mm, GREY);
@@ -126,7 +128,7 @@ export function sewer(h, S, fixtures, stack) {
     b.item('duct_collar', 1, 'the sewage vent through the vapour barrier');
   }
   // bought: per diameter, in lengths of 3 m
-  const by = { 110: (M.end - M.start + V.outside_mm) + (stack ? stack.zRoof + 1000 : 0) + up.m[110], 75: up.m[75], 50: up.m[50] };
+  const by = { 110: (M.end - M.start + V.outside_mm - drop) + (stack ? stack.zRoof + 1000 : 0) + up.m[110], 75: up.m[75], 50: up.m[50] };
   for (const x of M.branches) by[x.d] += lengthOf(x.pts) + 500;
   for (const [d, L] of Object.entries(by)) if (L > 0) b.item(`sewer_${d}_3000`, Math.ceil((L * 1.1) / 3000), `${(L / 1000).toFixed(1)} m and 10 % for cutting`);
   b.item('sewer_branch', M.branches.length + high.length, 'one per drain');
@@ -135,7 +137,13 @@ export function sewer(h, S, fixtures, stack) {
   if (drains) b.item('floor_drain_75', drains, 'a room with a shower, bathtub, washing machine or heat pump');
   if (lines) b.item('linear_drain_800', lines, 'the shower with a linear drain along its wall');
   if (F?.ground && !crawl) sleeves(h, low.length + (stack ? 1 : 0) + 2);
-  return { side: M.side, main: M.main, out: out.slice(0, 2), branches: M.branches.map(({ kind, at, d, pts, room }) => ({ kind, name: NAMES[kind] ?? kind, at, d, pts, room: room?.name })), upper: up.runs, zEnd, zStart: zAt(M.start) - V.main_mm / 2, fall: V.fall, length: M.end - M.start, stack: stack ? { at: stack.at, storeys: high.length ? 2 : 1 } : null };
+  return { side: M.side, main: M.main, out: out.slice(0, 2), branches: M.branches.map(({ kind, at, d, pts, room }) => ({ kind, name: NAMES[kind] ?? kind, at, d, pts, room: room?.name })), upper: up.runs, zEnd, zStart: zAt(M.start) - V.main_mm / 2, ...(drop ? { drop: Math.round(-drop) } : {}), fall: V.fall, length: M.end - M.start, stack: stack ? { at: stack.at, storeys: high.length ? 2 : 1 } : null };
+}
+
+/** On a slope: how far the main goes down inside the wall to leave the house under the ground (0 or less). */
+function dropAtWall(h, out, V) {
+  if (!h.terrain) return 0;
+  return Math.min(0, Math.round(groundNear(h, out) - h.rules.framing.house.slope.pipe_cover_mm - V.main_mm / 2 - out[2]));
 }
 
 /** The collars of the membrane: the pipes that are drawn, plus water and electricity. */
@@ -196,7 +204,8 @@ export function water(h, S, fixtures, tech, sew, stack) {
     runs.push({ tap: x.tap, ...(x.rain ? { rain: true } : {}), at: x.at, storey: x.storey, pts: way, hot: warm, length: L }); if (up && !runs.some((r) => r.riser)) runs.push({ tap: null, riser: true, at: up, storey: 0, pts: low, hot: true, length: 0 });
   }
   const start = sew ? sew.out.map((c, k) => c + (SIDES[sew.side][1 - k] ? 300 : 0)) : null, sideways = sew && SIDES[sew.side][0], service = start ? [start, sideways ? [tech.manifold[0], start[1]] : [start[0], tech.manifold[1]], tech.manifold] : null;
-  if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...service.map((p) => [...p, crawl ? -300 : sew.zStart]), [...tech.manifold, 400]], 50, BLUE); }
+  const dip = crawl && service && sew.drop ? Math.min(-300, sew.zEnd) : -300, foot = service && sew.drop ? start.map((c, k) => c - SIDES[sew.side][k] * 2 * h.rules.services.sewer.outside_mm) : null;
+  if (service) { tube(S, ROLE.waterPipe, 'Water service in its protective pipe', [...(foot ? [[...start, dip], [...foot, dip], ...[foot, ...service.slice(1)].map((p) => [...p, -300])] : service.map((p) => [...p, crawl ? -300 : sew.zStart])), [...tech.manifold, 400]], 50, BLUE); }
   // the service pipe outside the house: to the plot boundary where the sewer leaves and the connection point beyond it (servicefrost.js)
   const Q = plotOf(h.outline, h.project), n = sew?.out && SIDES[sew.side], o = sew?.out, V2 = h.rules.services.frost;
   const outside = n && V2 && h.project.building.services?.water !== 'well' ? Math.max(0, toBoundary(Q, o, n)) + V2.connection_beyond_mm : 0;

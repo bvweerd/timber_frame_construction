@@ -21,6 +21,7 @@ import { outputPerK, surfaceTemperature, extraLoss, flow, pressureLoss, radiator
 import { frostInsulation, lapped } from '../app/js/generate/house/groundwork.js';
 import { drift, roofWind } from '../app/js/structure/loads.js';
 import { flight } from '../app/js/generate/house/stairs.js';
+import { masonryPhi, plainPier } from '../app/js/structure/groundwall.js';
 
 {
   // the limits of BFS 2026:9 bilaga 2 tabell 1 by hand (Atemp bound exclusive): 89.9 m², Fgeo 1.1: 20 + 88; 90 m²: 19 + 83.6; 130 m²: 18 + 79.2
@@ -282,6 +283,11 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
   near('frost insulation, H0 1.6 m: width along the sides (mm)', f.side, 800, 1e-9, 'Grundboken p. 56–57: H0 / 2');
   near('frost insulation, H0 1.6 m: width at the corners (mm)', f.corner, 1200, 1e-9, 'Grundboken p. 56–57: 0.75 H0');
   near('bars for a run of 12 m from 6 m stock, laps 720 (mm)', lapped(12000, 6000, 720), 13440, 1e-9, 'by hand: 3 pieces, 2 laps');
+}
+{
+  // the foundation on a sloping plot
+  near('Φ of a block wall 290 thick and 2000 high', masonryPhi(2000, 290, 2000 / 450), 0.8763, 0.0005, 'EN 1996-1-1 annex G by hand: A1 0.9, λ 0.2181, u 0.2310, 0.9 · 0.9737');
+  near('unreinforced pier 200 × 200, 1500 high, C25 (kN)', plainPier({ N: 1, b: 200, h: 200, L: 1500, ...S.foundation.concrete, f_ck: 25 })[0].limit, 383.6, 0.1, 'EN 1992-1-1 12.6.5.2 by hand: e 23.75, φ 1.14 · 0.7625 − 0.15 = 0.7193, · 40000 · 13.33');
 }
 console.log(rows.join('\n'));
 

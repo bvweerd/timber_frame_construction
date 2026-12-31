@@ -251,7 +251,7 @@ function permitGroup({ project, open }) {
     ${project.kind === 'house' && s.neighbour?.distance < 8000 && !s.neighbour?.small ? select(t('It stands on side'), [['', 'not set'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.neighbour?.side ?? '', { 'data-path': 'site.neighbour.side' }, { help: t('the side of the plan that faces the other building: its walls, windows, gable and eaves are checked as a fire separation (EI 30)') }) : ''}
     ${select(t('Road on side'), [['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.road ?? '', { 'data-path': 'site.road' })}
     ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
-    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
+    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw, t('with the level of the floor and all four corners the foundation, the ground round the house and the drawings follow the slope'))}
     ${metre(t('Ground level, corner bottom right (m)'), 'site.plot.levels.se', g.se)}
     ${metre(t('Ground level, corner top right (m)'), 'site.plot.levels.ne', g.ne)}
     ${metre(t('Ground level, corner top left (m)'), 'site.plot.levels.nw', g.nw)}`}

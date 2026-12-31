@@ -42,3 +42,23 @@ post, the ceiling joists or the trusses need it (an info). A post on a wall mark
 - **Crawl space** (`crawl.js`): block foundation wall on a strip footing, anchored sill, glulam beams on piers or walls of blocks
   (`foundation.support: wall`, `crawlinner.js`), vents, U-value by EN ISO 13370 9.3.
 - **Drawings**: setting out, excavation and drain; reinforcement with bar list; `foundationdetails.js`.
+
+## Sloping plot
+
+`core/ground.js` (the ground as numbers), `generate/house/slope.js` (what the foundation makes of it), rules `framing.yaml → house.slope`.
+Input is what the permit set asks anyway: `site.floorLevel` and the four `site.plot.levels`. Without them, or when the ground under the house
+differs less than 50 mm, nothing changes: the ground is level, as before. Otherwise `h.terrain` (`layout.ground`) says for every point where
+the existing ground lies and where the finished ground comes.
+
+- **Finished ground**: falls 1:20 over 3 m away from every wall, then a bank of at most 1:2 to the existing ground. On the high side that
+  makes a swale with a cut-off ditch (*avskärande dike*).
+- **Slab**: one level pad, cut on the high side and filled with crushed rock on the low side; volumes in the shopping list. More than
+  0.5 m of fill is a warning, more than 1.5 m an error: no standard gives a limit, the numbers are choices.
+- **Crawl space**: the ground follows the existing ground, never higher than 800 mm under the floor. The footing goes down in level steps of
+  whole block courses, each at least 600 mm long and at least as deep under the ground as on a level plot; the wall is as much taller, up to
+  2.4 m. Wall and piers are calculated with their real height (`structure/groundwall.js`: EN 1996-1-1 annex G, EN 1992-1-1 12.6). The wall
+  is **not** a retaining wall: the ground lies equally high on both sides.
+- **Errors**: a cut deeper than 1.5 m beside the house (it needs a retaining wall), too much fill, too tall a wall; a warning for a footing
+  steeper than 1:3, and where the banks do not reach the existing ground before the boundary.
+- **What follows**: steps at the doors, terrace piers, height for the roof safety and the fall from a window, wind height, drain from the highest to
+  the lowest corner, the sewer down inside the wall, elevations, sections, mean ground level, excavation plan and the 3D ground.

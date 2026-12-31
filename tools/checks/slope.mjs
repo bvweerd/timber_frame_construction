@@ -1,0 +1,101 @@
+// The house on a sloping plot (generate/house/slope.js, core/ground.js): a plot that is level under the house stays as it
+// was; on a slope the footing follows the ground, the ground falls away from the house, and what cannot be is an error
+// that says why.
+import { cat, rules, project, run, sig, TECH } from './shared.mjs';
+import { alongOutline, existingAt, finishedAt, groundBy } from '../../app/js/core/ground.js';
+import { earthworks } from '../../app/js/generate/house/slope.js';
+import { drawingSet } from '../../app/js/output/sheets.js';
+
+const FLOOR = { slab: 131.2, crawl: 131.8 }, DIRS = { s: [-1, -1, 1, 1], n: [1, 1, -1, -1], w: [-1, 1, 1, -1], e: [1, -1, -1, 1], sw: [-1, 0, 1, 0], ne: [1, 0, -1, 0] };
+/** A template on a plot of 30 × 36 m that rises `d` m across it, the middle at +131; `floor` over the usual level. */
+export function sloped(T, d, dir = 's', floor = 0) {
+  const p = project[T](), kind = p.building.foundation.kind === 'crawl' ? 'crawl' : 'slab', [sw, se, ne, nw] = DIRS[dir].map((k) => 131 + (k * d) / 2);
+  p.site = { ...p.site, floorLevel: FLOOR[kind] + floor, plot: { width: 30000, depth: 36000, levels: { sw, se, ne, nw } } };
+  return p;
+}
+const model = (p) => run(p, cat, rules).model, errors = (m) => m.messages.filter((x) => x.type === 'error');
+const shapes = (m, name) => m.shapes.filter((d) => d.name === name);
+/** The lowest and highest z of a shape. */
+const zOf = (d) => { const z = [...d.bottom, ...d.top].map((p) => p[2]); return [Math.min(...z), Math.max(...z)]; };
+
+export const checks = [
+  ...['referenceHouse', 'crawlHouse', 'twoStorey', 'bungalowTorsby'].map((T) => [`slope: a level plot changes nothing: ${T}`, (fail) => {
+    const plain = sloped(T, 0); plain.site.plot = { width: 30000, depth: 36000 };
+    const a = run(plain, cat, rules), b = run(sloped(T, 0), cat, rules), c = run(sloped(T, 0.08), cat, rules);
+    for (const [x, what] of [[b, 'levels all the same'], [c, 'levels within 50 mm under the house']]) {
+      if (sig(a) !== sig(x) || JSON.stringify(a.model.messages) !== JSON.stringify(x.model.messages) || JSON.stringify(a.model.items) !== JSON.stringify(x.model.items)) fail(`${what}: not the same as without levels`);
+      if (x.model.layout.ground) fail(`${what}: taken as a slope`);
+    }
+  }]),
+  ...Object.keys(DIRS).map((dir) => [`slope: the crawl space steps down, falling to ${dir}`, (fail) => {
+    const C = rules.framing.house.crawl;
+    for (const d of [1, 3, 5]) {
+      const m = model(sloped('crawlHouse', d, dir)), L = m.layout, T = L.ground, at = `${d} m`;
+      if (!T) { fail(`${at}: no slope`); continue; }
+      if (errors(m).length) fail(`${at}: ${errors(m)[0].text}`);
+      let face = 0;
+      for (const e of L.slab.steps) {
+        const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); let u = 0;
+        for (const q of e.pieces) {
+          if (Math.abs(q.u0 - u) > 1e-6) fail(`${at}: a gap in the steps`);
+          u = q.u1; face += (q.u1 - q.u0) * (L.slab.zSill - q.zF);
+          for (let k = 0; k <= 10; k++) { const s = q.u0 + ((q.u1 - q.u0) * k) / 10, p = [0, 1].map((i) => e.a[i] + ((e.b[i] - e.a[i]) * s) / len); if (groundBy(T, p) - q.zF < C.footing_below_ground_mm - 1) fail(`${at}: the footing lies ${Math.round(groundBy(T, p) - q.zF)} mm under the ground`); }
+          if (e.pieces.length > 1 && q.u1 - q.u0 < rules.framing.house.slope.step_min_mm - 1) fail(`${at}: a step of ${Math.round(q.u1 - q.u0)} mm`);
+        }
+        if (Math.abs(u - len) > 1e-6) fail(`${at}: the steps end at ${u} of ${len}`);
+      }
+      if (Math.abs(m.quantities.get('lightweight_block_290').amount - face / 1e6) > 0.01) fail(`${at}: blocks on the list are not those of the wall`);
+      // every pier stands on its pad, the pads at least as deep as asked
+      for (const p of shapes(m, 'Concrete pier')) { const [z] = zOf(p); if (finishedAt(T, p.mid) - z < C.footing_below_ground_mm - 1) fail(`${at}: a pad ${Math.round(finishedAt(T, p.mid) - z)} mm under the ground`); }
+      if (m.messages.some((x) => x.code === 'crawl.height')) fail(`${at}: too low to crawl in on the high side`);
+    }
+  }]),
+  ['slope: the ground falls away from the house on every side', (fail) => {
+    for (const T0 of ['referenceHouse', 'crawlHouse']) for (const dir of Object.keys(DIRS)) for (const d of [1, 4, 7]) {
+      const T = model(sloped(T0, d, dir)).layout.ground, [n, run0] = T.fall;
+      for (const p of alongOutline(T.outline, 700)) {
+        const a = T.outline[p[2]], b = T.outline[(p[2] + 1) % T.outline.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), out = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l], c = finishedAt(T, [p[0] + out[0] * 10, p[1] + out[1] * 10]) > finishedAt(T, [p[0] - out[0] * 10, p[1] - out[1] * 10]) ? -1 : 1;
+        for (const s of [1000, run0]) { const z = finishedAt(T, [p[0] + c * out[0] * s, p[1] + c * out[1] * s]); if (z > groundBy(T, p) - s / n + 1) { fail(`${T0} ${dir} ${d}: at ${s} mm out the ground lies ${Math.round(z - groundBy(T, p))} mm against the wall`); return; } }
+      }
+      for (const [x, y] of [[-14000, -17000], [13000, 16000]]) if (d < 4 && Math.abs(finishedAt(T, [x, y]) - existingAt(T, [x, y])) > 1) fail(`${T0} ${dir} ${d}: far from the house the ground is not the existing one`);
+    }
+  }],
+  ['slope: cut and fill by hand', (fail) => {
+    // a pad of 10 × 10 m at z = −600 in ground that rises from −1600 to 400 over it (1:5): cut to the pad
+    // ½ · 1.0 · 5 · 10 = 25 m³; filled from 200 under the ground: ½ · 1.2 · 6 · 10 = 36 m³, and the strip of topsoil there 6 · 10 · 0.2 = 12 m³
+    const O = [[0, 0], [10000, 0], [10000, 10000], [0, 10000]], T = { box: [0, 0, 10000, 10000], z: [-1600, 400, 400, -1600], outline: O, zG: -200, follow: false, fall: [20, 3000], bank: 2 };
+    const W = earthworks({ terrain: T, rules }, { edge: O, trench: null, more: [], zDigAt: () => -600 });
+    // between −600 and −400 the ground is higher than the pad and its topsoil lower: counted as fill of topsoil depth, 1 m wide
+    if (Math.abs(W.fill - 36) > 1.5) fail(`fill ${W.fill.toFixed(1)} m³, by hand 36`);
+    if (Math.abs(W.dig - (25 + 12)) > 1.5) fail(`dug ${W.dig.toFixed(1)} m³, by hand 37`);
+    if (Math.abs(W.deepest - 1200) > 40) fail(`deepest fill ${W.deepest} mm`);
+  }],
+  ['slope: the slab says how much is filled, and stops', (fail) => {
+    let last = -1;
+    for (const d of [1, 2, 4, 6, 9, 14]) {
+      const m = model(sloped('referenceHouse', d, 'w')), W = m.layout.slab.ground.earth;
+      if (W.deepest < last) fail(`${d} m: less fill on a steeper plot`); last = W.deepest;
+      const say = m.messages.filter((x) => x.code === 'slope.fill').map((x) => x.type)[0] ?? null, R = rules.framing.house.slope, want = W.deepest > R.slab_fill_max_mm ? 'error' : W.deepest > R.slab_fill_warn_mm ? 'warning' : null;
+      if (say !== want) fail(`${d} m: ${Math.round(W.deepest)} mm of fill gives ${say}`);
+    }
+    if (last < 1500) fail('the sweep never reached the limit');
+  }],
+  ['slope: a crawl space too steep, too low or too high is an error, never a crash', (fail) => {
+    for (const [d, f, code] of /** @type {[number, number, RegExp][]} */ ([[12, 0, /^slope\.wall$/], [25, 0, /^slope\.(wall|cut)$/], [2, -4, /^slope\.cut$/], [2, 6, /^slope\.wall$/]])) for (const dir of ['s', 'w']) {
+      const m = model(sloped('crawlHouse', d, dir, f)), E = errors(m);
+      if (E.some((x) => TECH.test(x.code))) fail(`${d}/${f} ${dir}: ${E.find((x) => TECH.test(x.code)).text}`);
+      if (!E.some((x) => code.test(x.code))) fail(`${d}/${f} ${dir}: no error ${code}`);
+    }
+  }],
+  ['slope: terrace, doors and drawings', (fail) => {
+    for (const [T, d] of /** @type {[string, number][]} */ ([['crawlHouse', 3], ['referenceHouse', 1.5], ['twoStorey', 2]])) {
+      const p = sloped(T, d, 'w'), flat = sloped(T, 0); for (const q of [p, flat]) { const w = q.building.walls.find((x) => x.exterior && !q.building.openings.some((o) => o.wall === x.id && o.kind === 'door')); if (T === 'crawlHouse') w.terrace = 3000; }
+      const r = run(p, cat, rules), m = r.model, L = m.layout;
+      if (errors(m).length) fail(`${T}: ${errors(m)[0].text}`);
+      if (T === 'crawlHouse') { const piers = shapes(m, 'Concrete pier').map((x) => zOf(x)[0]); if (new Set(piers.map(Math.round)).size < 3) fail('the piers do not follow the ground'); if (!L.terraces.length) fail('no terrace'); }
+      for (const s of L.doorSteps) if (Math.abs(s.rise + finishedAt(L.ground, s.at)) > 1 || (s.n + 1) * 175 < s.rise) fail(`${T}: door ${s.id}: ${s.n} steps for ${s.rise} mm`);
+      const sheets = drawingSet(r, rules, (x) => x, { date: '2026-01-01' });
+      if (/NaN|undefined/.test(sheets.map((x) => x.svg).join(''))) fail(`${T}: a drawing without a number`);
+    }
+  }],
+];

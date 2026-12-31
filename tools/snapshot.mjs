@@ -17,6 +17,8 @@ const variant = (name, f) => { const p = project.gardenShed(); f(p.building, p);
 const NAMES = { referenceHouse: 'reference-house', twoStorey: 'two-storeys', storeyAndHalf: 'storey-and-a-half', storeyAndHalfPurlins: 'storey-and-a-half-purlins', storeyAndHalfTie: 'storey-and-a-half-tie', bungalowTorsby: 'bungalow-torsby' };
 const kebab = (k) => NAMES[k] ?? k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const TEMPLATES = Object.entries(project).filter(([, f]) => typeof f === 'function' && f.length === 0).map(([k, f]) => { try { const p = f(); return p?.building ? [kebab(k), p] : null; } catch { return null; } }).filter(Boolean);
+/** A template on a plot of 30 × 36 m that rises `d` m from west to east, its middle at +131. */
+function onSlope(template, floorLevel, d) { const p = project[template](), sw = 131 - d / 2, se = 131 + d / 2; p.site = { ...p.site, floorLevel, plot: { width: 30000, depth: 36000, levels: { sw, se, ne: se, nw: sw } } }; return p; }
 const CASES = [
   ...TEMPLATES,
   variant('long-steep', (B) => { Object.assign(B, { length: 5000, depth: 3000, wallHeight: 2400 }); Object.assign(B.roof, { pitch: 30, overhang: 450 }); }),
@@ -26,6 +28,7 @@ const CASES = [
   (() => { const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_parallel'; return ['reference-house-parallel', p]; })(),
   (() => { const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; return ['reference-house-site-truss', p]; })(),
   ['reference-house-purlins', purlinHouse(1)],
+  ['crawl-house-slope', onSlope('crawlHouse', 131.8, 3)], ['reference-house-slope', onSlope('referenceHouse', 131.2, 1.5)],
   (() => { const r = rng(7); let p; do p = randomHouse(r); while (p.building.walls.filter((w) => w.exterior).length !== 6); return ['generated-l-house', p]; })(),
 ];
 const r1 = (x) => Math.round(x * 10) / 10;

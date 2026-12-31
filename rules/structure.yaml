@@ -310,6 +310,7 @@ foundation:
     C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1
     alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS kept 0.8)
     gamma_c: 1.5             # BFS 2024:6 tabell 3:7
+    alpha_cc_pl: 0.8         # EN 1992-1-1 12.3.1 (recommended value; verify)
   # design bearing pressure of the ground under footings (kPa): a low value for firm friction soil or moraine at a shallow
   # depth (practice, geotechnical category 1); clay, silt or fill need a geotechnical engineer. Not from a standard
   ground:
