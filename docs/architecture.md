@@ -128,6 +128,17 @@ walls, sill anchors, the wind uplift down to the foundation. `generate/fixings.j
 items: the nails, screws and staples of what is counted and not drawn, by `fixings` in `rules/framing.yaml` (a new
 material or item needs an entry there; `tools/checks/fixings.mjs`).
 
+**The wind force per wall** (`model.windForces`, the same list on every level as `h.windForces`; the interface between the racking
+and the joints). `stability.js` shares the wind of both directions over the walls under a stiff plate (`structure/racking.js`
+`wallShares`: along the wind F r / R, and on every wall, also those across the wind, F e r d / Σ r d² of the twist) and lists one entry per wall and
+wind direction: `{ wall, storey (0 | 1), along ('x' | 'y': the way the wall runs), wind ('x' | 'y': the way it blows), foot, top, twist, capacity, signed }`,
+design forces in kN along the wall. `foot`: what leaves at its bottom plate (the whole wind on its storey and above; for the
+racking, the bolts, the hold-downs, the rim joist on the wall below). `top`: what comes in at its top plate (without the lower half of the storey:
+for the joint to the trusses, the ceiling or the floor above). `twist`: the part of `foot` from the twist. `capacity`: its racking capacity.
+`signed`: the equilibrium with its sign, for the shear in the plate only. `bracing.js` `windForce(h, wallId, 'top' | 'foot')`
+gives the larger of the two winds. `h.feet` (one per wall: `{ wall, dir, F, item, each, own, n }`, F the larger wind with the twist) and `h.holdDowns`
+follow from it and are used by the joints; `h.upliftStraps` has the straps against uplift per eaves wall.
+
 `generate/house/landings.js` runs before the openings: every truss, rafter and joist is a point load on its wall, for the
 studs, the plate between them and the headers ([structural-review.md](structural-review.md)).
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into

@@ -116,7 +116,7 @@ export function generateHouse(project, rules0, b) {
   // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
   // walls up to the rafters too
   if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior || hU.tie)) w.top = ceilingLine(hRoof, R, w, hU.z, w.exterior ? 0 : 41) ?? undefined;
-  h.loads.wind = siteWind(h, Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / 2) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
+  h.loads.wind = siteWind(h, Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / (s.mono ? 1 : 2)) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
   for (const lv of levels) setLandings(lv, hRoof, R, lv === top);   // the point loads of the trusses, rafters and joists
   for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
   const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);

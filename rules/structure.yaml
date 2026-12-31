@@ -61,6 +61,9 @@ dead_loads:
     collar: 0.15         # under collar ties: battens 28 × 70, vapour barrier, plasterboard 13 (no insulation on it)
   # kN/m² of wall: a framed outer wall with insulation, sheets and cladding (product data; for uplift and racking)
   wall: 0.50
+  # kN/m² of an interior wall: studs 45 × 70 c/c 600 and plasterboard 13 on both sides, without insulation; only where its
+  # weight helps (against a hold-down), as a load the partitions are in the imposed load
+  interior_wall: 0.22
   # kN/m² of plan: a timber floor (bjälklag) – boards 22, insulation, wind barrier board under the joists; the joists
   # themselves are added by their own weight
   floor: 0.35
@@ -190,16 +193,22 @@ wind:
   cpe_overhang: 0.8      # under the eaves overhang: the pressure of the wall below it (7.2.1 (3)), windward D
   cpe_roof_uplift: -0.7
   # horizontal force on the roof (wind across the ridge), net coefficient on its vertical projection: windward
-  # slope + leeward slope (EN 1991-1-4 table 7.4a, zones F/G/H and J/I averaged over the slope), [pitch, value],
+  # slope + leeward slope (EN 1991-1-4 table 7.4a, zones F/G/H and J/I averaged over the slope), gable and hip roofs, [pitch, value],
   # linear between them. 15°: 0.2 + 0.4; 30°: 0.7/0.4 windward + 0.5/0.4 leeward (structuralbasics.com, worked example at
   # 30°, read 2026-12-22); 45° about the same (0.7/0.6 + 0.3/0.2). Planning values
   cpe_roof_horizontal: [[15, 0.6], [30, 0.9]]
+  # a mono-pitch roof with the wind from its high side (EN 1991-1-4 table 7.3a, 180°, cpe,10): [pitch, F, G, H]. The high side
+  # is a wall as high as the ridge, and the whole slope behind it is sucked up and away. The gable value -0.7 is too low.
+  # From memory, the same values as remembered by two auditors; not found by search on 2026-12-31 (the British annex, found
+  # in a search summary, has F -2.4, G -1.1, H -0.8 at 5°, so of this size)
+  cpe_roof_mono: [[5, -2.3, -1.3, -0.8], [15, -2.5, -1.3, -0.9], [30, -1.1, -0.8, -0.8], [45, -0.6, -0.5, -0.7]]
   # pressure on the windward slope, zone H (EN 1991-1-4 table 7.4a): 15° 0.2, 30° 0.4, 45° 0.6
   cpe_roof_pressure: [[15, 0.2], [30, 0.4], [45, 0.6]]
   # suction on small parts and their fasteners, cpe,1: walls zone A (table 7.1), roofs zones F and G (tables 7.4a and
   # 7.4b, 15–45°). A skin that lets air through (cladding boards, tiles) takes a third of it (7.2.10 (3) note 2, a first
   # approximation); the skin behind it the whole difference with the inside
-  cpe_1: {wall: -1.4, roof: -2.0}
+  # (a mono-pitch roof: table 7.3a at 180° and 7.3b at 90°, zone F at 15°: -2.8 and -2.9, from memory, 2026-12-31)
+  cpe_1: {wall: -1.4, roof: -2.0, roof_mono: -2.9}
   open_skin: 0.333
   psi0: 0.3              # BFS 2024:6 tabell 3:6 (wind)
   duration: short        # load-duration class of wind (practice since EKS)
@@ -242,15 +251,20 @@ racking:
   #   sheets of a different kind on the two faces: the stronger + 75 % of the weaker (9.2.4.2 (5)).
   # F_f,Rk: lateral capacity of one fastener at the sheet edge (kN), s: spacing at the edges (mm). Indicative
   # values from product data (Gyproc screws in GN13 / GU9, ring-shank nails in OSB) – the engineer checks.
+  # kmod: of the sheet for wind (short) by service class [1, 2]; the joint of two materials takes √(kmod1 · kmod2)
+  # (EN 1995-1-1 2.3.2.1 (2)). OSB/3: EN 1995-1-1 table 3.1; gypsum has no row there: table NA.4 of DIN EN 1995-1-1/NA
+  # (0.80 and 0.60 for short), from memory. class: the service class of the sheet itself where it is not that of the house
   sheets:
-    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3}    # with the field at 300: about 15 fasteners per m²
-    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3}
-    osb:                 {F_f_Rk: 0.90, s: 150, s_close: 100, gamma_M: 1.3}   # s_close: where the wind asks for it
+    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60]}    # with the field at 300: about 15 fasteners per m²
+    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], class: 2}   # outside, behind the ventilated cladding
+    osb:                 {F_f_Rk: 0.90, s: 150, s_close: 100, gamma_M: 1.3, kmod: [0.90, 0.70]}   # s_close: where the wind asks for it
   # sheets on the shopping list: screws or nails per m² (edges at s, the field at 300; sheets 1200 × 2400)
   fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: 27}
-  other_face: 0.75
+  # the weaker of two different faces counts for 75 % only with fasteners of about the same stiffness, else 50 % (EN 1995-1-1
+  # 9.2.4.2 (5)): nails in OSB beside screws in gypsum are not. Two faces alike may count in full: kept at 75 % (safe side)
+  other_face: {alike: 0.75, different: 0.5}
   min_panel_mm: 600      # narrower pieces between openings do not count
-  source: "SS-EN 1995-1-1 9.2.4.2; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19"
+  source: "SS-EN 1995-1-1 9.2.4.2 and 2.3.2.1; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19; kmod of the sheets and the 75 / 50 % from memory, not found by search on 2026-12-31"
   verify: true
 
 anchors:
