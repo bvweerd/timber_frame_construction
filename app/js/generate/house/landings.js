@@ -122,9 +122,10 @@ export function setLandings(h, hRoof, R, top, hU = null) {
     } else if (top && R.ok && (R.hip || hRoof.strips[0]?.hipL)) {
       out.push(...hipLandings(hRoof, R, w).filter((x) => x.what !== 'girder truss'));   // those stand on posts (hipPosts)
     } else if (top && R.ok && !R.tie) {
-      const c = F.ac(w.a)[1], across = Math.abs(F.ac(w.b)[1] - c) < 1, t = w.dormer ? 0 : tributary(w, h.strips, roof, rules.framing.roof) / 1000;
-      if (across && t > 0) for (const s of hRoof.strips) {
+      const c = F.ac(w.a)[1], across = Math.abs(F.ac(w.b)[1] - c) < 1;
+      if (across && !w.dormer) for (const s of hRoof.strips) {   // (a wall under two strips: each truss with its own span)
         if (![s.c0, s.c1, s.mid ?? NaN].some((x) => Math.abs(x - c) < 1)) continue;
+        const t = tributary(w, [s], roof, rules.framing.roof) / 1000; if (t <= 0) continue;
         const xs = R.ridgeBeam ? spacedPositions(s.a0, s.a1, 45, rules.framing.roof.rafter_spacing_mm) : trussPositions(hRoof, R, s).xs;
         add(F, c, xs, loads.gRoof * t, loads.snow.s * t, R.ridgeBeam ? 'rafter' : 'truss', false);
       }
