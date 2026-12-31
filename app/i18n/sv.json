@@ -5586,6 +5586,8 @@
  "▲ {n} screws between the top plate and the timber over it, at most {s} apart": "▲ {n} skruvar mellan hammarbandet och virket över, högst {s} isär",
  "angle bracket at the end of a noggin over wall {0}": "vinkelbeslag i änden av en kortling över vägg {0}",
  "angle bracket at the end of a noggin under wall {0}": "vinkelbeslag i änden av en kortling under vägg {0}",
+ "Infill between two joists": "Mellanlägg mellan två bjälkar",
+ "upright between the two joists under the bottom plate of wall {0}, flush with their top": "stående mellan de två bjälkarna under syllen i vägg {0}, i nivå med deras överkant",
  "Block under an interior wall": "Kortling under en innervägg, över bjälkskarven",
  "Blue line: {n} steel straps 40 × 2 over a stud from the top plate to the bottom plate, at {at}": "Blå linje: {n} hålband 40×2 över en regel från hammarbandet till syllen, vid {at}",
  "Red line: {n} steel straps 40 × 2 from the stud here past the floor onto the stud below, at {at}, {nails} anchor nails 4.0 × 40 in each end": "Röd linje: {n} hålband 40×2 från regeln här förbi bjälklaget ner på regeln under, vid {at}, {nails} ankarspik 4,0×40 i varje ände",

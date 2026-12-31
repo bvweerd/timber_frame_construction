@@ -5584,6 +5584,8 @@
  "▲ {n} screws between the top plate and the timber over it, at most {s} apart": "▲ {n} schroeven tussen de bovenregel en het hout erboven, hooguit {s} uit elkaar",
  "angle bracket at the end of a noggin over wall {0}": "hoekbeslag aan het eind van een klos boven wand {0}",
  "angle bracket at the end of a noggin under wall {0}": "hoekbeslag aan het eind van een klos onder wand {0}",
+ "Infill between two joists": "Vulstuk tussen twee balken",
+ "upright between the two joists under the bottom plate of wall {0}, flush with their top": "rechtop tussen de twee balken onder de onderregel van wand {0}, gelijk met hun bovenkant",
  "Block under an interior wall": "Blok onder een binnenwand",
  "Blue line: {n} steel straps 40 × 2 over a stud from the top plate to the bottom plate, at {at}": "Blauwe lijn: {n} stalen banden 40 × 2 over een stijl van de bovenregel naar de onderregel, op {at}",
  "Red line: {n} steel straps 40 × 2 from the stud here past the floor onto the stud below, at {at}, {nails} anchor nails 4.0 × 40 in each end": "Rode lijn: {n} stalen banden 40 × 2 van de stijl hier langs de vloer op de stijl eronder, op {at}, {nails} ankernagels 4,0 × 40 in elk eind",

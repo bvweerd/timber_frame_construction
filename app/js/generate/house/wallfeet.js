@@ -78,6 +78,36 @@ function blocking(h, w, A, s, { z, on, clear, need, count, R }) {
   return out;
 }
 
+/**
+ * A pair of joists along a wall with a joist's thickness between them (they stand clear of blocks on end, crawlblocks.js)
+ * leaves the plate over the gap: pieces 45 × 95 upright in it, flush with the top of the joists, screwed through both.
+ * Returns those placed.
+ */
+function infill(h, w, A, s, { z, on, clear, need, count, R }) {
+  const run = on.filter((x) => x.u1 - x.u0 > 400), D = 95, LEN = 400, free = [], out = [], cls = h.b.cat.calcClass('45x95');
+  const one = Math.min(R, screw(h.rules.structure, 'structural_screw_6', cls, T, T, h, h.rules.structure.wind.duration));
+  for (const l of run) for (const r of run) {
+    const m = (l.v1 + r.v0) / 2; if (Math.abs(r.v0 - l.v1 - T) > 1 || m < s.p + EDGE || m > s.q - EDGE) continue;
+    const lo = Math.max(l.u0, r.u0, s.bottom[0].u0), hi = Math.min(l.u1, r.u1, s.bottom.at(-1).u1);
+    for (let u0 = lo; u0 <= hi - LEN; u0 += 20) {
+      if (s.near.some((x) => x.kind !== 'hardware' && x.u1 > u0 + 1 && x.u0 < u0 + LEN - 1 && x.v1 > l.v1 + 1 && x.v0 < r.v0 - 1 && x.z1 > z - D + 1 && x.z0 < z - 1)) continue;
+      const at = []; for (let u = u0 + 60; u <= u0 + LEN - 60 && at.length < 3; u += 10) if (clear(u) && (!at.length || u - at.at(-1) >= 90)) at.push(u);
+      if (at.length > 1) free.push({ u: u0 + LEN / 2, u0, u1: u0 + LEN, m, at, l, r, R: at.length * one });
+    }
+  }
+  while (need > 1e-6 || count > 0) {
+    const f = farthest(free.filter((g) => out.every((x) => Math.abs(x.u - g.u) >= LEN)), out, [s.bottom[0].u0, s.bottom.at(-1).u1]);
+    if (!f) break;
+    out.push(f.x); need -= f.x.R; count -= f.x.at.length;
+  }
+  for (const [i, g] of out.entries()) {
+    A.box('Infill between two joists', '45x95', [g.u0, g.l.v1, z - D], [g.u1, g.r.v0, z], { role: ROLE.plateNoggin, groups: ['structural'], origin: nogginRule(h, false), element: `footinfill/${w.id}/${i}`, note: `upright between the two joists under the bottom plate of wall ${w.id}, flush with their top` });
+    // as many screws into the joists as the plate has in it, in turn from either joist
+    for (const [j, u] of g.at.entries()) A.screw([u + 30, j % 2 ? g.r.v1 : g.l.v0, z - D + 30], [0, j % 2 ? -1 : 1, 0], { through: T, receive: T, penetration: 35, type: 'structural_screw_6', label: 'joist – infill under an interior wall' });
+  }
+  return out;
+}
+
 /** On a timber floor: screws ø6 through the plate and the floor boards into the rim joist, the joists or noggins. */
 function onFloor(h, w, A, all, s) {
   const { rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = wallForce(h, w, 'foot'), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
@@ -107,6 +137,9 @@ function onFloor(h, w, A, all, s) {
   // over the joint of two joists: blocks between the joists, along the wall
   const blocks = !w.exterior && (cap < F - 1e-6 || !n) ? blocking(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: Math.min(each, screw(S, 'structural_screw_6', plateClass(h, w), T, 33, h, dur)) }) : [];
   for (const g of blocks) { for (const [i, u] of g.at.entries()) { A.screw([u, g.m + (i % 2 ? 17 : -17), T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_6', label: 'bottom plate – block (through the floor)' }); mine.push({ u }); } cap += g.R; n += g.at.length; }
+  const between = !w.exterior && (cap < F - 1e-6 || !n) ? infill(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: each }) : [];
+  for (const g of between) { for (const u of g.at) { A.screw([u, g.m, T], [0, 0, -1], { through: T + board, receive: 95, penetration: 70, type: 'structural_screw_6', label: 'bottom plate – infill (through the floor)' }); mine.push({ u }); } cap += g.R; n += g.at.length; }
+  blocks.push(...between);
   return { kind: 'screw', blocks, u: [...there, ...mine].map((x) => x.u), n, cap, F, nogg, need: n0, rows: nogginRows(h, w, nogg, Math.max(0, F - (cap - nogg.reduce((a, x) => a + x.R, 0))), 'under') };
 }
 
