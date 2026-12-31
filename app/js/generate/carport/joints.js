@@ -2,7 +2,7 @@
 // against uplift and the horizontal force at the foot of the post. Rules: structure.yaml canopy, connections, foundation.
 import { boltRow, beamColumn } from '../../structure/timber.js';
 import { splitting } from '../../structure/notch.js';
-import { plateJoint, cornerRd } from '../../structure/nailplate.js';
+import { plateJoint, cornerLeg } from '../../structure/nailplate.js';
 import { pierPad } from '../house/piers.js';
 import { groundOf, frostInsulation } from '../house/groundwork.js';
 import { municipalityOf } from '../common.js';
@@ -32,15 +32,18 @@ export function plateOf(c, g, duration, force = [0, 1]) {
   return c.plates.get(key);
 }
 
-/** Design capacity (kN) of the two angle brackets of a post across the row, one on its front and one on its back. */
-export const bracketsOf = (S, w, duration) => 2 * cornerRd(S, S.canopy.post_bracket[w].nails, { cls: 'GL30c', serviceClass: 3, duration });
+/** Design capacity (kN) of the two angle brackets of a post across the row, one on its front and one on its back: the weaker leg; ov: how far the beam runs on past the last post. */
+export function bracketsOf(S, w, ov, duration) {
+  const B = S.canopy.post_bracket[w], o = { cls: 'GL30c', serviceClass: 3, duration, half: w / 2 };
+  return 2 * Math.min(cornerLeg(S, B.post, { ...o, end: 0 }).Rd, cornerLeg(S, B.beam, { ...o, end: -ov }).Rd);
+}
 
 /**
  * Post – beam: nailing plates on both faces (uplift, the moment of the frame, the force along the row), angle brackets on the front
  * and the back (the force across it), all of it at the same time; rafter – beam over a post (anchors, screws).
  */
 export function jointChecks(c, g, x, { p, a, P }, put) {
-  const { S } = c, J = plateOf(c, g, x.duration), pull = Math.max(0, p.joint / (g.w / 1000) - Math.min(p.hold, a.hold) / 2), side = bracketsOf(S, g.w, x.duration), flat = 2 * plateOf(c, g, x.duration, [1, 0]).Rd;
+  const { S } = c, J = plateOf(c, g, x.duration), pull = Math.max(0, p.joint / (g.w / 1000) - Math.min(p.hold, a.hold) / 2), side = (c.sides ??= {})[`${g.w}/${x.duration}`] ??= bracketsOf(S, g.w, g.ov, x.duration), flat = 2 * plateOf(c, g, x.duration, [1, 0]).Rd;
   put('joint', row(`2 angle brackets on post and beam: the force across the row (${x.name})`, 'EN 1995-1-1 8.3, rules canopy.post_bracket', p.V, side, 'kN'));
   put('joint', row(`nailing plates, post – beam: the force along the row (${x.name})`, 'EN 1995-1-1 8.3', a.V, flat, 'kN'));
   put('joint', row(`post – beam, uplift and both forces sideways at the same time: the shares added (${x.name})`, 'rules canopy.post_bracket', pull / J.Rd + p.V / side + a.V / flat, 1));
@@ -52,9 +55,9 @@ export function jointChecks(c, g, x, { p, a, P }, put) {
 /** The pad of a pier: the smallest that carries the post and, with the fill on it, holds the uplift; the pier sideways in the ground. */
 export function pierChecks(c, g, feet) {
   const F = c.project.building.foundation, own = F?.depth || 0, gr = groundOf(c.S, F), T = c.rules.framing.carport.pier_depths_mm;
-  // ground that heaves, or is not known: the pad on ground free of frost (a depth of the user stays, with a warning)
+  // ground that heaves, or is not known: the pad on ground free of frost (from a depth of the user on only the wind counts, with a warning)
   const H0 = frostInsulation(c.S.foundation.frost, municipalityOf(c.rules, c.project.site)?.fgeo ?? 1).H0 * 1000, frost = gr.heaves !== false && gr.kind !== 'rock';
-  const free = T.filter((d) => !frost || d + c.rules.framing.house.crawl.pier_pad_thickness_mm[0] >= H0), list = (free.length ? free : T.slice(-1)).filter((d) => d > own);
+  const free = T.filter((d) => own || !frost || d + c.rules.framing.house.crawl.pier_pad_thickness_mm[0] >= H0), list = (free.length ? free : T.slice(-1)).filter((d) => d > own);
   let r;
   for (const depth of own ? [own, ...list] : list) { r = pierAt(c, g, feet, depth, gr); if (r.checks.every((x) => x.u <= c.S.canopy.target)) break; }
   return { ...r, ground: gr, H0, frost, first: own || list[0], engineer: !!gr.kind && !c.S.canopy.soil.friction.includes(gr.kind) };

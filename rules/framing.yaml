@@ -887,7 +887,8 @@ fixings:
     sauna_gap_grille:      {none: "clamped in its hole"}
     sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
-    angle_bracket_105:     {item: anchor_nail_40, per: 24}    # 12 in each leg (structure.yaml canopy.post_bracket)
+    angle_bracket_135:     {item: anchor_nail_40, per: 10}    # 6 in the post, 4 in the beam (structure.yaml canopy.post_bracket)
+    angle_bracket_170:     {item: anchor_nail_40, per: 20}    # 12 in the post, 8 in the beam
     pier_bracket:          {item: anchor_nail_40, per: 8}
     post_base*:            {none: "sold with its two bolts; its rod or leg cast into the pier"}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²

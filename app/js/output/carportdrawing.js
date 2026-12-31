@@ -88,7 +88,7 @@ export function carportRow(M, t = (x) => x) {
   for (const v of C.ys) {
     p.rect(v - 50, z(r.zPost + 150), v + 50, z(r.zPost - 150), '#9aa0a6', ' fill-opacity="0.6"');
     // the angle brackets from the side, drawn thicker than they are
-    for (const o of [-1, 1]) { const y = v + (o * C.d) / 2; p.rect(Math.min(y, y + o * 8), z(r.zPost), Math.max(y, y + o * 8), z(r.zPost - C.bracket), '#333'); p.rect(Math.min(y, y + o * C.bracket), z(r.zPost), Math.max(y, y + o * C.bracket), z(r.zPost - 8), '#333'); }
+    for (const o of [-1, 1]) { const y = v + (o * C.d) / 2; p.rect(Math.min(y, y + o * 8), z(r.zPost), Math.max(y, y + o * 8), z(r.zPost - C.bracket.post), '#333'); p.rect(Math.min(y, y + o * C.bracket.beam), z(r.zPost), Math.max(y, y + o * C.bracket.beam), z(r.zPost - 8), '#333'); }
   }
   p.out.push(`<line x1="${p.X(C.yE[0] - 300).toFixed(1)}" y1="${p.Y(0).toFixed(1)}" x2="${p.X(C.yE[1] + 300).toFixed(1)}" y2="${p.Y(0).toFixed(1)}" stroke="#4c7a34" stroke-width="1.8"/>`);
   chainV(p.out, [0, C.hb, r.zTop, r.zTop - foot], p.X(C.yE[0]) - 34, p.Y(-r.zTop), s);

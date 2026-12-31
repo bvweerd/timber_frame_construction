@@ -26,6 +26,9 @@ export function inputFaults(project, rules) {
   choice('Terrain', site.terrain, Object.keys(S.wind.terrain));
   choice('Covering', R.covering ?? '', Object.keys(rules.framing.house_roof.coverings));
   choice('Ground', F.ground || null, Object.keys(S.foundation.ground.kinds));
+  if (F.groundwater != null && typeof F.groundwater !== 'boolean') out.push(`Setting: High groundwater is ${shown(F.groundwater)}; it has to be true or false. Nothing is built until then.`);
+  const types = Object.keys(rules.buildingTypes).filter((k) => rules.buildingTypes[k]?.kinds?.includes('carport'));
+  choice('Building type', project.settings?.buildingType ?? '', types);
   choice('Safety class', project.settings?.safetyClass, Object.keys(S.safety.gamma_d));
   return out;
 }

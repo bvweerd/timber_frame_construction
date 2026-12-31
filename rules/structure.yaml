@@ -505,15 +505,18 @@ canopy:
     140: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
   # the joint post – beam across the row, by the width of the post: an angle bracket on the front and the back of every post, under the
   # beam, loaded along its corner. The nailing plates lie in the plane of the row: they take the uplift, the moment and the force along the
-  # row, and give way sideways. The shares are added, though each has its own nails (safe side). nails: anchor nails in each leg as
-  # [from the corner, from the middle] in mm; the force acts on the corner line, so every leg also turns (elastic nail group,
-  # structure/nailplate.js cornerRd; nails 28 mm = 7 d or more from the loaded edge of the post). Assumed places: check the holes
-  # of the bracket bought, and its approval
+  # row, and give way sideways. The shares are added, though each has its own nails (safe side). The long leg stands on the post: its
+  # nails begin far enough from the end of the post. post, beam: anchor nails in that leg as [from the corner, from the middle] in mm; the
+  # force acts on the corner line, so every leg also turns (elastic nail group, structure/nailplate.js cornerLeg, which leaves out every
+  # nail too close to an end, an edge or another nail). Assumed places in brackets of these sizes: check the holes of the bracket
+  # bought, and its approval
   post_bracket:
-    90: {id: angle_bracket_70, leg_mm: 70, width_mm: 55, nails: [[35, -15], [35, 15], [55, -15], [55, 15]]}
-    140: {id: angle_bracket_105, leg_mm: 105, width_mm: 90, nails: [[45, -36], [45, -12], [45, 12], [45, 36], [65, -36], [65, -12], [65, 12], [65, 36], [85, -36], [85, -12], [85, 12], [85, 36]]}
+    90: {id: angle_bracket_135, leg_mm: 135, beam_leg_mm: 85, width_mm: 65, post: [[60, -17], [60, 17], [90, -17], [90, 17], [120, -17], [120, 17]], beam: [[35, -17], [35, 17], [65, -17], [65, 17]]}
+    140: {id: angle_bracket_170, leg_mm: 170, beam_leg_mm: 113, width_mm: 95, post: [[60, -36], [60, -12], [60, 12], [60, 36], [90, -36], [90, -12], [90, 12], [90, 36], [120, -36], [120, -12], [120, 12], [120, 36]], beam: [[35, -36], [35, -12], [35, 12], [35, 36], [65, -36], [65, -12], [65, 12], [65, 36]]}
   # the sizes are chosen to stay below this share of every capacity; between it and 100 % only when nothing else passes
   target: 0.95
+  # and the post base below this one: its capacity is from memory, the approval of the shoe bought may give less
+  target_base: 0.8
   screw_8_shear: 2.0       # a structural screw 8 from the rafter into the beam, across it (as house_roof.lean_to.fv_rd_kN)
   # the pier in the ground: weight of the fill on the pad (only straight above it, no cone), and the short pier pushed
   # sideways in friction soil (Broms: Hu = 0.5 γ D L³ Kp / (e + L)) with φ'k 30° and γφ 1.3 on tan φ. friction: the kinds of ground

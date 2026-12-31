@@ -34,7 +34,7 @@ export function postsAndBeams(b, c, r) {
       for (const [x, s] of [[q.x0, -1], [q.x1, 1]]) b.hardware({ id: plate.id, pos: [x, y, q.zPost], n: [s, 0, 0], axis: [0, 0, 1], size: [...plate.size, 2], label: 'nailing plate post – beam', note: `one on each face, ${nails} anchor nails in each` });
       b.item('anchor_nail_40', 2 * nails, 'nailing plates post – beam');
       // across the row the plates give way: a bracket on the front and the back of the post, under the beam
-      for (const s of [-1, 1]) b.angleBracket({ id: B.id, c: [q.xc, y + (s * g.d) / 2, q.zPost], nA: [0, s, 0], nB: [0, 0, -1], leg: B.leg_mm, width: B.width_mm, label: 'angle bracket post – beam', note: 'on the front and the back of every post, under the beam: it holds the push across the row' });
+      for (const s of [-1, 1]) b.angleBracket({ id: B.id, c: [q.xc, y + (s * g.d) / 2, q.zPost], nA: [0, s, 0], nB: [0, 0, -1], leg: B.leg_mm, legB: B.beam_leg_mm, width: B.width_mm, label: 'angle bracket post – beam', note: `the long leg on the post, on its front and its back, under the beam: it holds the push across the row; ${B.post.length} anchor nails in the post, the first at least ${Math.min(...B.post.map((p) => p[0]))} mm from its end, ${B.beam.length} in the beam` });
     });
     b.box({ name: 'Beam on the posts (bärlina)', section: `${g.w}x${g.hb}`, role: ROLE.beam, min: [q.x0, g.yE[0], q.zTop - g.hb], max: [q.x1, g.yE[1], q.zTop], groups: ['glulam'], origin: 'rule:carport.beam', element: `carport/beam/${k}`, note: 'in one piece over all the posts' });
   });

@@ -47,7 +47,7 @@ export function generateCarport(project, rules, b) {
   checkNeighbour(b, rules, project, m2);
   words(b, c, r, m2, top);
   addFixings(b, rules.framing, { support: r.rafter.spacing, eaves: top.out.eaves, barge: top.out.barge, closed: roof.covering === 'sheet_metal' });
-  return { loads, members: new Map(), layout: { ...empty, zTop: g.zBeam, zRidge: top.high, roofOutline: outline, carport: plan(g, r, S.canopy.post_bracket[g.w].leg_mm) } };
+  return { loads, members: new Map(), layout: { ...empty, zTop: g.zBeam, zRidge: top.high, roofOutline: outline, carport: plan(g, r, S.canopy.post_bracket[g.w]) } };
 }
 
 /** The room for the cars: between the posts, and between the knee braces at the height of the roof of a car. */
@@ -109,8 +109,8 @@ function report(b, c, r) {
 
 /** The post base: its capacity is not read in an approval, so what it has to carry is said. */
 function shoe(b, c, { g, feet }) {
-  const P = c.S.canopy.post_base[g.w], w = feet.both ?? { up: 0, H: feet.H };
-  b.message('warning', `Post bases (stolpskor): their capacity has to come from the approval (ETA) of the shoe you choose, for a post ${g.w} mm wide. It has to carry at least ${feet.down.toFixed(1)} kN down and ${feet.up.toFixed(1)} kN up, with ${w.H.toFixed(1)} kN sideways at the same time as ${w.up.toFixed(1)} kN up (design values). Counted here with ${P.down_kN}, ${P.uplift_kN} and ${P.lateral_kN} kN from memory (rules/structure.yaml canopy.post_base).`, 'carport.postBase');
+  const P = c.S.canopy.post_base[g.w], w = feet.both ?? { up: 0, H: feet.H }, s = feet.side;
+  b.message('warning', `Post bases (stolpskor): their capacity has to come from the approval (ETA) of the shoe you choose, for a post ${g.w} mm wide. It has to carry at least ${feet.down.toFixed(1)} kN down and ${feet.up.toFixed(1)} kN up, with ${w.H.toFixed(1)} kN sideways at the same time as ${w.up.toFixed(1)} kN up, and ${s.H.toFixed(1)} kN sideways, the most, at the same time as ${Math.max(s.down, s.up).toFixed(1)} kN ${s.up > s.down ? 'up' : 'down'} (design values). Counted here with ${P.down_kN}, ${P.uplift_kN} and ${P.lateral_kN} kN from memory (rules/structure.yaml canopy.post_base).`, 'carport.postBase');
 }
 
 /** The ground: what carries the pads, and frost. */
@@ -149,7 +149,7 @@ function words(b, c, r, m2, top) {
 }
 
 /** The numbers the drawings need (output/carportdrawing.js). */
-const plan = (g, r, bracket) => ({ bracket,
+const plan = (g, r, bracket) => ({ bracket: { post: bracket.leg_mm, beam: bracket.beam_leg_mm },
   X: g.X, Y: g.Y, ov: g.ov, w: g.w, d: g.d, hb: g.hb, a: g.a, foot: g.foot, pitch: g.pitch, ys: g.ys, yE: g.yE, rows: g.rows.map((q) => ({ x0: q.x0, x1: q.x1, xc: q.xc, zTop: q.zTop, zPost: q.zPost })), double: g.double,
   braces: g.rows.flatMap((q) => g.ys.map((_, i) => { const L = longBrace(g, q, i); return { x: q.xc, y: g.ys[i], sd: q.sd, dir: longPosts(g).includes(i) ? L.dir : 0, a: g.a, along: L.a, low: crossBrace(g, q).low[1], lowAlong: L.low[1] }; })),
   rafter: { section: r.rafter.section, spacing: r.rafter.spacing, ys: g.rafters.map((q) => q.y0), t: g.tr }, brace: g.brace, pad: { B: r.pier.B, t: r.pier.t, depth: r.pier.depth }, post: `${g.w}x${g.d}`, beam: `${g.w}x${g.hb}`,
