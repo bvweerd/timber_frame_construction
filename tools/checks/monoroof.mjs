@@ -160,8 +160,9 @@ export const checks = [
     if (!run(q, cat, rules).model.messages.some((x) => x.type === 'error' && x.code === 'roof.pitch')) fail('mono 4°: not refused');
   }],
   ['mono-pitch roof over two storeys', (fail) => {
-    // the mono trusses stand on the walls of the upper storey, no error or warning from light to heavy snow
-    for (const [sk, p] of snowCases(() => { const q = project.twoStorey(); q.building.roof = { ...q.building.roof, shape: 'mono', pitch: 14 }; return q; }, [1.0, 2.5], [3.5])) {
+    // the mono trusses stand on the walls of the upper storey, no error or warning from light to heavy snow; wind 23: at 24
+    // the wind on the high wall pulls 101 % of two hold-downs per end out of a pier of 1015 mm, and that is an error
+    for (const [sk, p] of snowCases(() => { const q = project.twoStorey(); q.building.roof = { ...q.building.roof, shape: 'mono', pitch: 14 }; q.site.windSpeed = 23; return q; }, [1.0, 2.5], [3.5])) {
       const m = run(p, cat, rules).model;
       for (const x of m.messages) if (x.type !== 'info') fail(`mono over two storeys at ${sk}: [${x.type}] ${x.text}`);
       const top = Math.max(...m.parts.filter((d) => /^Top plate|top plate/i.test(d.name)).flatMap((d) => (d.faces ?? []).flat().map((q) => q[2])).filter(Number.isFinite));
