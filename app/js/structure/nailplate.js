@@ -17,14 +17,28 @@ export function nailRk(S, cls) {
 }
 
 /**
- * One angle bracket loaded along its corner, design (kN): in each leg the nails carry the force and the moment of its distance to
- * the corner line (elastic). @param {any} S rules.structure @param {number[][]} nails of a leg: [from the corner, from the middle], mm
- * @param {{ cls: string, serviceClass: number, duration: string }} o
+ * One leg of an angle bracket loaded along its corner, design (kN): the nails carry the force and the moment of its distance to the
+ * corner line (elastic). Only the nails count that have wood enough round them in this member, not pre-drilled (EN 1995-1-1 table 8.2,
+ * d < 5): to an end (10 + 5·|cos α|) d, to an edge (5 + 2·|sin α|) d, α between the force of that nail and the grain – the push changes sides,
+ * so every end and edge is a loaded one; to each other 10 d along the grain or 5 d across it, × 0.7 under steel (8.3.1.4). A nail that
+ * drops out changes the force on the others, so it is asked again until all that are left pass.
+ * @param {any} S rules.structure @param {number[][]} nails [from the corner, along the grain; from the middle, across it], mm
+ * @param {{ cls: string, serviceClass: number, duration: string, end?: number, half?: number }} o end: from the corner to the end of the member
+ *   behind it (0: the corner is the end, the top of a post; negative: the end lies that far ahead); half: half the width of the member
+ * @returns {{ Rd: number, nails: number[][] }} nails: those that count
  */
-export function cornerRd(S, nails, { cls, serviceClass, duration }) {
-  const n = nails.length, e = nails.reduce((s, p) => s + p[0], 0) / n, Ip = nails.reduce((s, p) => s + (p[0] - e) ** 2 + p[1] ** 2, 0);
-  const top = Math.max(...nails.map(([a, b]) => Math.hypot(1 / n + (e * Math.abs(a - e)) / Ip, (e * b) / Ip)));
-  return (S.timber.kmod[serviceClass][duration] * nailRk(S, cls)) / S.connections.nail_gamma_M / top / 1000;
+export function cornerLeg(S, nails, { cls, serviceClass, duration, end = Infinity, half = Infinity }) {
+  const d = S.connections.anchor_nail.d, room = (a) => (end >= 0 ? a + end : -end - a);
+  let N = [];
+  for (const p of nails) if (N.every((q) => Math.abs(p[0] - q[0]) >= 7 * d - 1e-6 || Math.abs(p[1] - q[1]) >= 3.5 * d - 1e-6)) N.push(p);
+  while (N.length > 1) {
+    const n = N.length, e = N.reduce((s, p) => s + p[0], 0) / n, Ip = N.reduce((s, p) => s + (p[0] - e) ** 2 + p[1] ** 2, 0);
+    const f = N.map(([a, b]) => [(e * b) / Ip, 1 / n + (e * (a - e)) / Ip]), size = f.map((x) => Math.hypot(...x));
+    const ok = N.filter(([a, b], i) => room(a) >= (10 + (5 * Math.abs(f[i][0])) / size[i]) * d - 1e-6 && half - Math.abs(b) >= (5 + (2 * Math.abs(f[i][1])) / size[i]) * d - 1e-6);
+    if (ok.length === n) return { Rd: (S.timber.kmod[serviceClass][duration] * nailRk(S, cls)) / S.connections.nail_gamma_M / Math.max(...size) / 1000, nails: N };
+    N = ok;
+  }
+  return { Rd: 0, nails: [] };
 }
 
 const cross = (a, b) => a[0] * b[1] - a[1] * b[0];

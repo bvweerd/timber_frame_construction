@@ -2,7 +2,7 @@
 // 7.3: down, and up with nothing or a van under it), the horizontal force, and the frames with knee braces that carry it
 // to the feet of the posts – the brace joints give way as bolts do (EN 1995-1-1 table 7.1). Pure functions; units
 // N, mm in the frame, kN and kN/m² outside it. Rules: structure.yaml canopy.
-import { solveFrame } from './frame.js';
+import { frameSolver } from './frame.js';
 import { between } from './loads.js';
 
 /** The coefficients at a pitch, linear between the rows: down (the largest) and up (the lowest of φ = 0 and φ = 1). */
@@ -54,7 +54,13 @@ export const boltSlip = (S, n, d) => (n * (2 / 3) * S.canopy.rho_mean ** 1.5 * d
  *   posts: N at the foot (compression positive), M the largest moment, joint the moment at the underside of the beam, V the shear over
  *   the brace, hold the force between post and beam (+ down); braces N (compression positive); beam: M kNm, V, N (kN, tension positive), w mm, R the largest reaction
  */
-export function kneeFrame(o) {
+export const kneeFrame = (o) => kneeModel(o)(o);
+
+/**
+ * The same row under many loads: solved once for q = 1, H = 1 and P = 1 on each post, and added up after that (linear).
+ * @param {Omit<Parameters<typeof kneeFrame>[0], 'q' | 'H' | 'P'>} o @returns {(l: { q: number, H: number, P?: number[] }) => ReturnType<typeof kneeFrame>}
+ */
+export function kneeModel(o) {
   const nodes = [], elements = [], tan = o.slope ?? 0, x0 = o.posts[0].x, zAt = (x) => o.posts[0].top + (x - x0) * tan;
   const node = (x, z) => nodes.push([x, z]) - 1;
   const tops = o.posts.map((p) => node(p.x, zAt(p.x))), feet = o.posts.map((p) => node(p.x, p.foot));
@@ -65,19 +71,29 @@ export function kneeFrame(o) {
     return chain.slice(1).map((n, k) => elements.push({ i: chain[k], j: n, ...o.post, hingeJ: n === tops[i] }) - 1);
   });
   const along = [node(o.ends[0], zAt(o.ends[0])), node(o.ends[1], zAt(o.ends[1])), ...tops, ...br.map((b) => b.up)].sort((a, b) => nodes[a][0] - nodes[b][0]).filter((n, i, l) => i === 0 || nodes[n][0] - nodes[l[i - 1]][0] > 1e-6);
-  const beamEl = along.slice(1).map((n, k) => elements.push({ i: along[k], j: n, ...o.beam, qz: o.q }) - 1);
+  const beamEl = along.slice(1).map((n, k) => elements.push({ i: along[k], j: n, ...o.beam }) - 1);
   const braceEl = br.map((b) => { const k = 1 / (b.L / (o.brace.E * o.brace.A) + 2 / o.brace.slip); return elements.push({ i: b.low, j: b.up, E: (k * b.L) / o.brace.A, A: o.brace.A, I: 1, hingeI: true, hingeJ: true }) - 1; });
-  const n = o.posts.length, r = solveFrame({ nodes, elements, supports: feet.map((k) => ({ node: k, x: true, z: true })), loads: tops.map((k, i) => ({ node: k, fx: (o.H * 1000) / n, fz: -(o.P?.[i] ?? 0) * 1000 })) });
-  const posts = o.posts.map((p, i) => {
-    const els = postEl[i].map((k) => r.el[k]), last = els.at(-1);
-    return { N: -els[0].N / 1000, M: Math.max(...els.flatMap((e) => [Math.abs(e.Mi), Math.abs(e.Mj)])) / 1e6, joint: (Math.abs(last.Vi) * (zAt(p.x) - p.joint)) / 1e6, V: Math.abs(last.Vi) / 1000, foot: r.R[i][1] / 1000, H: Math.abs(r.R[i][0]) / 1000, hold: -last.N / 1000 };
-  });
-  const els = beamEl.map((k) => r.el[k]), at = Array.from({ length: 21 }, (_, k) => k / 20);
-  // the member against the line between its posts (between them), for the deflection
-  const wOf = (e, k, s) => { const [i, j] = [along[k], along[k + 1]], f = s / e.L; return r.u[i][1] * (1 - f) + r.u[j][1] * f + e.w(s); };
-  const beam = {
-    M: Math.max(...els.flatMap((e) => at.map((f) => Math.abs(e.M(f * e.L))))) / 1e6, V: Math.max(...els.flatMap((e) => [Math.abs(e.Vi), Math.abs(e.Vj)])) / 1000, N: els.reduce((x, e) => (Math.abs(e.N) > Math.abs(x) ? e.N : x), 0) / 1000,
-    w: Math.max(0, ...els.flatMap((e, k) => (nodes[along[k]][0] >= x0 - 1e-6 && nodes[along[k + 1]][0] <= o.posts.at(-1).x + 1e-6 ? at.map((f) => -wOf(e, k, f * e.L)) : []))), R: Math.max(...posts.map((p) => Math.abs(p.hold))),
+  const n = o.posts.length, solve = frameSolver({ nodes, elements, supports: feet.map((k) => ({ node: k, x: true, z: true })) }), top = new Set(beamEl);
+  const one = (l) => { const r = solve(l); return { ...r, el: r.el.map((e) => ({ N: e.N, Vi: e.Vi, Vj: e.Vj, Mi: e.Mi, Mj: e.Mj, M: AT.map((f) => e.M(f * e.L)), w: AT.map((f) => e.w(f * e.L)) })) }; };
+  const uq = one({ qz: elements.map((_, k) => (top.has(k) ? 1 : 0)) }), uH = one({ loads: tops.map((k) => ({ node: k, fx: 1000 / n })) }), uP = [];
+  const inside = along.slice(1).map((_, k) => nodes[along[k]][0] >= x0 - 1e-6 && nodes[along[k + 1]][0] <= o.posts.at(-1).x + 1e-6);
+  return ({ q, H, P }) => {
+    const parts = [[q, uq], [H, uH], ...(P ?? []).map((p, i) => [p, (uP[i] ??= one({ loads: [{ node: tops[i], fz: -1000 }] }))])].filter(([k]) => k);
+    const sum = (/** @type {(u: any) => number} */ of) => { let s = 0; for (const [k, u] of parts) s += k * of(u); return s; };
+    const end = (k, key) => sum((u) => u.el[k][key]), along21 = (k, key) => AT.map((_, i) => sum((u) => u.el[k][key][i])), u = (node, d) => sum((x) => x.u[node][d]);
+    const posts = o.posts.map((p, i) => {
+      const chain = postEl[i], last = chain.at(-1), V = Math.abs(end(last, 'Vi'));
+      return { N: -end(chain[0], 'N') / 1000, M: Math.max(...chain.flatMap((k) => [Math.abs(end(k, 'Mi')), Math.abs(end(k, 'Mj'))])) / 1e6, joint: (V * (zAt(p.x) - p.joint)) / 1e6, V: V / 1000, foot: sum((x) => x.R[i][1]) / 1000, H: Math.abs(sum((x) => x.R[i][0])) / 1000, hold: -end(last, 'N') / 1000 };
+    });
+    const N = beamEl.map((k) => end(k, 'N'));
+    const beam = {
+      M: Math.max(...beamEl.flatMap((k) => along21(k, 'M').map(Math.abs))) / 1e6, V: Math.max(...beamEl.flatMap((k) => [Math.abs(end(k, 'Vi')), Math.abs(end(k, 'Vj'))])) / 1000, N: N.reduce((x, y) => (Math.abs(y) > Math.abs(x) ? y : x), 0) / 1000,
+      // the member against the line between its posts (between them)
+      get w() { return Math.max(0, ...beamEl.flatMap((k, m) => { if (!inside[m]) return []; const [a, b] = [u(along[m], 1), u(along[m + 1], 1)]; return along21(k, 'w').map((w, i) => -(a * (1 - AT[i]) + b * AT[i] + w)); })); },
+      R: Math.max(...posts.map((p) => Math.abs(p.hold))),
+    };
+    return { posts, braces: braceEl.map((k) => -end(k, 'N') / 1000), beam, get sway() { return Math.max(...tops.map((k) => Math.abs(u(k, 0)))); } };
   };
-  return { posts, braces: braceEl.map((k) => -r.el[k].N / 1000), beam, sway: Math.max(...tops.map((k) => Math.abs(r.u[k][0]))) };
 }
+/** Where a member is looked at between its nodes. */
+const AT = Array.from({ length: 21 }, (_, k) => k / 20);

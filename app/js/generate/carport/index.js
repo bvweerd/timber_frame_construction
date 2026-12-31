@@ -12,6 +12,7 @@ import { covering, roofQuantities } from '../house/rooflayers.js';
 import { drainage } from '../house/drainage.js';
 import { eavesFinish } from '../house/eavesfinish.js';
 import { result } from '../house/bracing.js';
+import { braceCls } from './joints.js';
 import { sizeCarport, sizingContext } from './sizing.js';
 import { foundation, postsAndBeams, braces, rafters } from './frame.js';
 import { inputFaults } from './input.js';
@@ -47,7 +48,7 @@ export function generateCarport(project, rules, b) {
   checkNeighbour(b, rules, project, m2);
   words(b, c, r, m2, top);
   addFixings(b, rules.framing, { support: r.rafter.spacing, eaves: top.out.eaves, barge: top.out.barge, closed: roof.covering === 'sheet_metal' });
-  return { loads, members: new Map(), layout: { ...empty, zTop: g.zBeam, zRidge: top.high, roofOutline: outline, carport: plan(g, r, S.canopy.post_bracket[g.w].leg_mm) } };
+  return { loads, members: new Map(), layout: { ...empty, zTop: g.zBeam, zRidge: top.high, roofOutline: outline, carport: plan(g, { ...r, gl: c.gl }, S.canopy.post_bracket[g.w]) } };
 }
 
 /** The room for the cars: between the posts, and between the knee braces at the height of the roof of a car. */
@@ -96,9 +97,9 @@ function report(b, c, r) {
   const say = (kind, member, section, checks, code) => result(b, kind, member, section, checks, help, code);
   say('beam', 'Rafters', `${rafter.section} ${rafter.cls} c/c at most ${rafter.spacing}, ${Math.round((g.rows[1].xc - g.rows[0].xc) / g.ca)} mm between the beams`, rafter.result.checks, 'strength.rafter');
   say('beam', 'Rafters over the posts', `${rafter.section}, ${g.double ? 'two' : 'one'} over every post, with a knee brace at each end`, K.frameRafter, 'strength.rafter');
-  say('beam', 'Beams on the posts (bärlinor)', `limträ ${g.w}x${g.hb} GL30c over ${g.n} posts, ${Math.round(g.ys[1] - g.ys[0])} mm between them`, K.beam, 'strength.beam');
-  say('stud', 'Posts', `${n} limträ ${g.w}x${g.d} GL30c, up to ${Math.round(g.rows[1].zPost - g.foot)} mm long`, K.post, 'strength.post');
-  say('joint', 'Knee braces (snedsträvor)', `${g.brace.section} C24 at 45°, bolted ${g.a} mm from the post, ${g.double ? 'on both faces of every post' : 'one across at every post'}, and one along the row in every bay`, K.brace, 'strength.brace');
+  say('beam', 'Beams on the posts (bärlinor)', `limträ ${g.w}x${g.hb} ${c.gl} over ${g.n} posts, ${Math.round(g.ys[1] - g.ys[0])} mm between them`, K.beam, 'strength.beam');
+  say('stud', 'Posts', `${n} limträ ${g.w}x${g.d} ${c.gl}, up to ${Math.round(g.rows[1].zPost - g.foot)} mm long`, K.post, 'strength.post');
+  say('joint', 'Knee braces (snedsträvor)', `${g.brace.section} ${braceCls(c, g.brace)} at 45°, bolted ${g.a} mm from the post, ${g.double ? 'on both faces of every post' : 'one across at every post'}, and one along the row in every bay`, K.brace, 'strength.brace');
   say('joint', 'Joints of post, beam and rafter', 'nailing plates, angle brackets, rafter anchors and screws', K.joint, 'strength.joint');
   say('joint', 'Post bases (stolpskor)', `${n} for a post ${g.w} wide, cast into the piers`, K.base, 'strength.postBase');
   shoe(b, c, r);
@@ -109,8 +110,8 @@ function report(b, c, r) {
 
 /** The post base: its capacity is not read in an approval, so what it has to carry is said. */
 function shoe(b, c, { g, feet }) {
-  const P = c.S.canopy.post_base[g.w], w = feet.both ?? { up: 0, H: feet.H };
-  b.message('warning', `Post bases (stolpskor): their capacity has to come from the approval (ETA) of the shoe you choose, for a post ${g.w} mm wide. It has to carry at least ${feet.down.toFixed(1)} kN down and ${feet.up.toFixed(1)} kN up, with ${w.H.toFixed(1)} kN sideways at the same time as ${w.up.toFixed(1)} kN up (design values). Counted here with ${P.down_kN}, ${P.uplift_kN} and ${P.lateral_kN} kN from memory (rules/structure.yaml canopy.post_base).`, 'carport.postBase');
+  const P = c.S.canopy.post_base[g.w], w = feet.both ?? { up: 0, H: feet.H }, s = feet.side;
+  b.message('warning', `Post bases (stolpskor): their capacity has to come from the approval (ETA) of the shoe you choose, for a post ${g.w} mm wide. It has to carry at least ${feet.down.toFixed(1)} kN down and ${feet.up.toFixed(1)} kN up, with ${w.H.toFixed(1)} kN sideways at the same time as ${w.up.toFixed(1)} kN up, and ${s.H.toFixed(1)} kN sideways, the most, at the same time as ${Math.max(s.down, s.up).toFixed(1)} kN ${s.up > s.down ? 'up' : 'down'} (design values). Counted here with ${P.down_kN}, ${P.uplift_kN} and ${P.lateral_kN} kN from memory (rules/structure.yaml canopy.post_base).`, 'carport.postBase');
 }
 
 /** The ground: what carries the pads, and frost. */
@@ -141,7 +142,7 @@ function words(b, c, r, m2, top) {
   b.dimension('front', [-g.X, 0, 0], [-g.X, 0, B.clearHeight], 'v', 'left', 0);
   b.step(pier.engineer ? 'Piers: only after the design of the geotechnical engineer; the depth and the pads in the drawings are an example. Set out the posts and measure the diagonals.' : `Piers: set out the ${n} posts (measure the diagonals), dig to ${pier.depth + pier.t} mm, cast the pads with their bars, set the form tubes with four bars and cast them level at ${c.rules.framing.carport.pier_above_ground_mm} mm above the ground. Set the post bases in the wet concrete on a string line. Fill back with gravel in layers and compact it: the fill holds the carport down.`);
   b.step('Posts: cut them to length (the high row is longer), seal the end grain, bolt them in the post bases and hold each one plumb with two temporary braces.');
-  b.step('Beams: lift each beam onto its row of posts with two people and a prop or a lift, plumb on the outer faces, nail the plates on both faces and an angle bracket under it on the front and the back of every post. Leave the temporary braces until the knee braces are bolted.');
+  b.step('Beams: lift each beam onto its row of posts with two people and a prop or a lift, plumb on the outer faces, nail the plates on both faces and an angle bracket under it on the front and the back of every post, its long leg on the post. Leave the temporary braces until the knee braces are bolted.');
   b.step('Rafters: screw the seat blocks on the beams, lay the rafters over the posts first, then the others; screw them down from above and nail an anchor on each side.');
   b.step(`Knee braces: clamp them in place, drill through both members and bolt them with M${g.brace.d} carriage bolts, a washer under every nut. Tighten the nuts again after a year: the timber shrinks.`);
   b.step('Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), then battens and covering; fascia and barge boards.');
@@ -149,8 +150,8 @@ function words(b, c, r, m2, top) {
 }
 
 /** The numbers the drawings need (output/carportdrawing.js). */
-const plan = (g, r, bracket) => ({ bracket,
+const plan = (g, r, bracket) => ({ bracket: { post: bracket.leg_mm, beam: bracket.beam_leg_mm },
   X: g.X, Y: g.Y, ov: g.ov, w: g.w, d: g.d, hb: g.hb, a: g.a, foot: g.foot, pitch: g.pitch, ys: g.ys, yE: g.yE, rows: g.rows.map((q) => ({ x0: q.x0, x1: q.x1, xc: q.xc, zTop: q.zTop, zPost: q.zPost })), double: g.double,
   braces: g.rows.flatMap((q) => g.ys.map((_, i) => { const L = longBrace(g, q, i); return { x: q.xc, y: g.ys[i], sd: q.sd, dir: longPosts(g).includes(i) ? L.dir : 0, a: g.a, along: L.a, low: crossBrace(g, q).low[1], lowAlong: L.low[1] }; })),
-  rafter: { section: r.rafter.section, spacing: r.rafter.spacing, ys: g.rafters.map((q) => q.y0), t: g.tr }, brace: g.brace, pad: { B: r.pier.B, t: r.pier.t, depth: r.pier.depth }, post: `${g.w}x${g.d}`, beam: `${g.w}x${g.hb}`,
+  rafter: { section: r.rafter.section, spacing: r.rafter.spacing, ys: g.rafters.map((q) => q.y0), t: g.tr }, brace: g.brace, pad: { B: r.pier.B, t: r.pier.t, depth: r.pier.depth }, glulam: r.gl, post: `${g.w}x${g.d}`, beam: `${g.w}x${g.hb}`,
 });

@@ -123,10 +123,11 @@ export const checks = [
     const out = stud('south'), part = stud('i2');
     if (out.LoadBearing !== '.T.' || part.LoadBearing !== undefined || out.Bracing !== '.T.' || part.Bracing !== '.T.') fail(`load-bearing/bracing: ${out.LoadBearing}/${out.Bracing} in an exterior wall, ${part.LoadBearing}/${part.Bracing} in a partition`);
     if (out.StrengthClass !== "'C24'" || out.PositionNumber !== `'${out.d.pos}'` || out.Section !== `'${out.d.section}'`) fail(`properties of a stud: ${JSON.stringify({ ...out, d: 0 })}`);
-    // a GlobalId stays when something else changes
+    // a GlobalId stays when something else changes; more overhang is more load, so a few studs under the headers may move: those are others
     p.building.roof.overhang += 100;
-    const again = read(modelIfc(run(p, cat, rules))), known = new Set([...again.values()].map((e) => e.args[0]));
-    const lost = built.filter(([, e], i) => els[i].d.role === 'stud' && !known.has(e.args[0])).length;
+    const next = run(p, cat, rules), again = read(modelIfc(next)), known = new Set([...again.values()].map((e) => e.args[0])), place = (d) => `${d.element} ${d.mid.map(Math.round)}`, there = new Set(next.model.parts.map(place));
+    const stay = built.filter((x, i) => els[i].d.role === 'stud' && there.has(place(els[i].d))), lost = stay.filter(([, e]) => !known.has(e.args[0])).length;
+    if (stay.length < 0.9 * els.filter(({ d }) => d.role === 'stud').length) fail(`only ${stay.length} studs stay in their place: this check has lost its reason`);
     if (lost) fail(`${lost} studs have another GlobalId after a change of the overhang`);
     // names in the language of the app, a date when there is one; an empty model still gives a file
     const nl = modelIfc(r, { t: (s) => (s === 'Roof' ? 'Dak' : s), date: new Date('2026-12-31T10:00:00Z') });
