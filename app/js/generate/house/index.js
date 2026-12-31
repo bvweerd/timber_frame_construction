@@ -132,9 +132,9 @@ export function generateHouse(project, rules0, b) {
       // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
       // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
       // (under a tie roof not on an eaves wall without an overhang: the rafter feet are there)
-      if ((fl?.over || fl?.look) && w.exterior && !(lv === h && hU.tie && eavesLine(h, w) && !overSide(fl, w))) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
+      if ((fl?.over || fl?.look) && w.exterior && !(lv === h && hU.tie && eavesLine(h, w) && !overSide(fl, w))) { if (lv === h) w.topExtra = -soffitDepth(rules); else { w.drip = soffitDepth(rules); w.down = fl.zTop - fl.z0 + w.drip; } }
       // over a crawl space they run on down over the rim joist and the sill, 20 mm past the top of the foundation wall
-      if (lv === h && slabInfo?.zSill < 0 && w.exterior) w.down = 20 - slabInfo.zSill;
+      if (lv === h && slabInfo?.zSill < 0 && w.exterior) { w.drip = 20; w.down = w.drip - slabInfo.zSill; }
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists
       if (lv === tieLevel && ct && w.exterior && !eavesLine(h, w)) w.topExtra = ct.depth;
       // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down

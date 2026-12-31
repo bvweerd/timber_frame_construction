@@ -274,7 +274,7 @@ export function buildLoft(h, R, out) {
   hatchFraming(h, R, { ga, gb, ta, c0h, c1h, H, hb, chord, ct, g });
   // the well: four OSB sides standing on the chord, the trimmer and the noggins, flush with the opening, from their
   // top up to the top of the insulation
-  const z0w = H + hb, wellH = ins - hb, t = 12;
+  const z0w = H + hb, wellH = ins - hb, t = 11;
   const panel = (p, q, n) => b.shape({ name: 'Hatch well (sarg), OSB', role: ROLE.hatchWell, poly: [[...p, z0w], [...q, z0w], [...q, H + ins], [...p, H + ins]].map(([a, c, z]) => A.p(a, c, z)), n: A.d(...n, 0), axis: [0, 0, 1], t, colour: '#c9a96b', layer: 'sheets' });
   // (a riser and the edge noggins on it close that side themselves)
   const closed = k0 <= g && g <= k1;

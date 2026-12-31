@@ -160,6 +160,7 @@ export function annex() {
   p.site.heating = 'direct_electric';
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
+    sheathing: 'osb',                                                         // short walls with sheets cut at the windows: the wind barrier alone reaches 108 %
     roof: { ...p.building.roof, pitch: 20, overhang: 400 },
     walls: [...box(X, Y), int('i1', [-300, -Y], [-300, Y]), int('i2', [-300, -350], [X, -350])],   // i2: the shower room 1.95 m deep, accessible (BFS 2024:12)
     openings: [
@@ -223,6 +224,7 @@ export function extension() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
+    buildUps: { exterior: 'wall_double_crossed', interior: 'interior_70' },     // with timber behind every sheet edge the 195 wall has U 0.19
     sheathing: 'osb',                                                          // little closed wall beside the openings
     roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
     walls,
