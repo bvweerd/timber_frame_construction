@@ -8,7 +8,7 @@ import { result } from './bracing.js';
 import { timberFloor } from './frame.js';
 import { EDGE, nogginRule, noggins, nogginRows } from './walltops.js';
 import { screw, worst } from './planks.js';
-import { farthest, inWall, present, solids, surroundings, wallForce } from './wallfix.js';
+import { farthest, inWall, plateClass, present, solids, surroundings, wallForce } from './wallfix.js';
 import { norm } from '../../core/geometry.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, T = 45, BESIDE = 600;
@@ -101,11 +101,11 @@ function onFloor(h, w, A, all, s) {
   let cap = (there.length + mine.length) * each, n = there.length + mine.length, nogg = [];
   if (!w.exterior && (cap < F - 1e-6 || !n)) {
     // between two joists: noggins flush with the top of the joists, two screws in each
-    nogg = noggins(h, w, A, s, { up: false, z, on, need: Math.max(0, F - cap), count: Math.max(2, Math.ceil((len - 600) / I.spacing_mm) + 1), R: Math.min(each, screw(S, 'structural_screw_6', T, 33, h, dur)), plates: s.bottom });
+    nogg = noggins(h, w, A, s, { up: false, z, on, need: Math.max(0, F - cap), count: Math.max(2, Math.ceil((len - 600) / I.spacing_mm) + 1), R: Math.min(each, screw(S, 'structural_screw_6', plateClass(h, w), T, 33, h, dur)), plates: s.bottom });
     for (const g of nogg) { for (const v of g.at) A.screw([g.u, v, T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_6', label: 'bottom plate – noggin (through the floor)' }); cap += g.R; n += g.at.length; mine.push(...g.at.map(() => ({ u: g.u }))); }
   }
   // over the joint of two joists: blocks between the joists, along the wall
-  const blocks = !w.exterior && (cap < F - 1e-6 || !n) ? blocking(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: Math.min(each, screw(S, 'structural_screw_6', T, 33, h, dur)) }) : [];
+  const blocks = !w.exterior && (cap < F - 1e-6 || !n) ? blocking(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: Math.min(each, screw(S, 'structural_screw_6', plateClass(h, w), T, 33, h, dur)) }) : [];
   for (const g of blocks) { for (const [i, u] of g.at.entries()) { A.screw([u, g.m + (i % 2 ? 17 : -17), T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_6', label: 'bottom plate – block (through the floor)' }); mine.push({ u }); } cap += g.R; n += g.at.length; }
   return { kind: 'screw', blocks, u: [...there, ...mine].map((x) => x.u), n, cap, F, nogg, need: n0, rows: nogginRows(h, w, nogg, Math.max(0, F - (cap - nogg.reduce((a, x) => a + x.R, 0))), 'under') };
 }
@@ -115,7 +115,7 @@ function onSill(h, w, A, all, need) {
   const { b, rules } = h, S = rules.structure, F = wallForce(h, w, 'foot'), C = rules.framing.house.crawl, sp = rules.framing.house.anchor_spacing_mm, zU = h.foundation.zSill + Number(C.sill.split('x')[0]);
   const local = (role, re) => all.filter((x) => x.d.role === role && re.test(x.d.element ?? '')).map((x) => inWall(w, h.z ?? 0, x)).filter((x) => x.v0 > -30 && x.v0 < 30 && x.u1 - x.u0 > 200), rims = local(ROLE.rimJoist, /^crawl\/rim/), sills = local(ROLE.sillPlate, /^crawl\/sill/);
   const have = b.fixings.filter((f) => f.label === 'rim joist – sill (toe screws)').map((f) => { const p = [f.pos[0] - w.a[0], f.pos[1] - w.a[1]]; return { u: p[0] * w.u[0] + p[1] * w.u[1], v: p[0] * w.v[0] + p[1] * w.v[1], along: f.dir[0] * w.u[0] + f.dir[1] * w.u[1] }; }).filter((x) => Math.abs(x.along) < 0.1 && x.v > 0 && x.v < 90 && x.u > 0 && x.u < w.len);
-  const R = screw(S, 'structural_screw_5', 41, 38, h, S.wind.duration), free = [], placed = [...have];
+  const R = screw(S, 'structural_screw_5', plateClass(h, w), 41, 38, h, S.wind.duration), free = [], placed = [...have];
   for (const x of rims) for (let u = Math.max(100, x.u0 + 60); u <= Math.min(w.len - 100, x.u1 - 60); u += 10) free.push({ u, v: x.v1 });
   while (placed.length * R < F - 1e-6) {
     const f = farthest(free.filter((c) => placed.every((x) => Math.abs(x.u - c.u) >= 60)), placed, [0, w.len]);

@@ -81,7 +81,9 @@ const COVER = { concrete_tiles: ['concrete tiles', 'betonpannen', 'betongpannor'
 const ELEMENT = { wall: ['Outer walls', 'Buitenwanden', 'Ytterväggar'], roof: ['Roof or ceiling', 'Dak of plafond', 'Tak'], floor: ['Floor', 'Vloer', 'Golv'], opening: ['Windows and doors', 'Ramen en deuren', 'Fönster och dörrar'] };
 /** What a run says about an example, in plain numbers. @param {any} x */
 export function factsOf(x) {
-  const r = run(project[x.make](), cat, rules), B = r.project.building, P = r.model.physics, errors = r.model.messages.filter((m) => m.type !== 'info');
+  const r = run(project[x.make](), cat, rules), B = r.project.building, P = r.model.physics,
+    // the carport always says two: the approval of the post base bought, and frost while the ground is not known (tools/checks/templates.mjs)
+    said = x.key === 'carport' ? ['carport.postBase', 'foundation.frost'] : [], errors = r.model.messages.filter((m) => m.type !== 'info' && !(m.type === 'warning' && said.includes(m.code)));
   const foot = Number(r.model.info.find((i) => i.label === 'Footprint')?.value.match(/^([\d.]+) m²/)?.[1] ?? (B.length * B.depth) / 1e6), ridge = Number(r.model.info.find((i) => i.label === 'Footprint')?.value.match(/ridge (\d+) mm/)?.[1] ?? 0);
   const timber = new Map(); for (const s of r.cutting.sections) timber.set(s.section, (timber.get(s.section) ?? 0) + s.boughtM);
   const U = new Map(); for (const e of P?.elements ?? []) { const u = U.get(e.kind) ?? { UA: 0, A: 0 }; u.UA += e.U * e.A; u.A += e.A; U.set(e.kind, u); }

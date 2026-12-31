@@ -6,7 +6,7 @@ import { plateAnchors } from './connections.js';
 import { result } from './bracing.js';
 import { screw, worst } from './planks.js';
 import { rakedTop } from './raketops.js';
-import { farthest, present, solids, surroundings, wallForce } from './wallfix.js';
+import { farthest, plateClass, present, solids, surroundings, wallForce } from './wallfix.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, HALF = 47.5, T = 45, TOL = 3;
 /** A screw ø6 this far from the edge of a plate and of a member along it: 3 d, on the half millimetre of a plate of 70 on the edge of a joist. */
@@ -53,7 +53,7 @@ export function noggins(h, w, A, s, { up, z, on, need, count, R, plates }) {
 
 /** The checks of the noggins of a wall that carry F together. @returns {any[]} */
 export function nogginRows(h, w, list, F, where) {
-  const S = h.rules.structure, C = S.timber.C24, kmod = S.timber.kmod[h.loads.serviceClass][S.wind.duration], all = list.reduce((a, x) => a + x.R, 0);
+  const S = h.rules.structure, C = S.timber[h.b.cat.calcClass('45x95')], kmod = S.timber.kmod[h.loads.serviceClass][S.wind.duration], all = list.reduce((a, x) => a + x.R, 0);
   if (!list.length || !F) return [];
   const rows = list.map((x) => { const P = (F * x.R) / all, M = (P * x.a * (x.L - x.a)) / x.L / 1000, sig = (M * 1e6) / ((T * (2 * HALF) ** 2) / 6), fd = (kmod * C.f_m_k) / C.gamma_M; return { u: sig / fd, sig, fd, P, near: (P * Math.max(x.a, x.L - x.a)) / x.L }; }), m = worst(rows), e = rows.reduce((a, x) => (x.near > a.near ? x : a));
   return [{ check: where === 'over' ? `noggin over wall ${w.id} across its flat side, ${m.P.toFixed(1)} kN in it` : `noggin under wall ${w.id} across its flat side, ${m.P.toFixed(1)} kN in it`, ref: 'EN 1995-1-1 6.1.6', value: r2(m.sig), limit: r2(m.fd), u: m.u, unit: 'N/mm²' },
@@ -100,7 +100,7 @@ function wallTop(h, w, A, all) {
   const z = h.H, plates = s.top, len = plates.at(-1).u1 - plates[0].u0, there = present(h, w, all, ROLE.topPlate).filter((x) => x.z > z - 60);
   const on = s.near.filter((x) => x.kind === 'timber' && Math.abs(x.z0 - z) < TOL && x.z1 - x.z0 > 60 && x.d.role !== ROLE.squashBlock), over = on.filter((x) => Math.min(x.v1, s.q) - Math.max(x.v0, s.p) > 15 && Math.min(x.u1, plates.at(-1).u1) - Math.max(x.u0, plates[0].u0) > 15);
   const braces = w.exterior || (plateAnchors(h, w).each > 0 && F > 0), load = braces ? F : 0;
-  const n0 = Math.ceil(len / (braces || w.loadBearing ? I.bracing_mm : I.spacing_mm)) + 1, floor = over.some((x) => x.d.role === ROLE.rimJoist), TYPE = (c) => (c.five ? 'structural_screw_5' : 'structural_screw_6'), Rof = (c) => (c.up ? screw(S, TYPE(c), T, 55, h, dur) : screw(S, TYPE(c), 41, c.five ? 38 : 38.7, h, dur));
+  const n0 = Math.ceil(len / (braces || w.loadBearing ? I.bracing_mm : I.spacing_mm)) + 1, floor = over.some((x) => x.d.role === ROLE.rimJoist), TYPE = (c) => (c.five ? 'structural_screw_5' : 'structural_screw_6'), Rof = (c) => (c.up ? screw(S, TYPE(c), plateClass(h, w), T, 55, h, dur) : screw(S, TYPE(c), plateClass(h, w), 41, c.five ? 38 : 38.7, h, dur));
   let cap = there.reduce((a, x) => a + x.R, 0), n = there.length;
   const placed = there.map((x) => ({ u: x.u })), mine = [], free = over.flatMap((x) => toes(s, x, z, plates, x.d.role === ROLE.rimJoist));
   // along: closer together as far as 12 d (table 8.2, along the grain); across: one from each side, then two, at most four in a member
@@ -115,7 +115,7 @@ function wallTop(h, w, A, all) {
   // between members along it: noggins, on the flat over the plate
   let nogg = [];
   if (!w.exterior && (cap < load - 1e-6 || !n)) {
-    const Rn = screw(S, 'structural_screw_6', T, 35, h, dur);
+    const Rn = screw(S, 'structural_screw_6', plateClass(h, w), T, 35, h, dur);
     nogg = noggins(h, w, A, s, { up: true, z, on, need: Math.max(0, load - cap), count: Math.max(2, Math.ceil((len - 600) / (braces || w.loadBearing ? I.bracing_mm : I.spacing_mm)) + 1), R: Rn, plates });
     for (const g of nogg) { for (const v of g.at) A.screw([g.u, v, z + T], [0, 0, -1], { through: T, receive: T, penetration: 35, type: 'structural_screw_6', label: 'noggin – top plate of an interior wall' }); cap += g.R; n += g.at.length; }
   }

@@ -11,6 +11,7 @@ import { cladding } from './cladding.js';
 import { shedWind } from './shedwind.js';
 import { units, summary } from './summary.js';
 import { generateHouse } from './house/index.js';
+import { generateCarport } from './carport/index.js';
 
 /** Plan extent [x0, y0, x1, y1] of everything above the top of the walls (the roof with its overhangs). */
 function roofOutline(b, zTop) {
@@ -28,9 +29,9 @@ function roofOutline(b, zTop) {
  */
 export function generate(project, cat, rules) {
   const b = /** @type {any} */ (new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial }));
-  if (project.kind === 'house') {
+  if (project.kind === 'house' || project.kind === 'carport') {
     try {
-      const r = generateHouse(project, rules, b);
+      const r = /** @type {any} */ ((project.kind === 'house' ? generateHouse : generateCarport)(project, rules, b));
       b.members = r.members; b.loads = r.loads; b.layout = r.layout;
     } catch (e) {
       b.message('error', `The building could not be generated: ${e.message}`, 'generate.exception');

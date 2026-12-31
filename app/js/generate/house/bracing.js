@@ -1,5 +1,6 @@
 // What the stability checks and the connections share: the sheets and pieces of wall that brace the house, and how a
 // result is reported.
+import { sheetNail } from '../../structure/screws.js';
 import { extent, refOf } from './plan.js';
 import { percentOf } from '../../core/rounding.js';
 
@@ -34,19 +35,20 @@ export function panels(h, wall, min) {
 /**
  * Design capacity of one fastener at the edge of a sheet under wind (kN), null for a sheet that does not brace. The joint has
  * two materials: kmod = √(kmod of the timber · kmod of the sheet) (EN 1995-1-1 2.3.2.1 (2)), the sheet in its own service class.
- * @param {any} h @param {string} material
+ * The value of the rules stands for studs of C24, a lighter
+ * class of the stud section takes its share. @param {any} h @param {string} material @param {string} [stud] section
  */
-export function edgeFastener(h, material) {
+export function edgeFastener(h, material, stud) {
   const S = h.rules.structure, x = S.racking.sheets[material];
   if (!x) return null;
   const c = h.loads.serviceClass, kmod = Math.sqrt(S.timber.kmod[c][S.wind.duration] * x.kmod[Math.max(c, x.class ?? 1) - 1]);
-  return (kmod * x.F_f_Rk) / x.gamma_M;
+  return ((kmod * x.F_f_Rk) / x.gamma_M) * (stud && x.nail ? sheetNail(S, h.b.cat.calcClass(stud), x.nail) : 1);
 }
 
 /** Racking capacity of a full-height wall of these layers per metre (kN/m, EN 1995-1-1 9.2.4.2 (4), (5)). close: OSB nailed closer at its edges. */
-export function rackingPerMetre(h, layers, close = false) {
+export function rackingPerMetre(h, layers, close = false, stud = undefined) {
   const RK = h.rules.structure.racking, other = RK.other_face;
-  const f = rackingSheets(layers).map(({ material }) => { const x = RK.sheets[material]; return { material, v: x ? (edgeFastener(h, material) ?? 0) / ((close && x.s_close ? x.s_close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
+  const f = rackingSheets(layers).map(({ material }) => { const x = RK.sheets[material]; return { material, v: x ? (edgeFastener(h, material, stud) ?? 0) / ((close && x.s_close ? x.s_close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
   return (f[0]?.v ?? 0) + f.slice(1).reduce((a, x) => a + (x.material === f[0].material ? other.alike : other.different) * x.v, 0);
 }
 

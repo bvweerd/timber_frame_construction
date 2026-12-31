@@ -11,6 +11,7 @@ import { refOf } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { ends, positions, packsOf } from './floorgeom.js';
 import { setbackOf, setbackPlan } from './setback.js';
+import { clsOf } from '../common.js';
 
 /**
  * The overhang of the upper storey's outline over the ground storey's: { over: [d0, d1] } (mm past the walls of the
@@ -194,7 +195,7 @@ export function cantilevers(h, hU, F, g, { s, d, plies = 1 }, over) {
     const P = ulsOf(((wall + loads.gRoof * trib) * s) / 1000, (loads.snow.s * trib * s) / 1000);
     // ψ2 of the variable load at the tip is that of snow, on the cantilever that of the floor: the larger counts for both
     const psi2 = Math.max(I.psi2, trib > 0 ? loads.snow.psi2 ?? 0 : 0);
-    const o = { cls: 'C24', b: 45 * plies, h: d, a, L, bearing: below ? refOf(below).t : 95, serviceClass: loads.serviceClass, duration: I.duration, psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
+    const o = { cls: clsOf(h, d), b: 45 * plies, h: d, a, L, bearing: below ? refOf(below).t : 95, serviceClass: loads.serviceClass, duration: I.duration, psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
     // the back end lifts when the tip is loaded and the back span is not: angle brackets into the top plate there (as many
     // as it takes, at most two), rules/structure.yaml anchors.angle_bracket_uplift
     const lift = cantilever(S, o).lift, brackets = lift > 0 ? Math.min(2, Math.ceil(lift / S.anchors.angle_bracket_uplift)) : 0;
@@ -232,7 +233,7 @@ export function reportCantilevers(h, fl) {
   if (fl.plies > 1) plyScrews(h, fl);
   backUplift(h, fl);
   rimPoints(h, fl);
-  const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} C24 (${fl.plies > 2 ? 'tripled' : 'doubled'})` : `45 × ${fl.depth} C24`;
+  const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} ${clsOf(h, fl.depth)} (${fl.plies > 2 ? 'tripled' : 'doubled'})` : `45 × ${fl.depth} ${clsOf(h, fl.depth)}`;
   // on a plan of several bands (an L) the bands under one wall: the one that governs
   for (const c of worstBy(fl.groups.flatMap((g) => g.cant ?? []), (x) => x.below, (x) => x.result.utilisation)) {
     h.b.strengthResult('beam', `Floor joists of the upper storey: overhang over wall ${c.below}`, { L: c.a, load: c.load, ok: c.result.ok, result: c.result }, `${joist} c/c ${fl.spacing}, ${c.a} mm past the wall, back span ${Math.round(c.L)} mm; at the tip wall ${c.wall}${c.trib > 0 ? ` with ${Math.round(c.trib * 1000)} mm of roof` : ''} (${c.P.uls.toFixed(1)} kN per joist, design)${c.brackets ? `; the back end lifts ${c.lift.toFixed(2)} kN: angle brackets into the top plate, ${c.brackets} per joist` : ''}`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
@@ -292,8 +293,8 @@ function rimPoints(h, fl) {
     const per = fl.spacing / 1000, line = { G: c.P.G / per, Q: c.P.Q / per, uls: c.P.uls / per, ulsPermanent: c.P.ulsPermanent / per };
     const o = ops.reduce((x, y) => (y.u1 - y.u0 > x.u1 - x.u0 ? y : x)), half = (o.u1 - o.u0) / 2000;
     const pt = { a: fl.spacing / 2, G: line.G * half, Q: line.Q * half, uls: line.uls * half, ulsPermanent: line.ulsPermanent * half };
-    const r = beam(S, { cls: 'C24', b: 45, h: fl.depth, L: fl.spacing, uls: line.uls, ulsPermanent: line.ulsPermanent, G: line.G, Q: line.Q, points: [pt], psi2: loads.snow.psi2 ?? 0, serviceClass: loads.serviceClass, duration: S.snow.duration, limit: S.deflection.joist, bearing: refOf(w).t, bb: 45 * fl.plies, support: 'a joist (the bottom plate of the wall across its top)' });
-    b.strengthResult('beam', `Rim joist under wall ${c.wall} of the overhang`, { L: fl.spacing, load: line, ok: r.ok, result: r }, `45 × ${fl.depth} C24 over the joists c/c ${fl.spacing}; the jack studs beside opening ${o.id} (${Math.round(o.u1 - o.u0)} mm) put ${pt.uls.toFixed(1)} kN (design) on it between two joists, the sheathing of the wall not counted`, { code: 'strength.floor' });
+    const r = beam(S, { cls: clsOf(h, fl.depth), b: 45, h: fl.depth, L: fl.spacing, uls: line.uls, ulsPermanent: line.ulsPermanent, G: line.G, Q: line.Q, points: [pt], psi2: loads.snow.psi2 ?? 0, serviceClass: loads.serviceClass, duration: S.snow.duration, limit: S.deflection.joist, bearing: refOf(w).t, bb: 45 * fl.plies, support: 'a joist (the bottom plate of the wall across its top)' });
+    b.strengthResult('beam', `Rim joist under wall ${c.wall} of the overhang`, { L: fl.spacing, load: line, ok: r.ok, result: r }, `45 × ${fl.depth} ${clsOf(h, fl.depth)} over the joists c/c ${fl.spacing}; the jack studs beside opening ${o.id} (${Math.round(o.u1 - o.u0)} mm) put ${pt.uls.toFixed(1)} kN (design) on it between two joists, the sheathing of the wall not counted`, { code: 'strength.floor' });
   }
 }
 

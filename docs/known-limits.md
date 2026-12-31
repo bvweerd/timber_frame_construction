@@ -23,6 +23,10 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   gable or mono-pitch roof; other roofs without a ceiling are an error. The upper storey under a tie roof is left to the engineer (a message says so).
 - **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
   A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
+- **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
+  part. Not calculated: a car hitting a post, drifted or uneven snow, a limit on the sway (reported only). Wide roofs in open terrain
+  ask more than the bolted braces carry: an error. Piers are worked out in friction soil only; clay, silt and rock ask an engineer. The wind
+  coefficients and post bases are from memory (`verify`).
 - **Fixes** do not move walls; they offer beams, another section, pitch or template.
 
 ## Ground

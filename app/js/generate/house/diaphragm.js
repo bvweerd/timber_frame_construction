@@ -1,6 +1,7 @@
 // The horizontal plates that bring the wind to the walls: the plasterboard ceiling of a heated top storey, the chipboard of
 // an intermediate floor, and where there is no such plate the steel straps under the trusses (windbracing.js). stability.js
 // shares the wind over the walls as if the plate were stiff; here the plate has to be there and carry its shear.
+import { clsOf } from '../common.js';
 import { plateShear } from '../../structure/racking.js';
 import { shearOf } from '../../structure/screws.js';
 import { edgeFastener, result } from './bracing.js';
@@ -49,7 +50,7 @@ export function plates(h) {
     lv.shearFlow = flow;
     const where = levels.length > 1 ? (over ? ', ground storey' : ', upper storey') : '', at = `${worst.V.toFixed(1)} kN over ${worst.d.toFixed(1)} m, wind along ${worst.dir}`;
     if (over) {
-      const c = rules.framing.railing.sheet_screw, one = shearOf(S, { d: c.d_ef, fu: c.fu, t1: c.t1, t2: c.L - c.t1, serviceClass: lv.loads.serviceClass, duration: S.wind.duration }), cap = (one * 1000) / S.plates.floor_edge_mm;
+      const c = rules.framing.railing.sheet_screw, one = shearOf(S, { cls: clsOf(h, over.onFloor?.rim ?? 220), d: c.d_ef, fu: c.fu, t1: c.t1, t2: c.L - c.t1, serviceClass: lv.loads.serviceClass, duration: S.wind.duration }), cap = (one * 1000) / S.plates.floor_edge_mm;
       result(b, 'diaphragm', `Floor as a stiff plate${where}`, `floor chipboard glued and screwed c/c ${S.plates.floor_edge_mm} along its edges, shear ${at}`,
         [{ check: 'shear along the edge of a floor sheet', ref: 'EN 1995-1-1 9.2.3.2, 8.7.1', value: r2(worst.v), limit: r2(cap), u: worst.v / cap, unit: 'kN/m' }], 'bracing walls nearer to each other (an interior wall with OSB between them) – ask the engineer.', 'strength.diaphragm');
     } else if (project.heated) {

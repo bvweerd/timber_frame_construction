@@ -9,6 +9,9 @@ import { screw } from './planks.js';
 /** The horizontal force along a wall (kN design) at its top or its bottom plate: the wind forces per wall of stability.js. */
 export const wallForce = (h, wall, at) => windForce(h, wall.id, at);
 
+/** The strength class of the plates and studs of a wall: never denser than what they are joined to, so it decides what a screw carries. */
+export const plateClass = (h, w) => h.b.cat.calcClass(refOf(w).stud);
+
 /** The chords of bought trusses are timber one screws into, like the parts. */
 const CHORDS = new Set([ROLE.trussBottomChord, ROLE.trussTopChord, ROLE.hipJack]);
 const THINGS = new Set([ROLE.trussWeb, ROLE.trussHeelPost, ROLE.trussHeelDiagonal, ROLE.gusset, ROLE.sewer, ROLE.waterPipe, ROLE.heatingPipe, ROLE.airDuct, ROLE.chimney, ROLE.pipeShaft, ROLE.loftHatch, ROLE.hatchWell]);
@@ -63,7 +66,7 @@ export function present(h, w, all, role) {
     // how deep it is in the plate: up to the face where it goes over into the other timber
     let t = 0; while (t < f.L && within(a || c, step(f, a ? 1 + t : f.L - 2 - t))) t += 3;
     const [t1, t2] = a ? [t, f.L - t] : [f.L - t, t], at = step(f, f.L / 2);
-    out.push({ u: (at[0] - w.a[0]) * w.u[0] + (at[1] - w.a[1]) * w.u[1], z: at[2] - z, R: screw(S, S.fasteners[f.type] && f.d < 6 ? f.type : 'structural_screw_6', t1, Math.min(t2, 100), h, S.wind.duration) });
+    out.push({ u: (at[0] - w.a[0]) * w.u[0] + (at[1] - w.a[1]) * w.u[1], z: at[2] - z, R: screw(S, S.fasteners[f.type] && f.d < 6 ? f.type : 'structural_screw_6', plateClass(h, w), t1, Math.min(t2, 100), h, S.wind.duration) });
   }
   return out;
 }

@@ -108,7 +108,8 @@ export const checks = [
     // that would pass, a pitch, fewer purlins or a wall across)
     const low = run(monoRafterHouse({ pitch: 8, covering: 'sheet_metal' }), cat, rules).model;
     for (const x of low.messages) if (x.type === 'error') fail(`mono on rafters 8°: [error] ${x.text}`);
-    if (!low.messages.some((x) => x.code === 'roof.purlinLift') || low.messages.some((x) => x.code === 'roof.freePost')) fail('mono on rafters 8°: the low purlin not moved up the slope (or free posts before that)');
+    // (a post beside wall i1 is another matter: its 45 × 70 studs, C14, cannot carry post A2)
+    if (!low.messages.some((x) => x.code === 'roof.purlinLift') || low.messages.some((x) => x.code === 'roof.freePost' && !/cannot carry the post/.test(x.text))) fail('mono on rafters 8°: the low purlin not moved up the slope (or free posts before that)');
     const free = run(monoRafterHouse({ pitch: 6, covering: 'sheet_metal' }), cat, rules).model;
     for (const x of free.messages) if (x.type === 'error') fail(`mono on rafters 6°: [error] ${x.text}`);
     if (!free.messages.some((x) => x.code === 'roof.freePost') || !free.parts.some((d) => d.name === 'Purlin post' && Math.min(...[...d.bottom, ...d.top].map((q) => q[2])) < 1)) fail('mono on rafters 6°: no free-standing purlin post on the slab');

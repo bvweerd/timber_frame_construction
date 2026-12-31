@@ -255,9 +255,12 @@ racking:
   # (EN 1995-1-1 2.3.2.1 (2)). OSB/3: EN 1995-1-1 table 3.1; gypsum has no row there: table NA.4 of DIN EN 1995-1-1/NA
   # (0.80 and 0.60 for short), from memory. class: the service class of the sheet itself where it is not that of the house
   sheets:
-    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60]}    # with the field at 300: about 15 fasteners per m²
-    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], class: 2}   # outside, behind the ventilated cladding
-    osb:                 {F_f_Rk: 0.90, s: 150, s_close: 100, gamma_M: 1.3, kmod: [0.90, 0.70]}   # s_close: where the wind asks for it
+    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], nail: {d: 3.9, t: 12.5, fh: 10.1, fu: 600, rho_k: 350}}    # with the field at 300: about 15 fasteners per m²
+    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], class: 2, nail: {d: 3.9, t: 9, fh: 8.0, fu: 600, rho_k: 350}}   # outside, behind the ventilated cladding
+    osb:                 {F_f_Rk: 0.90, s: 150, s_close: 100, gamma_M: 1.3, kmod: [0.90, 0.70], nail: {d: 2.8, t: 11, fh: 40, fu: 600, rho_k: 350}}   # s_close: where the wind asks for it
+  # nail: the fastener and the sheet the value stands for, in C24 (rho_k 350): in a lighter class the ratio of EN 1995-1-1
+  # (8.6 d, f) for the two (structure/screws.js sheetNail). fh: gypsum 3.9 d^-0.6 t^0.7 (DIN EN 1995-1-1/NA, from memory),
+  # OSB 65 d^-0.7 t^0.1 (8.22)
   # sheets on the shopping list: screws or nails per m² (edges at s, the field at 300; sheets 1200 × 2400)
   fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: 27}
   # the weaker of two different faces counts for 75 % only with fasteners of about the same stiffness, else 50 % (EN 1995-1-1
@@ -321,11 +324,11 @@ anchors:
   # section (4 holes ø5 out of 40, S250) more; taken lower for the end of the plate
   tension_strap: 5.0
   # the same strap from the end stud of a sheathed panel past the floor onto the stud below: n anchor nails 4.0 × 40 in one
-  # line c/c 40 (10 d, kef 0.85, table 8.1), 1.66 kN each (8.10), the first 15 d = 60 from the end of the stud (table 8.2);
+  # line c/c 40 (10 d, kef 0.85, table 8.1), 1.66 kN each in C24 (8.10; nailRk, by the class of the studs), the first 15 d = 60 from the end of the stud (table 8.2);
   # net section with 4 holes ø5, S250GD (fu 330, EN 10346): 0.9 · 20 · 2 · 330 / 1.25 = 9.5 kN. Calculated 2026-12-31;
   # S250GD is what a Swedish declaration of hålband names (FAST, web search 2026-12-31); no table for 40 × 2 with 4.0 × 40 found:
   # verify the strap that is bought (its holes and steel) against its declaration of performance.
-  floor_strap: {width: 40, thickness: 2, holes: 4, hole_d: 5, f_u: 330, gamma_M2: 1.25, nail_kn: 1.66, k_ef: 0.85, gamma_M: 1.3, step_mm: 40, end_mm: 60, min_nails: 6, max_nails: 14, verify: true}
+  floor_strap: {width: 40, thickness: 2, holes: 4, hole_d: 5, f_u: 330, gamma_M2: 1.25, k_ef: 0.85, gamma_M: 1.3, step_mm: 40, end_mm: 60, min_nails: 6, max_nails: 14, verify: true}
   # withdrawal of a washer-head screw ø8, 80 in C24 (8.40): 12.9 · 8 · 80 = 8.2 kN, · 0.9 / 1.3 = 5.7; the head governs
   screw_8_withdrawal: 3.0
   floor_screw_withdrawal: 1.5    # ø6 with 60 in the rim joist: 15 · 6 · 60 = 5.5 kN · 0.9 / 1.3 = 3.8, the head in the plate governs
@@ -469,6 +472,7 @@ site_truss:
   # (fu 600, My,Rk = 0.3 fu d^2.6 = 2.6 Nm, fh plywood 0.11 ρk d^-0.3 with ρk 410, fh timber 0.082 ρk d^-0.3 with
   # ρk 350): mode (d) governs, 0.59 kN, without rope effect
   nail_F_v_Rk: 0.59
+  nail_in: {d: 2.8, t: 15, fh: 33.1, fu: 600, rho_k: 350}   # the same nail, for its capacity in a lighter class (structure/screws.js sheetNail)
   nail_gamma_M: 1.3
   rho_mean: 435                  # kg/m³ for Kser = ρm^1.5 d^0.8 / 30 (EN 1995-1-1 table 7.1, √(420 · 450))
   min_nails: 6                   # per member end and side
@@ -521,4 +525,61 @@ purlin:
   # other planks on. Practice (Svenskt Trä, Träguiden: sammansatta balkar av konstruktionsvirke), 2026-12-25.
   solid: {plies: [2, 3], depths: [145, 170, 195, 220], screw_step_mm: 300, screw_rows: 2, verify: true}
   source: "three-moment equation (Clapeyron) for continuous beams, as in Limträhandbok del 2 (balktabeller); Svenskt Trä Träguiden (åsar); practice; read 2026-12-21"
+  verify: true
+
+# An open canopy (carport: a roof on posts, no walls, generate/carport/, docs/carport.md). Net pressure coefficients of
+# EN 1991-1-4 7.3 (above and under the roof together) for a mono-pitch canopy, by pitch: cf for the whole roof, cp,net for its zones –
+# A the middle, B the strips b/10 along the edges that follow the slope, C the strips d/10 along the low and the high edge.
+# down: the largest value (any blockage); up0: the lowest with nothing under the roof (φ = 0), up1: fully blocked (φ = 1: a van,
+# stored goods, snow heaped up). Both are always checked: what stands under a carport changes.
+canopy:
+  mono:   # [pitch, cf, A, B, C]
+    down: [[0, 0.2, 0.5, 1.8, 1.1], [5, 0.4, 0.8, 2.1, 1.3], [10, 0.5, 1.2, 2.4, 1.6], [15, 0.7, 1.4, 2.7, 1.8], [20, 0.8, 1.7, 2.9, 2.1], [25, 1.0, 2.0, 3.1, 2.3], [30, 1.2, 2.2, 3.2, 2.4]]
+    up0: [[0, -0.5, -0.6, -1.3, -1.4], [5, -0.7, -1.1, -1.7, -1.8], [10, -0.9, -1.5, -2.0, -2.1], [15, -1.1, -1.8, -2.4, -2.5], [20, -1.3, -2.2, -2.8, -2.9], [25, -1.6, -2.6, -3.2, -3.2], [30, -1.8, -3.0, -3.8, -3.6]]
+    up1: [[0, -1.3, -1.5, -1.8, -2.2], [5, -1.4, -1.6, -2.2, -2.5], [10, -1.4, -2.1, -2.6, -2.7], [15, -1.4, -1.6, -2.9, -3.0], [20, -1.4, -1.6, -2.9, -3.0], [25, -1.4, -1.5, -2.5, -2.8], [30, -1.4, -1.5, -2.2, -2.7]]
+  edge_share: 0.1          # the width of the strips B and C: b/10, d/10
+  pressure_centre: 0.25    # the resultant of cf at d/4 from the windward edge (7.3 (6), figure 7.16)
+  cf_edge: 1.3             # fascia and barge boards: the roof edge as a board across the wind (7.4, a free-standing board: 1.2–1.8; planning value)
+  cf_member: 1.5           # posts and beams, sharp-edged sections: cf,0 = 2.0, about 0.75 for the slenderness (7.7, 7.13; planning value)
+  friction: {across: 0.02, along: 0.04}   # over and under the roof: rough; very rough across ribs or battens (7.5, table 7.10)
+  min_horizontal: 0.005    # the lean of the posts (EN 1995-1-1 5.4.4: φ = 1/200) as a share of the vertical load, always added
+  wind_source: "SS-EN 1991-1-4 7.3 tables 7.6, 7.4, 7.5, 7.7 – written down from memory, 2026-12-31: the standard and the free calculators that print it could not be opened. One search summary confirmed cf −0.7 / −1.4 at 5° and the resultant at d/4"
+  # a knee brace (*snedsträva*) at 45°, lapped beside post, rafter or beam and bolted with two carriage bolts at each end:
+  # brace section and bolt together. Distances of the bolts: EN 1995-1-1 table 8.4
+  braces:
+    - {section: 45x145, d: 10, pitch_mm: 70, end_mm: 80, edge_mm: 40}
+    - {section: 45x170, d: 12, pitch_mm: 80, end_mm: 84, edge_mm: 48}
+  # slip of a bolt per shear plane, Kser = ρm^1.5 · d / 23, two thirds of it in the ultimate limit state (EN 1995-1-1 table 7.1, 2.2.2)
+  rho_mean: 420
+  # buckling length of a post that is hinged at its foot and held by a knee brace: 2 · s1 (foot to brace) + 0.7 · s2 (brace to
+  # beam) (DIN 1052, a column with knee braces; from memory)
+  buckling: [2.0, 0.7]
+  # design capacities (kN) of a post base (*stolpsko*) cast into the pier, the post bolted in it, by the width of the post:
+  # indicative, from memory of product data of hot-dip galvanised shoes with a rod or a leg in the concrete (Simpson, Essve). No
+  # approval of a shoe for a post of 90 or 140 could be read on 2026-12-31 (searched: the shops list shoes up to about 120 wide, without
+  # capacities), so 140 gets no more than 90 and a warning says that the approval (ETA) of the shoe bought decides. The force along the
+  # post and the one sideways act together: their shares are added in every situation, unless that approval gives another rule
+  post_base:
+    90: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+    140: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+  # the joint post – beam across the row, by the width of the post: an angle bracket on the front and the back of every post, under the
+  # beam, loaded along its corner. The nailing plates lie in the plane of the row: they take the uplift, the moment and the force along the
+  # row, and give way sideways. The shares are added, though each has its own nails (safe side). nails: anchor nails in each leg as
+  # [from the corner, from the middle] in mm; the force acts on the corner line, so every leg also turns (elastic nail group,
+  # structure/nailplate.js cornerRd; nails 28 mm = 7 d or more from the loaded edge of the post). Assumed places: check the holes
+  # of the bracket bought, and its approval
+  post_bracket:
+    90: {id: angle_bracket_70, leg_mm: 70, width_mm: 55, nails: [[35, -15], [35, 15], [55, -15], [55, 15]]}
+    140: {id: angle_bracket_105, leg_mm: 105, width_mm: 90, nails: [[45, -36], [45, -12], [45, 12], [45, 36], [65, -36], [65, -12], [65, 12], [65, 36], [85, -36], [85, -12], [85, 12], [85, 36]]}
+  # the sizes are chosen to stay below this share of every capacity; between it and 100 % only when nothing else passes
+  target: 0.95
+  screw_8_shear: 2.0       # a structural screw 8 from the rafter into the beam, across it (as house_roof.lean_to.fv_rd_kN)
+  # the pier in the ground: weight of the fill on the pad (only straight above it, no cone), and the short pier pushed
+  # sideways in friction soil (Broms: Hu = 0.5 γ D L³ Kp / (e + L)) with φ'k 30° and γφ 1.3 on tan φ. friction: the kinds of ground
+  # (foundation.ground.kinds) it is used for, and for ground that is not known, with a message; in clay, silt and peat and on rock the
+  # engineer decides. wet: with high groundwater everything under the ground weighs less by the water it displaces
+  soil: {gamma_kn_m3: 16, phi_k: 30, gamma_phi: 1.3, friction: [moraine, gravel, sand], wet: {gamma_kn_m3: 9, concrete_less_kn_m3: 10}}
+  # bars in the pier: 4 ø12 in ø200, two of them in tension 110 mm from the compressed edge's centre
+  pier_bars: {as_mm2: 226, lever_mm: 110}
+  source: "SS-EN 1995-1-1, SS-EN 1997-1, SS-EN 1992-1-1 6.1 and product data, from memory, 2026-12-31; not read at the source"
   verify: true

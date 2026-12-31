@@ -35,6 +35,7 @@ const CASES = [
   ['gable roof on an L', project.lGableHouse()],
   ['annex', project.annex()],
   ['garage', project.garage()],
+  ['carport', project.carport()],
   ['extension', project.extension()],
   ['lean-to roof', project.leanTo()],
   ['mono-pitch roof over two storeys', (() => { const p = project.twoStorey(); p.building.roof = { ...p.building.roof, shape: 'mono', pitch: 14 }; return p; })()],
@@ -85,7 +86,8 @@ for (const [name, p] of CASES.filter(([n]) => !process.env.SHEETS_ONLY || n.incl
   const need = p.kind === 'house' ? ['A-01', 'A-02', 'A-03', 'A-04', 'A-05', 'A-06', 'K-01', 'D-01'] : ['A-01', 'A-02'];
   for (const id of need) if (!set.some((s) => s.id === id)) fails.push(`${name}: sheet ${id} missing`);
   const counts = readDxf(planDxf(res.model));
-  if (!counts['POLYLINE:TIMBER'] || !counts['POLYLINE:OPENINGS']) fails.push(`${name}: DXF without timber or openings (${JSON.stringify(counts)})`);
+  // a carport has glulam posts and no openings
+  if (!counts['POLYLINE:TIMBER'] || (p.kind !== 'carport' && !counts['POLYLINE:OPENINGS'])) fails.push(`${name}: DXF without timber or openings (${JSON.stringify(counts)})`);
   await page.setContent(printableSet(set, name));
   const bad = await page.evaluate(() => {
     const issues = [];

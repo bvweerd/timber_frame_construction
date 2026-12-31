@@ -6,14 +6,16 @@ import { ROLE } from '../../core/roles.js';
 import { norm } from '../../core/geometry.js';
 import { result } from './bracing.js';
 import { refOf } from './plan.js';
-import { inWall, solids } from './wallfix.js';
+import { inWall, plateClass, solids } from './wallfix.js';
+import { weakest } from '../common.js';
+import { nailRk } from '../../structure/nailplate.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, LEAN = 46;
 
-/** What n nails at one end of the strap carry, and its net section (kN design). @param {any} h @param {number} n */
-export function strapCapacity(h, n) {
+/** What n nails at one end of the strap carry, and its net section (kN design). @param {any} h @param {number} n @param {string} cls of the lighter of the two studs */
+export function strapCapacity(h, n, cls) {
   const S = h.rules.structure, X = S.anchors.floor_strap, k = S.timber.kmod[h.loads.serviceClass][S.wind.duration] / X.gamma_M;
-  return { nails: n ** X.k_ef * k * X.nail_kn, steel: (0.9 * (X.width - X.holes * X.hole_d) * X.thickness * X.f_u) / X.gamma_M2 / 1000 };
+  return { nails: n ** X.k_ef * k * (nailRk(S, cls) / 1000), steel: (0.9 * (X.width - X.holes * X.hole_d) * X.thickness * X.f_u) / X.gamma_M2 / 1000 };
 }
 
 /** The place for a stud under c in the wall below, at most LEAN aside: between the studs, on both plates. */
@@ -56,7 +58,8 @@ export function floorStraps(h, lower, axesOf, members) {
   let count = 0, most = 0;
   for (const x of h.holdDowns ?? []) {
     const w = h.walls.find((y) => y.id === x.wall), A = axesOf[x.wall];
-    let n = X.min_nails; while (n < X.max_nails && strapCapacity(h, n).nails < x.T) n++;
+    const cls = weakest(rules.structure, [w, ...lower.walls.filter((y) => !w.exterior && !y.exterior)].map((y) => plateClass(h, y)));
+    let n = X.min_nails; while (n < X.max_nails && strapCapacity(h, n, cls).nails < x.T) n++;
     x.straps = (x.at ?? []).map((f, i) => {
       const c = f + (i ? 22.5 : -22.5), p = path(h, lower, w, A, all, c, members);
       if (!p) { open.push(`wall ${x.wall} at ${Math.round(f)} mm (${x.T.toFixed(1)} kN)`); return null; }
@@ -68,7 +71,7 @@ export function floorStraps(h, lower, axesOf, members) {
       count++; most = Math.max(most, n);
       return { u: c, to: p.c, n, wall: p.wall, z0: h.z + z0, z1: h.z + z1, face: p.d < 0 ? 'out' : 'in', L };
     });
-    const R = strapCapacity(h, n);
+    const R = strapCapacity(h, n, cls);
     if (x.straps.some(Boolean)) rows.push({ check: `pull of a panel of wall ${x.wall} on ${n} anchor nails at each end of the strap`, ref: 'EN 1995-1-1 8.2.3, 8.3.1.1 (8)', value: r2(x.T), limit: r2(R.nails), u: x.T / R.nails, unit: 'kN' }, { check: 'net section of the strap', ref: 'EN 1993-1-1 6.2.3 (2)', value: r2(x.T), limit: r2(R.steel), u: x.T / R.steel, unit: 'kN' });
   }
   const top = (re) => rows.filter((r) => re.test(r.check)).reduce((a, r) => (!a || r.u > a.u ? r : a), null);

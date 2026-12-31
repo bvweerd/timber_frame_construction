@@ -2,7 +2,7 @@
 // beside it, and the check of the ladder with a person on it on that framing and on the joists beside the hatch.
 import { ROLE } from '../../core/roles.js';
 import { sizeMember } from '../../structure/members.js';
-import { struct } from '../common.js';
+import { struct, clsOf } from '../common.js';
 import { result } from './bracing.js';
 
 /**
@@ -74,7 +74,7 @@ function besideJoists(h, R, { common, P, c0h, c1h, hb, ct, g }) {
   }
   for (const x of doubled) doubling(h, R, x, hb);
   if (!worst.size) return [];
-  const m = S.timber.C24, kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / hb) ** m.kh_exp)), ft = (S.timber.kmod[loads.serviceClass][S.snow.duration] * kh * m.f_t_0_k) / m.gamma_M;
+  const m = S.timber[clsOf(h, hb)], kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / hb) ** m.kh_exp)), ft = (S.timber.kmod[loads.serviceClass][S.snow.duration] * kh * m.f_t_0_k) / m.gamma_M;
   const t = ((R.tieInfo.H ?? 0) * 1000) / (45 * hb) / ft, bend = Math.max(...[...worst.values()].filter((x) => /^bending/.test(x.check)).map((x) => x.u));
   return [...[...worst.values()].map((x) => ({ ...x, check: `joist beside the hatch: ${x.check}` })),
     { check: 'joist beside the hatch as tie: pull of the rafters + bending with the ladder', ref: 'EN 1995-1-1 6.2.3 (6.17)', value: t + bend, limit: 1, u: t + bend, unit: '' }];

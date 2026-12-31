@@ -70,7 +70,7 @@ function sizeBand(h, g, lines = []) {
       const L = span / n;
       for (const d of C.joist_depths) {
         const j = sizeMember({ ...common, candidates: [struct(d)], L, load: load(C.joist_spacing_mm), limit: S.deflection.joist, bearing: 45, support: n > 1 || fixed.length > 2 ? (wantsWall(h) ? 'the inner foundation wall' : 'the beam') : 'the sill' });
-        const vib = vibration(S, d, L, C.joist_spacing_mm, cat.density('structural'));
+        const vib = vibration(S, d, j.cls, L, C.joist_spacing_mm, cat.density('structural'));
         j.result.checks.push(...vib);
         const fits = L + 90 <= cat.maxLengthOf('structural', `45x${d}`);
         if (j.ok && vib.every((x) => x.u <= 1) && fits) { pick = { n, L, joist: j, depth: d }; break; }
@@ -85,7 +85,7 @@ function sizeBand(h, g, lines = []) {
   if (out.n === 1) return out;
   // beams: glulam on piers, the widest pier spacing at which a beam passes; under a wall with its line load
   const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w]) => w <= C.beam_widths_max).sort((p, q) => p[0] * p[1] - q[0] * q[1])
-    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.glulamClass() }));
   for (const [k, c] of sup.slice(1, -1).entries()) {
     const width = (sup[k + 2] - sup[k]) / 2, wall = lines.find((l) => Math.abs(l.c - c) < 1);
     // the user's other choice: a wall of blocks under the line (crawlinner.js)
@@ -105,22 +105,22 @@ function sizeBand(h, g, lines = []) {
  * Fundamental frequency of a floor of simply supported joists (EN 1995-1-1 eq. 7.5): f1 = π / (2 L²) · √(EI / m),
  * EI per metre of width, m the mass of the permanent load g (kN/m²) per m² (the joists included).
  */
-export function frequency(S, depth, L, spacing, density, g = S.dead_loads.floor) {
-  const E = S.timber.C24.E_0_mean * 1e6, I = (0.045 * (depth / 1000) ** 3) / 12 / (spacing / 1000);
+export function frequency(S, depth, cls, L, spacing, density, g = S.dead_loads.floor) {
+  const E = S.timber[cls].E_0_mean * 1e6, I = (0.045 * (depth / 1000) ** 3) / 12 / (spacing / 1000);
   const m = (g * 1000) / 9.81 + (0.045 * depth / 1000 * density) / (spacing / 1000);
   return (Math.PI / (2 * (L / 1000) ** 2)) * Math.sqrt((E * I) / m);
 }
 
 /** Deflection (mm) of a joist under a 1 kN point load at midspan, shared with its neighbours (rules/structure.yaml, imposed.point). */
-export function pointDeflection(S, depth, L, spacing, E = S.timber.C24.E_0_mean, sheet = S.imposed.point) {
+export function pointDeflection(S, depth, L, spacing, E, sheet = S.imposed.point) {
   const EI = (E * 45 * depth ** 3) / 12, across = (sheet.sheet_E * sheet.sheet_t ** 3) / 12, beta = (EI / spacing / across) * (spacing / L) ** 4;
   const kappa = beta <= 0.3 ? 0.4 + 2.9 * beta - 4.7 * beta * beta : Math.min(1, 0.8 + 0.2 * beta);
   return (kappa * 1000 * L ** 3) / (48 * EI);
 }
 
 /** The vibration checks of a floor of joists: 8 Hz and 1.5 mm under 1 kN. @returns {any[]} checks for the result of the joist */
-export function vibration(S, depth, L, spacing, density, g = S.dead_loads.floor) {
-  const f = frequency(S, depth, L, spacing, density, g), w = pointDeflection(S, depth, L, spacing), f0 = S.imposed.min_frequency_hz, w0 = S.imposed.point.limit_mm;
+export function vibration(S, depth, cls, L, spacing, density, g = S.dead_loads.floor) {
+  const f = frequency(S, depth, cls, L, spacing, density, g), w = pointDeflection(S, depth, L, spacing, S.timber[cls].E_0_mean), f0 = S.imposed.min_frequency_hz, w0 = S.imposed.point.limit_mm;
   return [{ check: 'floor vibration: fundamental frequency', ref: 'EN 1995-1-1 7.3.3', value: f, limit: f0, u: f0 / f, unit: 'Hz' },
     { check: 'floor vibration: deflection under 1 kN', ref: 'EN 1995-1-1 7.3.3 (7.3), Svenskt Trä', value: w, limit: w0, u: w / w0, unit: 'mm' }];
 }
@@ -236,7 +236,7 @@ function band(h, F, P, g, { zJ, zU, zS, zF, zG, inner }) {
     }
   }
   for (const p of g.packs ?? []) addPack(h, F, g, p, { zJ, zU });
-  b.strengthResult('beam', `Floor joists, ${Math.round(g.c1 - g.c0)} mm in ${g.n} bay(s)`, g.joist, `45 × ${g.depth} C24 c/c ${C.joist_spacing_mm}, span ${Math.round(g.L)} mm${g.needed ? ` (45 × ${g.needed} would pass here; one depth for the whole floor)` : ''}`, FLOOR);
+  b.strengthResult('beam', `Floor joists, ${Math.round(g.c1 - g.c0)} mm in ${g.n} bay(s)`, g.joist, `45 × ${g.depth} ${g.joist.cls} c/c ${C.joist_spacing_mm}, span ${Math.round(g.L)} mm${g.needed ? ` (45 × ${g.needed} would pass here; one depth for the whole floor)` : ''}`, FLOOR);
   if (g.n === 1 || !g.lines?.length) return;
   if (g.lines[0].inner) {
     const joists = [...places.map((a) => [a, a + 45]), ...(g.packs ?? []).map((p) => [p.a0, p.a1])];

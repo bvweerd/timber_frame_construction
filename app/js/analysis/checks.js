@@ -51,6 +51,8 @@ export function check(b) {
     const tipP = add(f.pos, mul(f.dir, (f.kind === 'bolt' ? f.grip : f.L) - 2));
     const tip = [...idx.at(tipP, 0.6), ...truss.at(tipP, 0.6)].find((d) => d !== head);
     for (const d of [head, tip]) if (d) { fixed.add(d); if (d.of) fixed.add(d.of); }
+    // a bolt holds what it goes through as well (a post between two knee braces)
+    if (f.kind === 'bolt') for (const d of idx.at(add(f.pos, mul(f.dir, f.grip / 2)), 0.6)) fixed.add(d);
     if (!head) badStart.push(f.label);
     else if (!tip && f.kind === 'screw' && !f.existing) badTip.push(f.label);
   }

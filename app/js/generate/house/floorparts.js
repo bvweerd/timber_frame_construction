@@ -6,12 +6,13 @@ import { rectangles } from './slab.js';
 import { floorBoardOf } from './heatedfloors.js';
 import { subtract } from './layers.js';
 import { norm, grow } from '../../core/geometry.js';
+import { percentOf } from '../../core/rounding.js';
 import { wallAlong } from './crawl.js';
 import { buildStairs } from './stairs.js';
 import { doorsAtStairs } from './stairdoors.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { offPlate, around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
+import { offPlate, gapAt, around, aroundA, ends, eavesMembers, positions, tails, dormerAt, packsOf, FLOOR } from './floorgeom.js';
 import { HOLD, placePlate, share } from './nailplates.js';
 import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
@@ -41,7 +42,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.over) soffit(h, fl);
   b.end();
   if (fl.over) reportCantilevers(h, fl);
-  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} ${g.joist.cls} c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**
@@ -117,6 +118,17 @@ function rims(h, fl) {
   }
 }
 
+/** What positions() could not solve beside a thick exterior wall (storey.js offPlates): a joist without a plate under it, joists further apart than calculated. */
+function onPlatesCheck(b, fl, g, pos) {
+  const wide = 45 * (fl.plies - 1), out = Math.max(0, ...(g.offPlate ?? []).map((z) => (z ? gapAt(pos, z) + wide : 0))), n = pos.filter((a) => offPlate(g, a, 0) || offPlate(g, a, 1)).length;
+  if (n) b.message('warning', `Floor of the upper storey: joists beside a thick exterior wall that lie on neither its frame nor the top plate of the interior wall: ${n}; run the top plate on to the frame there, or block them up.`, 'strength.floor');
+  const lone = fl.plies > 1 ? packsOf(pos).filter(([, w]) => w < 45 * fl.plies).length : 0;
+  if (lone) b.message('info', `Floor of the upper storey: joists with no room for all their plies, beside a pack that shares their load: ${lone}.`, 'strength.floor');
+  // the joist beside the gap carries half of it and half the ordinary spacing
+  const u = ((g.joist.result?.utilisation ?? 0) * (out + fl.spacing)) / 2 / fl.spacing;
+  if (out > fl.spacing + 1) b.message(u > 1 ? 'warning' : 'info', `Floor of the upper storey: beside a thick exterior wall two joists lie ${Math.round(out)} mm apart instead of c/c ${fl.spacing} (between them there is no plate to lie on); each then carries ${percentOf(u)} % of what it can.`, 'strength.floor');
+}
+
 /** Joists of one band: a piece per span, butt joint over a carrying wall with a nailing plate each side. */
 export function joists(h, fl, g) {
   if (fl.attic) { eavesBlocking(h, fl, g); return; }              // the bottom chords of the trusses are the joists (attictruss.js)
@@ -137,6 +149,7 @@ export function joists(h, fl, g) {
     if (joint && !flushAt(fl, a, g.sup[k])) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
   };
   const pos = positions(fl, g);
+  onPlatesCheck(b, fl, g, pos);
   for (const a of pos) for (let k = 0; k < n; k++) lay(a, k);
   // closer under a tiled wet room upstairs where GVK 5.1.1 asks it (wetfloor.js)
   const extra = g.extra = Array.from({ length: n }, (_, k) => denseUnderWet(h, fl, g, k, pos, (a) => offPlate(g, a, 0) || offPlate(g, a, 1)));

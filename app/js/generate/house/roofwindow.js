@@ -10,6 +10,7 @@ import { screw } from './planks.js';
 import { result } from './bracing.js';
 import { dormerOver } from './dormer.js';
 import { ROLE } from '../../core/roles.js';
+import { clsOf } from '../common.js';
 
 /** A roof window entry of the dormer list of a storey (`type: 'roofWindow'`). */
 export const isRoofWindow = (d) => d?.type === 'roofWindow';
@@ -41,7 +42,7 @@ export function resolveRoofWindows(h, list, { S, F, at, inset, k }) {
  */
 export function buildRoofWindows(h, R, geo, xs, hr) {
   const { b, rules, loads } = h, RW = rules.framing.house_roof.roof_window, S = rules.structure, { s, zU, cm } = geo, A = R.A;
-  const board = rules.framing.house.storey.floor_board, T = S.timber, m = T.C24, kmod = T.kmod[loads.serviceClass][S.snow.duration];
+  const board = rules.framing.house.storey.floor_board, T = S.timber, cls = clsOf(h, hr), m = T[cls], kmod = T.kmod[loads.serviceClass][S.snow.duration];
   const all = [...xs].sort((p, q) => p - q), sa = Math.sin(Math.atan(R.tan));
   R.roofWindowOut = [];
   for (const w of h.roofWindows ?? []) {
@@ -77,8 +78,8 @@ export function buildRoofWindows(h, R, geo, xs, hr) {
     // the headers: the roof (boarding, roofing, snow) over half the window and the gap each, as a beam between the rafters
     const span = x1 - x0, q = lineLoad(S, { g: loads.gRoof, q: loads.snow.s, width: L / 2 + RW.gap_mm, safetyClass: loads.safetyClass });
     const M = (q.uls * span ** 2) / 8, kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / hr) ** m.kh_exp)), fm = (kmod * kh * m.f_m_k) / m.gamma_M, sig = M / ((45 * hr * hr) / 6);
-    const V = (q.uls * span) / 2 / 1000, Rd = RW.screws_per_end * screw(S, 'structural_screw_8', 45, 100, h, S.snow.duration, true);
-    result(b, 'beam', `Roof window ${w.id}: headers between the rafters`, `45 × ${hr} C24, ${Math.round(span)} mm, ${RW.screws_per_end} screws ø8 each end`, [
+    const V = (q.uls * span) / 2 / 1000, Rd = RW.screws_per_end * screw(S, 'structural_screw_8', cls, 45, 100, h, S.snow.duration, true);
+    result(b, 'beam', `Roof window ${w.id}: headers between the rafters`, `45 × ${hr} ${cls}, ${Math.round(span)} mm, ${RW.screws_per_end} screws ø8 each end`, [
       { check: 'header: bending (roof and snow over half the window)', ref: 'EN 1995-1-1 6.1.6', value: sig, limit: fm, u: sig / fm, unit: 'N/mm²' },
       { check: `screws ø8 through the rafter into the end grain of the header (${V.toFixed(2)} kN per end)`, ref: 'EN 1995-1-1 8.7 (end grain)', value: V, limit: Rd, u: V / Rd, unit: 'kN' },
     ], 'screw the header with joist hangers', 'roof.roofWindow');

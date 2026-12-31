@@ -11,6 +11,7 @@ const LISTS = { wall: 'walls', opening: 'openings', room: 'rooms', dormer: 'dorm
 /** The plan of every storey as the editor edits it; a shed has one, made from its length and depth. */
 export function views(project) {
   const B = project.building;
+  if (project.kind === 'carport') return [{ walls: [], openings: [], rooms: [], stairs: null, fixed: true }];
   return project.kind === 'shed' ? [shedView(B)] : [B, ...(B.storeys ?? []).map((_, k) => storeyView(B, k + 1))];
 }
 
@@ -35,7 +36,7 @@ export function find(project, sel) {
 /** The loft hatch with its ladder: in the ceiling of the top storey, its settings are those of the storage loft (obj: the roof). */
 function hatchOf(project, all) {
   const roof = project.building.roof;
-  return project.kind !== 'shed' && roof?.loft && all.length ? { kind: 'hatch', id: 'hatch', obj: roof, view: all[all.length - 1], storey: all.length - 1 } : null;
+  return project.kind === 'house' && roof?.loft && all.length ? { kind: 'hatch', id: 'hatch', obj: roof, view: all[all.length - 1], storey: all.length - 1 } : null;
 }
 
 /** Put the middle of the loft hatch at a point of the plan (mm), or (null) let the generator find its place. @param {any} roof @param {number[] | null} at */
@@ -45,14 +46,14 @@ export function setHatch(roof, at) {
 }
 
 /** The wood stove with its chimney, on the ground storey (obj: the building). */
-const stoveOf = (project, all) => (project.kind !== 'shed' && project.building.stove && all.length ? { kind: 'stove', id: 'stove', obj: project.building, view: all[0], storey: 0 } : null);
+const stoveOf = (project, all) => (project.kind === 'house' && project.building.stove && all.length ? { kind: 'stove', id: 'stove', obj: project.building, view: all[0], storey: 0 } : null);
 
 /**
  * A point of the water, sewage or ventilation (generate/house/services.js): stack, hood, unit, manifold, intake, riser:…,
  * supply:<room>, exhaust:<room>, vent:<room>:n, drain:<room>:<what>, cooker:<room>, radiator:<room>[:n], towel:<room>, heater, heatmanifold. Its settings are in building.services.points (obj: the building).
  */
 function serviceOf(project, all, id) {
-  if (project.kind === 'shed' || !project.heated || project.building.installations === false || !all.length || !id) return null;
+  if (project.kind !== 'house' || !project.heated || project.building.installations === false || !all.length || !id) return null;
   const room = /^(supply|exhaust|vent|drain|cooker|radiator|towel):/.test(id) ? id.split(':')[1] : null, storey = room ? all.findIndex((v) => (v.rooms ?? []).some((r) => r.id === room)) : /^(hood|riser:(?!heating))/.test(id) ? all.length - 1 : 0;
   return storey < 0 ? null : { kind: 'service', id, obj: project.building, view: all[storey], storey };
 }

@@ -107,7 +107,7 @@ export function upliftPath(h, { net, line, wallLine }) {
     const eaves = lv.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (ridge === 'x') && !w.top), rack = Math.min(0.99, lv.rackU?.[ridge] ?? 0), foot = Math.max(0, load - (0.9 * S.dead_loads.wall * lv.H) / 1000), held = [];
     if (!eaves.length) continue;
     for (const w of eaves) {
-      const per = Math.max(0, ...rackingSheets(w.layers).map((l) => ((edgeFastener(lv, l.material) ?? 0) / (RK.sheets[l.material]?.s ?? 1)) * 1000)), [u0, u1] = extent(w, refOf(w));
+      const per = Math.max(0, ...rackingSheets(w.layers).map((l) => ((edgeFastener(lv, l.material, refOf(w).stud) ?? 0) / (RK.sheets[l.material]?.s ?? 1)) * 1000)), [u0, u1] = extent(w, refOf(w));
       // a wall without a closed panel holds nothing with its sheathing
       const cap = ((per * panels(lv, w, RK.min_panel_mm).reduce((a, p) => a + p.p, 0)) / (u1 - u0)) * Math.sqrt(1 - rack * rack);
       if (load > cap) strapped.push(straps(lv, w, load, foot, rows)); else if (cap > 0) held.push({ w, cap });

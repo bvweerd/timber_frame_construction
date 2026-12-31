@@ -2,6 +2,7 @@
 // under the bottom chords of the trusses, with timber runners along the ridge between the gables, level with the top plates.
 // Together a lying lattice that carries the wind on the long walls to the gables and the wind on the gables to the long walls;
 // without it a top plate has to span the whole wall sideways. The generator chooses the grid that holds.
+import { clsOf } from '../common.js';
 import { nailRk } from '../../structure/nailplate.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';
@@ -64,8 +65,8 @@ function grid(h, g, flow, k, n) {
   const cs = Array.from({ length: k + 1 }, (_, i) => y0 + ((y1 - y0) * i) / k), p = Math.max(...as.slice(1).map((a, i) => a - as[i])) / 1000, d = (y1 - y0) / k / 1000;
   const along = flow[g.ridge], over = flow[g.ridge === 'x' ? 'y' : 'x'], v = Math.max(along.v, over.v), L = Math.hypot(p, d), F = v * L;
   // the strap: its nails at an end (two rows across a plate or runner), and its net section
-  const one = (nailRk(S) * km) / S.connections.nail_gamma_M / 1000, room = 2 * Math.floor(Math.min(g.eaves, g.gable, Number(P.runner.split('x')[1])) / 40), nails = Math.min(room, Math.max(3, Math.ceil(F / one - 1e-9)));
-  const cls = 'C24', m = T[cls], fm = (depth) => (km * Math.min(m.kh_max, Math.max(1, (m.kh_ref / depth) ** m.kh_exp)) * m.f_m_k) / m.gamma_M, ft = (km * m.f_t_0_k) / m.gamma_M;
+  const cls = clsOf(h, Number(P.runner.split('x')[1]), g.eaves, g.gable), one = (nailRk(S, cls) * km) / S.connections.nail_gamma_M / 1000, room = 2 * Math.floor(Math.min(g.eaves, g.gable, Number(P.runner.split('x')[1])) / 40), nails = Math.min(room, Math.max(3, Math.ceil(F / one - 1e-9)));
+  const m = T[cls], fm = (depth) => (km * Math.min(m.kh_max, Math.max(1, (m.kh_ref / depth) ** m.kh_exp)) * m.f_m_k) / m.gamma_M, ft = (km * m.f_t_0_k) / m.gamma_M;
   const plate = (depth, w, span, N) => ((w * span ** 2) / 8) * 1e6 / ((45 * depth ** 2) / 6) / fm(depth) + (N * 1000) / (45 * depth) / ft;
   // wind on one gable: half the wall and half the triangle on it, at its highest; the pressure inside with it
   const W = S.wind, q = S.safety.gamma_d[h.loads.safetyClass] * S.combination.q * h.loads.wind.qp, high = (h.H + (h.loads.wind.hr ?? 0)) / 2000;
