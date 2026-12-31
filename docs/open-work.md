@@ -16,6 +16,10 @@ Nothing planned at the moment.
 - A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).
 - Carport: the wind coefficients of SS-EN 1991-1-4 7.3 (tables 7.6, 7.10, 7.13), a real post base for posts of 90 and 140 with its approval
   (capacity and price are estimates), the holes of the angle brackets, and the buckling length of a post with knee braces (`verify`).
+- The thrust of the rafters over a stairs opening on the side of a carrying interior wall: the trimmers end there (steel straps past the wall, or
+  collar ties on those pairs).
+- Snow in the valley of an L roof: 5.3.4 of EN 1991-1-3 by analogy, the engineer confirms it. The line load of a one-storey roof on the slab
+  edge (`slab.js`, `roofLine`) does not have it yet: add `valleyLine(h, w)` of `hiproof.js` (kN/m) to its Q.
 - Values to confirm (`verify`): bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
   screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
 
