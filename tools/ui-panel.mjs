@@ -601,6 +601,10 @@ const TESTS = [
     const yaw = await box.getAttribute('data-yaw'); await page.waitForTimeout(500); equal(await box.getAttribute('data-yaw'), yaw, 'still turns under Cmd'); await page.keyboard.up('Meta'); await page.keyboard.up('ArrowLeft');
     // another building during the walk: the button is named after it
     const kind = page.locator('#form select').filter({ has: page.locator('option[value=garage]') }).first(); await kind.selectOption('garage'); await page.waitForTimeout(600); await a.idle(); ok(await box.isVisible(), 'the walk ends with another building');
+    // Esc first closes what is open over it, and stops a line being drawn
+    const menu = page.locator('[popovertarget]').first(), id = await menu.getAttribute('popovertarget'), open = () => page.evaluate((x) => document.getElementById(x)?.matches(':popover-open'), id);
+    await menu.click(); ok(await open(), 'no menu'); await page.keyboard.press('Escape'); ok(!(await open()), 'Esc does not close the menu'); ok(await box.isVisible(), 'Esc closes the walk instead of the menu');
+    await page.locator('[data-view=both]').click(); await page.locator('.ed-tools [data-mode]:not([data-mode=select])').first().click(); await page.keyboard.press('Escape'); ok(await box.isVisible(), 'Esc stops a tool of the plan and the walk'); equal(await page.locator('.ed-tools [data-mode=select]').getAttribute('aria-pressed'), 'true', 'the tool');
     const field = page.locator('#form input[type=number], #form input[type=text]').first(); await field.focus(); await page.keyboard.press('Escape'); ok(!(await box.isVisible()), 'Esc in the form does not leave the walk');
     equal(await page.locator('#walk-in').textContent(), 'Walk through the building', 'the button');
   }, { template: 'house' }],
@@ -608,6 +612,9 @@ const TESTS = [
     const { page } = a, box = page.locator('#walk');
     await page.locator('[data-view=both]').click(); await page.locator('#walk-in').waitFor(); await page.evaluate(() => window.scrollTo(0, 200)); const y = await page.evaluate(() => window.scrollY); ok(y > 50, 'the page does not scroll');
     await page.locator('#walk-in').evaluate((b) => /** @type {HTMLElement} */ (b).click()); await box.waitFor({ timeout: 40000 });
+    // the message with Undo lies over the walk: it works, and stays clear of the pad
+    ok(await page.evaluate(() => { const e = /** @type {any} */ (document.getElementById('toast')); return !e.inert && !e.closest('[inert]'); }), 'the message over the walk cannot be used');
+    const bottom = await page.evaluate(() => parseFloat(getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('toast'))).bottom)), pad = await box.locator('.walk-pad').boundingBox(); ok(pad && PHONE.height - bottom <= pad.y, `the message lies over the pad: ${bottom}`);
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => { const e = document.activeElement; return !e || e === document.body || !!e.closest('#walk'); }), `Tab ${i + 1} goes behind the walk: ${await page.evaluate(() => document.activeElement?.textContent?.slice(0, 40))}`); }
     for (const x of await box.locator('.walk-out, select, summary').all()) { const r = await x.boundingBox(); ok(r && r.height >= 44 && r.width >= 44, `a target of ${r?.width} × ${r?.height}`); }
     await box.locator('.walk-more summary').click(); equal(await box.locator('output').textContent(), '1,60 m', 'eye height');
