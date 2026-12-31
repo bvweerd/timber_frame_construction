@@ -58,7 +58,11 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   if (L.stove) { const [kx, ky] = P(L.stove.at); out.push(`<polygon points="${pts(L.stove.plate)}" fill="#fff" stroke="#8a4b2a" stroke-width="1"/><circle cx="${kx}" cy="${ky}" r="8" fill="#fff" stroke="#8a4b2a"/><text x="${kx}" y="${ky + 3.5}" text-anchor="middle" font-size="9">K</text>`); }
   for (const a of bolts) { const [ax, ay] = P(a.at); out.push(`<circle class="anchor-bolt" cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
   for (const a of plugs) { const [ax, ay] = P(a.at); out.push(`<circle class="anchor-plug" cx="${ax}" cy="${ay}" r="1.7" fill="#fff" stroke="#222" stroke-width="0.7"/>`); }
-  for (const a of held) { const [ax, ay] = P(a.at); out.push(`<rect class="hold-down" x="${ax - 2.6}" y="${ay - 2.6}" width="5.2" height="5.2" fill="#c0392b"/>`); }
+  // on a pad the ring goes around its letter
+  for (const a of held) {
+    const [ax, ay] = P(a.at), pad = holds.map((x) => P(x.at)).find((c) => Math.hypot(c[0] - ax, c[1] - ay) < 8);
+    out.push(pad ? `<circle class="hold-down" cx="${pad[0]}" cy="${pad[1]}" r="10" fill="none" stroke="#c0392b" stroke-width="2"/>` : `<rect class="hold-down" x="${(ax - 2.6).toFixed(1)}" y="${(ay - 2.6).toFixed(1)}" width="5.2" height="5.2" fill="#c0392b"/>`);
+  }
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);
   dim(out, [x0, y0 - 800], [x1, y0 - 800], P, `${Math.round(x1 - x0)}`);
   dim(out, [x1 + 800, y0], [x1 + 800, y1], P, `${Math.round(y1 - y0)}`);

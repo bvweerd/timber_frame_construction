@@ -16,14 +16,16 @@ const at = (h) => ((h.levels?.length ?? 1) > 1 ? (h.onFloor ? ', upper storey' :
 
 /** Places along pieces [u0, u1]: at most `max` apart and `end` from the ends of a piece, `n` or more in all, moved off what stands on the plate. */
 export function spread(pieces, { max, end, n, min, busy = [] }) {
-  const list = pieces.filter(([a, c]) => c - a > 80).map(([a, c]) => { const e = Math.min(end, (c - a) / 4), L = c - a - 2 * e; return { a, c, e, L, k: c - a < 400 ? 1 : Math.max(2, Math.ceil(L / max - 1e-9) + 1) }; });
+  const free = (u) => busy.every(([a, c]) => u < a - 35 || u > c + 35), out = [];
+  // a stub of plate between two studs without room for a bolt is held by the studs
+  const roomy = ([a, c]) => { for (let u = a + 41; u < c - 40; u += 5) if (free(u)) return true; return false; };
+  const list = pieces.filter(([a, c]) => c - a > 80 && roomy([a, c])).map(([a, c]) => { const e = Math.min(end, (c - a) / 4), L = c - a - 2 * e; return { a, c, e, L, k: c - a < 400 ? 1 : Math.max(2, Math.ceil(L / max - 1e-9) + 1) }; });
   const gap = (p) => p.L / Math.max(1, p.k), count = () => list.reduce((s, p) => s + p.k, 0);
   while (list.length && count() < n) { const p = list.reduce((x, y) => (gap(y) > gap(x) ? y : x)); if (gap(p) < min) break; p.k++; }
-  const free = (u) => busy.every(([a, c]) => u < a - 35 || u > c + 35), out = [];
   for (const p of list) for (let i = 0; i < p.k; i++) {
     const u = p.k === 1 ? (p.a + p.c) / 2 : p.a + p.e + (p.L * i) / (p.k - 1), ok = (x) => x > p.a + 40 && x < p.c - 40 && free(x) && out.every((y) => Math.abs(y - x) > Math.min(100, min * 0.6));
-    const d = Array.from({ length: 31 }, (_, j) => j * 10).flatMap((x) => [x, -x]).find((x) => ok(u + x));
-    out.push(u + (d ?? 0));
+    const d = Array.from({ length: 61 }, (_, j) => j * 10).flatMap((x) => [x, -x]).find((x) => ok(u + x));
+    if (d != null) out.push(u + d);
   }
   return out.sort((x, y) => x - y);
 }
@@ -45,7 +47,7 @@ function onSlab(h, w, A, s, members) {
   }
   us.sort((x, y) => x - y);
   for (const u of us) b.hardware({ id: p.item, pos: A.p(u, v, T), n: [0, 0, 1], axis: A.d(1, 0, 0), size: bolt ? [40, 40, 4] : [20, 20, 2], label: bolt ? 'anchor bolt' : 'hammer-in plug', note: bolt ? 'bottom plates of the exterior and the bracing interior walls to the slab, at the places on the foundation plan and the wall drawings' : 'bottom plates of the other interior walls to the slab; mind the pipes of a floor heating' });
-  return { kind: bolt ? 'bolt' : 'plug', u: us, need, points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
+  return { kind: bolt ? 'bolt' : 'plug', u: us, need, each: p.each, F: wallForce(h, w, 'foot'), points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
 }
 
 /**
@@ -78,7 +80,7 @@ function blocking(h, w, A, s, { z, on, clear, need, count, R }) {
 
 /** On a timber floor: screws ø6 through the plate and the floor boards into the rim joist, the joists or noggins. */
 function onFloor(h, w, A, all, s) {
-  const { b, rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = wallForce(h, w, 'foot'), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
+  const { rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = wallForce(h, w, 'foot'), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
   const there = present(h, w, all, ROLE.bottomPlate).filter((x) => x.z < 60), on = s.near.filter((x) => x.kind === 'timber' && Math.abs(x.z1 - z) < 4 && x.z1 - x.z0 > 60), free = [];
   const onPlate = (u, e) => s.bottom.some((p) => u > p.u0 + e && u < p.u1 - e), clear = (u) => onPlate(u, 40) && s.studs.every((y) => y.u1 < u - 14 || y.u0 > u + 14 || y.z0 > 60);
   for (const x of on) {
@@ -144,6 +146,9 @@ export function wallFeet(h, axesOf, members) {
       if (crawl && w.exterior) { const x = onSill(lv, w, A, all, sills(w)); r.rim = x.rim; r.sill = x.sill; rims.push(x.row); }
       lv.footing.push({ ...r, w });
     }
+    // a wall whose studs leave no room for all its bolts
+    const short = worst(lv.footing.filter((x) => x.kind === 'bolt' && x.u.length < x.need && x.F > 0).map((x) => ({ check: `wall ${x.w.id}: ${x.u.length} anchor bolts have a place between the studs`, ref: 'EN 1995-1-1 8, product data', value: r2(x.F), limit: r2(x.u.length * x.each), u: x.u.length ? x.F / (x.u.length * x.each) : 9, unit: 'kN' })));
+    if (short && short.u > 1) result(b, 'anchor', `Anchor bolts between the studs${at(lv)}`, 'bolts in the bottom plates', [short], 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.anchors');
     const loaded = lv.footing.filter((x) => x.kind === 'screw' && x.F > 0), rows = [worst(rims.filter((x) => x.value > 0)), worst(loaded.map((x) => ({ check: `bottom plate of wall ${x.w.id} on the floor: ${x.n} screws ø6`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: r2(x.F), limit: r2(x.cap), u: x.cap > 0 ? x.F / x.cap : 9, unit: 'kN' }))), worst(loaded.flatMap((x) => x.rows.filter((y) => y.unit === 'kN'))), worst(loaded.flatMap((x) => x.rows.filter((y) => y.unit !== 'kN')))].filter(Boolean);
     if (rows.length) result(b, 'joint', `Feet of the walls on the timber floor${at(lv)}`, 'screws through the floor into the rim joists, the joists or noggins', rows, 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.racking');
   }

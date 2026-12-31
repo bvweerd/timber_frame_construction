@@ -72,7 +72,7 @@ export function sillAnchors(h, dir, Fd) {
  * @param {any} lv storey @param {any} w eaves wall @param {number} line kN/m at its top plate @param {number} foot the same less the weight of the wall
  */
 function straps(lv, w, line, foot, rows) {
-  const { b, rules } = lv, A = rules.structure.anchors, T = A.tension_strap, sp = rules.framing.house.anchor_spacing_mm;
+  const { rules } = lv, A = rules.structure.anchors, T = A.tension_strap, sp = rules.framing.house.anchor_spacing_mm;
   const c = Math.min(sp, Math.floor((T / line) * 1000 / 600) * 600 || 600), opens = lv.openings.get(w.id) ?? [];
   // a strap at both ends of the wall, beside every opening and every c between them
   const sides = opens.map((o) => { const F = (line * (o.u1 - o.u0 + c)) / 2000; return { o, F, n: Math.min(2, Math.max(1, Math.ceil(F / T - 1e-9))), Fb: (foot * (o.u1 - o.u0 + sp)) / 2000 }; });

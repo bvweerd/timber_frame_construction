@@ -56,8 +56,8 @@ export function nogginRows(h, w, list, F, where) {
   const S = h.rules.structure, C = S.timber.C24, kmod = S.timber.kmod[h.loads.serviceClass][S.wind.duration], all = list.reduce((a, x) => a + x.R, 0);
   if (!list.length || !F) return [];
   const rows = list.map((x) => { const P = (F * x.R) / all, M = (P * x.a * (x.L - x.a)) / x.L / 1000, sig = (M * 1e6) / ((T * (2 * HALF) ** 2) / 6), fd = (kmod * C.f_m_k) / C.gamma_M; return { u: sig / fd, sig, fd, P, near: (P * Math.max(x.a, x.L - x.a)) / x.L }; }), m = worst(rows), e = rows.reduce((a, x) => (x.near > a.near ? x : a));
-  return [{ check: `noggin ${where} wall ${w.id} across its flat side, ${m.P.toFixed(1)} kN in it`, ref: 'EN 1995-1-1 6.1.6', value: r2(m.sig), limit: r2(m.fd), u: m.u, unit: 'N/mm²' },
-    { check: `angle bracket at the end of a noggin ${where} wall ${w.id}`, ref: 'EN 1995-1-1 8.3.1, product data', value: r2(e.near), limit: S.anchors.angle_bracket_shear, u: e.near / S.anchors.angle_bracket_shear, unit: 'kN' }];
+  return [{ check: where === 'over' ? `noggin over wall ${w.id} across its flat side, ${m.P.toFixed(1)} kN in it` : `noggin under wall ${w.id} across its flat side, ${m.P.toFixed(1)} kN in it`, ref: 'EN 1995-1-1 6.1.6', value: r2(m.sig), limit: r2(m.fd), u: m.u, unit: 'N/mm²' },
+    { check: where === 'over' ? `angle bracket at the end of a noggin over wall ${w.id}` : `angle bracket at the end of a noggin under wall ${w.id}`, ref: 'EN 1995-1-1 8.3.1, product data', value: r2(e.near), limit: S.anchors.angle_bracket_shear, u: e.near / S.anchors.angle_bracket_shear, unit: 'kN' }];
 }
 
 /** Where a member on the plate can be toe-screwed: from the face that stands on the plate, clear of anchors and of timber against it. */
@@ -92,7 +92,7 @@ function toes(s, x, z, plates, rim) {
 
 /** The top of one wall. Returns what is on it and what it carries. */
 function wallTop(h, w, A, all) {
-  const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = wallForce(h, w, 'top');
+  const { rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = wallForce(h, w, 'top');
   if (!s?.top.length) return null;
   const under = !w.exterior && (w.top || !s.near.some((x) => x.kind === 'timber' && Math.abs(x.z0 - h.H) < TOL && x.z1 - x.z0 > 60));
   if (under) { const x = rakedTop(h, w, A, all, s); return { w, ...x, braces: x.F > 0, over: [], floor: false, rows: nogginRows(h, w, x.nogg, Math.max(0, x.F - (x.cap - x.nogg.reduce((a, y) => a + y.R, 0))), 'over') }; }

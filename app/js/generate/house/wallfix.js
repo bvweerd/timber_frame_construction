@@ -68,8 +68,8 @@ export function present(h, w, all, role) {
   return out;
 }
 
-/** The place in `free` farthest from what is there: fasteners spread evenly. @param {{ u: number }[]} free @param {{ u: number }[]} placed @param {[number, number]} ends */
+/** The place in `free` farthest from what is there: fasteners spread evenly. @param {any[]} free @param {any[]} placed @param {number[]} ends @returns {{ x: any, g: number } | null} */
 export function farthest(free, placed, ends) {
   const gap = (u) => (placed.length ? Math.min(...placed.map((x) => Math.abs(x.u - u))) : Math.min(u - ends[0], ends[1] - u));
-  return free.reduce((a, x) => { const g = gap(x.u); return !a || g > a.g + 0.5 ? { x, g } : a; }, null);
+  return free.reduce((/** @type {any} */ a, x) => { const g = gap(x.u); return !a || g > a.g + 0.5 ? { x, g } : a; }, null);
 }
