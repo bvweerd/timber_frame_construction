@@ -238,7 +238,8 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false, mi
   const midR = g.support != null ? supportCheck(h, g, res, nodeLoads, Lm, midT) : null;
   if (midR) checks.push(midR.check);
   // nails: per member end and face, for the largest force over the cases (the design value of a nail with the kmod
-  // of the case); at a chord that runs through a joint the gusset takes the forces of the webs only
+  // of the case); at a chord that runs through a joint the gusset gives the chord what all its webs bring together: their
+  // vector sum (the step in the chord force there), more than one web alone where both push it the same way
   const ends = (heel ? heelJoints : joints)(g, topSplice, botSplice), Rd = (dur) => (T.kmod[sc][dur] * ST.nail_F_v_Rk) / ST.nail_gamma_M;
   const fGT = (dur) => (T.kmod[sc][dur] * ST.gusset_f_t_k) / ST.gusset_gamma_M;
   let gus = null;
@@ -246,7 +247,7 @@ export function analyse(h, R, D, ht, hb, hw, { double = false, brace = false, mi
     e.n = ST.min_nails;
     // the foot of a heel post bears on the bottom chord over the wall plate (contact, checked below): nails to hold it
     if (!e.contact) for (const { c, N } of res) {
-      const F = (e.webs ? Math.max(...e.webs.map((k) => Math.abs(N[k]))) : Math.abs(N[e.k])) / 1000;
+      const F = (e.webs ? Math.max(webSum(g, e, N), ...e.webs.map((k) => Math.abs(N[k]))) : Math.abs(N[e.k])) / 1000;
       e.n = Math.max(e.n, Math.ceil(F / (2 * Rd(c.dur)) - 1e-9));
       const u = (F * 1000) / (2 * ST.gusset_t * sec(e.k)) / fGT(c.dur);
       if (!gus || u > gus.u) gus = { check: `gusset across a member end (${c.name})`, ref: 'EN 1995-1-1 6.1.2, plywood', value: u, limit: 1, u, unit: '' };
@@ -318,6 +319,15 @@ function chordShear(h, { cases, D, ov, ht, lp }) {
     rows[1].push({ check: `bearing of the truss on the top plate (${c.name})`, ref: 'EN 1995-1-1 6.1.5', value: s, limit: f, u: s / f });
   }
   return rows.map((r) => r.reduce((a, x) => (x.u > a.u ? x : a)));
+}
+
+/** The force (N) the gusset brings into a chord running through at e.node: the vector sum of the forces of its webs. */
+function webSum(g, e, N) {
+  const [x0, z0] = g.nodes[e.node], sum = e.webs.reduce((t, k) => {
+    const { i, j } = g.members[k], [x, z] = g.nodes[i === e.node ? j : i], L = Math.hypot(x - x0, z - z0);
+    return [t[0] + (N[k] * (x - x0)) / L, t[1] + (N[k] * (z - z0)) / L];
+  }, [0, 0]);
+  return Math.hypot(...sum);
 }
 
 /**
