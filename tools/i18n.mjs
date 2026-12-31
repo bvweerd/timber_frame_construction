@@ -72,8 +72,10 @@ for (const k of ['edge all round: {low} at the bottom, 2 at the top', 'corner ba
 for (const c of Object.values(rules.physics.floor_heating.coverings)) add(c.name);
 // the names of objects and places (core/objects.js)
 for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
+// two storeys and a post on an inner wall over a crawl space: the timber, beams and footing under them
+const OVER_CRAWL = [project.twoStorey, () => purlinHouse(1), project.storeyAndHalfPurlins].map((f) => () => { const p = f(); p.building.foundation = { kind: 'crawl' }; return p; });
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, ...OVER_CRAWL, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   add(make().name);
   for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) add(d.name);
@@ -99,7 +101,7 @@ function collectMade(r) {
   for (const x of m.info) { made.add(x.label); made.add(x.value); }
   for (const x of m.strength ?? []) { made.add(x.member); made.add(x.section); for (const c of x.checks ?? []) made.add(c.check); }
 }
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, ...OVER_CRAWL, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
   const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
   collectMade(run(p, cat, rules));
 }

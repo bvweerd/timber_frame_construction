@@ -16,6 +16,8 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Notch**: not for rafter pairs, which stand on the joist ends.
 - **Snow drift** counts on the whole roof (on the safe side), not at a chimney or behind a dormer: no source asks it on a pitched roof.
 - **Collar bolts**: the shear beside them counts with the bolts in the middle of the rafter.
+- **Vertical loads**: all variable loads count together without ψ0; beams on piers and on the EPS are calculated with the full load everywhere,
+  not with every pattern of loaded spans (never less than the two-span coefficients). The chipboard under a wall is not checked in compression.
 - **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
 - **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
 - **Fixes** do not move walls; they offer beams, another section, pitch or template.

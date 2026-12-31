@@ -73,6 +73,11 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R46 | B | No railing along an edge of the stairs opening on a load-bearing wall below, although the floor runs on behind it | a railing on every edge except where the flight arrives and where a wall of the upper storey stands |
 | R47 | C | The verge had no batten for the barge board and was not checked | batten 45 × 70, open or boxed-in underside (`verge.js`); the råspont over the gable under snow and under a person of 1.0 kN (17 §), spread over 600 mm by the batten (assumption) |
 | R48 | C | The gable studs 45 × 95 were drawn 45 × 45, so what stands against them inside was not seen to clash; under the ridge of a tie roof the last two stood up to 1000 apart | drawn 95 deep, flat beside the heel blocks; a stud under the ridge where the gap is more than 600; a drawing of each gable (`gabledrawing.js`) |
+| R49 | A | Over a crawl space nothing but the chipboard stood under a post or a wall across the joists, and the beam under it was sized for the even load only: a post of 54 kN on a beam 90 × 225 with 1.3 kN/m (about 330 % by hand) | blocking and blocks on end (`crawlblocks.js`); beams, piers, footing and block wall with every load at its place (`crawlload.js`) |
+| R50 | A | The trimmers beside the stairs, a storage loft on the trusses and the headers of the upper storey came down as an even line load or not at all: header under a stairs trimmer 117 %, loft 3.2 kN per truss missing | one list of landings per wall (`landings.js`, `floorload.js`, `loadpath.js`), read by everything below |
+| R51 | A | A post at an exterior wall stood at the rim of its pad: the pad tips | the slab edge as a beam on the EPS, checked against Hetényi (`slabbeams.js`, `npm run calc-check`) |
+| R52 | B | The weight of the floor joists (0.1 kN/m²) and of tiles upstairs (0.55 kN/m², assumed) left out | added to the walls below and to the strength of the joists; not to their vibration |
+| R53 | A | A post on a wall that runs across the wall below touches it on 95 × 95 mm only: 58 kN, 205 % (`storeyAndHalf`) | a steel plate 15 mm on the squash blocks (`crossplate.js`) |
 
 ## Construction drawings
 

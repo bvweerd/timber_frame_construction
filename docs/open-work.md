@@ -14,7 +14,8 @@ Nothing planned at the moment.
 - Hip and valley roofs on site-built rafters: hip and valley rafters push the corners of the walls apart.
 - The gable at a step where both strips have a wall of their own there, or pairs of collar ties (a warning).
 - A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).
-- Values to confirm (`verify`): bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
+- Values to confirm (`verify`): stiffness of the EPS under a slab edge and of the cracked concrete, the compressive strength of a block wall, the
+  weight of tiles on a timber floor, bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
   screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
 
 ## 3. Waits for a supplier or a price
