@@ -5569,5 +5569,9 @@
  "Insulation and vapour barrier: mineral wool in the outer walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, {0}.{1}": "Isolering och ångspärr: mineralull i ytterväggarna utan glipor, ångspärren på varma sidan med tejpade överlapp och tätade genomföringar, {0}.{1}",
  "It runs on whole where interior walls come.": "Den går hel förbi där innerväggar kommer.",
  "Service cavity (installationsskikt): its battens inside the vapour barrier, screwed into the studs; cables and boxes go there, not through the barrier; its insulation after the electrical pipes.": "Installationsskikt: dess läkt på insidan av ångspärren, skruvad i reglarna; kablar och dosor hör hemma där, inte genom spärren; dess isolering efter elrören.",
- "fascia boards": "fotbrädor"
+ "fascia boards": "fotbrädor",
+ "Room areas on this drawing are measured to the lines of the walls; the net areas stand on the floor plan of the permit (A-01).": "Rumsytorna på den här ritningen är mätta till väggarnas linjer; nettoytorna står på bygglovets planritning (A-01).",
+ "Green: setting out, running dimensions from the front left corner of the framing to the near face of the bottom plate of each interior wall; | is a free end of a wall.": "Grönt: utsättning, löpande mått från stommens främre vänstra hörn till närmaste sidan av syllen i varje innervägg; | är en fri väggände.",
+ "Green: setting out, running dimensions from the front left corner of the framing: inner corners of the outline, the near face of a strip, the middle of a pad.": "Grönt: utsättning, löpande mått från stommens främre vänstra hörn: innerhörn i konturen, närmaste sidan av förstärkningen under en vägg, mitten av förstärkningen under en stolpe eller ett förankringsbeslag.",
+ "The drains count from the same corner: the table on the drawing of the water and sewage.": "Avloppen är mätta från samma hörn: tabellen på ritningen för vatten och avlopp."
 }

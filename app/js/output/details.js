@@ -260,7 +260,7 @@ function windowDetail(model, t) {
 
 /**
  * The details of a house. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
- * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]}
+ * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[], draw: (d?: number) => string }[]} draw: the detail for scale 1:d
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
   if (model.layout?.kind !== 'house') return shedDetails(model, t);
@@ -268,6 +268,9 @@ export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
   return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...roofDetails, ...wallDetails, ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
     if (id === 'verge' && gable(model, t)) return [];                       // the cold attic has its own
     const D = /** @type {any} */ (f)(model, t);
-    return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
+    if (!D) return [];
+    // at a smaller scale than its first one the texts keep their size on paper
+    const scales = D.scales ?? [10, 20], draw = (d = scales[0]) => crop(D.model ?? model, D, ((D.s ?? s) * scales[0]) / d);
+    return [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales, svg: draw(), draw }];
   });
 }

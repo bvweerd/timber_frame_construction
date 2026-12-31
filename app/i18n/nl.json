@@ -5567,5 +5567,9 @@
  "Insulation and vapour barrier: mineral wool in the outer walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, {0}.{1}": "Isolatie en dampremmer: minerale wol zonder kieren in de buitenwanden, de dampremmer (ångspärr) aan de warme kant met afgeplakte overlappen en afgedichte doorvoeren, {0}.{1}",
  "It runs on whole where interior walls come.": "Hij loopt heel door waar binnenwanden komen.",
  "Service cavity (installationsskikt): its battens inside the vapour barrier, screwed into the studs; cables and boxes go there, not through the barrier; its insulation after the electrical pipes.": "Leidingspouw (installationsskikt): de regels aan de binnenkant van de dampremmer, in de stijlen geschroefd; daar komen kabels en dozen, niet door de dampremmer; de isolatie ervan na de elektrabuizen.",
- "fascia boards": "boeiboorden"
+ "fascia boards": "boeiboorden",
+ "Room areas on this drawing are measured to the lines of the walls; the net areas stand on the floor plan of the permit (A-01).": "De oppervlakten op deze tekening zijn gemeten tot de lijnen van de wanden; de netto-oppervlakten staan op de plattegrond van de vergunning (A-01).",
+ "Green: setting out, running dimensions from the front left corner of the framing to the near face of the bottom plate of each interior wall; | is a free end of a wall.": "Groen: uitzetten, doorlopende maten vanaf de hoek links voor van het skelet tot de dichtstbijzijnde kant van de onderregel van elke binnenwand; | is een vrij einde van een wand.",
+ "Green: setting out, running dimensions from the front left corner of the framing: inner corners of the outline, the near face of a strip, the middle of a pad.": "Groen: uitzetten, doorlopende maten vanaf de hoek links voor van het skelet: binnenhoeken van de omtrek, de dichtstbijzijnde kant van een strook, het midden van een poer.",
+ "The drains count from the same corner: the table on the drawing of the water and sewage.": "De afvoeren zijn vanaf dezelfde hoek gemeten: de tabel op de tekening van water en riolering."
 }

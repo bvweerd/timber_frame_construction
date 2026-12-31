@@ -3,7 +3,7 @@
 // show the existing ground dashed and the new ground solid; the section has the ground line, the levels, the room
 // heights, the roof pitch, the ridge height and the building height. SVG strings with data-s for the sheets. Pure.
 import { viewFrame, project, cut, bbox, seams } from './project2d.js';
-import { esc } from './svgkit.js';
+import { esc, wrapText } from './svgkit.js';
 import { ROLE } from '../core/roles.js';
 import { depthOf, openingQuads, sectionPlace } from './elevation.js';
 import { footprintOf, northArrow } from './permitplan.js';
@@ -287,13 +287,17 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
   const st = (L.storeys ?? []).slice(1).map((q) => [L.zF + q.z, `${t('upper floor')} ${levelText(L.zF + q.z, L, prj.site)}`]);
   out.push(...levelMarks([[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`], ...(Math.abs(zm - zg) > 5 ? [[zm, `${t('mean level of the road')} ${levelText(zm, L, prj.site)}`]] : []), [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], ...sbMark, [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
   out.push(dimH(X(H.a), X(H.b), Z(Math.min(z0, zg)) + 22, Math.round(H.b - H.a)));
-  for (const [i, SB] of H.setbacks.entries()) out.push(`<text x="12" y="${(Hh - 21 - 13 * (H.setbacks.length - 1 - i)).toFixed(0)}" font-size="10">${esc(fill(t('Set-back upper storey: on that side the building height is {g} m from the facade of the ground storey and {u} m from the facade of the upper storey; which facade plane counts is for the municipality to decide.'), { g: metres(SB.ground), u: metres(SB.upper) }))}${H.setbacks.length > 1 ? ` (${esc(SB.wall)})` : ''}</text>`);
-  out.push(`<text x="12" y="${(Hh - 8).toFixed(0)}" font-size="10">${esc(t('Levels in m above the finished floor (in brackets above the sea). Building height: where the facade meets a 45° plane on the roof (dashed).'))}</text>`);
   const G = H.ground, why = G.from === 'road' ? fill(t('Heights from the mean level of the road: the house is {d} m from it, under 6 m (PBF 1 kap. 3 §).'), { d: metres(G.d, 1) })
     : G.unknown ? fill(t('{d} m to the road, under 6 m: heights count from its mean level (PBF 1 kap. 3 §); enter the plot levels – drawn from the new ground.'), { d: metres(G.d, 1) })
       : t('Heights from the mean level of the new ground, level against the house (PBF 1 kap. 3 §).');
-  out.push(`<text x="12" y="${(Hh + 6).toFixed(0)}" font-size="10">${esc(why)}</text></svg>`);
-  out[0] = out[0].replace(/viewBox="0 0 (\S+) (\S+)"/, (m, w, h) => `viewBox="0 0 ${w} ${(Number(h) + 14).toFixed(0)}"`);
+  const notes = [
+    ...H.setbacks.map((SB) => `${fill(t('Set-back upper storey: on that side the building height is {g} m from the facade of the ground storey and {u} m from the facade of the upper storey; which facade plane counts is for the municipality to decide.'), { g: metres(SB.ground), u: metres(SB.upper) })}${H.setbacks.length > 1 ? ` (${SB.wall})` : ''}`),
+    t('Levels in m above the finished floor (in brackets above the sea). Building height: where the facade meets a 45° plane on the roof (dashed).'), why,
+  ].flatMap((x) => wrapText(x, Math.floor((W - 24) / 5.1)));
+  const end = Hh - 8 - 13 * H.setbacks.length;
+  notes.forEach((l, i) => out.push(`<text x="12" y="${(end + 13 * i).toFixed(0)}" font-size="10">${esc(l)}</text>`));
+  out[0] = out[0].replace(/viewBox="0 0 (\S+) (\S+)"/, (m, w) => `viewBox="0 0 ${w} ${(end + 13 * notes.length).toFixed(0)}"`);
+  out.push('</svg>');
   return out.join('');
 }
 
@@ -394,7 +398,9 @@ export function permitRoofPlan(model, prj, t = (x) => x, { s = 0.05, finishes = 
     ...(S?.guards.length ? [t('Thick dashed line above an entrance: snow guard (snörasskydd).')] : []),
     ...(S?.ladder ? [t('Proposal: roof ladder (takstege) to the ridge and the ventilation hood. Choose the roof safety (taksäkerhet) with the roofer.')] : []),
     ...(S?.walkways?.length || S?.ladders?.length || S?.platform ? [t("Double line with ticks: roof walkway (takbrygga) to a hood or the chimney; rectangle: sweep's platform (skorstensbrygga).")] : [])];
-  notes.forEach((n, i) => out.push(`<text x="12" y="${(Hh - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
+  const lines = notes.flatMap((n) => wrapText(n, Math.floor((W - 24) / 5.1))), first = Y(y0) + 68;
+  lines.forEach((n, i) => out.push(`<text x="12" y="${(first + i * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
+  out[0] = out[0].replace(/viewBox="0 0 (\S+) \S+"/, (m, w) => `viewBox="0 0 ${w} ${(first + lines.length * 13).toFixed(0)}"`);
   out.push('</svg>');
   return out.join('');
 }
