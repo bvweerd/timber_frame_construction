@@ -70,6 +70,15 @@ for (const k of ['edge all round: {low} at the bottom, 2 at the top', 'corner ba
   'pipe 17 × 2.0 tied under the mesh, one colour per loop; each loop in one piece', 'pipe 17 × 2.0 in the grooves of the chipboard with aluminium plates, across the joists; each loop in one piece', 'water {a} / {b} °C at {te} °C outside; {kw} kW, of which {d} kW downwards', 'water {a} / {b} °C at {te} °C outside; {kw} kW',
   'joist 45 × {d} c/c {c}, 95 mm mineral wool between them: most of the heat goes up', 'joist 45 × {d} c/c {c}, the space between filled with mineral wool: the heat goes up', 'loop', 'room', 'pipe', 'spacing', 'flow', 'floor', 'Manifold in (fördelare)', 'Manifold upstairs in']) add(k);
 for (const c of Object.values(rules.physics.floor_heating.coverings)) add(c.name);
+// the parts of the messages about the way out and the garage (generate/house/windowrules.js notCounted, fire.js garageFire)
+for (const k of ['{0} in a room that is open to the stairs, where the smoke comes up',
+  '{0} above a lower roof or a canopy',
+  '{0} in the sauna, which is no room to flee through',
+  'the walls {0}',
+  'the wall {0} of the existing house',
+  'the floor above it',
+  'its ceiling, or the walls on up to the roof boarding so that a fire does not pass through the attic',
+  '{0} as fire-rated units (the list has ordinary ones)']) add(k);
 // the names of objects and places (core/objects.js)
 for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)

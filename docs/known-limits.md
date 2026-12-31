@@ -39,6 +39,15 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   corner, so a room with a knee wall gets no sauna. The guard rail of the heater, duckboards and the trim of its door and windows through the lining are not counted.
   Its vents and gap openings are not checked against the fire or sound classes of the walls.
 
+## Fire, moisture and energy
+
+- Moisture: condensation in January and the place of the vapour barrier; no mould over the year, no summer in a crawl space, no cold attic by
+  hour. The app says so in an info (`moisture.scope`, `.attic`, `.crawl`).
+- A garage in or against a home: the app names what must be EI 30, but does not design the ceiling, the door or the penetrations.
+- The way out through a window: the ground under it and the handle are not checked. Two ways out are asked on the ground storey too, more
+  than BFS 2024:7 7 kap. 11 § asks of a dwelling. A wood stove in a sauna gets no message.
+- The electric heater of an exhaust air heat pump: no monthly temperatures per municipality; they are estimated from Fgeo.
+
 ## Climate impact of the materials
 
 - Only the manufacture (A1–A3) of what is bought, to compare variants with; it is no *klimatdeklaration*. The generic factors are
