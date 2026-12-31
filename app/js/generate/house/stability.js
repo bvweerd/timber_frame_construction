@@ -16,7 +16,7 @@ import { hangerChecks, interiorPlates, plateAnchors, sillAnchors, upliftPath } f
 import { plates } from './diaphragm.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
-const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
+export const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -62,7 +62,7 @@ export function stability(h, roof, members) {
   const { b, rules, loads } = h, S = rules.structure;
   const levels = h.levels ?? [h], top = levels.at(-1), zTop = (top.z ?? 0) + top.H;
   const zr = Math.max(zTop, roof.ridgeHeight ?? zTop) / 1000, q = siteWind(h, zr * 1000), { vb, terrain } = q;
-  loads.wind = q;
+  loads.wind = { ...q, hr: Math.max(0, zr * 1000 - zTop) };
   b.windForces = [];
   for (const lv of levels) lv.windForces = b.windForces;     // what every wall takes, for the joints (docs/architecture.md)
   for (const lv of levels) interiorPlates(lv);
@@ -75,7 +75,7 @@ export function stability(h, roof, members) {
     // wind on the walls from the base of this storey up, and on the roof
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
-  plates(h, roof);
+  plates(h);
   for (const lv of levels) { headerJoints(lv); studEnds(lv); interiorTops(lv); }
   holdDowns(h);
   hangerChecks(h);
@@ -226,6 +226,9 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     const top = w.Ftop / w.Fd, r2k = (x) => Math.round(x * 1000) / 1000;
     h.windForces.push({ wall: s.line.wall.id, storey: upper ? 1 : 0, along: s.line.dir, wind: w.dir, foot: r2k(s.force), top: r2k(s.force * top), twist: r2k(Math.abs(s.twist)), capacity: r2k(s.line.r), signed: s.signed });
   }
+  // the plate over this storey as a beam (diaphragm.js): the wind on it and what every wall holds of it
+  h.plate = Object.fromEntries(winds.map((w) => [w.dir, { F: w.Fd, Ftop: w.Ftop, lo: w.wind.lo, hi: w.wind.hi,
+    walls: w.shares.filter((s) => s.line.dir === w.dir).map((s) => ({ at: s.line.at, F: s.signed })), across: w.shares.filter((s) => s.line.dir !== w.dir).map((s) => ({ F: s.signed, len: s.line.wall.len / 1000 })) }]));
   const most = (l) => Math.max(0, ...winds.map((w) => w.shares.find((s) => s.line === l)?.force ?? 0));
   for (const { dir } of winds) (h.rackU ??= {})[dir] = Math.max(0, ...lines.filter((l) => l.dir === dir && l.r > 0).map((l) => most(l) / l.r)) || 1;
   // each wall slides on its own fasteners: the anchor bolts, or on a timber floor the screws through its bottom plate;

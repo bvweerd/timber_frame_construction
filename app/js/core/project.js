@@ -160,6 +160,7 @@ export function annex() {
   p.site.heating = 'direct_electric';
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
+    sheathing: 'osb',                                                          // the racking across the house: wall west has the window
     roof: { ...p.building.roof, pitch: 20, overhang: 400 },
     walls: [...box(X, Y), int('i1', [-300, -Y], [-300, Y]), int('i2', [-300, -350], [X, -350])],   // i2: the shower room 1.95 m deep, accessible (BFS 2024:12)
     openings: [
@@ -646,6 +647,7 @@ export function monoHouse() {
   const p = referenceHouse();
   p.name = 'House with a mono-pitch roof (pulpettak)';
   Object.assign(p.building.roof, { shape: 'mono', high: 'c1', pitch: 14, covering: 'sheet_metal' });
+  p.building.sheathing = 'osb';                                                // the wind on the high wall and the slope behind it (stability.js)
   return p;
 }
 

@@ -80,6 +80,7 @@ items:
   anchor_nail_40:   {name: "Anchor nail 4.0 × 40", name_sv: "Ankarspik 4,0x40 (250-pack)", price_each: 0.26, source: "Hornbach (Joma, 250 for 65 kr) 2026-07-03", verify: true, note: "in every second hole of the nailing plates; the lines of holes shared out over the two faces"}
   nail_plate:       {name: "Nailing plate (perforated) 100 × 160, galvanised, with anchor nails", name_sv: "Spikningsplåt/hålplåt 100x160 förzinkad med ankarspik", price_each: 25, placed: true, source: "indicative", verify: true}
   concrete_pier:    {name: "Concrete pier: form tube ø200 × 600 + 2 bags rapid concrete 25 kg", name_sv: "Plintrör 200 mm + snabbetong 2×25 kg", price_each: 239, source: "indicative", verify: true, note: "below the frost depth (Sweden 0.8–1.5 m)"}
+  concrete_bag_25:  {name: "Dry concrete C25/30, bag of 25 kg (about 12 litres)", name_sv: "Torrbetong (grovbetong) C25/30 25 kg", price_each: 65, source: "indicative 2026-12-31", verify: true}
   shingles:         {name: "Roof shingles, rectangular, black, 2 m² per pack", name_sv: "Takshingel Precit rektangulär svart 2 m²/pkt", price_each: 238, source: "Hornbach 2026-12-01", note: "minimum pitch 14°"}
   roof_underlay:    {name: "Roofing underlay YAP 2200, roll 0.67 × 15 m (approx. 10 m²)", name_sv: "Underlagspapp YAP 2200 0,67×15 m", price_each: 419, source: "Hornbach/Bauhaus 2026-12-01"}
   roofing_nails:    {name: "Roofing nails, hot-dip galvanised 2.8 × 20 mm, 1 kg", name_sv: "Takpappspik varmförzinkad 2,8×20 mm 1 kg", price_each: 99, source: "indicative", verify: true}

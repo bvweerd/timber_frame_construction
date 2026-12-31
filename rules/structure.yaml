@@ -267,6 +267,41 @@ racking:
   source: "SS-EN 1995-1-1 9.2.4.2 and 2.3.2.1; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19; kmod of the sheets and the 75 / 50 % from memory, not found by search on 2026-12-31"
   verify: true
 
+# the plates that bring the wind to the walls (generate/house/diaphragm.js)
+plates:
+  floor_edge_mm: 150     # floor chipboard 22, glued, screwed along its edges (practice: 150 at the edges, 300 in the field)
+  source: "practice (Svenskt Trä, floor chipboard), from memory 2026-12-31"
+  verify: true
+
+# crosses of perforated strap under the trusses where there is no ceiling (generate/house/windbracing.js)
+roof_bracing:
+  item: wind_strap_40
+  strap_mm: [40, 1.5]
+  strap_Rk: 15.7         # kN, characteristic, perforated wind bracing band 40 × 1.5 (Würth, EN 14545, search summary 2026-12-31; Rothoblaas LBB 40 × 1.5: 17.0)
+  gamma_M2: 1.25         # steel in its net section, EN 1993-1-1 6.1
+  runner: 45x95
+  joint_nails: 6         # on each side of a joint or end of a runner, in a piece of the strap over it
+  joint_mm: 600
+  max_across: 6
+  source: "statics of a lying lattice; Würth and Rothoblaas product data by search summary, 2026-12-31"
+  verify: true
+
+# the wind on a garden shed (generate/shedwind.js): crosses of the same strap in the walls and on the top plates
+shed_bracing:
+  nails: [4, 6]          # at each end of a strap: in the edge of the top plate and the corner stud, below in the rim joist; 6 with the strap folded over the top plate
+  min_width: 0.4         # a cross is at least this part of the height wide (statics: steeper it pulls mostly upwards)
+  max_beside: 3
+  max_bay: 3.6           # m, one cross on the top plates
+  pier_kn: 0.45          # the form tube ø200 × 600 filled, 0.019 m³ · 23 kN/m³
+  tube_mm: 600
+  pad_mm: 150
+  pads_mm: [400, 500, 600, 700]
+  soil_kn_m3: 16         # the soil straight above the pad only
+  bag_m3: 0.012          # concrete from a bag of 25 kg
+  tie_screw_kn: 1.4      # ø8, 40 in the top plate: half of screw_8_withdrawal (80)
+  source: "statics; weights EN 1991-1-1; strap and nails as roof_bracing, 2026-12-31"
+  verify: true
+
 anchors:
   # design capacities (kN) of the anchors the generators place; product values vary – verify against the product
   expansion_bolt_shear: 2.5      # M10 × 120 through a 45 bottom plate into the slab: bearing in the plate governs

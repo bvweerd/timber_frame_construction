@@ -39,7 +39,7 @@ stages:
   - id: frame
     name: "Frame: walls and floors"
     note: "store the timber off the ground and under a cover, with air round it"
-    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plate_screw|plywood|tension_strap|wood_glue)"
+    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plate_screw|plywood|tension_strap|wind_strap|wood_glue)"
 order: [foundation, frame, roof, shell, services, inside, finish]
 
 # Raising a wall frame that is made lying down: at the start about half of its weight is on the hands at the top plate.
