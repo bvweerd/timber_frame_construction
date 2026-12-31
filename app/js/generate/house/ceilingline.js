@@ -46,11 +46,11 @@ function lineUnder(h, R, w, zBase, off, one = null) {
   // deflect), a stud wider on each side with a backing stud under each end of the low part.
   const across = Math.abs(A[1] - B[1]) >= 1;
   const beams = info.lines.flatMap((l) => {
-    const names = new Set(l.posts.map((p) => p.name)), pack = Math.max(0, ...(w.posts ?? []).filter((p) => names.has(p.wall)).map((p) => 2 * p.half));
+    const names = new Set(l.posts.map((p) => p.name)), mine = (w.posts ?? []).filter((p) => names.has(p.wall)), pack = Math.max(0, ...mine.map((p) => 2 * p.half)), steel = Math.max(0, ...mine.map((p) => p.steel ?? 0));   // the steel plate between (seatplate.js)
     if (info.collar && !pack) return [];
     const free = across && !pack, bw = free ? l.beam.width + 90 : Math.max(l.beam.width, pack), name = `${l.kind === 'ridge' ? 'the ridge beam' : `purlin ${l.letter}`} (passes over)`;
     if (free && !w.backing.some((j) => j.wall === name)) w.backing.push({ u: Math.abs(l.c - A[1]), half: bw / 2, wall: name });
-    return [{ c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : 0), vertex: !free }];
+    return [{ c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : steel), vertex: !free }];
   });
   const under = (c) => beams.find((x) => Math.abs(c - x.c) < x.bw / 2 - 0.5);
   const z = (c, at = c) => { const m = under(c); return (m ? m.zb : zU(at) - 41) - zBase; };

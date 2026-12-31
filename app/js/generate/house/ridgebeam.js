@@ -1,5 +1,6 @@
 // The rafter roof on a ridge beam (*ås*) and purlins (docs/roofs.md), sized by calculation: the rafters as continuous
 // beams over the purlins, the beams over the walls that carry them, and their posts down to the foundation.
+import { seatOn } from './seatplate.js';
 import { underside } from './roofplan.js';
 import { struct } from '../common.js';
 import { sizeMember } from '../../structure/members.js';
@@ -415,9 +416,12 @@ export function linePosts(h, R, s, l, glulam) {
     const name = postName(s, i, sup.length, w, h.strips.length, l.letter);
     // over a door or window of the wall, or a window in the gable above it: on a header (openings.js)
     const entries = postOverOpening(w, { u: ua, half: (nS * 45) / 2, wall: name, N, ...(l.freeBelow?.includes(a) ? { freeBelow: true } : {}), G: ((beam?.load?.G ?? 0) * share) / 1e3, Q: ((beam?.load?.Q ?? 0) * share) / 1e3, ...(L ? { L } : {}) }, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, w, x, 2, L), (post?.depth ?? 90) / 2);
+    // what stands on the top plate: the glulam post, or on a wall up to the sloping ceiling the beam itself (along the wall: all of it)
+    const pack = nS * 45, seat = entries[0].gable ? null : seatOn(h, w, { N, pack, wide: L ? (at?.along ? pack : beam.width) : at?.along ? pw : pd, deep: L || at?.along ? Infinity : pw, spread: nS > Math.ceil((at?.along ? pw : pd) / 45) });
+    if (seat?.plate) for (const x of entries) x.steel = seat.plate.t;
     w.posts = [...(w.posts ?? []), ...entries];
     w.loadBearing = w.loadBearing || !w.exterior;
-    return { a0, pw, pd, section: post?.section, w, name, N, ...(at?.along ? { along: true } : {}), ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
+    return { a0, pw, pd, section: post?.section, w, name, N, seat, ...(at?.along ? { along: true } : {}), ...(entries[0].gable ? { gable: entries[0].header, G: entries[0].G, Q: entries[0].Q } : {}) };
   });
 }
 

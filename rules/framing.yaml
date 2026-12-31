@@ -922,7 +922,13 @@ fixings:
     tension_strap:         {none: "sold with anchor nails"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
-    bearing_plate_cross:   {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
+    bearing_plate_cross_15: {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
+    bearing_plate_cross_20: {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
+    bearing_plate_cross_25: {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
+    bearing_plate_seat_10:  {none: "between beam or post and top plate, held by the toe screws and brackets through its holes"}
+    bearing_plate_seat_15:  {none: "between beam or post and top plate, held by the toe screws and brackets through its holes"}
+    bearing_plate_seat_20:  {none: "between beam or post and top plate, held by the toe screws and brackets through its holes"}
+    bearing_plate_seat_25:  {none: "between beam or post and top plate, held by the toe screws and brackets through its holes"}
     concrete_pier:         {none: "cast"}
     concrete_bag_25:       {none: "cast"}
     foundation_vent:       {none: "set in mortar"}

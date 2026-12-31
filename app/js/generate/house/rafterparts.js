@@ -1,5 +1,6 @@
 // The parts a rafter roof shares between its forms (roof.js on a ridge beam, monorafters.js under a mono-pitch roof):
 // the seat of a rafter on the top plate, the ridge beam and the purlins on their posts, the studs of the gables.
+import { drawSeat, seatCheck } from './seatplate.js';
 import { stud } from '../../structure/timber.js';
 import { peakPressure } from '../../structure/loads.js';
 import { drawSplice, spliceCheck, spliceOf, studMax } from './studsplice.js';
@@ -84,16 +85,19 @@ export function beamsAndPosts(h, R, g, info, zb) {
     });
     const what = ridge ? 'ridge beam' : 'purlin';
     for (const p of l.posts) {
-      if (l.beam.plate) b.hardware({ id: 'bearing_plate', pos: A.p(p.a0 + p.pw / 2, c, zt - ld), n: [0, 0, 1], axis: R.F.along, size: [h.rules.structure.bearing_plate.length_mm, lw, h.rules.structure.bearing_plate.thickness_mm], label: 'steel bearing plate', note: `under the ${what}, on its posts` });
+      const steel = p.seat?.plate, wallAxis = p.w && [p.w.u[0], p.w.u[1], 0], onStuds = p.w?.top;
+      if (l.beam.plate && !(steel && onStuds)) b.hardware({ id: 'bearing_plate', pos: A.p(p.a0 + p.pw / 2, c, zt - ld), n: [0, 0, 1], axis: R.F.along, size: [h.rules.structure.bearing_plate.length_mm, lw, h.rules.structure.bearing_plate.thickness_mm], label: 'steel bearing plate', note: `under the ${what}, on its posts` });
       // an interior wall that runs up to the sloping ceiling carries the beam on its post studs and top plate
       if (p.w?.top) {
+        if (steel) drawSeat(b, p, A.p(p.a0 + p.pw / 2, c, zt - ld - steel.t), wallAxis, l.beam.plate ? h.rules.structure.bearing_plate.length_mm : 0);
         for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * lw / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `wall ${p.w.id} – ${what}` });
         continue;
       }
       if (!p.section) continue;                     // no post fits: reported by ridgebeam.js
       const zf = p.zFoot ?? H;
       tall.push({ p, L: zt - ld - zf });
-      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section, [p.a0, c - p.pd / 2, zf], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], role: ridge ? ROLE.ridgePost : ROLE.purlinPost, origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
+      A.box(ridge ? 'Ridge post' : 'Purlin post', p.section, [p.a0, c - p.pd / 2, zf + (steel?.t ?? 0)], [p.a0 + p.pw, c + p.pd / 2, zt - ld], { groups: ['glulam'], role: ridge ? ROLE.ridgePost : ROLE.purlinPost, origin: 'rule:roof.post', element: ridge ? `roof/${s.id}/post/${Math.round(p.a0)}` : `roof/${s.id}/purlinPost/${l.letter}/${Math.round(p.a0)}` });
+      if (steel) drawSeat(b, p, A.p(p.a0 + p.pw / 2, c, zf), wallAxis);
       if (p.free) {
         // a free-standing post: on a post base anchored to the slab, fixed to the beam above
         b.hardware({ id: 'pier_bracket', pos: A.p(p.a0 + p.pw / 2, c, zf), n: [0, 0, 1], axis: A.d(1, 0, 0), size: [p.pw + 10, p.pd + 10, 3], label: 'post base, 2 expansion anchors', note: `under the free-standing ${what} post, on the slab over its pad` });
@@ -107,10 +111,11 @@ export function beamsAndPosts(h, R, g, info, zb) {
         A.screw([p.a0 + p.pw / 2 + da, c + dc, zt - ld - 40], [0, 0, 1], { through: 40, receive: ld, penetration: 100, type: 'structural_screw_8', label: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what} (toe screws + angle brackets)` });
       }
       for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zt - ld), nA: A.d(0, sd, 0), nB: [0, 0, -1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${what}` });
-      for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zf), nA: A.d(0, sd, 0), nB: [0, 0, 1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'}` });
+      for (const sd of [-1, 1]) b.angleBracket({ c: A.p(p.a0 + p.pw / 2, c + sd * p.pd / 2, zf + (steel?.t ?? 0)), nA: A.d(0, sd, 0), nB: [0, 0, 1], note: `${what === 'purlin' ? 'purlin' : 'ridge'} post – ${p.zFoot ? 'gable window header' : 'top plate'}` });
     }
   }
   postCheck(h, s, tall);
+  seatCheck(h, s, info.lines.flatMap((l) => l.posts));
 }
 
 /**

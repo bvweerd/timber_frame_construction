@@ -62,7 +62,7 @@ function squashBlocks(h, fl, hU) {
       const pts = [G(u0, v0), G(u1, v0 + t)].map(F.ac);
       cuts.push({ a0: Math.min(pts[0][0], pts[1][0]), a1: Math.max(pts[0][0], pts[1][0]), c0: Math.min(pts[0][1], pts[1][1]), c1: Math.max(pts[0][1], pts[1][1]), inner: !w.exterior });
       const plate = crossPlate(h, hU, w, p), zT = fl.z0 + fl.depth - (plate?.t ?? 0), m = G(p.u, v0 + t / 2);
-      if (plate) b.hardware({ id: 'bearing_plate_cross', pos: [m[0], m[1], zT], n: [0, 0, 1], axis: [w.u[0], w.u[1], 0], size: [plate.along, plate.across, plate.t], label: 'steel plate under a post', note: `on the squash blocks under the post of wall ${p.fromAbove}, S235` });
+      if (plate) b.hardware({ id: `bearing_plate_cross_${plate.t}`, pos: [m[0], m[1], zT], n: [0, 0, 1], axis: [w.u[0], w.u[1], 0], size: [plate.along, plate.across, plate.t], label: `steel plate ${Math.round(plate.along)} × ${Math.round(plate.across)} × ${plate.t} mm`, note: `on the squash blocks under the post of wall ${p.fromAbove}, S235, ${Math.round(plate.along)} × ${Math.round(plate.across)} × ${plate.t} mm` });
       for (let k = 0; k < n; k++) {
         const ua = u0 + k * 45, A0 = G(ua, v0), A1 = G(ua + 45, v0 + t);
         const lo = [Math.min(A0[0], A1[0]), Math.min(A0[1], A1[1]), fl.z0], hi = [Math.max(A0[0], A1[0]), Math.max(A0[1], A1[1]), zT];
