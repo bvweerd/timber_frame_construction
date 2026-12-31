@@ -36,7 +36,7 @@ export function cutStringers(b, A, o) {
   const opt = { groups: ['structural'], origin: 'rule:storey.stairs' };
   const ends = rim ? 'plumb cut at the foot against the landing rim and at the top' : 'level cut on the bottom plate, plumb cut at the top';
   const stringers = [0, W - ts].map((c, i) => {
-    const s = A.part('Stair stringer (vangstycke)', section, strip.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, role: ROLE.stringer, length, element: `${pre}/stringer/${i}`, note: `konstruktionsvirke C24, cut: seats and risers sawn out, ${ends} (${o.angle.toFixed(1)}°)` });
+    const s = A.part('Stair stringer (vangstycke)', section, strip.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, role: ROLE.stringer, length, element: `${pre}/stringer/${i}`, note: `konstruktionsvirke ${b.cat.calcClass(section)}, cut: seats and risers sawn out, ${ends} (${o.angle.toFixed(1)}°)` });
     teeth.forEach((t, j) => t.length > 2 && A.part('Stair stringer (vangstycke)', section, t.map(([a, z]) => [a, c, z]), [0, 1, 0], axis, { ...opt, role: ROLE.stringer, of: s, element: `${pre}/stringer/${i}/tooth/${j + 1}` }));
     return s;
   });

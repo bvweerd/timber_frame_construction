@@ -7,7 +7,7 @@
 // the stairs opening with trimmers and headers (*växlar*) by calculation in joist hangers. The floor's load goes into
 // the walls below: their headers and studs are checked with it (lineLoads).
 import { sizeMember } from '../../structure/members.js';
-import { struct } from '../common.js';
+import { struct, plateOn } from '../common.js';
 import { crawlFrame, bands, vibration } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
@@ -51,8 +51,8 @@ export function sizeFloor(h, hU) {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
     const inner = sup.slice(1, -1).map((c) => Math.min(...lines.filter((l) => Math.abs(l.c - c) < 1 && l.a0 < g.a1 && l.a1 > g.a0).map((l) => l.tw), Infinity)).map((t) => (Number.isFinite(t) ? t : 70));
     const bearing = Math.min(extBearing, ...inner.map((t) => t / 2 - 2));
-    const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
-    const vib = vibration(S, d, L, s, cat.density('structural'), g0);
+    const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, onto: plateOn(h, F.ac, sup), support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
+    const vib = vibration(S, d, j.cls, L, s, cat.density('structural'), g0);
     j.result.checks.push(...vib);
     const fits = L + 90 + (g.over ? g.over[0] + g.over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);
     // an overhang (overhang.js): the joists cantilever past the wall below on that side (under a tie roof the rafter feet
@@ -190,17 +190,17 @@ function stairsOf(h, hU, fl) {
   const u0 = [L0, Lt - L1 - Wf].reduce((p, x) => (Math.abs(x + Wf / 2 - Lt / 2) < Math.abs(p + Wf / 2 - Lt / 2) ? x : p));
   const tp = along ? [{ u: near, ...Rs }] : [u0 + ex, u0 + Wf - ex].map((u) => ({ u, ...Rs }));
   const points = [...[[L0, L0], [Lt - L1, L1]].map(([u, L]) => ({ u, G: kN(q.g, (span / 2) * (L / 2)), Q: kN(q.q, (span / 2) * (L / 2)) })), ...tp];
-  const trimmer = sizeMember({ ...common, candidates: [2, 3, 4].map((n) => struct(fl.depth, n)), L: Lt, points, load: { ...q, width: fl.spacing / 2 }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
+  const trimmer = sizeMember({ ...common, candidates: [2, 3, 4].map((n) => struct(fl.depth, n)), L: Lt, points, load: { ...q, width: fl.spacing / 2 }, limit: S.deflection.joist, bearing: 45, onto: plateOn(h, fl.F.ac, [cs, ce]), support: 'the top plate' });
   const nt = fl.attic ? 2 : trimmer.width / 45;                  // attic trusses: a doubled truss each side, by the truss maker
-  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers${!along ? '' : split ? `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, one of them near mid-span)` : `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, ${Math.round(ex)} mm from the trimmers)`}`, FLOOR);
+  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} ${header.cls}, span ${Math.round(span)} mm, in joist hangers${!along ? '' : split ? `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, one of them near mid-span)` : `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, ${Math.round(ex)} mm from the trimmers)`}`, FLOOR);
   let tails;
   if (fl.attic) {
     // as many tail joists side by side as pass
-    const least = Math.ceil((span + 45) / fl.spacing) - 1, size = (n) => sizeMember({ ...common, candidates: [struct(fl.depth)], L: Math.max(L0, L1), load: { ...q, width: (span + 45) / (n + 1) }, limit: S.deflection.joist, bearing: 45, support: 'the top plate and joist hangers' });
+    const least = Math.ceil((span + 45) / fl.spacing) - 1, size = (n) => sizeMember({ ...common, candidates: [struct(fl.depth)], L: Math.max(L0, L1), load: { ...q, width: (span + 45) / (n + 1) }, limit: S.deflection.joist, bearing: 45, onto: plateOn(h, fl.F.ac, [cs, ce]), support: 'the top plate and joist hangers' });
     tails = [least, least + 1, least + 2].find((n) => size(n).ok) ?? least + 2;
     const tail = size(tails);
-    b.strengthResult('beam', 'Stairs opening: tail joists between the attic trusses', tail, `${tails} × 45 × ${fl.depth} C24 side by side, span ${Math.round(Math.max(L0, L1))} mm`, FLOOR);
-  } else b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm, ${along ? 'the headers on it' : `the stringers of a stair across the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN)`}`, FLOOR);
+    b.strengthResult('beam', 'Stairs opening: tail joists between the attic trusses', tail, `${tails} × 45 × ${fl.depth} ${tail.cls} side by side, span ${Math.round(Math.max(L0, L1))} mm`, FLOOR);
+  } else b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} ${trimmer.cls}, span ${Math.round(Lt)} mm, ${along ? 'the headers on it' : `the stringers of a stair across the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN)`}`, FLOOR);
   return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, tails, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
