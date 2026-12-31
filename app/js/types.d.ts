@@ -68,7 +68,7 @@ export interface Model {
   parts: Part[]; shapes: Part[]; fixings: any[]; items: any[]; messages: Message[]; steps: string[];
   info: { label: string; value: string }[]; strength: any[]; dimensions: any[]; assemblies: any[];
   quantities: Map<string, { id: string; amount: number; notes: Set<string> }>;
-  groups: Record<string, { name: string; colour: string }>;
+  groups: Record<string, { name: string; colour: string; /** strength class per section */ classes?: Record<string, string> }>;
   /** walls, openings, storeys, roof frames and levels for the drawings; plain data */
   layout?: any; members?: any; loads?: any; physics?: any; electrical?: any; gableMembers?: any; exception?: any;
   [k: string]: any;

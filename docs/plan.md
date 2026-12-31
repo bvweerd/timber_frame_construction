@@ -35,7 +35,7 @@ more than two storeys, CLT, steel or concrete frames, basements, a supplier's pr
 | Cut list, cutting plan, sheet layout, shopping list per store, costs | tabs Parts, Cutting plan, Shopping list (CSV) |
 | Calculations: loads, every member with its checks, racking, anchors, U, energy | tabs Structure and Energy, the calculation report |
 | Checks with rule and source; never silently reverted | tab Checks |
-| Exchange: project JSON and share link, DXF of the plan, the floor format of home_electrical_plans | header buttons |
+| Exchange: project JSON and share link, DXF of the plan, the 3D model as IFC4, the floor format of home_electrical_plans | header buttons, tab Drawing set |
 
 **User flow**: project (type, municipality → snow and wind, heated or not) → floor plan (draw, or import an image,
 PDF or electrical project) → build-ups → roof and foundation → the generators propose → edit (pins survive every

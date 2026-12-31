@@ -197,6 +197,8 @@
   <link rel="modulepreload" href="js/output/groundplan.js">
   <link rel="modulepreload" href="js/output/hatchsymbol.js">
   <link rel="modulepreload" href="js/output/heatingplan.js">
+  <link rel="modulepreload" href="js/output/ifc.js">
+  <link rel="modulepreload" href="js/output/ifcclasses.js">
   <link rel="modulepreload" href="js/output/junctiondetails.js">
   <link rel="modulepreload" href="js/output/kneedetail.js">
   <link rel="modulepreload" href="js/output/loftdetails.js">
@@ -216,6 +218,7 @@
   <link rel="modulepreload" href="js/output/sheets.js">
   <link rel="modulepreload" href="js/output/slabplan.js">
   <link rel="modulepreload" href="js/output/stairdrawing.js">
+  <link rel="modulepreload" href="js/output/stepfile.js">
   <link rel="modulepreload" href="js/output/stovedetails.js">
   <link rel="modulepreload" href="js/output/structuredetails.js">
   <link rel="modulepreload" href="js/output/surfaces3d.js">
@@ -301,6 +304,7 @@
     <div id="out" class="pop" popover>
       <button data-tab-of="drawings" data-icon="drawings"><span><span data-t>Drawing set</span><small data-t>A3 sheets at a true scale, building permit, DXF</small></span></button>
       <button id="export-calc" data-icon="results"><span><span data-t>Calculation report</span><small data-t>Loads and every strength check as a printable report</small></span></button>
+      <button id="export-ifc" data-icon="building"><span><span data-t>3D model as IFC</span><small data-t>For the structural engineer's BIM software</small></span></button>
       <button id="export-el" class="house-only" data-icon="share"><span><span data-t>Export for electrical plans</span><small data-t>The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators</small></span></button>
     </div>
     <div id="menu" class="pop" popover>
@@ -316,6 +320,7 @@
       <hr class="narrow">
       <button data-tab-of="drawings" class="narrow" data-icon="drawings"><span data-t>Drawing set</span></button>
       <button data-for="export-calc" class="narrow" data-icon="results"><span data-t>Calculation report</span></button>
+      <button data-for="export-ifc" class="narrow" data-icon="building"><span data-t>3D model as IFC</span></button>
       <button data-for="export-el" class="narrow house-only" data-icon="share"><span data-t>Export for electrical plans</span></button>
       <hr>
       <label class="lang"><select id="lang" aria-label="Language"></select></label>

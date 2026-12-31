@@ -1,10 +1,11 @@
 // Files in and out: save and open a project, a plan from an image or from the electrical planner, and what goes to others: the
-// calculation report, the drawing set, the permit papers and the DXF.
+// calculation report, the drawing set, the permit papers, the DXF and the IFC model.
 import { fromProject, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
 import { permitDocument } from '../output/permitdoc.js';
 import { planDxf } from '../output/dxf.js';
+import { modelIfc } from '../output/ifc.js';
 import { importImage } from './importer.js';
 import { dataUrl } from './host.js';
 import { t, tm } from './i18n.js';
@@ -67,6 +68,8 @@ export function files(o) {
     await o.ready();
     if (o.res()) download(`${name()}-calculations.html`, calcReport(o.res(), t, { tm }), 'text/html');
   });
+  const ifc = () => { const res = o.res(); if (res?.model) download(`${name()}.ifc`, modelIfc(res, { t, date: new Date() }), 'application/x-step'); };
+  $('#export-ifc').addEventListener('click', async () => { await o.ready(); ifc(); });
   $('#tab-drawings').addEventListener('click', async (e) => {
     await o.ready();
     const id = /** @type {HTMLElement} */ (e.target).id, res = o.res();
@@ -77,5 +80,6 @@ export function files(o) {
       else show(permitDocument(res, rules, sv, {}), `${name()}-bygglov-dokument.html`);
     }
     if (id === 'dxf' && res) download(`${name()}-plan.dxf`, planDxf(res.model), 'application/dxf');
+    if (id === 'ifc') ifc();
   });
 }

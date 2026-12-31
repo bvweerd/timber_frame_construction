@@ -77,6 +77,12 @@ export class Catalog {
   density(group) { return this.timber.groups[group]?.density_kg_m3 ?? this.timber.density_kg_m3 ?? 480; }
   /** @param {string} group */
   groupName(group) { return this.timber.groups[group]?.name ?? group; }
+  /** The strength class the catalogue states for a section (C24, GL30c); null without one, or where the timber is not graded and the class is only what the calculation takes. @param {string} group @param {string} size @returns {string | null} */
+  strengthClass(group, size) {
+    const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
+    if (g?.graded === false) return null;
+    return item?.class ?? /\bC\d\d\b/.exec(item?.type ?? '')?.[0] ?? g?.strength_class ?? null;
+  }
 
   // ---------- fasteners ----------
   /** Shortest screw of a type that is at least minLength. @param {string} type @param {number} minLength */
