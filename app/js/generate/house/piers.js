@@ -3,6 +3,7 @@
 import { lineLoad } from '../../structure/loads.js';
 import { groundOf, onGround } from './groundwork.js';
 import { ROLE } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** The pressure on the ground (design, kPa) and the concrete as an unreinforced footing (EN 1992-1-1 12.9.3). */
 export function groundChecks(h, su, a, hF, B, square = false) {
@@ -43,6 +44,6 @@ export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, w
 /** The texts of the strength result of a footing on the ground. */
 export const GROUND = {
   code: 'strength.foundation',
-  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (the ground: see the message foundation.ground).`,
-  error: (top, r, member) => `Strength: ${member} – ${r.B} mm wide reaches ${Math.round(top.u * 100)} % in ${top.check}; ask the engineer (a wider, reinforced footing, or piers closer together).`,
+  info: (top, r, member, name) => `${member}: ${name}, utilisation ${percentOf(top.u)} % (the ground: see the message foundation.ground).`,
+  error: (top, r, member) => `Strength: ${member} – ${r.B} mm wide reaches ${percentOf(top.u)} % in ${top.check}; ask the engineer (a wider, reinforced footing, or piers closer together).`,
 };

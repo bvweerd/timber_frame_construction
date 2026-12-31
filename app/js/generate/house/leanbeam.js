@@ -6,6 +6,7 @@
 import { sizeMember } from '../../structure/members.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 
 /**
  * The doors and windows of the existing wall along the strip (not built, so not in the plan of the storey; their centre from
@@ -64,7 +65,7 @@ export function leanBeam(h, R, g, xs, o = {}) {
   b.begin('Lean-to beam on posts', `limträ ${beam?.section}, ${posts.length} posts ${L.post}`);
   A.box('Lean-to beam (limträ)', beam?.section ?? `${bw}x${d}`, [a0, Math.min(cIn, cOut), H - d], [a1, Math.max(cIn, cOut), H], { groups: ['glulam'], origin: 'rule:house_roof.lean_to', role: ROLE.beam, element: `roof/${s.id}/lean/beam`, note: `${L.beam_gap_mm} mm clear of the existing wall, on its own posts` });
   const { N } = col, Lp = H - d;
-  b.message(col.r.ok ? 'info' : 'error', `Lean-to posts: limträ ${L.post} GL30c, ${Math.round(Lp)} mm free, ${N.toFixed(1)} kN (ULS) each, utilisation ${Math.round(col.r.utilisation * 100)} % (EN 1995-1-1 6.3.2, free standing).`, 'strength.roof');
+  b.message(col.r.ok ? 'info' : 'error', `Lean-to posts: limträ ${L.post} GL30c, ${Math.round(Lp)} mm free, ${N.toFixed(1)} kN (ULS) each, utilisation ${percentOf(col.r.utilisation)} % (EN 1995-1-1 6.3.2, free standing).`, 'strength.roof');
   for (const [i, a] of posts.entries()) {
     A.box('Lean-to post', L.post, [a - pa / 2, Math.min(cIn, cOut), 0], [a + pa / 2, Math.max(cIn, cOut), H - d], { groups: ['glulam'], origin: 'rule:house_roof.lean_to', role: ROLE.leanPost, element: `roof/${s.id}/lean/post/${i}`, note: 'on a post base on the slab' });
     b.hardware({ id: 'pier_bracket', pos: A.p(a, (cIn + cOut) / 2, 0), n: A.d(0, 0, 1), axis: A.d(1, 0, 0), size: [pa + 10, pc + 10, 3], label: 'post base of a lean-to post, 2 expansion anchors' });

@@ -282,6 +282,45 @@ house:
     from_types: [hall, entrance, laundry, technical, storage]
     source: "770 × 350 inside: the Dutch meterkast (Liander, richtlijnen meterkast 2024-11, after NEN 2768); 0.7 m free in front of a metering place and a facade cabinet with the meter 0.9–2.2 m above the ground: Energiföretagen, Granska mätplatser (both read 2026-12-29); its place in the hall is practice"
     verify: true
+  # A sauna (bastu, room type sauna; generate/house/sauna.js): a room in the room. Its lining stands on its own frame in
+  # front of the finished walls and under the ceiling, so the frame, the plasterboard and the vapour barrier of the house
+  # stay as they are. No page was read at the source: every figure comes from search results (2026-12-31), or is practice.
+  sauna:
+    height_mm: 2100                     # inside, under the panel of its ceiling
+    height_range_mm: [1900, 2200]       # Tylö, Badhuset, Bygghemma: at least 1900, a family sauna 1900–2200; higher is slow to heat below
+    min_inner_mm: [1200, 1200]          # room for one bench and the heater (practice)
+    # the lining, from the finished wall inwards: ventilated air gap on battens, frame with mineral wool, aluminium foil on
+    # the warm side with taped laps, battens (the air gap behind the panel), tongue-and-groove panel. The ceiling: joists on
+    # the frame with 95 mm of wool, foil, battens, panel; free air over the wool
+    lining: {gap_mm: 22, frame_mm: 45, batten_mm: 22, panel_mm: 15, cc_mm: 600, joist_mm: 95, void_mm: 20, max_span_mm: 3000, tape_roll_width_mm: 1200}
+    # the heater: 1 kW per m³ on average (Bauhaus); 1 m² of glass, tile or stone without insulation counts as 1.2 m³ more
+    # (Bauhaus; Badhuset: 1 m³ for glass, tile or stone, 2 m³ for solid concrete). The range of m³ of the maker decides
+    uninsulated_m3_per_m2: 1.2
+    heaters:                            # Harvia The Wall SW45, SW60, SW80, SW90; size_mm: along the wall, from it, high
+      - {item: sauna_heater_45, kw: 4.5, m3: [3, 6], fuse_a: 10, cable: "5 × 1.5", size_mm: [430, 260, 610]}
+      - {item: sauna_heater_60, kw: 6, m3: [5, 8], fuse_a: 10, cable: "5 × 1.5", size_mm: [430, 260, 610]}
+      - {item: sauna_heater_80, kw: 8, m3: [7, 12], fuse_a: 16, cable: "5 × 2.5", size_mm: [430, 260, 700]}
+      - {item: sauna_heater_90, kw: 9, m3: [8, 14], fuse_a: 16, cable: "5 × 2.5", size_mm: [430, 260, 700]}
+    # free distance of the heater to wood: sellers of The Wall give 35–80 at the sides, 30–40 in front, 80 under it and 1200
+    # to the ceiling, by model; the largest is used at the sides, more in front (practice)
+    clearance_mm: {side: 80, front: 100, floor: 80, ceiling: 1200}
+    connection_mm: 300                  # the height of the connection point: low, where it stays cool (practice)
+    bench: {depth_mm: 600, low_depth_mm: 400, under_ceiling_mm: 1100, board_mm: 90, gap_mm: 10, lie_mm: 1800, sit_mm: 600}   # practice
+    # six air changes an hour; the exhaust as far from the heater as possible, near the floor, its pipe twice the intake, the
+    # intake 50 to 100 mm. Where it is depends on the exhaust: into a room with an exhaust valve (mechanical) the intake is
+    # above the heater, at least 500 mm over it; without one (gravity) low beside the heater (Harvia manuals L30, Spirit, JM30
+    # on manualslib.com and support.harvia.com, search results read 2026-12-31, pages not opened; Byggtjänst puts the intake
+    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice
+    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000}
+    # the openings of the air gap behind the lining, through an inner wall to the room beside it: low at the floor and high over
+    # the ceiling of the sauna, so the air goes through (practice; Isover asks for a ventilated gap, not for a size)
+    gap_openings: {size_mm: 100, each: 2, low_mm: [100, 200], apart_mm: 400}
+    # a window lower than this over the top of the heater does not go behind it; glass lower than this over a bench is within
+    # reach of who sits there (practice)
+    window: {over_heater_mm: 300, over_bench_mm: 600}
+    source: "search results read 2026-12-31, the pages themselves could not be opened: bauhaus.se/harvia (kW per m³, 1.2 m³ per m²); badhuset.se/hemmaspa and bygghemma.se guide bygga-bastu (height); shymsaunas.co.nz and sdsaustralia.com, Harvia The Wall (m³, fuses, cable, size); support.harvia.com, Ventilation i bastun; tylo.se, Bygga bastu guide, and isover.se, Bygga bastu (45 mm of wool, about 20 mm of ventilated air against an outer wall, the drain outside the sauna); Harvia manuals (foil with taped laps on the warm side, at least 10 mm of air behind a panel of 12–16 mm); the rest practice"
+    date: 2026-12-31
+    verify: true
   rooms:
     bedroom_min_m2: 7
     bedroom_min_width_mm: 2400
@@ -359,7 +398,7 @@ house:
     # ordnas i ett annat rum", e.g. the living room or an office): these types are looked in, an info names the one
     help_other_types: [office, living, dining]
     source_help: "BFS 2024:12 2 kap. 3 och 10 §§, 1 kap. 6 § (2026-12-24, https://rinfo.boverket.se/BFS2024-12/pdf/BFS2024-12.pdf); Boverket, Tillgängliga bostäder – Fritt utrymme för hjälp vid säng (2026-12-24, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/); Boverket, Dimensionerande mått – slagdörr (2026-12-24, https://boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/dimensionerande-matt); 600 mm and 1.2 × 1.2 m: Boverket, BBR avsnitt 3 – vägledning (före 1 december 2025), Plats för medhjälpare vid sängplats and Dörrar (2026-12-24, https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-3---tillganglighet-bostadsutformning-rumshojd-och-driftutrymmen.pdf); the foot 600 mm and the bed 900 × 2000: practice"
-    access_exempt_types: [meter, storage, garage, outdoor, technical]
+    access_exempt_types: [meter, sauna, storage, garage, outdoor, technical]
     dwelling_types: [living, bedroom, kitchen]
     hygiene_types: [bathroom, bathroom_laundry]
     # a WC room of the accessible size stands in for the bathroom of the entrance storey when none is there: personal
@@ -771,6 +810,13 @@ fixings:
     conduit_prewired_16:   {none: "clipped by the electrician with the clips of the conduit"}
     plywood_15:            {none: "gussets: nailed as drawn, on the list with the other nails"}
     wind_barrier_board_12: {none: "held by the battens under it, which have their own nails"}
+    sauna_batten_22x45:    {item: panel_nail_70, per: 2}         # one in every stud, as a batten c/c 600
+    sauna_stud_45x45:      {item: batten_screw, per: 4}
+    sauna_joist_45x95:     {item: batten_screw, per: 3}
+    sauna_foil:            {item: staple, per: 10}
+    sauna_foil_tape:       {none: "tape"}
+    sauna_panel_15:        {item: trim_nail, per: 20}
+    sauna_bench_board_28x90: {none: "screwed from below with the stainless screws of the bench, on the list (sauna_bench_screw)"}
     noggin_45x95:          {item: batten_screw, per: 7}        # two screws at each end of a noggin of about 555 mm between studs c/c 600
     stud_45x45_shaft:      {item: batten_screw, per: 4}        # the frame of a pipe shaft, two screws in every joint
     verge_batten_45x70:    {item: batten_screw, per: 3.4}      # through the råspont from above, c/c 300
@@ -812,6 +858,11 @@ fixings:
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
   items:
+    sauna_heater_*:        {none: "hangs on the rack of its maker, sold with its screws"}
+    sauna_stones:          {none: "laid in the heater"}
+    sauna_vent:            {none: "sold with its screws"}
+    sauna_gap_grille:      {none: "clamped in its hole"}
+    sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
     pier_bracket:          {item: anchor_nail_40, per: 8}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²

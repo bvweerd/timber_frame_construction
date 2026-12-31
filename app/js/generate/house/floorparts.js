@@ -11,7 +11,7 @@ import { buildStairs } from './stairs.js';
 import { doorsAtStairs } from './stairdoors.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
+import { offPlate, around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
 import { HOLD, placePlate, share } from './nailplates.js';
 import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
@@ -139,7 +139,7 @@ export function joists(h, fl, g) {
   const pos = positions(fl, g);
   for (const a of pos) for (let k = 0; k < n; k++) lay(a, k);
   // closer under a tiled wet room upstairs where GVK 5.1.1 asks it (wetfloor.js)
-  const extra = g.extra = Array.from({ length: n }, (_, k) => denseUnderWet(h, fl, g, k, pos));
+  const extra = g.extra = Array.from({ length: n }, (_, k) => denseUnderWet(h, fl, g, k, pos, (a) => offPlate(g, a, 0) || offPlate(g, a, 1)));
   for (let k = 0; k < n; k++) for (const a of extra[k]) lay(a, k, k > 0 && extra[k - 1].includes(a), true);
   if (fl.tie) eavesBlocking(h, fl, g);
   for (const d of fl.tie ? fl.dormers ?? [] : []) if (!d.sb && d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);

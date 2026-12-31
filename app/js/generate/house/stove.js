@@ -10,6 +10,7 @@ import { zones, wallsOf, insidePoly } from '../../core/furnishplan.js';
 import { floorJoists, planBay, trimBay } from './chimneybay.js';
 import { sizeMember } from '../../structure/members.js';
 import { struct } from '../common.js';
+import { percentOf } from '../../core/rounding.js';
 
 const SKIP = new Set([ROLE.roofBoarding, ROLE.floorBoard, ROLE.floorSheet, ROLE.stove, ROLE.chimney]);
 /** Timber: the parts, and the shapes of the framing (a factory truss is bought, not cut). */
@@ -202,7 +203,7 @@ function floorUnder(h, V, kg) {
   const across = V.body.width_mm + 2 * V.plate.side_mm, n = Math.max(1, Math.floor(across / C.joist_spacing_mm) + 1), P = (kg * 9.81) / 1000 / n;
   const j = sizeMember({ S, cat: b.cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [struct(g.d)], L: g.L, load: { g: S.dead_loads.floor, q: I.q + I.partitions, width: C.joist_spacing_mm }, limit: S.deflection.joist, bearing: 45, support: 'the beam', points: [{ u: g.L / 2, G: P, Q: 0 }] });
   const u = j.result.utilisation, over = kg > V.floor_max_kg;
-  b.message(!j.ok || over ? 'warning' : 'info', `Wood stove: stove and chimney weigh about ${Math.round(kg)} kg on the timber floor: checked against EN 1995-1-1 as ${P.toFixed(2)} kN on each of ${n} joists 45 × ${g.d} in the middle of the longest span of ${(g.L / 1000).toFixed(2)} m with the floor load – ${Math.round(u * 100)} % (${j.result.governs})${!j.ok ? ': a joist doubled under the hearth plate, or a beam under it' : ''}${over ? `; and over the ${V.floor_max_kg} kg the maker of the chimney gives for an ordinary timber floor: ask the maker` : `; within the ${V.floor_max_kg} kg the maker of the chimney gives`}. The engineer decides.`, 'stove.weight');
+  b.message(!j.ok || over ? 'warning' : 'info', `Wood stove: stove and chimney weigh about ${Math.round(kg)} kg on the timber floor: checked against EN 1995-1-1 as ${P.toFixed(2)} kN on each of ${n} joists 45 × ${g.d} in the middle of the longest span of ${(g.L / 1000).toFixed(2)} m with the floor load – ${percentOf(u)} % (${j.result.governs})${!j.ok ? ': a joist doubled under the hearth plate, or a beam under it' : ''}${over ? `; and over the ${V.floor_max_kg} kg the maker of the chimney gives for an ordinary timber floor: ask the maker` : `; within the ${V.floor_max_kg} kg the maker of the chimney gives`}. The engineer decides.`, 'stove.weight');
   h.stoveFloor = { n, L: Math.round(g.L), depth: g.d, utilisation: u, ok: j.ok };
 }
 

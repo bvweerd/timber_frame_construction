@@ -110,7 +110,7 @@ heating:                              # pipes from the heat source, radiators an
   electric: {watts: [500, 1000], w_per_m: 1000, length_mm: 1000}
   # towel radiator about 500 × 1200: W at 30 K over the room (0.76 m gives 246 W, hornbach.se, Duschbyggarna Bone, read 2026-12-23; scaled by height)
   towel: {w_at_30: 390, exponent: 1.25, width_mm: 500, height_mm: 1200, depth_mm: 100, from_floor_mm: 600, element_w: 300, from_shower_mm: 600}
-  skip_rooms: [garage, meter, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
+  skip_rooms: [garage, meter, sauna, laundry, technical, storage, bathroom, bathroom_laundry]   # machines, the rooms beside them or the towel radiator keep these warm
   least_w: 100                        # a room that needs less gets its heat from the rooms beside it
   pipe_mm: 25                         # pipe in pipe 16 mm to every radiator
   mains_mm: [18, 22, 28]              # outside, copper or multilayer
@@ -137,14 +137,14 @@ electricity:                          # what of the installations needs a connec
 # Säker Vatten = "Byggtekniska förutsättningar för Säker Vatteninstallation 2026:1" (read 2026-12-24).
 wet_rooms:
   # floor tiles (klinker) by default; a hall with an exterior door gets a tiled zone in front of it (practice)
-  floor_tiles: [bathroom, bathroom_laundry, wc, laundry, technical, entrance]
+  floor_tiles: [bathroom, bathroom_laundry, wc, laundry, technical, entrance, sauna]
   entry_zone_mm: [2400, 1500]         # along the wall around the door, into the hall (practice: 1.2 m each side of the door middle, 1.5 m deep)
   # wall finish by default: tiles (kakel) to the ceiling on every wall of a bathroom; painted (practice) elsewhere
   walls: {bathroom: tiles, bathroom_laundry: tiles, wc: paint, laundry: paint, technical: paint}
   # GVK 8.1.1: a bathroom or shower room has a membrane on the whole floor and all walls; a WC, laundry and technical
   # room on the whole floor with an upstand on the walls
   membrane_all: [bathroom, bathroom_laundry]
-  membrane_floor: [wc, laundry, technical]
+  membrane_floor: [wc, laundry, technical, sauna]   # sauna: practice – GVK does not describe a sauna (gvk.se, Frågor och svar, search result 2026-12-31)
   upstand_mm: {tiles: 130, paint: 100}   # GVK 8.2.4 gives these for a vinyl membrane (130 under wall tiles, 100 under paint); used here for every membrane (practice)
   # GVK 8.4.2: a liquid membrane is NOT used in the shower place and wet zone 1 on boards or on a timber floor: there a
   # membrane foil system (tätskiktsfolie) glued with its adhesive; a liquid (roll-on) membrane only on a slab floor.

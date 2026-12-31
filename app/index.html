@@ -20,11 +20,14 @@
   <!-- modules: made by tools/preload.mjs -->
   <link rel="modulepreload" href="js/analysis/brief.js">
   <link rel="modulepreload" href="js/analysis/budget.js">
+  <link rel="modulepreload" href="js/analysis/carbon.js">
   <link rel="modulepreload" href="js/analysis/checks.js">
   <link rel="modulepreload" href="js/analysis/deliveries.js">
   <link rel="modulepreload" href="js/analysis/fixes.js">
   <link rel="modulepreload" href="js/analysis/index.js">
   <link rel="modulepreload" href="js/analysis/lists.js">
+  <link rel="modulepreload" href="js/analysis/progress.js">
+  <link rel="modulepreload" href="js/analysis/purchase.js">
   <link rel="modulepreload" href="js/core/builder.js">
   <link rel="modulepreload" href="js/core/buildups.js">
   <link rel="modulepreload" href="js/core/catalog.js">
@@ -39,7 +42,9 @@
   <link rel="modulepreload" href="js/core/plot.js">
   <link rel="modulepreload" href="js/core/project.js">
   <link rel="modulepreload" href="js/core/roles.js">
+  <link rel="modulepreload" href="js/core/rounding.js">
   <link rel="modulepreload" href="js/core/sanitize.js">
+  <link rel="modulepreload" href="js/core/saunaplan.js">
   <link rel="modulepreload" href="js/generate/cladding.js">
   <link rel="modulepreload" href="js/generate/common.js">
   <link rel="modulepreload" href="js/generate/fixings.js">
@@ -135,6 +140,8 @@
   <link rel="modulepreload" href="js/generate/house/roofwindow.js">
   <link rel="modulepreload" href="js/generate/house/rooms.js">
   <link rel="modulepreload" href="js/generate/house/roomtruss.js">
+  <link rel="modulepreload" href="js/generate/house/sauna.js">
+  <link rel="modulepreload" href="js/generate/house/saunaair.js">
   <link rel="modulepreload" href="js/generate/house/screens.js">
   <link rel="modulepreload" href="js/generate/house/servicefrost.js">
   <link rel="modulepreload" href="js/generate/house/services.js">
@@ -183,7 +190,9 @@
   <link rel="modulepreload" href="js/import/geom2d.js">
   <link rel="modulepreload" href="js/import/rooms.js">
   <link rel="modulepreload" href="js/output/buildupdrawing.js">
+  <link rel="modulepreload" href="js/output/carbontable.js">
   <link rel="modulepreload" href="js/output/ceilingplan.js">
+  <link rel="modulepreload" href="js/output/csv.js">
   <link rel="modulepreload" href="js/output/detailkit.js">
   <link rel="modulepreload" href="js/output/details.js">
   <link rel="modulepreload" href="js/output/dormerdrawing.js">
@@ -197,6 +206,8 @@
   <link rel="modulepreload" href="js/output/groundplan.js">
   <link rel="modulepreload" href="js/output/hatchsymbol.js">
   <link rel="modulepreload" href="js/output/heatingplan.js">
+  <link rel="modulepreload" href="js/output/ifc.js">
+  <link rel="modulepreload" href="js/output/ifcclasses.js">
   <link rel="modulepreload" href="js/output/junctiondetails.js">
   <link rel="modulepreload" href="js/output/kneedetail.js">
   <link rel="modulepreload" href="js/output/loftdetails.js">
@@ -211,11 +222,13 @@
   <link rel="modulepreload" href="js/output/project2d.js">
   <link rel="modulepreload" href="js/output/report.js">
   <link rel="modulepreload" href="js/output/roofdetails.js">
+  <link rel="modulepreload" href="js/output/saunadrawing.js">
   <link rel="modulepreload" href="js/output/servicesplan.js">
   <link rel="modulepreload" href="js/output/sheddetails.js">
   <link rel="modulepreload" href="js/output/sheets.js">
   <link rel="modulepreload" href="js/output/slabplan.js">
   <link rel="modulepreload" href="js/output/stairdrawing.js">
+  <link rel="modulepreload" href="js/output/stepfile.js">
   <link rel="modulepreload" href="js/output/stovedetails.js">
   <link rel="modulepreload" href="js/output/structuredetails.js">
   <link rel="modulepreload" href="js/output/surfaces3d.js">
@@ -266,7 +279,9 @@
   <link rel="modulepreload" href="js/ui/panel.js">
   <link rel="modulepreload" href="js/ui/planeditor.js">
   <link rel="modulepreload" href="js/ui/planview.js">
+  <link rel="modulepreload" href="js/ui/purchasetab.js">
   <link rel="modulepreload" href="js/ui/runner.js">
+  <link rel="modulepreload" href="js/ui/sitetab.js">
   <link rel="modulepreload" href="js/ui/store.js">
   <link rel="modulepreload" href="js/ui/trial.js">
   <link rel="modulepreload" href="js/ui/variants.js">
@@ -304,6 +319,7 @@
     <div id="out" class="pop" popover>
       <button data-tab-of="drawings" data-icon="drawings"><span><span data-t>Drawing set</span><small data-t>A3 sheets at a true scale, building permit, DXF</small></span></button>
       <button id="export-calc" data-icon="results"><span><span data-t>Calculation report</span><small data-t>Loads and every strength check as a printable report</small></span></button>
+      <button id="export-ifc" data-icon="building"><span><span data-t>3D model as IFC</span><small data-t>For the structural engineer's BIM software</small></span></button>
       <button id="export-el" class="house-only" data-icon="share"><span><span data-t>Export for electrical plans</span><small data-t>The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators</small></span></button>
     </div>
     <div id="menu" class="pop" popover>
@@ -312,6 +328,7 @@
       <button data-for="variant-compare" class="narrow" data-icon="compare"><span data-t>Compare variants</span></button>
       <button data-for="share" class="narrow" data-icon="share"><span data-t>Share link</span></button>
       <hr class="narrow">
+      <button data-tab-of="site" class="narrow" data-icon="tasks"><span data-t>Building site</span></button>
       <button id="new" data-icon="fresh"><span data-t>New</span></button>
       <label class="file" data-icon="open"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
       <label class="file house-only" data-icon="import" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
@@ -319,6 +336,7 @@
       <hr class="narrow">
       <button data-tab-of="drawings" class="narrow" data-icon="drawings"><span data-t>Drawing set</span></button>
       <button data-for="export-calc" class="narrow" data-icon="results"><span data-t>Calculation report</span></button>
+      <button data-for="export-ifc" class="narrow" data-icon="building"><span data-t>3D model as IFC</span></button>
       <button data-for="export-el" class="narrow house-only" data-icon="share"><span data-t>Export for electrical plans</span></button>
       <hr>
       <label class="lang"><select id="lang" aria-label="Language"></select></label>
@@ -367,6 +385,7 @@
         <button role="tab" id="tabbtn-cutting" data-tab="cutting" aria-controls="tab-cutting" aria-selected="false" data-t>Cutting plan</button>
         <button role="tab" id="tabbtn-shopping" data-tab="shopping" aria-controls="tab-shopping" aria-selected="false" data-t>Shopping list</button>
         <button role="tab" id="tabbtn-budget" data-tab="budget" aria-controls="tab-budget" aria-selected="false" data-t>Budget</button>
+        <button role="tab" id="tabbtn-site" data-tab="site" aria-controls="tab-site" aria-selected="false" data-t>Building site</button>
         <button role="tab" id="tabbtn-compare" data-tab="compare" aria-controls="tab-compare" aria-selected="false" data-t>Compare variants</button>
       </div>
       <div id="tab-checks" class="tab on" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-checks"></div>
@@ -379,6 +398,7 @@
       <div id="tab-cutting" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-cutting"></div>
       <div id="tab-shopping" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-shopping"></div>
       <div id="tab-budget" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-budget"></div>
+      <div id="tab-site" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-site"></div>
       <div id="tab-compare" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-compare"></div>
     </section>
   </main>

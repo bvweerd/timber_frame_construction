@@ -27,14 +27,16 @@ import { Store } from './store.js';
 import { Variants } from './variants.js';
 import { host, key, dataUrl } from './host.js';
 import { cloudMenu } from './cloudmenu.js';
+import { carbonTable } from '../output/carbontable.js';
 import { BudgetTab } from './budgettab.js';
+import { SiteTab } from './sitetab.js';
 import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
 import { Walk } from './walk.js';
-import { deliveries } from '../analysis/deliveries.js';
-import { messagesTable, partsTable, cuttingTable, shoppingTable, deliveriesTable, structureTable, physicsTable } from '../output/tables.js';
+import { PurchaseTabs } from './purchasetab.js';
+import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
 const params = new URLSearchParams(location.search);
@@ -46,8 +48,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
 const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(dataUrl(p))).text()));
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules, carbonRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml', 'rules/carbon.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules, carbon: carbonRules };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -137,9 +139,11 @@ const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store,
 /** The page around the parts: menus, the parts of the page on a phone, messages. */
 const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo, redo), step: () => undo.at(-1) });
 /** Open a tab and bring it in view. @param {string} name */
-function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); }
+function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); const b = $('.tabs .on'); b.parentElement?.scrollTo({ left: b.offsetLeft - 60 }); }
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
-const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
+const purchase = new PurchaseTabs({ shopping: $('#tab-shopping'), cutting: $('#tab-cutting'), parts: $('#tab-parts') }, { project: () => project, res: () => res, rules, cat, lang, ready: () => ready(), change: () => change(), later: () => later() });
+const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('checks'); } });
+const siteTab = new SiteTab($('#tab-site'), { project: () => project, res: () => res, current: () => current, rules, cat, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('checks'); }, said: (text) => page.said(text) });
 
 /** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
 function select(sel) {
@@ -185,7 +189,7 @@ function drawings() {
   sheets = drawingSet(res, rules, t, { tm });
   const problems = sheets.flatMap((s) => s.problems);
   const miss = project.kind === 'house' ? permitMissing(project, t) : [];
-  $('#tab-drawings').innerHTML = `<p>${project.kind === 'house' ? `<button id="permit-set">${t('Permit drawings in Swedish (bygglov, A3)')}</button> <button id="permit-doc">${t('Permit document in Swedish')}</button> ` : ''}<button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button></p>`
+  $('#tab-drawings').innerHTML = `<p>${project.kind === 'house' ? `<button id="permit-set">${t('Permit drawings in Swedish (bygglov, A3)')}</button> <button id="permit-doc">${t('Permit document in Swedish')}</button> ` : ''}<button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button> <button id="ifc">${t('3D model as IFC')}</button></p>`
     + (miss.length ? `<p class="small">${t('For a complete permit set, fill in under Building permit (bygglov) in the form')}: ${miss.join('; ')}.</p>` : '')
     + (problems.length ? `<ul class="messages">${problems.map((p) => `<li class="msg warning">${p}</li>`).join('')}</ul>` : '')
     + `<p class="small">${t('A3 landscape sheets at true scale. Print with the printer set to A3 and "actual size" (no fitting to the page).')}</p>`
@@ -198,6 +202,8 @@ const compute = runner(params.get('worker') === '1', { timber, fasteners, materi
 // One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
 // wait 250 ms (`later`), so the arrows of a number field or a quick edit give one run.
 let timer = 0, running = null, again = false;
+/** `res` is of the project as it is now. */ let current = false;
+const outdated = () => { current = false; $('#tab-site').inert = true; };
 /** @type {Promise<void>} */ let settled = Promise.resolve();
 let settle = () => {};
 const busy = (on) => {
@@ -206,10 +212,10 @@ const busy = (on) => {
 };
 /** Wait for the latest result (a pending delayed run starts now). */
 function ready() { if (timer) update(); return settled; }
-function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
+function later() { outdated(); clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
 
 function update() {
-  clearTimeout(timer); timer = 0;
+  clearTimeout(timer); timer = 0; outdated();
   fixer.stop(); keep(); variants.render();
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   editor.render();   // the plan editor draws the project itself: at once, without waiting for the run
@@ -225,6 +231,7 @@ function update() {
     running = null;
     if (err) { console.error(err); $('#status').textContent = `${t('Could not generate the building')}: ${err.message ?? err}`; }
     if (again || !err) { again = false; update(); return; }   // !err: the worker failed and the page runs it now
+    $('#tab-site').inert = false; stale.add('site'); if (activeTab() === 'site') renderTab('site');
     if (!timer) busy(false);
   });
 }
@@ -232,6 +239,7 @@ function update() {
 /** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
 function present() {
   walk.update(res, firstView);
+  current = !timer; $('#tab-site').inert = !current;
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr ${t('material')} · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
@@ -255,16 +263,15 @@ const TABS = {
   },
   plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm, true); },
-  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
+  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t) + carbonTable(res, rules.carbon, t, tm); },
   walls: () => {
     $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
     framingMode?.render();
   },
   drawings: () => drawings(),
-  parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
-  cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
-  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, rules.deliveries, cat), t, tm); },
+  parts: () => purchase.parts(), cutting: () => purchase.cutting(), shopping: () => purchase.shopping(),
   budget: () => budgetTab.render(),
+  site: () => siteTab.render(),
   compare: () => { variants.compare(); },
 };
 /** The parts of the checks the user opened: they stay open when a change draws the tab again. @type {Set<string>} */
