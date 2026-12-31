@@ -495,13 +495,31 @@ canopy:
   # buckling length of a post that is hinged at its foot and held by a knee brace: 2 · s1 (foot to brace) + 0.7 · s2 (brace to
   # beam) (DIN 1052, a column with knee braces; from memory)
   buckling: [2.0, 0.7]
-  # design capacities (kN) of a post base (*stolpsko*) cast into the pier, the post bolted in it: indicative from product data of
-  # hot-dip galvanised U-shoes with a rod or a leg in the concrete (Simpson, Essve); the engineer checks the product bought
-  post_base: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+  # design capacities (kN) of a post base (*stolpsko*) cast into the pier, the post bolted in it, by the width of the post:
+  # indicative, from memory of product data of hot-dip galvanised shoes with a rod or a leg in the concrete (Simpson, Essve). No
+  # approval of a shoe for a post of 90 or 140 could be read on 2026-12-31 (searched: the shops list shoes up to about 120 wide, without
+  # capacities), so 140 gets no more than 90 and a warning says that the approval (ETA) of the shoe bought decides. The force along the
+  # post and the one sideways act together: their shares are added in every situation, unless that approval gives another rule
+  post_base:
+    90: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+    140: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+  # the joint post – beam across the row, by the width of the post: an angle bracket on the front and the back of every post, under the
+  # beam, loaded along its corner. The nailing plates lie in the plane of the row: they take the uplift, the moment and the force along the
+  # row, and give way sideways. The shares are added, though each has its own nails (safe side). nails: anchor nails in each leg as
+  # [from the corner, from the middle] in mm; the force acts on the corner line, so every leg also turns (elastic nail group,
+  # structure/nailplate.js cornerRd; nails 28 mm = 7 d or more from the loaded edge of the post). Assumed places: check the holes
+  # of the bracket bought, and its approval
+  post_bracket:
+    90: {id: angle_bracket_70, leg_mm: 70, width_mm: 55, nails: [[35, -15], [35, 15], [55, -15], [55, 15]]}
+    140: {id: angle_bracket_105, leg_mm: 105, width_mm: 90, nails: [[45, -36], [45, -12], [45, 12], [45, 36], [65, -36], [65, -12], [65, 12], [65, 36], [85, -36], [85, -12], [85, 12], [85, 36]]}
+  # the sizes are chosen to stay below this share of every capacity; between it and 100 % only when nothing else passes
+  target: 0.95
   screw_8_shear: 2.0       # a structural screw 8 from the rafter into the beam, across it (as house_roof.lean_to.fv_rd_kN)
   # the pier in the ground: weight of the fill on the pad (only straight above it, no cone), and the short pier pushed
-  # sideways in friction soil (Broms: Hu = 0.5 γ D L³ Kp / (e + L)) with φ'k 30° and γφ 1.3 on tan φ
-  soil: {gamma_kn_m3: 16, phi_k: 30, gamma_phi: 1.3}
+  # sideways in friction soil (Broms: Hu = 0.5 γ D L³ Kp / (e + L)) with φ'k 30° and γφ 1.3 on tan φ. friction: the kinds of ground
+  # (foundation.ground.kinds) it is used for, and for ground that is not known, with a message; in clay, silt and peat and on rock the
+  # engineer decides. wet: with high groundwater everything under the ground weighs less by the water it displaces
+  soil: {gamma_kn_m3: 16, phi_k: 30, gamma_phi: 1.3, friction: [moraine, gravel, sand], wet: {gamma_kn_m3: 9, concrete_less_kn_m3: 10}}
   # bars in the pier: 4 ø12 in ø200, two of them in tension 110 mm from the compressed edge's centre
   pier_bars: {as_mm2: 226, lever_mm: 110}
   source: "SS-EN 1995-1-1, SS-EN 1997-1, SS-EN 1992-1-1 6.1 and product data, from memory, 2026-12-31; not read at the source"

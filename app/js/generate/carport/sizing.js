@@ -44,18 +44,21 @@ function rafterCheck(c, r, g) {
 const worst = (c, g, way, sp) => Math.max(...g.rafters.map((r) => (Math.abs(rafterCoefficient(c.S, c.coef[way], { y0: r.from, y1: r.to, depth: g.roof.depth })) * (r.to - r.from)) / sp));
 
 /** Loads of a trial, characteristic: the horizontal wind both ways and the share of a row in the vertical wind. */
-function loadsOf(c, g) {
+export function loadsOf(c, g) {
   const { S, loads, coef } = c, h = (g.rows[0].zPost + g.rows[1].zPost) / 2 - g.foot, m2 = 2 * g.n * h * 1e-6;
   const build = c.cov.build, drag = canopyDrag(S, { qp: loads.qp, pitch: g.pitch, c: coef, ...g.roof, edge: g.hr + build, beam: g.hb, members: { across: m2 * g.d, along: m2 * g.w } });
   const from = g.ov / g.ca, share = rowShare(S, { s1: from + g.w / 2 / g.ca, s2: g.roof.length - from - g.w / 2 / g.ca, d: g.roof.length });
   const self = ((g.w * g.hb * 1e-6 * c.cat.density('glulam') * 9.81) / 1000) * (g.yE[1] - g.yE[0]) * 1e-3;
-  return { drag, share, self, area: (g.roof.length * g.roof.depth) / 1e6 };
+  const rafters = (g.rafters.length * g.roof.length * g.tr * g.hr * 1e-9 * c.cat.density(c.rafter.groups[0]) * 9.81) / 1000 / ((g.roof.length * g.ca * g.roof.depth) / 1e6);   // kN/m² of plan
+  return { drag, share, self, rafters, area: (g.roof.length * g.roof.depth) / 1e6 };
 }
 
 /** The frames of a trial in one situation: along both rows and across at every post, with the lateral load in one direction. */
 function solveAll(c, g, F, x, dir, sign) {
   const { S, loads } = c, K = S.canopy, plan = (g.roof.length * g.ca * g.roof.depth) / 1e6, wind = (x.down * c.coef.down.cf + x.up * c.coef.up.cf) * loads.qp * F.area;
-  const vertical = x.G * (loads.g * plan + 2 * F.self) + x.s * loads.snow.s * plan, lean = K.min_horizontal * Math.abs(vertical + wind);
+  // the weight of the rafters counts where it presses, not where it would hold the roof down (0.9 G: the covering alone)
+  const gRoof = loads.g + (x.up ? 0 : F.rafters);
+  const vertical = x.G * (gRoof * plan + 2 * F.self) + x.s * loads.snow.s * plan, lean = K.min_horizontal * Math.abs(vertical + wind);
   const H = (/** @type {string} */ d) => (d === dir ? sign : 1) * ((d === dir ? x.H * F.drag[d] : 0) + lean);
   const glE = S.timber.GL30c.E_0_mean, slip = c.slip(g.brace), brace = { E: S.timber.C24.E_0_mean, A: parse(g.brace.section).reduce((p, q) => p * q), slip };
   const section = (b, h, E = glE) => ({ E, A: b * h, I: (b * h ** 3) / 12 }), qRow = (vertical / 2 + wind * F.share) / (g.roof.depth / 1000);
@@ -65,7 +68,7 @@ function solveAll(c, g, F, x, dir, sign) {
   });
   const rE = c.S.timber[c.rafter.cls].E_0_mean, span = g.rows[1].xc - g.rows[0].xc, across = g.frames.map((f) => {
     const mineR = g.rafters.filter((r) => r.frame === f.i), own = { from: mineR[0].from, to: mineR.at(-1).to }, b = own.to - own.from, two = mineR.length, cp = (way) => rafterCoefficient(S, c.coef[way], { y0: own.from, y1: own.to, depth: g.roof.depth });
-    const q = ((x.G * loads.g + x.s * loads.snow.s) + (x.down * cp('down') + x.up * cp('up')) * loads.qp) * b * 1e-3, mine = (q * span) / 2000;
+    const q = ((x.G * gRoof + x.s * loads.snow.s) + (x.down * cp('down') + x.up * cp('up')) * loads.qp) * b * 1e-3, mine = (q * span) / 2000;
     const P = along.map(({ r }) => r.posts[f.i].hold - mine), share = Math.max(1 / g.n, (g.ys[1] - g.ys[0]) * (f.i && f.i < g.n - 1 ? 1 : 0.5) / (g.ys.at(-1) - g.ys[0]));
     return { P, r: kneeFrame({ posts: g.rows.map((r) => ({ x: r.xc, foot: g.foot, joint: r.zPost, top: g.axis(r.xc) })), ends: [-g.X - g.ov, g.X + g.ov], slope: g.tan, braces: [{ post: 0, dir: 1 }, { post: 1, dir: -1 }], a: g.a, beam: section(g.tr * two, g.hr, rE), post: section(g.d, g.w), brace: { ...brace, A: brace.A * two, slip: brace.slip * two }, q, H: H('across') * share, P }) };
   });
@@ -104,26 +107,36 @@ function hopeless(c, g, F) {
   return (0.85 * Math.SQRT2 * H * (h[0] + h[1])) / 4 / g.a / (g.double ? 2 : 1) > boltsOf(c, g.brace, c.rafter.cls, g.tr, 45 + g.pitch, x.duration);
 }
 
+/** The foot of one post in a situation: the force along the post and the one sideways act on the post base together. */
+function baseChecks(base, x, p, a, feet, out) {
+  const m = (out.base ??= new Map()), put = (r) => { const key = r.check.replace(/ \([^)]*\)$/, ''), o = m.get(key); if (!o || r.u > o.u) m.set(key, r); };
+  const down = Math.max(0, p.N, a.N), up = Math.max(0, -p.N, -a.N), H = Math.hypot(p.H, a.H), ref = 'rules canopy.post_base';
+  feet.down = Math.max(feet.down, down); feet.up = Math.max(feet.up, up); feet.H = Math.max(feet.H, H);
+  put(row(`compression (${x.name})`, ref, down, base.down_kN, 'kN')); put(row(`uplift (${x.name})`, ref, up, base.uplift_kN, 'kN')); put(row(`sideways (${x.name})`, ref, H, base.lateral_kN, 'kN'));
+  const u = Math.max(up / base.uplift_kN, down / base.down_kN) + H / base.lateral_kN;
+  if (up > 0) feet.both = !feet.both || u > feet.both.u ? { u, up, H } : feet.both;
+  put(row(`along the post and sideways at the same time: the shares added (${x.name})`, ref, u, 1));
+}
+
 /** Every check of one trial. @returns {any} { ok, g, checks: { post, beam, … }, pad, sway } */
 export function assess(c, t, quick = false) {
-  const g = geometry(c, t), F = loadsOf(c, g), out = {}, feet = { down: 0, up: 0, H: 0 };
   c.rafter = t.rafter;
-  if (!bracesFit(g)) return { ok: false, g, clash: true };
+  const g = geometry(c, t);
+  if (!bracesFit(g, c.S.canopy.post_bracket[g.w])) return { ok: false, g, clash: true };
+  const F = loadsOf(c, g), out = {}, feet = { down: 0, up: 0, H: 0 }, base = c.S.canopy.post_base[g.w], goal = c.S.canopy.target;
   if (quick && hopeless(c, g, F)) return { ok: false, u: 9, g, t };
   for (const x of c.situations) for (const dir of x.H ? ['across', 'along'] : ['across']) for (const sign of [1, -1]) {
     const A = solveAll(c, g, F, x, dir, sign);
     memberChecks(c, g, x, A, out);
-    if (quick) { const u = Math.max(...Object.values(out).flatMap((m) => (m instanceof Map ? [...m.values()].map((r) => r.u) : [])));  if (u > 1) return { ok: false, u, g, t }; }
-    A.across.forEach((f, i) => f.r.posts.forEach((p, k) => { const a = A.along[k].r.posts[i]; feet.down = Math.max(feet.down, p.N, a.N); feet.up = Math.max(feet.up, -p.N, -a.N); feet.H = Math.max(feet.H, Math.hypot(p.H, a.H)); }));
+    A.across.forEach((f, i) => f.r.posts.forEach((p, k) => baseChecks(base, x, p, A.along[k].r.posts[i], feet, out)));
+    if (quick) { const u = Math.max(...Object.values(out).flatMap((m) => (m instanceof Map ? [...m.values()].map((r) => r.u) : [])));  if (u > 1) return { ok: false, u, g, t, foot: Math.max(...[...out.base.values()].map((r) => r.u)) }; }
   }
   // deflection of the beam: the frame along the row under the lasting and the full snow load, with creep
   const kdef = c.S.timber.kdef[2], sn = c.loads.snow, A = solveAll(c, g, F, { G: 1 + kdef, s: 1 + sn.psi2 * kdef, down: 0, up: 0, H: 0 }, '', 1), span = g.ys[1] - g.ys[0];
   out.beam.set('d', row('final deflection', 'EN 1995-1-1 7.2', Math.max(...A.along.map((f) => f.r.beam.w)), span / c.S.deflection.rafter, 'mm'));
-  const base = c.S.canopy.post_base;
-  out.base = new Map([['d', row('compression', 'rules canopy.post_base', feet.down, base.down_kN, 'kN')], ['u', row('uplift', 'rules canopy.post_base', feet.up, base.uplift_kN, 'kN')], ['h', row('sideways', 'rules canopy.post_base', feet.H, base.lateral_kN, 'kN')]]);
   const pier = pierChecks(c, g, feet), checks = { ...Object.fromEntries(Object.entries(out).filter(([k]) => k !== 'sway').map(([k, m]) => [k, [...m.values()]])), pier: pier.checks };
   const all = Object.values(checks).flat(), top = all.reduce((p, q) => (q.u > p.u ? q : p));
-  return { ok: top.u <= 1, u: top.u, top, g, t, checks, feet, pier, drag: F.drag, share: F.share, sway: out.sway };
+  return { ok: top.u <= goal, u: top.u, top, g, t, checks, feet, pier, drag: F.drag, share: F.share, sway: out.sway };
 }
 
 /** The price of a trial, to compare them (catalogue prices per metre; a pier with its shoe and digging: rules pier_price). */
@@ -137,12 +150,13 @@ function cost(c, t) {
  * beams but not in the frames gives way to the next. @param {any} c @returns {any} the result of assess() with the rafter's own check r
  */
 export function sizeCarport(c) {
-  const { rules, cat, project, S } = c, K = rules.framing.carport, B = project.building, asked = B.posts ? [Number(B.posts)] : K.post_counts, tried = { rafter: null, best: null };
+  const { rules, cat, project, S } = c, K = rules.framing.carport, B = project.building, asked = B.posts ? [B.posts] : K.post_counts, tried = { rafter: null, near: null };
   const glulam = new Set(cat.sections(['glulam'])), posts = K.post_sections.map(parse);
   const sets = asked.flatMap((n) => posts.flatMap(([w, d]) => K.beam_depths.filter((hb) => glulam.has(`${w}x${hb}`)).flatMap((hb) => K.brace_reach_mm.flatMap((a) => S.canopy.braces.flatMap((brace) => (w / 2 >= brace.end_mm * Math.SQRT1_2 ? [false, true] : [false]).map((double) => ({ n, w, d, hb, a, brace, double }))))))).map((t) => ({ ...t, cost: cost(c, t) })).sort((p, q) => p.cost - q.cost);
   const need = (B.length + 2 * B.roof.overhang) / Math.cos((B.roof.pitch * Math.PI) / 180), fits = (r, group) => need + r.depth * Math.tan((B.roof.pitch * Math.PI) / 180) <= cat.maxLengthOf(group, r.section) - 2 * cat.endTrim - cat.kerf;
   const rafters = K.rafters.map(([s, group]) => { const [w, h] = parse(s), r = group === 'glulam' ? glued(cat, w, h) : { ...struct(h), groups: [group] }; return { r, group }; }).filter((x) => fits(x.r, x.group)).map((x) => x.r);
   if (!rafters.length) return { fail: 'length', need };
+  const feet = new Set();                             // far too much for the post bases: that hardly changes with the beam, the bolts and the rafter
   let left = 3;                                       // rafters that pass on their own: the first three are tried in the frames
   for (const r of [...rafters.filter((x) => x.kind !== 'glulam'), null, ...rafters.filter((x) => x.kind === 'glulam')].flatMap((x, i, l) => (x ? [{ x, i: l.indexOf(null) > i ? 0 : 1 }] : [])).flatMap(({ x, i }) => K.rafter_spacings_mm.map((spacing, j) => ({ x, spacing, key: i * 10 + j }))).sort((p, q) => p.key - q.key)) {
     if (!left) break;
@@ -151,13 +165,36 @@ export function sizeCarport(c) {
     if (!own.ok) continue;
     left--;
     for (const t of sets) {
+      if (feet.has(`${t.n}/${t.w}/${t.a}`)) continue;
       const res = assess(c, { ...t, rafter: r.x, spacing: r.spacing }, true);
       if (res.clash) continue;
       if (res.ok) return { ...res, rafter: { ...rafterCheck({ ...c, spacingOf: () => r.spacing }, r.x, res.g), spacing: r.spacing } };
-      if (!tried.best || res.u < tried.best.u) tried.best = { ...res, rafter: { ...own, spacing: r.spacing } };
+      if (res.foot > 1.15) feet.add(`${t.n}/${t.w}/${t.a}`);
+      if (res.u <= 1) tried.near ??= { ...res, rafter: { ...own, spacing: r.spacing } };
     }
   }
-  return tried.best ? { ...assess(c, tried.best.t), rafter: tried.best.rafter, fail: 'frame' } : { fail: 'rafter', rafter: tried.rafter };
+  if (left === 3) return { fail: 'rafter', rafter: tried.rafter };
+  return tried.near ? { ...assess(c, tried.near.t), rafter: tried.near.rafter } : largest(c, sets, rafters);
+}
+
+/** Nothing passes: the largest posts and rafters; of the number of posts, the bolts and the reach of the braces, and then of the beams, the nearest. */
+function largest(c, sets, rafters) {
+  const area = (r) => r.width * r.depth ** 2, rafter = rafters.reduce((p, q) => (area(q) > area(p) ? q : p)), spacing = Math.min(...c.rules.framing.carport.rafter_spacings_mm);
+  const top = (k) => Math.max(...sets.map((t) => t[k])), [w, d, hb] = ['w', 'd', 'hb'].map(top);
+  let best = null;
+  const look = (list) => { for (const t of list) { const res = assess(c, { ...t, rafter, spacing }); if (!res.clash && (!best || res.u < best.u)) best = res; } }, posts = sets.filter((t) => t.w === w && t.d === d);
+  look(posts.filter((t) => t.hb === hb));
+  if (best) { const b = best.t; look(posts.filter((t) => t.hb !== hb && t.n === b.n && t.a === b.a && t.double === b.double && t.brace === b.brace)); }
+  if (!best) return { fail: 'posts', most: Math.max(0, ...postCounts(c)) };
+  return { ...best, rafter: { ...rafterCheck({ ...c, spacingOf: () => spacing }, rafter, best.g), spacing }, fail: best.u > 1 ? 'frame' : undefined };
+}
+
+/** The numbers of posts in a row that leave room for the knee braces between them, whatever they carry; none for settings that are no numbers. @param {any} c { project, rules, cat? } */
+export function postCounts({ project, cat, rules }) {
+  if (![project.building.length, project.building.depth, project.building.clearHeight, project.building.roof.pitch].every(Number.isFinite)) return [];
+  const K = rules.framing.carport, glulam = cat && new Set(cat.sections(['glulam'])), P = K.post_sections.map(parse), R = K.rafters.map(([s]) => parse(s)).map(([width, depth]) => ({ width, depth }));
+  return K.post_counts.filter((n) => P.some(([w, d]) => K.beam_depths.some((hb) => (!glulam || glulam.has(`${w}x${hb}`)) && K.brace_reach_mm.some((a) => rules.structure.canopy.braces.some((brace) => R.some((rafter) =>
+    bracesFit(geometry({ project, rules }, { n, w, d, hb, a, brace, rafter, spacing: 600 }), rules.structure.canopy.post_bracket[w])))))));
 }
 
 /** What the sizing needs: the rules, the roof's covering and the loads of the site. @param {any} o { project, cat, rules, snow } */

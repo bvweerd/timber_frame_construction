@@ -53,10 +53,10 @@ export const pastTop = (g) => g.past + g.brace.pitch_mm / 2;
 
 /**
  * The brace along a row at a post: dir the way it goes. Its bolts in the post lie at least 150 mm under those of the brace
- * across, or – where the posts stand too close for that – as far above them.
+ * across, or – where the posts stand too close for that – as far above them, and no longer than the bay leaves room for.
  */
 export function longBrace(g, row, i) {
-  const axis = row.zTop - g.hb / 2, dir = i === g.n - 1 ? -1 : 1, z = crossBrace(g, row).low[1], under = Math.max(g.a, axis - z + 150), a = under + roomFor(g) <= g.ys[1] - g.ys[0] || g.n === 2 ? under : Math.min(g.a, axis - z - 150);
+  const axis = row.zTop - g.hb / 2, dir = i === g.n - 1 ? -1 : 1, z = crossBrace(g, row).low[1], under = Math.max(g.a, axis - z + 150), bay = g.ys[1] - g.ys[0], a = under + roomFor(g) <= bay || g.n === 2 ? under : Math.min(g.a, axis - z - 150, bay - roomFor(g));
   return { low: [g.ys[i], axis - a], up: [g.ys[i] + dir * a, axis], dir, a };
 }
 /** Past the bolts of a brace along the row: its own end, and the nailing plate (100 wide) of the next post. */
@@ -65,8 +65,17 @@ const roomFor = (g) => pastTop(g) + 60;
 /** The posts with a brace along the row: every bay takes one; the last leans back, so the one before it has none. */
 export const longPosts = (g) => (g.n === 2 ? [0, 1] : Array.from({ length: g.n }, (_, i) => i).filter((i) => i !== g.n - 2));
 
-/** The braces fit: along a row in their bays, across between the rows. */
-export function bracesFit(g) {
+/**
+ * How far a brace across reaches into the room at a height z: from the inner face of its post to the underside of the brace (mm).
+ * @param {any} g @param {any} row @param {number} z
+ */
+export const braceReach = (g, row, z) => Math.min(g.a + g.past, Math.max(0, z - crossBrace(g, row).low[1] + (Number(g.brace.section.split('x')[1]) / 2) * Math.SQRT2 - g.w / 2));
+
+/** The width left for the cars at a height z above the ground, between the posts and their braces. */
+export const clearWidth = (g, z) => g.rows[1].x0 - g.rows[0].x1 - g.rows.reduce((s, r) => s + braceReach(g, r, z), 0);
+
+/** The braces fit: along a row in their bays, across between the rows and under the angle bracket in the middle of the post. */
+export function bracesFit(g, { leg_mm, width_mm }) {
   const bay = g.ys[1] - g.ys[0], a = Math.max(...g.rows.map((q) => longBrace(g, q, 0).a)), low = Math.min(...g.rows.map((q) => longBrace(g, q, 0).a));
-  return low > 500 && (g.n === 2 ? 2 * (a + pastTop(g)) + 10 <= bay : a + roomFor(g) <= bay) && 2 * (g.a + pastTop(g)) + 10 <= g.rows[1].xc - g.rows[0].xc && g.rows.every((r) => crossBrace(g, r).clear >= 10);
+  return low > 500 && (g.n === 2 ? 2 * (a + pastTop(g)) + 10 <= bay : a + roomFor(g) <= bay + 1e-6) && 2 * (g.a + pastTop(g)) + 10 <= g.rows[1].xc - g.rows[0].xc && g.rows.every((r) => { const { clear } = crossBrace(g, r); return clear >= 10 && clear * Math.SQRT2 + (g.w - width_mm) / 2 >= leg_mm + 5; });
 }

@@ -44,7 +44,10 @@ export const CARPORT_LIMITS = {
   pitch: { min: 6, max: 20, step: 1 },
   overhang: { min: 200, max: 600, step: 10 },
   pierDepth: { min: 600, max: 2500, step: 100 },
+  cars: { min: 1, max: 3, step: 1 },
 };
+/** Limits of the loads of the site: what the form lets in, and what a carport is calculated for. */
+export const SITE_LIMITS = { snowLoad: { min: 0.5, max: 6, step: 0.5 }, windSpeed: { min: 20, max: 30, step: 1 } };
 
 /**
  * The garden shed that is also the reference building: the default settings of Buildplans' `tuinhuis`
@@ -220,8 +223,8 @@ export function garage() {
 }
 
 /**
- * A free-standing carport for two cars (docs/carport.md): 5.4 m between the outsides of the posts, the roof 5.9 × 5.0 m outside
- * its boards (29.9 m², within the 30 m² of a permit-free outbuilding), mono-pitch with sheet metal. building.cars says for how
+ * A free-standing carport for two cars (docs/carport.md): 5.5 m between the outsides of the posts, the roof 5.94 × 5.04 m outside
+ * its boards (29.98 m², within the 30 m² of a permit-free outbuilding), mono-pitch with sheet metal. building.cars says for how
  * many cars the room is checked; building.posts (in each row) is left to the calculation.
  * @returns {Project}
  */
@@ -234,9 +237,9 @@ export function carport() {
     site: { snowLoad: 2.0, windSpeed: 24, terrain: 'III' },
     heated: false,
     building: {
-      length: 5400, depth: 4500, clearHeight: 2200, cars: 2,
+      length: 5500, depth: 4600, clearHeight: 2400, cars: 2,
       foundation: /** @type {{kind: 'piers'}} */ ({ kind: 'piers' }),
-      roof: /** @type {any} */ ({ shape: 'mono', pitch: 6, overhang: 250, covering: 'sheet_metal' }),
+      roof: /** @type {any} */ ({ shape: 'mono', pitch: 6, overhang: 200, covering: 'sheet_metal' }),
       openings: [],
     },
     pins: [],

@@ -85,12 +85,16 @@ export function carportRow(M, t = (x) => x) {
   for (const v of C.ys) { p.rect(v - C.pad.B / 2, z(foot + C.pad.t), v + C.pad.B / 2, z(foot), PIER); p.rect(v - 100, z(C.foot - 50), v + 100, z(foot + C.pad.t), PIER); p.rect(v - 10, z(C.foot), v + 10, z(C.foot - 50), '#333'); p.rect(v - C.d / 2, z(r.zPost), v + C.d / 2, z(C.foot), POST); }
   p.rect(C.yE[0], z(r.zTop), C.yE[1], z(r.zPost), BEAM);
   for (const b of C.braces.filter((q) => q.x === r.xc && q.dir)) p.poly(strut(b.y, b.lowAlong, b.dir, b.along, hb).map(([a, c]) => [a, z(Math.min(c, r.zTop - 10))]), '#c98f5a', ' fill-opacity="0.75"');
-  for (const v of C.ys) p.rect(v - 50, z(r.zPost + 150), v + 50, z(r.zPost - 150), '#9aa0a6', ' fill-opacity="0.6"');
+  for (const v of C.ys) {
+    p.rect(v - 50, z(r.zPost + 150), v + 50, z(r.zPost - 150), '#9aa0a6', ' fill-opacity="0.6"');
+    // the angle brackets from the side, drawn thicker than they are
+    for (const o of [-1, 1]) { const y = v + (o * C.d) / 2; p.rect(Math.min(y, y + o * 8), z(r.zPost), Math.max(y, y + o * 8), z(r.zPost - C.bracket), '#333'); p.rect(Math.min(y, y + o * C.bracket), z(r.zPost), Math.max(y, y + o * C.bracket), z(r.zPost - 8), '#333'); }
+  }
   p.out.push(`<line x1="${p.X(C.yE[0] - 300).toFixed(1)}" y1="${p.Y(0).toFixed(1)}" x2="${p.X(C.yE[1] + 300).toFixed(1)}" y2="${p.Y(0).toFixed(1)}" stroke="#4c7a34" stroke-width="1.8"/>`);
   chainV(p.out, [0, C.hb, r.zTop, r.zTop - foot], p.X(C.yE[0]) - 34, p.Y(-r.zTop), s);
   const yb = p.Y(-foot) + 24; chainH(p.out, [C.yE[0], ...C.ys, C.yE[1]].map((v) => v - C.yE[0]), p.X(C.yE[0]), yb, s);
-  p.text(12, yb + 26, t('Grey: a nailing plate on each face of every post; the braces along the row stand on the outer face'));
-  return p.done(Math.max(p.X(C.yE[1]) + 40, 500), yb + 38, 'carport-row');
+  [t('Grey: a nailing plate on each face of every post; dark: the angle brackets under the beam'), t('The braces along the row stand on the outer face')].forEach((l, i) => p.text(12, yb + 26 + i * 14, l));
+  return p.done(Math.max(p.X(C.yE[1]) + 40, 500), yb + 52, 'carport-row');
 }
 
 /** The node at the top of a post, and its foot. @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]} */
@@ -100,15 +104,15 @@ export function carportDetails(M, t = (x) => x) {
   const F = { r: [1, 0, 0], up: [0, 0, 1], n: [0, -1, 0] }, r = C.rows[0], hr = Number(C.rafter.section.split('x')[1]), y = C.ys[0], low = C.braces.find((b) => b.x === r.xc).low, zt = r.zTop + hr;
   // the section through the middle of the post; what is bolted beside it lies in front
   const node = { title: t('Post, beam, rafter and knee brace (snedsträva)'), F, c: -y, box: [-C.X - C.ov - 60, low - 200, r.xc + C.a + 260, r.zTop + hr + C.a * Math.tan((C.pitch * Math.PI) / 180) + 170], hard: () => true,
-    beyond: (d) => (d.role === ROLE.kneeBrace || d.role === ROLE.rafter) && Math.abs(d.mid[1] - y) < C.d / 2 + 60, beyondFill: '#e9d3a6', notes: [
-      { at: [r.xc, r.zPost - 60], to: [r.xc - 330, r.zPost - 230], text: t('nailing plate 100 × 300 on each face of post and beam, all the nails in: it holds the uplift and the moment of the frame') },
+    beyond: (d) => (d.role === ROLE.kneeBrace || d.role === ROLE.rafter || /^angle_bracket/.test(d.hardware?.id ?? '')) && Math.abs(d.mid[1] - y) < C.d / 2 + 60, beyondFill: '#e9d3a6', notes: [
+      { at: [r.xc, r.zPost - 60], to: [r.xc - 330, r.zPost - 230], text: t('nailing plate 100 × 300 on each face of post and beam, all the nails in, against the uplift; an angle bracket under the beam on the front and the back of the post against the push across') },
       { at: [r.xc + C.a, zt + C.a * Math.tan((C.pitch * Math.PI) / 180) - hr / 2], to: [r.xc + C.a + 130, r.zPost - 40], text: template(t, 'two bolts M{d} through brace and rafter; the rafter over the post lies flush with the face of the post', { d: C.brace.d }) },
       { at: [r.xc, low], to: [r.xc + 330, low - 90], text: template(t, 'two bolts M{d} through brace and post, washers under the nuts, tightened again after a year', { d: C.brace.d }) },
       { at: [r.x1 - 10, r.zTop + 4], to: [r.x1 + 260, r.zTop - 190], text: t('bevelled seat block 45 mm wide on the beam under every rafter, with a rafter anchor on each side and screws from above') }] };
   const foot = { title: t('Foot of the post on its pier (stolpsko, plint)'), F, c: -y, box: [r.xc - 480, -C.pad.depth - C.pad.t - 60, r.xc + 480, C.foot + 420], hard: () => true,
     under: (g) => `<rect x="${g.X(g.box[0])}" y="${g.Z(0)}" width="${g.X(g.box[2]) - g.X(g.box[0])}" height="${g.Z(g.box[1]) - g.Z(0)}" fill="#e6ddcc"/>`, notes: [
     { at: [r.xc + C.w / 2 - 10, C.foot + 200], to: [r.xc + 330, C.foot + 300], text: template(t, 'post {p}, its end 50 mm clear of the concrete and sealed', { p: sec(C.post) }) },
-    { at: [r.xc, C.foot - 30], to: [r.xc - 330, C.foot + 120], text: t('post base cast into the pier and bolted to the post: it takes the uplift and the push of the wind') },
+    { at: [r.xc, C.foot - 30], to: [r.xc - 330, C.foot + 120], text: t('post base cast into the pier and bolted to the post: it takes the uplift and the push of the wind together, by its approval (ETA)') },
     { at: [r.xc + 60, -C.pad.depth / 2], to: [r.xc + 330, -C.pad.depth / 2 + 80], text: t('pier ø200 with four bars ø12, bent out into the pad') },
     { at: [r.xc - C.pad.B / 2 + 40, -C.pad.depth + 120], to: [r.xc - 380, -C.pad.depth / 2], text: t('the fill on the pad holds the carport down: put it back in layers and compact it') },
     { at: [r.xc + C.pad.B / 2 - 60, -C.pad.depth - C.pad.t / 2], to: [r.xc + 400, -C.pad.depth + 160], text: template(t, 'pad {b} × {b} × {h} of concrete C25/30 on drained ground', { b: C.pad.B, h: C.pad.t }) }] };

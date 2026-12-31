@@ -214,8 +214,8 @@ try {
     await page.selectOption('#template', tpl);
     await settle(500);
     const st = await page.textContent('#status');
-    // the bungalow has site-built trusses: one warning, that an engineer checks them (roof.siteTruss)
-    if (!/0 error/.test(st) || !(tpl === 'bungalow' ? /[01] warning/ : /0 warning/).test(st)) errors.push(`template ${tpl}: ${st}`);
+    // the bungalow has site-built trusses: one warning, that an engineer checks them (roof.siteTruss); the carport two, the approval of the post base (carport.postBase) and frost in ground that is not known (foundation.frost)
+    if (!/0 error/.test(st) || !(tpl === 'bungalow' ? /[01] warning/ : tpl === 'carport' ? /2 warning/ : /0 warning/).test(st)) errors.push(`template ${tpl}: ${st}`);
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
     console.log(`ui: template ${tpl}: ${st}`);
   }

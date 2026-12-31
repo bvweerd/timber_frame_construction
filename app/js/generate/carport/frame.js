@@ -9,14 +9,14 @@ const STRUCT = { groups: ['structural'] };
 
 /** Pads and piers with their bars, and the post bases. */
 export function foundation(b, c, r) {
-  const { g, pier } = r, K = c.rules.framing.carport, above = K.pier_above_ground_mm, n = 2 * g.n, H = pier.depth + above, places = g.rows.flatMap((q) => g.ys.map((y) => [q.xc, y]));
+  const { g, pier } = r, K = c.rules.framing.carport, above = K.pier_above_ground_mm, n = 2 * g.n, base = g.w > 90 ? `post_base_${g.w}` : 'post_base', H = pier.depth + above, places = g.rows.flatMap((q) => g.ys.map((y) => [q.xc, y]));
   b.begin('Foundation: piers', `${n} piers ø200 on pads ${pier.B} × ${pier.B} × ${pier.t}, ${pier.depth} mm deep`);
   for (const [x, y] of places) {
     const sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (i * pier.B) / 2, y + (j * pier.B) / 2, -pier.depth - pier.t]);
     b.shape({ name: 'Pad under a pier', role: ROLE.footing, poly: sq, n: [0, 0, 1], axis: [1, 0, 0], t: pier.t, colour: '#bdbdbd', layer: 'floor' });
     b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: Array.from({ length: 12 }, (_, k) => [x + 100 * Math.cos((k * Math.PI) / 6), y + 100 * Math.sin((k * Math.PI) / 6), -pier.depth]), n: [0, 0, 1], axis: [1, 0, 0], t: H, colour: '#a8a8a8', layer: 'floor' });
-    b.hardware({ id: 'post_base', pos: [x, y, g.foot - 6], n: [0, 0, 1], axis: [0, 1, 0], size: [g.d, g.w, 6], label: 'post base', note: 'cast into the pier, bolted to the post; the end of the post clear of the concrete' });
-    b.shape({ name: 'post base', role: ROLE.hardware, poly: [[x - 10, y - 10, above - 0], [x + 10, y - 10, above], [x + 10, y + 10, above], [x - 10, y + 10, above]], n: [0, 0, 1], axis: [1, 0, 0], t: K.post_above_pier_mm - 6, colour: '#3b3b3b', hardware: { id: 'post_base', label: 'post base' } });
+    b.hardware({ id: base, pos: [x, y, g.foot - 6], n: [0, 0, 1], axis: [0, 1, 0], size: [g.d, g.w, 6], label: 'post base', note: 'cast into the pier, bolted to the post; the end of the post clear of the concrete' });
+    b.shape({ name: 'post base', role: ROLE.hardware, poly: [[x - 10, y - 10, above - 0], [x + 10, y - 10, above], [x + 10, y + 10, above], [x - 10, y + 10, above]], n: [0, 0, 1], axis: [1, 0, 0], t: K.post_above_pier_mm - 6, colour: '#3b3b3b', hardware: { id: base, label: 'post base' } });
   }
   b.quantity('concrete_c25', n * (pier.B / 1000) ** 2 * (pier.t / 1000), `pads ${pier.B} × ${pier.B} × ${pier.t} under the piers`);
   b.item('concrete_pier', n * Math.ceil(H / 600), 'form tubes ø200, one on the other, under the posts of the carport');
@@ -26,13 +26,15 @@ export function foundation(b, c, r) {
 
 /** Posts and beams, with the nailing plates between them. */
 export function postsAndBeams(b, c, r) {
-  const { g } = r, sec = `${g.w}x${g.d}`, plate = c.rules.framing.carport.plate, nails = plateOf(c, g, c.S.wind.duration).nails;
+  const { g } = r, sec = `${g.w}x${g.d}`, plate = c.rules.framing.carport.plate, B = c.S.canopy.post_bracket[g.w], nails = plateOf(c, g, c.S.wind.duration).nails;
   b.begin('Frame: posts, beams and knee braces', `posts ${sec}, beams ${g.w}x${g.hb} GL30c`);
   g.rows.forEach((q, k) => {
     g.ys.forEach((y, i) => {
       b.box({ name: 'Carport post', section: sec, role: ROLE.post, min: [q.x0, y - g.d / 2, g.foot], max: [q.x1, y + g.d / 2, q.zPost], groups: ['glulam'], origin: 'rule:carport.post', element: `carport/post/${k}/${i}`, note: 'treat the foot against water: oil or end-grain sealer' });
       for (const [x, s] of [[q.x0, -1], [q.x1, 1]]) b.hardware({ id: plate.id, pos: [x, y, q.zPost], n: [s, 0, 0], axis: [0, 0, 1], size: [...plate.size, 2], label: 'nailing plate post – beam', note: `one on each face, ${nails} anchor nails in each` });
       b.item('anchor_nail_40', 2 * nails, 'nailing plates post – beam');
+      // across the row the plates give way: a bracket on the front and the back of the post, under the beam
+      for (const s of [-1, 1]) b.angleBracket({ id: B.id, c: [q.xc, y + (s * g.d) / 2, q.zPost], nA: [0, s, 0], nB: [0, 0, -1], leg: B.leg_mm, width: B.width_mm, label: 'angle bracket post – beam', note: 'on the front and the back of every post, under the beam: it holds the push across the row' });
     });
     b.box({ name: 'Beam on the posts (bärlina)', section: `${g.w}x${g.hb}`, role: ROLE.beam, min: [q.x0, g.yE[0], q.zTop - g.hb], max: [q.x1, g.yE[1], q.zTop], groups: ['glulam'], origin: 'rule:carport.beam', element: `carport/beam/${k}`, note: 'in one piece over all the posts' });
   });
@@ -52,7 +54,7 @@ export function braces(b, c, r) {
   const part = (name, el, P, n, u, L) => b.part({ name, section, role: ROLE.kneeBrace, poly: P, n, axis: u, length: L, angleA: 45, angleB: 45, ...STRUCT, origin: 'rule:carport.brace', element: el, note });
   g.rows.forEach((q, k) => g.frames.forEach((f, i) => {
     // across: beside the rafter over the post
-    const X = crossBrace(g, q), p = Math.max(g.past, g.w / 2), cut = 10 / g.ca;
+    const X = crossBrace(g, q), p = Math.max(g.past, g.w / 2), cut = 10 / g.ca, tk = 45 * g.tan;
     for (const { out, face } of f.sides) {
       const { P, u } = braceShape(X.low, X.up, h, [[[-q.sd, 0], -q.sd * q.xc + p], [[-g.tan, 1], g.zBeam + g.X * g.tan + g.hr / g.ca - cut], [[q.sd, 0], q.sd * X.up[0] + pastTop(g)]]), y0 = out > 0 ? face : face - t, L = spanOf(P, u);
       part('Knee brace across (snedsträva)', `carport/brace/x/${k}/${i}/${out}`, P.map(([x, z]) => [x, y0, z]), [0, 1, 0], [u[0], 0, u[1]], L);
@@ -64,7 +66,7 @@ export function braces(b, c, r) {
     }
     // along: on the outer face
     if (!longPosts(g).includes(i)) return;
-    const Y = longBrace(g, q, i), { P, u } = braceShape(Y.low, Y.up, h, [[[-Y.dir, 0], -Y.dir * g.ys[i] + Math.max(g.past, g.d / 2)], [[0, 1], q.zTop - 10], [[Y.dir, 0], Y.dir * Y.up[0] + pastTop(g)]]), xo = q.sd > 0 ? q.x0 : q.x1, n = [-q.sd, 0, 0];
+    const Y = longBrace(g, q, i), { P, u } = braceShape(Y.low, Y.up, h, [[[-Y.dir, 0], -Y.dir * g.ys[i] + Math.max(g.past, g.d / 2)], [[0, 1], q.zTop - 10 - (q.sd > 0 ? tk : 0)], [[Y.dir, 0], Y.dir * Y.up[0] + pastTop(g)]]), xo = q.sd > 0 ? q.x0 : q.x1, n = [-q.sd, 0, 0];
     part('Knee brace along (snedsträva)', `carport/brace/y/${k}/${i}`, P.map(([y, z]) => [xo, y, z]), n, [0, u[0], u[1]], spanOf(P, u));
     for (const e of [-1, 1]) {
       b.bolt({ pos: [xo - q.sd * t, Y.up[0] + (e * s) / 2, Y.up[1]], dir: [q.sd, 0, 0], grip: g.w + t, d, label: 'knee brace – beam' });
