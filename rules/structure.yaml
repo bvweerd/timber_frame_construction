@@ -263,13 +263,16 @@ racking:
   # the weaker of two different faces counts for 75 % only with fasteners of about the same stiffness, else 50 % (EN 1995-1-1
   # 9.2.4.2 (5)): nails in OSB beside screws in gypsum are not. Two faces alike may count in full: kept at 75 % (safe side)
   other_face: {alike: 0.75, different: 0.5}
+  close_from: 0.85       # the part of the racking capacity from which OSB is nailed closer: the rest holds stud ends and uplift
   min_panel_mm: 600      # narrower pieces between openings do not count
   source: "SS-EN 1995-1-1 9.2.4.2 and 2.3.2.1; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19; kmod of the sheets and the 75 / 50 % from memory, not found by search on 2026-12-31"
   verify: true
 
 # the plates that bring the wind to the walls (generate/house/diaphragm.js)
 plates:
-  floor_edge_mm: 150     # floor chipboard 22, glued, screwed along its edges (practice: 150 at the edges, 300 in the field)
+  floor_edge_mm: [150, 100]     # floor chipboard 22, glued, screwed along its edges (practice: 150 at the edges, 300 in the field); 100 where the wind asks for it
+  floor_edge_m_per_m2: 4.2      # sheets of 600 × 2400, both sides of a joint
+  ceiling_end_mm: 150    # screws along the ends of the ceiling boards where the wind asks for two at each batten
   source: "practice (Svenskt Trä, floor chipboard), from memory 2026-12-31"
   verify: true
 

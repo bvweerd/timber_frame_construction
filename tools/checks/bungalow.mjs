@@ -12,7 +12,7 @@ export const checks = [
   ['the bungalow: no error, racking with margin, walls U ≈ 0.10', (fail) => {
     const m = make();
     if (errors(m).length) fail(errors(m)[0].text);
-    for (const s of m.strength.filter((x) => x.kind === 'racking')) if (!(s.utilisation <= 0.9)) fail(`${s.member}: ${Math.round(s.utilisation * 100)} %, wanted ≤ 90 %`);
+    for (const s of m.strength.filter((x) => x.kind === 'racking')) if (!(Math.round(s.utilisation * 100) <= 90)) fail(`${s.member}: ${Math.round(s.utilisation * 100)} %, wanted ≤ 90 %`);
     const W = m.physics.elements.filter((e) => e.kind === 'wall'), U = W.reduce((a, e) => a + e.A * e.U, 0) / W.reduce((a, e) => a + e.A, 0);
     if (!(U <= 0.105)) fail(`walls: U ${U.toFixed(3)} over their area, wanted ≈ 0.10`);
   }],

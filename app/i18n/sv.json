@@ -5519,7 +5519,7 @@
  "anchor bolt": "ankarbulten",
  "Block under a runner joint": "Kloss under en skarv i den längsgående regeln",
  "bracing walls in both directions, not all through one point: nothing holds the twist of the building": "stabiliserande väggar i båda riktningarna, inte alla genom en punkt: inget håller emot byggnadens vridning",
- "Ceiling{0}: the wind asks for two screws beside each other in every batten on both sides of the joints of the plasterboard, instead of one; {1} more screws are on the shopping list.": "Innertak{0}: vinden kräver två skruvar bredvid varandra i varje regel på båda sidor om gipsskivornas skarvar, i stället för en; {1} skruvar till står på inköpslistan.",
+ "Ceiling{0}: the wind asks for two screws beside each other in every batten on both sides of the joints of the plasterboard, instead of one, and screws c/c {1} along the ends of the boards; {2} more screws are on the shopping list.": "Innertak{0}: vinden kräver två skruvar bredvid varandra i varje regel på båda sidor om gipsskivornas skarvar, i stället för en, och skruvar c/c {1} längs skivornas ändar; {2} skruvar till står på inköpslistan.",
  "crosses in walls both ways, not all through one point: nothing holds the twist of the building": "kryss i väggar åt båda håll, inte alla genom en punkt: inget håller emot byggnadens vridning",
  "Finishing: the walls and the roof stay open inside, without insulation, vapour barrier or ceiling; interior doors, and the electrical installation by an authorised electrician (see home_electrical_plans).": "Invändigt: väggarna och taket förblir öppna, utan isolering, ångspärr eller innertak; innerdörrar, och elinstallationen av en behörig elektriker (se home_electrical_plans).",
  "not calculated: nothing in this building holds the tops of the walls": "inte beräknat: inget i byggnaden håller väggarnas överkanter",
@@ -5607,5 +5607,7 @@
  ", a concrete pad {0} × {1} × {2} mm under each of the {3} piers": ", en betongplatta {0} × {1} × {2} mm under var och en av de {3} plintarna",
  "bracket": "vinkelbeslaget",
  "2 brackets": "2 vinkelbeslag",
- "{0} kN over {1} m, wind along {2}": "{0} kN över {1} m, vind längs {2}"
+ "{0} kN over {1} m, wind along {2}": "{0} kN över {1} m, vind längs {2}",
+ "Floor{0}: the wind asks for screws c/c {1} along all edges of the floor chipboard instead of {2}; {3} more screws are on the shopping list.": "Golv{0}: vinden kräver skruvar c/c {1} längs alla kanter av golvspånskivan i stället för {2}; {3} skruvar till står på inköpslistan.",
+ "edges of the floor chipboard screwed closer, for the wind": "golvspånskivans kanter skruvas tätare, för vinden"
 }

@@ -73,7 +73,7 @@ export const checks = [
     // roof.loft.kind 'room' (roomtruss.js): knee posts and a collar instead of the W webs, the floor between them clear of the
     // truss, wider than between the webs; ordered as such; over one storey and a full upper storey; what a truss maker does
     // not make, or a roof without a truss maker, is an error
-    const room = (mk, roof) => { const p = project[mk](); p.building.roof = { ...p.building.roof, structure: 'trusses', loft: { kind: 'room', side: 'all' }, ...roof }; return p; };
+    const room = (mk, roof) => { const p = project[mk](); p.building.sheathing = 'osb'; p.building.roof = { ...p.building.roof, structure: 'trusses', loft: { kind: 'room', side: 'all' }, ...roof }; return p; };
     const go = (p) => run(p, cat, rules).model, errs = (m) => m.messages.filter((x) => x.type === 'error').map((x) => x.text);
     for (const [mk, pitch] of [['referenceHouse', 35], ['referenceHouse', 27], ['twoStorey', 38]]) {
       const m = go(room(mk, { pitch })), what = `${mk} ${pitch}°`, W = go(room(mk, { pitch, loft: { side: 'all' } }));

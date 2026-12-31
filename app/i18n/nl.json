@@ -5517,7 +5517,7 @@
  "anchor bolt": "ankerbout",
  "Block under a runner joint": "Klos onder een las in de langsregel",
  "bracing walls in both directions, not all through one point: nothing holds the twist of the building": "stabiliteitswanden in beide richtingen, niet allemaal door één punt: niets houdt de verdraaiing van het gebouw tegen",
- "Ceiling{0}: the wind asks for two screws beside each other in every batten on both sides of the joints of the plasterboard, instead of one; {1} more screws are on the shopping list.": "Plafond{0}: de wind vraagt twee schroeven naast elkaar in elke lat aan beide zijden van de naden van de gipsplaat, in plaats van één; {1} extra schroeven staan op de boodschappenlijst.",
+ "Ceiling{0}: the wind asks for two screws beside each other in every batten on both sides of the joints of the plasterboard, instead of one, and screws c/c {1} along the ends of the boards; {2} more screws are on the shopping list.": "Plafond{0}: de wind vraagt twee schroeven naast elkaar in elke lat aan beide zijden van de naden van de gipsplaat, in plaats van één, en schroeven h.o.h. {1} langs de einden van de platen; {2} extra schroeven staan op de boodschappenlijst.",
  "crosses in walls both ways, not all through one point: nothing holds the twist of the building": "kruisen in wanden in beide richtingen, niet allemaal door één punt: niets houdt de verdraaiing van het gebouw tegen",
  "Finishing: the walls and the roof stay open inside, without insulation, vapour barrier or ceiling; interior doors, and the electrical installation by an authorised electrician (see home_electrical_plans).": "Afwerking: de wanden en het dak blijven van binnen open, zonder isolatie, dampremmer of plafond; binnendeuren, en de elektrische installatie door een erkend elektricien (zie home_electrical_plans).",
  "not calculated: nothing in this building holds the tops of the walls": "niet berekend: niets in dit gebouw houdt de bovenkant van de wanden",
@@ -5605,5 +5605,7 @@
  ", a concrete pad {0} × {1} × {2} mm under each of the {3} piers": ", een betonnen voetplaat {0} × {1} × {2} mm onder elk van de {3} poeren",
  "bracket": "hoekanker",
  "2 brackets": "2 hoekankers",
- "{0} kN over {1} m, wind along {2}": "{0} kN over {1} m, wind langs {2}"
+ "{0} kN over {1} m, wind along {2}": "{0} kN over {1} m, wind langs {2}",
+ "Floor{0}: the wind asks for screws c/c {1} along all edges of the floor chipboard instead of {2}; {3} more screws are on the shopping list.": "Vloer{0}: de wind vraagt schroeven h.o.h. {1} langs alle randen van de vloerspaanplaat in plaats van {2}; {3} extra schroeven staan op de boodschappenlijst.",
+ "edges of the floor chipboard screwed closer, for the wind": "randen van de vloerspaanplaat dichter geschroefd, voor de wind"
 }

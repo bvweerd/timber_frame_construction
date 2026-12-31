@@ -219,9 +219,10 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     const wind = windOn(h, q, dir, zr, { Hf, zTop }), k = gd * S.combination.q, Fd = k * wind.F;
     return { dir, wind, Fd, Ftop: k * wind.top, ...wallShares(held, { dir, F: Fd, centre: wind.centre }) };
   });
-  const own = (w) => w.shares.filter((s) => !s.line.existing), over1 = (s) => s.force > s.line.r * (1 + 1e-9);
-  // OSB is nailed closer along its edges where the wind asks for it
-  if (dry) return winds.some((w) => own(w).some(over1)) && lines.some((l) => rackingSheets(l.wall.layers).some((x) => RK.sheets[x.material]?.s_close));
+  const own = (w) => w.shares.filter((s) => !s.line.existing), tight = (s) => s.force > s.line.r * RK.close_from;
+  // OSB is nailed closer along its edges where the wind asks for it, before all of it is used: the same nails hold the ends of
+  // the studs and the uplift beside it (joints.js, connections.js)
+  if (dry) return winds.some((w) => own(w).some(tight)) && lines.some((l) => rackingSheets(l.wall.layers).some((x) => RK.sheets[x.material]?.s_close));
   for (const w of winds) for (const s of own(w)) if (s.force > 0) {
     const top = w.Ftop / w.Fd, r2k = (x) => Math.round(x * 1000) / 1000;
     h.windForces.push({ wall: s.line.wall.id, storey: upper ? 1 : 0, along: s.line.dir, wind: w.dir, foot: r2k(s.force), top: r2k(s.force * top), twist: r2k(Math.abs(s.twist)), capacity: r2k(s.line.r), signed: s.signed });

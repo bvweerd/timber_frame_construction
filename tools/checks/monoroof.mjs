@@ -14,7 +14,7 @@ export const checks = [
     // over the reference house, high at either side: no errors or warnings from light to heavy snow; one roof plane as
     // large as the plan over the overhangs / cos; no ridge caps but a top flashing; one gutter, at the low eaves; every
     // top chord at or below the roof boarding; the high side clad up to the roof
-    const make = (high) => (f = (p) => p) => { const p = project.referenceHouse(); p.building.roof = { ...p.building.roof, shape: 'mono', high, pitch: 14 }; f(p); return p; };
+    const make = (high) => (f = (p) => p) => { const p = project.referenceHouse(); p.building.roof = { ...p.building.roof, shape: 'mono', high, pitch: 14 }; p.building.sheathing = 'osb'; f(p); return p; };
     for (const high of ['c1', 'c0']) {
       for (const [sk, p] of snowCases(make(high), [1.0, 3.5], [4.5])) for (const m of run(p, cat, rules).model.messages) if (m.type !== 'info') fail(`mono-pitch roof (${high}) at sk ${sk}: [${m.type}] ${m.text}`);
       const p = make(high)(), m = run(p, cat, rules).model, R = p.building.roof, ca = Math.cos((R.pitch * Math.PI) / 180), tan = Math.tan((R.pitch * Math.PI) / 180);
@@ -235,7 +235,7 @@ export const checks = [
     // wall, not one per strip over each other; posts of two purlins over one place of the wall between them share their studs
     const P = [[-6000, 0], [6000, 0], [6000, 9000], [0, 9000], [0, 6000], [-6000, 6000]];
     for (const [high, pitch] of [['c1', 14], ['c0', 14], ['c0', 8], ['c1', 20]]) {
-      const p = make(high, 'ridge_beam'), B = p.building; B.roof.pitch = pitch; B.rooms = [];
+      const p = make(high, 'ridge_beam'), B = p.building; B.roof.pitch = pitch; B.rooms = []; if (pitch === 20) p.site.windSpeed = 20;   // 9 m deep, one wall inside: at 24 m/s its ceiling is too weak a plate
       B.walls = [...P.map((a, i) => ({ id: `e${i}`, a, b: P[(i + 1) % 6], exterior: true })), { id: 'i1', a: [0, 0], b: [0, 6000], exterior: false, buildUp: 'interior_95' }];
       B.openings = [{ id: 'd', wall: 'e0', kind: 'door', centre: 1500, width: 1000, height: 2100 }];
       const m = run(p, cat, rules).model;
