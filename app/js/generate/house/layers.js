@@ -45,9 +45,9 @@ function under(w, r) {
 
 const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polygonArea(q), 0), 0) / 1e6;
 
-/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. braces: the wall it can brace (a sheet on its frame). */
-function plate(A, [name, role], r, p, q, m, /** @type {{ opacity?: number, braces?: string, material?: string, board?: string }} */ { braces, material, board, ...o } = {}, w = {}) {
-  for (const poly of under(w, r)) Object.assign(A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }), { outward: [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]], ...(braces ? { braces } : {}), ...(board ? { material, board } : {}) });
+/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. braces: the wall it can brace (a sheet on its frame); board: what a sheet is made of, sheet: which one of the wall. */
+function plate(A, [name, role], r, p, q, m, /** @type {{ opacity?: number, braces?: string, material?: string, board?: string, sheet?: string }} */ { braces, material, board, sheet, ...o } = {}, w = {}) {
+  for (const poly of under(w, r)) Object.assign(A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }), { outward: [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]], ...(braces ? { braces } : {}), ...(board ? { material, board, sheet } : {}) });
 }
 
 /**
@@ -92,7 +92,7 @@ export function otherLayers(h, w, A, opens, framed) {
     // no board is long enough; the pieces of one board round an opening have its name in common
     const over = l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' && !l.wind ? { opacity: 0.5 } : racks.includes(l) ? { braces: w.id } : {};
     const us = S ? [S.u0, ...S.joints, S.u1] : [u0, u1], zs = S ? [S.z0, ...S.rows, S.z1] : [low(l), top(l)];
-    for (let i = 0; i + 1 < us.length; i++) for (let k = 0; k + 1 < zs.length; k++) for (const r of subtract([us[i], us[i + 1], zs[k], zs[k + 1]], holes)) plate(A, what, r, l.p, l.q, m, { ...over, ...(S ? { material: id, board: `${w.id}/${w.layers.indexOf(l)}/${i}/${k}` } : {}) }, w);
+    for (let i = 0; i + 1 < us.length; i++) for (let k = 0; k + 1 < zs.length; k++) for (const r of subtract([us[i], us[i + 1], zs[k], zs[k + 1]], holes)) plate(A, what, r, l.p, l.q, m, { ...over, ...(S ? { material: id, board: m.name, sheet: `${w.id}/${w.layers.indexOf(l)}/${i}/${k}` } : {}) }, w);
   }
 }
 

@@ -89,7 +89,8 @@ function tieLine(h, R, w, zBase, off, one = null) {
   // (its level top plate stays clear of the rafters over its lower face)
   if (Math.abs(A[1] - B[1]) < 1) {
     const t = refOf(w).t / 2, flat = off ? Math.min(z(A[1]), Math.max(min, Math.min(...[-t, t].flatMap((d) => tops.map((x) => x.zU(A[1] + d)))) - zBase - 2)) : z(A[1]);
-    return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, flat], [w.len + 500, flat]];
+    const H = h.levels.at(-1).H;
+    return Math.abs(z(A[1]) - H) < 10 || Math.abs(flat - H) < 5 ? null : [[-500, flat], [w.len + 500, flat]];
   }
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg;
   // (where the lower roof comes down from its ridge the two lines part: a corner there too)

@@ -99,6 +99,7 @@ export const checks = [
     for (const loft of [{ kind: 'warm' }, { side: 'all' }]) {
       const m = build(project.bungalowTorsby, ({ building: B }) => {
         B.roof.loft = { ...B.roof.loft, ...loft };
+        B.headers = 'auto';   // the whole attic as storage comes down on the eaves walls too: over the patio door more than four planks carry
         B.walls.push({ id: 'b1', a: [-6600, -700], b: [-1000, -700], exterior: false, beam: true }, { id: 'b2', a: [-1000, 700], b: [1120, 700], exterior: false, beam: true });
       }), what = loft.kind ?? 'cold';
       for (const t of errors(m)) fail(`${what}: ${t}`);

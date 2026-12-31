@@ -1,17 +1,20 @@
 // The parts of an intermediate floor (*mellanbjälklag*) sized by storey.js: rim joists, joists, headers and trimmers of the
 // stairs opening, squash blocks under posts, the floor board, the ceiling below and the insulation.
+import { crossPlate } from './crossplate.js';
+import { rimBlocks } from './rimblocks.js';
 import { storeyCeiling } from './floorceiling.js';
 import { hanger } from './connections.js';
 import { rectangles } from './slab.js';
 import { floorBoardOf } from './heatedfloors.js';
 import { subtract } from './layers.js';
 import { norm, grow } from '../../core/geometry.js';
+import { percentOf } from '../../core/rounding.js';
 import { wallAlong } from './crawl.js';
 import { buildStairs } from './stairs.js';
 import { doorsAtStairs } from './stairdoors.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
-import { offPlate, around, aroundA, ends, eavesMembers, positions, tails, dormerAt, FLOOR } from './floorgeom.js';
+import { offPlate, gapAt, around, aroundA, ends, eavesMembers, positions, tails, dormerAt, packsOf, FLOOR } from './floorgeom.js';
 import { HOLD, placePlate, share } from './nailplates.js';
 import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
@@ -25,10 +28,9 @@ import { buildLookouts } from './lookout.js';
 export function buildFloor(h, fl, hU) {
   const { b } = h;
   b.begin('Intermediate floor', `joists ${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} c/c ${fl.spacing}, chipboard ${fl.board}`);
-  fl.cuts = [...squashBlocks(h, fl), ...floorPostParts(h, fl)];
+  fl.cuts = [...squashBlocks(h, fl, hU), ...floorPostParts(h, fl)];
   const st = fl.stairs;
   if (st) for (const k of fl.cuts) if (k.a1 > st.sa0 - st.nt * 45 - 5 && k.a0 < st.sa1 + st.nt * 45 + 5 && k.c1 > st.cs - 1 && k.c0 < st.ce + 1) h.b.message('error', 'Stairs opening: its trimmers run into the squash blocks under a post of the ridge beam; move the opening clear of the post.', 'storey.stairs');
-  void hU;
   fl.cuts.push(...beamParts(h, fl));
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
@@ -36,12 +38,13 @@ export function buildFloor(h, fl, hU) {
   if (fl.setback) setbackBlocking(h, fl);
   if (fl.look) buildLookouts(h, fl);
   if (fl.stairs) opening(h, fl, fl.stairs);
+  rimBlocks(h, fl, hU);
   if (fl.stairs) { fl.flight = buildStairs(h, fl, hU); doorsAtStairs(h, hU, fl.flight, fl.stairs.rect); }
   surfaces(h, fl);
   if (fl.over) soffit(h, fl);
   b.end();
   if (fl.over) reportCantilevers(h, fl);
-  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} ${g.joist.cls} c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**
@@ -49,7 +52,7 @@ export function buildFloor(h, fl, hU) {
  * vertical) over the depth of the frame, so the post load reaches the studs below without crushing the rim joist
  * across its grain; the rim joist and the edge joist stop at them (they lie on the top plate). Returns the cut-outs.
  */
-function squashBlocks(h, fl) {
+function squashBlocks(h, fl, hU) {
   const { b } = h, { F } = fl, cuts = [];
   for (const w of h.walls.filter((x) => x.posts?.some((p) => p.fromAbove))) {
     const t = refOf(w).t, v0 = w.exterior ? 0 : -t / 2;
@@ -58,9 +61,11 @@ function squashBlocks(h, fl) {
       const G = (u, v) => [w.a[0] + w.u[0] * u + w.v[0] * v, w.a[1] + w.u[1] * u + w.v[1] * v];
       const pts = [G(u0, v0), G(u1, v0 + t)].map(F.ac);
       cuts.push({ a0: Math.min(pts[0][0], pts[1][0]), a1: Math.max(pts[0][0], pts[1][0]), c0: Math.min(pts[0][1], pts[1][1]), c1: Math.max(pts[0][1], pts[1][1]), inner: !w.exterior });
+      const plate = crossPlate(h, hU, w, p), zT = fl.z0 + fl.depth - (plate?.t ?? 0), m = G(p.u, v0 + t / 2);
+      if (plate) b.hardware({ id: 'bearing_plate_cross', pos: [m[0], m[1], zT], n: [0, 0, 1], axis: [w.u[0], w.u[1], 0], size: [plate.along, plate.across, plate.t], label: 'steel plate under a post', note: `on the squash blocks under the post of wall ${p.fromAbove}, S235` });
       for (let k = 0; k < n; k++) {
         const ua = u0 + k * 45, A0 = G(ua, v0), A1 = G(ua + 45, v0 + t);
-        const lo = [Math.min(A0[0], A1[0]), Math.min(A0[1], A1[1]), fl.z0], hi = [Math.max(A0[0], A1[0]), Math.max(A0[1], A1[1]), fl.z0 + fl.depth];
+        const lo = [Math.min(A0[0], A1[0]), Math.min(A0[1], A1[1]), fl.z0], hi = [Math.max(A0[0], A1[0]), Math.max(A0[1], A1[1]), zT];
         b.box({ name: 'Squash block', role: ROLE.squashBlock, section: `45x${t}`, min: lo, max: hi, groups: ['structural'], origin: 'rule:storey.squashBlock', element: `storey/squash/${w.id}/${Math.round(p.u)}/${k}`, note: `under the ridge post on wall ${p.fromAbove}: grain vertical, carries the post through the floor onto wall ${w.id}` });
         const c = G(ua + 22.5, v0 + t - 1);
         b.screw({ pos: [c[0], c[1], fl.z0 + 40], dir: norm([-w.v[0] * 0.6, -w.v[1] * 0.6, -0.8]), through: 50, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'squash block – top plate (toe screw)' });
@@ -117,6 +122,17 @@ function rims(h, fl) {
   }
 }
 
+/** What positions() could not solve beside a thick exterior wall (storey.js offPlates): a joist without a plate under it, joists further apart than calculated. */
+function onPlatesCheck(b, fl, g, pos) {
+  const wide = 45 * (fl.plies - 1), out = Math.max(0, ...(g.offPlate ?? []).map((z) => (z ? gapAt(pos, z) + wide : 0))), n = pos.filter((a) => offPlate(g, a, 0) || offPlate(g, a, 1)).length;
+  if (n) b.message('warning', `Floor of the upper storey: joists beside a thick exterior wall that lie on neither its frame nor the top plate of the interior wall: ${n}; run the top plate on to the frame there, or block them up.`, 'strength.floor');
+  const lone = fl.plies > 1 ? packsOf(pos).filter(([, w]) => w < 45 * fl.plies).length : 0;
+  if (lone) b.message('info', `Floor of the upper storey: joists with no room for all their plies, beside a pack that shares their load: ${lone}.`, 'strength.floor');
+  // the joist beside the gap carries half of it and half the ordinary spacing
+  const u = ((g.joist.result?.utilisation ?? 0) * (out + fl.spacing)) / 2 / fl.spacing;
+  if (out > fl.spacing + 1) b.message(u > 1 ? 'warning' : 'info', `Floor of the upper storey: beside a thick exterior wall two joists lie ${Math.round(out)} mm apart instead of c/c ${fl.spacing} (between them there is no plate to lie on); each then carries ${percentOf(u)} % of what it can.`, 'strength.floor');
+}
+
 /** Joists of one band: a piece per span, butt joint over a carrying wall with a nailing plate each side. */
 export function joists(h, fl, g) {
   if (fl.attic) { eavesBlocking(h, fl, g); return; }              // the bottom chords of the trusses are the joists (attictruss.js)
@@ -137,6 +153,7 @@ export function joists(h, fl, g) {
     if (joint && !flushAt(fl, a, g.sup[k])) for (const side of [0, 1]) for (const z of fl.plates?.splice.at ?? [hj / 2]) placePlate(b, { pos: F.xy(a + side * 45, g.sup[k], zU + z), n: F.xy(side ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), nails: fl.plates ? share(fl.plates.splice.nails, 2 * fl.plates.splice.n, side) : HOLD, note: fl.tie ? 'butt joint of the floor joists over the carrying wall (the joist is a tie: plates checked in tension)' : 'butt joint of the floor joists over the carrying wall' });
   };
   const pos = positions(fl, g);
+  onPlatesCheck(b, fl, g, pos);
   for (const a of pos) for (let k = 0; k < n; k++) lay(a, k);
   // closer under a tiled wet room upstairs where GVK 5.1.1 asks it (wetfloor.js)
   const extra = g.extra = Array.from({ length: n }, (_, k) => denseUnderWet(h, fl, g, k, pos, (a) => offPlate(g, a, 0) || offPlate(g, a, 1)));

@@ -72,7 +72,7 @@ export function boardIn3d(h, x, id) {
       b.shapes.splice(b.shapes.indexOf(s), 1);
       for (const [poly, o] of parts) {
         if (poly.length < 3) continue;
-        const e = Object.assign(b.shape({ ...o, poly }), { assembly: s.assembly, outward: s.outward, ...(s.braces ? { braces: s.braces } : {}), ...(s.board ? (o.name === name ? { material: id, board: `${s.board}/wet` } : { material: s.material, board: s.board }) : {}) });
+        const e = Object.assign(b.shape({ ...o, poly }), { assembly: s.assembly, outward: s.outward, ...(s.braces ? { braces: s.braces } : {}), ...(s.board ? (o.name === name ? { material: id, board: m?.name ?? s.board, sheet: `${s.sheet}/wet` } : { material: s.material, board: s.board, sheet: s.sheet }) : {}) });
         if (o.name === name) area += polyArea(poly) / 1e6;
         if (!e.assembly) delete e.assembly;
       }

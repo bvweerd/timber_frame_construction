@@ -14,6 +14,9 @@ house:
     # the edge is as wide as the EPS under it asks for (the first that passes, one width all round; the check of
     # docs/structural-review.md F1). Edge elements and EPS cut to these widths are practice (Sundolitt/Jackon slab guides)
     edge_widths_mm: [200, 300, 350, 400, 500, 600, 800]
+    # beside an inward corner a post (of a girder truss, a ridge beam) stands on the ends of two edges: where they do not carry
+    # it both run on into the slab this far, more than the length over which such a beam spreads a load (engineering, 2026-12-31)
+    edge_reach_mm: 1200
     # under a load-bearing interior wall a thickened strip (*förstärkning under bärande innervägg*), under a post a
     # square pad: the concrete runs this much deeper into the EPS, as wide as the checks of the EPS and the concrete
     # ask (the first that passes; rules/structure.yaml foundation). Practice (Sundolitt/Jackon slab guides).
@@ -56,6 +59,7 @@ house:
     joist_depths: [170, 195, 220]   # 45 × … C24 by calculation (structure/members.js), c/c joist_spacing_mm
     joist_spacing_mm: 600
     beam_widths_max: 115            # glulam beams (bärlinor) on piers, as wide as they fit on a pier
+    post_bearing_mm: 200            # a post over a pier: the beam on a steel plate as long as the pier is wide (practice, 2026-12-31)
     pier_spacings_mm: [2400, 2100, 1800, 1500, 1200]   # the widest that lets a glulam beam pass
     # a pier stands on a cast pad (*plintplatta*), the smallest that keeps the pressure on the ground within
     # rules/structure.yaml foundation.ground (docs/structural-review.md F4); sizes and thickness: practice
@@ -706,6 +710,29 @@ house_roof:
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true
 
+# A free-standing carport (project kind carport, generate/carport/, docs/carport.md): two rows of glulam posts on piers, a glulam
+# beam on each row, rafters across them with a mono-pitch roof, knee braces both ways. Every member by calculation
+# (structure/canopy.js, rules structure.yaml canopy); here the sizes to choose from and what is practice.
+carport:
+  pier_above_ground_mm: 100       # top of the pier above the ground
+  post_above_pier_mm: 50          # the end grain of the post clear of the concrete and of splashing water
+  # top of the pad below the ground: the first that holds; on ground that heaves or is not known also the first with the pad on
+  # ground free of frost (structure.yaml foundation.frost)
+  pier_depths_mm: [900, 1100, 1300, 1500, 1700, 1900, 2100, 2300]
+  post_counts: [2, 3, 4, 5, 6, 7]       # posts in each row, the cheapest that passes unless the user sets it
+  post_sections: [90x135, 90x180, 140x180]   # the first number across the row, as wide as the beam on it; at most 180 for the bolts
+  beam_depths: [180, 225, 270, 315]
+  rafter_spacings_mm: [600, 450, 300]
+  rafters: [[45x170, structural], [45x195, structural], [45x220, structural], [45x220, structural_long], [56x225, glulam], [56x270, glulam], [56x315, glulam]]
+  brace_reach_mm: [900, 1050, 1200, 1350]     # from the post to the top of the brace, and as much down the post
+  plate: {id: nail_plate_300, size: [300, 100]}   # from the post onto the beam, one on each face
+  # room for one car (practice, as a parking space); the width is also asked at the height of the roof of a car, where the knee
+  # braces come in from the posts
+  car: {width_mm: 2500, length_mm: 5000, height_mm: 1500}
+  pier_price: 2500                # a pier with its pad, shoe and digging to about 1.7 m, only to compare numbers of posts (estimate)
+  source: "practice for Swedish timber carports (glulam posts on piers, beam on the posts, knee braces); no standard, 2026-12-31"
+  verify: true
+
 cladding:
   board: 22x95                    # horizontal ytterpanel, tongue up
   corner_boards: [22x95, 22x120]
@@ -856,6 +883,7 @@ fixings:
     facade_paint:          {none: "paint"}
     falu_red:              {none: "paint"}
     trim_paint:            {none: "paint"}
+    wind_strap_40:         {none: "anchor nails, counted per joint by calculation"}
     sill_seal:             {none: "clamped under the plate"}
     loose_fill_wool:       {none: "blown in"}
     mineral_wool_*:        {none: "clamped between the studs"}
@@ -866,7 +894,10 @@ fixings:
     sauna_gap_grille:      {none: "clamped in its hole"}
     sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
+    angle_bracket_135:     {item: anchor_nail_40, per: 10}    # 6 in the post, 4 in the beam (structure.yaml canopy.post_bracket)
+    angle_bracket_170:     {item: anchor_nail_40, per: 20}    # 12 in the post, 8 in the beam
     pier_bracket:          {item: anchor_nail_40, per: 8}
+    post_base*:            {none: "sold with its two bolts; its rod or leg cast into the pier"}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²
     gutter_hook_*:         {item: panel_nail, per: 3}
     gutter_leaf_guard:     {none: "pressed into the gutter outlet"}
@@ -893,7 +924,9 @@ fixings:
     tension_strap:         {none: "sold with anchor nails"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
+    bearing_plate_cross:   {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
     concrete_pier:         {none: "cast"}
+    concrete_bag_25:       {none: "cast"}
     foundation_vent:       {none: "set in mortar"}
     mesh_spacer:           {none: "stands under the mesh"}
     starter_corner_12:     {none: "tied"}

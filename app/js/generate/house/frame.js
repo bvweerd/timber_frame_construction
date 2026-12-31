@@ -292,7 +292,7 @@ function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 }) {
 function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates }) {
   const screw = (u, m, dir) => { const t = m.z1 - m.z0; A.screw([u, ((m.v0 ?? V[0]) + (m.v1 ?? V[1])) / 2, dir > 0 ? m.z0 : m.z1], [0, 0, dir], { through: t, receive: 100, penetration: 60, type: t > 100 ? 'structural_screw_8' : 'structural_screw_5', label: 'short stud behind a sheet joint', pair: t <= 100 }); };
   backSheets(h, w, l, {
-    members, opens, pins, ts, topAt, plateDepth, plates, applied: (pin) => h.pinReport.set(pin.id, 'applied'),
+    members, opens, pins, ts, topAt, plateDepth, applied: (pin) => h.pinReport.set(pin.id, 'applied'),
     add: ({ u, su, below, above, full, under }) => {
       const za = !below || below.role === 'bottomPlate' ? zs0 : below.z1, zc = !above || above.role === 'topPlate' ? zs1 : above.z0;
       const [name, role] = full ? ['Stud at a sheet joint', 'stud'] : under ? ['Sill cripple', 'sillCripple'] : ['Cripple stud', 'crippleStud'];
@@ -424,7 +424,8 @@ function underHeader(A, o, c, { zh0, zh1, gap, e0, e1, inner, Hd }) {
     return;
   }
   if (gap > 3) {
-    for (const v of [Hd.sandwich ? p : q - inner, q - ts]) {
+    // (a header narrower than two packings in a thin wall: one under it)
+    for (const v of [Hd.sandwich ? p : q - inner, q - ts].filter((x, i, l) => !i || x - l[0] >= ts)) {
       A.part('Head packing', `${ts}x45`, [[o.u0, v, zo1], [o.u1, v, zo1], [o.u1, v, zh0], [o.u0, v, zh0]], [0, 1, 0], [1, 0, 0], { groups: ['structural'], role: ROLE.head, origin: 'rule:wall.head', element: `wall/${c.wall}/${c.layer}/packing/${o.id}/${Math.round(v)}`, note: `45 × 45 ripped to ${Math.round(gap)} mm, under the header` });
       for (let u = o.u0 + 100; u < o.u1 - 50; u += 400) A.screw([u, v + ts / 2, zo1], [0, 0, 1], { through: gap, receive: zh1 - zh0, penetration: 40, type: 'structural_screw_5', label: 'head packing – header (from below)' });
     }

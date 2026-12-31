@@ -40,15 +40,15 @@ export function sheetFaults(model) {
   // the pieces of one board round an opening are one sheet: no joint between them, and one size
   const uz = (s) => { const k = Math.abs(s.n[1]) > 0.5 ? 0 : 1; return (p) => [p[k], p[2]]; }, box = (s) => { const q = s.bottom.map(uz(s)); return [0, 1].flatMap((k) => [Math.min(...q.map((x) => x[k])), Math.max(...q.map((x) => x[k]))]); };
   const boards = new Map();
-  for (const s of sheets) if (s.board) boards.set(s.board, [...(boards.get(s.board) ?? []), { s, b: box(s) }]);
+  for (const s of sheets) if (s.sheet) boards.set(s.sheet, [...(boards.get(s.sheet) ?? []), { s, b: box(s) }]);
   // the ends of the sheets of each wall, per side
   const ends = new Map(); for (const s of sheets) { const U = Math.abs(s.n[1]) > 0.5 ? 0 : 1, key = `${walls.get(s.assembly?.[0]) ?? '?'}/${Math.round(s.bottom[0][1 - U])}`, b = box(s), o = ends.get(key) ?? [Infinity, -Infinity]; ends.set(key, [Math.min(o[0], b[0]), Math.max(o[1], b[1])]); }
   const seen = new Set();
   for (const s of sheets) {
-    const wall = walls.get(s.assembly?.[0]) ?? '?', P = s.bottom, name = `${wall}: ${s.name}`, all = boards.get(s.board) ?? [{ s, b: box(s) }];
+    const wall = walls.get(s.assembly?.[0]) ?? '?', P = s.bottom, name = `${wall}: ${s.name}`, all = boards.get(s.sheet) ?? [{ s, b: box(s) }];
     const [w, h] = [0, 2].map((k) => Math.max(...all.map((x) => x.b[k + 1])) - Math.min(...all.map((x) => x.b[k]))), size = cat.material(s.material)?.size_mm;
-    if (!s.board || !seen.has(s.board)) {
-      seen.add(s.board);
+    if (!s.sheet || !seen.has(s.sheet)) {
+      seen.add(s.sheet);
       if (!size) out.push({ kind: 'size', wall, text: `${name}: no board of the catalogue` });
       else if (w > size[0] + 1 || h > size[1] + 1) out.push({ kind: 'size', wall, text: `${name}: ${Math.round(w)} × ${Math.round(h)} out of a board of ${size.join(' × ')}` });
     }
@@ -86,7 +86,7 @@ const withBuildUp = (id, osb) => { const p = id === 'wall_unheated_95' ? project
 
 /** The stud under a sheet joint between the openings of the north wall, by its grid. @param {any} model */
 function jointStud(model) {
-  const s = model.shapes.filter((x) => x.role === 'windBarrier' && x.board?.startsWith('north/')), xs = s.flatMap((x) => x.bottom.map((p) => p[0])), { o, u } = model.layout.wallAxes.north;
+  const s = model.shapes.filter((x) => x.role === 'windBarrier' && x.sheet?.startsWith('north/')), xs = s.flatMap((x) => x.bottom.map((p) => p[0])), { o, u } = model.layout.wallAxes.north;
   const joints = new Set(xs.map((x) => Math.round((x - o[0]) * u[0])).filter((c) => s.filter((x) => x.bottom.some((p) => Math.abs((p[0] - o[0]) * u[0] - c) < 1)).length > 1));
   return model.members.get('north').find((m) => m.name === 'Stud' && joints.has(Math.round(m.u0 + 22.5)));
 }

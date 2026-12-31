@@ -7,12 +7,38 @@
 /**
  * Characteristic lateral capacity (N) of one anchor nail steel – timber: EN 1995-1-1 (8.10) c–e, the formulas for a
  * thick plate, which the ETA of an anchor nail allows because its conical head is clamped in the hole; rope effect
- * F_ax / 4 (at most half of the Johansen part, 8.2.2(2)). @param {any} S rules.structure @param {string} [cls]
+ * F_ax / 4 (at most half of the Johansen part, 8.2.2(2)). @param {any} S rules.structure @param {string} cls the strength class of the wood, of two members the less dense
  */
-export function nailRk(S, cls = 'C24') {
+export function nailRk(S, cls) {
+  if (!S.timber[cls]) throw new Error(`Timber class ${cls} is not in rules/structure.yaml`);
   const N = S.connections.anchor_nail, d = N.d, t1 = N.length - S.connections.plate_t, fh = 0.082 * S.timber[cls].rho_k * d ** -0.3;
   const a = fh * t1 * d, johansen = Math.min(a, a * (Math.sqrt(2 + (4 * N.M_y_Rk) / (fh * d * t1 * t1)) - 1), 2.3 * Math.sqrt(N.M_y_Rk * fh * d));
   return johansen + Math.min(johansen / 2, (N.f_ax_k * d * N.thread) / 4);
+}
+
+/**
+ * One leg of an angle bracket loaded along its corner, design (kN): the nails carry the force and the moment of its distance to the
+ * corner line (elastic). Only the nails count that have wood enough round them in this member, not pre-drilled (EN 1995-1-1 table 8.2,
+ * d < 5): to an end (10 + 5·|cos α|) d, to an edge (5 + 2·|sin α|) d, α between the force of that nail and the grain – the push changes sides,
+ * so every end and edge is a loaded one; to each other 10 d along the grain or 5 d across it, × 0.7 under steel (8.3.1.4). A nail that
+ * drops out changes the force on the others, so it is asked again until all that are left pass.
+ * @param {any} S rules.structure @param {number[][]} nails [from the corner, along the grain; from the middle, across it], mm
+ * @param {{ cls: string, serviceClass: number, duration: string, end?: number, half?: number }} o end: from the corner to the end of the member
+ *   behind it (0: the corner is the end, the top of a post; negative: the end lies that far ahead); half: half the width of the member
+ * @returns {{ Rd: number, nails: number[][] }} nails: those that count
+ */
+export function cornerLeg(S, nails, { cls, serviceClass, duration, end = Infinity, half = Infinity }) {
+  const d = S.connections.anchor_nail.d, room = (a) => (end >= 0 ? a + end : -end - a);
+  let N = [];
+  for (const p of nails) if (N.every((q) => Math.abs(p[0] - q[0]) >= 7 * d - 1e-6 || Math.abs(p[1] - q[1]) >= 3.5 * d - 1e-6)) N.push(p);
+  while (N.length > 1) {
+    const n = N.length, e = N.reduce((s, p) => s + p[0], 0) / n, Ip = N.reduce((s, p) => s + (p[0] - e) ** 2 + p[1] ** 2, 0);
+    const f = N.map(([a, b]) => [(e * b) / Ip, 1 / n + (e * (a - e)) / Ip]), size = f.map((x) => Math.hypot(...x));
+    const ok = N.filter(([a, b], i) => room(a) >= (10 + (5 * Math.abs(f[i][0])) / size[i]) * d - 1e-6 && half - Math.abs(b) >= (5 + (2 * Math.abs(f[i][1])) / size[i]) * d - 1e-6);
+    if (ok.length === n) return { Rd: (S.timber.kmod[serviceClass][duration] * nailRk(S, cls)) / S.connections.nail_gamma_M / Math.max(...size) / 1000, nails: N };
+    N = ok;
+  }
+  return { Rd: 0, nails: [] };
 }
 
 const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
@@ -40,7 +66,7 @@ const inside = (poly, p) => {
  * The nails of the plates on one face of a joint and what they carry.
  * @param {any} S rules.structure
  * @param {{ plates: { at: number[], axis: number[], size: number[] }[], members: { poly: number[][], grain: number[] }[],
- *   line: number[][], force: number[], faces: 1 | 2, serviceClass: number, duration: string, cls?: string, slide?: number[] }} o
+ *   line: number[][], force: number[], faces: 1 | 2, serviceClass: number, duration: string, cls: string, slide?: number[] }} o
  *   everything in the plane of the joint (mm): at = the middle of the plate, axis = its long side, size [l, w]; poly =
  *   the outline of a member, grain its direction; line = two points of the joint; force = the direction in which the
  *   plates push members[0] (a tie: towards the joint, its loaded end; the other member gets the opposite); faces 2 =

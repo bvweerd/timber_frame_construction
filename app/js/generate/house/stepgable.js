@@ -12,6 +12,7 @@ import { chordDepth } from './rooflayers.js';
 import { exposure } from './roofgable.js';
 import { stepLining, stepWall } from './stepwall.js';
 import { ROLE } from '../../core/roles.js';
+import { clsOf } from '../common.js';
 
 /**
  * The gables of strip g.s above the lower strips next to it: framed (g.stepFramed[e], g.stepOut[e] how far the studs
@@ -110,7 +111,7 @@ function check(h, R, s, nb, e, made, tie) {
     const L = Math.max(...of.map((m) => m.L));
     const qw = (peakPressure(S, site.windSpeed ?? W.default_vb, site.terrain ?? W.default_terrain, (H + L) / 1000).qp * (Math.abs(W.cpe.A) + W.cpi.pressure) * sp) / 1000;
     const G = (loads.gRoof * 0.6 * sp) / 1000 / R.ca, Q = (loads.snow.s * 0.6 * sp) / 1000;
-    const r = stud(S, { cls: 'C24', b: deep === 45 ? 95 : 45, h: deep, L, serviceClass: loads.serviceClass, combos: [
+    const r = stud(S, { cls: clsOf(h, Math.max(95, deep)), b: deep === 45 ? 95 : 45, h: deep, L, serviceClass: loads.serviceClass, combos: [
       { name: 'wind leading, snow', N: gd * (C.g_610b * G + C.q * loads.snow.psi0 * Q), q: gd * C.q * qw, duration: W.duration },
       { name: 'snow leading, wind', N: gd * (C.g_610b * G + C.q * Q), q: gd * C.q * W.psi0 * qw, duration: W.duration }] });
     checks.push(...r.checks.map((c) => ({ ...c, check: `${deep === 45 ? 'flat' : 'on edge'}, ${Math.round(L)} mm – ${c.check}` })));
@@ -119,6 +120,6 @@ function check(h, R, s, nb, e, made, tie) {
   const wall = 0.5 * Math.max(...made.map((m) => m.L)) / 1000;          // kN/m: studs, battens, cladding, wind barrier 0.5 kN/m²
   const u = ((roof * (bay + reach)) / 1000 + wall) / 2 / ((roof * bay) / 1000);
   checks.push({ check: 'load on each of the two end rafters against that on a rafter in the roof', ref: 'EN 1995-1-1 6.1.6', value: u, limit: 1, u, unit: '' });
-  result(h.b, 'stud', `Gable at the step, roof strip ${s.id + 1} above strip ${nb.id + 1}`, `${made.length} studs 45 × ${Math.max(95, ...made.map((m) => m.h))} C24 c/c ${sp}, the tallest ${Math.round(Math.max(...made.map((m) => m.L)))} mm, ${tie ? 'between the end rafters of the two strips' : 'under the end rafter, lapped on the end rafter of the lower strip'}; the end rafter and the wind on the gable`,
+  result(h.b, 'stud', `Gable at the step, roof strip ${s.id + 1} above strip ${nb.id + 1}`, `${made.length} studs 45 × ${Math.max(95, ...made.map((m) => m.h))} ${clsOf(h, Math.max(95, ...made.map((m) => m.h)))} c/c ${sp}, the tallest ${Math.round(Math.max(...made.map((m) => m.L)))} mm, ${tie ? 'between the end rafters of the two strips' : 'under the end rafter, lapped on the end rafter of the lower strip'}; the end rafter and the wind on the gable`,
     checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })), 'a gable truss or deeper studs – ask the engineer.', 'strength.stud');
 }

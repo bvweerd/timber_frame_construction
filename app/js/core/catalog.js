@@ -9,6 +9,9 @@ export function parseSize(size) {
 
 const r1 = (x) => Math.round(x * 10) / 10;
 
+/** The lowest strength class of the rules (structure.yaml timber): on the safe side where the class is not known. */
+export const LOWEST_CLASS = 'C14';
+
 export class Catalog {
   /** @param {any} timber @param {any} fasteners @param {any} [materials] catalog/materials_se.yaml */
   constructor(timber, fasteners, materials = { materials: {}, units: {} }) {
@@ -88,6 +91,13 @@ export class Catalog {
     const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
     if (g?.graded === false) return null;
     return item?.class ?? /\bC\d\d\b/.exec(item?.type ?? '')?.[0] ?? g?.strength_class ?? null;
+  }
+  /** The class of the glulam of the catalogue. @returns {string} */
+  glulamClass() { return this.strengthClass('glulam', '') ?? LOWEST_CLASS; }
+  /** The class a calculation takes for a section: what the catalogue states, and the lowest one, C14, where it states none (ungraded, or not in these groups). @param {string} size @param {string[]} [groups] @returns {string} */
+  calcClass(size, groups = ['structural']) {
+    const f = this.findSection(size, groups);
+    return (f && this.strengthClass(f.group, size)) ?? LOWEST_CLASS;
   }
 
   // ---------- fasteners ----------

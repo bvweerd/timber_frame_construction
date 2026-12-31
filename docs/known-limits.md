@@ -16,8 +16,19 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Notch**: not for rafter pairs, which stand on the joist ends.
 - **Snow drift** counts on the whole roof (on the safe side), not at a chimney or behind a dormer: no source asks it on a pitched roof.
 - **Collar bolts**: the shear beside them counts with the bolts in the middle of the rafter.
+- **Vertical loads**: all variable loads count together without ψ0; beams on piers and on the EPS are calculated with the full load everywhere,
+  not with every pattern of loaded spans (never less than the two-span coefficients). The chipboard under a wall is not checked in compression.
 - **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
 - **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
+- **The plate that carries the wind** (`diaphragm.js`): the ceiling and the floor are taken whole, without the stairs opening, a hatch or an interior
+  wall that interrupts them; chords over the walls are checked only for the straps of an open roof. Straps are calculated for trusses on one
+  gable or mono-pitch roof; other roofs without a ceiling are an error. The upper storey under a tie roof is left to the engineer (a message says so).
+- **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
+  A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
+- **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
+  part. Not calculated: a car hitting a post, drifted or uneven snow, a limit on the sway (reported only). Wide roofs in open terrain
+  ask more than the bolted braces carry: an error. Piers are worked out in friction soil only; clay, silt and rock ask an engineer. The wind
+  coefficients and post bases are from memory (`verify`).
 - **Fixes** do not move walls; they offer beams, another section, pitch or template.
 
 ## Ground

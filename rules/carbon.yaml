@@ -165,6 +165,6 @@ products:
 # Lines without a known mass that are reported together, not one by one; the first pattern that fits.
 together:
   - {name: "Installations: heating, water, sewage, ventilation, solar panels, own sewage and well", goods: "^(sewer|floor_drain|linear_drain|pex|water_|tap_box|frost_cable|outdoor_|ftx|exhaust_fan|duct|air_|heat_|heating_|cooker|radiator|towel|electrical_|conduit|own_sewage|well_|condensate|shower|wc_|shaft_hatch|solar|room_thermostat|protective_pipe|pipe_tie)"}
-  - {name: "Screws, nails, bolts and brackets", goods: "^(screw\\||bolt\\||.*(_screw|_nails?|_nail_\\d+|_bolt_?\\d*|_plug|_anchor|_hanger(_\\w+)?|_bracket\\w*|_strap)$|nail_plate|staple|hold_down|bearing_plate|unit_packer|mesh_spacer)"}
+  - {name: "Screws, nails, bolts and brackets", goods: "^(screw\\||bolt\\||.*(_screw|_nails?|_nail_\\d+|_bolt_?\\d*|_plug|_anchor|_hanger(_\\w+)?|_bracket\\w*|_strap)$|wind_strap|nail_plate|staple|hold_down|bearing_plate|unit_packer|mesh_spacer)"}
   - {name: "Gutters, downpipes and ground pipes", goods: "^(gutter|downpipe|drain_pipe|ground_bend|stormwater|soakaway|inspection_well)"}
   - {name: "Roof ladders, walkways and snow guards", goods: "^(roof_ladder|walkway|snow_guard|ladder_|wall_ladder)"}

@@ -14,13 +14,13 @@ export function calcReport(res, t, o = {}) {
   const date = o.date ?? new Date().toISOString().slice(0, 10);
   const strength = (M.strength ?? []).filter((s) => s.kind && s.checks);
   const failing = strength.filter((s) => !s.ok);
-  const structural = M.messages.filter((m) => /^(strength|roof|opening|stability|energy|moisture)\b/.test(m.code ?? '') && (m.type !== 'info' || m.code === 'strength.anchors' || m.code === 'roof.beamOption'));
+  const structural = M.messages.filter((m) => /^(strength|roof|opening|stability|energy|moisture|carport)\b/.test(m.code ?? '') && (m.type !== 'info' || m.code === 'strength.anchors' || m.code === 'roof.beamOption' || m.code === 'carport.wind'));
   const facts = [
     [t('Project'), P.name],
     [t('Date'), date],
     site.municipality ? [t('Municipality'), site.municipality] : null,
-    [t('Building type'), P.kind === 'house' ? t('House') : t('Small building')],
-    ...['Plan', 'Outside size', 'Slab', 'Floor', 'Walls', 'Roof', 'Ceiling', 'Wind'].flatMap((l) => M.info.filter((i) => i.label === l)).map((i) => [tm(i.label), tm(i.value)]),
+    [t('Building type'), P.kind === 'house' ? t('House') : P.kind === 'carport' ? t('Carport') : t('Small building')],
+    ...['Plan', 'Outside size', 'Slab', 'Floor', 'Walls', 'Roof', 'Ceiling', 'Wind', 'Wind on the open roof', 'Each post'].flatMap((l) => M.info.filter((i) => i.label === l)).map((i) => [tm(i.label), tm(i.value)]),
   ].filter(Boolean);
   const summary = strength.length
     ? `<p class="${failing.length ? 'fail' : 'ok'}">${failing.length
