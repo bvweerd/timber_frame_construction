@@ -50,6 +50,10 @@ export const checks = [
     if (!(g.u <= 1) || errors(m)) fail(`the studs under the girder at ${g.u}; ${errors(m)}`);
     if (!m.info.some((i) => i.label === 'Truss order, snow' && /3\.04/.test(i.value) && /1\.60/.test(i.value))) fail('the drift in the valley is not in the truss order');
     if (!m.messages.some((x) => x.code === 'roof.valley')) fail('no word about the basis of the drift in the valley');
+    // down to the slab: 1.60 · 5.5 m = 8.8 kN/m of even snow on the north wall and the drift of its most loaded truss, 14.4 kN (ULS)
+    // c/c 598 by the row above: (14.4 / 0.598 / 0.91 − 1.2 · 6.8) / 1.5 = 12.2
+    const edge = m.strength.find((x) => /^Slab: thickened edge/.test(x.member))?.section ?? '', q = Number(/wall north [\d.]+ \+ ([\d.]+) kN\/m/.exec(edge)?.[1]);
+    if (!(q > 11.5 && q < 13)) fail(`the slab edge under wall north: ${edge}`);
     // 22°: μ2 1.39, the hip roof over the same plan
     const h = model(project.lHouse()), k = girder(h, 'wing');
     if (!(k.N > 72 && k.N < 88 && k.u <= 1) || errors(h)) fail(`hip roof over an L: ${k.N} kN, ${k.u}; ${errors(h)}`);
