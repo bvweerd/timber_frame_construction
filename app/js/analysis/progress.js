@@ -51,7 +51,7 @@ export function sitePlan(res, R, cat) {
         ...s.goods.map((l) => ({ key: clean(/^bolt\|/.test(l.id) ? `${l.id}|${l.name.split(' ')[0]}` : l.id), need: bought(l), timber: null, name: l.name, buy: l.buy })),
       ],
     })),
-    sawn: res.parts.map((r) => ({ key: clean(r.key), pos: r.pos, need: r.count, name: r.name, group: r.group, section: r.section, length: Math.round(r.length), angles: [r.angleA, r.angleB], note: r.note ?? '' })),
+    sawn: res.parts.map((r) => ({ key: clean(r.key), pos: r.pos, need: r.count, name: r.name, group: r.group, section: r.section, length: Math.round(r.length), angles: [r.angleA, r.angleB], rip: r.rip ? Math.round(r.rip) : 0 })),
     walls: D.walls.map((w) => { const parts = frameParts(m, frames.get(w.name)); return { key: clean(w.name), name: w.name, kg: w.kg, people: w.people, n: parts.length, sig: frameSig(parts) }; }),
     steps: steps.map((text, i) => ({ key: keys[i], text, sig: digest(text) })),
   };
@@ -108,7 +108,8 @@ export function siteProgress(plan, saved) {
       { kind, key, state: 'done', n: 0, name: text(rec(list[key]).name, titleOf(key)), note: '', timber: null, at: dateOf(rec(list[key]).at), stage: '' }))),
   ];
   const sum = (list, f) => list.reduce((a, x) => a + f(x), 0), good = (rows) => ({ total: rows.length, done: rows.filter((r) => !r.open).length });
-  const toOrder = stages.find((s) => s.lines.some((l) => l.state === 'open')), coming = stages.find((s) => s.lines.some((l) => l.state === 'ordered'));
+  // ordered or delivered for fewer than the design asks now: the rest has to be ordered
+  const short = (l) => l.have < l.need, toOrder = stages.find((s) => s.lines.some(short)), coming = stages.find((s) => s.lines.some((l) => l.state === 'ordered'));
   return {
     stages, saw, walls: W, steps: T, gone,
     changed: sum(stages, (s) => s.changed) + [...saw, ...W, ...T].filter((r) => r.changed).length,
@@ -118,8 +119,11 @@ export function siteProgress(plan, saved) {
     },
     next: {
       step: T.find((r) => !r.done) ?? null,
-      order: toOrder ? { name: toOrder.name, n: toOrder.lines.filter((l) => l.state === 'open').length } : null,
+      order: toOrder ? { name: toOrder.name, n: toOrder.lines.filter(short).length } : null,
       coming: coming ? { name: coming.name, n: coming.lines.filter((l) => l.state === 'ordered').length } : null,
+      wall: W.find((w) => !w.done) ?? null,
+      /** everything that asks for the user: what is not done, what changed and what is gone */
+      left: [...lines, ...saw, ...W, ...T].filter((r) => r.open).length + gone.length,
     },
   };
 }

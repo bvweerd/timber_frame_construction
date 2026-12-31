@@ -140,7 +140,7 @@ const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo
 function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); const b = $('.tabs .on'); b.parentElement?.scrollTo({ left: b.offsetLeft - 60 }); }
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
 const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
-const siteTab = new SiteTab($('#tab-site'), { project: () => project, res: () => res, rules, cat, change: () => change(), saved: () => { keep(); stale.add('compare'); }, said: (text) => page.said(text) });
+const siteTab = new SiteTab($('#tab-site'), { project: () => project, res: () => res, current: () => current, rules, cat, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('checks'); }, said: (text) => page.said(text) });
 
 /** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
 function select(sel) {
@@ -198,6 +198,8 @@ const compute = runner(params.get('worker') === '1', { timber, fasteners, materi
 // One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
 // wait 250 ms (`later`), so the arrows of a number field or a quick edit give one run.
 let timer = 0, running = null, again = false;
+/** `res` is of the project as it is now. */ let current = false;
+const outdated = () => { current = false; $('#tab-site').inert = true; };
 /** @type {Promise<void>} */ let settled = Promise.resolve();
 let settle = () => {};
 const busy = (on) => {
@@ -206,10 +208,10 @@ const busy = (on) => {
 };
 /** Wait for the latest result (a pending delayed run starts now). */
 function ready() { if (timer) update(); return settled; }
-function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
+function later() { outdated(); clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
 
 function update() {
-  clearTimeout(timer); timer = 0;
+  clearTimeout(timer); timer = 0; outdated();
   fixer.stop(); keep(); variants.render();
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   editor.render();   // the plan editor draws the project itself: at once, without waiting for the run
@@ -225,12 +227,14 @@ function update() {
     running = null;
     if (err) { console.error(err); $('#status').textContent = `${t('Could not generate the building')}: ${err.message ?? err}`; }
     if (again || !err) { again = false; update(); return; }   // !err: the worker failed and the page runs it now
+    $('#tab-site').inert = false; stale.add('site'); if (activeTab() === 'site') renderTab('site');
     if (!timer) busy(false);
   });
 }
 
 /** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
 function present() {
+  current = !timer; $('#tab-site').inert = !current;
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr ${t('material')} · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;

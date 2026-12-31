@@ -78,6 +78,16 @@ export const checks = [
     accept(p, 'sawn', r); r = see(p, up).saw.find((x) => x.key === s.key); if (r.changed || r.done !== 3) fail('sawn: seen, and still said');
     setSawn(p, r, 'x'); if (see(p, up).saw.find((x) => x.key === s.key).done) fail('a number that is none');
   }],
+  ['what comes next names what is left, and "everything" only when nothing is; a ripped board says so', (fail) => {
+    const p = project.gardenShed(), P = plan(p), html = () => siteHtml(see(p, P), /** @type {any} */ (view(true))), all = 'Everything is ticked off.';
+    if (!P.sawn.some((r) => r.rip) || !/rip to \d+ mm/.test(html())) fail('a board that is ripped looks like the full one');
+    tickAll(p, P); if (!html().includes(all) || see(p, P).next.left) fail('all is ticked and that is not said');
+    const w = see(p, P).walls[0]; setDone(p, 'walls', w, false); if (html().includes(all) || see(p, P).next.wall?.name !== w.name) fail('a wall frame is left'); setDone(p, 'walls', w, true);
+    const r = see(p, P).saw[0]; setSawn(p, r, 0); if (html().includes(all)) fail('timber is left to saw'); setSawn(p, r, r.need);
+    const more = { ...P, stages: P.stages.map((s, i) => ({ ...s, lines: s.lines.map((l, k) => (i || k ? l : { ...l, need: l.need + 10 })) })) };
+    if (see(p, more).next.order?.n !== 1) fail('delivered 10 too few: nothing to order');
+    const less = { ...P, sawn: P.sawn.slice(1) }, h = siteHtml(see(p, less), /** @type {any} */ (view(true))); if (h.includes(all) || !h.includes('Look at what changed')) fail('a ticked thing is gone and everything is said to be done');
+  }],
   ['screws: the same boxes for a few screws more is no change', (fail) => {
     const p = project.referenceHouse(), res = run(p, cat, rules), l = res.shopping.find((x) => / × pack of /.test(x.buy) && x.kind === 'fixing'), more = { ...res, shopping: res.shopping.map((x) => (x === l ? { ...x, count: x.count + 1 } : x)) };
     const need = (r) => sitePlan(r, rules.deliveries, cat).stages.flatMap((s) => s.lines).find((x) => x.key === l.id)?.need;

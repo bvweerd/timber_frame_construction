@@ -29,7 +29,7 @@ const word = (lang, key) => (lang === 'en' ? key : JSON.parse(fs.readFileSync(pa
 
 /** The page with what the tests do on it. */
 class App {
-  constructor(page, lang) { this.page = page; this.lang = lang; this.t = (k) => word(lang, k); }
+  constructor(page, lang) { this.page = page; this.lang = lang; /** @type {string[]} */ this.errors = []; this.t = (k) => word(lang, k); }
   idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 30000 }); }
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
@@ -503,6 +503,16 @@ const TESTS = [
     const m = await lost.count(); await lost.first().locator('[data-act=drop]').click(); equal(await lost.count(), m - 1, 'left after one was taken off');
     await a.page.locator('#undo').click(); await a.idle(); equal(await lost.count(), m, 'after Undo');
   }, { template: 'house', lang, size }])),
+  ['building site: a tick leaves the solutions of the checks, and a building that could not be calculated cannot be ticked', async (a) => {
+    await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
+    const solve = a.page.locator('.msg.error button.solve'), n = await solve.count(), step = a.page.locator('#tab-site details[data-fold=steps] li label'); ok(n > 0, 'no solution to begin with');
+    await a.results('site'); await step.first().click(); await a.results('checks'); await solve.first().waitFor({ timeout: 90000 }); await a.solved(); equal(await solve.count(), n, 'solutions after a tick');
+    await a.results('site'); const before = JSON.stringify((await a.project()).progress);
+    await a.page.evaluate(() => { /** @type {any} */ (window).was = Object.freeze; Object.freeze = () => { throw new Error('a run that fails'); }; }); await a.page.locator('#undo').click(); await a.idle();
+    equal(await a.page.locator('#tab-site :is(button, input)').count(), 0, 'to tick after a failed run'); ok(/There is no list/.test(await a.page.locator('#tab-site').textContent() ?? ''), 'the failed run is not said'); ok(before !== JSON.stringify((await a.project()).progress), 'Undo');
+    await a.page.evaluate(() => { Object.freeze = /** @type {any} */ (window).was; }); await a.page.locator('#redo').click(); await a.idle(); ok(await step.first().isVisible(), 'the list does not come back'); equal(JSON.stringify((await a.project()).progress), before, 'the ticks after Redo');
+    ok(a.errors.length && a.errors.every((x) => /a run that fails/.test(x)), `console: ${a.errors.join('; ')}`); a.errors.length = 0;
+  }, { template: 'house' }],
   ['a window dragged from the tools onto a wall; the bar at it centres, copies and deletes; Undo in the message', async (a) => {
     const n = async () => (await a.project()).building.openings.length, was = await n(), wall = await a.at('opening', 'w1');
     const b = await a.page.locator('.ed-tools [data-mode=window]').boundingBox();
@@ -545,7 +555,7 @@ const words = process.argv.slice(2), at = words.indexOf('--shard'), [part, parts
 if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 to n');
 const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch(), failed = [];
 async function runTest([name, test, o = {}]) {
-  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), errors = [], a = new App(page, o.lang ?? 'en');
+  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
   page.setDefaultTimeout(10000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

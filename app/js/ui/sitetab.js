@@ -33,8 +33,8 @@ function goodsRow(l, v) {
 }
 
 function sawRow(r, v) {
-  const name = `${v.name(r.name)}, ${r.length} mm`, angle = r.angles.some((x) => Math.abs(x) > 0.05) ? ` · ${r.angles.map((x) => `${Math.abs(x).toFixed(1)}°`).join(' / ')}` : '', label = `${t('Pos.')} ${r.pos}: ${name}`;
-  return `<li data-id="${esc(`sawn:${r.key}`)}" class="${r.open ? '' : 'ready'}"><div class="what"><b>${r.pos}. ${esc(v.name(r.name))}</b> <span>${r.length} mm${angle}</span></div>
+  const name = `${v.name(r.name)}, ${r.length} mm`, angle = r.angles.some((x) => Math.abs(x) > 0.05) ? ` · ${r.angles.map((x) => `${Math.abs(x).toFixed(1)}°`).join(' / ')}` : '', rip = r.rip ? ` · ${t('rip to {n} mm', { n: r.rip })}` : '', label = `${t('Pos.')} ${r.pos}: ${name}${rip}`;
+  return `<li data-id="${esc(`sawn:${r.key}`)}" class="${r.open ? '' : 'ready'}"><div class="what"><b>${r.pos}. ${esc(v.name(r.name))}</b> <span>${r.length} mm${angle}${rip}</span></div>
     <div class="count" role="group" aria-label="${esc(label)}"><button type="button" data-act="less" aria-label="${esc(`${t('One less')}: ${label}`)}" ${r.done ? '' : 'disabled'}>−</button><input type="number" min="0" step="1" inputmode="numeric" data-act="sawn" value="${r.done}" aria-label="${esc(`${t('Sawn')}: ${label}`)}"><span>/ ${r.need}</span><button type="button" data-act="more" aria-label="${esc(`${t('One more')}: ${label}`)}">+</button><button type="button" data-act="all" aria-label="${esc(`${t('All')}: ${label}`)}" ${r.done === r.need ? 'disabled' : ''}>${t('All')}</button></div>
     <div class="extra">${r.changed ? warn(t('Changed since you ticked it: {a} sawn of the {c} needed then, now {b} needed.', { a: r.done, b: r.need, c: r.was }), 'accept', t('Seen: {n} needed', { n: r.need })) : r.done > r.need ? `<p class="small">${t('{n} more than needed', { n: r.done - r.need })}</p>` : ''}</div></li>`;
 }
@@ -67,12 +67,15 @@ export function siteHtml(x, v) {
   const fold = (id, title, sum, changed, body) => `<details class="fold" data-fold="${esc(id)}" ${v.open.has(id) ? 'open' : ''}><summary><b>${esc(title)}</b><span class="sum">${changed ? `<span class="badge">${t('{n} changed', { n: changed })}</span>` : ''}${sum}</span></summary><div>${v.open.has(id) ? body() : ''}</div></details>`;
   const T = x.totals, total = (label, n) => `<div><dt>${label}</dt><dd>${bar(n)} ${n.done} / ${n.total}</dd></div>`, alert = [x.changed ? t('Changed with the design after you ticked them: {n}.', { n: x.changed }) : '', x.gone.length ? t('Ticked and no longer in the design: {n}.', { n: x.gone.length }) : ''].filter(Boolean).join(' ');
   const next = [x.next.step ? `<li><span>${t('Build')}:</span> <b>${esc(halves(v.name(x.next.step.text))[0])}</b></li>` : '', x.next.order ? `<li><span>${t('Order')}:</span> <b>${esc(t(x.next.order.name))}</b> (${t('lines: {n}', { n: x.next.order.n })})</li>` : '', x.next.coming ? `<li><span>${t('On its way')}:</span> <b>${esc(t(x.next.coming.name))}</b> (${t('lines: {n}', { n: x.next.coming.n })})</li>` : ''].join('');
+  // the steps are done and something else is not: that
+  const saws = x.totals.sawn.total - x.totals.sawn.done, rest = x.next.step ? '' : [x.next.wall ? `<li><span>${t('Wall frames')}:</span> <b>${esc(v.name(x.next.wall.name))}</b></li>` : '', saws ? `<li><span>${t('Timber to saw')}:</span> <b>${saws}</b></li>` : ''].join('');
+  const none = x.next.left ? t('Look at what changed with the design.') : t('Everything is ticked off.');
   const stage = (s, i) => fold(`stage:${s.id}`, `${i + 1}. ${t(s.name)}`, `${bar({ done: s.delivered, total: s.total })} ${t('{a} of {b} delivered, {c} ordered', { a: s.delivered, b: s.total, c: s.ordered })}`, s.changed,
     () => `<p class="small">${esc(t(s.note))}</p><div class="whole" data-stage="${esc(s.id)}"><button type="button" data-act="stage-ordered">${t('All ordered')}</button><button type="button" data-act="stage-delivered">${t('All delivered')}</button></div>${list(s.lines, 'goods', goodsRow)}`);
   const sections = [...new Set(x.saw.map((r) => `${r.group}|${r.section}`))].map((k) => x.saw.filter((r) => `${r.group}|${r.section}` === k));
   const saw = (rows) => { const n = { total: rows.reduce((a, r) => a + r.need, 0), done: rows.reduce((a, r) => a + Math.min(r.done, r.need), 0) }; return fold(`saw:${rows[0].group}|${rows[0].section}`, timberName(rows[0], v), `${bar(n)} ${t('{a} of {b} sawn', { a: n.done, b: n.total })}`, rows.filter((r) => r.changed).length, () => list(rows, 'sawn', sawRow)); };
   const built = (id, title, n, rows, row) => fold(id, title, `${bar(n)} ${t('{a} of {b} done', { a: n.done, b: n.total })}`, rows.filter((r) => r.changed).length, () => list(rows, id, row));
-  return `<div class="site"><div class="budget-total"><h3>${t('What comes next')}</h3><ul class="next">${next || `<li>${t('Everything is ticked off.')}</li>`}</ul>
+  return `<div class="site"><div class="budget-total"><h3>${t('What comes next')}</h3><ul class="next">${next + rest || `<li>${none}</li>`}</ul>
       <dl class="sums">${total(t('Ordered'), T.ordered)}${total(t('Delivered'), T.delivered)}${total(t('Sawn'), T.sawn)}${total(t('Wall frames'), T.walls)}${total(t('Building steps'), T.steps)}</dl></div>
     <div class="alerts">${alert ? `<p class="msg warning">${alert}</p>` : ''}</div>
     <label class="only"><input type="checkbox" data-act="only" ${v.only ? 'checked' : ''}> ${t('Only what is still open')}</label>
@@ -101,7 +104,7 @@ function patch(was, now) {
 }
 
 export class SiteTab {
-  /** @param {HTMLElement} host @param {{ project: () => any, res: () => any, rules: any, cat: any, change: () => void, saved: () => void, said: (text: string) => void }} o */
+  /** @param {HTMLElement} host @param {{ project: () => any, res: () => any, current: () => boolean, rules: any, cat: any, change: () => void, saved: () => void, said: (text: string) => void }} o */
   constructor(host, o) {
     this.host = host; this.o = o;
     /** @type {any} the run the plan is made of */ this.res = null;
@@ -125,19 +128,23 @@ export class SiteTab {
   render() { this.view.kept.clear(); this.draw(); }
 
   draw() {
+    // the list of another building may not be ticked in this project: during a run the tab is inert, after a failed one there is no list
+    if (!this.o.current()) { if (this.host.inert) return; const p = document.createElement('p'); p.textContent = t('There is no list of this building: it could not be calculated.'); this.host.replaceChildren(p); return; }
     const res = this.o.res();
     if (this.res !== res) { this.res = res; this.plan = sitePlan(res, this.o.rules.deliveries, this.o.cat); }
     this.now = siteProgress(this.plan, this.o.project().progress);
     const next = document.createElement('div');
     next.innerHTML = siteHtml(this.now, this.view);
     const at = /** @type {HTMLElement | null} */ (document.activeElement), row = this.host.contains(at) ? at?.closest('[data-id]')?.getAttribute('data-id') : null;
-    if (this.host.firstElementChild) patch(this.host.firstElementChild, /** @type {Element} */ (next.firstElementChild)); else this.host.append(...next.childNodes);
+    const was = this.host.querySelector(':scope > .site');
+    if (was) patch(was, /** @type {Element} */ (next.firstElementChild)); else this.host.replaceChildren(...next.childNodes);
     // the button that had the focus is gone: on with the first of its row
     if (row && !this.host.contains(document.activeElement)) /** @type {HTMLElement | null} */ (this.host.querySelector(`[data-id="${CSS.escape(row)}"] :is(button, input)`))?.focus();
   }
 
   /** A tap or a field that was filled in. @param {HTMLElement} el */
   act(el) {
+    if (!this.o.current()) { this.draw(); return; }
     const act = el.dataset.act ?? '', input = /** @type {HTMLInputElement} */ (el), v = this.view, x = this.now;
     if (act === 'only') { v.only = input.checked; v.kept.clear(); this.draw(); return; }
     const stage = el.closest('[data-stage]')?.getAttribute('data-stage');
