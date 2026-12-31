@@ -41,14 +41,14 @@ export const together = (list) => ({ points: list.flatMap((f) => f.points), segs
  * A floor beam over its piers with the floor on it (q, kN/m, design) and the foot of the walls on it.
  * @param {any} h @param {{ a0: number, a1: number, at: number[], q: number, foot: any, near?: number }} o at: the piers between its ends;
  *   near: a load this close to the middle of a pier goes straight into it and counts for no shear (EN 1995-1-1 6.1.7 (3))
- * @returns {{ M: number, V: number, R: number[] }} kNm, kN; R of the piers
+ * @returns {{ M: number, V: number, R: number[], ends: number[] }} kNm, kN; R of the piers, ends: of its two ends (0: on a pier)
  */
 export function beamOverPiers(h, { a0, a1, at, q, foot, near = 0 }) {
   const L = a1 - a0, on = (u) => Math.max(0, Math.min(L, u - a0)), first = at[0] - a0 > 200, last = a1 - (at.at(-1) ?? a0) > 200 || !at.length;
   const all = [...(first || !at.length ? [0] : []), ...at.map(on), ...(last ? [L] : [])];
   const points = (foot?.points ?? []).filter((p) => p.u > a0 - 60 && p.u < a1 + 60).map((p) => ({ u: on(p.u), P: design(h, p) })), segs = [{ u0: 0, u1: L, q }, ...(foot?.segs ?? []).filter((s) => s.u1 > a0 && s.u0 < a1).map((s) => ({ u0: on(s.u0), u1: on(s.u1), q: design(h, s) }))];
   const r = overSupports({ L, at: all, points, segs }), far = points.filter((p) => all.every((x) => Math.abs(x - p.u) >= near));
-  return { M: r.M, V: far.length < points.length ? overSupports({ L, at: all, points: far, segs }).V : r.V, R: at.map((u) => r.R[all.indexOf(on(u))]) };
+  return { M: r.M, V: far.length < points.length ? overSupports({ L, at: all, points: far, segs }).V : r.V, R: at.map((u) => r.R[all.indexOf(on(u))]), ends: [first || !at.length ? r.R[0] : 0, last ? r.R.at(-1) : 0] };
 }
 
 /** The largest load (kN/m) of a foot on a stretch m wide along the wall, and its middle. */
@@ -113,4 +113,25 @@ export function footing(h, { half, wallHeight, reactions, F, zS, zF, floorG }) {
   const run = joined.reduce((s, x) => s + x.u1 - x.u0, 0);
   if (run) { b.quantity('lightweight_block_290', -(run * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (run * course * W) / 1e9, `cast blocks in the top course of the foundation wall under posts and headers, ${(run / 1000).toFixed(1)} m`); }
   return wide.map((x) => { const u = x.u, p = quad(x.w, u - x.L / 2, u + x.L / 2, (W - x.B) / 2, (W + x.B) / 2, 0).map((y) => y.slice(0, 2)); return { wall: x.w.id, width: x.B, t: x.t, poly: p }; });
+}
+
+/**
+ * The ends of a floor beam in the pockets of the foundation wall, inside the sill: the beam across its grain and the blocks under
+ * it; where the blocks are too soft a cast block under the pocket spreads it (as under a post, footing).
+ * @param {any} h @param {any} F crawl frame @param {{ c: number, beam: any, ends: number[], at: any[], zU: number, wall?: any }} o ends: kN design, at: [a, 1 | -1 into the house] of each end in a pocket, else null
+ */
+export function pockets(h, F, { c, beam, ends, at, zU, wall }) {
+  const { b, rules } = h, S = rules.structure, C = rules.framing.house.crawl, T = S.timber, W = C.block.width, l = W - Number(C.sill.split('x')[1]), MM = S.foundation.block_masonry, fd = MM.f_k / MM.gamma_M;
+  const m = T[beam.cls], fc = (T.k_c_90.discrete.glulam * T.kmod[h.loads.serviceClass][S.imposed.floor.duration] * m.f_c_90_k) / m.gamma_M, i = ends.reduce((k, R, j) => (at[j] && R > (at[k] ? ends[k] : -1) ? j : k), 0), N = ends[i] * 1000;
+  if (!at[i] || N < 1) return;
+  const bare = N / (beam.width * l), wood = N / (beam.width * (l + T.bearing_extra_mm)), L = C.block.length, course = C.block.height + 10, cast = (R) => (R * 1000) / (beam.width * l) > fd, s = cast(ends[i]) ? N / (L * W) : bare;
+  b.strengthResult('foundation', `Crawl space: ends of the floor beam${wall ? ` under wall ${wall.id}` : ''} at ${Math.round(c)} in the foundation wall`, { B: l, ok: wood <= fc && s <= fd, checks: [
+    { check: 'glulam beam across its grain in the pocket', ref: 'EN 1995-1-1 6.1.5', value: wood, limit: fc, u: wood / fc, unit: 'N/mm²' },
+    { check: 'block wall in compression', ref: 'SS-EN 1996-1-1 6.1.2 (f_k of the block maker)', value: s, limit: fd, u: s / fd, unit: 'N/mm²' }] },
+    `${ends[i].toFixed(1)} kN (design) on ${beam.width} × ${l} mm${cast(ends[i]) ? ', a cast block under the pocket' : ''}`, GROUND);
+  for (const [j, x] of at.entries()) if (x && cast(ends[j])) {
+    const [a, d] = x, q = [[a, c - L / 2], [a + d * W, c - L / 2], [a + d * W, c + L / 2], [a, c + L / 2]].map(([p, r]) => F.xy(p, r, zU - beam.depth - course));
+    b.shape({ name: 'Cast block under a beam end', role: ROLE.foundationWall, poly: q, n: [0, 0, 1], axis: F.xy(0, 1, 0), t: course, colour: '#bdbdbd', layer: 'floor' });
+    b.quantity('lightweight_block_290', -(L * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (L * course * W) / 1e9, 'cast blocks under the ends of the floor beams in the foundation wall');
+  }
 }
