@@ -44,19 +44,29 @@ export function partsTable(res, t) {
 /** @param {any} res @param {(s: string) => string} t */
 export function cuttingTable(res, t) {
   const c = res.cutting;
-  const secs = c.sections.map((s) => `<h4>${esc(s.section.replace('x', ' × '))} – ${esc(res.model.groups[s.group]?.name ?? s.group)}: ${s.buy.map((b) => `${b.count} × ${b.length}${b.short ? ' (kortregel)' : ''}`).join(', ')} · ${kr(s.price)} · ${Math.round(s.yield * 100)} % ${t('used')}</h4>`
-    + `<div class="boards">${s.boards.map((b) => `<div class="board" title="${b.length} mm">${b.pieces.map((p) => `<span style="left:${(p.offset / b.length) * 100}%;width:${(p.length / b.length) * 100}%">${p.pos}</span>`).join('')}</div>`).join('')}</div>`);
-  return `<p>${t('Bought')}: ${c.total.boughtM.toFixed(1)} m · ${t('needed')}: ${c.total.neededM.toFixed(1)} m · ${kr(c.total.price)}</p>${secs.join('')}`;
+  const secs = c.sections.map((s) => `<h4>${esc(s.section.replace('x', ' × '))} – ${esc(res.model.groups[s.group]?.name ?? s.group)}: ${s.buy.map((b) => `${b.count} × ${b.length}${b.short ? ' (kortregel)' : ''}`).join(', ') || t('from your own stock')} · ${kr(s.price)} · ${Math.round(s.yield * 100)} % ${t('used')}</h4>`
+    + `<div class="boards">${s.boards.map((b) => `<div class="board" title="${b.length} mm${b.stock ? ` · ${t('own stock')}` : ''}"${b.stock ? ' data-stock' : ''}>${b.pieces.map((p) => `<span style="left:${(p.offset / b.length) * 100}%;width:${(p.length / b.length) * 100}%">${p.pos}</span>`).join('')}</div>`).join('')}</div>`);
+  return `<p>${t('Bought')}: ${c.total.boughtM.toFixed(1)} m · ${t('needed')}: ${c.total.neededM.toFixed(1)} m${c.total.stockM ? ` · ${t('from your own stock')}: ${c.total.stockM.toFixed(1)} m` : ''} · ${kr(c.total.price)}</p>${secs.join('')}`;
+}
+
+/** The field for the price of the user, and what it is the price of. @param {string} key @param {string} name @param {boolean} own @param {number} listed the price of the catalogue @param {string} per @param {any} mine project.purchase.prices @param {(s: string) => string} t */
+function priceField(key, name, own, listed, per, mine, t) {
+  const at = `data-price="${esc(key)}"`, label = `${name}: ${t('your price')} (${per})`;
+  return `<td class="own"><input type="number" min="0" step="any" inputmode="decimal" ${at} value="${own ? esc(mine[key]?.price) : ''}" placeholder="${esc(listed.toLocaleString('en', { useGrouping: false, maximumFractionDigits: 2 }))}" aria-label="${esc(label)}"> <span class="small">${esc(per)}</span>`
+    + `${own ? ` <input type="text" data-supplier="${esc(key)}" value="${esc(mine[key]?.note ?? '')}" placeholder="${esc(t('supplier, date'))}" aria-label="${esc(`${name}: ${t('supplier, date')}`)}">` : ''}</td>`;
 }
 
 /** @param {any} res @param {(s: string) => string} t @param {(s: string) => string} [tm] */
 export function shoppingTable(res, t, tm = (s) => s) {
-  const c = res.costs;
-  const rows = res.shopping.map((l) => `<tr><td>${esc(tm(l.name))}${l.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td><i>${esc(l.nameSv)}</i></td><td>${esc(tm(l.mat))}</td><td>${esc(tm(l.buy))}</td><td class="n">${kr(l.price)}</td><td>${esc((l.notes ?? [l.note ?? '']).map(tm).join(', '))}</td></tr>`);
-  return `<table class="goods"><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+  const c = res.costs, mine = res.project.purchase?.prices ?? {}, per = { pack: t('kr per pack'), pc: t('kr each') };
+  const timber = res.cutting.sections.map((s) => { const name = `${tm(res.model.groups[s.group]?.name ?? s.group)} ${s.section.replace('x', ' × ')}`;
+    return `<tr><td>${esc(name)}</td><td>${esc(s.buy.map((b) => `${b.count} × ${b.length}`).join(', ') || t('from your own stock'))}</td><td class="n">${kr(s.price)}</td>${priceField(s.key, name, s.own, s.listed, t('kr per metre'), mine, t)}</tr>`; });
+  const rows = res.shopping.map((l) => `<tr><td>${esc(tm(l.name))}${l.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td><i>${esc(l.nameSv)}</i></td><td>${esc(tm(l.mat))}</td><td>${esc(tm(l.buy))}</td><td class="n">${kr(l.price)}</td>${priceField(l.key, tm(l.name), l.own, l.listed, per[l.per], mine, t)}<td>${esc((l.notes ?? [l.note ?? '']).map(tm).join(', '))}</td></tr>`);
+  return `<h3>${t('Timber')}</h3><table class="goods"><thead><tr><th>${t('Timber')}</th><th>${t('Buy')} (mm)</th><th>${t('Price')}</th><th>${t('Your price')}</th></tr></thead><tbody>${timber.join('')}</tbody></table><h3>${t('Everything else')}</h3>`
+    + `<table class="goods"><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Your price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Sheets, insulation, membranes, slab')}</td><td class="n">${kr(c.materials ?? 0)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
     + `<p class="small">${t('This is only the material of the shell. Labour, groundwork, installations, kitchen, bathroom and fees are not in it: see the Budget tab.')}</p>`
-    + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified.')}</p>`;
+    + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified. Your own price takes its place.')}</p>`;
 }
 
 /** The shopping list per building stage, each to fold open, and the weight of the wall frames. @param {any} res @param {ReturnType<typeof import('../analysis/deliveries.js').deliveries>} D @param {(s: string) => string} t @param {(s: string) => string} [tm] */

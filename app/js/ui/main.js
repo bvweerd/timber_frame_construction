@@ -32,8 +32,8 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
-import { deliveries } from '../analysis/deliveries.js';
-import { messagesTable, partsTable, cuttingTable, shoppingTable, deliveriesTable, structureTable, physicsTable } from '../output/tables.js';
+import { PurchaseTabs } from './purchasetab.js';
+import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
 const params = new URLSearchParams(location.search);
@@ -138,6 +138,7 @@ const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo
 /** Open a tab and bring it in view. @param {string} name */
 function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); }
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
+const purchase = new PurchaseTabs({ shopping: $('#tab-shopping'), cutting: $('#tab-cutting'), parts: $('#tab-parts') }, { project: () => project, res: () => res, rules, cat, lang, ready: () => ready(), change: () => change(), later: () => later() });
 const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
 
 /** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
@@ -258,9 +259,7 @@ const TABS = {
     framingMode?.render();
   },
   drawings: () => drawings(),
-  parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
-  cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
-  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, rules.deliveries, cat), t, tm); },
+  parts: () => purchase.parts(), cutting: () => purchase.cutting(), shopping: () => purchase.shopping(),
   budget: () => budgetTab.render(),
   compare: () => { variants.compare(); },
 };

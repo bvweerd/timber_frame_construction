@@ -38,6 +38,10 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   open. **Deliveries** (`analysis/deliveries.js`, `rules/deliveries.yaml`): the shopping list by building stage and the weight of each
   wall frame, under the shopping list. **Budget** (`analysis/budget.js`, `rules/budget.yaml`): `project.budget` holds only what the user filled in; a suggestion
   comes from the rules with its source, and a post without either is reported as empty, never counted as 0 in silence.
+- **Purchase** (`analysis/purchase.js`, `ui/purchasetab.js`, `output/csv.js`): `project.purchase` holds the prices of the user (`prices[key]`: per pack, piece
+  or metre of timber, with a note of the supplier) and boards the user has (`stock`), which the cutting plan fills first. The key is what is bought
+  (article, pack size, section), so a price survives a change of the design; one that fits nothing now is kept and shown. CSV: semicolon and
+  decimal comma in Swedish and Dutch; a text that starts like a formula gets an apostrophe.
 - `analysis/index.js` `run()` is the whole pipeline; it runs without the DOM, so the Node tools use it directly.
 
 ## Layers

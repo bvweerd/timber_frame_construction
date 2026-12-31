@@ -14,9 +14,9 @@ export function run(project, cat, rules) {
   const built = generate(project, cat, rules);
   for (const m of check(built)) built.message(/** @type {any} */ (m.type), m.text, m.code);
   const parts = partsList(built.parts);
-  const cutting = cuttingPlan(parts, cat);
+  const cutting = cuttingPlan(parts, cat, project.purchase);
   for (const s of cutting.sections) for (const p of s.boards) if (p.tooLong) built.message('error', `A ${s.section} piece does not fit in any stock length.`, 'material.cutLength');
-  const shopping = shoppingList(built.fixings, built.items, cat, built.quantities);
+  const shopping = shoppingList(built.fixings, built.items, cat, built.quantities, project.purchase);
   const cost = costs({ cutting, shopping });
   const model = freezeModel(built);
   const weight = model.parts.filter((d) => !d.of).reduce((s, d) => s + (d.t * d.w * d.length * 1e-9) * cat.density(d.group), 0) + model.shapes.reduce((s, d) => s + (d.kg ?? 0), 0);

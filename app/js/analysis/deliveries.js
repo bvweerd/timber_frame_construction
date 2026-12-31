@@ -21,6 +21,7 @@ export function deliveries(res, R, cat) {
   const pos = new Map();
   for (const r of res.parts) pos.set(r.pos, first(r.parts.map(ofPart)));
   for (const sec of res.cutting.sections) for (const b of sec.boards) {
+    if (b.stock) continue;   // the user has it already
     const s = at(first(b.pieces.map((p) => pos.get(p.pos)))), key = `${sec.group}|${sec.section}|${b.length}`;
     let row = s.timber.find((x) => x.key === key);
     if (!row) s.timber.push(row = { key, section: sec.section, group: sec.group, length: b.length, count: 0, price: 0 });

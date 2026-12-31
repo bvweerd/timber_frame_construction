@@ -24,6 +24,7 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 - **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
   stair, build sequence) as PDF at true scale, DXF, cut list and cutting plan, a priced shopping list, a calculation
   report; electrical points checked against the framing ([docs/electrical.md](docs/electrical.md)).
+- **Buy**: your own supplier prices beside the catalogue, boards you already have in the cutting plan, and the lists as CSV.
 - **Decide**: variants side by side (size, cost, energy, errors), a *Solve* button at an error the app knows a change for, and a
   budget of the whole project with your own amounts beside the calculated shell.
 - **Edit** everything: pinned studs, noggins and sections survive every run. UI in English, Swedish and Dutch;

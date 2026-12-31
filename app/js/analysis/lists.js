@@ -1,7 +1,8 @@
 // Lists: parts list, cutting plan (first-fit-decreasing over stock lengths), fixings and items with packs, costs.
-// Ported from Buildplans analyse/lijsten.js (docs/provenance.md); sheets and own stock follow in later phases.
+// Ported from Buildplans analyse/lijsten.js (docs/provenance.md). The user's own prices and boards: purchase.js.
 
 import { fixingKey } from './deliveries.js';
+import { purchaseOf, timberKey } from './purchase.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const rnd = (x) => Math.round(x);
@@ -24,10 +25,11 @@ export function partsList(parts) {
 /**
  * Cutting plan per section: try every stock length as the board size, fill boards first-fit-decreasing, then buy
  * per board the cheapest length that holds its pieces; the cheapest plan wins. Mitred pieces with the same angle
- * nest on one board.
- * @param {any[]} list @param {import('../core/catalog.js').Catalog} cat
+ * nest on one board. Boards the user has (purchase.stock) are filled first and cost nothing.
+ * @param {any[]} list @param {import('../core/catalog.js').Catalog} cat @param {any} [purchase] project.purchase
  */
-export function cuttingPlan(list, cat) {
+export function cuttingPlan(list, cat, purchase) {
+  const mine = purchaseOf(purchase);
   const kerf = cat.kerf, trim = cat.endTrim, minRest = cat.usableOffcut, rad = (g) => (g * Math.PI) / 180;
   const perSection = new Map();
   for (const r of list) {
@@ -40,21 +42,29 @@ export function cuttingPlan(list, cat) {
     if (prev && s.angle > 0 && Math.abs(prev.angle - s.angle) < 0.05) { const t = Math.tan(rad(s.angle)); return { extra: s.length - s.w * t + kerf / Math.cos(rad(s.angle)), nest: s.w * t }; }
     return { extra: s.length + kerf / Math.cos(rad(Math.max(s.angleA, prev?.angleB ?? 0))), nest: 0 };
   };
-  const place = (boards, s, cap) => {
+  const fits = (boards, s) => {
     for (const p of boards) {
       const n = need(p.pieces[p.pieces.length - 1], s);
-      if (p.used + n.extra - kerf <= p.cap + 1e-6) { p.pieces.push({ ...s, offset: p.used - n.nest }); p.used += n.extra; return; }
+      if (p.used + n.extra - kerf <= p.cap + 1e-6) { p.pieces.push({ ...s, offset: p.used - n.nest }); p.used += n.extra; return true; }
     }
+    return false;
+  };
+  const place = (boards, s, cap) => {
+    if (fits(boards, s)) return;
     const p = { cap, used: trim, pieces: [] }, n = need(null, s);
     p.pieces.push({ ...s, offset: p.used }); p.used += n.extra; boards.push(p);
   };
   const sections = [];
   for (const sec of perSection.values()) {
-    const pieces = sec.pieces.slice().sort((a, b) => b.length - a.length);
-    const opts = cat.lengthOptions(sec.group, sec.section), maxL = opts[opts.length - 1].length;
+    const sorted = sec.pieces.slice().sort((a, b) => b.length - a.length), key = timberKey(sec.group, sec.section), quoted = mine.price(key);
+    // the user's own boards first, the shortest that takes a piece; a wide panel that is ripped in lanes is always bought
+    const own = cat.group(sec.group)?.rip_lanes ? [] : mine.stock.filter((x) => x.group === sec.group && x.section === sec.section).sort((a, b) => a.length - b.length)
+      .flatMap((x) => Array.from({ length: x.count }, () => ({ cap: x.length, length: x.length, used: trim, pieces: /** @type {any[]} */ ([]), pricePerM: 0, short: false, tooLong: false, stock: x.id })));
+    const pieces = own.length ? sorted.filter((s) => !fits(own, s)) : sorted, taken = own.filter((b) => b.pieces.length);
+    const opts = cat.lengthOptions(sec.group, sec.section).map((o) => (quoted === null ? o : { ...o, pricePerM: quoted })), maxL = opts[opts.length - 1].length;
     let best = null;
     for (const cap of [...new Set(opts.map((o) => o.length))]) {
-      if (pieces[0].length + trim > cap && cap !== maxL) continue;
+      if (pieces.length && pieces[0].length + trim > cap && cap !== maxL) continue;
       let boards = [];
       for (const s of pieces) place(boards, s, cap);
       // a wide panel (limfog): narrow pieces ripped side by side – every `lanes` packed strips are one board
@@ -78,35 +88,36 @@ export function cuttingPlan(list, cat) {
       if (!best || cost < best.cost - 0.01 || (Math.abs(cost - best.cost) < 0.01 && boards.length < best.boards.length)) best = { boards, cost, total };
     }
     const buy = new Map();
-    for (const p of best.boards) {
+    for (const p of [...best.boards, ...taken]) {
       p.rest = Math.max(0, p.length - p.used);
       p.usableRest = p.rest >= minRest;
+      if (p.stock) continue;
       const k = `${p.length}|${p.short ? 1 : 0}`;
       if (!buy.has(k)) buy.set(k, { length: p.length, short: p.short, pricePerM: p.pricePerM, count: 0 });
       buy.get(k).count++;
     }
-    const net = pieces.reduce((t, x) => t + x.length, 0);
+    const net = sorted.reduce((t, x) => t + x.length, 0), had = taken.reduce((t, b) => t + b.length, 0);
     sections.push({
-      ...sec, pricePerM: cat.pricePerM(sec.group, sec.section), boards: best.boards.sort((a, b) => b.length - a.length),
+      ...sec, key, own: quoted !== null, listed: cat.pricePerM(sec.group, sec.section), pricePerM: quoted ?? cat.pricePerM(sec.group, sec.section), boards: [...best.boards.sort((a, b) => b.length - a.length), ...taken],
       buy: [...buy.values()].sort((a, b) => b.length - a.length),
-      boughtM: best.total / 1000, neededM: net / 1000, price: Math.round(best.cost), yield: best.total ? net / best.total : 1,
+      boughtM: best.total / 1000, neededM: net / 1000, price: Math.round(best.cost), yield: best.total + had ? net / (best.total + had) : 1, stockM: had / 1000,
     });
   }
   const sum = (f) => sections.reduce((t, x) => t + f(x), 0);
-  return { sections, total: { boughtM: sum((x) => x.boughtM), neededM: sum((x) => x.neededM), price: sum((x) => x.price) } };
+  return { sections, total: { boughtM: sum((x) => x.boughtM), neededM: sum((x) => x.neededM), price: sum((x) => x.price), stockM: sum((x) => x.stockM) } };
 }
 
 /** Smallest pack that holds `count`, else several of the largest. */
 function pack(count, packs) {
-  if (!packs?.length) return { text: `${count} pcs`, pieces: count };
+  if (!packs?.length) return { text: `${count} pcs`, pieces: count, n: count, per: 'pc', size: 1 };
   const o = [...packs].sort((a, b) => a - b), p = o.find((x) => x >= count);
-  if (p) return { text: `1 × pack of ${p}`, pieces: p };
+  if (p) return { text: `1 × pack of ${p}`, pieces: p, n: 1, per: 'pack', size: p };
   const g = o[o.length - 1], n = Math.ceil(count / g);
-  return { text: `${n} × pack of ${g}`, pieces: n * g };
+  return { text: `${n} × pack of ${g}`, pieces: n * g, n, per: 'pack', size: g };
 }
 
-/** Fixings (screws +10 % reserve, in packs; bolts with washer and nut) and items. @param {any[]} fixings @param {any[]} items @param {import('../core/catalog.js').Catalog} cat */
-export function shoppingList(fixings, items, cat, quantities = new Map()) {
+/** Fixings (screws +10 % reserve, in packs; bolts with washer and nut) and items. @param {any[]} fixings @param {any[]} items @param {import('../core/catalog.js').Catalog} cat @param {Map<string, any>} [quantities] @param {any} [purchase] project.purchase: the user's own prices */
+export function shoppingList(fixings, items, cat, quantities = new Map(), purchase = undefined) {
   const F = cat.fasteners, matName = (m) => F.materials[m]?.name ?? m;
   const map = new Map();
   for (const f of fixings) {
@@ -119,19 +130,27 @@ export function shoppingList(fixings, items, cat, quantities = new Map()) {
     if (e.kind === 'bolt') {
       const price = cat.boltPrice(e.d, e.L, e.mat), B = F.bolts;
       lines.push({ kind: 'fixing', id: e.key, name: `Carriage bolt M${e.d}×${e.L}`, nameSv: B.carriage_bolt.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: price, price: r1(price * e.count), note: `hole Ø${e.hole} mm – ${[...e.labels].join(', ')}`, notes: [`hole Ø${e.hole} mm`, ...e.labels] });
-      lines.push({ kind: 'fixing', id: e.key, name: `Washer M${e.d} (large)`, nameSv: B.washer.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.washer.price_each[e.mat], price: r1(B.washer.price_each[e.mat] * e.count), note: 'under the nut' });
-      lines.push({ kind: 'fixing', id: e.key, name: `Nut M${e.d}`, nameSv: B.nut.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.nut.price_each[e.mat], price: r1(B.nut.price_each[e.mat] * e.count), note: '' });
+      lines.push({ kind: 'fixing', id: e.key, part: 'washer', name: `Washer M${e.d} (large)`, nameSv: B.washer.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.washer.price_each[e.mat], price: r1(B.washer.price_each[e.mat] * e.count), note: 'under the nut' });
+      lines.push({ kind: 'fixing', id: e.key, part: 'nut', name: `Nut M${e.d}`, nameSv: B.nut.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.nut.price_each[e.mat], price: r1(B.nut.price_each[e.mat] * e.count), note: '' });
     } else {
       const s = F.screws[e.type], v = pack(Math.ceil(e.count * 1.1), s.packs), priceEach = cat.screwPrice(e.type, e.L, e.mat);
-      lines.push({ kind: 'fixing', id: e.key, name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), note: [...e.labels].join(', '), notes: [...e.labels] });
+      lines.push({ kind: 'fixing', id: e.key, name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), n: v.n, per: v.per, size: v.size, note: [...e.labels].join(', '), notes: [...e.labels] });
     }
   }
   for (const q of quantities.values()) {
     const m = cat.material(q.id), need = q.amount * (1 + (m.waste ?? 0)), n = Math.ceil(need / m.pack - 1e-9);
     const u = { m2: 'm²', m3: 'm³', m: 'm' }[m.unit] ?? m.unit;
-    lines.push({ kind: 'material', id: q.id, name: m.name, nameSv: m.name_sv, mat: '', count: n, buy: `${n} × ${m.pack} ${u} (${q.amount.toFixed(1)} ${u} + ${Math.round((m.waste ?? 0) * 100)} %)`, priceEach: m.price_each, price: r1(m.price_each * n), note: [...q.notes].join(', '), notes: [...q.notes], verify: !!m.verify });
+    lines.push({ kind: 'material', id: q.id, name: m.name, nameSv: m.name_sv, mat: '', count: n, buy: `${n} × ${m.pack} ${u} (${q.amount.toFixed(1)} ${u} + ${Math.round((m.waste ?? 0) * 100)} %)`, priceEach: m.price_each, price: r1(m.price_each * n), per: 'pack', note: [...q.notes].join(', '), notes: [...q.notes], verify: !!m.verify });
   }
   for (const it of items) if (it.count > 0) lines.push({ kind: it.unit || it.id in (F.units ?? {}) ? 'unit' : 'item', id: it.id, name: it.name, nameSv: it.nameSv ?? '', mat: '', count: it.count, buy: `${it.count} pcs`, priceEach: it.priceEach, price: r1(it.priceEach * it.count), note: it.note, notes: it.notes, verify: it.verify });
+  // what a line is, whatever its number: the price of the user stands with it, per pack or piece (n of them)
+  const mine = purchaseOf(purchase);
+  for (const l of lines) {
+    l.key = [l.id, l.part, l.size > 1 ? `pack ${l.size}` : ''].filter(Boolean).join('|'); l.n ??= l.count; l.per ??= 'pc';
+    const own = mine.price(l.key);
+    l.own = own !== null; l.listed = l.n ? Math.round((l.price / l.n) * 100) / 100 : 0;
+    if (own !== null) { l.price = r1(own * l.n); l.verify = false; }
+  }
   return lines;
 }
 

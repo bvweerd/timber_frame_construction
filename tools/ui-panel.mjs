@@ -449,6 +449,22 @@ const TESTS = [
     ok(await S.nth(1).locator('tbody tr').count() > 10 && await S.last().locator('tbody tr').count() >= 4, 'rows');
     await a.axe(); await a.noOverflow(); await S.nth(0).scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `deliveries-${size.width}.png`) });
   }, { lang: 'nl', size }])),
+  ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`purchase, ${lang}, ${size.width} px: own price, own boards, CSV, kept after a reload`, async (a) => {
+    await a.results('shopping');
+    const kr = async () => Number(((await a.page.locator('.costs .total td.n').textContent()) ?? '').replace(/\D/g, '')), was = await kr(), f = a.page.locator('[data-price="gypsum_13"]');
+    await f.fill('1000'); await f.press('Tab'); await a.idle(); const now = await kr(); ok(now > was + 50000, `the total: ${was}, ${now}`);
+    ok(await a.page.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'the focus is lost after Tab');
+    await a.page.locator('[data-supplier="gypsum_13"]').fill('Bygghandel'); await a.page.locator('[data-supplier="gypsum_13"]').press('Tab'); await a.idle();
+    const [file] = await Promise.all([a.page.waitForEvent('download'), a.page.locator('#tab-shopping [data-csv]').click()]), text = fs.readFileSync(await file.path(), 'utf8');
+    ok(/-shopping\.csv$/.test(file.suggestedFilename()) && text.includes('Bygghandel') && text.includes(lang === 'nl' ? ';1000;' : ',1000,'), 'the CSV');
+    await a.axe(); await a.noOverflow(); await f.scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `purchase-${lang}-${size.width}.png`) });
+    await a.results('cutting'); await a.page.locator('[data-add-stock]').click(); await a.idle(); equal(await a.page.locator('.stock tbody tr').count(), 1, 'a row of boards');
+    await a.page.locator('[data-stock="s1.length"]').fill('5400'); await a.page.locator('[data-stock="s1.length"]').press('Tab'); await a.idle();
+    ok(await a.page.locator('.board[data-stock]').count() === 1, 'the own board in the cutting plan'); await a.axe(); await a.noOverflow();
+    ok(await a.page.locator('.stock').evaluate((x) => x.scrollWidth <= x.parentElement.clientWidth + 1), 'the boards are wider than the screen');
+    await a.page.locator('.stock').scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `stock-${lang}-${size.width}.png`) });
+    await a.page.reload(); await a.idle(); await a.results('shopping'); equal(await a.page.locator('[data-price="gypsum_13"]').inputValue(), '1000', 'after a reload');
+  }, { lang, size }]))),
   ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`budget, ${lang}, ${size.width} px: amounts, own posts, kept after a reload`, async (a) => {
     await a.results('budget');
     const total = async () => Number((await a.page.locator('.budget-total strong').textContent() ?? '').replace(/\D/g, '')), was = await total();
