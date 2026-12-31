@@ -77,11 +77,14 @@ const OVER_CRAWL = [project.twoStorey, () => purlinHouse(1), project.storeyAndHa
 // carports that ask other words than the template: one car, too much wind, no rafter long enough, posts and depth set by the user
 const carportOf = (B, site) => () => { const p = project.carport(); Object.assign(p.building, B); Object.assign(p.site, site); return p; };
 const CARPORTS = [carportOf({ length: 2700, cars: 1 }, {}), carportOf({ length: 3000, depth: 3000, posts: 2 }, { snowLoad: 5.5, terrain: 'I' }), carportOf({ length: 6000, depth: 6000, foundation: { kind: 'piers', depth: 600, ground: 'soft' } }, { windSpeed: 26, terrain: 'I' }), carportOf({ length: 8000 }, { snowLoad: 5.5 }), carportOf({ length: 'x', cars: 9, foundation: { kind: 'piers', ground: 'peat' } }, {}), carportOf({ depth: 2400, posts: 7 }, {}), carportOf({ clearHeight: 2000 }, { neighbour: { distance: 5000 } }), carportOf({ foundation: { kind: 'piers', ground: 'rock' } }, {}), carportOf({ foundation: { kind: 'piers', ground: 'moraine', depth: 700, groundwater: true } }, {}), carportOf({ foundation: { kind: 'piers', ground: 'sand' } }, {})];
+const goods = new Set(['12 pcs', '1 × pack of 50', '3 × pack of 500', '4 × 25 pcs (90.0 pcs + 5 %)']);
+/** A name; one with the size in it is translated by its pattern. */
+const addName = (s) => { if (/^steel plate \d/.test(s ?? '')) goods.add(s); else add(s); };
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
 for (const make of [project.gardenShed, project.carport, ...CARPORTS, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, ...OVER_CRAWL, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   add(make().name);
-  for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) add(d.name);
+  for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) addName(d.name);
   for (const st of m.layout?.storeys ?? []) for (const r of st.rooms ?? []) add(r.name);
   for (const b of m.physics?.buildUps ?? []) { add(b.name); for (const l of b.layers) if (l.d >= 1) add(l.name.replace(/\d+/g, '#')); }
   for (const e of m.physics?.elements ?? []) if (e.kind === 'floor') add(e.name);
@@ -110,8 +113,7 @@ for (const make of [project.gardenShed, project.carport, ...CARPORTS, project.re
 }
 // rooms no template has: a sauna as proposed, and with every other choice
 for (const set of [null, { door: 'wood', gap: 'none', foil: 'none', height: 2400 }]) collectMade(run(withSauna(set), cat, rules));
-// the shopping list: every name of the catalogue, also what no template buys (a bought truss has its span after it), and the packs
-const goods = new Set(['12 pcs', '1 × pack of 50', '3 × pack of 500', '4 × 25 pcs (90.0 pcs + 5 %)']);
+// the shopping list (`goods`): every name of the catalogue, also what no template buys (a bought truss has its span after it), and the packs
 (function walk(o) {
   if (!o || typeof o !== 'object') return;
   if (typeof o.name === 'string') for (const x of o.name.endsWith('–') ? ['', ...(/^(Roof|Gable) truss/.test(o.name) ? ['mono, '] : [])].map((m) => `${o.name} ${m}span 7000 mm, 27°`) : [o.name]) goods.add(x);
