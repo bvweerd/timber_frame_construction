@@ -9,16 +9,17 @@ import { beamTop } from './ridgebeam.js';
 import { gableWindow } from './roofgable.js';
 import { inWindow } from './gableframe.js';
 import { ROLE } from '../../core/roles.js';
+import { clsOf } from '../common.js';
 
 /** The post of a ridge beam or purlin that uses most of its capacity: buckling about its weak axis (EN 1995-1-1 6.3.2). */
 function postCheck(h, s, tall) {
   const S = h.rules.structure, all = tall.filter((x) => x.p.N > 0 && x.L > 0).map(({ p, L }) => {
-    const r = stud(S, { cls: 'GL30c', b: p.pd, h: p.pw, L, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N: p.N, q: 0, duration: S.snow.duration }] });
+    const r = stud(S, { cls: h.b.cat.glulamClass(), b: p.pd, h: p.pw, L, serviceClass: h.loads.serviceClass, combos: [{ name: 'snow', N: p.N, q: 0, duration: S.snow.duration }] });
     return { p, L, c: r.checks[0], r };
   });
   if (!all.length) return;
   const { p, L, c, r } = all.reduce((x, y) => (y.c.u > x.c.u ? y : x));
-  result(h.b, 'stud', s.mono ? `Posts under the purlins, roof strip ${s.id + 1}` : `Posts under the ridge beam and purlins, roof strip ${s.id + 1}`, `worst ${p.name}: limträ ${p.section.replace('x', ' × ')} GL30c, ${Math.round(L)} mm, N = ${p.N.toFixed(1)} kN, kc ${r.kc.toFixed(2)}`,
+  result(h.b, 'stud', s.mono ? `Posts under the purlins, roof strip ${s.id + 1}` : `Posts under the ridge beam and purlins, roof strip ${s.id + 1}`, `worst ${p.name}: limträ ${p.section.replace('x', ' × ')} ${h.b.cat.glulamClass()}, ${Math.round(L)} mm, N = ${p.N.toFixed(1)} kN, kc ${r.kc.toFixed(2)}`,
     [{ ...c, check: 'post: buckling about its weak axis', value: Math.round(c.u * 100) / 100 }], 'a wider post or one more support of the beam is needed – ask the engineer.', 'strength.stud');
 }
 
@@ -161,12 +162,12 @@ function tallGable(h, R, s, e, { L }) {
   ];
   let out = null;
   for (const t of [95, 120, 145, 170, 195, 220]) {
-    const r = stud(S, { cls: 'C24', b: 45, h: t, L: L - 45, serviceClass: loads.serviceClass, combos, plate: { cls: 'C24' } });
+    const r = stud(S, { cls: clsOf(h, t), b: 45, h: t, L: L - 45, serviceClass: loads.serviceClass, combos, plate: { cls: clsOf(h, t) } });
     const sp2 = spliceOf(h, { L, t, q: gd * C.q * qw, duration: W.duration });
     out = { t, r, sp: sp2, checks: [...r.checks, ...(sp2 ? [spliceCheck(sp2)] : [])] };
     if (r.ok && (!sp2 || sp2.ok)) break;
   }
   const x = out.sp;
-  result(b, 'stud', `Gable studs past the stock length, gable ${e ? 'end' : 'start'} of roof strip ${s.id + 1}`, `45 × ${out.t} C24, the tallest ${Math.round(L)} mm: two pieces butt-jointed with a lap 45 × ${out.t} × ${2 * (x?.half ?? 0)} beside the joint, ${x?.n ?? 0} screws 6 × 80 each side; the end rafter and the wind on the gable`, out.checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })), x?.tooLong ? 'more than two pieces would be needed: a lower pitch, a narrower house or trusses.' : 'a deeper stud, a lower pitch or a wind beam across the gable – ask the engineer.', 'strength.stud');
+  result(b, 'stud', `Gable studs past the stock length, gable ${e ? 'end' : 'start'} of roof strip ${s.id + 1}`, `45 × ${out.t} ${clsOf(h, out.t)}, the tallest ${Math.round(L)} mm: two pieces butt-jointed with a lap 45 × ${out.t} × ${2 * (x?.half ?? 0)} beside the joint, ${x?.n ?? 0} screws 6 × 80 each side; the end rafter and the wind on the gable`, out.checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })), x?.tooLong ? 'more than two pieces would be needed: a lower pitch, a narrower house or trusses.' : 'a deeper stud, a lower pitch or a wind beam across the gable – ask the engineer.', 'strength.stud');
   return out;
 }

@@ -40,7 +40,7 @@ export const checks = [
   }],
   ['the posts of the railings: bolts, noggins and the load', (fail) => {
     const P = rules.framing.railing, S = rules.structure;
-    const at = (s, depth = 220) => postCheck(S, P, { s, depth, over: 922, gd: 0.91, serviceClass: 1, sheet: P.sheet_screw });
+    const at = (s, depth = 220) => postCheck(S, P, { cls: { post: 'C24', joist: 'C24' }, s, depth, over: 922, gd: 0.91, serviceClass: 1, sheet: P.sheet_screw });
     if (!(at(700).u < at(900).u) || !(at(700).u < at(700, 145).u) || at(700, 90).ok) fail('the check does not follow the spacing or the depth');
     for (const [name, roof] of [['twoStorey', {}], ['storeyAndHalfAttic', {}], ['storeyAndHalfTie', {}], ['bungalowTorsby', { loft: true }], ['bungalowTorsby', { loft: { kind: 'warm' } }]]) {
       const m = make(name, roof), posts = m.shapes.filter((d) => d.name === 'Railing: post'), n = m.items.filter((i) => i.id.startsWith('railing_bolt_')).reduce((x, i) => x + i.count, 0);

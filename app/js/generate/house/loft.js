@@ -123,15 +123,15 @@ export function loftSection(h, R, s, hb, tw) {
 }
 
 /**
- * Where the trusses of a strip stand: c/c the truss spacing (factory or site-built); with a loft over site-built
- * trusses the bay of the hatch is widened to take the hatch and its trimmer, the two trusses beside it moved apart
+ * Where the trusses of a strip stand: c/c the truss spacing (factory or site-built); with a loft over trusses
+ * c/c 600 the bay of the hatch is widened to take the hatch and its trimmer, the two trusses beside it moved apart
  * evenly (a site-built truss is never cut for a hatch). Also gives the widest tributary width, for the design.
  * @param {any} h @param {any} R @param {any} s strip @returns {{ xs: number[], trib: number }}
  */
 export function trussPositions(h, R, s) {
   const { rules, project } = h, F = rules.framing.roof, sp = R.siteBuilt ? F.site_truss_spacing_mm : F.truss_spacing_mm;
   const xs = spacedPositions(s.a0, s.a1, 45, sp), cfg = project.building.roof.loft && h.loftHere !== false && loftStrip(h).id === s.id && loftConfig(h, R.F, s, project.building.roof.loft, xs);
-  if (cfg && R.siteBuilt && R.HR.loft && xs.length > 3) widenForHatch(R, s, xs, cfg, R.HR.loft);
+  if (cfg && R.HR.loft && xs.length > 3) widenForHatch(R, s, xs, cfg, R.HR.loft);
   const trib = Math.max(...xs.map((a, i) => ((xs[i + 1] ?? a) - (xs[i - 1] ?? a)) / (i === 0 || i === xs.length - 1 ? 1 : 2)));
   return { xs, trib: Math.max(sp, trib) };
 }
@@ -156,8 +156,8 @@ export function widenForHatch(R, s, xs, cfg, L) {
  * c/c 600 (site-built trusses, ceiling joists) as many as give the floor length of the factory-truss rule.
  */
 export function loftBays(R, s, xs, cfg, rules, c600) {
-  const L = rules.framing.house_roof.loft, g = hatchBay(R, s, xs, cfg);
-  const bays = cfg.bays ?? (c600 ? Math.round((L.bays * rules.framing.roof.truss_spacing_mm) / rules.framing.roof.site_truss_spacing_mm) : L.bays);   // the same floor length over trusses c/c 600
+  const L = rules.framing.house_roof.loft, T = rules.framing.roof, g = hatchBay(R, s, xs, cfg);
+  const bays = cfg.bays ?? Math.round((L.bays * (T.truss_spacing_wide_mm ?? T.truss_spacing_mm)) / (c600 ? T.site_truss_spacing_mm : T.truss_spacing_mm));   // the same floor length over trusses c/c 600
   // over trusses not on a gable truss (its studs are in the way): xs holds the gable trusses, the ceiling joists not
   const e0 = R.coldTie && cfg.side !== 'all' ? 0 : 1, e1 = xs.length - 1 - e0;
   if (cfg.side === 'all') return { g, bays: e1 - e0, k0: e0, k1: e1 };      // the whole attic, around the hatch (loftfloor.js)
@@ -260,8 +260,8 @@ export function buildLoft(h, R, out) {
 
   // the joists by calculation: truss to truss, the storage load of the loft (EN 1991-1-1 cat. A, Boverket)
   const I = S.imposed.loft, Lj = all ? Math.max(...xs.slice(k0, k1).map((x, i) => xs[k0 + i + 1] - x)) : xs[k0 + 1] - xs[k0];
-  const jr = sizeMember({ S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [{ kind: 'solid', width: jt, depth: jd, section: L.joist, groups: ['structural'], cls: 'C24' }], L: Lj, load: { g: I.g, q: I.q, width: L.joist_spacing_mm }, limit: S.deflection.joist, bearing: 45, support: 'the risers' });
-  b.strength.push({ kind: 'beam', member: 'Loft floor joists', section: `${L.joist.replace('x', ' × ')} C24 c/c ${L.joist_spacing_mm}`, span: Lj, load: jr.load, ok: jr.ok, utilisation: jr.result.utilisation, governs: jr.result.governs, checks: jr.result.checks });
+  const jr = sizeMember({ S, cat: b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [{ kind: 'solid', width: jt, depth: jd, section: L.joist, groups: ['structural'] }], L: Lj, load: { g: I.g, q: I.q, width: L.joist_spacing_mm }, limit: S.deflection.joist, bearing: 45, support: 'the risers' });
+  b.strength.push({ kind: 'beam', member: 'Loft floor joists', section: `${L.joist.replace('x', ' × ')} ${jr.cls} c/c ${L.joist_spacing_mm}`, span: Lj, load: jr.load, ok: jr.ok, utilisation: jr.result.utilisation, governs: jr.result.governs, checks: jr.result.checks });
   if (!jr.ok) b.message('error', `Strength: loft floor joists ${L.joist} c/c ${L.joist_spacing_mm} reach ${percentOf(jr.result.utilisation)} % in ${jr.result.governs}.`, 'strength.roof');
 
   b.begin('Storage loft (förvaringsvind)', `${bays} ${member} bays, floor ${Math.round(hi - lo)} mm wide at ${Math.round(zF - H)} mm above the ceiling`);
@@ -274,7 +274,7 @@ export function buildLoft(h, R, out) {
   hatchFraming(h, R, { ga, gb, ta, c0h, c1h, H, hb, chord, ct, g });
   // the well: four OSB sides standing on the chord, the trimmer and the noggins, flush with the opening, from their
   // top up to the top of the insulation
-  const z0w = H + hb, wellH = ins - hb, t = 12;
+  const z0w = H + hb, wellH = ins - hb, t = 11;
   const panel = (p, q, n) => b.shape({ name: 'Hatch well (sarg), OSB', role: ROLE.hatchWell, poly: [[...p, z0w], [...q, z0w], [...q, H + ins], [...p, H + ins]].map(([a, c, z]) => A.p(a, c, z)), n: A.d(...n, 0), axis: [0, 0, 1], t, colour: '#c9a96b', layer: 'sheets' });
   // (a riser and the edge noggins on it close that side themselves)
   const closed = k0 <= g && g <= k1;

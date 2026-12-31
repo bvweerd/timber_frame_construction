@@ -194,7 +194,8 @@ export const checks = [
   ['on an L: each band cantilevers over the wall at its end, one entry per wall, the rest of the floor as before', (fail) => {
     for (const [side, d, wall, bands] of [['south', 300, 'south', 2], ['northw', 400, 'northw', 1]]) {
       const m = run(lTwo(d, side), cat, rules).model, what = `${d} mm over wall ${wall}`;
-      for (const t of bad(m).filter((x) => !/strength\.floor: Floor of the upper storey: no single joist/.test(x))) fail(`${what}: ${t}`);
+      // (the ceiling over the 2.8 m wide neck of the wing is too weak a plate for the wind: an error that belongs there)
+      for (const t of bad(m).filter((x) => !/strength\.floor: Floor of the upper storey: no single joist|strength\.diaphragm: Strength: Ceiling as a stiff plate/.test(x))) fail(`${what}: ${t}`);
       if (!m.messages.some((x) => x.code === 'storey.overhang' && x.type === 'info' && x.text.includes(`${d} mm outside wall ${wall}`))) fail(`${what}: no info on the overhang`);
       const c = m.strength.filter((x) => x.member === `Floor joists of the upper storey: overhang over wall ${wall}`);
       if (c.length !== 1 || !c[0].ok) fail(`${what}: ${c.length} cantilever entries`);

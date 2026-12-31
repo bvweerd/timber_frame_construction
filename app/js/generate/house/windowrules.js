@@ -3,6 +3,7 @@
 // fall out of (BFS 2024:9), and the glass a home needs for daylight (BFS 2024:8, estimated by the 10 % of SS 91 42 01).
 // The result is layout.windows, one row per bought unit (doors inside too), for the schedule (output/windowschedule.js). It changes nothing:
 // a window is the user's. Values: rules framing.house.windows.
+import { groundAt } from '../../core/ground.js';
 import { insidePoly } from '../../core/furnishplan.js';
 import { sourceOf } from './fire.js';
 import { dormerFloors, freeFloor, usableBand } from './rooms.js';
@@ -21,11 +22,13 @@ function roomAt(L, wid, o) {
 
 /** The point 300 mm inside an outer wall, behind the middle of an opening. */
 const inside = (L, wid, o) => { const A = L.wallAxes[wid], u = (o.u0 + o.u1) / 2, v = L.spans[wid][1] + 300; return [0, 1].map((i) => A.o[i] + A.u[i] * u + A.v[i] * v); };
+/** A point 500 mm outside a wall of the layout, at u along it. */
+const outsideOf = (L, wid, u) => { const A = L.wallAxes[wid]; return [0, 1].map((k) => A.o[k] + A.u[k] * u - A.v[k] * 500); };
 
 /** One row of the schedule. @param {any} h @param {any} L the layout @param {any} R rules framing.house.windows */
 function rowOf(h, L, R, wid, o, open) {
   const k = L.storeyOf?.[wid] ?? 0, src = sourceOf(h.project, o.id) ?? {}, width = Math.round(o.u1 - o.u0), height = Math.round(o.z1 - o.z0), sill = Math.round(o.z0);
-  const fall = Math.round((L.storeys[k].z ?? 0) + o.z0 - (L.groundZ ?? 0)), window = o.kind === 'window', free = [width - R.free_loss_mm, height - R.free_loss_mm];
+  const fall = Math.round((L.storeys[k].z ?? 0) + o.z0 - (L.ground ? groundAt(L, outsideOf(L, wid, (o.u0 + o.u1) / 2)) : L.groundZ ?? 0)), window = o.kind === 'window', free = [width - R.free_loss_mm, height - R.free_loss_mm];
   const glazed = window || (o.product !== 'garage_door' && width >= R.glazed_door_min_mm), fire = !!src.fireRated, tilt = o.product === 'window_tilt_turn';
   const E = R.escape, room = roomAt(L, wid, o), fits = window && !o.attic && !fire && free[0] >= E.width_mm && free[1] >= E.height_mm && free[0] + free[1] >= E.sum_mm && sill <= E.sill_mm && fall <= E.fall_mm;
   // it leads to a safe place, not onto a roof; high above the ground its room can be shut off from the stairs (13, 14 §§)
@@ -150,7 +153,7 @@ const innerRow = (L, wid, o) => ({ outer: false, u: null, id: o.id, wall: wid, s
 /** The roof windows (roofwindow.js): their frame, the glass, the storey under the roof; they open (centre-pivot), so the fall counts as in a wall. */
 const roofRows = (h, L, R) => (L.roofWindows ?? []).map((w) => {
   const c = [0, 1].map((i) => w.poly.reduce((a, p) => a + p[i], 0) / w.poly.length), k = L.storeys.length - 1, U = h.rules.physics.openings.roof_window, [width, height] = h.rules.framing.house_roof.roof_window.sizes[w.size];
-  const sill = w.sill ?? null, fall = Math.round((L.storeys[k].z ?? 0) + (sill ?? 0) - (L.groundZ ?? 0));
+  const sill = w.sill ?? null, fall = Math.round((L.storeys[k].z ?? 0) + (sill ?? 0) - (L.ground ? groundAt(L, c) : L.groundZ ?? 0));
   return { outer: true, u: U.U, id: w.id, wall: null, storey: k, kind: 'roofWindow', room: (L.storeys[k].rooms ?? []).find((x) => x.poly?.length >= 3 && insidePoly(c, x.poly)) ?? null, width, height, sill, fall, hinge: null, product: null, fire: false, escape: false, ...guards(R, { sill, fall, glazed: true, opens: k > 0 }), light: (width * height * (1 - U.frame)) / 1e6 };
 });
 

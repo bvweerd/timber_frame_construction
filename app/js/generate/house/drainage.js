@@ -8,6 +8,7 @@ import { norm, cross } from '../../core/geometry.js';
 import { soakawayOf } from '../../core/plot.js';
 import { axes } from '../../core/builder.js';
 import { frameOf } from './roofplan.js';
+import { groundNear } from './slope.js';
 
 const STEEL = '#3a3d40', SIDES = 8;
 
@@ -144,7 +145,7 @@ function wallPipes(c, r) {
     if (!p.ok) b.message('warning', `Downpipe at the ${r.dormer ? `dormer ${r.dormer}` : 'eaves'}: no free wall beside the windows and doors below it; the pipe is drawn in front of one – move the opening or lead the pipe round it.`, 'roof.downpipe');
     // over a lean-to roof (leanto.js) the downpipe of the main roof ends on its covering, on a shoe, 100 mm above it
     const onLean = leanUnder(h, r, face), toGround = c.ground && onLean == null;
-    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = onLean ?? zGround + (toGround ? 0 : G.shoe_above_ground_mm);
+    const off = Math.abs(centre - face), zDrop = rim - D / 2 - 60, zBend = zDrop - off * Math.tan((20 * Math.PI) / 180), zEnd = onLean ?? (h.terrain ? groundNear(h, R.F.xy(p.a, face, 0)) : zGround) + (toGround ? 0 : G.shoe_above_ground_mm);
     // under an overhang of the upper storey (overhang.js) two more bends under the soffit take the pipe back to the wall below
     const back = back0, zS = h.floor ? h.floor.z0 - 300 : 0, under = back ? [[p.a, face, zS], [p.a, face - r.sd * back, zS - back * Math.tan((20 * Math.PI) / 180)]] : [];
     const down = zBend - zEnd - (back ? back * Math.tan((20 * Math.PI) / 180) : 0);

@@ -76,6 +76,7 @@ export function gableDormerHouse() {
 export function steppedPurlinHouse() {
   const p = project.lGableHouse(), B = p.building, W = (id) => B.walls.find((w) => w.id === id);
   p.name = 'L-shaped house, stepped roof strips on purlins';
+  B.sheathing = 'osb';   // the sheets of wall west are cut at its windows: the wind barrier alone reaches 108 %
   Object.assign(B.roof, { lRoof: 'stepped', structure: 'ridge_beam', purlins: 1 });
   W('east').b = [6000, 7000]; W('north2').a = [6000, 7000]; W('north2').b = [-1000, 7000]; W('wing').a = [-1000, 7000];
   B.openings = B.openings.filter((o) => o.wall !== 'wing' && o.id !== 'w9');
@@ -129,6 +130,7 @@ export function tieTwoStorey() {
 export function monoRafterHouse(roof = {}) {
   const p = project.referenceHouse();
   p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch: 14, ridge: 'y', ...roof };
+  p.building.sheathing = 'osb';   // the wind on its high wall (stability.js)
   return p;
 }
 

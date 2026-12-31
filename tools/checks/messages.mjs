@@ -41,7 +41,7 @@ export const checks = [
       else translated(fail, m.text, [x[1], x[2]], ['above']);
     };
     const U = /has U ([\d.]+) W.*above ([\d.]+) for/, warn = (/** @type {any[]} */ l, /** @type {string} */ code, re = /./) => l.find((x) => x.code === code && x.type === 'warning' && re.test(x.text));
-    const p = project.extension(); p.building.roof.overhang = 600;
+    const p = project.extension(); p.building.buildUps.exterior = 'wall_standard_195'; p.building.roof.overhang = 600;
     over('extension, overhang 600', warn(messages(p), 'energy.element'), U);
     // the limits just under what the building has: elements, windows and doors, Um and the primary energy number
     const under = (/** @type {any} */ change) => { const r = structuredClone(rules); for (const b of Object.values(r.physics.energy_rules)) if (b?.ep_limits) change(b); return r; };

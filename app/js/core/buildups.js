@@ -36,8 +36,8 @@ export function span(bu) {
   return [Math.min(...L.map((l) => l.p)), Math.max(...L.map((l) => l.q))];
 }
 
-/** OSB 12 on the inside of the load-bearing studs, against the vapour barrier side: it braces the wall (stability.js). */
-const OSB = { kind: 'sheet', material: 'osb', thickness: 12, bracing: true };
+/** OSB 11 (sold 1200 × 2500 and 2700, as high as a wall; 12 mm only 1220 × 2440) on the inside of the load-bearing studs, against the vapour barrier side: it braces the wall (stability.js). */
+const OSB = { kind: 'sheet', material: 'osb', thickness: 11, bracing: true };
 
 /** The build-ups with the vapour-open foil (*vindduk*) instead of the wind barrier board (`building.windBarrier: foil`). */
 function withFoil(project, buildUps) {
@@ -75,27 +75,19 @@ export function wallBuildUp(B, buildUps, w) {
   return { id: `${id} ${want ? 'osb' : 'no osb'}`, bu: { ...bu, layers: want ? [...bu.layers.slice(0, i + 1), OSB, ...bu.layers.slice(i + 1)] : bu.layers.filter((l) => !l.bracing) } };
 }
 
-/** Whether bought trusses c/c 1200 bring too much on the plates of the walls (rules/framing.yaml truss_spacing_close). */
-function trussesClose(project, buildUps, C) {
-  const B = project?.building ?? {}, r = B.roof ?? {}, k = (r.ridge ?? 'x') === 'x' ? 1 : 0;
-  if ((r.structure ?? 'trusses') !== 'trusses' || !B.walls?.length) return false;
-  if (r.trussSupport === 'interior') return true;
-  const at = B.walls.filter((w) => w.exterior).flatMap((w) => [w.a[k], w.b[k]]), stud = buildUps?.[B.buildUps?.exterior]?.layers?.find((l) => l.role === 'loadbearing')?.stud;
-  return (Number(project.site?.snowLoad ?? 0) * (Math.max(...at) - Math.min(...at))) / 1000 >= (C.sk_span * Number(stud?.split('x')[1] ?? C.frame_mm)) / C.frame_mm;
-}
-
 /**
  * The rules with the horizontal build-ups the project chose: the EPS under the slab (`building.foundation.eps`, mm)
  * and the loose-fill on the ceiling of a cold attic (`building.roof.insulation`, mm), instead of the defaults of
  * rules/framing.yaml, OSB on the load-bearing studs of the exterior walls (`building.sheathing: osb`), and the
- * closer trusses where c/c 1200 is too much for the plates (`truss_spacing_close`). The same
+ * closer trusses on a load-bearing interior wall (`truss_spacing_close`; elsewhere by the reaction, once the loads are
+ * known: generate/house/trussbearing.js). The same
  * object when the project chose none, so every default stays as it was.
  * @param {any} project @param {any} rules0
  */
 export function projectRules(project, rules0) {
   const B = project?.building ?? {}, eps = B.foundation?.eps, ins = B.roof?.insulation;
   const buildUps = projectBuildUps(project, rules0.buildUps), rules = buildUps === rules0.buildUps ? rules0 : { ...rules0, buildUps }, F = rules.framing;
-  const C = F.roof?.truss_spacing_close, close = !!C && trussesClose(project, buildUps, C);
+  const C = F.roof?.truss_spacing_close, close = !!C && B.roof?.trussSupport === 'interior' && (B.roof.structure ?? 'trusses') === 'trusses' && !!B.walls?.length;
   if (eps == null && ins == null && !close) return rules;
   const house = eps == null ? F.house : { ...F.house, slab: { ...F.house.slab, eps_mm: Number(eps) } };
   const roof = ins == null ? F.house_roof : { ...F.house_roof, ceiling: { ...F.house_roof.ceiling, insulation_mm: Number(ins) } };

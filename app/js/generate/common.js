@@ -4,12 +4,24 @@
 
 import { HEADER_KINDS } from '../structure/members.js';
 import { percentOf } from '../core/rounding.js';
+import { refOf } from './house/plan.js';
 
 /** Height of a window: the project's, else the default of the rules (house or outbuilding). @param {any} o @param {any} rules */
 export const windowHeight = (o, rules, shed = false) => o.height ?? rules.framing.opening[shed ? 'shed_window_height_mm' : 'window_height_mm'];
 
-/** A solid C24 section of n plies 45 × d, as structure/members.js sizes it. @param {number} d @param {number} [n] */
-export const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
+/** A solid section of n plies 45 × d, as structure/members.js sizes it (in the strength class of the catalogue). @param {number} d @param {number} [n] */
+export const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'] });
+
+/** The weakest of some strength classes: the least dense (it holds the fasteners), of equal ones the least strong. @param {any} S rules.structure @param {string[]} list */
+export const weakest = (S, list) => list.reduce((p, q) => (S.timber[q].rho_k - S.timber[p].rho_k || S.timber[q].f_m_k - S.timber[p].f_m_k) < 0 ? q : p);
+/** The strength class the calculation takes for structural timber 45 × depth, by the catalogue; of several depths the weakest. @param {any} h context @param {...number} depths */
+export const clsOf = (h, ...depths) => weakest(h.rules.structure, depths.map((d) => h.b.cat.calcClass(`45x${d}`)));
+
+/** The weakest top plate under joists that end on the lines `at` (across the joists): of the walls along them, by the catalogue; null where none stands there (a beam). @param {any} h the storey below @param {(p: number[]) => number[]} ac x, y → along the ridge or floor beams, across @param {number[]} at */
+export function plateOn(h, ac, at) {
+  const on = h.walls.filter((w) => at.some((c) => [w.a, w.b].every((p) => Math.abs(ac(p)[1] - c) < 1))).map((w) => h.b.cat.calcClass(refOf(w).stud));
+  return on.length ? { cls: weakest(h.rules.structure, on) } : null;
+}
 
 /** Positions (lower edge) of members of width w between a0 and a1, at most c centre to centre, first and last at the ends. */
 export function spacedPositions(a0, a1, w, c = 600) {
@@ -53,12 +65,13 @@ export function reportHeader(b, o, H, extra = '') {
 /**
  * Limits of the building type (rules/building_types.yaml): footprint and ridge height. A type without limits (a house)
  * only gives its permit text.
- * @param {any} b builder @param {any} type @param {number} m2 byggnadsarea (outside of the walls) @param {number} ridge mm above the ground
+ * @param {any} b builder @param {any} type @param {number} m2 byggnadsarea @param {number} ridge mm above the ground
+ * @param {string} [measured] what m2 is the outside of (a carport has no walls)
  */
-export function checkType(b, type, m2, ridge) {
+export function checkType(b, type, m2, ridge, measured = 'outside of the walls') {
   if (!type) return;
   if (type.max_area_m2 == null) { if (type.permit) b.message('info', `${type.name}: ${type.permit}`, 'type.info'); return; }
-  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (outside of the walls): larger than ${type.max_area_m2} m², the limit without a permit – a building permit (bygglov) is needed.`, 'type.area');
+  if (m2 > type.max_area_m2 + 1e-6) b.message('warning', `Footprint ${m2.toFixed(1)} m² (${measured}): larger than ${type.max_area_m2} m², the limit without a permit – a building permit (bygglov) is needed.`, 'type.area');
   if (type.max_ridge_mm != null && ridge > type.max_ridge_mm) b.message('warning', `Ridge height ${Math.round(ridge)} mm above the ground: without a building permit (bygglov) it may be at most ${(type.max_ridge_mm / 1000).toFixed(1)} m.`, 'type.ridge');
   b.message('info', `${type.name}: up to ${type.max_area_m2} m²${type.max_ridge_mm != null ? ` and ${(type.max_ridge_mm / 1000).toFixed(1)} m ridge height` : ''}; at least ${(type.boundary_distance_mm / 1000).toFixed(1)} m from the boundary (closer only with the neighbours' written consent). ${type.permit}`, 'type.info');
 }
@@ -80,7 +93,7 @@ export function checkNeighbour(b, rules, project, m2) {
     const free = F.unrated.find(([lo, hi]) => d >= lo && d < hi)?.[2] ?? 0;
     const text = `Fire: the nearest other building at ${m} m, nearer than ${F.free_mm / 1000} m: the facing walls need a fire separation, shared over both but at least ${F.rating} in each, with at most ${free} m² of windows and other parts without a fire class (BFS 2024:7 6 kap. 5 and 7 §§).`;
     if (project.kind === 'house' && N.side) b.message('info', text, 'fire.distance');
-    else b.message('warning', `${text} ${project.kind === 'house' ? 'Say on which side of the plan it stands: the walls, windows and eaves on that side are then checked.' : 'The app does not design it for a shed: put the walls with windows elsewhere or move the shed.'}`, 'fire.distance');
+    else b.message('warning', `${text} ${project.kind === 'house' ? 'Say on which side of the plan it stands: the walls, windows and eaves on that side are then checked.' : project.kind === 'carport' ? 'An open carport has no walls to separate with: put it further away, or have a fire engineer look at it with the municipality.' : 'The app does not design it for a shed: put the walls with windows elsewhere or move the shed.'}`, 'fire.distance');
   }
 }
 

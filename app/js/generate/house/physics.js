@@ -6,7 +6,7 @@
 import { peopleOf } from '../../core/plot.js';
 import { digitsOver } from '../../core/rounding.js';
 import { showerHeat } from './showerheat.js';
-import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
+import { uValue, uSlab, uBasement, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
 import { windowHeight, municipalityOf, designTemperature } from '../common.js';
@@ -162,7 +162,7 @@ export function physics(h, roof, members) {
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
-    h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: h.rules.framing.house.slab.eps_mm >= T.passive.eps_mm ? T.passive.slab_edge : T.slab_edge },
+    h.foundation?.kind === 'crawl' ? { name: h.foundation.basement ? 'Floor edge on the basement wall' : 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: h.rules.framing.house.slab.eps_mm >= T.passive.eps_mm ? T.passive.slab_edge : T.slab_edge },
     { name: 'Outer corners', l: (G.convex * Hall) / 1000, psi: T.outer_corner },
     ...levels.slice(1).map((lv, i) => ({ name: `Intermediate floor${levels.length > 2 ? ` ${i + 1}` : ''} (rim joist)`, l: perimIn / 1000, psi: T.intermediate_floor })),
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
@@ -224,10 +224,22 @@ function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
     { name: 'floor chipboard 22, glued joints (vapour retarder)', d: C.floor_board, lambda: M.chipboard.lambda, mu: M.chipboard.mu, membrane: true },
   ];
   const uf = uValue(layers, { Rsi: S.Rsi.down, Rse: S.Rsi.down });
+  if (f.basement) {
+    const c = basementLoss(h, PH, { A: Atemp, P: perim / 1000, Uf: uf.U });
+    buildUps.set('floor', { name: 'Floor over the basement', element: 'floor', layers, u: uf, ventilated: true, cladding: false, down: true });
+    return { name: 'Floor over the basement', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, basement floor Ubf ${c.Ubf.toFixed(3)}, walls Ubw ${c.Ubw.toFixed(3)}, unheated (EN ISO 13370 9.4)` };
+  }
   const Uw = 1 / (S.Rsi.wall + C.block.width / 1000 / M.lightweight_block.lambda + S.Rse);
   const c = uCrawl({ A: Atemp, P: perim / 1000, w: C.block.width / 1000, Uf: uf.U, Rg: C.ground_eps_mm / 1000 / M.eps_s100.lambda, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse, h: C.floor_above_ground_mm / 1000, Uw, eps: G.vent_area_m2 / (C.vent_spacing_mm / 1000), v: G.v, fw: G.fw });
   buildUps.set('floor', { name: 'Floor over the crawl space', element: 'floor', layers, u: uf, ventilated: true, cladding: false, down: true });
   return { name: 'Floor over the crawl space', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, ground Ug ${c.Ug.toFixed(3)} + Ux ${c.Ux.toFixed(3)} (EN ISO 13370 9.3)` };
+}
+
+/** What an unheated basement (basement.js) adds between the timber floor and the outside: its floor and walls against the ground. */
+function basementLoss(h, PH, { A, P, Uf }) {
+  const S = PH.surface, M = PH.materials, K = h.foundation.basement, G = PH.ground, m = (x) => x / 1000, ground = h.terrain ? h.terrain.mean : h.foundation.zGround, H = m(h.foundation.zSill - K.zFloor), z = Math.min(H, Math.max(0, m(ground - K.zFloor)));
+  const Rboards = m(K.boards) / M.eps_s100.lambda, Rwall = m(K.t) / M.concrete.lambda;
+  return uBasement({ A, P, w: m(K.t + K.boards), Uf, Rf: m(K.eps) / M.eps_s100.lambda + m(K.slab) / M.concrete.lambda, Rw: Rwall + Rboards, lambda: G.lambda, Rsi: S.Rsi.down, RsiW: S.Rsi.wall, Rse: S.Rse, z, h: H - z, Uw: 1 / (S.Rsi.wall + Rwall + S.Rse), n: G.basement.air_changes, V: K.volume, bare: { share: 1 - K.epsArea / K.area, Rf: m(K.slab + K.footing) / M.concrete.lambda } });
 }
 
 /**
@@ -415,7 +427,7 @@ function moisture(h, PH, buildUps) {
   const Te = Cl.temperature[Cl.design_month];
   b.message('info', `Moisture: the app looks for condensation in the walls, floors and ceilings in January, and at where the vapour barrier lies. It does not check mould over the year: a material without a documented limit may not get damper than ${Mo.rh_limit} % relative humidity (BFS 2024:8 7 kap. 1 §). A moisture safety design (fuktsäkerhetsprojektering) belongs to the project; ask who makes it.`, 'moisture.scope');
   if (buildUps.has('ceilingCold') || (buildUps.has('ceiling') && buildUps.get('ceiling').name === 'Ceiling under the cold attic')) b.message('info', 'Moisture: a cold attic over thick insulation is cold and damp in winter, and mould can grow under the roof boarding when warm air leaks in from below. Test the airtightness before the loose-fill goes in, take an airtight loft hatch, keep the eaves vents open and the house at a slight underpressure, and look in the attic after the first winter (practice).', 'moisture.attic');
-  if (h.foundation?.kind === 'crawl') b.message('info', 'Moisture: a ventilated crawl space is dampest in summer, when warm outdoor air cools down in it; the check in January does not show that. Plan a dehumidifier with a drain and an alarm, keep wood and rubbish out, and look in it every year (practice).', 'moisture.crawl');
+  if (h.foundation?.kind === 'crawl' && !h.foundation.basement) b.message('info', 'Moisture: a ventilated crawl space is dampest in summer, when warm outdoor air cools down in it; the check in January does not show that. Plan a dehumidifier with a drain and an alarm, keep wood and rubbish out, and look in it every year (practice).', 'moisture.crawl');
   for (const bu of buildUps.values()) {
     const L = bu.layers, k = L.findIndex((l) => l.membrane);
     const Rsi = bu.up ? S.Rsi.up : bu.down ? S.Rsi.down : S.Rsi.wall;
@@ -423,7 +435,7 @@ function moisture(h, PH, buildUps) {
     if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BFS 2024:8 7 kap.).`, 'moisture.barrier'); continue; }
     const warm = warmSide(L, k);
     bu.warm = warm;
-    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${Math.round(warm * 100)} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
+    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${(warm * 100).toFixed(digitsOver(warm * 100, Mo.warm_third * 100, 0))} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
     // the outside of the insulation must be far more vapour open than the inside
     const ins = L.findIndex((l) => l.frac > 0 || l.insulation);
     const sdOf = (xs) => xs.reduce((s, l) => s + (l.sd ?? ((l.mu ?? 1) * l.d) / 1000), 0);
