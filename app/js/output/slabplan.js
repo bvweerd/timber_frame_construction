@@ -25,7 +25,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], all = F.pads ?? [], pads = all.filter((x) => !x.holdDown), holds = all.filter((x) => x.holdDown);
   const legend = [
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
-    tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
+    ...(strips.length + pads.length + holds.length ? [tv('Strips and pads {d} deeper than the slab:', { d: F.thickening })] : []),
     ...strips.map((x) => (x.eps ? tv('strip under wall {wall}, {w} wide, on EPS {e}', { wall: x.wall, w: x.width, e: x.eps }) : tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width }))),
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: holds.length > 1 ? `H1–H${holds.length}` : 'H1', n: holds.length, w: holds[0].size })] : []),

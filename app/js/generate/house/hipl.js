@@ -138,7 +138,8 @@ export function lCovering(h, R, g, out) {
     const poly = (off) => f.poly.map((p) => A.p(p[0], p[1], z(p, off)));
     if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: poly(0), n, axis, t: bt, colour: '#e3c590', layer: 'roof' });
     b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: poly(bt), n, axis, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m2 * kg });
-    out.area += m2;
+    const down = f.poly.map((p) => p[0] * f.fall[0] + p[1] * f.fall[1]);
+    out.area += m2; out.slopes.push({ m2, up: (Math.max(...down) - Math.min(...down)) / R.ca });
   }
   eaves(h, R, g, S, zE, out);
   // caps on the ridges and hips, flashing in the valleys

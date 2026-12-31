@@ -158,7 +158,7 @@ function foot(model, t) {
   const tv = mapped(t), [ew, ed] = S.edge, zg = L.groundZ, eps = model.shapes.filter((d) => d.role === ROLE.groundInsulation).map((d) => bbox([cut(d, F, c).length ? cut(d, F, c) : [[0, 0]]])).sort((a, b) => a[1] - b[1])[0], zb = eps?.[1] ?? -400;
   const vb = layerAt(model, F, c, 300, ROLE.vapourBarrier, o)?.[0], bp = bbox(model.parts.filter((d) => d.role === ROLE.bottomPlate).map((d) => cut(d, F, c)).filter((p) => p.length && Math.abs(bbox([p])[0] - o) < 5 && bbox([p])[1] < 5)), td = Number.isFinite(bp[2]) ? bp[2] - o : 195, inn = layerAt(model, F, c, 300, ROLE.plasterboard, o)?.[1] ?? layerAt(model, F, c, 300, ROLE.bracingSheet, o)?.[1] ?? o + td, edge = 100;
   return { title: t('Foot of the wall on the slab (sockel)'), F, c, box: [o - 480, zb - 260, o + 1050, 480],
-    under: (g) => rect(g, o - 500, zb - 270, o + 1060, zg, '#e7dfd0', 'none') + rect(g, o - edge - 120, zb - 150, o + 1060, zb, '#d8d0c4') + rect(g, o - edge, zb, o, -5, '#dfe9f7') ,
+    under: (g) => rect(g, o - 500, zb - 270, o + 1060, zg, '#e7dfd0', 'none') + rect(g, o - edge - 120, zb - 150, o + 1060, zb, '#d8d0c4') + area(g, [[o - edge, zb], [o, zb], [o, -5], [o - 60, -5], [o - edge, -30]], '#dfe9f7'),
     marks: (g) => [
       rect(g, o, -ed, o + ew, 0, '#c9c9c9'), pl(g, [[o + ew, -100], [o + ew, -1]], '#c9c9c9', 2),
       ...[[o + 50, -ed + 50], [o + ew - 50, -ed + 50], [o + 50, -50], [o + ew - 50, -50]].map((p) => `<circle cx="${g.X(p[0])}" cy="${g.Z(p[1])}" r="2.4" fill="#222"/>`),
@@ -174,11 +174,11 @@ function foot(model, t) {
       { at: [o + td * 0.77, 3], to: [o + 470, 110], text: t('sill seal (syllisolering, green) under the bottom plate') },
       { at: [o + td / 2, 50], to: [o + 480, 230], text: tv('expansion bolt M10 × 120 through the bottom plate, at most {s} c/c (K sheets)', { s: 1200 }) },
       ...(vb == null ? [] : [{ at: [vb, 260], to: [Math.max(vb, inn) + 150, 400], text: t('vapour barrier (ångspärr, blue) folded in and sealed to the slab') }]),
-      { at: [o - edge / 2, -200], to: [o - 330, -260 < zg - 60 ? -260 : zg - 90], text: tv('edge element of EPS (kantelement) {e} mm with a rendered face, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)', { e: edge, w: ew, d: ed }) },
+      { at: [o - edge / 2, -200], to: [o - 330, -260 < zg - 60 ? -260 : zg - 90], text: tv('edge element of EPS (kantelement) {e} mm with a rendered face, its top bevelled in front of the cladding so that no water stands on it, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)', { e: edge, w: ew, d: ed }) },
       { at: [o + 650, -55], to: [o + 800, 120], text: t('concrete slab 100 with mesh, floor finish on it') },
       { at: [o + 700, (zb - 100) / 2], to: [o + 900, (zb - 100) / 2 - 60], text: tv('EPS under the slab {n} mm in staggered layers, {e} under the thickened edge (by calculation)', { n: Math.round(-100 - zb), e: S.edgeEps ?? 'S100' }) },
       { at: [o + 500, zb - 75], to: [o + 760, zb - 190], text: tv('capillary-breaking crushed stone (makadam) {n} on geotextile, drain beside it', { n: S.ground?.stone ?? 150 }) },
-      { at: [o - 380, zg], to: [o - 400, zg + 110], text: tv('ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m', { z: Math.round(-zg) }) },
+      { at: [o - 380, zg], to: [o - 400, zg + 110], text: tv(-zg < 300 ? 'ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m; paving or a deck against the wall splashes: at least 300 mm under the cladding there, or a strip of gravel (practice)' : 'ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m', { z: Math.round(-zg) }) },
     ] };
 }
 
@@ -193,7 +193,7 @@ function windowDetail(model, t) {
   let w = null, o = null;
   for (const k of Object.keys(L.wallAxes)) if (!o && L.exterior[k]) { o = (L.openings[k] ?? []).find((x) => x.kind === 'window' && !x.gable && x.z1 - x.z0 > 500); if (o) w = k; }
   if (!o) return null;
-  const A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], mid = (o.u0 + o.u1) / 2;
+  const cold = !model.quantities.has('window_board'), A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], mid = (o.u0 + o.u1) / 2;
   // just before a short stud over or under the window, so that it shows behind the cut
   const cu = (model.members?.get(w) ?? []).filter((m) => [ROLE.crippleStud, ROLE.sillCripple].includes(m.role) && m.u0 > o.u0 + 100 && m.u1 < o.u1).map((m) => m.u0 - 40).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
   const c = dot(A.o, F.n) + (cu ?? mid + 40);
@@ -249,8 +249,8 @@ function windowDetail(model, t) {
       { at: [k0 + 12, zh - 5], to: [cl - 150, zh - 75], text: t('outer part of the joint left open, at least 15 mm deep all round: drained and ventilated, no sealant outside') },
       { at: [k0 + 60, zh - 35], to: [out + 440, zh + 150], text: t('window frame (karm) 20 mm smaller than the opening, on packers, wedged at the hinges and the lock, frame screws; strip insulation (drevremsa) in the middle of the joint; the instructions of the window maker decide') },
       { at: [k1 - 8, zh - 5], to: [out + 430, zh - 60], text: t(vb == null ? 'inside airtight: sealant (purple) on a backing strip (bottningslist)' : 'inside airtight: sealant (purple) on a backing strip (bottningslist), the vapour barrier (blue) unbroken up to the frame') },
-      { at: [k0 + 45, zm + 60], to: [cl - 150, zm + 60], text: t('triple glazing, low point drained outwards (the maker decides)') },
-      { at: [cap, z0 + 25], to: [out + 540, z0 + 120], text: t('window board and lining') },
+      { at: [k0 + 45, zm + 60], to: [cl - 150, zm + 60], text: t(cold ? 'glazing, low point drained outwards (the maker decides)' : 'triple glazing, low point drained outwards (the maker decides)') },
+      { at: [cap, z0 + 25], to: [out + 540, z0 + 120], text: t(cold ? 'inside of the opening: left open in an unheated building; a lining and a window board if you want them' : 'window board and lining') },
       { at: [cl - 25, z0 + 18], to: [cl - 150, z0 + 60], text: t('sill flashing (fönsterbleck, red) from the groove in the front of the frame, at least 14° out, 30–40 mm past the cladding, turned up at the ends') },
       { at: [cw, z0 - 20], to: [cl - 150, z0 - 130], text: t('wind barrier tape (green) from the wall round the edge to the frame: a second drained layer under the flashing') },
       { at: [out + 90, z0 - 22], to: [out + 430, z0 - 140], text: t('sill plate on cripple studs') },

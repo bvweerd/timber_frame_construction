@@ -34,7 +34,7 @@ import { wetRooms } from './wetrooms.js';
 import { consumers } from './consumers.js';
 import { stability, siteWind } from './stability.js';
 import { physics } from './physics.js';
-import { openingTrim } from './openingtrim.js';
+import { cavityMesh, openingTrim, wholePieces } from './openingtrim.js';
 import { floorHeating } from './floorheating.js';
 import { furnished } from '../../core/furnishplan.js';
 import { electrical } from './electrical.js';
@@ -182,6 +182,8 @@ export function generateHouse(project, rules0, b) {
   if (drawn) wetRooms(h, layout(h, axesOf, slabInfo, roof, top), furniture);
   if (drawn) saunas(h, layout(h, axesOf, slabInfo, roof, top), furniture, axesOf);
   for (const lv of levels) houseUnits(lv);
+  wholePieces(b);
+  b.quantity('cladding_mesh', cavityMesh(levels), 'across the cavity behind the cladding: at its foot and over the windows and doors');
   if (drawn) h.terraces = outdoors(h);
   if (drawn) { cornerBoards(h); facade(h, layout(h, axesOf, slabInfo, roof, top)); }
   paint(b, h.rules.framing, roof.eavesFinish, B.paint, claddingKind(project) === 'battens' ? h.rules.framing.facade.paint_factor : 1);

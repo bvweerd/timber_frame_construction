@@ -9,6 +9,7 @@
 // about both axes 6.1.6, the trimmer pair as a plane frame 6.3.2, the joist pair as tie 6.2.3). Snow on the dormer
 // roof for its own pitch (EN 1991-1-3 5.3.2); drift against the roof behind it is not counted (the engineer checks
 // it). Practice: Svenskt Trä Träguiden (takkupa), AMA Hus.
+import { underlay } from '../common.js';
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
@@ -533,7 +534,7 @@ function dormerShapes(h, R, geo, d, studs) {
   // quantities of the dormer (the covering of the dormer roof is its own: sheet metal on the low pitch)
   const t = m2.toFixed(1), fl = cheek.toFixed(1);
   b.quantity('roof_boarding_23', m2, `dormer ${d.id} roof ${t} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `dormer ${d.id}: ${t} m² + overlap`);
+  b.item('roof_underlay', underlay(h.rules.framing.underlay, [{ m2, up: slope }]).rolls, `dormer ${d.id}: ${t} m² + overlap`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, `dormer ${d.id}, over each rafter`);
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `dormer ${d.id}, c/c ${cov.batten_spacing_mm}`);
   if (HD.covering === 'sheet_metal') b.quantity('roof_sheet', m2, `dormer ${d.id} roof ${t} m², ${d.pitch}°`);

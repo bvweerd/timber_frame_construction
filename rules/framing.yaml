@@ -731,7 +731,9 @@ paint:
   falu: {coats: 2, m2_per_l: 2.5, source: "2–3 m²/l per coat, jula.se; 3 m²/l and the thinning, sekelskifte.com (search summaries 2026-12-23)", verify: true}
 # The outside of the walls (generate/house/facade.js, nailers.js). Standing boards with cover battens: nailing battens level,
 # 28 × 70 or 34 × 70 c/c 600, a ventilated gap of at least 25 mm, the board ends nailed 100–150 mm from the end; about
-# 18 nails 2.8 × 48 per m² in the bottom boards and 35 of 2.8 × 70 in the cover battens. An extra row of upright battens
+# 18 nails 2.8 × 48 per m² in the bottom boards and 35 of 2.8 × 70 in the cover battens. (35 per m² is much for a batten c/c
+# 125 on nailing battens c/c 600: one nail per crossing is about 13 per m², two about 27. A search summary of the source of
+# 2026-12-31 repeats the 35, the document itself could not be opened; so the number stays, it only costs nails.) An extra row of upright battens
 # behind them only where the wall is very exposed. The gap between the bottom boards is practice: room to swell, the
 # batten 20 mm over both.
 facade:
@@ -752,7 +754,11 @@ facade:
   verify: true
 # Corner boards at the outer corners, over the cladding, one lapping the edge of the other
 corner_boards: {t: 22, width: 95, source: "practice (knutbrädor)"}
-opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, source: "practice", verify: true}
+# Roofing underlay (*underlagspapp*) in strips along the eaves: the width and length of a roll (catalog/fasteners_se.yaml), the
+# lap of a strip over the one below, the top strip of one side over the ridge (or hip) or up a wall, the lap of two ends in one strip and the cut at each verge.
+underlay: {width_mm: 670, roll_m: 15, lap_mm: 100, ridge_mm: 200, end_lap_mm: 150, cut_mm: 50, source: "practice; the laps as the details of the roof draw them", verify: true}
+
+opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, sill_strip_up_mm: 150, source: "practice", verify: true}
 
 # What fixes the parts that are counted by area or length and not drawn screw by screw (generate/fixings.js): every
 # material and item of the catalogue has an entry here, either its fasteners or the reason why it needs none
@@ -845,6 +851,10 @@ fixings:
     corner_board:          {item: panel_nail_70, per: 4}     # through the cladding into the nailing batten
     casing_inside:         {item: trim_nail, per: 4}
     lining_board:          {item: trim_nail, per: 4}
+    cladding_mesh:         {item: staple, per: 10}
+    verge_flashing:        {item: sheet_screw, per: 4}
+    door_sill_strip:       {none: "bonded in sealant and clamped under the sill"}
+    door_sill_flashing:    {item: sheet_screw, per: 3}
     window_board:          {none: "glued on packers, held by the linings"}
     head_flashing:         {item: sheet_screw, per: 3}
     sill_flashing:         {item: sheet_screw, per: 4}

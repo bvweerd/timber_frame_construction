@@ -108,3 +108,13 @@ export function siteClimate(b, rules, site, wind) {
     else if (lo !== hi) b.message('info', `${what}: ${value} ${unit}. ${m.name} ${zones}; look up the plot on Boverket's map (rules/climate.yaml).`, 'site.climate');
   }
 }
+
+/**
+ * Rolls of roofing underlay for slopes: whole strips along the eaves, each lapped over the one below, the top one over the
+ * ridge or hip or up the wall, unless the other side of the ridge does (`to`: up to the ridge only). @param {any} U rules underlay @param {{ m2: number, up: number, to?: boolean }[]} slopes area and length up the slope (mm)
+ * @returns {{ rolls: number, metres: number }} metres of strip
+ */
+export function underlay(U, slopes) {
+  const metres = slopes.reduce((sum, { m2, up, to }) => sum + Math.max(1, Math.ceil((up + (to ? 0 : U.ridge_mm) - U.lap_mm) / (U.width_mm - U.lap_mm))) * ((m2 * 1e6) / up + 2 * U.cut_mm) / 1000, 0);
+  return { metres, rolls: Math.ceil((metres * (1 + U.end_lap_mm / (U.roll_m * 1000))) / U.roll_m) };
+}

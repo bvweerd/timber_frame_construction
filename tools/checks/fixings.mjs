@@ -2,8 +2,9 @@
 // needs none (rules/framing.yaml, fixings), and the connections that are calculated show up with their result.
 import { addWall } from '../../app/js/core/planedit.js';
 import { cat, rules, project, run, setbackDormerHouse } from './shared.mjs';
-import { trimOf } from '../../app/js/generate/house/openingtrim.js';
+import { stockLengths, trimOf } from '../../app/js/generate/house/openingtrim.js';
 import { entryOf, frameScrews } from '../../app/js/generate/fixings.js';
+import { underlay } from '../../app/js/generate/common.js';
 import { bounds, inside } from '../../app/js/core/geometry.js';
 
 const F = rules.framing.fixings, model = (/** @type {any} */ p) => run(p, cat, rules).model;
@@ -29,6 +30,9 @@ export const checks = [
   ['round windows and doors: casings, flashings, the joint and the inside', (fail) => {
     // by hand, a window 1200 × 1200: joint 4.8 m; casings outside 2.4 + 2 · 1.39; flashing over 1.39 + 0.08, under 1.28; inside 3.6
     const w = trimOf(rules.framing.opening_trim, { kind: 'window' }, 1200, 1200, true), want = { joint_wool: 4.8, casing_outside: 5.18, head_flashing: 1.47, sill_flashing: 1.28, lining_board: 3.6, casing_inside: 3.712, window_board: 1.3 };
+    const door = trimOf(rules.framing.opening_trim, { kind: 'door' }, 1000, 2100, true);
+    if (Math.abs(door.door_sill_flashing - 1.08) > 0.001 || Math.abs(door.door_sill_strip - 1.3) > 0.001) fail(`a door 1000: threshold flashing ${door.door_sill_flashing} m, strip ${door.door_sill_strip} m, by hand 1.08 and 1.30`);
+    if (trimOf(rules.framing.opening_trim, { product: 'garage_door' }, 2500, 2100, false).door_sill_strip) fail('a garage door with a sill');
     for (const [k, v] of Object.entries(want)) if (Math.abs(w[k] - v) > 0.001) fail(`${k}: ${w[k]} m, by hand ${v}`);
     const m = model(project.referenceHouse()), cold = model(project.garage());
     for (const id of Object.keys(want)) if (!(m.quantities.get(id)?.amount > 0)) fail(`reference house: no ${id} on the list`);
@@ -98,5 +102,24 @@ export const checks = [
         for (const x of model(project.normalise(q)).messages) if (x.code === 'generate.exception') fail(`${bu}, beam ${c ? 'along x' : 'along y'}: ${x.text}`);
       }
     }
+  }],
+  ['what the details draw is on the list: window boards in one piece, flashings, meshes, underlay in strips', (fail) => {
+    // by hand: 1.7 alone, 1.3 alone, 0.7 + 1.3 in one length of 2 m → 3 lengths; 2.5 m has a joint: 2 + 0.5
+    for (const [p, n] of /** @type {[number[], number][]} */ ([[[1.3, 0.7, 1.7, 1.3], 3], [[2.5], 2], [[1, 1], 1], [[], 0]])) if (stockLengths(p, 2) !== n) fail(`${p} m from lengths of 2 m: ${stockLengths(p, 2)}, by hand ${n}`);
+    const m = model(project.referenceHouse()), g = model(project.garage()), got = (/** @type {any} */ x, /** @type {string} */ id) => x.quantities.get(id)?.amount ?? 0;
+    // by hand, the reference house: 8 windows, two of the smallest boards in one length → 7 lengths of 2 m
+    if (got(m, 'window_board') !== 14) fail(`reference house: ${got(m, 'window_board')} m of window board, by hand 7 × 2 m`);
+    // underlay by hand, the reference house: a slope of 6.18 m, up to the ridge 11 strips, 200 over it 12, of 12.6 m + 2 × 50 = 292 m → 20 rolls
+    const U = underlay(rules.framing.underlay, [{ m2: 6.175 * 12.6, up: 6175 }, { m2: 6.175 * 12.6, up: 6175, to: true }]);
+    if (U.rolls !== 20 || Math.abs(U.metres - 292.1) > 0.1) fail(`underlay: ${U.metres.toFixed(1)} m, ${U.rolls} rolls, by hand 292.1 m and 20`);
+    for (const [k, x, n] of /** @type {[string, any, number][]} */ ([['referenceHouse', m, 20], ['garage', g, 6]])) if (count(x, 'roof_underlay') !== n) fail(`${k}: ${count(x, 'roof_underlay')} rolls of underlay, by hand ${n}`);
+    // verges by hand: four of 6.18 m, and four of 3.0 m of the garage
+    if (Math.abs(got(m, 'verge_flashing') - 24.7) > 0.2 || Math.abs(got(g, 'verge_flashing') - 12) > 0.2) fail(`verge flashing: ${got(m, 'verge_flashing')} and ${got(g, 'verge_flashing')} m, by hand 24.7 and 12.0`);
+    if (!got(g, 'eaves_vent')) fail('garage: open eaves without a strip against birds');
+    for (const [k, make] of Object.entries(project)) if (/^(referenceHouse|garage|lGableHouse|leanTo|annex|hipHouse|twoStorey)$/.test(k)) {
+      const x = model(make());
+      if (x.shapes.some((/** @type {any} */ s) => s.role === 'cavityBatten') && !got(x, 'cladding_mesh')) fail(`${k}: a cavity behind the cladding without insect mesh`);
+    }
+    if (!got(m, 'door_sill_flashing') || !got(m, 'door_sill_strip')) fail('reference house: nothing under the sills of the doors');
   }],
 ];
