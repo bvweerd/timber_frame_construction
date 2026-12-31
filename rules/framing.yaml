@@ -920,6 +920,7 @@ fixings:
     tension_strap:         {none: "sold with anchor nails"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
+    bearing_plate_cross:   {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
     concrete_pier:         {none: "cast"}
     foundation_vent:       {none: "set in mortar"}
     mesh_spacer:           {none: "stands under the mesh"}
