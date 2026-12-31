@@ -43,6 +43,7 @@ import { electrical } from './electrical.js';
 import { ceilingBattens } from './ceilingbattens.js';
 import { paint } from './paint.js';
 import { holdDownPads, placeHoldDowns } from './holddowns.js';
+import { placeStudEnds, studEndStep } from './studends.js';
 import { checkType, checkNeighbour, windowHeight, siteClimate } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
@@ -172,7 +173,7 @@ export function generateHouse(project, rules0, b) {
   siteClimate(b, h.rules, h.project.site ?? {}, true);
   if (drawn) {
     stability(h, roof, members);
-    placeHoldDowns(h, axesOf, members);
+    placeHoldDowns(h, axesOf, members); placeStudEnds(h, axesOf, members);
     holdDownPads(h, axesOf);
     if (R.ok) suctionChecks(h, R);
     physics(h, roof, members);
@@ -409,6 +410,7 @@ function buildSteps(h) {
   const pocket = !project.heated ? '' : `${sand ? 'the headers of the outer walls as a sandwich – the outer plank, the mineral wool pressed against it without a gap, then the inner plank or planks, screwed through the top plate and the king studs; ' : ''}${packed ? 'press the mineral wool into the space outside a header with its planks together now, or push it up behind it from the inside later, from the gap under it, before the inner layers: check that no gap is left; ' : ''}keep the wool dry (cover the wall until the roof is on); `;
   b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals); ${pocket}sheath the outside with the wind barrier (joints on studs; its edges at the spacing of the racking calculation: plasterboard and wind barrier board c/c 200, OSB c/c 150 or 100, the field c/c 300), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
   if (h.floorBeams?.length) b.step(`Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top ${h.floorBeams.some((q) => q.hidden) ? 'level with the joists that hang in it' : 'level with the top plates'}.`);
+  studEndStep(h);
   if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nailing plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
   const X = b.roofBracing;
   if (X) b.step(`Wind bracing of the roof, before the trusses go on (there is no ceiling to hold the tops of the walls): the ${X.runners > 1 ? `${X.runners} runners` : 'runner'} along the ridge from gable to gable, level with the top plates, on props, a bracket under each end and a block under each joint; the ${X.crosses} crosses of perforated steel strap on top of the plates and runners, pulled tight, ${X.nails} anchor nails at each end, and a piece of strap over every end and joint of a runner; then the trusses on top of them, each bottom chord screwed to the runners from below, ${X.screws} ${X.screws > 1 ? 'screws' : 'screw'} at a cross. Keep the temporary bracing of the walls until this is done.`);

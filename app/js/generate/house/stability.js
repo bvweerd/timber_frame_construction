@@ -11,7 +11,8 @@ import { landingUls } from './landings.js';
 import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
 import { rackingPerMetre, rackingSheets, panels, result } from './bracing.js';
-import { headerJoints, interiorTops, studEnds } from './joints.js';
+import { headerJoints, interiorTops } from './joints.js';
+import { studEnds } from './studends.js';
 import { hangerChecks, interiorPlates, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 import { plates } from './diaphragm.js';
 
@@ -159,11 +160,15 @@ function holdDowns(h) {
 
 /** Racking per direction: wind on the building against the sheathed walls along it; sliding against the anchors. */
 function racking(h, q, gd, zr, o = {}) {
-  if (rackingOnce(h, q, gd, zr, { ...o, dry: true })) {
-    h.nailClose = true;
-    const { b, rules } = h, RK = rules.structure.racking, A = h.walls.filter((w) => rackingSheets(w.layers).some((l) => l.material === 'osb')).reduce((a, w) => a + (w.len * h.H) / 1e6, 0);
-    b.item('osb_nail', Math.ceil((RK.fasteners_per_m2.osb_close - RK.fasteners_per_m2.osb) * A), 'edges of the OSB nailed closer, from the racking calculation');
-    b.message('info', `Racking${o.label ?? ''}: the OSB on the studs is nailed c/c ${RK.sheets.osb.s_close} along all its edges instead of ${RK.sheets.osb.s} (EN 1995-1-1 9.2.4.2); the extra nails are on the shopping list.`, 'strength.racking');
+  const RK = h.rules.structure.racking, osb = RK.sheets.osb;
+  // the first step from close_from on: nails stay for the stud ends and the uplift; the next ones only where the wall fails without
+  // them, for stiffer outer walls draw more of the wind through the ceiling and into their hold-downs
+  let k = -1;
+  while (k + 1 < osb.s_close.length && rackingOnce(h, q, gd, zr, { ...o, dry: k < 0 ? RK.close_from : 1 })) h.nailClose = osb.s_close[++k];
+  if (k >= 0) {
+    const { b } = h, A = h.walls.filter((w) => rackingSheets(w.layers).some((l) => l.material === 'osb')).reduce((a, w) => a + (w.len * h.H) / 1e6, 0);
+    b.item('osb_nail', Math.ceil((RK.fasteners_per_m2.osb_close[k] - RK.fasteners_per_m2.osb) * A), 'edges of the OSB nailed closer, from the racking calculation');
+    b.message('info', `Racking${o.label ?? ''}: the OSB on the studs is nailed c/c ${osb.s_close[k]} along all its edges instead of ${osb.s} (EN 1995-1-1 9.2.4.2)${osb.s_close[k] < 100 ? ', in two staggered rows where two sheets meet on a stud' : ''}; the extra nails are on the shopping list.`, 'strength.racking');
   }
   rackingOnce(h, q, gd, zr, o);
 }
@@ -198,8 +203,8 @@ function windOn(h, q, dir, zr, { Hf, zTop }) {
   return { F, top: F - q.qp * wall * h.H / 2000, area: face * Hf / 1000 + roofArea, centre: (lo + hi) / 2 + shift, lo, hi };
 }
 
-/** The racking checks of a storey; with dry: only whether the OSB must be nailed closer (true), nothing reported. */
-function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry = false } = {}) {
+/** The racking checks of a storey; with dry: only whether a wall uses more than that part of its racking capacity and has OSB to nail closer (true), nothing reported. */
+function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry = 0 } = {}) {
   const { b, rules } = h, S = rules.structure, RK = S.racking, upper = !!h.onFloor;
   // the capacity of every sheathed piece, both directions: the walls across the wind hold the twist of the building
   // building.innerBracing false: partition walls without load or OSB carry no wind, and need no hold-downs
@@ -220,7 +225,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     const wind = windOn(h, q, dir, zr, { Hf, zTop }), k = gd * S.combination.q, Fd = k * wind.F;
     return { dir, wind, Fd, Ftop: k * wind.top, ...wallShares(held, { dir, F: Fd, centre: wind.centre }) };
   });
-  const own = (w) => w.shares.filter((s) => !s.line.existing), tight = (s) => s.force > s.line.r * RK.close_from;
+  const own = (w) => w.shares.filter((s) => !s.line.existing), tight = (s) => s.force > s.line.r * (dry || 1);
   // OSB is nailed closer along its edges where the wind asks for it, before all of it is used: the same nails hold the ends of
   // the studs and the uplift beside it (joints.js, connections.js)
   if (dry) return winds.some((w) => own(w).some(tight)) && lines.some((l) => rackingSheets(l.wall.layers).some((x) => RK.sheets[x.material]?.s_close));
