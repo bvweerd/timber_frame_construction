@@ -2,9 +2,10 @@
 // the foundation – a levelled pad with cut and fill under a slab, a footing in steps and a taller wall on the low side
 // under a crawl space –, the earth to move, water from the high side and the steps at the doors. Nothing here runs on a
 // plot that is level under the house or whose levels are not known. Rules: framing.yaml house.slope.
-import { alongOutline, existingAt, finishedAt, groundBy, meanBy, onTimberFloor, slopeOf } from '../../core/ground.js';
+import { alongOutline, existingAt, finishedAt, groundBy, levelOf, levelsOf, meanBy, onTimberFloor, slopeOf } from '../../core/ground.js';
 import { plotCorners, plotOf } from '../../core/plot.js';
 import { blockWall, plainPier } from '../../structure/groundwall.js';
+import { percentOf } from '../../core/rounding.js';
 
 const m1 = (x) => (x / 1000).toFixed(1), m2 = (x) => (x / 1000).toFixed(2);
 /** The lowest finished ground against the house, for heights above it; on a level plot the ground of the foundation. */
@@ -13,7 +14,22 @@ const nominal = (h) => h.foundation?.zGround ?? -h.rules.framing.house.floor_abo
 /** Finds the slope before the foundation is made: h.terrain, or null. @param {any} h */
 export function prepareSlope(h) {
   const F = h.rules.framing.house, S = F.slope, G = F.groundwork, follow = onTimberFloor(h.project);
-  h.terrain = h.outline.length >= 3 && S ? slopeOf(h.outline, h.project, { zG: -(follow ? F.crawl.floor_above_ground_mm : F.floor_above_ground_mm), follow, level_mm: S.level_mm, fall: G.fall_ground, bank: S.bank }) : null;
+  const D = h.outline.length >= 3 && S ? readLevels(h, S) : null, zG = -(follow ? F.crawl.floor_above_ground_mm : F.floor_above_ground_mm);
+  h.terrain = D ? slopeOf(h.outline, h.project, { zG, follow, level_mm: S.level_mm, fall: G.fall_ground, bank: S.bank }) : null;
+  if (!D || h.terrain) return;
+  // a level plot: the floor has to lie where the foundation puts it over the ground
+  const z = alongOutline(h.outline).map((p) => existingAt(D, p)), mean = z.reduce((a, x) => a + x, 0) / z.length, off = mean - zG, floor = Number(h.project.site.floorLevel), fits = (floor + off / 1000).toFixed(2);
+  if (off < -S.floor_off_mm) h.b.message('warning', `Level of the floor: with ${floor.toFixed(2)} m it lies ${m2(-mean)} m above the ground of this level plot, but this foundation is made for ${m2(-zG)} m. The model, the list and the calculation count with ${m2(-zG)} m: nothing is filled or built up under it. Choose ${fits} m, or another foundation.`, 'slope.floor');
+  if (off > S.floor_off_mm) h.b.message('warning', `Level of the floor: with ${floor.toFixed(2)} m it lies ${m2(Math.abs(mean))} m ${mean > 0 ? 'under' : 'above'} the ground of this level plot, but this foundation is made for ${m2(-zG)} m above it. The model, the list and the calculation count with ${m2(-zG)} m: nothing is dug away round it. Choose ${fits} m.`, 'slope.floor');
+}
+
+/** The levels of the plot, or null with one plain error when they are no numbers or a slip of the keyboard. @param {any} h @param {any} S house.slope */
+function readLevels(h, S) {
+  const site = h.project.site ?? {}, given = [site.floorLevel, ...['sw', 'se', 'ne', 'nw'].map((k) => site.plot?.levels?.[k])].filter((v) => v != null && v !== '');
+  if (given.some((v) => levelOf(v) == null)) { h.b.message('error', 'Levels of the plot: one of them, or the level of the floor, is not a number. None of them is used: the house stands on level ground here. Type them again in metres above the sea.', 'slope.levels'); return null; }
+  const D = levelsOf(h.outline, h.project), far = D ? Math.max(...alongOutline(h.outline).map((p) => Math.abs(existingAt(D, p)))) : 0;
+  if (far > S.floor_far_mm) { h.b.message('error', `Levels of the plot: the floor would lie ${Math.round(far / 1000)} m from the ground under the house. That is taken as a slip of the keyboard and the levels are not used: the house stands on level ground here. Check the level of the floor and those of the corners.`, 'slope.levels'); return null; }
+  return D;
 }
 
 /** The finished ground at a point of the plan (z). @param {any} h @param {number[]} p */
@@ -89,7 +105,7 @@ export function crawlOnSlope(h, { zS, steps, load }) {
   const all = steps.flatMap((e) => e.pieces), tall = Math.max(...all.map((p) => zS - p.zF)), least = Math.min(...all.map((p) => zS - p.zF)), course = C.block.height + 10, high = -groundLow(h);
   if (tall > S.crawl_wall_max_mm) b.message('error', `Sloping plot: the foundation wall of the crawl space would be ${m1(tall)} m high on the low side, more than ${m1(S.crawl_wall_max_mm)} m (practice for an unreinforced block wall): choose a basement there, a lower floor level, or let the engineer design the wall.`, 'slope.wall');
   const checks = blockWall({ N: load, t: C.block.width, h: tall, fd: M.f_k / M.gamma_M });
-  b.strengthResult('foundation', 'Crawl space: the foundation wall where it is tallest', { checks, ok: checks.every((x) => x.u <= 1) }, `block ${C.block.width}, ${Math.round(tall)} mm high, ${load.toFixed(1)} kN/m (design)`, { code: 'strength.foundation', error: (top) => `Strength: the foundation wall of the crawl space reaches ${Math.round(top.u * 100)} % in ${top.check} where it is tallest; let the engineer design it.` });
+  b.strengthResult('foundation', 'Crawl space: the foundation wall where it is tallest', { checks, ok: checks.every((x) => x.u <= 1) }, `block ${C.block.width}, ${Math.round(tall)} mm high, ${load.toFixed(1)} kN/m (design)`, { code: 'strength.foundation', error: (top) => `Strength: the foundation wall of the crawl space reaches ${percentOf(top.u)} % in ${top.check} where it is tallest; let the engineer design it.` });
   const steep = Math.max(0, ...steps.map((e) => { const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); return Math.abs(groundBy(T, e.a) - groundBy(T, e.b)) / L; }));
   if (steep > 1 / S.step_steep) b.message('warning', `Sloping plot: the ground falls 1:${(1 / steep).toFixed(1)} along a wall, steeper than 1:${S.step_steep}: a footing in steps can slide there – let the geotechnical engineer decide (rock, bars into it, or piers).`, 'slope.steep');
   const n = steps.reduce((s, e) => s + e.pieces.length - 1, 0), raise = (T.zG - T.max) / 1000;
@@ -100,7 +116,7 @@ export function crawlOnSlope(h, { zS, steps, load }) {
 export function pierOnSlope(h, N, L, what) {
   if (!h.terrain) return;
   const D = h.rules.structure.foundation, C = D.concrete, checks = plainPier({ N, b: 200, h: 200, L, f_ck: D.reinforced.f_ck, alpha_cc_pl: C.alpha_cc_pl, gamma_c: C.gamma_c });
-  h.b.strengthResult('foundation', `Tallest pier ${what}`, { checks, ok: checks.every((x) => x.u <= 1) }, `200 × 200, ${Math.round(L)} mm high, ${N.toFixed(1)} kN (design)`, { code: 'strength.foundation', error: (top) => `Strength: the tallest pier ${what} reaches ${Math.round(top.u * 100)} % in ${top.check}; a thicker or reinforced pier, by the engineer.` });
+  h.b.strengthResult('foundation', `Tallest pier ${what}`, { checks, ok: checks.every((x) => x.u <= 1) }, `200 × 200, ${Math.round(L)} mm high, ${N.toFixed(1)} kN (design)`, { code: 'strength.foundation', error: (top) => `Strength: the tallest pier ${what} reaches ${percentOf(top.u)} % in ${top.check}; a thicker or reinforced pier, by the engineer.` });
 }
 
 /** After the foundation: the earth, the water from the high side, the boundary. @param {any} h @param {any} g the groundwork (groundwork.js) */
@@ -114,10 +130,13 @@ export function slopeGround(h, g) {
   // water from the high side: where the existing ground 3 m out lies higher than the finished ground there
   const [n, run] = T.fall, wet = alongOutline(T.outline).filter((p) => existingAt(T, p) > groundBy(T, p) - run / n).length * 0.25;
   if (wet > 1) b.message('info', `Sloping plot: above the house water runs towards it. The ground is cut to fall 1:${n} over ${run / 1000} m away from the wall; at the foot of the bank behind it a cut-off ditch (avskärande dike), or a drain in crushed stone, leads the water round the house to the low side – where 1:${n} cannot be reached the ditch is what keeps the water away (general advice of the former BBR 6:5321).`, 'slope.water');
-  const Q = plotOf(h.outline, h.project), off = Math.max(0, ...alongOutline(plotCorners(Q), 500).map((p) => Math.abs(finishedAt(T, p) - existingAt(T, p))));
+  const Q = plotOf(h.outline, h.project), off = Math.max(0, ...alongOutline(plotCorners(Q), Math.max(500, (Q.x1 - Q.x0 + Q.y1 - Q.y0) / 200)).map((p) => Math.abs(finishedAt(T, p) - existingAt(T, p))));
   if (off > S.boundary_mm) b.message('warning', `Sloping plot: with banks of 1:${S.bank} the finished ground still differs ${m1(off)} m from the existing ground at the boundary: move the house, change the floor level, or plan a retaining wall (not generated) – and agree on it with the neighbour.`, 'slope.boundary');
   b.step(`Sloping plot: strip the topsoil, dig the high side first and lay the cut-off ditch above the house before the excavation stands open; ${T.follow ? 'the bottom of the trench goes down in level steps, never on a slope, each step where the drawing shows it' : `fill the low side with crushed rock in layers of at most 200 mm, each compacted, until the pad is level`}. Banks at most 1:${S.bank}; no fill on topsoil.`);
 }
+
+/** Does a terrace reach along its wall (direction u) to a point of it? */
+const covers = (P, p, u) => { const s = P.map((q) => q[0] * u[0] + q[1] * u[1]), v = p[0] * u[0] + p[1] * u[1]; return v > Math.min(...s) - 100 && v < Math.max(...s) + 100; };
 
 /** Steps outside the doors: on a slope the ground lies at another level at every door. @param {any} h @param {any} L the layout */
 export function doorSteps(h, L) {
@@ -126,8 +145,9 @@ export function doorSteps(h, L) {
   for (const [id, A] of Object.entries(L.wallAxes)) {
     if (!L.exterior[id] || (L.storeyOf[id] ?? 0)) continue;
     for (const o of L.openings[id] ?? []) {
-      if (o.kind !== 'door' || (L.terraces ?? []).some((t) => t.wall === id)) continue;
+      if (o.kind !== 'door' || (L.terraces ?? []).some((t) => t.wall === id && [o.u0, o.u1].every((u) => covers(t.outline, [A.o[0] + A.u[0] * u, A.o[1] + A.u[1] * u], A.u)))) continue;
       const u = (o.u0 + o.u1) / 2, p = [A.o[0] + A.u[0] * u - A.v[0] * 700, A.o[1] + A.u[1] * u - A.v[1] * 700], rise = Math.round((o.z0 ?? 0) - groundNear(h, p));
+      if (o.product === 'garage_door') { if (rise > S.ramp_from_mm) b.message(rise > 500 ? 'warning' : 'info', `Garage door ${o.id}: the ground outside lies ${rise} mm under the floor. A car needs a ramp there, 1:${S.ramp} or flatter (practice): about ${m1(rise * S.ramp)} m long, not generated.`, 'slope.door'); continue; }
       out.push({ id: o.id, wall: id, rise, n: Math.max(0, Math.ceil(rise / S.step_rise_mm) - 1), at: p });
     }
   }

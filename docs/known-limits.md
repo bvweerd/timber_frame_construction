@@ -28,6 +28,8 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   slope itself is not calculated.
 - **Basement** ([foundation.md](foundation.md#basement)): unheated, under a rectangle, walls of reinforced concrete only. No block walls against
   the earth, no water pressure, no soft ground, no stair down. Soil values are assumed (friction soil, φ 30°), not from a survey.
+  Crack width, joints and the joint between wall and footing are the engineer's; a plate heavier than 100 kg / 15 kN is not covered.
+- The sewer in the ground is one straight fall; a shaft or a pump is named, not made. Water follows the ground at its frost-free depth.
 - The routes of pipes in the ground are a proposal; septic tank, well head and the drains under the slab are the installer's.
 
 ## Services and finishes

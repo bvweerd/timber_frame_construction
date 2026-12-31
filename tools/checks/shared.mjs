@@ -15,6 +15,7 @@ export const sig = (r) => r.model.parts.map((d) => `${d.name}|${Math.round(d.len
 // core/project.js (docs/open-work.md): printed as a note, not a failure, until the template is changed – then the
 // entry must go (an entry that no longer occurs is a failure, so the list cannot go stale). { template: [code, …] }
 export const PENDING = {
+  basementHouse: ['slope.door'],   // the steps outside its doors are not generated: on a slope the owner plans them
 };
 
 /**

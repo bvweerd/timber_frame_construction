@@ -8,8 +8,7 @@ export const checks = [
     for (const [name, make] of [['default (shed)', project.gardenShed], ['reference house', project.referenceHouse], ['annex', project.annex], ['garage', project.garage], ['extension', project.extension], ['crawl space', project.crawlHouse], ['basement', project.basementHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie], ['bungalow with a storage loft, Torsby', project.bungalowTorsby]]) {
       const def = run(make(), cat, rules);
       // roof.siteTruss: the reminder that an engineer checks site-built trusses (the bungalow is built by its owner)
-      // slope.door: on a slope the app does not make the steps at the doors and says so (the basement)
-      for (const m of def.model.messages) if (m.type !== 'info' && !['roof.siteTruss', 'slope.door'].includes(m.code) && !pending(ctx, make.name, m)) fail(`${name}: [${m.type}] ${m.text}`);
+      for (const m of def.model.messages) if (m.type !== 'info' && m.code !== 'roof.siteTruss' && !pending(ctx, make.name, m)) fail(`${name}: [${m.type}] ${m.text}`);
     }
   }],
   ['ridge-beam roofs under heavy snow', (fail, ctx) => {

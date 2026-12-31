@@ -609,7 +609,7 @@ export function crawlHouse() {
 export function basementHouse() {
   const p = crawlHouse();
   p.name = 'House on a basement in a slope (källare, suterräng)';
-  p.building.foundation = /** @type {any} */ ({ kind: 'basement', clear: 2400 });
+  p.building.foundation = /** @type {any} */ ({ kind: 'basement', clear: 2400, groundwater: false });
   p.site = /** @type {any} */ ({ ...p.site, floorLevel: 132.5, plot: { width: 30000, depth: 36000, levels: { sw: 134, se: 128, ne: 128, nw: 134 } } });
   return p;
 }

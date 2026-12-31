@@ -18,22 +18,30 @@ export function groundChecks(h, su, a, hF, B, square = false) {
   ];
 }
 
-/** The smallest pad of the rules under a pier 200 × 200 with N kN (design): the thinnest that passes, then the narrowest. */
-export function pierPad(h, N) {
-  const S = h.rules.structure, C = h.rules.framing.house.crawl;
+/** The top of the pad (z) of a pier or cast column at [a, c] of the crawl frame. On a slope the pad goes down with the ground. */
+const padTop = (h, F, /** @type {number[]} */ [a, c]) => (h.cellar ? h.cellar.zF : (h.terrain ? Math.round(groundNear(h, F.xy(a, c, 0))) : -h.rules.framing.house.crawl.floor_above_ground_mm) - h.rules.framing.house.crawl.footing_below_ground_mm);
+/** The height of that pier under something at zTop. @param {any} h @param {any} F @param {number[]} at @param {number} zTop */
+export const pierHeight = (h, F, at, zTop) => Math.max(0, zTop - padTop(h, F, at));
+
+/**
+ * The smallest pad of the rules under a pier 200 × 200, H mm high, with N kN (design) on it: the thinnest that passes, then the
+ * narrowest. The pier weighs on it as well, and in a basement the floor over it. `load`: N with the pier (kN).
+ */
+export function pierPad(h, N, H = 0) {
+  const S = h.rules.structure, C = h.rules.framing.house.crawl, over = h.cellar ? h.rules.framing.house.basement.slab_mm : 0;
+  const load = N + lineLoad(S, { g: (S.foundation.concrete_kn_m3 * 0.2 * H) / 1000, q: 0, width: 200, safetyClass: h.loads.safetyClass }).uls;
   let r;
   for (const t of C.pier_pad_thickness_mm) {
-    const own = lineLoad(S, { g: (S.foundation.concrete_kn_m3 * t) / 1000, q: 0, width: 1000, safetyClass: h.loads.safetyClass }).uls;
-    for (const B of C.pier_pads_mm) { const checks = groundChecks(h, N / (B / 1000) ** 2 + own, (B - 200) / 2, t, B, true); r = { B, t, checks, ok: checks.every((x) => x.u <= 1) }; if (r.ok) return r; }
+    const own = lineLoad(S, { g: (S.foundation.concrete_kn_m3 * (t + over)) / 1000, q: 0, width: 1000, safetyClass: h.loads.safetyClass }).uls;
+    for (const B of C.pier_pads_mm) { const checks = groundChecks(h, load / (B / 1000) ** 2 + own, (B - 200) / 2, t, B, true); r = { B, t, load, checks, ok: checks.every((x) => x.u <= 1) }; if (r.ok) return r; }
   }
   return r;
 }
 
 /** Piers on their pads under a beam or a pack of joists `width` wide at the places [a, c] of the crawl frame, their top at zTop. */
 export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, what, N = 0 }) {
-  const { b, rules } = h, C = rules.framing.house.crawl, { B, t } = pad;
-  // on a slope the pad goes down with the ground
-  const base = (a, c) => (h.terrain ? Math.round(groundNear(h, F.xy(a, c, 0))) : -C.floor_above_ground_mm) - C.footing_below_ground_mm;
+  const { b } = h, { B, t } = pad;
+  const base = (a, c) => padTop(h, F, [a, c]);
   if (!places.length) return;
   if (h.cellar) { columns(h, F, places, { pad, zTop, width, acrossA, note, what, N }); return; }
   b.quantity('concrete_c25', places.length * (B / 1000) ** 2 * (t / 1000), `pads ${B} × ${B} × ${t} under the piers`);
@@ -60,8 +68,8 @@ function columns(h, F, places, { pad: { B, t }, zTop, width, acrossA, note, what
   }
   b.quantity('concrete_c25', (n * (B * B * t + w * w * H)) / 1e9, `columns ${w} × ${w} on pads ${B} × ${B} × ${t} ${what}`);
   b.quantity('rebar_12', (n * (4 * (H + t + R.bond * R.d) + 2 * Math.ceil(B / R.strip_cc_mm) * (B - 2 * R.cover_mm))) / 1000, `4 ø${R.d} in every column with their starters, the pads c/c ${R.strip_cc_mm} both ways`);
-  const checks = plainPier({ N, b: w, h: w, L: H, f_ck: D.reinforced.f_ck, alpha_cc_pl: D.concrete.alpha_cc_pl, gamma_c: D.concrete.gamma_c });
-  b.strengthResult('foundation', `Basement: columns ${what}`, { checks, ok: checks.every((x) => x.u <= 1) }, `${w} × ${w} mm C25/30, ${Math.round(H)} mm high, ${N.toFixed(1)} kN (design), counted without its bars`, { code: 'strength.foundation', error: (top) => `Strength: the columns of the basement ${what} reach ${Math.round(top.u * 100)} % in ${top.check}; a thicker or reinforced column, by the engineer.` });
+  const own = lineLoad(rules.structure, { g: (D.concrete_kn_m3 * w * H) / 1e6, q: 0, width: w, safetyClass: h.loads.safetyClass }).uls, checks = plainPier({ N: N + own, b: w, h: w, L: H, f_ck: D.reinforced.f_ck, alpha_cc_pl: D.concrete.alpha_cc_pl, gamma_c: D.concrete.gamma_c });
+  b.strengthResult('foundation', `Basement: columns ${what}`, { checks, ok: checks.every((x) => x.u <= 1) }, `${w} × ${w} mm C25/30, ${Math.round(H)} mm high, ${N.toFixed(1)} kN (design), counted without its bars`, { code: 'strength.foundation', error: (top) => `Strength: the columns of the basement ${what} reach ${percentOf(top.u)} % in ${top.check}; a thicker or reinforced column, by the engineer.` });
 }
 
 /** The texts of the strength result of a footing on the ground. */

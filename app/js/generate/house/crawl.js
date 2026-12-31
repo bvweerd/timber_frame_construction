@@ -9,7 +9,7 @@ import { lineLoad } from '../../structure/loads.js';
 import { spacedPositions, struct } from '../common.js';
 import { rectangles, roofLine } from './slab.js';
 import { crawlGround } from './groundwork.js';
-import { GROUND, groundChecks, pierPad, piers } from './piers.js';
+import { GROUND, groundChecks, pierHeight, pierPad, piers } from './piers.js';
 import { innerWall, toeScrew, wantsWall } from './crawlinner.js';
 import { addPack, packs, wallsAlong } from './crawlwalls.js';
 import { floorBoardOf } from './heatedfloors.js';
@@ -312,8 +312,8 @@ export function band(h, F, P, g, { zJ, zU, zS, zF, zG, inner }) {
     }
     // the pads under the piers: an inner support of the beam (1.25 q L) and a post or a pack of joists on it, on the ground
     const loadAt = (a) => (1.25 * beam.load.uls * pierSpacing) / 1000 + ((wall?.posts ?? []).some((p) => Math.abs(p - a) < 1) ? wall.postLoad : 0) + extra.filter((x) => Math.abs(x.a - a) < 1).reduce((t, x) => t + x.N, 0);
-    const pads = inner.map((a) => ({ a, N: loadAt(a), pad: pierPad(h, loadAt(a)) })), worst = pads.reduce((x, y) => (!x || y.N > x.N ? y : x), null) ?? { N: loadAt(NaN), pad: pierPad(h, loadAt(NaN)) };
-    b.strengthResult('foundation', h.cellar ? `Basement: pads under the columns${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}` : `Crawl space: pads under the piers${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}`, worst.pad, `${worst.pad.B} × ${worst.pad.B} × ${worst.pad.t} mm, ${worst.N.toFixed(1)} kN (design) on a pier`, GROUND);
+    const pads = inner.map((a) => ({ a, N: loadAt(a), pad: pierPad(h, loadAt(a), pierHeight(h, F, [a, c], zU - bd)) })), worst = pads.reduce((x, y) => (!x || y.pad.load > x.pad.load ? y : x), null) ?? { N: loadAt(NaN), pad: pierPad(h, loadAt(NaN), pierHeight(h, F, [(a0 + a1) / 2, c], zU - bd)) };
+    b.strengthResult('foundation', h.cellar ? `Basement: pads under the columns${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}` : `Crawl space: pads under the piers${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}`, worst.pad, `${worst.pad.B} × ${worst.pad.B} × ${worst.pad.t} mm, ${worst.pad.load.toFixed(1)} kN (design) with the weight of the pier`, GROUND);
     const sizes = new Map(); for (const x of pads) { const k = `${x.pad.B}/${x.pad.t}`; sizes.set(k, [...(sizes.get(k) ?? []), x]); }
     for (const list of sizes.values()) piers(h, F, list.map((x) => [x.a, c]), { pad: list[0].pad, zTop: zU - bd, width: bw, note: 'beam on pier', what: `under the floor beam at ${Math.round(c)} (c/c ≤ ${pierSpacing}${posts.length ? `, ${posts.length} under posts or doubled joists` : ''})`, N: list.reduce((m, x) => Math.max(m, x.N), 0) });
   }

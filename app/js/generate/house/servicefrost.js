@@ -11,8 +11,26 @@ import { municipalityOf } from '../common.js';
 import { frostInsulation } from './groundwork.js';
 import { SIDES } from './pipes.js';
 import { groundNear } from './slope.js';
+import { finishedAt } from '../../core/ground.js';
 
 const m1 = (x) => (x / 1000).toFixed(1);
+
+/**
+ * The sewer from the wall to its end `E` on a slope: its fall, its cover along the way and its depth at the end, under the
+ * finished ground at every place. Where the depth of the connection is not known it falls with the ground, never less than usual.
+ * @param {any} h @param {{ from: number[], E: number[], L: number, z: number, H0: number, given: number | null }} o z: its underside at the wall
+ */
+function sewerOnSlope(h, { from, E, L, z, H0, given }) {
+  const { b, rules } = h, W = rules.services.sewer, V = rules.services.frost, n = 40, D = W.main_mm, g = Array.from({ length: n + 1 }, (_, i) => finishedAt(h.terrain, [0, 1].map((k) => from[k] + ((E[k] - from[k]) * i) / n))), at = (i) => (L * i) / n;
+  const cover0 = g[0] - z - D, least = Math.min(cover0, rules.framing.house.slope.pipe_cover_mm) - h.terrain.fall[1] / h.terrain.fall[0], asked = given != null && L > 0 ? (z - (g[n] - given)) / L : null;
+  const follow = Math.max(W.fall, ...g.slice(1).map((x, i) => (z + D + least - x) / at(i + 1))), fall = asked != null && asked >= W.fall_range[0] ? asked : asked != null ? W.fall : follow;
+  const cover = g.map((x, i) => x - (z - fall * at(i)) - D), end = cover[n] + D, step = g[n] - g[0], m = (x) => (Math.abs(x) / 1000).toFixed(2);
+  if (asked != null && fall !== asked) b.message('warning', `Sewer: the connection point lies ${given} mm deep in ground that is ${m(step)} m ${step > 0 ? 'higher' : 'lower'} than at the house; that leaves no fall of ${W.fall_range[0] * 1000} ‰ over ${m1(L)} m, with ${W.fall * 1000} ‰ the pipe would arrive ${Math.round(end)} mm deep. A sewage pump, another side of the house, or a higher floor.`, 'services.sewer');
+  else if (Math.min(...cover) < 0) b.message('warning', `Sewer: with an even fall to the connection point the pipe would come ${Math.round(-Math.min(...cover))} mm out of the ground on the way down the slope. Let it go down in a shaft (nedstigningsbrunn) near the house, by the pipe layer.`, 'services.sewer');
+  else if (asked == null && end > V.deep_mm) b.message('warning', `Sewer: the ground rises ${m(step)} m from the house to the end of the sewer, where the pipe would arrive ${m1(end)} m deep with a fall of ${Math.round(fall * 1000)} ‰. A connection seldom lies that deep: a sewage pump, or let it leave on the low side of the house.`, 'services.sewer');
+  else b.message('info', `Sewer on the slope: from the house to its end the ground ${step > 0 ? 'rises' : 'falls'} ${m(step)} m; the pipe falls ${Math.round(fall * 1000)} ‰ and arrives ${m1(end)} m deep.${fall > V.steep ? ' That is steep: the pipe layer may lay it flatter and step it down in a shaft.' : ''} Ask the VA company for the level of the connection.`, 'services.sewer');
+  return { cover0, fall, asked, end, insulated: (cover.slice(0, n).filter((x) => x < H0).length * L) / n, mean: cover.reduce((s, x) => s + Math.max(0, x), 0) / (n + 1) + D };
+}
 
 /** @param {any} h @param {any} sew sewer() of pipes.js @param {any} wat water() of pipes.js @param {any} own ownSupply() */
 export function serviceFrost(h, sew, wat, own) {
@@ -40,15 +58,16 @@ export function serviceFrost(h, sew, wat, own) {
   out.routes = { sewer: [o, sewEnd], water: wat ? [wStart, ...(wMid ?? []), wFar] : null, point: own?.tank && own?.well ? null : at(o, Math.max(0, toBoundary) + V.connection_beyond_mm) };
   if (out.routes.water && w0) watTo = out.routes.water.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - out.routes.water[i][0], q[1] - out.routes.water[i][1]), 0);
   // the sewer: its cover at the wall and where the frost depth is reached with the fall
-  const cover0 = zG - ((h.terrain ? sew.zEnd : sew.zStart) ?? zG - 500) - rules.services.sewer.main_mm / 2, W = rules.services.sewer;
-  const asked = !own?.tank && Number(S.sewerDepth) > 0 && sewTo > 0 ? (Number(S.sewerDepth) - cover0 - W.main_mm) / sewTo : null, fall = asked != null && asked >= W.fall_range[0] ? asked : W.fall;
-  if (asked != null && fall !== asked) b.message('warning', `Sewer: the connection point ${Number(S.sewerDepth)} mm deep is too shallow for a fall of ${W.fall_range[0] * 1000} ‰ over ${m1(sewTo)} m; the pipe would arrive ${Math.round(cover0 + W.main_mm + W.fall * sewTo)} mm deep with ${W.fall * 1000} ‰. A sewage pump, another side of the house, or a higher floor.`, 'services.sewer');
-  const shallow = Math.max(0, Math.min(sewTo, (H0 - cover0) / fall));
+  const slope = h.terrain && sewTo > 0 ? sewerOnSlope(h, { from: o, E: sewEnd, L: sewTo, z: sew.zEnd, H0, given: !own?.tank && Number(S.sewerDepth) > 0 ? Number(S.sewerDepth) : null }) : null;
+  const cover0 = slope ? slope.cover0 : zG - ((h.terrain || h.cellar ? sew.zEnd : sew.zStart) ?? zG - 500) - rules.services.sewer.main_mm / 2, W = rules.services.sewer;
+  const asked = slope ? slope.asked : !own?.tank && Number(S.sewerDepth) > 0 && sewTo > 0 ? (Number(S.sewerDepth) - cover0 - W.main_mm) / sewTo : null, fall = slope ? slope.fall : asked != null && asked >= W.fall_range[0] ? asked : W.fall;
+  if (!slope && asked != null && fall !== asked) b.message('warning', `Sewer: the connection point ${Number(S.sewerDepth)} mm deep is too shallow for a fall of ${W.fall_range[0] * 1000} ‰ over ${m1(sewTo)} m; the pipe would arrive ${Math.round(cover0 + W.main_mm + W.fall * sewTo)} mm deep with ${W.fall * 1000} ‰. A sewage pump, another side of the house, or a higher floor.`, 'services.sewer');
+  const end = Math.round(slope ? slope.end : cover0 + W.main_mm + fall * sewTo), shallow = slope ? slope.insulated : Math.max(0, Math.min(sewTo, (H0 - cover0) / fall));
   if (shallow > 0) {
     const A = (shallow / 1000) * (V.board_width_mm / 1000);
     b.quantity('ground_insulation_100', A, `over the sewer outside the house, ${m1(shallow)} m where it lies less than the frost depth deep`);
-    out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: Math.round(shallow), fall, end: Math.round(cover0 + W.main_mm + fall * sewTo) };
-  } else out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: 0, fall, end: Math.round(cover0 + W.main_mm + fall * sewTo) };
+    out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: Math.round(shallow), fall, end };
+  } else out.sewer = { length: Math.round(sewTo), cover: Math.round(cover0), insulated: 0, fall, end };
   // the water service (or the pipe from the well)
   if (wat) {
     const mode = S.pipesFrost === 'insulated' ? 'insulated' : 'deep', L = watTo;
@@ -61,7 +80,7 @@ export function serviceFrost(h, sew, wat, own) {
     b.item(wat.pressure?.serviceItem ?? 'water_service_32', Math.ceil(L / 1000), `${own?.well ? 'from the well to' : 'from the connection point to'} 1 m outside the house`);
   }
   // the trench: one for both pipes as far as they run together, to the depth of the deeper; the rest of the water on its own
-  const together = wat ? Math.min(sewTo, own?.well ? 0 : watTo) : 0, wDepth = out.water ? out.water.depth : 0, sDepth = cover0 + (fall * sewTo) / 2 + rules.services.sewer.main_mm;   // its mean depth with the fall
+  const together = wat ? Math.min(sewTo, own?.well ? 0 : watTo) : 0, wDepth = out.water ? out.water.depth : 0, sDepth = slope ? slope.mean : cover0 + (fall * sewTo) / 2 + rules.services.sewer.main_mm;   // its mean depth with the fall
   out.trench = { m3: Math.round((((together / 1000) * Math.max(wDepth, sDepth) + ((sewTo - together) / 1000) * sDepth + (wat ? ((watTo - together) / 1000) * wDepth : 0)) / 1000) * (V.trench_width_mm / 1000)), width: V.trench_width_mm, length: Math.round(sewTo + (wat ? watTo - together : 0)) };
   // the messages: what lies where, and what the municipality decides
   const w = out.water;

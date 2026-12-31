@@ -2,15 +2,18 @@
 // height and snow, with a door and windows where a slope leaves room; what it cannot do is an error that says why.
 import { cat, rules, project, run, TECH } from './shared.mjs';
 import { groundBy } from '../../app/js/core/ground.js';
-import { permitAreas } from '../../app/js/output/permitdoc.js';
+import { permitAreas, permitDocument } from '../../app/js/output/permitdoc.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
+import { calcReport } from '../../app/js/output/report.js';
+import { formHtml } from '../../app/js/ui/form.js';
+import { pierPad } from '../../app/js/generate/house/piers.js';
 import { sloped } from './slope.mjs';
 
 const K = rules.framing.house.basement;
 /** @param {string} T a template @param {any} f building.foundation */
-const level = (T = 'crawlHouse', f = {}) => { const p = project[T](); p.building.foundation = { kind: 'basement', ...f }; return p; };
+const level = (T = 'crawlHouse', f = {}) => { const p = project[T](); p.building.foundation = { kind: 'basement', groundwater: false, ...f }; return p; };
 /** On a slope of `d` m over the plot. */
-const slope = (d, dir, f = {}, floor = 0) => { const p = sloped('crawlHouse', d, dir, floor); p.building.foundation = /** @type {any} */ ({ kind: 'basement', ...f }); return p; };
+const slope = (d, dir, f = {}, floor = 0) => { const p = sloped('crawlHouse', d, dir, floor); p.building.foundation = /** @type {any} */ ({ kind: 'basement', groundwater: false, ...f }); return p; };
 const model = (p) => run(p, cat, rules).model, errors = (m) => m.messages.filter((x) => x.type === 'error'), has = (m, code, type) => m.messages.some((x) => x.code === code && (!type || x.type === type));
 const mine = (m) => m.strength.filter((x) => /^Basement/.test(x.member)), volume = (m, re) => m.shapes.filter((d) => re.test(d.name)).reduce((s, d) => { const q = d.bottom, a = Math.abs(q.reduce((t, p, i) => { const r = q[(i + 1) % q.length]; return t + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2; return s + (a * d.t) / 1e9; }, 0);
 
@@ -100,5 +103,70 @@ export const checks = [
       if (/NaN|undefined/.test(text)) fail('NaN or undefined in a drawing');
       if (/crawl space \(krypgrund\)|light clinker/.test(text)) fail('a drawing speaks of the crawl space');
     }
+  }],
+  ['basement: the footing on a slope is never narrower than on a level plot, and does not tip on the high side', (fail) => {
+    for (const clear of K.clear_heights_mm) {
+      const p = project.basementHouse(), q = project.basementHouse(); p.building.foundation.clear = q.building.foundation.clear = clear; delete q.site.plot; delete q.site.floorLevel;
+      const a = model(p).layout.slab.basement, b = model(q).layout.slab.basement;
+      if (a.B < b.B) fail(`${clear}: ${a.B} mm on the slope, ${b.B} mm on a level plot`);
+      // by hand: the wall of the high side with its own weight and the earth that stands there, without the plate that compacts it
+      const h = a.hr / 1000, H = (clear + 67) / 1000, B = a.B / 1000, M = (9 * h ** 3) / 6 * 1.2285 + 1.25 * h * h * 1.365, N = 4.8 * H + 6 * B + 4.5 * h, e = (4.8 * H * 0.35 + 3 * B * B + 4.5 * h * 0.125 + M) / N - B / 2;
+      if (e / B > 1 / 3) fail(`${clear}: the load lies ${(e / B).toFixed(3)} of the width of ${a.B} mm out of the middle on the high side`);
+    }
+  }],
+  ['basement: the calculation report is not green while an error stands open, and says what it is', (fail) => {
+    const report = (p) => calcReport(run(p, cat, rules), (x) => x, { date: '2026-01-01' }), soft = Object.entries(rules.structure.foundation.ground.kinds).find(([, x]) => x.kpa == null)?.[0];
+    for (const [n, p] of /** @type {[string, any][]} */ ([['soft ground', level('crawlHouse', { ground: soft })], ['an L', level('lHouse')], ['heated', level('crawlHouse', { heated: true })], ['of blocks', level('crawlHouse', { wall: 'block' })], ['high above the ground', slope(11, 'n', {}, 2)], ['a slab on deep fill', sloped('referenceHouse', 9, 'w')]])) {
+      const s = report(p), m = model(p);
+      if (/<p class="ok">/.test(s)) fail(`${n}: the summary is green`);
+      if (!/errors? stands? open/.test(s)) fail(`${n}: no word that an error stands open`);
+      if ((s.match(/<li class="error">/g) ?? []).length !== errors(m).length || !errors(m).length) fail(`${n}: not every error is in the report`);
+    }
+    const clay = report(level('crawlHouse', { ground: 'firm_clay' })), ok = report(project.basementHouse());
+    if (!/<li class="warning">Basement: clay or silt/.test(clay)) fail('clay beside the wall is not in the report');
+    if (!/<p class="ok">/.test(ok)) fail('the template is not in order in its report');
+    for (const x of ['<dt>Basement</dt>', 'SS-EN 1997-1', 'SS-EN 1992-1-1']) if (!ok.includes(x)) fail(`the report does not name ${x}`);
+  }],
+  ['basement: groundwater is asked on every ground, and not known is a warning', (fail) => {
+    for (const ground of ['', 'gravel', 'moraine', 'sand']) {
+      const p = level('crawlHouse', { groundwater: undefined, ...(ground ? { ground } : {}) }), html = formHtml({ project: p, rules, headerChoices: ['auto'], templates: [], open: new Set(), layout: model(p).layout });
+      if ((html.match(/data-path="building\.foundation\.groundwater"/g) ?? []).length !== 1 || !/<select[^>]*foundation\.groundwater/.test(html)) fail(`${ground || 'not known'}: the form does not ask it once, with three answers`);
+      if (!has(model(p), 'basement.groundwater', 'warning')) fail(`${ground || 'not known'}: no warning`);
+      if (has(model(level('crawlHouse', ground ? { ground } : {})), 'basement.groundwater')) fail(`${ground || 'not known'}: a warning after the answer no`);
+      if (!has(model(level('crawlHouse', { groundwater: true, ...(ground ? { ground } : {}) })), 'basement.refused', 'error')) fail(`${ground || 'not known'}: made in groundwater`);
+    }
+  }],
+  ['basement: clay or silt gets stone over the whole width of the pit, on the list and in the steps', (fail) => {
+    const stone = (m) => m.quantities.get('crushed_stone').amount, [sand, clay, silt] = ['sand', 'firm_clay', 'silt'].map((ground) => model(level('crawlHouse', { ground })));
+    for (const [n, m] of [['clay', clay], ['silt', silt]]) {
+      if (stone(m) < stone(sand) + 60) fail(`${n}: ${stone(m).toFixed(1)} m³ of stone, on sand ${stone(sand).toFixed(1)}`);
+      if (!m.steps.some((x) => /whole width of the pit/.test(x.text ?? x))) fail(`${n}: the steps do not say it`);
+    }
+  }],
+  ['basement: the footing lies under the frost on a level plot too', (fail) => {
+    for (const municipality of ['Kiruna', 'Torsby']) for (const clear of K.clear_heights_mm) {
+      const p = level('crawlHouse', { ground: 'silt', clear }); p.site.municipality = municipality; const m = model(p), S = m.layout.slab, deep = S.zGround - S.basement.zF + (S.basement.down ?? 0) + K.footing_mm + rules.framing.house.groundwork.stone_mm, frost = municipality === 'Kiruna' ? 2400 : 0;
+      if (deep < frost) fail(`${municipality} ${clear}: the stone reaches ${deep} mm deep, frost ${frost}`);
+      if (S.basement.down > 0 !== has(m, 'basement.frost')) fail(`${municipality} ${clear}: the deeper footing is not said`);
+      if (mine(m).some((x) => !x.ok)) fail(`${municipality} ${clear}: ${mine(m).find((x) => !x.ok).member} does not pass`);
+    }
+  }],
+  ['basement: the column weighs on its pad, both directions push at once, insulation on the list is what is drawn', (fail) => {
+    const h = /** @type {any} */ ({ rules, project: level(), loads: { safetyClass: 2 }, cellar: {} }), a = pierPad(h, 30, 0), b = pierPad(h, 30, 2000);
+    if (!(b.load - a.load > 24 * 0.04 * 2)) fail(`the column of 2 m adds ${(b.load - a.load).toFixed(2)} kN, by hand at least 1.92`);
+    // on a slope over the corner the push is the resultant, not the larger of the two
+    const push = (dir, d) => mine(model(slope(d, dir, {}, 0.6))).find((x) => /sliding/.test(x.member))?.checks[0].value ?? 0, [x, y, xy] = [push('w', 3), push('s', 3), push('sw', 6)];
+    if (!(xy > 1.08 * Math.max(x, y))) fail(`sliding: ${Math.round(xy)} kN over the corner, ${Math.round(x)} and ${Math.round(y)} along the sides`);
+    const m = model(level()), eps = m.quantities.get('eps_s100_100').amount, drawn = m.shapes.filter((d) => /EPS under the floor of the basement/i.test(d.name)).reduce((s, d) => { const q = d.bottom; return s + Math.abs(q.reduce((t, p, i) => { const r = q[(i + 1) % q.length]; return t + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2e6; }, 0);
+    if (Math.abs(eps - drawn) > 0.1 * drawn) fail(`EPS ${eps.toFixed(1)} m² on the list, ${drawn.toFixed(1)} drawn`);
+    for (const c of ['basement.cracks', 'basement.radon']) if (!has(m, c)) fail(`${c} is not said`);
+    if (!m.messages.some((q) => /plate of at most/.test(q.text))) fail('the heaviest plate beside the wall is not said');
+    for (const p of [level(), project.basementHouse()]) { const s = model(p).messages.find((q) => /The sewer leaves the house/.test(q.text))?.text ?? ''; if (/with -/.test(s)) fail(s.slice(0, 200)); }
+  }],
+  ['basement: a refused one is a crawl space in the permit papers too, and a terrace beside a basement is named', (fail) => {
+    const doc = (p) => permitDocument(run(p, cat, rules), rules, (x) => x);
+    if (/slab on ground \(platta/.test(doc(level('lHouse')))) fail('the permit papers call it a slab');
+    const p = level(); p.building.walls.find((w) => w.id === 'south').terrace = 3000; if (!has(model(p), 'terrace.basement')) fail('piers of a terrace in the refilled pit: no word');
+    const off = project.basementHouse(); off.building.foundation.openings = false; if (!/is off/.test(model(off).messages.find((x) => x.code === 'basement.access')?.text ?? '')) fail('no way in: the reason is not the choice that was made');
   }],
 ];

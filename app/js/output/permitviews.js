@@ -36,6 +36,18 @@ export function existingGround(model, prj) {
  */
 export const slopeLine = (L, F, near, x0, x1, n = 48) => (L.ground ? Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n; return [x, groundAt(L, [x * F.r[0] + near * F.n[0], x * F.r[1] + near * F.n[1]])]; }) : null);
 
+/**
+ * The finished ground in front of the walls that face the view: before every wall its own ground, also before one that stands
+ * back (an L-shape); beside the house the ground beside its nearest wall. null on a level plot. @param {any} L layout
+ */
+export function facingLine(L, F, x0, x1, n = 96) {
+  if (!L.ground || !L.outline?.length) return null;
+  const on = (p, a) => p[0] * a[0] + p[1] * a[1], E = L.outline.map((a, i) => { const b = L.outline[(i + 1) % L.outline.length]; return [on(a, F.r), on(a, F.n), on(b, F.r), on(b, F.n)]; }).filter((e) => Math.abs(e[0] - e[2]) > 1);
+  const lo = Math.min(...E.map((e) => Math.min(e[0], e[2]))), hi = Math.max(...E.map((e) => Math.max(e[0], e[2])));
+  const near = (/** @type {number} */ x) => { const u = Math.max(lo + 1, Math.min(hi - 1, x)); return Math.max(...E.filter((e) => (e[0] - u) * (e[2] - u) <= 0).map((e) => e[1] + ((e[3] - e[1]) * (u - e[0])) / (e[2] - e[0]))) + 1; };
+  return Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n, d = near(x); return [x, groundAt(L, [x * F.r[0] + d * F.n[0], x * F.r[1] + d * F.n[1]])]; });
+}
+
 const BARRIERS = new Set([ROLE.vapourBarrier, ROLE.windBarrier, ROLE.windBarrierBoard]);
 /** Hatched as concrete in the section. */
 const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pier, ROLE.thickenedStrip, ROLE.postPad]);
@@ -130,7 +142,7 @@ export function permitElevation(model, prj, dir, t = (x) => x, { s = 0.05, finis
   const quads = openingQuads(model, F), near = Math.max(...quads.map((q) => q.corners[0][0] * F.n[0] + q.corners[0][1] * F.n[1]), ...own.map((x) => x.mid));
   // the existing ground in front of the facade
   const old = existingGround(model, prj), xs = Array.from({ length: 9 }, (_, i) => x0 - 1200 + (i * (x1 - x0 + 1400)) / 8), line = old ? xs.map((x) => [x, old([x * F.r[0] + near * F.n[0], x * F.r[1] + near * F.n[1]])]) : [];
-  const fin = slopeLine(L, F, Math.max(...(L.outline ?? [[0, 0]]).map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 150, x0 - 1200, x1 + 240), low = fin ? Math.min(...fin.map((p) => p[1])) : zg;
+  const fin = facingLine(L, F, x0 - 1200, x1 + 240), low = fin ? Math.min(...fin.map((p) => p[1])) : zg;
   const zb = Math.min(zg, low, ...line.map((p) => p[1])), notes = [`${t('Facade')}: ${finishes.facade ?? ''}`, `${t('Roof')}: ${finishes.roof ?? ''}`, `${t('Windows, doors and trim')}: ${finishes.trim ?? ''}`];
   const pad = 75, W = Math.max((x1 - x0) * s + 2 * pad + 105, 430), top = 40, Hh = (z1 - zb) * s + top + 34 + notes.length * 13 + 8;
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;

@@ -40,6 +40,16 @@ export function earthAtRest(E, h) {
   return { K, G, Q, MG: (G * H) / 3, MQ: (Q * H) / 2, base: K * (E.gamma_kn_m3 * H + E.surcharge_kpa) };
 }
 
+/**
+ * What the plate that compacts the fill leaves in it (Ingold 1979): the pressure σ (kPa) and the depth (m) where it is reached,
+ * for a wall that does not give way. @param {any} E rules foundation.earth with its compaction
+ */
+export function compaction(E) {
+  const C = E.compaction; if (!C) return { s: 0, z: 0 };
+  const L = C.width_mm / 1000, a = C.off_wall_mm / 1000, p = ((C.weight_kg * 9.81) / 1000 + C.force_kn) / L, s = (L / (a + L)) * Math.sqrt((2 * p * E.gamma_kn_m3) / Math.PI);
+  return { s, z: ((1 - Math.sin((E.phi_deg * Math.PI) / 180)) * s) / E.gamma_kn_m3 };
+}
+
 /** Reinforced concrete in bending, 1 m wide: M_Rd = As · f_yd · 0.9 d (EN 1992-1-1 6.1, lightly reinforced), bars ø`dia` c/c `cc`. */
 export function bendingRd({ d, dia, cc, f_yd }) { return ((((Math.PI * dia ** 2) / 4) * (1000 / cc)) * f_yd * 0.9 * d) / 1e6; }
 
@@ -51,20 +61,25 @@ export function shearRd({ b, d, As, f_ck }) {
 
 /**
  * The wall of a basement, per m: a cantilever from its footing under the earth, held level by the slab at its foot; the
- * floor on its top is not counted on, only its bending if it does hold the top (inner face). mm, kN, kNm.
- * @param {{ h: number, H: number, t: number, cover: number, dia: number, cc: number, across: number, N: number, F: { f_ck: number, f_yd: number }, E: any,
+ * floor on its top is not counted on, only its bending if it does hold the top (inner face). With E.compaction the push of the plate
+ * that compacts the fill as well. Mk: the moment at its foot without load factors. mm, kN, kNm.
+ * @param {{ h: number, H: number, t: number, cover: number, dia: number, cc: number, across: number, N: number, F: { f_ck: number, f_yd: number, f_yk?: number, f_ctm?: number }, E: any,
  *   g: number, q: number }} o h: the earth over the foot, H: the height of the wall, cc: the bars on the ground side, across: those
  *   on the inside, N: design load on its top with its own weight, g and q: the load factors with γd
  */
 export function basementWall({ h, H, t, cover, dia, cc, across, N, F, E, g, q }) {
-  const e = earthAtRest(E, h), d = t - cover - dia / 2, As = ((Math.PI * dia ** 2) / 4) * (1000 / cc), M = g * e.MG + q * e.MQ, V = g * e.G + q * e.Q;
+  const e = earthAtRest(E, h), d = t - cover - dia / 2, As = ((Math.PI * dia ** 2) / 4) * (1000 / cc), c = compaction(E), Hm = H / 1000, hm = Math.max(0, h) / 1000;
+  // where the plate presses more than the earth and the load beside the house do: that much on top of them (a variable load)
+  const more = (/** @type {number} */ z, a = g, b = q) => { const y = hm - z; return y > 0 ? Math.max(0, b * (y < c.z ? (c.s * y) / c.z : c.s) - e.K * (a * E.gamma_kn_m3 * y + b * E.surcharge_kpa)) : 0; }, add = [0, 0, 0];
+  if (c.s) for (let z = 0; z < hm; z += 0.01) { const w = more(z + 0.005) * 0.01; add[0] += w; add[1] += w * (z + 0.005); add[2] += more(z + 0.005, 1, 1) * 0.01 * (z + 0.005); }
+  const M = g * e.MG + q * e.MQ + add[1], V = g * e.G + q * e.Q + add[0];
   // the top held by the floor: the largest moment between, on the inside, by cutting the wall every 10 mm
-  const Hm = H / 1000, hm = Math.max(0, h) / 1000, top = Hm > 0 ? M / Hm : 0, p = (z) => (z < hm ? e.K * (g * E.gamma_kn_m3 * (hm - z) + q * E.surcharge_kpa) : 0);
+  const top = Hm > 0 ? M / Hm : 0, p = (z) => (z < hm ? e.K * (g * E.gamma_kn_m3 * (hm - z) + q * E.surcharge_kpa) + more(z) : 0);
   let Mi = 0, m = 0, v = V - top;
   for (let z = 0; z < Hm; z += 0.01) { const w = p(z + 0.005) * 0.01; m += (v - w / 2) * 0.01; v -= w; Mi = Math.max(Mi, m); }
   const MR = bendingRd({ d, dia, cc, f_yd: F.f_yd }), MRi = bendingRd({ d, dia, cc: across, f_yd: F.f_yd }), VR = shearRd({ b: 1000, d, As, f_ck: F.f_ck });
-  const AsMin = Math.max(0.26 * (2.6 / 500) * 1000 * d, 0.0013 * 1000 * d), NR = plainPier({ N, b: 1000, h: t, L: H, f_ck: F.f_ck, alpha_cc_pl: 0.8, gamma_c: 1.5 });
-  return { M, V, Mi, top, checks: [
+  const AsMin = Math.max(0.26 * ((F.f_ctm ?? 2.6) / (F.f_yk ?? 500)) * 1000 * d, 0.0013 * 1000 * d), NR = plainPier({ N, b: 1000, h: t, L: H, f_ck: F.f_ck, alpha_cc_pl: 0.8, gamma_c: 1.5 });
+  return { M, V, Mi, top, Mk: e.MG + e.MQ + add[2], checks: [
     { check: 'basement wall: bending at its foot from the earth, bars on the ground side', ref: 'SS-EN 1992-1-1 6.1, SS-EN 1997-1 9.5.2', value: M, limit: MR, u: M / MR, unit: 'kNm/m' },
     { check: 'basement wall: bending between slab and floor if the floor holds its top, bars on the inside', ref: 'SS-EN 1992-1-1 6.1', value: Mi, limit: MRi, u: Mi / MRi, unit: 'kNm/m' },
     { check: 'basement wall: shear at its foot, without links', ref: 'SS-EN 1992-1-1 6.2.2', value: V, limit: VR, u: V / VR, unit: 'kN/m' },

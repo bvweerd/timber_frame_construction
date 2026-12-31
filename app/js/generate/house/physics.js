@@ -238,7 +238,7 @@ function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
 function basementLoss(h, PH, { A, P, Uf }) {
   const S = PH.surface, M = PH.materials, K = h.foundation.basement, G = PH.ground, m = (x) => x / 1000, ground = h.terrain ? h.terrain.mean : h.foundation.zGround, H = m(h.foundation.zSill - K.zFloor), z = Math.min(H, Math.max(0, m(ground - K.zFloor)));
   const Rboards = m(K.boards) / M.eps_s100.lambda, Rwall = m(K.t) / M.concrete.lambda;
-  return uBasement({ A, P, w: m(K.t + K.boards), Uf, Rf: m(K.eps) / M.eps_s100.lambda + m(K.slab) / M.concrete.lambda, Rw: Rwall + Rboards, lambda: G.lambda, Rsi: S.Rsi.down, RsiW: S.Rsi.wall, Rse: S.Rse, z, h: H - z, Uw: 1 / (S.Rsi.wall + Rwall + S.Rse), n: G.basement.air_changes, V: K.volume });
+  return uBasement({ A, P, w: m(K.t + K.boards), Uf, Rf: m(K.eps) / M.eps_s100.lambda + m(K.slab) / M.concrete.lambda, Rw: Rwall + Rboards, lambda: G.lambda, Rsi: S.Rsi.down, RsiW: S.Rsi.wall, Rse: S.Rse, z, h: H - z, Uw: 1 / (S.Rsi.wall + Rwall + S.Rse), n: G.basement.air_changes, V: K.volume, bare: { share: 1 - K.epsArea / K.area, Rf: m(K.slab + K.footing) / M.concrete.lambda } });
 }
 
 /**

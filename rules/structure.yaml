@@ -305,7 +305,7 @@ foundation:
   # lightweight aggregate blocks type 3: f_b 3 MPa, f_k 2.0 MPa (Benders, Projekteringsanvisning Leca block 2026, EN 1996);
   # gamma_M assumed on the safe side (2026-12-23, read in a search summary: verify in the declaration of the block)
   block_masonry: {f_k: 2.0, gamma_M: 2.7, verify: true}
-  reinforced: {f_ck: 25, f_yd: 435}   # a pad with bars K500C: bending and shear, EN 1992-1-1 6.1, 6.2.2 (vmin = 0.035 k^1.5 √fck), f_yd = 500 / 1.15
+  reinforced: {f_ck: 25, f_yd: 435, f_yk: 500, f_ctm: 2.6}   # a pad with bars K500C: bending and shear, EN 1992-1-1 6.1, 6.2.2 (vmin = 0.035 k^1.5 √fck), f_yd = 500 / 1.15
   concrete:
     C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1
     alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS kept 0.8)
@@ -338,6 +338,10 @@ foundation:
     surcharge_kpa: 5         # on the ground beside the house (practice: a car or a pile of soil; not a truck or a crane)
     friction: 0.36           # concrete on crushed stone, design: tan(2/3 · 30°) (assumed)
     water_kn_m3: 10
+    # the push of the plate that compacts the fill, after Ingold (1979): the wall that cannot give way keeps
+    # σ = L/(a + L) · √(2 p γ / π) of it, p = (weight + centrifugal force) / width of the plate, L its width, a its distance
+    # from the wall (here the boards of 100 and 300 beside them), from the depth K0 σ / γ down to where the earth at rest is more
+    compaction: {weight_kg: 100, force_kn: 15, width_mm: 450, from_boards_mm: 300, off_wall_mm: 400, source: "Ingold, Retaining wall performance during backfilling, ASCE J. Geotech. Eng. Div. 105 (5) 1979: the formulas from memory, only the abstract could be found (searched 2026-12-31); weight and force: small vibrating plates in shops weigh 50-100 kg with 11-15 kN (product pages in search results, 11 kN on 530 × 370 mm)", verify: true}
     e_max: 0.3333            # the load on a footing stays within a third of its width from the middle (SS-EN 1997-1 6.5.4)
     source: "K0 and the third of the width: SS-EN 1997-1 9.5.2 and 6.5.4, from memory; γ, φ, surcharge and friction: usual values, not read at a source (searched 2026-12-31). The Benders Leca guide 2026 counts with an earth pressure coefficient of 0.4 (search summary)"
     verify: true

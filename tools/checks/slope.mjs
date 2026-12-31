@@ -4,6 +4,7 @@
 import { cat, rules, project, run, sig, TECH } from './shared.mjs';
 import { alongOutline, existingAt, finishedAt, groundBy } from '../../app/js/core/ground.js';
 import { earthworks } from '../../app/js/generate/house/slope.js';
+import { facingLine } from '../../app/js/output/permitviews.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
 
 const FLOOR = { slab: 131.2, crawl: 131.8 }, DIRS = { s: [-1, -1, 1, 1], n: [1, 1, -1, -1], w: [-1, 1, 1, -1], e: [1, -1, -1, 1], sw: [-1, 0, 1, 0], ne: [1, 0, -1, 0] };
@@ -97,5 +98,52 @@ export const checks = [
       const sheets = drawingSet(r, rules, (x) => x, { date: '2026-01-01' });
       if (/NaN|undefined/.test(sheets.map((x) => x.svg).join(''))) fail(`${T}: a drawing without a number`);
     }
+  }],
+  ['slope: a floor that does not fit a level plot, and levels that are no numbers', (fail) => {
+    for (const [T, f] of /** @type {[string, number][]} */ ([['referenceHouse', 131.2], ['crawlHouse', 131.8]])) for (const off of [-3, -0.5, 0, 0.2, 0.5, 5]) {
+      const x = model(sloped(T, 0, 's', off)).messages.find((m) => m.code === 'slope.floor');
+      if (!!x !== Math.abs(off) > 0.25) fail(`${T} ${off} m: ${x ? 'a' : 'no'} warning`);
+      if (x && !x.text.includes(`${f.toFixed(2)} m`)) fail(`${T} ${off} m: the level that fits is not named: ${x.text}`);
+    }
+    const /** @type {[string, (p: any) => void][]} */ junk = [['floor abc', (p) => { p.site.floorLevel = 'abc'; }], ['level x', (p) => { p.site.plot.levels.sw = 'x'; }], ['level {}', (p) => { p.site.plot.levels.sw = {}; }], ['level true', (p) => { p.site.plot.levels.sw = true; }], ['level 1e9', (p) => { p.site.plot.levels.sw = 1e9; }], ['floor 1325', (p) => { p.site.floorLevel = 1325; }]];
+    for (const T of ['referenceHouse', 'crawlHouse', 'basementHouse']) for (const [n, f] of junk) {
+      const p = T === 'basementHouse' ? project[T]() : sloped(T, 2); f(p); const m = model(p), E = errors(m);
+      if (E.length !== 1 || E[0].code !== 'slope.levels') fail(`${T} ${n}: ${E.map((x) => x.code).join(', ') || 'no error'}`);
+      if (m.layout.ground) fail(`${T} ${n}: taken as a slope`);
+    }
+    for (const d of [1e8, 'x', -5]) { const p = sloped('crawlHouse', 2); p.site.plot.depth = d; if (errors(model(p)).some((x) => TECH.test(x.code))) fail(`plot ${d} deep: a crash`); }
+    const s = sloped('crawlHouse', 2); s.site.floorLevel = String(s.site.floorLevel); if (!model(s).layout.ground) fail('a level given as text is not read');
+  }],
+  ['slope: the sewer follows the slope to its end', (fail) => {
+    for (const T of ['referenceHouse', 'crawlHouse']) for (const dir of Object.keys(DIRS)) for (const given of [null, 1500]) for (const d of [2, 4]) {
+      const p = sloped(T, d, dir, 0.6); if (given) p.building.services = { ...p.building.services, sewerDepth: given };
+      const m = model(p), L = m.layout, S = L.services, F = S.frost?.sewer, R = S.frost?.routes?.sewer, at = `${T} ${dir} ${d} m ${given ?? '-'}`; if (!F || !L.ground) { fail(`${at}: no sewer`); continue; }
+      const z = (q) => finishedAt(L.ground, q), foot = z(R[0]) - F.cover - 110, end = foot - F.fall * F.length;
+      if (Math.abs(z(R[1]) - end - F.end) > 5) fail(`${at}: it arrives ${Math.round(z(R[1]) - end)} mm deep, the app says ${F.end}`);
+      if (F.fall < rules.services.sewer.fall_range[0]) fail(`${at}: a fall of ${F.fall}`);
+      if (F.end < 0) fail(`${at}: it ends above the ground`);
+      const warned = m.messages.some((x) => x.code === 'services.sewer' && x.type === 'warning');
+      if ((given ? Math.abs(F.end - given) > 5 : F.end > rules.services.frost.deep_mm) && !warned) fail(`${at}: ${F.end} mm deep without a warning`);
+    }
+  }],
+  ['slope: the drain goes down with the footing', (fail) => {
+    for (const d of [2, 4]) { const g = model(sloped('crawlHouse', d, 's')).layout.slab, z = g.steps.flatMap((e) => e.pieces.map((p) => p.zF)), fall = Math.max(...z) - Math.min(...z); if (!(fall > 0) || g.ground.drain.drop < fall) fail(`${d} m: the footing goes down ${fall} mm, the drain ${g.ground.drain.drop}`); }
+  }],
+  ['slope: steps at doors beside a terrace, and a ramp at a garage door', (fail) => {
+    for (const [from, to, want] of [[0, 3500, true], [6000, 10000, false], [0, 8000, true]]) {
+      const p = sloped('crawlHouse', 3, 'w'), w = p.building.walls.find((x) => x.id === 'north'); Object.assign(w, { terrace: 3000, terraceFrom: from, terraceTo: to });
+      const m = model(p); if (!m.layout.terraces.length) { fail('no terrace'); continue; }
+      if (m.layout.doorSteps.some((x) => x.id === 'd2') !== want) fail(`terrace from ${from} to ${to}: the door from 6.8 to 9.2 m ${want ? 'lost its steps' : 'gets steps on it'}`);
+    }
+    const g = sloped('garage', 1.5, 's', 0.3), n = model(g), id = g.building.openings.find((o) => o.product === 'garage_door' || o.width > 2000)?.id;
+    if (n.layout.doorSteps.some((s) => s.id === id) || n.messages.some((x) => x.code === 'slope.door' && x.text.startsWith(`Door ${id}`))) fail('steps for a car');
+  }],
+  ['slope: every facade of an L-shape has its own ground on the elevations', (fail) => {
+    const p = sloped('lHouse', 3, 'sw', 0.4); p.building.foundation = { kind: 'crawl' }; p.site.floorLevel += 0.6; const L = model(p).layout, T = L.ground; let n = 0;
+    for (const [r, out] of [[[1, 0], [0, -1]], [[-1, 0], [0, 1]], [[0, 1], [1, 0]], [[0, -1], [-1, 0]]]) {
+      const line = facingLine(L, { r, n: out }, -20000, 20000);
+      T.outline.forEach((a, i) => { const b = T.outline[(i + 1) % T.outline.length], on = (q, v) => q[0] * v[0] + q[1] * v[1]; if (Math.abs(on(a, out) - on(b, out)) > 1) return; const u = (on(a, r) + on(b, r)) / 2, q = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (T.outline.some((c, k) => { const e = T.outline[(k + 1) % T.outline.length]; return on(c, out) + on(e, out) > on(a, out) + on(b, out) + 1 && (on(c, r) - u) * (on(e, r) - u) < 0; })) return; n++; const k = line.findIndex((z) => z[0] > u), [x0, z0] = line[k - 1], [x1, z1] = line[k], z = z0 + ((z1 - z0) * (u - x0)) / (x1 - x0); if (Math.abs(z - groundBy(T, q)) > 60) fail(`wall at ${q.map(Math.round)}: drawn ${Math.round(z)}, the ground there ${Math.round(groundBy(T, q))}`); });
+    }
+    if (n < 6) fail(`only ${n} walls looked at`);
   }],
 ];

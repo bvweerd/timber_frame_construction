@@ -7,10 +7,13 @@ import { plotOf } from './plot.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
+/** A level someone typed or a link brought: a number, or null. @param {any} v */
+export const levelOf = (v) => (v == null || typeof v === 'boolean' || typeof v === 'object' || String(v).trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
 /** The existing ground as data: the box of the plot and z at its corners sw, se, ne, nw; null when unknown. @param {number[][]} outline @param {any} prj */
 export function levelsOf(outline, prj) {
-  const F = prj.site?.floorLevel, Q = outline?.length && F != null ? plotOf(outline, prj) : null, g = Q?.levels;
-  return !g || Q.assumed ? null : { box: [Q.x0, Q.y0, Q.x1, Q.y1], z: ['sw', 'se', 'ne', 'nw'].map((k) => (g[k] - F) * 1000) };
+  const F = levelOf(prj.site?.floorLevel), Q = outline?.length && F != null ? plotOf(outline, prj) : null, g = Q?.levels && Object.fromEntries(Object.entries(Q.levels).map(([k, v]) => [k, levelOf(v)]));
+  return !g || Q.assumed || Object.values(g).some((v) => v == null) ? null : { box: [Q.x0, Q.y0, Q.x1, Q.y1], z: ['sw', 'se', 'ne', 'nw'].map((k) => (g[k] - F) * 1000) };
 }
 
 /** z of the existing ground at a point of the plan (level outside the plot). @param {{ box: number[], z: number[] }} D @param {number[]} p */

@@ -92,7 +92,8 @@ function houseGroup(c) {
 /** The height of the basement, its door and windows. */
 function basementFields(F, rules) {
   const K = rules.framing.house.basement;
-  return `${select(t('Height of the basement'), K.clear_heights_mm.map((x) => [String(x), `${x} mm`]), String(F?.clear ?? K.clear_mm), { 'data-path': 'building.foundation.clear' }, { help: t('from its floor to the underside of the timber floor; less under the floor beams') })}
+  return `${select(t('Groundwater near the foundation'), [['', 'not known'], ['no', 'no'], ['yes', 'yes']], F?.groundwater == null ? '' : F.groundwater ? 'yes' : 'no', { 'data-path': 'building.foundation.groundwater', 'data-yesno': true }, { cls: 'wide', help: t('the highest level of the year, measured in a standpipe or given by the geotechnical survey, not the level of today. Yes when it comes above the bottom of the footing or less than the width of the footing under it: this basement is not watertight, so it is then refused. Not known gives a warning') })}
+    ${select(t('Height of the basement'), K.clear_heights_mm.map((x) => [String(x), `${x} mm`]), String(F?.clear ?? K.clear_mm), { 'data-path': 'building.foundation.clear' }, { help: t('from its floor to the underside of the timber floor; less under the floor beams') })}
     ${check(t('Door and windows on the free side'), F?.openings !== false, { 'data-path': 'building.foundation.openings' }, { help: t('on a sloping plot: one door where the ground lies as low as the floor of the basement, windows where it lies low enough') })}`;
 }
 
@@ -103,7 +104,7 @@ function foundationGroup({ project, rules, open }) {
     ${kind === 'crawl' ? select(t('Support under the floor joists'), [['piers', 'glulam beams on piers (bärlina, plintar)'], ['wall', 'foundation wall of blocks (hjärtmur)']], F?.support ?? 'piers', { 'data-path': 'building.foundation.support' }, { cls: 'wide', help: t('where the joists cannot span the whole width. Piers: less to dig and cast, air and people pass freely. A wall: stiffer, for heavy walls or two storeys; it gets a footing, vents and one opening to crawl through') }) : ''}
     ${kind === 'basement' ? basementFields(F, rules) : ''}
     ${select(t('Ground'), [['', 'not known (100 kPa assumed)'], ...Object.entries(ground.kinds).map(([k, x]) => [k, x.name])], F?.ground ?? '', { 'data-path': 'building.foundation.ground' }, { cls: 'wide', help: t('the kind of ground under the foundation, from the geotechnical survey: it decides how much the footings may press on it and whether frost lifts it; with several layers the weakest') })}
-    ${ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
+    ${kind !== 'basement' && ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
     ${kind === 'basement' ? '' : check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation ?? ground.kinds[F?.ground]?.heaves !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
 }
 

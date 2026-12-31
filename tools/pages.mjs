@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, cat, rules, project, run } from './lib.mjs';
+import { PENDING } from './checks/shared.mjs';
 import { EXAMPLES } from './pages-texts.mjs';
 import { t, setLanguage, missing } from '../app/js/ui/i18n.js';
 
@@ -81,7 +82,7 @@ const COVER = { concrete_tiles: ['concrete tiles', 'betonpannen', 'betongpannor'
 const ELEMENT = { wall: ['Outer walls', 'Buitenwanden', 'Ytterväggar'], roof: ['Roof or ceiling', 'Dak of plafond', 'Tak'], floor: ['Floor', 'Vloer', 'Golv'], opening: ['Windows and doors', 'Ramen en deuren', 'Fönster och dörrar'] };
 /** What a run says about an example, in plain numbers. @param {any} x */
 export function factsOf(x) {
-  const r = run(project[x.make](), cat, rules), B = r.project.building, P = r.model.physics, errors = r.model.messages.filter((m) => m.type !== 'info' && m.code !== 'slope.door');   // the steps at the doors of a house in a slope: always the owner's
+  const r = run(project[x.make](), cat, rules), B = r.project.building, P = r.model.physics, errors = r.model.messages.filter((m) => m.type !== 'info' && !(PENDING[x.make] ?? []).includes(m.code));
   const foot = Number(r.model.info.find((i) => i.label === 'Footprint')?.value.match(/^([\d.]+) m²/)?.[1] ?? (B.length * B.depth) / 1e6), ridge = Number(r.model.info.find((i) => i.label === 'Footprint')?.value.match(/ridge (\d+) mm/)?.[1] ?? 0);
   const timber = new Map(); for (const s of r.cutting.sections) timber.set(s.section, (timber.get(s.section) ?? 0) + s.boughtM);
   const U = new Map(); for (const e of P?.elements ?? []) { const u = U.get(e.kind) ?? { UA: 0, A: 0 }; u.UA += e.U * e.A; u.A += e.A; U.set(e.kind, u); }
