@@ -2,6 +2,8 @@
 // z = 0, the middle of the building at x = y = 0. The low eaves are at the left (−x).
 
 const RAD = Math.PI / 180;
+/** What the knee braces are sawn from: the groups of the catalogue for the shopping list and for the class in the calculation. */
+export const BRACE_GROUPS = ['structural'];
 
 /** One check as the results list it: what is asked, what is there, their ratio. */
 export const row = (check, ref, value, limit, unit = '') => ({ check, ref, value: Math.round(value * 1000) / 1000, limit: Math.round(limit * 1000) / 1000, u: limit > 0 ? value / limit : value > 0 ? Infinity : 0, unit });

@@ -2,7 +2,6 @@
 // under the bottom chords of the trusses, with timber runners along the ridge between the gables, level with the top plates.
 // Together a lying lattice that carries the wind on the long walls to the gables and the wind on the gables to the long walls;
 // without it a top plate has to span the whole wall sideways. The generator chooses the grid that holds.
-import { clsOf } from '../common.js';
 import { nailRk } from '../../structure/nailplate.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';

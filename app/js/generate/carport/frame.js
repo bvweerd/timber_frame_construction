@@ -2,7 +2,7 @@
 // blocks, knee braces both ways with their bolts, plates, anchors and screws (geometry.js, sizing.js).
 import { clip } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
-import { crossBrace, longBrace, longPosts, pastTop } from './geometry.js';
+import { BRACE_GROUPS, crossBrace, longBrace, longPosts, pastTop } from './geometry.js';
 import { plateOf } from './joints.js';
 
 const STRUCT = { groups: ['structural'] };
@@ -27,14 +27,14 @@ export function foundation(b, c, r) {
 /** Posts and beams, with the nailing plates between them. */
 export function postsAndBeams(b, c, r) {
   const { g } = r, sec = `${g.w}x${g.d}`, plate = c.rules.framing.carport.plate, B = c.S.canopy.post_bracket[g.w], nails = plateOf(c, g, c.S.wind.duration).nails;
-  b.begin('Frame: posts, beams and knee braces', `posts ${sec}, beams ${g.w}x${g.hb} GL30c`);
+  b.begin('Frame: posts, beams and knee braces', `posts ${sec}, beams ${g.w}x${g.hb} ${c.gl}`);
   g.rows.forEach((q, k) => {
     g.ys.forEach((y, i) => {
       b.box({ name: 'Carport post', section: sec, role: ROLE.post, min: [q.x0, y - g.d / 2, g.foot], max: [q.x1, y + g.d / 2, q.zPost], groups: ['glulam'], origin: 'rule:carport.post', element: `carport/post/${k}/${i}`, note: 'treat the foot against water: oil or end-grain sealer' });
       for (const [x, s] of [[q.x0, -1], [q.x1, 1]]) b.hardware({ id: plate.id, pos: [x, y, q.zPost], n: [s, 0, 0], axis: [0, 0, 1], size: [...plate.size, 2], label: 'nailing plate post – beam', note: `one on each face, ${nails} anchor nails in each` });
       b.item('anchor_nail_40', 2 * nails, 'nailing plates post – beam');
       // across the row the plates give way: a bracket on the front and the back of the post, under the beam
-      for (const s of [-1, 1]) b.angleBracket({ id: B.id, c: [q.xc, y + (s * g.d) / 2, q.zPost], nA: [0, s, 0], nB: [0, 0, -1], leg: B.leg_mm, width: B.width_mm, label: 'angle bracket post – beam', note: 'on the front and the back of every post, under the beam: it holds the push across the row' });
+      for (const s of [-1, 1]) b.angleBracket({ id: B.id, c: [q.xc, y + (s * g.d) / 2, q.zPost], nA: [0, s, 0], nB: [0, 0, -1], leg: B.leg_mm, legB: B.beam_leg_mm, width: B.width_mm, label: 'angle bracket post – beam', note: `the long leg on the post, on its front and its back, under the beam: it holds the push across the row; ${B.post.length} anchor nails in the post, the first at least ${Math.min(...B.post.map((p) => p[0]))} mm from its end, ${B.beam.length} in the beam` });
     });
     b.box({ name: 'Beam on the posts (bärlina)', section: `${g.w}x${g.hb}`, role: ROLE.beam, min: [q.x0, g.yE[0], q.zTop - g.hb], max: [q.x1, g.yE[1], q.zTop], groups: ['glulam'], origin: 'rule:carport.beam', element: `carport/beam/${k}`, note: 'in one piece over all the posts' });
   });
@@ -51,7 +51,7 @@ function braceShape(low, up, h, cuts) {
 /** The knee braces of every post: across beside the rafter over it, along on the outer face of post and beam. */
 export function braces(b, c, r) {
   const { g } = r, { section, d, pitch_mm: s } = g.brace, h = Number(section.split('x')[1]), t = 45, note = 'cut plumb behind the post and at its upper end, and along the top of the member; two bolts at each end';
-  const part = (name, el, P, n, u, L) => b.part({ name, section, role: ROLE.kneeBrace, poly: P, n, axis: u, length: L, angleA: 45, angleB: 45, ...STRUCT, origin: 'rule:carport.brace', element: el, note });
+  const part = (name, el, P, n, u, L) => b.part({ name, section, role: ROLE.kneeBrace, poly: P, n, axis: u, length: L, angleA: 45, angleB: 45, groups: BRACE_GROUPS, origin: 'rule:carport.brace', element: el, note });
   g.rows.forEach((q, k) => g.frames.forEach((f, i) => {
     // across: beside the rafter over the post
     const X = crossBrace(g, q), p = Math.max(g.past, g.w / 2), cut = 10 / g.ca, tk = 45 * g.tan;
