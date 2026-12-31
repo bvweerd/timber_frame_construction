@@ -43,7 +43,7 @@ export function surroundings(h, w, all) {
   const lo = Math.min(...every.map((x) => x.u0)) - 1300, hi = Math.max(...every.map((x) => x.u1)) + 1300;
   const near = all.filter((x) => !x.d.element?.startsWith(own)).map((x) => inWall(w, z, x)).filter((x) => x.u1 > lo && x.u0 < hi && x.v1 > l.p - 1300 && x.v0 < l.q + 1300);
   // the pipes and ducts that go up beside the wall (services.js), with the insulation of a duct around them
-  const V = h.services ?? h.b.services, risers = [...(V?.points ?? []).filter((x) => x.id === 'stack' || x.id === 'hood').map((x) => ({ at: x.at, d: x.d ?? 125 })), ...(V?.cooker?.up ? [V.cooker.up] : [])];
+  const V = (h.levels?.[0] ?? h).services ?? h.services, risers = [...(V?.points ?? []).filter((x) => x.id === 'stack' || x.id === 'hood').map((x) => ({ at: x.at, d: x.d ?? 125 })), ...(V?.cooker?.up ? [V.cooker.up] : [])];
   for (const x of risers) { const [u, v] = [w.u, w.v].map((d) => (x.at[0] - w.a[0]) * d[0] + (x.at[1] - w.a[1]) * d[1]), r = x.d / 2 + 55; near.push({ d: {}, kind: 'thing', u0: u - r, u1: u + r, v0: v - r, v1: v + r, z0: -400, z1: 4000 }); }
   const world = (u, v, zz) => [w.a[0] + w.u[0] * u + w.v[0] * v, w.a[1] + w.u[1] * u + w.v[1] * v, z + zz];
   return { p: l.p, q: l.q, world, top, bottom, near, studs: mine.filter((x) => ![ROLE.topPlate, ROLE.bottomPlate].includes(x.d.role)).map((x) => inWall(w, z, x)) };

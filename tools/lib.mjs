@@ -133,6 +133,7 @@ export function monoRafterHouse(roof = {}) {
   const p = project.referenceHouse();
   p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch: 14, ridge: 'y', ...roof };
   p.building.sheathing = 'osb';   // the wind on its high wall (stability.js)
+  if (p.building.roof.pitch > 20) p.site = { ...p.site, windSpeed: 21 };       // the higher the wall, the more wind; the interior walls end free under the slope
   return p;
 }
 
