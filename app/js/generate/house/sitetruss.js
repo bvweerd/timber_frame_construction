@@ -19,6 +19,7 @@ import { clip, polygonArea, rad } from '../../core/geometry.js';
 import { carryUp } from './eavescladding.js';
 import { ROLE } from '../../core/roles.js';
 import { hull } from '../../core/geom2d.js';
+import { percentOf } from '../../core/rounding.js';
 
 export const SITE = 'site_truss';
 
@@ -133,8 +134,8 @@ export function prepareSiteTruss(h, R) {
     const name = `${d.g.type === 'WW' ? 'double W, ' : ''}chords 45 × ${d.ht} C24, webs 45 × ${d.hw} C24,${e > 0 ? ` raised heel ${e} mm (heel posts 45 × ${d.hb}, heel diagonals 45 × ${d.hw}),` : ''} gussets plywood ${ST.gusset_t} both faces, span ${Math.round(s.c1 - s.c0)} mm c/c ${trussSpacing(rules.framing.roof, R.roof)}`;
     const member = `Site-built trusses, roof strip ${s.id + 1}`;
     b.strength.push({ kind: 'beam', member, section: name, ok: top.u <= 1, utilisation: top.u, governs: top.check, checks: d.checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })) });
-    if (top.u <= 1) b.message('info', `${member}: ${name}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, 'strength.roof');
-    else b.message('error', `Strength: ${member} – no ${tried} with chords up to 45 × ${d.ht} and webs up to 45 × ${d.hw} passes: ${Math.round(top.u * 100)} % in ${top.check}; ${way}a load-bearing wall under the ridge, a closer spacing or factory trusses.`, 'strength.roof');
+    if (top.u <= 1) b.message('info', `${member}: ${name}, utilisation ${percentOf(top.u)} % (${top.check}).`, 'strength.roof');
+    else b.message('error', `Strength: ${member} – no ${tried} with chords up to 45 × ${d.ht} and webs up to 45 × ${d.hw} passes: ${percentOf(top.u)} % in ${top.check}; ${way}a load-bearing wall under the ridge, a closer spacing or factory trusses.`, 'strength.roof');
   }
   R.hT = Math.max(...[...R.site.values()].map((d) => d.ht));
   b.message('warning', 'Site-built trusses (egenbyggda takstolar): a structural engineer (konstruktör) designs or checks them before they are built – the app gives the geometry, the members, the gussets and the nails as a planning basis. Factory trusses with nail plates are usually cheaper and faster in Sweden.', 'roof.siteTruss');

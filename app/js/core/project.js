@@ -715,6 +715,7 @@ export const projectName = (name, t) => (TEMPLATE_NAMES.has(name) ? t(name) : na
  */
 export function normalise(doc) {
   doc = sanitize(doc);
+  if (doc?.purchase) doc.purchase = normalisePurchase(doc.purchase);
   if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
   if (doc && typeof doc === 'object' && doc.kind === 'carport') return normaliseCarport(doc);
   return normaliseShed(doc);
@@ -731,7 +732,14 @@ function normaliseCarport(doc) {
   return { ...doc, version: VERSION, kind: 'carport', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: false, building: B, pins: doc.pins ?? [] };
 }
 
-/** @param {any} doc @returns {HouseProject} */
+/** The prices and boards of the user (analysis/purchase.js): the shapes the page counts on, the values as they are. @param {any} p */
+function normalisePurchase(p) {
+  if (typeof p !== 'object' || Array.isArray(p)) return {};
+  const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  return { ...p, prices: obj(p.prices) ? Object.fromEntries(Object.entries(p.prices).filter(([, x]) => obj(x))) : {},
+    stock: (Array.isArray(p.stock) ? p.stock : []).filter(obj).map((s, i) => ({ ...s, id: String(s.id ?? `s${i + 1}`), group: String(s.group ?? ''), section: String(s.section ?? '') })) };
+}
+
 /** Building types and names of older projects: the friggebod and the attefall buildings are gone since 1 December 2025. */
 const OLD_TYPES = { friggebod: 'complement', attefall: 'complement', attefall_extension: 'extension' };
 const moved = (settings) => ({ ...settings, buildingType: OLD_TYPES[settings.buildingType] ?? settings.buildingType });

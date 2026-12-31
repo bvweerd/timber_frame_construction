@@ -3,6 +3,7 @@ import { cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { mapped, dim, pl, rect, area, RED, GREEN } from './detailkit.js';
 import { sec } from './svgkit.js';
+import { percentOf } from '../core/rounding.js';
 
 /** The trimmed bay in the floor between the storeys, from above: headers, trimmers, tail joists, the clearance ring. */
 export function chimneyBay(model, t) {
@@ -13,7 +14,7 @@ export function chimneyBay(model, t) {
   const q = (d) => bbox([[...d.bottom, ...d.top].map((p) => [p[0], p[1]])]), hb = bbox(heads.concat(trims).map((d) => { const b = q(d); return [[b[0], b[1]], [b[2], b[3]]]; }));
   const [mx, my] = K.at, ring = (g, r, colour, w, dash) => pl(g, Array.from({ length: 49 }, (_, i) => [mx + r * Math.cos((i * Math.PI) / 24), my + r * Math.sin((i * Math.PI) / 24)]), colour, w, dash);
   const T = model.strength.find((x) => x.member === 'Chimney bay: trimmers'), H = model.strength.find((x) => x.member.startsWith('Chimney bay: headers'));
-  const pct = (r) => (r ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: Math.round(r.utilisation * 100), ref: r.checks?.find((x) => x.u === r.utilisation)?.ref ?? 'EN 1995-1-1' }) : '');
+  const pct = (r) => (r ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: percentOf(r.utilisation), ref: r.checks?.find((x) => x.u === r.utilisation)?.ref ?? 'EN 1995-1-1' }) : '');
   const hq = q(heads[0]), tq = q(trims[0]), lq = tails.length ? q(tails[0]) : null, mid = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   // along the joists only the bay and a little either side; across them the trimmers and one joist beyond
   const k = Math.abs(trims[0].U[0]) > 0.5 ? 0 : 1, reach = K.need + 600, box = k ? [hb[0] - 380, my - reach, hb[2] + 380, my + reach] : [mx - reach, hb[1] - 380, mx + reach, hb[3] + 380];

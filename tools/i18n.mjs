@@ -52,6 +52,9 @@ for (const list of ['drawings', 'technical', 'control', 'waste']) for (const x o
 for (const x of rules.deliveries.stages) for (const k of ['name', 'note']) add(x[k]);
 // the budget (rules/budget.yaml)
 for (const x of [...Object.values(rules.budget.groups).map((name) => ({ name })), ...rules.budget.posts, rules.budget.contingency, rules.budget.turnkey]) for (const k of ['name', 'note', 'source']) add(x[k]);
+// the climate impact (rules/carbon.yaml)
+for (const x of [...Object.values(rules.carbon.groups).map((name) => ({ name })), ...Object.values(rules.carbon.factors), ...rules.carbon.together]) add(x.name);
+for (const x of Object.values(rules.carbon.products)) add(x.stand_in);
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
 // texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
 for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);

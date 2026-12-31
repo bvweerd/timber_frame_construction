@@ -1,5 +1,6 @@
 // Tables as HTML strings: messages, structural calculations, parts list, cutting plan, shopping list and costs.
 // No DOM access.
+import { digitsOver, percentOf } from '../core/rounding.js';
 import { esc } from './svgkit.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
@@ -44,19 +45,29 @@ export function partsTable(res, t) {
 /** @param {any} res @param {(s: string) => string} t */
 export function cuttingTable(res, t) {
   const c = res.cutting;
-  const secs = c.sections.map((s) => `<h4>${esc(s.section.replace('x', ' × '))} – ${esc(res.model.groups[s.group]?.name ?? s.group)}: ${s.buy.map((b) => `${b.count} × ${b.length}${b.short ? ' (kortregel)' : ''}`).join(', ')} · ${kr(s.price)} · ${Math.round(s.yield * 100)} % ${t('used')}</h4>`
-    + `<div class="boards">${s.boards.map((b) => `<div class="board" title="${b.length} mm">${b.pieces.map((p) => `<span style="left:${(p.offset / b.length) * 100}%;width:${(p.length / b.length) * 100}%">${p.pos}</span>`).join('')}</div>`).join('')}</div>`);
-  return `<p>${t('Bought')}: ${c.total.boughtM.toFixed(1)} m · ${t('needed')}: ${c.total.neededM.toFixed(1)} m · ${kr(c.total.price)}</p>${secs.join('')}`;
+  const secs = c.sections.map((s) => `<h4>${esc(s.section.replace('x', ' × '))} – ${esc(res.model.groups[s.group]?.name ?? s.group)}: ${s.buy.map((b) => `${b.count} × ${b.length}${b.short ? ' (kortregel)' : ''}`).join(', ') || t('from your own stock')} · ${kr(s.price)} · ${Math.round(s.yield * 100)} % ${t('used')}</h4>`
+    + `<div class="boards">${s.boards.map((b) => `<div class="board" title="${b.length} mm${b.stock ? ` · ${t('own stock')}` : ''}"${b.stock ? ' data-stock' : ''}>${b.pieces.map((p) => `<span style="left:${(p.offset / b.length) * 100}%;width:${(p.length / b.length) * 100}%">${p.pos}</span>`).join('')}</div>`).join('')}</div>`);
+  return `<p>${t('Bought')}: ${c.total.boughtM.toFixed(1)} m · ${t('needed')}: ${c.total.neededM.toFixed(1)} m${c.total.stockM ? ` · ${t('from your own stock')}: ${c.total.stockM.toFixed(1)} m` : ''} · ${kr(c.total.price)}</p>${secs.join('')}`;
+}
+
+/** The field for the price of the user, and what it is the price of. @param {string} key @param {string} name @param {boolean} own @param {number} listed the price of the catalogue @param {string} per @param {any} mine project.purchase.prices @param {(s: string) => string} t */
+function priceField(key, name, own, listed, per, mine, t) {
+  const at = `data-price="${esc(key)}"`, label = `${name}: ${t('your price')} (${per})`;
+  return `<td class="own"><input type="number" min="0" step="any" inputmode="decimal" ${at} value="${own ? esc(mine[key]?.price) : ''}" placeholder="${esc(listed.toLocaleString('en', { useGrouping: false, maximumFractionDigits: 2 }))}" aria-label="${esc(label)}"> <span class="small">${esc(per)}</span>`
+    + `${own ? ` <input type="text" data-supplier="${esc(key)}" value="${esc(mine[key]?.note ?? '')}" placeholder="${esc(t('supplier, date'))}" aria-label="${esc(`${name}: ${t('supplier, date')}`)}">` : ''}</td>`;
 }
 
 /** @param {any} res @param {(s: string) => string} t @param {(s: string) => string} [tm] */
 export function shoppingTable(res, t, tm = (s) => s) {
-  const c = res.costs;
-  const rows = res.shopping.map((l) => `<tr><td>${esc(tm(l.name))}${l.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td><i>${esc(l.nameSv)}</i></td><td>${esc(tm(l.mat))}</td><td>${esc(tm(l.buy))}</td><td class="n">${kr(l.price)}</td><td>${esc((l.notes ?? [l.note ?? '']).map(tm).join(', '))}</td></tr>`);
-  return `<table class="goods"><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+  const c = res.costs, mine = res.project.purchase?.prices ?? {}, per = { pack: t('kr per pack'), pc: t('kr each') };
+  const timber = res.cutting.sections.map((s) => { const name = `${tm(res.model.groups[s.group]?.name ?? s.group)} ${s.section.replace('x', ' × ')}`;
+    return `<tr><td>${esc(name)}${s.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td>${esc(s.buy.map((b) => `${b.count} × ${b.length}`).join(', ') || t('from your own stock'))}</td><td class="n">${kr(s.price)}</td>${priceField(s.key, name, s.own, s.listed, t('kr per metre'), mine, t)}</tr>`; });
+  const rows = res.shopping.map((l) => `<tr><td>${esc(tm(l.name))}${l.verify ? ' <span class="verify" title="indicative price, not verified">*</span>' : ''}</td><td><i>${esc(l.nameSv)}</i></td><td>${esc(tm(l.mat))}</td><td>${esc(tm(l.buy))}</td><td class="n">${kr(l.price)}</td>${priceField(l.key, tm(l.name), l.own, l.listed, per[l.per], mine, t)}<td>${esc((l.notes ?? [l.note ?? '']).map(tm).join(', '))}</td></tr>`);
+  return `<h3>${t('Timber')}</h3><table class="goods"><thead><tr><th>${t('Timber')}</th><th>${t('Buy')} (mm)</th><th>${t('Price')}</th><th>${t('Your price')}</th></tr></thead><tbody>${timber.join('')}</tbody></table><h3>${t('Everything else')}</h3>`
+    + `<table class="goods"><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Your price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Sheets, insulation, membranes, slab')}</td><td class="n">${kr(c.materials ?? 0)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
     + `<p class="small">${t('This is only the material of the shell. Labour, groundwork, installations, kitchen, bathroom and fees are not in it: see the Budget tab.')}</p>`
-    + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified.')}</p>`;
+    + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified. Your own price takes its place.')}</p>`;
 }
 
 /** The shopping list per building stage, each to fold open, and the weight of the wall frames. @param {any} res @param {ReturnType<typeof import('../analysis/deliveries.js').deliveries>} D @param {(s: string) => string} t @param {(s: string) => string} [tm] */
@@ -84,13 +95,13 @@ export function structureTable(res, t, tm = (s) => s, fold = false) {
     ${L.wind ? `<dt>${t('Wind')} v<sub>b</sub>, ${t('terrain')}</dt><dd>${L.wind.vb} m/s, ${esc(L.wind.terrain)}</dd><dt>${t('Peak velocity pressure')} q<sub>p</sub>(${f(L.wind.z, 1)} m)</dt><dd>${f(L.wind.qp)} kN/m²</dd>` : ''}
     <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
     <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
-  const title = (s) => (s.kind === 'beam' && s.L
-    ? `${esc(tm(s.member))}: ${esc(tm(s.section))} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %`
-    : `${esc(tm(s.member))}: ${esc(tm(s.section))} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
-  const calc = (s) => `<table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`;
+  const title = (s) => (s.kind === 'beam' && s.span
+    ? `${esc(tm(s.member))}: ${esc(tm(s.section))} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${percentOf(s.utilisation ?? 0)} %`
+    : `${esc(tm(s.member))}: ${esc(tm(s.section))} · ${percentOf(s.utilisation ?? 0)} %`);
+  const calc = (s) => `<table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${percentOf(c.u)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`;
   // on the page one line per part, that opens to its checks; in the printed report everything
   const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => (fold
-    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(Math.round((s.utilisation ?? 0) * 100))}</span></summary>${s.kind === 'beam' && s.L ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
+    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(percentOf(s.utilisation ?? 0))}</span></summary>${s.kind === 'beam' && s.span ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
     : `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>${calc(s)}`));
   return head + members.join('') + `<p class="small">${t('Loads per BFS 2024:6 with SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }
@@ -100,10 +111,11 @@ export function physicsTable(res, t) {
   const P = res.model.physics;
   if (!P) return `<p>${t('Energy and moisture are computed for a heated house.')}</p>`;
   const f = (x, d = 2) => Number(x).toFixed(d), kwh = (x) => Math.round(x).toLocaleString('sv-SE');
+  const dE = P.limit == null ? 0 : digitsOver(P.EP, P.limit, 0);
   const ok = (v, lim) => `<span class="${v <= lim ? 'ok' : 'fail'}">`;
   const head = `<dl class="info">
-    <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, 0)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `${esc(P.ref)}: ≤ ${f(P.limit, 0)}`})</dd>
-    ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax ?? Infinity)}${f(P.Um, 3)}</span> W/m²K (${P.umMax == null ? '' : `≤ ${P.umMax}, `}${esc(P.ref)})</dd>`}
+    <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, dE)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `${esc(P.ref)}: ≤ ${f(P.limit, dE)}`})</dd>
+    ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax ?? Infinity)}${f(P.Um, P.umMax == null ? 3 : digitsOver(P.Um, P.umMax, 3))}</span> W/m²K (${P.umMax == null ? '' : `≤ ${P.umMax}, `}${esc(P.ref)})</dd>`}
     <dt>A<sub>temp</sub> · A<sub>om</sub></dt><dd>${f(P.Atemp, 1)} m² · ${f(P.Aom, 1)} m²</dd>
     <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${P.scop}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${P.q50}</dd>
     <dt>${t('Heat transfer')} H<sub>T</sub> · H<sub>V</sub></dt><dd>${f(P.HT, 1)} · ${f(P.HV, 1)} W/K</dd>
@@ -114,7 +126,7 @@ export function physicsTable(res, t) {
     <tr><td>${t('Losses')}</td>${P.need.months.map((x) => `<td class="n">${kwh(x.loss)}</td>`).join('')}</tr>
     <tr><td>${t('Gains')}</td>${P.need.months.map((x) => `<td class="n">${kwh(x.gain)}</td>`).join('')}</tr>
     <tr><td>${t('Heating need')}</td>${P.need.months.map((x) => `<td class="n">${kwh(x.need)}</td>`).join('')}</tr></tbody></table>`;
-  const el = `<table class="calc"><thead><tr><th>${t('Element')}</th><th>${t('Area')}</th><th>U</th><th>U·A</th><th>${t('Note')}</th></tr></thead><tbody>${P.elements.map((e) => `<tr><td>${esc(t(e.name))}</td><td class="n">${f(e.A, 1)} m²</td><td class="n">${e.limit != null ? `${ok(e.U, e.limit)}${f(e.U, 3)}</span> ≤ ${e.limit}` : f(e.U, 3)}</td><td class="n">${f(e.A * e.U, 1)} W/K</td><td>${esc(e.detail)}</td></tr>`).join('')}
+  const el = `<table class="calc"><thead><tr><th>${t('Element')}</th><th>${t('Area')}</th><th>U</th><th>U·A</th><th>${t('Note')}</th></tr></thead><tbody>${P.elements.map((e) => `<tr><td>${esc(t(e.name))}</td><td class="n">${f(e.A, 1)} m²</td><td class="n">${e.limit != null ? `${ok(e.U, e.limit)}${f(e.U, digitsOver(e.U, e.limit, 3))}</span> ≤ ${e.limit}` : f(e.U, 3)}</td><td class="n">${f(e.A * e.U, 1)} W/K</td><td>${esc(e.detail)}</td></tr>`).join('')}
     ${P.bridges.map((x) => `<tr><td>${esc(t(x.name))}</td><td class="n">${f(x.l, 1)} m</td><td class="n">ψ ${f(x.psi, 2)}</td><td class="n">${f(x.l * x.psi, 1)} W/K</td><td>${t('thermal bridge')}</td></tr>`).join('')}</tbody></table>`;
   const bus = P.buildUps.map((b) => `<h4>${esc(t(b.name))}: U ${f(b.u.U, 3)} W/m²K${b.wall ? ` (${t('timber fraction of wall')} ${esc(b.wall)})` : ''}</h4>
     <table class="calc"><thead><tr><th>${t('Layer (outside → inside)')}</th><th>d</th><th>λ</th><th>${t('Timber')}</th><th>R</th></tr></thead><tbody>

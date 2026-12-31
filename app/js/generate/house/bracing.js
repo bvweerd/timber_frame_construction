@@ -1,6 +1,7 @@
 // What the stability checks and the connections share: the sheets and pieces of wall that brace the house, and how a
 // result is reported.
 import { extent, refOf } from './plan.js';
+import { percentOf } from '../../core/rounding.js';
 
 /**
  * The sheets of a wall that brace it: only those fixed to the frame that carries the load (or the studs of a partition),
@@ -35,7 +36,7 @@ export function result(b, kind, member, section, checks, help, code) {
   const worst = checks.reduce((a, c) => (c.u > a.u ? c : a), checks[0]);
   const ok = worst.u <= 1;
   b.strength.push({ kind, member, section, ok, utilisation: worst.u, governs: worst.check, checks });
-  if (ok) b.message('info', `${member}: ${section}, utilisation ${Math.round(worst.u * 100)} % (${worst.check}).`, code);
-  else b.message('error', `Strength: ${member} – ${section} reaches ${Math.round(worst.u * 100)} % in ${worst.check}; ${help}`, code);
+  if (ok) b.message('info', `${member}: ${section}, utilisation ${percentOf(worst.u)} % (${worst.check}).`, code);
+  else b.message('error', `Strength: ${member} – ${section} reaches ${percentOf(worst.u)} % in ${worst.check}; ${help}`, code);
   return ok;
 }
