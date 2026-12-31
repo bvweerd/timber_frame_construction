@@ -16,6 +16,9 @@ const NARROW = '(max-width: 899px)';   // here the walk covers the page (app.css
 const APPLE = /Mac|iPhone|iPad/.test(navigator.platform);
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** What Esc closes before it ends the walk. */
+const OVER = 'dialog[open], :popover-open';
+
 export class Walk {
   /** @param {{ box: HTMLElement, button: HTMLElement, viewer: any, t: (s: string, v?: any) => string }} o */
   constructor({ box, button, viewer, t }) {
@@ -80,7 +83,7 @@ export class Walk {
   cover() {
     const full = this.on && matchMedia(NARROW).matches, was = this.behind.length > 0; if (full === was) return;
     if (full) {
-      for (let e = /** @type {HTMLElement} */ (this.box.parentElement); e !== document.body && e.parentElement; e = e.parentElement) this.behind.push(...[.../** @type {any} */ (e.parentElement).children].filter((x) => x !== e && !x.inert && !/SCRIPT|STYLE|DIALOG/.test(x.tagName)));
+      for (let e = /** @type {HTMLElement} */ (this.box.parentElement); e !== document.body && e.parentElement; e = e.parentElement) this.behind.push(...[.../** @type {any} */ (e.parentElement).children].filter((x) => x !== e && !x.inert && x.id !== 'toast' && !/SCRIPT|STYLE|DIALOG/.test(x.tagName)));
       for (const x of this.behind) x.inert = true;
     } else { for (const x of this.behind) x.inert = false; this.behind = []; window.scrollTo({ top: this.scroll, behavior: 'instant' }); }
   }
@@ -111,7 +114,7 @@ export class Walk {
     const sel = /** @type {HTMLSelectElement} */ (box.querySelector('select')); this.choice(sel);
     if (!this.wired) { this.wired = true; box.addEventListener('keydown', (e) => this.down(e)); box.addEventListener('keyup', (e) => { this.keys.delete(e.code); this.keys.delete(e.key); }); box.addEventListener('focusout', () => this.keys.clear()); window.addEventListener('blur', () => this.rest());
       matchMedia(NARROW).addEventListener('change', () => this.cover());
-      document.addEventListener('keydown', (e) => { if (this.on && e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) { e.preventDefault(); this.leave(); } }); }
+      document.addEventListener('keydown', (e) => { if (this.on && e.key === 'Escape' && !e.defaultPrevented && !document.querySelector(OVER)) { e.preventDefault(); this.leave(); } }); }
     this.pointers();
   }
 
@@ -121,7 +124,7 @@ export class Walk {
     this.waits = false; this.chose = null;
     sel.addEventListener('pointerdown', () => { this.chose = null; });
     sel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.waits) { e.preventDefault(); go(true); } else if (!/^(Shift|Alt|Control|Meta|Tab)/.test(e.key)) this.chose = e.altKey ? null : e.key; });
-    sel.addEventListener('change', () => { if (APPLE || this.chose == null || /^(Enter| |F4)$/.test(this.chose)) go(true); else { this.waits = true; help.textContent = this.t('Enter: stand there.'); } });
+    sel.addEventListener('change', () => { if (APPLE || this.chose == null || /^(Enter| |F4)$/.test(this.chose)) go(true); else { this.waits = true; help.textContent = this.t('Enter: stand there.'); /** @type {HTMLElement} */ (this.box.querySelector('[role=status]')).textContent = help.textContent; } });
     sel.addEventListener('blur', () => { if (this.on && this.waits) go(false); });
   }
 
@@ -143,7 +146,7 @@ export class Walk {
 
   /** @param {KeyboardEvent} e */
   down(e) {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.leave(); return; }
+    if (e.key === 'Escape') { if (document.querySelector(OVER)) return; e.preventDefault(); e.stopPropagation(); this.leave(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) { this.keys.clear(); return; }   // (a Mac tells nothing of a key let go while Cmd is down)
     const on = /** @type {HTMLInputElement} */ (e.target); if (on.tagName === 'SELECT' || (on.type === 'range' && !/^Key/.test(e.code))) return;
     const k = KEYS[e.code] ? e.code : KEYS[e.key] ? e.key : null;

@@ -66,7 +66,7 @@ export function hipLandings(h, R, w) {
 /**
  * The drifted snow of the valleys (kN/m) that the trusses bring to an eaves wall, as a line load along the whole wall: the
  * most loaded truss over its spacing, on the safe side. For what stands under the wall and takes the roof as a line load
- * (the storey below: storey.js); the girders come down on posts of their own (hipposts.js).
+ * (storey.js, slab.js; member by member: landings.js); the girders come down on posts of their own (hipposts.js).
  */
 export function valleyLine(h, w) {
   if (!h.strips[0]?.hipL) return 0;

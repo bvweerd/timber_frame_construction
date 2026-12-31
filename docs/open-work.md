@@ -18,9 +18,9 @@ Nothing planned at the moment.
   (capacity and price are estimates), the holes of the angle brackets, and the buckling length of a post with knee braces (`verify`).
 - The thrust of the rafters over a stairs opening on the side of a carrying interior wall: the trimmers end there (steel straps past the wall, or
   collar ties on those pairs).
-- Snow in the valley of an L roof: 5.3.4 of EN 1991-1-3 by analogy, the engineer confirms it. The line load of a one-storey roof on the slab
-  edge (`slab.js`, `roofLine`) does not have it yet: add `valleyLine(h, w)` of `hiproof.js` (kN/m) to its Q.
-- Values to confirm (`verify`): bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
+- Snow in the valley of an L roof: 5.3.4 of EN 1991-1-3 by analogy, the engineer confirms it.
+- Values to confirm (`verify`): stiffness of the EPS under a slab edge and of the cracked concrete, the compressive strength of a block wall, the
+  weight of tiles on a timber floor, bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
   screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
 
 ## 3. Waits for a supplier or a price

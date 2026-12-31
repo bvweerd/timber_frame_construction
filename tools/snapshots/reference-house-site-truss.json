@@ -12,7 +12,7 @@
   "[info] strength.header: Header w6 (east, opening 1600 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 50 % (final deflection; line load 2.88 kN/m ULS).",
   "[info] strength.header: Header w7 (west, opening 1600 mm): 2 × 45x120 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 50 % (final deflection; line load 2.88 kN/m ULS).",
   "[info] strength.header: Header w8 (west, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 26 % (final deflection; line load 2.87 kN/m ULS).",
-  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 500 × 300 mm on EPS S100 all round, wall south 8.0 + 8.8 kN/m (G + Q), utilisation 97 %.",
+  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 350 × 300 mm on EPS S200 all round, wall south 8.0 + 8.8 kN/m (G + Q), with 4.0 + 5.3 kN on a stud at the heaviest spot, utilisation 93 %.",
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.eavesInsulation: Roof: over the eaves walls the loose-fill is 276 of 500 mm deep; a raised heel of about 300 mm (Roof → Raised heel; factory trusses are ordered with it) gives the full depth there – a warmer, drier eaves corner (practice).",
@@ -45,7 +45,7 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 4.7 kN at the ends of a panel of 2277 mm in wall i6, utilisation 47 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
-  "[info] slab.holdDownPads: Slab: 7 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i5, i2, i3, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
+  "[info] slab.holdDownPads: Slab: 12 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i5, i2, i3, i4, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 11 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) gives at most 6 kW (NIBE F730 product sheet: compressor output 1.0–6.0 kW, inverter (search summary 2026-12-24); less at a small exhaust air flow); at -13.3 °C the house needs 4.1 kW – within what the compressor gives, if the exhaust air flow is large enough; the installer checks it against the maker's curve.",
   "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 4.1 kW (38 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
@@ -246,7 +246,7 @@
  ],
  "items": [
   "inspection_well ×2",
-  "starter_corner_12 ×24",
+  "starter_corner_12 ×20",
   "mesh_spacer ×568",
   "cast_in_collar ×8",
   "expansion_bolt_120 ×79",
@@ -345,10 +345,10 @@
  "costs": {
   "timber": 79299,
   "fixings": 6970,
-  "items": 66346,
+  "items": 66166,
   "units": 380167,
-  "materials": 394608,
-  "total": 927390
+  "materials": 394665,
+  "total": 927267
  },
  "weight": 44020,
  "geometry": {
@@ -401,7 +401,7 @@
   "shape: Roof walkway (takbrygga): bracket": "4 97fb85fa8d12",
   "shape: Sewage vent through the roof (avloppsluftare)": "2 ad731b67bc6a",
   "shape: Snow guard (snörasskydd)": "2 cdd9fbdfd34e",
-  "shape: Thickening of the slab under a hold-down": "7 c76559c43e04",
+  "shape: Thickening of the slab under a hold-down": "12 e142cf30610c",
   "shape: Truss gusset (plywood)": "280 7b1056dad2b8",
   "shape: Vapour barrier": "32 6d2a8e1c0a3c",
   "shape: Verge batten (vindskiveläkt)": "4 b96065430708",

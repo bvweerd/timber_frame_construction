@@ -25,6 +25,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
     tv('Strips and pads {d} deeper than the slab:', { d: F.thickening }),
     ...strips.map((x) => (x.eps ? tv('strip under wall {wall}, {w} wide, on EPS {e}', { wall: x.wall, w: x.width, e: x.eps }) : tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width }))),
+    ...(F.runs?.length ? [tv('the edge run on into the slab at the inward corner, {w} wide', { w: F.runs[0].width })] : []),
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: 'H', n: holds.length, w: holds[0].size })] : []),
     ...(L.stove ? [tv(L.stove.air ? 'K: the wood stove, about {k} kg; outside air to it in a duct Ø{d} under the slab, laid before the pour' : 'K: the wood stove, about {k} kg', { k: Math.round(L.stove.kg), d: L.stove.duct })] : []),
@@ -40,9 +41,10 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   out.push(`<polygon points="${pts(L.outline)}" fill="#e6e6e3" stroke="none"/>`);
   // the thickened edge: the outline stroked twice its width, clipped to the inside
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#b9b9b4" stroke-width="${(2 * F.edge[0] * s).toFixed(1)}" clip-path="url(#slab-in)"/>`);
-  for (const x of strips) {
+  for (const x of [...strips, ...(F.runs ?? [])]) {
     const u = [x.b[0] - x.a[0], x.b[1] - x.a[1]], l = Math.hypot(...u), n = [-u[1] / l * x.width / 2, u[0] / l * x.width / 2];
     out.push(`<polygon points="${pts([[x.a[0] - n[0], x.a[1] - n[1]], [x.b[0] - n[0], x.b[1] - n[1]], [x.b[0] + n[0], x.b[1] + n[1]], [x.a[0] + n[0], x.a[1] + n[1]]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
+    if (x.run) continue;
     const m = P([(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2]);
     out.push(`<text x="${m[0]}" y="${m[1] - x.width * s / 2 - 4}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(x.wall)}: ${x.width}</text>`);
   }

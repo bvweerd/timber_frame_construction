@@ -43,7 +43,7 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R16 | B | The screws and nails of the sheets, on which the racking rests, were not on the shopping list | added per m² of sheet |
 | R17 | B | Roof uplift without the pressure under the overhang; the ceiling counted as weight there | both corrected; two anchors per bearing where one is not enough |
 | R18 | B | Wind leading: the floor load combined with the ψ0 of snow | the larger ψ0 |
-| R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 where the real reaction does not fit (R53), and always on a load-bearing interior wall |
+| R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 where the real reaction does not fit (R58), and always on a load-bearing interior wall |
 | R20 | B | `wall_double_parallel` has no board on its load-bearing frame: it does not brace the house (125–141 %) | an error that names OSB; no longer hidden by R13 |
 | R21 | C | The annex failed its racking by R13/R14 | its west window 1400 instead of 1600, out of the middle |
 | R22 | A | Rafters on seats: the screw from above ended at the top plate and the rafter anchor (170) reached the rafter only about 33 mm: next to nothing against wind uplift | the screw goes into the seat; nailing plates tie the rafter to the seat where the anchor reaches less than 60 mm up it (practice; the engineer checks the capacity) |
@@ -73,11 +73,16 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R46 | B | No railing along an edge of the stairs opening on a load-bearing wall below, although the floor runs on behind it | a railing on every edge except where the flight arrives and where a wall of the upper storey stands |
 | R47 | C | The verge had no batten for the barge board and was not checked | batten 45 × 70, open or boxed-in underside (`verge.js`); the råspont over the gable under snow and under a person of 1.0 kN (17 §), spread over 600 mm by the batten (assumption) |
 | R48 | C | The gable studs 45 × 95 were drawn 45 × 45, so what stands against them inside was not seen to clash; under the ridge of a tie roof the last two stood up to 1000 apart | drawn 95 deep, flat beside the heel blocks; a stud under the ridge where the gap is more than 600; a drawing of each gable (`gabledrawing.js`) |
-| R49 | A | Headers of planks at stairs openings and dormers counted sideways as one solid beam, although screws between planks cannot carry that shear: 71 % was 105 %, the stairs header 222 %; the thrust over a stairs opening had no joints | each plank on its own, glulam where that is not enough (`headerpack.js`); nailing plates tail joist – header – trimmer |
-| R50 | A | A lean-to truss on 35 mm of ledger: 171 % across the grain in the untouched template, no row for the ledger or its screws | ledger and screws calculated for one whole truss (`leanledger.js`); trusses c/c 600: 86 % |
-| R51 | A | No drifted snow in the valley of an L: girder 68.7 kN, with the drift 84; trusses at 123 % | valley by analogy with EN 1991-1-3 5.3.4 in every reaction and the order (`valley.js`) |
-| R52 | A | Site-built trusses: the nails at a chord that runs through counted for the largest web alone, 4 where 7 are needed | the vector sum of the webs (`sitetruss.js`) |
-| R53 | B | c/c 600 followed from sk × span, without the drift; no row for the plate under a truss; the order texts left out loads | the real reaction decides (`trussbearing.js`), a row per wall; one order for all roofs (`trussorder.js`) |
+| R49 | A | Over a crawl space nothing but the chipboard stood under a post or a wall across the joists, and the beam under it was sized for the even load only: a post of 54 kN on a beam 90 × 225 with 1.3 kN/m (about 330 % by hand) | blocking and blocks on end (`crawlblocks.js`); beams, piers, footing and block wall with every load at its place (`crawlload.js`) |
+| R50 | A | The trimmers beside the stairs, a storage loft on the trusses and the headers of the upper storey came down as an even line load or not at all: header under a stairs trimmer 117 %, loft 3.2 kN per truss missing | one list of landings per wall (`landings.js`, `floorload.js`, `loadpath.js`), read by everything below |
+| R51 | A | A post at an exterior wall stood at the rim of its pad: the pad tips | the slab edge as a beam on the EPS, checked against Hetényi (`slabbeams.js`, `npm run calc-check`) |
+| R52 | B | The weight of the floor joists (0.1 kN/m²) and of tiles upstairs (0.55 kN/m², assumed) left out | added to the walls below and to the strength of the joists; not to their vibration |
+| R53 | A | A post on a wall that runs across the wall below touches it on 95 × 95 mm only: 58 kN, 205 % (`storeyAndHalf`) | a steel plate 15 mm on the squash blocks (`crossplate.js`) |
+| R54 | A | Headers of planks at stairs openings and dormers counted sideways as one solid beam, although screws between planks cannot carry that shear: 71 % was 105 %, the stairs header 222 %; the thrust over a stairs opening had no joints | each plank on its own, glulam where that is not enough (`headerpack.js`); nailing plates tail joist – header – trimmer |
+| R55 | A | A lean-to truss on 35 mm of ledger: 171 % across the grain in the untouched template, no row for the ledger or its screws | ledger and screws calculated for one whole truss (`leanledger.js`); trusses c/c 600: 86 % |
+| R56 | A | No drifted snow in the valley of an L: girder 68.7 kN, with the drift 84; trusses at 123 % | valley by analogy with EN 1991-1-3 5.3.4 in every reaction and the order (`valley.js`) |
+| R57 | A | Site-built trusses: the nails at a chord that runs through counted for the largest web alone, 4 where 7 are needed | the vector sum of the webs (`sitetruss.js`) |
+| R58 | B | c/c 600 followed from sk × span, without the drift; no row for the plate under a truss; the order texts left out loads | the real reaction decides (`trussbearing.js`), a row per wall; one order for all roofs (`trussorder.js`) |
 
 ## Construction drawings
 

@@ -1,6 +1,7 @@
 // The house generators: plan → roof strips and loads → roof supports (posts of a ridge beam) → openings (headers by
 // calculation) → slab → per wall its framed layers and the other layers → junctions (corner and T screws) → roof
 // (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
+import { loadBook } from './loadbook.js';
 import { soundChecks } from './sound.js';
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent, refOf } from './plan.js';
@@ -118,9 +119,11 @@ export function generateHouse(project, rules0, b) {
   // walls up to the rafters too
   if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior || hU.tie)) w.top = ceilingLine(hRoof, R, w, hU.z, w.exterior ? 0 : 41) ?? undefined;
   h.loads.wind = siteWind(h, Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / 2) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
-  for (const lv of levels) setLandings(lv, hRoof, R, lv === top);   // the point loads of the trusses, rafters and joists
+  // the point loads of the trusses, rafters and joists and the headers they stand on, from the top down: a wall brings the
+  // storey below what comes down beside its openings (loadpath.js); the messages in the order of the storeys
+  const said = [...levels].reverse().map((lv) => { const n = b.messages.length, m = b.strength.length; setLandings(lv, hRoof, R, lv === top, lv === top ? null : top); lv.openings = resolveOpenings(lv).openings; return [b.messages.splice(n), b.strength.splice(m)]; }).reverse();
+  b.messages.push(...said.flatMap((x) => x[0])); b.strength.push(...said.flatMap((x) => x[1]));
   trussOnPlate(top);
-  for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
   const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
   if (hU) hU.foundation = slabInfo;
   const members = new Map(), axesOf = {};
@@ -202,7 +205,7 @@ export function generateHouse(project, rules0, b) {
   if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L);
+  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L); L.loadBook = loadBook(h);
   return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 
