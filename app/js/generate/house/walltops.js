@@ -2,6 +2,7 @@
 // and rim joists are screwed to the top plate, on top of the screws they have already; between trusses or joists that run
 // along a wall come noggins (kortlingar) on the flat over its top plate. After the racking calculation (stability.js).
 import { ROLE } from '../../core/roles.js';
+import { inside } from '../../core/geometry.js';
 import { plateAnchors } from './connections.js';
 import { result } from './bracing.js';
 import { screw, worst } from './planks.js';
@@ -11,6 +12,8 @@ import { farthest, plateClass, present, solids, surroundings, wallForce } from '
 const r2 = (x) => Math.round(x * 100) / 100, HALF = 47.5, T = 45, TOL = 3;
 /** A screw ø6 this far from the edge of a plate and of a member along it: 3 d, on the half millimetre of a plate of 70 on the edge of a joist. */
 export const EDGE = 17.5;
+/** Their box says nothing about where they are: tested by their shape. */
+const SLOPING = new Set([ROLE.rafter, ROLE.trussTopChord]);
 const SLOPE = [0.25, 0.97];                          // a toe screw: sideways and down, from 40 mm above the plate
 
 /** The rule a noggin comes from, which is also the plan it is on: the floor over a crawl space, a floor between the storeys, or the roof. */
@@ -62,7 +65,7 @@ export function nogginRows(h, w, list, F, where) {
 
 /** Where a member on the plate can be toe-screwed: from the face that stands on the plate, clear of anchors and of timber against it. */
 function toes(s, x, z, plates, rim) {
-  const out = [], [sl, dn] = SLOPE, tip = 78 * sl, blocked = (u, v) => s.near.some((y) => y !== x && y.u0 < u + 4 && y.u1 > u - 4 && y.v0 < v + 22 && y.v1 > v - 22 && y.z0 < z + 120 && y.z1 > z + 5 && (y.kind === 'hardware' || y.kind === 'timber'));
+  const out = [], [sl, dn] = SLOPE, tip = 78 * sl, blocked = (u, v) => s.near.some((y) => y !== x && y.u0 < u + 4 && y.u1 > u - 4 && y.v0 < v + 22 && y.v1 > v - 22 && y.z0 < z + 120 && y.z1 > z + 5 && (y.kind === 'hardware' || (y.kind === 'timber' && (!SLOPING.has(y.d.role) || [5, 40, 80, 118].some((e) => [-20, 0, 20].some((o) => inside(y.d, s.world(u, v + o, z + e), 2)))))));
   const onPlate = (u) => plates.some((p) => u > p.u0 + 40 && u < p.u1 - 40);
   if (x.u1 - x.u0 <= 200) {
     // it crosses the wall: from both its sides, first in the middle of the plate, then beside it
@@ -88,6 +91,22 @@ function toes(s, x, z, plates, rim) {
   const a = Math.max(x.v0, s.p) + EDGE, c = Math.min(x.v1, s.q) - EDGE;
   if (c > a - 0.1) for (let u = x.u0 + 60; u <= x.u1 - 60; u += 10) if (onPlate(u) && s.studs.every((y) => y.u1 < u - 15 || y.u0 > u + 15 || y.z1 < z - 250)) out.push({ u, v: (a + c) / 2, dir: [0, 0, 1], x, row: 0, d: 0, five: false, up: true });
   return out;
+}
+
+/**
+ * Interior walls with nothing over them: under a sloping ceiling without joists (a ridge beam or purlins over one storey) a wall
+ * ends free, or touches a rafter at one end only. No wind comes into it, so it does not brace (w.freeTop, read by stability.js). @param {any} h ground storey
+ */
+export function freeTops(h) {
+  const all = solids(h.b);
+  for (const lv of h.levels ?? [h]) for (const w of lv.walls.filter((x) => !x.exterior && !x.top && !x.cheek)) {
+    const s = surroundings(lv, w, all), z = lv.H; if (!s?.top.length) continue;
+    const lo = s.top[0].u0, hi = s.top.at(-1).u1, on = s.near.filter((x) => x.kind === 'timber' && x.z1 - x.z0 > 60 && x.z0 > z - TOL && x.z0 < z + 140 && x.d.role !== ROLE.squashBlock);
+    // held at least half its length: by what crosses it (c/c 1200 or closer) or by noggins between what runs along it
+    const over = on.filter((x) => Math.min(x.v1, s.q) - Math.max(x.v0, s.p) > 15 && Math.min(x.u1, hi) - Math.max(x.u0, lo) > 15), at = [];
+    for (let u = lo + 60; u < hi - 60; u += 50) at.push(over.some((x) => u > x.u0 - 350 && u < x.u1 + 350) || !!bay(s, u, [z, z + T], on));
+    w.freeTop = at.filter(Boolean).length < at.length / 2;
+  }
 }
 
 /** The top of one wall. Returns what is on it and what it carries. */
@@ -130,7 +149,7 @@ export function wallTops(h, axesOf) {
   for (const lv of h.levels ?? [h]) {
     const list = lv.walls.filter((w) => !w.cheek && axesOf[w.id]).map((w) => { const r = wallTop(lv, w, axesOf[w.id], all); if (r?.nogg.length) solids(b, all); return r; }).filter(Boolean);
     lv.tops = list;
-    for (const x of list) if (!x.n && !x.F) b.message('info', `Interior wall ${x.w.id}: no joist, truss, rafter or room for a noggin over its top plate; its top is held by the walls it joins and by the ceiling.`, 'wall.top');
+    for (const x of list) if (x.w.freeTop || (!x.n && !x.F)) b.message('info', `Interior wall ${x.w.id}: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.`, 'wall.top');
     const row = (x, what) => ({ check: `wind into the top of wall ${x.w.id}: ${what}`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: r2(x.F), limit: r2(x.cap), u: x.cap > 0 ? x.F / x.cap : 9, unit: 'kN' });
     const loaded = list.filter((x) => x.F > 0), outer = loaded.filter((x) => x.w.exterior), inner = loaded.filter((x) => !x.w.exterior);
     const rims = worst(outer.filter((x) => x.floor).map((x) => row(x, `${x.n} toe screws ø5 of the rim joist and the floor joists`))), chords = worst(outer.filter((x) => !x.floor).map((x) => row(x, `${x.n} screws of the trusses, rafters or joists on it`)));

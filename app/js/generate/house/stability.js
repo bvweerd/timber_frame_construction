@@ -14,6 +14,7 @@ import { rackingPerMetre, rackingSheets, panels, result } from './bracing.js';
 import { headerJoints, studEnds } from './joints.js';
 import { hangerChecks, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 import { plates } from './diaphragm.js';
+import { freeTops } from './walltops.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
 export const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
@@ -65,6 +66,7 @@ export function stability(h, roof, members) {
   const zr = Math.max(zTop, roof.ridgeHeight ?? zTop) / 1000, q = siteWind(h, zr * 1000), { vb, terrain } = q;
   loads.wind = { ...q, hr: Math.max(0, zr * 1000 - zTop) };
   b.windForces = [];
+  freeTops(h);                                               // interior walls that nothing pushes: no bracing
   for (const lv of levels) lv.windForces = b.windForces;     // what every wall takes, for the joints (docs/architecture.md)
   const gd = S.safety.gamma_d[loads.safetyClass];
   for (const [i, lv] of [...levels.entries()].reverse()) {
@@ -203,14 +205,14 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   const { b, rules } = h, S = rules.structure, RK = S.racking, upper = !!h.onFloor;
   // the capacity of every sheathed piece, both directions: the walls across the wind hold the twist of the building
   // building.innerBracing false: partition walls without load or OSB carry no wind, and need no hold-downs
-  const counts = (w) => h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb';
+  const counts = (w) => !w.freeTop && (h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb');
   const alongX = (w) => Math.abs(w.u[0]) >= 0.5, lines = h.walls.filter(counts).map((wall) => {
     const perM = rackingPerMetre(h, wall.layers, h.nailClose, refOf(wall).stud), ps = panels(h, wall, RK.min_panel_mm);
     return { wall, dir: /** @type {'x'|'y'} */ (alongX(wall) ? 'x' : 'y'), at: (alongX(wall) ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * perM })).filter((x) => x.r > 0) };
   }).map((l) => ({ ...l, r: l.braced.reduce((a, x) => a + x.r, 0) }));
   // which walls the house stands on for the wind, for who gets the model without this calculation (output/ifc.js): true, false (left
   // out by the user's choice), or nothing where only its anchors count
-  if (!dry) h.racking = Object.fromEntries(h.walls.map((w) => [w.id, counts(w) ? (lines.some((l) => l.wall === w && l.r > 0) || undefined) : false]));
+  if (!dry) h.racking = Object.fromEntries(h.walls.map((w) => [w.id, counts(w) ? (lines.some((l) => l.wall === w && l.r > 0) || undefined) : w.freeTop ? undefined : false]));
   // an extension: the existing building is far stiffer than its walls and takes the wind along its wall through the connection;
   // what lies beside that wall still turns the extension around it
   const stiff = 1e3 * Math.max(1, lines.reduce((a, l) => a + l.r, 0));

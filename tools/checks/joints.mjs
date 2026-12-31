@@ -1,7 +1,7 @@
 // The joints that bring the wind into the walls and out of them are real: screws in timber, noggins, bolts and straps in
 // the model, on the shopping list and on the drawings (walltops.js, wallfeet.js, floorstraps.js). Capacities by hand
 // (EN 1995-1-1 section 8), not with the code of the app.
-import { cat, rules, project, run } from './shared.mjs';
+import { cat, rules, project, run, purlinHouse } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 import { slabPlan } from '../../app/js/output/slabplan.js';
 import { wallDrawing } from '../../app/js/output/walldrawing.js';
@@ -125,5 +125,11 @@ export const checks = [
       const widths = [...svg.matchAll(/<(?:polygon points|path d)="([^"]+)"[^>]*fill="#b[0-9a-f]+"/g)].map((x) => { const n = [...x[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((y) => Number(y[1])); return Math.max(...n) - Math.min(...n); });
       if (!widths.some((x) => near(x, 0.4 * size, 0.01))) fail(`wall ${w}: the pad of ${size} under the anchor is not whole in the detail (${widths.map((x) => Math.round(x / 0.4)).join(', ')})`);
     }
+  }],
+  ['joints: an interior wall that ends free under a sloping ceiling does not brace the house', (/** @type {Any} */ fail) => {
+    // one storey under purlins: no joists over the walls of 2500, the rafters far above them
+    const m = model(purlinHouse(1));
+    if ((m.windForces ?? []).some((/** @type {Any} */ x) => /^i/.test(x.wall)) || !m.messages.some((/** @type {Any} */ x) => /^Interior wall i1: .*does not brace/.test(x.text))) fail('the interior walls take wind that cannot come into them');
+    if (m.messages.some((/** @type {Any} */ x) => x.type === 'error')) fail('with OSB on the outer walls the house does not hold');
   }],
 ];
