@@ -13,6 +13,7 @@ import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { extent, refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
+import { floorDead } from './loadpath.js';
 import { cantilevers } from './overhang.js';
 import { leanLoads } from './setback.js';
 import { prepareLookouts } from './lookout.js';
@@ -201,13 +202,13 @@ function stairsOf(h, hU, fl) {
     const tail = size(tails);
     b.strengthResult('beam', 'Stairs opening: tail joists between the attic trusses', tail, `${tails} × 45 × ${fl.depth} C24 side by side, span ${Math.round(Math.max(L0, L1))} mm`, FLOOR);
   } else b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm, ${along ? 'the headers on it' : `the stringers of a stair across the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN)`}`, FLOOR);
-  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, tails, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
+  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, tails, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), stringers: { ...Rs, across: !along, at: along ? hp.map((x) => x.u) : [ex, Wf - ex], span: span + 45 }, length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
 /**
  * Line loads (kN/m) from above on a wall of the lower storey: the floor, the walls of the upper storey on its line
  * and the roof they carry. G permanent, Q variable (snow and imposed floor load together, on the safe side); up: the part
- * of G that stands on the wall of the upper storey.
+ * of G that stands on the wall of the upper storey; parts: what it is made of, for landings.js.
  */
 export function lineLoads(h, hU, fl) {
   const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
@@ -229,13 +230,13 @@ export function lineLoads(h, hU, fl) {
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
     const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
     const onWall = carrier ? (k * roofTributary(cant?.edge ?? carrier, h.strips, project.building.roof, rules.framing.roof)) / 1000 : 0, roofW = onWall || mid;
-    const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
+    const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = floorDead(h, fl) * wf + over + loads.gRoof * (roofW - onWall);
     // and the lean-to roof in front of it: its low side on the ground eaves wall, its high side through the upper wall
     const lean = leanLoads(h, w);
     // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
     const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
     const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q;
-    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0) };
+    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0), parts: { wf, onWall, mid, k, cant: !!cant, ceil, carrier: carrier && carrier !== w ? carrier.id : null } };
   };
 }
 
@@ -249,7 +250,7 @@ function lookLoads(h, hU, fl, z, k) {
   const S = h.rules.structure, I = S.imposed.floor, loads = h.loads, wf = ((z.d + z.L) ** 2) / (2 * z.L) / 1000;
   const over = (k * z.P.G * 1000) / fl.spacing;   // the upper gable wall and the verge on it, per lookout → per metre
   const roofW = (k * (h.project.building.roof.overhang ?? 0)) / 1000;
-  return { G: S.dead_loads.floor_intermediate * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, up: over };
+  return { G: floorDead(h, fl) * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, up: over };
 }
 
 /**
