@@ -462,12 +462,12 @@ function freeSupport(h, R, s, l, glulam, a, share) {
   return { a0, pw: post.width, pd: post.depth, section: step == null ? undefined : post.section, w: null, free: true, zFoot: h.z ?? 0, name, N };
 }
 
-/** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced). */
+/** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced); planks side by side have `plies`, a rafter has none. */
 export function roofSay(pinned, advice = '') {
   const pct = (r) => `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
   return {
     code: 'strength.roof',
     info: (top, r, member, name) => `${member}: ${name}, utilisation ${pct(r)} (${r.result.governs}).`,
-    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.kind === 'solid' ? `${r.plies} × ${r.section}` : r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
+    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.plies ? `${r.plies} × ${r.section}` : r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
   };
 }

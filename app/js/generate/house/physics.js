@@ -4,6 +4,7 @@
 // vapour-open outside, Glaser in January, a ventilated cavity behind the cladding). Results: b.physics, messages
 // energy.* and moisture.*.
 import { peopleOf } from '../../core/plot.js';
+import { digitsOver } from '../../core/rounding.js';
 import { showerHeat } from './showerheat.js';
 import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
@@ -253,10 +254,11 @@ function extensionCheck(h, X, elements) {
     if (lim == null || e.of) continue;
     const U = Uof(e);
     e.limit = lim; worst = Math.max(worst, U / lim);
-    if (U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${U.toFixed(2)} W/m²K${parts(e).length ? ' (with its eaves strip)' : ''}, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
+    if (U > lim + 1e-9) b.message('warning', `Energy: ${e.name} has U ${U.toFixed(digitsOver(U, lim, 2))} W/m²K${parts(e).length ? ' (with its eaves strip)' : ''}, above ${lim} for an extension (${X.ref}) – a thicker build-up or a better product.`, 'energy.element');
   }
-  b.message('info', `Energy: an extension is checked by its elements (${X.ref}): roof ≤ ${X.roof}, wall ≤ ${X.wall}, floor ≤ ${X.floor}, windows and doors ≤ ${X.window} W/m²K; the existing wall is not envelope. Highest: ${Math.round(worst * 100)} % of the limit.`, 'energy.ep');
-  b.infoLine('Energy', `extension: element U-values against ${X.ref}, highest ${Math.round(worst * 100)} % of the limit`);
+  const share = (worst * 100).toFixed(worst > 1 + 1e-9 ? digitsOver(worst * 100, 100, 0) : 0);
+  b.message('info', `Energy: an extension is checked by its elements (${X.ref}): roof ≤ ${X.roof}, wall ≤ ${X.wall}, floor ≤ ${X.floor}, windows and doors ≤ ${X.window} W/m²K; the existing wall is not envelope. Highest: ${share} % of the limit.`, 'energy.ep');
+  b.infoLine('Energy', `extension: element U-values against ${X.ref}, highest ${share} % of the limit`);
   return { ref: X.ref, extension: true, umMax: null };
 }
 
@@ -382,13 +384,15 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
     return { ...out, limit: null, umMax: null, ref: `${Bb.ref} 1 kap. 3 §` };
   }
   const limit = small ? null : epLimit(Bb.ep_limits, Atemp, fgeo), umMax = small ? Bb.small.um_max : Bb.um_max[(h.levels ?? [h]).length > 1 ? 'more' : 'one'];
-  const ref = small ? Bb.small.ref : Bb.ref, lim = limit == null ? '' : limit.toFixed(0);
-  b.infoLine('Energy', `EP ${pe.EP.toFixed(0)} kWh/m² Atemp (${limit == null ? `no limit, Atemp ≤ ${Bb.small.max_atemp} m²` : `≤ ${lim}, ${Bb.ref}`}), Um ${Um.toFixed(3)} W/m²K (≤ ${umMax}); ${hs.name}, ${vs.name}`);
-  if (Um > umMax) b.message('warning', `Energy: Um ${Um.toFixed(3)} W/m²K is above ${umMax} (${ref}) – more insulation, better windows or fewer thermal bridges.`, 'energy.um');
+  const ref = small ? Bb.small.ref : Bb.ref;
+  // (more decimals only where a value just over its limit would read as equal to it)
+  const dE = limit == null ? 0 : digitsOver(pe.EP, limit, 0), lim = limit == null ? '' : limit.toFixed(dE), EP = pe.EP.toFixed(dE), UmT = Um.toFixed(digitsOver(Um, umMax, 3));
+  b.infoLine('Energy', `EP ${EP} kWh/m² Atemp (${limit == null ? `no limit, Atemp ≤ ${Bb.small.max_atemp} m²` : `≤ ${lim}, ${Bb.ref}`}), Um ${UmT} W/m²K (≤ ${umMax}); ${hs.name}, ${vs.name}`);
+  if (Um > umMax) b.message('warning', `Energy: Um ${UmT} W/m²K is above ${umMax} (${ref}) – more insulation, better windows or fewer thermal bridges.`, 'energy.um');
   else b.message('info', `Energy: Um ${Um.toFixed(3)} W/m²K, checked against ≤ ${umMax} (${ref}).`, 'energy.um');
   const where = local ? `at the site (Fgeo ${fgeo}${muni ? '' : ', no municipality chosen'})` : `in the reference climate (${Cl.name})`;
   if (limit == null) b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year; a dwelling of at most ${Bb.small.max_atemp} m² Atemp has no EP requirement, only Um (${ref}).`, 'energy.ep');
-  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year is above ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(0)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
+  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${EP} kWh/m² Atemp per year is above ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(dE)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
   else b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year, checked against ≤ ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²), monthly method ${where}.`, 'energy.ep');
   const W = Bb.power, power = W ? W.base + W.geo * fgeo * Math.max(1, W.atemp / Atemp) : null;
   if (power != null) b.message('info', `Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most ${power.toFixed(1)} W/m² Atemp (${(power * Atemp / 1000).toFixed(1)} kW; ${ref} tabell 5). The energy calculation for the permit shows it with the data of the heat pump.`, 'energy.power');
