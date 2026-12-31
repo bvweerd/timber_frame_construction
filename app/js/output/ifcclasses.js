@@ -111,4 +111,11 @@ set('IfcBuildingElementProxy.ELEMENT', {}, [R.existing]);
 export const IFC_KIND = Object.freeze(KIND);
 
 /** What a role is; one without an entry is a thing with a place and a shape, and nothing is claimed of it. @param {string} role @returns {IfcKind} */
-export const kindOf = (role) => (Object.hasOwn(IFC_KIND, role) ? IFC_KIND[role] : { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' });
+const roleKind = (role) => (Object.hasOwn(IFC_KIND, role) ? IFC_KIND[role] : { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' });
+
+const WIND_BOARD = Object.freeze({ cls: 'IfcPlate', type: 'SHEET', bearing: false, material: 'Wind barrier board' });
+/** What a part is: its role, but a wind barrier is a foil or a board (the role is the same): a board has a thickness. @param {any} d @returns {IfcKind} */
+export function kindOf(d) {
+  const kind = d.role === ROLE.windBarrier && (d.board || d.braces || d.t > 2) ? WIND_BOARD : roleKind(d.role);
+  return d.board ? { ...kind, material: d.board } : kind;
+}

@@ -6,7 +6,7 @@ const xml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>'
 export const folderOf = (path) => path.slice(0, path.lastIndexOf('/'));
 export const nameOf = (path) => decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
 /** A file name without the characters that Nextcloud or Windows refuse. @param {string} name @param {string} ext */
-export const fileName = (name, ext) => `${String(name ?? '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 120) || 'Plan'}${ext}`;
+export const fileName = (name, ext) => `${[...String(name ?? '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').replace(/^[\s.]+|[\s.]+$/g, '')].slice(0, 120).join('') || 'Plan'}${ext}`;
 
 /** @typedef {{ id: string, path: string, rev: string, time: number, writable: boolean, owner: string | null }} Meta */
 

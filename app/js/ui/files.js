@@ -70,10 +70,13 @@ export function files(o) {
     if (o.res()) download(file('-calculations.html'), calcReport(o.res(), t, { tm }), 'text/html');
   });
   const ifc = () => {
-    const res = o.res(), { empty, errors } = ifcState(res);
+    const res = o.res(), { empty, errors, leftOut } = ifcState(res);
     if (empty) { alert(t('There is nothing to export yet: draw the exterior walls of the building first.')); return; }
-    download(file('.ifc'), modelIfc(res, { t, tm, date: new Date() }), 'application/x-step');
-    if (errors) alert(t('Open errors in this building: {n}. The IFC file names them; solve them before the structural engineer works with the model.', { n: errors }));
+    let text; try { text = modelIfc(res, { t, tm, date: new Date() }); } catch (err) { alert(`${t('The IFC file could not be made')}: ${err.message}`); return; }
+    download(file('.ifc'), text, 'application/x-step');
+    const say = [errors && t('Open errors in this building: {n}. The IFC file names them; solve them before the structural engineer works with the model.', { n: errors }),
+      leftOut && t('Parts without a usable shape, left out of the IFC file: {n}. Finish the plan first.', { n: leftOut })].filter(Boolean);
+    if (say.length) alert(say.join('\n\n'));
   };
   $('#export-ifc').addEventListener('click', async () => { await o.ready(); ifc(); });
   $('#tab-drawings').addEventListener('click', async (e) => {
