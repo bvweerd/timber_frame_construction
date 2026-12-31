@@ -2,10 +2,11 @@
 // calculation (structure/nailplate.js). One plate for every joint: 100 × 300 × 2 mm, its long side across the joint, so
 // the first nail keeps 60 mm to a loaded end (15 d) – a plate of 160 has room for one row of nails only.
 import { plateJoint } from '../../structure/nailplate.js';
+import { clsOf } from '../common.js';
 
 const SIZE = [300, 100];
 const rect = (a, c, z0, z1) => [[a, z0], [c, z0], [c, z1], [a, z1]];
-const cls = (h) => ({ serviceClass: h.loads.serviceClass, duration: h.rules.structure.snow.duration });
+const cls = (h, ...depths) => ({ cls: clsOf(h, ...depths), serviceClass: h.loads.serviceClass, duration: h.rules.structure.snow.duration });
 
 /** A plate at pos with its share of the anchor nails (n of them), in the model and in the lists. */
 export function placePlate(b, { pos, n, axis, nails, note }) {
@@ -25,7 +26,7 @@ export function splicePlates(h, d, F) {
   for (const n of [1, 2]) {
     if (n === 2 && d < 210) break;
     const at = n === 1 ? [d / 2] : [d / 2 - 52, d / 2 + 52];
-    r = { ...plateJoint(h.rules.structure, { ...cls(h), faces: 2, plates: at.map((z) => ({ at: [0, z], axis: [1, 0], size: SIZE })), members: [{ poly: rect(-3000, 0, 0, d), grain: [1, 0] }, { poly: rect(0, 3000, 0, d), grain: [1, 0] }], line: [[0, 0], [0, d]], force: [1, 0] }), n, at };
+    r = { ...plateJoint(h.rules.structure, { ...cls(h, d), faces: 2, plates: at.map((z) => ({ at: [0, z], axis: [1, 0], size: SIZE })), members: [{ poly: rect(-3000, 0, 0, d), grain: [1, 0] }, { poly: rect(0, 3000, 0, d), grain: [1, 0] }], line: [[0, 0], [0, d]], force: [1, 0] }), n, at };
     if (r.Rd >= F) break;
   }
   return r;
@@ -48,7 +49,7 @@ export function heelPlates(h, o) {
       const us = Array.from({ length: n }, (_, i) => L / 2 + du + 100 * (i - (n - 1) / 2));
       if (P(us[0] - 50, dv - 150)[1] < (o.under ?? 0)) continue;         // the plate would hang out under the joist
       if (P(us[n - 1] + 50, dv - 150)[0] > e + o.inside - 265) continue;  // room for the plates of the heel block
-      const r = plateJoint(h.rules.structure, { ...cls(h), faces: o.faces ?? 2, plates: us.map((u) => ({ at: P(u, dv), axis: [-sa, ca], size: SIZE })), members: [{ poly: rafter, grain: [ca, sa] }, { poly: block, grain: [1, 0] }], line: [P(0, 0), P(L, 0)], force: [ca, sa], slide: [-60, 100] });
+      const r = plateJoint(h.rules.structure, { ...cls(h, o.f, o.hr), faces: o.faces ?? 2, plates: us.map((u) => ({ at: P(u, dv), axis: [-sa, ca], size: SIZE })), members: [{ poly: rafter, grain: [ca, sa] }, { poly: block, grain: [1, 0] }], line: [P(0, 0), P(L, 0)], force: [ca, sa], slide: [-60, 100] });
       if (!best || r.Rd > best.Rd) best = { ...r, n, at: us.map((u) => ({ u, v: dv, p: P(u, dv) })) };
     }
     if (best && best.Rd >= o.N) break;
@@ -67,7 +68,7 @@ export function blockPlates(h, { pitch, f, inside, d, H, heel }) {
   for (const n of [2, 3, 4]) {
     if (n > 2 && (x1 - x0) / (n - 1) < 105) break;
     const xs = Array.from({ length: n }, (_, i) => x0 + ((x1 - x0) * i) / (n - 1));
-    r = { ...plateJoint(h.rules.structure, { ...cls(h), faces: 2, plates: xs.map((x) => ({ at: [x, v], axis: [0, 1], size: SIZE })), members: [{ poly: [[0, 0], [e + inside, 0], [e + inside, f], [e, f]], grain: [1, 0] }, { poly: rect(0, 4000, -d, 0), grain: [1, 0] }], line: [[x0, 0], [x1, 0]], force: [1, 0] }), n, at: xs.map((x) => ({ x: x - e, v })) };
+    r = { ...plateJoint(h.rules.structure, { ...cls(h, f, d), faces: 2, plates: xs.map((x) => ({ at: [x, v], axis: [0, 1], size: SIZE })), members: [{ poly: [[0, 0], [e + inside, 0], [e + inside, f], [e, f]], grain: [1, 0] }, { poly: rect(0, 4000, -d, 0), grain: [1, 0] }], line: [[x0, 0], [x1, 0]], force: [1, 0] }), n, at: xs.map((x) => ({ x: x - e, v })) };
     if (r.Rd >= H) break;
   }
   return r;
@@ -80,12 +81,12 @@ export function blockPlates(h, { pitch, f, inside, d, H, heel }) {
 export function ridgePlates(h, { pitch, hr, faces = 2 }) {
   const a = (pitch * Math.PI) / 180, t = Math.tan(a), hv = hr / Math.cos(a), at = hv / 2 - 20;
   const side = (s) => ({ poly: [[0, 0], [s * 3000, -3000 * t], [s * 3000, -3000 * t + hv], [0, hv]], grain: [s, -t] });
-  return { ...plateJoint(h.rules.structure, { ...cls(h), faces, plates: [{ at: [0, at], axis: [1, 0], size: SIZE }], members: [side(-1), side(1)], line: [[0, 0], [0, hv]], force: [0, -1], slide: [-100, 100] }), dz: at };
+  return { ...plateJoint(h.rules.structure, { ...cls(h, hr), faces, plates: [{ at: [0, at], axis: [1, 0], size: SIZE }], members: [side(-1), side(1)], line: [[0, 0], [0, hv]], force: [0, -1], slide: [-100, 100] }), dz: at };
 }
 
-/** The joint of a joist and the floor header at its end (a dormer): a plate over and one under it, one line of nails. */
-export function endPlates(h) {
-  return plateJoint(h.rules.structure, { ...cls(h), faces: 1, plates: [{ at: [0, 0], axis: [1, 0], size: SIZE }], members: [{ poly: rect(0, 3000, -22.5, 22.5), grain: [1, 0] }, { poly: rect(-90, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [-1, 0] });
+/** The joint of a joist and the floor header at its end (a dormer): a plate over and one under it, one line of nails; d: the depth of the joist. */
+export function endPlates(h, d) {
+  return plateJoint(h.rules.structure, { ...cls(h, d), faces: 1, plates: [{ at: [0, 0], axis: [1, 0], size: SIZE }], members: [{ poly: rect(0, 3000, -22.5, 22.5), grain: [1, 0] }, { poly: rect(-90, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [-1, 0] });
 }
 
 /**
@@ -96,7 +97,7 @@ export function endPlates(h) {
  *   foot: the heel block (0: none), d the joist, hr the rafter (mm); H, V, Vr in kN
  */
 export function pairPlates(h, { pitch, foot, d, hr, inside, H, V, Vr }) {
-  const S = h.rules.structure, m = S.timber.C24, kmod = S.timber.kmod[h.loads.serviceClass][S.snow.duration], a = (pitch * Math.PI) / 180, N = H * Math.cos(a) + V * Math.sin(a);
+  const S = h.rules.structure, m = S.timber[clsOf(h, hr)], kmod = S.timber.kmod[h.loads.serviceClass][S.snow.duration], a = (pitch * Math.PI) / 180, N = H * Math.cos(a) + V * Math.sin(a);
   const heel = heelPlates(h, { pitch, f: foot || d, inside: foot ? inside : 3000, hr, N, under: foot ? -d : 0 });
   const plates = { heel, block: foot ? blockPlates(h, { pitch, f: foot, inside, d, H, heel }) : null, splice: splicePlates(h, d, H), ridge: ridgePlates(h, { pitch, hr }) };
   const plate = (check, r, F) => ({ check, ref: 'EN 1995-1-1 8.2.3, 8.3', value: F, limit: r.Rd, u: r.Rd > 0 ? F / r.Rd : 99, unit: 'kN' }), count = (r) => `${r.n} each side, ${r.nails} nails`;

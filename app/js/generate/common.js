@@ -4,12 +4,24 @@
 
 import { HEADER_KINDS } from '../structure/members.js';
 import { percentOf } from '../core/rounding.js';
+import { refOf } from './house/plan.js';
 
 /** Height of a window: the project's, else the default of the rules (house or outbuilding). @param {any} o @param {any} rules */
 export const windowHeight = (o, rules, shed = false) => o.height ?? rules.framing.opening[shed ? 'shed_window_height_mm' : 'window_height_mm'];
 
-/** A solid C24 section of n plies 45 × d, as structure/members.js sizes it. @param {number} d @param {number} [n] */
-export const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
+/** A solid section of n plies 45 × d, as structure/members.js sizes it (in the strength class of the catalogue). @param {number} d @param {number} [n] */
+export const struct = (d, n = 1) => ({ kind: 'solid', width: 45 * n, depth: d, section: `45x${d}`, groups: ['structural'] });
+
+/** The weakest of some strength classes: the least dense (it holds the fasteners), of equal ones the least strong. @param {any} S rules.structure @param {string[]} list */
+export const weakest = (S, list) => list.reduce((p, q) => (S.timber[q].rho_k - S.timber[p].rho_k || S.timber[q].f_m_k - S.timber[p].f_m_k) < 0 ? q : p);
+/** The strength class the calculation takes for structural timber 45 × depth, by the catalogue; of several depths the weakest. @param {any} h context @param {...number} depths */
+export const clsOf = (h, ...depths) => weakest(h.rules.structure, depths.map((d) => h.b.cat.calcClass(`45x${d}`)));
+
+/** The weakest top plate under joists that end on the lines `at` (across the joists): of the walls along them, by the catalogue; null where none stands there (a beam). @param {any} h the storey below @param {(p: number[]) => number[]} ac x, y → along the ridge or floor beams, across @param {number[]} at */
+export function plateOn(h, ac, at) {
+  const on = h.walls.filter((w) => at.some((c) => [w.a, w.b].every((p) => Math.abs(ac(p)[1] - c) < 1))).map((w) => h.b.cat.calcClass(refOf(w).stud));
+  return on.length ? { cls: weakest(h.rules.structure, on) } : null;
+}
 
 /** Positions (lower edge) of members of width w between a0 and a1, at most c centre to centre, first and last at the ends. */
 export function spacedPositions(a0, a1, w, c = 600) {
