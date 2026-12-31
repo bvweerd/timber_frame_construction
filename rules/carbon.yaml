@@ -1,0 +1,152 @@
+# The climate impact of the building materials, for the Energy tab and the comparison of variants (analysis/carbon.js):
+# modules A1–A3 (raw material, transport to the factory, manufacture), kg CO2e, fossil (GWP-GHG or GWP-fossil). Carbon
+# stored in the wood is NOT subtracted. Not a klimatdeklaration: no transport to the site (A4), no site work (A5).
+#
+# HOW THE VALUES WERE READ: on 2026-12-31 boverket.se and the EPD pages could not be opened from the computer that made this
+# file. Every value comes from the summary of a web search that quotes the page named in `source` (read: search), so every
+# one is `verify: true`: compare it with the page before relying on it. Boverket's whole database as a workbook:
+# https://www.boverket.se/contentassets/4668ed4cc3da447385788ed30bff7d49/boverkets-klimatdatabas-version-02.07.000-sv-se.xlsx
+#
+# WHICH VALUE: Boverket gives a typical value and a conservative one (25 % higher, the one for a climate declaration).
+# `co2e` is the TYPICAL value, because EPDs of single products are used beside it; `conservative` is there where it was read.
+# A material without a factor stays without one: it is reported by name and by its share of the mass, never counted as 0.
+date: 2026-12-31
+read: search
+verify: true
+source: "Boverkets klimatdatabas version 02.07.000 (2026-01-21, typical values) and EPDs, as quoted in search results of 2026-12-31"
+
+groups:
+  ground: "Crushed stone under the foundation"
+  concrete: "Concrete and reinforcement"
+  timber: "Timber"
+  truss: "Factory-made trusses"
+  sheets: "Sheets and boards"
+  insulation: "Insulation"
+  roof: "Roof covering"
+  openings: "Windows and doors"
+  finish: "Tiles, membranes and finishing"
+
+# co2e: kg CO2e per kg of the product. density: kg/m³, for the products below that have a volume.
+# kind: boverket (generic), quoted (a value of Boverket, read through another site) or epd (one maker's product)
+factors:
+  concrete_c25: {name: "Ready-mix concrete C25/30", co2e: 0.103, conservative: 0.129, density: 2350, kind: quoted, source: "Boverkets klimatdatabas 02.07.000, quoted by https://www.byggvarudeklarationer.se/betong-allt-om-att-borra-gjuta-slipa-och-blanda/ (0.103 kg/kg, 242 kg per m³); 2350 kg/m³: Svensk Betong, Vägledning Klimatförbättrad betong; conservative: https://kth.diva-portal.org/smash/get/diva2:1941760/FULLTEXT01.pdf", verify: true}
+  rebar: {name: "Reinforcing steel, 100 % scrap", co2e: 0.596, conservative: 0.745, kind: quoted, source: "Boverkets klimatdatabas 02.07.000, quoted by https://www.byggvarudeklarationer.se/armeringsjarn-grunden-for-stark-och-hallbar-betong/", verify: true}
+  crushed_stone: {name: "Crushed stone", co2e: 0.0031, density: 1600, kind: epd, source: "https://www.ncc.se/siteassets/ncc-ballast/klimatpaverkan/ncc-klimatpaverkan-varby.pdf (Makadam 16/32: 3.1 kg per 1000 kg; other quarries 3–4); loose density 1.6 t/m³: price list of Heidelberg Materials Ballast Stockholm 2026", verify: true}
+  timber: {name: "Sawn and planed softwood", co2e: 0.064, conservative: 0.08, kind: quoted, source: "Boverkets klimatdatabas 02.07.000, quoted by https://www.byggvarudeklarationer.se/byggmaterial/; 0.08: https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=9225779&fileOId=9225780", verify: true}
+  glulam: {name: "Glulam, spruce", co2e: 0.106, kind: quoted, source: "Boverkets klimatdatabas 02.07.000, quoted by https://www.byggvarudeklarationer.se/byggmaterial/", verify: true}
+  truss: {name: "Timber elements with nail plates", co2e: 0.213, kind: epd, source: "NEPD-4342-3573, https://epd-global.com/getfile.php/13191815-1741691350/EPDer/Byggevarer/Heltreprodukter/NEPD-4342-3573_Wooden-construction-elements-assembled-with-punched-metal-plate-fasteners.pdf (GWP-GHG, per kg; Norwegian makers)", verify: true}
+  gypsum: {name: "Plasterboard, standard", co2e: 0.227, conservative: 0.284, density: 710, kind: quoted, source: "Boverkets klimatdatabas 02.07.000, quoted by https://www.byggvarudeklarationer.se/gipsskivor-byggmaterialet-som-forandrade-byggbranschen/", verify: true}
+  gypsum_outside: {name: "Exterior gypsum board GU 9.5 mm", co2e: 0.296, kind: epd, source: "https://kipsik.eu/wp-content/uploads/2025/10/Norgips_GU_EPD_2025_EN.pdf (2.13 kg CO2e per m² at 7.2 kg/m² or more; an EPD for the Baltic states)", verify: true}
+  osb: {name: "OSB/3", co2e: 0.428, density: 659, kind: epd, source: "EPD of Kronospan, https://kronospan.com (epd-osb.pdf, Bulgaria): 282 kg CO2e fossil per m³ of 659.35 kg", verify: true}
+  plywood: {name: "Softwood plywood", co2e: 0.176, density: 485, kind: epd, source: "https://www.bastaonline.se, Vänerply Bygg of Moelven: 85.3 kg CO2e fossil per m³ of 485 kg", verify: true}
+  chipboard: {name: "Particleboard", co2e: 0.39, conservative: 0.488, density: 700, kind: boverket, source: "Boverkets klimatdatabas 02.07.000, https://klimatdatabasen.boverket.se (Spånskiva)", verify: true}
+  glass_wool: {name: "Glass wool, boards and rolls", co2e: 0.89, conservative: 1.11, density: 18.7, kind: boverket, source: "https://klimatdatabasen.boverket.se/detaljer/1/6000000001; stone wool is 1.28 at 29 kg/m³ (detaljer/6/6000000123): more than twice as much per m³", verify: true}
+  glass_wool_loose: {name: "Glass wool, loose-fill", co2e: 0.96, conservative: 1.2, density: 18, kind: boverket, source: "https://klimatdatabasen.boverket.se/detaljer/1/6000000003 (the entry for walls; that for attics was not found); density in an attic: product sheet Isover InsulSafe, more than 15 kg/m³ (λ 0.042) or 18 (λ 0.040)", verify: true}
+  eps: {name: "EPS", co2e: 3.2, conservative: 4.0, density: 20, kind: boverket, source: "https://klimatdatabasen.boverket.se/detaljer/6/6000000131; density of S100: byggmax.se (about 20 kg/m³), S200: beijerbygg.se (30), S300: product guide of Sundolitt (40)", verify: true}
+  concrete_tile: {name: "Concrete roof tiles", co2e: 0.18, kind: quoted, source: "Boverkets klimatdatabas, quoted by https://www.byggvarudeklarationer.se/plattak-eller-tegeltak-vilket-tak-ar-bast/ (the climate-improved entry is 0.135)", verify: true}
+  steel_sheet: {name: "Steel sheet for cladding, 80 % primary", co2e: 2.59, conservative: 3.24, kind: boverket, source: "Boverkets klimatdatabas 02.07.000, https://klimatdatabasen.boverket.se (Tunnplåt för beklädnad, 80 % primär)", verify: true}
+  underlay: {name: "Bitumen underlay YAP 2200", co2e: 0.5, kind: epd, source: "https://www.bygma.se/globalassets/produkter/11-tak/115-takpapp/11501-underlagspapp/p17100255/17100255_MD1.pdf (Macoflex YAP 2200: GWP-GHG 1.19 kg per m² at 2.38 kg/m² installed; other makers 0.71–0.96 per m²)", verify: true}
+  window: {name: "Window, wood/aluminium, triple glazed", co2e: 1.8, conservative: 2.25, kind: boverket, source: "Boverkets klimatdatabas 02.07.000, https://klimatdatabasen.boverket.se (Fönster, trä/aluminium, fast, 3-glas; 1.8–2.5 by the type of window)", verify: true}
+  door_outside: {name: "Exterior door", co2e: 3.04, kind: epd, source: "EPD of a Swedoor Clever-line exterior doorset (JELD-WEN, EPD Hub): 56.0 kg CO2e fossil per m² of 18.44 kg", verify: true}
+  door_inside: {name: "Interior door", co2e: 1.81, kind: epd, source: "https://www.bygma.se/globalassets/produkter/16-dorrar/161-innerdorrar/16101-latt-innerdorr/p11245948/11245948_MD1.pdf (HUB-3430: 29.7 kg CO2e fossil per m² of 16.45 kg)", verify: true}
+  floor_tile: {name: "Porcelain tiles", co2e: 0.432, kind: epd, source: "EPD of Atlas Concorde porcelain stoneware 9 mm (HUB-1185): 8.79 kg CO2e fossil per m² of 20.36 kg", verify: true}
+  wall_tile: {name: "Glazed wall tiles", co2e: 0.601, kind: epd, source: "https://www.johnson-tiles.com/media/pdf/declaration_epd_signed_EPD_Johnson_Tiles_EPD_19-06-2022_1655662238.pdf (8.36 kg CO2e fossil per m² of 13.91 kg)", verify: true}
+  pe_film: {name: "Vapour barrier, PE", co2e: 2.09, kind: epd, source: "optimera.se, Ultipro byggfolie 0.20 mm: 2.0896 kg CO2e per kg (GWP-total)", verify: true}
+
+# The timber of the cutting plan, by its group in catalog/timber_se.yaml (volume × the density of the catalogue).
+timber: {structural: timber, structural_long: timber, boards: timber, battens: timber, glulam: glulam}
+
+# What the shopping list has, by its id in the catalogue. The mass, one of:
+#   mm: thickness, for a product counted in m² (× density)      section: [mm, mm] of a board counted per metre (× density of the
+#   m3: true, counted in m³ (× density)                         timber catalogue); length_m: metres in one bought piece (default 1)
+#   kg: per unit the catalogue counts (m², m, m³, piece)        kg_each: per bought piece or pack        kg_m2: per m² of width × height
+#   model: the volume drawn in the model (trusses)
+# No factor: nothing usable was found; the mass, where it is known, then still counts in the share that is missing.
+# stand_in: the factor is of a product that comes close, and the difference.
+products:
+  crushed_stone: {group: ground, factor: crushed_stone, m3: true}
+  concrete_c25: {group: concrete, factor: concrete_c25, m3: true}
+  reinforcement_mesh: {group: concrete, factor: rebar, kg: 2.96, basis: "calculated: ø6 is 0.222 kg/m at 7850 kg/m³, two ways c/c 150"}
+  rebar_12: {group: concrete, factor: rebar, kg: 0.888, basis: "calculated: ø12 at 7850 kg/m³"}
+  starter_corner_12: {group: concrete, factor: rebar, kg: 1.332, basis: "calculated: two legs of 750 mm of ø12"}
+  concrete_pier: {group: concrete, kg: 50, basis: "catalogue: two bags of rapid concrete of 25 kg"}
+  lightweight_block_290: {group: concrete, kg: 210, basis: "725 kg/m³ (data sheet Leca Block 200) × 290 mm; the block with an insulated core weighs less"}
+  eps_s100_100: {group: insulation, factor: eps, mm: 100}
+  eps_s200_100: {group: insulation, factor: eps, mm: 100, density: 30}
+  eps_s300_100: {group: insulation, factor: eps, mm: 100, density: 40}
+  ground_insulation_100: {group: insulation, factor: eps, mm: 100, density: 30, stand_in: "EPS S200; XPS is another product"}
+  mineral_wool_45: {group: insulation, factor: glass_wool, mm: 45}
+  mineral_wool_70: {group: insulation, factor: glass_wool, mm: 70}
+  mineral_wool_95: {group: insulation, factor: glass_wool, mm: 95}
+  mineral_wool_120: {group: insulation, factor: glass_wool, mm: 120}
+  mineral_wool_145: {group: insulation, factor: glass_wool, mm: 145}
+  mineral_wool_170: {group: insulation, factor: glass_wool, mm: 170}
+  mineral_wool_195: {group: insulation, factor: glass_wool, mm: 195}
+  loose_fill_wool: {group: insulation, factor: glass_wool_loose, m3: true}
+  gypsum_13: {group: sheets, factor: gypsum, mm: 12.5}
+  wet_room_board_13: {group: sheets, factor: gypsum, mm: 12.5, stand_in: "standard plasterboard; a wet room board is heavier and impregnated"}
+  wind_barrier_gypsum_9: {group: sheets, factor: gypsum_outside, kg: 7.2, basis: "the EPD of the factor"}
+  osb_12: {group: sheets, factor: osb, mm: 12}
+  plywood_15: {group: sheets, factor: plywood, mm: 15}
+  floor_chipboard_22: {group: sheets, factor: chipboard, mm: 22}
+  floor_chipboard_grooved_22: {group: sheets, factor: chipboard, mm: 22, stand_in: "a full board; the grooves are not deducted"}
+  cladding_panel_22x120: {group: timber, factor: timber, section: [22, 120]}
+  cladding_board_22x120: {group: timber, factor: timber, section: [22, 120]}
+  cladding_board_sawn_22x120: {group: timber, factor: timber, section: [22, 120]}
+  cladding_sawn_22x120: {group: timber, factor: timber, section: [22, 120]}
+  cover_batten_22x45: {group: timber, factor: timber, section: [22, 45]}
+  cover_batten_sawn_22x45: {group: timber, factor: timber, section: [22, 45]}
+  casing_outside: {group: timber, factor: timber, section: [22, 95]}
+  corner_board: {group: timber, factor: timber, section: [22, 95]}
+  casing_inside: {group: timber, factor: timber, section: [12, 56], length_m: 2.2}
+  window_board: {group: timber, factor: timber, section: [21, 160], length_m: 1.25}
+  fascia_board: {group: timber, factor: timber, section: [22, 145]}
+  roof_boarding_23: {group: timber, factor: timber, section: [23, 95]}
+  counter_batten_25: {group: timber, factor: timber, section: [25, 25]}
+  tile_batten_38: {group: timber, factor: timber, section: [25, 38]}
+  batten_28x70: {group: timber, factor: timber, section: [28, 70]}
+  stud_45x45_shaft: {group: timber, factor: timber, section: [45, 45]}
+  verge_batten_45x70: {group: timber, factor: timber, section: [45, 70]}
+  ridge_batten_45x70: {group: timber, factor: timber, section: [45, 70]}
+  railing_rail_45x70: {group: timber, factor: timber, section: [45, 70]}
+  railing_timber_45x45: {group: timber, factor: timber, section: [45, 45]}
+  railing_post_45x95: {group: timber, factor: timber, section: [45, 95]}
+  noggin_45x95: {group: timber, factor: timber, section: [45, 95]}
+  gable_framing: {group: timber, factor: timber, kg: 3.42, basis: "calculated: studs 45 × 95 c/c 600 at 480 kg/m³, without the plates"}
+  roof_truss: {group: truss, factor: truss, model: true}
+  gable_truss: {group: truss, factor: truss, model: true}
+  attic_truss: {group: truss, factor: truss, model: true}
+  attic_gable_rafters: {group: truss, factor: truss, model: true}
+  hip_truss: {group: truss, factor: truss, model: true}
+  hip_girder_truss: {group: truss, factor: truss, model: true}
+  girder_truss: {group: truss, factor: truss, model: true}
+  jack_truss: {group: truss, factor: truss, model: true}
+  valley_truss: {group: truss, factor: truss, model: true}
+  hip_rafter: {group: truss, factor: truss, model: true}
+  concrete_tile: {group: roof, factor: concrete_tile, kg_each: 4.05, basis: "one tile, Benders Palema 2-kupig (benders.se)"}
+  roof_sheet: {group: roof, factor: steel_sheet, kg: 4.7, basis: "byggvarudeklarationer.se/lista-pa-miljovanliga-takmaterial (generic steel sheet)"}
+  roof_underlay: {group: roof, factor: underlay, kg_each: 22, basis: "2.2 kg/m² (YAP 2200) × 10 m² a roll"}
+  window_house: {group: openings, factor: window, kg_m2: 35.5, basis: "Boverket, the mean window of the factor"}
+  window_tilt_turn: {group: openings, factor: window, kg_m2: 35.5, stand_in: "a fixed window"}
+  window_passive: {group: openings, factor: window, kg_m2: 35.5, stand_in: "a fixed window with a standard frame"}
+  patio_door: {group: openings, factor: window, kg_m2: 35.5, stand_in: "a fixed window"}
+  patio_door_passive: {group: openings, factor: window, kg_m2: 35.5, stand_in: "a fixed window with a standard frame"}
+  door_house: {group: openings, factor: door_outside, kg_m2: 18.44, basis: "the EPD of the factor"}
+  door_passive: {group: openings, factor: door_outside, kg_m2: 18.44, stand_in: "a standard exterior door"}
+  door_interior: {group: openings, factor: door_inside, kg_m2: 16.45, basis: "the EPD of the factor"}
+  floor_tiles: {group: finish, factor: floor_tile, kg: 20.36, basis: "the EPD of the factor"}
+  wall_tiles: {group: finish, factor: wall_tile, kg: 13.91, basis: "the EPD of the factor"}
+  vapour_barrier_pe: {group: finish, factor: pe_film, kg: 0.185, basis: "NEPD-2809-1507, Gram Dampsperre 0.20 mm"}
+  tile_adhesive: {group: finish, kg_each: 20, basis: "catalogue"}
+  tile_grout: {group: finish, kg_each: 5, basis: "catalogue"}
+  membrane_adhesive: {group: finish, kg_each: 7, basis: "catalogue"}
+  membrane_liquid: {group: finish, kg_each: 14, basis: "catalogue"}
+  fall_compound: {group: finish, kg_each: 15, basis: "catalogue"}
+  levelling_compound: {group: finish, kg_each: 20, basis: "catalogue"}
+
+# Lines without a known mass that are reported together, not one by one; the first pattern that fits.
+together:
+  - {name: "Installations: heating, water, sewage, ventilation, solar panels, own sewage and well", goods: "^(sewer|floor_drain|linear_drain|pex|water_|tap_box|frost_cable|outdoor_|ftx|exhaust_fan|duct|air_|heat_|heating_|cooker|radiator|towel|electrical_|conduit|own_sewage|well_|condensate|shower|wc_|shaft_hatch|solar|room_thermostat|protective_pipe|pipe_tie)"}
+  - {name: "Screws, nails, bolts and brackets", goods: "^(screw\\||bolt\\||.*(_screw|_nails?|_nail_\\d+|_bolt_?\\d*|_plug|_anchor|_hanger(_\\w+)?|_bracket\\w*|_strap)$|nail_plate|staple|hold_down|bearing_plate|unit_packer|mesh_spacer)"}
+  - {name: "Gutters, downpipes and ground pipes", goods: "^(gutter|downpipe|drain_pipe|ground_bend|stormwater|soakaway|inspection_well)"}
+  - {name: "Roof ladders, walkways and snow guards", goods: "^(roof_ladder|walkway|snow_guard|ladder_|wall_ladder)"}

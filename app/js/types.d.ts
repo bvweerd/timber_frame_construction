@@ -52,7 +52,7 @@ export interface Project {
   site: Site; heated?: boolean; building: Building; pins: any[]; [k: string]: any;
 }
 
-export interface Rules { framing: any; buildingTypes: any; structure: any; buildUps?: any; climate?: any; physics?: any; electrical?: any; permit?: any; budget?: any; deliveries?: any }
+export interface Rules { framing: any; buildingTypes: any; structure: any; buildUps?: any; climate?: any; physics?: any; electrical?: any; permit?: any; budget?: any; deliveries?: any; carbon?: any }
 export interface Message { type: 'error' | 'warning' | 'info'; text: string; code: string }
 
 /** A part (timber: cut, fixed, counted) or a shape (drawn and weighed): a convex polygon with a thickness. */

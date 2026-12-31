@@ -38,6 +38,10 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   open. **Deliveries** (`analysis/deliveries.js`, `rules/deliveries.yaml`): the shopping list by building stage and the weight of each
   wall frame, under the shopping list. **Budget** (`analysis/budget.js`, `rules/budget.yaml`): `project.budget` holds only what the user filled in; a suggestion
   comes from the rules with its source, and a post without either is reported as empty, never counted as 0 in silence.
+- **Climate impact** (`analysis/carbon.js`, `rules/carbon.yaml`, shown by `output/carbontable.js` under the energy and in the comparison):
+  kg CO₂e of the materials bought (A1–A3, fossil; stored carbon is never subtracted) as `res.carbon`. A line of the shopping list without
+  a factor is reported with its mass and its share of the price. `run()` calls it with the whole need: whatever takes own stock off the
+  lists has to come after it. A new product: an entry in `products` (its mass) and, if a source gives one, in `factors`.
 - `analysis/index.js` `run()` is the whole pipeline; it runs without the DOM, so the Node tools use it directly.
 
 ## Layers
