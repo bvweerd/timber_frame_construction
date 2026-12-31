@@ -1,7 +1,8 @@
 // The climate impact of the materials (analysis/carbon.js, rules/carbon.yaml).
 import { cat, rules, project, run } from './shared.mjs';
-import { carbon } from '../../app/js/analysis/carbon.js';
+import { carbon, uncounted } from '../../app/js/analysis/carbon.js';
 import { carbonTable } from '../../app/js/output/carbontable.js';
+import { normalise } from '../../app/js/core/project.js';
 import { brief } from '../../app/js/analysis/brief.js';
 
 const R = rules.carbon, near = (a, b, tol = 1e-3) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
@@ -16,9 +17,10 @@ export const checks = [
     const now = run(p, cat, rules); if (now.cutting.sections.find((s) => s.key === sec.key).boughtM !== 0 || Math.abs(kg(now) - kg(was)) > 0.1 * kg(was)) fail(`${kg(was)} kg became ${kg(now)}`);
   }],
   ['every factor has a source, a value and an honest mark, every product a factor or none, and exists in the catalogue', (fail) => {
-    if (!R.date || !R.verify || !R.read) fail('the date, how the values were read, or verify is missing');
+    if (!R.date || !R.source) fail('the date or the source is missing');
     for (const [id, f] of Object.entries(R.factors)) {
-      if (!(f.co2e > 0) || !f.source || !['boverket', 'quoted', 'epd'].includes(f.kind) || f.verify !== true) fail(`factor ${id}`);
+      // an entry of Boverket was read in its workbook and names its id; the EPDs were not read on their own page
+      if (!(f.co2e > 0) || !f.source || !(f.kind === 'boverket' ? /^6\d{9}$/.test(f.id) && f.conservative && f.verify === undefined : f.kind === 'epd' && f.verify === true)) fail(`factor ${id}`);
       if (f.conservative && !near(f.conservative, f.co2e * 1.25, 0.01)) fail(`factor ${id}: Boverket's conservative value is 1.25 × the typical one`);
     }
     for (const [id, d] of Object.entries(R.products)) {
@@ -41,12 +43,12 @@ export const checks = [
       eps_s100_100: [144, 460.8],                  // 100 × 0.72 m² × 0.1 m × 20 kg/m³; × 3.2
       gypsum_13: [287.55, 65.274],                 // 10 × 3.24 m² × 0.0125 m × 710; × 0.227
       mineral_wool_195: [96.2676, 85.678],         // 10 × 2.64 m² × 0.195 m × 18.7; × 0.89
-      roof_boarding_23: [1048.8, 67.123],          // 1000 m × 0.023 × 0.095 × 480; × 0.064
-      casing_inside: [7.096, 0.454],               // 10 × 2.2 m × 0.012 × 0.056 × 480
+      roof_boarding_23: [1048.8, 77.0868],         // 1000 m × 0.023 × 0.095 × 480; × 0.0735
+      casing_inside: [7.0963, 0.52158],               // 10 × 2.2 m × 0.012 × 0.056 × 480
       concrete_tile: [4050, 729],                  // 1000 × 4.05; × 0.18
       rebar_12: [53.28, 31.755],                   // 10 × 6 m × 0.888; × 0.596
-      window_house: [156.2, 281.16],               // (2 × 1.2 + 2) m² × 35.5; × 1.8
-      'timber:structural': [421.2, 26.957],        // 100 m × 0.045 × 0.195 × 480; × 0.064
+      window_house: [172.48, 396.704],             // (2 × 1.2 + 2) m² × 39.2; × 2.3
+      'timber:structural': [421.2, 30.9582],       // 100 m × 0.045 × 0.195 × 480; × 0.0735
     };
     for (const [id, [kg, co2e]] of Object.entries(want)) { const r = C.rows.find((x) => x.key === id); if (!r || !near(r.kg, kg) || !near(r.co2e, co2e)) fail(`${id}: ${r?.kg} kg, ${r?.co2e} kg CO2e instead of ${kg}, ${co2e}`); }
     const total = Object.values(want).reduce((s, [, x]) => s + x, 0);
@@ -54,13 +56,22 @@ export const checks = [
     if (!near(C.groups.reduce((s, g) => s + g.co2e, 0), C.total)) fail('the groups are not the total');
   }],
   ['a material without a factor is reported with its mass, never 0 in silence', (fail) => {
-    const C = of([line('concrete_c25', 1), line('lightweight_block_290', 10), line('geotextile', 2), line('sewer_110_3000', 3), line('pex_roll_50', 1), line('something_new', 1), line('door_unheated:900x2000', 1)], [{ group: 'treated', section: '45x145', boughtM: 10, price: 100 }]);
-    const m = (id) => C.missing.find((r) => r.key === id), pack = cat.material('lightweight_block_290').pack;
-    if (!near(m('lightweight_block_290')?.kg, 2100 * pack) || !near(m('timber:treated')?.kg, 39.15)) fail('the mass of a material without a factor');
-    if (!m('something_new') || !m('geotextile') || !m('door_unheated')) fail('a line without a factor is not reported');
+    const C = of([line('concrete_c25', 1), line('tile_adhesive', 10), line('geotextile', 2), line('sewer_110_3000', 3), line('pex_roll_50', 1), line('something_new', 1), line('garage_door:2400x2100', 1)], [{ group: 'treated', section: '45x145', boughtM: 10, price: 100 }]);
+    const m = (id) => C.missing.find((r) => r.key === id);
+    if (!near(m('tile_adhesive')?.kg, 200) || !near(m('timber:treated')?.kg, 39.15)) fail('the mass of a material without a factor');
+    if (!m('something_new') || !m('geotextile') || !m('garage_door')) fail('a line without a factor is not reported');
     if (C.missing.filter((r) => r.key.startsWith('together:')).length !== 1) fail('the installations are not one line');
-    if (C.unweighed !== 4 || !near(C.covered, 2350 / (2350 + 2100 * pack + 39.15)) || !near(C.priceMissing, 7 / 8)) fail(`coverage ${C.covered}, ${C.unweighed} without a mass, ${C.priceMissing} of the price`);
+    if (C.unweighed !== 4 || !near(C.covered, 2350 / (2350 + 200 + 39.15)) || !near(C.priceMissing, 7 / 8)) fail(`coverage ${C.covered}, ${C.unweighed} without a mass, ${C.priceMissing} of the price`);
     if (C.total !== C.rows.reduce((s, r) => s + r.co2e, 0) || C.rows.length !== 1) fail('a missing factor is in the total');
+  }],
+  ['a comparison names what only one of the two leaves out; a wall without a point still gives a message, no crash', (fail) => {
+    const tiles = project.referenceHouse(), a = brief(run(tiles, cat, rules)).carbon, cut = structuredClone(R); cut.products.shingles = undefined;
+    const p = project.referenceHouse(); p.building.roof.covering = 'shingles'; const res = run(p, cat, rules), c = brief(res).carbon;
+    if (uncounted(a, a).here.length || uncounted(a, a).there.length || uncounted(c, a).here.length) fail(`shingles have a factor: ${uncounted(c, a).here}`);
+    const left = brief({ ...res, carbon: carbon(res, cut, cat, c.total / c.perM2) }).carbon, u = uncounted(left, a);
+    if (!u.here.some((n) => /shingle/i.test(n)) || !uncounted(a, left).there.some((n) => /shingle/i.test(n))) fail(`the roof covering is not named: ${JSON.stringify(u)}`);
+    const broken = project.referenceHouse(); delete broken.building.walls[0].a;
+    try { if (!run(normalise(broken), cat, rules).model.messages.some((m) => m.type === 'error')) fail('no message for a wall without a point'); } catch (e) { fail(`a wall without a point: ${e.message}`); }
   }],
   ['every template: a plausible total, every line counted or reported, the trusses weighed', (fail) => {
     for (const [name, p] of templates()) {

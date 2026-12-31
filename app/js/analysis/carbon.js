@@ -26,6 +26,16 @@ function massOf(l, d, f, cat) {
 }
 
 /**
+ * What one design counts and the other does not, of at least 1 % of the price: a difference between their totals then says
+ * nothing about it (a roof covering without a factor would look like a gain). @param {any} a @param {any} b `carbon` of brief()
+ * @returns {{ here: string[], there: string[] }} not counted in a, but not missing in b; and the other way round
+ */
+export function uncounted(a, b) {
+  const only = (x, y) => x.missing.filter((r) => r.price >= 0.01 * x.price && !y.missing.some((q) => q.key === r.key)).map((r) => r.name);
+  return { here: only(a, b), there: only(b, a) };
+}
+
+/**
  * @param {{ cutting: any, shopping: any[], model: any }} res
  * @param {any} R rules.carbon @param {import('../core/catalog.js').Catalog} cat @param {number} floor floor area (m²), floorArea() of brief.js
  */
@@ -63,6 +73,7 @@ export function carbon(res, R, cat, floor) {
     total, area: floor, perM2: floor > 0 ? total / floor : null, kg, kgMissing,
     /** share of the known mass that has a factor */ covered: kg + kgMissing > 0 ? kg / (kg + kgMissing) : 0,
     /** share of the price of the materials without a factor: shows what the mass hides (a heat pump has no mass here) */ priceMissing: sum(missing, 'price') / (sum(all, 'price') || 1),
+    /** price of all materials */ price: sum(all, 'price'),
     /** lines whose mass is not known either */ unweighed: missing.filter((r) => r.kg == null).length,
     groups, rows: done, missing,
   };

@@ -36,8 +36,10 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 
 ## Climate impact of the materials
 
-- Only the manufacture (A1–A3) of what is bought, to compare variants with; it is no *klimatdeklaration*. The factors were read in search
-  results, not on the pages of Boverket or the makers: all are `verify` (`rules/carbon.yaml`).
-- No factor was found for installations, lightweight blocks (a crawl space therefore looks better than it is), pressure-treated
-  timber, shingles, 2-pane windows, tile adhesive and small metal parts; the table names them and their share of the price.
+- Only the manufacture (A1–A3) of what is bought, to compare variants with; it is no *klimatdeklaration*. The generic factors are
+  the typical values of Boverkets klimatdatabas 02.07.000, taken from its workbook; four of single products (crushed stone, trusses, tiles) were read
+  in search results and are `verify` (`rules/carbon.yaml`).
+- No factor was found for installations, pressure-treated timber, the EPS edge element of a slab, garage doors, wood-fibre wind boards, tile adhesive
+  and small metal parts; the table names them and their share of the price. The comparison gives no difference between two designs of which
+  only one has such a material (from 1 % of the price).
 - Mineral wool is counted as glass wool; stone wool has more than twice the impact per m³. Trusses are weighed from the drawn members.
