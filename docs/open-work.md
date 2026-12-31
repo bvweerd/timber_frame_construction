@@ -15,7 +15,7 @@ Nothing planned at the moment.
 - The gable at a step where both strips have a wall of their own there, or pairs of collar ties (a warning).
 - A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).
 - Carport: the wind coefficients of SS-EN 1991-1-4 7.3 (tables 7.6, 7.10, 7.13), a real post base for posts of 90 and 140 with its approval
-  (capacity and price are estimates), the holes of the angle brackets, and the buckling length of a post with knee braces (`verify`).
+  (capacity and price are estimates), the holes and prices of the angle brackets 135 and 170, and the buckling length of a post with knee braces (`verify`).
 - Values to confirm (`verify`): stiffness of the EPS under a slab edge and of the cracked concrete, the compressive strength of a block wall, the
   weight of tiles on a timber floor, bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
   screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
