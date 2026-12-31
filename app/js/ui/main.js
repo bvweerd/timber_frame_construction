@@ -28,6 +28,7 @@ import { Variants } from './variants.js';
 import { host, key, dataUrl } from './host.js';
 import { cloudMenu } from './cloudmenu.js';
 import { BudgetTab } from './budgettab.js';
+import { SiteTab } from './sitetab.js';
 import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
@@ -136,9 +137,10 @@ const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store,
 /** The page around the parts: menus, the parts of the page on a phone, messages. */
 const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo, redo), step: () => undo.at(-1) });
 /** Open a tab and bring it in view. @param {string} name */
-function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); }
+function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); const b = $('.tabs .on'); b.parentElement?.scrollTo({ left: b.offsetLeft - 60 }); }
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
 const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
+const siteTab = new SiteTab($('#tab-site'), { project: () => project, res: () => res, rules, cat, change: () => change(), saved: () => { keep(); stale.add('compare'); }, said: (text) => page.said(text) });
 
 /** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
 function select(sel) {
@@ -262,6 +264,7 @@ const TABS = {
   cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
   shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, rules.deliveries, cat), t, tm); },
   budget: () => budgetTab.render(),
+  site: () => siteTab.render(),
   compare: () => { variants.compare(); },
 };
 /** The parts of the checks the user opened: they stay open when a change draws the tab again. @type {Set<string>} */
