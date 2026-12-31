@@ -59,6 +59,7 @@ house:
     joist_depths: [170, 195, 220]   # 45 × … C24 by calculation (structure/members.js), c/c joist_spacing_mm
     joist_spacing_mm: 600
     beam_widths_max: 115            # glulam beams (bärlinor) on piers, as wide as they fit on a pier
+    post_bearing_mm: 200            # a post over a pier: the beam on a steel plate as long as the pier is wide (practice, 2026-12-31)
     pier_spacings_mm: [2400, 2100, 1800, 1500, 1200]   # the widest that lets a glulam beam pass
     # a pier stands on a cast pad (*plintplatta*), the smallest that keeps the pressure on the ground within
     # rules/structure.yaml foundation.ground (docs/structural-review.md F4); sizes and thickness: practice

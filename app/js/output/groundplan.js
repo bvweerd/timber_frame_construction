@@ -67,6 +67,7 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const legend = [
     [line('#b3261e', 1.6), tv('bars ø{d} K500C-T, {c} mm cover, in stock lengths of {l} m, laps {lap} mm that do not lie beside each other', { d: B.d, c: B.cover_mm, l: B.stock_mm / 1000, lap: B.lap })],
     [line('#222', 2.6), tv('corner bars at every corner, legs 750 × 750', {})],
+    ...(S.wider?.length ? [[patch('#d9d9d3'), tv('the strip footing is wider under a post: {list}', { list: [...new Set(S.wider.map((x) => `${x.width} × ${x.t}`))].join(', ') })]] : []),
     ...(crawl ? [] : [[patch('#eeeeea'), t('mesh ø6 c/c 150 over the whole slab, in the middle of the concrete on spacers, laps 250')], [patch('#d9d9d3'), tv('thickened edge {w} × {d}', { w: S.edge[0], d: S.edge[1] })]]),
   ];
   const table = (x, y) => {
@@ -102,6 +103,7 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
         for (let j = 0; j < n; j++) { const v = -k + 60 + ((x.size - 120) * j) / (n - 1); for (const [a, b] of [[[X - k + 40, Y + v], [X + k - 40, Y + v]], [[X + v, Y - k + 40], [X + v, Y + k - 40]]]) { const [p, q] = [g.P(a), g.P(b)]; out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="0.8"/>`); } }
         out.push(tag(g, [X, Y], padRows[i]?.mark));
       });
+      for (const x of S.wider ?? []) out.push(poly(g, x.poly, 'fill="#d9d9d3" stroke="#222" stroke-width="1.2"'));
       const shift = crawl ? 105 : 0, inner = crawl ? 395 : w;
       for (const d of crawl ? [shift - c, (105 - 395) / 2, -(inner - c)] : [-c, -(inner - c)]) out.push(poly(g, grow(O, d), 'fill="none" stroke="#b3261e" stroke-width="1.4"'));
       // the corner bars on the outer and the inner line
