@@ -61,6 +61,12 @@ export class Catalog {
     return r1(t * w * this.timber.price_estimate.sek_per_mm2_per_m);
   }
 
+  /** Is the price of a section an estimate, not one read in a store? @param {string} group @param {string} size */
+  estimated(group, size) {
+    const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
+    return !!(g?.verify || item?.verify || !item?.price_per_m);
+  }
+
   /** Lengths you can buy for a section: [{ length, pricePerM, short }]. @param {string} group @param {string} size */
   lengthOptions(group, size) {
     const gr = this.timber.groups[group];
@@ -77,6 +83,12 @@ export class Catalog {
   density(group) { return this.timber.groups[group]?.density_kg_m3 ?? this.timber.density_kg_m3 ?? 480; }
   /** @param {string} group */
   groupName(group) { return this.timber.groups[group]?.name ?? group; }
+  /** The strength class the catalogue states for a section (C24, GL30c); null without one, or where the timber is not graded and the class is only what the calculation takes. @param {string} group @param {string} size @returns {string | null} */
+  strengthClass(group, size) {
+    const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
+    if (g?.graded === false) return null;
+    return item?.class ?? /\bC\d\d\b/.exec(item?.type ?? '')?.[0] ?? g?.strength_class ?? null;
+  }
 
   // ---------- fasteners ----------
   /** Shortest screw of a type that is at least minLength. @param {string} type @param {number} minLength */

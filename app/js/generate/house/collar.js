@@ -12,6 +12,7 @@ import { solveFrame } from '../../structure/frame.js';
 import { lineLoad, withWind } from '../../structure/loads.js';
 import { splitting } from '../../structure/notch.js';
 import { beamColumn, boltRow } from '../../structure/timber.js';
+import { percentOf } from '../../core/rounding.js';
 
 /**
  * @param {{ S: any, loads: any, D: number, tan: number, ca: number, sp: number, ov: number, zu: number,
@@ -144,7 +145,7 @@ export function ridgeCollar(h, R, s, rafter, ridge) {
   const all = [...cf.rafter.checks.filter((c) => /collar|splitting/.test(c.check)), ...cf.collar.checks].map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 }));
   const worst = all.reduce((a, c) => (c.u > a.u ? c : a)), member = 'Collar tie (hanbjälke)', section = `45 × ${cf.collar.depth} C24, ${Math.round(cf.collar.L)} mm, ${cf.collar.bolts} bolts M${cf.collar.boltD} to each rafter, ceiling at ${ceil} mm, on the rafters of the ridge beam roof; N = ${cf.collar.N.toFixed(1)} kN`;
   b.strength.push({ kind: 'beam', member, section, ok: worst.u <= 1, utilisation: worst.u, governs: worst.check, checks: all });
-  if (worst.u <= 1) b.message('info', `${member}: ${section}, utilisation ${Math.round(worst.u * 100)} % (${worst.check}).`, 'strength.roof');
-  else b.message('error', `Strength: ${member} – ${section} reaches ${Math.round(worst.u * 100)} % in ${worst.check}; ${roof.collarSection ? `the chosen collar ${roof.collarSection} does not pass` : 'a closer spacing, a deeper rafter – ask the engineer'}.`, 'strength.roof');
+  if (worst.u <= 1) b.message('info', `${member}: ${section}, utilisation ${percentOf(worst.u)} % (${worst.check}).`, 'strength.roof');
+  else b.message('error', `Strength: ${member} – ${section} reaches ${percentOf(worst.u)} % in ${worst.check}; ${roof.collarSection ? `the chosen collar ${roof.collarSection} does not pass` : 'a closer spacing, a deeper rafter – ask the engineer'}.`, 'strength.roof');
   return { ...cf.collar, zu, ceil, cold: false, warm: false, ridge: true };
 }

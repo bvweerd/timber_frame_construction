@@ -12,7 +12,7 @@ import { serviceName } from '../app/js/core/objects.js';
 import { ABOUT } from '../app/js/ui/objectpanel.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, cat, rules, project, run } from './lib.mjs';
+import { ROOT, cat, rules, project, run, purlinHouse, monoRafterHouse, tieTwoStorey, steppedPurlinHouse, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse, halfTieL } from './lib.mjs';
 import { messageKeys, engineTexts, sourcesOf } from './messagekeys.mjs';
 import { setLanguage, tm, unknownParts } from '../app/js/ui/i18n.js';
 
@@ -52,6 +52,9 @@ for (const list of ['drawings', 'technical', 'control', 'waste']) for (const x o
 for (const x of rules.deliveries.stages) for (const k of ['name', 'note']) add(x[k]);
 // the budget (rules/budget.yaml)
 for (const x of [...Object.values(rules.budget.groups).map((name) => ({ name })), ...rules.budget.posts, rules.budget.contingency, rules.budget.turnkey]) for (const k of ['name', 'note', 'source']) add(x[k]);
+// the climate impact (rules/carbon.yaml)
+for (const x of [...Object.values(rules.carbon.groups).map((name) => ({ name })), ...Object.values(rules.carbon.factors), ...rules.carbon.together]) add(x.name);
+for (const x of Object.values(rules.carbon.products)) add(x.stand_in);
 for (const k of Object.keys(rules.framing.house_roof.coverings)) add(k.replace(/_/g, ' '));
 // texts chosen by a condition or passed through a helper (title block, elevations, site plan, sheet titles)
 for (const k of ['north', 'east', 'south', 'west', 'New house', 'New outbuilding', 'Extension', 'Wall framing plan', 'Wall framing plan, upper storey', 'Scale', 'Drawing', 'Builder', 'Property', 'Revision', 'Date', 'Project', 'side of the entrance', 'left', 'right', 'top', 'bottom']) add(k);
@@ -103,6 +106,12 @@ const goods = new Set(['12 pcs', '1 × pack of 50', '3 × pack of 500', '4 × 25
   if (typeof o.name === 'string') for (const x of o.name.endsWith('–') ? ['', ...(/^(Roof|Gable) truss/.test(o.name) ? ['mono, '] : [])].map((m) => `${o.name} ${m}span 7000 mm, 27°`) : [o.name]) goods.add(x);
   for (const v of Object.values(o)) walk(v);
 })([cat.fasteners, cat.materials, cat.timber]);
+// the names of the parts of the other templates and of the variants of tools/lib.mjs (a lean-to, an overhang, dormers, purlins), as they
+// stand in the parts list and the IFC file; the id of a window or a door is not translated
+for (const make of [project.setbackHouse, project.overhangHouse, purlinHouse, monoRafterHouse, tieTwoStorey, steppedPurlinHouse, steppedTieHouse, footPostBungalow, setbackDormerHouse, gableDormerHouse, halfTieL]) {
+  const m = run(make(), cat, rules).model;
+  for (const d of [...m.parts, ...m.shapes, ...(m.layout?.services?.shapes ?? [])]) if (d.role !== 'window' && d.role !== 'door') goods.add(d.name);
+}
 const engine = engineTexts(rules);
 const all = [...keys].sort((a, b) => a.localeCompare(b));
 if (process.argv.includes('--list')) { console.log(JSON.stringify(Object.fromEntries(all.map((k) => [k, ''])), null, 1)); process.exit(0); }

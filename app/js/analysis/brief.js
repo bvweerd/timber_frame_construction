@@ -7,7 +7,7 @@ export function floorArea(res) {
   const P = res.model.physics, p = res.project, B = p.building;
   if (P?.Atemp) return P.Atemp;
   if (p.kind !== 'house') return (B.length * B.depth) / 1e6;
-  const ring = loop(B.walls.filter((w) => w.exterior));
+  const ring = loop((B.walls ?? []).filter((w) => w.exterior && w.a && w.b));   // a wall may still miss a point
   return (Math.abs(signedArea(ring)) / 1e6) * (1 + (B.storeys?.length ? 1 : 0));
 }
 
@@ -35,6 +35,7 @@ export function brief(res) {
     material: res.costs.total, area, ground: area / storeys, weight: res.weight,
     form: 2 * (res.model.layout?.slab?.basement?.face ?? 0),
     trench: res.model.layout?.services?.frost?.trench?.length ?? 0,
+    carbon: res.carbon ? { total: res.carbon.total, perM2: res.carbon.perM2, covered: res.carbon.covered, missing: res.carbon.missing.map((r) => ({ key: r.key, name: r.name, price: r.price })), price: res.carbon.price } : null,
     energy: P ? { EP: P.EP, limit: P.limit ?? null, bought: P.bought, Um: P.Um } : null,
   };
 }

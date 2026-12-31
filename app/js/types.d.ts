@@ -46,13 +46,23 @@ export interface Building {
   /** a shed: a rectangle */
   length?: number; depth?: number;
 }
+/** What is ticked off on the building site (analysis/progress.js): keyed on content, with what the design asked at that moment. */
+export interface Progress {
+  /** ordered or delivered: `n` of them; only a note: no state */
+  goods?: Record<string, { state?: 'ordered' | 'delivered'; n?: number; name?: string; note?: string }>;
+  /** `n` sawn of the `of` that were needed then */
+  sawn?: Record<string, { n: number; of: number }>;
+  /** done, on `at` (YYYY-MM-DD, or empty); `sig`: what the frame or the description was */
+  walls?: Record<string, { at?: string; sig: string; n?: number; name?: string }>;
+  steps?: Record<string, { at?: string; sig: string; name?: string }>;
+}
 export interface Project {
   version: number; kind?: string; name: string; template?: string;
   settings: { buildingType: string; fastenerMaterial: string; safetyClass?: number };
-  site: Site; heated?: boolean; building: Building; pins: any[]; [k: string]: any;
+  site: Site; heated?: boolean; building: Building; pins: any[]; progress?: Progress; [k: string]: any;
 }
 
-export interface Rules { framing: any; buildingTypes: any; structure: any; buildUps?: any; climate?: any; physics?: any; electrical?: any; permit?: any; budget?: any; deliveries?: any }
+export interface Rules { framing: any; buildingTypes: any; structure: any; buildUps?: any; climate?: any; physics?: any; electrical?: any; permit?: any; budget?: any; deliveries?: any; carbon?: any }
 export interface Message { type: 'error' | 'warning' | 'info'; text: string; code: string }
 
 /** A part (timber: cut, fixed, counted) or a shape (drawn and weighed): a convex polygon with a thickness. */
@@ -60,7 +70,7 @@ export interface Part {
   name: string; role: string; kind: string; section?: string; group: string; t: number; w: number; length: number;
   n: number[]; U: number[]; V: number[]; profile: number[][]; bottom: number[][]; top: number[][];
   faces: { pts: number[][]; n: number[]; c: number[] }[]; mid: number[];
-  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; hardware?: any; kg?: number;
+  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; /** a sheet on the frame of this wall, which can brace it */ braces?: string; hardware?: any; kg?: number;
   [k: string]: any;
 }
 /** The result of the generators: plain data, frozen (core/model.js). */
@@ -68,7 +78,7 @@ export interface Model {
   parts: Part[]; shapes: Part[]; fixings: any[]; items: any[]; messages: Message[]; steps: string[];
   info: { label: string; value: string }[]; strength: any[]; dimensions: any[]; assemblies: any[];
   quantities: Map<string, { id: string; amount: number; notes: Set<string> }>;
-  groups: Record<string, { name: string; colour: string }>;
+  groups: Record<string, { name: string; colour: string; /** strength class per section */ classes?: Record<string, string> }>;
   /** walls, openings, storeys, roof frames and levels for the drawings; plain data */
   layout?: any; members?: any; loads?: any; physics?: any; electrical?: any; gableMembers?: any; exception?: any;
   [k: string]: any;

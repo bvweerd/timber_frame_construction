@@ -8,12 +8,12 @@ import { ROLE, STUDS } from '../core/roles.js';
 import { mapped, dot, dim, pl, rect, frameAcross, clearCut, RED, GREEN } from './detailkit.js';
 import { sec } from './svgkit.js';
 import { chimneyCeiling, chimneyRoof, hoodRoof, chimneyBay } from './stovedetails.js';
+import { percentOf } from '../core/rounding.js';
 
 const SHEETS = new Set([ROLE.cladding, ROLE.plasterboard, ROLE.windBarrier, ROLE.vapourBarrier, ROLE.bracingSheet, ROLE.roofLadder, ROLE.snowGuard, ROLE.window, ROLE.door]);
 const LANDS = [ROLE.trussBottomChord, ROLE.joist, ROLE.ceilingJoist, ROLE.rafter];
-const pct = (x) => Math.round(x * 100);
 /** The result of a member in the calculation, as the last words of a note. */
-const reaches = (x, tv) => (x ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: pct(x.utilisation), ref: x.checks?.find((c) => c.u === x.utilisation)?.ref ?? 'EN 1995-1-1' }) : '');
+const reaches = (x, tv) => (x ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: percentOf(x.utilisation), ref: x.checks?.find((c) => c.u === x.utilisation)?.ref ?? 'EN 1995-1-1' }) : '');
 /** A wall seen from outside, cut along its middle. */
 const frameAlong = (A) => ({ r: A.u, up: [0, 0, 1], n: A.v.map((x) => -x) });
 const boxOf = (d, F) => bbox([[...d.bottom, ...d.top].map((p) => [dot(p, F.r), dot(p, F.up)])]);
@@ -49,7 +49,7 @@ function header(model, t) {
       ...lands.map((q) => `<path d="M ${g.P([(q[0] + q[2]) / 2, top + 215])} L ${g.P([(q[0] + q[2]) / 2, top + 100])}" stroke="${RED}" stroke-width="1.4"/><path d="M ${g.P([(q[0] + q[2]) / 2, top + 90])} l -3.5 -7 l 7 0 z" fill="${RED}"/>`),
     ].join(''),
     notes: [
-      { at: [mid + W * 0.16, (hb[1] + hb[3]) / 2], to: [mid + W * 0.16, zo - 330], text: `${H.sandwich ? tv('header {n} × {s} {c} on edge as a sandwich, tight under the top plate: a plank flush with the outside, {w} mm mineral wool, {i} flush with the inside', { n: H.plies ?? 2, s: sec(H.section), c: H.cls, w: H.sandwich.core, i: (H.plies ?? 2) - 1 }) : solid ? tv('header {n} × {s} {c} on edge, the plies screwed together, its inside flush with the studs', { n: H.plies ?? 2, s: sec(H.section), c: H.cls }) : tv('header of glulam {s} {c}', { s: sec(H.section), c: H.cls })}${tv(' – {u} % of its capacity ({ref}, planning basis)', { u: pct(R.utilisation), ref: R.checks?.find((x) => x.u === R.utilisation)?.ref ?? 'EN 1995-1-1' })}` },
+      { at: [mid + W * 0.16, (hb[1] + hb[3]) / 2], to: [mid + W * 0.16, zo - 330], text: `${H.sandwich ? tv('header {n} × {s} {c} on edge as a sandwich, tight under the top plate: a plank flush with the outside, {w} mm mineral wool, {i} flush with the inside', { n: H.plies ?? 2, s: sec(H.section), c: H.cls, w: H.sandwich.core, i: (H.plies ?? 2) - 1 }) : solid ? tv('header {n} × {s} {c} on edge, the plies screwed together, its inside flush with the studs', { n: H.plies ?? 2, s: sec(H.section), c: H.cls }) : tv('header of glulam {s} {c}', { s: sec(H.section), c: H.cls })}${tv(' – {u} % of its capacity ({ref}, planning basis)', { u: percentOf(R.utilisation), ref: R.checks?.find((x) => x.u === R.utilisation)?.ref ?? 'EN 1995-1-1' })}` },
       { at: [x0 - 22, zo - 180], to: [x0 - 250, zo - 300], text: tv('jack studs: {n} on each side, from the bottom plate to the underside of the header – they carry it (bearing {l} mm)', { n: js, l: js * 45 }) },
       { at: [hb[0] - 22, zo - 20], to: [x0 - 320, zo + 60], text: t('king stud, one piece from plate to plate, screwed to the jack stud and into the end of the header') },
       ...(cripple && cripple[3] - cripple[1] > 30 ? [{ at: [(cripple[0] + cripple[2]) / 2, (cripple[1] + cripple[3]) / 2], to: [mid - W * 0.2, zo - 330], text: t('short studs c/c 600 between the head and the header: they hold the sheets and carry no load') }] : []),
@@ -204,7 +204,7 @@ function rafterNotch(model, t) {
     marks: (g) => `${dim(g, [c0, z - 75], [end, z - 75])}${dim(g, [c0 - 60, z - N.dv], [c0 - 60, z], `${Math.round(N.dv)}`)}${pl(g, [[c0, z - N.dv], [c0, z], [end, z]], RED, 1.6)}`,
     notes: [
       { at: [c0 + N.len / 2, z], to: [c0 + 420, z - 60], text: tv('notch (hak): a level seat of {l} mm and a plumb cut of {v} mm, {d} mm deep square to the rafter; saw no further than the corner', { l: Math.round(N.len), v: Math.round(N.dv), d: Math.round(N.deep) }) },
-      { at: [c0 + 330, zr(c0 + 330) + E.hT / E.ca / 2], to: [c0 + 470, zr(c0 + 330) - 130], text: `${tv('rafter {s} c/c {c}', { s: sec(L.roofFrame?.[0]?.rafter ?? ''), c: L.roofFrame?.[0]?.spacing ?? 600 })}${reaches(R, tv)}${cut1 ? tv('; the notch itself {u} %', { u: pct(cut1.u) }) : ''}` },
+      { at: [c0 + 330, zr(c0 + 330) + E.hT / E.ca / 2], to: [c0 + 470, zr(c0 + 330) - 130], text: `${tv('rafter {s} c/c {c}', { s: sec(L.roofFrame?.[0]?.rafter ?? ''), c: L.roofFrame?.[0]?.spacing ?? 600 })}${reaches(R, tv)}${cut1 ? tv('; the notch itself {u} %', { u: percentOf(cut1.u) }) : ''}` },
       { at: [c0 + 60, zr(c0 + 60) + E.hT / E.ca * 0.8], to: [c0 - 40, zr(c0) + E.hT / E.ca + 170], text: t('against the uplift of the wind: a screw from above through the rafter into the top plate, and the rafter anchor on its side') },
       { at: [c0 + 40, z - 22], to: [c0 - 200, z - 170], text: t('top plate; the cladding fitted round the rafters, which lie lower than on a seat block') },
     ] };
@@ -238,7 +238,7 @@ function innerStrip(model, t) {
     marks: (g) => `${pl(g, [[m - 500, -50], [m + 500, -50]], '#222', 1, '7 3')}${[-1, 1].map((k) => `<circle cx="${g.X(m + k * (st.width / 2 - 50))}" cy="${g.Z(low + 50)}" r="2.4" fill="#222"/>`).join('')}${dim(g, [m - st.width / 2, low - 40], [m + st.width / 2, low - 40])}${dim(g, [m + st.width / 2 + 110, 0], [m + st.width / 2 + 110, low])}${pl(g, [[m - 60, 3], [m + 60, 3]], GREEN, 2.5)}`,
     notes: [
       { at: [m, 120], to: [m + 220, 260], text: tv('the wall brings {G} + {Q} kN/m (G + Q, characteristic) from the floor above', { G: st.G.toFixed(1), Q: st.Q.toFixed(1) }) },
-      { at: [m - 90, (low - 100) / 2], to: [m - 330, 140], text: `${tv('strip {w} × {h} under the slab, cast in one with it', { w: st.width, h })}${res ? tv(' – {u} % of the long-term pressure the EPS takes', { u: pct(res.utilisation) }) : ''}` },
+      { at: [m - 90, (low - 100) / 2], to: [m - 330, 140], text: `${tv('strip {w} × {h} under the slab, cast in one with it', { w: st.width, h })}${res ? tv(' – {u} % of the long-term pressure the EPS takes', { u: percentOf(res.utilisation) }) : ''}` },
       { at: [m + st.width / 2 - 50, low + 50], to: [m + 330, 140], text: t(st.bars ? 'bars along and across the strip under the mesh: those across it are needed by the calculation' : 'bars along the strip under the mesh: the engineer decides them') },
       { at: [m + 300, (zb - 100) / 2], to: [m + 400, zb + 60], text: t('EPS under the slab, the upper layers cut out along the strip') },
     ] };
@@ -263,7 +263,7 @@ function pier(model, t) {
       { at: [m - 300, x.q[3] + 90], to: [m - half + 90, x.q[3] - 90], text: `${tv('floor beam (bärlina) of glulam {s}, a joint only over a pier', { s: sec(beam.section) })}${reaches(B, tv)}` },
       { at: [m + 60, x.q[3]], to: [m + 330, x.q[3] - 110], text: t('pier bracket (stolpsko) cast or bolted to the pier, a damp-proof layer between timber and concrete') },
       { at: [m - 60, (x.q[1] + x.q[3]) / 2 + 40], to: [m - 360, (x.q[1] + x.q[3]) / 2 + 60], text: t('concrete pier 200, its foot under the ground at a frost-free depth or on frost insulation') },
-      { at: [pad[2] - 60, (pad[1] + pad[3]) / 2], to: [m + half - 90, pad[3] + 130], text: `${tv('cast pad {b} × {b} × {h} on compacted, drained ground', { b: Math.round(pad[2] - pad[0]), h: Math.round(pad[3] - pad[1]) })}${N ? tv(': {N} kN (design) – {u} % of an assumed bearing capacity of the ground; the engineer checks it on site', { N, u: pct(R.utilisation) }) : ''}` },
+      { at: [pad[2] - 60, (pad[1] + pad[3]) / 2], to: [m + half - 90, pad[3] + 130], text: `${tv('cast pad {b} × {b} × {h} on compacted, drained ground', { b: Math.round(pad[2] - pad[0]), h: Math.round(pad[3] - pad[1]) })}${N ? tv(': {N} kN (design) – {u} % of an assumed bearing capacity of the ground; the engineer checks it on site', { N, u: percentOf(R.utilisation) }) : ''}` },
     ] };
 }
 
@@ -282,7 +282,7 @@ function crawlInner(model, t) {
       { at: [m - 250, -120], to: [m - 420, 110], text: t('joists meet on the sill, a nailing plate on both sides, each end screwed to the sill') },
       { at: [sill[2] - 20, (sill[1] + sill[3]) / 2], to: [m + 420, sill[1] - 90], text: t('the same sill on a sill seal (green) as on the wall around the house, anchor bolts at most 1200 c/c and beside the opening') },
       { at: [fw[2] - 40, (fw[1] + fw[3]) / 2], to: [m + 440, (fw[1] + fw[3]) / 2 + 40], text: `${t('blocks of light clinker (lättklinker) 290, bonded into the wall around the house; vents through it')}${K.opening ? tv('; one opening {w} wide to crawl through, between two joists and up to the sill, {h} high', { w: K.gap, h: Math.round(K.clear) }) : ''}` },
-      { at: [ft[0] + 70, (ft[1] + ft[3]) / 2], to: [m - 480, ft[3] + 180], text: `${tv('strip footing {b} × {h} on compacted, drained ground', { b: Math.round(ft[2] - ft[0]), h: Math.round(ft[3] - ft[1]) })}${S ? tv(' – {u} % (assumed bearing capacity of the ground)', { u: pct(S.utilisation) }) : ''}` },
+      { at: [ft[0] + 70, (ft[1] + ft[3]) / 2], to: [m - 480, ft[3] + 180], text: `${tv('strip footing {b} × {h} on compacted, drained ground', { b: Math.round(ft[2] - ft[0]), h: Math.round(ft[3] - ft[1]) })}${S ? tv(' – {u} % (assumed bearing capacity of the ground)', { u: percentOf(S.utilisation) }) : ''}` },
     ] };
 }
 
@@ -301,7 +301,7 @@ function crawlFoot(model, t) {
       { at: rim ? [(rim[0] + rim[2]) / 2, (rim[1] + rim[3]) / 2] : [o + 22, -100], to: [o - 300, -60], text: t('rim joist (kantbjälke) along the wall, the joists on the sill right under the studs or beside them') },
       { at: [sill[2] - 20, (sill[1] + sill[3]) / 2], to: [o + 480, sill[1] - 130], text: t('sill (syll) of preservative-treated timber on a sill seal (green), anchor bolts into the foundation wall at most 1200 c/c') },
       { at: [(fw[0] + fw[2]) / 2, (fw[1] + fw[3]) / 2], to: [o + 560, (fw[1] + fw[3]) / 2], text: t('foundation wall of light clinker blocks (lättklinker) 290, vents through it, rendered outside') },
-      { at: [ft[0] + 70, (ft[1] + ft[3]) / 2], to: [ft[0] - 80, ft[3] + 160], text: `${tv('strip footing {b} × {h} on compacted, drained ground', { b: Math.round(ft[2] - ft[0]), h: Math.round(ft[3] - ft[1]) })}${S ? tv(' – {u} % (assumed bearing capacity of the ground)', { u: pct(S.utilisation) }) : ''}` },
+      { at: [ft[0] + 70, (ft[1] + ft[3]) / 2], to: [ft[0] - 80, ft[3] + 160], text: `${tv('strip footing {b} × {h} on compacted, drained ground', { b: Math.round(ft[2] - ft[0]), h: Math.round(ft[3] - ft[1]) })}${S ? tv(' – {u} % (assumed bearing capacity of the ground)', { u: percentOf(S.utilisation) }) : ''}` },
     ] };
 }
 
