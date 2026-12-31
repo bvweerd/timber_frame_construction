@@ -655,13 +655,13 @@ materials:
     source: "indicative (Byggmax läkt 2026)"
     verify: true
   tile_batten_38:
-    name: "Tile batten (bärläkt) 25 × 38 / 38 × 45"
+    name: "Tile batten (bärläkt) 25 × 38"
     name_sv: "Bärläkt 25×38"
     unit: m
     pack: 1
     waste: 0.10
     price_each: 7.95
-    source: "indicative (Byggmax läkt 2026)"
+    source: "price indicative (Byggmax läkt 2026); at least 25 × 38 on counter battens c/c 600: industry standard for concrete tiles (Betongvaruindustrin, search summary 2026-12-31)"
     verify: true
   concrete_tile:
     name: "Concrete roof tile, 2-wave (approx. 10 per m²)"

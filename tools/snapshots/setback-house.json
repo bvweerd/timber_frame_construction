@@ -25,6 +25,8 @@
   "[info] strength.header: Header w17 (west2, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 35 % (final deflection; line load 3.92 kN/m ULS).",
   "[info] strength.header: Header w18 (west2, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 35 % (final deflection; line load 3.92 kN/m ULS).",
   "[info] strength.header: Header w19 (east2, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 35 % (final deflection; line load 3.92 kN/m ULS).",
+  "[info] strength.trussBearing: Truss on the top plate, wall south2: 45 × 195 mm, 16.4 kN (ULS), utilisation 70 % (bearing of the truss across the grain, 195 mm wide (snow)).",
+  "[info] strength.trussBearing: Truss on the top plate, wall north2: 45 × 195 mm, 16.4 kN (ULS), utilisation 70 % (bearing of the truss across the grain, 195 mm wide (snow)).",
   "[info] strength.foundation: Slab: thickened edge under the exterior walls: 400 × 300 mm on EPS S200 all round, wall north 8.6 + 11.1 kN/m (G + Q), with 8.0 + 12.0 kN on a jack stud at the heaviest spot, utilisation 90 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i0: 800 × 200 mm under the slab, line load 10.5 + 19.7 kN/m (G + Q), with 2.9 + 3.7 kN on a stud at the heaviest spot, utilisation 100 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i1: 400 × 200 mm under the slab, line load 3.4 + 8.9 kN/m (G + Q), with 1.1 + 3.4 kN on a stud at the heaviest spot, utilisation 84 %.",
@@ -395,7 +397,7 @@
   ],
   [
    "structural_screw_6×80",
-   211
+   231
   ],
   [
    "structural_screw_8×160",

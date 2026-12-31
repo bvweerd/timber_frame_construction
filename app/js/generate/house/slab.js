@@ -3,6 +3,7 @@
 // orthogonal plan of any shape is split into rectangles (the shapes must be convex). docs/plan.md §7.
 
 import { tributary } from './roofplan.js';
+import { valleyLine } from './hiproof.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { groundOf, onGround, slabGround } from './groundwork.js';
@@ -193,7 +194,7 @@ export function thickenings(h) {
 /** Line load (kN/m) of the roof on a wall of a one-storey house: G and the snow over its tributary width. */
 export function roofLine(h, w) {
   const m = tributary(w, h.strips ?? [], h.project.building.roof, h.rules.framing.roof) / 1000;
-  return { G: h.loads.gRoof * m, Q: h.loads.snow.s * m };
+  return { G: h.loads.gRoof * m, Q: h.loads.snow.s * m + (w.exterior ? valleyLine(h, w) : 0) };
 }
 
 /** The texts of the strength result of a thickening of the slab. */

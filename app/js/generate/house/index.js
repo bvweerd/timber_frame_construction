@@ -20,7 +20,7 @@ import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
 import { postStuds } from './ridgebeam.js';
-import { chordDepth } from './rooflayers.js';
+import { chordDepth, counterBattens } from './rooflayers.js';
 import { drainage } from './drainage.js';
 import { eavesFinish } from './eavesfinish.js';
 import { stairsRailing } from './railing.js';
@@ -55,6 +55,7 @@ import { onFloor, ATTIC } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
+import { closerTrusses, trussOnPlate } from './trussbearing.js';
 import { dormerFloorCheck, dormerSteps } from './dormer.js';
 import { addFixings } from '../fixings.js';
 import { suctionChecks } from './suction.js';
@@ -85,12 +86,12 @@ export function generateHouse(project, rules0, b) {
   if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
   if (!up.length) againstExisting(h);
   plotMessages(h);
-  h.loads = houseLoads(h);
+  h.loads = houseLoads(h); h.rules = closerTrusses(h);
   const hU = up.length ? upperContext(h, up[0]) : null;
   // an upper storey that overhangs: the roof stands on its walls, so its strips (and the span of the roof) follow the
   // outline of the upper storey
   // so does a smaller upper storey (setback.js): the ground storey in front of it gets a lean-to roof of its own
-  if (hU?.overhang || hU?.setback) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads }); }
+  if (hU?.overhang || hU?.setback) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); h.rules = closerTrusses({ ...h, rules, walls: hU.walls }); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads, rules: h.rules }); }
   const loads = h.loads;
   const levels = h.levels = hU ? [h, hU] : [h];
   if (hU) hU.levels = levels;
@@ -122,6 +123,7 @@ export function generateHouse(project, rules0, b) {
   // storey below what comes down beside its openings (loadpath.js); the messages in the order of the storeys
   const said = [...levels].reverse().map((lv) => { const n = b.messages.length, m = b.strength.length; setLandings(lv, hRoof, R, lv === top, lv === top ? null : top); lv.openings = resolveOpenings(lv).openings; return [b.messages.splice(n), b.strength.splice(m)]; }).reverse();
   b.messages.push(...said.flatMap((x) => x[0])); b.strength.push(...said.flatMap((x) => x[1]));
+  trussOnPlate(top);
   const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
   if (hU) hU.foundation = slabInfo;
   const members = new Map(), axesOf = {};
@@ -426,7 +428,7 @@ function buildSteps(h) {
     ? 'Roof: order the trusses of the hip roof from the truss maker with the truss order (span, pitch, loads); set the girder truss of each hip first, plumb and braced, then the trusses between them, the jack trusses from the end walls in their joist hangers on the girder, the hip rafters from the corners to the ridge and the short jacks against them; a truss anchor at every bearing, two at the girders; temporary and permanent bracing as the truss maker prescribes.'
     : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
   if (tie) dormerSteps(b, h.levels?.[1]?.dormers ?? []);
-  b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – ${insulated ? 'the house is closed before the insulation goes in' : 'the building is closed'}.`);
+  b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens c/c 600${counterBattens(h)}, battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – ${insulated ? 'the house is closed before the insulation goes in' : 'the building is closed'}.`);
   if (claddingKind(h.project) === 'battens') b.step('Cladding: level nailing battens (spikläkt) 28 × 70 c/c 600 on the wind barrier, screwed into every stud, one 100–150 mm from every end of the boards; an insect mesh at the bottom of the cavity; the bottom boards standing, heartwood side out, one nail in every batten; then the cover battens (lockläkt) over the joints, nailed between the boards; corner boards, window and door trims; seal and paint every sawn end.');
   else b.step('Cladding: cavity battens on the studs over the wind barrier, the boards lying, from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
   if (claddingKind(h.project) === 'battens' && b.quantities.has('facade_flashing')) b.step('Level joint in the cladding, at the foot of the storey or gable above: saw the ends slanting outwards, a drip flashing falling at least 14° outwards over the lower boards and up behind the upper ones under the wind barrier lap, the upper boards 25 mm clear of it; the end grain sealed.');
