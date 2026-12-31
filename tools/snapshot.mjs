@@ -29,6 +29,7 @@ const CASES = [
   (() => { const p = project.referenceHouse(); p.building.roof.structure = 'site_truss'; return ['reference-house-site-truss', p]; })(),
   ['reference-house-purlins', purlinHouse(1)],
   ['crawl-house-slope', onSlope('crawlHouse', 131.8, 3)], ['reference-house-slope', onSlope('referenceHouse', 131.2, 1.5)],
+  (() => { const p = project.basementHouse(); delete p.site.plot; delete p.site.floorLevel; return ['basement-house-flat', p]; })(),
   (() => { const r = rng(7); let p; do p = randomHouse(r); while (p.building.walls.filter((w) => w.exterior).length !== 6); return ['generated-l-house', p]; })(),
 ];
 const r1 = (x) => Math.round(x * 10) / 10;

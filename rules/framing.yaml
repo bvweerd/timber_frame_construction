@@ -63,6 +63,36 @@ house:
     step_rise_mm: 175               # steps outside a door at most this high (practice, former BBR 8:232)
     source: "1:20 over 3 m, and a cut-off ditch where that cannot be: general advice of BBR 6:5321, read in a search summary 2026-12-31 (the text itself not opened); BFS 2024:8 4-5 §§ (search summary) ask that rain and meltwater are led away from the building and give no number. The rest is practice"
     verify: true
+  # basement (*källare, suterräng*; generate/house/basement.js, docs/foundation.md): unheated, under a rectangular house; the
+  # timber floor of the crawl space on walls of reinforced concrete that stand by themselves (a cantilever from their
+  # footing), a slab between them, beams on cast columns in the middle. Its ground lies as high as that of a crawl space
+  basement:
+    clear_mm: 2400                  # floor of the basement to the underside of the floor over it (building.foundation.clear)
+    clear_heights_mm: [2200, 2400, 2600]
+    beam_clear_mm: 1950             # headroom under a floor beam at least (practice; the 2.0 m of BFS 2024:9 is for stairs and passages)
+    wall_mm: 200                    # C25/30, K500C (practice for a small house; the calculation decides on the bars)
+    slab_mm: 100                    # floating between the walls, mesh ø6 c/c 150 in the middle
+    eps_mm: 100
+    footing_mm: 250                 # thickness of the strip footing; its top is the underside of the slab
+    heel_mm: 250                    # the footing outside the wall, the rest of its width lies inside, against tipping
+    footing_widths_mm: [1000, 1200, 1400, 1600, 1800, 2000, 2200]   # the narrowest that passes
+    bars: {d: 12, spacings_mm: [300, 250, 200, 150, 100], across_mm: 300, cover_mm: 40}   # the bars on the ground side by calculation, the rest c/c across_mm
+    step_mm: 200                    # on a slope the footing goes down in steps of this
+    low_max_mm: 600                 # the ground on the low side at most this far under the floor of the basement (practice)
+    wall_insulation_mm: 100         # drained insulation boards outside the wall, from the footing to the ground
+    drain_fill_mm: 500              # width of the drained fill (washed stone) against the boards
+    clay: [firm_clay, silt]         # beside the wall these press harder than the friction soil of the calculation: a warning
+    side_slope: 1                   # the sides of the excavation 1:1 (practice for firm soil over the groundwater; the ground decides, AFS)
+    column_mm: 200                  # cast columns under the floor beams, 4 bars, calculated as unreinforced concrete
+    vent_spacing_mm: 6000           # vents in the walls above the ground (practice: an unheated basement is aired)
+    door: {width: 1000, height: 2100}
+    window: {width: 900, height: 600, spacing: 3000}
+    lintel_mm: 250                  # concrete over an opening, up to the sill, two bars at its underside
+    storey_from_mm: 1500            # floor over the basement this far above the mean ground: the basement counts as a storey (PBF 1 kap. 4 §, from memory: verify)
+    open_above_ground_mm: 200       # underside of a window over the ground outside at least
+    door_above_ground_mm: 50        # floor of the basement over the ground at the door at least
+    source: "practice (2026-12-31); the calculation is in structure/groundwall.js, the engineer decides"
+    verify: true
   # crawl space (krypgrund): a ventilated crawl space under a timber floor – a foundation wall of lightweight
   # concrete blocks on a strip footing, a sill on sill seal, floor joists by calculation on the sill and, where the
   # span asks for it, on glulam beams on concrete piers; the ground covered with a moisture barrier and EPS
@@ -812,6 +842,7 @@ fixings:
     geotextile:            {none: "lies loose, laps of 300"}
     drain_pipe_110:        {none: "lies in the stone"}
     rebar_12:              {none: "tied to the mesh and the corner bars"}
+    drain_board_100:       {none: "stands against the wall, held by the backfill"}
     ground_insulation_100: {none: "lies loose under the backfill"}
     floor_chipboard_grooved_22: {item: floor_screw, per: 25}   # as the plain board; between the grooves
     heating_pipe_17:       {none: "tied to the mesh, or pressed into the plates"}

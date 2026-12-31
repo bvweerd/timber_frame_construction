@@ -29,3 +29,58 @@ export function plainPier({ N, b, h, L, f_ck, alpha_cc_pl, gamma_c }) {
     { check: 'slenderness of the pier', ref: 'SS-EN 1992-1-1 12.6.5.1: lw / hw ≤ 25', value: lam, limit: 25, u: lam / 25, unit: '' },
   ];
 }
+
+/**
+ * The earth at rest on 1 m of wall that holds back `h` mm over the level where it is held (EN 1997-1 9.5.2: K0 = 1 − sin φ):
+ * a triangle from the earth and a rectangle from the load on the ground beside it. kN and kNm per m, characteristic.
+ * @param {{ gamma_kn_m3: number, phi_deg: number, surcharge_kpa: number }} E rules foundation.earth @param {number} h
+ */
+export function earthAtRest(E, h) {
+  const K = 1 - Math.sin((E.phi_deg * Math.PI) / 180), H = Math.max(0, h) / 1000, G = (K * E.gamma_kn_m3 * H * H) / 2, Q = K * E.surcharge_kpa * H;
+  return { K, G, Q, MG: (G * H) / 3, MQ: (Q * H) / 2, base: K * (E.gamma_kn_m3 * H + E.surcharge_kpa) };
+}
+
+/** Reinforced concrete in bending, 1 m wide: M_Rd = As · f_yd · 0.9 d (EN 1992-1-1 6.1, lightly reinforced), bars ø`dia` c/c `cc`. */
+export function bendingRd({ d, dia, cc, f_yd }) { return ((((Math.PI * dia ** 2) / 4) * (1000 / cc)) * f_yd * 0.9 * d) / 1e6; }
+
+/** Shear without links, `b` wide (EN 1992-1-1 6.2.2, γc 1.5; As mm² in the width): kN. */
+export function shearRd({ b, d, As, f_ck }) {
+  const k = Math.min(2, 1 + Math.sqrt(200 / d)), rho = Math.min(0.02, As / (b * d));
+  return (Math.max(0.12 * k * (100 * rho * f_ck) ** (1 / 3), 0.035 * k ** 1.5 * Math.sqrt(f_ck)) * b * d) / 1000;
+}
+
+/**
+ * The wall of a basement, per m: a cantilever from its footing under the earth, held level by the slab at its foot; the
+ * floor on its top is not counted on, only its bending if it does hold the top (inner face). mm, kN, kNm.
+ * @param {{ h: number, H: number, t: number, cover: number, dia: number, cc: number, across: number, N: number, F: { f_ck: number, f_yd: number }, E: any,
+ *   g: number, q: number }} o h: the earth over the foot, H: the height of the wall, cc: the bars on the ground side, across: those
+ *   on the inside, N: design load on its top with its own weight, g and q: the load factors with γd
+ */
+export function basementWall({ h, H, t, cover, dia, cc, across, N, F, E, g, q }) {
+  const e = earthAtRest(E, h), d = t - cover - dia / 2, As = ((Math.PI * dia ** 2) / 4) * (1000 / cc), M = g * e.MG + q * e.MQ, V = g * e.G + q * e.Q;
+  // the top held by the floor: the largest moment between, on the inside, by cutting the wall every 10 mm
+  const Hm = H / 1000, hm = Math.max(0, h) / 1000, top = Hm > 0 ? M / Hm : 0, p = (z) => (z < hm ? e.K * (g * E.gamma_kn_m3 * (hm - z) + q * E.surcharge_kpa) : 0);
+  let Mi = 0, m = 0, v = V - top;
+  for (let z = 0; z < Hm; z += 0.01) { const w = p(z + 0.005) * 0.01; m += (v - w / 2) * 0.01; v -= w; Mi = Math.max(Mi, m); }
+  const MR = bendingRd({ d, dia, cc, f_yd: F.f_yd }), MRi = bendingRd({ d, dia, cc: across, f_yd: F.f_yd }), VR = shearRd({ b: 1000, d, As, f_ck: F.f_ck });
+  const AsMin = Math.max(0.26 * (2.6 / 500) * 1000 * d, 0.0013 * 1000 * d), NR = plainPier({ N, b: 1000, h: t, L: H, f_ck: F.f_ck, alpha_cc_pl: 0.8, gamma_c: 1.5 });
+  return { M, V, Mi, top, checks: [
+    { check: 'basement wall: bending at its foot from the earth, bars on the ground side', ref: 'SS-EN 1992-1-1 6.1, SS-EN 1997-1 9.5.2', value: M, limit: MR, u: M / MR, unit: 'kNm/m' },
+    { check: 'basement wall: bending between slab and floor if the floor holds its top, bars on the inside', ref: 'SS-EN 1992-1-1 6.1', value: Mi, limit: MRi, u: Mi / MRi, unit: 'kNm/m' },
+    { check: 'basement wall: shear at its foot, without links', ref: 'SS-EN 1992-1-1 6.2.2', value: V, limit: VR, u: V / VR, unit: 'kN/m' },
+    { check: 'basement wall: least reinforcement on the ground side', ref: 'SS-EN 1992-1-1 9.2.1.1', value: As, limit: AsMin, u: AsMin / As, unit: 'mm²/m' },
+    { check: 'basement wall in compression, counted as unreinforced', ref: 'SS-EN 1992-1-1 12.6.5.2', value: N, limit: NR[0].limit, u: NR[0].u, unit: 'kN/m' },
+  ] };
+}
+
+/**
+ * The footing of that wall, `B` wide with `heel` outside: per case the loads [N kN/m, x mm from its outer edge] and the moment
+ * M (kNm/m) that tips it inwards; the pressure on the part of the width round the load, B′ = B − 2e (EN 1997-1 annex D).
+ * @param {{ name: string, M: number, loads: number[][] }[]} cases @param {number} B
+ */
+export function footingCases(cases, B) {
+  return cases.map(({ name, M, loads }) => { const N = loads.reduce((s, [n]) => s + n, 0), x = (loads.reduce((s, [n, a]) => s + n * a, 0) + M * 1000) / N, e = x - B / 2, eff = B - 2 * Math.abs(e); return { name, N, e, eff, su: eff > 0 ? N / (eff / 1000) : Infinity }; });
+}
+
+/** How high water could stand over the underside of a slab before `G` kN (reduced to 0.9) floats over `A` m². m */
+export const floats = (G, A, water) => (0.9 * G) / (water * A);

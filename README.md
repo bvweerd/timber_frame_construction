@@ -11,7 +11,7 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 **What it does** (phases 1–11 of [docs/plan.md](docs/plan.md) done; next: [docs/open-work.md](docs/open-work.md)):
 
 - **Plan**: draw it in the editor, or import an image, a PDF or a home_electrical_plans project; one or two storeys.
-- **Structure**, every load-bearing member by calculation (BFS 2024:6/Eurocode 5): slab on ground or crawl space; wall
+- **Structure**, every load-bearing member by calculation (BFS 2024:6/Eurocode 5): slab on ground, crawl space or unheated basement; wall
   frames with a service cavity or double framing; headers of solid timber or limträ; load-bearing interior walls;
   an intermediate floor; gable, mono-pitch and hip roofs on trusses, rafters
   on a ridge beam with purlins, rafters with the floor as tie or site-built trusses, with dormers; a storage loft; an overhanging or

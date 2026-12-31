@@ -44,7 +44,7 @@ const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pie
 const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && ![ROLE.groundInsulation, ROLE.roofBoarding, ROLE.postPad, ROLE.coverBatten, ROLE.cavityBatten].includes(d.role)) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
 /** What hangs on the house: not part of its width or height. */
 const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard, ROLE.hipCap, ROLE.ridgeCap, ROLE.ridgeBatten, ROLE.chimney, ROLE.roofHood]);
-const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : null);
+const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : d.role === ROLE.foundationWall ? 'base' : null);
 
 /**
  * The outlines of the panels of one family without the joints between them: an edge that lies on the edge or inside
@@ -84,7 +84,7 @@ function lineWork(model, F, P, id, { opens = [], from = -Infinity } = {}) {
   const mid = (p) => p.reduce((t, q) => [t[0] + q[0] / p.length, t[1] + q[1] / p.length], [0, 0]), beside = (p, q) => !insidePoly(mid(p), q) && !insidePoly(mid(q), p);
   const same = (x) => items.filter((y) => y !== x && y.fam === x.fam && beside(x.poly, y.poly) && (x.fam === 'roof' ? coplanar(x.d, y.d) : Math.abs(y.near - x.near) < 60)).map((y) => y.poly);
   const draw = items.map((x) => ({ mid: depthOf(x, F), svg: x.fam
-    ? `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.fam === 'clad' ? `url(#${id}-clad)` : `url(#${id}-roof)`}"/>${openEdges(x.poly, same(x)).map(([a, b]) => { const [p, q] = [P(a).split(','), P(b).split(',')]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#000" stroke-width="0.8"/>`; }).join('')}`
+    ? `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.fam === 'base' ? '#fff' : x.fam === 'clad' ? `url(#${id}-clad)` : `url(#${id}-roof)`}"/>${openEdges(x.poly, same(x)).map(([a, b]) => { const [p, q] = [P(a).split(','), P(b).split(',')]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#000" stroke-width="0.8"/>`; }).join('')}`
     : `<polygon points="${x.poly.map(P).join(' ')}" fill="#fff" stroke="#000" stroke-width="0.6"/>` }));
   return { items, svg: [...draw, ...opens].sort((a, b) => a.mid - b.mid).map((x) => x.svg).join('') };
 }

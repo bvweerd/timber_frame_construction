@@ -8,7 +8,7 @@ import { GROUND, groundChecks } from './piers.js';
 import { norm } from '../../core/geometry.js';
 
 /** Does the user want a wall in the middle of the crawl space? @param {any} h */
-export const wantsWall = (h) => h.project.building.foundation?.support === 'wall';
+export const wantsWall = (h) => !h.cellar && h.project.building.foundation?.support === 'wall';
 
 /** The narrowest strip footing that carries `q` kN/m, and the masonry under `N` kN on a cast block. */
 function sizeFooting(h, q, N, wallHeight) {

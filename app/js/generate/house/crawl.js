@@ -128,10 +128,12 @@ export function vibration(S, depth, L, spacing, density, g = S.dead_loads.floor)
     { check: 'floor vibration: deflection under 1 kN', ref: 'EN 1995-1-1 7.3.3 (7.3), Svenskt Trä', value: w, limit: w0, u: w / w0, unit: 'mm' }];
 }
 
-/** @param {any} h house context */
-export function crawlSpace(h) {
+/**
+ * The timber floor over a crawl space or a basement (basement.js, h.cellar): its bands with their joists, beams and packs, one
+ * joist depth, and the levels of the sill. Sizes only, nothing is drawn yet. @param {any} h house context
+ */
+export function timberFloor(h) {
   const { b, outline, rules } = h, C = rules.framing.house.crawl;
-  if (outline.length < 4) return;
   const F = crawlFrame(outline), P = outline.map(F.ac);
   // load-bearing interior walls across the joists: a beam line on piers under each (the joists bear on it)
   const S = rules.structure, along = wallsAlong(h, F), lines = h.walls.filter((w) => !w.exterior && w.loadBearing).map((w) => {
@@ -143,27 +145,37 @@ export function crawlSpace(h) {
   // walls on one line share a beam; a wall over a part of the band gets a beam over the whole band, with its load all along
   const walls = lines.reduce((/** @type {any[]} */ out, l) => { const o = out.find((x) => Math.abs(x.c - l.c) < 1); if (!o) return [...out, { ...l, ids: [l.id], spans: [[l.a0, l.a1]] }]; Object.assign(o, { id: `${o.id} + ${l.id}`, G: Math.max(o.G, l.G), Q: Math.max(o.Q, l.Q), posts: [...o.posts, ...l.posts], postLoad: Math.max(o.postLoad, l.postLoad) }); o.ids.push(l.id); o.spans.push([l.a0, l.a1]); return out; }, []);
   const groups = bands(P).map((g) => ({ ...g, ...sizeBand(h, g, walls.filter((l) => l.spans.some(([a0, a1]) => Math.min(a1, g.a1) - Math.max(a0, g.a0) > 100))) }));
-  for (const l of walls) if (!groups.some((g) => g.lines?.some((x) => x.wall === l))) b.message('warning', `Crawl space: load-bearing wall ${l.id} stands too near a foundation wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).`, 'crawl.wallPart');
-  for (const g of groups) if (g.error) b.message('error', `Crawl space: ${g.error} – add a load-bearing line or ask the engineer.`, 'strength.floor');
+  for (const l of walls) if (!groups.some((g) => g.lines?.some((x) => x.wall === l))) b.message('warning', h.cellar ? `Basement: load-bearing wall ${l.id} stands too near a basement wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).` : `Crawl space: load-bearing wall ${l.id} stands too near a foundation wall for a beam line of its own – ask the engineer (a doubled rim joist, or move the wall).`, 'crawl.wallPart');
+  for (const g of groups) if (g.error) b.message('error', h.cellar ? `Basement, the floor over it: ${g.error} – add a load-bearing line or ask the engineer.` : `Crawl space: ${g.error} – add a load-bearing line or ask the engineer.`, 'strength.floor');
   // one joist depth for the whole floor (the deepest any band needs), so the floor is flat on one sill level
   // under a tiled wet room the depth GVK 5.1.1 gives for the span (wetfloor.js), when the table has one
   const hj = Math.max(...groups.map((g) => g.depth ?? C.joist_depths.at(-1)), wetDepth(h, C, groups));
   for (const g of groups) if (g.depth && g.depth < hj) { g.needed = g.depth; g.depth = hj; }
   const reactions = packs(h, groups, along, hj, (g) => [g.a0 + (wallAlong(P, g.a0, g.c0, g.c1) ? 45 : 0), g.a1 - (wallAlong(P, g.a1, g.c0, g.c1) ? 45 : 0)]);
-  const zJ = -C.floor_board, zU = zJ - hj, zS = zU - Number(C.sill.split('x')[0]), zG = -C.floor_above_ground_mm;
-  const courses = Math.ceil((zS - (zG - C.footing_below_ground_mm)) / (C.block.height + 10)), zF = zS - courses * (C.block.height + 10);
+  const zJ = -C.floor_board, zU = zJ - hj, zS = zU - Number(C.sill.split('x')[0]);
   const A = h.area / 1e6, Pm = outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => outline[(i + 1) % outline.length][k] - p[k])), 0) / 1000;
+  return { F, P, groups, hj, reactions, zJ, zU, zS, zG: -C.floor_above_ground_mm, A, Pm, sill: Number(C.sill.split('x')[1]) };
+}
+
+/** What the drawings, the checks of the loads and the physics read of that floor (layout.slab). @param {any} h @param {any} T timberFloor() */
+export const floorInfo = (h, { F, groups, hj, zS, zG, A, Pm, sill }) => ({ kind: 'crawl', grooved: floorBoardOf(h, 0) !== 'floor_chipboard_22', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).flatMap((x) => x.wall.ids), packs: (g.packs ?? []).map((p) => ({ wall: p.wall.id, a0: p.a0, a1: p.a1, n: p.n, piers: p.piers })) })), sill, frame: F.alongY ? 'y' : 'x' });
+
+/** @param {any} h house context */
+export function crawlSpace(h) {
+  const { b, outline, rules } = h, C = rules.framing.house.crawl;
+  if (outline.length < 4) return;
+  const T = timberFloor(h), { F, P, groups, hj, reactions, zJ, zU, zS, zG, A, Pm } = T;
+  const courses = Math.ceil((zS - (zG - C.footing_below_ground_mm)) / (C.block.height + 10)), zF = zS - courses * (C.block.height + 10);
   b.begin('Crawl space', 'foundation wall, sill, floor joists and beams, floor');
   // on a sloping plot the footing goes down in steps of whole courses (slope.js); on a level one it is one piece a side
   const steps = allSteps(h, { zF, course: C.block.height + 10, below: C.footing_below_ground_mm });
-  perimeter(h, F, P, { zS, zU, zJ, steps, hj });
+  perimeter(h, F, P, { zS, zU, steps, hj });
   const inner = /** @type {any[]} */ ([]);
   for (const g of groups) if (!g.error) band(h, F, P, g, { zJ, zU, zS, zF, zG, inner });
   if (wantsWall(h) && !inner.length) b.message('info', 'Crawl space: the joists span from foundation wall to foundation wall, so no wall in the middle is needed.', 'crawl.innerNone');
   layers(h, F, { zJ, zU, zG, hj, A });
   crawlOnSlope(h, { zS, steps, load: footingCheck(h, groups, (zS - Math.min(...steps.flatMap((e) => e.pieces.map((p) => p.zF)))) / 1000, reactions, F) });
   b.end();
-  const sill = Number(C.sill.split('x')[1]);
   const m2 = h.terrain ? steps.flatMap((e) => e.pieces).reduce((s, p) => s + ((p.u1 - p.u0) * (zS - p.zF)) / 1e6, 0) : Pm * (zS - zF) / 1000, risers = steps.flatMap((e) => e.pieces.slice(1).map((p, i) => Math.abs(p.zF - e.pieces[i].zF))).reduce((s, x) => s + x, 0);
   b.quantity('lightweight_block_290', m2, h.terrain ? `foundation wall, ${courses} courses of ${C.block.height} + joint on the high side, more where the ground falls` : `foundation wall, ${courses} courses of ${C.block.height} + joint`);
   b.quantity('concrete_c25', Pm * C.footing[0] / 1000 * C.footing[1] / 1000 + (risers * C.footing[0] * C.footing[1]) / 1e9, `strip footing ${C.footing[0]} × ${C.footing[1]}${risers ? ' with its steps' : ''}`);
@@ -177,17 +189,19 @@ export function crawlSpace(h) {
   const lower = h.terrain ? (p) => { const { q } = nearestOn(outline, p), e = steps.reduce((x, y) => (off(y, q) < off(x, q) ? y : x)), u = Math.hypot(q[0] - e.a[0], q[1] - e.a[1]); return zF - (e.pieces.find((s) => u <= s.u1 + 1) ?? e.pieces.at(-1)).zF; } : undefined;
   const ground = crawlGround(h, { zF, zG, inner, lower });
   b.step(`Crawl space: the foundation vents in the block wall, one per ${C.vent_spacing_mm / 1000} m; ${inner.length ? `leave one opening of ${inner[0].gap || C.inner_opening_mm[0]} mm in every inner wall to crawl through, up to its sill, and vents for the air` : 'cast the piers'}; moisture barrier and ${C.ground_eps_mm} mm EPS on the ground; the sill ${C.sill} on sill seal with anchor bolts, rim joists, ${inner.length ? 'the same sill on the inner wall' : 'glulam beams on the pier brackets'}, joists at the marked c/c; wind barrier board under, mineral wool between, chipboard glued and screwed on top. A dehumidifier is advisable in a crawl space (Fuktcentrum).`);
-  return { kind: 'crawl', grooved: floorBoardOf(h, 0) !== 'floor_chipboard_22', zSill: zS, area: A, perimeter: Pm, joistDepth: hj, zGround: zG, groups: groups.map((g) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, n: g.n, depth: g.depth, walls: (g.lines ?? []).filter((x) => x.wall).flatMap((x) => x.wall.ids), packs: (g.packs ?? []).map((p) => ({ wall: p.wall.id, a0: p.a0, a1: p.a1, n: p.n, piers: p.piers })) })), sill, frame: F.alongY ? 'y' : 'x',ground, inner, ...(h.terrain ? { steps: steps.map((e) => ({ a: e.a, b: e.b, pieces: e.pieces })) } : {}) };
+  return { ...floorInfo(h, T), ground, inner, ...(h.terrain ? { steps: steps.map((e) => ({ a: e.a, b: e.b, pieces: e.pieces })) } : {}) };
 }
 
 /** How far q lies from the line of edge e (between its ends). */
 const off = (e, q) => { const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), u = [(e.b[0] - e.a[0]) / L, (e.b[1] - e.a[1]) / L], r = [q[0] - e.a[0], q[1] - e.a[1]], s = r[0] * u[0] + r[1] * u[1]; return Math.abs(r[0] * u[1] - r[1] * u[0]) + Math.max(0, -s, s - L); };
 
-/** Block wall, footing, sill and rim joists along every edge of the outline. Edges across the joists run through. */
-function perimeter(h, F, P, { zS, zU, zJ, steps, hj }) {
-  const { b, rules } = h, C = rules.framing.house.crawl, sill = Number(C.sill.split('x')[1]), maxL = b.cat.maxLengthOf('structural', C.sill);
+/**
+ * Every edge of the outline with `strip(w, z0, z1, …, from, to)`: a strip `w` wide along its inside, from u = from to u = to.
+ * Edges across the joists run through; the others end against them at an outward corner.
+ */
+export function edgeStrips(F, P) {
   const n = P.length, area = P.reduce((s, p, i) => s + p[0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * p[1], 0), ccw = area > 0;
-  for (let i = 0; i < n; i++) {
+  return P.map((_, i) => {
     const p = P[i], q = P[(i + 1) % n], across = Math.abs(p[1] - q[1]) < 1;   // constant c: the joists end on it
     const d = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])], inw = ccw ? [-d[1], d[0]] : [d[1], -d[0]];
     const turn = (k) => { const a = P[(k + n - 1) % n], m = P[k], c = P[(k + 1) % n]; return ((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0])) * (ccw ? 1 : -1) > 0; };
@@ -197,6 +211,15 @@ function perimeter(h, F, P, { zS, zU, zJ, steps, hj }) {
       const at = (u, v) => [p[0] + d[0] * u + inw[0] * v, p[1] + d[1] * u + inw[1] * v];
       return { L, s0, s1, at, quad: (v0, v1) => [at(s0, v0), at(L - s1, v0), at(L - s1, v1), at(s0, v1)].map(([a, c]) => F.xy(a, c, z0)), z0, z1, name, colour, layer };
     };
+    return { i, d, inw, strip };
+  });
+}
+
+/** Block wall, footing, sill and rim joists along every edge of the outline. */
+function perimeter(h, F, P, { zS, zU, steps, hj }) {
+  const { b, rules } = h, C = rules.framing.house.crawl;
+  for (const E of edgeStrips(F, P)) {
+    const { i, d, strip } = E;
     for (const [k, { u0, u1, zF }] of steps[i].pieces.entries()) {
       const blk = strip(C.block.width, zF, zS, '', '', '', u0, u1);
       b.shape({ name: 'Foundation wall (lättklinker 290)', role: ROLE.foundationWall, poly: blk.quad(0, C.block.width), n: [0, 0, 1], axis: F.xy(d[0], d[1], 0), t: zS - zF, colour: '#9d9a92', layer: 'floor' });
@@ -209,26 +232,30 @@ function perimeter(h, F, P, { zS, zU, zJ, steps, hj }) {
         b.shape({ name: 'Step of the strip footing', role: ROLE.footing, poly: st.quad(off, off + C.footing[0]), n: [0, 0, 1], axis: F.xy(d[0], d[1], 0), t: up - zF, colour: '#bdbdbd', layer: 'floor' });
       }
     }
-    // sill and rim joist in stock lengths (they lie on the wall: a joint anywhere)
-    for (const [w, sec, z0, name, role] of [[sill, C.sill, zS, 'Sill', 'sill'], [45, `45x${hj}`, zU, 'Rim joist', 'rim']]) {
-      const s = strip(w, z0, z0), len = s.L - s.s0 - s.s1, pieces = Math.max(1, Math.ceil(len / maxL));
-      for (let k = 0; k < pieces; k++) {
-        const u0 = s.s0 + (k * len) / pieces, u1 = s.s0 + ((k + 1) * len) / pieces;
-        const c0 = s.at(u0, 0), c1 = s.at(u1, w), lo = F.xy(Math.min(c0[0], c1[0]), Math.min(c0[1], c1[1]), z0), hi = F.xy(Math.max(c0[0], c1[0]), Math.max(c0[1], c1[1]), z0 + (role === 'sill' ? Number(C.sill.split('x')[0]) : hj));
-        b.box({ name, role: role === 'sill' ? ROLE.sillPlate : ROLE.rimJoist, section: sec, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: `rule:crawl.${role}`, element: `crawl/${role}/${i}/${k}`, note: role === 'sill' ? 'on sill seal, anchor bolts ≤ 1200 c/c' : 'joists screwed through the rim joist, 2 screws each' });
-        // the rim joist toe-screwed to the sill from its inside face, every 600
-        if (role === 'rim') for (let u = u0 + 150; u < u1 - 100; u += 600) {
-          const [a, c] = s.at(u, 45);
-          b.screw({ pos: F.xy(a, c, zU + 40), dir: norm(F.xy(-inw[0] * 0.25, -inw[1] * 0.25, -0.97)), through: 41, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'rim joist – sill (toe screws)' });
-        }
+    sillAndRim(h, F, E, { zS, zU, hj });
+  }
+}
+
+/** Sill and rim joist on one edge, in stock lengths (they lie on the wall: a joint anywhere). */
+export function sillAndRim(h, F, { i, inw, strip }, { zS, zU, hj }) {
+  const { b, rules } = h, C = rules.framing.house.crawl, sill = Number(C.sill.split('x')[1]), maxL = b.cat.maxLengthOf('structural', C.sill);
+  for (const [w, sec, z0, name, role] of [[sill, C.sill, zS, 'Sill', 'sill'], [45, `45x${hj}`, zU, 'Rim joist', 'rim']]) {
+    const s = strip(w, z0, z0), len = s.L - s.s0 - s.s1, pieces = Math.max(1, Math.ceil(len / maxL));
+    for (let k = 0; k < pieces; k++) {
+      const u0 = s.s0 + (k * len) / pieces, u1 = s.s0 + ((k + 1) * len) / pieces;
+      const c0 = s.at(u0, 0), c1 = s.at(u1, w), lo = F.xy(Math.min(c0[0], c1[0]), Math.min(c0[1], c1[1]), z0), hi = F.xy(Math.max(c0[0], c1[0]), Math.max(c0[1], c1[1]), z0 + (role === 'sill' ? Number(C.sill.split('x')[0]) : hj));
+      b.box({ name, role: role === 'sill' ? ROLE.sillPlate : ROLE.rimJoist, section: sec, min: lo.map((x, j) => Math.min(x, hi[j])), max: lo.map((x, j) => Math.max(x, hi[j])), groups: ['structural'], origin: `rule:crawl.${role}`, element: `crawl/${role}/${i}/${k}`, note: role === 'sill' ? 'on sill seal, anchor bolts ≤ 1200 c/c' : 'joists screwed through the rim joist, 2 screws each' });
+      // the rim joist toe-screwed to the sill from its inside face, every 600
+      if (role === 'rim') for (let u = u0 + 150; u < u1 - 100; u += 600) {
+        const [a, c] = s.at(u, 45);
+        b.screw({ pos: F.xy(a, c, zU + 40), dir: norm(F.xy(-inw[0] * 0.25, -inw[1] * 0.25, -0.97)), through: 41, receive: 45, penetration: 35, type: 'structural_screw_5', label: 'rim joist – sill (toe screws)' });
       }
     }
-    void zJ;
   }
 }
 
 /** Joists (pieces between the supports) and beams on piers of one band. */
-function band(h, F, P, g, { zJ, zU, zS, zF, zG, inner }) {
+export function band(h, F, P, g, { zJ, zU, zS, zF, zG, inner }) {
   const { b, rules } = h, C = rules.framing.house.crawl, sill = Number(C.sill.split('x')[1]);
   // a joist line next to a foundation wall (anywhere along the band) stays clear of its rim joist
   const e0 = wallAlong(P, g.a0, g.c0, g.c1), e1 = wallAlong(P, g.a1, g.c0, g.c1);
@@ -286,14 +313,14 @@ function band(h, F, P, g, { zJ, zU, zS, zF, zG, inner }) {
     // the pads under the piers: an inner support of the beam (1.25 q L) and a post or a pack of joists on it, on the ground
     const loadAt = (a) => (1.25 * beam.load.uls * pierSpacing) / 1000 + ((wall?.posts ?? []).some((p) => Math.abs(p - a) < 1) ? wall.postLoad : 0) + extra.filter((x) => Math.abs(x.a - a) < 1).reduce((t, x) => t + x.N, 0);
     const pads = inner.map((a) => ({ a, N: loadAt(a), pad: pierPad(h, loadAt(a)) })), worst = pads.reduce((x, y) => (!x || y.N > x.N ? y : x), null) ?? { N: loadAt(NaN), pad: pierPad(h, loadAt(NaN)) };
-    b.strengthResult('foundation', `Crawl space: pads under the piers${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}`, worst.pad, `${worst.pad.B} × ${worst.pad.B} × ${worst.pad.t} mm, ${worst.N.toFixed(1)} kN (design) on a pier`, GROUND);
+    b.strengthResult('foundation', h.cellar ? `Basement: pads under the columns${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}` : `Crawl space: pads under the piers${wall ? ` of wall ${wall.id}` : ''} at ${Math.round(c)}`, worst.pad, `${worst.pad.B} × ${worst.pad.B} × ${worst.pad.t} mm, ${worst.N.toFixed(1)} kN (design) on a pier`, GROUND);
     const sizes = new Map(); for (const x of pads) { const k = `${x.pad.B}/${x.pad.t}`; sizes.set(k, [...(sizes.get(k) ?? []), x]); }
     for (const list of sizes.values()) piers(h, F, list.map((x) => [x.a, c]), { pad: list[0].pad, zTop: zU - bd, width: bw, note: 'beam on pier', what: `under the floor beam at ${Math.round(c)} (c/c ≤ ${pierSpacing}${posts.length ? `, ${posts.length} under posts or doubled joists` : ''})`, N: list.reduce((m, x) => Math.max(m, x.N), 0) });
   }
 }
 
 /** Floor boards, insulation, wind barrier board and the ground cover as layers per rectangle of the plan. */
-function layers(h, F, { zJ, zU, zG, hj, A }) {
+export function layers(h, F, { zJ, zU, zG, hj, A }) {
   const { b, rules, outline } = h, C = rules.framing.house.crawl;
   const batts = b.cat.batts(), t1 = batts.find((x) => x <= hj), t2 = batts.find((x) => x <= hj - t1);
   for (const [x0, y0, x1, y1] of rectangles(outline)) {
@@ -302,13 +329,14 @@ function layers(h, F, { zJ, zU, zG, hj, A }) {
     b.shape({ name: 'Mineral wool between the joists', role: ROLE.insulation, poly: R(zU), n: [0, 0, 1], axis: [1, 0, 0], t: hj, colour: '#f3d36b', layer: 'insulation' });
     b.shape({ name: 'Wind barrier board 12 under the joists', role: ROLE.windBarrierBoard, poly: R(zU - C.wind_barrier), n: [0, 0, 1], axis: [1, 0, 0], t: C.wind_barrier, colour: '#5a4630', layer: 'sheets' });
     // on a slope the ground inside follows the ground outside: laid in triangles that do
-    for (const poly of h.terrain ? draped(h, [x0, y0, x1, y1]) : [R(zG)]) b.shape({ name: 'EPS on the ground of the crawl space', role: ROLE.groundInsulation, poly, n: [0, 0, 1], axis: [1, 0, 0], t: C.ground_eps_mm, colour: '#ececec', layer: 'floor' });
+    if (!h.cellar) for (const poly of h.terrain ? draped(h, [x0, y0, x1, y1]) : [R(zG)]) b.shape({ name: 'EPS on the ground of the crawl space', role: ROLE.groundInsulation, poly, n: [0, 0, 1], axis: [1, 0, 0], t: C.ground_eps_mm, colour: '#ececec', layer: 'floor' });
   }
   b.quantity(floorBoardOf(h, 0), A, 'floor on the joists, glued in the joints, screwed');
   b.quantity(`mineral_wool_${t1}`, A * 0.93, `between the joists 45 × ${hj}`);
   if (t2) b.quantity(`mineral_wool_${t2}`, A * 0.93, `second layer between the joists 45 × ${hj}`);
   b.quantity('wind_barrier_board_12', A, 'under the joists, held by battens');
   b.quantity('batten_28x70', A / 0.6, 'under the joists, hold the wind barrier board and the wool');
+  if (h.cellar) return;
   b.quantity('radon_membrane', A, 'moisture barrier on the ground of the crawl space');
   b.quantity('eps_s100_100', A * (C.ground_eps_mm / 100), 'on the moisture barrier on the ground');
   void F;
@@ -323,11 +351,13 @@ function draped(h, [X0, Y0, X1, Y1]) {
   return out;
 }
 
+/** The load on the top of the foundation walls (kN/m, characteristic): the exterior walls, the roof on them and half a floor span. */
+export const houseLines = (h, groups) => { const S = h.rules.structure, I = S.imposed.floor, half = Math.max(0, ...groups.map((g) => g.L ?? 0)) / 2000; return h.walls.filter((w) => w.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + (S.dead_loads.wall * h.H) / 1000 + S.dead_loads.floor * half, Q: l.Q + (I.q + I.partitions) * half }; }); };
+
 /** The strip footing under the foundation wall: the heaviest exterior wall, half a floor span, the block wall and itself. */
 function footingCheck(h, groups, wallHeight, reactions, F) {
-  const { b, rules, loads } = h, S = rules.structure, C = rules.framing.house.crawl, D = S.foundation, I = S.imposed.floor, [B, t] = C.footing;
-  const half = Math.max(0, ...groups.map((g) => g.L ?? 0)) / 2000;
-  const lines = h.walls.filter((w) => w.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + (S.dead_loads.wall * h.H) / 1000 + S.dead_loads.floor * half + D.block_wall_kn_m2 * wallHeight + (D.concrete_kn_m3 * B * t) / 1e6, Q: l.Q + (I.q + I.partitions) * half }; });
+  const { b, rules, loads } = h, S = rules.structure, C = rules.framing.house.crawl, D = S.foundation, [B, t] = C.footing;
+  const lines = houseLines(h, groups).map(({ w, G, Q }) => ({ w, G: G + D.block_wall_kn_m2 * wallHeight + (D.concrete_kn_m3 * B * t) / 1e6, Q }));
   // the end of a pack of joists under a wall: its reaction spreads at 45° through the block wall
   for (const r of reactions) { const x = lines.find((y) => Math.abs(F.ac(y.w.a)[1] - r.c) < 60 && Math.abs(F.ac(y.w.b)[1] - r.c) < 60), m = 2 * wallHeight + r.width / 1000; if (x) lines.push({ w: x.w, G: x.G + r.G / m, Q: x.Q + r.Q / m }); }
   if (!lines.length) return 0;

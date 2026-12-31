@@ -9,6 +9,7 @@ import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } fr
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
+import { basement } from './basement.js';
 import { roofStrips, frameOf, trussSpacing } from './roofplan.js';
 import { markHip } from './hiproof.js';
 import { markMono } from './monoroof.js';
@@ -120,7 +121,7 @@ export function generateHouse(project, rules0, b) {
   h.loads.wind = siteWind(h, (h.terrain ? -groundLow(h) : 0) + Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / 2) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
   for (const lv of levels) setLandings(lv, hRoof, R, lv === top);   // the point loads of the trusses, rafters and joists
   for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
-  const slabInfo = /** @type {any} */ (h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h));
+  const slabInfo = /** @type {any} */ (h.foundation = B.foundation.kind === 'basement' ? basement(h) : B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h));
   if (hU) hU.foundation = slabInfo;
   const members = new Map(), axesOf = {};
   for (const lv of levels) {

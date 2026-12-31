@@ -602,6 +602,18 @@ export function crawlHouse() {
   return p;
 }
 
+/**
+ * The house of crawlHouse() on an unheated basement (källare) in a slope: the plot falls 6 m over its 30 m from west to
+ * east, so on the east side the basement has a door and windows at the level of the ground (suterräng). @returns {HouseProject}
+ */
+export function basementHouse() {
+  const p = crawlHouse();
+  p.name = 'House on a basement in a slope (källare, suterräng)';
+  p.building.foundation = /** @type {any} */ ({ kind: 'basement', clear: 2400 });
+  p.site = /** @type {any} */ ({ ...p.site, floorLevel: 132.5, plot: { width: 30000, depth: 36000, levels: { sw: 134, se: 128, ne: 128, nw: 134 } } });
+  return p;
+}
+
 /** The reference house under a hip roof (valmat tak). @returns {HouseProject} */
 export function hipHouse() {
   const p = referenceHouse();
@@ -664,6 +676,7 @@ const TEMPLATE_NAMES = new Set([
   'Storey and a half with purlins (åsar, 1½-plan)',
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
   'House on a crawl space (krypgrund)',
+  'House on a basement in a slope (källare, suterräng)',
   'House with a hip roof (valmat tak)',
   'L-shaped house with a hip roof (vinkelhus)',
   'L-shaped house with a gable roof and a valley',

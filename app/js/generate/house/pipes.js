@@ -142,7 +142,7 @@ export function sewer(h, S, fixtures, stack) {
 
 /** On a slope: how far the main goes down inside the wall to leave the house under the ground (0 or less). */
 function dropAtWall(h, out, V) {
-  if (!h.terrain) return 0;
+  if (!h.terrain && !h.cellar) return 0;
   return Math.min(0, Math.round(groundNear(h, out) - h.rules.framing.house.slope.pipe_cover_mm - V.main_mm / 2 - out[2]));
 }
 

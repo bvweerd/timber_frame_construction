@@ -61,7 +61,7 @@ for (const x of Object.values(ABOUT)) add(x);
 for (const k of ['cold', 'cold + hot', 'water', 'point', 'from left', 'from front', 'Exhaust fan', 'Ventilation unit (FTX)', 'Connections of the exhaust air heat pump', 'Drains and taps', 'Connection points and valves', 'connections on the unit: U outdoor air (uteluft), T supply (tilluft), F exhaust (frånluft), A used air (avluft), Ø160 each; condensate to the floor drain; a socket of its own', 'connections: F exhaust (frånluft), A used air (avluft), Ø160 each; a socket of its own']) add(k);
 for (const k of ['drain in the floor, along the joists', 'drain under the joists, in a lowered ceiling', 'ventilation unit (FTX), in {r}', 'exhaust air heat pump, in {r}', 'exhaust fan, in {r}', 'WC', 'basin', 'kitchen sink', 'washing machine', 'floor drain', 'stack Ø110 with its vent through the roof, boxed in and with an access point 400 mm above the floor', 'vent Ø110 straight up through the roof, boxed in', 'the back of the plan', 'the front of the plan', 'the left', 'the right',
   'on the ceiling joists or bottom chords in the cold attic, under and in the loose-fill, insulated; every passage of the vapour barrier with a collar', 'under the ceiling, in a lowered part or boxed in; through the walls between the studs']) add(k);
-for (const k of ['door', 'window', 'auto', 'solid', 'one storey', 'two storeys', 'storey and a half (1½)', 'slab on ground (platta på mark)', 'crawl space (krypgrund)']) add(k);
+for (const k of ['door', 'window', 'auto', 'solid', 'one storey', 'two storeys', 'storey and a half (1½)', 'slab on ground (platta på mark)', 'crawl space (krypgrund)', 'unheated basement (källare)']) add(k);
 // the foundation and floor heating plans and details: texts chosen by a condition or from a table
 for (const k of ['edge all round: {low} at the bottom, 2 at the top', 'corner bars, legs 750 × 750, one for every bar at every corner', 'strip under wall {wall}, at the bottom, tied to the edge bars it meets', 'pad {size} × {size}, at the bottom, half of them each way', 'strip footing all round, at the bottom',
   'pipe 17 × 2.0 tied under the mesh, one colour per loop; each loop in one piece', 'pipe 17 × 2.0 in the grooves of the chipboard with aluminium plates, across the joists; each loop in one piece', 'water {a} / {b} °C at {te} °C outside; {kw} kW, of which {d} kW downwards', 'water {a} / {b} °C at {te} °C outside; {kw} kW',
@@ -70,7 +70,7 @@ for (const c of Object.values(rules.physics.floor_heating.coverings)) add(c.name
 // the names of objects and places (core/objects.js)
 for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.basementHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   add(make().name);
   for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) add(d.name);
@@ -87,7 +87,7 @@ for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse
 }
 for (const m of Object.values(messageKeys())) for (const k of m.keys()) keys.add(k.trim());
 const made = new Set();
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.basementHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
   const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
   const r = run(p, cat, rules), m = r.model;
   for (const l of r.shopping) for (const x of l.notes ?? [l.note]) if (x) made.add(x);

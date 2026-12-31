@@ -41,6 +41,8 @@ const CASES = [
   ['lean-to roof on its own wall', (() => { const p = project.leanTo(); p.building.roof.leanSupport = 'wall'; return p; })()],
   ['lean-to roof on posts', (() => { const p = project.leanTo(); p.building.roof.leanSupport = 'posts'; return p; })()],
   ['crawl space', project.crawlHouse()],
+  ['basement in a slope', project.basementHouse()],
+  ['basement on a level plot', (() => { const p = project.basementHouse(); delete p.site.plot; delete p.site.floorLevel; return p; })()],
   ['crawl space with a wall under the middle', (() => { const p = project.crawlHouse(); p.building.foundation.support = 'wall'; return p; })()],
   ['two storeys with heat recovery', (() => { const p = project.twoStorey(); p.site.ventilation = 'ftx'; return p; })()],
   ['bungalow with the cooker hood on the ventilation unit', (() => { const p = project.bungalowTorsby(); p.building.services = { cooker: 'unit' }; return p; })()],

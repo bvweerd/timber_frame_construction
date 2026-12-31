@@ -62,3 +62,34 @@ the existing ground lies and where the finished ground comes.
   steeper than 1:3, and where the banks do not reach the existing ground before the boundary.
 - **What follows**: steps at the doors, terrace piers, height for the roof safety and the fall from a window, wind height, drain from the highest to
   the lowest corner, the sewer down inside the wall, elevations, sections, mean ground level, excavation plan and the 3D ground.
+
+## Basement
+
+`building.foundation = { kind: 'basement', clear: 2200 | 2400 | 2600, openings: false? }`: `generate/house/basement.js`, calculation in
+`structure/groundwall.js`, heat in `physics/thermal.js uBasement`, drawings in `output/basementdrawing.js`, rules `framing.yaml →
+house.basement` and `structure.yaml → foundation.earth`. An **unheated** basement under a **rectangular** house. Everything is a proposal:
+the structural and the geotechnical engineer decide.
+
+- **What is made**: walls of 200 mm reinforced concrete, a strip footing with 250 mm outside the wall, a floor of 100 mm on 100 mm EPS and a
+  radon membrane, cast columns under the floor beams, and on top the timber floor of the crawl space (`crawl.js timberFloor`, `band`, `layers`).
+  In the layout it stays a foundation of kind `crawl` – a timber floor over a cold space – with `slab.basement` beside it; the project is asked
+  with `core/ground.js onTimberFloor`. Outside: drained insulation boards, geotextile, 500 mm washed stone, the drain below the floor.
+- **Earth pressure**: at rest, K0 = 1 − sin φ with φ 30° and 18 kN/m³, 5 kN/m² on the ground beside the house, water kept out by the drain.
+  The wall is a **cantilever** from its footing, its foot kept level by the floor slab; the timber floor is not counted on. If that floor
+  does hold the top, the bending on the inside is checked too. Checked: bending, shear, least reinforcement, compression (as plain concrete).
+- **Footing**: three cases (filled before the house stands, filled with it, no earth), the load within a third of the width from the middle,
+  pressure on B′ = B − 2e against the table value of the ground, bending and shear of the part inside the wall; the narrowest that passes.
+- **Slope**: the ground and the steps of [Sloping plot](#sloping-plot). The difference in earth pressure between two opposite sides has to be
+  held by friction under the footings. One door (1000 × 2100) where the ground lies at least 50 mm under the floor of the basement, windows of
+  900 × 600 where it leaves 200 mm under them; lintels calculated. More than 0.6 m of air under the floor on the low side is an error.
+- **Refused** (error `basement.refused`, a crawl space is drawn): not a rectangle, beside an existing building, soft ground, groundwater above
+  the foundation. **Said, not made**: a wall of lightweight aggregate blocks (`wall: 'block'`; no source for its capacity in bending could be
+  read), a heated basement (`heated`), a block wall in the middle (`support: 'wall'`). Clay or silt beside the wall is a warning.
+- **Not made**: a stair from the house or an outside stairwell; without a door on the free side a warning says so. Windows of the basement are
+  on its own plan, not in the window schedule.
+- **Uplift** is a message, no check: the height of water that would lift the house, and the floor alone (0.9 × weight).
+- **Energy**: EN ISO 13370 9.4 with 0.3 air changes per hour. **Areas**: the basement counts in BTA (SS 21054); more than 1.5 m between the
+  mean ground and the floor over it is a message (PBF 1 kap. 4 §: it counts as a storey).
+- **Sources**: none of the standards could be opened (December 2026). From memory and marked `verify: true`: SS-EN 1997-1 6.5.4, 9.5.2 and
+  annex D, SS-EN 1992-1-1 6.1, 6.2.2, 9.2.1.1 and 12.6.5, SS 21054, PBF 1:4. Only in search summaries: ISO 13370 9.4 with n = 0.3, the price of
+  the boards, the price of the formwork. Hand-calculated cases for the formulas are in `tools/calc-check.mjs`.

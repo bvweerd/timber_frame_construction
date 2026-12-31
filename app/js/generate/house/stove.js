@@ -168,7 +168,7 @@ function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits, bay }) {
   if (more) b.item('chimney_extra_m', more, 'the chimney is longer than the longest package');
   if (h.floor) b.item('chimney_plate', 1, 'through the upper floor');
   const air = cfg.air !== false;
-  if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : 'through the crawl space');
+  if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : h.cellar ? 'through the basement, insulated' : 'through the crawl space');
   if (up > V.platform_from_mm) b.item('chimney_platform', 1, `the mouth is ${(up / 1000).toFixed(1)} m above the roof beside it`);
   report(h, V, { cut, p, ridge: ctx.ridge(p), len, up, mouth, kg, air, slab, chosen, zr: Math.max(...ctx.block.filter((x) => SLOPE.has(x.d.role)).flatMap((x) => corners(x.d).map((c) => c[2])), 0) });
   b.step(`Wood stove: ${air && slab ? 'the air duct laid under the slab before the pour; ' : ''}the hearth plate on the finished floor, the chimney from the stove up through the ceiling and the roof (${cut ? 'the bay in the floor trimmed first: the second plies of the trimmers, the headers and the tail joists in their hangers; ' : ''}${nog ? 'noggins beside it, ' : ''}the vapour barrier taped to its collar, the roof collar worked into the roofing), inspected by the chimney sweep before the first fire.`);

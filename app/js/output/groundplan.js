@@ -3,6 +3,7 @@
 import { esc, template } from './svgkit.js';
 import { grow } from '../core/geometry.js';
 import { existingAt } from '../core/ground.js';
+import { basementBars } from './basementdrawing.js';
 import { bbox } from './project2d.js';
 import { dot, line, patch, planDim, planFrame } from './planframe.js';
 
@@ -75,21 +76,16 @@ function slopeMarks(g, T, S, O, m, far) {
 
 /** What a row of the bar list is, in the language of the drawing. */
 function barText(tv, r) {
+  const W = { wall_out: ['basement wall, upright on the ground side c/c {cc}', r], wall_in: ['basement wall, upright on the inside c/c {cc}', r], wall_level: ['basement wall, level, both faces c/c {cc}', r], starter: ['starters from the footing into the wall, both faces, as the uprights', r], foot_across: ['footing, across it at the bottom c/c {cc}', r], foot_along: ['footing, along it at the bottom c/c {cc}', r] }[r.kind];
+  if (W) return tv(/** @type {string} */ (W[0]), r);
   const T = { edge: ['edge all round: {low} at the bottom, 2 at the top', r], corner: ['corner bars, legs 750 × 750, one for every bar at every corner', r], strip: ['strip under wall {wall}, at the bottom, tied to the edge bars it meets', r], strip_across: ['across the strip under wall {wall}, c/c {cc}, under the bars along it', r], pad: ['pad {size} × {size}, at the bottom, half of them each way', r], footing: ['strip footing all round, at the bottom', r] };
   const [k, v] = T[r.kind]; return tv(k, v);
 }
 
-/** The bars of the foundation and their list. @param {any} model @param {(s: string) => string} [t] */
-export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
-  const L = model.layout, S = L?.slab, B = S?.ground?.bars; if (!B) return '';
-  const tv = (k, v = {}) => template(t, k, v), O = L.outline, crawl = S.kind === 'crawl', w = crawl ? 290 : S.edge[0], c = B.cover_mm + 60;
-  const rows = B.rows.map((r) => ({ ...r, lap: B.lap }));
-  const legend = [
-    [line('#b3261e', 1.6), tv('bars ø{d} K500C-T, {c} mm cover, in stock lengths of {l} m, laps {lap} mm that do not lie beside each other', { d: B.d, c: B.cover_mm, l: B.stock_mm / 1000, lap: B.lap })],
-    [line('#222', 2.6), tv('corner bars at every corner, legs 750 × 750', {})],
-    ...(crawl ? [] : [[patch('#eeeeea'), t('mesh ø6 c/c 150 over the whole slab, in the middle of the concrete on spacers, laps 250')], [patch('#d9d9d3'), tv('thickened edge {w} × {d}', { w: S.edge[0], d: S.edge[1] })]]),
-  ];
-  const table = (x, y) => {
+/** The bar list as a table beside the plan. */
+function barTable(rows, B, t) {
+  const tv = (k, v = {}) => template(t, k, v);
+  return (x, y) => {
     const cols = [0, 34, 68, 116], out = [`<text x="${x}" y="${y}" font-size="11" font-weight="bold">${esc(t('Bar list (armeringsförteckning)'))}</text>`];
     const head = [t('mark'), t('number'), t('length'), t('where')];
     head.forEach((h, i) => out.push(`<text x="${x + cols[i]}" y="${y + 16}" font-size="9" font-style="italic">${esc(h)}</text>`));
@@ -102,6 +98,20 @@ export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     out.push(`<text x="${x}" y="${y + 38 + rows.length * 15}" font-size="10">${esc(tv('ø{d} together {m} m with the laps, {kg} kg, and {n} corner bars', { d: B.d, m: Math.round(total), kg: Math.round(total * 0.888), n: rows.find((r) => r.kind === 'corner')?.n ?? 0 }))}</text>`);
     return { svg: out.join(''), h: 60 + rows.length * 15, w: 440 };
   };
+}
+
+/** The bars of the foundation and their list. @param {any} model @param {(s: string) => string} [t] */
+export function reinforcementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
+  const L = model.layout, S = L?.slab, B = S?.ground?.bars; if (!B) return '';
+  const tv = (k, v = {}) => template(t, k, v), O = L.outline, crawl = S.kind === 'crawl', w = crawl ? 290 : S.edge[0], c = B.cover_mm + 60;
+  const rows = B.rows.map((r) => ({ ...r, lap: B.lap }));
+  const legend = [
+    [line('#b3261e', 1.6), tv('bars ø{d} K500C-T, {c} mm cover, in stock lengths of {l} m, laps {lap} mm that do not lie beside each other', { d: B.d, c: B.cover_mm, l: B.stock_mm / 1000, lap: B.lap })],
+    [line('#222', 2.6), tv('corner bars at every corner, legs 750 × 750', {})],
+    ...(crawl ? [] : [[patch('#eeeeea'), t('mesh ø6 c/c 150 over the whole slab, in the middle of the concrete on spacers, laps 250')], [patch('#d9d9d3'), tv('thickened edge {w} × {d}', { w: S.edge[0], d: S.edge[1] })]]),
+  ];
+  const table = barTable(rows, B, t);
+  if (S.basement) return basementBars(model, t, table, s);
   return planFrame({ title: t(crawl ? 'Reinforcement of the strip footing' : 'Reinforcement of the slab'), cls: 'bar-plan', around: crawl ? S.ground.edge : O, margin: 900, s, legend, extra: table,
     foot: t(rows.some((r) => r.kind === 'strip_across') ? 'Customary bars for a small house on ground that carries well; the edge passes as unreinforced concrete in the calculation, a strip with bars across it needs them. The engineer decides the reinforcement.' : 'Customary bars for a small house on ground that carries well; the strips and the edge pass as unreinforced concrete in the calculation. The engineer decides the reinforcement.'),
     draw: (g) => {

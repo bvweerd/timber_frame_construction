@@ -3,6 +3,7 @@
 import { lineLoad } from '../../structure/loads.js';
 import { groundOf, onGround } from './groundwork.js';
 import { groundNear, pierOnSlope } from './slope.js';
+import { plainPier } from '../../structure/groundwall.js';
 import { ROLE } from '../../core/roles.js';
 
 /** The pressure on the ground (design, kPa) and the concrete as an unreinforced footing (EN 1992-1-1 12.9.3). */
@@ -33,6 +34,7 @@ export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, w
   // on a slope the pad goes down with the ground
   const base = (a, c) => (h.terrain ? Math.round(groundNear(h, F.xy(a, c, 0))) : -C.floor_above_ground_mm) - C.footing_below_ground_mm;
   if (!places.length) return;
+  if (h.cellar) { columns(h, F, places, { pad, zTop, width, acrossA, note, what, N }); return; }
   b.quantity('concrete_c25', places.length * (B / 1000) ** 2 * (t / 1000), `pads ${B} × ${B} × ${t} under the piers`);
   const sq = (a, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => F.xy(a + x * k, c + y * k, z));
   if (h.terrain) pierOnSlope(h, N, zTop - Math.min(...places.map(([a, c]) => base(a, c))), what);
@@ -43,6 +45,22 @@ export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, w
     b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zTop - 3), n: [0, 0, 1], axis: acrossA ? F.xy(0, 1, 0) : F.xy(1, 0, 0), size: [width + 10, 150, 3], label: 'pier bracket', note });
   }
   b.item('concrete_pier', places.length, what);
+}
+
+/** Cast columns from a pad under the slab of a basement (h.cellar.zF: its underside) up to a beam or a pack of joists. */
+function columns(h, F, places, { pad: { B, t }, zTop, width, acrossA, note, what, N }) {
+  const { b, rules } = h, K = rules.framing.house.basement, D = rules.structure.foundation, w = K.column_mm, z0 = h.cellar.zF, H = zTop - z0, n = places.length, R = rules.framing.house.groundwork.bars;
+  const sq = (a, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => F.xy(a + x * k, c + y * k, z));
+  for (const [a, c] of places) {
+    b.shape({ name: 'Pad under a column', role: ROLE.footing, poly: sq(a, c, B / 2, z0 - t), n: [0, 0, 1], axis: F.xy(1, 0, 0), t, colour: '#bdbdbd', layer: 'floor' });
+    b.shape({ name: 'Concrete column', role: ROLE.pier, poly: sq(a, c, w / 2, z0), n: [0, 0, 1], axis: F.xy(1, 0, 0), t: H, colour: '#a8a8a8', layer: 'floor' });
+    b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zTop - 3), n: [0, 0, 1], axis: acrossA ? F.xy(0, 1, 0) : F.xy(1, 0, 0), size: [width + 10, 150, 3], label: 'pier bracket', note });
+    h.cellar.columns.push({ at: F.xy(a, c, 0).slice(0, 2), pad: B, t });
+  }
+  b.quantity('concrete_c25', (n * (B * B * t + w * w * H)) / 1e9, `columns ${w} × ${w} on pads ${B} × ${B} × ${t} ${what}`);
+  b.quantity('rebar_12', (n * (4 * (H + t + R.bond * R.d) + 2 * Math.ceil(B / R.strip_cc_mm) * (B - 2 * R.cover_mm))) / 1000, `4 ø${R.d} in every column with their starters, the pads c/c ${R.strip_cc_mm} both ways`);
+  const checks = plainPier({ N, b: w, h: w, L: H, f_ck: D.reinforced.f_ck, alpha_cc_pl: D.concrete.alpha_cc_pl, gamma_c: D.concrete.gamma_c });
+  b.strengthResult('foundation', `Basement: columns ${what}`, { checks, ok: checks.every((x) => x.u <= 1) }, `${w} × ${w} mm C25/30, ${Math.round(H)} mm high, ${N.toFixed(1)} kN (design), counted without its bars`, { code: 'strength.foundation', error: (top) => `Strength: the columns of the basement ${what} reach ${Math.round(top.u * 100)} % in ${top.check}; a thicker or reinforced column, by the engineer.` });
 }
 
 /** The texts of the strength result of a footing on the ground. */

@@ -75,9 +75,10 @@ export const lapped = (L, stock, lap) => { const n = L <= stock ? 1 : Math.ceil(
 /**
  * What is common to both foundations. `bottom`: the underside of the insulation or footing (z, mm), `ground`: the
  * ground outside (z); `inner`: a trench that ends this far inside the outline (0: the whole area); `lower(p)`: on a slope
- * how much deeper the foundation lies at p. @param {any} h
+ * how much deeper the foundation lies at p; `sides`: the sides of a deep pit slope 1 : sides, and frost does not reach under it.
+ * @param {any} h
  */
-function dig(h, { bottom, ground, over, wide = 0, inner = 0, more = [], lower = undefined }) {
+function dig(h, { bottom, ground, over, wide = 0, inner = 0, more = [], lower = undefined, sides = 0 }) {
   const { b, outline, rules } = h, G = rules.framing.house.groundwork, FR = rules.structure.foundation.frost, B = h.project.building.foundation;
   const least = ground - G.least_depth_mm, stone = Math.max(G.stone_mm, up50(bottom - least)), zDig = bottom - stone;
   // nothing is dug, drained or insulated on the side of an existing building
@@ -85,7 +86,7 @@ function dig(h, { bottom, ground, over, wide = 0, inner = 0, more = [], lower = 
   const edge = out(wide + over), trench = inner ? grow(outline, -inner) : null, area = (Math.abs(polygonArea(edge)) - (trench ? Math.abs(polygonArea(trench)) : 0)) / 1e6 + more.reduce((s, q) => s + Math.abs(polygonArea(q)), 0) / 1e6, off = wide + Math.min(G.drain.from_edge_mm, over - 200), ring = out(off), first = old.indexOf(true), line = some ? ring.map((_, i) => ring[(first + 1 + i) % n]) : ring, loop = open(ring) / 1000;
   groundMessage(h);
   const gr = groundOf(rules.structure, B);
-  const frost = !(B.frostInsulation ?? gr.heaves !== false) ? null : frostInsulation(FR, municipalityOf(rules, h.project.site)?.fgeo ?? 1);
+  const frost = sides || !(B.frostInsulation ?? gr.heaves !== false) ? null : frostInsulation(FR, municipalityOf(rules, h.project.site)?.fgeo ?? 1);
   if (frost) {
     const cs = cornersOf(outline).filter((c) => { const i = outline.indexOf(c.p); return !old[i] && !old[(i + n - 1) % n]; }), P = open(outline) / 1000, [s, c, l] = [frost.side, frost.corner, frost.cornerLength].map((x) => x / 1000);
     frost.area = P * s + cs.reduce((t, x) => t + (x.out ? c * c + 2 * l * (c - s) : -s * s), 0);
@@ -106,7 +107,7 @@ function dig(h, { bottom, ground, over, wide = 0, inner = 0, more = [], lower = 
   b.item('inspection_well', 2, 'at the highest point of the drain and before its outlet');
   // the shallow ledge of the frost insulation outside the excavation, as the detail draws it
   const ledge = frost ? Math.max(0, frost.area - (Math.abs(polygonArea(edge)) - Math.abs(polygonArea(outline))) / 1e6) * (ground - Math.min(ground - 200, bottom + 250)) / 1000 : 0;
-  const earth = T ? earthworks(h, { edge, trench, more, zDigAt: (p) => zDig - (lower?.(p) ?? 0) }) : null, volume = (earth ? earth.dig : (area * (ground - zDig)) / 1000) + ledge;
+  const earth = T ? earthworks(h, { edge, trench, more, zDigAt: (p) => zDig - (lower?.(p) ?? 0) }) : null, deep = sides ? (T ? Math.max(0, T.mean - zDig) : ground - zDig) : 0, volume = (earth ? earth.dig : (area * (ground - zDig)) / 1000) + ledge + (open(edge) * deep * deep * sides) / 2e9;
   b.infoLine('Groundwork', earth ? `dig out ${area.toFixed(0)} m² to ${-zDig} mm below the finished floor and deeper where the foundation steps down: about ${volume.toFixed(0)} m³${ledge ? ` with the ledge of the frost insulation (${ledge.toFixed(0)} m³)` : ''}; crushed stone ${stone} mm, drain ${loop.toFixed(0)} m${frost ? `, frost insulation ${frost.area.toFixed(1)} m²` : ''}`
     : `dig out ${area.toFixed(0)} m² to ${ground - zDig} mm below the ground outside: about ${volume.toFixed(0)} m³${ledge ? ` with the ledge of the frost insulation (${ledge.toFixed(0)} m³)` : ''}; crushed stone ${stone} mm, drain ${loop.toFixed(0)} m${frost ? `, frost insulation ${frost.area.toFixed(1)} m²` : ''}`);
   return { stone, zDig, ground, bottom, over: wide + over, edge, trench, more, existing: old, drain: { line, high, low, open: some, off, length: loop, drop, fall: G.drain.fall }, frost, volume, area, ...(earth ? { earth } : {}) };
@@ -170,5 +171,26 @@ export function crawlGround(h, { zF, zG, inner = [], lower = undefined }) {
   if (g.earth) slopeGround(h, g);
   steps(h, g);
   b.step(`Footing: form the strip footing ${C.footing[0]} × ${C.footing[1]}${inner.map((w) => `, ${w.width} × ${w.t} for ${w.name} in the middle`).join('')}, ${n} ø${R.d} at the bottom with ${R.cover_mm} mm cover, laps ${lap} mm, corner bars at the corners; cast it ${inner.length ? 'in one pour with that of the walls in the middle' : 'with the pads of the piers'} and cure it for a week. The block wall${inner.length ? 's' : ''} on it in mortar ${inner.length ? '(those in the middle bonded into the one around the house) ' : ''}with the foundation vents, rendered outside${g.frost ? `; frost insulation (markisolering) ${g.frost.t} mm outside it, ${g.frost.side} wide and ${g.frost.corner} at the corners, falling away from the house` : ''}; stone over the drain and fill on both sides at the same time, the ground falling ${`1:${G.fall_ground[0]}`} over ${G.fall_ground[1] / 1000} m away from the house.`);
+  return g;
+}
+
+/**
+ * Round a basement (basement.js): the pit under the whole house with sloping sides, the drain, the drained fill against the
+ * walls and the steps of the work. @param {any} h @param {{ zF: number, zG: number, B: number, lower?: (p: number[]) => number, bars: any, inner: number, boards: number, face: number, clear: number, door: boolean }} C
+ */
+export function basementGround(h, { zF, zG, B, lower, bars, inner, boards, face, clear, door }) {
+  const { b, rules } = h, K = rules.framing.house.basement, G = rules.framing.house.groundwork, bottom = zF - K.footing_mm;
+  const g = /** @type {any} */ (dig(h, { bottom, ground: zG, over: G.overdig_mm, wide: K.heel_mm, lower, sides: K.side_slope })), under = inner * ((K.footing_mm - K.eps_mm) / 1000), fill = (boards * K.drain_fill_mm) / 1000;
+  b.quantity('crushed_stone', under, 'under the EPS of the basement floor, up from the bottom of the footings');
+  b.quantity('crushed_stone', fill, `drained fill against the basement walls, ${K.drain_fill_mm} wide`);
+  b.quantity('geotextile', boards * 1.2, 'between the drained fill and the soil');
+  Object.assign(g, { bars, drained: fill, drainFill: K.drain_fill_mm });
+  if (g.earth) slopeGround(h, g);
+  steps(h, g);
+  b.step(`Basement, footing: the sides of the pit at most 1:${K.side_slope}, flatter in loose or wet soil, nobody under a steep side; form the strip footing ${B} × ${K.footing_mm}, bars ø${bars.d} across it c/c ${bars.rows[0].cc} at the bottom, the starters of the wall tied in at both faces, and cast it with the pads of the columns.`);
+  b.step(`Basement, walls: form both sides (about ${Math.round(2 * face)} m² of form, rented), ø${bars.d} c/c ${bars.rows[0].cc} upright on the ground side and c/c ${bars.across_mm} inside, level bars c/c ${bars.across_mm} on both faces, cover ${bars.cover_mm} mm, corner bars at every corner, two bars round every opening; sleeves for the pipes and the vents; cast in layers of 500 and vibrate. Strip the form after about 3 days, not in frost. The inspector (kontrollansvarig) sees the bars before the pour.`);
+  b.step(`Basement, floor: washed stone between the footings, radon membrane taped to the walls, ${K.eps_mm} mm EPS, mesh ø6 c/c 150, ${K.slab_mm} mm concrete cast tight against the walls: it keeps their feet in place.`);
+  b.step(`Basement, outside: drained insulation boards from the footing to the ground, geotextile, then washed stone ${K.drain_fill_mm} wide and soil behind it in layers of at most 200 mm, all round at the same height, with a light plate – only when the walls and the floor have their strength (28 days). The last layer is dense and falls 1:${G.fall_ground[0]} over ${G.fall_ground[1] / 1000} m away from the house.`);
+  b.step(`Basement, floor of the house: the sill on sill seal with anchor bolts, rim joists, beams on the columns, joists, wind barrier board under them, mineral wool between, chipboard glued and screwed on top; ${clear} mm high under it${door ? '; the door and the windows in the free side' : ''}. The vents open, a dehumidifier while the concrete dries.`);
   return g;
 }

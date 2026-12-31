@@ -4,6 +4,7 @@
 // The wall is held in its plane by the side walls (its end studs screwed to theirs) and out of it by the trusses and
 // its plasterboard on the room side. The studs are checked as columns under the line load of half the roof (EN 1995-1-1
 // 6.3.2); the slab edge under it carries that line load – the engineer's (rule house_roof.lean_to, `verify`).
+import { onTimberFloor } from '../../core/ground.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';
 import { sizeMember } from '../../structure/members.js';
@@ -13,7 +14,7 @@ import { existingOpenings } from './leanbeam.js';
 /** @param {any} h @param {any} R @param {any} g the geometry of the strip @param {number[]} xs the trusses along it */
 export function leanWall(h, R, g, xs, opt = {}) {
   const { b, rules, loads } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, W = L.wall, S = rules.structure;
-  if ((h.project.building.foundation?.kind ?? 'slab') === 'crawl') { b.message('error', 'Lean-to roof on its own wall: the wall stands on the slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
+  if (onTimberFloor(h.project)) { b.message('error', 'Lean-to roof on its own wall: the wall stands on the slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
   const cw = k > 0 ? s.c1 : s.c0, cOut = cw - k * L.beam_gap_mm;
   const side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
   // on rafters (leanrafters.js) the wall's top lies under their bearing edge: it depends on the depth of its studs

@@ -2,7 +2,7 @@
 // the foundation – a levelled pad with cut and fill under a slab, a footing in steps and a taller wall on the low side
 // under a crawl space –, the earth to move, water from the high side and the steps at the doors. Nothing here runs on a
 // plot that is level under the house or whose levels are not known. Rules: framing.yaml house.slope.
-import { alongOutline, existingAt, finishedAt, groundBy, meanBy, slopeOf } from '../../core/ground.js';
+import { alongOutline, existingAt, finishedAt, groundBy, meanBy, onTimberFloor, slopeOf } from '../../core/ground.js';
 import { plotCorners, plotOf } from '../../core/plot.js';
 import { blockWall, plainPier } from '../../structure/groundwall.js';
 
@@ -12,7 +12,7 @@ const nominal = (h) => h.foundation?.zGround ?? -h.rules.framing.house.floor_abo
 
 /** Finds the slope before the foundation is made: h.terrain, or null. @param {any} h */
 export function prepareSlope(h) {
-  const F = h.rules.framing.house, S = F.slope, G = F.groundwork, follow = h.project.building.foundation?.kind === 'crawl';
+  const F = h.rules.framing.house, S = F.slope, G = F.groundwork, follow = onTimberFloor(h.project);
   h.terrain = h.outline.length >= 3 && S ? slopeOf(h.outline, h.project, { zG: -(follow ? F.crawl.floor_above_ground_mm : F.floor_above_ground_mm), follow, level_mm: S.level_mm, fall: G.fall_ground, bank: S.bank }) : null;
 }
 

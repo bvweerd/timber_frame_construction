@@ -61,6 +61,22 @@ export function uCrawl({ A, P, w, Uf, Rg, lambda, Rsi, Rse, h, Uw, eps, v, fw })
   return { U: 1 / (1 / Uf + 1 / (g.U + Ux)), Ug: g.U, Ux, B: g.B };
 }
 
+/**
+ * Floor over an unheated basement (EN ISO 13370 9.4 and 9.3): 1/U = 1/Uf + A / (A·Ubf + z·P·Ubw + h·P·Uw + 0.33·n·V), with the
+ * basement floor Ubf (B′, dt, z) and its walls in the ground Ubw (dw). z: mean depth of the basement floor under the ground.
+ * @param {{ A: number, P: number, w: number, Uf: number, Rf: number, Rw: number, lambda: number, Rsi: number, RsiW: number, Rse: number,
+ *   z: number, h: number, Uw: number, n: number, V: number }} o m, m², m³, W/m²K; Rf, Rw: the floor and the wall in the ground,
+ *   h, Uw: the walls above the ground, n: air changes per hour
+ */
+export function uBasement({ A, P, w, Uf, Rf, Rw, lambda, Rsi, RsiW, Rse, z, h, Uw, n, V }) {
+  const B = A / (0.5 * P), dt = w + lambda * (Rsi + Rf + Rse), D = dt + 0.5 * z;
+  const Ubf = D < B ? ((2 * lambda) / (Math.PI * B + D)) * Math.log((Math.PI * B) / D + 1) : lambda / (0.457 * B + D);
+  const dw = Math.max(lambda * (RsiW + Rw + Rse), 1e-6), d = Math.min(dt, dw);
+  const Ubw = z > 0 ? ((2 * lambda) / (Math.PI * z)) * (1 + (0.5 * d) / (d + z)) * Math.log(z / dw + 1) : 0;
+  const loss = A * Ubf + z * P * Ubw + h * P * Uw + 0.33 * n * V;
+  return { U: 1 / (1 / Uf + A / loss), Ubf, Ubw, B, loss };
+}
+
 /** Saturation vapour pressure (Pa) over water/ice (EN ISO 13788 annex E). @param {number} T °C */
 export function psat(T) {
   return T >= 0 ? 610.5 * Math.exp((17.269 * T) / (237.3 + T)) : 610.5 * Math.exp((21.875 * T) / (265.5 + T));

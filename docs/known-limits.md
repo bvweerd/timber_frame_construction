@@ -26,6 +26,8 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - The ground is a plane through the four levels of the plot, without contour lines, rock or a survey; a retaining wall and stairs outside are not
   generated. The limits for fill, cut and the height of a block wall on a slope are choices, no standard gives them; the stability of the
   slope itself is not calculated.
+- **Basement** ([foundation.md](foundation.md#basement)): unheated, under a rectangle, walls of reinforced concrete only. No block walls against
+  the earth, no water pressure, no soft ground, no stair down. Soil values are assumed (friction soil, φ 30°), not from a survey.
 - The routes of pipes in the ground are a proposal; septic tank, well head and the drains under the slab are the installer's.
 
 ## Services and finishes

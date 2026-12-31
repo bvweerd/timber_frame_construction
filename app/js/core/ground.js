@@ -62,3 +62,6 @@ export const groundBy = (T, p) => (T.follow ? Math.min(T.zG, existingAt(T, p)) :
 export const meanBy = (T) => { const z = alongOutline(T.outline).map((p) => groundBy(T, p)); return z.reduce((a, x) => a + x, 0) / z.length; };
 /** The finished ground of a layout at a point of the plan: its slope, else level. @param {any} L layout @param {number[]} p */
 export const groundAt = (L, p) => (L.ground ? finishedAt(L.ground, p) : L.groundZ ?? 0);
+
+/** Does the ground storey stand on a timber floor (over a crawl space or a basement) instead of a slab? @param {any} project */
+export const onTimberFloor = (project) => ['crawl', 'basement'].includes(project?.building?.foundation?.kind);
