@@ -20,6 +20,7 @@ import { pairPlates, placePlate, share } from './nailplates.js';
 import { footPostDesign } from './footpost.js';
 import { positions } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
+import { refOf } from './plan.js';
 import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
 import { collarFrame } from './collar.js';
 import { atticFloor } from './ceilingtie.js';
@@ -57,8 +58,10 @@ export function tieStorey(S, h, k, strips = null) {
   const s = h.strips[0], tan = Math.tan(rad(B.roof.pitch)), roofWins = (S.dormers ?? []).filter(isRoofWindow);
   S = { ...S, dormers: (S.dormers ?? []).filter((d) => !isRoofWindow(d)) };
   if (B.roof.structure === ATTIC && S.dormers?.length) { b.message('error', 'Attic trusses: a dormer cuts through several trusses – the truss maker designs that; not generated yet. Remove the dormer or choose rafters with the floor as tie.', 'roof.attic'); S = { ...S, dormers: [] }; }
-  // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here
-  const board = rules.framing.house.storey.floor_board, inset = Math.ceil((k + board + 41) / tan / 5) * 5;
+  // the sloping ceiling (rafter − battens 28 − plasterboard 13) reaches the knee height above the floor here; the studs of
+  // a thick knee wall stay under the rafters over their lower face too
+  const half = Math.max(...[B.buildUps.interior, ...S.walls.map((w) => w.kneeBuildUp)].map((id) => (rules.buildUps[id] ? refOf({ layers: resolveLayers(rules.buildUps[id]) }).t / 2 : 0)));
+  const board = rules.framing.house.storey.floor_board, inset = Math.ceil(Math.max((k + board + 41) / tan, (k + board) / tan + half) / 5) * 5;
   const xy = (a, c) => F.xy(a, c);
   // on a plan of more than one roof strip: the strip of an eaves wall, and the free depth at a place along the ridge (at a
   // step both strips: a wall there runs on behind the knee wall of the lower one, up to the wider room)
