@@ -25,7 +25,7 @@ const DEF = {
   // floors and foundations
   joist: L.framing, floorBeam: L.framing, ceilingJoist: L.framing, edgeJoist: L.framing, rimJoist: L.framing, beam: L.framing, sillPlate: L.framing, floorBoard: L.floor,
   tailJoist: L.framing, trimmerJoist: L.framing, headerJoist: L.framing, edgeHeader: L.framing,
-  dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing, plateNoggin: L.framing,
+  dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing, plateNoggin: L.framing, floorBlocking: L.framing,
   // roof
   rafter: L.framing, dormerRafter: L.framing, shortRafter: L.framing, upperHeader: L.framing, cheekStud: L.framing,
   collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing, leanPost: L.framing,

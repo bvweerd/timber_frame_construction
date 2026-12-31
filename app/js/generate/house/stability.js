@@ -207,7 +207,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   // building.innerBracing false: partition walls without load or OSB carry no wind, and need no hold-downs
   const counts = (w) => !w.freeTop && (h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb');
   const alongX = (w) => Math.abs(w.u[0]) >= 0.5, lines = h.walls.filter(counts).map((wall) => {
-    const perM = rackingPerMetre(h, wall.layers, h.nailClose, refOf(wall).stud), ps = panels(h, wall, RK.min_panel_mm);
+    const perM = rackingPerMetre(h, wall.layers, b.cat.calcClass(refOf(wall).stud), h.nailClose), ps = panels(h, wall, RK.min_panel_mm);
     return { wall, dir: /** @type {'x'|'y'} */ (alongX(wall) ? 'x' : 'y'), at: (alongX(wall) ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * perM })).filter((x) => x.r > 0) };
   }).map((l) => ({ ...l, r: l.braced.reduce((a, x) => a + x.r, 0) }));
   // which walls the house stands on for the wind, for who gets the model without this calculation (output/ifc.js): true, false (left
@@ -222,9 +222,10 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     const wind = windOn(h, q, dir, zr, { Hf, zTop }), k = gd * S.combination.q, Fd = k * wind.F;
     return { dir, wind, Fd, Ftop: k * wind.top, ...wallShares(held, { dir, F: Fd, centre: wind.centre }) };
   });
-  const own = (w) => w.shares.filter((s) => !s.line.existing), over1 = (s) => s.force > s.line.r * (1 + 1e-9);
-  // OSB is nailed closer along its edges where the wind asks for it
-  if (dry) return winds.some((w) => own(w).some(over1)) && lines.some((l) => rackingSheets(l.wall.layers).some((x) => RK.sheets[x.material]?.s_close));
+  const own = (w) => w.shares.filter((s) => !s.line.existing), tight = (s) => s.force > s.line.r * RK.close_from;
+  // OSB is nailed closer along its edges where the wind asks for it, before all of it is used: the same nails hold the ends of
+  // the studs and the uplift beside it (joints.js, connections.js)
+  if (dry) return winds.some((w) => own(w).some(tight)) && lines.some((l) => rackingSheets(l.wall.layers).some((x) => RK.sheets[x.material]?.s_close));
   for (const w of winds) for (const s of own(w)) if (s.force > 0) {
     const top = w.Ftop / w.Fd, r2k = (x) => Math.round(x * 1000) / 1000;
     h.windForces.push({ wall: s.line.wall.id, storey: upper ? 1 : 0, along: s.line.dir, wind: w.dir, foot: r2k(s.force), top: r2k(s.force * top), twist: r2k(Math.abs(s.twist)), capacity: r2k(s.line.r), signed: s.signed });

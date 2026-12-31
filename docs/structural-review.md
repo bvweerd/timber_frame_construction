@@ -73,6 +73,11 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R46 | B | No railing along an edge of the stairs opening on a load-bearing wall below, although the floor runs on behind it | a railing on every edge except where the flight arrives and where a wall of the upper storey stands |
 | R47 | C | The verge had no batten for the barge board and was not checked | batten 45 × 70, open or boxed-in underside (`verge.js`); the råspont over the gable under snow and under a person of 1.0 kN (17 §), spread over 600 mm by the batten (assumption) |
 | R48 | C | The gable studs 45 × 95 were drawn 45 × 45, so what stands against them inside was not seen to clash; under the ridge of a tie roof the last two stood up to 1000 apart | drawn 95 deep, flat beside the heel blocks; a stud under the ridge where the gap is more than 600; a drawing of each gable (`gabledrawing.js`) |
+| R49 | A | Over a crawl space nothing but the chipboard stood under a post or a wall across the joists, and the beam under it was sized for the even load only: a post of 54 kN on a beam 90 × 225 with 1.3 kN/m (about 330 % by hand) | blocking and blocks on end (`crawlblocks.js`); beams, piers, footing and block wall with every load at its place (`crawlload.js`) |
+| R50 | A | The trimmers beside the stairs, a storage loft on the trusses and the headers of the upper storey came down as an even line load or not at all: header under a stairs trimmer 117 %, loft 3.2 kN per truss missing | one list of landings per wall (`landings.js`, `floorload.js`, `loadpath.js`), read by everything below |
+| R51 | A | A post at an exterior wall stood at the rim of its pad: the pad tips | the slab edge as a beam on the EPS, checked against Hetényi (`slabbeams.js`, `npm run calc-check`) |
+| R52 | B | The weight of the floor joists (0.1 kN/m²) and of tiles upstairs (0.55 kN/m², assumed) left out | added to the walls below and to the strength of the joists; not to their vibration |
+| R53 | A | A post on a wall that runs across the wall below touches it on 95 × 95 mm only: 58 kN, 205 % (`storeyAndHalf`) | a steel plate 15 mm on the squash blocks (`crossplate.js`) |
 
 ## Construction drawings
 
@@ -151,3 +156,16 @@ shows one with a wall on it. `tools/checks/detailset.mjs` checks which details e
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants-waits-for-the-engineer): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.
+
+## Wind and stability review (2026-12-31)
+
+An audit of the sideways load path, recalculated by hand; the checks are in `tools/checks/stability.mjs`.
+
+| No | Sev. | Finding | Done |
+|---|---|---|---|
+| U1 | A | The twist of the building was put only on the walls along the wind; a narrow garage passed at 81 % | on every bracing wall for both winds, forces per wall in `h.windForces` ([architecture.md](architecture.md)); the same garage is an error, 197 % |
+| U2 | A | Without a ceiling (garage) nothing brought the wind from the long walls to the gables | crosses of steel strap and runners under the trusses, sized and on the list (`windbracing.js`); an error where they do not fit |
+| U3 | A | The ceiling and the floor were taken as stiff plates without a check | shear calculated, closer screws where it asks for them (`diaphragm.js`) |
+| U7 | A | Mono-pitch roofs took the wind and the uplift of a gable roof | own coefficients, the high wall in the wind, straps and anchors along the walls |
+| U9 | A | The garden shed had no wind calculation; its cladding braces nothing | strap crosses, hold-down and pads under the piers (`shedwind.js`) |
+| W1, W2, W5, W6 | B | Uplift beside wide openings and under an attic truss, the weight of a partition on its hold-down, kmod of the sheets | per wall and storey; partition 0.22 kN/m²; √(kmod timber · kmod sheet), a second face of another kind at 50 % |

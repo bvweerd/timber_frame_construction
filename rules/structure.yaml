@@ -70,6 +70,9 @@ dead_loads:
   # kN/m² of plan: an intermediate floor – chipboard 22, 95 mm sound insulation, ceiling battens and plasterboard 13
   # under the joists (the joists by their own weight)
   floor_intermediate: 0.50
+  # kN/m² of plan more under tiles on a timber floor: klinker 8–10 mm in adhesive 0.20 (20–23 kN/m³) and 12–32 mm of levelling
+  # compound with the fall, 1.9 kg/m² per mm (services.yaml wet_rooms) – on average 20 mm, 0.37 kN/m²; less without a fall
+  tiles_on_timber: 0.55      # practice, product data (2026-12-31)
   verify: true
 
 imposed:
@@ -216,7 +219,9 @@ wind:
 
 # a steel plate between a ridge beam or purlin and its post, where the bearing perpendicular to the grain decides: length
 # along the beam; thickness by hand: 30–40 mm past the post, 2.5 N/mm² → 8 mm of S235 (docs/structural-review.md)
-bearing_plate: {length_mm: 150, thickness_mm: 10}
+# cross_mm: the plate under a post that stands across the wall below it (crossplate.js), its thickness after EN 1993-1-8 (6.5)
+bearing_plate: {length_mm: 150, thickness_mm: 10, cross_mm: [15, 20, 25], f_y: 235,
+  source: "S235 fy 235 N/mm² up to 40 mm, EN 1993-1-1 table 3.1; c = t·√(fy/(3·fjd·γM0)) EN 1993-1-8 (6.5), from memory 2026-12-31", verify: true}
 
 # a stud longer than the stock (the knee wall and the gable studs of a steep mono-pitch roof on rafters, studsplice.js):
 # two pieces butt-jointed, the ends cut square and tight (the compression passes in contact), a lap piece (*skarvlask*)
@@ -266,13 +271,16 @@ racking:
   # the weaker of two different faces counts for 75 % only with fasteners of about the same stiffness, else 50 % (EN 1995-1-1
   # 9.2.4.2 (5)): nails in OSB beside screws in gypsum are not. Two faces alike may count in full: kept at 75 % (safe side)
   other_face: {alike: 0.75, different: 0.5}
+  close_from: 0.85       # the part of the racking capacity from which OSB is nailed closer: the rest holds stud ends and uplift
   min_panel_mm: 600      # narrower pieces between openings do not count
   source: "SS-EN 1995-1-1 9.2.4.2 and 2.3.2.1; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19; kmod of the sheets and the 75 / 50 % from memory, not found by search on 2026-12-31"
   verify: true
 
 # the plates that bring the wind to the walls (generate/house/diaphragm.js)
 plates:
-  floor_edge_mm: 150     # floor chipboard 22, glued, screwed along its edges (practice: 150 at the edges, 300 in the field)
+  floor_edge_mm: [150, 100]     # floor chipboard 22, glued, screwed along its edges (practice: 150 at the edges, 300 in the field); 100 where the wind asks for it
+  floor_edge_m_per_m2: 4.2      # sheets of 600 × 2400, both sides of a joint
+  ceiling_end_mm: 150    # screws along the ends of the ceiling boards where the wind asks for two at each batten
   source: "practice (Svenskt Trä, floor chipboard), from memory 2026-12-31"
   verify: true
 
@@ -391,6 +399,13 @@ foundation:
   # the wall stands near the outside of the thickened edge, the EPS pushes back over its whole width: the slab holds
   # the edge level. Its mesh ø6 c/c 150 in the middle of 100 mm: As 188 mm²/m, fyd 435 N/mm², lever arm 45 mm
   mesh: {as_mm2_m: 188, f_yd: 435, lever_mm: 45}
+  # the edge and the strips as beams on the EPS (structure/elastic.js; Hetényi, Beams on Elastic Foundation, 1946): posts,
+  # jack studs and trusses bring their load on one spot and the concrete spreads it. bed: how stiff the EPS with the ground
+  # under it is, N/mm² per mm. Stiff: EPS with E 6 N/mm² (S100; stiffer grades with the ground in series the same) over the
+  # 100 mm left under the edge – it gives the largest pressure, with the concrete cracked (E · I times `cracked`). Soft:
+  # the EPS after creep on soft ground – it gives the largest moments, uncracked. The pressure goes with the fourth root of
+  # it. E_c: EN 1992-1-1 table 3.1 for C25
+  elastic: {bed_stiff: 0.06, bed_soft: 0.01, E_c: 31000, cracked: 0.5, source: "EN 13163 product data of EPS (E 5–6 N/mm² for S100), engineering estimate for the ground", date: 2026-12-31, verify: true}
   # frost insulation in the ground (markisolering) outside a well-insulated foundation at a shallow depth, on ground that
   # heaves (silt, clay, silty till). Depth of frost H0 (m) in snow-free ground by the geographic factor of the
   # municipality – Malmö 1.2, Stockholm 1.6, Umeå 2.0, Kiruna 2.4, straight lines between them (the safe side of the

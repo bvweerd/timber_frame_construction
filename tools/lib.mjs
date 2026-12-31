@@ -132,7 +132,7 @@ export function tieTwoStorey() {
 export function monoRafterHouse(roof = {}) {
   const p = project.referenceHouse();
   p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch: 14, ridge: 'y', ...roof };
-  p.building.sheathing = 'osb';                                                // as purlinHouse
+  p.building.sheathing = 'osb';   // the wind on its high wall (stability.js)
   return p;
 }
 
