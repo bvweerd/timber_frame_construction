@@ -61,7 +61,7 @@ import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
-import { fireSeparation, sourceOf } from './fire.js';
+import { fireSeparation, garageFire, sourceOf } from './fire.js';
 import { windowRules } from './windowrules.js';
 import { fittings } from './fittings.js';
 import { meterRoom } from './meterroom.js';
@@ -197,7 +197,7 @@ export function generateHouse(project, rules0, b) {
   b.pinReport = Object.fromEntries(h.pinReport);
   roomChecks(h);
   const m2 = footprint(h, roof);
-  if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
+  if (drawn) { fireSeparation(h, R, m2, (w) => eavesLine(h, w)); garageFire(h); }
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
   const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L);

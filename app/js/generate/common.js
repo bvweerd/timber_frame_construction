@@ -70,8 +70,10 @@ export function checkType(b, type, m2, ridge) {
  */
 export function checkNeighbour(b, rules, project, m2) {
   const N = project.site?.neighbour, F = rules.buildingTypes.fire_distance, d = N?.distance;
+  const annex = /^complement/.test(project.settings.buildingType ?? ''), own = annex && m2 <= F.small_m2;
+  if (F && d == null && annex && !own) b.message('info', `Fire: no distance to another building entered. Nearer than ${F.free_mm / 1000} m the walls that face each other need protection against fire; a closed garage and an annex to live in need it towards your own house too (BFS 2024:7 6 kap. 5 and 8 §§). Enter the distance and the app checks it.`, 'fire.distance');
   if (d == null || !(d >= 0) || !F) return;
-  const m = (d / 1000).toFixed(1), own = /^complement/.test(project.settings.buildingType ?? '') && m2 <= F.small_m2;
+  const m = (d / 1000).toFixed(1);
   if (d >= F.free_mm) b.message('info', `Fire: the nearest other building at ${m} m – checked against ${F.free_mm / 1000} m (BFS 2024:7 6 kap. 5 §).`, 'fire.distance');
   else if (N.small || own) b.message('info', `Fire: the nearest other building at ${m} m: an outbuilding of at most ${F.small_m2} m² beside a house needs no protection against fire between them (BFS 2024:7 6 kap. 10 §).`, 'fire.distance');
   else {
