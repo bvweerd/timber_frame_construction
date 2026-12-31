@@ -5690,5 +5690,20 @@
  "Fill round the piers with gravel or crushed stone: frozen ground also grips a pier at its side and lifts it. On sand, gravel or rock less is enough: find out which ground you have.": "Vul rond de poeren aan met grind of steenslag: bevroren grond pakt een poer ook aan de zijkant vast en tilt hem op. Op zand, grind of rots is minder genoeg: zoek uit welke grond je hebt.",
  "{0} Say on which side of the plan it stands: the walls, windows and eaves on that side are then checked.": "{0} Geef aan aan welke kant van de plattegrond het staat: dan worden de wanden, ramen en dakrand aan die kant getoetst.",
  "{0} The app does not design it for a shed: put the walls with windows elsewhere or move the shed.": "{0} De app ontwerpt dit niet voor een schuur: leg de wanden met ramen aan een andere kant of verplaats de schuur.",
- "{0} An open carport has no walls to separate with: put it further away, or have a fire engineer look at it with the municipality.": "{0} Een open carport heeft geen wanden om mee te scheiden: zet hem verder weg, of laat een brandadviseur er met de gemeente naar kijken."
+ "{0} An open carport has no walls to separate with: put it further away, or have a fire engineer look at it with the municipality.": "{0} Een open carport heeft geen wanden om mee te scheiden: zet hem verder weg, of laat een brandadviseur er met de gemeente naar kijken.",
+ "Walk through the house": "Door het huis lopen",
+ "Walk through the building": "Door het gebouw lopen",
+ "Walk through the building in 3D": "Door het gebouw lopen in 3D",
+ "Leave the walk": "Rondgang beëindigen",
+ "Stand in": "Ga staan in",
+ "At the entrance": "Bij de voordeur",
+ "Inside": "Binnen",
+ "Basement": "Kelder",
+ "Settings of the walk": "Instellingen van de rondgang",
+ "Show furniture": "Meubels tonen",
+ "Eye height": "Ooghoogte",
+ "A proposal to see the size of the rooms: no part of the design, the lists or the costs. The floor finish, the open doors and steps outside a high door are only drawn here too.": "Een voorstel om de maat van de kamers te zien: geen deel van het ontwerp, de lijsten of de kosten. Ook de vloerafwerking, de open deuren en treden buiten een hoge deur worden alleen hier getekend.",
+ "Arrow keys or W A S D: walk and turn. Drag: look around. Page Up and Page Down: look up and down. Shift: faster. Esc: leave.": "Pijltjes of W A S D: lopen en draaien. Slepen: rondkijken. Page Up en Page Down: omhoog en omlaag kijken. Shift: sneller. Esc: stoppen.",
+ "Enter: stand there.": "Enter: ga daar staan.",
+ "Pad: walk. Drag: look around.": "Schijf: lopen. Slepen: rondkijken."
 }

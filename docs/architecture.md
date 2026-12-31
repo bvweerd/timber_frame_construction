@@ -65,7 +65,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
 | generate | `app/js/generate/` | the generators (a carport `carport/`, [carport.md](carport.md); solar panels `house/solar.js`, a terrace and canopy `house/terrace.js`, the rules for windows `house/windowrules.js`, external screens `house/screens.js`; the meter cupboard `house/meterroom.js`; the sauna `house/sauna.js`; wall cupboards, a wall-hung toilet and a rain shower `house/fittings.js`; a wood stove with its chimney: `house/stove.js`; sewage, water and ventilation: `house/services.js`, `risers.js`, `pipes.js`, `ducts.js`, `cooker.js`; heating pipes and radiators: `heatingpipes.js`; their electrical connections: `consumers.js`); they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `groundwork` (digging, drain, bars, frost insulation of both), `floorheating` with `heatinglayout` (loops and their way) and `heatedfloors`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `overhang` (an upper storey that overhangs: cantilevered joists, rim, soffit), `setback` (a smaller upper storey: its checks, the wall under it, the lean-to's loads) with `leanto` (the lean-to roof against the upper wall: plate, ledger, rafters, flashing, cold attic), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `drainage` (gutters, downpipes), `roofsafety` (roof ladder, snow guard), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `nailplates` (the nailing plates and their nails), `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline, fixes, budget, progress on the site | core, structure, generate |
-| output | `app/js/output/` | 3D viewer (`viewer3d.js`, DOM) and what surfaces look like (`surfaces3d.js`: textures, their direction, paint); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, IFC, tables | all lower |
+| output | `app/js/output/` | 3D viewer (`viewer3d.js`, DOM), the walk through the house (`walkspace.js`, `walkscene.js`) and what surfaces look like (`surfaces3d.js`: textures, their direction, paint); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, IFC, tables | all lower |
 | ui | `app/js/ui/` | the page: `main.js` (the project, updating, tabs), `runner.js` (the pipeline on the page or in a worker), `files.js` (open, save, import, print), `chrome.js` (menus, the parts on a phone, messages); Google Drive (`drive.js`, `drivemenu.js`; [drive.md](drive.md)), Nextcloud (`host.js`, `cloud.js`, `cloudsync.js`, `cloudmenu.js`; [nextcloud.md](nextcloud.md)) – data files are fetched with `dataUrl` of `host.js`, the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`; `planview.js`: zoom and snapping), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`); fixes (`fixer.js`), `budgettab.js`, `sitetab.js`, `variants.js` | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
@@ -174,6 +174,25 @@ wall's parts (`inside`) and openings, a vertical drop that collects the members 
 an opening a horizontal run to the first stud bay beside it (`sideways`); a ceiling box per ceiling point between the
 ceiling battens of its storey (`ceilingBoxes`). Result `model.electrical` (`boxes`, `holes`, `ceiling`), drawn by
 `walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
+
+## The walk through the house
+
+A walk at eye height in the 3D view, in three modules:
+
+- `output/walkspace.js` (pure, no DOM): where one can stand and go. Surfaces (floors with the hole of the stairs, treads, landings, sills,
+  terraces, the ground) and convex solids with a height range (walls with every door opening left free, posts, the stove, furniture).
+  `walk` moves in small steps, slides along what is in the way, and lets a solid stop only a move towards it, so nobody gets stuck.
+  `groundOf` is the one place that knows the height of the ground: today a level plane.
+- `output/walkscene.js` (three.js): what is only drawn here – floor finish, open doors, sloping ceilings and cheeks of dormers (counted by the model,
+  not drawn), steps outside a high door, the furniture proposal, light. None of it is in the model or the lists.
+- `ui/walk.js`: keys, mouse, pad and the clock. It draws only while something moves. The layer `#walk` lies over the 3D view, so its keys and
+  pointers reach neither the plan editor nor undo.
+
+`viewer3d.js` only has `stroll`: another camera and look for a while, then the camera, layers and cut there were. A change of the design
+builds the space again and leaves the walker in place, or puts them at the nearest free spot.
+Limits: the crawl space and the loft cannot be entered; open doors do not stop anyone; a bought stair, or one that runs into a wall
+(there is a warning for that), cannot be climbed: choose a room on the other storey. `tools/checks/walk.mjs` walks from the entrance to
+every room of every template and up the stairs in every shape.
 
 ## The interface
 

@@ -30,7 +30,7 @@ const errors = [];
 try {
   for (const key of TEMPLATES) {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-    await page.addInitScript(() => { localStorage.setItem('tfc-view', '3d'); document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.layers { display: none; }</style>')); });   // the 3D view on the full width
+    await page.addInitScript(() => { localStorage.setItem('tfc-view', '3d'); document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.layers, #walk-in { display: none; }</style>')); });   // the 3D view on the full width
     page.on('pageerror', (e) => errors.push(`${key}: ${e.message}`));
     await page.goto(`http://localhost:${port}/app/?template=${key}&lang=en`);
     await page.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? ''), null, { timeout: 30000 });

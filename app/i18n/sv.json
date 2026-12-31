@@ -5692,5 +5692,20 @@
  "Fill round the piers with gravel or crushed stone: frozen ground also grips a pier at its side and lifts it. On sand, gravel or rock less is enough: find out which ground you have.": "Fyll runt plintarna med grus eller makadam: frusen mark griper också tag i plintens sida och lyfter den. På sand, grus eller berg räcker mindre: ta reda på vilken mark du har.",
  "{0} Say on which side of the plan it stands: the walls, windows and eaves on that side are then checked.": "{0} Ange på vilken sida av planen den står: då kontrolleras väggar, fönster och takfot på den sidan.",
  "{0} The app does not design it for a shed: put the walls with windows elsewhere or move the shed.": "{0} Appen utformar den inte för ett förråd: lägg väggarna med fönster åt ett annat håll eller flytta förrådet.",
- "{0} An open carport has no walls to separate with: put it further away, or have a fire engineer look at it with the municipality.": "{0} En öppen carport har inga väggar att avskilja med: placera den längre bort, eller låt en brandkonsult se på det med kommunen."
+ "{0} An open carport has no walls to separate with: put it further away, or have a fire engineer look at it with the municipality.": "{0} En öppen carport har inga väggar att avskilja med: placera den längre bort, eller låt en brandkonsult se på det med kommunen.",
+ "Walk through the house": "Gå genom huset",
+ "Walk through the building": "Gå genom byggnaden",
+ "Walk through the building in 3D": "Gå genom byggnaden i 3D",
+ "Leave the walk": "Avsluta promenaden",
+ "Stand in": "Ställ dig i",
+ "At the entrance": "Vid entrén",
+ "Inside": "Inne",
+ "Basement": "Källare",
+ "Settings of the walk": "Inställningar för promenaden",
+ "Show furniture": "Visa möbler",
+ "Eye height": "Ögonhöjd",
+ "A proposal to see the size of the rooms: no part of the design, the lists or the costs. The floor finish, the open doors and steps outside a high door are only drawn here too.": "Ett förslag för att se rummens storlek: ingår inte i projektet, listorna eller kostnaderna. Golvytan, de öppna dörrarna och trappsteg utanför en hög dörr ritas också bara här.",
+ "Arrow keys or W A S D: walk and turn. Drag: look around. Page Up and Page Down: look up and down. Shift: faster. Esc: leave.": "Piltangenter eller W A S D: gå och vrid dig. Dra: se dig omkring. Page Up och Page Down: titta upp och ner. Skift: snabbare. Esc: avsluta.",
+ "Enter: stand there.": "Enter: ställ dig där.",
+ "Pad: walk. Drag: look around.": "Plattan: gå. Dra: se dig omkring."
 }
