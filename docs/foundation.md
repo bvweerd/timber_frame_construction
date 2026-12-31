@@ -95,6 +95,9 @@ the structural and the geotechnical engineer decide.
 - **Every height of the wall** along the slope is checked with its own weight and the most earth that stands against it; the worst decides.
 - **Clay or silt** beside the wall: the whole width of the pit is filled with stone, on the list, in the section and in the steps.
 - **Frost** on a level plot: where it reaches under the footing, the strip goes down in a trench, 200 mm at a time (`basement.frost`).
+- **Loads of the house** come down where they stand (`loadpath.js footOf`, posts, jack studs, trusses) and spread at 45° down the wall; the
+  concrete under the studs, every lintel with its own points and the footing beside an opening (one-sided) are checked. The stepped footing of
+  a crawl space takes the same loads: spread through its lowest wall, weighed with its highest.
 - **Footing**: three cases (filled before the house stands, filled with it, no earth), the load within a third of the width from the middle,
   pressure on B′ = B − 2e against the table value of the ground, bending and shear of the part inside the wall; the narrowest that passes,
   its bars as close as those of the wall or closer.

@@ -6193,5 +6193,15 @@
  "Setting: {0} is {1}; it has to be true or false. Nothing is built until then.": "Inställning: {0} är {1}; det måste vara true eller false. Till dess byggs inget.",
  "the long leg on the post, on its front and its back, under the beam: it holds the push across the row; {0} anchor nails in the post, the first at least {1} mm from its end, {2} in the beam": "det långa benet på stolpen, på fram- och baksidan, under bärlinan: det håller trycket tvärs raden; {0} ankarspik i stolpen, den första minst {1} mm från änden, {2} i bärlinan",
  "Angle bracket, reinforced 135×85×65×4": "Vinkelbeslag, förstärkt 135×85×65×4",
- "Angle bracket, reinforced 170×113×95×3": "Vinkelbeslag, förstärkt 170×113×95×3"
+ "Angle bracket, reinforced 170×113×95×3": "Vinkelbeslag, förstärkt 170×113×95×3",
+ "{0} × {1} mm with 2 ø{2}, opening {3} mm ({4}), {5} kN (design) of studs and trusses on it": "{0} × {1} mm med 2 ø{2}, öppning {3} mm ({4}), {5} kN (dimensionerande) från reglar och takstolar på den",
+ "{0} × {1} mm, {2} kN/m (design) with the end of a lintel": "{0} × {1} mm, {2} kN/m (dimensionerande) med änden av en balk över öppningen",
+ "Basement: strip footing beside the openings": "Källare: kantsula bredvid öppningarna",
+ "Basement: the walls right under the studs of the house": "Källare: väggarna direkt under husets reglar",
+ "concrete under the sill, counted as unreinforced": "betong under syllen, räknad som oarmerad",
+ "lintel: shear at its end, without links": "balk över öppning: tvärkraft vid änden, utan byglar",
+ "ordinary EPS; the drained board is of EPS beads with a geotextile, its density is not known": "vanlig EPS; den dränerande skivan är av EPS-pärlor med geotextil, dess densitet är inte känd",
+ "Strength: the concrete of the basement wall under the studs of the house reaches {0} %; let the engineer add a steel plate.": "Hållfasthet: källarväggens betong under husets reglar når {0} %; låt konstruktören lägga till en stålplåt.",
+ "Strength: the footing beside an opening in the basement wall reaches {0} % in {1}; leave the openings out or let the engineer widen it.": "Hållfasthet: sulan bredvid en öppning i källarväggen når {0} % i {1}; utelämna öppningarna eller låt konstruktören bredda den.",
+ "wall {0}, {1} kN (design) of {2}": "vägg {0}, {1} kN (dimensionerande) från {2}"
 }

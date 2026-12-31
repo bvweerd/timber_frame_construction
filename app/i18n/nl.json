@@ -6191,5 +6191,15 @@
  "Setting: {0} is {1}; it has to be true or false. Nothing is built until then.": "Instelling: {0} is {1}; het moet true of false zijn. Tot dan wordt er niets gebouwd.",
  "the long leg on the post, on its front and its back, under the beam: it holds the push across the row; {0} anchor nails in the post, the first at least {1} mm from its end, {2} in the beam": "het lange been op de staander, aan de voor- en achterkant, onder de ligger: het houdt de duw dwars op de rij; {0} ankernagels in de staander, de eerste minstens {1} mm van het uiteinde, {2} in de ligger",
  "Angle bracket, reinforced 135×85×65×4": "Hoekanker, versterkt 135×85×65×4",
- "Angle bracket, reinforced 170×113×95×3": "Hoekanker, versterkt 170×113×95×3"
+ "Angle bracket, reinforced 170×113×95×3": "Hoekanker, versterkt 170×113×95×3",
+ "{0} × {1} mm with 2 ø{2}, opening {3} mm ({4}), {5} kN (design) of studs and trusses on it": "{0} × {1} mm met 2 ø{2}, opening {3} mm ({4}), {5} kN (rekenwaarde) van stijlen en spanten erop",
+ "{0} × {1} mm, {2} kN/m (design) with the end of a lintel": "{0} × {1} mm, {2} kN/m (rekenwaarde) met het uiteinde van een latei",
+ "Basement: strip footing beside the openings": "Kelder: strookfundering naast de openingen",
+ "Basement: the walls right under the studs of the house": "Kelder: de wanden direct onder de stijlen van het huis",
+ "concrete under the sill, counted as unreinforced": "beton onder de muurplaat, berekend als ongewapend",
+ "lintel: shear at its end, without links": "latei: dwarskracht aan het uiteinde, zonder beugels",
+ "ordinary EPS; the drained board is of EPS beads with a geotextile, its density is not known": "gewone EPS; de drainerende plaat is van EPS-korrels met geotextiel, de dichtheid is niet bekend",
+ "Strength: the concrete of the basement wall under the studs of the house reaches {0} %; let the engineer add a steel plate.": "Sterkte: het beton van de kelderwand onder de stijlen van het huis komt op {0} %; laat de constructeur een staalplaat toevoegen.",
+ "Strength: the footing beside an opening in the basement wall reaches {0} % in {1}; leave the openings out or let the engineer widen it.": "Sterkte: de strook naast een opening in de kelderwand komt op {0} % in {1}; laat de openingen weg of laat de constructeur hem verbreden.",
+ "wall {0}, {1} kN (design) of {2}": "wand {0}, {1} kN (rekenwaarde) van {2}"
 }
