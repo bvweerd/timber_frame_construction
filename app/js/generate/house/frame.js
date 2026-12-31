@@ -178,7 +178,12 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     backed.push(a); stud('Backing stud', 'backingStud', a, zs0, zs1);
   }
   // studs side by side under a post (ridge beam): as many as cover the post
-  for (const j of posts) for (let a = j.u - j.half; a < j.u + j.half - 1; a += ts) stud('Post stud', 'postStud', a, zs0, zs1);
+  // screwed to each other, as the king and jack studs: the pack is one post (stability.js counts it as one)
+  for (const j of posts) for (let a = j.u - j.half, last = false; a < j.u + j.half - 1; a += ts) {
+    const on = stud('Post stud', 'postStud', a, zs0, zs1) !== false, top = members.at(-1)?.z1 ?? zs1;
+    if (on && last) for (let z = zs0 + 150; z < top - 100; z += 600) A.screw([a + ts, vm, z], [-1, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'post stud – post stud', pair: true });
+    last = on;
+  }
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, exterior: w.exterior, wall: w.id, layer: l.role, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
   if (ref && plates && !raked && w.landings) underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
