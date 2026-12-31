@@ -3,6 +3,7 @@
 // stand behind it on the top plate, between the joists (*stående klossar*); under a post the whole rim joist makes room for
 // them (floorparts.js squashBlocks). Made after the joists, around whatever lies there.
 import { ROLE } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 import { studGroups } from './crawlload.js';
 import { refOf } from './plan.js';
 
@@ -37,6 +38,6 @@ export function rimBlocks(h, fl, hU) {
     }
     if (!worst || worst.g.N < 1) continue;
     const r = { ok: worst.u <= 1, result: { utilisation: worst.u, governs: 'compression across the grain of the rim joist and the top plate', checks: [{ check: 'compression across the grain of the rim joist and the top plate', ref: 'EN 1995-1-1 6.1.5', value: worst.v, limit: fc, u: worst.u, unit: 'N/mm²' }] } };
-    b.strengthResult('beam', `Floor of the upper storey under wall ${up.id}`, r, `rim joist 45 × ${hj}${worst.n ? `, 45 × ${d} on end behind it (${worst.n})` : ''} under ${worst.g.what}, ${worst.g.N.toFixed(1)} kN (design)`, { code: 'strength.floor', ok: (_t, x) => x.ok, error: (top) => `Strength: the floor of the upper storey under wall ${up.id} – the rim joist under ${worst.g.what} (${worst.g.N.toFixed(1)} kN design) reaches ${Math.round(top.u * 100)} %; ask the engineer, or make the opening narrower.` });
+    b.strengthResult('beam', `Floor of the upper storey under wall ${up.id}`, r, `rim joist 45 × ${hj}${worst.n ? `, 45 × ${d} on end behind it (${worst.n})` : ''} under ${worst.g.what}, ${worst.g.N.toFixed(1)} kN (design)`, { code: 'strength.floor', ok: (_t, x) => x.ok, error: (top) => `Strength: the floor of the upper storey under wall ${up.id} – the rim joist under ${worst.g.what} (${worst.g.N.toFixed(1)} kN design) reaches ${percentOf(top.u)} %; ask the engineer, or make the opening narrower.` });
   }
 }

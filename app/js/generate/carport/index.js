@@ -2,6 +2,7 @@
 // (sizing.js), the timber (frame.js), the roof with the layers, gutters and eaves of a house (house/rooflayers.js), then what
 // the municipality and the builder want to know. The result has the form of the other generators: layout, loads, no wall members.
 import { ROLE } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 import { axes } from '../../core/builder.js';
 import { snow } from '../../structure/loads.js';
 import { boltSlip } from '../../structure/canopy.js';
@@ -93,7 +94,7 @@ function roofOver(b, c, r, project) {
 function report(b, c, r) {
   const { g, checks: K, rafter, pier } = r, n = 2 * g.n, B = c.project.building;
   const help = B.posts ? 'let the app choose the number of posts, or make the carport smaller.' : 'the largest sizes of the rules were tried (rules framing.yaml carport): make the carport smaller or lower, or have an engineer design steel posts fixed in the ground.';
-  if (r.fail) b.message('error', `Carport: no set of posts, beams and knee braces from the catalogue passes every check here; drawn is the nearest that was found with the largest posts and rafters – ${r.top.check} reaches ${Math.round(r.u * 100)} %.`, 'carport.frame');
+  if (r.fail) b.message('error', `Carport: no set of posts, beams and knee braces from the catalogue passes every check here; drawn is the nearest that was found with the largest posts and rafters – ${r.top.check} reaches ${percentOf(r.u)} %.`, 'carport.frame');
   const say = (kind, member, section, checks, code) => result(b, kind, member, section, checks, help, code);
   say('beam', 'Rafters', `${rafter.section} ${rafter.cls} c/c at most ${rafter.spacing}, ${Math.round((g.rows[1].xc - g.rows[0].xc) / g.ca)} mm between the beams`, rafter.result.checks, 'strength.rafter');
   say('beam', 'Rafters over the posts', `${rafter.section}, ${g.double ? 'two' : 'one'} over every post, with a knee brace at each end`, K.frameRafter, 'strength.rafter');
