@@ -14,6 +14,7 @@ import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { offPlate, gapAt, around, aroundA, ends, eavesMembers, positions, tails, dormerAt, packsOf, FLOOR } from './floorgeom.js';
 import { HOLD, placePlate, share } from './nailplates.js';
+import { planks, plyJoint, plyScrewsAt, strips } from './headerpack.js';
 import { soffit, reportCantilevers } from './overhang.js';
 import { setbackBlocking } from './setback.js';
 import { floorPostParts } from './freeposts.js';
@@ -141,7 +142,7 @@ export function joists(h, fl, g) {
     const d0 = k === 0 && dormerAt(fl, g, a, 0), d1 = k === n - 1 && dormerAt(fl, g, a, 1);
     // a joist added under a wet room spans its bay only, from support to support (never out over an overhang)
     const out0 = inner && (g.over ?? fl.over)?.[0] > 0, out1 = inner && (g.over ?? fl.over)?.[1] > 0;
-    const c0 = d0 ? g.c0 + 90 : k === 0 && !out0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - 90 : k === n - 1 && !out1 ? ends(fl, g)[1] : g.sup[k + 1];
+    const c0 = d0 ? g.c0 + headerOf(d0).width : k === 0 && !out0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - headerOf(d1).width : k === n - 1 && !out1 ? ends(fl, g)[1] : g.sup[k + 1];
     // an edge joist on the top plate of a wall below stops at the squash blocks under a post
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
@@ -158,25 +159,28 @@ export function joists(h, fl, g) {
   for (const d of fl.tie ? fl.dormers ?? [] : []) if (!d.sb && d.aL >= g.a0 && d.aR <= g.a1) floorHeader(h, fl, g, d);
 }
 
+/** The planks of the floor header under dormer d, as many as its calculation gave (dormer.js). */
+const headerOf = (d, hj = 220) => d.calc?.tr?.floor?.pack ?? planks(2, hj);
+
 /**
- * Under a dormer: the floor header in the facade between the trimmer joists, 2 × 45 on the top plate of the wall
+ * Under a dormer: the floor header in the facade between the trimmer joists, two planks or more on the top plate of the wall
  * below; the joists under the dormer end on it in joist hangers, a nailing plate over and under each joint (the joist
  * pulls on it: the rafter on its other end pushes it out), into the trimmer joists in hangers (dormer.js checks it).
  */
 function floorHeader(h, fl, g, d) {
   const { b } = h, { F } = fl, z0 = fl.z0, hj = fl.depth, side = d.sd < 0 ? 0 : 1, a0 = d.aL + 45, a1 = d.aR - 45;
-  const cIn = side ? g.c1 - 90 : g.c0 + 90, cOf = (x) => (side ? g.c1 - x : g.c0 + x);
-  for (let j = 0; j < 2; j++) {
-    const lo = F.xy(a0, cOf(45 * j), z0), hi = F.xy(a1, cOf(45 * (j + 1)), z0 + hj);
-    b.box({ name: 'Floor header (dormer)', role: ROLE.dormerFloorHeader, section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `2 × 45 screwed together, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
-    for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) b.screw({ pos: F.xy(a, cOf(45 * j + 22.5), z0 + hj / 2), dir: F.xy(dir, 0, 0), through: 90, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer joist – floor header (through the trimmer)' });
+  const HP = headerOf(d, hj), wh = HP.width, cIn = side ? g.c1 - wh : g.c0 + wh, cOf = (x) => (side ? g.c1 - x : g.c0 + x);
+  for (const [j, [w0, w1]] of strips(HP).entries()) {
+    const lo = F.xy(a0, cOf(w0), z0), hi = F.xy(a1, cOf(w1), z0 + hj);
+    b.box({ name: 'Floor header (dormer)', role: ROLE.dormerFloorHeader, section: HP.section, ...(HP.rip ? { rip: hj } : {}), min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: HP.groups, origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `${HP.glulam ? `${HP.text}${HP.rip ? `, planed to ${hj} mm` : ''}` : `${HP.n} × 45 screwed together`}, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
+    for (const [a, dir] of [[d.aL - 45, 1], [d.aR + 45, -1]]) b.screw({ pos: F.xy(a, cOf((w0 + w1) / 2), z0 + hj / 2), dir: F.xy(dir, 0, 0), through: 90, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer joist – floor header (through the trimmer)' });
   }
-  for (let a = a0 + 150; a < a1 - 100; a += 300) b.screw({ pos: F.xy(a, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'floor header – 2 × 45 together', pair: true });
-  for (const a of [a0, a1]) hanger(h, { plies: 2, depth: hj, F: 0, H: (d.calc?.hdr.Ph ?? 0) / 1000, duration: h.rules.structure.snow.duration, what: 'floor header in the facade under a dormer', pos: F.xy(a, cOf(45), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [110, hj - 20, 2], note: 'floor header in the trimmer joist' });
+  plyScrewsAt(HP, d.calc?.tr?.floor?.join, a0, a1, (a, face, o) => b.screw({ ...o, pos: F.xy(a, cOf(face ? wh : 0), z0 + hj / 2), dir: F.xy(0, (side ? -1 : 1) * (face ? -1 : 1), 0), label: 'floor header – planks together' }));
+  for (const a of [a0, a1]) hanger(h, { plies: HP.plies, depth: hj, F: 0, H: (d.calc?.hdr.Ph ?? 0) / 1000, duration: h.rules.structure.snow.duration, what: 'floor header in the facade under a dormer', pos: F.xy(a, cOf(wh / 2), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [wh + 20, hj - 20, 2], note: 'floor header in the trimmer joist' });
   for (const a of positions(fl, g).filter((x) => dormerAt(fl, g, x, side) === d)) {
     hanger(h, { plies: 1, depth: hj, F: joistEnd(g, g.L), duration: h.rules.structure.imposed.floor.duration, what: 'joist on the floor header under a dormer', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'joist under the dormer in the floor header' });
     for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) placePlate(b, { pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: d.calc?.end.nails ?? HOLD, note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
-    b.screw({ pos: F.xy(a + 22.5, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: 90, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'floor header – joist (through the header)' });
+    b.screw({ pos: F.xy(a + 22.5, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: wh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'floor header – joist (through the header)' });
   }
 }
 
@@ -252,26 +256,33 @@ export function opening(h, fl, st) {
   const ta = [st.sa0 - st.nt * 45, st.sa1];
   if (!fl.attic) for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt, R: st.trimmer.result?.reaction ?? 0 });
   // on the side of a wall (st.onWall) one 45 as the edge of the floor: it carries no tail joists
-  const wall = st.onWall ?? [null, null], nOf = (i) => (wall[i] ? 1 : st.nh);
-  const hc = [st.sc0 - nOf(0) * 45, st.sc1];
+  const wall = st.onWall ?? [null, null], pack = st.pack ?? planks(st.nh, hj), edge = planks(1, hj), of = (i) => (wall[i] ? edge : pack);
+  const hc = [st.sc0 - of(0).width, st.sc1];
   for (const [i, c] of hc.entries()) {
     if (wall[i] && (fl.flush ?? []).some((f) => f.id === wall[i])) continue;   // the beam in the floor is the edge
-    for (let j = 0; j < nOf(i); j++) {
-      const lo = F.xy(st.sa0, c + 45 * j, zU), hi = F.xy(st.sa1, c + 45 * (j + 1), zU + hj);
-      b.box({ name: wall[i] ? 'Edge header (opening on the wall)' : 'Header joist (växel)', role: wall[i] ? ROLE.edgeHeader : ROLE.headerJoist, section: `45x${hj}`, min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: ['structural'], origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: wall[i] ? `the edge of the floor along wall ${wall[i]}, in joist hangers on the trimmers; the boards are screwed to it` : `${st.nh} × 45 screwed together, in joist hangers on the trimmers` });
+    for (const [j, [w0, w1]] of strips(of(i)).entries()) {
+      const lo = F.xy(st.sa0, c + w0, zU), hi = F.xy(st.sa1, c + w1, zU + hj);
+      b.box({ name: wall[i] ? 'Edge header (opening on the wall)' : 'Header joist (växel)', role: wall[i] ? ROLE.edgeHeader : ROLE.headerJoist, section: of(i).section, ...(of(i).rip ? { rip: hj } : {}), min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: of(i).groups, origin: 'rule:storey.header', element: `storey/header/${i}/${j}`, note: wall[i] ? `the edge of the floor along wall ${wall[i]}, in joist hangers on the trimmers; the boards are screwed to it` : pack.glulam ? `${pack.text}${pack.rip ? `, planed to ${hj} mm` : ''}, in joist hangers on the trimmers` : `${pack.n} × 45 screwed together, in joist hangers on the trimmers` });
       // into the trimmers through their side (the hanger carries; the screws hold it in place)
-      for (const [a, dir] of [[st.sa0 - st.nt * 45, 1], [st.sa1 + st.nt * 45, -1]]) b.screw({ pos: F.xy(a, c + 45 * j + 22.5, zU + hj / 2), dir: F.xy(dir, 0, 0), through: 45 * st.nt, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer – header (through the trimmer)' });
+      for (const [a, dir] of [[st.sa0 - st.nt * 45, 1], [st.sa1 + st.nt * 45, -1]]) b.screw({ pos: F.xy(a, c + (w0 + w1) / 2, zU + hj / 2), dir: F.xy(dir, 0, 0), through: 45 * st.nt, receive: 400, penetration: 50, type: 'structural_screw_8', label: 'trimmer – header (through the trimmer)' });
     }
-    for (const a of [st.sa0, st.sa1]) hanger(h, { plies: nOf(i), depth: hj, F: st.header.result?.reaction ?? 0, duration: h.rules.structure.imposed.floor.duration, what: 'header of the stairs opening on the trimmers', pos: F.xy(a, c + (45 * nOf(i)) / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [45 * nOf(i) + 20, hj - 20, 2], note: 'header in the trimmer', ...(st.nt > 1 ? { second: { along: F.xy(0, i ? -1 : 1, 0) } } : {}) });
+    for (const a of [st.sa0, st.sa1]) hanger(h, { plies: wall[i] ? 1 : pack.plies, depth: hj, F: st.header.result?.reaction ?? 0, duration: h.rules.structure.imposed.floor.duration, what: 'header of the stairs opening on the trimmers', pos: F.xy(a, c + of(i).width / 2, zU + hj / 2), n: F.xy(a === st.sa0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [of(i).width + 20, hj - 20, 2], note: 'header in the trimmer', ...(st.nt > 1 ? { second: { along: F.xy(0, i ? -1 : 1, 0) } } : {}) });
   }
+  // the planks of a header screwed together, so each carries its share (and is pulled along by a rafter roof's thrust)
+  const join = st.pack ? st.join : plyJoint(h, pack, { inner: st.header.load?.uls ?? 0, duration: h.rules.structure.imposed.floor.duration, name: 'stairs opening: headers' });
+  for (const [i, c] of hc.entries()) if (!wall[i]) plyScrewsAt(pack, join, st.sa0, st.sa1, (a, face, o) => b.screw({ ...o, pos: F.xy(a, c + (face ? pack.width : 0), zU + hj / 2), dir: F.xy(0, face ? -1 : 1, 0), label: 'header – planks together' }));
+  // the pull of the header's ends goes into the trimmers through plates over and under the corner (tieroof.js)
+  if (st.pull) for (const [i, c] of hc.entries()) if (!wall[i]) for (const [a, dir] of [[st.sa0, 1], [st.sa1, -1]]) for (const [z, nz] of [[zU + hj, 1], [zU, -1]]) for (const [k, y] of st.pull.corner.at.entries()) placePlate(b, { pos: F.xy(a + 20 * dir, c + pack.width / 2 + y, z), n: [0, 0, nz], axis: F.xy(1, 0, 0), nails: share(st.pull.corner.nails, st.pull.corner.at.length, k), note: 'over the corner of the header and the trimmer (the pull of the rafter pairs along the trimmer)' });
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
   for (const a of tails(fl, g, st)) {
     if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first: first && !fl.attic, last: false, plate: [plate[0], false], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
-    if (!wall[1]) piece(h, fl, g, a, hc[1] + 45 * st.nh, c1, { first: false, last: last && !fl.attic, plate: [false, plate[1]], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
-    for (const c of [hc[0], hc[1] + 45 * st.nh].filter((x, i) => !wall[i])) {
-      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header', ...(st.nh > 1 ? { second: {} } : {}) });
+    if (!wall[1]) piece(h, fl, g, a, hc[1] + pack.width, c1, { first: false, last: last && !fl.attic, plate: [false, plate[1]], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
+    for (const c of [hc[0], hc[1] + pack.width].filter((x, i) => !wall[i])) {
+      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header', ...(pack.n > 1 ? { second: {} } : {}) });
       const dir = c === hc[0] ? 1 : -1;
-      b.screw({ pos: F.xy(a + 22.5, c + dir * (45 * st.nh), zU + hj / 2), dir: F.xy(0, -dir, 0), through: 45 * st.nh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
+      b.screw({ pos: F.xy(a + 22.5, c + dir * pack.width, zU + hj / 2), dir: F.xy(0, -dir, 0), through: pack.width, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
+      // the tail joist of a rafter pair pulls on its header with the thrust (tieroof.js)
+      if (st.pull) for (const [z, nz] of [[zU + hj, 1], [zU, -1]]) placePlate(b, { pos: F.xy(a + 22.5, c, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: st.pull.end, note: 'over the joint of tail joist and header (tension: the joist is a tie)' });
     }
   }
 }

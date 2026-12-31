@@ -969,7 +969,7 @@ railing:
   infill: {gap_mm: 100, under_mm: 50}
   deck_screw: {what: the deck, d_ef: 3.6, fu: 900, L: 100, spacing_mm: 60}      # structural screws 5 mm in the rim of a landing
   spacings_mm: [1000, 900, 800, 700, 600, 500, 400]
-  bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250]}   # large washers ISO 7093, outside 37
+  bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250, 280]}   # large washers ISO 7093, outside 37
   down_wall_mm: 200     # beside a cut stringer the post runs on down its stud wall, the lower bolt in a stud
   sheet_screw: {d_ef: 3.1, fu: 900, t1: 22, L: 55, spacing_mm: 75}
   source: "practice: bolted posts, noggins between the joists; washers SS-EN ISO 7093"

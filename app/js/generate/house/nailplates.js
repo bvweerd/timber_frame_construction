@@ -84,8 +84,17 @@ export function ridgePlates(h, { pitch, hr, faces = 2 }) {
 }
 
 /** The joint of a joist and the floor header at its end (a dormer): a plate over and one under it, one line of nails. */
-export function endPlates(h) {
-  return plateJoint(h.rules.structure, { ...cls(h), faces: 1, plates: [{ at: [0, 0], axis: [1, 0], size: SIZE }], members: [{ poly: rect(0, 3000, -22.5, 22.5), grain: [1, 0] }, { poly: rect(-90, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [-1, 0] });
+export function endPlates(h, w = 90) {
+  return plateJoint(h.rules.structure, { ...cls(h), faces: 1, plates: [{ at: [0, 0], axis: [1, 0], size: SIZE }], members: [{ poly: rect(0, 3000, -22.5, 22.5), grain: [1, 0] }, { poly: rect(-w, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [-1, 0] });
+}
+
+/**
+ * The corner of a header w wide that ends on the side of a trimmer t wide, pulled along the trimmer: plates over it (and
+ * as many under it), across the joint, 20 mm more on the header; two side by side on a header of 180 or more. One face.
+ */
+export function cornerPlates(h, w, t) {
+  const at = w >= 180 ? [-55, 55] : [0], r = plateJoint(h.rules.structure, { ...cls(h), faces: 1, plates: at.map((y) => ({ at: [20, y], axis: [1, 0], size: SIZE })), members: [{ poly: rect(0, 3000, -w / 2, w / 2), grain: [1, 0] }, { poly: rect(-t, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [0, 1], slide: [-100, 100] });
+  return { ...r, at };
 }
 
 /**
