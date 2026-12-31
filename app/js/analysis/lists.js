@@ -56,12 +56,13 @@ export function cuttingPlan(list, cat, purchase) {
   };
   const sections = [];
   for (const sec of perSection.values()) {
-    const sorted = sec.pieces.slice().sort((a, b) => b.length - a.length), key = timberKey(sec.group, sec.section), quoted = mine.price(key);
+    const sorted = sec.pieces.slice().sort((a, b) => b.length - a.length), key = timberKey(sec.group, sec.section), quoted = mine.price(key), listed = cat.pricePerM(sec.group, sec.section);
+    // (a short stud, kortregel, keeps its surcharge over the price per metre of the user)
     // the user's own boards first, the shortest that takes a piece; a wide panel that is ripped in lanes is always bought
     const own = cat.group(sec.group)?.rip_lanes ? [] : mine.stock.filter((x) => x.group === sec.group && x.section === sec.section).sort((a, b) => a.length - b.length)
       .flatMap((x) => Array.from({ length: x.count }, () => ({ cap: x.length, length: x.length, used: trim, pieces: /** @type {any[]} */ ([]), pricePerM: 0, short: false, tooLong: false, stock: x.id })));
     const pieces = own.length ? sorted.filter((s) => !fits(own, s)) : sorted, taken = own.filter((b) => b.pieces.length);
-    const opts = cat.lengthOptions(sec.group, sec.section).map((o) => (quoted === null ? o : { ...o, pricePerM: quoted })), maxL = opts[opts.length - 1].length;
+    const opts = cat.lengthOptions(sec.group, sec.section).map((o) => (quoted === null ? o : { ...o, pricePerM: listed ? (quoted * o.pricePerM) / listed : quoted })), maxL = opts[opts.length - 1].length;
     let best = null;
     for (const cap of [...new Set(opts.map((o) => o.length))]) {
       if (pieces.length && pieces[0].length + trim > cap && cap !== maxL) continue;
@@ -98,7 +99,7 @@ export function cuttingPlan(list, cat, purchase) {
     }
     const net = sorted.reduce((t, x) => t + x.length, 0), had = taken.reduce((t, b) => t + b.length, 0);
     sections.push({
-      ...sec, key, own: quoted !== null, listed: cat.pricePerM(sec.group, sec.section), pricePerM: quoted ?? cat.pricePerM(sec.group, sec.section), boards: [...best.boards.sort((a, b) => b.length - a.length), ...taken],
+      ...sec, key, own: quoted !== null, listed, verify: quoted === null && cat.estimated(sec.group, sec.section), pricePerM: quoted ?? listed, boards: [...best.boards.sort((a, b) => b.length - a.length), ...taken],
       buy: [...buy.values()].sort((a, b) => b.length - a.length),
       boughtM: best.total / 1000, neededM: net / 1000, price: Math.round(best.cost), yield: best.total + had ? net / (best.total + had) : 1, stockM: had / 1000,
     });
@@ -134,7 +135,7 @@ export function shoppingList(fixings, items, cat, quantities = new Map(), purcha
       lines.push({ kind: 'fixing', id: e.key, part: 'nut', name: `Nut M${e.d}`, nameSv: B.nut.name_sv, mat: matName(e.mat), count: e.count, buy: `${e.count} pcs`, priceEach: B.nut.price_each[e.mat], price: r1(B.nut.price_each[e.mat] * e.count), note: '' });
     } else {
       const s = F.screws[e.type], v = pack(Math.ceil(e.count * 1.1), s.packs), priceEach = cat.screwPrice(e.type, e.L, e.mat);
-      lines.push({ kind: 'fixing', id: e.key, name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), n: v.n, per: v.per, size: v.size, note: [...e.labels].join(', '), notes: [...e.labels] });
+      lines.push({ kind: 'fixing', id: e.key, name: `${s.name} ${s.diameter}×${e.L}`, nameSv: s.name_sv, mat: matName(e.mat), count: e.count, buy: v.text, priceEach, price: r1(priceEach * v.pieces), n: v.n, per: v.per, size: v.size, note: [...e.labels].join(', '), notes: [...e.labels], ...(s.verify ? { verify: true } : {}) });
     }
   }
   for (const q of quantities.values()) {

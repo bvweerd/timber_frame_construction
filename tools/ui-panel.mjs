@@ -454,6 +454,11 @@ const TESTS = [
     const kr = async () => Number(((await a.page.locator('.costs .total td.n').textContent()) ?? '').replace(/\D/g, '')), was = await kr(), f = a.page.locator('[data-price="gypsum_13"]');
     await f.fill('1000'); await f.press('Tab'); await a.idle(); const now = await kr(); ok(now > was + 50000, `the total: ${was}, ${now}`);
     ok(await a.page.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'the focus is lost after Tab');
+    // a result that comes while the next price is typed leaves the figures alone
+    const next = a.page.locator('.goods:has([data-price="gypsum_13"]) [data-price]:not([data-price="gypsum_13"])').first(), key = await next.getAttribute('data-price'), field = a.page.locator(`[data-price="${key}"]`);
+    await f.fill('1001'); await f.press('Tab'); await field.focus(); await field.press('1'); await field.press('2'); await a.idle(); await field.press('5'); equal(await field.inputValue(), '125', 'the figures while a result comes');
+    await field.press('Tab'); await a.idle(); equal((await a.project()).purchase.prices[key].price, 125, 'the second price'); equal((await a.project()).purchase.prices.gypsum_13.price, 1001, 'the first price');
+    await f.fill('1000'); await f.press('Tab'); await a.idle();
     await a.page.locator('[data-supplier="gypsum_13"]').fill('Bygghandel'); await a.page.locator('[data-supplier="gypsum_13"]').press('Tab'); await a.idle();
     const [file] = await Promise.all([a.page.waitForEvent('download'), a.page.locator('#tab-shopping [data-csv]').click()]), text = fs.readFileSync(await file.path(), 'utf8');
     ok(/-shopping\.csv$/.test(file.suggestedFilename()) && text.includes('Bygghandel') && text.includes(lang === 'nl' ? ';1000;' : ',1000,'), 'the CSV');

@@ -23,7 +23,7 @@ export function purchaseOf(p) {
  * project.purchase is not used. @param {any} res result of run()
  */
 export function purchaseState(res) {
-  const p = res.project.purchase ?? {}, lines = [...res.cutting.sections.map((s) => ({ key: s.key, price: s.price, own: s.own, verify: false })), ...res.shopping];
+  const p = res.project.purchase ?? {}, lines = [...res.cutting.sections.map((s) => ({ key: s.key, price: s.price, own: s.own, verify: s.verify })), ...res.shopping];
   const sum = (f) => Math.round(lines.filter(f).reduce((a, l) => a + l.price, 0)), keys = new Set(lines.map((l) => l.key));
   const used = new Map();
   for (const s of res.cutting.sections) for (const b of s.boards) if (b.stock) used.set(b.stock, (used.get(b.stock) ?? 0) + 1);

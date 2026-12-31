@@ -28,14 +28,23 @@ export class PurchaseTabs {
    */
   constructor(hosts, o) {
     this.hosts = hosts; this.o = o;
+    /** Tabs whose new result waits until a field is no longer typed in. @type {Map<HTMLElement, () => void>} */ this.waiting = new Map();
     for (const [name, host] of Object.entries(hosts)) {
       host.addEventListener('change', (e) => this.edit(/** @type {HTMLInputElement} */ (e.target)));
       host.addEventListener('click', (e) => this.click(/** @type {HTMLElement} */ (e.target), name));
+      host.addEventListener('focusout', () => setTimeout(() => { const next = this.waiting.get(host); if (next) { this.waiting.delete(host); next(); } }));
     }
   }
 
-  /** Draw a tab and give the focus back to the field that had it. @param {HTMLElement} host @param {string} html */
-  draw(host, html) {
+  /**
+   * Draw a tab and give the focus back to the field that had it. A result that comes while a field is half typed waits
+   * until that field is left: a new field would lose the figures. @param {HTMLElement} host @param {() => string} make
+   */
+  draw(host, make) {
+    const typed = /** @type {HTMLInputElement} */ (document.activeElement);
+    if (host.contains(typed) && typed.tagName === 'INPUT' && (typed.value !== typed.defaultValue || typed.validity.badInput)) { this.waiting.set(host, () => this.draw(host, make)); return; }
+    this.waiting.delete(host);
+    const html = make();
     const had = /** @type {HTMLElement | null} */ (host.contains(document.activeElement) ? document.activeElement : null), k = had && at.find((x) => had.dataset[x]);
     host.innerHTML = html;
     if (k) /** @type {HTMLElement | null} */ (host.querySelector(`[data-${k}="${CSS.escape(had.dataset[k] ?? '')}"]`))?.focus({ preventScroll: true });
@@ -43,20 +52,21 @@ export class PurchaseTabs {
 
   button() { return `<button type="button" data-csv>${t('Download as CSV')}</button>`; }
 
-  parts() { this.draw(this.hosts.parts, `<div class="purchase">${this.button()}</div>${partsTable(this.o.res(), t)}`); }
+  parts() { this.draw(this.hosts.parts, () => `<div class="purchase">${this.button()}</div>${partsTable(this.o.res(), t)}`); }
 
   cutting() {
-    const res = this.o.res();
-    this.draw(this.hosts.cutting, `<div class="purchase">${this.button()}</div>${cuttingTable(res, t)}${this.stock(res)}`);
+    this.draw(this.hosts.cutting, () => { const res = this.o.res(); return `<div class="purchase">${this.button()}</div>${cuttingTable(res, t)}${this.stock(res)}`; });
   }
 
-  shopping() {
+  shopping() { this.draw(this.hosts.shopping, () => this.shoppingHtml()); }
+
+  shoppingHtml() {
     const res = this.o.res(), S = purchaseState(res), prices = res.project.purchase?.prices ?? {};
     const share = (x) => `${S.total ? Math.round((x / S.total) * 100) : 0} %`;
     const unused = S.unused.length ? `<details class="delivery" open><summary>${t('Your prices that fit nothing in this design now')} (${S.unused.length})</summary><p class="small">${t('They are kept: they count again when the same article or pack size comes back.')}</p><ul>${S.unused.map((k) => `<li>${esc(k.replaceAll('|', ' · '))}: ${esc(prices[k].price)} kr ${esc(prices[k].note ?? '')} <button type="button" data-drop-price="${esc(k)}" aria-label="${esc(`${t('Delete')} ${k.replaceAll('|', ' ')}`)}">${t('Delete')}</button></li>`).join('')}</ul></details>` : '';
-    this.draw(this.hosts.shopping, `<div class="purchase">${this.button()}<p role="status">${t('Your own prices: {own} ({share}). Still indicative: {rest} ({restShare}).', { own: kr(S.own), share: share(S.own), rest: kr(S.indicative), restShare: share(S.indicative) })}</p></div>`
+    return `<div class="purchase">${this.button()}<p role="status">${t('Your own prices: {own} ({share}). Still indicative: {rest} ({restShare}).', { own: kr(S.own), share: share(S.own), rest: kr(S.indicative), restShare: share(S.indicative) })}</p></div>`
       + `<p class="small">${t('Fill in what your supplier asks, incl. VAT; the total, the budget and the comparison count with it. An empty field is the price of the catalogue.')}</p>${unused}`
-      + shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, this.o.rules.deliveries, this.o.cat), t, tm));
+      + shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, this.o.rules.deliveries, this.o.cat), t, tm);
   }
 
   /** The boards the user has. @param {any} res */
@@ -77,6 +87,7 @@ export class PurchaseTabs {
     if (!kind) return;
     if (!input.validity.valid) { input.setAttribute('aria-invalid', 'true'); input.reportValidity(); return; }
     const key = input.dataset[kind] ?? '';
+    input.defaultValue = input.value;   // no longer half typed
     this.put((p) => {
       if (kind === 'stock' && key.endsWith('.section')) { const [group, section] = input.value.split('|'), id = key.split('.')[0]; setPurchase(p, 'stock', `${id}.group`, group); setPurchase(p, 'stock', `${id}.section`, section); return; }
       setPurchase(p, kind, key, input.type === 'text' ? input.value : input.value === '' ? null : Number(input.value));

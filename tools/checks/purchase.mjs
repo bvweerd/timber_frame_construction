@@ -49,6 +49,17 @@ export const checks = [
     const sec = house().cutting.sections[1], all = house({ stock: [{ id: 's1', group: sec.group, section: sec.section, length: 6000, count: 500 }] }), s = all.cutting.sections.find((x) => x.key === sec.key);
     if (s.buy.length || s.price !== 0) fail('enough boards at home, but still something to buy');
   }],
+  ['the price of the catalogue as your own changes nothing, also with short studs; an estimate says so', (fail) => {
+    const was = house(), all = Object.fromEntries(was.cutting.sections.map((s) => [s.key, { price: s.pricePerM }])), now = house({ prices: all });
+    if (!was.cutting.sections.some((s) => s.buy.some((b) => b.short))) fail('no short studs in this house: the check says nothing');
+    const plan = (r) => JSON.stringify(r.cutting.sections.map((s) => [s.price, s.buy.map((b) => [b.count, b.length, b.short, b.pricePerM.toFixed(6)])]));
+    if (plan(now) !== plan(was)) fail(`${was.costs.timber} became ${now.costs.timber}`);
+    if (now.cutting.sections.some((s) => s.verify)) fail('an own price is an estimate');
+    const p = project.storeyAndHalf(), res = run(p, cat, rules), g = res.cutting.sections.filter((s) => s.group === 'glulam');
+    if (!g.length || g.some((s) => !s.verify)) fail('the estimate of the glulam is not marked');
+    const rows = shoppingRows(res, id, id); if (!rows.some((r) => String(r[0]).includes(g[0].section.replace('x', ' × ')) && r[8] === 'indicative')) fail('the CSV calls the glulam checked');
+    const sum = [...res.cutting.sections, ...res.shopping].filter((l) => l.verify).reduce((a, l) => a + l.price, 0); if (!near(purchaseState(res).indicative, sum, 2)) fail(`indicative ${purchaseState(res).indicative}, ${sum}`);
+  }],
   ['broken prices and boards from a file count for nothing', (fail) => {
     const was = house().costs.total;
     for (const bad of [null, 'x', 5, [], { prices: 'x', stock: 'y' }, { prices: { gypsum_13: 'abc' }, stock: [null, 5, {}, { length: 'x', count: 2 }] }, { prices: { gypsum_13: { price: -5 } }, stock: [{ section: '45x195', group: 'structural', length: -1, count: 1e9 }] }, { prices: { gypsum_13: { price: 'abc' }, __proto__: { price: 1 } } }]) {
