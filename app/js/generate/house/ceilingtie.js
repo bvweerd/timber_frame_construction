@@ -9,6 +9,7 @@
 // depth there – or a stub post (*kortling*) on each joist over the wall plate (footpost.js), free of the overhang. Sizing: the joists for the ceiling, the insulation and a storage loft (EN 1995-1-1 6.1, deflection),
 // with the thrust of the rafters in tension and bending (6.2.3, in tieroof.js). Practice: Svenskt Trä Träguiden
 // (sparrtak, kallvind), AMA Hus; the engineer checks the heel and the joists as ties.
+import { joistWeight } from './loadpath.js';
 import { beamParts } from './floorbeam.js';
 import { flatCeiling } from './loftladder.js';
 import { sizeMember } from '../../structure/members.js';
@@ -68,6 +69,12 @@ export function sizeCeiling(h) {
   h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), solar: Math.max(p.solar ?? 0, q.solar ?? 0), floor: p.floor || q.floor }));
   const span = (s) => s.c1 - s.c0, wide = h.strips.reduce((p, q) => (span(q) > span(p) ? q : p));
   return { ...parts.find((x) => x.strip === wide.id), parts };
+}
+
+/** Half of the longest end span (m) of the joists on eaves wall w: of all of them, and of those with the storage floor on them. */
+function endSpans(F, s, joists, w) {
+  const c = F.ac(w.a)[1], i = Math.abs(c - s.c0) < 1 ? 0 : Math.abs(c - s.c1) < 1 ? 1 : -1; if (i < 0 || Math.abs(F.ac(w.b)[1] - c) > 1) return [0, 0];
+  return [joists, joists.filter((j) => j.loft)].map((l) => Math.max(0, ...l.map(({ sup }) => (i ? sup.at(-1) - sup.at(-2) : sup[1] - sup[0]) / 2000)));
 }
 
 /**
@@ -202,10 +209,11 @@ function sizeStrip(h) {
     if (!w.loadBearing && !w.beam) b.message('info', `Interior wall ${w.id} carries the ceiling joists (the ties of the rafter pairs): it is load-bearing – its headers and studs are checked with the ceiling${loft ? ' and the storage loft' : ''}.`, 'roof.ceilingTie');
     w.loadBearing = true; w.carriesCeiling = true;
   }
+  const gJ = joistWeight(cat, d, sp);     // the joists themselves
   h.lineLoads = (w) => {
-    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000; return { G: loads.gRoof * t, Q: loads.snow.s * t, solar: loads.gSolar * t, floor: false }; }
+    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000, [we, wl] = endSpans(F, s, joists, w); return { G: loads.gRoof * t + gJ * we + I.g * wl, Q: loads.snow.s * t + I.q * wl, solar: loads.gSolar * t, floor: wl > 0, loft: wl }; }
     const wf = (width.get(w) ?? 0) / 1000, wq = (widthQ.get(w) ?? 0) / 1000;
-    return { G: gC * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
+    return { G: (gC + gJ) * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
   };
   // what tieroof.js checks the joist as tie with: the case with the largest moment of the ceiling
   const g = { a0: s.a0, a1: s.a1, c0: s.c0, c1: s.c1, sup: worst.sup.length > 2 || !joists.some((j) => j.joints.length) ? worst.sup : [s.c0, joists.find((j) => j.joints.length).joints[0], s.c1], joist: pick.tie.r, L: pick.tie.x.L, fits: !bad.length };

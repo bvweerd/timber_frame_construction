@@ -113,7 +113,11 @@ export function setLandings(h, hRoof, R, top, hU = null) {
       }
     } else if (ct && R.ok) {
       const c = ct.F.ac(w.a)[1];
-      if (Math.abs(ct.F.ac(w.b)[1] - c) < 1) for (const p of ct.parts ?? [ct]) add(ct.F, c, p.xs, line.G, line.Q, 'ceiling joist', !!line.floor);
+      if (Math.abs(ct.F.ac(w.b)[1] - c) < 1) for (const p of ct.parts ?? [ct]) {
+        const n = out.length, I = rules.structure.imposed.loft, ws = widths(p.xs), L = line.loft ?? 0; add(ct.F, c, p.xs, line.G - I.g * L, line.Q - I.q * L, 'ceiling joist', !!line.floor);
+        // the storage floor lies on some of the joists: on an eaves wall each of them brings half of its own end span
+        if (L) p.joists.forEach((j, i) => { const x = out.slice(n).find((y) => Math.abs(y.u - along(ct.F.xy(j.a + 22.5, c, 0))) < 1); if (!x || !j.loft) return; const m = ((Math.abs(c - j.sup[0]) < Math.abs(c - j.sup.at(-1)) ? j.sup[1] - j.sup[0] : j.sup.at(-1) - j.sup.at(-2)) / 2000) * ws[i] / 1000; x.G += I.g * m; x.Q += I.q * m; });
+      }
       else rest = { G: line.G, Q: line.Q };
     } else if (top && R.ok && (R.hip || hRoof.strips[0]?.hipL)) {
       out.push(...hipLandings(hRoof, R, w).filter((x) => x.what !== 'girder truss'));   // those stand on posts (hipPosts)
