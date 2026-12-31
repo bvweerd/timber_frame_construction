@@ -37,11 +37,17 @@ export function calcLayers(PH, layers, fracOf = (l) => Number(String(l.stud).spl
   return { layers: out, ventilated: k >= 0 };
 }
 
-/** Timber fraction of a framed layer of a wall from its generated members (volume share of the layer). */
+/** The face of a member of a wall frame (mm²): its polygon where it is cut to a slope, else its box. */
+const face = (m) => (m.poly ? Math.abs(m.poly.reduce((s, [u, z], i) => { const [x, y] = m.poly[(i + 1) % m.poly.length]; return s + u * y - x * z; }, 0)) / 2 : (m.u1 - m.u0) * (m.z1 - m.z0));
+
+/**
+ * Timber fraction of a framed layer of a wall from its generated members (volume share of the layer); the studs of a raked
+ * wall (a gable up to the ceiling) stand in the area under its top.
+ */
 function fraction(w, l, members, openArea, H) {
-  const net = w.len * H - openArea;
+  const net = (w.top ? under(w, 0, w.len) : w.len * H) - openArea;
   if (!members || net <= 0) return null;
-  const v = members.reduce((s, m) => s + (m.u1 - m.u0) * (m.z1 - m.z0) * Math.min(1, (m.v1 - m.v0) / (l.q - l.p)), 0);
+  const v = members.reduce((s, m) => s + face(m) * Math.min(1, (m.v1 - m.v0) / (l.q - l.p)), 0);
   return v / net;
 }
 
@@ -73,8 +79,8 @@ function under(w, u0, u1) {
  * energy, not for the coldest day; a boiler should not be much larger than the house needs.
  */
 function sourcePower(b, id, sys, design, Te) {
-  const kw = design.toFixed(1), at = `at ${Te} °C the house needs ${kw} kW`;
-  if (sys.max_kw && design > sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at}, the last ${(design - sys.max_kw).toFixed(1)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole${id === 'exhaust_air_heat_pump' ? '. A ground source heat pump if the cold days are many' : ''}.`, 'energy.power');
+  const dK = Math.max(sys.max_kw ? digitsOver(design, sys.max_kw, 1) : 1, sys.min_kw ? digitsOver(sys.min_kw, design, 1) : 1), kw = design.toFixed(dK), at = `at ${Te} °C the house needs ${kw} kW`;
+  if (sys.max_kw && design > sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at}, the last ${(design - sys.max_kw).toFixed(dK)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole${id === 'exhaust_air_heat_pump' ? '. A ground source heat pump if the cold days are many' : ''}.`, 'energy.power');
   else if (sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at} – within what the compressor gives${id === 'exhaust_air_heat_pump' ? ', if the exhaust air flow is large enough' : ''}; the installer checks it against the maker's curve.`, 'energy.power');
   else if (sys.min_kw && design < sys.min_kw) b.message('info', `Energy: ${sys.name} gives at least about ${sys.min_kw} kW (${sys.max_source}); ${at}: it would start and stop often – an accumulator tank (ackumulatortank) that it loads, or a smaller heat source.`, 'energy.power');
   else if (sys.min_kw) b.message('info', `Energy: ${sys.name} gives from about ${sys.min_kw} kW (${sys.max_source}); ${at} – it fits.`, 'energy.power');
