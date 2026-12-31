@@ -3,6 +3,7 @@
 // from Buildplans (`hoh`, `verdeelPlanken`; docs/provenance.md).
 
 import { HEADER_KINDS } from '../structure/members.js';
+import { percentOf } from '../core/rounding.js';
 
 /** Height of a window: the project's, else the default of the rules (house or outbuilding). @param {any} o @param {any} rules */
 export const windowHeight = (o, rules, shed = false) => o.height ?? rules.framing.opening[shed ? 'shed_window_height_mm' : 'window_height_mm'];
@@ -40,7 +41,7 @@ export function fillBoards(a0, a1, w, gap, min = 60) {
 
 /** Record the calculation of a header (b.strength) and report it: info when it passes, an error naming the check when not. */
 export function reportHeader(b, o, H, extra = '') {
-  const pct = (u) => `${Math.round(u * 100)} %`;
+  const pct = (u) => `${percentOf(u)} %`;
   const name = `${H.kind === 'solid' ? `${H.plies ?? 2} × ${H.section} ${H.cls}${H.sandwich ? `, a sandwich with ${H.sandwich.core} mm mineral wool (1 outside, ${H.plies - 1} inside),` : ''}` : `limträ ${H.section} ${H.cls}`} on ${H.jacks} jack stud${H.jacks > 1 ? 's' : ''} each side`;
   b.strength.push({ kind: 'beam', member: `Header ${o.id}`, section: name, span: H.L, jacks: H.jacks, load: H.load, ok: H.ok, utilisation: H.result?.utilisation, governs: H.result?.governs, checks: H.result?.checks ?? [] });
   if (!H.result) return;

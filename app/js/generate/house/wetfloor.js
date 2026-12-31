@@ -42,8 +42,9 @@ export function allowedSpan(T, depth, cc, cls) {
  * spacing of the floor: a joist between every two in the bay under the room (c/c 300 from 600, 200 from 400) where the
  * table then allows the span. Returns the extra positions for bay k of band g and records the c/c per room (fl.wetCc).
  * @param {any} h lower storey @param {any} fl the floor between the storeys @param {any} g band @param {number} k bay @param {number[]} pos the joist positions
+ * @param {(a: number) => boolean} [noPlate] a joist there would lie on no plate (floorgeom.js offPlate)
  */
-export function denseUnderWet(h, fl, g, k, pos) {
+export function denseUnderWet(h, fl, g, k, pos, noPlate = (/** @type {number} */ _a) => false) {
   const W = h.rules.services?.wet_rooms, T = W?.joist_table; if (!T || fl.attic || !h.project.heated) return [];
   const span = g.sup[k + 1] - g.sup[k], cls = W.joist_class ?? 'C24', cc = fl.spacing;
   if (span <= allowedSpan(T, fl.depth, cc, cls).max || span > allowedSpan(T, fl.depth, cc / 2, cls).max) return [];
@@ -55,6 +56,7 @@ export function denseUnderWet(h, fl, g, k, pos) {
     let n = 0;
     for (let i = 0; i + 1 < pos.length; i++) {
       const m = (pos[i] + pos[i + 1]) / 2; if (pos[i + 1] - pos[i] < 2 * 45 + 100 || m < a0 + 300 || m + 45 > a1 - 300) continue;     // under the room, clear of its walls (the plan polygon runs to their lines)
+      if (noPlate(m)) continue;   // inside the thickness of the exterior wall, no plate under its ends
       // clear of the squash blocks under a post on a wall at the ends of the bay
       if ((fl.cuts ?? []).some((x) => x.a1 > m - 1 && x.a0 < m + 46 && x.c1 > g.sup[k] - 200 && x.c0 < g.sup[k + 1] + 200)) continue;
       out.add(Math.round(m)); n++;
