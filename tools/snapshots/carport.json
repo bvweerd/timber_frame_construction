@@ -1,60 +1,61 @@
 {
  "messages": [
-  "[info] strength.rafter: Rafters: 45x220 C24 c/c at most 300, 5289 mm between the beams, utilisation 67 % (final deflection).",
-  "[info] strength.rafter: Rafters over the posts: 45x220, two over every post, with a knee brace at each end, utilisation 34 % (rafter in the frame: bending and axial force (wind uplift)).",
-  "[info] strength.beam: Beams on the posts (bärlinor): limträ 140x180 GL30c over 4 posts, 1440 mm between them, utilisation 25 % (shear (wind leading, snow)).",
-  "[info] strength.post: Posts: 8 limträ 140x180 GL30c, up to 2603 mm long, utilisation 41 % (compression with buckling and bending both ways (wind leading, snow)).",
-  "[info] strength.brace: Knee braces (snedsträvor): 45x170 C24 at 45°, bolted 1200 mm from the post, on both faces of every post, and one along the row in every bay, utilisation 99 % (2 bolts M12 at each end (wind leading, snow)).",
-  "[info] strength.joint: Joints of post, beam and rafter: nailing plates, rafter anchors and screws, utilisation 71 % (nailing plate 100 × 300 on each face, post – beam: uplift and the moment of the frame (wind uplift)).",
-  "[info] strength.postBase: Post bases (stolpskor): 8 cast into the piers, utilisation 68 % (sideways).",
-  "[info] strength.foundation: Piers under the posts: ø200 on pads 600 × 600 × 200, 1100 mm in the ground, utilisation 90 % (uplift against 0.9 · the weight of pier, pad and the fill on it).",
-  "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground when you know it.",
-  "[info] foundation.depth: Piers 1100 mm deep instead of 900: shallower ones do not hold the wind – uplift or the push at the top of the pier.",
-  "[info] foundation.frost: Frost: the ground freezes to about 1.6 m where the snow is cleared away. On ground that heaves (silt, clay, silty till) dig the piers down to that depth, or lay insulation in the ground round them; on sand, gravel or rock 1100 mm is enough.",
-  "[info] carport.wind: Wind on an open roof: the coefficients of SS-EN 1991-1-4 7.3 and the capacity of the post bases were written down from memory, not read at the source (rules/structure.yaml canopy, verify) – the engineer checks them.",
+  "[info] strength.rafter: Rafters: 45x220 C24 c/c at most 300, 5390 mm between the beams, utilisation 71 % (final deflection).",
+  "[info] strength.rafter: Rafters over the posts: 45x220, two over every post, with a knee brace at each end, utilisation 27 % (rafter in the frame: bending and axial force (wind uplift)).",
+  "[info] strength.beam: Beams on the posts (bärlinor): limträ 140x180 GL30c over 5 posts, 1105 mm between them, utilisation 24 % (shear (wind leading, snow)).",
+  "[info] strength.post: Posts: 10 limträ 140x180 GL30c, up to 2813 mm long, utilisation 39 % (compression with buckling and bending both ways (wind leading, snow)).",
+  "[info] strength.brace: Knee braces (snedsträvor): 45x170 C24 at 45°, bolted 1350 mm from the post, on both faces of every post, and one along the row in every bay, utilisation 85 % (2 bolts M12 at each end (wind leading, snow)).",
+  "[info] strength.joint: Joints of post, beam and rafter: nailing plates, angle brackets, rafter anchors and screws, utilisation 84 % (post – beam, uplift and both forces sideways at the same time: the shares added (wind uplift)).",
+  "[info] strength.postBase: Post bases (stolpskor): 10 for a post 140 wide, cast into the piers, utilisation 95 % (along the post and sideways at the same time: the shares added (wind uplift)).",
+  "[warning] carport.postBase: Post bases (stolpskor): their capacity has to come from the approval (ETA) of the shoe you choose, for a post 140 mm wide. It has to carry at least 11.4 kN down and 5.9 kN up, with 1.8 kN sideways at the same time as 4.9 kN up (design values). Counted here with 45, 10 and 4 kN from memory (rules/structure.yaml canopy.post_base).",
+  "[info] strength.foundation: Piers under the posts: ø200 on pads 500 × 500 × 200, 1500 mm in the ground, utilisation 89 % (uplift against 0.9 · the weight of pier, pad and the fill on it).",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed. The piers are worked out in friction soil (sand, gravel, till) that is drained: the groundwater stays under the pads. When it can rise higher, say so under Foundation – the fill then holds much less.",
+  "[warning] foundation.frost: Frost: the ground is not known and can heave when it freezes, to about 1.6 m here where the snow is cleared away. The pads therefore stand 1700 mm deep, under the frost. Fill round the piers with gravel or crushed stone: frozen ground also grips a pier at its side and lifts it. On sand, gravel or rock less is enough: find out which ground you have.",
+  "[info] carport.wind: Wind on an open roof: the coefficients of SS-EN 1991-1-4 7.3 were written down from memory, not read at the source (rules/structure.yaml canopy, verify) – the engineer checks them.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
-  "[info] type.area: Building area 30.0 m²: a carport counts as a building; taken here is the outside of the roof with its boards. Municipalities may leave out a narrow overhang – ask yours when the area is close to a limit."
+  "[info] type.area: Building area 30.0 m²: a carport counts as a building, and open area counts too (SS 21054:2020). Taken here is the outside of the roof with its boards, the safe side: whether an overhang counts depends on how deep it is and how low its lowest point lies above the ground – ask the municipality when the area is close to a limit. Nearer than 30 m to the middle of a railway track, or 4.5 m to the boundary, it asks a permit (PBL 9 kap. 34 §)."
  ],
  "parts": [
   "1 Beam on the posts (bärlina) 140x180 5000 ×2",
-  "2 Carport post 140x180 2602.8 ×4",
-  "3 Carport post 140x180 2050 ×4",
-  "4 Knee brace along (snedsträva) 45x170 2132.6 ×3",
-  "5 Knee brace along (snedsträva) 45x170 2036.2 ×3",
-  "6 Knee brace across (snedsträva) 45x170 2029.8 ×8",
-  "7 Knee brace across (snedsträva) 45x170 2015 ×8",
-  "8 Rafter seat (bevelled block) 45x145 140 ×44",
-  "9 Rafter 45x220 5955.6 ×22"
+  "2 Carport post 140x180 2813.4 ×5",
+  "3 Carport post 140x180 2250 ×5",
+  "4 Knee brace across (snedsträva) 45x170 2242 ×10",
+  "5 Knee brace across (snedsträva) 45x170 2227.2 ×10",
+  "6 Knee brace along (snedsträva) 45x170 1676.4 ×4",
+  "7 Knee brace along (snedsträva) 45x170 1538.1 ×4",
+  "8 Rafter seat (bevelled block) 45x145 140 ×48",
+  "9 Rafter 45x220 5955.6 ×24"
  ],
  "fixings": [
   [
    "bolt M12×110",
-   32
+   40
   ],
   [
    "bolt M12×200",
-   24
+   32
   ],
   [
    "bolt M12×300",
-   16
+   20
   ],
   [
    "structural_screw_5×60",
-   88
+   96
   ],
   [
    "structural_screw_8×350",
-   60
+   68
   ]
  ],
  "items": [
-  "post_base ×8",
-  "concrete_pier ×16",
-  "nail_plate_300 ×16",
-  "anchor_nail_40 ×448",
-  "truss_anchor ×88",
+  "post_base_140 ×10",
+  "concrete_pier ×30",
+  "nail_plate_300 ×20",
+  "anchor_nail_40 ×1088",
+  "angle_bracket_105 ×20",
+  "truss_anchor ×96",
   "roof_underlay ×4",
   "downpipe_75_3000 ×1",
   "gutter_outlet_100 ×1",
@@ -74,39 +75,40 @@
   "panel_nail ×30"
  ],
  "cutting": [
-  "glulam 140x180: 2×7200, 2×5400, 1×4200",
-  "structural 45x170: 7×4200, 4×3900",
-  "structural 45x145: 2×3300",
-  "structural_long 45x220: 22×6000"
+  "glulam 140x180: 7×5400",
+  "structural 45x170: 1×4800, 11×4500, 1×3000",
+  "structural 45x145: 1×3600, 1×3300",
+  "structural_long 45x220: 24×6000"
  ],
  "costs": {
-  "timber": 26167,
-  "fixings": 3268,
-  "items": 13703,
+  "timber": 31369,
+  "fixings": 3906,
+  "items": 20525,
   "units": 0,
-  "materials": 18332,
-  "total": 61470
+  "materials": 18777,
+  "total": 74577
  },
- "weight": 1873,
+ "weight": 2051,
  "geometry": {
-  "rule:carport.beam": "2 a183e380b9c9",
-  "rule:carport.brace": "22 9d9432a4c0a8",
-  "rule:carport.post": "8 0465b9fea762",
-  "rule:carport.rafter": "22 fa4d707d4ad4",
-  "rule:carport.seat": "44 841c67310e68",
-  "shape: Barge board (vindskiva)": "2 baee3323d098",
-  "shape: Concrete pier": "8 6ba85d8e4624",
-  "shape: Downpipe 75 mm": "3 5f725a69b119",
-  "shape: Eaves flashing (fotplåt)": "1 33348c0bab06",
-  "shape: Fascia": "2 e0213e22e957",
-  "shape: Gutter 100 mm": "4 f6bc545f5028",
-  "shape: Gutter bracket 100 mm": "45 c6d37df2676a",
-  "shape: Pad under a pier": "8 a2b4cc10609e",
-  "shape: Roof boarding (råspont)": "1 01e38bc6ccdc",
-  "shape: Roof covering: sheet metal": "1 c0d405bdcf88",
-  "shape: nailing plate post – beam": "16 97dce87a0308",
-  "shape: post base": "16 b8a16dffcb77",
-  "shape: rafter anchor": "88 60457045c293"
+  "rule:carport.beam": "2 b251b646d33a",
+  "rule:carport.brace": "28 9d07c9f95c1b",
+  "rule:carport.post": "10 50da82546c49",
+  "rule:carport.rafter": "24 d9a9047fe0e6",
+  "rule:carport.seat": "48 39431d620846",
+  "shape: Barge board (vindskiva)": "2 7f0a61d653c6",
+  "shape: Concrete pier": "10 1885f15e4ff6",
+  "shape: Downpipe 75 mm": "3 ce940d8a7fb4",
+  "shape: Eaves flashing (fotplåt)": "1 a81321f4a47f",
+  "shape: Fascia": "2 12a604551e00",
+  "shape: Gutter 100 mm": "4 b669a5c7ad90",
+  "shape: Gutter bracket 100 mm": "45 5fe668a9233e",
+  "shape: Pad under a pier": "10 69ce2340320d",
+  "shape: Roof boarding (råspont)": "1 b092b2d7c000",
+  "shape: Roof covering: sheet metal": "1 322f72187f9e",
+  "shape: angle bracket post – beam": "40 00b9c863598a",
+  "shape: nailing plate post – beam": "20 d3754c1e9d4f",
+  "shape: post base": "20 19d8857e1c1a",
+  "shape: rafter anchor": "96 1903aea2d703"
  },
  "wallMembers": {}
 }
