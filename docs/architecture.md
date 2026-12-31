@@ -154,7 +154,7 @@ calculation in `generate/shedwind.js`: straps in the walls and on the top plates
 and stud of the storey above is a point load on its wall (`w.landings`), the rest a line load (`w.restSegs`), for the studs, the
 plate between them and the headers ([structural-review.md](structural-review.md)). `loadpath.js footOf` gives what a wall brings
 to what it stands on, with the reactions of its headers at the jack studs; the storey below, the slab (`slabbeams.js`), the
-beams, piers and footing of a crawl space (`crawlload.js`) and the blocks in the floors read that and nothing else.
+beams, piers and footing of a crawl space (`crawlload.js`), the edge under heavy posts (`edgeacross.js`), the top plates under roof beams (`seatplate.js`) and the blocks in the floors read that and nothing else.
 `loadbook.js` keeps the sums (`layout.loadBook`); `tools/checks/loadbooks.mjs` closes them for every template on a slab and
 over a crawl space and looks for the timber or concrete under every group of studs.
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into

@@ -41,17 +41,27 @@ export function planBlocks(h, F, g, hj) {
     const line = w.exterior ? null : g.lines?.find((l) => l.wall?.ids.includes(w.id)), end = w.exterior ? [g.c0, g.c1].findIndex((c) => Math.abs(c - A[1]) < 1) : -1; if (!line && end < 0) continue;
     const bw = line ? (line.inner ? sill : line.beam.width) : 45, d = blockOf(h, line ? bw + 5 : sill - 45), dir = end ? -1 : 1, checks = [], cap = (n, x) => (n * 45 * (x.u1 - x.u0 + 2 * e) * fj) / 1000;
     const singles = groups.filter((x) => x.single), one = Math.max(0, ...singles.map((x) => x.N / cap(1, x))), n = line ? (one > 1 && bw >= 90 ? 2 : 1) : 1;
-    let most = null;
+    const own = [];
     for (const x of groups) {
       const p = Math.min(at(x.u0), at(x.u1)), q = Math.max(at(x.u0), at(x.u1)); if (q < lo - 1 || p > hi + 1) continue;
-      if (x.N <= cap(n, x)) { if (x.N > 0) checks.push(press(line ? 'compression across the grain of the blocking' : 'compression across the grain of the rim joist', x.N, n * 45 * (x.u1 - x.u0 + 2 * e), fj)); continue; }
-      // short studs on end over the width of the pack; one more on each side where the timber under them asks for it
-      const under = line && !line.inner ? { f: across(h, line.beam.cls, 'glulam'), w: Math.min(d, bw), what: 'the beam' } : { f: fs, w: line ? d : 45 + d, what: 'the sill' };
-      let k = Math.max(1, Math.round((q - p) / 45)); const most1 = k + 2, u = (m) => press(`compression across the grain of ${under.what} under the blocks on end`, x.N, under.w * (m * 45 + 2 * e), under.f); while (k < most1 && u(k).u > 1) k++;
-      const m = Math.max(g.a0 + (k * 45) / 2 + 45, Math.min(g.a1 - (k * 45) / 2 - 45, (p + q) / 2));
-      g.blocks.push({ wall: w.id, a0: m - k * 22.5, a1: m + k * 22.5, n: k, d, c: line ? line.c : (end ? g.c1 : g.c0) + dir * (45 + d / 2), what: x.what, end });
-      checks.push(u(k)); if (!most || x.N > most.N) most = { ...x, k };
+      if (x.N > cap(n, x)) own.push(x); else if (x.N > 0) checks.push(press(line ? 'compression across the grain of the blocking' : 'compression across the grain of the rim joist', x.N, n * 45 * (x.u1 - x.u0 + 2 * e), fj));
     }
+    // short studs on end over the width of the pack; one more on each side where the timber under them asks for it
+    const under = line && !line.inner ? { f: across(h, line.beam.cls, 'glulam'), w: Math.min(d, bw), what: 'the beam' } : { f: fs, w: line ? d : 45 + d, what: 'the sill' };
+    const spot = (x) => {
+      const k0 = Math.max(1, Math.round((x.u1 - x.u0) / 45)), u = (k) => press(`compression across the grain of ${under.what} under the blocks on end`, x.N, under.w * (k * 45 + 2 * e), under.f);
+      let k = k0; while (k < k0 + 2 && u(k).u > 1) k++;
+      const m = Math.max(g.a0 + (k * 45) / 2 + 45, Math.min(g.a1 - (k * 45) / 2 - 45, (at(x.u0) + at(x.u1)) / 2));
+      return { x, k, a0: m - k * 22.5, a1: m + k * 22.5, check: u(k) };
+    };
+    // blocks that would stand in each other (two studs side by side at the edge of a band): one row for both, under both loads
+    const spots = own.map(spot);
+    for (let i = 1; i < spots.length; i++) {
+      const [s, r] = [spots[i - 1], spots[i]]; if (s.a0 > r.a1 - 1 || r.a0 > s.a1 - 1) continue;
+      spots.splice(i - 1, 2, spot({ u0: Math.min(s.x.u0, r.x.u0), u1: Math.max(s.x.u1, r.x.u1), N: s.x.N + r.x.N, what: s.x.what === r.x.what ? s.x.what.replace(/^a stud$/, 'studs side by side') : `${s.x.what}, ${r.x.what}` })); i = Math.max(0, i - 2);
+    }
+    for (const { x, k, a0, a1, check } of spots) { g.blocks.push({ wall: w.id, a0, a1, n: k, d, c: line ? line.c : (end ? g.c1 : g.c0) + dir * (45 + d / 2), what: x.what, end }); checks.push(check); }
+    const top = spots.reduce((s, r) => (!s || r.x.N > s.x.N ? r : s), /** @type {any} */ (null)), most = top && { ...top.x, k: top.k };
     if (line) { const gaps = (h.openings?.get(w.id) ?? []).map((o) => [at(o.u0), at(o.u1)].sort((s, t) => s - t)); g.rows.push({ wall: w.id, c: line.c, a0: lo, a1: hi, n, gaps }); }
     if (checks.length) say(w, `${line ? `blocking ${n > 1 ? `${n} × ` : ''}45 × ${hj} between the joists over ${line.inner ? 'the inner wall' : 'the beam'}` : `rim joist 45 × ${hj}`}${most ? `, blocks 45 × ${d} on end under ${most.what} (${most.N.toFixed(1)} kN design, number ${most.k})` : ''}`, checks);
   }

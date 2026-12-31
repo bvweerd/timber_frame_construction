@@ -161,6 +161,8 @@ function stairsOf(h, hU, fl) {
     b.message('error', `Stairs opening: ${Math.round(L)} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists${w ? `, or put its edge at the face of wall ${w.id} (${Math.round(faceOf(w))} mm from its centre line)` : ''}, or move it.`, 'storey.stairs');
     return null;
   }
+  // an edge inside the wall: the stairs and the header would stand in its studs
+  for (const [i, w] of onWall.entries()) { const L = [L0, L1][i]; if (w && !w.beam && L < faceOf(w) - 5) { b.message('error', `Stairs opening: its edge lies ${Math.round(faceOf(w) - L)} mm inside wall ${w.id}, where the stairs and the header would stand in the studs; move the opening by that much, to the face of the wall (${Math.round(faceOf(w))} mm from its centre line).`, 'storey.stairs'); return null; } }
   for (const w of onWall.filter(Boolean)) if (w.beam) b.message('info', `Stairs opening: its edge lies beside beam ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers.`, 'storey.stairs');
   else b.message('info', `Stairs opening: its edge lies at the face of wall ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).`, 'storey.stairs');
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)

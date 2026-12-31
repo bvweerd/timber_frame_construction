@@ -83,6 +83,13 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R56 | A | No drifted snow in the valley of an L: girder 68.7 kN, with the drift 84; trusses at 123 % | valley by analogy with EN 1991-1-3 5.3.4 in every reaction and the order (`valley.js`) |
 | R57 | A | Site-built trusses: the nails at a chord that runs through counted for the largest web alone, 4 where 7 are needed | the vector sum of the webs (`sitetruss.js`) |
 | R58 | B | c/c 600 followed from sk × span, without the drift; no row for the plate under a truss; the order texts left out loads | the real reaction decides (`trussbearing.js`), a row per wall; one order for all roofs (`trussorder.js`) |
+| R59 | A | The top plate under a ridge beam on an interior wall never checked: 127 % in the untouched `storeyAndHalf` (58.0 kN on 190 + 60 mm) | checked under every beam and post; a steel plate over the whole pack where the timber is too soft (`seatplate.js`): 96 %; `npm run check -- loadseats` |
+| R60 | A | The pads beside a wide opening got half of the header each: 118 % where the stairs stand on one side | what comes down on each side (`slabbeams.js besideOpening`); `npm run check -- loadseats` |
+| R61 | A | L roofs from sk 2.5: the slab edge under the girder posts at 231 to 321 % | bars at the top across the edge, deeper stone, up to 1200 wide (`edgeacross.js`): passes to sk 3.5 and 4; `npm run check -- loadseats` |
+| R62 | B | List and calculation of the steel plate in a floor differed (15 mm ordered, 20 or 25 asked) | an item per thickness, its size on the drawing; `npm run check -- loadseats` |
+| R63 | B | Studs of a post not fixed to each other; a free-standing post in front of a door | screws c/c 600; the post out of the way, or a warning; `npm run check -- loadseats` |
+| R64 | B | The end of a floor beam in the foundation wall not checked: 107 % and more in the blocks | checked, a cast block under it (`crawlload.js pockets`); `npm run check -- loadseats` |
+| R65 | C | The bed counted twice where two edges cross in a corner; strips bent up with 2 bars at the top (143 %) | half of it for each; as many bars as it needs; `npm run check -- loadseats` |
 
 ## Construction drawings
 

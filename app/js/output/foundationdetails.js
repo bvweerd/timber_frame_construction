@@ -22,15 +22,17 @@ function besideIt(g, G, B, xo) {
 const drainPipe = (g, G) => ring(g, -G.drain.off, G.zDig + 55, 55, '#fff', BLUE, 2);
 
 /** Groundwork, reinforcement and frost insulation at the edge of the slab. */
-function slabEdge(model, t) {
-  const L = model.layout, S = L.slab, G = S?.ground, tv = mapped(t); if (!G || S.kind === 'crawl') return null;
-  const [w, d] = S.edge, B = G.bars, f = G.frost, box = [-Math.max(G.over + 300, (f?.side ?? 0) + 250), G.zDig - 130, w + 750, 160], c = B.cover_mm, zb = G.bottom;
+function slabEdge(model, t, heavy = false) {
+  const L = model.layout, S = L.slab, G0 = S?.ground, tv = mapped(t); if (!G0 || S.kind === 'crawl' || (heavy && !S.across)) return null;
+  const G = heavy && G0.heavy ? { ...G0, zDig: G0.zDig - G0.heavy.more, stone: G0.heavy.stone } : G0;
+  const [w, d] = S.edge, B = G.bars, f = G.frost, box = [-Math.max(G.over + 300, (f?.side ?? 0) + 250), G.zDig - 130, w + (heavy ? Math.max(750, S.across.length - w + 150) : 750), 160], c = B.cover_mm, zb = G.bottom;
   const low = -d + c + 6, high = -c - 6;
-  return { ...base(t('Groundwork, bars and frost insulation at the edge of the slab'), box),
+  return { ...base(t(heavy ? 'The edge of the slab under a heavy post: bars at the top across it, deeper stone' : 'Groundwork, bars and frost insulation at the edge of the slab'), box),
     under: (g) => { return besideIt(g, G, box, 0) + rect(g, 0, G.zDig, box[2] + 10, zb, STONE, 'none') + pl(g, [[-G.over, G.zDig], [box[2] + 10, G.zDig]], '#2f6b3a', 1.6, '5 3') + rect(g, 0, zb, box[2] + 10, -100, EPS) + rect(g, 0, -100, box[2] + 10, 0, CONC, 'none') + rect(g, 0, -d, w, 0, CONC, 'none') + pl(g, [[box[2], -100], [w, -100], [w, -d], [0, -d], [0, 0], [box[2], 0]], '#222', 1) + area(g, [[-100, zb], [0, zb], [0, 0], [-100, -10]], EPS) + pl(g, [[box[2], zb], [-15, zb], [-15, -30]], GREEN, 2.2); },
-    marks: (g) => drainPipe(g, G) + across(g, 0, w, low, B.low, c + 6) + across(g, 0, w, high, 2, c + 6) + pl(g, [[c, -52], [box[2], -52]], '#222', 1.2, '7 3') + dim(g, [0, G.zDig - 60], [-G.over, G.zDig - 60]) + (f ? dim(g, [0, G.ground + 60], [-f.side, G.ground + 60]) : '') + dim(g, [w + 330, G.zDig], [w + 330, zb]) + dim(g, [w + 330, zb], [w + 330, -100]) + dim(g, [w + 330, -100], [w + 330, 0]) + dim(g, [box[0] + 60, G.zDig], [box[0] + 60, G.ground - 25], `${Math.round(G.ground - G.zDig)}`),
+    marks: (g) => drainPipe(g, G) + across(g, 0, w, low, B.low, c + 6) + across(g, 0, w, high - (heavy ? 12 : 0), S.edgeHigh ?? 2, c + 6) + (heavy ? pl(g, [[c + 6, high - 200], [c + 6, high], [S.across.length, high]], BLUE, 2.4) : '') + pl(g, [[c, -52], [box[2], -52]], '#222', 1.2, '7 3') + dim(g, [0, G.zDig - 60], [-G.over, G.zDig - 60]) + (f ? dim(g, [0, G.ground + 60], [-f.side, G.ground + 60]) : '') + dim(g, [w + 330, G.zDig], [w + 330, zb]) + dim(g, [w + 330, zb], [w + 330, -100]) + dim(g, [w + 330, -100], [w + 330, 0]) + dim(g, [box[0] + 60, G.zDig], [box[0] + 60, G.ground - 25], `${Math.round(G.ground - G.zDig)}`),
     notes: [
-      { at: [c + 6, low], to: [w + 130, -d - 60], text: tv('{n} ø12 in the edge: {l} low, 2 high, cover {c}, laps {lap}, corner bars at the corners (the engineer decides them)', { n: B.edge, l: B.low, c, lap: B.lap }) },
+      ...(heavy ? [{ at: [w + 120, high], to: [w + 330, 130], text: tv('ø12 c/c {cc} at the top across the edge, 200 bent down at the outside, {l} mm into the house: it holds the edge level under the post', { cc: S.across.cc, l: S.across.length }) }] : []),
+      { at: [c + 6, low], to: [w + 130, -d - 60], text: tv('{n} ø12 in the edge: {l} low, {h} high, cover {c}, laps {lap}, corner bars at the corners (the engineer decides them)', { n: B.edge, l: B.low, h: S.edgeHigh ?? 2, c, lap: B.lap }) },
       { at: [w + 200, -52], to: [w + 170, 90], text: t('mesh ø6 c/c 150 in the middle of the slab on spacers, over the edge bars') },
       { at: [-50, -150], to: [-230, 90], text: tv('edge element: at least {n} mm EPS on the outside of the edge{r}', { n: f?.edgeT ?? 100, r: f ? t(' (the frost rule asks it)') : '' }) },
       { at: [-15, zb + 60], to: [w + 480, zb + 70], text: t('radon and moisture membrane under the EPS, up between the edge element and the concrete; laps 200 taped') },
@@ -40,6 +42,9 @@ function slabEdge(model, t) {
       { at: [box[0] + 150, G.ground - 40], to: [box[0] + 130, 60], text: t('the ground falls 1:20 over 3 m away from the house') },
     ] };
 }
+
+/** The same where a heavy post stands on it (edgeacross.js). */
+const slabEdgeHeavy = (model, t) => slabEdge(model, t, true);
 
 /** Groundwork and bars of the strip footing of a crawl space. */
 function footingEdge(model, t) {
@@ -66,7 +71,7 @@ function edgeCorner(model, t) {
     under: (g) => area(g, [[-100, -100], [E + 10, -100], [E + 10, 0], [0, 0], [0, E + 10], [-100, E + 10]], EPS) + rect(g, 0, 0, E + 10, E + 10, '#eeeeea') + area(g, [[0, 0], [E + 10, 0], [E + 10, w], [w, w], [w, E + 10], [0, E + 10]], CONC) + pl(g, [[0, -100], [0, 0]], '#222', 1),
     marks: (g) => xs.map((x) => pl(g, [[x + 30, x], [E, x]], '#b3261e', 1.8) + pl(g, [[x, x + 30], [x, E]], '#b3261e', 1.8) + pl(g, [[x + 14, x + 14 + 750], [x + 14, x + 14], [x + 14 + 750, x + 14]], '#222', 3)).join('') + dim(g, [xs[0] + 14, -60], [xs[0] + 764, -60], '750') + dim(g, [0, E - 60], [w, E - 60]),
     notes: [
-      { at: [700, xs[0]], to: [820, w + 120], text: tv('straight bars ø12 (red) end at the corner; {n} at the bottom, 2 at the top', { n }) },
+      { at: [700, xs[0]], to: [820, w + 120], text: tv('straight bars ø12 (red) end at the corner; {n} at the bottom, {h} at the top', { n, h: S.edgeHigh ?? 2 }) },
       { at: [xs.at(-1) + 14, 520], to: [w + 260, 640], text: tv('a corner bar (black) beside every bar, legs 750: the lap of {lap} mm in both directions', { lap: B.lap }) },
       { at: [-50, 700], to: [-120, 900], text: t('edge elements glued and screwed together at the corner, a corner element or a mitred joint; strut them outside before the pour') },
       { at: [w + 420, w + 420], to: [w + 500, w + 520], text: t('the mesh of the slab lies over the edge bars and is tied to them') },
@@ -124,4 +129,4 @@ function pipesOnTimber(model, t) {
 }
 
 /** id and builder of the details of the foundation and the floor heating. @type {[string, (model: any, t: (s: string) => string) => any][]} */
-export const foundationDetails = [['slabEdge', slabEdge], ['edgeCorner', edgeCorner], ['pipeThrough', pipeThrough], ['footingEdge', footingEdge], ...basementDetails, ['pipesInSlab', pipesInSlab], ['pipesOnTimber', pipesOnTimber]];
+export const foundationDetails = [['slabEdge', slabEdge], ['slabEdgeHeavy', slabEdgeHeavy], ['edgeCorner', edgeCorner], ['pipeThrough', pipeThrough], ['footingEdge', footingEdge], ...basementDetails, ['pipesInSlab', pipesInSlab], ['pipesOnTimber', pipesOnTimber]];

@@ -23,6 +23,19 @@ export function roomAt(h, P) {
 }
 
 /**
+ * The door whose way through a post at P (half: half its size, mm) stands in: in front of or behind the opening, less than 900 mm
+ * (or the leaf) from the wall – or null. Doors of the ground storey, where the free posts stand.
+ */
+export function doorAt(h, P, half = 120) {
+  const g = h.levels?.[0] ?? h;
+  return (g.project.building.openings ?? []).find((o) => {
+    const w = o.kind === 'door' && g.walls.find((x) => x.id === o.wall); if (!w) return false;
+    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), d = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], u = (P[0] - w.a[0]) * d[0] + (P[1] - w.a[1]) * d[1], off = Math.abs((P[0] - w.a[0]) * d[1] - (P[1] - w.a[1]) * d[0]);
+    return Math.abs(u - L / 2 - o.centre) < o.width / 2 + half + 50 && off < Math.max(900, Math.min(o.width, 1000)) + half;
+  }) ?? null;
+}
+
+/**
  * Up to two free posts that split the longest spans of a beam along the strip at c (sup: its supports along a), each in
  * the middle of its span or as near as is 200 mm clear of the line of every wall; pick(sup) sizes the beam. The first set of posts
  * with which it passes: { sup, beam, free: [a…] }, or null.
@@ -35,7 +48,7 @@ export function addFree(h, R, s, c, sup, pick) {
   let at = [...sup], free = [];
   for (let k = 0; k < 2; k++) {
     const i = at.slice(1).reduce((m, a, j) => (a - at[j] > at[m + 1] - at[m] ? j : m), 0), mid = Math.round((at[i] + at[i + 1]) / 100) * 50;
-    const a = [0, 300, -300, 600, -600].map((d) => mid + d).find((x) => x > at[i] + 900 && x < at[i + 1] - 900 && clear(x));
+    const can = [0, 300, -300, 600, -600].map((d) => mid + d).filter((x) => x > at[i] + 900 && x < at[i + 1] - 900 && clear(x)), a = can.find((x) => !doorAt(h, R.F.xy(x, c))) ?? can[0];   // out of the way of a door where it can
     if (a == null) return null;
     at = [...at, a].sort((p, q) => p - q); free = [...free, a];
     const beam = pick(at);
@@ -47,7 +60,8 @@ export function addFree(h, R, s, c, sup, pick) {
 /**
  * Inner walls whose frame cannot carry the post of the beam (a partition of 45 × 70 under heavy snow: even the most
  * studs side by side crush the bottom plate or buckle, EN 1995-1-1 6.1.5, 6.3.2): the post moves 250 mm beside the
- * wall, free-standing on the slab, to the side of the longer span. Returns { sup, beam, free, moved } or null.
+ * wall, free-standing on the slab, to the side of the longer span – to the other side or further on where it would stand in
+ * the way through a door. Returns { sup, beam, free, moved } or null.
  */
 export function besideWeak(h, R, s, c, sup, inner, beam, pick) {
   const S = h.rules.structure, at = (a) => sup.indexOf(a), share = (a) => { const i = at(a); return ((a - sup[i - 1]) + (sup[i + 1] - a)) / 2; };
@@ -61,10 +75,17 @@ export function besideWeak(h, R, s, c, sup, inner, beam, pick) {
     const P = R.F.xy(a, c);
     return walls.every((w) => { const d = [w.b[0] - w.a[0], w.b[1] - w.a[1]], L = Math.hypot(...d), u = ((P[0] - w.a[0]) * d[0] + (P[1] - w.a[1]) * d[1]) / L, off = Math.abs((P[0] - w.a[0]) * d[1] - (P[1] - w.a[1]) * d[0]) / L; return off > 200 || u < -200 || u > L + 200; });
   };
-  const moved = weak.map(({ w, a }) => { const i = at(a), dir = sup[i + 1] - a > a - sup[i - 1] ? 1 : -1; return { w, a, to: [a + dir * 250, a - dir * 250].find(clear) }; });
-  if (moved.some((x) => x.to == null)) return null;
-  const next = sup.map((a) => moved.find((x) => x.a === a)?.to ?? a), b2 = pick(next);
-  return b2?.ok ? { sup: next, beam: b2, free: moved.map((x) => x.to), moved } : null;
+  // first out of the way of every door; where the beam does not reach that far, beside the wall all the same (freeSupport warns)
+  for (const open of [true, false]) {
+    const moved = weak.map(({ w, a }) => {
+      const i = at(a), dir = sup[i + 1] - a > a - sup[i - 1] ? 1 : -1, to = (open ? [250, 500, 750, 1000, 1250, 1500] : [250]).flatMap((d) => [a + dir * d, a - dir * d]);
+      return { w, a, to: to.find((x) => x > sup[i - 1] + 300 && x < sup[i + 1] - 300 && clear(x) && !(open && doorAt(h, R.F.xy(x, c)))) };
+    });
+    if (moved.some((x) => x.to == null)) continue;
+    const next = sup.map((a) => moved.find((x) => x.a === a)?.to ?? a), b2 = pick(next);
+    if (b2?.ok) return { sup: next, beam: b2, free: moved.map((x) => x.to), moved };
+  }
+  return null;
 }
 
 /**

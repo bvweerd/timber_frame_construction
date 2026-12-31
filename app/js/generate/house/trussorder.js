@@ -34,7 +34,7 @@ function bearings(h, R) {
   if (top) b.infoLine('Truss order, bearings', `on the top plates, ${top.t} mm wide; the most loaded truss brings ${top.N.toFixed(1)} kN (ULS) to wall ${top.w.id}`);
   const K = h.leanLedger;
   if (K) b.infoLine('Truss order, bearing on the ledger', `${K.contact} mm of the bottom chord on the ledger at the existing wall, ${K.N.toFixed(1)} kN (ULS) per truss`);
-  if (girder) b.infoLine('Truss order, bearing of the girders', `up to ${girder.N.toFixed(1)} kN (ULS) on a plate ${girder.t} mm wide: the girder at least ${girderWidth(h, girder)} mm thick there (planks of 45 side by side), or a steel bearing plate, by the truss maker`);
+  if (girder) b.infoLine('Truss order, bearing of the girders', `up to ${girder.N.toFixed(1)} kN (ULS) on a plate ${girder.t} mm wide: the girder at least ${Math.max(girderWidth(h, girder), 45 * Math.ceil((R.girderBearing?.mm ?? 0) / 45))} mm thick there (planks of 45 side by side; the top plate asks for ${R.girderBearing?.mm ?? 0} mm), or a steel bearing plate, by the truss maker`);
 }
 
 /** The thickness (mm, whole planks) a girder needs across the grain of its bottom chord (EN 1995-1-1 6.1.5). */

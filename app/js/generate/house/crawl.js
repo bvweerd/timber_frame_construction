@@ -14,7 +14,7 @@ import { innerWall, toeScrew, wantsWall } from './crawlinner.js';
 import { addPack, packs, wallsAlong } from './crawlwalls.js';
 import { floorBoardOf } from './heatedfloors.js';
 import { norm } from '../../core/geometry.js';
-import { beamOverPiers, footIn, footing, together } from './crawlload.js';
+import { beamOverPiers, footIn, footing, together, pockets } from './crawlload.js';
 import { addBlocks, clearOfBlocks, planBlocks } from './crawlblocks.js';
 import { joistWeight } from './loadpath.js';
 import { ROLE } from '../../core/roles.js';
@@ -332,7 +332,8 @@ export function band(h, F, P, g, { zJ, zU, zS, zF, zG, inner }) {
     const [bw, bd] = [beam.width, beam.depth];
     // a pier under every post on the wall above as well (the post load goes straight down); an end on the foundation wall
     // bears in a pocket of the block wall, inside the sill
-    const { a0, a1, b0, b1, posts, inner } = pierLine(P, g, c, C, [...(wall?.posts ?? []), ...more, ...extra.map((x) => x.a)], pierSpacing), R = beamOverPiers(h, { a0, a1, at: inner, q: floorUls, foot: wall?.foot }).R;
+    const { a0, a1, b0, b1, posts, inner } = pierLine(P, g, c, C, [...(wall?.posts ?? []), ...more, ...extra.map((x) => x.a)], pierSpacing), { R, ends } = beamOverPiers(h, { a0, a1, at: inner, q: floorUls, foot: wall?.foot });
+    pockets(h, F, { c, beam, ends, at: [b0 && [g.a0, 1], b1 && [g.a1, -1]], zU, wall });
     // in stock lengths, joined over a pier
     const maxL = b.cat.maxLengthOf('glulam', beam.section), cuts = [a0];
     for (const a of inner) if (a - cuts.at(-1) > maxL - 300 || (a1 - cuts.at(-1) > maxL && inner.filter((x) => x > a).every((x) => x - cuts.at(-1) > maxL))) cuts.push(a);

@@ -13,6 +13,7 @@ import { floorDead, footOf, gather, restOver, widths } from './loadpath.js';
 import { lineLoad } from '../../structure/loads.js';
 import { sizeMember } from '../../structure/members.js';
 import { refOf } from './plan.js';
+import { plateStrength } from './seatplate.js';
 
 /**
  * The floor of a storage loft (loft.js) over the trusses: how far it runs along the ridge and how wide it is, or null. The
@@ -136,6 +137,12 @@ export function setLandings(h, hRoof, R, top, hU = null) {
     w.restSegs = stretches(w.len, { G: Math.max(0, rest.G), Q: Math.max(0, rest.Q) }, segs);
     w.rest = { G: Math.max(...w.restSegs.map((s) => s.G)), Q: Math.max(...w.restSegs.map((s) => s.Q)) };
   }
+}
+
+/** A landing whose load, with what the wall brings between two studs, crushes the bottom plate under one stud (EN 1995-1-1 6.1.5). */
+export function tooMuch(h, w, x) {
+  const f = refOf(w), rest = w.rest ?? { G: 0, Q: 0 }, s = f.spacing / 1000, N = landingUls(h, { G: x.G + rest.G * s, Q: x.Q + rest.Q * s });
+  return (N * 1000) / (f.t * (Number(f.stud.split('x')[0]) + 2 * h.rules.structure.timber.bearing_extra_mm)) > plateStrength(h, w);
 }
 
 /** The design value of a landing (kN) with snow or floor load. */
