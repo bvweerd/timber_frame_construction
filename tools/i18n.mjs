@@ -72,8 +72,11 @@ for (const k of ['edge all round: {low} at the bottom, 2 at the top', 'corner ba
 for (const c of Object.values(rules.physics.floor_heating.coverings)) add(c.name);
 // the names of objects and places (core/objects.js)
 for (const k of ['Front facade', 'Back facade', 'Left facade', 'Right facade', 'Distance to the left corner', 'Distance to the right corner', 'Distance to the left end', 'Distance to the right end', 'Distance to the front end', 'Distance to the back end']) add(k);
+// carports that ask other words than the template: one car, too much wind, no rafter long enough, posts and depth set by the user
+const carportOf = (B, site) => () => { const p = project.carport(); Object.assign(p.building, B); Object.assign(p.site, site); return p; };
+const CARPORTS = [carportOf({ length: 2700, cars: 1 }, {}), carportOf({ length: 3000, depth: 3000, posts: 2 }, { snowLoad: 5.5, terrain: 'I' }), carportOf({ length: 6000, depth: 6000, foundation: { kind: 'piers', depth: 600, ground: 'soft' } }, { windSpeed: 26, terrain: 'I' }), carportOf({ length: 8000 }, { snowLoad: 5.5 }), carportOf({ length: 'x', cars: 9, foundation: { kind: 'piers', ground: 'peat' } }, {}), carportOf({ depth: 2400, posts: 7 }, {}), carportOf({ clearHeight: 2000 }, { neighbour: { distance: 5000 } }), carportOf({ foundation: { kind: 'piers', ground: 'rock' } }, {}), carportOf({ foundation: { kind: 'piers', ground: 'moraine', depth: 700, groundwater: true } }, {}), carportOf({ foundation: { kind: 'piers', ground: 'sand' } }, {})];
 // the names the generators give: parts, shapes and wall members of every template (parts list, drawings)
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
+for (const make of [project.gardenShed, project.carport, ...CARPORTS, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) {
   const m = run(make(), cat, rules).model;
   add(make().name);
   for (const d of [...m.parts, ...(m.shapes ?? []), ...(m.layout?.services?.shapes ?? [])]) add(d.name);
@@ -99,7 +102,7 @@ function collectMade(r) {
   for (const x of m.info) { made.add(x.label); made.add(x.value); }
   for (const x of m.strength ?? []) { made.add(x.member); made.add(x.section); for (const c of x.checks ?? []) made.add(c.check); }
 }
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
+for (const make of [project.gardenShed, project.carport, ...CARPORTS, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
   const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
   collectMade(run(p, cat, rules));
 }

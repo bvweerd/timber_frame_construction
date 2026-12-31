@@ -4,6 +4,7 @@
 import { plateShear } from '../../structure/racking.js';
 import { shearOf } from '../../structure/screws.js';
 import { edgeFastener, result } from './bracing.js';
+import { clsOf } from '../common.js';
 import { windBracing } from './windbracing.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -52,7 +53,7 @@ export function plates(h) {
     lv.shearFlow = flow;
     const where = levels.length > 1 ? (over ? ', ground storey' : ', upper storey') : '', at = `${worst.V.toFixed(1)} kN over ${worst.d.toFixed(1)} m, wind along ${worst.dir}`;
     if (over) {
-      const c = rules.framing.railing.sheet_screw, one = shearOf(S, { d: c.d_ef, fu: c.fu, t1: c.t1, t2: c.L - c.t1, serviceClass: lv.loads.serviceClass, duration: S.wind.duration });
+      const c = rules.framing.railing.sheet_screw, one = shearOf(S, { cls: clsOf(h, h.floor.depth), d: c.d_ef, fu: c.fu, t1: c.t1, t2: c.L - c.t1, serviceClass: lv.loads.serviceClass, duration: S.wind.duration });
       const at150 = S.plates.floor_edge_mm[0], edge = S.plates.floor_edge_mm.find((s) => worst.v <= (one * 1000) / s) ?? S.plates.floor_edge_mm.at(-1), cap = (one * 1000) / edge;
       if (edge < at150) {
         // sheets of 600 × 2400: 4.2 m of edge per m²
@@ -65,7 +66,7 @@ export function plates(h) {
     } else if (project.heated) {
       // each board crosses a batten every 300 mm, and at its long joint one screw on each side goes into that batten: two beside
       // each other in its width where the shear asks for it, and then the ends of the boards (along a batten) at c/c 150 instead of 200
-      const C = rules.framing.house_roof.ceiling, one = edgeFastener(lv, 'gypsum') ?? 0, per = worst.v > (one * 1000) / C.batten_spacing_mm ? 2 : 1;
+      const C = rules.framing.house_roof.ceiling, one = edgeFastener(lv, 'gypsum', b.cat.calcClass(C.batten)) ?? 0, per = worst.v > (one * 1000) / C.batten_spacing_mm ? 2 : 1;
       const cap = Math.min((per * one * 1000) / C.batten_spacing_mm, (one * 1000) / (per > 1 ? S.plates.ceiling_end_mm : S.racking.sheets.gypsum.s));
       if (per > 1) {
         const A = areaOf(lv.outline), W = rules.framing.house.sheet_width_mm / 1000, n = Math.ceil((2 * A * 1000) / (W * C.batten_spacing_mm) + A);

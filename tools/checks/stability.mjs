@@ -51,8 +51,8 @@ export const checks = [
     if (!row(r, /^Ceiling as a stiff plate/, /plasterboard/)) fail('reference house: the ceiling is not checked as a plate');
     const f = row(t, /^Floor as a stiff plate/, /floor sheet/);
     if (!f) fail('two storeys: the floor is not checked as a plate');
-    // plasterboard 0.60 kN, √(0.9 · 0.8) / 1.3 · 0.60 = 0.392 kN every 300 mm
-    about(fail, 'plasterboard ceiling, one screw per batten (kN/m)', row(r, /^Ceiling/, /plasterboard/)?.limit, 1.31);
+    // plasterboard 0.60 kN, √(0.9 · 0.8) / 1.3 · 0.60 = 0.392 kN every 300 mm, × 0.965 in a batten of C14 (strengthclass.mjs)
+    about(fail, 'plasterboard ceiling, one screw per batten (kN/m)', row(r, /^Ceiling/, /plasterboard/)?.limit, 1.26);
   }],
   ['stability: wind and uplift of a mono-pitch roof by its own coefficients', (fail) => {
     const p = project.monoHouse(); p.building.roof.pitch = 8; Object.assign(p.site, { terrain: 'II', windSpeed: 25 });

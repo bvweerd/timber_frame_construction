@@ -135,7 +135,7 @@ export const checks = [
     if (crawl?.type !== 'info' || !/45 × 195/.test(crawl.text) || !codes(cm, 'wet.crawlDepth').length) fail(`over the crawl space 45 × 195 for the tiled wet room: ${crawl?.text}`);
     // a span the table does not allow even closer: the warning with the rule
     /** @type {any[]} */ const msg = [], J = [0, 600, 1200].map((y) => ({ role: 'joist', bottom: [[0, y, 2500], [5000, y, 2500], [5000, y + 45, 2500], [0, y + 45, 2500]], n: [0, 0, 1], t: 220, section: '45x220', length: 5000 }));
-    const h = { b: { parts: J, message: (/** @type {string} */ type, /** @type {string} */ text, /** @type {string} */ code) => msg.push({ type, text, code }) }, floor: { z0: 2500, depth: 220, spacing: 600, groups: [{ a0: -1e4, a1: 1e4, sup: [0, 5000] }], F: { ac: (/** @type {number[]} */ p) => [p[1], p[0]] } }, rules };
+    const h = { b: { cat, parts: J, message: (/** @type {string} */ type, /** @type {string} */ text, /** @type {string} */ code) => msg.push({ type, text, code }) }, floor: { z0: 2500, depth: 220, spacing: 600, groups: [{ a0: -1e4, a1: 1e4, sup: [0, 5000] }], F: { ac: (/** @type {number[]} */ p) => [p[1], p[0]] } }, rules };
     joistTable(h, W, { storey: 1, id: 'x', name: 'test', net: [[1000, 0], [3000, 0], [3000, 1200], [1000, 1200]] });
     if (msg[0]?.type !== 'warning' || !/5\.1\.1 table 2 allows 3\.4 m/.test(msg[0].text)) fail(`5 m at c/c 600: ${msg[0]?.text}`);
     if (codes(model('twoStorey', (p) => { bath(p, 1).finish = { floor: 'vinyl' }; }), 'wet.joists').length) fail('wet room vinyl checked against the table for ceramics (GVK 5.1)');

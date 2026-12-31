@@ -13,6 +13,8 @@
 // with the couple H · (f + b tan / 2 + d / 2) along its whole length (tieroof.js). Practice: Svenskt Trä Träguiden
 // (sparrtak, förhöjd sparrfot), 2026-12-25; the structural engineer checks the foot.
 import { ROLE } from '../../core/roles.js';
+import { clsOf } from '../common.js';
+import { sheetNail } from '../../structure/screws.js';
 
 /** Points of a grid: x from x0 to x1 step sx, z from z0 to top(x) step sz. */
 function grid(x0, x1, sx, z0, top, sz) {
@@ -42,21 +44,21 @@ export function nailGroupMax(pts, F, zF) {
  *   nails of one gusset in the post, the joist and the rafter
  */
 export function footPostDesign(h, { f, d, H, V, tan, ca, hr }) {
-  const S = h.rules.structure, ST = S.site_truss, FP = h.rules.framing.house_roof.ceiling_tie, m = S.timber.C24, sc = h.loads.serviceClass;
-  const kmod = S.timber.kmod[sc][S.snow.duration], Fd = (kmod * ST.nail_F_v_Rk * 1000) / ST.nail_gamma_M, fGT = (kmod * ST.gusset_f_t_k) / ST.gusset_gamma_M;
-  const kh = (x) => Math.min(m.kh_max, Math.max(1, (m.kh_ref / x) ** m.kh_exp));
-  const fc = (kmod * m.f_c_0_k) / m.gamma_M, fv = (kmod * m.f_v_k) / m.gamma_M, fvG = (kmod * ST.gusset_f_v_k) / ST.gusset_gamma_M;
+  const S = h.rules.structure, ST = S.site_truss, FP = h.rules.framing.house_roof.ceiling_tie, sc = h.loads.serviceClass;
+  const kmod = S.timber.kmod[sc][S.snow.duration], fdOf = (/** @type {number[]} */ ...x) => (sheetNail(S, clsOf(h, ...x), ST.nail_in) * kmod * ST.nail_F_v_Rk * 1000) / ST.nail_gamma_M, fGT = (kmod * ST.gusset_f_t_k) / ST.gusset_gamma_M;
+  const fvG = (kmod * ST.gusset_f_v_k) / ST.gusset_gamma_M;
   let best = null;
   for (const b of FP.post_depths) {
+    const m = S.timber[clsOf(h, b)], kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / b) ** m.kh_exp)), fc = (kmod * m.f_c_0_k) / m.gamma_M, fv = (kmod * m.f_v_k) / m.gamma_M;
     const fe = f + (b * tan) / 2, M = H * 1000 * fe;
-    const uPost = ((V * 1000) / (45 * b) / fc) ** 2 + M / ((45 * b * b) / 6) / ((kmod * kh(b) * m.f_m_k) / m.gamma_M);
+    const uPost = ((V * 1000) / (45 * b) / fc) ** 2 + M / ((45 * b * b) / 6) / ((kmod * kh * m.f_m_k) / m.gamma_M);
     const uShear = (1.5 * H * 1000) / (0.67 * 45 * b * fv + 2 * ST.gusset_t * b * fvG);   // the post and the two gussets beside it
     // the nails of one gusset: in the post up to 20 mm under its bevelled top, in the joist from its end
     const post = grid(ST.edge, b - ST.edge, ST.a2, ST.end, (x) => f - 10 + x * tan - ST.edge, ST.a1);
     let g = null;
     for (let gw = b + 100; gw <= ST.max_gusset_mm; gw += 50) {
       const joist = grid(ST.end, gw - ST.edge, ST.a1, -d + ST.edge, () => -ST.edge, ST.a2);
-      const uP = nailGroupMax(post, (H * 1000) / 2, fe) / Fd, uJ = nailGroupMax(joist, (H * 1000) / 2, fe) / Fd;
+      const uP = nailGroupMax(post, (H * 1000) / 2, fe) / fdOf(b), uJ = nailGroupMax(joist, (H * 1000) / 2, fe) / fdOf(d);
       g = { gw, joist, uP, uJ };
       if (uP <= 1 && uJ <= 1) break;
     }
@@ -73,7 +75,7 @@ export function footPostDesign(h, { f, d, H, V, tan, ca, hr }) {
     for (let z = f + x * tan + ST.edge / ca; z <= f + x * tan + up - ST.edge / ca + 1e-6; z += ST.a2 / ca) out.push([x, z]);
     return out;
   });
-  const uR = nailGroupMax(rafter, (H * 1000) / 2, f + (b * tan) / 2) / Fd;
+  const uR = nailGroupMax(rafter, (H * 1000) / 2, f + (b * tan) / 2) / fdOf(hr);
   const gusset = [[0, -d], [gw, -d], [gw, 0], [b, 0], [b, f + b * tan + up], [-xo, f - xo * tan + up], [-xo, f - xo * tan], [0, f]];
   const c = (check, ref, u) => ({ check, ref, value: u, limit: 1, u, unit: '' });
   const checks = [

@@ -1,8 +1,9 @@
 // A small writer for STEP files (ISO 10303-21), the text form of IFC: values by its rules, entities with a number, and
 // the 22-character ids of IFC, made from a text so the same part has the same id in every export. Pure.
 
-/** A real number: always a decimal point, no exponent. @param {number} x @param {number} [digits] */
+/** A real number: always a decimal point, no exponent; NaN or infinity is an error, never a file that other programs crash on. @param {number} x @param {number} [digits] */
 export function real(x, digits = 4) {
+  if (!Number.isFinite(x)) throw new Error(`IFC: ${x} is not a number`);
   const s = x.toFixed(digits).replace(/0+$/, '');
   return s === '-0.' ? '0.' : s;
 }

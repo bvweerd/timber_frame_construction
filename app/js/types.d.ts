@@ -32,7 +32,7 @@ export interface Site {
   plot?: { width?: number; depth?: number; x?: number; y?: number; levels?: { sw?: number; se?: number; ne?: number; nw?: number } };
 }
 export interface Building {
-  wallHeight: number; buildUps?: any; sheathing?: 'osb'; cladding?: 'lying' | 'battens'; windBarrier?: 'foil'; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
+  wallHeight?: any; buildUps?: any; sheathing?: 'osb'; cladding?: 'lying' | 'battens'; windBarrier?: 'foil'; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
   /** a house: the floor plan */
   stairRisers?: 'closed'; walls?: Wall[]; rooms?: Room[]; storeys?: Storey[]; stairs?: Stairs | null; headers?: string; electrical?: any;
   /** false: partition walls carry no wind (structure of the exterior and load-bearing walls alone) */
@@ -47,6 +47,8 @@ export interface Building {
   floorHeating?: { ground?: boolean; upper?: boolean; covering?: 'wood' | 'vinyl' | 'tile'; manifold?: string; manifoldUpper?: string; underKitchen?: boolean };
   /** a shed: a rectangle */
   length?: number; depth?: number;
+  /** a carport (generate/carport): the height under its low beam, the posts in each row (empty: by calculation), the cars it is for */
+  clearHeight?: number; posts?: number | null; cars?: number;
 }
 /** What is ticked off on the building site (analysis/progress.js): keyed on content, with what the design asked at that moment. */
 export interface Progress {
@@ -72,7 +74,7 @@ export interface Part {
   name: string; role: string; kind: string; section?: string; group: string; t: number; w: number; length: number;
   n: number[]; U: number[]; V: number[]; profile: number[][]; bottom: number[][]; top: number[][];
   faces: { pts: number[][]; n: number[]; c: number[] }[]; mid: number[];
-  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; /** a sheet on the frame of this wall, which can brace it */ braces?: string; hardware?: any; kg?: number;
+  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; /** a sheet on the frame of this wall, which can brace it */ braces?: string; /** the board a sheet of a wall is made of (its name in the catalogue) */ board?: string; hardware?: any; kg?: number;
   [k: string]: any;
 }
 /** The result of the generators: plain data, frozen (core/model.js). */

@@ -8,13 +8,14 @@ import { wallShares } from '../structure/racking.js';
 import { ROLE } from '../core/roles.js';
 import { result } from './house/bracing.js';
 import { roofPush } from './house/stability.js';
+import { clsOf } from './common.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
 /** The own weight of the timber and the roofing, without the piers (kN, at the low density of the class: it holds the shed down). */
 function weight(c) {
   const area = (p) => { let v = [0, 0, 0]; for (let i = 1; i + 1 < p.length; i++) { const a = [0, 1, 2].map((k) => p[i][k] - p[0][k]), d = [0, 1, 2].map((k) => p[i + 1][k] - p[0][k]); v = [v[0] + a[1] * d[2] - a[2] * d[1], v[1] + a[2] * d[0] - a[0] * d[2], v[2] + a[0] * d[1] - a[1] * d[0]]; } return Math.hypot(...v) / 2; };
-  const timber = c.b.parts.reduce((a, d) => a + (area(d.bottom) * d.t) / 1e9, 0) * c.rules.structure.timber.C24.rho_k, other = c.b.shapes.reduce((a, d) => a + (d.kg ?? 0), 0);
+  const timber = c.b.parts.reduce((a, d) => a + ((area(d.bottom) * d.t) / 1e9) * c.rules.structure.timber[c.b.cat.calcClass(d.section ?? '')].rho_k, 0), other = c.b.shapes.reduce((a, d) => a + (d.kg ?? 0), 0);
   return ((timber + other) * 9.81) / 1000;
 }
 
@@ -47,7 +48,7 @@ function windOn(c, dir, q) {
 export function shedWind(c) {
   const { b, project, rules, X, tP, yw, zF, hJ, zTop, zRidge } = c, S = rules.structure, P = S.shed_bracing, B = S.roof_bracing, A = S.anchors, W = S.wind;
   const site = project.site ?? {}, vb = site.windSpeed ?? W.default_vb, terrain = site.terrain ?? W.default_terrain, w = peakPressure(S, vb, terrain, zRidge / 1000);
-  const k = S.safety.gamma_d[c.loads.safetyClass] * S.combination.q, km = S.timber.kmod[c.loads.serviceClass][W.duration], one = (nailRk(S) * km) / S.connections.nail_gamma_M / 1000;
+  const k = S.safety.gamma_d[c.loads.safetyClass] * S.combination.q, km = S.timber.kmod[c.loads.serviceClass][W.duration], one = (nailRk(S, clsOf(c, c.ws, c.hJ)) * km) / S.connections.nail_gamma_M / 1000;
   c.loads.wind = w;
   b.infoLine('Wind', `vb ${vb} m/s, terrain ${terrain}, qp(${(zRidge / 1000).toFixed(1)} m) = ${w.qp.toFixed(2)} kN/m² (BFS 2024:6 4 kap. 38 §)`);
   const H = (zTop - zF + hJ / 2) / 1000, ids = ['front', 'back', 'left', 'right'], dirOf = (id) => /** @type {'x'|'y'} */ (id === 'front' || id === 'back' ? 'x' : 'y');
@@ -85,7 +86,7 @@ const pierCount = (c) => Math.max(2, Math.ceil((c.L - 2 * c.tP) / c.rules.framin
 
 /** The straps on the top plates under the ties, and the plates bent sideways between them. */
 function topPlate(c, winds, q, one, km) {
-  const { b, rules, L, tP, ws, yw, zTop, zRidge, zF } = c, S = rules.structure, P = S.shed_bracing, m = S.timber.C24, W = S.wind, l = (L - 2 * tP) / 1000, d = (2 * yw) / 1000;
+  const { b, rules, L, tP, ws, yw, zTop, zRidge, zF } = c, S = rules.structure, P = S.shed_bracing, m = S.timber[clsOf(c, ws)], W = S.wind, l = (L - 2 * tP) / 1000, d = (2 * yw) / 1000;
   const v = Math.max(...winds.flatMap((x) => x.shares.map((s) => (s.force * x.top) / x.F / (s.line.dir === 'x' ? l : d)))), room = P.nails.at(-1);
   const fm = (km * Math.min(m.kh_max, (m.kh_ref / ws) ** m.kh_exp) * m.f_m_k) / m.gamma_M, Z = (45 * ws * ws) / 6, wy = (winds.find((x) => x.dir === 'y')?.top ?? 0) / l / 2, wx = q * (W.cpe.D + Math.abs(W.cpi.suction)) * (zTop - zF + zRidge - zTop) / 2000;
   let n = Math.max(1, Math.ceil(l / P.max_bay));

@@ -54,7 +54,8 @@ export function sideStuds(h, w, o, header, L) {
   const s = l.spacing / 1000, rest = w.landings ? w.rest : line;
   const G = sum.G * f + rest.G * s / 2, Q = sum.Q * f + rest.Q * s / 2;
   const qw = w.exterior && h.loads.wind ? studWind(S, h.loads.wind) * (o.width / 2 + l.spacing / 2) / 1000 : 0;
-  return stud(S, { cls: 'C24', b: (1 + header.jacks) * ts, h: depth, L, serviceClass: h.loads.serviceClass, combos: studCombos(h, G, Q, qw, line), plate: { cls: 'C24' } });
+  const cls = h.b.cat.calcClass(l.stud);
+  return stud(S, { cls, b: (1 + header.jacks) * ts, h: depth, L, serviceClass: h.loads.serviceClass, combos: studCombos(h, G, Q, qw, line), plate: { cls } });
 }
 
 /** @param {any} h house context @param {any} roof result of buildRoof @param {Map<string, any>} members per wall */
@@ -98,7 +99,7 @@ function studs(h, q, members) {
     // a raked wall (up to a sloping ceiling or the rafters): its longest stud
     const qw = wall.exterior ? w * s : 0, L = (wall.top ? Math.max(...wall.top.map(([, z]) => z)) : h.H) - 2 * ts;
     const combos = studCombos(h, G, Q, qw, line);
-    const cls = b.cat.findSection(l.stud, ['structural'])?.item?.class ?? 'C24';
+    const cls = b.cat.calcClass(l.stud);
     const r = stud(S, { cls, b: ts, h: depth, L, serviceClass: loads.serviceClass, combos, plate: { cls } });
     result(b, 'stud', `Studs, wall ${wall.id}`, `${l.stud.replace('x', ' × ')} ${cls} c/c ${l.spacing}, ${Math.round(L)} mm between the plates${line.G ? ', with the storey above' : ''}${P && G === onStud[0] ? `, under a ${P.what} (${P.G.toFixed(1)} + ${P.Q.toFixed(1)} kN, G + Q)` : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
   }
@@ -108,16 +109,16 @@ function studs(h, q, members) {
     const all = (h.openings.get(wall.id) ?? []).filter((o) => o.header.result).map((o) => ({ o, r: sideStuds(h, wall, o, o.header, h.H - 2 * ts) }));
     if (!all.length) continue;
     const { o, r } = all.reduce((x, y) => (y.r.utilisation > x.r.utilisation ? y : x));
-    result(b, 'stud', `King and jack studs, wall ${wall.id}`, `${1 + o.header.jacks} × ${l.stud.replace('x', ' × ')} C24 beside opening ${o.id}, wind on ${Math.round((o.width + l.spacing) / 2)} mm`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'a deeper stud (build-up of the wall) or a narrower opening is needed.', 'strength.stud');
+    result(b, 'stud', `King and jack studs, wall ${wall.id}`, `${1 + o.header.jacks} × ${l.stud.replace('x', ' × ')} ${b.cat.calcClass(l.stud)} beside opening ${o.id}, wind on ${Math.round((o.width + l.spacing) / 2)} mm`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'a deeper stud (build-up of the wall) or a narrower opening is needed.', 'strength.stud');
   }
   // studs under the posts of a ridge beam: the beam reaction on as many studs as stand under the post
   for (const wall of h.walls.filter((x) => x.posts?.length)) {
     const l = members.get(wall.id).refLayer, [ts, depth] = l.stud.split('x').map(Number);
     for (const p of wall.posts.filter((x) => !x.header)) {
-      const n = Math.round((2 * p.half) / ts), N = p.N ?? 0, cls = 'C24';
+      const n = Math.round((2 * p.half) / ts), N = p.N ?? 0, cls = b.cat.calcClass(l.stud);
       if (!N) continue;
       const r = stud(S, { cls, b: n * ts, h: depth, L: p.L ?? h.H - 2 * ts, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }], plate: { cls } });
-      result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'more studs under the post or a glulam post down to the slab.', 'strength.stud');
+      result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'a deeper stud (build-up of the wall) or a glulam post down to the slab.', 'strength.stud');
     }
   }
 }
@@ -204,7 +205,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   // building.innerBracing false: partition walls without load or OSB carry no wind, and need no hold-downs
   const counts = (w) => h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb';
   const alongX = (w) => Math.abs(w.u[0]) >= 0.5, lines = h.walls.filter(counts).map((wall) => {
-    const perM = rackingPerMetre(h, wall.layers, h.nailClose), ps = panels(h, wall, RK.min_panel_mm);
+    const perM = rackingPerMetre(h, wall.layers, b.cat.calcClass(refOf(wall).stud), h.nailClose), ps = panels(h, wall, RK.min_panel_mm);
     return { wall, dir: /** @type {'x'|'y'} */ (alongX(wall) ? 'x' : 'y'), at: (alongX(wall) ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * perM })).filter((x) => x.r > 0) };
   }).map((l) => ({ ...l, r: l.braced.reduce((a, x) => a + x.r, 0) }));
   // which walls the house stands on for the wind, for who gets the model without this calculation (output/ifc.js): true, false (left

@@ -113,7 +113,7 @@ near('psat(−10 °C) over ice', psat(-10), 260, 2, 'EN ISO 13788 annex E / stea
 {
   const c = uCrawl({ A: 100, P: 40, w: 0.3, Uf: 0.2, Rg: 0.1 / 0.036, lambda: 2, Rsi: 0.17, Rse: 0.04, h: 0.8, Uw: 0.5, eps: 0.015 / 4, v: 4, fw: 0.05 });
   near('U of a floor over a ventilated crawl space', c.U, 0.15069, 5e-5, 'EN ISO 13370 9.3 by hand: B′ 5, dg 6.276 ≥ B′ → Ug 0.2336, Ux 0.16 + 0.2175, U = 1/(1/0.2 + 1/0.6111)');
-  near('fundamental frequency, joists 45 × 220 c/c 600 over 3.333 m', frequency(S, 220, 3333, 600, 450), 18.42, 0.02, 'EN 1995-1-1 (7.5) by hand: EI 7.32e5 Nm²/m, m 43.1 kg/m², f1 = π/(2L²)·√(EI/m)');
+  near('fundamental frequency, joists 45 × 220 c/c 600 over 3.333 m', frequency(S, 220, 'C24', 3333, 600, 450), 18.42, 0.02, 'EN 1995-1-1 (7.5) by hand: EI 7.32e5 Nm²/m, m 43.1 kg/m², f1 = π/(2L²)·√(EI/m)');
 }
 
 // trusses on an interior support in the middle: a two-span continuous beam, uniform load (any beam table)
@@ -285,8 +285,8 @@ near('shear in the ceiling plate (kN)', Math.max(...plateShear({ lo: 0, hi: 12, 
   near('compression at 50° to the grain, kc90 1.5 (N/mm²)', compressionAt(21, 2.5, 1.5, 50), 5.677, 0.001, 'EN 1995-1-1 (6.16) by hand');
   near('splitting of 45 × 220 at its middle, medium (kN)', splitting(S, { b: 45, h: 220, he: 110, serviceClass: 1, duration: 'medium' }), 5.750, 0.001, 'EN 1995-1-1 (8.4) by hand: 14 · 45 √(110 / 0.5) · 0.8 / 1.3');
   near('kcrit 45 × 220 held every 3000', lateral(S.timber.C24, { b: 45, h: 220, held: 3000 }), 0.6668, 0.001, 'EN 1995-1-1 (6.32), (6.34) by hand: σcrit 16.92, λ 1.191');
-  near('screw ø6 through 45 into 35, medium (kN)', shearOf(S, { ...S.fasteners.structural_screw_6, t1: 45, t2: 35, serviceClass: 1, duration: 'medium' }), (1307.2 * 0.8) / 1.3 / 1000, 0.001, 'EN 1995-1-1 (8.6e) by hand: 1307 N; no rope effect with the thread under 6 d deep, 8.7.2 (3)');
-  near('plain nail 2.8 pulled out of 27 mm (kN, characteristic × kmod / γ)', pullOf(S, { d: 2.8, dh: 6, pen: 27, serviceClass: 2, duration: 'medium' }), (76.07 * 0.8) / 1.3 / 1000, 1e-4, 'EN 1995-1-1 (8.24), (8.26), 8.3.2 (7) by hand');
+  near('screw ø6 through 45 into 35, medium (kN)', shearOf(S, { cls: 'C24', ...S.fasteners.structural_screw_6, t1: 45, t2: 35, serviceClass: 1, duration: 'medium' }), (1307.2 * 0.8) / 1.3 / 1000, 0.001, 'EN 1995-1-1 (8.6e) by hand: 1307 N; no rope effect with the thread under 6 d deep, 8.7.2 (3)');
+  near('plain nail 2.8 pulled out of 27 mm (kN, characteristic × kmod / γ)', pullOf(S, { cls: 'C24', d: 2.8, dh: 6, pen: 27, serviceClass: 2, duration: 'medium' }), (76.07 * 0.8) / 1.3 / 1000, 1e-4, 'EN 1995-1-1 (8.24), (8.26), 8.3.2 (7) by hand');
   const d = drift(S, { sk: 2.5, h: 2.5, b1: 10, b2: 6 });
   near('snow drift: μ2 beside a building 2.5 m higher', d.mu, 2.0, 1e-9, 'EN 1991-1-3 (5.8): (10 + 6) / 5 = 3.2, at most 2 · 2.5 / 2.5');
   near('wind and snow on a slope of 30° against snow alone', roofWind(S, { g: 0.5, s: 2, psi0: 0.7, pitch: 30, qp: 0.6, serviceClass: 1 }).k, 0.9511, 0.001, 'EN 1990 (6.10b) by hand: snow 2.70, with the wind 2.889 kN/m², kmod 0.8 / 0.9');

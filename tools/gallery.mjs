@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { ROOT } from './lib.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const TEMPLATES = ['house', 'hip', 'lhip', 'lgable', 'mono', 'twostorey', 'overhang', 'setback', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow', 'crawl', 'annex', 'garage', 'extension', 'leanto', 'shed'];
+const TEMPLATES = ['house', 'hip', 'lhip', 'lgable', 'mono', 'twostorey', 'overhang', 'setback', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow', 'crawl', 'annex', 'garage', 'carport', 'extension', 'leanto', 'shed'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -30,7 +30,7 @@ const errors = [];
 try {
   for (const key of TEMPLATES) {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-    await page.addInitScript(() => { localStorage.setItem('tfc-view', '3d'); document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.layers { display: none; }</style>')); });   // the 3D view on the full width
+    await page.addInitScript(() => { localStorage.setItem('tfc-view', '3d'); document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.layers, #walk-in { display: none; }</style>')); });   // the 3D view on the full width
     page.on('pageerror', (e) => errors.push(`${key}: ${e.message}`));
     await page.goto(`http://localhost:${port}/app/?template=${key}&lang=en`);
     await page.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? ''), null, { timeout: 30000 });
