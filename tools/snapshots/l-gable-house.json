@@ -13,9 +13,7 @@
   "[info] strength.header: Header w10 (north2, opening 1600 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 64 % (final deflection; line load 1.81 kN/m ULS).",
   "[info] strength.header: Header w11 (north2, opening 1600 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 1 jack stud each side, utilisation 64 % (final deflection; line load 1.81 kN/m ULS).",
   "[info] strength.header: Header w12 (wing, opening 1000 mm): 2 × 45x95 C24, a sandwich with 105 mm mineral wool (1 outside, 1 inside), on 2 jack studs each side, utilisation 75 % (bearing on the jack studs (medium); line load 0.05 kN/m ULS).",
-  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 500 × 300 mm on EPS S100 all round, wall south 8.0 + 8.8 kN/m (G + Q), utilisation 97 %.",
-  "[info] strength.foundation: Slab: pad under girder truss 1 on wall east: 1500 × 1500 × 200 mm under the slab with its bars, 25.8 + 31.2 kN (G + Q), utilisation 78 %.",
-  "[info] strength.foundation: Slab: pad under girder truss 1 on wall wing: 1500 × 1500 × 200 mm under the slab with its bars, 25.8 + 31.2 kN (G + Q), utilisation 78 %.",
+  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 500 × 300 mm on EPS S300 all round, wall south 8.0 + 8.8 kN/m (G + Q), with 24.0 + 31.2 kN of a post at the heaviest spot, run on 1200 mm into the slab at the inward corner, utilisation 86 %.",
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.lRoof: Gable roof with a valley: the set – the girder of a wing in line with the main wall carrying the ends of the main trusses over the opening, lay-on trusses (påstolar) on the main roof for the valley – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.",
@@ -365,8 +363,8 @@
   "fixings": 4223,
   "items": 66849,
   "units": 500838,
-  "materials": 488816,
-  "total": 1116240
+  "materials": 491662,
+  "total": 1119086
  },
  "weight": 53937,
  "geometry": {
@@ -410,7 +408,6 @@
   "shape: Lay-on truss (påstol): top chord": "10 5e4e30bca746",
   "shape: Loose-fill insulation 500": "3 399845316200",
   "shape: Outdoor air vent": "8 7bfa7e402490",
-  "shape: Pad under a post": "2 8c714060f6d8",
   "shape: Plasterboard": "184 8c204f3edb4f",
   "shape: Ridge batten (nockläkt)": "2 aa3a90600950",
   "shape: Ridge tile (nockpanna)": "54 b3fbea577a5e",
@@ -421,6 +418,7 @@
   "shape: Roof ladder (takstege): rung": "20 4620561eb911",
   "shape: Sewage vent through the roof (avloppsluftare)": "2 c59b2b461fb1",
   "shape: Snow guard (snörasskydd)": "2 72d98aa77638",
+  "shape: Thickened edge run on into the slab": "2 236a81665195",
   "shape: Thickening of the slab under a hold-down": "11 6cbe1a1f67d5",
   "shape: Truss bottom chord": "17 c3e7bb6fc692",
   "shape: Truss top chord": "34 cde98a4e0af5",
