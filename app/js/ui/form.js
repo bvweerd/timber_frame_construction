@@ -2,7 +2,8 @@
 // with the important choices first and the rest under "More options", and the overview of every object. One object is
 // edited in its own panel (objectpanel.js). Pure: it reads the project, the rules and the translations and returns HTML;
 // panel.js puts it in the page and handles the edits. A field names its place in the project in data-path.
-import { LIMITS } from '../core/project.js';
+import { LIMITS, CARPORT_LIMITS, SITE_LIMITS } from '../core/project.js';
+import { postCounts } from '../generate/carport/sizing.js';
 import { all, nameOf, placeOf } from '../core/objects.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
@@ -15,6 +16,11 @@ import { designTemperature } from '../generate/common.js';
 export function formHtml(c) {
   const { project, open } = c, B = project.building, house = project.kind === 'house';
   const n = all(project).length;
+  if (project.kind === 'carport') return `<p class="hint">${t('The app sizes the posts, beams, rafters, knee braces and piers from these settings and the loads of the site.')}</p>
+    ${carportGroup(c)}
+    ${roofGroup(c)}
+    ${carportFoundation(c)}
+    ${siteGroup(c)}`;
   return `<p class="hint">${t('Click a wall, door, window or room in the plan or the 3D view to change it. The settings of the whole building are here.')}</p>
     ${house ? houseGroup(c) : shedGroup(c)}
     ${roofGroup(c)}
@@ -64,6 +70,26 @@ function shedGroup(c) {
     ${more('house-more', heatedField(project) + safetyField(project), open)}`, open);
 }
 
+/** The size of a carport: the outside of its posts, the height under the low beam. */
+function carportGroup(c) {
+  const { project, rules, open } = c, B = project.building, fit = postCounts({ project, rules }), own = B.posts && !fit.includes(B.posts) ? [[String(B.posts), `${B.posts} (${t('does not fit')})`]] : [];
+  return group('house', t('Carport'), `${B.length} × ${B.depth} mm`, `${templateField(c, 'carport')}
+    ${typeField(c)}
+    ${select(t('Room for'), [['1', 'one car'], ['2', 'two cars'], ['3', 'three cars']], String(B.cars ?? 1), { 'data-path': 'building.cars', 'data-number': true }, { help: t('checks the free width between the posts, 2.5 m for each car; the size stays as you set it') })}
+    ${number(t('Width over the posts'), B.length, { ...CARPORT_LIMITS.length, 'data-path': 'building.length' }, { help: t('the cars stand side by side in this direction; the roof falls along it') })}
+    ${number(t('Depth over the posts'), B.depth, { ...CARPORT_LIMITS.depth, 'data-path': 'building.depth' })}
+    ${number(t('Clear height under the low beam'), B.clearHeight, { ...CARPORT_LIMITS.clearHeight, 'data-path': 'building.clearHeight' })}
+    ${more('house-more', select(t('Posts in each row'), [['', 'auto'], ...fit.map((n) => [String(n), String(n)]), ...own], String(B.posts ?? ''), { 'data-path': 'building.posts', 'data-number': true }, { help: t('auto: the cheapest number that passes every check; only the numbers with room for the knee braces are listed') }) + safetyField(project), open)}`, open);
+}
+
+/** The piers of a carport and the ground they stand in. */
+function carportFoundation({ project, rules, open }) {
+  const F = project.building.foundation, ground = rules.structure.foundation.ground;
+  return group('foundation', t('Foundation'), t('piers (plintar)'), `${select(t('Ground'), [['', 'not known (100 kPa assumed)'], ...Object.entries(ground.kinds).map(([k, x]) => [k, x.name])], F?.ground ?? '', { 'data-path': 'building.foundation.ground' }, { cls: 'wide' })}
+    ${number(t('Depth of the piers (mm)'), F?.depth ?? '', { ...CARPORT_LIMITS.pierDepth, 'data-path': 'building.foundation.depth', 'data-empty': true, placeholder: t('auto') }, { unit: '', help: t('to the top of the pad; empty: the shallowest that holds the wind and stands under the frost where the ground heaves or is not known. The app goes deeper, and says so, when yours does not hold the wind') })}
+    ${F?.ground === 'rock' ? '' : check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater that can rise above the pads: pier, pad and fill then hold much less against the uplift') })}`, open);
+}
+
 /** Storeys, wall heights and build-ups of a house. */
 function houseGroup(c) {
   const { project, rules, open } = c, B = project.building, kind = storeyKind(rules, B), U = B.storeys?.[0];
@@ -103,6 +129,9 @@ function roofGroup({ project, rules, open }) {
   const B = project.building, R = B.roof, house = project.kind === 'house', lim = house ? { pitch: { min: R.shape === 'mono' ? 6 : 14, max: 45, step: 1 }, overhang: { min: 0, max: 900, step: 10 } } : LIMITS;
   const pitch = number(t('Roof pitch (°)'), R.pitch, { ...lim.pitch, 'data-path': 'building.roof.pitch' }, { unit: '' });
   const overhang = number(t('Roof overhang'), R.overhang, { ...lim.overhang, 'data-path': 'building.roof.overhang' });
+  if (project.kind === 'carport') return group('roof', t('Roof'), `${R.pitch}° · ${t(R.covering.replace(/_/g, ' '))}`, `${number(t('Roof pitch (°)'), R.pitch, { ...CARPORT_LIMITS.pitch, 'data-path': 'building.roof.pitch' }, { unit: '' })}
+    ${number(t('Roof overhang'), R.overhang, { ...CARPORT_LIMITS.overhang, 'data-path': 'building.roof.overhang' })}
+    ${select(t('Roof covering'), Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), R.covering, { 'data-path': 'building.roof.covering' })}`, open);
   if (!house) return group('roof', t('Roof'), `${R.pitch}°`, pitch + overhang, open);
   const U = B.storeys?.[0], structure = R.structure ?? 'trusses', coverings = Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]);
   const kinds = [['trusses', 'trusses (takstolar)', 'trusses'], ['ridge_beam', 'rafters on a ridge beam (limträ)', 'ridge_beam'], ['rafter_tie', 'rafter pairs with the floor or ceiling as tie (sparrtak)', 'rafter_tie'], ['attic_truss', 'attic trusses with a room (vindsstolar)', 'attic_truss'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)', 'site_truss']];
@@ -176,10 +205,10 @@ function structureFields(rules, B, U, structure) {
 }
 
 function siteGroup({ project, rules, open }) {
-  const s = project.site, house = project.kind === 'house', wind = rules.structure.wind, vb = s.windSpeed ?? wind.default_vb;
+  const s = project.site, house = project.kind !== 'shed', wind = rules.structure.wind, vb = s.windSpeed ?? wind.default_vb;
   const towns = [['', '–'], ...rules.climate.municipalities.map((m) => [m.name, `${m.name} (sk ${m.sk}, vb ${m.vb})`])];
-  const loads = `${number(t('Snow load sk (kN/m²)'), s.snowLoad, { min: 0.5, max: 6, step: 0.5, 'data-path': 'site.snowLoad' }, { unit: '', help: t('characteristic snow load on the ground (BFS 2024:6, figure 4:2)') })}
-    ${house ? number(t('Wind speed vb (m/s)'), vb, { min: 20, max: 30, step: 1, 'data-path': 'site.windSpeed' }, { unit: '', help: t('reference wind speed (BFS 2024:6, figure 4:3)') })
+  const loads = `${number(t('Snow load sk (kN/m²)'), s.snowLoad, { ...SITE_LIMITS.snowLoad, 'data-path': 'site.snowLoad' }, { unit: '', help: t('characteristic snow load on the ground (BFS 2024:6, figure 4:2)') })}
+    ${house ? number(t('Wind speed vb (m/s)'), vb, { ...SITE_LIMITS.windSpeed, 'data-path': 'site.windSpeed' }, { unit: '', help: t('reference wind speed (BFS 2024:6, figure 4:3)') })
       + select(t('Terrain'), Object.entries(wind.terrain).map(([k, v]) => [k, `${k}: ${t(v.name)}`]), s.terrain ?? wind.default_terrain, { 'data-path': 'site.terrain' }, { cls: 'wide', help: t('terrain category, SS-EN 1991-1-4 table 4.1') }) : ''}`;
   return group('site', t('Site and loads'), [s.municipality, `sk ${s.snowLoad}`, house ? `vb ${vb}` : ''].filter(Boolean).join(' · '),
     `${select(t('Municipality'), towns, rules.climate.aliases?.[s.municipality] ?? s.municipality ?? '', { id: 'municipality' }, { cls: 'wide', help: t('sets the snow load and the wind speed to the highest zone of the municipality (Boverket\'s maps, BFS 2024:6); look up the plot') })}

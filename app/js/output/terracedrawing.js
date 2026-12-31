@@ -3,12 +3,13 @@
 import { esc, template } from './svgkit.js';
 
 /** A chain of dimensions along x at height y: the places in mm from x0. */
-function chainH(out, at, x0, y, s) {
+export function chainH(out, at, x0, y, s) {
   const X = (u) => (x0 + u * s).toFixed(1);
   out.push(`<line x1="${X(at[0])}" y1="${y}" x2="${X(at.at(-1))}" y2="${y}" stroke="#333" stroke-width="0.6"/>`);
   at.forEach((u, i) => { out.push(`<circle cx="${X(u)}" cy="${y}" r="1.6"/>`); if (i) out.push(`<text x="${X((u + at[i - 1]) / 2)}" y="${y - 4}" text-anchor="middle" font-size="9">${Math.round(u - at[i - 1])}</text>`); });
 }
-function chainV(out, at, x, y0, s) {
+/** The same along y, at x. */
+export function chainV(out, at, x, y0, s) {
   const Y = (d) => y0 + d * s;
   out.push(`<line x1="${x}" y1="${Y(at[0]).toFixed(1)}" x2="${x}" y2="${Y(at.at(-1)).toFixed(1)}" stroke="#333" stroke-width="0.6"/>`);
   at.forEach((d, i) => { out.push(`<circle cx="${x}" cy="${Y(d).toFixed(1)}" r="1.6"/>`); if (i) { const m = Y((d + at[i - 1]) / 2), xt = (d - at[i - 1]) * s < 14 ? x + 11 : x - 4;      // a short one on the other side

@@ -158,7 +158,7 @@ export class Panel {
   setMunicipality(name) {
     const project = this.o.project(), m = this.o.rules.climate.municipalities.find((x) => x.name === name);
     project.site.municipality = m?.name ?? null;
-    if (m) { project.site.snowLoad = m.sk; if (project.kind === 'house') project.site.windSpeed = m.vb; }
+    if (m) { project.site.snowLoad = m.sk; if (project.kind !== 'shed') project.site.windSpeed = m.vb; }
   }
 
   /** Change the number of storeys: add an upper storey on the outline, change its walls, or remove it (Undo brings it back). */

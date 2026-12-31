@@ -62,7 +62,7 @@ bolts:
     name: Carriage bolt
     name_sv: Slottbult / vagnsbult DIN 603
     diameters: [8, 10, 12]
-    lengths: [60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 220, 250]
+    lengths: [60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 220, 250, 280, 300]   # 280, 300: a bolt through a post with a brace on each face (carport); from a bolt dealer, not a DIY store (verify)
     hole_clearance_mm: 1
     price_per_100mm: {stainless_a2: 14.3, hot_dip_galvanised: 10, zinc_plated: 6}   # M10
     diameter_factor: {8: 0.7, 10: 1.0, 12: 1.5}
@@ -74,6 +74,7 @@ bolts:
 # Items with a fixed position (placed with b.hardware) and loose items (b.item).
 items:
   angle_bracket_70: {name: "Angle bracket, reinforced 70×70×55", name_sv: "Vinkelbeslag med förstärkning", price_each: 8.95, placed: true, source: "Byggmax 2026-11-30"}
+  angle_bracket_105: {name: "Angle bracket, reinforced 105×105×90×3", name_sv: "Vinkelbeslag med förstärkning 105×105×90", price_each: 59, placed: true, source: "estimate: sizes of Simpson Strong-Tie ABR105 (ironmongerydirect.co.uk, search summary 2026-12-31), no Swedish price found", verify: true}
   # nailing plates (*spikningsplåt, hålplåt*): 2 mm steel with holes ø5, nailed by hand with anchor nails – not the
   # toothed *spikplåt* of a truss factory. The shops call both "spikplåt" or "hålplatta"
   nail_plate_300:   {name: "Nailing plate (perforated) 100 × 300 × 2, hot-dip galvanised", name_sv: "Spikningsplåt/hålplåt 100x300x2 varmförzinkad", price_each: 16.95, placed: true, source: "Hornbach (Joma spikplåt 100x300x2), Bauhaus the same, 2026-12-22", verify: true}
@@ -163,6 +164,8 @@ items:
   truss_anchor:     {name: "Truss anchor (takstolsankare) 170, with anchor nails", name_sv: "Takstolsankare 170 mm", price_each: 19, placed: true, source: "indicative 2026", verify: true}
   foundation_vent:  {name: "Foundation vent (grundventil) 150 × 240 with insect mesh, for block walls", name_sv: "Grundventil 150×240 med insektsnät", price_each: 129, source: "indicative (Byggmax/Bauhaus 2026)", verify: true}
   pier_bracket:     {name: "Post base / beam bracket, adjustable, for a glulam beam on a pier", name_sv: "Stolpsko / balkfäste justerbart för plint", price_each: 149, placed: true, source: "indicative (Essve/Simpson 2026)", verify: true}
+  post_base:        {name: "Post base to cast in, hot-dip galvanised, for a glulam post 90 wide, with its two bolts", name_sv: "Stolpsko för ingjutning, varmförzinkad, för limträstolpe 90, med två bultar", price_each: 255, placed: true, source: "ESSVE Plus U 120×90 255 kr, 90×90 209–219 kr (k-bygg, byggshop, bygghemma, search summary 2026-12-31)", verify: true}
+  post_base_140:    {name: "Post base to cast in, hot-dip galvanised, for a glulam post 140 wide, with its two bolts", name_sv: "Stolpsko för ingjutning, varmförzinkad, för limträstolpe 140, med två bultar", price_each: 395, placed: true, source: "estimate: no shop with a shoe for a post of 140 found (search 2026-12-31); half as much again as the one for 90", verify: true}
   chemical_anchor:  {name: "Anchor rod M12 × 160 with injection mortar, sill to block wall", name_sv: "Gängstång M12×160 med injekteringsmassa för lättklinker", price_each: 39, source: "indicative (Hilti/Essve 2026)", verify: true}
   gypsum_screw:     {name: "Drywall / wind barrier board screw 3.9 × 30–41", name_sv: "Gipsskruv 3,9×30–41", price_each: 0.25, source: "indicative (boxes of 1000, 2026)", verify: true}
   osb_nail:         {name: "Ring-shank nail 2.8 × 65 or screw 4.2 × 55 for OSB", name_sv: "Kamspik 2,8×65 / skruv 4,2×55 för OSB", price_each: 0.35, source: "indicative (2026)", verify: true}

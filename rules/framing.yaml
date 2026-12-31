@@ -709,6 +709,29 @@ house_roof:
   source: "Svenskt Trä Träguiden (takstolar, yttertak), AMA Hus 21 (JSC / HSD), Benders/Plannja/Icopal product data, practice"
   verify: true
 
+# A free-standing carport (project kind carport, generate/carport/, docs/carport.md): two rows of glulam posts on piers, a glulam
+# beam on each row, rafters across them with a mono-pitch roof, knee braces both ways. Every member by calculation
+# (structure/canopy.js, rules structure.yaml canopy); here the sizes to choose from and what is practice.
+carport:
+  pier_above_ground_mm: 100       # top of the pier above the ground
+  post_above_pier_mm: 50          # the end grain of the post clear of the concrete and of splashing water
+  # top of the pad below the ground: the first that holds; on ground that heaves or is not known also the first with the pad on
+  # ground free of frost (structure.yaml foundation.frost)
+  pier_depths_mm: [900, 1100, 1300, 1500, 1700, 1900, 2100, 2300]
+  post_counts: [2, 3, 4, 5, 6, 7]       # posts in each row, the cheapest that passes unless the user sets it
+  post_sections: [90x135, 90x180, 140x180]   # the first number across the row, as wide as the beam on it; at most 180 for the bolts
+  beam_depths: [180, 225, 270, 315]
+  rafter_spacings_mm: [600, 450, 300]
+  rafters: [[45x170, structural], [45x195, structural], [45x220, structural], [45x220, structural_long], [56x225, glulam], [56x270, glulam], [56x315, glulam]]
+  brace_reach_mm: [900, 1050, 1200, 1350]     # from the post to the top of the brace, and as much down the post
+  plate: {id: nail_plate_300, size: [300, 100]}   # from the post onto the beam, one on each face
+  # room for one car (practice, as a parking space); the width is also asked at the height of the roof of a car, where the knee
+  # braces come in from the posts
+  car: {width_mm: 2500, length_mm: 5000, height_mm: 1500}
+  pier_price: 2500                # a pier with its pad, shoe and digging to about 1.7 m, only to compare numbers of posts (estimate)
+  source: "practice for Swedish timber carports (glulam posts on piers, beam on the posts, knee braces); no standard, 2026-12-31"
+  verify: true
+
 cladding:
   board: 22x95                    # horizontal ytterpanel, tongue up
   corner_boards: [22x95, 22x120]
@@ -867,7 +890,9 @@ fixings:
     sauna_gap_grille:      {none: "clamped in its hole"}
     sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
+    angle_bracket_105:     {item: anchor_nail_40, per: 24}    # 12 in each leg (structure.yaml canopy.post_bracket)
     pier_bracket:          {item: anchor_nail_40, per: 8}
+    post_base*:            {none: "sold with its two bolts; its rod or leg cast into the pier"}
     roof_underlay:         {item: roofing_nails, per: 0.33}   # kg per roll of 10 m²: about 30 nails per m²
     gutter_hook_*:         {item: panel_nail, per: 3}
     gutter_leaf_guard:     {none: "pressed into the gutter outlet"}

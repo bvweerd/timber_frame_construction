@@ -312,10 +312,10 @@ export class Builder {
   }
 
   /** Angle bracket: two legs, normals nA and nB, corner c. */
-  angleBracket({ c, nA, nB, note = '', leg = 70, width = 40 }) {
+  angleBracket({ c, nA, nB, note = '', leg = 70, width = 40, id = 'angle_bracket_70', label = 'angle bracket 70' }) {
     const A = norm(nA), B = norm(nB);
-    this.hardware({ id: 'angle_bracket_70', pos: add(c, mul(B, leg / 2)), n: A, axis: B, size: [leg, width, 3], label: 'angle bracket 70', note });
-    this.hardware({ id: 'angle_bracket_70', count: 0, pos: add(c, mul(A, leg / 2)), n: B, axis: A, size: [leg, width, 3], label: 'angle bracket 70', note });
+    this.hardware({ id, pos: add(c, mul(B, leg / 2)), n: A, axis: B, size: [leg, width, 3], label, note });
+    this.hardware({ id, count: 0, pos: add(c, mul(A, leg / 2)), n: B, axis: A, size: [leg, width, 3], label, note });
   }
 
   // ---------- messages and annotations ----------

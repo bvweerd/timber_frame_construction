@@ -175,7 +175,7 @@ export const checks = [
       const q = partProps(x).find(({ d }) => d === strange)?.p; if (q?.LoadBearing || q?.Bracing) fail(`role ${role}: ${JSON.stringify(q)}`);
     }
     if (fileName('Hus på ön', '.ifc') !== 'Hus på ön.ifc' || fileName('', '.ifc') !== 'Plan.ifc' || fileName('a/b', '-plan.dxf') !== 'a-b-plan.dxf') fail('file names');
-    if (fileName('😀'.repeat(200), '.ifc') !== `${'😀'.repeat(120)}.ifc` || !fileName(`${'a'.repeat(119)}😀b`, '').isWellFormed()) fail('a file name with half a character');
+    if (fileName('😀'.repeat(200), '.ifc') !== `${'😀'.repeat(61)}.ifc` || !fileName(`${'a'.repeat(119)}😀b`, '').isWellFormed()) fail('a file name with half a character');
     for (const f of ['files', 'purchasetab']) if (/download\(`/.test(fs.readFileSync(new URL(`../../app/js/ui/${f}.js`, import.meta.url), 'utf8'))) fail(`${f}.js makes a file name of its own`);
   }],
   ...[1, 2, 3].map((n) => /** @type {[string, (fail: (s: string) => void) => void]} */ ([`ifc: an unfinished plan with ${n} exterior wall${n > 1 ? 's' : ''}: only parts with a shape`, (fail) => {
@@ -196,6 +196,12 @@ export const checks = [
     }
     if (n === 2 && !left) fail('no part without a shape any more: this check has lost its reason');
   }])),
+  ['ifc: a carport has columns, braces and pads; a crawl space strips', (fail) => {
+    const n = (make) => { const c = {}; for (const { d } of ifcElements(run(make(), cat, rules).model)) { const k = kindOf(d); c[`${k.cls}.${k.type}`] = (c[`${k.cls}.${k.type}`] ?? 0) + 1; } return c; };
+    const c = n(project.carport), h = n(project.crawlHouse);
+    if (!c['IfcColumn.COLUMN'] || !c['IfcMember.BRACE'] || !c['IfcFooting.PAD_FOOTING'] || c['IfcFooting.STRIP_FOOTING'] || c['IfcBuildingElementProxy.NOTDEFINED']) fail(`carport: ${JSON.stringify(c)}`);
+    if (!h['IfcFooting.STRIP_FOOTING']) fail('a crawl space without strip footings');
+  }],
   ['ifc: a wind barrier is a board or a foil', (fail) => {
     const p = project.referenceHouse(), r = run(p, cat, rules), F = read(modelIfc(r)), els = ifcElements(r.model), built = [...F.values()].filter((e) => F.get(e.args[6])?.type === 'IFCPRODUCTDEFINITIONSHAPE'), name = cat.material('wind_barrier_gypsum_9').name;
     const barriers = built.map((e, i) => ({ e, d: els[i].d })).filter(({ d }) => d.role === 'windBarrier'), boards = barriers.filter(({ d }) => d.braces);
@@ -204,6 +210,16 @@ export const checks = [
     if (barriers.some(({ e, d }) => d.t > 2 && e.type !== 'IFCPLATE')) fail('a board as a membrane');
     const foil = { ...boards[0].d, t: 0.2, board: undefined, braces: undefined };
     if (kindOf(foil).type !== 'MEMBRANE' || kindOf({ ...foil, t: 9 }).cls !== 'IfcPlate') fail('a foil is a membrane, a sheet of 9 mm a plate');
+  }],
+  ['ifc: a message about one of two rooms with the same name does not name the other', (fail) => {
+    const p = project.twoStorey(), rooms = [p.building, ...p.building.storeys].flatMap((s) => s.rooms);
+    rooms.forEach((x, i) => { x.name = i ? 'Zq' : '06123450'; });
+    p.building.openings = p.building.openings.filter((o) => !/^[ij]/.test(o.wall));   // no inner doors: messages about single rooms
+    const file = modelIfc(run(p, cat, rules)), said = file.split('\n').filter((l) => /no door in its walls/.test(l));
+    if (!said.length) fail('no message about a room without a door: this check has lost its reason');
+    const wrong = said.find((l) => rooms.slice(1).some((x) => l.includes(` ${x.id} (`)));
+    if (wrong) fail(`names one room of several: ${wrong}`);
+    if (/\bZq\b|06123450/.test(file)) fail('a typed name in the file');
   }],
   ['ifc: the names the user gave the rooms stay out of the file', (fail) => {
     const p = project.twoStorey(); let i = 0;

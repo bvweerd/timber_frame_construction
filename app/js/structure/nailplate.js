@@ -16,6 +16,17 @@ export function nailRk(S, cls = 'C24', nail = 'anchor_nail') {
   return johansen + Math.min(johansen / 2, (N.f_ax_k * d * N.thread) / 4);
 }
 
+/**
+ * One angle bracket loaded along its corner, design (kN): in each leg the nails carry the force and the moment of its distance to
+ * the corner line (elastic). @param {any} S rules.structure @param {number[][]} nails of a leg: [from the corner, from the middle], mm
+ * @param {{ cls: string, serviceClass: number, duration: string }} o
+ */
+export function cornerRd(S, nails, { cls, serviceClass, duration }) {
+  const n = nails.length, e = nails.reduce((s, p) => s + p[0], 0) / n, Ip = nails.reduce((s, p) => s + (p[0] - e) ** 2 + p[1] ** 2, 0);
+  const top = Math.max(...nails.map(([a, b]) => Math.hypot(1 / n + (e * Math.abs(a - e)) / Ip, (e * b) / Ip)));
+  return (S.timber.kmod[serviceClass][duration] * nailRk(S, cls)) / S.connections.nail_gamma_M / top / 1000;
+}
+
 const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
 /** Distance from p along the unit vector u to the outline of the polygon (Infinity when p is outside). */
 function ray(poly, p, u) {
