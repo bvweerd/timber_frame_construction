@@ -5510,5 +5510,8 @@
  "Ridge post (dormer)": "Nockstolpe (kupa)",
  "Jack rafter (roof, dormer)": "Stickbjälke (tak, kupa)",
  "Dormer roof: concrete tiles": "Kupans tak: betongpannor",
- "Gable cladding (dormer)": "Gavelpanel (kupa)"
+ "Gable cladding (dormer)": "Gavelpanel (kupa)",
+ "Floor of the upper storey: beside a thick exterior wall two joists lie {0} mm apart instead of c/c {1} (between them there is no plate to lie on); each then carries {2} % of what it can.": "Mellanbjälklaget: bredvid en tjock yttervägg ligger två bjälkar {0} mm isär i stället för c/c {1} (mellan dem finns inget hammarband att ligga på); var och en bär då {2} % av vad den klarar.",
+ "Floor of the upper storey: joists beside a thick exterior wall that lie on neither its frame nor the top plate of the interior wall: {0}; run the top plate on to the frame there, or block them up.": "Mellanbjälklaget: bjälkar bredvid en tjock yttervägg som varken ligger på dess stomme eller på innerväggens hammarband: {0}; dra hammarbandet ända fram till stommen där, eller palla upp dem.",
+ "Floor of the upper storey: joists with no room for all their plies, beside a pack that shares their load: {0}.": "Mellanbjälklaget: bjälkar utan plats för alla sina plankor, bredvid ett paket som bär lasten med dem: {0}."
 }
