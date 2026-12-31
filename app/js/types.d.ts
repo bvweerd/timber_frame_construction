@@ -7,7 +7,9 @@ export interface Opening {
   height?: number | null; sill?: number | null; hinge?: string; header?: string; product?: string; jacks?: number; fireRated?: boolean; opens?: string; screen?: boolean;
 }
 export interface Wall { id: string; a: number[]; b: number[]; exterior: boolean; buildUp?: string; sheathing?: 'osb' | 'none'; loadBearing?: boolean; existing?: boolean }
-export interface Room { id: string; name: string; type?: string; poly: number[][]; wc?: 'wall'; wallCupboards?: boolean }
+export interface Room { id: string; name: string; type?: string; poly: number[][]; wc?: 'wall'; wallCupboards?: boolean; sauna?: SaunaChoice }
+/** A sauna (core/saunaplan.js); empty: as proposed. hard: m² of glass, tile or stone without insulation behind it. */
+export interface SaunaChoice { height?: number; heater?: number; hard?: number; door?: 'wood'; benchWall?: string; heaterWall?: string; gap?: 'none'; foil?: 'none' }
 export interface Stairs { x0: number; y0: number; x1: number; y1: number; shape?: string; top?: string; [k: string]: any }
 export interface Dormer { id: string; [k: string]: any }
 export interface Storey {

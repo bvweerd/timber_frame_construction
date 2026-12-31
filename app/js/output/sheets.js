@@ -1,6 +1,7 @@
 // The drawing set on A3 sheets (420 × 297 mm, landscape): every view at a true scale chosen from the scales a builder
 // expects (the first one that fits its cell), a frame and a title block. A view that does not fit at any of its scales
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
+import { saunaLayers } from './saunadrawing.js';
 import { projectName } from '../core/project.js';
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
@@ -167,9 +168,10 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     ]);
     const fl = M.layout?.floor, pair = grid(2, 1), extra = [
       ...(mixed ? [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20]]] : []),
+      ...(saunaLayers(M.layout) ? [[buildUpDrawing(t('Lining of the sauna, in front of the wall'), saunaLayers(M.layout), { t }), [5, 10, 20]]] : []),
       ...(fl ? [[buildUpDrawing(t('Floor between the storeys'), intermediateFloor(rules, fl, P), { vertical: true, t }), [10, 20]]] : []),
     ];
-    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 1 ? pair[j] : full[0]]));
+    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 2 ? quad[j] : extra.length > 1 ? pair[j] : full[0]]));
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
     let n = extra.length ? 2 : 1;
     for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {

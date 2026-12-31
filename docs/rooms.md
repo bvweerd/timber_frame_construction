@@ -38,6 +38,29 @@ the hood; they belong to the post of the kitchen. No place for one is a warning.
 
 `npm run check` asserts each warning on a plan that breaks it, that the templates are clean, and furnishes every template.
 
+## Sauna (bastu)
+
+Room type `sauna`: `generate/house/sauna.js` (amounts, checks, vents), `core/saunaplan.js` (benches and heater, shared with the furnishing),
+`output/saunadrawing.js`; numbers in `rules/framing.yaml` `house.sauna`, result `layout.saunas`. No page was opened: every figure comes from
+search results of 2026-12-31 or is practice, so all of it is `verify: true`.
+
+- **A room in the room**: the lining stands on its own frame in front of the finished walls and under the ceiling, 104 mm: 22 mm of
+  ventilated air, 45 × 45 with mineral wool, aluminium foil with taped laps on the warm side, battens, panel. The frame, plasterboard
+  and vapour barrier of the house are not touched, so racking and the energy calculation stay as they are.
+- **Moisture at an outer wall**: the PE of the house and the foil of the sauna are two tight layers with wool between them. That is wrong
+  only when nothing between them can dry; the gap, open at the floor and above the ceiling of the sauna, lets it. Without the gap
+  (`gap: 'none'`) there is a warning. The makers differ on the foil (Harvia with, Tylö without), so `foil: 'none'` is a choice.
+- **Heater**: 1 kW per m³ on average, 1 m² of glass, tile or stone without insulation counts as 1.2 m³; the smallest heater whose range
+  holds that volume. The glass door and windows are counted, more by hand (`hard`, m²). Above 14 m³ none is counted: a warning.
+- **Benches**: the longest free wall, 600 mm deep at 1100 mm under the ceiling, a lower one of 400 before it if it fits; the heater near the
+  door with its free distances. `benchWall` and `heaterWall` choose the wall.
+- **Vents**: six air changes an hour, both in inner walls between the studs; the exhaust goes to a room with an exhaust valve when there is one.
+- **Floor**: a membrane and tiles without a drain (its water seal dries out in the heat). GVK does not describe a sauna.
+- **Warnings**: size, height, no door, a door that opens inwards or is higher than the ceiling, no place for bench or heater, heater too
+  small or large or too near the ceiling, vents, moisture, floor finish, span of the ceiling joists. No shower at the door is an info.
+
+`room.sauna: { height, heater, hard, door: 'wood', benchWall, heaterWall, gap: 'none', foil: 'none' }`; empty is the proposal.
+
 ## Wet rooms, tiles and the entrance
 
 `wetrooms.js`, `wetlining.js`, `core/finishes.js`; numbers in `rules/services.yaml` `wet_rooms` and `shower_heat` (`verify`). Sources: GVK

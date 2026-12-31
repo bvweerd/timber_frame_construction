@@ -15,7 +15,7 @@ import { number, text, select, check, cards, more } from './fields.js';
  */
 
 const button = (act, label, cls = '') => `<button type="button" data-act="${act}" class="${cls}">${esc(label)}</button>`;
-const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['entrance', 'Entrance'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['meter', 'Meter cupboard (meterkast)'], ['garage', 'Garage']];
+const ROOM_TYPES = [['', 'not set'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bedroom', 'Bedroom'], ['bathroom', 'Bathroom'], ['bathroom_laundry', 'Bathroom and laundry'], ['wc', 'Toilet'], ['laundry', 'Laundry'], ['hall', 'Hall'], ['entrance', 'Entrance'], ['office', 'Office'], ['storage', 'Storage'], ['technical', 'Technical room'], ['meter', 'Meter cupboard (meterkast)'], ['sauna', 'Sauna (bastu)'], ['garage', 'Garage']];
 
 /** The panel of the selection, or null when the object is gone. @param {PanelContext} c @param {any} sel */
 export function objectHtml(c, sel) {
@@ -105,11 +105,26 @@ function roomFields(c, f) {
     ${hasKitchen(f.obj) ? check(t('Wall cupboards (överskåp)'), f.obj.wallCupboards, { 'data-f': 'wallCupboards' }, { help: t('cupboards over the worktop, beside the windows and the cooker hood; the wall gets noggins behind the boards to carry them') }) : ''}
     ${/^(bathroom|wc)/.test(f.obj.type ?? '') ? select(t('Toilet'), [['', 'on the floor'], ['wall', 'wall-hung, on a frame']], f.obj.wc ?? '', { 'data-f': 'wc' }, { help: t('wall-hung: a steel frame with the cistern in a box 150 mm deep in front of the wall') }) : ''}
     ${hasBath(f.obj) ? select(t('Shower or bathtub'), [['', 'shower'], ['tub', 'bathtub'], ['both', 'shower and bathtub']], f.obj.bath ?? '', { 'data-f': 'bath' }, { help: t('drawn in the permit plan; a floor heating keeps its pipes out from under a bathtub') }) : ''}
+    ${saunaFields(c, f.obj)}
     ${finishFields(f.obj)}
     ${heated(c, f) ? select(t('Thermostat of the floor heating'), [['', 'its own'], ...others(c, f)], f.obj.thermostat ?? '', { 'data-f': 'thermostat' }, { help: t('rooms on one thermostat get warm and cool together; fewer thermostats, less control') }) : ''}
     ${valveFields(c, f)}
     <p class="small">${t('Area between the wall lines')}: ${roomArea(f.obj).toFixed(1)} m²</p>
     <div class="actions">${button('delete', t('Delete'), 'danger')}</div>`;
+}
+
+/** The choices of a sauna (core/saunaplan.js; rules/framing.yaml house.sauna). */
+function saunaFields(c, r) {
+  if (r.type !== 'sauna') return '';
+  const s = r.sauna ?? {}, R = c.rules.framing.house.sauna, now = c.layout?.saunas?.find((x) => x.id === r.id), walls = [['', 'auto'], ['front', 'front wall'], ['back', 'back wall'], ['left', 'left wall'], ['right', 'right wall']], auto = (v) => (v == null ? t('auto') : `${t('auto')}: ${v}`);
+  return `${number(t('Height inside the sauna'), s.height, { min: R.height_range_mm[0], max: 2400, step: 50, 'data-f': 'sauna.height', 'data-empty': true, placeholder: auto(now?.height ?? R.height_mm) }, { help: t('Under the panel of its own insulated ceiling: 1900 to 2200 mm. A higher sauna warms up slowly below.') })}
+    ${select(t('Heater (bastuaggregat)'), [['', auto(now?.heater && !s.heater ? `${now.heater.kw} kW` : null)], ...R.heaters.map((x) => [String(x.kw), `${x.kw} kW (${x.m3[0]}–${x.m3[1]} m³)`])], String(s.heater ?? ''), { 'data-f': 'sauna.heater' }, { help: t('auto: by the volume, with the glass and stone that has no insulation behind it') })}
+    ${number(t('Glass, tile or stone without insulation'), s.hard, { min: 0, max: 30, step: 0.5, 'data-f': 'sauna.hard', 'data-empty': true, placeholder: '0' }, { unit: 'm²', help: t('a glass front, a wall of stone behind the heater; each m² counts as 1.2 m³ more for the heater. The door and the windows are counted by themselves.') })}
+    ${select(t('Sauna door'), [['', 'glass'], ['wood', 'wood, insulated']], s.door ?? '', { 'data-f': 'sauna.door' })}
+    ${select(t('Benches against'), walls, s.benchWall ?? '', { 'data-f': 'sauna.benchWall' })}
+    ${select(t('Heater against'), walls, s.heaterWall ?? '', { 'data-f': 'sauna.heaterWall' })}
+    ${select(t('Air gap behind the lining'), [['', 'air gap, ventilated'], ['none', 'none']], s.gap ?? '', { 'data-f': 'sauna.gap' }, { help: t('the sauna stands free of the walls, so moisture behind it can dry; needed against an outer wall, which has a vapour barrier of its own') })}
+    ${select(t('Sauna foil (bastufolie)'), [['', 'on the warm side'], ['none', 'none']], s.foil ?? '', { 'data-f': 'sauna.foil' }, { help: t('Makers differ: Harvia asks for aluminium foil with taped laps, Tylö builds without foil and lets the air gap dry the wall.') })}`;
 }
 
 /** The floor and wall finish of a room and its shower (core/finishes.js; rules/services.yaml wet_rooms). */
@@ -285,7 +300,8 @@ export function applyField(c, sel, key, value) {
   if (key === 'sizeX' || key === 'sizeY') { const k = key === 'sizeX' ? 0 : 1, now = k ? o.y1 - o.y0 : o.x1 - o.x0; moveStairs(f.view, k ? [0, value - now] : [value - now, 0], 2); return; }
   const at = key.split('.');
   // a finish or shower choice back to the proposal ('' or off) leaves the project: the rules decide again
-  if (at.length > 1 && ['finish', 'shower'].includes(at[0]) && (value === '' || value === false)) { const { [at[1]]: _, ...rest } = o[at[0]] ?? {}; if (Object.keys(rest).length) o[at[0]] = rest; else delete o[at[0]]; return; }
+  if (at.length > 1 && ['finish', 'shower', 'sauna'].includes(at[0]) && (value === '' || value === false || value == null)) { const { [at[1]]: _, ...rest } = o[at[0]] ?? {}; if (Object.keys(rest).length) o[at[0]] = rest; else delete o[at[0]]; return; }
+  if (key === 'sauna.heater') value = Number(value);
   if (at.length > 1) o[at[0]] = { ...(o[at[0]] ?? {}), [at[1]]: value }; else o[key] = value;
   if (key === 'kind') { delete o.opens; if (value === 'door') { o.sill = null; delete o.gable; } }
   if (key === 'opens' && !value) delete o.opens;

@@ -91,7 +91,7 @@ function roomFinish(h, L, k, { room, net, pieces }, W) {
   const wet = all || floorOnly, tiled = f.floor === 'tiles', vinylF = f.floor === 'vinyl', sealed = tiled || vinylF, slab = !k && h.foundation?.kind !== 'crawl';
   // Säker Vatten 2026:1 B4.2.2: a washing machine stands in a room with a watertight floor and a floor drain
   if (pieces.some((p) => p.kind === 'washer') && !sealed) b.message('warning', `Room ${name}: a washing machine on a floor finish "${f.floor}" – Säker Vatten 2026:1 B4.2.2 puts it in a room with a watertight floor and a floor drain (in a kitchen only on a tested drip tray with a leak sensor).`, 'wet.washer');
-  if (wet && !sealed) b.message('warning', `Room ${name}: the floor finish is "${f.floor}" – GVK 8.1.1 asks for a membrane on the whole floor of a ${type.replace('_', ' and ')}: choose tiles on a membrane or an approved wet room vinyl; the app counts the membrane and the fall only under those.`, 'wet.floor');
+  if (wet && !sealed && type !== 'sauna') b.message('warning', `Room ${name}: the floor finish is "${f.floor}" – GVK 8.1.1 asks for a membrane on the whole floor of a ${type.replace('_', ' and ')}: choose tiles on a membrane or an approved wet room vinyl; the app counts the membrane and the fall only under those.`, 'wet.floor');
   // tiles on the walls: every wall, or the walls of the shower and the bathtub to the ceiling
   const touching = (p) => (p ? edges.reduce((s, e) => { const q = boxOnEdge(p.box, e); return s + (q ? wallUnder(ceil, ...q) : 0); }, 0) : 0), showerWalls = touching(shw) + touching(tub);
   const tilesWall = f.wall === 'tiles' ? wallArea : f.wall === 'shower' ? Math.min(wallArea, showerWalls) : 0;

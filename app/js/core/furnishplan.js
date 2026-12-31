@@ -53,7 +53,7 @@ export function zones(L, storey) {
     const leaf = Math.min(950, o.u1 - o.u0);   // the leaf is a little narrower than the opening
     if (o.kind === 'window') low.push(box(w, o.u0, o.u1, 0, w.hi + 700));
     else if (o.product === 'passage') keep.push(box(w, o.u0, o.u1, w.lo - 900, w.hi + 900));
-    else { if (o.product === 'garage_door') keep.push(box(w, o.u0, o.u1, w.hi, w.hi + 5000)); keep.push(box(w, o.u0 - 50, o.u1 + 50, w.lo - leaf, w.hi + leaf)); }
+    else { if (o.product === 'garage_door') keep.push(box(w, o.u0, o.u1, w.hi, w.hi + 5000)); keep.push(Object.assign(box(w, o.u0 - 50, o.u1 + 50, w.lo - leaf, w.hi + leaf), { entry: box(w, o.u0 - 50, o.u1 + 50, w.lo - 700, w.hi + 700) })); }   // entry: enough inside a sauna, whose door opens outwards
   }
   const S = L.storeys?.[1]?.stairs, F = L.stairs;
   if (S && storey < 2) keep.push(boxOf([[S.x0, S.y0], [S.x1, S.y1], ...(F && !storey ? [...F.treads.flat(), ...(F.landing?.poly ?? [])] : [])]));
@@ -80,5 +80,5 @@ function withDrain(L, room, q) {
 /** The rooms of a storey with their pieces of furniture, and the floor kept free. @param {any} L model.layout @param {number} storey */
 export function furnished(L, storey) {
   const C = L.services?.cooker, Z = zones(L, storey), rooms = roomAreas(L, storey), dining = rooms.some((r) => r.room.type === 'kitchen' && r.m2 > 12);       // the table stands in the kitchen when it is large enough, else in the living room
-  return { ...Z, rooms: rooms.map((r) => ({ ...r, pieces: furnish(r.room, r.net, { ...Z, stand: r.stand, dining }).filter((q) => !(storey && q.kind === 'coats')).map((q) => withDrain(L, r.room, q.kind === 'kitchen' && C?.storey === storey && C.room.id === r.room.id && C.part != null ? { ...q, hob: C.part } : q)) })) };
+  return { ...Z, rooms: rooms.map((r) => ({ ...r, pieces: furnish(r.room, r.net, { ...Z, stand: r.stand, dining, sauna: L.sauna }).filter((q) => !(storey && q.kind === 'coats')).map((q) => withDrain(L, r.room, q.kind === 'kitchen' && C?.storey === storey && C.room.id === r.room.id && C.part != null ? { ...q, hob: C.part } : q)) })) };
 }

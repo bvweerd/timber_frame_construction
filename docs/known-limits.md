@@ -33,3 +33,6 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - Wood stove on the ground storey with a straight steel chimney only: no masonry chimney or outlet through the wall.
 - A terrace is a rectangle in front of one wall; its steps and railing are not generated, and two of them do not share a corner.
 - Daylight is checked by the 10 % of glass of SS 91 42 01, not by the daylight factor; a window is side-hung or tilts and turns, never sliding or folding.
+- A sauna is a room inside a heated house. There is no template for a sauna building outside (its insulation, foundation and frost are not
+  sized), no wood-fired heater, and one maker's range of heaters up to 14 m³. Points of an electrical plan inside a sauna are not checked,
+  the budget counts its paint and trim as in any room, and its joists have a largest span from practice, not a calculation. Under a sloping ceiling its height is that of the lowest corner.
