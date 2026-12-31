@@ -7,6 +7,8 @@ import { drawingSet } from '../../app/js/output/sheets.js';
 import { calcReport } from '../../app/js/output/report.js';
 import { formHtml } from '../../app/js/ui/form.js';
 import { pierPad } from '../../app/js/generate/house/piers.js';
+import { kindOf } from '../../app/js/output/ifcclasses.js';
+import { groundOf } from '../../app/js/output/walkspace.js';
 import { sloped } from './slope.mjs';
 
 const K = rules.framing.house.basement;
@@ -168,5 +170,23 @@ export const checks = [
     if (/slab on ground \(platta/.test(doc(level('lHouse')))) fail('the permit papers call it a slab');
     const p = level(); p.building.walls.find((w) => w.id === 'south').terrace = 3000; if (!has(model(p), 'terrace.basement')) fail('piers of a terrace in the refilled pit: no word');
     const off = project.basementHouse(); off.building.foundation.openings = false; if (!/is off/.test(model(off).messages.find((x) => x.code === 'basement.access')?.text ?? '')) fail('no way in: the reason is not the choice that was made');
+  }],
+  ['basement: posts, jack studs and trusses come down where they stand, in one storey and in two', (fail) => {
+    const two = project.twoStorey(), plot = project.basementHouse().site; two.building.foundation = { kind: 'basement', groundwater: false }; two.site = { ...two.site, plot: plot.plot, floorLevel: plot.floorLevel };
+    for (const [n, p] of /** @type {[string, any][]} */ ([['basementHouse', project.basementHouse()], ['twoStorey', two]])) {
+      const heavier = structuredClone(p), of = (/** @type {any} */ m, /** @type {RegExp} */ re) => mine(m).find((x) => re.test(x.member)), a = model(p);
+      if (errors(a).length) fail(`${n}: ${errors(a)[0].text}`);
+      for (const re of [/under the studs/, /strip footing under/, /beside the openings/, /lintels/]) if (!of(a, re)?.ok) fail(`${n}: ${re} is not calculated or does not pass`);
+      if (!(Number(of(a, /lintels/)?.section.match(/([\d.]+) kN \(design\) of studs/)?.[1]) > 1)) fail(`${n}: no stud or truss comes down on a lintel`);
+      // more snow: more on the spots, so more in the lintel
+      heavier.site.snowLoad = 2 * (heavier.site.snowLoad ?? 2); const b = model(heavier); if (!(of(b, /lintels/)?.checks[0].value > 1.15 * of(a, /lintels/)?.checks[0].value)) fail(`${n}: twice the snow does not reach the lintel`);
+    }
+  }],
+  ['basement and slope: IFC classes, carbon and the ground of the walk', (fail) => {
+    const r = run(project.basementHouse(), cat, rules), kind = (/** @type {string} */ name) => kindOf(r.model.shapes.find((d) => d.name === name) ?? {});
+    if (kind('Basement wall (concrete 200)').material !== 'Concrete' || kind('Basement wall (concrete 200)').cls !== 'IfcWall') fail('the basement wall is not a concrete wall in IFC');
+    if (kind('Concrete column').cls !== 'IfcColumn') fail('a column is no column in IFC');
+    if (r.carbon.missing.some((x) => /^(drain_board|concrete|rebar|eps)/.test(x.key))) fail('concrete, bars or boards of the basement have no carbon factor');
+    const L = r.model.layout, g = groundOf(L); if (Math.abs(g(0, -9000) - g(0, 9000)) < 500 && Math.abs(g(-9000, 0) - g(9000, 0)) < 500) fail('the walk goes over level ground on a slope');
   }],
 ];

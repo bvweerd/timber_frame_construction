@@ -2,6 +2,7 @@
 // the ground as surfaces with a height, the walls and what stands free as solids, the door openings as gaps in the walls, the
 // place to start and a place to stand in every room. Everything comes from the layout and the parts of the model, so a building
 // without walls, rooms or a flat floor plan still works. Pure: no DOM and no three.js; lengths in mm, angles in radians.
+import { groundAt } from '../core/ground.js';
 import { furnished, insidePoly, wallsOf } from '../core/furnishplan.js';
 import { ROLE, layerOf } from '../core/roles.js';
 
@@ -49,10 +50,10 @@ function gap(s, x, y) {
 }
 
 /**
- * The height of the ground at a place, outside the building. Flat at the ground level of the layout; the one place to change when the
- * model gets a ground that slopes: everything here asks it for the height at a place, and walkSpace takes another one for a test. @param {any} L model.layout
+ * The height of the finished ground at a place, outside the building, on a sloping plot too (core/ground.js): everything here asks it,
+ * and walkSpace takes another one for a test. @param {any} L model.layout
  */
-export const groundOf = (L) => (/** @type {number} */ _x, /** @type {number} */ _y) => L.groundZ ?? 0;
+export const groundOf = (L) => (/** @type {number} */ x, /** @type {number} */ y) => groundAt(L, [x, y]);
 
 // ---------- from the model to the space ----------
 

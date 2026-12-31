@@ -123,7 +123,7 @@ function openingsOn(h, E, { zB, zS, len, clear, door }) {
 function drawEdge(h, F, E, e, open, { zS, B }) {
   const { b, rules } = h, K = rules.framing.house.basement, t = K.wall_mm, axis = F.xy(E.d[0], E.d[1], 0), T = h.terrain;
   let wall = 0, foot = 0, face = 0;
-  const box = (name, role, s, v0, v1, colour) => { const L = s.L - s.s0 - s.s1; if (L < 1 || s.z1 - s.z0 < 1) return 0; b.shape({ name, role, poly: s.quad(v0, v1), n: [0, 0, 1], axis, t: s.z1 - s.z0, colour, layer: 'floor' }); return (L * (s.z1 - s.z0)) / 1e6; };
+  const box = (name, role, s, v0, v1, colour) => { const L = s.L - s.s0 - s.s1; if (L < 1 || s.z1 - s.z0 < 1) return 0; b.shape({ name, role, ...(role === ROLE.foundationWall ? { cast: true } : {}), poly: s.quad(v0, v1), n: [0, 0, 1], axis, t: s.z1 - s.z0, colour, layer: 'floor' }); return (L * (s.z1 - s.z0)) / 1e6; };
   for (const [k, { u0, u1, zF }] of e.pieces.entries()) {
     const cuts = [...new Set([u0, u1, ...open.flatMap((o) => [o.u0, o.u1]).filter((u) => u > u0 && u < u1)])].sort((x, y) => x - y);
     for (let i = 0; i + 1 < cuts.length; i++) {

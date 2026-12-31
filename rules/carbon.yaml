@@ -83,6 +83,7 @@ products:
   eps_s200_100: {group: insulation, factor: eps, mm: 100, density: 30}
   eps_s300_100: {group: insulation, factor: eps, mm: 100, density: 40}
   ground_insulation_100: {group: insulation, factor: eps, mm: 100, density: 30, stand_in: "EPS S200; XPS is about 20 % more"}
+  drain_board_100: {group: insulation, factor: eps, mm: 100, stand_in: "ordinary EPS; the drained board is of EPS beads with a geotextile, its density is not known"}
   mineral_wool_45: {group: insulation, factor: glass_wool, mm: 45}
   mineral_wool_70: {group: insulation, factor: glass_wool, mm: 70}
   mineral_wool_95: {group: insulation, factor: glass_wool, mm: 95}

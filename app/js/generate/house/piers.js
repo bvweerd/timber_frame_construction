@@ -62,7 +62,7 @@ function columns(h, F, places, { pad: { B, t }, zTop, width, acrossA, note, what
   const sq = (a, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => F.xy(a + x * k, c + y * k, z));
   for (const [a, c] of places) {
     b.shape({ name: 'Pad under a column', role: ROLE.footing, poly: sq(a, c, B / 2, z0 - t), n: [0, 0, 1], axis: F.xy(1, 0, 0), t, colour: '#bdbdbd', layer: 'floor' });
-    b.shape({ name: 'Concrete column', role: ROLE.pier, poly: sq(a, c, w / 2, z0), n: [0, 0, 1], axis: F.xy(1, 0, 0), t: H, colour: '#a8a8a8', layer: 'floor' });
+    b.shape({ name: 'Concrete column', cast: true, role: ROLE.pier, poly: sq(a, c, w / 2, z0), n: [0, 0, 1], axis: F.xy(1, 0, 0), t: H, colour: '#a8a8a8', layer: 'floor' });
     b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zTop - 3), n: [0, 0, 1], axis: acrossA ? F.xy(0, 1, 0) : F.xy(1, 0, 0), size: [width + 10, 150, 3], label: 'pier bracket', note });
     h.cellar.columns.push({ at: F.xy(a, c, 0).slice(0, 2), pad: B, t });
   }
