@@ -168,10 +168,10 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     ]);
     const fl = M.layout?.floor, pair = grid(2, 1), extra = [
       ...(mixed ? [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20]]] : []),
-      ...(saunaLayers(M.layout) ? [[buildUpDrawing(t('Lining of the sauna, in front of the wall'), saunaLayers(M.layout), { t }), [5, 10, 20]]] : []),
+      ...saunaLayers(M.layout).map((x, _, all) => [buildUpDrawing(`${t('Lining of the sauna, in front of the wall')}${all.length > 1 ? `: ${x.names.map((n) => t(n)).join(', ')}` : ''}`, x.layers, { t }), [5, 10, 20]]),
       ...(fl ? [[buildUpDrawing(t('Floor between the storeys'), intermediateFloor(rules, fl, P), { vertical: true, t }), [10, 20]]] : []),
     ];
-    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 2 ? quad[j] : extra.length > 1 ? pair[j] : full[0]]));
+    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 4 ? grid(3, 2)[j] : extra.length > 2 ? quad[j] : extra.length > 1 ? pair[j] : full[0]]));
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
     let n = extra.length ? 2 : 1;
     for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {

@@ -306,9 +306,18 @@ house:
     clearance_mm: {side: 80, front: 100, floor: 80, ceiling: 1200}
     connection_mm: 300                  # the height of the connection point: low, where it stays cool (practice)
     bench: {depth_mm: 600, low_depth_mm: 400, under_ceiling_mm: 1100, board_mm: 90, gap_mm: 10, lie_mm: 1800, sit_mm: 600}   # practice
-    # six air changes an hour, the intake low at the heater, the exhaust as far from it as possible, near the floor and
-    # larger than the intake (Harvia support); the hole for an air speed of 1 m/s without a fan (practice)
-    vents: {changes_per_hour: 6, speed_m_s: 1, sizes_mm: [125, 160, 200, 250], intake_mm: 200, exhaust_mm: 300, apart_mm: 1000}
+    # six air changes an hour; the exhaust as far from the heater as possible, near the floor, its pipe twice the intake, the
+    # intake 50 to 100 mm. Where it is depends on the exhaust: into a room with an exhaust valve (mechanical) the intake is
+    # above the heater, at least 500 mm over it; without one (gravity) low beside the heater (Harvia manuals L30, Spirit, JM30
+    # on manualslib.com and support.harvia.com, search results read 2026-12-31, pages not opened; Byggtjänst puts the intake
+    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice
+    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000}
+    # the openings of the air gap behind the lining, through an inner wall to the room beside it: low at the floor and high over
+    # the ceiling of the sauna, so the air goes through (practice; Isover asks for a ventilated gap, not for a size)
+    gap_openings: {size_mm: 100, each: 2, low_mm: [100, 200], apart_mm: 400}
+    # a window lower than this over the top of the heater does not go behind it; glass lower than this over a bench is within
+    # reach of who sits there (practice)
+    window: {over_heater_mm: 300, over_bench_mm: 600}
     source: "search results read 2026-12-31, the pages themselves could not be opened: bauhaus.se/harvia (kW per m³, 1.2 m³ per m²); badhuset.se/hemmaspa and bygghemma.se guide bygga-bastu (height); shymsaunas.co.nz and sdsaustralia.com, Harvia The Wall (m³, fuses, cable, size); support.harvia.com, Ventilation i bastun; tylo.se, Bygga bastu guide, and isover.se, Bygga bastu (45 mm of wool, about 20 mm of ventilated air against an outer wall, the drain outside the sauna); Harvia manuals (foil with taped laps on the warm side, at least 10 mm of air behind a panel of 12–16 mm); the rest practice"
     date: 2026-12-31
     verify: true
@@ -852,6 +861,7 @@ fixings:
     sauna_heater_*:        {none: "hangs on the rack of its maker, sold with its screws"}
     sauna_stones:          {none: "laid in the heater"}
     sauna_vent:            {none: "sold with its screws"}
+    sauna_gap_grille:      {none: "clamped in its hole"}
     sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
     pier_bracket:          {item: anchor_nail_40, per: 8}

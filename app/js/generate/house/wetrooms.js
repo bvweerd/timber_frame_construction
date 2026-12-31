@@ -71,8 +71,9 @@ export function wetRooms(h, L, furniture) {
   levelling(h, W, list);
   for (const x of list) { if (x.floor === 'tiles') joistTable(h, W, x); shower(h, L, W, x); }
   b.end();
-  const wet = list.filter((x) => x.membrane > 0 || x.vinylFloor > 0), vinyl = sum((x) => x.vinylFloor + x.vinylWall);
-  if (wet.length) b.message('info', `Wet rooms: ${wet.map((x) => x.name).join(', ')} with a membrane after GVK Säkra Våtrum 2026 – ${sum((x) => x.membrane).toFixed(1)} m² (foil on the boards${list.some((x) => x.liquid) ? ', rolled on on the slab' : ''})${vinyl > 0.005 ? `, ${vinyl.toFixed(1)} m² of wet room vinyl (membrane and finish in one)` : ''}, ${sum((x) => x.tilesFloor).toFixed(1)} m² of floor tiles and ${sum((x) => x.tilesWall).toFixed(1)} m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.`, 'wet.summary');
+  // a sauna is not in the rules of GVK: its floor has a message of its own (sauna.js)
+  const wet = list.filter((x) => x.type !== 'sauna' && (x.membrane > 0 || x.vinylFloor > 0)), own = (f) => list.reduce((s, x) => s + (x.type === 'sauna' ? 0 : f(x)), 0), vinyl = own((x) => x.vinylFloor + x.vinylWall);
+  if (wet.length) b.message('info', `Wet rooms: ${wet.map((x) => x.name).join(', ')} with a membrane after GVK Säkra Våtrum 2026 – ${own((x) => x.membrane).toFixed(1)} m² (foil on the boards${wet.some((x) => x.liquid) ? ', rolled on on the slab' : ''})${vinyl > 0.005 ? `, ${vinyl.toFixed(1)} m² of wet room vinyl (membrane and finish in one)` : ''}, ${own((x) => x.tilesFloor).toFixed(1)} m² of floor tiles and ${own((x) => x.tilesWall).toFixed(1)} m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.`, 'wet.summary');
   h.wetRooms = list.map(({ id, storey, name, floor, wall, falls, shower: s, drainAt, net, showerBox, boardOn, screens }) => ({ id, storey, name, floor, wall, falls, shower: s, drainAt, net, showerBox, boardOn, screens }));
 }
 

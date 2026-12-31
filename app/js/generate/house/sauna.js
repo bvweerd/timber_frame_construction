@@ -10,7 +10,7 @@ import { hasShower } from '../../core/finishes.js';
 import { heaterFor, liningOf, saunaOf, saunaPlan } from '../../core/saunaplan.js';
 import { ceilingOf } from './wetlining.js';
 import { openingsAround } from './wetrooms.js';
-import { boxPlace } from './electrical.js';
+import { gapOpenings, ventsOf } from './saunaair.js';
 
 const edgesOf = (poly) => poly.map((a, i) => { const b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { a, b, L, u, inn: [-u[1], u[0]] }; }).filter((e) => e.L > 1);
 const sizeOf = (poly) => { const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].sort((p, q) => p - q); };
@@ -53,12 +53,6 @@ export function benchAmounts(R, { L, depth }, top) {
   return { boards: ((Math.floor((depth + B.gap_mm) / (B.board_mm + B.gap_mm)) + 1) * L) / 1000, frame: (2 * L + rows(L, R.lining.cc_mm) * depth + 4 * top) / 1000 };
 }
 
-/** The holes of the vents: six air changes an hour through the intake, the exhaust one size larger. @param {any} R @param {number} m3 */
-export function ventsFor(R, m3) {
-  const V = R.vents, q = (m3 * V.changes_per_hour) / 3.6, need = (q / 1000 / V.speed_m_s) * 1e6, area = (d) => (Math.PI * d * d) / 4, i = V.sizes_mm.findIndex((d) => area(d) >= need), at = i < 0 ? V.sizes_mm.length - 1 : i;
-  return { q, intake: V.sizes_mm[at], exhaust: V.sizes_mm[Math.min(at + 1, V.sizes_mm.length - 1)] };
-}
-
 /** @param {any} h house context, before the units are bought @param {any} L layout @param {any[][]} furniture furnished(...).rooms per storey @param {Record<string, any>} axesOf */
 export function saunas(h, L, furniture, axesOf) {
   const { b } = h, R = h.rules.framing.house.sauna, list = furniture.flatMap((rooms, k) => rooms.filter((r) => r.room.type === 'sauna').map((r) => ({ ...r, k })));
@@ -67,27 +61,33 @@ export function saunas(h, L, furniture, axesOf) {
   for (const lv of h.levels) lv.saunaDoors = doors;
   b.begin('Sauna', 'a lining on its own frame in front of the finished walls; the sheets of the heater and the lining decide');
   h.saunas = list.map((r) => one(h, L, R, r, furniture, axesOf, doors)).filter(Boolean);
+  // what uses the furnishing after this sees the benches and the heater that are counted
+  for (const s of h.saunas) furniture[s.storey].find((r) => r.room.id === s.id).pieces = s.pieces;
   b.end();
-  if (h.saunas.length) h.saunaStep = () => b.step(`Sauna (bastu), after the plasterboard, the tiles of its floor and the rough-in of its heater: the frame 45 × 45 clear of the walls on its battens, the joists 45 × ${R.lining.joist_mm} over it, mineral wool ${R.lining.frame_mm} mm in the walls and ${R.lining.joist_mm} mm in the ceiling, the sauna foil on the warm side with every lap and hole taped with aluminium tape, battens, the panel from the ceiling down with a few millimetres of air at the floor and the ceiling; the vents, the door, the benches screwed from below; the heater last, by the electrician.`);
+  if (h.saunas.some((s) => s.inner.length)) h.saunaStep = () => b.step(`Sauna (bastu), after the plasterboard, the tiles of its floor and the rough-in of its heater: the frame 45 × 45 clear of the walls on its battens${h.saunas.some((s) => s.gapHoles.length) ? ', which stop 50 mm above the floor and under the ceiling so the air goes all the way round, with the openings of that gap through the inner walls, low and high, and their grilles before the frame is closed' : ''}; the joists 45 × ${R.lining.joist_mm} over it, mineral wool ${R.lining.frame_mm} mm in the walls and ${R.lining.joist_mm} mm in the ceiling, the sauna foil on the warm side with every lap and hole taped with aluminium tape, battens, the panel from the ceiling down with a few millimetres of air at the floor and the ceiling; the vents, the door, the benches screwed from below; the heater last, by the electrician.`);
 }
 
 function one(h, L, R, { room, net, k }, furniture, axesOf, doors) {
   const { b } = h, name = room.name ?? room.id, s = saunaOf(room, R), Z = zones(L, k);
   let plan = saunaPlan(room, net, Z, R);
-  const [short, long] = plan.inner.length ? sizeOf(plan.inner).map(Math.round) : [0, 0];
+  const [short, long] = plan.inner.length ? sizeOf(plan.inner).map(Math.round) : [0, 0], { H, ceiling, low } = heightOf(h, L, R, k, net, s, name);
+  // under the least height nothing of it can be built: one message, nothing counted
+  if (low) return { id: room.id, storey: k, name, inner: [], height: H, m3: 0, sized: 0, amounts: null, benches: [], pieces: [], vents: { holes: [] }, gapHoles: [], lining: liningOf(R, s.gap), gap: s.gap, foil: s.foil, heater: null, on: [] };
   if (short < R.min_inner_mm[0] || long < R.min_inner_mm[1]) b.message('warning', `Room ${name}: ${long} × ${short} mm inside the lining of the sauna, which takes ${liningOf(R, s.gap)} mm of every wall – a bench and the heater need at least ${R.min_inner_mm[1]} × ${R.min_inner_mm[0]} mm (practice).`, 'sauna.size');
   if (!plan.inner.length) return null;
-  if (sizeOf(net)[0] > R.lining.max_span_mm) b.message('warning', `Room ${name}: the joists 45 × ${R.lining.joist_mm} of the sauna ceiling span ${Math.round(sizeOf(net)[0])} mm – more than ${R.lining.max_span_mm} mm (practice): hang them from the ceiling in the middle, or make the sauna narrower.`, 'sauna.span');
-  const H = heightOf(h, L, R, k, net, s, name), sides = wallsRound(L, k, net), open = opensIn(L, sides, H), around = openingsAround(L, k, net).doors;
+  const lined = plan.net;   // the floor the lining goes round
+  if (plan.cut) b.message('info', `Room ${name}: a part of the room is narrower than twice the lining of ${liningOf(R, s.gap)} mm; the sauna goes past it and leaves it closed off.`, 'sauna.niche');
+  if (sizeOf(lined)[0] > R.lining.max_span_mm) b.message('warning', `Room ${name}: the joists 45 × ${R.lining.joist_mm} of the sauna ceiling span ${Math.round(sizeOf(lined)[0])} mm – more than ${R.lining.max_span_mm} mm (practice): hang them from the ceiling in the middle, or make the sauna narrower.`, 'sauna.span');
+  const sides = wallsRound(L, k, net), open = opensIn(L, sides, H), around = openingsAround(L, k, net).doors;
   const rooms = furniture[k].filter((r) => r.room !== room), beyond = (/** @type {any} */ x, u) => rooms.find((r) => insidePoly(x.at(u, -(x.w.hi - x.w.lo) - 100), r.net));
-  doorChecks(b, L, k, room, name, H, around, sides, beyond, s, doors);
+  const shower = doorChecks(b, L, k, room, name, H, around, sides, beyond, s, doors);
   // the volume for the heater: glass, tile and stone without insulation count as more
   const inDoors = open.filter((x) => doors.has(x.o.id)), glazed = open.filter((x) => x.o.kind === 'window' || (x.s.w.exterior && x.o.u1 - x.o.u0 >= h.rules.framing.house.windows.glazed_door_min_mm));
   const glass = [...glazed, ...(s.door === 'glass' ? inDoors : [])].reduce((m, x) => m + x.m2, 0), m3 = (areaOf(plan.inner) / 1e6) * (H / 1000), sized = m3 + R.uninsulated_m3_per_m2 * (glass + s.hard);
   const heater = heaterOf(b, R, s, sized, name);
   // the plan with the heater that is counted: its place and that of the benches
-  if (heater) plan = saunaPlan({ ...room, sauna: { ...room.sauna, heater: heater.kw } }, net, Z, R);
-  const amounts = liningAmounts(R, { net, inner: plan.inner, H, open: open.reduce((m, x) => m + x.m2, 0), gap: s.gap, foil: s.foil });
+  plan = saunaPlan(room, net, Z, R, heater);
+  const amounts = liningAmounts(R, { net: lined, inner: plan.inner, H, open: open.reduce((m, x) => m + x.m2, 0), gap: s.gap, foil: s.foil });
   const tops = [H - R.bench.under_ceiling_mm, (H - R.bench.under_ceiling_mm) / 2].map((x) => Math.round(x / 10) * 10), benches = plan.benches.map((x) => ({ ...x, top: tops[x.kind === 'benchTop' ? 0 : 1] }));
   buy(b, R, name, amounts, benches, heater);
   if (!benches.length) b.message('warning', `Room ${name}: no place for a bench of ${R.bench.depth_mm} mm deep clear of the door – make the sauna larger, move the door or choose another wall for the benches.`, 'sauna.place');
@@ -95,25 +95,40 @@ function one(h, L, R, { room, net, k }, furniture, axesOf, doors) {
   if (heater && !plan.heater) b.message('warning', `Room ${name}: no place for the heater of ${heater.size_mm[0]} × ${heater.size_mm[1]} mm with ${R.clearance_mm.side} mm free at its sides and ${R.clearance_mm.front} mm in front, clear of the door and the benches – make the sauna larger or choose another wall. A heater nearer to wood than its sheet allows is a fire risk.`, 'sauna.place');
   const over = heater ? H - R.clearance_mm.floor - heater.size_mm[2] : Infinity;
   if (over < R.clearance_mm.ceiling) b.message('warning', `Room ${name}: ${over} mm between the heater of ${heater.kw} kW and the panel of the ceiling – its sellers give at least ${R.clearance_mm.ceiling} mm. A higher ceiling, or a heater whose sheet allows less.`, 'sauna.clearance');
-  const vents = ventsOf(h, L, R, { k, name, m3, sides, beyond, at: plan.heater ? middle(plan.heater.box) : null, axesOf });
+  windowChecks(b, R, name, plan, Z, benches);
+  const place = { k, name, m3, sides, beyond, at: plan.heater ? middle(plan.heater.box) : null, heater, H, ceiling, axesOf }, vents = ventsOf(h, L, R, place), gapHoles = s.gap ? gapOpenings(h, L, R, { ...place, taken: vents.holes }) : [];
+  if (gapHoles.length) b.item('sauna_gap_grille', gapHoles.length, `the air gap behind the lining of ${name}`);
   b.item('sauna_vent', 2, `the intake and the exhaust of ${name}`);
-  tell(b, R, h, { name, s, H, m3, sized, glass, heater, vents, benches, sides, room, amounts });
+  tell(b, R, h, { name, s, H, m3, sized, glass, heater, vents, gapHoles, shower, benches, sides, room, amounts, tight: tightOf(h, k, sides) });
   draw(b, h.levels[k].z ?? 0, plan, H, R, open, benches, heater);
-  return { id: room.id, storey: k, name, inner: plan.inner.map((p) => p.map(Math.round)), height: H, m3, sized, amounts, benches, vents, lining: liningOf(R, s.gap), gap: s.gap, foil: s.foil,
+  return { id: room.id, storey: k, name, inner: plan.inner.map((p) => p.map(Math.round)), height: H, m3, sized, amounts, benches, pieces: plan.pieces, vents, gapHoles, lining: liningOf(R, s.gap), gap: s.gap, foil: s.foil,
     heater: heater && { kw: heater.kw, item: heater.item, fuse: heater.fuse_a, z: R.connection_mm, at: plan.heater ? middle(plan.heater.box) : middle([...plan.inner[0], ...plan.inner[0]]), placed: !!plan.heater },
     on: sides.map((x) => ({ wall: x.w.id, u0: Math.round(x.u0), u1: Math.round(x.u1) })) };
 }
 
-/** The height inside: what the user chose or the rules propose, at most what fits under the lowest ceiling of the room. */
+/** Whether the outer walls round the sauna have a vapour barrier of their own (an unheated building has none). */
+const tightOf = (h, k, sides) => sides.some((x) => x.w.exterior && h.levels[k].walls.find((w) => w.id === x.w.id)?.layers.some((l) => l.kind === 'membrane' && /^vapour_barrier/.test(l.material ?? '')));
+
+/**
+ * The height inside: what the user chose or the rules propose, at most what fits under the lowest ceiling of the room.
+ * low: under the least height of the makers, where no bench and no heater of the catalogue fits.
+ */
 function heightOf(h, L, R, k, net, s, name) {
-  const Q = R.lining, ceil = ceilingOf(h, L, k), low = Math.min(...net.map(ceil)), most = Math.floor((low - Q.void_mm - Q.joist_mm - Q.batten_mm - Q.panel_mm) / 10) * 10, H = Math.min(s.height, most), [lo, hi] = R.height_range_mm;
-  if (s.ownHeight != null && s.ownHeight > most) h.b.message('warning', `Room ${name}: a sauna of ${s.ownHeight} mm high does not fit – under a ceiling of ${Math.round(low)} mm its own insulated ceiling leaves at most ${most} mm, which is counted.`, 'sauna.height');
-  if (H < lo) h.b.message('warning', `Room ${name}: ${H} mm high inside – makers of heaters ask for at least ${lo} mm in a sauna, for the distance of the heater to the ceiling.`, 'sauna.height');
+  const Q = R.lining, ceil = ceilingOf(h, L, k), ceiling = Math.min(...net.map(ceil)), most = Math.floor((ceiling - Q.void_mm - Q.joist_mm - Q.batten_mm - Q.panel_mm) / 10) * 10, H = Math.min(s.height, most), [lo, hi] = R.height_range_mm;
+  if (H < lo) h.b.message('warning', `Room ${name}: no sauna fits – ${s.ownHeight != null && s.ownHeight <= most ? `the height you chose is ${s.ownHeight} mm` : `under a ceiling that comes down to ${Math.round(ceiling)} mm its own insulated ceiling leaves ${Math.max(0, most)} mm`} inside, and makers of heaters ask for at least ${lo} mm, for the distance of the heater to the ceiling. Nothing of the sauna is counted: no lining, benches, heater or vents.`, 'sauna.height');
+  else if (s.ownHeight != null && s.ownHeight > most) h.b.message('warning', `Room ${name}: a sauna of ${s.ownHeight} mm high does not fit – under a ceiling of ${Math.round(ceiling)} mm its own insulated ceiling leaves at most ${most} mm, which is counted.`, 'sauna.height');
   else if (H > hi) h.b.message('warning', `Room ${name}: ${H} mm high inside – over ${hi} mm the heat stays above the benches and the sauna warms up slowly (practice): choose ${lo} to ${hi} mm.`, 'sauna.height');
-  return H;
+  return { H, ceiling, low: H < lo };
 }
 
-/** The door: there, outwards, under the ceiling; from where the sauna is reached, and where the shower is. */
+/** The heater before a window the user chose the wall of, and glass within reach of the upper bench. */
+function windowChecks(b, R, name, plan, Z, benches) {
+  if (plan.heater?.window) b.message('warning', `Room ${name}: the heater hangs before a window, on the wall you chose – the heat can break the glass and scorches its frame. Choose another wall for the heater, or a window whose sill is at least ${R.window.over_heater_mm} mm above it.`, 'sauna.window');
+  const near = (x) => Z.low.some((w) => (w.z0 ?? 0) < x.top + R.window.over_bench_mm && w[0] < x.box[2] - 1 && w[2] > x.box[0] + 1 && w[1] < x.box[3] - 1 && w[3] > x.box[1] + 1);
+  if (benches.some(near)) b.message('info', `Room ${name}: a window within reach of who sits or climbs on the benches – plan safety glass there, that also stands the heat (planning basis: ask the supplier of the window).`, 'sauna.glass');
+}
+
+/** The door: there, outwards, under the ceiling; from where the sauna is reached, and where the shower is. @returns {boolean} it opens into a room with a shower */
 function doorChecks(b, L, k, room, name, H, around, sides, beyond, s, doors) {
   const from = [];
   if (!around.length) b.message('warning', `Room ${name}: no door in its walls – a sauna needs a door that opens outwards and has no lock.`, 'sauna.door');
@@ -123,10 +138,12 @@ function doorChecks(b, L, k, room, name, H, around, sides, beyond, s, doors) {
     if (x && toHi === x.hi) b.message('warning', `Room ${name}: door ${d.o.id} opens into the sauna – it has to open outwards, with a push and without a lock, so nobody who gets unwell lies in front of it (practice). Turn it over under "Opens to".`, 'sauna.door');
     if (d.o.z1 > H) b.message('warning', `Room ${name}: door ${d.o.id} is ${Math.round(d.o.z1)} mm high and the ceiling of the sauna ${H} mm – a lower door (sauna doors are sold from 1890 mm high) or a higher ceiling.`, 'sauna.door');
   }
-  if (around.length && !from.some(hasShower)) {
+  const shower = from.some(hasShower);
+  if (around.length && !shower) {
     const near = ((k ? L.storeys[k].rooms : L.rooms) ?? []).filter((r) => r !== room && hasShower(r));
     b.message('info', near.length ? `Room ${name}: its door does not open into a room with a shower; the nearest is ${near[0].name ?? near[0].id}. One washes before and cools down after the sauna: a door between the two keeps wet feet off the other floors (practice).` : `Room ${name}: no shower on this storey – one washes before and cools down after a sauna (practice).`, 'sauna.shower');
   }
+  return shower;
 }
 
 /** The heater the user chose or the one whose range holds the volume; a warning where they do not fit. */
@@ -142,68 +159,39 @@ function heaterOf(b, R, s, sized, name) {
 
 /** The lining, the benches and the heater on the shopping list. */
 function buy(b, R, name, a, benches, heater) {
-  const Q = (id, n, note) => { if (n > 0.005) b.quantity(id, n, note); }, B = benches.map((x) => benchAmounts(R, x, x.top)), at = `the sauna ${name}`;
-  Q('sauna_batten_22x45', a.battens, `${at}: the air gap behind the frame and behind the panel`);
-  Q('sauna_stud_45x45', a.studs + B.reduce((s, x) => s + x.frame, 0), `${at}: the frame of the walls and the benches`);
-  Q('sauna_joist_45x95', a.joists, `${at}: its own ceiling`);
-  Q('mineral_wool_45', a.woolWalls, `the walls of ${at}`);
-  Q('mineral_wool_95', a.woolCeiling, `the ceiling of ${at}`);
-  Q('sauna_foil', a.foil, `${at}: on the warm side, under the battens of the panel`);
-  Q('sauna_foil_tape', a.tape, `${at}: the laps, the corners and the joint of wall and ceiling`);
-  Q('sauna_panel_15', a.panel, `${at}: walls and ceiling`);
-  Q('sauna_bench_board_28x90', B.reduce((s, x) => s + x.boards, 0), `${at}: the benches (lavar)`);
-  if (benches.length) b.item('sauna_bench_screw', 1, `${at}: the bench boards, from below`);
-  if (heater) { b.item(heater.item, 1, at); b.item('sauna_stones', 1, `${at}; the sheet of the heater gives the amount`); }
-}
-
-/**
- * The vents: the intake low in an inner wall near the heater, the exhaust as far from it as possible, in a wall towards a
- * room with an exhaust valve when there is one. Clear of the openings and of the timber.
- */
-function ventsOf(h, L, R, { k, name, m3, sides, beyond, at, axesOf }) {
-  const { b } = h, V = R.vents, S = ventsFor(R, m3), wet = h.rules.services?.air?.exhaust ?? {}, out = [], inner = sides.filter((x) => !x.w.exterior), from = at ?? inner[0]?.at((inner[0].u0 + inner[0].u1) / 2, 0);
-  const find = (d, z, score) => {
-    let best = null;
-    for (const x of inner) {
-      const P = boxPlace(h, axesOf, x.w.id, k, x.hi), r = d / 2, clear = (u) => [[0, 0], [-r + 30, 0], [r - 30, 0], [0, r - 30], [0, 30 - r]].every(([p, q]) => !P?.hits(u + p, z + q));
-      for (let u = x.u0 + 150 + r; u <= x.u1 - 150 - r; u += 25) {
-        if ((L.openings[x.w.id] ?? []).some((o) => u + r + 60 > o.u0 && u - r - 60 < o.u1 && o.z0 < z + r) || out.some((y) => y.wall === x.w.id && Math.abs(y.u - u) < 400) || !clear(u)) continue;
-        const p = x.at(u, 0), to = beyond(x, u); if (!to) continue;
-        // not behind a machine or a cupboard of the other room, when there is a place beside it
-        const q = x.at(u, -(x.w.hi - x.w.lo) - 200), hidden = (to.pieces ?? []).some((f) => f.kind !== 'turn' && q[0] > f.box[0] - r && q[0] < f.box[2] + r && q[1] > f.box[1] - r && q[1] < f.box[3] + r);
-        const v = score(Math.hypot(p[0] - from[0], p[1] - from[1]), to.room) + (hidden ? 5000 : 0) + (out.some((y) => Math.hypot(p[0] - y.at[0], p[1] - y.at[1]) < V.apart_mm) ? 1e4 : 0);
-        if (!best || v < best.v) best = { v, wall: x.w.id, u, at: p.map(Math.round), dir: [0, 1].map((i) => (x.hi ? 1 : -1) * x.w.v[i]), to: to.room, d, z };
-      }
-    }
-    if (best) { const { v: _, ...o } = best; out.push(o); }
-    return best;
-  };
-  if (from) {
-    const exhaust = find(S.exhaust, V.exhaust_mm, (d, r) => -d + (wet[r.type] ? 0 : 1e5)), intake = find(S.intake, V.intake_mm, (d) => d);
-    if (exhaust) out[0].kind = 'exhaust'; if (intake) out.at(-1).kind = 'intake';
-  }
-  const ex = out.find((x) => x.kind === 'exhaust'), inn = out.find((x) => x.kind === 'intake');
-  if (!ex || !inn) b.message('warning', `Room ${name}: no place in its inner walls for an intake Ø ${S.intake} mm and an exhaust Ø ${S.exhaust} mm, clear of the door and the studs – a heater needs fresh air and the moist air has to get out. Give the sauna a longer wall towards a room, or let the ventilation contractor lead a duct of its own.`, 'sauna.vent');
-  else if (Math.hypot(ex.at[0] - inn.at[0], ex.at[1] - inn.at[1]) < V.apart_mm) b.message('warning', `Room ${name}: the intake and the exhaust lie less than ${V.apart_mm} mm apart, there is no better place clear of the studs and the furniture – the fresh air leaves before it passes the benches. Let the ventilation contractor lead a duct to the other side.`, 'sauna.vent');
-  if (ex && h.project.heated && !wet[ex.to.type]) b.message('warning', `Room ${name}: its moist air goes to ${ex.to.name ?? ex.to.id}, a room without an exhaust valve – put the sauna beside a bathroom or a laundry, or let the ventilation contractor give it an exhaust of its own.`, 'sauna.vent');
-  return { ...S, holes: out.map(({ to, ...x }) => ({ ...x, u: Math.round(x.u), to: to.name ?? to.id, q: wet[to.type] ?? 0 })) };
+  const Q = (id, n, note) => { if (n > 0.005) b.quantity(id, n, note); }, B = benches.map((x) => benchAmounts(R, x, x.top));
+  Q('sauna_batten_22x45', a.battens, `the sauna ${name}: the air gap behind the frame and behind the panel`);
+  Q('sauna_stud_45x45', a.studs + B.reduce((s, x) => s + x.frame, 0), `the sauna ${name}: the frame of the walls and the benches`);
+  Q('sauna_joist_45x95', a.joists, `the sauna ${name}: its own ceiling`);
+  Q('mineral_wool_45', a.woolWalls, `the walls of the sauna ${name}`);
+  Q('mineral_wool_95', a.woolCeiling, `the ceiling of the sauna ${name}`);
+  Q('sauna_foil', a.foil, `the sauna ${name}: on the warm side, under the battens of the panel`);
+  Q('sauna_foil_tape', a.tape, `the sauna ${name}: the laps, the corners and the joint of wall and ceiling`);
+  Q('sauna_panel_15', a.panel, `the sauna ${name}: walls and ceiling`);
+  Q('sauna_bench_board_28x90', B.reduce((s, x) => s + x.boards, 0), `the sauna ${name}: the benches (lavar)`);
+  if (benches.length) b.item('sauna_bench_screw', 1, `the sauna ${name}: the bench boards, from below`);
+  if (heater) { b.item(heater.item, 1, `the sauna ${name}`); b.item('sauna_stones', 1, `the sauna ${name}; the sheet of the heater gives the amount`); }
 }
 
 /** The messages: the summary, the vapour barrier, the electricity, the air and the floor. */
-function tell(b, R, h, { name, s, H, m3, sized, glass, heater, vents, benches, sides, room, amounts }) {
+function tell(b, R, h, { name, s, H, m3, sized, glass, heater, vents, gapHoles, shower, benches, sides, room, amounts, tight }) {
   const outer = sides.some((x) => x.w.exterior), Q = R.lining, add = sized - m3;
   b.infoLine(`Sauna ${name}`, `${m3.toFixed(1)} m³ inside, ${H} mm high; ${heater ? `heater ${heater.kw} kW` : 'no heater'}; ${amounts.panel.toFixed(1)} m² of panel`);
   if (heater) b.message('info', `Room ${name}: a sauna of ${m3.toFixed(1)} m³ inside its lining${add > 0.005 ? `, counted as ${sized.toFixed(1)} m³ for ${(glass + s.hard).toFixed(1)} m² of glass and stone without insulation (${R.uninsulated_m3_per_m2} m³ per m²)` : ''}: an electric heater of ${heater.kw} kW, made for ${heater.m3[0]}–${heater.m3[1]} m³.${benches.length > 1 ? ` Benches at ${benches[1].top} and ${benches[0].top} mm.` : ''} Put a guard rail round the heater; its sheet gives the distances to wood and decides.`, 'sauna.summary');
   if (heater) b.message('info', `Room ${name}: the heater takes ${heater.kw} kW on a group of its own, 400 V three-phase, 3 × ${heater.fuse_a} A with a cable ${heater.cable} mm² (its sellers). Check the main fuse of the house beside the heat pump and the hob. Sockets and switches do not go into a sauna, and a cable in it has to stand the heat (SS 436 40 00 part 703, not read): an authorised electrician does the work.`, 'sauna.electricity');
   const ex = vents.holes.find((x) => x.kind === 'exhaust'), inn = vents.holes.find((x) => x.kind === 'intake');
-  if (ex && inn) b.message('info', `Room ${name}: about ${Math.round(vents.q)} l/s of air while it is hot (${R.vents.changes_per_hour} changes an hour): in from ${inn.to}, as near the heater as the walls allow, ${inn.z} mm above the floor, Ø ${inn.d} mm; out to ${ex.to} as far from it as possible, ${ex.z} mm above the floor, Ø ${ex.d} mm${ex.q ? `, where the exhaust valve takes ${ex.q} l/s` : ''}. Leave the exhaust open after use, so the sauna dries. No opening to the outside: it can turn the air round and fool the thermostat of the heater.`, 'sauna.air');
-  if (outer && !s.gap) b.message('warning', `Room ${name}: its lining lies against the outer wall without an air gap – ${s.foil ? 'the mineral wool of the sauna is then closed in between its foil and the vapour barrier of the house: two tight layers, and moisture between them cannot dry' : 'moist air of the sauna then cools down on the vapour barrier of the house, behind its own mineral wool'}. Keep the gap of ${Q.gap_mm} mm.`, 'sauna.moisture');
-  else if (outer) b.message('info', `Room ${name}: the outer wall keeps its own vapour barrier, whole and in its place. The sauna stands in front of it with ${Q.gap_mm} mm of air between them, open at the floor and above the ceiling of the sauna to the room beside it: the wool of the sauna lies between two tight layers only if that gap is closed. Do not take the vapour barrier of the house out, and do not join it to the sauna foil.`, 'sauna.vapour');
+  if (ex && inn) b.message('info', `Room ${name}: about ${Math.round(vents.q)} l/s of air while it is hot (${R.vents.changes_per_hour} changes an hour): in from ${inn.to}, ${vents.fan ? 'high, over the top of the heater, because a fan draws the air out,' : 'low, beside the heater, because the air leaves by itself,'} as near to it as the walls allow, ${inn.z} mm above the floor, Ø ${inn.d} mm; out to ${ex.to} as far from it as possible, ${ex.z} mm above the floor, Ø ${ex.d} mm${ex.q ? `, where the exhaust valve takes ${Math.round(ex.q)} l/s` : ''}. Leave the exhaust open after use, so the sauna dries. No opening to the outside: it can turn the air round and fool the thermostat of the heater.`, 'sauna.air');
+  const lowHoles = gapHoles.filter((x) => x.kind === 'gapLow'), high = gapHoles.filter((x) => x.kind === 'gapHigh'), through = lowHoles.length > 0 && high.length > 0;
+  if (outer && !s.gap) b.message('warning', `Room ${name}: its lining lies against the outer wall without an air gap – ${!tight ? 'moist air that gets past the lining then cools down in an outer wall without a vapour barrier' : s.foil ? 'the mineral wool of the sauna is then closed in between its foil and the vapour barrier of the house: two tight layers, and moisture between them cannot dry' : 'moist air of the sauna then cools down on the vapour barrier of the house, behind its own mineral wool'}. Keep the gap of ${Q.gap_mm} mm.`, 'sauna.moisture');
+  else if (outer && !through) b.message('warning', `Room ${name}: the air gap of ${Q.gap_mm} mm between its lining and the outer wall is closed – no place was found for an opening low at the floor and one high over its ceiling, through an inner wall to a dry room. Moisture behind the lining then cannot dry. Make both openings yourself, for example through the ceiling or a longer inner wall, or lower the sauna.`, 'sauna.moisture');
+  else if (outer) b.message('info', `Room ${name}: ${tight ? 'the outer wall keeps its own vapour barrier, whole and in its place; do not take it out and do not join it to the sauna foil' : 'the outer wall has no vapour barrier, as in a building without heating'}. The sauna stands in front of it with ${Q.gap_mm} mm of air between them, which has ${lowHoles.length} openings at the floor and ${high.length} over the ceiling of the sauna, Ø ${R.gap_openings.size_mm} mm, through the inner walls to ${[...new Set(gapHoles.map((x) => x.to))].join(', ')}. Keep them open: they are what dries the wool behind the lining.`, 'sauna.vapour');
+  const wall = room.finish?.wall;
+  if (wall && wall !== 'paint') b.message('warning', `Room ${name}: the wall finish you chose, "${wall}", lies behind the lining of the sauna, where nobody sees it, and is counted: choose paint. For tiles or stone on the inside, at the heater, fill in the glass, tile or stone without insulation.`, 'sauna.wall');
   if (!s.foil && s.gap) b.message('info', `Room ${name}: no sauna foil, as the guide of Tylö builds it: the lining then dries through the air gap alone. Makers of other heaters (Harvia) ask for foil on the warm side: follow the sheet of the heater.`, 'sauna.foil');
   if (!s.gap && !outer && s.foil) b.message('info', `Room ${name}: no air gap behind the lining. Its walls are inner walls without a vapour barrier, so moisture can still dry to the other side.`, 'sauna.gap');
   const floor = room.finish?.floor;
   if (floor && !/^(tiles|vinyl)$/.test(floor)) b.message('warning', `Room ${name}: the floor finish is "${floor}" – water is thrown on the stones and the floor is washed: choose tiles or wet room vinyl on the whole floor, with duckboards over it.`, 'sauna.floor');
-  else b.message('info', `Room ${name}: a watertight floor with an upstand behind the lining (practice: GVK does not describe a sauna). No floor drain in the sauna: its water seal dries out in the heat; let the floor fall to the door, to the drain of the shower beside it.`, 'sauna.floor');
+  else b.message('info', `Room ${name}: a watertight floor with an upstand behind the lining (practice: GVK does not describe a sauna). No floor drain in the sauna: its water seal dries out in the heat; ${shower ? 'let the floor fall to the door, to the drain of the shower beside it' : 'there is no shower outside its door to lead the water to, so mop it up, or plan a drain outside the door'}.`, 'sauna.floor');
   if (!h.project.heated) b.message('info', `Room ${name}: in a building without heating the lining is the only insulation: ${Q.frame_mm} mm in the walls and ${Q.joist_mm} mm in the ceiling are the values of a sauna inside a warm house. A sauna of its own outside asks for more; the app does not size that.`, 'sauna.unheated');
 }
 

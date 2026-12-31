@@ -40,7 +40,7 @@ the hood; they belong to the post of the kitchen. No place for one is a warning.
 
 ## Sauna (bastu)
 
-Room type `sauna`: `generate/house/sauna.js` (amounts, checks, vents), `core/saunaplan.js` (benches and heater, shared with the furnishing),
+Room type `sauna`: `generate/house/sauna.js` (amounts, checks), `generate/house/saunaair.js` (vents and gap openings), `core/saunaplan.js` (benches and heater, shared with the furnishing),
 `output/saunadrawing.js`; numbers in `rules/framing.yaml` `house.sauna`, result `layout.saunas`. No page was opened: every figure comes from
 search results of 2026-12-31 or is practice, so all of it is `verify: true`.
 
@@ -48,16 +48,28 @@ search results of 2026-12-31 or is practice, so all of it is `verify: true`.
   ventilated air, 45 × 45 with mineral wool, aluminium foil with taped laps on the warm side, battens, panel. The frame, plasterboard
   and vapour barrier of the house are not touched, so racking and the energy calculation stay as they are.
 - **Moisture at an outer wall**: the PE of the house and the foil of the sauna are two tight layers with wool between them. That is wrong
-  only when nothing between them can dry; the gap, open at the floor and above the ceiling of the sauna, lets it. Without the gap
-  (`gap: 'none'`) there is a warning. The makers differ on the foil (Harvia with, Tylö without), so `foil: 'none'` is a choice.
+  only when nothing between them can dry; the gap lets it, but the lining stands inside closed walls, so the gap needs openings of its own:
+  up to two Ø 100 mm low at the floor and two over the ceiling of the sauna, through inner walls to a room without a membrane on its walls,
+  counted, drawn and in the build step. Without a low and a high one at an outer wall: a warning that the builder has to make them. Without
+  the gap (`gap: 'none'`): a warning. An unheated building has no vapour barrier, and the text then says so. The makers differ on the
+  foil (Harvia with, Tylö without), so `foil: 'none'` is a choice.
+- **Height**: under 1900 mm inside (a knee wall, or a value of the user) no sauna fits: one warning, nothing counted, the value is kept.
+- **Windows**: the heater keeps away from a window that starts lower than 300 mm above it, unless the user chose that wall: then it stays
+  there with a warning. A window within reach of the benches: a note on safety glass (planning basis).
+- **Narrow parts**: a niche narrower than twice the lining is left closed off, with a note.
 - **Heater**: 1 kW per m³ on average, 1 m² of glass, tile or stone without insulation counts as 1.2 m³; the smallest heater whose range
   holds that volume. The glass door and windows are counted, more by hand (`hard`, m²). Above 14 m³ none is counted: a warning.
 - **Benches**: the longest free wall, 600 mm deep at 1100 mm under the ceiling, a lower one of 400 before it if it fits; the heater near the
   door with its free distances. `benchWall` and `heaterWall` choose the wall.
-- **Vents**: six air changes an hour, both in inner walls between the studs; the exhaust goes to a room with an exhaust valve when there is one.
-- **Floor**: a membrane and tiles without a drain (its water seal dries out in the heat). GVK does not describe a sauna.
+- **Vents**: six air changes an hour, both in inner walls between the studs, the intake Ø 50–100 mm and the exhaust twice as wide. The
+  exhaust goes to a room with an exhaust valve when there is one. That is mechanical exhaust, and the intake then sits 500 mm over the
+  heater; without a valve the air rises by itself and the intake sits low beside the heater (Harvia manuals in search summaries; a Swedish
+  trade leaflet puts it low in every case, so ask the contractor). A warning when the valve takes less than the sauna needs.
+- **Floor**: a membrane and tiles without a drain (its water seal dries out in the heat). GVK does not describe a sauna, so it
+  is not in the message on wet rooms. The fall goes to the shower outside the door only when there is one.
 - **Warnings**: size, height, no door, a door that opens inwards or is higher than the ceiling, no place for bench or heater, heater too
-  small or large or too near the ceiling, vents, moisture, floor finish, span of the ceiling joists. No shower at the door is an info.
+  small or large or too near the ceiling, window behind the heater, vents, moisture, floor finish, wall finish other than paint (hidden behind the
+  lining, still counted), span of the ceiling joists. No shower at the door is an info.
 
 `room.sauna: { height, heater, hard, door: 'wood', benchWall, heaterWall, gap: 'none', foil: 'none' }`; empty is the proposal.
 

@@ -143,3 +143,14 @@ export function halfTieL() {
   B.storeys[0].dormers = [{ id: 'dk', wall: 'e02', centre: 3000, width: 2280, window: { width: 600, height: 700, sill: 800 } }, { id: 'rw', type: 'roofWindow', wall: 'e02', centre: -3000 }];
   return p;
 }
+
+/** The reference house with a sauna of W × D mm (between the wall lines) in the front corner of bedroom 2, its door from the bathroom. */
+export function withSauna(/** @type {any} */ set = null, W = 2200, D = 2300) {
+  const p = project.referenceHouse(), B = p.building, bed = B.rooms.find((r) => r.id === 'r4'), x = 2000 + W, y = -5000 + D;
+  bed.poly = [[x, -5000], [6000, -5000], [6000, 0], [2000, 0], [2000, y], [x, y]];
+  B.walls.push({ id: 's1', a: [2000, y], b: [x, y], exterior: false }, { id: 's2', a: [x, -5000], b: [x, y], exterior: false });
+  B.rooms.push({ id: 'rs', name: 'Sauna', type: 'sauna', poly: [[2000, -5000], [x, -5000], [x, y], [2000, y]], ...(set ? { sauna: set } : {}) });
+  B.openings.find((o) => o.id === 'w3').centre = 5100;
+  B.openings.push({ id: 'ds', wall: 'i4', kind: 'door', centre: -1700, width: 800, height: 2000, sill: null, header: 'auto', hinge: 'left' });
+  return p;
+}

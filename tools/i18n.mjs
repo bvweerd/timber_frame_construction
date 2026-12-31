@@ -12,7 +12,7 @@ import { serviceName } from '../app/js/core/objects.js';
 import { ABOUT } from '../app/js/ui/objectpanel.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, cat, rules, project, run } from './lib.mjs';
+import { ROOT, cat, rules, project, run, withSauna } from './lib.mjs';
 import { messageKeys, engineTexts, sourcesOf } from './messagekeys.mjs';
 import { setLanguage, tm, unknownParts } from '../app/js/ui/i18n.js';
 
@@ -90,15 +90,21 @@ for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse
 }
 for (const m of Object.values(messageKeys())) for (const k of m.keys()) keys.add(k.trim());
 const made = new Set();
-for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
-  const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
-  const r = run(p, cat, rules), m = r.model;
+/** What one run says: the notes of the shopping list, the messages, the steps and the strength results. */
+function collectMade(r) {
+  const m = r.model;
   for (const l of r.shopping) for (const x of l.notes ?? [l.note]) if (x) made.add(x);
   for (const x of m.messages) made.add(x.text);
   for (const x of m.steps ?? []) made.add(x.text ?? x);
   for (const x of m.info) { made.add(x.label); made.add(x.value); }
   for (const x of m.strength ?? []) { made.add(x.member); made.add(x.section); for (const c of x.checks ?? []) made.add(c.check); }
 }
+for (const make of [project.gardenShed, project.referenceHouse, project.hipHouse, project.lHouse, project.lGableHouse, project.monoHouse, project.leanTo, project.crawlHouse, project.twoStorey, project.storeyAndHalf, project.storeyAndHalfPurlins, project.storeyAndHalfTie, project.storeyAndHalfAttic, project.bungalowTorsby, project.annex, project.garage, project.extension]) for (const heated of [false, true]) {
+  const p = make(); if (heated && p.building) p.building.floorHeating = { ground: true, upper: true };
+  collectMade(run(p, cat, rules));
+}
+// rooms no template has: a sauna as proposed, and with every other choice
+for (const set of [null, { door: 'wood', gap: 'none', foil: 'none', height: 2400 }]) collectMade(run(withSauna(set), cat, rules));
 // the shopping list: every name of the catalogue, also what no template buys (a bought truss has its span after it), and the packs
 const goods = new Set(['12 pcs', '1 × pack of 50', '3 × pack of 500', '4 × 25 pcs (90.0 pcs + 5 %)']);
 (function walk(o) {
