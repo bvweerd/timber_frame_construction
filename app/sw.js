@@ -4,7 +4,7 @@
 // jsDelivr and everything else go to the network as if this worker were not there. It never touches localStorage.
 const FILES = {
   // files: made by tools/offline.mjs
-  'app/app.webmanifest': 'fe6c5d8bb2fd75f265d3',
+  'app/app.webmanifest': '0792621cef7f102f9b68',
   'app/css/app.css': '3fdcf545469e7d05ee33',
   'app/drive.json': 'dcb89dea56bbce8485f3',
   'app/i18n/nl.json': 'e1c031f7960c5d0f0ab4',
@@ -256,9 +256,9 @@ const FILES = {
   'app/js/ui/host.js': 'ada3de57a1cf609d281b',
   'app/js/ui/i18n.js': '3365e163e39049ebf0e8',
   'app/js/ui/importer.js': 'a794cfb09b81a425fc83',
-  'app/js/ui/main.js': '003c81887a82ca2adb79',
+  'app/js/ui/main.js': '67178093765469a2c052',
   'app/js/ui/objectpanel.js': '971130ec950c026f3399',
-  'app/js/ui/offline.js': 'ff5c5b1643e1ba586b09',
+  'app/js/ui/offline.js': '8704c8facf6ce9af2b23',
   'app/js/ui/panel.js': 'f8bcd987c389e0ff8b66',
   'app/js/ui/planeditor.js': '450da7391684293ec19d',
   'app/js/ui/planview.js': '535504c1f72e5c206e4a',
@@ -309,7 +309,7 @@ async function started(id) {
   if (!known.has(id)) { const n = await note(`page/${id}`); if (n) known.set(id, n.version); }
   return known.get(id) ?? null;
 }
-async function start(id, version) { if (id) { known.set(id, version); await setNote(`page/${id}`, { version, time: Date.now() }); } }
+async function start(id, version) { if (id) { known.set(id, version); await setNote(`page/${id}`, { version, time: Date.now() }).catch(() => {}); } }   // a full disk does not stop the app
 
 // ---------- a version, as a whole or not at all ----------
 /** One file: from a version that is here when it is the same, else from the site. @param {string} file @param {Cache[]} here */
@@ -329,9 +329,14 @@ async function collect(reuse) {
   }));
   return out;
 }
+const WHOLE = noteUrl('whole');   // put in the cache of a version when every file is in
+const whole = async () => !!(await caches.match(WHOLE, { cacheName: await current }));
 async function store(files) {
-  const c = await caches.open(await current);
-  await Promise.all(files.map(([f, r]) => c.put(ROOT + f, r)));
+  const had = await whole(), c = await caches.open(await current);
+  try {
+    await Promise.all(files.map(([f, r]) => c.put(ROOT + f, r)));
+    await c.put(WHOLE, new Response('1'));
+  } catch (e) { if (!had) await caches.delete(await current); throw e; }
   await setNote('checked', Date.now()); await setNote('suspect', null); await setNote('retired', null);
 }
 /** Forget the pages that are closed and the versions no page uses. */
@@ -368,11 +373,12 @@ self.addEventListener('fetch', (e) => {
   if (method !== 'GET' || !url.startsWith(ROOT)) return;
   const path = url.slice(ROOT.length).replace(/[?#].*/, ''), file = path === 'app/' ? PAGE : path;
   if (mode === 'navigate' ? file !== PAGE : !/^(app|rules|catalog)\//.test(file)) return;
-  e.respondWith((async () => {
+  const kept = async () => {
     const version = (mode === 'navigate' ? null : await started(e.clientId)) ?? await current;
     await start(e.resultingClientId, version);   // a page, or a worker of a page
-    return await caches.match(ROOT + file, { cacheName: version }) ?? fetch(e.request);
-  })());
+    return caches.match(ROOT + file, { cacheName: version });
+  };
+  e.respondWith(kept().catch(() => null).then((r) => r ?? fetch(e.request)));
 });
 
 // ---------- the site changed, but its list did not (tools/offline.mjs was forgotten) ----------
@@ -383,7 +389,7 @@ self.addEventListener('fetch', (e) => {
 async function check() {
   if (await note('retired')) return;
   await tidy();
-  if (!(await caches.has(await current))) { await store(await collect(false)); return; }   // the browser cleaned up
+  if (!(await whole())) { await store(await collect(false)); return; }   // the browser cleaned up, or stopped halfway
   const suspect = await note('suspect'), last = await note('checked');
   if (Date.now() < (suspect ? suspect + SURE : (last ?? 0) + LOOK)) return;
   try { await collect(false); await setNote('checked', Date.now()); await setNote('suspect', null); } catch (e) {

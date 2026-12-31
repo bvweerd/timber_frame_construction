@@ -5,8 +5,8 @@ import { t } from './i18n.js';
 
 const EVERY = 20 * 60000;
 
-/** @param {{ say: (text: string, action?: [string, () => void] | null, ms?: number) => void }} page */
-export async function offline({ say }) {
+/** @param {{ say: (text: string, action?: [string, () => void] | null, ms?: number) => void }} page @param {() => boolean} keep save the project; false: it could not */
+export async function offline({ say }, keep) {
   const sw = navigator.serviceWorker;
   if (host || !sw) return;
   const file = new URL('../../sw.js', import.meta.url), scope = new URL('./', file).href;
@@ -15,9 +15,12 @@ export async function offline({ say }) {
     if (old && await old.unregister() && sw.controller) location.reload();   // this page came from the worker
     return;
   }
+  const reload = () => {
+    if (keep()) location.reload(); else say(t('This browser has no room left to save: save the project to a file and delete a variant.'), null, 15000);
+  };
   sw.addEventListener('message', (e) => {
     if (e.data?.offline === 'ready') say(t('From now on this app also works without internet.'));
-    if (e.data?.offline === 'new') say(t('There is a new version of the app.'), [t('Reload'), () => location.reload()], 30000);
+    if (e.data?.offline === 'new') say(t('There is a new version of the app.'), [t('Reload'), reload], 30000);
   });
   sw.startMessages();
   const reg = await sw.register(file, { updateViaCache: 'none' });

@@ -101,9 +101,24 @@ const STEPS = [
     ok(await other.evaluate(() => new Promise((done) => {   // a module worker with all it imports, from the version of its page
       const w = new Worker(new URL('js/ui/worker.js', location.href), { type: 'module' }); w.onerror = () => done(false); w.onmessage = (e) => done(!!e.data.error); w.postMessage({ id: 1 });
     })), 'a worker of version 1 does not start');
-    await page.locator('#toast button').click(); await page.waitForFunction(() => /version 2/.test(document.querySelector('#undo')?.getAttribute('title') ?? '')); await idle();
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; });
+    await page.locator('#toast button').click(); await toast('no room left to save');   // no reload: the project would be lost
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).setItem; }); await again();
+    await page.waitForFunction(() => /version 2/.test(document.querySelector('#undo')?.getAttribute('title') ?? '')); await idle();
     ok(/version 2/.test(await got('app/js/ui/worker.js')) && !/version 2/.test(await got('app/js/ui/worker.js', other)), 'the versions are mixed');
     await other.close();
+  }],
+  ['a browser without room for a note, and a version of which a part is gone', async () => {
+    const worker = async (f) => { for (const w of context.serviceWorkers()) await w.evaluate(f).catch(() => {}); };   // the older ones have ended
+    await worker(() => { const C = /** @type {any} */ (Cache.prototype); C.real = C.put; C.put = () => Promise.reject(new Error('full')); });
+    await again(); ok(await parts() > 100, 'no house');
+    await worker(() => { const C = /** @type {any} */ (Cache.prototype); C.put = C.real; });
+    const count = () => page.evaluate(async () => { let n = 0; for (const k of await caches.keys()) if (k.includes(' files ')) n = Math.max(n, (await (await caches.open(k)).keys()).length); return n; }), all = await count();
+    await page.evaluate(async () => {   // stopped halfway: the mark is put last
+      for (const k of await caches.keys()) if (k.includes(' files ')) { const c = await caches.open(k); for (const q of (await c.keys()).filter((x) => /~whole|rules/.test(x.url))) await c.delete(q); }
+      navigator.serviceWorker.controller?.postMessage({ offline: 'check' });
+    });
+    await until(async () => await count() === all, 'the files do not come back');
   }],
   ['a deploy that is half there: the version that is whole stays', async () => {
     const sw = fs.readFileSync(path.join(site, 'app/sw.js'), 'utf8'), css = fs.readFileSync(path.join(site, 'app/css/app.css'), 'utf8');
