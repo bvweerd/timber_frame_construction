@@ -13,6 +13,7 @@ import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { extent, refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
+import { tiledRooms } from './floorload.js';
 import { floorDead } from './loadpath.js';
 import { cantilevers } from './overhang.js';
 import { leanLoads } from './setback.js';
@@ -44,6 +45,7 @@ export function sizeFloor(h, hU) {
   lines.push(...beams);
   const extBearing = Math.min(...h.walls.filter((x) => x.exterior).map((w) => refOf(w).t)) - 45;
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
+  const tiled = tiledRooms(h, F);     // the joists under a tiled room carry its tiles too (the floor of joists has one size)
   const over = hU.overhang?.over ?? null;
   // an overhang whose tip no single joist carries: doubled, then tripled joists (plies screwed together) are tried last
   const options = [1, ...(over && !hU.tie ? [2, 3] : [])].flatMap((plies) => C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d, plies }))));
@@ -52,7 +54,7 @@ export function sizeFloor(h, hU) {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
     const inner = sup.slice(1, -1).map((c) => Math.min(...lines.filter((l) => Math.abs(l.c - c) < 1 && l.a0 < g.a1 && l.a1 > g.a0).map((l) => l.tw), Infinity)).map((t) => (Number.isFinite(t) ? t : 70));
     const bearing = Math.min(extBearing, ...inner.map((t) => t / 2 - 2));
-    const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
+    const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0 + (tiled.some((T) => Math.min(...T.map((p) => p[0])) < g.a1 && Math.max(...T.map((p) => p[0])) > g.a0) ? S.dead_loads.tiles_on_timber : 0), q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
     const vib = vibration(S, d, L, s, cat.density('structural'), g0);
     j.result.checks.push(...vib);
     const fits = L + 90 + (g.over ? g.over[0] + g.over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);

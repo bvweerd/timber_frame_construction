@@ -90,7 +90,7 @@ function stretches(len, base, segs) {
 export function setLandings(h, hRoof, R, top, hU = null) {
   const { rules, project, loads } = h, roof = project.building.roof, F = frameOf(roof.ridge ?? 'x');
   const fl = h.floor && h.lineLoads ? h.floor : null, ct = h.ceilingTie ?? null, loft = top && R.ok && !fl ? loftOver(hRoof, R) : null;
-  for (const w of h.walls) {
+  for (const w of [...h.walls, ...(h.beams ?? [])]) {
     if (w.top || !(w.exterior || w.loadBearing)) continue;
     const line = h.lineLoads?.(w) ?? { G: 0, Q: 0 }, out = []; let segs = [], rest = { G: 0, Q: 0 };
     const along = (P) => (P[0] - w.a[0]) * w.u[0] + (P[1] - w.a[1]) * w.u[1];

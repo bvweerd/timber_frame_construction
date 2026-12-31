@@ -39,14 +39,16 @@ export const together = (list) => ({ points: list.flatMap((f) => f.points), segs
 
 /**
  * A floor beam over its piers with the floor on it (q, kN/m, design) and the foot of the walls on it.
- * @param {any} h @param {{ a0: number, a1: number, at: number[], q: number, foot: any }} o at: the piers between its ends
+ * @param {any} h @param {{ a0: number, a1: number, at: number[], q: number, foot: any, near?: number }} o at: the piers between its ends;
+ *   near: a load this close to the middle of a pier goes straight into it and counts for no shear (EN 1995-1-1 6.1.7 (3))
  * @returns {{ M: number, V: number, R: number[] }} kNm, kN; R of the piers
  */
-export function beamOverPiers(h, { a0, a1, at, q, foot }) {
+export function beamOverPiers(h, { a0, a1, at, q, foot, near = 0 }) {
   const L = a1 - a0, on = (u) => Math.max(0, Math.min(L, u - a0)), first = at[0] - a0 > 200, last = a1 - (at.at(-1) ?? a0) > 200 || !at.length;
   const all = [...(first || !at.length ? [0] : []), ...at.map(on), ...(last ? [L] : [])];
-  const r = overSupports({ L, at: all, points: (foot?.points ?? []).filter((p) => p.u > a0 - 60 && p.u < a1 + 60).map((p) => ({ u: on(p.u), P: design(h, p) })), segs: [{ u0: 0, u1: L, q }, ...(foot?.segs ?? []).filter((s) => s.u1 > a0 && s.u0 < a1).map((s) => ({ u0: on(s.u0), u1: on(s.u1), q: design(h, s) }))] });
-  return { M: r.M, V: r.V, R: at.map((u) => r.R[all.indexOf(on(u))]) };
+  const points = (foot?.points ?? []).filter((p) => p.u > a0 - 60 && p.u < a1 + 60).map((p) => ({ u: on(p.u), P: design(h, p) })), segs = [{ u0: 0, u1: L, q }, ...(foot?.segs ?? []).filter((s) => s.u1 > a0 && s.u0 < a1).map((s) => ({ u0: on(s.u0), u1: on(s.u1), q: design(h, s) }))];
+  const r = overSupports({ L, at: all, points, segs }), far = points.filter((p) => all.every((x) => Math.abs(x - p.u) >= near));
+  return { M: r.M, V: far.length < points.length ? overSupports({ L, at: all, points: far, segs }).V : r.V, R: at.map((u) => r.R[all.indexOf(on(u))]) };
 }
 
 /** The largest load (kN/m) of a foot on a stretch m wide along the wall, and its middle. */

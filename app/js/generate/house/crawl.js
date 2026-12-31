@@ -90,6 +90,7 @@ function sizeBand(h, g, lines = [], P = []) {
   const joists = joistWeight(cat, out.depth, C.joist_spacing_mm);   // their own weight comes on the beams too
   const glulam = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w]) => w <= C.beam_widths_max).sort((p, q) => p[0] * p[1] - q[0] * q[1])
     .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const low = Math.min(...glulam.map((x) => x.depth));
   for (const [k, c] of sup.slice(1, -1).entries()) {
     const width = (sup[k + 2] - sup[k]) / 2, wall = lines.find((l) => Math.abs(l.c - c) < 1);
     // the user's other choice: a wall of blocks under the line (crawlinner.js)
@@ -100,7 +101,7 @@ function sizeBand(h, g, lines = [], P = []) {
     const floor = load(width, { g: S.dead_loads.floor + joists }), q = lineLoad(S, { ...floor, safetyClass: loads.safetyClass }).uls;
     const ways = wall?.posts.length ? [[C.post_bearing_mm, []], [C.post_bearing_mm, heavyPlaces(wall.foot)]] : [[150, []], ...(wall ? [[150, heavyPlaces(wall.foot)]] : []), [C.post_bearing_mm, []]];
     for (const [bearing, more] of ways) for (const sp of found ? [] : C.pier_spacings_mm) {
-      const line = pierLine(P, g, c, C, [...(wall?.posts ?? []), ...more], sp), own = beamOverPiers(h, { ...line, at: line.inner, q, foot: wall?.foot }), all = lineLoad(S, { ...floor, gLine: wall?.G ?? 0, qLine: wall?.Q ?? 0, safetyClass: loads.safetyClass }).uls, L = sp / 1000;
+      const line = pierLine(P, g, c, C, [...(wall?.posts ?? []), ...more], sp), own = beamOverPiers(h, { ...line, at: line.inner, q, foot: wall?.foot, near: low + bearing / 2 }), all = lineLoad(S, { ...floor, gLine: wall?.G ?? 0, qLine: wall?.Q ?? 0, safetyClass: loads.safetyClass }).uls, L = sp / 1000;
       // a beam that runs over a pier, at least two equal spans: R = 1.25 q L, V = 0.625 q L
       const beam = sizeMember({ ...common, candidates: glulam, L: sp, load: { ...floor, ...(wall ? { gLine: wall.G, qLine: wall.Q } : {}) }, limit: S.deflection.joist, bearing, support: 'the pier', moment: Math.max(0.125, own.M / (all * L * L)), shear: Math.max(0.625, own.V / (all * L)), reaction: Math.max(1.25, Math.max(0, ...own.R) / (all * L)) });
       if (beam?.ok && line.inner.every((a) => pierPad(h, onPier(a, beam, sp, wall, own.R[line.inner.indexOf(a)])).ok)) { found = { c, beam, pierSpacing: sp, wall, more, bearing, floorUls: q }; break; }

@@ -52,7 +52,7 @@ export function planBlocks(h, F, g, hj) {
       checks.push(u(k)); if (!most || x.N > most.N) most = { ...x, k };
     }
     if (line) { const gaps = (h.openings?.get(w.id) ?? []).map((o) => [at(o.u0), at(o.u1)].sort((s, t) => s - t)); g.rows.push({ wall: w.id, c: line.c, a0: lo, a1: hi, n, gaps }); }
-    if (checks.length) say(w, `${line ? `blocking ${n > 1 ? `${n} × ` : ''}45 × ${hj} between the joists over ${line.inner ? 'the inner wall' : 'the beam'}` : `rim joist 45 × ${hj}`}${most ? `, blocks 45 × ${d} on end under ${most.what} (${most.N.toFixed(1)} kN design, ${most.k} side by side)` : ''}`, checks);
+    if (checks.length) say(w, `${line ? `blocking ${n > 1 ? `${n} × ` : ''}45 × ${hj} between the joists over ${line.inner ? 'the inner wall' : 'the beam'}` : `rim joist 45 × ${hj}`}${most ? `, blocks 45 × ${d} on end under ${most.what} (${most.N.toFixed(1)} kN design, number ${most.k})` : ''}`, checks);
   }
 }
 

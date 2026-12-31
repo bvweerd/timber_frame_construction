@@ -1,5 +1,6 @@
 // The parts of an intermediate floor (*mellanbjälklag*) sized by storey.js: rim joists, joists, headers and trimmers of the
 // stairs opening, squash blocks under posts, the floor board, the ceiling below and the insulation.
+import { rimBlocks } from './rimblocks.js';
 import { storeyCeiling } from './floorceiling.js';
 import { hanger } from './connections.js';
 import { rectangles } from './slab.js';
@@ -29,7 +30,6 @@ export function buildFloor(h, fl, hU) {
   fl.cuts = [...squashBlocks(h, fl), ...floorPostParts(h, fl)];
   const st = fl.stairs;
   if (st) for (const k of fl.cuts) if (k.a1 > st.sa0 - st.nt * 45 - 5 && k.a0 < st.sa1 + st.nt * 45 + 5 && k.c1 > st.cs - 1 && k.c0 < st.ce + 1) h.b.message('error', 'Stairs opening: its trimmers run into the squash blocks under a post of the ridge beam; move the opening clear of the post.', 'storey.stairs');
-  void hU;
   fl.cuts.push(...beamParts(h, fl));
   rims(h, fl);
   for (const g of fl.groups) joists(h, fl, g);
@@ -37,6 +37,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.setback) setbackBlocking(h, fl);
   if (fl.look) buildLookouts(h, fl);
   if (fl.stairs) opening(h, fl, fl.stairs);
+  rimBlocks(h, fl, hU);
   if (fl.stairs) { fl.flight = buildStairs(h, fl, hU); doorsAtStairs(h, hU, fl.flight, fl.stairs.rect); }
   surfaces(h, fl);
   if (fl.over) soffit(h, fl);
