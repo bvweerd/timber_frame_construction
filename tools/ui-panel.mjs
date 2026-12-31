@@ -29,7 +29,7 @@ const word = (lang, key) => (lang === 'en' ? key : JSON.parse(fs.readFileSync(pa
 
 /** The page with what the tests do on it. */
 class App {
-  constructor(page, lang) { this.page = page; this.lang = lang; this.t = (k) => word(lang, k); }
+  constructor(page, lang) { this.page = page; this.lang = lang; /** @type {string[]} */ this.errors = []; this.t = (k) => word(lang, k); }
   idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 30000 }); }
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
@@ -494,6 +494,58 @@ const TESTS = [
     await a.axe(); await a.noOverflow(); await a.page.screenshot({ path: path.join(out, `budget-${lang}-${size.width}.png`) });
     await a.page.reload(); await a.idle(); await a.results('budget'); equal(await total(), was + 220700, 'after a reload');
   }, { lang, size }]))),
+  ...[['en', PHONE], ['nl', PHONE], ['sv', PHONE], ['nl', DESKTOP]].map(([lang, size]) => /** @type {any} */ ([`building site, ${lang}, ${size.width} px: ticked, kept after a reload, and what the design changed is said`, async (a) => {
+    const S = a.page.locator('#tab-site'), saved = async () => (await a.project()).progress, tr = (k, v = {}) => Object.entries(v).reduce((x, [n, y]) => x.replace(`{${n}}`, String(y)), a.t(k));
+    const open = async (id) => { const d = S.locator(`details[data-fold="${id}"]`); if (!(await d.evaluate((x) => /** @type {any} */ (x).open))) { await d.locator('summary').first().click(); await d.locator('li').first().waitFor(); } return d; };
+    const phone = size === PHONE;
+    if (phone) await a.menu('#menu [data-tab-of=site]'); else await a.results('site');
+    // a step: with the date of today, and another one
+    await a.page.evaluate(() => { /** @type {any} */ (window).runs = 0; new MutationObserver(() => { if (document.body.dataset.busy) /** @type {any} */ (window).runs++; }).observe(document.body, { attributes: true, attributeFilter: ['data-busy'] }); });
+    const step = (await open('steps')).locator('li').first(); await step.locator('label').click();
+    ok(await step.locator('input[type=checkbox]').isChecked(), 'the step is not ticked');
+    await step.locator('[data-act=when]').click(); await step.locator('[data-act=date]').fill('2026-05-03'); await step.locator('[data-act=date]').blur();
+    equal(await step.locator('[data-act=when]').textContent(), { en: '3 May 2026', nl: '3 mei 2026', sv: '3 maj 2026' }[lang], 'the date');
+    // goods: one line with a note, then the stage at once and Undo's message
+    const frame = await open('stage:frame'), line = frame.locator('li').first(); await line.locator('[data-act=ordered]').click();
+    await line.locator('[data-act=note]').click(); await line.locator('[data-act=note-text]').fill('Byggmax 4711'); await line.locator('[data-act=delivered]').click();
+    equal(await line.locator('[data-act=delivered]').getAttribute('aria-pressed'), 'true', 'a tap that ends the typing of the note is lost');
+    await frame.locator('[data-act=stage-ordered]').click(); ok(await a.page.locator('#toast').getByRole('button').isVisible(), 'no Undo after a whole stage');
+    // timber: typed, and one more
+    const saw = S.locator('details[data-fold^="saw:"]').first(); await saw.locator('summary').click(); const piece = saw.locator('li').first(); await piece.locator('[data-act=sawn]').fill('1'); await piece.locator('[data-act=more]').click();
+    equal(await piece.locator('[data-act=sawn]').inputValue(), '2', 'sawn: 1 typed and one more');
+    await (await open('walls')).locator('li').filter({ hasText: /i1/ }).locator('label').click();
+    equal(await a.page.evaluate(() => /** @type {any} */ (window).runs), 0, 'runs of the pipeline for the ticks');
+    const small = await S.evaluate((x) => [...x.querySelectorAll('button, summary, label, input:not([type=checkbox])')].filter((b) => { const r = b.getBoundingClientRect(); return r.height && (r.height < 43.5 || r.width < 43.5); }).map((b) => `${b.outerHTML.slice(0, 90)} ${Math.round(b.getBoundingClientRect().width)} × ${Math.round(b.getBoundingClientRect().height)}`));
+    ok(!small.length, `smaller than 44 px: ${small.slice(0, 3).join(' | ')}`);
+    const fits = async () => { await a.noOverflow(); ok(await S.evaluate((x) => x.scrollWidth <= x.clientWidth + 1), 'the tab is wider than the screen'); };
+    await fits(); await a.axe(); const shot = (n) => a.page.screenshot({ path: path.join(out, `site-${lang}-${size.width}-${n}.png`), fullPage: phone }); await shot('ticked');
+    const before = JSON.stringify(await saved());
+    await a.page.reload(); await a.idle(); await a.results('site'); equal(JSON.stringify(await saved()), before, 'after a reload');
+    ok(await (await open('steps')).locator('li').first().locator('input').isChecked(), 'the step after a reload'); equal(await (await open('stage:frame')).locator('li').first().locator('[data-act=note-text]').inputValue(), 'Byggmax 4711', 'the note');
+    const rows = S.locator('details[data-fold="stage:frame"] li'), all = await rows.count(); await S.locator('label.only').click(); equal(await rows.count(), all - 1, 'lines that are still open'); await S.locator('label.only').click();
+    // another design: one interior wall less
+    if (phone) await a.page.locator('.parts [data-part=views]').click(); else await a.page.evaluate(() => window.scrollTo(0, 0));
+    await a.pick('wall', 'i1'); await a.page.locator('.ed-bar [data-act=delete]').click(); await a.idle();
+    ok(!(await a.project()).building.walls.some((w) => w.id === 'i1'), 'the wall is still there');
+    await a.results('site'); equal(JSON.stringify(await saved()), before, 'the change of the design touched what was ticked');
+    const lost = S.locator('.lost li'); ok(await lost.filter({ hasText: /i1/ }).count() === 1, 'the wall that is gone is not said');
+    const changed = (await open('stage:frame')).locator('li', { has: a.page.locator('.msg') }).first(), text = await changed.locator('.msg span').textContent() ?? '', [was, need] = (text.match(/\d+/g) ?? []).map(Number);
+    ok(was !== need && [tr('Changed since you ticked it: {a} ordered, now {b} needed.', { a: was, b: need }), tr('Changed since you ticked it: {a} delivered, now {b} needed.', { a: was, b: need })].includes(text), `what changed: ${text}`);
+    await fits(); await a.axe(); await shot('changed');
+    const n = await S.locator('.msg [data-act=accept]').count(); await changed.locator('[data-act=accept]').click(); equal(await S.locator('.msg [data-act=accept]').count(), n - 1, 'changes left after one was seen');
+    const m = await lost.count(); await lost.first().locator('[data-act=drop]').click(); equal(await lost.count(), m - 1, 'left after one was taken off');
+    await a.page.locator('#undo').click(); await a.idle(); equal(await lost.count(), m, 'after Undo');
+  }, { template: 'house', lang, size }])),
+  ['building site: a tick leaves the solutions of the checks, and a building that could not be calculated cannot be ticked', async (a) => {
+    await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
+    const solve = a.page.locator('.msg.error button.solve'), n = await solve.count(), step = a.page.locator('#tab-site details[data-fold=steps] li label'); ok(n > 0, 'no solution to begin with');
+    await a.results('site'); await step.first().click(); await a.results('checks'); await solve.first().waitFor({ timeout: 90000 }); await a.solved(); equal(await solve.count(), n, 'solutions after a tick');
+    await a.results('site'); const before = JSON.stringify((await a.project()).progress);
+    await a.page.evaluate(() => { /** @type {any} */ (window).was = Object.freeze; Object.freeze = () => { throw new Error('a run that fails'); }; }); await a.page.locator('#undo').click(); await a.idle();
+    equal(await a.page.locator('#tab-site :is(button, input)').count(), 0, 'to tick after a failed run'); ok(/There is no list/.test(await a.page.locator('#tab-site').textContent() ?? ''), 'the failed run is not said'); ok(before !== JSON.stringify((await a.project()).progress), 'Undo');
+    await a.page.evaluate(() => { Object.freeze = /** @type {any} */ (window).was; }); await a.page.locator('#redo').click(); await a.idle(); ok(await step.first().isVisible(), 'the list does not come back'); equal(JSON.stringify((await a.project()).progress), before, 'the ticks after Redo');
+    ok(a.errors.length && a.errors.every((x) => /a run that fails/.test(x)), `console: ${a.errors.join('; ')}`); a.errors.length = 0;
+  }, { template: 'house' }],
   ['a window dragged from the tools onto a wall; the bar at it centres, copies and deletes; Undo in the message', async (a) => {
     const n = async () => (await a.project()).building.openings.length, was = await n(), wall = await a.at('opening', 'w1');
     const b = await a.page.locator('.ed-tools [data-mode=window]').boundingBox();
@@ -536,7 +588,7 @@ const words = process.argv.slice(2), at = words.indexOf('--shard'), [part, parts
 if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 to n');
 const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch(), failed = [];
 async function runTest([name, test, o = {}]) {
-  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), errors = [], a = new App(page, o.lang ?? 'en');
+  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
   page.setDefaultTimeout(10000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
