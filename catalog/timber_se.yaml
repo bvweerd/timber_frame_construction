@@ -149,6 +149,7 @@ groups:
     # edge-glued pine lamellas, sold as wide boards; used for the treads of a stair (plansteg), ripped to the depth.
     # rip_lanes: several narrow pieces are ripped side by side from one board (the cutting plan packs them so).
     # Strength: not strength graded; the stair calculation takes C14 (on the safe side).
+    graded: false
     source: "Bauhaus, hyllplan limfog furu 40x625x3010 mm, art. 1391359, 2495 kr (2026-12-21)"
     verify: true
     rip_lanes: true

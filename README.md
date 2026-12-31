@@ -22,7 +22,7 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 - **Floor heating** in the slab or on a timber floor: loops per room, spacing, flows and the water temperature.
 - **Physics**: U-values with the real timber fraction, thermal bridges, energy by BFS 2026:9 (or the former BBR), moisture.
 - **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
-  stair, build sequence) as PDF at true scale, DXF, cut list and cutting plan, a priced shopping list, a calculation
+  stair, build sequence) as PDF at true scale, DXF, the 3D model as IFC4 for the structural engineer, cut list and cutting plan, a priced shopping list, a calculation
   report; electrical points checked against the framing ([docs/electrical.md](docs/electrical.md)).
 - **Buy**: your own supplier prices beside the catalogue, boards you already have in the cutting plan, and the lists as CSV.
 - **Decide**: variants side by side (size, cost, energy, climate impact of the materials, errors), a *Solve* button at an error the app knows a change for, and a

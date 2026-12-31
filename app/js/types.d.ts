@@ -72,7 +72,7 @@ export interface Part {
   name: string; role: string; kind: string; section?: string; group: string; t: number; w: number; length: number;
   n: number[]; U: number[]; V: number[]; profile: number[][]; bottom: number[][]; top: number[][];
   faces: { pts: number[][]; n: number[]; c: number[] }[]; mid: number[];
-  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; hardware?: any; kg?: number;
+  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; /** a sheet on the frame of this wall, which can brace it */ braces?: string; hardware?: any; kg?: number;
   [k: string]: any;
 }
 /** The result of the generators: plain data, frozen (core/model.js). */
@@ -80,7 +80,7 @@ export interface Model {
   parts: Part[]; shapes: Part[]; fixings: any[]; items: any[]; messages: Message[]; steps: string[];
   info: { label: string; value: string }[]; strength: any[]; dimensions: any[]; assemblies: any[];
   quantities: Map<string, { id: string; amount: number; notes: Set<string> }>;
-  groups: Record<string, { name: string; colour: string }>;
+  groups: Record<string, { name: string; colour: string; /** strength class per section */ classes?: Record<string, string> }>;
   /** walls, openings, storeys, roof frames and levels for the drawings; plain data */
   layout?: any; members?: any; loads?: any; physics?: any; electrical?: any; gableMembers?: any; exception?: any;
   [k: string]: any;

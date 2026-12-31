@@ -129,6 +129,8 @@ try {
   await page.screenshot({ path: path.join(out, 'app-permit.png'), fullPage: true });
   const [dxf] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#dxf')]);
   if (!fs.readFileSync(await dxf.path(), 'utf8').includes('POLYLINE')) errors.push('DXF: no polylines');
+  const [ifc] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#ifc')]);
+  if (!fs.readFileSync(await ifc.path(), 'utf8').includes('IFCBUILDINGSTOREY')) errors.push('IFC: no storeys');
   await page.click('.tabs button[data-tab="plan"]');
   if (!(await page.innerHTML('#tab-plan')).includes('Living room')) errors.push('house plan: no room names');
   await page.screenshot({ path: path.join(out, 'app-house-plan.png'), fullPage: true });

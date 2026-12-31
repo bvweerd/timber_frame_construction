@@ -6,6 +6,7 @@ import { csv, shoppingRows, partsRows, cuttingRows } from '../output/csv.js';
 import { partsTable, cuttingTable, shoppingTable, deliveriesTable } from '../output/tables.js';
 import { esc } from '../output/svgkit.js';
 import { download } from './common/shell.js';
+import { fileName } from './cloud.js';
 import { t, tm } from './i18n.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
@@ -100,7 +101,7 @@ export class PurchaseTabs {
     if (!b) return;
     if (b.dataset.csv !== undefined) {
       await this.o.ready();
-      download(`${this.o.project().name.replace(/[^\w-]+/g, '_')}-${name}.csv`, csv(ROWS[name](this.o.res(), t, tm), this.o.lang), 'text/csv;charset=utf-8');
+      download(fileName(this.o.project().name, `-${name}.csv`), csv(ROWS[name](this.o.res(), t, tm), this.o.lang), 'text/csv;charset=utf-8');
     } else if (b.dataset.dropPrice !== undefined) this.put((p) => setPurchase(p, 'price', b.dataset.dropPrice ?? '', null));
     else if (b.dataset.dropStock !== undefined) this.put((p) => { p.purchase.stock = p.purchase.stock.filter((s) => s.id !== b.dataset.dropStock); });
     else if (b.dataset.addStock !== undefined) this.put((p) => {

@@ -564,6 +564,20 @@ const TESTS = [
     await a.page.locator('.layers summary').click(); await a.page.locator('#facade').selectOption({ index: 1 }); await a.page.locator('[data-layer=ground]').uncheck();
     await a.page.locator('#view3d').screenshot({ path: path.join(out, 'panel-paint.png') });
   }, { template: 'house' }],
+  ['the IFC file: the user hears of open errors, keeps the name of the project, and gets no file of nothing', async (a) => {
+    const said = []; a.page.on('dialog', (d) => said.push(d.message()));
+    const export_ = async () => { await a.page.getByRole('button', { name: 'Print and export' }).click(); await a.page.locator('#export-ifc').click(); };
+    const set = async (change) => { const p = await a.project(); change(p); await a.page.setInputFiles('#open', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(p)) }); await a.page.waitForFunction((n) => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').name === n, p.name); await a.idle(); };
+    await set((p) => { p.name = 'My house (2)'; Object.assign(p.building.roof, { structure: 'site_truss', trussSupport: 'interior' }); });
+    const [dl] = await Promise.all([a.page.waitForEvent('download'), export_()]);
+    equal(dl.suggestedFilename(), 'My house (2).ifc', 'the file name');
+    const n = Number(/Open errors in the checks of the app: (\d+)/.exec(fs.readFileSync(await dl.path(), 'utf8'))?.[1]);
+    ok(n > 0 && said.length === 1 && said[0].includes(String(n)), `${n} errors in the file, said: ${said}`);
+    await set((p) => { p.name = 'Nothing'; Object.assign(p.building, { walls: [], openings: [], rooms: [] }); });
+    let files = 0; a.page.on('download', () => files++);
+    await export_(); await a.page.waitForTimeout(500);
+    ok(!files && said.length === 2 && said[1].startsWith('There is nothing to export'), `${files} files of nothing, said: ${said[1]}`);
+  }, { template: 'house' }],
   ['the shed has the same plan', async (a) => {
     await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');
     await a.fill('Distance to the left corner', 400); equal(opening(await a.project(), 'w1').centre, -1050, 'centre');
