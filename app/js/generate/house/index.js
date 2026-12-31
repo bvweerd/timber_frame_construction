@@ -1,6 +1,7 @@
 // The house generators: plan → roof strips and loads → roof supports (posts of a ridge beam) → openings (headers by
 // calculation) → slab → per wall its framed layers and the other layers → junctions (corner and T screws) → roof
 // (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
+import { loadBook } from './loadbook.js';
 import { soundChecks } from './sound.js';
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent, refOf } from './plan.js';
@@ -202,7 +203,7 @@ export function generateHouse(project, rules0, b) {
   if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L);
+  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L); L.loadBook = loadBook(h);
   return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 

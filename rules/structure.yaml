@@ -210,7 +210,9 @@ wind:
 
 # a steel plate between a ridge beam or purlin and its post, where the bearing perpendicular to the grain decides: length
 # along the beam; thickness by hand: 30–40 mm past the post, 2.5 N/mm² → 8 mm of S235 (docs/structural-review.md)
-bearing_plate: {length_mm: 150, thickness_mm: 10}
+# cross_mm: the plate under a post that stands across the wall below it (crossplate.js), its thickness after EN 1993-1-8 (6.5)
+bearing_plate: {length_mm: 150, thickness_mm: 10, cross_mm: [15, 20, 25], f_y: 235,
+  source: "S235 fy 235 N/mm² up to 40 mm, EN 1993-1-1 table 3.1; c = t·√(fy/(3·fjd·γM0)) EN 1993-1-8 (6.5), from memory 2026-12-31", verify: true}
 
 # a stud longer than the stock (the knee wall and the gable studs of a steep mono-pitch roof on rafters, studsplice.js):
 # two pieces butt-jointed, the ends cut square and tight (the compression passes in contact), a lap piece (*skarvlask*)
