@@ -1,10 +1,12 @@
 // The IFC4 export (output/ifc.js): a small reader of the STEP text checks the file itself (references, ids, values) and
 // measures the geometry it holds against the model, for every template.
+import fs from 'node:fs';
 import { project, run, cat, rules } from './shared.mjs';
-import { modelIfc, ifcElements } from '../../app/js/output/ifc.js';
+import { modelIfc, ifcElements, ifcState } from '../../app/js/output/ifc.js';
 import { IFC_KIND } from '../../app/js/output/ifcclasses.js';
 import { text, guid, real } from '../../app/js/output/stepfile.js';
 import { ROLE } from '../../app/js/core/roles.js';
+import { fileName } from '../../app/js/ui/cloud.js';
 
 const TEMPLATES = Object.entries(project).filter(([, f]) => typeof f === 'function' && f.length === 0).flatMap(([k, f]) => { try { return f()?.building ? [[k, f]] : []; } catch { return []; } });
 
@@ -83,6 +85,16 @@ function against(fail, r) {
   return { F, ifc };
 }
 
+/** The properties of every element, beside the part of the model it is. @param {any} r @param {ReturnType<typeof read>} [F] @returns {{ d: any, p: Record<string, any> }[]} */
+function partProps(r, F = read(modelIfc(r))) {
+  const sets = new Map(), built = [...F].filter(([, e]) => F.get(e.args[6])?.type === 'IFCPRODUCTDEFINITIONSHAPE'), els = ifcElements(r.model);
+  for (const e of F.values()) if (e.type === 'IFCRELDEFINESBYPROPERTIES') {
+    const values = Object.fromEntries((F.get(e.args[5])?.args[4] ?? []).map((q) => { const a = F.get(q)?.args ?? []; return [a[0].slice(1, -1), a[2]?.type ? a[2].value[0] : a[2]]; }));
+    for (const id of e.args[4]) sets.set(id, { ...sets.get(id), ...values });
+  }
+  return built.map(([id], i) => ({ d: els[i].d, p: sets.get(id) ?? {} }));
+}
+
 const third = (k) => (fail) => { for (const [i, [name, make]] of TEMPLATES.entries()) if (i % 3 === k) against((s) => fail(`${name}: ${s}`), run(make(), cat, rules)); };
 
 export const checks = [
@@ -105,12 +117,10 @@ export const checks = [
     const built = [...F].filter(([, e]) => F.get(e.args[6])?.type === 'IFCPRODUCTDEFINITIONSHAPE'), els = ifcElements(r.model);
     const where = { stud: (d) => (r.model.layout.storeyOf[d.element.split('/')[1]] ? "'Upper floor'" : "'Ground floor'"), trussTopChord: () => "'Roof'", joist: () => "'Upper floor'", slab: () => "'Foundation'" };
     built.forEach(([id], i) => { const d = els[i].d, want = Object.hasOwn(where, d.role) && where[d.role](d); if (want && storey.get(id) !== want) fail(`${d.name} ${d.element ?? ''} in ${storey.get(id)} instead of ${want}`); });
-    // load-bearing as the model says: a stud of an exterior wall is, one of a partition is not
-    const sets = new Map();
-    for (const [, e] of of('IFCRELDEFINESBYPROPERTIES')) { const s = F.get(e.args[5])?.args ?? []; for (const id of e.args[4]) sets.set(id, { ...sets.get(id), ...Object.fromEntries(s[4].map((q) => { const a = F.get(q)?.args ?? []; return [a[0].slice(1, -1), a[2]?.type ? a[2].value[0] : a[2]]; })) }); }
-    const stud = (wall) => { const i = els.findIndex(({ d }) => d.role === 'stud' && d.element?.startsWith(`wall/${wall}/`)); return { ...sets.get(built[i][0]), d: els[i].d }; };
+    // load-bearing as the model says: a stud of an exterior wall is; one of a partition braces the house, and the file does not say that it carries nothing
+    const props = partProps(r, F), stud = (wall) => { const x = /** @type {any} */ (props.find(({ d }) => d.role === 'stud' && d.element?.startsWith(`wall/${wall}/`))); return { ...x.p, d: x.d }; };
     const out = stud('south'), part = stud('i2');
-    if (out.LoadBearing !== '.T.' || part.LoadBearing !== '.F.') fail(`load-bearing: ${out.LoadBearing} in an exterior wall, ${part.LoadBearing} in a partition`);
+    if (out.LoadBearing !== '.T.' || part.LoadBearing !== undefined || out.Bracing !== '.T.' || part.Bracing !== '.T.') fail(`load-bearing/bracing: ${out.LoadBearing}/${out.Bracing} in an exterior wall, ${part.LoadBearing}/${part.Bracing} in a partition`);
     if (out.StrengthClass !== "'C24'" || out.PositionNumber !== `'${out.d.pos}'` || out.Section !== `'${out.d.section}'`) fail(`properties of a stud: ${JSON.stringify({ ...out, d: 0 })}`);
     // a GlobalId stays when something else changes
     p.building.roof.overhang += 100;
@@ -121,5 +131,49 @@ export const checks = [
     const nl = modelIfc(r, { t: (s) => (s === 'Roof' ? 'Dak' : s), date: new Date('2026-12-31T10:00:00Z') });
     if (!nl.includes("'Dak'") || !nl.includes("'2026-12-31T10:00:00'")) fail('translation or date');
     read(modelIfc({ project: p, model: { parts: [], shapes: [], groups: {} } }));
+  }],
+  ['ifc: what braces the house is said, never "carries nothing"', (fail) => {
+    const house = (/** @type {any} */ change = {}) => { const p = project.referenceHouse(); Object.assign(p.building, change); return run(p, cat, rules); };
+    const all = house(), props = partProps(all);
+    const sheets = props.filter(({ d }) => d.braces);
+    if (!sheets.some(({ d }) => d.role === 'plasterboard') || !sheets.some(({ d }) => d.role !== 'plasterboard')) fail('no racking sheets of both kinds in the reference house');
+    for (const { d, p } of props) if (p.Bracing === '.T.' && p.LoadBearing === '.F.') fail(`${d.name} braces and "carries nothing"`);
+    for (const { d, p } of sheets) if (all.model.layout.racking[d.braces] && p.Bracing !== '.T.') fail(`${d.name} on wall ${d.braces}: Bracing ${p.Bracing}`);
+    // the calculation leaves the partitions out when the user says so; then the file does too
+    const out = house({ innerBracing: false }), without = partProps(out), inner = without.filter(({ d }) => d.element?.startsWith('wall/i2/') && d.role === 'stud');
+    if (!inner.length || inner.some(({ p }) => p.Bracing !== '.F.' || p.LoadBearing !== '.F.')) fail(`a partition left out of the calculation: ${JSON.stringify(inner[0]?.p)}`);
+    const worst = (r) => Math.max(...r.model.strength.filter((x) => x.kind === 'racking').map((x) => x.utilisation));
+    if (!(worst(out) > worst(all))) fail('the partitions do not count in the calculation: this check has lost its reason');
+    // under a tie roof the app does not calculate the upper storey: it says nothing of its partitions there
+    const tie = run(project.storeyAndHalfTie(), cat, rules);
+    for (const { d, p } of partProps(tie)) { const w = d.braces ?? d.element?.split('/')[1]; if (w && tie.model.layout.storeyOf[w] && p.LoadBearing === '.F.' && (d.braces || d.element.split('/')[2] === 'partition')) { fail(`${d.name} of ${w}, not calculated, "carries nothing"`); break; } }
+  }],
+  ['ifc: open errors are in the file, an empty model is refused', (fail) => {
+    const p = project.referenceHouse(); Object.assign(p.building.roof, { structure: 'site_truss', trussSupport: 'interior' });
+    const r = run(p, cat, rules), errors = r.model.messages.filter((m) => m.type === 'error'), warnings = r.model.messages.filter((m) => m.type === 'warning');
+    if (!errors.length || !warnings.length) { fail('the example has no error or no warning any more'); return; }
+    const { F, ifc } = against(fail, r), said = `Open errors in the checks of the app: ${errors.length}.`;
+    for (const type of ['IFCPROJECT', 'IFCBUILDING']) if (![...F.values()].find((e) => e.type === type)?.args[3].includes(said)) fail(`${type} does not say it`);
+    if (!/FILE_DESCRIPTION.*Open errors in the checks of the app: [1-9]/.test(ifc)) fail('FILE_DESCRIPTION does not say it');
+    const set = [...F.values()].find((e) => e.type === 'IFCPROPERTYSET' && e.args[2] === "'TimberFrame_Checks'"), names = set?.args[4].map((q) => F.get(q)?.args[0]) ?? [];
+    if (names.filter((n) => /^'Error\d/.test(n)).length !== errors.length || names.filter((n) => /^'Warning\d/.test(n)).length !== warnings.length) fail(`the texts of the messages: ${names}`);
+    if (!modelIfc(r, { tm: () => 'VERTAALD' }).includes("IFCTEXT('VERTAALD')")) fail('the messages are not translated');
+    if (ifcState(r).empty || ifcState(r).errors !== errors.length) fail(`state ${JSON.stringify(ifcState(r))}`);
+    const none = project.referenceHouse(); Object.assign(none.building, { walls: [], openings: [], rooms: [] });
+    if (!ifcState(run(none, cat, rules)).empty || !ifcState(null).empty) fail('an empty model is not refused');
+  }],
+  ['ifc: names in Dutch and Swedish; a part of an unknown kind; file names', (fail) => {
+    const words = { Window: 'Raam', Door: 'Deur', 'Roof window': 'Dakraam' }, r = run(project.referenceHouse(), cat, rules);
+    const nl = modelIfc(r, { t: (s) => words[s] ?? s });
+    if (!nl.includes("'Raam w1'") || !nl.includes("'Deur d1'") || /'(Window|Door) \w+'/.test(nl)) fail('windows and doors keep the English word');
+    // a role this export does not know: a proxy of which nothing is claimed, no crash
+    for (const role of ['sauna bench', 'constructor']) {
+      const stud = r.model.parts.find((d) => d.role === 'stud'), strange = Object.assign(Object.create(Object.getPrototypeOf(stud)), stud, { role, name: 'Strange part' });
+      const x = { ...r, model: { ...r.model, parts: [strange], shapes: [] } }, F = read(modelIfc(x)), e = [...F.values()].find((y) => y.args[2] === "'Strange part'");
+      if (e?.type !== 'IFCBUILDINGELEMENTPROXY') fail(`role ${role}: ${e?.type}`);
+      const q = partProps(x).find(({ d }) => d === strange)?.p; if (q?.LoadBearing || q?.Bracing) fail(`role ${role}: ${JSON.stringify(q)}`);
+    }
+    if (fileName('Hus på ön', '.ifc') !== 'Hus på ön.ifc' || fileName('', '.ifc') !== 'Plan.ifc' || fileName('a/b', '-plan.dxf') !== 'a-b-plan.dxf') fail('file names');
+    for (const f of ['files', 'purchasetab']) if (/download\(`/.test(fs.readFileSync(new URL(`../../app/js/ui/${f}.js`, import.meta.url), 'utf8'))) fail(`${f}.js makes a file name of its own`);
   }],
 ];

@@ -10,6 +10,7 @@ import { ROLE } from '../../core/roles.js';
 import { polygonArea } from '../../core/geometry.js';
 import { claddingKind } from './facade.js';
 import { nailers } from './nailers.js';
+import { rackingSheets } from './bracing.js';
 
 /** Rectangle [u0, u1, z0, z1] minus holes, as non-overlapping rectangles. */
 export function subtract(rect, holes) {
@@ -39,9 +40,9 @@ function under(w, r) {
 
 const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polygonArea(q), 0), 0) / 1e6;
 
-/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. */
-function plate(A, [name, role], r, p, q, m, o = {}, w = {}) {
-  for (const poly of under(w, r)) A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }).outward = [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]];
+/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. braces: the wall it can brace (a sheet on its frame). */
+function plate(A, [name, role], r, p, q, m, /** @type {{ opacity?: number, braces?: string }} */ { braces, ...o } = {}, w = {}) {
+  for (const poly of under(w, r)) Object.assign(A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }), { outward: [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]], ...(braces ? { braces } : {}) });
 }
 
 /**
@@ -57,6 +58,7 @@ export function otherLayers(h, w, A, opens, framed) {
   // over a crawl space: down over the rim joist and the sill; behind a lean-to roof (leanto.js) the cavity and the
   // cladding start over its abutment flashing
   const low = (l) => (w.outerFrom && (l.kind === 'cladding' || l.kind === 'cavity') ? w.outerFrom : w.down && l.q <= refP + 0.5 ? -w.down : 0);
+  const racks = rackingSheets(w.layers).filter((l) => h.rules.structure.racking.sheets[l.material]);
   for (const l of w.layers) {
     const [u0, u1] = extent(w, l), rect = [u0, u1, low(l), top(l)];
     if (l.kind === 'frame') {
@@ -90,7 +92,7 @@ export function otherLayers(h, w, A, opens, framed) {
     // sheets in columns of the sheet width from the start of the wall: joints on the studs at 600 c/c
     const cols = l.kind === 'sheet' ? gridCentres(u0, u1, W).filter((x) => x > u0 && x < u1) : [];
     const edges = [u0, ...cols, u1];
-    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], low(l), top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' && !l.wind ? { opacity: 0.5 } : {}, w);
+    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], low(l), top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' && !l.wind ? { opacity: 0.5 } : racks.includes(l) ? { braces: w.id } : {}, w);
   }
 }
 

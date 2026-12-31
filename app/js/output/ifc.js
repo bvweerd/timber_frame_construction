@@ -6,11 +6,13 @@
 import { add, mul, sub, dot, cross } from '../core/geometry.js';
 import { ROLE, layerOf } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
-import { IFC_KIND } from './ifcclasses.js';
+import { kindOf } from './ifcclasses.js';
 import { StepFile, real, text, guid } from './stepfile.js';
 
 const APP = 'timber_frame_construction';
 const STATUS = 'Planning basis, not an approved design: the structural engineer and the municipality decide.';
+/** What our own property Bracing means, beside the checks on the building. */
+const BRACING = 'TimberFrame_Part.Bracing = TRUE: this sheet, or the frame it is fixed to, belongs to a wall that the wind (racking) calculation of the app counts on; without it the house is less stable. LoadBearing is left out where the app does not know it.';
 /** Half the depth of the box of a window or a door (mm): the depth of the frame in the 3D view. */
 const FRAME = 35;
 /** Classes whose standard property set (Pset_…Common) states whether they carry load. */
@@ -49,11 +51,18 @@ function levelOf(d, kind, levels, storey) {
   return levels.findLastIndex((l) => l.from <= mid);
 }
 
-/** Does it carry load? undefined: the model does not say. @param {any} d @param {any} kind @param {any} L */
-function bearing(d, kind, L) {
-  if (kind.bearing !== 'wall') return kind.bearing;
-  const [what, wall, layer] = d.element?.split('/') ?? [], carries = what === 'wall' ? L.loadBearing?.[wall] : undefined;
-  return carries && L.exterior?.[wall] ? layer === 'loadbearing' : carries;   // the inner frames of an exterior wall hold insulation
+/**
+ * What the app says of a part: does it carry load, and does the racking calculation count on it (a sheet on the frame of
+ * a bracing wall, or a member of that frame)? undefined: not said. Never "carries nothing" of a part in a wall the wind
+ * calculation uses, or that it does not judge: who takes out the walls without load would take the stability with them.
+ * @param {any} d @param {any} kind @param {any} L @returns {{ loadBearing?: boolean, bracing?: boolean }}
+ */
+function duty(d, kind, L) {
+  const [what, id, layer] = d.element?.split('/') ?? [], wall = what === 'wall' ? id : undefined, outer = L.exterior?.[wall ?? ''];
+  const frame = layer === 'loadbearing' || layer === 'partition', on = d.braces ?? (frame ? wall : undefined), counts = L.racking?.[on ?? ''];
+  // the inner frames of an exterior wall hold insulation
+  const own = kind.bearing === 'wall' ? (outer && !frame ? false : L.loadBearing?.[wall ?? '']) : kind.bearing;
+  return { loadBearing: own === false && on && counts !== false ? undefined : own, bracing: d.braces || kind.braces ? counts : undefined };
 }
 
 /**
@@ -83,19 +92,39 @@ export function ifcElements(model) {
   return [...whole, ...[...model.shapes, ...(L.services?.shapes ?? []), ...units(L)].map((d) => ({ d, pieces: [d] }))];
 }
 
+/** The project's name, or a word for one without. @param {any} res */
+const titleOf = (res) => String(res.project.name ?? '').trim() || 'Plan';
+/** Errors the app still reports. @param {any} res @returns {number} */
+const openErrors = (res) => (res.model.messages ?? []).filter((m) => m.type === 'error').length;
+/** What the file is, and how the building stands in the checks of the app. @param {any} res */
+const statusOf = (res) => { const n = openErrors(res); return `${STATUS} Open errors in the checks of the app: ${n}.${n ? ' This building does not pass them yet.' : ''}`; };
+/** @param {string} what @param {string[]} texts @returns {[string, string, string][]} */
+const numbered = (what, texts) => texts.map((x, i) => [`${what}${String(i + 1).padStart(2, '0')}`, 'IfcText', x]);
+
+/** What the user must know before the file goes out: nothing in it, or how many errors are open. @param {any} res */
+export const ifcState = (res) => ({ empty: !res?.model || !ifcElements(res.model).length, errors: res?.model ? openErrors(res) : 0 });
+
 /** Writes the elements of one model: keeps the file, the storeys and what several elements share. */
 class Writer {
-  /** @param {any} res @param {{ t: (s: string) => string, date: Date }} o */
+  /** @param {any} res @param {{ t: (s: string) => string, tm: (s: string) => string, date: Date }} o */
   constructor(res, o) {
     this.res = res; this.model = res.model; this.L = res.model.layout ?? {}; this.t = o.t; this.f = new StepFile();
     /** @type {Map<string, number>} */ this.used = new Map();
     /** @type {Map<string, { refs: string[], make: () => string }>} what is stated of several elements at once: sets of properties, materials */ this.shared = new Map();
     /** @type {Map<string, string[]>} */ this.layers = new Map();
+    const said = (type) => (this.model.messages ?? []).filter((m) => m.type === type).map((m) => o.tm(m.text));
+    this.errors = said('error'); this.warnings = said('warning'); this.status = statusOf(res);
     this.levels = levelsOf(this.model); this.wallOf = wallFinder(this.model);
     const f = this.f, app = text(APP), stamp = String(Math.floor(o.date.getTime() / 1000));
     const org = f.add('IfcOrganization', '$', app, '$', '$', '$');
     const user = f.add('IfcPersonAndOrganization', f.add('IfcPerson', text('Not stated'), '$', '$', '$', '$', '$', '$', '$'), org, '$');
     this.owner = f.add('IfcOwnerHistory', user, f.add('IfcApplication', org, text('1'), app, app), '$', '.NOTDEFINED.', '$', '$', '$', stamp);
+  }
+
+  /** The name in the language of the app; a window or a door keeps its id: Raam w1. @param {any} d */
+  nameOf(d) {
+    const m = d.role === ROLE.window || d.role === ROLE.door ? /^(Roof window|Window|Door) (.+)$/.exec(d.name) : null;
+    return m ? `${this.t(m[1])} ${m[2]}` : this.t(d.name);
   }
 
   /** A GlobalId for a key; the same key again (two plies of a header) gets a number. @param {string} key */
@@ -150,7 +179,7 @@ class Writer {
 
   /** A set of properties on an element; elements with the same values share it. @param {string} ref @param {string} name @param {[string, string, any][]} values [property, IFC type, value]; undefined is left out */
   properties(ref, name, values) {
-    const written = values.filter(([, , v]) => v !== undefined && v !== null && v !== '').map(([k, type, v]) => [k, `${type.toUpperCase()}(${typeof v === 'boolean' ? (v ? '.T.' : '.F.') : /Measure$/.test(type) ? real(v, 6) : text(v)})`]);
+    const written = values.filter(([, , v]) => v !== undefined && v !== null && v !== '').map(([k, type, v]) => [k, `${type.toUpperCase()}(${typeof v === 'boolean' ? (v ? '.T.' : '.F.') : /Measure$/.test(type) ? real(v, 6) : type === 'IfcInteger' ? String(v) : text(v, type === 'IfcText' ? 4000 : 255)})`]);
     if (!written.length) return;
     const key = `${name}|${written.join('|')}`;
     this.share(`IfcRelDefinesByProperties|${key}`, ref, () => this.f.add('IfcPropertySet', this.id(key), this.owner, text(name), '$', written.map(([k, v]) => this.f.once('IfcPropertySingleValue', text(k), '$', v, '$'))));
@@ -169,34 +198,36 @@ class Writer {
 
   /** One element. @param {{ d: any, pieces: any[] }} e @param {{ z: number, place: string, refs: string[] }[]} storeys */
   element({ d, pieces }, storeys) {
-    const kind = IFC_KIND[d.role] ?? { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' }, wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls);
+    const kind = kindOf(d.role), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls);
     const level = storeys[levelOf(d, kind, this.levels, L.storeyOf?.[wall ?? ''])], [place, shape] = this.body(pieces, linear, level);
     const mid = [0, 1, 2].map((i) => Math.round(d.bottom.reduce((s, p) => s + p[i], 0) / d.bottom.length + (d.n[i] * d.t) / 2));
-    const tag = d.pos ?? d.id, cls = d.section ? this.model.groups[d.group]?.classes?.[d.section] : undefined, carries = bearing(d, kind, L);
+    const tag = d.pos ?? d.id, cls = d.section ? this.model.groups[d.group]?.classes?.[d.section] : undefined, { loadBearing, bracing } = duty(d, kind, L);
     const id = this.id(d.element ? `part|${d.element}` : `${d.role}|${d.name}|${mid}`), more = [];
     if (d.role === ROLE.window || d.role === ROLE.door) {
       const size = (axis) => { const q = d.bottom.map((p) => dot(p, axis)); return Math.max(...q) - Math.min(...q); }, V = cross(d.n, d.U), [across, up] = Math.abs(d.U[2]) < Math.abs(V[2]) ? [d.U, V] : [V, d.U];
       more.push(real(size(up)), real(size(across)), `.${kind.type}.`, '.NOTDEFINED.', '$');
     } else more.push(`.${kind.type}.`);
-    const ref = this.f.add(kind.cls, id, this.owner, text(this.t(d.name)), '$', text(d.role), place, shape, tag === undefined ? '$' : text(tag), ...more);
+    const ref = this.f.add(kind.cls, id, this.owner, text(this.nameOf(d)), '$', text(d.role ?? ''), place, shape, tag === undefined ? '$' : text(tag), ...more);
     level.refs.push(ref);
-    if (COMMON.has(kind.cls)) this.properties(ref, `Pset_${kind.cls.slice(3)}Common`, [['Reference', 'IfcIdentifier', d.pos], ['IsExternal', 'IfcBoolean', kind.cls === 'IfcFooting' ? undefined : L.exterior?.[wall ?? '']], ['LoadBearing', 'IfcBoolean', carries]]);
+    if (COMMON.has(kind.cls)) this.properties(ref, `Pset_${kind.cls.slice(3)}Common`, [['Reference', 'IfcIdentifier', d.pos], ['IsExternal', 'IfcBoolean', kind.cls === 'IfcFooting' ? undefined : L.exterior?.[wall ?? '']], ['LoadBearing', 'IfcBoolean', loadBearing]]);
     this.properties(ref, 'TimberFrame_Part', [['PositionNumber', 'IfcIdentifier', d.pos], ['Role', 'IfcLabel', d.role], ['Section', 'IfcLabel', d.section], ['RippedToWidth', 'IfcPositiveLengthMeasure', d.rip], ['StrengthClass', 'IfcLabel', cls],
       ['Length', 'IfcPositiveLengthMeasure', d.section ? d.length : undefined], ['CutAngleA', 'IfcPlaneAngleMeasure', d.section ? (d.angleA * Math.PI) / 180 : undefined], ['CutAngleB', 'IfcPlaneAngleMeasure', d.section ? (d.angleB * Math.PI) / 180 : undefined],
-      ['Wall', 'IfcLabel', wall], ['LoadBearing', 'IfcBoolean', carries], ['Rule', 'IfcLabel', d.origin], ['Product', 'IfcLabel', typeof d.hardware === 'object' ? d.hardware.id : undefined]]);
+      ['Wall', 'IfcLabel', wall], ['LoadBearing', 'IfcBoolean', loadBearing], ['Bracing', 'IfcBoolean', bracing], ['Rule', 'IfcLabel', d.origin], ['Product', 'IfcLabel', typeof d.hardware === 'object' ? d.hardware.id : undefined]]);
     this.material(ref, d, kind, cls);
   }
 
   /** Project, site, building and storeys. @returns the storeys with the elements they will hold */
   frame() {
-    const f = this.f, name = text(this.res.project.name), t = this.t, north = ((this.res.project.site?.north ?? 0) * Math.PI) / 180, own = this.owner;
+    const f = this.f, name = text(titleOf(this.res)), t = this.t, north = ((this.res.project.site?.north ?? 0) * Math.PI) / 180, own = this.owner;
     const model = f.add('IfcGeometricRepresentationContext', '$', text('Model'), '3', '0.01', this.axes([0, 0, 0]), f.once('IfcDirection', list([Math.sin(north), Math.cos(north)], 9)));
     this.context = f.add('IfcGeometricRepresentationSubContext', text('Body'), text('Model'), '*', '*', '*', '*', model, '$', '.MODEL_VIEW.', '$');
     const units = f.add('IfcUnitAssignment', [['.LENGTHUNIT.', '.MILLI.', '.METRE.'], ['.AREAUNIT.', '$', '.SQUARE_METRE.'], ['.VOLUMEUNIT.', '$', '.CUBIC_METRE.'], ['.PLANEANGLEUNIT.', '$', '.RADIAN.'], ['.MASSUNIT.', '.KILO.', '.GRAM.']].map((u) => f.add('IfcSIUnit', '*', ...u)));
-    const project = f.add('IfcProject', this.id('project'), own, name, text(`${STATUS} ${t('Planning basis – checked against the rules named in the app, not an approved design.')}`, 2000), '$', '$', text('Planning basis'), [model], units);
+    const project = f.add('IfcProject', this.id('project'), own, name, text([...new Set([this.status, t('Planning basis – checked against the rules named in the app, not an approved design.'), t('Open errors in the checks of the app: {n}.').replace('{n}', String(this.errors.length))])].join(' '), 2000), '$', '$', text('Planning basis'), [model], units);
     const at = (z, parent) => f.add('IfcLocalPlacement', parent, this.axes([0, 0, z])), ground = at(0, '$'), house = at(0, ground);
     const site = f.add('IfcSite', this.id('site'), own, text('Site'), '$', '$', ground, '$', '$', '.ELEMENT.', '$', '$', '$', '$', '$');
-    const building = f.add('IfcBuilding', this.id('building'), own, name, text(STATUS), '$', house, '$', '$', '.ELEMENT.', '$', '$', '$');
+    const building = f.add('IfcBuilding', this.id('building'), own, name, text(this.status, 2000), '$', house, '$', '$', '.ELEMENT.', '$', '$', '$');
+    this.properties(building, 'TimberFrame_Checks', [['OpenErrors', 'IfcInteger', this.errors.length], ['Warnings', 'IfcInteger', this.warnings.length], ['Bracing', 'IfcText', BRACING],
+      ...numbered('Error', this.errors), ...numbered('Warning', this.warnings)]);
     const names = [t('Foundation'), t('Ground floor'), ...this.levels.slice(2, -1).map(() => t('Upper floor')), t('Roof')];
     const storeys = this.levels.map((l, i) => { const place = at(l.z, house); return { z: l.z, place, refs: /** @type {string[]} */ ([]), ref: f.add('IfcBuildingStorey', this.id(l.key), own, text(names[i]), '$', '$', place, '$', '$', '.ELEMENT.', real(l.z)) }; });
     const parts = (key, whole, of) => f.add('IfcRelAggregates', this.id(`rel|${key}`), own, '$', '$', whole, of);
@@ -217,13 +248,13 @@ class Writer {
 
 /**
  * The model as an IFC4 file.
- * @param {any} res the result of run() @param {{ t?: (s: string) => string, date?: Date }} [opts] t: names in another
- *   language; date: of the export (without it 1970, so the same model gives the same file)
+ * @param {any} res the result of run() @param {{ t?: (s: string) => string, tm?: (s: string) => string, date?: Date }} [opts] t: names
+ *   in another language, tm: messages; date: of the export (without it 1970, so the same model gives the same file)
  * @returns {string}
  */
-export function modelIfc(res, { t = (s) => s, date = new Date(0) } = {}) {
-  return new Writer(res, { t, date }).write().toString({
-    schema: 'IFC4', name: `${res.project.name}.ifc`, time: date.toISOString().slice(0, 19), system: APP,
-    description: ['ViewDefinition [DesignTransferView_V1.0]', `Comment [${STATUS}]`], authorisation: 'None: planning basis, not an approved design',
+export function modelIfc(res, { t = (s) => s, tm = (s) => s, date = new Date(0) } = {}) {
+  return new Writer(res, { t, tm, date }).write().toString({
+    schema: 'IFC4', name: `${titleOf(res)}.ifc`, time: date.toISOString().slice(0, 19), system: APP,
+    description: ['ViewDefinition [DesignTransferView_V1.0]', `Comment [${statusOf(res)}]`], authorisation: 'None: planning basis, not an approved design',
   });
 }

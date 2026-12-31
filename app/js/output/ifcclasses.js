@@ -5,8 +5,9 @@ import { ROLE } from '../core/roles.js';
 
 /**
  * at: 'foundation', 'floor' (the storey whose floor it is), 'stair' (the storey it starts on), 'roof'; without it the
- * height decides. bearing: true, false, 'wall' (as the wall it stands in) or undefined (the model does not say).
- * @typedef {{ cls: string, type: string, at?: string, bearing?: boolean | 'wall', material?: string }} IfcKind
+ * height decides. bearing: true, false, 'wall' (as the wall it stands in) or undefined (the model does not say; also a
+ * ceiling, which the wind calculation takes as a stiff plate). braces: part of the frame its sheets are fixed to.
+ * @typedef {{ cls: string, type: string, at?: string, bearing?: boolean | 'wall', braces?: boolean, material?: string }} IfcKind
  */
 /** @type {Record<string, IfcKind>} */
 const KIND = {};
@@ -15,10 +16,11 @@ const set = (what, more, roles) => { const [cls, type] = what.split('.'); for (c
 
 const R = ROLE, FLOOR = { at: 'floor', bearing: true }, ROOF = { at: 'roof', bearing: true }, STAIR = { at: 'stair', bearing: true }, NO = { bearing: false };
 // the frames of the walls
-set('IfcMember.STUD', { bearing: 'wall' }, [R.stud, R.endStud, R.kingStud, R.jackStud]);
-set('IfcMember.STUD', {}, [R.crippleStud, R.sillCripple, R.backingStud, R.trimmer, R.gableStud, R.gableJack, R.gableCripple, R.gableTrimmer, R.cheekStud, R.stairWallStud]);
-set('IfcMember.POST', { bearing: true }, [R.postStud]);
-set('IfcMember.PLATE', { bearing: 'wall' }, [R.topPlate, R.bottomPlate]);
+set('IfcMember.STUD', { bearing: 'wall', braces: true }, [R.stud, R.endStud, R.kingStud, R.jackStud]);
+set('IfcMember.STUD', { braces: true }, [R.crippleStud, R.sillCripple, R.backingStud]);
+set('IfcMember.STUD', {}, [R.trimmer, R.gableStud, R.gableJack, R.gableCripple, R.gableTrimmer, R.cheekStud, R.stairWallStud]);
+set('IfcMember.POST', { bearing: true, braces: true }, [R.postStud]);
+set('IfcMember.PLATE', { bearing: 'wall', braces: true }, [R.topPlate, R.bottomPlate]);
 set('IfcMember.PLATE', {}, [R.stairWallTopPlate, R.stairWallBottomPlate]);
 set('IfcMember.MEMBER', {}, [R.noggin, R.head, R.headCloser, R.sill]);
 set('IfcMember.MEMBER', NO, [R.batten, R.cavityBatten, R.lining]);
@@ -87,7 +89,7 @@ set('IfcCovering.INSULATION', { at: 'foundation', material: 'EPS' }, [R.groundIn
 set('IfcCovering.INSULATION', { ...NO, material: 'Insulation' }, [R.insulation]);
 set('IfcCovering.INSULATION', { at: 'roof', ...NO, material: 'Loose-fill insulation' }, [R.looseFill]);
 set('IfcBuildingElementProxy.ELEMENT', { at: 'roof', ...NO }, [R.windDeflector]);
-set('IfcCovering.CEILING', { ...NO, material: 'Plasterboard' }, [R.ceiling]);
+set('IfcCovering.CEILING', { material: 'Plasterboard' }, [R.ceiling]);
 set('IfcPlate.SHEET', { ...NO, material: 'Plasterboard' }, [R.plasterboard]);
 set('IfcPlate.SHEET', { ...NO, material: 'Wind barrier board' }, [R.windBarrierBoard]);
 set('IfcPlate.SHEET', { material: 'OSB' }, [R.bracingSheet]);
@@ -107,3 +109,6 @@ set('IfcDiscreteAccessory.NOTDEFINED', { material: 'Steel' }, [R.hardware]);
 set('IfcBuildingElementProxy.ELEMENT', {}, [R.existing]);
 
 export const IFC_KIND = Object.freeze(KIND);
+
+/** What a role is; one without an entry is a thing with a place and a shape, and nothing is claimed of it. @param {string} role @returns {IfcKind} */
+export const kindOf = (role) => (Object.hasOwn(IFC_KIND, role) ? IFC_KIND[role] : { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' });

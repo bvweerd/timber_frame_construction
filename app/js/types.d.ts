@@ -70,7 +70,7 @@ export interface Part {
   name: string; role: string; kind: string; section?: string; group: string; t: number; w: number; length: number;
   n: number[]; U: number[]; V: number[]; profile: number[][]; bottom: number[][]; top: number[][];
   faces: { pts: number[][]; n: number[]; c: number[] }[]; mid: number[];
-  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; hardware?: any; kg?: number;
+  origin?: string; element?: string; note?: string; layer?: string; colour?: string; opacity?: number; /** a sheet on the frame of this wall, which can brace it */ braces?: string; hardware?: any; kg?: number;
   [k: string]: any;
 }
 /** The result of the generators: plain data, frozen (core/model.js). */
