@@ -5,7 +5,7 @@
 # replaces: keys of older projects (core/project.js moves them).
 complement:
   name: "Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus)"
-  kinds: [shed, house]
+  kinds: [shed, house, carport]
   replaces: [friggebod, attefall]
   max_area_m2: 30                 # byggnadsarea: outside of the exterior walls, cladding included
   max_total_m2: 45                # with the other permit-free complementary buildings on the plot
@@ -15,7 +15,7 @@ complement:
   source: "PBL 9 kap. 4 § (lag 2025:974) and the extended permit duty near a boundary, as quoted by Boverket: PBL kunskapsbanken, Frågor och svar om nytt regelverk för bygglov; Lista med PBL-ändringar (read 2026-12-22)"
 complement_rural:
   name: "Outbuilding or annex, outside a detailed plan (komplementbyggnad, komplementbostadshus)"
-  kinds: [shed, house]
+  kinds: [shed, house, carport]
   max_area_m2: 50
   max_total_m2: 65
   max_ridge_mm: 4500

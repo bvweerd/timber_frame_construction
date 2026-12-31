@@ -12,6 +12,7 @@ import { airPlan, radiatorPlan, sewagePlan } from './servicesplan.js';
 import { ceilingPlan } from './ceilingplan.js';
 import { windowSchedule } from './windowschedule.js';
 import { terraceDrawing } from './terracedrawing.js';
+import { carportPlan, carportRow, carportSection } from './carportdrawing.js';
 import { buildUpDrawing, horizontalBuildUps, intermediateFloor } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
@@ -117,8 +118,12 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
   const nextK = () => `K-${String(list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1).padStart(2, '0')}`;
   const storeys = M.layout?.storeys?.length ?? 1;
   if (!house) {
-    add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
+    add('A-01', 'Floor plan', [[M.layout?.carport ? carportPlan(M, t, { framing: false }) : planDrawing(M, t), [50, 100, 200], full[0]]]);
     add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
+    if (M.layout?.carport) {
+      add('K-01', 'Framing plan', [[carportPlan(M, t), [50, 100], full[0]]]);
+      add('K-02', 'Section and row of posts', [carportSection(M, t), carportRow(M, t)].map((x, i) => [x, [50, 100], grid(2, 1)[i]]));
+    }
     const shed = detailDrawings(M, t);
     for (let i = 0; i < shed.length; i += 2) add(`D-${String(i / 2 + 1).padStart(2, '0')}`, 'Details', shed.slice(i, i + 2).map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
   } else {

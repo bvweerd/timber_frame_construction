@@ -36,6 +36,16 @@ export const LIMITS = {
   overhang: { min: 150, max: 500, step: 10 },
 };
 
+/** Limits of the settings of a carport: the outside of its posts, the height under the low beam (docs/carport.md). */
+export const CARPORT_LIMITS = {
+  length: { min: 2700, max: 8000, step: 100 },
+  depth: { min: 2400, max: 9000, step: 100 },
+  clearHeight: { min: 2000, max: 3500, step: 10 },
+  pitch: { min: 6, max: 20, step: 1 },
+  overhang: { min: 200, max: 600, step: 10 },
+  pierDepth: { min: 600, max: 2500, step: 100 },
+};
+
 /**
  * The garden shed that is also the reference building: the default settings of Buildplans' `tuinhuis`
  * (3600 × 2500, door M9 in the middle of the front, a window M7 × M8 on both sides of it).
@@ -207,6 +217,30 @@ export function garage() {
     rooms: [{ id: 'r1', name: 'Garage', type: 'garage', poly: [[-X, -Y], [X, -Y], [X, Y], [-X, Y]] }],
   });
   return p;
+}
+
+/**
+ * A free-standing carport for two cars (docs/carport.md): 5.4 m between the outsides of the posts, the roof 5.9 × 5.0 m outside
+ * its boards (29.9 m², within the 30 m² of a permit-free outbuilding), mono-pitch with sheet metal. building.cars says for how
+ * many cars the room is checked; building.posts (in each row) is left to the calculation.
+ * @returns {Project}
+ */
+export function carport() {
+  return {
+    version: VERSION,
+    kind: /** @type {'carport'} */ ('carport'),
+    name: 'Carport for two cars (30 m²)',
+    settings: { buildingType: 'complement', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
+    site: { snowLoad: 2.0, windSpeed: 24, terrain: 'III' },
+    heated: false,
+    building: {
+      length: 5400, depth: 4500, clearHeight: 2200, cars: 2,
+      foundation: /** @type {{kind: 'piers'}} */ ({ kind: 'piers' }),
+      roof: /** @type {any} */ ({ shape: 'mono', pitch: 6, overhang: 250, covering: 'sheet_metal' }),
+      openings: [],
+    },
+    pins: [],
+  };
 }
 
 /**
@@ -652,6 +686,7 @@ export function monoHouse() {
 /** The names of the templates: shown in the language of the app; a name the user gave stays as it is. */
 const TEMPLATE_NAMES = new Set([
   'Garden shed',
+  'Carport for two cars (30 m²)',
   'Reference house (1 storey, 120 m²)',
   'Annex to live in (komplementbostadshus, 30 m²)',
   'Garage (30 m², unheated)',
@@ -681,7 +716,19 @@ export const projectName = (name, t) => (TEMPLATE_NAMES.has(name) ? t(name) : na
 export function normalise(doc) {
   doc = sanitize(doc);
   if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
+  if (doc && typeof doc === 'object' && doc.kind === 'carport') return normaliseCarport(doc);
   return normaliseShed(doc);
+}
+
+/** A carport: what is missing from the template, nothing dropped. @param {any} doc @returns {Project} */
+function normaliseCarport(doc) {
+  const base = carport();
+  if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
+  const B = { ...base.building, ...(doc.building ?? {}) };
+  B.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
+  B.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
+  B.openings = [];                 // no walls to put them in
+  return { ...doc, version: VERSION, kind: 'carport', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: false, building: B, pins: doc.pins ?? [] };
 }
 
 /** @param {any} doc @returns {HouseProject} */

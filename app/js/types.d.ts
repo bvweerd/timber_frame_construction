@@ -30,7 +30,7 @@ export interface Site {
   plot?: { width?: number; depth?: number; x?: number; y?: number; levels?: { sw?: number; se?: number; ne?: number; nw?: number } };
 }
 export interface Building {
-  wallHeight: number; buildUps?: any; sheathing?: 'osb'; cladding?: 'lying' | 'battens'; windBarrier?: 'foil'; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
+  wallHeight?: any; buildUps?: any; sheathing?: 'osb'; cladding?: 'lying' | 'battens'; windBarrier?: 'foil'; foundation: { kind: string; [k: string]: any }; roof: Roof; openings: Opening[];
   /** a house: the floor plan */
   stairRisers?: 'closed'; walls?: Wall[]; rooms?: Room[]; storeys?: Storey[]; stairs?: Stairs | null; headers?: string; electrical?: any;
   /** false: partition walls carry no wind (structure of the exterior and load-bearing walls alone) */
@@ -45,6 +45,8 @@ export interface Building {
   floorHeating?: { ground?: boolean; upper?: boolean; covering?: 'wood' | 'vinyl' | 'tile'; manifold?: string; manifoldUpper?: string; underKitchen?: boolean };
   /** a shed: a rectangle */
   length?: number; depth?: number;
+  /** a carport (generate/carport): the height under its low beam, the posts in each row (empty: by calculation), the cars it is for */
+  clearHeight?: number; posts?: number | null; cars?: number;
 }
 export interface Project {
   version: number; kind?: string; name: string; template?: string;

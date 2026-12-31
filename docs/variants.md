@@ -11,6 +11,7 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 | [rooms.md](rooms.md) | checks of the plan as a home, accessibility, wet rooms |
 | [foundation.md](foundation.md) | load-bearing walls, headers and beams, slab, crawl space, groundwork |
 | [services.md](services.md) | sewage, water, ventilation, heating, floor heating, own sewage and well, wood stove |
+| [carport.md](carport.md) | the carport: settings, wind on an open roof, knee braces, piers |
 | [exterior.md](exterior.md) | cladding, gutters, roof safety, fire separation, building permit set |
 | [known-limits.md](known-limits.md) | what the app deliberately does not do, and what is assumed |
 
@@ -30,6 +31,7 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 | Bungalow with a storage loft, Torsby | 13.2 × 8.8 m, 100 m² | towards passive-house level, no factory trusses ([below](#bungalow-with-a-storage-loft-torsby)) |
 | Annex to live in | 5.9 × 4.8 m, 29.6 m² | *komplementbostadshus* without a permit: ≤ 30 m², ridge ≤ 4.0 m (PBL 9:4) |
 | Garage | 5.8 × 4.9 m | unheated, sectional door under a header by calculation |
+| Carport | 5.4 × 4.5 m over the posts, 30 m² roof | open, mono-pitch: posts, beams, knee braces and piers by calculation for wind and snow ([carport.md](carport.md)) |
 | Extension, also with a lean-to roof | 4.2 × 3.2 m | *tillbyggnad* against an existing wall (`existing: true`), which stays unbuilt |
 | Garden shed | 3.6 × 2.5 m | equal to Buildplans' `tuinhuis` |
 

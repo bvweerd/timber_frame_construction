@@ -84,13 +84,13 @@ export function structureTable(res, t, tm = (s) => s, fold = false) {
     ${L.wind ? `<dt>${t('Wind')} v<sub>b</sub>, ${t('terrain')}</dt><dd>${L.wind.vb} m/s, ${esc(L.wind.terrain)}</dd><dt>${t('Peak velocity pressure')} q<sub>p</sub>(${f(L.wind.z, 1)} m)</dt><dd>${f(L.wind.qp)} kN/m²</dd>` : ''}
     <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
     <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
-  const title = (s) => (s.kind === 'beam'
+  const title = (s) => (s.kind === 'beam' && s.L
     ? `${esc(tm(s.member))}: ${esc(tm(s.section))} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${Math.round((s.utilisation ?? 0) * 100)} %`
     : `${esc(tm(s.member))}: ${esc(tm(s.section))} · ${Math.round((s.utilisation ?? 0) * 100)} %`);
   const calc = (s) => `<table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${Math.round(c.u * 100)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`;
   // on the page one line per part, that opens to its checks; in the printed report everything
   const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => (fold
-    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(Math.round((s.utilisation ?? 0) * 100))}</span></summary>${s.kind === 'beam' ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
+    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(Math.round((s.utilisation ?? 0) * 100))}</span></summary>${s.kind === 'beam' && s.L ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
     : `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>${calc(s)}`));
   return head + members.join('') + `<p class="small">${t('Loads per BFS 2024:6 with SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }

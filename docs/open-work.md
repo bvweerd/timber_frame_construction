@@ -14,6 +14,8 @@ Nothing planned at the moment.
 - Hip and valley roofs on site-built rafters: hip and valley rafters push the corners of the walls apart.
 - The gable at a step where both strips have a wall of their own there, or pairs of collar ties (a warning).
 - A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).
+- Carport: the wind coefficients of SS-EN 1991-1-4 7.3 (tables 7.6, 7.10, 7.13), the post base of a real product, the buckling length of a
+  post with knee braces, and Boverket's text on the area of a carport (`verify`, not read at the source).
 - Values to confirm (`verify`): bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
   screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
 
