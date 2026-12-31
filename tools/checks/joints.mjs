@@ -116,20 +116,14 @@ export const checks = [
     }
   }],
   ['joints: the detail of the hold-down stands over its own anchor pad', (/** @type {Any} */ fail) => {
-    // the panel of wall i1 ends at a stud beside a door (role trimmer): the detail showed another stud, 300 mm from the pad
-    const m = of('referenceHouse'), d = detailDrawings(m, (/** @type {string} */ x) => x).find((/** @type {Any} */ x) => /Hold-down at the end/.test(x.svg));
-    if (!d) { fail('no detail of the hold-down'); return; }
-    const trim = m.layout.holdDowns.flatMap((/** @type {Any} */ x) => x.at.map((/** @type {number} */ f) => (m.members.get(x.wall) ?? []).some((/** @type {Any} */ y) => y.role === 'trimmer' && (Math.abs(y.u0 - f) < 2 || Math.abs(y.u1 - f) < 2))));
-    if (!trim.includes(true)) fail('no hold-down on a trimmer in this house any more: choose another one for this check');
-    const only = { ...m, layout: { ...m.layout, holdDowns: m.layout.holdDowns.filter((/** @type {Any} */ x) => x.wall === 'i1') } }, s = detailDrawings(only, (/** @type {string} */ x) => x).find((/** @type {Any} */ x) => /Hold-down at the end/.test(x.svg))?.svg ?? '';
-    // both sides of the pad (500 wide) are in the crop of 840: its concrete is drawn as a closed box
-    if (padWidth(s, m) < 480) fail(`the pad under the anchor is ${Math.round(padWidth(s, m))} mm of 500 in the detail`);
+    // some panels end at a stud beside a door (role trimmer): the detail showed another stud, with the pad cut off beside it
+    const m = of('referenceHouse'), t = (/** @type {string} */ x) => x, all = m.layout.holdDowns, size = m.layout.slab.pads.find((/** @type {Any} */ x) => x.holdDown).size;
+    if (!all.some((/** @type {Any} */ x) => x.at.some((/** @type {number} */ f) => (m.members.get(x.wall) ?? []).some((/** @type {Any} */ y) => y.role === 'trimmer' && (Math.abs(y.u0 - f) < 2 || Math.abs(y.u1 - f) < 2))))) fail('no hold-down on a trimmer in this house any more: choose another one for this check');
+    for (const w of ['i1', 'i2', 'i3', 'i4', 'i6']) {
+      const svg = detailDrawings({ ...m, layout: { ...m.layout, holdDowns: all.filter((/** @type {Any} */ x) => x.wall === w) } }, t).find((/** @type {Any} */ x) => /Hold-down at the end/.test(x.svg))?.svg ?? '';
+      // the concrete, 0.4 px per mm: the pad with both its sides in the picture
+      const widths = [...svg.matchAll(/<(?:polygon points|path d)="([^"]+)"[^>]*fill="#b[0-9a-f]+"/g)].map((x) => { const n = [...x[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((y) => Number(y[1])); return Math.max(...n) - Math.min(...n); });
+      if (!widths.some((x) => near(x, 0.4 * size, 0.01))) fail(`wall ${w}: the pad of ${size} under the anchor is not whole in the detail (${widths.map((x) => Math.round(x / 0.4)).join(', ')})`);
+    }
   }],
 ];
-
-/** The widest shape under the slab in the detail that is not as wide as the whole crop, in mm (840 mm wide). */
-function padWidth(/** @type {string} */ svg, /** @type {Any} */ _m) {
-  const w = [...svg.matchAll(/<(?:polygon points|path d)="([^"]+)"[^>]*fill="#b[0-9a-f]+"/g)].map((x) => { const n = [...x[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((y) => Number(y[1])); return Math.max(...n) - Math.min(...n); });
-  const full = Math.max(...w, 1), part = w.filter((x) => x < full * 0.95);
-  return (Math.max(0, ...part) / full) * 840;
-}
