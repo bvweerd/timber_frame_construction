@@ -51,8 +51,14 @@ export function beamOverPiers(h, { a0, a1, at, q, foot, near = 0 }) {
   return { M: r.M, V: far.length < points.length ? overSupports({ L, at: all, points: far, segs }).V : r.V, R: at.map((u) => r.R[all.indexOf(on(u))]) };
 }
 
+/** The pieces of the stepped footing under wall w from u0 to u1, with their level. @param {any[]} steps slope.js allSteps @returns {{ u0: number, u1: number, zF: number }[]} */
+export function piecesOn(steps, w, u0, u1) {
+  const at = (/** @type {number[]} */ p) => (p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1], off = (/** @type {number[]} */ p) => Math.abs((p[0] - w.a[0]) * w.u[1] - (p[1] - w.a[1]) * w.u[0]);
+  return steps.filter((e) => off(e.a) < 60 && off(e.b) < 60).flatMap((e) => { const a = at(e.a), k = at(e.b) > a ? 1 : -1; return e.pieces.map((/** @type {any} */ p) => ({ u0: Math.max(u0, Math.min(a + k * p.u0, a + k * p.u1)), u1: Math.min(u1, Math.max(a + k * p.u0, a + k * p.u1)), zF: p.zF })); }).filter((p) => p.u1 - p.u0 > 1);
+}
+
 /** The largest load (kN/m) of a foot on a stretch m wide along the wall, and its middle. */
-function heaviestStretch(h, w, m) {
+export function heaviestStretch(h, w, m) {
   const f = wallFoot(h, w), at = [w.len / 2, ...f.points.map((p) => p.u), ...f.points.flatMap((p) => [p.u - m / 2, p.u + m / 2])].map((u) => Math.max(m / 2, Math.min(w.len - m / 2, u))), out = [];
   for (const u of new Set(at)) {
     const p0 = u - m / 2, p1 = u + m / 2, x = { u, G: 0, Q: 0 };
@@ -67,12 +73,13 @@ function heaviestStretch(h, w, m) {
  * The strip footing under the foundation wall and the wall itself under what comes down on them: a load spreads at 45° through the
  * wall. Where a post or a header is too much for the blocks a cast block lies in the top course; where it is too much for the
  * strip it is wider and thicker there (the pads of the piers).
- * @param {any} h @param {{ half: number, wallHeight: number, reactions: any[], F: any, zS: number, zF: number, floorG: number }} o
- *   half: the floor on the wall (m), reactions: of packs of joists on it (crawlwalls.js), floorG: dead load of the floor with its joists
+ * @param {any} h @param {{ half: number, wallHeight: number, tallest?: number, reactions: any[], F: any, zS: number, steps: any[], floorG: number }} o
+ *   wallHeight: the lowest of a wall that steps down with the ground (it spreads the least), tallest: its highest (it weighs the most),
+ *   steps: the pieces of the footing with their level (slope.js allSteps), half: the floor on the wall (m), reactions: of packs of joists on it (crawlwalls.js), floorG: dead load of the floor with its joists
  */
-export function footing(h, { half, wallHeight, reactions, F, zS, zF, floorG }) {
+export function footing(h, { half, wallHeight, tallest = wallHeight, reactions, F, zS, steps, floorG }) {
   const { b, rules } = h, S = rules.structure, C = rules.framing.house.crawl, D = S.foundation, I = S.imposed.floor, [B, t] = C.footing, W = C.block.width, MM = D.block_masonry, fd = MM.f_k / MM.gamma_M, sill = Number(C.sill.split('x')[1]);
-  const base = { G: floorG * half + D.block_wall_kn_m2 * wallHeight + (D.concrete_kn_m3 * B * t) / 1e6, Q: (I.q + I.partitions) * half }, spread = 2 * wallHeight * 1000, wide = [], casts = [];
+  const base = { G: floorG * half + D.block_wall_kn_m2 * tallest + (D.concrete_kn_m3 * B * t) / 1e6, Q: (I.q + I.partitions) * half }, spread = 2 * wallHeight * 1000, wide = [], casts = [];
   let worst = null, stone = null;
   for (const w of h.walls.filter((x) => x.exterior)) {
     // the masonry right under the sill, and one course lower where a cast block spreads it
@@ -104,13 +111,13 @@ export function footing(h, { half, wallHeight, reactions, F, zS, zF, floorG }) {
   for (const x of wide) {
     const u = x.u;
     b.strengthResult('foundation', `Crawl space: wider footing in wall ${x.w.id} at ${Math.round(u)}`, x, `${x.B} × ${x.t} mm over ${Math.round(x.L)} mm, ${x.G.toFixed(1)} + ${x.Q.toFixed(1)} kN/m (G + Q)`, GROUND);
-    b.shape({ name: 'Strip footing, wider under a post', role: ROLE.footing, poly: quad(x.w, u - x.L / 2, u + x.L / 2, (W - x.B) / 2, (W + x.B) / 2, zF - x.t), n: [0, 0, 1], axis: [x.w.u[0], x.w.u[1], 0], t: x.t, colour: '#bdbdbd', layer: 'floor' });
+    for (const p of piecesOn(steps, x.w, u - x.L / 2, u + x.L / 2)) b.shape({ name: 'Strip footing, wider under a post', role: ROLE.footing, poly: quad(x.w, p.u0, p.u1, (W - x.B) / 2, (W + x.B) / 2, p.zF - x.t), n: [0, 0, 1], axis: [x.w.u[0], x.w.u[1], 0], t: x.t, colour: '#bdbdbd', layer: 'floor' });
     b.quantity('concrete_c25', ((x.B * x.t - B * t) * x.L) / 1e9, `the strip footing ${x.B} × ${x.t} under a post in wall ${x.w.id}`);
   }
   // cast blocks that touch are one
   const joined = casts.sort((p, q) => p.w.id.localeCompare(q.w.id) || p.u0 - q.u0).reduce((/** @type {any[]} */ o, x) => { const l = o.at(-1); if (l && l.w === x.w && x.u0 <= l.u1) l.u1 = Math.max(l.u1, x.u1); else o.push({ ...x }); return o; }, []), course = C.block.height + 10;
-  for (const x of joined) b.shape({ name: 'Cast block under a post', role: ROLE.foundationWall, poly: quad(x.w, x.u0, x.u1, -1, W + 1, zS - course), n: [0, 0, 1], axis: [x.w.u[0], x.w.u[1], 0], t: course, colour: '#bdbdbd', layer: 'floor' });
+  for (const x of joined) b.shape({ name: 'Cast block under a post', cast: true, role: ROLE.foundationWall, poly: quad(x.w, x.u0, x.u1, -1, W + 1, zS - course), n: [0, 0, 1], axis: [x.w.u[0], x.w.u[1], 0], t: course, colour: '#bdbdbd', layer: 'floor' });
   const run = joined.reduce((s, x) => s + x.u1 - x.u0, 0);
   if (run) { b.quantity('lightweight_block_290', -(run * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (run * course * W) / 1e9, `cast blocks in the top course of the foundation wall under posts and headers, ${(run / 1000).toFixed(1)} m`); }
-  return wide.map((x) => { const u = x.u, p = quad(x.w, u - x.L / 2, u + x.L / 2, (W - x.B) / 2, (W + x.B) / 2, 0).map((y) => y.slice(0, 2)); return { wall: x.w.id, width: x.B, t: x.t, poly: p }; });
+  return { load: Math.max(worst?.q ?? 0, ...wide.map((x) => x.q)), wide: wide.map((x) => { const u = x.u, p = quad(x.w, u - x.L / 2, u + x.L / 2, (W - x.B) / 2, (W + x.B) / 2, 0).map((y) => y.slice(0, 2)); return { wall: x.w.id, width: x.B, t: x.t, poly: p }; }) };
 }

@@ -2,6 +2,7 @@
 // strip footing, the corner of the edge seen from above, a pipe through the slab, and the heating pipes in the slab
 // and on a timber floor. Drawn from the numbers in layout.slab.ground and layout.heating (groundwork.js,
 // floorheating.js), not from parts: none of it is in the 3D model.
+import { basementDetails } from './basementdrawing.js';
 import { BLUE, GREEN, WOOD, area, dim, mapped, pl, rect } from './detailkit.js';
 
 const F0 = { r: [1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] }, SOIL = '#e7dfd0', STONE = '#d8d0c4', EPS = '#dfe9f7', CONC = '#c9c9c9', FROST = '#cfe3f5';
@@ -42,7 +43,7 @@ function slabEdge(model, t) {
 
 /** Groundwork and bars of the strip footing of a crawl space. */
 function footingEdge(model, t) {
-  const L = model.layout, S = L.slab, G = S?.ground, tv = mapped(t); if (!G || S.kind !== 'crawl') return null;
+  const L = model.layout, S = L.slab, G = S?.ground, tv = mapped(t); if (!G || S.kind !== 'crawl' || S.basement) return null;
   const B = G.bars, f = G.frost, wide = 105, z0 = G.bottom, zt = z0 + 200, zi = S.zGround ?? G.ground, box = [-Math.max(G.over + 300, (f?.side ?? 0) + 250), G.zDig - 130, 1100, zi + 420], c = B.cover_mm;
   return { ...base(t('Groundwork, bars and frost insulation at the footing of the crawl space'), box),
     under: (g) => besideIt(g, G, box, 0) + area(g, [[0, G.zDig], [290 + wide + 400, G.zDig], [290 + wide + 550, zi], [0, zi]], '#efe9dc', 'none') + rect(g, -wide - 400, G.zDig, 290 + wide + 400, z0, STONE, 'none') + pl(g, [[-G.over, G.zDig], [290 + wide + 400, G.zDig], [290 + wide + 550, zi]], '#2f6b3a', 1.6, '5 3') + rect(g, 290, zi, box[2] + 10, zi + 100, EPS) + pl(g, [[290, zi], [box[2], zi]], GREEN, 2.2) + rect(g, -wide, z0, 290 + wide, zt, CONC) + Array.from({ length: Math.ceil((box[3] - zt) / 200) }, (_, i) => rect(g, 0, zt + i * 200, 290, zt + (i + 1) * 200 - 10, '#d4d0c6')).join(''),
@@ -109,7 +110,7 @@ function pipesInSlab(model, t) {
 function pipesOnTimber(model, t) {
   const L = model.layout, H = L.heating?.find((x) => x.type === 'timber'), tv = mapped(t); if (!H) return null;
   const joist = H.storey ? L.floor.depth : L.slab.joistDepth, sp = H.storey ? L.floor.spacing : 600, crawl = !H.storey, zj = -22, box = [-420, zj - Math.min(joist, 220) - 60, 620, 190], at = [-300, -100, 100, 300, 500];
-  return { ...base(t(crawl ? 'Floor heating on the timber floor over the crawl space' : 'Floor heating on the intermediate floor'), box, 0.4, [10]),
+  return { ...base(t(crawl && L.slab.basement ? 'Floor heating on the timber floor over the basement' : crawl ? 'Floor heating on the timber floor over the crawl space' : 'Floor heating on the intermediate floor'), box, 0.4, [10]),
     under: (g) => rect(g, box[0] - 10, zj - joist, box[2] + 10, zj, crawl ? '#f8e6b0' : '#fff', 'none') + (crawl ? '' : rect(g, box[0] - 10, zj - joist, box[2] + 10, zj - joist + 95, '#f8e6b0', 'none')) + rect(g, box[0] - 10, zj - joist, box[2] + 10, zj, WOOD) + rect(g, box[0] - 10, zj, box[2] + 10, 0, '#d8c29a'),
     // seen across the pipes: the joist runs behind the cut from left to right, so the boards bridge from one to the next
     marks: (g) => at.map((x) => rect(g, x - 10, -20, x + 10, 0, '#fff', 'none') + pl(g, [[x - 95, 0], [x - 11, 0], [x - 10, -19], [x + 10, -19], [x + 11, 0], [x + 95, 0]], '#5a6b7b', 2.6) + ring(g, x, -9.5, 8.5, '#fff', '#c0392b', 2.2)).join('') + rect(g, box[0] - 10, 2, box[2] + 10, 16, '#e9d3a5') + [-200, 0, 200, 400].map((x) => pl(g, [[x, 0], [x, -52]], '#222', 1.8)).join('') + dim(g, [at[1], 60], [at[2], 60]),
@@ -123,4 +124,4 @@ function pipesOnTimber(model, t) {
 }
 
 /** id and builder of the details of the foundation and the floor heating. @type {[string, (model: any, t: (s: string) => string) => any][]} */
-export const foundationDetails = [['slabEdge', slabEdge], ['edgeCorner', edgeCorner], ['pipeThrough', pipeThrough], ['footingEdge', footingEdge], ['pipesInSlab', pipesInSlab], ['pipesOnTimber', pipesOnTimber]];
+export const foundationDetails = [['slabEdge', slabEdge], ['edgeCorner', edgeCorner], ['pipeThrough', pipeThrough], ['footingEdge', footingEdge], ...basementDetails, ['pipesInSlab', pipesInSlab], ['pipesOnTimber', pipesOnTimber]];

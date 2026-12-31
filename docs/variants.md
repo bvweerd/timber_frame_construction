@@ -9,7 +9,7 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 | [storeys.md](storeys.md) | intermediate floor, stairs, overhang, smaller upper storey with a lean-to |
 | [roofs.md](roofs.md) | tie roof, storage loft and insulated attic, site-built trusses, ridge beam and purlins, mono-pitch, hip, valley, attic trusses |
 | [rooms.md](rooms.md) | checks of the plan as a home, accessibility, wet rooms |
-| [foundation.md](foundation.md) | load-bearing walls, headers and beams, slab, crawl space, groundwork |
+| [foundation.md](foundation.md) | load-bearing walls, headers and beams, slab, crawl space, sloping plot, basement, groundwork |
 | [services.md](services.md) | sewage, water, ventilation, heating, floor heating, own sewage and well, wood stove |
 | [carport.md](carport.md) | the carport: settings, wind on an open roof, knee braces, piers |
 | [exterior.md](exterior.md) | cladding, gutters, roof safety, fire separation, building permit set |
@@ -19,6 +19,7 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 |---|---|---|
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers |
+| House on a basement in a slope | as the house on a crawl space, plot falling 6 m over 30 m | *källare, suterräng*: walls of reinforced concrete against the earth, a door and windows on the low side ([foundation.md](foundation.md#basement)) |
 | L-shaped house with a hip roof | with a 7 × 5 m wing, 22° | *vinkelhus*: hips, one valley on lay-on trusses |
 | L-shaped house with a gable roof and a valley | the same L, 27° | gables at every end, the roofs crossing in a valley |
 | House with a mono-pitch roof | 14°, sheet metal | *pulpettak* on factory mono trusses |

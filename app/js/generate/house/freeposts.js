@@ -3,6 +3,7 @@
 // (slab.js); under an upper storey the post of a wall above goes on down through the floor (squash blocks,
 // floorparts.js) as a post of the ground storey. A proposal of the generator, said with an info line: a wall across
 // there carries the beam as well.
+import { onTimberFloor } from '../../core/ground.js';
 import { insidePoly } from '../../core/furnishplan.js';
 import { stud, studPack } from '../../structure/timber.js';
 import { refOf } from './plan.js';
@@ -10,7 +11,7 @@ import { ROLE } from '../../core/roles.js';
 import { result } from './bracing.js';
 
 /** Free posts are possible: on a slab (over a crawl space the floor cannot carry a post). */
-export const canFree = (h) => (h.levels?.[0] ?? h).project.building.foundation?.kind !== 'crawl';
+export const canFree = (h) => !onTimberFloor((h.levels?.[0] ?? h).project);
 
 /** The roof stands on the ground storey (a free post in its rooms stands on the slab, not on a floor). */
 export const onGround = (h) => (h.z ?? 0) < 1;

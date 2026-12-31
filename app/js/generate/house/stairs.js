@@ -17,6 +17,7 @@
 // EN 1991-1-1 cat. A). The flight runs from the edge of the opening where it arrives, along the long side of the
 // opening, and down beyond it: it is checked against the walls of the ground storey and for headroom under the floor
 // edge (BFS 2024:9 2 kap. 25 §). With building.stairs 'bought' a ready-made stair is an item instead. docs/storeys.md (Stairs).
+import { onTimberFloor } from '../../core/ground.js';
 import { storeyCeiling } from './floorceiling.js';
 import { sizeMember } from '../../structure/members.js';
 import { beam } from '../../structure/timber.js';
@@ -70,7 +71,7 @@ function candidates(h, hU, st, F, T) {
 }
 
 /** A half landing in an opening wide enough for both flights: each flight takes half of it, less the gap between them. */
-const onSlab = (project) => (project.building.foundation?.kind ?? 'slab') !== 'crawl';
+const onSlab = (project) => !onTimberFloor(project);
 const splitHalf = (K, src, solid, T) => ['half', 'halfwinder'].includes(src.shape) && K.W >= 2 * T.min_width_mm + T.half_gap_mm;
 
 /** Build the stair in the stairs opening of the floor; returns its layout for the drawings, or null. */
@@ -144,7 +145,7 @@ export function buildStairs(h, fl, hU) {
     cutTreads(A, { ...ctx, n });
   } else ({ poly, stringers } = housedFlight(A, { ...ctx, n, zTop: Htot, note: `${mat} ${cls}: plumb cut at the top, level cut on the floor (${angle.toFixed(1)}°)` }));
   // the stringers: angle brackets to the header at the top and to the floor at the bottom
-  const slab = (project.building.foundation?.kind ?? 'slab') !== 'crawl';
+  const slab = onSlab(project);
   if (solid) for (const [c, s] of [[ts, 1], [W - ts, -1]]) b.angleBracket({ c: A.p(run, c, (n - 1) * rise - tt - 15), nA: A.d(-1, 0, 0), nB: A.d(0, s, 0), note: 'cut stair stringer to the header of the opening' });
   else for (const [c, s] of [[ts, 1], [W - ts, -1]]) {
     for (const z of [Htot - 80, Htot - 200]) b.angleBracket({ c: A.p(run, c, z), nA: A.d(-1, 0, 0), nB: A.d(0, s, 0), note: 'stair stringer to the header of the opening' });
