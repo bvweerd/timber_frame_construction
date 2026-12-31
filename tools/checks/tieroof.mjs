@@ -9,11 +9,11 @@ export const checks = [
   ['nailing plates: one nail and a splice by hand, nails in the lists', (fail) => {
     // EN 1995-1-1 (8.10) by hand for d 4, t1 38, fh = 0.082 · 350 · 4^-0.3 = 18.93, My 7168: mode d 1451 N governs
     // (18.93 · 38 · 4 · (√(2 + 4 · 7168 / (18.93 · 4 · 38²)) − 1)), + Fax / 4 = 7.8 · 4 · 26.8 / 4 = 209 N → 1.66 kN
-    const Rk = nailRk(rules.structure) / 1000;
+    const Rk = nailRk(rules.structure, 'C24') / 1000;
     if (Math.abs(Rk - 1.66) > 0.01) fail(`anchor nail: ${Rk.toFixed(3)} kN, by hand 1.66 kN`);
     // a splice of 45 × 220 with a plate 100 × 300 on each face: 5 lines of 3 nails, n_ef 5 · 3^0.85 = 12.7 → 13 kN
     const rect = (a, c) => [[a, 0], [c, 0], [c, 220], [a, 220]];
-    const r = plateJoint(rules.structure, { serviceClass: 1, duration: 'medium', faces: 2, plates: [{ at: [0, 110], axis: [1, 0], size: [300, 100] }], members: [{ poly: rect(-2000, 0), grain: [1, 0] }, { poly: rect(0, 2000), grain: [1, 0] }], line: [[0, 0], [0, 220]], force: [1, 0] });
+    const r = plateJoint(rules.structure, { cls: 'C24', serviceClass: 1, duration: 'medium', faces: 2, plates: [{ at: [0, 110], axis: [1, 0], size: [300, 100] }], members: [{ poly: rect(-2000, 0), grain: [1, 0] }, { poly: rect(0, 2000), grain: [1, 0] }], line: [[0, 0], [0, 220]], force: [1, 0] });
     if (r.perMember.some((n) => n !== 15) || Math.abs(r.Rd - (12.72 * Rk * 0.8) / 1.3) > 0.1) fail(`splice: ${r.perMember} nails, ${r.Rd.toFixed(2)} kN, by hand 15 and 13.0`);
     // no nail nearer than 60 mm to the loaded end, and in one line at least 28 mm (7 d) apart
     for (const k of ['storeyAndHalfTie', 'bungalowTorsby']) {

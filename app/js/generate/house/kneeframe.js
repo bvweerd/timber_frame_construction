@@ -4,6 +4,7 @@
 // the double top plate of the knee wall between its studs: that plate is checked in bending under a rafter.
 import { STUDS } from '../../core/roles.js';
 import { result } from './bracing.js';
+import { clsOf } from '../common.js';
 
 /**
  * The left edges (a) of the knee wall studs: the members of wall w that reach its top plate (studs, king studs,
@@ -33,9 +34,9 @@ export function kneeStuds(h, R, s, w, sp) {
  * bending about their weak axis, EN 1995-1-1 6.1.6 with kh); N the rafter reaction (design, kN, snow leading).
  */
 export function kneePlateCheck(h, s, { studs, t, N }) {
-  const { b, rules, loads } = h, S = rules.structure, T = S.timber.C24, gap = Math.max(...studs.slice(1).map((a, i) => a - studs[i]));
+  const { b, rules, loads } = h, S = rules.structure, T = S.timber[clsOf(h, t)], gap = Math.max(...studs.slice(1).map((a, i) => a - studs[i]));
   const kh = Math.min(T.kh_max, Math.max(1, (T.kh_ref / 45) ** T.kh_exp)), fm = (S.timber.kmod[loads.serviceClass][S.snow.duration] * kh * T.f_m_k) / T.gamma_M;
   const sm = ((N * 1000 * gap) / 4) / ((2 * t * 45 * 45) / 6);
-  result(b, 'beam', `Top plate of the knee wall, roof strip ${s.id + 1}`, `2 × 45 × ${t} laid flat, a rafter (${N.toFixed(1)} kN) midway between knee wall studs ${Math.round(gap)} mm apart (the studs stand over those of the wall below)`,
+  result(b, 'beam', `Top plate of the knee wall, roof strip ${s.id + 1}`, `2 × 45 × ${t} ${clsOf(h, t)} laid flat, a rafter (${N.toFixed(1)} kN) midway between knee wall studs ${Math.round(gap)} mm apart (the studs stand over those of the wall below)`,
     [{ check: 'double top plate: bending under a rafter between the studs', ref: 'EN 1995-1-1 6.1.6', value: Math.round(sm * 100) / 100, limit: Math.round(fm * 100) / 100, u: sm / fm, unit: 'N/mm²' }], 'a stud of the knee wall under each rafter (a stud beside it in the wall below), or a deeper knee wall plate – ask the engineer.', 'strength.knee');
 }

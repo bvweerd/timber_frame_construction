@@ -116,8 +116,8 @@ export function quarterStairs(h, fl, o) {
   const A2 = axes(b, { o: [o2[0], o2[1], 0], u: [K.e[0], K.e[1], 0], v: [K.v[0], K.v[1], 0] });
   const [jt, jd] = String(T.landing_joist).split('x').map(Number), a0 = -nos - W, a1 = -nos, dF0 = Math.min(jd, zL - tt);
   const S = rules.structure, I = S.imposed.stairs, L = h.loads;
-  const joist = sizeMember({ S, cat: b.cat, snow: L.snow, serviceClass: L.serviceClass, safetyClass: L.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [{ kind: 'solid', width: jt, depth: dF0, section: T.landing_joist, groups: ['structural'], cls: 'C24' }], L: W - jt, load: { g: T.dead_load_kn_m2, q: I.q, width: W / 2 }, limit: S.deflection.joist, bearing: jt, support: 'the rims' });
-  report(b, 'Stair landing joist (vilplan)', joist, `${jt} × ${Math.round(dF0)} C24, span ${Math.round(W - jt)} mm`);
+  const joist = sizeMember({ S, cat: b.cat, snow: L.snow, serviceClass: L.serviceClass, safetyClass: L.safetyClass, duration: I.duration, psi2: I.psi2, candidates: [{ kind: 'solid', width: jt, depth: dF0, section: T.landing_joist, groups: ['structural'] }], L: W - jt, load: { g: T.dead_load_kn_m2, q: I.q, width: W / 2 }, limit: S.deflection.joist, bearing: jt, support: 'the rims' });
+  report(b, 'Stair landing joist (vilplan)', joist, `${jt} × ${Math.round(dF0)} ${joist.cls}, span ${Math.round(W - jt)} mm`);
   b.begin('Stair landing (vilplan)', `${Math.round(W)} × ${Math.round(Wl)} at ${Math.round(zL)} mm, after ${n1} riser${n1 > 1 ? 's' : ''}`);
   const sL = Q.cLow < 0, zU = zL + m * rise;
   const frames = hw ? [landingFrame(h, A2, o, { cA: sL ? cA : cB - W, cB: sL ? cA + W : cB, zL, tag: 'landing' }), landingFrame(h, A2, o, { cA: sL ? cA + W : cA, cB: sL ? cB : cB - W, zL: zU, tag: 'landing2' })]
@@ -154,11 +154,11 @@ export function quarterStairs(h, fl, o) {
     headroom: Q.hr, aEdge: run2 - o.Lg, zUnder: o.zUnder, e: K.e, v: K.v, o: o2,
     stringer: { kind: o.solid ? 'solid' : 'glulam', section: str.section, cls, depth: D, width: ts, length: Math.round(U.stringers[0].length), poly: U.poly, throat: cut?.upper.throat },
     lower: Lw ? { length: Math.round(Lw.stringers[0].length), n: n1, run: run1, ...(cut?.lower ? { wall: cut.lower.wall } : {}) } : null,
-    ...(cut ? { wall: { ...cut.upper.wall, topLength: Math.round(cut.upper.wall.topLength) }, wallSection: T.wall } : {}),
-    landing: { size: W, length: Wl, joists: frames.reduce((t, f) => t + f.nj - 1, 0), postCount: frames.reduce((t, f) => t + f.postCount, 0), dF, zb, posts: F0.posts, zU: hw ? zU : null, frames: frames.map((f) => ({ length: f.cB - f.cA, joists: f.nj - 1, postCount: f.postCount, post: f.zt, dF: f.dF, strips: f.boards, stripWidth: f.wd })), joist: T.landing_joist, post: T.landing_post, poly: Q.land, strips: boards, stripWidth: wd, a0, a1, joistLength: Math.round(W - 2 * jt) },
+    ...(cut ? { wall: { ...cut.upper.wall, topLength: Math.round(cut.upper.wall.topLength) }, wallSection: T.wall, wallCls: b.cat.calcClass(T.wall) } : {}),
+    landing: { size: W, length: Wl, joists: frames.reduce((t, f) => t + f.nj - 1, 0), postCount: frames.reduce((t, f) => t + f.postCount, 0), dF, zb, posts: F0.posts, zU: hw ? zU : null, frames: frames.map((f) => ({ length: f.cB - f.cA, joists: f.nj - 1, postCount: f.postCount, post: f.zt, dF: f.dF, strips: f.boards, stripWidth: f.wd })), joist: T.landing_joist, post: T.landing_post, joistCls: b.cat.calcClass(T.landing_joist), postCls: b.cat.calcClass(T.landing_post), poly: Q.land, strips: boards, stripWidth: wd, a0, a1, joistLength: Math.round(W - 2 * jt) },
     cut: cut ? { stringer: [rise / 2 - tt - vD, -tt], tread: [0, W], wall: [rise / 2 - tt - vD - cut.upper.tp, rise / 2 - tt - vD], ww: cut.upper.ww }
       : { stringer: [T.stringer_above_nosing_mm + (o.depth / 2) * k - vD, T.stringer_above_nosing_mm + (o.depth / 2) * k], tread: [ts - gd, W - ts + gd] },
-    tread: { t: tt, depth: o.depth, length: cut ? W : o.inner + 2 * gd, board: T.tread }, housing: cut ? 0 : gd, strip: o.sh ? { section: T.strip, h: o.sh } : null,
+    tread: { t: tt, depth: o.depth, length: cut ? W : o.inner + 2 * gd, board: T.tread }, housing: cut ? 0 : gd, strip: o.sh ? { section: T.strip, cls: b.cat.calcClass(T.strip), h: o.sh } : null,
     riser: o.riser ? { t: o.riser, section: T.riser, h: cut ? rise - tt : rise, at: cut ? -o.riser : 0 } : null,
     treads: treads.map((x) => x.poly), treadZ: treads.map((x) => x.z), walk,
     footprint: [Q.up, Q.land, Q.low].filter(Boolean), strength: { stringer: str.result?.utilisation, tread: o.tr.utilisation, landing: joist.result?.utilisation },
@@ -178,7 +178,7 @@ function flights(h, A2, G) {
     const base = { T, rise, going, k, cosA, vD, tt, W, ts, section: str.section, angle, slab };
     const cu = cutStringers(b, A2, { ...base, n: n2, run: run2, z0: zS, foot: -nos, pre: 'stairs/upper' });
     cutTreads(A2, { ...G, n: n2, z0: zS, pre: 'stairs/upper' });
-    b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} C24, cut (sågade), throat ${Math.round(cu.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');
+    b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} ${cls}, cut (sågade), throat ${Math.round(cu.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');
     for (const [c, s] of sides) {
       b.angleBracket({ c: A2.p(run2, c, zS + (n2 - 1) * rise - tt - 15), nA: A2.d(-1, 0, 0), nB: A2.d(0, s, 0), note: 'cut stair stringer to the header of the opening' });
       b.angleBracket({ c: A2.p(a1, c, zS - tt - 60), nA: A2.d(1, 0, 0), nB: A2.d(0, s, 0), note: ['winder', 'halfwinder'].includes(G.src.shape) ? 'cut stair stringer to the rim of the top winder box' : 'cut stair stringer to the landing rim' });
@@ -193,8 +193,8 @@ function flights(h, A2, G) {
         if (slab) b.item('expansion_bolt', 4, 'the lower cut stringers to the slab');
         const S = h.rules.structure, I = S.imposed.stairs, L = h.loads, gSelf = (cl.throat * ts * 1e-6 * b.cat.density('structural') * 9.81) / 1000;
         const lu = lineLoad(S, { g: T.dead_load_kn_m2 * cosA, q: I.q * cosA, width: W / 2, gSelf, safetyClass: L.safetyClass });
-        const r = beam(S, { cls: 'C24', b: ts, h: cl.throat, L: cl.span, psi2: I.psi2, serviceClass: L.serviceClass, duration: I.duration, limit: S.deflection.joist, bearing: 100, support: 'the floor and the landing rim', uls: lu.uls, ulsPermanent: lu.ulsPermanent, G: lu.G, Q: lu.Q });
-        report(b, 'Lower stair stringer (cut, on the floor)', { ok: r.ok, result: r, L: cl.span, load: lu }, `konstruktionsvirke ${str.section.replace('x', ' × ')} C24, throat ${Math.round(cl.throat)} mm, span ${Math.round(cl.span)} mm`);
+        const r = beam(S, { cls, b: ts, h: cl.throat, L: cl.span, psi2: I.psi2, serviceClass: L.serviceClass, duration: I.duration, limit: S.deflection.joist, bearing: 100, support: 'the floor and the landing rim', uls: lu.uls, ulsPermanent: lu.ulsPermanent, G: lu.G, Q: lu.Q });
+        report(b, 'Lower stair stringer (cut, on the floor)', { ok: r.ok, result: r, L: cl.span, load: lu }, `konstruktionsvirke ${str.section.replace('x', ' × ')} ${cls}, throat ${Math.round(cl.throat)} mm, span ${Math.round(cl.span)} mm`);
       }
     }
     if (slab) b.item('expansion_bolt_120', cu.anchors + (cl?.anchors ?? 0), 'bottom plates of the stair walls to the slab');
@@ -228,10 +228,10 @@ function drawGuard(h, G, edges) {
     if (!kind) {
       const lower = Q.n1 > 1 && [0, G.W].some((c) => Math.hypot(...Q.atL(-nos, c).map((x, i) => x - p[i])) < 1), [zp, zq] = line(p, q)(lower ? rise : up);
       const across = half && Q.n1 > 1 && (p[0] - Q.at2(0, (Q.cA + Q.cB) / 2)[0]) * n[0] + (p[1] - Q.at2(0, (Q.cA + Q.cB) / 2)[1]) * n[1] < 0;
-      return { p, q, n, zp, zq, over: solid ? 0 : T.stringer_above_nosing_mm, depth: str.depth, narrow: across };
+      return { p, q, n, zp, zq, over: solid ? 0 : T.stringer_above_nosing_mm, cls: str.cls, depth: str.depth, narrow: across };
     }
     const at = (f) => (kind === 'back' ? level(a0 + 20, Q.cA + f * (Q.cB - Q.cA)) : level(a0 + f * (a1 - a0), kind === 'A' ? Q.cA + 20 : Q.cB - 20)), [zp, zq] = overSteps(at);
-    return { p, q, n, zp, zq, depth: Math.min(...frames.map((f) => f.dF)) + Math.max(0, Math.min(zp, zq) - Q.zL), hold: Math.min(...frames.map((f) => f.dF)), deck: tt, sheet: { ...P.deck_screw, t1: tt } };
+    return { p, q, n, zp, zq, cls: h.b.cat.calcClass(T.landing_joist), depth: Math.min(...frames.map((f) => f.dF)) + Math.max(0, Math.min(zp, zq) - Q.zL), hold: Math.min(...frames.map((f) => f.dF)), deck: tt, sheet: { ...P.deck_screw, t1: tt } };
   }), { rect, zUnder });
 }
 
@@ -248,7 +248,7 @@ function guarding(h, A2, G) {
   const free = edges.map(([p, q, nr]) => edge(p, q, nr)), open = edges.filter((x, i) => free[i]), drawn = drawGuard(h, G, open);
   const openM = open.reduce((s, x, i) => s + x[3] * drawn[i].part, 0) / 1000, wallM = edges.reduce((s, x, i) => s + (free[i] ? 0 : x[3]), 0) / 1000;
   if (openM) railFill(h, openM, 'm along the open sides of the flights and the landing, with the handrail (BFS 2024:9 2 kap. 10–13 §§)');
-  flightPosts(h, open.reduce((n, x, i) => n + (x[4] ? 0 : drawn[i].posts), 0), { depth: str.depth, width: ts });
+  flightPosts(h, open.reduce((n, x, i) => n + (x[4] ? 0 : drawn[i].posts), 0), { depth: str.depth, width: ts, cls: str.cls });
   // the open sides of the landing: posts through the rims, the deck screwed closer there, a noggin behind the side rim
   const lands = edges.filter((x, i) => free[i] && x[4]);
   if (lands.length) {
@@ -261,7 +261,7 @@ function guarding(h, A2, G) {
       for (const [y, d] of [[p - jt, 1], [q + jt, -1]]) for (const f of [1 / 3, 2 / 3]) A2.screw([mid, y, zb + f * dF], [0, d, 0], { through: jt, receive: q - p, penetration: 70, type: 'structural_screw_6', label: 'stair landing: rim – noggin' });
     });
     if (lands.some((x) => x[4] === 'back')) for (const f of frames) row((u) => [a0 + jt / 2 + 12, u, f.zL - 10], f.cA, f.cB, f.dF);
-    landingPosts(h, open.reduce((n, x, i) => n + (x[4] ? drawn[i].posts : 0), 0), { depth: Math.min(...frames.map((f) => f.dF)), rim: jt, deck: tt, screw: { ...P, t1: tt } });
+    landingPosts(h, open.reduce((n, x, i) => n + (x[4] ? drawn[i].posts : 0), 0), { depth: Math.min(...frames.map((f) => f.dF)), rim: jt, cls: b.cat.calcClass(T.landing_joist), deck: tt, screw: { ...P, t1: tt } });
   }
   if (wallM) b.item('stair_handrail', Math.ceil(wallM), 'm on the walls beside the stair, with brackets');
 }

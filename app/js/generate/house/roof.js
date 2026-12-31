@@ -9,7 +9,7 @@
 import { trussOrderLoads } from './trussorder.js';
 import { ORDER_END, closeMessage } from './trusstexts.js';
 import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip, warmStrip } from './roofplan.js';
-import { spacedPositions } from '../common.js';
+import { spacedPositions, clsOf } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
@@ -184,7 +184,7 @@ const inStrip = (h, s) => { const here = (d) => (d.aL ?? d.a ?? s.a0) >= s.a0 - 
 function frameSummary(h, R, s) {
   const rules = h.rules;
   if (R.attic) return { strip: s.id + 1, kind: 'trusses', attic: true, spacing: R.tieInfo.spacing, chord: R.HR.attic_truss.top_chord };
-  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, ...(R.footPost ? { post: { section: R.footPost.section, gw: R.footPost.gw } } : {}), z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
+  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: R.tieInfo?.rafter?.depth ? clsOf(h, R.tieInfo.rafter.depth) : null, spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, ...(R.footPost ? { post: { section: R.footPost.section, gw: R.footPost.gw } } : {}), z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord, ...(hasRoom(h, R, s) ? { bottom: chordOf(h, R, s) } : {}), ...(R.hip ? { hip: hipPlan(h, R, s).labels } : {}) };
   const info = R.strip.get(s.id);
@@ -193,7 +193,7 @@ function frameSummary(h, R, s) {
   const { line, posts } = summaryParts(R, s);
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
   return {
-    strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: rules.framing.roof.rafter_spacing_mm,
+    strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info.rafter.depth}`, cls: info.rafter.cls, spacing: rules.framing.roof.rafter_spacing_mm,
     beam: line(info.lines[0]),
     ...(purlins.length ? { purlins: purlins.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
     posts: info.lines.flatMap(posts),
@@ -205,7 +205,7 @@ function frameSummary(h, R, s) {
 function monoSummary(h, R, s, info) {
   const { line, posts } = summaryParts(R, s), k = s.mono, cw = k > 0 ? s.c1 : s.c0;
   return {
-    strip: s.id + 1, kind: 'ridge_beam', mono: true, rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: h.rules.framing.roof.rafter_spacing_mm, beam: null,
+    strip: s.id + 1, kind: 'ridge_beam', mono: true, rafter: `45x${info.rafter.depth}`, cls: info.rafter.cls, spacing: h.rules.framing.roof.rafter_spacing_mm, beam: null,
     ...(info.lines.length ? { purlins: info.lines.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
     posts: info.lines.flatMap(posts), knee: { line: [R.F.xy(s.a0, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2), R.F.xy(s.a1, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2)], section: info.knee?.section, height: info.knee?.height, wall: info.knee?.wall },
   };

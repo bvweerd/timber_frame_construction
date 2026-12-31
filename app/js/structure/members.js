@@ -40,10 +40,10 @@ export function plyPositions(H, p, q, ts) {
 export function sizeHeader(o) {
   const { S, cat, choice, opening, wallDepth, ts } = o, H = S.header;
   // solid: plies of 45 on edge nailed together – 2 (auto), and for a header made on site also 3 or 4 when they fit in the layer
-  const plies = (n) => H.solid_depths.filter((h) => cat.findSection(`${ts}x${h}`, ['structural'])).map((h) => ({ kind: 'solid', plies: n, width: n * ts, depth: h, section: `${ts}x${h}`, groups: ['structural'], cls: 'C24' }));
+  const plies = (n) => H.solid_depths.filter((h) => cat.findSection(`${ts}x${h}`, ['structural'])).map((h) => ({ kind: 'solid', plies: n, width: n * ts, depth: h, section: `${ts}x${h}`, groups: ['structural'], cls: cat.calcClass(`${ts}x${h}`) }));
   const solid = plies(2 * ts <= wallDepth ? 2 : 1), solidAll = [solid, ...[3, 4].filter((n) => n <= H.max_plies && n * ts <= wallDepth).map(plies)].flat();
   const all = cat.sections(['glulam']).map((x) => x.split('x').map(Number)), glulam = all.filter(([w]) => w <= wallDepth);
-  const best = Math.max(0, ...glulam.map(([w]) => w)), glc = ([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' });
+  const best = Math.max(0, ...glulam.map(([w]) => w)), glc = ([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.glulamClass() });
   // o.wide: a beam in an open passage may be wider than the wall (out of both faces): after the widest that fits, by size
   const wider = o.wide ? all.filter(([w]) => w > wallDepth && w <= o.wide).sort((a, b) => a[0] * a[1] - b[0] * b[1] || a[1] - b[1]) : [];
   const gl = [...glulam.filter(([w]) => w === best).sort((a, b) => a[1] - b[1]), ...wider].map(glc);
@@ -52,7 +52,7 @@ export function sizeHeader(o) {
     .flatMap((n) => plies(n).map((c) => ({ ...c, sandwich: { core: wallDepth - n * ts, share: SW.ply_share[n] } }))) : [];
   // a section the user chose (a pin): only that one – when it fails it is an error, never replaced
   const fixed = !HEADER_KINDS.includes(choice);
-  const anyGl = glulam.map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+  const anyGl = glulam.map(([w, h]) => ({ kind: 'glulam', width: w, depth: h, section: `${w}x${h}`, groups: ['glulam'], cls: cat.glulamClass() }));
   const candidates = choice === 'solid' || choice === 'packed' ? [...sandwich, ...solidAll] : choice === 'glulam' ? gl : fixed ? [...sandwich, ...solid, ...anyGl].filter((c) => c.section === choice) : [...sandwich, ...solidAll, ...gl];
   let last = null, tried = 0;
   for (const c of candidates) for (let jacks = o.minJacks ?? 1; jacks <= Math.max(o.maxJacks ?? H.max_jacks, o.minJacks ?? 1); jacks++) {
@@ -74,10 +74,10 @@ export function sizeHeader(o) {
 
 /**
  * Any simply supported member under a uniform load: the first candidate (from small to large) that passes every
- * check. Used for rafters and ridge beams; a candidate of plies planks (a solid purlin) buckles sideways plank by plank. load: kN/m² over a width (mm) – already resolved to the member's direction.
- * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls: string, plies?: number }[],
+ * check. A candidate without a class (cls) is calculated in the one the catalogue states. Used for rafters and ridge beams; a candidate of plies planks (a solid purlin) buckles sideways plank by plank. load: kN/m² over a width (mm) – already resolved to the member's direction.
+ * @param {{ S: any, cat: any, candidates: { kind: string, width: number, depth: number, section: string, groups: string[], cls?: string, plies?: number }[],
  *   L: number, load: { g: number, q: number, width: number, gLine?: number, qLine?: number }, snow: { psi2: number }, serviceClass: number, safetyClass?: number,
- *   limit: number, bearing: number, support?: string, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number,
+ *   limit: number, bearing: number, support?: string, onto?: { cls: string } | null, duration?: string, psi2?: number, moment?: number, shear?: number, reaction?: number,
  *   points?: { u: number, G: number, Q: number }[], held?: number, extra?: (c: any, load: any, result: any) => any[] }} o
  *   held: see beam() · extra: more checks of a candidate (a notch, wind on the roof), counted with the others
  *   load may add gLine/qLine (kN/m) · duration, psi2: of the leading variable load when it is not snow (an imposed
@@ -86,12 +86,13 @@ export function sizeHeader(o) {
 export function sizeMember(o) {
   const { S, cat } = o;
   let last = null, tried = 0;
-  for (const c of o.candidates) {
+  for (const x of o.candidates) {
+    const c = { ...x, cls: x.cls ?? cat.calcClass(x.section, x.groups) };
     tried++;
     const gSelf = (c.width * c.depth * 1e-6 * cat.density(c.groups[0]) * 9.81) / 1000;
     const load = lineLoad(S, { ...o.load, gSelf, safetyClass: o.safetyClass });
     const points = (o.points ?? []).map((x) => pointLoad(S, x, x.u, o.safetyClass));
-    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, held: o.held, ...(c.plies > 1 ? { ply: c.width / c.plies } : {}), glulam: c.kind === 'glulam', support: o.support });
+    const result = beam(S, { points, cls: c.cls, b: c.width, h: c.depth, L: o.L, uls: load.uls, ulsPermanent: load.ulsPermanent, G: load.G, Q: load.Q, psi2: o.psi2 ?? o.snow.psi2, serviceClass: o.serviceClass, duration: o.duration ?? S.snow.duration, limit: o.limit, bearing: o.bearing, moment: o.moment, shear: o.shear, reaction: o.reaction, held: o.held, ...(c.plies > 1 ? { ply: c.width / c.plies } : {}), glulam: c.kind === 'glulam', support: o.support, onto: o.onto });
     if (o.extra) {
       result.checks.push(...o.extra(c, load, result));
       const top = result.checks.reduce((a, x) => (x.u > a.u ? x : a));

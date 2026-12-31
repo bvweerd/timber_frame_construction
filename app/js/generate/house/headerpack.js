@@ -9,7 +9,10 @@ import { pullOf } from '../../structure/screws.js';
 const T45 = 45, round2 = (x) => Math.round(x * 100) / 100;
 
 /** A pack of n planks 45 × depth on edge. */
-export const planks = (n, depth) => ({ n, width: T45 * n, depth, plies: n, glulam: false, cls: 'C24', groups: ['structural'], section: `45x${depth}`, text: `${n} × 45 × ${depth} C24` });
+export function planks(cat, n, depth) {
+  const cls = cat.calcClass(`45x${depth}`);
+  return { n, width: T45 * n, depth, plies: n, glulam: false, cls, groups: ['structural'], section: `45x${depth}`, text: `${n} × 45 × ${depth} ${cls}` };
+}
 
 /**
  * What a dormer header may be, from small to large: two or three planks as deep as the rafters, then glulam at least as
@@ -17,8 +20,8 @@ export const planks = (n, depth) => ({ n, width: T45 * n, depth, plies: n, glula
  */
 export function dormerPacks(cat, depth, room) {
   const gl = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w, d]) => (w === 90 || w === 140) && d >= depth && d <= room).sort((p, q) => p[0] * p[1] - q[0] * q[1]);
-  const cls = cat.group('glulam')?.strength_class ?? 'GL30c';
-  return [planks(2, depth), planks(3, depth), ...gl.map(([w, d]) => ({ n: 1, width: w, depth: d, plies: w === 90 ? 2 : 3, glulam: true, cls, groups: ['glulam'], section: `${w}x${d}`, text: `${w} × ${d} ${cls}` })), ...(gl.length ? [] : [planks(4, depth)])];
+  const cls = cat.glulamClass();
+  return [planks(cat, 2, depth), planks(cat, 3, depth), ...gl.map(([w, d]) => ({ n: 1, width: w, depth: d, plies: w === 90 ? 2 : 3, glulam: true, cls, groups: ['glulam'], section: `${w}x${d}`, text: `${w} × ${d} ${cls}` })), ...(gl.length ? [] : [planks(cat, 4, depth)])];
 }
 
 /**
@@ -26,9 +29,9 @@ export function dormerPacks(cat, depth, room) {
  * joist hanger in two halves takes 4 × 45 as well as 190.
  */
 export function floorPacks(cat, d, nMin = 2) {
-  const cls = cat.group('glulam')?.strength_class ?? 'GL30c', all = cat.sections(['glulam']).map((x) => x.split('x').map(Number));
+  const cls = cat.glulamClass(), all = cat.sections(['glulam']).map((x) => x.split('x').map(Number));
   const gl = [90, 140, 190].map((w) => all.filter(([b, x]) => b === w && x >= d && x <= d + 50).sort((p, q) => p[1] - q[1])[0]).filter(Boolean);
-  return [...[2, 3, 4].filter((n) => n >= nMin).map((n) => planks(n, d)), ...gl.map(([w, x], i) => ({ n: 1, width: w, depth: d, plies: i + 2, glulam: true, cls, groups: ['glulam'], section: `${w}x${x}`, text: `${w} × ${d} ${cls}`, ...(x > d ? { rip: d } : {}) }))];
+  return [...[2, 3, 4].filter((n) => n >= nMin).map((n) => planks(cat, n, d)), ...gl.map(([w, x], i) => ({ n: 1, width: w, depth: d, plies: i + 2, glulam: true, cls, groups: ['glulam'], section: `${w}x${x}`, text: `${w} × ${d} ${cls}`, ...(x > d ? { rip: d } : {}) }))];
 }
 
 /** The strips of a pack across the header: [from, to] in mm, one per plank. */
@@ -55,8 +58,8 @@ export function bothWays(S, p, { My = 0, Mz = 0, serviceClass, duration }) {
 export function plyJoint(h, p, { inner = 0, outer = 0, pull = 0, duration, name }) {
   if (p.glulam || p.n < 2) return null;
   const S = h.rules.structure, w = (inner + outer) / p.n, flow = Math.max(...Array.from({ length: p.n - 1 }, (_, j) => Math.abs(inner - w * (j + 1))));
-  const pen = p.n > 3 ? 75 : 35, R = screw(S, 'structural_screw_6', T45, p.n > 3 ? 30 : pen, h, duration);
-  const f = S.fasteners.structural_screw_6, out = p.n > 3 ? pull / p.n : 0, Rt = p.n > 3 ? pullOf(S, { d: f.thread, dh: f.dh, pen, screw: true, serviceClass: h.loads.serviceClass, duration }) : 0;
+  const pen = p.n > 3 ? 75 : 35, R = screw(S, 'structural_screw_6', p.cls, T45, p.n > 3 ? 30 : pen, h, duration);
+  const f = S.fasteners.structural_screw_6, out = p.n > 3 ? pull / p.n : 0, Rt = p.n > 3 ? pullOf(S, { cls: p.cls, d: f.thread, dh: f.dh, pen, screw: true, serviceClass: h.loads.serviceClass, duration }) : 0;
   const use = (x) => Math.hypot((flow * x) / 2000 / R, Rt ? (out * x) / 2000 / Rt : 0), step = [300, 200, 150, 100].find((x) => use(x) <= 1) ?? 100;
   return { step, L: T45 + pen, faces: p.n > 2 ? 2 : 1, checks: [{ check: `${name}: the screws ø6 × ${T45 + pen} between the planks, two every ${step} mm${p.n > 2 ? ' from both faces' : ''}, each plank its share of the load`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: round2((flow * step) / 2000), limit: round2(R), u: use(step), unit: 'kN' }] };
 }

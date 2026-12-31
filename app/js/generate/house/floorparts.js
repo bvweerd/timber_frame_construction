@@ -43,7 +43,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.over) soffit(h, fl);
   b.end();
   if (fl.over) reportCantilevers(h, fl);
-  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} ${g.joist.cls} c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**
@@ -142,7 +142,7 @@ export function joists(h, fl, g) {
     const d0 = k === 0 && dormerAt(fl, g, a, 0), d1 = k === n - 1 && dormerAt(fl, g, a, 1);
     // a joist added under a wet room spans its bay only, from support to support (never out over an overhang)
     const out0 = inner && (g.over ?? fl.over)?.[0] > 0, out1 = inner && (g.over ?? fl.over)?.[1] > 0;
-    const c0 = d0 ? g.c0 + headerOf(d0).width : k === 0 && !out0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - headerOf(d1).width : k === n - 1 && !out1 ? ends(fl, g)[1] : g.sup[k + 1];
+    const c0 = d0 ? g.c0 + headerOf(h.b.cat, d0).width : k === 0 && !out0 ? ends(fl, g)[0] : g.sup[k], c1 = d1 ? g.c1 - headerOf(h.b.cat, d1).width : k === n - 1 && !out1 ? ends(fl, g)[1] : g.sup[k + 1];
     // an edge joist on the top plate of a wall below stops at the squash blocks under a post
     // a span longer than a stock length (rejected in sizeFloor: it needs a support) is drawn in stock-length pieces
     const split = ([x, y]) => { const m = g.fits ? 1 : Math.ceil((y - x) / maxL); return Array.from({ length: m }, (_, j) => [x + ((y - x) * j) / m, x + ((y - x) * (j + 1)) / m, [j === 0 && x !== c0, j === m - 1 && y !== c1]]); };
@@ -160,7 +160,7 @@ export function joists(h, fl, g) {
 }
 
 /** The planks of the floor header under dormer d, as many as its calculation gave (dormer.js). */
-const headerOf = (d, hj = 220) => d.calc?.tr?.floor?.pack ?? planks(2, hj);
+const headerOf = (cat, d, hj = 220) => d.calc?.tr?.floor?.pack ?? planks(cat, 2, hj);
 
 /**
  * Under a dormer: the floor header in the facade between the trimmer joists, two planks or more on the top plate of the wall
@@ -169,7 +169,7 @@ const headerOf = (d, hj = 220) => d.calc?.tr?.floor?.pack ?? planks(2, hj);
  */
 function floorHeader(h, fl, g, d) {
   const { b } = h, { F } = fl, z0 = fl.z0, hj = fl.depth, side = d.sd < 0 ? 0 : 1, a0 = d.aL + 45, a1 = d.aR - 45;
-  const HP = headerOf(d, hj), wh = HP.width, cIn = side ? g.c1 - wh : g.c0 + wh, cOf = (x) => (side ? g.c1 - x : g.c0 + x);
+  const HP = headerOf(h.b.cat, d, hj), wh = HP.width, cIn = side ? g.c1 - wh : g.c0 + wh, cOf = (x) => (side ? g.c1 - x : g.c0 + x);
   for (const [j, [w0, w1]] of strips(HP).entries()) {
     const lo = F.xy(a0, cOf(w0), z0), hi = F.xy(a1, cOf(w1), z0 + hj);
     b.box({ name: 'Floor header (dormer)', role: ROLE.dormerFloorHeader, section: HP.section, ...(HP.rip ? { rip: hj } : {}), min: lo.map((x, k) => Math.min(x, hi[k])), max: lo.map((x, k) => Math.max(x, hi[k])), groups: HP.groups, origin: 'rule:storey.dormerHeader', element: `storey/dormerHeader/${d.id}/${j}`, note: `${HP.glulam ? `${HP.text}${HP.rip ? `, planed to ${hj} mm` : ''}` : `${HP.n} × 45 screwed together`}, in joist hangers on the trimmer joists; ties the joists under dormer ${d.id} to the trimmers` });
@@ -256,7 +256,7 @@ export function opening(h, fl, st) {
   const ta = [st.sa0 - st.nt * 45, st.sa1];
   if (!fl.attic) for (const [i, a] of ta.entries()) piece(h, fl, g, a, c0, c1, { first, last, name: 'Trimmer joist', role: ROLE.trimmerJoist, element: `storey/trimmer/${i}`, n: st.nt, R: st.trimmer.result?.reaction ?? 0 });
   // on the side of a wall (st.onWall) one 45 as the edge of the floor: it carries no tail joists
-  const wall = st.onWall ?? [null, null], pack = st.pack ?? planks(st.nh, hj), edge = planks(1, hj), of = (i) => (wall[i] ? edge : pack);
+  const wall = st.onWall ?? [null, null], pack = st.pack ?? planks(b.cat, st.nh, hj), edge = planks(b.cat, 1, hj), of = (i) => (wall[i] ? edge : pack);
   const hc = [st.sc0 - of(0).width, st.sc1];
   for (const [i, c] of hc.entries()) {
     if (wall[i] && (fl.flush ?? []).some((f) => f.id === wall[i])) continue;   // the beam in the floor is the edge

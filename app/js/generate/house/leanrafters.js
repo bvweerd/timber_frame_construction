@@ -8,6 +8,7 @@
 import { seatOf } from './rafternotch.js';
 import { LEAN_GAP, ledgerRow, sizeLedger } from './leanledger.js';
 import { leanBeam } from './leanbeam.js';
+import { clsOf } from '../common.js';
 import { leanWall } from './leanwall.js';
 
 /** The gap between the high end of the rafters and the face of the existing wall. */
@@ -25,7 +26,7 @@ export function leanSupport(h, R, g, info) {
   const base = { lean: how, k, hr: info.rafter.depth, w: { id: s.lean.wall }, high: info.high, a0: s.a0 + side, a1: s.a1 - side };   // its extent: the end rafters stand on the gable walls
   const topAt = (cIn, t) => zU(cIn) + (R.notch ? seatOf(R, t).dv : 0);
   if (how === 'ledger') {
-    const each = info.high * 1e-6 * h.rules.framing.roof.rafter_spacing_mm, X = sizeLedger(h, { G: h.loads.gRoof * each, Q: h.loads.snow.s * each, what: 'a rafter' }), t = X.width;
+    const each = info.high * 1e-6 * h.rules.framing.roof.rafter_spacing_mm, X = sizeLedger(h, { G: h.loads.gRoof * each, Q: h.loads.snow.s * each, what: 'a rafter', chord: clsOf(h, info.rafter.depth) }), t = X.width;
     const K = { ...base, X, cw: line, cIn: line - k * t, t, zK: topAt(line - k * t, t), under: X.depth };
     leanLedger(h, R, g, K); return K;
   }

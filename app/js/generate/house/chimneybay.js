@@ -8,7 +8,7 @@ import { ROLE } from '../../core/roles.js';
 import { add, mul } from '../../core/geometry.js';
 import { hanger } from './connections.js';
 import { sizeMember } from '../../structure/members.js';
-import { struct } from '../common.js';
+import { struct, plateOn } from '../common.js';
 import { FLOOR } from './floorgeom.js';
 
 const corners = (d) => [...d.bottom, ...d.bottom.map((p) => add(p, mul(d.n, d.t)))];
@@ -90,9 +90,11 @@ function sizeBay(h, plan, depth) {
   const R = (sum) => sum / 2, tG = points.reduce((t, x) => t + x.G, 0), tQ = points.reduce((t, x) => t + x.Q, 0);
   const Lr = Math.max(left.c1 - left.c0, right.c1 - right.c0), c0 = Math.min(left.c0, right.c0);
   const tp = [h0 - c0, h1 + 45 - c0].map((u) => ({ u, G: R(tG), Q: R(tQ) }));
-  const trim = (n) => sizeMember({ ...common, candidates: [struct(depth, n)], L: Lr, points: tp, load: { ...q, width: sp / 2 }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
+  // the lines of the walls the ends of the trimmers lie on
+  const onto = fl.F ? plateOn(h, fl.F.ac, fl.groups.flatMap((g) => g.sup ?? []).filter((c) => [c0, c0 + Lr].some((x) => Math.abs(x - c) < 100))) : null;
+  const trim = (n) => sizeMember({ ...common, candidates: [struct(depth, n)], L: Lr, points: tp, load: { ...q, width: sp / 2 }, limit: S.deflection.joist, bearing: 45, onto, support: 'the top plate' });
   const nt = [2, 3, 4].find((n) => trim(n).ok) ?? 4, T = trim(nt);
-  b.strengthResult('beam', 'Chimney bay: headers (växlar)', H, `${nh} × 45 × ${depth} C24, span ${Math.round(span)} mm, in joist hangers`, FLOOR);
-  b.strengthResult('beam', 'Chimney bay: trimmers', T, `${nt} × 45 × ${depth} C24, span ${Math.round(Lr)} mm`, FLOOR);
+  b.strengthResult('beam', 'Chimney bay: headers (växlar)', H, `${nh} × 45 × ${depth} ${H.cls}, span ${Math.round(span)} mm, in joist hangers`, FLOOR);
+  b.strengthResult('beam', 'Chimney bay: trimmers', T, `${nt} × 45 × ${depth} ${T.cls}, span ${Math.round(Lr)} mm`, FLOOR);
   return { nh, nt };
 }

@@ -3,7 +3,7 @@
 // line of each roof (roof.js, hiproof.js, hipl.js, monoroof.js, attictruss.js).
 import { solarLoad } from './solar.js';
 import { refOf } from './plan.js';
-import { uls } from './chordbearing.js';
+import { chordClass, uls } from './chordbearing.js';
 import { GIRDER, hipLandings } from './hiproof.js';
 import { valleyField } from './valley.js';
 
@@ -37,8 +37,8 @@ function bearings(h, R) {
   if (girder) b.infoLine('Truss order, bearing of the girders', `up to ${girder.N.toFixed(1)} kN (ULS) on a plate ${girder.t} mm wide: the girder at least ${girderWidth(h, girder)} mm thick there (planks of 45 side by side), or a steel bearing plate, by the truss maker`);
 }
 
-/** The thickness (mm, whole planks) a girder needs across the grain of its bottom chord (EN 1995-1-1 6.1.5, C24). */
+/** The thickness (mm, whole planks) a girder needs across the grain of its bottom chord (EN 1995-1-1 6.1.5). */
 export function girderWidth(h, { N, t }) {
-  const S = h.rules.structure, T = S.timber, m = T.C24, f = (T.k_c_90.discrete.solid * T.kmod[h.loads.serviceClass][S.snow.duration] * m.f_c_90_k) / m.gamma_M;
+  const S = h.rules.structure, T = S.timber, m = T[chordClass(h)], f = (T.k_c_90.discrete.solid * T.kmod[h.loads.serviceClass][S.snow.duration] * m.f_c_90_k) / m.gamma_M;
   return 45 * Math.ceil((N * 1000) / (f * (t + T.bearing_extra_mm)) / 45 - 1e-9);
 }

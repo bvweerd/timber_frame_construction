@@ -4,7 +4,7 @@
 // gets the result as a row; so does the ledger of a lean-to roof (leanledger.js).
 import { frameOf } from './roofplan.js';
 import { refOf } from './plan.js';
-import { chordBearing, uls } from './chordbearing.js';
+import { chordBearing, chordClass, uls } from './chordbearing.js';
 import { result } from './bracing.js';
 import { GIRDER, hipLandings } from './hiproof.js';
 import { LEAN_GAP, ledgerRoom } from './leanledger.js';
@@ -23,15 +23,15 @@ export function closerTrusses(h) {
   const { rules } = h, roof = h.project.building.roof, F = rules.framing.roof, C = F.truss_spacing_close, s0 = h.strips[0];
   if (!C || F.trussesClose || !bought(h) || !s0) return rules;
   const all = [], tOf = (w) => refOf(w)?.t ?? C.frame_mm, FR = frameOf(roof.ridge ?? 'x');
-  const add = (N, contact, past, what) => all.push({ N, u: chordBearing(h, N, contact, past).u, what });
+  const add = (N, contact, past, what, plate) => all.push({ N, u: chordBearing(h, N, contact, past, chordClass(h, plate)).u, what });
   if (s0.hipL || (s0.hip && h.strips.length === 1)) {
-    for (const w of h.walls.filter((x) => x.exterior)) for (const x of hipLandings(h, { F: FR, ov: roof.overhang, roof }, w)) if (x.what !== GIRDER) add(uls(h, x.G, x.Q), tOf(w), 1, `wall ${w.id}`);
+    for (const w of h.walls.filter((x) => x.exterior)) for (const x of hipLandings(h, { F: FR, ov: roof.overhang, roof }, w)) if (x.what !== GIRDER) add(uls(h, x.G, x.Q), tOf(w), 1, `wall ${w.id}`, refOf(w)?.stud);
   } else for (const s of h.strips) {
     // the trusses stand evenly between the ends of the strip, at most the spacing apart
     const L = s.a1 - s.a0 - T, sp = L / Math.max(1, Math.ceil(L / F.truss_spacing_mm - 1e-9)) / 1e6, one = (width) => uls(h, h.loads.gRoof * width * sp, h.loads.snow.s * width * sp), D = s.c1 - s.c0;
     for (const w of h.walls.filter((x) => x.exterior)) {
       const [a, c] = FR.ac(w.a), [a2, c2] = FR.ac(w.b);
-      if (Math.abs(c - c2) < 1 && [s.c0, s.c1].some((x) => Math.abs(x - c) < 1) && Math.min(a, a2) < s.a1 && Math.max(a, a2) > s.a0) add(one(D / 2 + roof.overhang), tOf(w), 1, `wall ${w.id}`);
+      if (Math.abs(c - c2) < 1 && [s.c0, s.c1].some((x) => Math.abs(x - c) < 1) && Math.min(a, a2) < s.a1 && Math.max(a, a2) > s.a0) add(one(D / 2 + roof.overhang), tOf(w), 1, `wall ${w.id}`, refOf(w)?.stud);
     }
     if (s.lean && (roof.leanSupport ?? 'ledger') === 'ledger') add(one(D / 2), ledgerRoom(rules, 0) - LEAN_GAP, 1, 'the ledger on the existing wall');
     else if (s.lean) add(one(D / 2), rules.framing.house_roof.lean_to.beam_width_mm, 1, 'its support beside the existing wall');
@@ -49,8 +49,8 @@ export function trussOnPlate(h) {
     const top = on.map((x) => ({ x, N: uls(h, x.G, x.Q) })).reduce((a, y) => (!a || y.N > a.N ? y : a), null);
     // a wall under the opening of a wing (hipl.js): the ends of the trusses hang on the girder over it
     if (!top || (!w.exterior && h.strips[0]?.hipL)) continue;
-    const L = refOf(w), t = L.t, cls = h.b.cat.findSection(L.stud, ['structural'])?.item?.class ?? 'C24';
-    result(h.b, 'bearing', `Truss on the top plate, wall ${w.id}`, `45 × ${t} mm, ${top.N.toFixed(1)} kN (ULS)`, [chordBearing(h, top.N, t, w.exterior ? 1 : 2, cls)],
+    const L = refOf(w), t = L.t;
+    result(h.b, 'bearing', `Truss on the top plate, wall ${w.id}`, `45 × ${t} mm, ${top.N.toFixed(1)} kN (ULS)`, [chordBearing(h, top.N, t, w.exterior ? 1 : 2, chordClass(h, L.stud))],
       'a wall with a wider frame, a smaller span or a roof without the drifted snow is needed.', 'strength.trussBearing');
   }
 }

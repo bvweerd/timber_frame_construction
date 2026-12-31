@@ -11,6 +11,7 @@ import { spacedPositions } from '../common.js';
 import { leanWall } from './leanwall.js';
 import { LEAN_GAP, ledgerRow, sizeLedger } from './leanledger.js';
 import { ORDER_END, closeMessage } from './trusstexts.js';
+import { chordClass } from './chordbearing.js';
 import { leanBeam } from './leanbeam.js';
 import { ROLE } from '../../core/roles.js';
 import { trussShapes } from './trussshape.js';
@@ -109,7 +110,7 @@ function highSide(h, R, g, xs) {
 function ledger(h, R, g, xs) {
   const { b, H, rules } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, sp = rules.framing.roof.truss_spacing_mm, half = ((s.c1 - s.c0) / 2) * 1e-6 * sp;
   // one truss on it: half the roof over the spacing, dead load and snow (ULS, 6.10b)
-  const K = sizeLedger(h, { G: h.loads.gRoof * half, Q: h.loads.snow.s * half, what: 'a truss' }), { width: wl, depth: dl, per } = K, V = (K.N * 1000) / sp;
+  const K = sizeLedger(h, { G: h.loads.gRoof * half, Q: h.loads.snow.s * half, what: 'a truss', chord: chordClass(h) }), { width: wl, depth: dl, per } = K, V = (K.N * 1000) / sp;
   const cw = k > 0 ? s.c1 : s.c0, c0 = cw - k * wl, side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
   A.box('Ledger on the existing wall (bärregel)', K.section, [a0, Math.min(c0, cw), H - dl], [a1, Math.max(c0, cw), H], { groups: K.groups, origin: 'rule:house_roof.lean_to', role: ROLE.beam, element: `roof/${s.id}/lean/ledger`, note: 'screwed into every stud of the existing wall; the trusses stand on it' });
   for (let a = a0 + L.stud_spacing_mm / 2; a < a1 - 100; a += L.stud_spacing_mm) for (let i = 0; i < per; i++) {

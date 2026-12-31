@@ -7,10 +7,11 @@
 /**
  * Characteristic lateral capacity (N) of one anchor nail steel – timber: EN 1995-1-1 (8.10) c–e, the formulas for a
  * thick plate, which the ETA of an anchor nail allows because its conical head is clamped in the hole; rope effect
- * F_ax / 4 (at most half of the Johansen part, 8.2.2(2)). @param {any} S rules.structure @param {string} [cls]
+ * F_ax / 4 (at most half of the Johansen part, 8.2.2(2)). @param {any} S rules.structure @param {string} cls the strength class of the wood, of two members the less dense
  * @param {'anchor_nail' | 'anchor_nail_60'} [nail] the 40 mm nail, or the longer one
  */
-export function nailRk(S, cls = 'C24', nail = 'anchor_nail') {
+export function nailRk(S, cls, nail = 'anchor_nail') {
+  if (!S.timber[cls]) throw new Error(`Timber class ${cls} is not in rules/structure.yaml`);
   const N = S.connections[nail], d = N.d, t1 = N.length - S.connections.plate_t, fh = 0.082 * S.timber[cls].rho_k * d ** -0.3;
   const a = fh * t1 * d, johansen = Math.min(a, a * (Math.sqrt(2 + (4 * N.M_y_Rk) / (fh * d * t1 * t1)) - 1), 2.3 * Math.sqrt(N.M_y_Rk * fh * d));
   return johansen + Math.min(johansen / 2, (N.f_ax_k * d * N.thread) / 4);
@@ -52,7 +53,7 @@ const inside = (poly, p) => {
  * The nails of the plates on one face of a joint and what they carry.
  * @param {any} S rules.structure
  * @param {{ plates: { at: number[], axis: number[], size: number[] }[], members: { poly: number[][], grain: number[] }[],
- *   line: number[][], force: number[], faces: 1 | 2, serviceClass: number, duration: string, cls?: string, slide?: number[], nail?: 'anchor_nail' | 'anchor_nail_60' }} o
+ *   line: number[][], force: number[], faces: 1 | 2, serviceClass: number, duration: string, cls: string, slide?: number[], nail?: 'anchor_nail' | 'anchor_nail_60' }} o
  *   everything in the plane of the joint (mm): at = the middle of the plate, axis = its long side, size [l, w]; poly =
  *   the outline of a member, grain its direction; line = two points of the joint; force = the direction in which the
  *   plates push members[0] (a tie: towards the joint, its loaded end; the other member gets the opposite); faces 2 =

@@ -5,6 +5,7 @@ import { extent, refOf } from './plan.js';
 import { timberFloor } from './frame.js';
 import { rackingSheets, panels, result } from './bracing.js';
 import { secondPlank } from './planks.js';
+import { sheetNail } from '../../structure/screws.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -87,7 +88,7 @@ export function upliftPath(h, { net, line, wallLine }) {
   const { b, rules, project } = h, S = rules.structure, A = S.anchors, RK = S.racking, kmod = S.timber.kmod[h.loads.serviceClass][S.wind.duration], rows = [];
   const ridge = project.building.roof.ridge ?? 'x', rack = Math.min(0.99, h.rackU?.[ridge] ?? 0);
   const caps = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (ridge === 'x')).map((w) => {
-    const per = Math.max(0, ...rackingSheets(w.layers).map((l) => RK.sheets[l.material]).filter(Boolean).map((x) => ((kmod * x.F_f_Rk) / x.gamma_M / x.s) * 1000));
+    const per = Math.max(0, ...rackingSheets(w.layers).map((l) => RK.sheets[l.material]).filter(Boolean).map((x) => ((kmod * x.F_f_Rk * sheetNail(S, b.cat.calcClass(refOf(w).stud), x.nail)) / x.gamma_M / x.s) * 1000));
     const [u0, u1] = extent(w, refOf(w));
     return (per * panels(h, w, RK.min_panel_mm).reduce((a, p) => a + p.p, 0)) / (u1 - u0);
   }).filter((x) => x > 0);

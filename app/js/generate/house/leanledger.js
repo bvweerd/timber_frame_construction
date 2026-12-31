@@ -16,20 +16,20 @@ export const LEAN_GAP = 10;
 export const ledgerRoom = (rules, i) => size(rules.framing.house_roof.lean_to.ledgers[i])[0];
 
 /**
- * @param {any} h @param {{ G: number, Q: number, what: string }} o G, Q: one truss or rafter on it (kN, characteristic)
+ * @param {any} h @param {{ G: number, Q: number, what: string, chord: string }} o G, Q: one truss or rafter on it (kN, characteristic); chord: the strength class of what lands on it
  * @returns {{ section: string, width: number, depth: number, groups: string[], per: number, step: number, N: number, checks: any[], ok: boolean }}
  */
-export function sizeLedger(h, { G, Q, what }) {
-  const { rules, loads, b } = h, S = rules.structure, T = S.timber, L = rules.framing.house_roof.lean_to, N = uls(h, G, Q), sc = loads.serviceClass, gl = b.cat.group('glulam')?.strength_class ?? 'GL30c';
+export function sizeLedger(h, { G, Q, what, chord }) {
+  const { rules, loads, b } = h, S = rules.structure, T = S.timber, L = rules.framing.house_roof.lean_to, N = uls(h, G, Q), sc = loads.serviceClass, gl = b.cat.glulamClass();
   let out = null;
   for (const section of L.ledgers) {
-    const [width, depth] = size(section), glulam = width > 45, cls = glulam ? gl : 'C24', m = T[cls], contact = width - LEAN_GAP, per = Math.max(L.min_screws_per_stud, Math.ceil(N / L.fv_rd_kN - 1e-9));
+    const [width, depth] = size(section), glulam = width > 45, cls = glulam ? gl : b.cat.calcClass(section), m = T[cls], contact = width - LEAN_GAP, per = Math.max(L.min_screws_per_stud, Math.ceil(N / L.fv_rd_kN - 1e-9));
     // from above on the ledger: 45 mm along its grain and 30 mm more on both sides
     const f = (T.k_c_90.continuous[glulam ? 'glulam' : 'solid'] * T.kmod[sc][S.snow.duration] * m.f_c_90_k) / m.gamma_M, s = (N * 1000) / (contact * (45 + 2 * T.bearing_extra_mm));
     const member = sizeMember({ S, cat: b.cat, snow: loads.snow, serviceClass: sc, safetyClass: loads.safetyClass, candidates: [{ kind: glulam ? 'glulam' : 'solid', width, depth, section, groups: [glulam ? 'glulam' : 'structural'], cls }], L: L.stud_spacing_mm,
       load: { g: 0, q: 0, width: 0 }, limit: S.deflection.header, bearing: 45, points: [{ u: L.stud_spacing_mm / 2, G, Q }] });
     const room = 1 + Math.floor((depth - 2 * L.screw_edge_mm) / L.screw_step_mm), checks = [
-      { ...chordBearing(h, N, contact), check: `${what} on the ledger: across the grain of its chord, ${contact} mm wide (snow)` },
+      { ...chordBearing(h, N, contact, 1, chord), check: `${what} on the ledger: across the grain of its chord, ${contact} mm wide (snow)` },
       { check: `ledger under ${what}: across its grain (snow)`, ref: 'EN 1995-1-1 6.1.5', value: r2(s), limit: r2(f), u: s / f, unit: 'MPa' },
       // the support of the ledger is the screws, not a bearing: left out
       ...member.result.checks.filter((c) => !/^bearing/.test(c.check)).map((c) => ({ ...c, check: `ledger between two studs: ${c.check}`, value: r2(c.value), limit: r2(c.limit) })),
