@@ -21,6 +21,7 @@ import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { placePlate, share } from './nailplates.js';
 import { buildFootPost, gussetArea } from './footpost.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
 const jointLength = (cat, d) => {
@@ -187,7 +188,7 @@ function sizeStrip(h) {
   // (on stub posts the joist ends square at the wall line, the post on it)
   const fp = post && foot > 0, e = fp ? 0 : foot > 0 ? foot / tan : d / tan, ej = fp ? 0 : endOf(d, foot), bad = cut(d, foot, true);
   if (bad.length) b.message('error', `Ceiling joists: ${bad.length} joist${bad.length > 1 ? 's' : ''} (at ${bad.slice(0, 4).map((j) => Math.round(F.xy(j.a + 22.5, 0, 0)[ridge === 'x' ? 0 : 1])).join(', ')}${bad.length > 4 ? ' …' : ''}) span${bad.length > 1 ? '' : 's'} from eaves to eaves without a wall under ${bad.length > 1 ? 'them' : 'it'} for a butt joint – a joist is at most ${Math.round(maxL)} mm (stock length) and longer spans than ${Math.round(Lmax)} mm need a wall: put a load-bearing wall along the ridge under them.`, 'roof.ceilingTie');
-  if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${Math.round(pick.r.result.utilisation * 100)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them, or a beam on posts (panel of a wall: "Beam instead of a wall").`, 'strength.roof');
+  if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${percentOf(pick.r.result.utilisation)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them, or a beam on posts (panel of a wall: "Beam instead of a wall").`, 'strength.roof');
   // the walls that carry the joists are load-bearing from now on; their width of ceiling
   const width = new Map(), widthQ = new Map();
   for (const j of joists) for (const [i, c] of j.sup.entries()) {
@@ -210,7 +211,7 @@ function sizeStrip(h) {
   const g = { a0: s.a0, a1: s.a1, c0: s.c0, c1: s.c1, sup: worst.sup.length > 2 || !joists.some((j) => j.joints.length) ? worst.sup : [s.c0, joists.find((j) => j.joints.length).joints[0], s.c1], joist: pick.tie.r, L: pick.tie.x.L, fits: !bad.length };
   const res = pick.r.result;
   b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} C24 c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
-  if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${Math.round(res.utilisation * 100)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
+  if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${percentOf(res.utilisation)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
   return { F, P, groups: [g], depth: d, spacing: sp, trib, gC, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, footPost: fp, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
 }
 

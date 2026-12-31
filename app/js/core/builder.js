@@ -6,6 +6,7 @@
 import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds, cellKey } from './geometry.js';
 import { parseSize } from './catalog.js';
 import { ROLE } from './roles.js';
+import { percentOf } from './rounding.js';
 
 const EPS = 0.01;
 /** @typedef {(top: any, r: any, member: string, section: string) => string} Say the text of a strength result */
@@ -357,7 +358,7 @@ export class Builder {
    * @param {'beam'|'foundation'} kind @param {string} member @param {any} r @param {string} section
    * @param {{ code: string, ok?: (top: any, r: any) => boolean, text?: Say, info?: Say, error?: Say }} o
    */
-  strengthResult(kind, member, r, section, { code, ok = () => r.ok, text = (top) => `${member}: ${section}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, info = text, error = text }) {
+  strengthResult(kind, member, r, section, { code, ok = () => r.ok, text = (top) => `${member}: ${section}, utilisation ${percentOf(top.u)} % (${top.check}).`, info = text, error = text }) {
     if (!r) return undefined;
     let top;
     if (kind === 'foundation') {

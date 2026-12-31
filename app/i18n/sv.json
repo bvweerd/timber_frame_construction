@@ -5327,5 +5327,7 @@
  "delivered": "levererad",
  "rip to {n} mm": "klyv till {n} mm",
  "Look at what changed with the design.": "Se över det som ändrats med ritningen.",
- "There is no list of this building: it could not be calculated.": "Det finns ingen lista för den här byggnaden: den kunde inte beräknas."
+ "There is no list of this building: it could not be calculated.": "Det finns ingen lista för den här byggnaden: den kunde inte beräknas.",
+ "Opening {0} is clear of wall {1}, but its studs are not: {2} studs side by side ({3} mm) stand on each side of it, for its header{4}, and reach the place where wall {5} joins wall {6}. Move the opening away from that wall.": "Öppning {0} går fri från vägg {1}, men inte dess reglar: {2} reglar intill varandra ({3} mm) står på varje sida, för överliggaren{4}, och når dit där vägg {5} ansluter till vägg {6}. Flytta öppningen bort från den väggen.",
+ "and the load of {0}": "och lasten från {0}"
 }

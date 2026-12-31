@@ -117,8 +117,37 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  out = onPlates(fl, g, out, fixed);
   if (fl.look) out = lookoutPositions(fl, g, out);
   return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
+}
+
+/**
+ * Does a joist at a lie in the strip at the start (0) or the end (1) of band g with too little of a plate under it for its
+ * toe screw? @param {any} g @param {number} a @param {number} e
+ */
+export function offPlate(g, a, e) {
+  const z = g.offPlate?.[e];
+  return !!z && a > z[0] - 23 && a < z[1] - 15;   // the screw goes in on the right, its tip 17 from the left edge
+}
+
+/**
+ * A joist in the strip beside a thick exterior wall where neither its frame nor the plate of the interior wall lies under
+ * it (g.offPlate, storey.js) moves to the end of that plate; where that leaves more than the spacing to the joist before it,
+ * another one goes on the inside edge of the frame. Not into a post, the stairs or a dormer.
+ */
+function onPlates(fl, g, xs, fixed) {
+  let out = xs;
+  for (const [e, z] of (g.offPlate ?? []).entries()) {
+    const off = out.filter((a) => offPlate(g, a, e));
+    if (!off.length || off.some((a) => fixed.includes(a))) continue;
+    const plate = e ? z[0] - 45 : z[1], frame = e ? z[1] : z[0] - 45, sg = e ? -1 : 1;
+    const free = (a) => out.every((x) => off.includes(x) || Math.abs(x - a) >= 45) && !(fl.cuts ?? []).some((k) => k.inner && a + 45 > k.a0 - 1 && a < k.a1 + 1 && k.c1 > g.c0 && k.c0 < g.c1);
+    if (!free(plate)) continue;
+    const next = [...out.filter((x) => !off.includes(x)), plate], before = next.filter((x) => (plate - x) * sg > 0), gap = Math.min(...before.map((x) => (plate - x) * sg));
+    out = [...next, ...(gap > fl.spacing + 1 && free(frame) ? [frame] : [])].sort((x, y) => x - y);
+  }
+  return out;
 }
 
 /**

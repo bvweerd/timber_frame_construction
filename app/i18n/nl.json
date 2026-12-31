@@ -5325,5 +5325,7 @@
  "delivered": "geleverd",
  "rip to {n} mm": "op {n} mm breedte zagen",
  "Look at what changed with the design.": "Kijk naar wat er met het ontwerp is veranderd.",
- "There is no list of this building: it could not be calculated.": "Er is geen lijst van dit gebouw: het kon niet worden berekend."
+ "There is no list of this building: it could not be calculated.": "Er is geen lijst van dit gebouw: het kon niet worden berekend.",
+ "Opening {0} is clear of wall {1}, but its studs are not: {2} studs side by side ({3} mm) stand on each side of it, for its header{4}, and reach the place where wall {5} joins wall {6}. Move the opening away from that wall.": "Opening {0} staat vrij van wand {1}, maar de stijlen ernaast niet: aan elke kant staan {2} stijlen naast elkaar ({3} mm), voor de latei{4}, en die komen tot waar wand {5} op wand {6} aansluit. Schuif de opening van die wand af.",
+ "and the load of {0}": "en de last van {0}"
 }

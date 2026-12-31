@@ -3,6 +3,7 @@
 // every nosing, screwed the same way. In the axes of the flight: a up the stair from its bottom riser, c across, z up.
 import { clip } from '../../core/geometry.js';
 import { ROLE, STUDS } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** Points along c0..c1 to test, about every 300 mm (at least two), in the middles of equal steps. */
 export const along = (c0, c1) => { const m = Math.max(2, Math.ceil((c1 - c0) / 300)); return Array.from({ length: m }, (_, j) => c0 + ((j + 0.5) * (c1 - c0)) / m); };
@@ -76,7 +77,7 @@ export function freeRun(walls, p, e, max = 3000) {
 export function report(b, member, r, name) {
   if (!r?.result) return;
   b.strength.push({ kind: 'beam', member, section: name, span: r.L, load: r.load, ok: r.ok, utilisation: r.result.utilisation, governs: r.result.governs, checks: r.result.checks ?? [] });
-  b.message(r.ok ? 'info' : 'error', `${member}: ${name}, utilisation ${Math.round(r.result.utilisation * 100)} % (${r.result.governs}).`, 'strength.stairs');
+  b.message(r.ok ? 'info' : 'error', `${member}: ${name}, utilisation ${percentOf(r.result.utilisation)} % (${r.result.governs}).`, 'strength.stairs');
 }
 
 /**
