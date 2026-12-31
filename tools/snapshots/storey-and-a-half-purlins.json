@@ -23,7 +23,7 @@
   "[info] strength.header: Header d22 (j3, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (bending (permanent); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header d23 (j3, opening 800 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (shear (permanent); line load 0.05 kN/m ULS).",
   "[info] strength.header: Header d24 (j1, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 0 % (bending (permanent); line load 0.05 kN/m ULS).",
-  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 350 × 300 mm on EPS S100 all round, wall south 4.0 + 5.7 kN/m (G + Q), with 5.7 + 6.1 kN of a post at the heaviest spot, utilisation 92 %.",
+  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 400 × 300 mm on EPS S100 all round, wall south 4.0 + 5.7 kN/m (G + Q), utilisation 93 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i1: 400 × 200 mm under the slab, line load 3.5 + 9.0 kN/m (G + Q), with 1.1 + 3.5 kN on a stud at the heaviest spot, utilisation 84 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i2: 300 × 200 mm under the slab, line load 1.9 + 0.0 kN/m (G + Q), utilisation 47 %.",
   "[info] strength.foundation: Slab: thickened strip under wall i3: 300 × 200 mm under the slab, line load 1.9 + 0.0 kN/m (G + Q), utilisation 47 %.",
@@ -48,6 +48,7 @@
   "[info] storey.stairs: Stairs: built on site with a quarter landing (kvartsvarvstrappa, stringers limträ 56x270): 15 risers of 182.8 mm, going 250 mm (2 · rise + going = 616 mm), 36.2°; 2 risers to the landing 1030 × 1030 at 366 mm, turning right, 13 to the floor; arriving at the x1 end of the opening; headroom 2093 mm. Checked against BFS 2024:9 and practice (going ≥ 250, headroom 2000, landing as wide as the stair) and the step rule (practice).",
   "[info] strength.floor: Floor joists of the upper storey, band 1: 45 × 220 C24 c/c 400, spans 3600 + 3600 mm, utilisation 86 % (floor vibration: deflection under 1 kN).",
   "[info] strength.stud: Posts under the ridge beam and purlins, roof strip 1: worst ridge post 1 on wall west2: limträ 90 × 180 GL30c, 2697 mm, N = 10.9 kN, kc 0.37, utilisation 11 % (post: buckling about its weak axis).",
+  "[info] strength.stud: Top plates under the posts of the beams, roof strip 1: worst purlin post A2 on wall j1: N = 38.2 kN on 190 mm of the plate, utilisation 84 % (top plate: compression across the grain).",
   "[info] strength.railing: Railing posts, stairs opening: 45 × 95 C24 c/c 600, 2 bolts M12 each, 0.5 kN/m on the handrail, utilisation 90 % (two screws 6 mm from the handrail into each post).",
   "[info] services.stack: Sewage pipe up to the roof: on one storey its pipe shaft stands free in the room, because no wall of both storeys and no free bay meet nearer by. Drag it, or put a wall of the upper storey over one below.",
   "[info] services.lowered: Sewage of the upper storey: 3 of the 3 pipes would cross the joists. They go under the joists in a lowered ceiling: no hole of that size in a joist.",
@@ -473,7 +474,7 @@
   ],
   [
    "structural_screw_5×80",
-   2229
+   2821
   ],
   [
    "structural_screw_5×90",
@@ -522,7 +523,7 @@
   "mesh_spacer ×404",
   "cast_in_collar ×9",
   "expansion_bolt_120 ×73",
-  "bearing_plate_cross ×1",
+  "bearing_plate_cross_15 ×1",
   "nail_plate_300 ×64",
   "anchor_nail_40 ×952",
   "joist_hanger ×2",
@@ -646,11 +647,11 @@
  ],
  "costs": {
   "timber": 164451,
-  "fixings": 8708,
+  "fixings": 9308,
   "items": 108721,
   "units": 416641,
-  "materials": 421238,
-  "total": 1119759
+  "materials": 420843,
+  "total": 1119964
  },
  "weight": 35981,
  "geometry": {
@@ -741,7 +742,7 @@
   "shape: joist hanger": "11 f8cb3af78f7b",
   "shape: nailing plate": "144 ca8b98831859",
   "shape: rafter anchor": "40 7809941bb258",
-  "shape: steel plate under a post": "1 f804be83f60e"
+  "shape: steel plate 180 × 180 × 15 mm": "1 758ba971bde5"
  },
  "wallMembers": {
   "south": [

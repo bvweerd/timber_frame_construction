@@ -17,7 +17,7 @@
   "[info] strength.trussBearing: Truss on the top plate, wall east: 45 × 195 mm, 7.9 kN (ULS), utilisation 34 % (bearing of the truss across the grain, 195 mm wide (snow)).",
   "[info] strength.trussBearing: Truss on the top plate, wall wing: 45 × 195 mm, 9.4 kN (ULS), utilisation 40 % (bearing of the truss across the grain, 195 mm wide (snow)).",
   "[info] strength.trussBearing: Truss on the top plate, wall north: 45 × 195 mm, 14.4 kN (ULS), utilisation 62 % (bearing of the truss across the grain, 195 mm wide (snow)).",
-  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 600 × 300 mm on EPS S300 all round, wall north 8.0 + 12.3 kN/m (G + Q), with 22.9 + 35.5 kN of a post at the heaviest spot, run on 1200 mm into the slab at the inward corner, utilisation 95 %.",
+  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 600 × 300 mm on EPS S300 all round, wall north 8.0 + 12.3 kN/m (G + Q), with 22.9 + 35.5 kN of a post at the heaviest spot, run on 1200 mm into the slab at the inward corner, utilisation 94 %.",
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] roof.trussSpacing: Trusses c/c 600 mm: c/c 1200 one truss brings 28.9 kN (ULS, with the drifted snow where there is any) to wall north, 124 % of what 45 mm of timber takes across the grain (EN 1995-1-1 6.1.5; rules/framing.yaml truss_spacing_close).",
@@ -247,7 +247,7 @@
   ],
   [
    "structural_screw_5×80",
-   1812
+   1860
   ],
   [
    "structural_screw_6×100",
@@ -378,11 +378,11 @@
  ],
  "costs": {
   "timber": 58014,
-  "fixings": 4673,
+  "fixings": 4973,
   "items": 68278,
   "units": 549378,
   "materials": 492548,
-  "total": 1172891
+  "total": 1173191
  },
  "weight": 54109,
  "geometry": {
