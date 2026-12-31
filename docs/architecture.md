@@ -42,6 +42,9 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   or metre of timber, with a note of the supplier) and boards the user has (`stock`), which the cutting plan fills first. The key is what is bought
   (article, pack size, section), so a price survives a change of the design; one that fits nothing now is kept and shown. CSV: semicolon and
   decimal comma in Swedish and Dutch; a text that starts like a formula gets an apostrophe.
+- **Climate impact** (`analysis/carbon.js`, `rules/carbon.yaml`, shown by `output/carbontable.js` under the energy and in the comparison):
+  kg CO₂e of the materials bought (A1–A3, fossil; stored carbon is never subtracted) as `res.carbon`. A line of the shopping list without
+  a factor is reported with its mass and its share of the price. Boards from the user's own stock count too. A new product: an entry in `products` (its mass) and, if a source gives one, in `factors`.
 - `analysis/index.js` `run()` is the whole pipeline; it runs without the DOM, so the Node tools use it directly.
 
 ## Layers

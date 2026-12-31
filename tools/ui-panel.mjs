@@ -470,6 +470,18 @@ const TESTS = [
     await a.page.locator('.stock').scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `stock-${lang}-${size.width}.png`) });
     await a.page.reload(); await a.idle(); await a.results('shopping'); equal(await a.page.locator('[data-price="gypsum_13"]').inputValue(), '1000', 'after a reload');
   }, { lang, size }]))),
+  ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`climate impact, ${lang}, ${size.width} px: under the energy and in the comparison`, async (a) => {
+    await a.results('energy');
+    const box = a.page.locator('.carbon'), kg = (s) => Number((/^\D*([\d\s]+)/.exec(s ?? '')?.[1] ?? '').replace(/\s/g, ''));
+    const total = kg(await box.locator('dd strong').textContent());
+    ok(total > 5000 && total < 50000, `total ${total}`); ok(await box.locator('summary').count() >= 3, 'what is missing and the sources');
+    for (const s of await box.locator('summary').all()) await s.click();
+    await a.axe(); await a.noOverflow(); await box.scrollIntoViewIfNeeded(); await box.screenshot({ path: path.join(out, `carbon-${lang}-${size.width}.png`) });
+    await a.page.locator('[data-tab=compare]').click();
+    const row = a.page.locator('.compare tr').filter({ hasText: a.t('Climate impact of the materials (CO₂e)') });
+    await row.waitFor(); equal(kg(await row.locator('td').first().textContent()), total, 'the comparison'); await a.noOverflow();
+    await a.page.screenshot({ path: path.join(out, `carbon-compare-${lang}-${size.width}.png`) });
+  }, { lang, size }]))),
   ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`budget, ${lang}, ${size.width} px: amounts, own posts, kept after a reload`, async (a) => {
     await a.results('budget');
     const total = async () => Number((await a.page.locator('.budget-total strong').textContent() ?? '').replace(/\D/g, '')), was = await total();

@@ -27,6 +27,7 @@ import { Store } from './store.js';
 import { Variants } from './variants.js';
 import { host, key, dataUrl } from './host.js';
 import { cloudMenu } from './cloudmenu.js';
+import { carbonTable } from '../output/carbontable.js';
 import { BudgetTab } from './budgettab.js';
 import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
@@ -45,8 +46,8 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
 const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(dataUrl(p))).text()));
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules, carbonRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml', 'rules/carbon.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules, carbon: carbonRules };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
@@ -253,7 +254,7 @@ const TABS = {
   },
   plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm, true); },
-  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
+  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t) + carbonTable(res, rules.carbon, t, tm); },
   walls: () => {
     $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
     framingMode?.render();
