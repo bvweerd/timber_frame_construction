@@ -25,7 +25,7 @@ export const checks = [
     // diagonals, the roof lifted by the heel, the loose-fill at full depth over the eaves wall; a heel out of range is an
     // error, a heel on factory trusses is reported and not drawn
     for (const [name, make] of [['reference house', project.referenceHouse], ['crawl space', project.crawlHouse]]) for (const sk of [1.0, 2.5]) {
-      const base = make(); base.building.roof.structure = 'site_truss'; base.site.snowLoad = sk;
+      const base = make(); base.building.roof.structure = 'site_truss'; base.site.snowLoad = sk; base.building.sheathing = 'osb';   // the higher roof takes more wind
       const p = structuredClone(base); p.building.roof.heel = 450;
       const r = run(p, cat, rules).model, r0 = run(base, cat, rules).model;
       for (const m of r.messages) if (m.type !== 'info' && m.code !== 'roof.siteTruss') fail(`${name}, raised heel, sk ${sk}: [${m.type}] ${m.text}`);

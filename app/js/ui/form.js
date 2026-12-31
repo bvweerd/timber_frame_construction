@@ -2,6 +2,7 @@
 // with the important choices first and the rest under "More options", and the overview of every object. One object is
 // edited in its own panel (objectpanel.js). Pure: it reads the project, the rules and the translations and returns HTML;
 // panel.js puts it in the page and handles the edits. A field names its place in the project in data-path.
+import { onTimberFloor } from '../core/ground.js';
 import { LIMITS, CARPORT_LIMITS, SITE_LIMITS } from '../core/project.js';
 import { postCounts } from '../generate/carport/sizing.js';
 import { all, nameOf, placeOf } from '../core/objects.js';
@@ -103,7 +104,7 @@ function houseGroup(c) {
     ${select(t('Exterior walls'), buildUps(false), B.buildUps?.exterior, { 'data-path': 'building.buildUps.exterior' }, { cls: 'wide' })}
     ${U?.stairs ? `<div class="actions"><button type="button" data-pick="stairs:stairs">${t('Change the stairs')}</button></div>` : ''}
     ${more('house-more', `${select(t('Interior walls'), buildUps(true), B.buildUps?.interior, { 'data-path': 'building.buildUps.interior' }, { cls: 'wide' })}
-      ${project.heated ? select(t('Bracing of the exterior walls'), [['', 'wind barrier'], ['osb', 'wind barrier and OSB on the studs']], B.sheathing ?? '', { 'data-path': 'building.sheathing' }, { cls: 'wide', help: t('OSB 12 mm on the inside of the load-bearing studs, outside the vapour barrier: it braces the house against wind. The plasterboard on the service battens does not') }) : ''}
+      ${project.heated ? select(t('Bracing of the exterior walls'), [['', 'wind barrier'], ['osb', 'wind barrier and OSB on the studs']], B.sheathing ?? '', { 'data-path': 'building.sheathing' }, { cls: 'wide', help: t('OSB 11 mm on the inside of the load-bearing studs, outside the vapour barrier: it braces the house against wind. The plasterboard on the service battens does not') }) : ''}
       ${U ? select(t('Ceiling under the floor between the storeys'), [['', 'battens and one layer of plasterboard'], ['channel', 'resilient channels and two layers of plasterboard (quieter)']], B.floorCeiling ?? '', { 'data-path': 'building.floorCeiling' }, { cls: 'wide', help: t('Resilient channels (akustikprofil) across the joists hold the ceiling loose from them: footsteps upstairs are heard much less below. The plasterboard is screwed to the channels only') }) : ''}
       ${check(t('Partition walls brace the house too'), B.innerBracing !== false, { 'data-path': 'building.innerBracing' }, { help: t('off: only the exterior and the load-bearing walls take the wind, so the partition walls need no hold-downs and no thicker slab under them; the exterior walls then usually need OSB (choose it here, or per wall on the short sides alone)') })}
       ${select(t('Headers'), [['auto', 'auto (solid, else glulam)'], ['solid', 'made on site (2–4 × 45, no glulam)'], ['packed', 'made on site, planks together (no sandwich)'], ['glulam', 'glulam (limträ)']], B.headers ?? 'auto', { 'data-path': 'building.headers' }, { cls: 'wide', help: t('the header over every opening left on auto: made on site of 2 to 4 plies of 45 on edge, or glulam (limträ) bought ready') })}
@@ -114,14 +115,23 @@ function houseGroup(c) {
       ${heatedField(project)}${safetyField(project)}`, open)}`, open);
 }
 
+/** The height of the basement, its door and windows. */
+function basementFields(F, rules) {
+  const K = rules.framing.house.basement;
+  return `${select(t('Groundwater near the foundation'), [['', 'not known'], ['no', 'no'], ['yes', 'yes']], F?.groundwater == null ? '' : F.groundwater ? 'yes' : 'no', { 'data-path': 'building.foundation.groundwater', 'data-yesno': true }, { cls: 'wide', help: t('the highest level of the year, measured in a standpipe or given by the geotechnical survey, not the level of today. Yes when it comes above the bottom of the footing or less than the width of the footing under it: this basement is not watertight, so it is then refused. Not known gives a warning') })}
+    ${select(t('Height of the basement'), K.clear_heights_mm.map((x) => [String(x), `${x} mm`]), String(F?.clear ?? K.clear_mm), { 'data-path': 'building.foundation.clear' }, { help: t('from its floor to the underside of the timber floor; less under the floor beams') })}
+    ${check(t('Door and windows on the free side'), F?.openings !== false, { 'data-path': 'building.foundation.openings' }, { help: t('on a sloping plot: one door where the ground lies as low as the floor of the basement, windows where it lies low enough') })}`;
+}
+
 function foundationGroup({ project, rules, open }) {
-  const F = project.building.foundation, ground = rules.structure.foundation.ground, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)' };
-  return group('foundation', t('Foundation'), t(names[kind] ?? kind), `${cards(t('Foundation'), [['slab', names.slab, 'slab'], ['crawl', names.crawl, 'crawl']], kind, { 'data-path': 'building.foundation.kind' }, { help: t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents') })}
+  const F = project.building.foundation, ground = rules.structure.foundation.ground, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)', basement: 'unheated basement (källare)' };
+  return group('foundation', t('Foundation'), t(names[kind] ?? kind), `${cards(t('Foundation'), [['slab', names.slab, 'slab'], ['crawl', names.crawl, 'crawl'], ['basement', names.basement, 'basement']], kind, { 'data-path': 'building.foundation.kind' }, { help: t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents; a basement has walls of reinforced concrete against the earth, under a rectangular house only') })}
     ${kind === 'slab' ? number(t('EPS under the slab (mm)'), F?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100, 'data-path': 'building.foundation.eps' }, { unit: '' }) : ''}
     ${kind === 'crawl' ? select(t('Support under the floor joists'), [['piers', 'glulam beams on piers (bärlina, plintar)'], ['wall', 'foundation wall of blocks (hjärtmur)']], F?.support ?? 'piers', { 'data-path': 'building.foundation.support' }, { cls: 'wide', help: t('where the joists cannot span the whole width. Piers: less to dig and cast, air and people pass freely. A wall: stiffer, for heavy walls or two storeys; it gets a footing, vents and one opening to crawl through') }) : ''}
+    ${kind === 'basement' ? basementFields(F, rules) : ''}
     ${select(t('Ground'), [['', 'not known (100 kPa assumed)'], ...Object.entries(ground.kinds).map(([k, x]) => [k, x.name])], F?.ground ?? '', { 'data-path': 'building.foundation.ground' }, { cls: 'wide', help: t('the kind of ground under the foundation, from the geotechnical survey: it decides how much the footings may press on it and whether frost lifts it; with several layers the weakest') })}
-    ${ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
-    ${check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation ?? ground.kinds[F?.ground]?.heaves !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
+    ${kind !== 'basement' && ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
+    ${kind === 'basement' ? '' : check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation ?? ground.kinds[F?.ground]?.heaves !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
 }
 
 /** Pitch, overhang, covering, structure and ridge of the roof. */
@@ -232,7 +242,7 @@ function servicesFields(project) {
 
 /** Water floor heating (golvvärme) per storey, its covering and the rooms of the manifolds. @param {any} project */
 function floorHeatingFields(project, rules) {
-  const B = project.building, F = B.floorHeating ?? {}, U = B.storeys?.[0], crawl = B.foundation?.kind === 'crawl', on = F.ground || (U && F.upper);
+  const B = project.building, F = B.floorHeating ?? {}, U = B.storeys?.[0], crawl = onTimberFloor(project), on = F.ground || (U && F.upper);
   const rooms = (list) => [['', 'auto'], ...(list ?? []).filter((r) => r.poly).map((r) => [r.id, r.name ?? r.id])];
   const manifold = (path, list, v) => select(t(path === 'manifold' ? 'Manifold in (fördelare)' : 'Manifold upstairs in'), rooms(list), v ?? '', { 'data-path': `building.floorHeating.${path}` }, { help: t('auto: a room for machines, laundry or storage; the pipes of every room run from here through the doorways') });
   return check(t(crawl ? 'Floor heating on the timber floor (golvvärme)' : 'Floor heating in the slab (golvvärme)'), F.ground, { 'data-path': 'building.floorHeating.ground' }, { help: t('water in 17 mm pipes; the app draws the loops per room, sizes the spacing and checks the floor temperature – the installer designs and tests the system') })
@@ -280,7 +290,7 @@ function permitGroup({ project, open }) {
     ${project.kind === 'house' && s.neighbour?.distance < 8000 && !s.neighbour?.small ? select(t('It stands on side'), [['', 'not set'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.neighbour?.side ?? '', { 'data-path': 'site.neighbour.side' }, { help: t('the side of the plan that faces the other building: its walls, windows, gable and eaves are checked as a fire separation (EI 30)') }) : ''}
     ${select(t('Road on side'), [['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.road ?? '', { 'data-path': 'site.road' })}
     ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
-    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
+    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw, t('with the level of the floor and all four corners the foundation, the ground round the house and the drawings follow the slope'))}
     ${metre(t('Ground level, corner bottom right (m)'), 'site.plot.levels.se', g.se)}
     ${metre(t('Ground level, corner top right (m)'), 'site.plot.levels.ne', g.ne)}
     ${metre(t('Ground level, corner top left (m)'), 'site.plot.levels.nw', g.nw)}`}

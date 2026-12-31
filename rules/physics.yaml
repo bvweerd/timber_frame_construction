@@ -35,7 +35,9 @@ ground:
   # ventilated crawl space (EN ISO 13370 9.3): vent area per m of foundation wall, wind speed at 10 m, wind shield
   # factor fw (0.02 sheltered, 0.05 average, 0.10 exposed)
   crawl: {vent_area_m2: 0.015, v: 4, fw: 0.05}
-  source: "SS-EN ISO 13370:2017 8.1, table 7"
+  # unheated basement (EN ISO 13370 9.4): its air changes per hour with the outside when nothing better is known
+  basement: {air_changes: 0.3}
+  source: "SS-EN ISO 13370:2017 8.1, table 7; basement: 9.4 with n = 0.3 (confirmed in search summaries of Passipedia and BR 443, 2026-12-31; the standard itself not read), the wall formula 9.3 from memory: verify"
 
 thermal_bridges:
   # linear thermal transmittance psi (W/(m·K)) with internal dimensions; values for a well detailed timber frame house

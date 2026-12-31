@@ -36,8 +36,8 @@ export function span(bu) {
   return [Math.min(...L.map((l) => l.p)), Math.max(...L.map((l) => l.q))];
 }
 
-/** OSB 12 on the inside of the load-bearing studs, against the vapour barrier side: it braces the wall (stability.js). */
-const OSB = { kind: 'sheet', material: 'osb', thickness: 12, bracing: true };
+/** OSB 11 (sold 1200 × 2500 and 2700, as high as a wall; 12 mm only 1220 × 2440) on the inside of the load-bearing studs, against the vapour barrier side: it braces the wall (stability.js). */
+const OSB = { kind: 'sheet', material: 'osb', thickness: 11, bracing: true };
 
 /** The build-ups with the vapour-open foil (*vindduk*) instead of the wind barrier board (`building.windBarrier: foil`). */
 function withFoil(project, buildUps) {

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { layerOf } from '../core/roles.js';   // the layer of a part: its own, else its role's (core/roles.js)
 import { colourOf } from '../core/model.js';
+import { finishedAt } from '../core/ground.js';
 import { grain, layout, painted, picture, surfaceOf } from './surfaces3d.js';
 
 /** Unit normal of a polygon (Newell). @param {number[][]} P */
@@ -128,7 +129,9 @@ export class Viewer {
     if (this.ground) { this.scene.remove(this.ground); this.ground.geometry.dispose(); }
     if (!res.bounds.min.every(Number.isFinite)) { this.ground = null; return; }   // an empty plan
     const { min, max } = res.bounds, c = min.map((v, i) => (v + max[i]) / 2), r = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]), z = res.model.layout?.groundZ ?? 0;
-    const g = new THREE.RingGeometry(0.01, r * 2.6, 64, 12), pos = g.attributes.position, uv = g.attributes.uv, col = [];
+    // on a sloping plot (layout.ground) a finer sheet that follows the finished ground, else a level one
+    const T = res.model.layout?.ground, g = T ? new THREE.RingGeometry(0.01, r * 2.6, 96, 72) : new THREE.RingGeometry(0.01, r * 2.6, 64, 12), pos = g.attributes.position, uv = g.attributes.uv, col = [];
+    if (T) { for (let i = 0; i < pos.count; i++) pos.setZ(i, finishedAt(T, [pos.getX(i) + c[0], pos.getY(i) + c[1]]) - z); g.computeVertexNormals(); }
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), d = Math.hypot(x, y) / (r * 2.6); uv.setXY(i, x / 3500, y / 3500); col.push(1, 1, 1, Math.max(0, Math.min(1, (0.95 - d) / 0.5))); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
     this.groundMat ??= new THREE.MeshLambertMaterial({ color: '#93a771', map: picture('grass'), vertexColors: true, transparent: true });

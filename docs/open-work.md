@@ -14,6 +14,8 @@ Nothing planned at the moment.
 - Hip and valley roofs on site-built rafters: hip and valley rafters push the corners of the walls apart.
 - The gable at a step where both strips have a wall of their own there, or pairs of collar ties (a warning).
 - A deeper reinforced ground beam, or piles, where no strip on EPS S300 passes (an error).
+- Sheets: the fastener value of OSB 11 (0.86 kN, `verify`); the price of OSB 11 × 1200 × 2700 (an estimate) and the class of the 2500 board;
+  Derome's and Gyproc's rules for board edges are read as search summaries only.
 - Carport: the wind coefficients of SS-EN 1991-1-4 7.3 (tables 7.6, 7.10, 7.13), a real post base for posts of 90 and 140 with its approval
   (capacity and price are estimates), the holes and prices of the angle brackets 135 and 170, and the buckling length of a post with knee braces (`verify`).
 - Wind: the coefficients of a mono-pitch roof (table 7.3a), kmod of plasterboard and the strap 40 × 1.5 (`verify`); openings in the ceiling and

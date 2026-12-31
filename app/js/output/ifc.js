@@ -233,7 +233,7 @@ class Writer {
 
   /** One element. @param {{ d: any, pieces: any[] }} e @param {{ z: number, place: string, refs: string[] }[]} storeys */
   element({ d, pieces }, storeys) {
-    const kind = kindOf(d), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls);
+    const kind = kindOf(d), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls) && !d.cast;   // a cast column is drawn as its foot, over its height
     const level = storeys[levelOf(d, kind, this.levels, L.storeyOf?.[wall ?? ''])], [place, shape] = this.body(pieces, linear, level);
     const mid = [0, 1, 2].map((i) => Math.round(d.bottom.reduce((s, p) => s + p[i], 0) / d.bottom.length + (d.n[i] * d.t) / 2));
     const tag = d.pos ?? d.id, cls = d.section ? this.model.groups[d.group]?.classes?.[d.section] : undefined, { loadBearing, bracing } = duty(d, kind, L);

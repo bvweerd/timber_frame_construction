@@ -15,21 +15,29 @@ export function rackingSheets(layers) {
   return solid.filter((l, i) => l.kind === 'sheet' && [solid[i - 1], solid[i + 1]].some((n) => n?.kind === 'frame' && (n.role === 'loadbearing' || n.role === 'partition')));
 }
 
+/** The effective length of the sheets over [x0, x1] of a panel with these joints: b · min(1, b / (h/2)), nothing under h / 4 (EN 1995-1-1 9.2.4.2 (2), (4)). */
+export function sheetWidths(h, x0, x1, joints) {
+  const cuts = [x0, ...joints.filter((x) => x > x0 + 1 && x < x1 - 1), x1];
+  return cuts.slice(1).map((x, i) => x - cuts[i]).reduce((t, x) => t + (x < h.H / 4 ? 0 : x * Math.min(1, x / (h.H / 2))), 0);
+}
+
 /**
  * Full-height sheathed pieces of a wall between the openings (with their studs), at least min_panel long, each with
- * its sheets: { p length, eff effective length }. Every sheet counts by its own width b (the joints c/c sheet_width
- * from the start of the wall): b · min(1, b / (h/2)), and not at all under h / 4 (EN 1995-1-1 9.2.4.2 (2), (4)).
+ * its sheets: { p length, eff effective length }. Every sheet counts by its own width b between the joints it is laid with (two
+ * layers with other joints: the mean by their share of the capacity; without a layout c/c sheet_width from the start of the wall): b · min(1, b / (h/2)), and not at all under h / 4 (EN 1995-1-1 9.2.4.2 (2), (4)).
  */
 export function panels(h, wall, min) {
   const ref = refOf(wall);
   const [u0, u1] = extent(wall, ref);
   let pieces = [[u0, u1]];
   for (const o of h.openings.get(wall.id) ?? []) pieces = pieces.flatMap(([a, c]) => (a < o.u1 + o.k && c > o.u0 - o.k ? [[a, o.u0 - o.k], [o.u1 + o.k, c]] : [[a, c]]));
-  const W = h.rules.framing.house.sheet_width_mm, b0 = h.H / 2;
-  return pieces.filter(([a, c]) => c - a >= min).map(([a, c]) => {
-    const cuts = [a, ...Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W).filter((x) => x > a + 1 && x < c - 1), c];
-    return { a, p: c - a, eff: cuts.slice(1).map((x, i) => x - cuts[i]).reduce((t, x) => t + (x < h.H / 4 ? 0 : x * Math.min(1, x / b0)), 0) };
-  });
+  const W = h.rules.framing.house.sheet_width_mm;
+  // the faces with their share of the capacity (rackingFaces)
+  const laid = (wall.layers ?? []).some((l) => l.sheets), S = laid ? rackingFaces(h, wall.layers, h.b.cat.calcClass(ref.stud), h.nailClose).filter((x) => x.layer.sheets && x.v > 0).map((x) => ({ s: x.layer.sheets, k: x.v })) : [], all = S.reduce((t, x) => t + x.k, 0);
+  // the sheets as they are laid (sheetframe.js): at an inner corner the inside sheet starts at the face of the other wall
+  const eff = (a, c, s) => sheetWidths(h, Math.max(a, s?.u0 ?? a), Math.min(c, s?.u1 ?? c), s?.joints ?? Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W));
+  return pieces.map(([a, c]) => (S.length ? [Math.max(a, Math.min(...S.map((x) => x.s.u0))), Math.min(c, Math.max(...S.map((x) => x.s.u1)))] : [a, c])).filter(([a, c]) => c - a >= min)
+    .map(([a, c]) => ({ a, p: c - a, eff: S.length ? S.reduce((t, x) => t + (x.k / all) * eff(a, c, x.s), 0) : eff(a, c, null) }));
 }
 
 /**
@@ -45,12 +53,15 @@ export function edgeFastener(h, material, cls) {
   return (kmod * x.F_f_Rk * sheetNail(S, cls, x.nail)) / x.gamma_M;
 }
 
-/** Racking capacity of a full-height wall of these layers per metre (kN/m, EN 1995-1-1 9.2.4.2 (4), (5)). cls: the class of the studs; close: OSB nailed closer at its edges. */
-export function rackingPerMetre(h, layers, cls, close = false) {
+/** The sheets that brace a wall with what each adds per metre (kN/m), the strongest first, the others by other_face (EN 1995-1-1 9.2.4.2 (4), (5)). */
+function rackingFaces(h, layers, cls, close = false) {
   const RK = h.rules.structure.racking, other = RK.other_face;
-  const f = rackingSheets(layers).map(({ material }) => { const x = RK.sheets[material]; return { material, v: x ? (edgeFastener(h, material, cls) ?? 0) / ((close && x.s_close ? x.s_close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
-  return (f[0]?.v ?? 0) + f.slice(1).reduce((a, x) => a + (x.material === f[0].material ? other.alike : other.different) * x.v, 0);
+  const f = rackingSheets(layers).map((layer) => { const { material } = layer, x = RK.sheets[material]; return { layer, material, v: x ? (edgeFastener(h, material, cls) ?? 0) / ((close && x.s_close ? x.s_close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
+  return f.map((x, i) => (i ? { ...x, v: (x.material === f[0].material ? other.alike : other.different) * x.v } : x));
 }
+
+/** Racking capacity of a full-height wall of these layers per metre (kN/m). cls: the class of the studs; close: OSB nailed closer at its edges. */
+export function rackingPerMetre(h, layers, cls, close = false) { return rackingFaces(h, layers, cls, close).reduce((a, x) => a + x.v, 0); }
 
 /**
  * The wind force a wall takes (kN, design), the largest of the two wind directions with the twist of the building

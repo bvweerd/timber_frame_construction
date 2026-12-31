@@ -3,6 +3,7 @@
 // fall out of (BFS 2024:9), and the glass a home needs for daylight (BFS 2024:8, estimated by the 10 % of SS 91 42 01).
 // The result is layout.windows, one row per bought unit (doors inside too), for the schedule (output/windowschedule.js). It changes nothing:
 // a window is the user's. Values: rules framing.house.windows.
+import { groundAt } from '../../core/ground.js';
 import { insidePoly } from '../../core/furnishplan.js';
 import { sourceOf } from './fire.js';
 import { dormerFloors, freeFloor, usableBand } from './rooms.js';
@@ -18,10 +19,13 @@ function roomAt(L, wid, o) {
   return null;
 }
 
+/** A point 500 mm outside a wall of the layout, at u along it. */
+const outsideOf = (L, wid, u) => { const A = L.wallAxes[wid]; return [0, 1].map((k) => A.o[k] + A.u[k] * u - A.v[k] * 500); };
+
 /** One row of the schedule. @param {any} h @param {any} L the layout @param {any} R rules framing.house.windows */
 function rowOf(h, L, R, wid, o) {
   const k = L.storeyOf?.[wid] ?? 0, src = sourceOf(h.project, o.id) ?? {}, width = Math.round(o.u1 - o.u0), height = Math.round(o.z1 - o.z0), sill = Math.round(o.z0);
-  const fall = Math.round((L.storeys[k].z ?? 0) + o.z0 - (L.groundZ ?? 0)), window = o.kind === 'window', free = [width - R.free_loss_mm, height - R.free_loss_mm];
+  const fall = Math.round((L.storeys[k].z ?? 0) + o.z0 - (L.ground ? groundAt(L, outsideOf(L, wid, (o.u0 + o.u1) / 2)) : L.groundZ ?? 0)), window = o.kind === 'window', free = [width - R.free_loss_mm, height - R.free_loss_mm];
   const glazed = window || (o.product !== 'garage_door' && width >= R.glazed_door_min_mm), fire = !!src.fireRated, tilt = o.product === 'window_tilt_turn';
   const E = R.escape, escape = window && !o.attic && !fire && free[0] >= E.width_mm && free[1] >= E.height_mm && free[0] + free[1] >= E.sum_mm && sill <= E.sill_mm && fall <= E.fall_mm;
   const low = glazed && sill < R.glass.low_mm, G = R.glass;

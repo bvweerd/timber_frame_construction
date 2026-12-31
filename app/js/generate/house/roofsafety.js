@@ -5,6 +5,7 @@
 import { ROLE } from '../../core/roles.js';
 import { norm, add, mul } from '../../core/geometry.js';
 import { facadeOf, openingsAlong } from './drainage.js';
+import { groundNear } from './slope.js';
 
 const STEEL = '#3a3d40';
 
@@ -51,7 +52,7 @@ function ladder(h, top, R, roof, S) {
   for (let t = t0 + 150 / k; t < t1; t += 300 / k) bar(b, R, r, 'Roof ladder (takstege): rung', ROLE.roofLadder, [a - 185, a + 185], [t, t + 30 / k], 55, 15);
   if (Math.floor(n / 2)) b.item(`roof_ladder_${kit}_${long}`, Math.floor(n / 2), `roof ladder ${(n * short) / 1000} m to the ridge and the ventilation hood`);
   if (n % 2) b.item(`roof_ladder_${kit}_${short}`, 1, 'the rest of the roof ladder');
-  const eaves = r.z - (h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm), low = eaves <= S.loose_ladder_max_eaves_mm;
+  const eaves = r.z - groundNear(h, R.F.xy(a, r.c)), low = eaves <= S.loose_ladder_max_eaves_mm;
   if (low) b.item('ladder_guard', 1, 'at the foot of the roof ladder');
   const wall = low ? null : wallLadder(b, eaves, S.wall_ladder);
   b.message('info', `Roof safety: a roof ladder of ${(n * short) / 1000} m to the ridge. ${low
@@ -244,7 +245,7 @@ function ownLadder(h, R, roof, S, g) {
     const kit = S.kits[r.covering];
     if (Math.floor(n / 2)) b.item(`roof_ladder_${kit}_${long}`, Math.floor(n / 2), `a roof ladder of its own up to ${g.what}`);
     if (n % 2) b.item(`roof_ladder_${kit}_${short}`, 1, `a roof ladder of its own up to ${g.what}`);
-    const eaves = r.z - (h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm), low = eaves <= S.loose_ladder_max_eaves_mm, wall = low ? null : wallLadder(b, eaves, S.wall_ladder);
+    const eaves = r.z - groundNear(h, Q.F.xy(a, r.c)), low = eaves <= S.loose_ladder_max_eaves_mm, wall = low ? null : wallLadder(b, eaves, S.wall_ladder);
     if (low) b.item('ladder_guard', 1, `at the foot of the roof ladder to ${g.what}`);
     roof.safety.ladders.push({ rails: [-200, 200].map((d) => [Q.F.xy(a + d, r.c - r.sd * from), Q.F.xy(a + d, r.c - r.sd * t1)]), length: n * short });
     b.message('info', `Roof safety: ${g.what} lies on another part of the roof than the roof ladder (${r.hip ? 'a hip end or a wing' : 'another wing'}): a roof ladder of ${(n * short) / 1000} m of its own from those eaves up beside it, ${low ? 'with a stop for a loose ladder at its foot' : `with a fixed wall ladder of ${(wall.length / 1000).toFixed(1)} m up to those eaves`} (BFS 2024:9 15–19 §§). A proposal; choose it with the roofer.`, 'roof.walkway');
