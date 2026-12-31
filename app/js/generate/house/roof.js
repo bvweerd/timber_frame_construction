@@ -6,6 +6,8 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
+import { trussOrderLoads } from './trussorder.js';
+import { ORDER_END, closeMessage } from './trusstexts.js';
 import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip, warmStrip } from './roofplan.js';
 import { spacedPositions } from '../common.js';
 import { wallAbove } from './floorgeom.js';
@@ -254,6 +256,7 @@ export function buildRoof(h, R, members) {
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
   if (R.tie) out.rafterDepths = R.tieStrips ? h.strips.map((s) => chordDepth(R, s)) : [R.tieInfo.rafter.depth];
   if (R.siteBuilt) Object.assign(out, { trussDrawings: R.siteDrawings ?? [], chord: Math.max(...[...R.site.values()].map((d) => d.hb)), trussSpacing: trussSpacing(h.rules.framing.roof, R.roof) });
+  trussOrderLoads(h, R);
   out.frame = h.strips.map((s) => frameSummary(h, stripRoof(R, s), s));
   for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} does not stand in a gable (wall ${o.wall}): it needs a gable wall across the ridge, under rafters on a ridge beam or, on one storey, rafter pairs on the ceiling joists.`, 'opening.gable');
   // an opening window of an attic with a floor, more than 2 m above the ground
@@ -270,7 +273,7 @@ export function trusses(h, R, g) {
   const { b, H, rules } = h, T = R.HR.truss, { s, zU, cm } = g, D = s.c1 - s.c0, A = R.A;
   const hb = Number(chordOf(h, R, s).split('x')[1]), tw = Number(T.web.split('x')[1]), cE = R.ov, room = hasRoom(h, R, s) ? roomSection(h, R, s) : null;
   const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
-  if (rules.framing.roof.trussesClose) b.message('info', `Trusses c/c ${rules.framing.roof.truss_spacing_mm} mm: c/c 1200 the reaction of a truss crushes the top plate under it (EN 1995-1-1 6.1.5) with this snow, span or interior support (rules/framing.yaml truss_spacing_close).`, 'roof.trussSpacing');
+  closeMessage(h);
   const { shape, bar } = trussShapes(h, R);
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
   xs.forEach((a, i) => {
@@ -298,9 +301,8 @@ export function trusses(h, R, g) {
     b.unit(gable ? 'gable_truss' : room ? 'attic_truss' : 'roof_truss', span, 1000, room && !gable ? `${note}, with a storage room ${Math.round(room.hi - room.lo)} mm wide between the knee posts` : note, `span ${span} mm, ${R.pitch}°`);
   });
   if (R.heel > 0) heelCladding(h, R, g, R.heel, xs.length);   // wind barrier and cladding on over the heel posts
-  const L = h.loads;
   const midNote = s.mid != null ? `, on an interior support (mellanstöd): wall ${s.midWall}, ${Math.round(s.mid - s.c0)} mm from the eaves (two spans; the support carries ${(tributary(h.walls.find((w) => w.id === s.midWall), h.strips, R.roof, rules.framing.roof) / 1000).toFixed(2)} m of roof)` : '';
-  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (${room ? `a storage room ${Math.round(room.hi - room.lo)} × ${Math.round(room.free)} mm between knee posts` : 'W'}), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm${R.lift > 0 ? `, raised heel ${R.heel} mm (underside of the top chord above the top plate at the outside of the framing)` : ''}, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (${room ? `a storage room ${Math.round(room.hi - room.lo)} × ${Math.round(room.free)} mm between knee posts` : 'W'}), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm${R.lift > 0 ? `, raised heel ${R.heel} mm (underside of the top chord above the top plate at the outside of the framing)` : ''}, c/c ${rules.framing.roof.truss_spacing_mm}; ${ORDER_END}`);
 }
 
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */

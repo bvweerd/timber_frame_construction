@@ -265,26 +265,27 @@ function stairsHeaders(h, g, st, { Hd, d, at }) {
   const share = (l) => part(l?.G ?? 1, l?.Q ?? 0, I.psi0), v = st.header, My = bend(v.result) * ((v.width * d * d) / 6), psiS = part(loads.gRoof, loads.snow.s, loads.snow.psi0);
   const cases = [['snow', share(v.load), 1, dur], ['floor load', 1, psiS, I.duration]];
   const u = (p) => cases.map(([name, kv, ks, duration]) => ({ name, u: bothWays(S, p, { My: My * kv, Mz: Mz * ks, serviceClass: sc, duration }) }));
-  const nts = [2, 3].filter((n) => n >= st.nt), corner = (q, n) => cornerPlates(h, q.width, 45 * n), holds = (q, n) => 2 * corner(q, n).Rd >= H;
-  const packs = floorPacks(b.cat, d, st.nh), p = packs.find((q) => u(q).every((y) => y.u <= 1) && holds(q, nts.at(-1) ?? st.nt)) ?? packs.at(-1), end = endPlates(h, p.width);
+  const nts = [2, 3].filter((n) => n >= st.nt), corner = (q, n, long = false) => cornerPlates(h, q.width, 45 * n, long), holds = (q, n, long = false) => 2 * corner(q, n, long).Rd >= H, most = nts.at(-1) ?? st.nt;
+  // anchor nails of 40 as in the other plates; of 60 where no header takes the corner with those
+  const packs = floorPacks(b.cat, d, st.nh), find = (long) => packs.find((q) => u(q).every((y) => y.u <= 1) && holds(q, most, long)), p = find(false) ?? find(true) ?? packs.at(-1), end = endPlates(h, p.width, Hd);
   st.pack = p; st.nh = p.n;
   // what lands on the header lands on its plank beside the tail joists; the plates over the joints reach three planks
   st.join = plyJoint(h, p, { inner: v.load?.uls ?? 0, pull: (at.length * P) / L, duration: I.duration, name: 'stairs opening: headers' });
-  const nt = nts.find((n) => holds(p, n)) ?? Math.max(st.nt, 3), K = corner(p, nt), n0 = st.nt;
+  const nt = nts.find((n) => holds(p, n)) ?? Math.max(st.nt, 3), K = corner(p, nt, !holds(p, nt)), n0 = st.nt;
   // the lists of the floor (storey.js) name what is built
   for (const [what, from, to] of [['headers', `${v.width / 45} × 45 × ${d} C24`, p.text], ['trimmers', `${n0} × 45 × ${d} C24`, `${nt} × 45 × ${d} C24`]]) if (from !== to) {
     for (const s of b.strength) if (s.member.startsWith(`Stairs opening: ${what}`)) s.section = s.section.replace(from, to);
     for (const x of b.messages) if (x.text.startsWith(`Stairs opening: ${what}`)) x.text = x.text.replace(from, to);
   }
-  st.nt = nt; st.pull = { end: end.nails, corner: K };
+  st.nt = nt; st.pull = { end, corner: K };
   const kt = (T.kmod[sc][dur] / m.gamma_M) * Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp)), sm = (bend(st.trimmer.result) * n0) / nt;
   const tie = Math.max(...cases.map(([, kv, ks]) => (((H + Hd) * 1000 * ks) / (45 * nt * d)) / (kt * m.f_t_0_k) + (sm * kv) / (kt * m.f_m_k)));
   const plate = (check, F, Rd) => ({ check, ref: 'EN 1995-1-1 8.2.3, 8.3', value: F, limit: Rd, u: F / Rd, unit: 'kN' });
   return [
     ...u(p).map((y) => ({ check: `stairs opening: headers ${p.text} bent sideways by the thrust of ${at.length} rafter pairs on the tail joists${p.glulam ? '' : ', each plank on its own'}, and down by the floor (${y.name})`, ref: 'EN 1995-1-1 6.1.6', value: y.u, limit: 1, u: y.u, unit: '' })),
     ...(st.join?.checks ?? []),
-    plate(`joint of each tail joist and its header at the stairs opening (a nailing plate over and under it, ${2 * end.nails} nails), tension`, Hd, 2 * end.Rd),
-    plate(`corner of the header and the trimmer at the stairs opening (${K.at.length} nailing plates over and under it, ${2 * K.nails} nails), the pull along the trimmer`, H, 2 * K.Rd),
+    plate(`joint of each tail joist and its header at the stairs opening (a nailing plate over and under it, ${2 * end.nails} nails${end.long ? ' 4.0 × 60' : ''}), tension`, Hd, 2 * end.Rd),
+    plate(`corner of the header and the trimmer at the stairs opening (${K.at.length} nailing plates over and under it, ${2 * K.nails} nails${K.long ? ' 4.0 × 60' : ''}), the pull along the trimmer`, H, 2 * K.Rd),
     { check: `trimmers of the stairs opening (${nt} × 45 × ${d}) as tie: tension + bending of the floor`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: tie, limit: 1, u: tie, unit: '' },
   ];
 }

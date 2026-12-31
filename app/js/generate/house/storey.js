@@ -9,6 +9,7 @@
 import { sizeMember } from '../../structure/members.js';
 import { struct } from '../common.js';
 import { crawlFrame, bands, vibration } from './crawl.js';
+import { valleyLine } from './hiproof.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { extent, refOf } from './plan.js';
@@ -210,7 +211,9 @@ function stairsOf(h, hU, fl) {
  * of G that stands on the wall of the upper storey.
  */
 export function lineLoads(h, hU, fl) {
-  const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
+  const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor, known = new Map();
+  // the drifted snow in the valleys of a roof with wings, by wall
+  const drifted = (x) => { if (!known.has(x)) known.set(x, valleyLine(h, x)); return known.get(x); };
   return (w) => {
     // under an overhang (overhang.js) the wall carries the cantilevers: the floor on them and the upper wall at their tips,
     // levered up by (1 + a / L) over the back span (the lift at the far wall is not taken off there: on the safe side)
@@ -234,7 +237,7 @@ export function lineLoads(h, hU, fl) {
     const lean = leanLoads(h, w);
     // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
     const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
-    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q;
+    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q + (carrier ? k * drifted(cant?.edge ?? carrier) : 0);
     return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0) };
   };
 }

@@ -387,7 +387,7 @@ function trimmers(h, R, d, G, hdr, pair, low = null, gab = null) {
   const Mf = ((g.joist.load?.uls ?? 0) * g.L ** 2) / 8, u = (H * 1000) / (90 * fd) / ft + Mf / ((45 * fd * fd) / 6) / fm;
   checks.push({ check: 'joist pair under the trimmer as tie: tension + bending of the floor', ref: 'EN 1995-1-1 6.2.3 (6.17)', value: u, limit: 1, u, unit: '' });
   const heel = heelPlates(h, { pitch: R.pitch, f: fd, inside: 3000, hr, N: N / 2, faces: 1 }), ridge = ridgePlates(h, { pitch: R.pitch, hr, faces: 1 });
-  let end = endPlates(h);
+  let end = endPlates(h, 90, pair.H);
   const plate = (check, r, F) => checks.push({ check, ref: 'EN 1995-1-1 8.2.3, 8.3', value: F, limit: 2 * r.Rd, u: F / (2 * r.Rd), unit: 'kN' });
   plate(`heel of the trimmer pair: ${heel.n} nailing plates on each outer face, ${2 * heel.nails} nails, rafter foot along the bevel`, heel, N);
   plate(`ridge of the trimmer pairs (a nailing plate on each outer face, ${2 * ridge.nails} nails), shear`, ridge, Vr);
@@ -399,9 +399,9 @@ function trimmers(h, R, d, G, hdr, pair, low = null, gab = null) {
     const L = d.aR - d.aL - 90, Mh = (hdr.Ph * 2 * L) / 8, ub = (p) => bothWays(S, p, { Mz: Mh, serviceClass: sc, duration: S.snow.duration });
     const packs = floorPacks(h.b.cat, fd), p = packs.find((x) => ub(x) <= 1 && hangerUse(h, x, { F: 0, H: hdr.Ph / 1000, duration: S.snow.duration }) <= 1) ?? packs.at(-1), join = plyJoint(h, p, { pull: (hdr.Ph * 2) / L, duration: S.snow.duration, name: 'floor header' }), uh = ub(p);
     floor = { pack: p, join };
-    end = endPlates(h, p.width);
+    end = endPlates(h, p.width, pair.H);
     checks.push({ check: `floor header ${p.text}: bent sideways by the pull of the joists under the dormer${p.glulam ? '' : ', each plank on its own'}`, ref: 'EN 1995-1-1 6.1.6', value: uh, limit: 1, u: uh, unit: '' }, ...(p.n > 3 ? join.checks : []));
-    plate(`joint of each joist under the dormer and the floor header (a nailing plate over and under it, ${2 * end.nails} nails), tension`, end, pair.H);
+    plate(`joint of each joist under the dormer and the floor header (a nailing plate over and under it, ${2 * end.nails} nails${end.long ? ' 4.0 × 60' : ''}), tension`, end, pair.H);
   }
   return { H, Vr, N, checks, floor, plates: { heel, ridge, end } };
 }

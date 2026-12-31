@@ -8,9 +8,9 @@ const rect = (a, c, z0, z1) => [[a, z0], [c, z0], [c, z1], [a, z1]];
 const cls = (h) => ({ serviceClass: h.loads.serviceClass, duration: h.rules.structure.snow.duration });
 
 /** A plate at pos with its share of the anchor nails (n of them), in the model and in the lists. */
-export function placePlate(b, { pos, n, axis, nails, note }) {
-  b.hardware({ id: 'nail_plate_300', pos, n, axis, size: [...SIZE, 2], label: 'nailing plate', note: `${note}; ${nails} anchor nails` });
-  b.item('anchor_nail_40', nails);
+export function placePlate(b, { pos, n, axis, nails, note, long = false }) {
+  b.hardware({ id: 'nail_plate_300', pos, n, axis, size: [...SIZE, 2], label: 'nailing plate', note: `${note}; ${nails} anchor nails${long ? ' 4.0 × 60' : ''}` });
+  b.item(long ? 'anchor_nail_60' : 'anchor_nail_40', nails);
 }
 
 /** Nails on face k (0 | 1) of the n in all on two faces: the odd one on the first. */
@@ -83,18 +83,27 @@ export function ridgePlates(h, { pitch, hr, faces = 2 }) {
   return { ...plateJoint(h.rules.structure, { ...cls(h), faces, plates: [{ at: [0, at], axis: [1, 0], size: SIZE }], members: [side(-1), side(1)], line: [[0, 0], [0, hv]], force: [0, -1], slide: [-100, 100] }), dz: at };
 }
 
-/** The joint of a joist and the floor header at its end (a dormer): a plate over and one under it, one line of nails. */
-export function endPlates(h, w = 90) {
-  return plateJoint(h.rules.structure, { ...cls(h), faces: 1, plates: [{ at: [0, 0], axis: [1, 0], size: SIZE }], members: [{ poly: rect(0, 3000, -22.5, 22.5), grain: [1, 0] }, { poly: rect(-w, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [-1, 0] });
+/**
+ * The joint of a joist and the floor header at its end (a dormer, a stairs opening), in tension F (kN): a plate over and
+ * one under it, one line of nails; anchor nails of 60 where those of 40 do not hold.
+ */
+export function endPlates(h, w = 90, F = 0) {
+  const x = endPlate(h, w, false);
+  return 2 * x.Rd >= F ? x : endPlate(h, w, true);
+}
+
+function endPlate(h, w, long) {
+  return { long, ...plateJoint(h.rules.structure, { ...cls(h), nail: long ? 'anchor_nail_60' : 'anchor_nail', faces: 1, plates: [{ at: [0, 0], axis: [1, 0], size: SIZE }], members: [{ poly: rect(0, 3000, -22.5, 22.5), grain: [1, 0] }, { poly: rect(-w, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [-1, 0] }) };
 }
 
 /**
  * The corner of a header w wide that ends on the side of a trimmer t wide, pulled along the trimmer: plates over it (and
  * as many under it), across the joint, 20 mm more on the header; two side by side on a header of 180 or more. One face.
+ * long: with anchor nails of 60 instead of 40.
  */
-export function cornerPlates(h, w, t) {
-  const at = w >= 180 ? [-55, 55] : [0], r = plateJoint(h.rules.structure, { ...cls(h), faces: 1, plates: at.map((y) => ({ at: [20, y], axis: [1, 0], size: SIZE })), members: [{ poly: rect(0, 3000, -w / 2, w / 2), grain: [1, 0] }, { poly: rect(-t, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [0, 1], slide: [-100, 100] });
-  return { ...r, at };
+export function cornerPlates(h, w, t, long = false) {
+  const at = w >= 180 ? [-55, 55] : [0], r = plateJoint(h.rules.structure, { ...cls(h), nail: long ? 'anchor_nail_60' : 'anchor_nail', faces: 1, plates: at.map((y) => ({ at: [20, y], axis: [1, 0], size: SIZE })), members: [{ poly: rect(0, 3000, -w / 2, w / 2), grain: [1, 0] }, { poly: rect(-t, 0, -1000, 1000), grain: [0, 1] }], line: [[0, -20], [0, 20]], force: [0, 1], slide: [-100, 100] });
+  return { ...r, at, long };
 }
 
 /**

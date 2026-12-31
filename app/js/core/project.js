@@ -253,7 +253,7 @@ export function leanTo() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
-    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0 },   // no raised heel under a mono-pitch roof
+    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0, insulation: 550 },   // no raised heel under a mono-pitch roof; 550 loose-fill over the trusses c/c 600 (the drifted snow)
     buildUps: { ...p.building.buildUps, exterior: 'wall_double_crossed' },   // the low wall carries the roof: more studs, a warmer build-up
     walls,
     openings: [

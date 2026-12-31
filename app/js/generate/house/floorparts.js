@@ -179,7 +179,7 @@ function floorHeader(h, fl, g, d) {
   for (const a of [a0, a1]) hanger(h, { plies: HP.plies, depth: hj, F: 0, H: (d.calc?.hdr.Ph ?? 0) / 1000, duration: h.rules.structure.snow.duration, what: 'floor header in the facade under a dormer', pos: F.xy(a, cOf(wh / 2), z0 + hj / 2), n: F.xy(a === a0 ? 1 : -1, 0, 0), axis: F.xy(0, 1, 0), size: [wh + 20, hj - 20, 2], note: 'floor header in the trimmer joist' });
   for (const a of positions(fl, g).filter((x) => dormerAt(fl, g, x, side) === d)) {
     hanger(h, { plies: 1, depth: hj, F: joistEnd(g, g.L), duration: h.rules.structure.imposed.floor.duration, what: 'joist on the floor header under a dormer', pos: F.xy(a + 22.5, cIn, z0 + hj / 2), n: F.xy(0, side ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'joist under the dormer in the floor header' });
-    for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) placePlate(b, { pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: d.calc?.end.nails ?? HOLD, note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
+    for (const [z, nz] of [[z0 + hj, 1], [z0, -1]]) placePlate(b, { pos: F.xy(a + 22.5, cIn, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: d.calc?.end.nails ?? HOLD, long: d.calc?.end.long, note: 'over the joint of joist and floor header (tension: the joist is a tie)' });
     b.screw({ pos: F.xy(a + 22.5, cOf(0), z0 + hj / 2), dir: F.xy(0, side ? -1 : 1, 0), through: wh, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'floor header – joist (through the header)' });
   }
 }
@@ -272,7 +272,7 @@ export function opening(h, fl, st) {
   const join = st.pack ? st.join : plyJoint(h, pack, { inner: st.header.load?.uls ?? 0, duration: h.rules.structure.imposed.floor.duration, name: 'stairs opening: headers' });
   for (const [i, c] of hc.entries()) if (!wall[i]) plyScrewsAt(pack, join, st.sa0, st.sa1, (a, face, o) => b.screw({ ...o, pos: F.xy(a, c + (face ? pack.width : 0), zU + hj / 2), dir: F.xy(0, face ? -1 : 1, 0), label: 'header – planks together' }));
   // the pull of the header's ends goes into the trimmers through plates over and under the corner (tieroof.js)
-  if (st.pull) for (const [i, c] of hc.entries()) if (!wall[i]) for (const [a, dir] of [[st.sa0, 1], [st.sa1, -1]]) for (const [z, nz] of [[zU + hj, 1], [zU, -1]]) for (const [k, y] of st.pull.corner.at.entries()) placePlate(b, { pos: F.xy(a + 20 * dir, c + pack.width / 2 + y, z), n: [0, 0, nz], axis: F.xy(1, 0, 0), nails: share(st.pull.corner.nails, st.pull.corner.at.length, k), note: 'over the corner of the header and the trimmer (the pull of the rafter pairs along the trimmer)' });
+  if (st.pull) for (const [i, c] of hc.entries()) if (!wall[i]) for (const [a, dir] of [[st.sa0, 1], [st.sa1, -1]]) for (const [z, nz] of [[zU + hj, 1], [zU, -1]]) for (const [k, y] of st.pull.corner.at.entries()) placePlate(b, { pos: F.xy(a + 20 * dir, c + pack.width / 2 + y, z), n: [0, 0, nz], axis: F.xy(1, 0, 0), nails: share(st.pull.corner.nails, st.pull.corner.at.length, k), long: st.pull.corner.long, note: 'over the corner of the header and the trimmer (the pull of the rafter pairs along the trimmer)' });
   // tail joists from the supports to the headers, at the regular positions inside the opening's width
   for (const a of tails(fl, g, st)) {
     if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first: first && !fl.attic, last: false, plate: [plate[0], false], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
@@ -282,7 +282,7 @@ export function opening(h, fl, st) {
       const dir = c === hc[0] ? 1 : -1;
       b.screw({ pos: F.xy(a + 22.5, c + dir * pack.width, zU + hj / 2), dir: F.xy(0, -dir, 0), through: pack.width, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
       // the tail joist of a rafter pair pulls on its header with the thrust (tieroof.js)
-      if (st.pull) for (const [z, nz] of [[zU + hj, 1], [zU, -1]]) placePlate(b, { pos: F.xy(a + 22.5, c, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: st.pull.end, note: 'over the joint of tail joist and header (tension: the joist is a tie)' });
+      if (st.pull) for (const [z, nz] of [[zU + hj, 1], [zU, -1]]) placePlate(b, { pos: F.xy(a + 22.5, c, z), n: [0, 0, nz], axis: F.xy(0, 1, 0), nails: st.pull.end.nails, long: st.pull.end.long, note: 'over the joint of tail joist and header (tension: the joist is a tie)' });
     }
   }
 }

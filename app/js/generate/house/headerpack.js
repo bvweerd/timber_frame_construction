@@ -9,7 +9,7 @@ import { pullOf } from '../../structure/screws.js';
 const T45 = 45, round2 = (x) => Math.round(x * 100) / 100;
 
 /** A pack of n planks 45 × depth on edge. */
-export const planks = (n, depth) => ({ n, width: T45 * n, depth, plies: n, cls: 'C24', groups: ['structural'], section: `45x${depth}`, text: `${n} × 45 × ${depth} C24` });
+export const planks = (n, depth) => ({ n, width: T45 * n, depth, plies: n, glulam: false, cls: 'C24', groups: ['structural'], section: `45x${depth}`, text: `${n} × 45 × ${depth} C24` });
 
 /**
  * What a dormer header may be, from small to large: two or three planks as deep as the rafters, then glulam at least as

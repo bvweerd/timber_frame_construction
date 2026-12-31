@@ -9,6 +9,8 @@
 // top plates; the roof ends against that wall under an abutment flashing. The strip carries `lean` (the existing wall).
 import { spacedPositions } from '../common.js';
 import { leanWall } from './leanwall.js';
+import { LEAN_GAP, ledgerRow, sizeLedger } from './leanledger.js';
+import { ORDER_END, closeMessage } from './trusstexts.js';
 import { leanBeam } from './leanbeam.js';
 import { ROLE } from '../../core/roles.js';
 import { trussShapes } from './trussshape.js';
@@ -49,9 +51,6 @@ export function monoAllowed(h, R) {
 /** The plan line of the high side, with the overhang: the "ridge" of the roof plan and the top of the covering. */
 export const highEdge = (s, R) => (s.mono > 0 ? s.c1 + (s.lean ? -LEAN_GAP : R.ov) : s.c0 - (s.lean ? -LEAN_GAP : R.ov));
 
-/** The gap between the high end of the trusses and the face of the existing wall (room for the underlay turned up and movement). */
-const LEAN_GAP = 10;
-
 /** Mono trusses of the strip as drawn shapes, a truss anchor at each bearing, the order line. */
 export function monoTrusses(h, R, g) {
   const { b, H, rules } = h, T = R.HR.truss, { s, zU } = g, D = s.c1 - s.c0, A = R.A, k = s.mono;
@@ -59,6 +58,7 @@ export function monoTrusses(h, R, g) {
   const hb = Number(T.bottom_chord.split('x')[1]), tw = Number(T.web.split('x')[1]), sp = rules.framing.roof.truss_spacing_mm;
   const xs = spacedPositions(s.a0, s.a1, 45, sp), { shape, bar } = trussShapes(h, R), top = (x) => Z(x) + R.hT / R.ca;
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
+  closeMessage(h);
   xs.forEach((a, i) => {
     const gable = (i === 0 && exposed[0]) || (i === xs.length - 1 && exposed[1]);
     const P = (pts) => pts.map(([x, z]) => [C(x), z]);
@@ -79,8 +79,8 @@ export function monoTrusses(h, R, g) {
     b.unit(gable ? 'gable_truss' : 'roof_truss', span, 1000, note, `mono, span ${span} mm, ${R.pitch}°`);
   });
   if (s.lean && R.roof.leanSupport === 'posts') leanBeam(h, R, g, xs); else if (s.lean && R.roof.leanSupport === 'wall') leanWall(h, R, g, xs); else if (s.lean) ledger(h, R, g, xs); else highSide(h, R, g, xs);
-  if (s.lean) b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at the low eaves, none at the existing wall, the end post ${Math.round(Z(D) - H)} mm on the ledger at the existing wall; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
-  else b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at both eaves, the end post ${Math.round(Z(D) - H)} mm on the high wall; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
+  if (s.lean) b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at the low eaves, none at the existing wall, c/c ${sp}, the end post ${Math.round(Z(D) - H)} mm on the ledger at the existing wall; ${ORDER_END}`);
+  else b.infoLine('Truss order, mono-pitch roof', `${xs.length} mono trusses (pulpettakstolar, N webs), span ${Math.round(D)} mm, pitch ${R.pitch}°, overhang ${R.ov} mm at both eaves, c/c ${sp}, the end post ${Math.round(Z(D) - H)} mm on the high wall; ${ORDER_END}`);
 }
 
 /**
@@ -107,17 +107,17 @@ function highSide(h, R, g, xs) {
  * trusses stand on it. The existing wall then carries the high side of the roof: the engineer checks it.
  */
 function ledger(h, R, g, xs) {
-  const { b, H, rules } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, [, dl] = L.ledger.split('x').map(Number);
-  const cw = k > 0 ? s.c1 : s.c0, c0 = cw - k * 45, side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
-  A.box('Ledger on the existing wall (bärregel)', L.ledger, [a0, Math.min(c0, cw), H - dl], [a1, Math.max(c0, cw), H], { groups: ['structural'], origin: 'rule:house_roof.lean_to', role: ROLE.beam, element: `roof/${s.id}/lean/ledger`, note: 'screwed into every stud of the existing wall; the trusses stand on it' });
-  // the load on it: half the roof, dead load and snow (ULS, 6.10b)
-  const S = rules.structure, D = s.c1 - s.c0, { gRoof, snow } = h.loads, V = (S.safety.gamma_d[h.loads.safetyClass] ?? 1) * (S.combination.g_610b * gRoof + 1.5 * snow.s) * (D / 2) / 1000;
-  const per = Math.max(L.min_screws_per_stud, Math.ceil((V * L.stud_spacing_mm) / 1000 / L.fv_rd_kN)), rows = per;
-  for (let a = a0 + L.stud_spacing_mm / 2; a < a1 - 100; a += L.stud_spacing_mm) for (let i = 0; i < rows; i++) {
-    A.screw([a, c0, H - dl / 2 + (i - (rows - 1) / 2) * Math.min(60, (dl - 60) / Math.max(1, rows - 1))], [0, k, 0], { through: 45 + L.cladding_mm, penetration: L.penetration_mm, type: L.screw, label: 'ledger – stud of the existing wall', existing: true });
+  const { b, H, rules } = h, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, sp = rules.framing.roof.truss_spacing_mm, half = ((s.c1 - s.c0) / 2) * 1e-6 * sp;
+  // one truss on it: half the roof over the spacing, dead load and snow (ULS, 6.10b)
+  const K = sizeLedger(h, { G: h.loads.gRoof * half, Q: h.loads.snow.s * half, what: 'a truss' }), { width: wl, depth: dl, per } = K, V = (K.N * 1000) / sp;
+  const cw = k > 0 ? s.c1 : s.c0, c0 = cw - k * wl, side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
+  A.box('Ledger on the existing wall (bärregel)', K.section, [a0, Math.min(c0, cw), H - dl], [a1, Math.max(c0, cw), H], { groups: K.groups, origin: 'rule:house_roof.lean_to', role: ROLE.beam, element: `roof/${s.id}/lean/ledger`, note: 'screwed into every stud of the existing wall; the trusses stand on it' });
+  for (let a = a0 + L.stud_spacing_mm / 2; a < a1 - 100; a += L.stud_spacing_mm) for (let i = 0; i < per; i++) {
+    A.screw([a, c0, H - dl / 2 + (i - (per - 1) / 2) * K.step], [0, k, 0], { through: wl + L.cladding_mm, penetration: L.penetration_mm, type: L.screw, label: 'ledger – stud of the existing wall', existing: true });
   }
+  ledgerRow(h, K, s.lean.wall, sp); h.leanLedger = { contact: wl - LEAN_GAP, N: K.N };   // for the order (trussorder.js)
   // each truss screwed down into the ledger besides its anchor
-  for (const a of xs) A.screw([a + 22.5, c0 + (k * 22.5), H + 45], [0, 0, -1], { through: 45, receive: dl, penetration: 60, type: 'structural_screw_6', label: 'truss bottom chord – ledger (from above)' });
-  b.message('info', `Lean-to roof: the ledger ${L.ledger} along the existing wall ${s.lean.wall} carries the high side of the roof, ${V.toFixed(1)} kN/m (ULS); ${per} screws ${b.cat.fasteners.screws[L.screw].diameter} mm into every stud of the existing wall (c/c ${L.stud_spacing_mm} assumed, ${L.fv_rd_kN} kN each). The structural engineer checks that the existing wall and its foundation carry it, and how it is fixed to the studs actually found.`, 'roof.lean');
-  b.infoLine('Lean-to roof against the existing wall', `ledger ${L.ledger} × ${((a1 - a0) / 1000).toFixed(2)} m, its top at the top plates (${H} mm); the existing cladding removed along it, the ledger screwed through the wind barrier into each stud; the abutment flashing over the top of the roof, under the existing cladding; the cold attic ventilated at the low eaves and out through the gable triangles at the high end.`);
+  for (const a of xs) A.screw([a + 22.5, c0 + (k * wl) / 2, H + 45], [0, 0, -1], { through: 45, receive: dl, penetration: 60, type: 'structural_screw_6', label: 'truss bottom chord – ledger (from above)' });
+  b.message('info', `Lean-to roof: the ledger ${K.section} along the existing wall ${s.lean.wall} carries the high side of the roof, ${V.toFixed(1)} kN/m (ULS), ${K.N.toFixed(1)} kN by each truss, all of it counted on the stud beside it; ${per} screws ${b.cat.fasteners.screws[L.screw].diameter} mm into every stud of the existing wall (c/c ${L.stud_spacing_mm} assumed, ${L.fv_rd_kN} kN each). The structural engineer checks that the existing wall and its foundation carry it, and how it is fixed to the studs actually found.`, 'roof.lean');
+  b.infoLine('Lean-to roof against the existing wall', `ledger ${K.section} × ${((a1 - a0) / 1000).toFixed(2)} m, its top at the top plates (${H} mm); the existing cladding removed along it, the ledger screwed through the wind barrier into each stud; the abutment flashing over the top of the roof, under the existing cladding; the cold attic ventilated at the low eaves and out through the gable triangles at the high end.`);
 }

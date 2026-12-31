@@ -388,6 +388,9 @@ connections:
   # EN 1995-1-1 (8.10), 1.66 kN per nail in C24. Product tables give more (Rothoblaas LBA 4 × 40, plate 2 mm: 2.03 kN
   # at ρk 385, about 1.9 kN in C24)
   anchor_nail: {d: 4, length: 40, thread: 26.8, M_y_Rk: 7168, f_ax_k: 7.8}
+  # 4.0 × 60 of the same wire, for the corners of a stairs opening in a tie floor (tieroof.js): 2.06 kN by the same formula.
+  # The thread taken as 20 mm longer; no declaration read, 2026-12-31
+  anchor_nail_60: {d: 4, length: 60, thread: 46.8, M_y_Rk: 7168, f_ax_k: 7.8, verify: true}
   nail_gamma_M: 1.3
   min_nails: 3              # in each member of the joint, for a plate to count
   k_ef: 0.85                # EN 1995-1-1 table 8.1, nails every 40 mm = 10 d along the grain
