@@ -6,7 +6,7 @@ import { tributary } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { groundOf, onGround, slabGround } from './groundwork.js';
-import { alongChecks, edgeBeams, heaviest, middle, onEps, postLoad, wallFoot, wallWeight } from './slabbeams.js';
+import { alongChecks, besideOpening, edgeBeams, heaviest, middle, onEps, postLoad, wallFoot, wallWeight } from './slabbeams.js';
 import { percentOf } from '../../core/rounding.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
@@ -101,7 +101,7 @@ export function thickenings(h) {
     ];
   };
   const top = (r) => Math.max(...r.checks.map((c) => c.u));   // the first that passes, else the one that comes nearest
-  const pick = (list, fn) => { let near = null; for (const x of list) { const r = fn(x); if (top(r) <= 1) return { ...r, ok: true }; if (!near || top(r) < top(near)) near = r; } return { ...near, ok: false }; };
+  const pick = (list, fn) => { let near = null; for (const x of list) { const r = fn(x); if (top(r) <= 1) return { ...r, ok: true }; if (!near || top(r) < top(near)) near = r; } return { ...near, ok: false, tried: Math.max(...list.map((x) => x.B ?? x)) }; };
   // a pad that cracks without bars counts the bars it gets anyway (groundwork.js: ø12 c/c 200 both ways at the bottom)
   const reinforced = (r, a, area, across = false) => {
     const c = r.checks.at(-1), R = F.reinforced, br = rules.framing.house.groundwork.bars;
@@ -122,12 +122,12 @@ export function thickenings(h) {
   const edges = h.walls.filter((x) => x.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + wallWeight(h), Q: l.Q }; });
   if (edges.length) {
     const { w, G, Q } = edges.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), reach = S.edge_reach_mm;
-    const size = (beams, m = on(beams, S.edge_beam[0], true)) => ({ beams, ...pick(['S100', 'S200', 'S300'].flatMap((e) => S.edge_widths_mm.filter((x) => x >= S.edge_beam[0]).map((B) => ({ B, e }))), ({ B, e }) => {
-      return worst(m.spots.map((s) => {
+    const size = (beams) => { const ms = new Map(), at1 = (B) => ms.get(B) ?? ms.set(B, on(beams, B, true)).get(B); return { beams, ...pick(['S100', 'S200', 'S300'].flatMap((e) => S.edge_widths_mm.filter((x) => x >= S.edge_beam[0]).map((B) => ({ B, e }))), ({ B, e }) => {
+      const m = at1(B); return worst(m.spots.map((s) => {
         const side = beams[s.i], f = refOf(side.walls[0] ?? w), at = middle(side.walls[0] ?? w), line = uls(s.G, s.Q), inside = s.u < side.j0 - 1 || s.u > side.j1 + 1, wide = inside ? B : Math.min(B, 2 * (at + (mRd / line) * 1000)), held = (line * (inside ? 0 : Math.max(0, wide / 2 - at))) / 1000;
-        return { B, e, spot: s, checks: [...checks(s.G, s.Q, wide / 1000, inside ? (wide - frameT(side.walls[0] ?? w)) / 2 : Math.max(0, wide - (f?.q ?? 95)), e), ...(held > mRd * 0.999 ? [] : [{ check: 'slab mesh: holds the edge level under the wall near its outside', ref: 'SS-EN 1992-1-1 6.1', value: held, limit: mRd, u: held / mRd, unit: 'kNm/m' }]), ...alongChecks(h, m, B, { low: low(B), high: 2 })] };
+        return { B, e, spot: s, ...(wide < B ? { level: Math.round(wide) } : {}), checks: [...checks(s.G, s.Q, wide / 1000, inside ? (wide - frameT(side.walls[0] ?? w)) / 2 : Math.max(0, wide - (f?.q ?? 95)), e), ...(held > mRd * 0.999 ? [] : [{ check: 'slab mesh: holds the edge level under the wall near its outside', ref: 'SS-EN 1992-1-1 6.1', value: held, limit: mRd, u: held / mRd, unit: 'kNm/m' }]), ...alongChecks(h, m, B, { low: low(B), high: 2 })] };
       }));
-    }) });
+    }) }; };
     // a post beside an inward corner stands on the ends of two edges: where that is too much, both run on into the slab
     let r = size(edgeBeams(h));
     if (!r.ok) { const x = size(edgeBeams(h, reach)); if (x.ok && x.beams.some((y) => y.runs.length)) r = x; }
@@ -143,19 +143,21 @@ export function thickenings(h) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), G = line.G + wallWeight(h), Q = line.Q, t = frameT(w);
     // the strip as a beam on the EPS; the studs beside a wide opening and the posts have a pad of their own (below)
     const wide = new Set((h.openings?.get(w.id) ?? []).filter((x) => x.width >= S.opening_pad_from_mm).map((x) => x.id)), f = wallFoot(h, w, false), beams = [{ L: w.len, segs: f.segs, points: f.points.filter((x) => !wide.has(x.opening)) }], m = on(beams, S.strip_widths_mm[0], false);
-    const strip = (B, e, more) => worst(m.spots.map((s) => { const c = more({ B, e, G: s.G, Q: s.Q, checks: checks(s.G, s.Q, B / 1000, (B - t) / 2, e) }); return { ...c, spot: s, checks: [...c.checks, ...alongChecks(h, m, B, { low: low(B), high: 2 })] }; }));
+    const strips = (B, e, more) => { let r = null; for (let high = 2; high <= low(B); high++) { r = strip(B, e, more, high); if (r.checks.find((c) => / at the top$/.test(c.check)).u <= 1) break; } return r; };   // more bars at the top where the strip bends up
+    const strip = (B, e, more, high) => worst(m.spots.map((s) => { const c = more({ B, e, G: s.G, Q: s.Q, checks: checks(s.G, s.Q, B / 1000, (B - t) / 2, e) }); return { ...c, spot: s, high, checks: [...c.checks, ...alongChecks(h, m, B, { low: low(B), high })] }; }));
     // as plain concrete on EPS S100; where no width passes, with bars across it at the bottom, then also on S200 or S300
-    const plain = pick(S.strip_widths_mm, (B) => strip(B, 'S100', (x) => x));
-    const r = plain.ok ? plain : pick(['S100', 'S200', 'S300'].flatMap((e) => S.strip_widths_mm.map((B) => ({ B, e }))), ({ B, e }) => strip(B, e, (x) => reinforced(x, (B - t) / 2, B / 1000, true)));
+    const plain = pick(S.strip_widths_mm, (B) => strips(B, 'S100', (x) => x));
+    const r = plain.ok ? plain : pick(['S100', 'S200', 'S300'].flatMap((e) => S.strip_widths_mm.map((B) => ({ B, e }))), ({ B, e }) => strips(B, e, (x) => reinforced(x, (B - t) / 2, B / 1000, true)));
     const n = [-w.u[1], w.u[0]], o = (r.B / 2), p = (P, k) => [P[0] + n[0] * o * k, P[1] + n[1] * o * k];
     box(['Thickened strip under a load-bearing wall', ROLE.thickenedStrip], [p(w.a, -1), p(w.b, -1), p(w.b, 1), p(w.a, 1)]);
     out.volume += (w.len / 1000) * (r.B / 1000) * (depth / 1000);
-    out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok, ...(r.bars ? { bars: true } : {}), ...(r.e === 'S100' ? {} : { eps: r.e }) });
+    out.strips.push({ wall: w.id, a: w.a, b: w.b, width: r.B, G, Q, ok: r.ok, top: r.high, ...(r.bars ? { bars: true } : {}), ...(r.e === 'S100' ? {} : { eps: r.e }) });
     b.strengthResult('foundation', `Slab: thickened strip under wall ${w.id}`, r, `${r.B} × ${depth} mm under the slab${r.bars ? ' with bars across it' : ''}${r.e === 'S100' ? '' : `, on EPS ${r.e}`}, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)${near(beams, r)}`, FOOTING);
-    // beside a wide opening the header brings half of its load down on one spot: a pad under the studs there, the opening's own
+    // beside a wide opening the header brings its reaction down on one spot: a pad under the studs there, the opening's own
     // stretch of the strip counted as nothing (rules slab.opening_pad_from_mm)
-    for (const o of (h.openings?.get(w.id) ?? []).filter((x) => x.width >= S.opening_pad_from_mm && x.header?.sums)) for (const [side, u] of [['left', o.u0 - o.k / 2], ['right', o.u1 + o.k / 2]]) {
-      const pad = pick(S.pad_sizes_mm, (B) => { const m = B / 2000, Gp = o.header.sums.G / 2 + G * m, Qp = o.header.sums.Q / 2 + Q * m, A = (B / 1000) ** 2; return reinforced({ B, G: Gp, Q: Qp, checks: checks(Gp, Qp, A, (B - t) / 2, 'S100', B, true) }, (B - t) / 2, A); });
+    for (const o of (h.openings?.get(w.id) ?? []).filter((x) => x.width >= S.opening_pad_from_mm && x.header?.sums)) for (const [side, u, on1] of [['left', o.u0 - o.k / 2, 0], ['right', o.u1 + o.k / 2, 1]]) {
+      const R = besideOpening(h, w, o)[on1];     // the stairs or a joist over one end: not half each
+      const pad = pick(S.pad_sizes_mm, (B) => { const m = B / 2000, Gp = R.G + G * m, Qp = R.Q + Q * m, A = (B / 1000) ** 2; return reinforced({ B, G: Gp, Q: Qp, checks: checks(Gp, Qp, A, (B - t) / 2, 'S100', B, true) }, (B - t) / 2, A); });
       const c = [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u], k = pad.B / 2;
       box(['Pad beside a wide opening', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
       out.volume += (pad.B / 1000) * (Math.max(0, pad.B - r.B) / 1000) * (depth / 1000);
@@ -165,7 +167,7 @@ export function thickenings(h) {
   }
   // a post on a header carries down beside the opening (its jack entries): no pad under the post itself. A post in an exterior
   // wall stands on the edge, near the outside of the slab, where a pad cannot lie centred under it: it is a load on that beam
-  for (const w of h.walls.filter((x) => !x.exterior)) for (const p of (w.posts ?? []).filter((x) => !x.header)) {
+  for (const w of h.walls.filter((x) => !x.exterior)) for (const p of (w.posts ?? []).filter((x) => !x.header && !(x.jack && h.openings?.get(w.id)?.some((o) => o.id === x.jack && o.width >= S.opening_pad_from_mm && o.header?.sums)))) {   // (beside a wide opening: in its pad)
     // the roof beside a girder truss of a hip roof is in its reaction
     const on = h.lineLoads?.(w) ?? roofLine(h, w), own = /^girder/.test(p.wall) ? roofLine(h, w) : { G: 0, Q: 0 }, line = { G: Math.max(0, on.G - own.G), Q: Math.max(0, on.Q - own.Q) }, lg = line.G + wallWeight(h);
     const { G: G0, Q: Q0 } = postLoad(h, p), t = frameT(w);
@@ -198,5 +200,5 @@ export function roofLine(h, w) {
 const FOOTING = {
   code: 'strength.foundation',
   info: (top, r, member, name) => `${member}: ${name}, utilisation ${percentOf(top.u)} %.`,
-  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${percentOf(top.u)} % in ${top.check}); ask the engineer (a deeper, reinforced ground beam, or piles).`,
+  error: (top, r, member) => `Strength: ${member} – no width up to ${r.tried ?? r.B} mm passes (at best ${percentOf(top.u)} % in ${top.check}, ${r.B} mm wide${r.level ? `; a wider one does not help: the mesh of the slab holds it level over ${r.level} mm only` : ''}); ask the engineer (a deeper, reinforced ground beam, or piles).`,
 };

@@ -29,7 +29,7 @@ export function edgeBeams(h, reach = 0) {
   // the inward corner at the start of side i, with a post beside it
   const inward = sides.map((s, i) => { const b = sides[(i + n - 1) % n]; return (b.d[0] * s.d[1] - b.d[1] * s.d[0]) * turn < 0 && posts.some((x) => Math.hypot(x[0] - s.p[0], x[1] - s.p[1]) < 1000); });
   return sides.map(({ p, L, d }, i) => {
-    const r0 = inward[i] ? reach : 0, r1 = inward[(i + 1) % n] ? reach : 0, o = { L: L + r0 + r1, j0: r0, j1: r0 + L, points: [], segs: [], walls: [], runs: [] };
+    const r0 = inward[i] ? reach : 0, r1 = inward[(i + 1) % n] ? reach : 0, o = { L: L + r0 + r1, j0: r0, j1: r0 + L, points: [], segs: [], walls: [], runs: [], out: [i, (i + 1) % n].map((c) => { const e = sides[(c + n - 1) % n], s = sides[c]; return (e.d[0] * s.d[1] - e.d[1] * s.d[0]) * turn > 0; }) };
     const at = (q) => (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1], off = (q) => Math.abs((q[0] - p[0]) * d[1] - (q[1] - p[1]) * d[0]);
     for (const w of h.walls.filter((x) => x.exterior && off(x.a) < 5 && off(x.b) < 5 && at(x.a) > -5 && at(x.b) > -5 && at(x.a) < L + 5 && at(x.b) < L + 5)) {
       const f = wallFoot(h, w), a = at(w.a) + r0, k = at(w.b) + r0 > a ? 1 : -1;
@@ -44,17 +44,25 @@ export function edgeBeams(h, reach = 0) {
   });
 }
 
+/** What comes down on the studs beside opening o of wall w, per side (0 its start, 1 its end), with the posts on its header. */
+export function besideOpening(h, w, o) {
+  const f = footOf(h, w).points.filter((x) => x.opening === o.id), posts = (w.posts ?? []).filter((p) => p.jack === o.id).map((p) => ({ u: p.u, ...postLoad(h, p) })), mid = (o.u0 + o.u1) / 2;
+  return [0, 1].map((k) => [...f, ...posts].filter((x) => (x.u > mid) === !!k).reduce((s, x) => ({ G: s.G + x.G, Q: s.Q + x.Q }), { G: 0, Q: 0 }));
+}
+
 /** The middle of the load-bearing frame of a wall, from its outside (mm). @param {any} w */
 export const middle = (w) => { const f = refOf(w); return f ? (f.p + f.q) / 2 : 70; };
 
 /**
  * The beams on the EPS, B wide: the spot with the largest reaction in the ultimate limit state and the one with the largest
  * long-term reaction (stiff bed, cracked concrete), the largest moments and shear (that and a soft bed).
- * They are the same for every B: the stiffness of the concrete and of the bed under it both go with B.
+ * The stiffness of the concrete and of the bed under it both go with B; only at an outward corner, where the strips of two
+ * edges lie over each other, the bed is shared: half of it for each over a length B.
  * @param {any} h @param {any[]} beams @param {number} B mm @param {{ ring: boolean, psi2: number, uls: (G: number, Q: number) => number }} o
  */
 export function onEps(h, beams, B, { ring, psi2, uls }) {
   const Sl = h.rules.framing.house.slab, X = h.rules.structure.foundation.elastic, hF = Sl.concrete_mm + Sl.strip_depth_mm, EI = (X.E_c * B * hF ** 3) / 12;
+  if (ring) beams = beams.map((x) => ({ ...x, thin: [...(x.out?.[0] ? [{ u0: 0, u1: B, f: 0.5 }] : []), ...(x.out?.[1] ? [{ u0: x.L - B, u1: x.L, f: 0.5 }] : [])] }));
   const stiff = onBed(beams, { EI: EI * X.cracked, k: X.bed_stiff * B, ring }), soft = onBed(beams, { EI, k: X.bed_soft * B, ring }), spots = [], m = { low: 0, high: 0, V: 0 };
   stiff.forEach((r, i) => r.us.forEach((u, j) => spots.push({ i, u, G: Math.max(0, r.pG[j]), Q: Math.max(0, r.pQ[j]) })));
   for (const r of [...stiff, ...soft]) r.MG.forEach((G, j) => {
