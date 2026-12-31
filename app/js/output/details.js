@@ -13,6 +13,7 @@ import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
 import { kneeWall } from './kneedetail.js';
 import { roofDetails, coldEaves } from './roofdetails.js';
+import { carportDetails } from './carportdrawing.js';
 import { shedDetails } from './sheddetails.js';
 import { wallDetails } from './walldetails.js';
 
@@ -263,6 +264,7 @@ function windowDetail(model, t) {
  * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]}
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
+  if (model.layout?.kind === 'carport') return carportDetails(model, t);
   if (model.layout?.kind !== 'house') return shedDetails(model, t);
   if (!model.layout.wallAxes) return [];
   return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...roofDetails, ...wallDetails, ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {

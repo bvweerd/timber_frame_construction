@@ -45,6 +45,12 @@
   <link rel="modulepreload" href="js/core/rounding.js">
   <link rel="modulepreload" href="js/core/sanitize.js">
   <link rel="modulepreload" href="js/core/saunaplan.js">
+  <link rel="modulepreload" href="js/generate/carport/frame.js">
+  <link rel="modulepreload" href="js/generate/carport/geometry.js">
+  <link rel="modulepreload" href="js/generate/carport/index.js">
+  <link rel="modulepreload" href="js/generate/carport/input.js">
+  <link rel="modulepreload" href="js/generate/carport/joints.js">
+  <link rel="modulepreload" href="js/generate/carport/sizing.js">
   <link rel="modulepreload" href="js/generate/cladding.js">
   <link rel="modulepreload" href="js/generate/common.js">
   <link rel="modulepreload" href="js/generate/fixings.js">
@@ -191,6 +197,7 @@
   <link rel="modulepreload" href="js/import/rooms.js">
   <link rel="modulepreload" href="js/output/buildupdrawing.js">
   <link rel="modulepreload" href="js/output/carbontable.js">
+  <link rel="modulepreload" href="js/output/carportdrawing.js">
   <link rel="modulepreload" href="js/output/ceilingplan.js">
   <link rel="modulepreload" href="js/output/csv.js">
   <link rel="modulepreload" href="js/output/detailkit.js">
@@ -237,12 +244,15 @@
   <link rel="modulepreload" href="js/output/terracedrawing.js">
   <link rel="modulepreload" href="js/output/trussdrawing.js">
   <link rel="modulepreload" href="js/output/viewer3d.js">
+  <link rel="modulepreload" href="js/output/walkscene.js">
+  <link rel="modulepreload" href="js/output/walkspace.js">
   <link rel="modulepreload" href="js/output/walldetails.js">
   <link rel="modulepreload" href="js/output/walldrawing.js">
   <link rel="modulepreload" href="js/output/windowschedule.js">
   <link rel="modulepreload" href="js/physics/energy.js">
   <link rel="modulepreload" href="js/physics/heating.js">
   <link rel="modulepreload" href="js/physics/thermal.js">
+  <link rel="modulepreload" href="js/structure/canopy.js">
   <link rel="modulepreload" href="js/structure/continuous.js">
   <link rel="modulepreload" href="js/structure/frame.js">
   <link rel="modulepreload" href="js/structure/loads.js">
@@ -283,6 +293,7 @@
   <link rel="modulepreload" href="js/ui/store.js">
   <link rel="modulepreload" href="js/ui/trial.js">
   <link rel="modulepreload" href="js/ui/variants.js">
+  <link rel="modulepreload" href="js/ui/walk.js">
   <link rel="modulepreload" href="vendor/js-yaml.mjs">
   <link rel="modulepreload" href="vendor/three/OrbitControls.js">
   <link rel="modulepreload" href="vendor/three/three.core.min.js">
@@ -353,6 +364,7 @@
       <div class="stage" data-show="both">
         <div id="plan"></div>
         <div class="solid"><div id="view3d"><button type="button" id="uncut" hidden data-t>Show the whole house</button></div>
+          <button type="button" id="walk-in" hidden data-icon="door"><span data-t>Walk through the house</span></button><div id="walk" hidden></div>
           <details class="layers"><summary data-icon="layers"><span id="layers-name" data-t>Layers in 3D</span></summary><div role="group" aria-labelledby="layers-name">
             <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
             <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>

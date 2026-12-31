@@ -14,7 +14,7 @@ import { refOf } from './plan.js';
 export function crossPlate(h, hU, q, p) {
   const S = h.rules.structure, T = S.timber, X = S.bearing_plate, w = hU?.walls.find((x) => x.id === p.fromAbove); if (!w || Math.abs(q.u[0] * w.u[0] + q.u[1] * w.u[1]) > 0.5) return null;
   const P = [q.a[0] + q.u[0] * p.u, q.a[1] + q.u[1] * p.u], top = (w.posts ?? []).find((x) => !x.header && Math.hypot(w.a[0] + w.u[0] * x.u - P[0], w.a[1] + w.u[1] * x.u - P[1]) < 300); if (!top) return null;
-  const tU = refOf(w).t, tL = refOf(q).t, U = 2 * top.half, L = 2 * p.half, cls = h.b.cat.findSection(refOf(w).stud ?? '45x95', ['structural'])?.item?.class ?? 'C24';
+  const tU = refOf(w).t, tL = refOf(q).t, U = 2 * top.half, L = 2 * p.half, cls = h.b.cat.calcClass(refOf(w).stud ?? '45x95');
   const f = (T.k_c_90.continuous.solid * T.kmod[h.loads.serviceClass][S.snow.duration] * T[cls].f_c_90_k) / T[cls].gamma_M;
   if ((p.N * 1000) / (tU * (Math.min(U, tL) + 2 * T.bearing_extra_mm) * f) <= 1) return null;
   // the larger overhang, with the pressure of the pack on that side

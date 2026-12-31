@@ -8,6 +8,7 @@
 import { ROLE } from '../../core/roles.js';
 import { result } from './bracing.js';
 import { cladShape, windBarrier } from './facade.js';
+import { LOWEST_CLASS } from '../../core/catalog.js';
 
 const WHITE = '#f1ede4', r2 = (x) => Math.round(x * 100) / 100;
 
@@ -80,7 +81,7 @@ function rafterBand(h, R, out, lo) {
 
 /** The råspont out over the gable, per metre along the slope: snow and its own weight, or a person on the batten at the edge. */
 function check(h, R, V) {
-  const S = h.rules.structure, m = S.timber.C14, gd = S.safety.gamma_d[h.loads.safetyClass], C = S.combination, l = R.ovG / 1000, t = Number(R.cov.boarding.split('x')[0]);
+  const S = h.rules.structure, m = S.timber[LOWEST_CLASS], gd = S.safety.gamma_d[h.loads.safetyClass], C = S.combination, l = R.ovG / 1000, t = Number(R.cov.boarding.split('x')[0]);
   const g = S.dead_loads.roof[R.roof.covering] ?? 0.6, W = (1000 * t * t) / 6, k = S.timber.kmod[2], kh = Math.min(m.kh_max, (m.kh_ref / t) ** m.kh_exp);
   // per m² along the slope: across the boards only the part square to it; the barge board and its batten at the edge
   const own = (g * R.ca * l * l) / 2 + V.edge_kn_m * R.ca * l, snow = (h.loads.snow.s * R.ca * R.ca * l * l) / 2, man = (S.imposed.roof_access.Q * R.ca * l) / (V.spread_mm / 1000);

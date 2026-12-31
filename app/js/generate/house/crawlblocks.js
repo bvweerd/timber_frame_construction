@@ -9,7 +9,7 @@ import { studGroups } from './crawlload.js';
 
 /** The design value across the grain, N/mm². @param {any} h @param {string} cls @param {'solid' | 'glulam'} kind */
 const across = (h, cls, kind = 'solid') => { const T = h.rules.structure.timber; return (T.k_c_90.continuous[kind] * T.kmod[h.loads.serviceClass][h.rules.structure.imposed.floor.duration] * T[cls].f_c_90_k) / T[cls].gamma_M; };
-const classOf = (h, sec) => h.b.cat.findSection(sec, ['structural'])?.item?.class ?? 'C24';
+const classOf = (h, sec) => h.b.cat.calcClass(sec);
 
 /** The deepest section 45 × … of the catalogue that is at most `most` deep. */
 const blockOf = (h, most) => Math.max(45, ...h.b.cat.sections(['structural']).map((s) => s.split('x').map(Number)).filter(([t, d]) => t === 45 && d <= most).map(([, d]) => d));
@@ -33,7 +33,7 @@ export function planBlocks(h, F, g, hj) {
       const x = groups.reduce((s, y) => (y.N / (y.u1 - y.u0 + 2 * e) > s.N / (s.u1 - s.u0 + 2 * e) ? y : s)), need = Math.ceil((x.N * 1000) / fj / (x.u1 - x.u0 + 2 * e) / 45 - 1e-9);
       // at the edge as many joists beside the rim joist as the studs ask for, as far as they stand under the studs
       const n = p ? p.n : Math.max(2, Math.min(4, need)); if (!p) { const s = Math.abs(g.a0 - A[0]) < 1 ? 0 : 1; g.edges[s] = Math.max(g.edges[s], n - 2); }
-      if (x.N > 1) say(w, `${n} × 45 × ${hj} C24 under ${x.what}, ${x.N.toFixed(1)} kN (design)${p ? '' : `, the rim joist and ${n - 1} beside it`}`, [press('compression across the grain of the joists', x.N, n * 45 * (x.u1 - x.u0 + 2 * e), fj)]);
+      if (x.N > 1) say(w, `${n} × 45 × ${hj} ${cls} under ${x.what}, ${x.N.toFixed(1)} kN (design)${p ? '' : `, the rim joist and ${n - 1} beside it`}`, [press('compression across the grain of the joists', x.N, n * 45 * (x.u1 - x.u0 + 2 * e), fj)]);
       continue;
     }
     const lo = Math.max(g.a0, Math.min(A[0], B[0])), hi = Math.min(g.a1, Math.max(A[0], B[0])); if (hi - lo < 100) continue;

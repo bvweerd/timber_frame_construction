@@ -139,14 +139,15 @@ export function resolveOpenings(h) {
     const load = w.landings ? { g: 0, q: 0, width: 0, gLine: rest.G, qLine: rest.Q } : { g: gRoof, q: sn.s, width: tributary(w), gLine: line.G, qLine: line.Q };
     const P = o.product === 'passage' && !w.exterior ? S.header.passage : null, maxJacks = P?.max_jacks ?? S.header.max_jacks;
     const size = (jacks, max = maxJacks) => {
-      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, ...(P ? { wide: P.wide_mm } : {}), maxJacks: max, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: 'C24' }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
+      const all = [...points, ...lands], x = sizeHeader({ S, cat: b.cat, ...(P ? { wide: P.wide_mm } : {}), maxJacks: max, choice: o.header ?? 'auto', opening: o.width, wallDepth: depth, ts, minJacks: jacks, held: w.landings?.length ? Math.max(...w.landings.slice(1).map((x, i) => x.u - w.landings[i].u), 600) : rules.framing.roof.rafter_spacing_mm, insulated: !!project.heated && w.exterior && !!frame.insulation, plate: o.kind === 'door' ? undefined : { b: depth, cls: b.cat.calcClass(frame.stud) }, load, snow: sn, serviceClass, safetyClass, points: all, ...(line.floor ? { duration: I.duration, psi2: Math.max(I.psi2, sn.psi2) } : {}) });
       const m = (x.L ?? 0) / 1000, t = (k) => (x.load?.[k] ?? 0) * m + all.reduce((a, y) => a + y[k], 0);
       Object.assign(x, { sums: { G: t('G'), Q: t('Q') } });   // everything on the header (kN), for the studs beside it
       return Object.assign(x, { screws: plyScrews(h, x, o.width, ts) });
     };
-    // more jack studs where the king and jack studs do not carry the header and the wind on the opening
+    // more jack studs where the king and jack studs do not carry the header and the wind on the opening; in an inner wall
+    // (45 × 70 is C14) as many as beside an open passage: a built-up post
     const enough = (x) => !x.result || w.top || sideStuds(h, w, o, x, H - 2 * ts).ok;
-    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1; x.ok && j <= maxJacks && !enough(x); j++) x = size(j); return x; };
+    const sized = (n) => { let x = size(n); for (let j = x.jacks + 1, to = w.exterior ? maxJacks : Math.max(maxJacks, S.header.passage.max_jacks); x.ok && j <= to && !enough(x); j++) x = size(j); return x; };
     // where its jack studs do not fit beside a wall, a post or another opening: a heavier header on fewer of them
     const fitting = (x) => { for (let j = x.jacks - 1; lb && j >= minJacks && !clearOf(w, o, x.jacks, out.get(w.id)).ok; j--) { const y = size(j, j); if (y.ok && enough(y)) x = y; } return x; };
     const header = lb

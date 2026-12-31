@@ -156,7 +156,7 @@ function roofLabels(out, L, items, X, Z, t) {
   // a rafter of the left slope: from its middle up and out over the roof
   const rafters = items.filter((x) => x.d.role === ROLE.rafter).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0];
-  if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} C24 c/c {s}', { sec: sec(f.rafter), s: f.spacing }), 'end'); }
+  if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: f.spacing }), 'end'); }
   // a purlin of the left slope: its name to the left (when the purlins share one section)
   const pq = (f.purlins ?? []).every((q) => q.section === f.purlins[0].section) ? f.purlins?.[0] : null, purlin = items.filter((x) => x.d.role === ROLE.purlin).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
   if (pq && purlin) label(X(purlin.b[0]), Z((purlin.b[1] + purlin.b[3]) / 2), X(purlin.b[0]) - 30, Z(purlin.b[1]) + 60, pq.plies ? tv('Purlin {n} × {sec} {cls}, planks screwed together', { n: pq.plies, sec: sec(pq.section), cls: pq.cls }) : tv('Purlin limträ {sec} {cls}', { sec: sec(pq.section), cls: pq.cls }), 'end');
@@ -251,7 +251,7 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const of = (...roles) => cuts.filter((x) => roles.includes(x.d.role)).map((x) => ({ x, b: box(x) }));
   const rafters = of(ROLE.rafter).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0], r2 = rafters.at(-1);
-  if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing }), 'end'); }
+  if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: f.spacing }), 'end'); }
   const col = of(ROLE.collar)[0];
   if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) - 60, Z(col.b[1]) + 30, f.collar.pair ? tv('Collar ties (hanbjälkar) 2 × {sec}, one on each face, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }) : tv('Collar tie (hanbjälke) {sec}, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }), 'start'); }
   const joist = of(ROLE.joist, ROLE.ceilingJoist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];

@@ -44,7 +44,7 @@ export function buildFloor(h, fl, hU) {
   if (fl.over) soffit(h, fl);
   b.end();
   if (fl.over) reportCantilevers(h, fl);
-  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} C24 c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
+  if (!fl.attic) for (const [i, g] of fl.groups.entries()) b.strengthResult('beam', `Floor joists of the upper storey, band ${i + 1}`, g.joist, `${fl.plies > 1 ? `${fl.plies} × ` : ''}45 × ${fl.depth} ${g.joist.cls} c/c ${fl.spacing}, spans ${g.sup.slice(1).map((c, k) => Math.round(c - g.sup[k])).join(' + ')} mm`, FLOOR);
 }
 
 /**

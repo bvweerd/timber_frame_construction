@@ -147,11 +147,11 @@ export const landingUls = (h, x) => lineLoad(h.rules.structure, { g: 0, q: 0, wi
  * @param {{ u: number, G: number, Q: number, floor?: boolean }[]} pts landings between them
  */
 export function plateCheck(h, w, a, c, pts) {
-  const S = h.rules.structure, sec = refOf(w).stud, [ts, depth] = sec.split('x').map(Number), rest = restOver(w, a, c), cls = h.b.cat.findSection(sec, ['structural'])?.item?.class ?? 'C24';
+  const S = h.rules.structure, sec = refOf(w).stud, [ts, depth] = sec.split('x').map(Number), rest = restOver(w, a, c);
   const floor = pts.some((x) => x.floor), I = S.imposed.floor;
   return sizeMember({
     S, cat: h.b.cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, ...(floor ? { duration: I.duration, psi2: Math.max(I.psi2, h.loads.snow.psi2) } : {}),
-    candidates: [{ kind: 'solid', width: depth, depth: ts, section: `${ts}x${depth}`, groups: ['structural'], cls }], L: c - a,
+    candidates: [{ kind: 'solid', width: depth, depth: ts, section: `${ts}x${depth}`, groups: ['structural'] }], L: c - a,
     load: { g: 0, q: 0, width: 0, gLine: rest.G, qLine: rest.Q }, limit: S.deflection.plate, bearing: ts, support: 'the studs',
     points: pts.map((x) => ({ u: x.u - a, G: x.G, Q: x.Q })),
   });

@@ -20,7 +20,7 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
   const rows = [];
   for (const m of T.members) {
     const r = rows.find((x) => x.name === m.name && x.section === m.section && Math.abs(x.length - m.length) <= 2);
-    if (r) r.n++; else rows.push({ name: m.name, section: m.section, length: m.length, n: 1 });
+    if (r) r.n++; else rows.push({ name: m.name, section: m.section, cls: m.cls, length: m.length, n: 1 });
   }
   const W = (c1 - c0) * s + 2 * pad, Hd = (z1 - z0) * s, tableY = top + Hd + 70, H = tableY + 16 + rows.length * 14 + 100;
   const X = (c) => pad + (c - c0) * s, Y = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
@@ -65,7 +65,7 @@ export function trussDrawing(T, t = (x) => x, { s = 0.1 } = {}) {
   }
   // the cut list of one truss and the notes
   out.push(`<text x="${pad}" y="${tableY}" font-size="11" font-weight="bold">${esc(t('Cut list per truss'))}</text>`);
-  rows.forEach((r, i) => out.push(`<text x="${pad}" y="${tableY + 16 + i * 14}" font-size="10">${r.n} × ${esc(t(r.name))} ${sec(r.section)} C24, ${r.length} mm</text>`));
+  rows.forEach((r, i) => out.push(`<text x="${pad}" y="${tableY + 16 + i * 14}" font-size="10">${r.n} × ${esc(t(r.name))} ${sec(r.section)} ${r.cls}, ${r.length} mm</text>`));
   const ny = tableY + 16 + rows.length * 14 + 8;
   const notes = [
     tv('Gussets: plywood {t} mm (konstruktionsplywood P30) on both faces, glued and nailed; the numbers are ring-shank nails 2.8 × 50 per member end and face, {a} in all per truss, staggered from the two faces.', { t: T.gusset, a: T.nailsPerTruss }),

@@ -77,7 +77,7 @@ export function sizeBeams(h, fl) {
       continue;
     }
     if (!canFree(h)) { b.message('error', `Beam ${w.id}: its posts stand on a slab; over a crawl space they are not generated – choose a slab, or a wall with a wide passage.`, 'storey.beam'); continue; }
-    const line = h.lineLoads(w), stock = b.cat.sections(['glulam']).map((x) => x.split('x').map(Number)).map(([width, depth]) => ({ kind: 'glulam', width, depth, section: `${width}x${depth}`, groups: ['glulam'], cls: 'GL30c' }));
+    const line = h.lineLoads(w), stock = b.cat.sections(['glulam']).map((x) => x.split('x').map(Number)).map(([width, depth]) => ({ kind: 'glulam', width, depth, section: `${width}x${depth}`, groups: ['glulam'], cls: h.b.cat.glulamClass() }));
     const glulam = stock.flatMap((g) => (g.depth <= most ? [g] : g.depth <= most + P.plane_mm ? [{ ...g, depth: most }] : []));
     // beside the stairs opening: no wider than the stairs leave free
     const st = fl.stairs?.rect, uv = st ? [[st[0], st[1]], [st[2], st[1]], [st[2], st[3]], [st[0], st[3]]].map((p) => [(p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1], (p[1] - w.a[1]) * w.u[0] - (p[0] - w.a[0]) * w.u[1]]) : [], V = uv.map((x) => x[1]);
@@ -105,10 +105,10 @@ export function sizeBeams(h, fl) {
       while (asked == null && !r.ok && n < P.max_posts) r = size(++n);
       const L = r.L / 1000, R = onPosts(at(n, 90)).R, N = Math.max((r.load.uls * L) * (n ? 1.25 : 0.5), ...R), dead = r.load.G, Hp = hid ? h.H + hj - r.depth : h.H - r.depth, post = freePost(h, stock, r.pd, Hp, N), pw = post.depth;   // the long side along the beam: nothing stands out of its faces
       const us = at(n, pw), tag = `${w.id}${list.length > 1 ? `/${i + 1}` : ''}`, name = `beam ${tag}`, xy = (u) => [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u];
-      const what = `limträ ${r.width} × ${r.depth} GL30c, ${n ? `${n + 1} spans of ` : ''}${Math.round(widest(us))} mm on ${n + 2} posts, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`;
+      const what = `limträ ${r.width} × ${r.depth} ${h.b.cat.glulamClass()}, ${n ? `${n + 1} spans of ` : ''}${Math.round(widest(us))} mm on ${n + 2} posts, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`;
       b.strengthResult('beam', `Beam under the joists, ${tag}`, r, what, { ...FLOOR, error: (top) => `Strength: beam ${tag} under the joists, ${what}: ${percentOf(top.u)} % in ${top.check}; one post more, a shorter beam, or ask the engineer.` });
-      const col = stud(S, { cls: 'GL30c', b: Math.max(post.width, post.depth), h: Math.min(post.width, post.depth), L: Hp, serviceClass: loads.serviceClass, combos: [{ name: 'floor and snow', N, q: 0, duration: I.duration }] });
-      result(b, 'stud', `Posts under beam ${tag}`, `limträ ${post.width} × ${post.depth} GL30c, ${Math.round(Hp)} mm, N = ${N.toFixed(1)} kN`, col.checks, 'one post more, or ask the engineer.', 'strength.stud');
+      const col = stud(S, { cls: h.b.cat.glulamClass(), b: Math.max(post.width, post.depth), h: Math.min(post.width, post.depth), L: Hp, serviceClass: loads.serviceClass, combos: [{ name: 'floor and snow', N, q: 0, duration: I.duration }] });
+      result(b, 'stud', `Posts under beam ${tag}`, `limträ ${post.width} × ${post.depth} ${h.b.cat.glulamClass()}, ${Math.round(Hp)} mm, N = ${N.toFixed(1)} kN`, col.checks, 'one post more, or ask the engineer.', 'strength.stud');
       const inStairs = st ? us.findIndex((u) => { const [x, y] = xy(u); return x > st[0] - 60 && x < st[2] + 60 && y > st[1] - 60 && y < st[3] + 60; }) : -1;
       if (inStairs >= 0) b.message('error', `Post ${inStairs + 1} of beam ${tag} stands in the stairs: another number of posts, or a wall beside the stairs.`, 'storey.beam');
       us.forEach((u, k) => {

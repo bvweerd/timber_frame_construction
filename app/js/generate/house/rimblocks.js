@@ -10,7 +10,7 @@ import { refOf } from './plan.js';
 export function rimBlocks(h, fl, hU) {
   if (fl.tie || fl.attic || fl.look) return;
   const { b, rules } = h, S = rules.structure, T = S.timber, e = T.bearing_extra_mm, F = fl.F, hj = fl.depth, d = 95, sec = `45x${d}`;
-  const cls = b.cat.findSection(`45x${hj}`, ['structural'])?.item?.class ?? 'C24', fc = (T.k_c_90.continuous.solid * T.kmod[h.loads.serviceClass][S.imposed.floor.duration] * T[cls].f_c_90_k) / T[cls].gamma_M;
+  const cls = b.cat.calcClass(`45x${hj}`), fc = (T.k_c_90.continuous.solid * T.kmod[h.loads.serviceClass][S.imposed.floor.duration] * T[cls].f_c_90_k) / T[cls].gamma_M;
   const lying = b.parts.filter((p) => p.element?.startsWith?.('storey/') && !/^storey\/rim\//.test(p.element)).map((p) => { const ps = [...p.bottom, ...p.top], ac = ps.map(F.ac); return { a0: Math.min(...ac.map((x) => x[0])), a1: Math.max(...ac.map((x) => x[0])), c0: Math.min(...ac.map((x) => x[1])), c1: Math.max(...ac.map((x) => x[1])), z0: Math.min(...ps.map((x) => x[2])), z1: Math.max(...ps.map((x) => x[2])) }; }).filter((x) => x.z1 > fl.z0 + 1 && x.z0 < fl.z0 + hj - 1);
   for (const w of h.walls.filter((x) => x.exterior)) {
     const up = hU.walls.find((x) => x.id === h.lineLoads(w).parts?.carrier), A = F.ac(w.a), B = F.ac(w.b), P = h.lineLoads(w).parts;
