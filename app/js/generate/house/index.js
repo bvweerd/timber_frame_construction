@@ -384,7 +384,11 @@ function joints(h, axesOf, members) {
         const gyp = -J.ext() - Math.max(...[...tm.framed.keys()].map((l) => l.q));   // finished face − face of the framing
         const zRows = behind.filter((m) => m.role === 'batten').map((m) => (m.z0 + m.z1) / 2);
         const zt = [...new Set(zRows.length ? zRows.filter((z) => z > 200 && z < H - 200) : zs)].slice(0, 4);
-        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-25, 25]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
+        // either side of the middle, where both sides meet a stud: under a wall of studs of 120 the backing studs stand further apart
+        const P = e === 0 ? w.a : w.b, uT = (v) => (P[0] + w.v[0] * v - target.a[0]) * target.u[0] + (P[1] + w.v[1] * v - target.a[1]) * target.u[1];
+        const meets = (v) => behind.some((m) => m.role !== 'batten' && m.z1 - m.z0 > m.u1 - m.u0 && uT(v) > m.u0 + 5 && uT(v) < m.u1 - 5);
+        const off = zRows.length ? 25 : Array.from({ length: Math.floor((ref.t / 2 - 40) / 5) + 1 }, (_, i) => 25 + 5 * i).find((v) => meets(v) && meets(-v)) ?? 25;
+        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-off, off]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
       }
     }
   }
@@ -418,8 +422,8 @@ function buildSteps(h) {
   if (tie) dormerSteps(b, h.levels?.[1]?.dormers ?? []);
   b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
   if (claddingKind(h.project) === 'battens') b.step('Cladding: level nailing battens (spikläkt) 28 × 70 c/c 600 on the wind barrier, screwed into every stud, one 100–150 mm from every end of the boards; an insect mesh at the bottom of the cavity; the bottom boards standing, heartwood side out, one nail in every batten; then the cover battens (lockläkt) over the joints, nailed between the boards; corner boards, window and door trims; seal and paint every sawn end.');
-  if (claddingKind(h.project) === 'battens' && b.quantities.has('facade_flashing')) b.step('Level joint in the cladding, at the foot of the storey or gable above: saw the ends slanting outwards, a drip flashing falling at least 14° outwards over the lower boards and up behind the upper ones under the wind barrier lap, the upper boards 25 mm clear of it; the end grain sealed.');
   else b.step('Cladding: cavity battens on the studs over the wind barrier, the boards lying, from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
+  if (claddingKind(h.project) === 'battens' && b.quantities.has('facade_flashing')) b.step('Level joint in the cladding, at the foot of the storey or gable above: saw the ends slanting outwards, a drip flashing falling at least 14° outwards over the lower boards and up behind the upper ones under the wind barrier lap, the upper boards 25 mm clear of it; the end grain sealed.');
   b.step(`Insulation and vapour barrier: mineral wool in the walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, lapped onto the ceiling barrier${service ? ', then the service cavity (installationsskikt) battens with insulation – cables and boxes go here, not through the barrier' : ''}.`);
   b.step(ct ? 'Ceiling: vapour barrier under the ceiling joists, ceiling battens (glespanel), plasterboard; wind deflectors (vindavledare) between the rafters at the eaves, then the loose-fill on the ceiling by the installer (under the loft floor too), the eaves vents kept open.' : rb ? 'Sloping ceiling: insulation between the rafters with the ventilated gap above, vapour barrier, battens, plasterboard.' : 'Ceiling: vapour barrier under the trusses, ceiling battens (glespanel), plasterboard; loose-fill insulation in the attic by the installer, eaves vents kept open.');
   for (const t of b.insideSteps) b.step(t);

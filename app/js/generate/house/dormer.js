@@ -17,6 +17,7 @@ import { sizeMember } from '../../structure/members.js';
 import { solveFrame } from '../../structure/frame.js';
 import { beamColumn } from '../../structure/timber.js';
 import { positions } from './floorgeom.js';
+import { refOf } from './plan.js';
 import { add, mul, norm, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { endPlates, heelPlates, ridgePlates } from './nailplates.js';
@@ -54,7 +55,7 @@ export function dormerWalls(h, w, knee, ds, g) {
   const { b, project, rules } = h, B = project.building, HD = rules.framing.house_roof.dormer, { F, s, A, C, tan, inset } = g;
   const sd = Math.abs(A[1] - s.c0) < 1 ? -1 : 1, cF = A[1], cK = knee.a ? F.ac(knee.a)[1] : A[1] - sd * inset, dir = Math.sign(C[0] - A[0]) || 1;
   const board = rules.framing.house.storey.floor_board, xy = (a, c) => F.xy(a, c), mid = (A[0] + C[0]) / 2;
-  const extDepth = Math.max(...resolveLayers(wallBuildUp(B, rules.buildUps, w).bu).map((l) => l.q));
+  const wallLayers = resolveLayers(wallBuildUp(B, rules.buildUps, w).bu), frame = refOf({ layers: wallLayers }), extDepth = Math.max(...wallLayers.map((l) => l.q));
   const half = Math.max(...resolveLayers(rules.buildUps[B.buildUps.interior]).map((l) => l.q));
   const tw = Math.max(0, ...g.gableDepths);
   const lo = Math.min(A[0], C[0]) + tw, hi = Math.max(A[0], C[0]) - tw;
@@ -111,7 +112,7 @@ export function dormerWalls(h, w, knee, ds, g) {
     walls.push({ id: `${id}-front`, a: xy(p, cS), b: xy(q, cS), exterior: true, ...(w.buildUp ? { buildUp: w.buildUp } : {}), ...(w.sheathing ? { sheathing: w.sheathing } : {}), loadBearing: true, dormer: id, dormerFront: true, frontHeight: fh, inward: F.xy(0, -sd), tributary: (gable ? tribG : (xi - sb) / 2 + HD.overhang_mm) * Math.max(1, sD / sn), ...(sb ? { setback: sb } : {}) });
     for (const [k, a] of [[1, x.aL], [2, x.aR]]) walls.push({ id: `${id}-cheek${k}`, a: xy(a, cF - sd * xc), b: xy(a, cK), exterior: false, loadBearing: false, dormer: id, cheek: true });
     openings.push({ id: win.id ?? `${id}-w`, wall: `${id}-front`, kind: 'window', centre: 0, width: win.width, height: win.height, sill: win.sill, header: 'auto' });
-    dormers.push({ id, wall: w.id, sd, aL: x.aL, aR: x.aR, cF, cK, x0: xc, fh, pitch, xi, win, front: `${id}-front`, extDepth, sb, ...(gable ? { gable: true } : {}) });
+    dormers.push({ id, wall: w.id, sd, aL: x.aL, aR: x.aR, cF, cK, x0: xc, fh, pitch, xi, win, front: `${id}-front`, plateC: (frame.p + frame.q) / 2, extDepth, sb, ...(gable ? { gable: true } : {}) });
   }
   return { walls, openings, dormers };
 }
@@ -491,7 +492,7 @@ function lowerHeaderParts(h, R, geo, d) {
     A.screw([a + 22.5, x(L.x0 + 45 * L.n), zt - hr / 2], [0, sd, 0], { through: 45 * L.n, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'lower header – rafter below the dormer (through the header)' });
   }
   const board = rules.framing.house.storey.floor_board, zp = h.H + board + 45;
-  for (const a of xs) A.screw([a + 22.5, x(G.sb + d.extDepth / 2), zp], [0, 0, -1], { through: 45 + board, receive: fl.depth, penetration: 60, type: 'structural_screw_6', label: 'bottom plate of the front wall – joist (through the floor)' });
+  for (const a of xs) A.screw([a + 22.5, x(G.sb + d.plateC), zp], [0, 0, -1], { through: 45 + board, receive: fl.depth, penetration: 60, type: 'structural_screw_6', label: 'bottom plate of the front wall – joist (through the floor)' });
 }
 
 /**

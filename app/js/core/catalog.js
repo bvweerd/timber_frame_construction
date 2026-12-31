@@ -61,6 +61,12 @@ export class Catalog {
     return r1(t * w * this.timber.price_estimate.sek_per_mm2_per_m);
   }
 
+  /** Is the price of a section an estimate, not one read in a store? @param {string} group @param {string} size */
+  estimated(group, size) {
+    const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
+    return !!(g?.verify || item?.verify || !item?.price_per_m);
+  }
+
   /** Lengths you can buy for a section: [{ length, pricePerM, short }]. @param {string} group @param {string} size */
   lengthOptions(group, size) {
     const gr = this.timber.groups[group];

@@ -9,6 +9,7 @@ import { ROLE } from '../../core/roles.js';
 import { sizeMember } from '../../structure/members.js';
 import { struct } from '../common.js';
 import { existingOpenings } from './leanbeam.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** @param {any} h @param {any} R @param {any} g the geometry of the strip @param {number[]} xs the trusses along it */
 export function leanWall(h, R, g, xs, opt = {}) {
@@ -24,7 +25,7 @@ export function leanWall(h, R, g, xs, opt = {}) {
   let depth = W.stud_depths[0], r = null;
   for (const d of W.stud_depths) { depth = d; r = stud(S, { cls: 'C24', b: t, h: d, L: topOf(d) - 3 * t, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }); if (r.ok) break; }
   const H = topOf(depth), cIn = cOut - k * depth, c = [Math.min(cIn, cOut), Math.max(cIn, cOut)], cm = (cIn + cOut) / 2, sec = `45x${depth}`;
-  b.message(r?.ok ? 'info' : 'error', `Lean-to wall: studs ${sec} C24 c/c ${sp}, ${N.toFixed(1)} kN (ULS) each, utilisation ${Math.round((r?.utilisation ?? 9) * 100)} % (EN 1995-1-1 6.3.2, held by the plasterboard about the weak axis).`, 'strength.stud');
+  b.message(r?.ok ? 'info' : 'error', `Lean-to wall: studs ${sec} C24 c/c ${sp}, ${N.toFixed(1)} kN (ULS) each, utilisation ${percentOf(r?.utilisation ?? 9)} % (EN 1995-1-1 6.3.2, held by the plasterboard about the weak axis).`, 'strength.stud');
   b.begin('Lean-to wall', `studs ${sec} c/c ${sp} beside the existing wall`);
   const box = (name, role, x0, x1, z0, z1, id, note = undefined) => A.box(name, sec, [x0, c[0], z0], [x1, c[1], z1], { groups: ['structural'], origin: 'rule:house_roof.lean_to', role, element: `roof/${s.id}/lean/wall/${id}`, note });
   // an opening of the existing wall gets one in the new wall: a header of two plies on jack studs, king studs beside them,

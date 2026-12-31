@@ -14,6 +14,7 @@ import { ROLE } from '../../core/roles.js';
 import { canFree, freePost } from './freeposts.js';
 import { FLOOR } from './floorgeom.js';
 import { result } from './bracing.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** Half the width of the lane under the line that must be clear of walls (mm). */
 const LANE = 60;
@@ -101,7 +102,7 @@ export function sizeBeams(h, fl) {
       const L = r.L / 1000, N = (r.load.uls * L) * (n ? 1.25 : 0.5), dead = r.load.G, Hp = hid ? h.H + hj - r.depth : h.H - r.depth, post = freePost(h, stock, r.pd, Hp, N), pw = post.depth;   // the long side along the beam: nothing stands out of its faces
       const us = at(n, pw), tag = `${w.id}${list.length > 1 ? `/${i + 1}` : ''}`, name = `beam ${tag}`, xy = (u) => [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u];
       const what = `limträ ${r.width} × ${r.depth} GL30c, ${n ? `${n + 1} spans of ` : ''}${Math.round(widest(us))} mm on ${n + 2} posts, line load ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)`;
-      b.strengthResult('beam', `Beam under the joists, ${tag}`, r, what, { ...FLOOR, error: (top) => `Strength: beam ${tag} under the joists, ${what}: ${Math.round(top.u * 100)} % in ${top.check}; one post more, a shorter beam, or ask the engineer.` });
+      b.strengthResult('beam', `Beam under the joists, ${tag}`, r, what, { ...FLOOR, error: (top) => `Strength: beam ${tag} under the joists, ${what}: ${percentOf(top.u)} % in ${top.check}; one post more, a shorter beam, or ask the engineer.` });
       const col = stud(S, { cls: 'GL30c', b: Math.max(post.width, post.depth), h: Math.min(post.width, post.depth), L: Hp, serviceClass: loads.serviceClass, combos: [{ name: 'floor and snow', N, q: 0, duration: I.duration }] });
       result(b, 'stud', `Posts under beam ${tag}`, `limträ ${post.width} × ${post.depth} GL30c, ${Math.round(Hp)} mm, N = ${N.toFixed(1)} kN`, col.checks, 'one post more, or ask the engineer.', 'strength.stud');
       const inStairs = st ? us.findIndex((u) => { const [x, y] = xy(u); return x > st[0] - 60 && x < st[2] + 60 && y > st[1] - 60 && y < st[3] + 60; }) : -1;

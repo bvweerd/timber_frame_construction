@@ -13,6 +13,7 @@ import { ridgeCollar } from './collar.js';
 import { screw } from './planks.js';
 import { result } from './bracing.js';
 import { addFree, besideWeak, canFree, freePost, onGround, roomAt } from './freeposts.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** A wall across the ridge under the point (a, c) of the strip frame: { w, aw, inward } or null. */
 function wallAcross(h, F, a, c) {
@@ -462,12 +463,12 @@ function freeSupport(h, R, s, l, glulam, a, share) {
   return { a0, pw: post.width, pd: post.depth, section: step == null ? undefined : post.section, w: null, free: true, zFoot: h.z ?? 0, name, N };
 }
 
-/** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced). */
+/** The texts of the strength result of a roof member (pinned: the user chose the section, it is not replaced); planks side by side have `plies`, a rafter has none. */
 export function roofSay(pinned, advice = '') {
-  const pct = (r) => `${Math.round((r.result?.utilisation ?? 0) * 100)} %`;
+  const pct = (r) => `${percentOf(r.result?.utilisation ?? 0)} %`;
   return {
     code: 'strength.roof',
     info: (top, r, member, name) => `${member}: ${name}, utilisation ${pct(r)} (${r.result.governs}).`,
-    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.kind === 'solid' ? `${r.plies} × ${r.section}` : r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
+    error: (top, r, member) => `Strength: ${member} – ${pinned ? `the chosen section ${r.section}` : 'no section'} passes; ${pinned ? 'it' : `the largest, ${r.plies ? `${r.plies} × ${r.section}` : r.section},`} reaches ${pct(r)} in ${r.result.governs}${advice}.`,
   };
 }
