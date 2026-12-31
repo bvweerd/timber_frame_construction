@@ -18,7 +18,8 @@ Nothing planned at the moment.
   (capacity and price are estimates), the holes of the angle brackets, and the buckling length of a post with knee braces (`verify`).
 - Wind: the coefficients of a mono-pitch roof (table 7.3a), kmod of plasterboard and the strap 40 × 1.5 (`verify`); openings in the ceiling and
   floor plate, the joints of its chords, and how an extension leans on the existing house.
-- Values to confirm (`verify`): bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
+- Values to confirm (`verify`): stiffness of the EPS under a slab edge and of the cracked concrete, the compressive strength of a block wall, the
+  weight of tiles on a timber floor, bearing pressure per kind of ground, capacity of hold-downs and bearing plates, core and head of the
   screws, limits of the snow drift, depth of a notch, thickening under a hold-down of an interior wall.
 
 ## 3. Waits for a supplier or a price

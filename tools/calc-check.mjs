@@ -21,6 +21,7 @@ import { outputPerK, surfaceTemperature, extraLoss, flow, pressureLoss, radiator
 import { frostInsulation, lapped } from '../app/js/generate/house/groundwork.js';
 import { wallShares, plateShear, monoWind } from '../app/js/structure/racking.js';
 import { drift, roofWind } from '../app/js/structure/loads.js';
+import { onBed, overSupports } from '../app/js/structure/elastic.js';
 import { flight } from '../app/js/generate/house/stairs.js';
 
 {
@@ -307,6 +308,21 @@ near('shear in the ceiling plate (kN)', Math.max(...plateShear({ lo: 0, hi: 12, 
   near('frost insulation, H0 1.6 m: width along the sides (mm)', f.side, 800, 1e-9, 'Grundboken p. 56–57: H0 / 2');
   near('frost insulation, H0 1.6 m: width at the corners (mm)', f.corner, 1200, 1e-9, 'Grundboken p. 56–57: 0.75 H0');
   near('bars for a run of 12 m from 6 m stock, laps 720 (mm)', lapped(12000, 6000, 720), 13440, 1e-9, 'by hand: 3 pieces, 2 laps');
+}
+{
+  // beam on an elastic bed (the slab edge): the closed solutions of Hetényi. A beam 500 × 300, E 31 000, bed 0.02 N/mm³, P 60 kN
+  const EI = (31000 * 500 * 300 ** 3) / 12, k = 0.02 * 500, b = (k / (4 * EI)) ** 0.25, P = 60, L = 3000, l = b * L, src = 'Hetényi, Beams on Elastic Foundation', big = (a) => Math.max(...a), at = (u, len) => onBed([{ L: len, points: [{ u, G: P, Q: 0 }], segs: [] }], { EI, k })[0];
+  const inf = at(10000, 20000), semi = at(0, 20000), fin = at(L / 2, L), den = Math.sinh(l) + Math.sin(l);
+  near('elastic bed, long beam, load in the middle: pressure (kN/m)', big(inf.pG), 500 * P * b, 0.05, `${src}: P·β/2`);
+  near('elastic bed, long beam, load in the middle: moment (kNm)', big(inf.MG), P / (4 * b) / 1000, 0.05, `${src}: P/4β`);
+  near('elastic bed, long beam, load at its end: pressure (kN/m)', semi.pG[0], 2000 * P * b, 0.1, `${src}: 2·P·β`);
+  near('elastic bed, long beam, load at its end: moment (kNm)', Math.min(...semi.MG), (-0.3224 * P) / b / 1000, 0.1, `${src}: 0.3224·P/β`);
+  near('elastic bed, beam of 3 m, load in the middle: pressure (kN/m)', big(fin.pG), (500 * P * b * (Math.cosh(l) + Math.cos(l) + 2)) / den, 0.05, `${src}: finite beam`);
+  near('elastic bed, beam of 3 m, load in the middle: moment (kNm)', big(fin.MG), ((P / (4 * b) / 1000) * (Math.cosh(l) - Math.cos(l))) / den, 0.05, `${src}: finite beam`);
+  const ring = [8000, 6000, 8000, 6000].map((x, i) => ({ L: x, points: i ? [] : [{ u: 0, G: P, Q: 0 }], segs: [] }));
+  near('elastic bed, closed ring, load at a corner: pressure (kN/m)', onBed(ring, { EI, k, ring: true })[0].pG[0], 1000 * P * b, 0.05, 'two semi-infinite beams share the load: P·β');
+  const r = overSupports({ L: 4000, at: [0, 2000, 4000], points: [], segs: [{ u0: 0, u1: 4000, q: 10 }] });
+  near('beam over three supports 2 m apart, 10 kN/m: moment (kNm)', Math.abs(r.M), 5, 0.01, 'q·L²/8'); near('the same: reaction in the middle (kN)', r.R[1], 25, 0.01, '1.25·q·L');
 }
 console.log(rows.join('\n'));
 

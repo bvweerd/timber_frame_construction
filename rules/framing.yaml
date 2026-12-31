@@ -14,6 +14,9 @@ house:
     # the edge is as wide as the EPS under it asks for (the first that passes, one width all round; the check of
     # docs/structural-review.md F1). Edge elements and EPS cut to these widths are practice (Sundolitt/Jackon slab guides)
     edge_widths_mm: [200, 300, 350, 400, 500, 600, 800]
+    # beside an inward corner a post (of a girder truss, a ridge beam) stands on the ends of two edges: where they do not carry
+    # it both run on into the slab this far, more than the length over which such a beam spreads a load (engineering, 2026-12-31)
+    edge_reach_mm: 1200
     # under a load-bearing interior wall a thickened strip (*förstärkning under bärande innervägg*), under a post a
     # square pad: the concrete runs this much deeper into the EPS, as wide as the checks of the EPS and the concrete
     # ask (the first that passes; rules/structure.yaml foundation). Practice (Sundolitt/Jackon slab guides).
@@ -56,6 +59,7 @@ house:
     joist_depths: [170, 195, 220]   # 45 × … C24 by calculation (structure/members.js), c/c joist_spacing_mm
     joist_spacing_mm: 600
     beam_widths_max: 115            # glulam beams (bärlinor) on piers, as wide as they fit on a pier
+    post_bearing_mm: 200            # a post over a pier: the beam on a steel plate as long as the pier is wide (practice, 2026-12-31)
     pier_spacings_mm: [2400, 2100, 1800, 1500, 1200]   # the widest that lets a glulam beam pass
     # a pier stands on a cast pad (*plintplatta*), the smallest that keeps the pressure on the ground within
     # rules/structure.yaml foundation.ground (docs/structural-review.md F4); sizes and thickness: practice
@@ -917,6 +921,7 @@ fixings:
     tension_strap:         {none: "sold with anchor nails"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
+    bearing_plate_cross:   {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
     concrete_pier:         {none: "cast"}
     concrete_bag_25:       {none: "cast"}
     foundation_vent:       {none: "set in mortar"}

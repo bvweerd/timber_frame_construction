@@ -146,8 +146,13 @@ intermediate floor. A building without a ceiling gets a lying lattice of steel s
 than one part, no ties, against an existing building) the result is an error, never a green check. The garden shed has its own
 calculation in `generate/shedwind.js`: straps in the walls and on the top plates, uplift straps, pads under the piers.
 
-`generate/house/landings.js` runs before the openings: every truss, rafter and joist is a point load on its wall, for the
-studs, the plate between them and the headers ([structural-review.md](structural-review.md)).
+`generate/house/landings.js` runs before the openings, the upper storey first: every truss, rafter, joist, stairs trimmer
+and stud of the storey above is a point load on its wall (`w.landings`), the rest a line load (`w.restSegs`), for the studs, the
+plate between them and the headers ([structural-review.md](structural-review.md)). `loadpath.js footOf` gives what a wall brings
+to what it stands on, with the reactions of its headers at the jack studs; the storey below, the slab (`slabbeams.js`), the
+beams, piers and footing of a crawl space (`crawlload.js`) and the blocks in the floors read that and nothing else.
+`loadbook.js` keeps the sums (`layout.loadBook`); `tools/checks/loadbooks.mjs` closes them for every template on a slab and
+over a crawl space and looks for the timber or concrete under every group of studs.
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into
 the standalone calculation report (button *Calculation report*). Snow and wind per municipality come from
 `rules/climate.yaml` (BFS 2024:6, `verify: true`): the highest zone covering at least 5 % of the municipality; `site.climate` warns below
