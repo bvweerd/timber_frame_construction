@@ -98,6 +98,25 @@ export function freePost(h, glulam, beamWidth, L, N) {
   return cands.find(ok) ?? cands.at(-1);
 }
 
+/** The wall of the ground storey in whose frame a post (width along w, depth across it) at P would stand, or undefined. */
+function inFrame(h, w, P, post) {
+  return h.walls.find((x) => {
+    const r = [P[0] - x.a[0], P[1] - x.a[1]], u = r[0] * x.u[0] + r[1] * x.u[1], off = Math.abs(r[0] * x.u[1] - r[1] * x.u[0]), along = Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99;
+    const [du, dv] = along ? [post.width / 2, post.depth / 2] : [post.depth / 2, post.width / 2];
+    return off < refOf(x).t / 2 + dv && u > -du && u < x.len + du;
+  });
+}
+
+/**
+ * The post would stand in the frame of wall x below without standing on it (beside its line, or at the very end of a wall in line): refused,
+ * with what to change. The corner of two walls takes no pack of studs of its own there, and the post cannot move: it stands under the load.
+ */
+function besideWall(h, w, p, P, x) {
+  const r = [P[0] - x.a[0], P[1] - x.a[1]], off = Math.round(Math.abs(r[0] * x.u[1] - r[1] * x.u[0])), along = Math.abs(x.u[0] * w.u[0] + x.u[1] * w.u[1]) > 0.99, purlin = /^purlin/.test(p.wall);
+  const way = p.jack ? `make opening ${p.jack} in wall ${w.id} narrower or move it: the post of the beam then stands on the wall below, not beside the opening` : `${purlin ? 'choose another number of purlins (Roof → Purlins), or ' : ''}move the walls below so that one of them stands under the post, or so that it stands clear of them`;
+  h.b.message('error', `${purlin ? 'Purlin' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey comes down at (${P.map(Math.round).join(', ')}), ${along ? `at the very end of wall ${x.id}` : `${off} mm beside the line of wall ${x.id}`}: not on that wall and not free of it, so no post can stand there. Change it: ${way}, or choose trusses.`, 'storey.postWall');
+}
+
 /**
  * A post of an upper wall with no wall under it in the ground storey (index.js postsDown): it goes on down as a
  * free-standing glulam post from the slab to the underside of the floor, squash blocks over it in the floor zone under
@@ -106,7 +125,9 @@ export function freePost(h, glulam, beamWidth, L, N) {
 export function postBelow(h, hU, w, p, P, N, G, Q) {
   const fl = h.floor, t = Number((w.layers?.find((l) => l.role === 'loadbearing' || l.kind === 'frame')?.stud ?? '45x95').split('x')[1]);
   const glulam = h.b.cat.sections(['glulam']).map((x) => x.split('x').map(Number)).map(([width, depth]) => ({ width, depth, section: `${width}x${depth}` }));
-  const post = freePost(h, glulam, t, fl.z0, N), name = `${p.wall.replace(/ on wall \S+$/, '')}, free-standing in the ground storey`;
+  const post = freePost(h, glulam, t, fl.z0, N), wall = inFrame(h, w, P, post);
+  if (wall) return besideWall(h, w, p, P, wall);
+  const name = `${p.wall.replace(/ on wall \S+$/, '')}, free-standing in the ground storey`;
   (h.freePosts ??= []).push({ at: P, name, N, G, Q, pw: post.width, pd: post.depth });
   (h.floorPosts ??= []).push({ at: P, u: w.u, v: w.v, half: p.half, t, post, name, upper: w.id, N });
   const room = roomAt(h, P);

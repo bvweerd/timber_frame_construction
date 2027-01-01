@@ -20,7 +20,7 @@ import { plotMessages } from './plotcheck.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
-import { postStuds } from './ridgebeam.js';
+import { postStuds, joinPosts } from './ridgebeam.js';
 import { chordDepth, counterBattens } from './rooflayers.js';
 import { drainage } from './drainage.js';
 import { eavesFinish } from './eavesfinish.js';
@@ -163,6 +163,7 @@ export function generateHouse(project, rules0, b) {
     if (lv === tieLevel && ct && R.ok) buildCeiling(hTie, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
+  b.roofless = !R.ok && b.messages.some((m) => m.type === 'error');
   roof.roofWindows = R.roofWindowOut ?? [];
   h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, flats: h.strips.map((s) => ({ a0: s.a0, a1: s.a1, flat: R.tieStrips?.get(s.id)?.collar?.flat ?? null })), dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.leans) roof.leanRuns = h.leans.map((L) => buildLean(h, hU, fl, members, L));
@@ -255,12 +256,14 @@ function postsDown(h, hU) {
     if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : /^girder/.test(p.wall) ? 'Hip roof' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey, or choose trusses.`, 'storey.post'); continue; }
     if (below.userLoadBearing === false) h.b.message('warning', `Wall ${below.id} is marked not load-bearing, but the post on wall ${w.id} of the upper storey stands on it: it is checked as load-bearing – mark it load-bearing, or move the wall above.`, 'storey.notBearing');
     const N = (p.N ?? 0) + dw * (2 * p.half) / 1000, n = postStuds(h, below, N, Math.round((2 * p.half) / 45), h.H - 90);
-    const { L: _L, ...rest } = p;
+    // (jack: the opening above, beside which it stands; here it is a post of its own, with its studs)
+    const { L: _L, jack: _jack, ...rest } = p;
     const half = (n * 45) / 2;
     const q = { ...rest, u: Math.min(Math.max(/** @type {number} */ (at(below)), half + 45), below.len - half - 45), half, N, G: (p.G ?? 0) + (S.dead_loads.wall * hU.H / 1000) * (2 * p.half) / 1000, wall: `${p.wall} (from the upper storey)`, fromAbove: w.id };
     below.posts = [...(below.posts ?? []), ...postOverOpening(below, q, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, below, x, 2, h.H - 90))];
     below.loadBearing = below.loadBearing || !below.exterior;
   }
+  joinPosts(h);   // two that come down in each other: one pack for both
 }
 
 /** The roof strips over an outline (roofplan.js) as h.strips and h.stripError. */

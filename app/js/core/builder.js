@@ -117,6 +117,8 @@ export class Builder {
     /** @type {Map<string, { id: string, amount: number, notes: Set<string> }>} materials by quantity */
     this.quantities = new Map();
     this.strength = [];
+    /** the roof asked for is refused and not built (an error says why): what it holds and is held by is not fixed yet */
+    this.roofless = false;
     /** @type {{ id: number, name: string, note: string, depth: number }[]} closed assemblies in order of making */
     this.assemblies = [];
     /** @type {any[]} open assemblies */

@@ -8,6 +8,7 @@ import { extent } from './plan.js';
 import { plateCheck, tooMuch } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 import { plyPositions } from '../../structure/members.js';
+import { norm } from '../../core/geometry.js';
 import { percentOf } from '../../core/rounding.js';
 import { across, backSheets } from './sheetframe.js';
 
@@ -174,8 +175,15 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   const underPost = (a) => posts.some((j) => a + ts > j.u - j.half + 1 && a < j.u + j.half - 1);
   // two walls that join from both sides at the same place share their backing studs
   const backed = [];
-  for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts]) {
-    if (underPost(a) || backed.some((x) => a + ts > x + 1 && a < x + ts - 1)) continue;
+  // (a post that covers less than half of a backing stud: the stud moves to beside the post, its screws need the timber)
+  const beside = (a) => {
+    const j = posts.find((x) => a + ts > x.u - x.half + 1 && a < x.u + x.half - 1); if (!j) return a;
+    const to = j.u - j.half - a > ts / 2 ? j.u - j.half - ts : a + ts - j.u - j.half > ts / 2 ? j.u + j.half : a;
+    return to < u0 + ts || to + ts > u1 - ts || taken.some(([s, e]) => to + ts > s + 1 && to < e - 1 && !backing.some((x) => Math.abs(x.u - x.half - s) < 1)) ? a : to;
+  };
+  for (const j of backing) for (const a of [j.u - j.half, j.u + j.half - ts].map(beside)) {
+    // (at the very end of the wall, past or in its end stud: that stud and the wall round the corner back it)
+    if (a + ts <= u0 + ts - 1 || a >= u1 - ts + 1 || underPost(a) || backed.some((x) => a + ts > x + 1 && a < x + ts - 1)) continue;
     backed.push(a); stud('Backing stud', 'backingStud', a, zs0, zs1);
   }
   // studs side by side under a post (ridge beam): as many as cover the post
@@ -190,6 +198,11 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
   removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 });
   sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates });
+  // a short bottom plate between two doors has no stud on it: the king studs beside it are screwed into its ends
+  for (const m of plates ? members.filter((x) => x.role === 'bottomPlate') : []) {
+    if (members.some((x) => x.z1 - x.z0 > 100 && Math.abs(x.z0 - zs0) < 1 && Math.min(x.u1, m.u1) - Math.max(x.u0, m.u0) > ts / 2)) continue;
+    for (const d of [1, -1]) if (members.some((x) => x.role === 'kingStud' && Math.abs(d > 0 ? x.u1 - m.u0 : x.u0 - m.u1) < 1)) A.screw([d > 0 ? m.u0 - ts : m.u1 + ts, vm, ts / 2], [d, 0, 0], { through: ts, receive: m.u1 - m.u0, penetration: 60, type: 'structural_screw_6', label: 'king stud – bottom plate between two doors (through the stud)' });
+  }
   return members;
 }
 
@@ -313,7 +326,11 @@ function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, b
       if (stud(name, role, su, za, zc, { below: za === zs0, above: zc === zs1, id: `joint${Math.round(u)}` }) === false) return;
       // on a head or under a sill: through the thinnest of the two
       const ends = [[za === zs0 ? null : below, 1], [zc === zs1 ? null : above, -1]].filter(([m]) => m).sort(([p], [q]) => p.z1 - p.z0 - q.z1 + q.z0);
-      if (ends.length) screw(su + ts / 2, ends[0][0], ends[0][1]);
+      if (!ends.length) return;
+      const [m, dir] = ends[0];
+      // on the end of a stud under a step of the top plate there is nothing to screw through: a toe screw from its free side into that stud
+      if (m.z1 - m.z0 > 300) { const s = (m.u0 + m.u1) / 2 >= su + ts / 2 ? 1 : -1; A.screw([s > 0 ? su : su + ts, vm, (dir > 0 ? za : zc) + dir * 40], norm([s * 0.5, 0, -dir * 0.87]), { through: 46, receive: 200, penetration: 44, type: 'structural_screw_5', label: 'short stud behind a sheet joint – stud under it (toe screw)' }); return; }
+      screw(su + ts / 2, m, dir);
     },
     noggin: (a, c, z) => {
       box('Noggin behind a sheet edge', 'noggin', V, a.u1, c.u0, z - ts / 2, z + ts / 2);
