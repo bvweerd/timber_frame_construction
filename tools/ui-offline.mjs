@@ -72,6 +72,8 @@ const state = (name) => page.evaluate(async (n) => {
 const look = async (name) => { await state(name); await page.evaluate(() => navigator.serviceWorker.controller?.postMessage({ offline: 'check' })); };
 const until = async (test, text) => { for (let i = 0; i < 450; i++) { if (await test()) return; await new Promise((r) => { setTimeout(r, 200); }); } throw new Error(text); };
 const has = async (name) => name in await state();
+/** The newest version is in use, and its list is right. */
+const settled = () => until(async () => !(await has('retired')) && page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r && !r.installing && !r.waiting && r.active?.state === 'activated'; }), 'the new list does not come');
 const noted = (name) => until(() => has(name), `no note ${name}`);
 /** What the page gets now for a file. */
 const got = (file, p = page) => p.evaluate(async (f) => (await fetch(new URL(`../${f}`, location.href))).text(), file);
@@ -167,6 +169,7 @@ const STEPS = [
   }],
   ['a link on a bad connection: nothing new, so the version that is kept opens whole', async () => {
     await until(async () => { await again(); return (await title())?.includes('version 6 '); }, 'version 6 does not come');
+    await (await context.newCDPSession(page)).send('Network.clearBrowserCache');   // what the browser keeps itself for ten minutes would hide it
     weak = true; await open('&template=garage'); ok(await parts() > 50, 'no garage'); weak = false;
   }],
   ['a request that never ends does not hold up the next deploy', async () => {
@@ -192,7 +195,7 @@ const STEPS = [
     ok(/version 8 /.test(await got('app/index.html', other)), 'the other tab gets files of two versions');
     await other.close(); await again(); await is(9, 'with one tab');
     await internet(false); await again(); await is(8, 'without internet: what is kept'); await internet(true);
-    list(); await again(); await until(async () => !(await has('retired')), 'the new list does not come');
+    list(); await again(); await settled();
     await internet(false); await again(); await is(9, 'without internet'); ok(await parts() > 50, 'no house'); await internet(true);
     await page.evaluate(async () => {   // the closed pages were closed long ago
       const c = await caches.open((await caches.keys()).find((k) => k.endsWith(' notes')) ?? '');
@@ -209,7 +212,7 @@ const STEPS = [
     await state('suspect'); await page.reload(); await noted('retired');
     await again(); await is(11, 'the repair');
     ok(errors.some((e) => /fails at its start/.test(e)), 'it did not fail'); errors.splice(0, errors.length, ...errors.filter((e) => !/fails at its start/.test(e)));
-    list(); await again(); await until(async () => !(await has('retired')), 'the new list does not come');
+    list(); await again(); await settled();
   }],
   ['switched off for everybody: the next load comes from the site, the caches of other apps stay', async () => {
     await again(); await page.evaluate(() => caches.open('another app')); const before = await saved();
