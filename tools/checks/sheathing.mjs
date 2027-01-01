@@ -44,7 +44,8 @@ export const checks = [
       const pick = inner.filter((w) => some === 'all' || (w.a[1] === w.b[1] ? 'x' : 'y') === some);
       for (const w of pick) w.sheathing = 'osb';
       const m = run(p, cat, rules).model, ref = run(q, cat, rules).model, name = `${make}, ${some}`;
-      const bad = m.messages.filter((x) => x.type === 'error' && !ref.messages.some((y) => y.text === x.text));
+      // (OSB draws more wind to wall i2 of the two storeys than one hold-down per end holds, and two do not fit beside each other on studs of 70: said so)
+      const bad = m.messages.filter((x) => x.type === 'error' && !ref.messages.some((y) => y.text === x.text) && !/^Wall i2 \(studs of 70 mm\): no room for two hold-downs/.test(x.text));
       if (bad.length) fail(`${name}: ${bad.map((x) => x.text).slice(0, 3).join(' | ')}`);
       const had = new Set(clashes(ref)), a = [...new Set(clashes(m))].filter((x) => !had.has(x) && !had.has(x.replace('OSB sheathing', 'Plasterboard')));     // (a sloping layer against its bounding box, as the plasterboard)
       if (a.length) fail(`${name}: layers through each other: ${a.slice(0, 4).join(', ')}`);
