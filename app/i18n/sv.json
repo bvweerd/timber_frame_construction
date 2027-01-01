@@ -6564,6 +6564,7 @@
  "end of a stud under the wind on four screws ø6 (wall {0})": "regelände under vind på fyra skruvar ø6 (vägg {0})",
  "uplift on a toe screw of the rim joist into the top plate under it, c/c 600": "lyft på en snedskruv från kantbjälken i hammarbandet under, c/c 600",
  "Wall {0} (studs of {1} mm): no room for two hold-downs at the end at {2} mm; choose studs of at least {3} mm in this wall, or sheets that brace less in it, or more closed wall along it.": "Vägg {0} (reglar på {1} mm): ingen plats för två förankringsbeslag i änden vid {2} mm; välj reglar på minst {3} mm i väggen, eller skivor som stabiliserar mindre i den, eller mer hel vägg i den riktningen.",
+ "three screws ø6": "tre skruvar ø6",
  "five screws ø6": "fem skruvar ø6",
- "king stud end: five screws, for the wind": "hel regels ände: fem skruvar, för vinden"
+ "king stud end: screws in a row, for the wind": "hel regels ände: skruvar i rad, för vinden"
 }

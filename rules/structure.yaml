@@ -350,7 +350,7 @@ anchors:
   # plate and its anchor bolts hold (practice). Product data: Simpson HTT4 14–15 kN on timber (NZ/AU data sheet)
   hold_down: 10.0                # design capacity incl. its anchor in the slab or the screws into the storey below
   hold_down_from_kn: 1.0
-  max_hold_downs: 2
+  max_hold_downs: 3              # 60 wide, hold_down_anchor.apart_mm beside each other: three in studs of 195, else two
   # the anchor rod of a hold-down in the slab, bonded in, N_Rd,c = k √f_ck h_ef^1.5 / γ_Mc · A_c / A_c0 · ψ_s (EN 1992-4 7.2.1.4, cracked
   # concrete): depth, factor, distance of two beside each other. From memory 2027-01-01: verify with the approval of the mortar bought
   hold_down_anchor: {hef_mm: 150, k: 7.7, f_ck: 25, gamma_Mc: 1.5, apart_mm: 62, verify: true}
