@@ -197,7 +197,7 @@ const FILES = {
   'app/js/generate/house/stepwall.js': '2e448283e9f2f96c5416',
   'app/js/generate/house/storey.js': 'ebddf59a0bedea9d6c18',
   'app/js/generate/house/stove.js': 'a576095a47311da7e4a6',
-  'app/js/generate/house/studends.js': '5253f4fd8bd911ab2fc2',
+  'app/js/generate/house/studends.js': '267057e1316725397f18',
   'app/js/generate/house/studloads.js': '0d421505d98f06d484e2',
   'app/js/generate/house/studsplice.js': 'a88f29e285cfe8c07e23',
   'app/js/generate/house/suction.js': '6d6d89a7c2410e8f2260',
