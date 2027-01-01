@@ -61,7 +61,7 @@ function bayOf(ref, s) {
 
 /** What stands in the corners of the studs of a wall with the plates: the hold-downs, the brackets of the king studs and those added. @param {any} lv @param {string} id @param {Map<string, any>} members */
 function taken(lv, id, members) {
-  const list = /** @type {any[]} */ ([]), add = (/** @type {number} */ d, /** @type {number} */ u, /** @type {number} */ dir) => { list.push({ d, a: Math.min(u, u + dir * 70), c: Math.max(u, u + dir * 70) }); }, m = members.get(id), ts = Number(m.refLayer.stud.split('x')[0]);
+  const list = /** @type {any[]} */ ([]), add = (/** @type {number} */ d, /** @type {number} */ u, /** @type {number} */ dir) => { list.push({ d, a: Math.min(u, u + dir * 70), c: Math.max(u, u + dir * 70) }); }, m = members.get(id);
   if (!lv.onFloor) for (const x of lv.holdDowns ?? []) if (x.wall === id) for (const [i, f] of (x.at ?? []).entries()) add(1, f, i ? -1 : 1);
   for (const x of lv.kingEnds ?? []) if (x.wall === id) for (const [d, e] of [[-1, x.top], [1, x.foot]]) if (e.brackets) add(d, x.face, x.side);
   return { add, free: (/** @type {number} */ d, /** @type {number} */ u, /** @type {number} */ dir) => !list.some((x) => x.d === d && x.a < Math.max(u, u + dir * 70) - 1 && x.c > Math.min(u, u + dir * 70) + 1) };
