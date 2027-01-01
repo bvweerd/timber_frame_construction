@@ -16,6 +16,23 @@ function freeFace(studs, u, dir) {
   return f;
 }
 
+/**
+ * Where the hold-downs of one end stand: one in the middle of the stud; two or three beside each other on its face, to one side where a bracket
+ * of a king stud stands beside them (kingends.js); in a wall too thin for that the second on the other face of the studs.
+ */
+function placesOf(h, lv, x, l, ref, f, dir) {
+  const depth = l.q - l.p, v = (l.p + l.q) / 2, apart = h.rules.structure.anchors.hold_down_anchor.apart_mm;
+  if (x.n < 2) return [{ f, dir, v }];
+  if (depth >= (x.n - 1) * apart + WIDTH) {
+    const beside = (lv.kingEnds ?? []).some((k) => k.wall === x.wall && k.foot.brackets && lv.openings.get(x.wall)?.some((o) => o.id === k.opening && Math.abs((k.side < 0 ? o.u0 - o.k : o.u1 + o.k) - (dir > 0 ? x.u0 : x.u1)) < 2));
+    const m = beside ? v - Math.max(0, Math.min(32, (depth - apart - WIDTH) / 2)) : v;
+    if (!beside || x.n < 3) return Array.from({ length: x.n }, (_, i) => ({ f, dir, v: m + (i - (x.n - 1) / 2) * apart }));
+  }
+  const back = freeFace(ref.filter((q) => q.u1 - q.u0 < 100 && q.z0 < 60 && q.z1 - q.z0 > HEIGHT + 60), f, -dir), on = ref.some((m) => m.role === 'bottomPlate' && m.u0 <= back - 80 && m.u1 >= back + 80), clear = !ref.some((m) => !/Plate$/.test(m.role) && (dir > 0 ? m.u1 > back - 75 && m.u0 < back - 1 : m.u0 < back + 75 && m.u1 > back + 1) && m.z0 < HEIGHT + 60);
+  if (!on || !clear) h.b.message('error', `Wall ${x.wall} (studs of ${Math.round(depth)} mm): no room for two hold-downs at the end at ${Math.round(f)} mm; choose studs of at least ${apart + WIDTH} mm in this wall, or sheets that brace less in it, or more closed wall along it.`, 'strength.holdDown');
+  return [{ f, dir, v }, { f: back, dir: -dir, v }];
+}
+
 /** @param {any} h ground storey (h.levels: all) @param {Record<string, any>} axesOf per wall @param {Map<string, any>} members per wall */
 export function placeHoldDowns(h, axesOf, members) {
   for (const lv of h.levels ?? [h]) for (const x of lv.holdDowns ?? []) {
@@ -26,7 +43,7 @@ export function placeHoldDowns(h, axesOf, members) {
       const f = freeFace(studs, u, dir);
       if (f == null) continue;
       x.at.push(f);
-      if (!lv.onFloor) h.b.hardware({ id: 'hold_down', count: x.n, pos: A.p(f + dir, (l.p + l.q) / 2, 50 + HEIGHT / 2), n: A.d(dir, 0, 0), axis: [0, 0, 1], size: [HEIGHT, WIDTH, 3], label: 'hold-down', note: x.note });
+      if (!lv.onFloor) for (const p of placesOf(h, lv, x, l, m.ref, f, dir)) h.b.hardware({ id: 'hold_down', pos: A.p(p.f + p.dir, p.v, 50 + HEIGHT / 2), n: A.d(p.dir, 0, 0), axis: [0, 0, 1], size: [HEIGHT, WIDTH, 3], label: 'hold-down', note: x.note });
     }
   }
   const up = (h.levels ?? []).find((lv) => lv.onFloor && lv.holdDowns?.length);

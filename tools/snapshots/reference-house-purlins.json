@@ -59,9 +59,10 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 12.4 kN over 10.0 m, wind along y, utilisation 50 % (shear along a joint of the plasterboard, two screws in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 75 % (header and top plate with the wind on the window (opening w6, wall east)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 29 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall south)).",
-  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 97 % (foot of a king stud beside opening d2, wind on 1389 mm: two screws ø6 and the edge fasteners of the sheathing).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 28 hold-downs, the pull 5.7 kN at the ends of a panel of 1020 mm in wall south, utilisation 57 % (pull at the end of a sheathed panel).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 92 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 97 % (top of a king stud beside opening w5, wind on 634 mm: two screws ø6).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 18 % (bearing on the plate under the studs at the end of a panel of wall east (1 × 45 mm), 7.8 kN).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 28 hold-downs, the pull 5.9 kN at the ends of a panel of 1020 mm in wall south, utilisation 59 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.40 kN/m², net -0.56 kN/m² (design, 0.9 × dead load), 0.26 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.56 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall east)).",
   "[info] wall.top: Interior wall i1: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
@@ -71,6 +72,7 @@
   "[info] wall.top: Interior wall i5: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] wall.top: Interior wall i6: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 48 % (wind into the top of wall north: 26 screws of the trusses, rafters or joists on it).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.86 kN/m², edge of the roof 1.23 kN/m² (design), utilisation 14 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 38 l/s of air this house exhausts it gives at most about 3.1 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 5.0 kW. Its electric heater gives the rest, and part of the hot water: about 4 % of the heat of a year, counted in the energy number (seasonal factor 2.20). The installer checks it against the curves of the maker.",
   "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 5.0 kW (47 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
@@ -85,6 +87,7 @@
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
   "[info] wet.fall: Room Bathroom and laundry: at the design falls the membrane at the door lies only 19 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 8 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.summary: Wet rooms: Bathroom and laundry with a membrane after GVK Säkra Våtrum 2026 – 29.9 m² (foil on the boards, rolled on on the slab), 9.2 m² of floor tiles and 23.6 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] strength.joint: King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings d2; the steps of the walls say where, they are on the shopping list.",
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
@@ -261,7 +264,7 @@
  "fixings": [
   [
    "structural_screw_5×120",
-   2324
+   2008
   ],
   [
    "structural_screw_5×80",
@@ -273,7 +276,7 @@
   ],
   [
    "structural_screw_6×120",
-   216
+   588
   ],
   [
    "structural_screw_6×140",
@@ -305,10 +308,10 @@
   "starter_corner_12 ×20",
   "mesh_spacer ×568",
   "cast_in_collar ×8",
-  "angle_bracket_70 ×30",
+  "angle_bracket_70 ×34",
   "pier_bracket ×3",
   "nail_plate_300 ×72",
-  "anchor_nail_40 ×867",
+  "anchor_nail_40 ×902",
   "truss_anchor ×36",
   "roof_underlay ×19",
   "sewer_vent_hood ×1",
@@ -406,11 +409,11 @@
  ],
  "costs": {
   "timber": 118649,
-  "fixings": 7315,
-  "items": 70654,
+  "fixings": 7475,
+  "items": 70698,
   "units": 393168,
-  "materials": 397457,
-  "total": 987243
+  "materials": 397268,
+  "total": 987258
  },
  "weight": 44697,
  "geometry": {
@@ -479,7 +482,7 @@
   "shape: Wind barrier": "76 350aa5735a11",
   "shape: Wind barrier (gable)": "4 caaeefe63e11",
   "shape: anchor bolt": "77 dff65fc0ac32",
-  "shape: angle bracket 70": "60 dfa83845c68f",
+  "shape: angle bracket 70": "68 9dab62cc0495",
   "shape: hold-down": "28 89e19bfb8608",
   "shape: nailing plate": "72 318d882237cb",
   "shape: post base, 2 expansion anchors": "3 51bab5176637",

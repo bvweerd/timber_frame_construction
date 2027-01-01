@@ -307,11 +307,24 @@ function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 }) {
   }
 }
 
+/** A pin on the stud of a sheet joint: taken away, or put where the user wants it; false when that place is taken (the stud stays). */
+function applyPin(h, pin, { members, opens, ts, zs0, zs1, stud }) {
+  if (pin.kind === 'stud.remove' || h.pinReport.get(pin.id) === 'applied') { h.pinReport.set(pin.id, 'applied'); return true; }
+  if (h.pinReport.has(pin.id)) return false;
+  const a = pin.to - 5, b = pin.to + ts + 5, free = pin.to >= Math.min(...members.map((m) => m.u0)) && pin.to + ts <= Math.max(...members.map((m) => m.u1)) && members.every((m) => m.u1 <= a || m.u0 >= b || m.z1 <= zs0 + 1 || m.z0 >= zs1 - 1) && opens.every((o) => o.u1 <= a || o.u0 >= b);
+  if (!free || stud('Stud (pinned)', 'stud', pin.to, zs0, zs1, { pinned: true }) === false) {
+    pinResult(h, pin, false, `the stud at ${Math.round(pin.u)} cannot move to ${Math.round(pin.to)}: that place is taken (opening, end, other stud) or outside the wall.`);
+    return false;
+  }
+  h.pinReport.set(pin.id, 'applied');
+  return true;
+}
+
 /** The timber behind the edges of the sheets on a vertical layer (sheetframe.js): studs between the plates, short studs at an opening, rows of noggins. */
 function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates }) {
   const screw = (u, m, dir) => { const t = m.z1 - m.z0; A.screw([u, ((m.v0 ?? V[0]) + (m.v1 ?? V[1])) / 2, dir > 0 ? m.z0 : m.z1], [0, 0, dir], { through: t, receive: 100, penetration: 60, type: t > 100 ? 'structural_screw_8' : 'structural_screw_5', label: 'short stud behind a sheet joint', pair: t <= 100 }); };
   backSheets(h, w, l, {
-    members, opens, pins, ts, topAt, plateDepth, applied: (pin) => h.pinReport.set(pin.id, 'applied'),
+    members, opens, pins, ts, topAt, plateDepth, applied: (pin) => applyPin(h, pin, { members, opens, ts, zs0, zs1, stud }),
     add: ({ u, su, below, above, full, under }) => {
       const za = !below || below.role === 'bottomPlate' ? zs0 : below.z1, zc = !above || above.role === 'topPlate' ? zs1 : above.z0;
       const [name, role] = full ? ['Stud at a sheet joint', 'stud'] : under ? ['Sill cripple', 'sillCripple'] : ['Cripple stud', 'crippleStud'];

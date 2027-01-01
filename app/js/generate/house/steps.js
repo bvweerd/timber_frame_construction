@@ -14,6 +14,7 @@ import { heatedFloors } from './heatedfloors.js';
 import { dormerSteps } from './dormer.js';
 import { counterBattens } from './rooflayers.js';
 import { studEndStep } from './studends.js';
+import { endStudStep } from './endstuds.js';
 import { jointSteps } from './wallfeet.js';
 import { stairSteps } from './stairstep.js';
 import { ATTIC } from './attictruss.js';
@@ -60,6 +61,7 @@ function frame(h, heated) {
   const which = !now.length ? '' : heated ? ` With them the interior walls that carry something (${names(now)}): leave the gap at their ends against the outer walls open, the vapour barrier, the battens and the board of the outer wall go through it later${(h.levels ?? [h]).at(-1).walls.some(carries) ? '; under the roof lay a strip of vapour barrier over the top plate first, 200 mm free on both sides' : ''}.` : ` The interior walls (${names(now)}) with them.`;
   const levels = h.levels ?? [h], strapped = (levels.some((lv) => lv.strapped?.length) ? '; the steel straps (hålband) on the studs marked with a blue line before a board covers them' : '') + (levels.some((lv) => lv.holdDowns?.some((x) => x.straps?.some((y) => y?.face === 'out'))) ? '; leave the wind barrier off at the studs with a red line until the strap past the floor is nailed' : '');
   b.step('walls', `Walls: build each wall flat on the ${crawl ? 'floor' : 'slab'} from its wall drawing (sheets K) – ${crawl ? 'bottom plate' : 'bottom plate on a sill sealer (syllisolering)'}, studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals); ${first}sheath the outside with the wind barrier (joints on studs; its edges at the spacing of the racking calculation: plasterboard and wind barrier board c/c 200, OSB c/c 150 or 100, the field c/c 300)${strapped}, raise, plumb and brace${braced.length ? ` (the braces stay until the interior walls with hold-downs stand too: ${names(braced)})` : ''}; ${crawl ? 'screws through the bottom plate and the floor into the rim joist' : `the bottom plate fixed at the places in the wall drawings, at most ${bolts} c/c`}; corner and T-junction screws as drawn${(h.levels ?? [h]).some((lv) => lv.holdDowns?.length) ? '; the hold-downs (förankringsbeslag) on the end studs that are marked' : ''}.${which}`);
+  endStudStep(h);
   studEndStep(h);
   for (const where of /** @type {const} */ (['ground', 'floor', 'top'])) jointSteps(b, h, where);
   if (h.floorBeams?.length) b.step('floor_beam', `Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top ${h.floorBeams.some((q) => q.hidden) ? 'level with the joists that hang in it' : 'level with the top plates'}.`);

@@ -52,13 +52,15 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 4.1 kN over 12.0 m, wind along x, utilisation 27 % (shear along a joint of the plasterboard, one screw in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 99 % (screws ø6 between the planks, two every 300 (opening w4, wall north)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 51 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 100 % (top of a king stud beside opening d2, wind on 1334 mm: two screws ø5 and the edge fasteners of the sheathing).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 85 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 100 % (top of a king stud beside opening w1, wind on 1101 mm: two screws ø5).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 75 % (buckling of the studs at the end of a panel of wall i6 (1 × 45 mm), 4.9 kN).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 14 hold-downs, the pull 4.3 kN at the ends of a panel of 2277 mm in wall i6, utilisation 43 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 19 % (wind into the top of wall east: 16 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 60 % (wind into the top of wall i1: 14 screws).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
   "[info] slab.holdDownPads: Slab: 13 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i5, i2, i3, i4, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 38 l/s of air this house exhausts it gives at most about 3.1 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 4.1 kW. Its electric heater gives the rest, and part of the hot water: about 1 % of the heat of a year, counted in the energy number (seasonal factor 2.30). The installer checks it against the curves of the maker.",
@@ -223,7 +225,7 @@
   ],
   [
    "structural_screw_5×120",
-   1387
+   1163
   ],
   [
    "structural_screw_5×80",
@@ -235,7 +237,7 @@
   ],
   [
    "structural_screw_6×120",
-   244
+   510
   ],
   [
    "structural_screw_6×140",
@@ -290,7 +292,6 @@
   "duct_insulation_m ×12",
   "outdoor_vent ×6",
   "shaft_hatch ×1",
-  "gutter_corner_100 ×4",
   "downpipe_75_3000 ×8",
   "gutter_outlet_100 ×8",
   "downpipe_bend_75 ×16",
@@ -300,6 +301,7 @@
   "gutter_100_4000 ×12",
   "gutter_100_2000 ×2",
   "gutter_joint_100 ×18",
+  "gutter_corner_100 ×4",
   "gutter_hook_100 ×86",
   "roof_ladder_tiles_2400 ×3",
   "roof_ladder_tiles_1200 ×1",
@@ -356,11 +358,11 @@
  ],
  "costs": {
   "timber": 47127,
-  "fixings": 4430,
+  "fixings": 4450,
   "items": 71744,
   "units": 436630,
-  "materials": 385486,
-  "total": 945417
+  "materials": 385297,
+  "total": 945248
  },
  "weight": 41899,
  "geometry": {

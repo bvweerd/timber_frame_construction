@@ -39,13 +39,15 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 18.3 kN over 7.8 m, wind along y, utilisation 96 % (shear along a joint of the plasterboard, two screws in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 86 % (header and top plate with the wind on the window (opening d2, wall north)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 28 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 83 % (top of a king stud beside opening w2, wind on 409 mm: two screws ø5).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 14 hold-downs, the pull 6.7 kN at the ends of a panel of 1965 mm in wall east, utilisation 67 % (pull at the end of a sheathed panel).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 95 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 98 % (top of a king stud beside opening w3, wind on 973 mm: four screws ø5).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 64 % (buckling of the studs at the end of a panel of wall i2 (1 × 45 mm), 4.2 kN).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 14 hold-downs, the pull 7.0 kN at the ends of a panel of 1965 mm in wall east, utilisation 70 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.42 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 99 % (wind into the top of wall east: 18 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 36 % (wind into the top of wall i2: 8 noggins over it, 16 screws).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, step_north, step_east, north, west; they are on the shopping list.",
   "[info] slab.holdDownPads: Slab: 4 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.88 kN/m², edge of the roof 1.26 kN/m² (design), utilisation 17 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 39 l/s of air this house exhausts it gives at most about 3.2 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 4.0 kW. Its electric heater gives the rest, and part of the hot water: about 0 % of the heat of a year, counted in the energy number (seasonal factor 2.31). The installer checks it against the curves of the maker.",
@@ -203,7 +205,7 @@
  "fixings": [
   [
    "structural_screw_5×120",
-   2198
+   1808
   ],
   [
    "structural_screw_5×80",
@@ -211,7 +213,7 @@
   ],
   [
    "structural_screw_6×120",
-   193
+   631
   ],
   [
    "structural_screw_6×140",
@@ -286,11 +288,11 @@
  ],
  "costs": {
   "timber": 47368,
-  "fixings": 3905,
+  "fixings": 4065,
   "items": 58657,
   "units": 338614,
-  "materials": 395153,
-  "total": 843697
+  "materials": 394964,
+  "total": 843668
  },
  "weight": 43851,
  "geometry": {

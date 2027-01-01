@@ -42,7 +42,8 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 This computer has few cores and also does other work: locally only what the change touches, the full run on GitHub.
 
 - **Before a commit**: `npm run types` and `npm run check -- "<part of the name of a check>"` for what changed; `npm run i18n` after a
-  new text (it gets its Swedish and Dutch translation at once); `npm run preload` after adding, removing or renaming a module;
+  new text (it gets its Swedish and Dutch translation at once); `npm run offline` (it runs `preload` too) as the last step after
+  any change in `app/`, `rules/` or `catalog/`: the list of files for use without internet;
   `npm run snapshot` after a change of the output;
   `npm run pages` after a change of a template, a price, a rule or their texts (the landing pages; `check` fails without it). A
   deliberate change of output gets its own snapshot commit (`npm run snapshot -- --update`).

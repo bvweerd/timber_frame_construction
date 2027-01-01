@@ -262,7 +262,7 @@ export function lineLoads(h, hU, fl) {
     // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
     const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
     const valley = carrier ? k * drifted(cant?.edge ?? carrier) : 0, Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q + valley;
-    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0), parts: { wf, onWall, mid, k, cant: !!cant, ceil, valley, carrier: carrier && carrier !== w ? carrier.id : null } };
+    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, lean: lean.G, own: roofW - onWall, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0), parts: { wf, onWall, mid, k, cant: !!cant, ceil, valley, carrier: carrier && carrier !== w ? carrier.id : null } };
   };
 }
 
@@ -276,7 +276,7 @@ function lookLoads(h, hU, fl, z, k) {
   const S = h.rules.structure, I = S.imposed.floor, loads = h.loads, wf = ((z.d + z.L) ** 2) / (2 * z.L) / 1000;
   const over = (k * z.P.G * 1000) / fl.spacing;   // the upper gable wall and the verge on it, per lookout → per metre
   const roofW = (k * (h.project.building.roof.overhang ?? 0)) / 1000;
-  return { G: floorDead(h, fl) * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, up: over };
+  return { G: floorDead(h, fl) * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, own: 0, up: over };
 }
 
 /**

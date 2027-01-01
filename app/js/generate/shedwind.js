@@ -75,7 +75,7 @@ export function shedWind(c) {
     rows.push({ check: 'sliding: brackets of the rim joists on the piers', ref: 'EN 1995-1-1 8.2.3', value: r2(x.F), limit: r2(cap), u: x.F / cap, unit: 'kN' });
     result(b, 'racking', `Racking of the shed, wind along ${x.dir}`, `wind ${x.F.toFixed(1)} kN (design), crosses in: ${on.filter((l) => l.r > 0).map((l) => `${l.id} (${l.bays.length})`).join(', ') || 'none'}`, rows, help, 'strength.racking');
   }
-  const top = topPlate(c, winds, k * w.qp, one, km), hold = holdDown(c, winds, w.qp, k);
+  const top = topPlate(c, winds, k * w.qp, one, km), hold = holdDown(c, winds, w.qp, k, lines);
   if (lines.some((l) => l.r > 0)) draw(c, lines, top, end);
   c.wind = { ...hold, nails: end, fold: end > P.nails[0] };
   b.message('info', 'Wind on the shed: the cladding boards, one screw in every stud, are not counted as bracing. The steel straps go on the frame before the cladding. The shingles, the boarding and the studs under wind are not calculated for a shed.', 'strength.racking');
@@ -101,8 +101,21 @@ function topPlate(c, winds, q, one, km) {
   return { n, nails };
 }
 
+/** The studs of a wall with a strap against the uplift: at most 600 from its ends and 1200 c/c, not where a cross ends if another one will do. */
+function strapStuds(c, id, lines) {
+  const [p, q] = c.frames[id], ends = lines.filter((l) => l.id === id).flatMap((l) => l.bays.flat()), out = [];
+  const studs = c.members.get(id).filter((m) => /stud$/i.test(m.role) && m.role !== 'jackStud' && m.z1 - m.z0 > 0.8 * (c.zTop - c.zF)).map((m) => (m.u0 + m.u1) / 2).sort((a, e) => a - e);
+  const free = studs.filter((u) => !ends.some((e) => Math.abs(e - u) < 50));
+  for (let last = p - 600; q - last > 600;) {
+    const u = [free, studs].map((s) => s.filter((x) => x > last + 1 && x <= last + 1200.5).at(-1)).find((x) => x != null) ?? studs.find((x) => x > last + 1);
+    if (u == null) break;
+    out.push(u); last = u;
+  }
+  return out;
+}
+
 /** Overturning and uplift: the pull on a corner pier, its bracket, and the pad under every pier where its own weight is too little. */
-function holdDown(c, winds, qp, k) {
+function holdDown(c, winds, qp, k, lines) {
   const { b, rules, L, D, tP, ts, yw, zB0, ov } = c, S = rules.structure, P = S.shed_bracing, A = S.anchors, W = S.wind, G = weight(c), nP = pierCount(c), g = 0.9;
   const up = k * qp * (Math.abs(W.cpe_roof_uplift) + W.cpi.pressure), l = (L - 2 * tP) / 1000, d = (2 * yw) / 1000, lift = up * (L / 1000) * (D / 1000) + k * qp * 2 * W.cpe_overhang * (ov / 1000) * (L / 1000);
   // a corner pier: its share of the weight and of the uplift, and the couple of the wall that braces along the wind
@@ -110,7 +123,9 @@ function holdDown(c, winds, qp, k) {
   const T = couple + (lift - g * G) * share, y = winds.find((x) => x.dir === 'y') ?? winds[0], M = y.F * y.z + (lift * d) / 2, own = g * P.pier_kn;
   const pad = (s) => own + g * ((s / 1000) ** 2 * (P.pad_mm / 1000) * 23 + ((s / 1000) ** 2 - Math.PI / 100) * ((P.tube_mm - zB0) / 1000) * P.soil_kn_m3);
   const size = T <= own ? 0 : P.pads_mm.find((s) => pad(s) >= T) ?? P.pads_mm.at(-1), holds = size ? pad(size) : own, brackets = T > A.angle_bracket_shear ? 2 : 1;
-  const F = Math.max(0, up * (D / 2000) - g * S.dead_loads.roof[c.project.building.roof.covering] * (D / 2000) + k * qp * W.cpe_overhang * (ov / 1000)), per = (F * rules.framing.roof.rafter_spacing_mm) / 1000, plates = Math.ceil(L / 1200) + 1;
+  const F = Math.max(0, up * (D / 2000) - g * S.dead_loads.roof[c.project.building.roof.covering] * (D / 2000) + k * qp * W.cpe_overhang * (ov / 1000)), per = (F * rules.framing.roof.rafter_spacing_mm) / 1000, straps = F > 0 ? ['front', 'back'].map((id) => ({ id, u: strapStuds(c, id, lines) })) : [];
+  // the widest piece of wall on one strap (beside a wide door more than 1200)
+  const wide = Math.max(1.2, ...straps.flatMap(({ id, u }) => { const [p, q] = c.frames[id], at = [2 * p - u[0], ...u, 2 * q - u.at(-1)]; return u.map((_, i) => (at[i + 2] - at[i]) / 2000); }));
   const row = (check, ref, value, limit, unit) => ({ check, ref, value: r2(value), limit: r2(limit), u: Math.max(0, value) / limit, unit });
   result(b, 'anchor', 'The shed held down against the wind', `own weight ${G.toFixed(1)} kN without the piers, wind uplift ${lift.toFixed(1)} kN (design)${size ? `, a concrete pad ${size} × ${size} × ${P.pad_mm} mm under each of the ${2 * nP} piers` : ''}`, [
     row('overturning across the shed, with its piers', 'EN 1990 6.4.3.2 (EQU)', M, ((g * G) / 2 + nP * holds) * d, 'kNm'),
@@ -118,9 +133,10 @@ function holdDown(c, winds, qp, k) {
     row(`pull on the ${brackets > 1 ? '2 brackets' : 'bracket'} of a corner pier`, 'EN 1995-1-1 8.2.3', T, brackets * A.angle_bracket_shear, 'kN'),
     row(`pull on the ${brackets > 1 ? '2 expansion anchors' : 'expansion anchor'} in a corner pier`, 'product data', T, brackets * A.expansion_bolt_tension, 'kN'),
     row('uplift of a rafter pair on its two screws through the tie into the top plate', 'EN 1995-1-1 8.7.2', per, 2 * P.tie_screw_kn, 'kN'),
-    row('uplift on a strap from the top plate over a stud to the rim joist, c/c 1200', 'EN 1995-1-1 8.2.3', F * 1.2, A.tension_strap, 'kN'),
+    row('uplift on a strap from the top plate over a stud to the rim joist, c/c 1200', 'EN 1995-1-1 8.2.3', F * wide, A.tension_strap, 'kN'),
   ], 'a lower or wider shed, or let the structural engineer design the foundation.', 'strength.anchor');
-  if (F > 0) b.item('tension_strap', 2 * plates, 'front and back wall: from the top plate over a stud to the rim joist, at most 1200 c/c (wind uplift)');
+  // on the outside of the studs, flat over the straps of the crosses, down to the lower edge of the rim joist
+  for (const { id, u } of straps) for (const x of u) b.hardware({ id: 'tension_strap', pos: c.axes[id].p(x, -3, (c.zTop + zB0) / 2), n: c.axes[id].d(0, -1, 0), axis: [0, 0, 1], size: [c.zTop - zB0 - 10, 40, 2], label: 'steel strap', note: 'front and back wall: from the top plate over a stud to the rim joist, at most 1200 c/c (wind uplift)' });
   if (size) {
     b.item('concrete_bag_25', 2 * nP * Math.ceil(((size / 1000) ** 2 * (P.pad_mm / 1000)) / P.bag_m3), `pads ${size} × ${size} × ${P.pad_mm} mm under the piers`);
     for (const s of [-1, 1]) for (let i = 0; i < nP; i++) {

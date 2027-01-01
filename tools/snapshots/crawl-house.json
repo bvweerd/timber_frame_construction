@@ -60,13 +60,15 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 9.8 kN over 10.0 m, wind along y, utilisation 80 % (shear along a joint of the plasterboard, one screw in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 89 % (screws ø6 between the planks, two every 300 (opening d2, wall north)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 25 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 82 % (foot of a king stud beside opening d2, wind on 1434 mm: two screws ø6 and the edge fasteners of the sheathing).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 24 hold-downs, the pull 3.6 kN at the ends of a panel of 1415 mm in wall east, utilisation 36 % (pull at the end of a sheathed panel).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 89 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 99 % (top of a king stud beside opening d2, wind on 1334 mm: four screws ø6).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 61 % (buckling of the studs at the end of a panel of wall i6 (1 × 45 mm), 4.0 kN).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 24 hold-downs, the pull 4.0 kN at the ends of a panel of 1415 mm in wall east, utilisation 40 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.24 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 54 % (wind into the top of wall east: 18 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 42 % (wind into the top of wall i1: 18 screws).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
   "[info] strength.racking: Feet of the walls on the timber floor: screws through the floor into the rim joists, the joists or noggins, utilisation 98 % (rim joist on the sill under wall east: 16 toe screws ø5).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.84 kN/m², edge of the roof 1.20 kN/m² (design), utilisation 23 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 38 l/s of air this house exhausts it gives at most about 3.1 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 4.1 kW. Its electric heater gives the rest, and part of the hot water: about 1 % of the heat of a year, counted in the energy number (seasonal factor 2.30). The installer checks it against the curves of the maker.",
@@ -85,11 +87,11 @@
   "[info] wet.fall: Room Bathroom and laundry: at the design falls the membrane at the door lies only 19 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 8 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.joists: Room Bathroom and laundry: the joists under the tiles (45 × 195 C24 c/c 600, span about 2.46 m) checked against GVK Säkra Våtrum 2026 5.1.1 table 1: up to 3.0 m – the engineer has the last word.",
   "[info] wet.summary: Wet rooms: Bathroom and laundry with a membrane after GVK Säkra Våtrum 2026 – 29.9 m² (foil on the boards), 9.2 m² of floor tiles and 23.6 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] strength.joint: King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings d2; the steps of the walls say where, they are on the shopping list.",
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
-  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
-  "[info] windows.child: Child safety catches on the windows and doors w2: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm."
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
  ],
  "parts": [
   "1 Cavity batten 28x70 5302.5 ×1",
@@ -247,7 +249,7 @@
  "fixings": [
   [
    "structural_screw_5×120",
-   2177
+   1949
   ],
   [
    "structural_screw_5×70",
@@ -263,7 +265,7 @@
   ],
   [
    "structural_screw_6×120",
-   228
+   514
   ],
   [
    "structural_screw_6×140",
@@ -280,7 +282,7 @@
  ],
  "items": [
   "pier_bracket ×12",
-  "concrete_pier ×24",
+  "concrete_pier ×12",
   "foundation_vent ×11",
   "inspection_well ×2",
   "starter_corner_12 ×12",
@@ -331,7 +333,7 @@
   "walkway_tiles_2400 ×1",
   "walkway_tiles_1200 ×1",
   "snow_guard_tiles ×1",
-  "angle_bracket_70 ×76",
+  "angle_bracket_70 ×78",
   "hold_down ×24",
   "chemical_anchor ×50",
   "heat_source_exhaust_air_heat_pump ×1",
@@ -369,7 +371,7 @@
   "panel_nail ×3362",
   "trim_nail ×363",
   "panel_nail_70 ×5777",
-  "anchor_nail_40 ×775",
+  "anchor_nail_40 ×792",
   "roofing_nails ×8",
   "frame_screw ×118"
  ],
@@ -385,11 +387,11 @@
  ],
  "costs": {
   "timber": 82208,
-  "fixings": 4648,
-  "items": 75535,
+  "fixings": 5068,
+  "items": 72689,
   "units": 424815,
   "materials": 416836,
-  "total": 1004042
+  "total": 1001616
  },
  "weight": 15034,
  "geometry": {
@@ -472,7 +474,7 @@
   "shape: Wind barrier board 12 under the joists": "1 244f95cc33a7",
   "shape: Wind deflector (vindavledare)": "2 7b5b65eb4f67",
   "shape: Wind deflector (vindavledare), folded down": "2 56bb13e1977b",
-  "shape: angle bracket 70": "152 57ab4c6bbc96",
+  "shape: angle bracket 70": "156 c5479d481c0b",
   "shape: hold-down": "24 41ca980bc96c",
   "shape: pier bracket": "12 55742ca387bc",
   "shape: sill anchor": "50 50c57ac102ae",

@@ -68,13 +68,15 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 4.9 kN over 7.0 m, wind along x, utilisation 62 % (shear along a joint of the plasterboard, one screw in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 89 % (header and top plate with the wind on the window (opening w9, wall east)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 54 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall south)).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 85 % (end of a stud under the wind on two screws ø6 (wall south)).",
   "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 100 % (top of a king stud beside opening w1, wind on 1101 mm: two screws ø5).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 69 % (buckling of the studs at the end of a panel of wall i7 (1 × 45 mm), 4.5 kN).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 3.9 kN at the ends of a panel of 1277 mm in wall i7, utilisation 39 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 14 % (wind into the top of wall south: 21 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 55 % (wind into the top of wall i7: 12 screws).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north2, wing, north, west; they are on the shopping list.",
   "[info] slab.holdDownPads: Slab: 10 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i2, i3, i4, i5, i6, i7: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 11 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 49 l/s of air this house exhausts it gives at most about 3.9 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 5.3 kW. Its electric heater gives the rest, and part of the hot water: about 1 % of the heat of a year, counted in the energy number (seasonal factor 2.30). The installer checks it against the curves of the maker.",
@@ -91,6 +93,7 @@
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
   "[info] wet.fall: Room Bathroom and laundry: at the design falls the membrane at the door lies only 19 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 8 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.summary: Wet rooms: Bathroom and laundry with a membrane after GVK Säkra Våtrum 2026 – 30.0 m² (foil on the boards, rolled on on the slab), 9.2 m² of floor tiles and 23.7 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] strength.joint: King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings d2; the steps of the walls say where, they are on the shopping list.",
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
@@ -264,7 +267,7 @@
   ],
   [
    "structural_screw_5×120",
-   1773
+   1481
   ],
   [
    "structural_screw_5×80",
@@ -276,7 +279,7 @@
   ],
   [
    "structural_screw_6×120",
-   276
+   624
   ],
   [
    "structural_screw_6×140",
@@ -301,7 +304,7 @@
   "jack_truss:600x1000 ×6",
   "jack_truss:1200x1000 ×6",
   "jack_truss:1800x1000 ×6",
-  "angle_bracket_70 ×44",
+  "angle_bracket_70 ×46",
   "hip_rafter:8089x1000 ×4",
   "hip_girder_truss:7000x1000 ×2",
   "roof_truss:7000x1000 ×2",
@@ -338,7 +341,6 @@
   "duct_insulation_m ×13",
   "outdoor_vent ×8",
   "shaft_hatch ×1",
-  "gutter_corner_125 ×6",
   "downpipe_90_2500 ×9",
   "gutter_outlet_125 ×9",
   "downpipe_bend_90 ×18",
@@ -346,10 +348,11 @@
   "downpipe_clip_90 ×27",
   "downpipe_shoe_90 ×9",
   "gutter_125_4000 ×4",
-  "gutter_125_3000 ×3",
-  "gutter_125_2500 ×14",
+  "gutter_125_3000 ×5",
+  "gutter_125_2500 ×12",
   "gutter_joint_125 ×27",
-  "gutter_hook_125 ×104",
+  "gutter_corner_125 ×6",
+  "gutter_hook_125 ×106",
   "roof_ladder_tiles_2400 ×3",
   "roof_ladder_tiles_1200 ×1",
   "ladder_guard ×2",
@@ -387,10 +390,10 @@
   "wire_nail_75 ×13384",
   "tile_screw ×1000",
   "sheet_screw ×431",
-  "panel_nail ×3049",
+  "panel_nail ×3055",
   "trim_nail ×473",
   "panel_nail_70 ×4410",
-  "anchor_nail_40 ×388",
+  "anchor_nail_40 ×405",
   "roofing_nails ×10",
   "frame_screw ×145"
  ],
@@ -406,13 +409,13 @@
  ],
  "costs": {
   "timber": 60353,
-  "fixings": 5125,
-  "items": 87181,
+  "fixings": 5545,
+  "items": 87387,
   "units": 575557,
-  "materials": 486598,
-  "total": 1214814
+  "materials": 486409,
+  "total": 1215251
  },
- "weight": 53903,
+ "weight": 53904,
  "geometry": {
   "rule:wall.backingStud": "10 2f45141759c6",
   "rule:wall.batten": "87 d6c95aa2ea4a",
@@ -445,8 +448,8 @@
   "shape: Eaves flashing (fotplåt)": "6 d8067ca2c4ed",
   "shape: Exhaust hood of the ventilation (avluftshuv)": "2 b0a7a40c3f5c",
   "shape: Fascia": "6 d38dea64f815",
-  "shape: Gutter 125 mm": "24 2bcb63a1814d",
-  "shape: Gutter bracket 125 mm": "520 f7d095c29595",
+  "shape: Gutter 125 mm": "24 4045570348b9",
+  "shape: Gutter bracket 125 mm": "530 0fed3e89a3b8",
   "shape: Hip rafter (gradsparre)": "6 55cccd20d6e5",
   "shape: Insulation 195": "43 3cacc2f42e07",
   "shape: Insulation 70": "62 77c34d196c27",
@@ -481,7 +484,7 @@
   "shape: Wind deflector (vindavledare)": "8 3a30c9bca5e2",
   "shape: Wind deflector (vindavledare), folded down": "8 5b285fd3f058",
   "shape: anchor bolt": "97 51a960f490cc",
-  "shape: angle bracket 70": "88 94b8eeaa5888",
+  "shape: angle bracket 70": "92 6c114fc95204",
   "shape: hold-down": "18 efc5ee12e3f1",
   "shape: joist hanger": "43 1237cc492199",
   "shape: truss anchor": "146 64e0a1a41652"
