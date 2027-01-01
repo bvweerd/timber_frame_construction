@@ -43,7 +43,10 @@ export function windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el = `attic/
   put(w.c0 - 45, w.c0, zb, w.z1 + 45, 'left', zs.map((z) => [w.c0 - 22.5, z]));
   put(w.c1, w.c1 + 45, zb, w.z1 + 45, 'right', zs.map((z) => [w.c1 + 22.5, z]));
   if (w.z0 - 45 >= foot - 1) put(w.c0, w.c1, w.z0 - 45, w.z0, 'sill', cs.map((c) => [c, w.z0 - 22.5]));
-  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]), head);
+  // the header stands on the outside of the framing: where no screw is long enough for it, the head hangs between the side battens
+  const reach = !head.receive || A.b.cat.fitScrew(head.through, head.receive, [head.type].flat());
+  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', reach ? cs.map((c) => [c, w.z1 + 22.5]) : [], head);
+  if (!reach) for (const [c, d] of [[w.c0 - 45, 1], [w.c1 + 45, -1]]) A.screw([(lo + hi) / 2, c, w.z1 + 22.5], [0, d, 0], { through: 45, receive: 200, penetration: 60, type: 'structural_screw_6', label: w.door ? 'batten round the doorway – head batten (into its end)' : 'batten round a gable window – head batten (into its end)' });
 }
 
 /** Where the gable studs stand: c/c 600 from both eaves, one under the ridge where that leaves more. @param {any} s strip */

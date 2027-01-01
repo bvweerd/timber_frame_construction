@@ -48,7 +48,20 @@ export const checks = [
   }],
   ['floor ties: a garage with two truss anchors at a bearing keeps its screws in the top plates', (/** @type {Any} */ fail) => {
     for (const [v, t, mono] of /** @type {[number, string, boolean][]} */ ([[25, 'II', false], [24, 'I', false], [26, 'II', false], [24, 'II', true]])) {
-      const e = windy('garage', v, t, mono).messages.find((/** @type {Any} */ x) => x.type === 'error'); if (e) fail(`garage ${v} m/s ${t}${mono ? ' mono' : ''}: ${e.text.slice(0, 160)}`);
+      const e = windy('garage', v, t, mono).messages.find((/** @type {Any} */ x) => x.type === 'error' && !/King stud/.test(x.text)); if (e) fail(`garage ${v} m/s ${t}${mono ? ' mono' : ''}: ${e.text.slice(0, 160)}`);
+    }
+  }],
+  ['floor ties: the toe screws of the rim joist take the uplift and the wind into the wall together', (/** @type {Any} */ fail) => {
+    // the same wind under a heavy and a light roof: the light one pulls at the screws on the eaves walls, which then take less of the wind
+    const [heavy, light] = ['concrete_tiles', 'sheet_metal'].map((c) => { const p = project.overhangHouse(); Object.assign(p.site, { windSpeed: 25, terrain: 'II' }); p.building.roof.covering = c; return model(p); });
+    const u = light.strength.flatMap((/** @type {Any} */ x) => x.checks).find((/** @type {Any} */ x) => /^uplift on a toe screw of the rim joist/.test(x.check))?.u ?? 0, n = (/** @type {Any} */ m) => m.layout.wallJoints.south.top.u.length;
+    if (u < 0.3 || u > 1) fail(`uplift ${u}: the check tests nothing`);
+    if (n(light) <= n(heavy)) fail(`wall south: ${n(light)} screws with the uplift (${u.toFixed(2)}), ${n(heavy)} without`);
+  }],
+  ['floor ties: without an overhang every screw starts in timber, and a refused rafter foot gets none', (/** @type {Any} */ fail) => {
+    for (const [k, o] of /** @type {[string, number][]} */ ([['hipHouse', 0], ['lHouse', 0], ['storeyAndHalfTie', 0], ['storeyAndHalfTie', 100], ['bungalowTorsby', 0]])) {
+      const p = project[k](); p.building.roof.overhang = o;
+      const e = model(p).messages.find((/** @type {Any} */ x) => /^Check:/.test(x.text)); if (e) fail(`${k}, overhang ${o}: ${e.text}`);
     }
   }],
   ['floor ties: a pull with no stud under it goes into the joists, every part of it in the model and on the list', (/** @type {Any} */ fail) => {

@@ -122,7 +122,9 @@ export function upliftPath(h, { net, line, wallLine }) {
   if (h.onFloor) { const F = (wallLine * (h.onFloor.spacing ?? 600)) / 1000; rows.push({ check: 'uplift on a screw of the bottom plate into the rim joist', ref: 'EN 1995-1-1 8.7.2', value: r2(F), limit: A.floor_screw_withdrawal, u: F / A.floor_screw_withdrawal, unit: 'kN' });
     // and from the rim joist into the top plate of the wall under it: its toe screws ø5 × 80 every 600 (floorparts.js), 35 deep
     const X = S.fasteners.structural_screw_5, R = pullOf(S, { cls: weakest(S, (h.levels?.[0] ?? h).walls.filter((w) => w.exterior).map((w) => b.cat.calcClass(refOf(w).stud))), d: X.thread, dh: X.dh, pen: 35, screw: true, serviceClass: h.loads.serviceClass, duration: S.wind.duration });
-    rows.push({ check: 'uplift on a toe screw of the rim joist into the top plate under it, c/c 600', ref: 'EN 1995-1-1 8.7.2', value: r2(wallLine * 0.6), limit: r2(R), u: (wallLine * 0.6) / R, unit: 'kN' }); }
+    rows.push({ check: 'uplift on a toe screw of the rim joist into the top plate under it, c/c 600', ref: 'EN 1995-1-1 8.7.2', value: r2(wallLine * 0.6), limit: r2(R), u: (wallLine * 0.6) / R, unit: 'kN' });
+    // with the wind into the top of the wall in the same screws: walltops.js
+    if (h.levels?.[0]) h.levels[0].rimUplift = { u: (wallLine * 0.6) / R, ridge }; }
   const up = Math.max(0, net), sp = rules.framing.roof.rafter_spacing_mm / 1000;
   for (const s of h.strips) for (const l of s.beamLines ?? []) {
     const what = l.kind === 'ridge' ? 'ridge beam' : 'purlin', w = l.width / 1000, reach = Math.max(...l.sup.map((x, i) => ((l.sup[i + 1] ?? x) - (l.sup[i - 1] ?? x)) / 2)) / 1000;

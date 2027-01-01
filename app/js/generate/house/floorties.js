@@ -168,11 +168,15 @@ function build(h, p, nailed) {
  * @returns {{ rows: any[], open: any[], n: number }} the checks, and the pulls that found no place or no joist that holds them
  */
 export function floorTies(h, all, open) {
+  // (a block placed for one end is in the way of the next, also round the corner in another wall)
+  /** @type {any[]} */
+  const taken = [];
   /** @type {any[]} */
   const plans = open.map((o) => {
     const l = refOf(o.w), at0 = o.x.at[o.i] + (o.i ? -ROD : ROD), m = (l.p + l.q) / 2, sides = o.w.exterior ? [[l.q, 1]] : [[l.p, -1], [l.q, 1]];
-    const near = all.map((x) => ({ ...inWall(o.w, h.z, x), b: x.b })).filter((x) => x.u0 < o.c + 1400 && x.u1 > o.c - 1400 && x.v0 < m + 1400 && x.v1 > m - 1400 && x.z1 > -500 && x.z0 < 0);
+    const near = [...all, ...taken].map((x) => ({ ...inWall(o.w, h.z, x), b: x.b })).filter((x) => x.u0 < o.c + 1400 && x.u1 > o.c - 1400 && x.v0 < m + 1400 && x.v1 > m - 1400 && x.z1 > -500 && x.z0 < 0);
     const g = o.x.n === 1 ? place(near, { c: o.c, p: at0, m, half: (l.q - l.p) / 2, sides, screws: Math.max(4, 2 * Math.ceil(o.x.T / packer(h) / 2 - 1e-9)), depth: h.floor?.depth ?? 220, nails: o.n }) : null;
+    if (g) { const [u0, u1, v0, v1, z0, z1] = g.box, P = o.A.p(u0, v0, z0), Q = o.A.p(u1, v1, z1); taken.push({ kind: 'block', d: {}, b: { min: P.map((x, i) => Math.min(x, Q[i])), max: P.map((x, i) => Math.max(x, Q[i])) } }); }
     return { ...o, ...g, none: !g, nails: o.n, T: o.x.T, at0, m, at: o.A.p(g?.kind === 'rod' ? at0 : g?.to ?? o.c, g?.rodV ?? m, 0) };
   });
   let held = plans.filter((p) => !p.none), out = { rows: [], ties: [] };

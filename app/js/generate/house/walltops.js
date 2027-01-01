@@ -80,7 +80,7 @@ function toes(s, x, z, plates, rim) {
     }
     // both its faces covered (a nailing plate on a splice of the truss): straight up through the plate into its middle
     const u = (x.u0 + x.u1) / 2;
-    if (!out.length && onPlate(u) && s.studs.every((y) => y.u1 < u - 15 || y.u0 > u + 15 || y.z1 < z - 250)) for (const [i, v] of [m - 14, m + 14].entries()) if (v > x.v0 + 42 && v < x.v1 - 42) out.push({ u, v, dir: [0, 0, 1], x, row: i, d: 1, five: false, up: true });
+    if (!out.length && onPlate(u) && s.studs.every((y) => y.u1 < u - 15 || y.u0 > u + 15 || y.z1 < z - 250)) for (const [i, v] of [m - 14, m + 14].entries()) if (v > x.v0 + 42 && v < x.v1 - 42 && [4, 50].every((e) => s.near.some((y) => y.kind === 'timber' && inside(y.d, s.world(u, v, z + e), 0.5)))) out.push({ u, v, dir: [0, 0, 1], x, row: i, d: 1, five: false, up: true });
     return out;
   }
   // it runs along the wall: the face with timber and plate behind it for the slope of the screw and its edge distance
@@ -117,6 +117,13 @@ export function freeTops(h) {
   }
 }
 
+/**
+ * How far the uplift of the roof uses the toe screws of the rim joist on a wall of the eaves (connections.js), 0 to 0.99; 0 where
+ * the uplift alone is too much (an error there). The wind into the
+ * wall goes through the same screws: (F / F_R)² + (pull)² <= 1 (EN 1995-1-1 8.3.3 (2), 8.28), so they are designed for F / √(1 − pull²).
+ */
+const rimPull = (h, w, over) => (h.rimUplift && w.exterior && (Math.abs(w.u[0]) >= 0.5) === (h.rimUplift.ridge === 'x') && over.some((x) => x.d.role === ROLE.rimJoist) && h.rimUplift.u < 1 ? Math.max(0, Math.min(0.99, h.rimUplift.u)) : 0);
+
 /** The top of one wall. Returns what is on it and what it carries. */
 function wallTop(h, w, A, all) {
   const { rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = w.freeTop ? 0 : plateForce(h, w, 'top');
@@ -126,7 +133,7 @@ function wallTop(h, w, A, all) {
   if (w.top) return null;                          // a gable up to the rafters: their screws (tieroof.js, attictruss.js)
   const z = h.H, plates = s.top, len = plates.at(-1).u1 - plates[0].u0, there = present(h, w, all, ROLE.topPlate).filter((x) => x.z > z - 60);
   const on = s.near.filter((x) => x.kind === 'timber' && Math.abs(x.z0 - z) < TOL && x.z1 - x.z0 > 60 && x.d.role !== ROLE.squashBlock), over = on.filter((x) => Math.min(x.v1, s.q) - Math.max(x.v0, s.p) > 15 && Math.min(x.u1, plates.at(-1).u1) - Math.max(x.u0, plates[0].u0) > 15);
-  const braces = w.exterior || (plateAnchors(h, w).each > 0 && F > 0), load = braces ? F : 0;
+  const braces = w.exterior || (plateAnchors(h, w).each > 0 && F > 0), pull = rimPull(h, w, over), load = braces ? F / Math.sqrt(1 - pull * pull) : 0;
   const n0 = Math.ceil(len / (braces || w.loadBearing ? I.bracing_mm : I.spacing_mm)) + 1, floor = over.some((x) => x.d.role === ROLE.rimJoist), TYPE = (c) => (c.five ? 'structural_screw_5' : 'structural_screw_6'), Rof = (c) => (c.up ? screw(S, TYPE(c), plateClass(h, w), T, 55, h, dur) : screw(S, TYPE(c), plateClass(h, w), 41, c.five ? 38 : 38.7, h, dur));
   let cap = there.reduce((a, x) => a + x.R, 0), n = there.length;
   const placed = there.map((x) => ({ u: x.u })), mine = [], free = over.flatMap((x) => toes(s, x, z, plates, x.d.role === ROLE.rimJoist));
@@ -152,7 +159,7 @@ function wallTop(h, w, A, all) {
     const clear = (u) => plates.some((p) => u > p.u0 + 40 && u < p.u1 - 40), Rn = screw(S, 'structural_screw_6', plateClass(h, w), T, 35, h, dur);
     for (const g of blocking(h, w, A, s, { z, on, clear, need: Math.max(0, load - cap), count: n0 - n, R: Rn, up: true, plates })) { for (const [i, u] of g.at.entries()) { A.screw([u, g.m + (i % 2 ? 17 : -17), z + T], [0, 0, -1], { through: T, receive: T, penetration: 35, type: 'structural_screw_6', label: 'block – top plate of the wall' }); mine.push({ u }); } cap += g.R; n += g.at.length; blocks.push(g); }
   }
-  return { w, blocks, F: load, cap, n, there: there.length, added: mine, nogg, floor, over, braces, u: [...there, ...mine].map((x) => x.u), rows: nogginRows(h, w, nogg, Math.max(0, load - (cap - nogg.reduce((a, x) => a + x.R, 0))), 'over') };
+  return { w, blocks, F: load, pull, cap, n, there: there.length, added: mine, nogg, floor, over, braces, u: [...there, ...mine].map((x) => x.u), rows: nogginRows(h, w, nogg, Math.max(0, load - (cap - nogg.reduce((a, x) => a + x.R, 0))), 'over') };
 }
 
 const at = (h) => ((h.levels?.length ?? 1) > 1 ? (h.onFloor ? ', upper storey' : ', ground storey') : '');
@@ -166,7 +173,7 @@ export function wallTops(h, axesOf) {
     for (const x of list) if (x.w.freeTop || (!x.n && !x.F)) b.message('info', x.w.exterior ? `Exterior wall ${x.w.id}: no truss, rafter or joist lies on its top plate where screws can take the wind into it; it does not brace the house against the wind.` : `Interior wall ${x.w.id}: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.`, 'wall.top');
     const row = (x, what) => ({ check: `wind into the top of wall ${x.w.id}: ${what}`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: r2(x.F), limit: r2(x.cap), u: x.cap > 0 ? x.F / x.cap : 9, unit: 'kN' });
     const loaded = list.filter((x) => x.F > 0), outer = loaded.filter((x) => x.w.exterior), inner = loaded.filter((x) => !x.w.exterior);
-    const rims = worst(outer.filter((x) => x.floor).map((x) => row(x, `${x.n} toe screws ø5 of the rim joist and the floor joists`))), chords = worst(outer.filter((x) => !x.floor).map((x) => row(x, `${x.n} screws of the trusses, rafters or joists on it`)));
+    const rims = worst(outer.filter((x) => x.floor).map((x) => row(x, `${x.n} toe screws ø5 of the rim joist and the floor joists${x.pull > 0.005 ? ', with the uplift of the roof in them' : ''}`))), chords = worst(outer.filter((x) => !x.floor).map((x) => row(x, `${x.n} screws of the trusses, rafters or joists on it`)));
     if (rims || chords) result(b, 'joint', `Tops of the exterior walls${at(lv)}`, 'screws of what lies on the top plate', [rims, chords].filter(Boolean), 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.racking');
     if (inner.length) result(b, 'joint', `Tops of the bracing interior walls${at(lv)}`, 'screws from the trusses, joists or noggins above', [worst(inner.map((x) => row(x, x.nogg.length ? `${x.nogg.length} noggins over it, ${x.n} screws` : `${x.n} screws`))), ...inner.flatMap((x) => x.rows).reduce((a, r) => { const k = r.unit, o = a.find((y) => y.unit === k); if (!o) a.push(r); else if (r.u > o.u) a[a.indexOf(o)] = r; return a; }, [])], 'more screws, or noggins closer together.', 'strength.racking');
   }

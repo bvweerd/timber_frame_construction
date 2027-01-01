@@ -147,7 +147,8 @@ export function prepareTie(h, R, fl) {
   const cold = !!R.coldTie;
   if (fl.F.alongY !== ((roof.ridge ?? 'x') === 'x')) { b.message('error', 'Rafters with the floor as tie: the floor joists run along the ridge here (they span the short side of the plan); turn the ridge or choose the ridge beam.', 'roof.tie'); R.ok = false; return; }
   const e = fl.tie?.e ?? fl.depth / R.tan;                         // the joist end under the rafter foot (or the heel block)
-  if (R.ov < e + 50) b.message('error', `Rafters with the ${cold ? 'ceiling' : 'floor'} as tie: the rafter foot needs the ${cold && fl.foot ? 'heel block' : 'joist'} to run ${Math.round(e)} mm past the wall; make the eaves overhang at least ${Math.ceil((e + 50) / 10) * 10} mm.`, 'roof.tie');
+  R.footRefused = R.ov < e + 50;
+  if (R.footRefused) b.message('error', `Rafters with the ${cold ? 'ceiling' : 'floor'} as tie: the rafter foot needs the ${cold && fl.foot ? 'heel block' : 'joist'} to run ${Math.round(e)} mm past the wall; make the eaves overhang at least ${Math.ceil((e + 50) / 10) * 10} mm.`, 'roof.tie');
   const D = s.c1 - s.c0, r = (D / 2) * R.tan, sp = fl.trib ?? fl.spacing, c2 = R.ca * R.ca, sa = Math.sin(rad(R.pitch));
   const common = { S, cat: b.cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
   const full = lineLoad(S, { g: loads.gRoof, q: loads.snow.s, width: sp, safetyClass: loads.safetyClass });
@@ -371,7 +372,7 @@ export function tieRafters(h, R, geo) {
       b.hardware({ id: 'truss_anchor', pos: A.p(a + 46 + h.rules.structure.site_truss.gusset_t, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift), over the gusset of the stub post, nailed through it into the joist' });
       if (!dm) ridgeJoint(h, R, geo, a, sd, hr); continue;
     }
-    A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nailing plates)' });
+    if (!R.footRefused) A.screw([a + 22.5, ch, up(ch)], [0, 0, -1], { through: hr / R.ca, receive: zU(ch) - (h.H - fl.depth), penetration: 40, type: 'structural_screw_8', label: 'rafter foot – joist end (with the nailing plates)' });
     for (const side of faces) for (const { p: [x, z] } of hp.at) placePlate(b, { pos: A.p(a + side * 45, tip - sd * x, zU(tip) + z), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, sd * R.tan * R.ca, R.ca), nails: share(hp.nails, faces.length * hp.n, side), note: tp ? `heel of the trimmer pair of dormer ${tp.d.id}: ${hp.n} plates on the outer face, across the joint` : `heel: rafter foot – joist end (the joist is the tie): ${hp.n} on each face, across the joint` });
     b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, sd < 0 ? c0 + 60 : c1 - 60, h.H - fl.depth + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'joist anchor', note: 'each joist to the top plate at both eaves (uplift)' });
     if (!dm) ridgeJoint(h, R, geo, a, sd, hr);
