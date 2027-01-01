@@ -8,7 +8,7 @@ import { topAt } from './plan.js';
 export const ROOM = 72;
 /** Most screws ø6 in a row across the plate, pre-drilled: 4 d apart and 7 d from the edges (EN 1995-1-1 table 8.2): three in 145, five in 190; where they stand from the middle. */
 export const ROW = (/** @type {number} */ depth) => (depth >= 190 ? 5 : depth >= 132 ? 3 : 2);
-const inRow = (/** @type {number} */ n, /** @type {number} */ depth) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * Math.min(30, (depth - 84) / (n - 1)));
+export const inRow = (/** @type {number} */ n, /** @type {number} */ depth) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * Math.min(30, (depth - 84) / (n - 1)));
 const WIDTH = 55, offset = (/** @type {number} */ depth) => Math.max(0, Math.min(60, depth / 2 - 32));
 
 /** The king studs of an opening: u0 … u1, the side away from the opening (dir) and that face. @param {any} o @param {number} ts */
@@ -39,9 +39,15 @@ function packs(o, ref, ts, spacing) {
   const full = ref.filter((m) => /[sS]tud$|trimmer/.test(m.role) && m.u1 - m.u0 < 100 && m.z1 - m.z0 > 1800);
   return kings(o, ts).map((k) => {
     const gaps = (/** @type {number} */ face) => full.map((m) => ({ m, x: k.dir > 0 ? m.u0 - face : face - m.u1 })).filter((y) => y.x > -1).sort((a, c) => a.x - c.x);
-    const beside = gaps(k.face)[0], pack = !!beside && beside.x < 1, face = pack ? k.face + k.dir * ts : k.face, next = gaps(face)[0]?.x ?? spacing - ts;
-    return { ...k, face, pack, own: (o.u1 - o.u0) / 2 + o.k, strip: (o.u1 - o.u0) / 2 + o.k + (pack ? ts : 0) + Math.min(spacing - ts, next) / 2 };
+    const beside = gaps(k.face)[0], pack = !!beside && beside.x < 5, face = pack ? k.face + k.dir * (ts + beside.x) : k.face, next = gaps(face)[0]?.x ?? spacing - ts;
+    return { ...k, face, pack, gap: next, own: (o.u1 - o.u0) / 2 + o.k, strip: (o.u1 - o.u0) / 2 + o.k + (pack ? ts : 0) + Math.min(spacing - ts, next) / 2 };
   });
+}
+
+/** The hold-downs on the floor at the end of the panel beside a king stud (stability.js, holdDowns), 0 without. @param {any} h @param {any} w @param {any} k */
+function holdDownsAt(h, w, k) {
+  const A = h.rules.structure.anchors, x = h.onFloor ? null : (h.pulls ?? []).find((/** @type {any} */ y) => y.wall === w.id && y.T > A.hold_down_from_kn && Math.abs((k.dir > 0 ? y.a : y.a + y.p) - k.face) < 60);
+  return x ? Math.max(1, Math.ceil(x.T / A.hold_down)) : 0;
 }
 
 /**
@@ -54,25 +60,33 @@ function packs(o, ref, ts, spacing) {
  */
 export function kingEnds(h, w, ref, { one, into, tie, line, four, ts, depth, spacing, H }) {
   const B = h.rules.structure.anchors.angle_bracket_shear, rows = [], r2 = (/** @type {number} */ x) => Math.round(x * 100) / 100;
-  for (const o of h.openings.get(w.id) ?? []) for (const k of packs(o, ref, ts, spacing)) {
-    const { strip } = k, L = w.top ? topAt(w, (k.u0 + k.u1) / 2) : H, F = (line * (strip / 1000) * (L / 1000)) / 2, door = o.kind === 'door';
+  for (const o of h.openings.get(w.id) ?? []) for (const k0 of packs(o, ref, ts, spacing)) {
+    const { strip } = k0, L = w.top ? topAt(w, (k0.u0 + k0.u1) / 2) : H, F = (line * (strip / 1000) * (L / 1000)) / 2, door = o.kind === 'door', holds = holdDownsAt(h, w, k0);
+    const best = (/** @type {any[]} */ tries) => tries.find((x) => F <= x.R) ?? tries.reduce((p, q) => (q.R > p.R ? q : p));
     // (the edge fasteners of the sheathing do not count: studends.js)
-    const choose = (/** @type {boolean} */ up) => {
+    const choose = (/** @type {boolean} */ up, /** @type {any} */ k, /** @type {number} */ E) => {
       const beside = door && !up, r = beside ? into : one;
-      // a stud beside it on its own two screws; what the king stud does not hold itself goes into that stud through four screws
-      const more = k.pack ? 2 * one : 0, hold = (/** @type {number} */ R, /** @type {number} */ king) => (k.pack ? Math.min(R, ((king + 4 * tie) * strip) / k.own) : R);
+      // a stud beside it on its own two screws; what the king stud does not hold itself goes into that stud through four screws; the
+      // studs set beside it for this on two screws ø6 each, screwed to it for what they take (endstuds.js)
+      const more = (k.pack ? 2 * one : 0) + E * 2 * into, hold = (/** @type {number} */ R, /** @type {number} */ king) => (k.pack ? Math.min(R, ((king + 4 * tie) * strip) / k.own) : R);
       const screws = (four ? [2, 4] : [2]).flatMap((n) => (beside ? [r] : [one, into]).map((y) => ({ n, six: y === into, R: hold(n * y + more, n * y) })));
-      const free = room(ref, k.face, k.dir, up ? (w.top ? topAt(w, k.face) : H) - 1.5 * ts : 1.5 * ts), list = depth >= 2 * WIDTH + 10 ? [1, 2] : [1];
+      // beside a hold-down only where the wall is deep enough for both, one bracket on the outside (holddowns.js)
+      const free = room(ref, k.face, k.dir, up ? (w.top ? topAt(w, k.face) : H) - 1.5 * ts : 1.5 * ts) && (up || !holds || depth >= (holds + 1) * 60), list = depth >= 2 * WIDTH + 10 && (up || !holds) ? [1, 2] : [1];
+      // (with a stud more the bracket on that and the two screws ø6 of the king stud: nails and screws, both loaded across)
       // no room for brackets: three or five screws ø6
-      const tries = [...screws, ...(free ? list.map((x) => ({ brackets: x, R: hold(x * B, 0) })) : []), ...(ROW(depth) > 2 ? [{ n: ROW(depth), six: !beside, R: hold(ROW(depth) * into + more, ROW(depth) * into) }] : [])];
-      return /** @type {any} */ (tries.find((x) => F <= x.R) ?? tries.reduce((p, q) => (q.R > p.R ? q : p)));
+      const tries = [...screws, ...(free ? list.map((x) => (E ? { brackets: x, n: 2, six: !beside, R: x * B + 2 * into } : { brackets: x, R: hold(x * B, 0) })) : []), ...(ROW(depth) > 2 ? [{ n: ROW(depth), six: !beside, R: hold(ROW(depth) * into + more, ROW(depth) * into) }] : [])];
+      return /** @type {any} */ (best(tries));
     };
-    const top = choose(true), foot = choose(false);
-    h.kingEnds.push({ wall: w.id, opening: o.id, door, side: k.dir, pack: k.pack, top, foot });
+    // where that is not enough: one to three studs more tight beside it, as far as the place to the next stud (and its hold-down) goes
+    const most = Math.max(0, Math.min(3, Math.floor((k0.gap - (holds ? 70 : 5)) / ts)));
+    const all = Array.from({ length: most + 1 }, (_, E) => { const k = { ...k0, face: k0.face + k0.dir * E * ts }; return { E, top: choose(true, k, E), foot: choose(false, k, E) }; }), low = (/** @type {any} */ x) => Math.min(x.top.R, x.foot.R);
+    const { E, top, foot } = all.find((x) => low(x) >= F) ?? all.reduce((p, q) => (low(q) > low(p) ? q : p)), k = k0;
+    if (E) h.moreStuds.push({ wall: w.id, u0: k.dir < 0 ? k.face : k.u0, u1: k.dir > 0 ? k.face : k.u1, side: k.dir, more: E, N: 2 * F, n: k.pack ? 2 : 1, king: o.id });     // the wind at both ends
+    h.kingEnds.push({ wall: w.id, opening: o.id, door, side: k.dir, pack: k.pack, top, foot, extra: E, out: !!holds, face: k.face + k.dir * E * ts });
     for (const [x, at] of /** @type {[any, string][]} */ ([[top, 'top'], [foot, 'foot']])) {
-      const on = x.brackets ? (x.brackets > 1 ? 'two angle brackets 70' : 'an angle bracket 70') : x.n === 5 ? 'five screws ø6' : x.n === 3 ? 'three screws ø6' : door && at === 'foot' ? (x.n === 4 ? 'four screws ø6' : 'two screws ø6') : x.n === 4 ? (x.six ? 'four screws ø6' : 'four screws ø5') : x.six ? 'two screws ø6' : 'two screws ø5', mm = Math.round(strip);
-      const check = at === 'top' ? `top of a king stud beside opening ${o.id}, wind on ${mm} mm: ${on}`
-        : `foot of a king stud beside opening ${o.id}, wind on ${mm} mm: ${on}`;
+      const on = x.brackets && x.n ? (x.brackets > 1 ? 'two angle brackets 70 and two screws ø6' : 'an angle bracket 70 and two screws ø6') : x.brackets ? (x.brackets > 1 ? 'two angle brackets 70' : 'an angle bracket 70') : x.n === 5 ? 'five screws ø6' : x.n === 3 ? 'three screws ø6' : door && at === 'foot' ? (x.n === 4 ? 'four screws ø6' : 'two screws ø6') : x.n === 4 ? (x.six ? 'four screws ø6' : 'four screws ø5') : x.six ? 'two screws ø6' : 'two screws ø5', mm = Math.round(strip);
+      const check = at === 'top' ? (E ? `top of a king stud beside opening ${o.id} with ${E} more beside it, wind on ${mm} mm: ${on}` : `top of a king stud beside opening ${o.id}, wind on ${mm} mm: ${on}`)
+        : E ? `foot of a king stud beside opening ${o.id} with ${E} more beside it, wind on ${mm} mm: ${on}` : `foot of a king stud beside opening ${o.id}, wind on ${mm} mm: ${on}`;
       rows.push({ check, ref: x.brackets ? 'EN 1995-1-1 8.2.3, product data' : 'EN 1995-1-1 8.3.1.2 (4), 8.7.1', value: r2(F), limit: r2(x.R), u: F / x.R, unit: 'kN' });
     }
   }
@@ -92,17 +106,20 @@ export function placeKingEnds(h, axesOf, members) {
   for (const lv of h.levels ?? [h]) for (const x of lv.kingEnds ?? []) {
     const w = lv.walls.find((/** @type {any} */ y) => y.id === x.wall), A = axesOf[x.wall], m = members.get(x.wall), l = m.refLayer, [ts, depth] = l.stud.split('x').map(Number), vm = (l.p + l.q) / 2, off = offset(depth);
     const o = lv.openings.get(w.id).find((/** @type {any} */ y) => y.id === x.opening), joint = (/** @type {number} */ u) => m.ref.some((/** @type {any} */ p) => p.role === 'topPlate' && [p.u0, p.u1].some((e) => Math.abs(e - u) < 1));
-    for (const k of packs(o, m.ref, ts, l.spacing).filter((y) => y.dir === x.side)) {
+    for (const k1 of packs(o, m.ref, ts, l.spacing).filter((y) => y.dir === x.side)) {
+      const k = { ...k1, pack: x.pack, face: x.face };
       const mid = (k.u0 + k.u1) / 2, under = (/** @type {number} */ u) => { const s = m.ref.find((/** @type {any} */ q) => q.u1 - q.u0 < 100 && q.z1 - q.z0 > 1800 && Math.min(Math.abs(q.u0 - u), Math.abs(q.u1 - u)) < 1); return s?.poly ? (Math.abs(u - s.u0) < 1 ? s.poly[3][1] : s.poly[2][1]) : lv.H - ts; };
-      const brackets = (/** @type {number} */ n, /** @type {number} */ z, /** @type {number} */ d) => { for (const v of n > 1 ? [-1, 1] : [1]) bracket(h.b, A, { w, u: k.face, v: vm + v * off, z, dir: k.dir, d, note: `king studs of the outer walls, for the wind on the openings: wall ${x.wall}` }); };
+      const brackets = (/** @type {number} */ n, /** @type {number} */ z, /** @type {number} */ d) => { for (const v of n > 1 ? [-1, 1] : [d > 0 && x.out ? -1 : 1]) bracket(h.b, A, { w, u: k.face, v: vm + v * off, z, dir: k.dir, d, note: `king studs of the outer walls, for the wind on the openings: wall ${x.wall}` }); };
       const extra = (/** @type {any} */ y, /** @type {number} */ z, /** @type {number} */ d, /** @type {number} */ o5) => { if (y.six) thicker(h.b, A, [mid, vm, z], d, y.n % 2 > 0);
         if (y.n % 2) for (const [i, v] of inRow(y.n, depth).entries()) h.b.screw({ pos: A.p(mid + (i % 2 ? 1 : -1) * o5, vm + v, z), dir: A.d(0, 0, d), through: ts, receive: 400, penetration: 60, type: 'structural_screw_6', label: 'king stud end: screws in a row, for the wind' });
         if (y.n === 4) for (const s of [-1, 1]) h.b.screw({ pos: A.p(mid + s * o5, vm + s * 45, z), dir: A.d(0, 0, d), through: ts, receive: 400, penetration: 60, type: y.six ? 'structural_screw_6' : 'structural_screw_5', label: 'king stud end: third and fourth screw, for the wind' }); };
       // a stud tight beside it is screwed to it near both ends, where the brackets or its own screws take over
-      if (k.pack) for (const z of [ts + 80, ts + 200, under(k.face) - 80, under(k.face) - 200]) h.b.screw({ pos: A.p(k.face, vm, z), dir: A.d(-k.dir, 0, 0), through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'stud beside a king stud – king stud', pair: true });
-      if (x.top.brackets) brackets(x.top.brackets, under(k.face), -1); else extra(x.top, w.top ? topAt(w, mid) : lv.H, -1, joint(mid) ? ts / 4 : 0);
+      if (k.pack) for (const z of [ts + 80, ts + 200, under(k.face) - 80, under(k.face) - 200]) h.b.screw({ pos: A.p(x.face - k.dir * ts * x.extra, vm, z), dir: A.d(-k.dir, 0, 0), through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'stud beside a king stud – king stud', pair: true });
+      if (x.top.brackets) brackets(x.top.brackets, under(k.face), -1);
+      if (x.top.n) extra(x.top, w.top ? topAt(w, mid) : lv.H, -1, joint(mid) ? ts / 4 : 0);
       if (x.foot.brackets) brackets(x.foot.brackets, ts, 1);
-      else if (!x.door) extra(x.foot, 0, 1, 0);
+      if (!x.foot.n) continue;
+      if (!x.door) extra(x.foot, 0, 1, 0);
       // beside a door: from the side of the opening through the king stud into the end of the bottom plate
       else for (const v of x.foot.n % 2 ? inRow(x.foot.n, depth) : x.foot.n === 4 ? [-45, -15, 15, 45] : [-1, 1].map((s) => s * Math.min(45, depth / 2 - 25))) h.b.screw({ pos: A.p(k.dir < 0 ? k.u1 : k.u0, vm + v, ts / 2), dir: A.d(k.dir, 0, 0), through: ts, receive: 400, penetration: 60, type: 'structural_screw_6', label: 'king stud beside a door – end of the bottom plate' });
     }
@@ -121,6 +138,7 @@ export function kingEndSteps(h) {
     if (t) step(`Top of the king studs beside the openings ${t}: ${n} × an angle bracket 70 under the top plate, on the side of the king stud away from the opening (or of the stud tight beside it), 4 + 4 anchor nails each, against the wind on the opening.`);
     if (f) step(`Foot of the king studs beside the openings ${f}: ${n} × an angle bracket 70 on the bottom plate, on the side of the king stud away from the opening (or of the stud tight beside it), 4 + 4 anchor nails each, against the wind on the opening.`);
   }
+  for (const n of [1, 2, 3]) { const e = of((x) => x.extra === n); if (e) step(`More studs beside the king studs of the openings ${e}, on the side away from the opening: ${n} tight beside each, screwed to the noggins first and then to it, with pairs of screws ø5 from plate to plate and with two screws ø6 through each plate.`); }
   const more = of((x) => x.top.brackets || x.foot.brackets);
   if (more) h.b.message('info', `King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings ${more}; the steps of the walls say where, they are on the shopping list.`, 'strength.joint');
 }

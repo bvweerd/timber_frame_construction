@@ -17,19 +17,18 @@ function freeFace(studs, u, dir) {
 }
 
 /**
- * Where the hold-downs of one end stand: one in the middle of the stud; two or three beside each other on its face, to one side where a bracket
- * of a king stud stands beside them (kingends.js); in a wall too thin for that the second on the other face of the studs.
+ * Where the hold-downs of one end stand: one in the middle of the stud; two or three beside each other on its face from the inside, away
+ * from the edge of the slab, a bracket of the king stud outside them (kingends.js); in a wall too thin for that the second on the other face of the studs.
  */
 function placesOf(h, lv, x, l, ref, f, dir) {
   const depth = l.q - l.p, v = (l.p + l.q) / 2, apart = h.rules.structure.anchors.hold_down_anchor.apart_mm;
-  if (x.n < 2) return [{ f, dir, v }];
-  if (depth >= (x.n - 1) * apart + WIDTH) {
-    const beside = (lv.kingEnds ?? []).some((k) => k.wall === x.wall && k.foot.brackets && lv.openings.get(x.wall)?.some((o) => o.id === k.opening && Math.abs((k.side < 0 ? o.u0 - o.k : o.u1 + o.k) - (dir > 0 ? x.u0 : x.u1)) < 2));
-    const m = beside ? v - Math.max(0, Math.min(32, (depth - apart - WIDTH) / 2)) : v;
-    if (!beside || x.n < 3) return Array.from({ length: x.n }, (_, i) => ({ f, dir, v: m + (i - (x.n - 1) / 2) * apart }));
-  }
+  // (the bracket on the outside, the hold-down past it)
+  const bracket = (lv.kingEnds ?? []).some((k) => k.wall === x.wall && k.foot.brackets && lv.openings.get(x.wall)?.some((o) => o.id === k.opening && Math.abs((k.side < 0 ? o.u0 - o.k : o.u1 + o.k) - (dir > 0 ? x.u0 : x.u1)) < 60));
+  if (x.n < 2) return [{ f, dir, v: bracket ? Math.max(v, l.p + 90) : v }];
+  const inner = lv.walls.find((w) => w.id === x.wall).exterior ? l.q - WIDTH / 2 : v + ((x.n - 1) * apart) / 2;
+  if (depth >= x.n * apart) return Array.from({ length: x.n }, (_, i) => ({ f, dir, v: inner - i * apart }));
   const back = freeFace(ref.filter((q) => q.u1 - q.u0 < 100 && q.z0 < 60 && q.z1 - q.z0 > HEIGHT + 60), f, -dir), on = ref.some((m) => m.role === 'bottomPlate' && m.u0 <= back - 80 && m.u1 >= back + 80), clear = !ref.some((m) => !/Plate$/.test(m.role) && (dir > 0 ? m.u1 > back - 75 && m.u0 < back - 1 : m.u0 < back + 75 && m.u1 > back + 1) && m.z0 < HEIGHT + 60);
-  if (!on || !clear) h.b.message('error', `Wall ${x.wall} (studs of ${Math.round(depth)} mm): no room for two hold-downs at the end at ${Math.round(f)} mm; choose studs of at least ${apart + WIDTH} mm in this wall, or sheets that brace less in it, or more closed wall along it.`, 'strength.holdDown');
+  if (!on || !clear) h.b.message('error', `Wall ${x.wall} (studs of ${Math.round(depth)} mm): no room for two hold-downs at the end at ${Math.round(f)} mm; choose studs of at least ${2 * apart} mm in this wall, or sheets that brace less in it, or more closed wall along it.`, 'strength.holdDown');
   return [{ f, dir, v }, { f: back, dir: -dir, v }];
 }
 

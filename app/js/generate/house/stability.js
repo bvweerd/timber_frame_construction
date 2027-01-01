@@ -142,11 +142,16 @@ export function holdDown(h, list, Fd, above = () => null, suction = 0, press = (
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };
 }
 
-/** The concrete round the anchors of the hold-downs of one end: the cone of one or two beside each other, near the edge of the slab under an outer wall (EN 1992-4 7.2.1.4). */
-function anchorCone(h, lv, x, n) {
-  const K = h.rules.structure.anchors.hold_down_anchor, wall = lv.walls.find((w) => w.id === x.wall), l = refOf(wall), ccr = 1.5 * K.hef_mm, c = wall.exterior ? (l.p + l.q) / 2 : h.rules.framing.house.slab.hold_down_pad_mm / 2;
-  const area = ((Math.min(c, ccr) + ccr) * (2 * ccr + (n - 1) * K.apart_mm)) / (2 * ccr) ** 2, edge = Math.min(1, 0.7 + (0.3 * c) / ccr), R = ((K.k * Math.sqrt(K.f_ck) * K.hef_mm ** 1.5) / 1000 / K.gamma_Mc) * area * edge;
-  return { check: `concrete round the anchors of the hold-downs at one end (${n}), ${K.hef_mm} mm deep`, ref: 'EN 1992-4 7.2.1.4', value: r2(x.T), limit: r2(R), u: x.T / R, unit: 'kN' };
+/**
+ * The concrete round the anchors of the hold-downs of one end (EN 1992-4 7.2.1.4): the cone of one or more, side by side across the
+ * wall from the inner face of its studs (holddowns.js), to the edge of the slab beside an outer wall from the outer rod, in an
+ * interior wall to both edges of its pad.
+ */
+export function anchorCone(h, lv, x, n) {
+  const K = h.rules.structure.anchors.hold_down_anchor, wall = lv.walls.find((w) => w.id === x.wall), l = refOf(wall), ccr = 1.5 * K.hef_mm, pad = h.rules.framing.house.slab.hold_down_pad_mm / 2, out = wall.exterior, wide = (n - 1) * K.apart_mm;
+  const c = out ? (n * K.apart_mm <= l.q - l.p && n > 1 ? l.q - 30 - wide : (l.p + l.q) / 2) : pad - wide / 2, side = Math.min(c, ccr);
+  const area = (side + wide + (out ? ccr : side)) / (2 * ccr), edge = Math.min(1, 0.7 + (0.3 * c) / ccr), R = c < K.c_min_mm - 0.5 ? 0.001 : ((K.k * Math.sqrt(K.f_ck) * K.hef_mm ** 1.5) / 1000 / K.gamma_Mc) * area * edge;
+  return { check: `concrete round the anchors of the hold-downs at one end (${n}), ${K.hef_mm} mm deep, ${Math.round(c)} mm from the edge`, ref: 'EN 1992-4 7.2.1.4', value: r2(x.T), limit: r2(R), u: x.T / R, unit: 'kN' };
 }
 
 /** Hold-downs at the ends of the panels that are pulled up, on the shopping list and against their capacity. */
@@ -155,7 +160,7 @@ function holdDowns(h) {
   for (const lv of h.levels ?? [h]) {
     const pulled = (lv.pulls ?? []).filter((x) => x.T > A.hold_down_from_kn);
     if (!pulled.length) continue;
-    const most = (x) => Math.max(2, Math.min(A.max_hold_downs, 1 + Math.floor((Number(refOf(lv.walls.find((w) => w.id === x.wall)).stud.split('x')[1]) - 60) / A.hold_down_anchor.apart_mm)));
+    const most = (x) => Math.max(2, Math.min(A.max_hold_downs, Math.floor(Number(refOf(lv.walls.find((w) => w.id === x.wall)).stud.split('x')[1]) / A.hold_down_anchor.apart_mm)));
     const per = (x) => Math.min(most(x), Math.ceil(x.T / A.hold_down)), n = pulled.reduce((a, x) => a + 2 * per(x), 0), w = pulled.reduce((a, x) => (x.T > a.T ? x : a));
     const at = (h.levels?.length ?? 1) > 1 ? (lv.onFloor ? ', upper storey' : ', ground storey') : '';
     lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x), note: `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((y) => y.wall))].join(', ')}` }));     // placed by holddowns.js

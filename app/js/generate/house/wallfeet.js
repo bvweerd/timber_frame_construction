@@ -35,9 +35,11 @@ export function spread(pieces, { max, end, n, min, busy = [] }) {
 function onSlab(h, w, A, s, members) {
   const { b, rules } = h, p = plateAnchors(h, w), bolt = p.item === 'expansion_bolt_120', need = Math.max(p.n, ...(h.feet ?? []).filter((x) => x.wall === w).map((x) => x.n));
   const holds = (h.holdDowns ?? []).filter((x) => x.wall === w.id).flatMap((x) => (x.at ?? []).map((f, i) => [f - (i ? 80 : 0), f + (i ? 0 : 80)]));
-  // the angle bracket at the foot of every stud, where the wind asks for one (studends.js)
-  const beside = (h.studEnds ?? []).some((x) => x.wall === w.id && !x.n) ? 45 : 0;
-  const stand = (members.get(w.id)?.ref ?? []).filter((m) => m.z0 < 60 && m.z1 > 100 && m.u1 - m.u0 < 200).map((m) => [m.u0, m.u1 + beside]);
+  // the angle bracket at the foot of every stud, on either side, where the wind asks for one (studends.js)
+  const beside = (h.studEnds ?? []).some((x) => x.wall === w.id && !x.n) ? 72 : 0;
+  // and those of the king studs (kingends.js)
+  for (const x of h.kingEnds ?? []) if (x.wall === w.id && x.foot.brackets) holds.push([Math.min(x.face, x.face + x.side * 72), Math.max(x.face, x.face + x.side * 72)]);
+  const stand = (members.get(w.id)?.ref ?? []).filter((m) => m.z0 < 60 && m.z1 > 100 && m.u1 - m.u0 < 200).map((m) => [m.u0 - beside, m.u1 + beside]);
   const us = spread(s.bottom.map((x) => [x.u0, x.u1]), { max: bolt ? rules.framing.house.anchor_spacing_mm : rules.framing.fixings.interior_plate.spacing_mm, end: 300, n: need, min: bolt ? 150 : 200, busy: [...stand, ...holds] }), v = (s.p + s.q) / 2;
   // beside the openings of a wall with straps against uplift (connections.js): as many bolts as pass that pull into the slab
   const clear = (u) => [...stand, ...holds].every(([a, c]) => u < a - 35 || u > c + 35) && us.every((y) => Math.abs(y - u) >= 100);

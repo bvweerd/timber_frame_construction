@@ -185,7 +185,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (on && last) for (let z = zs0 + 150; z < top - 100; z += 600) A.screw([a + ts, vm, z], [-1, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'post stud – post stud', pair: true });
     last = on;
   }
-  for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, exterior: w.exterior, wall: w.id, layer: l.role, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
+  for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, members, exterior: w.exterior, wall: w.id, layer: l.role, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
   if (ref && plates && !raked && w.landings) underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks, beside: (a, d) => { for (let z = zs0 + 150; z < zs1 - 100; z += 600) A.screw([d < 0 ? a + ts : a, vm, z], [d, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'stud – stud beside it (under a heavy load)', pair: true }); } });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
   removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 });
@@ -463,6 +463,7 @@ function underHeader(A, o, c, { zh0, zh1, gap, e0, e1, inner, Hd }) {
     // (a header narrower than two packings in a thin wall: one under it)
     for (const v of [Hd.sandwich ? p : q - inner, q - ts].filter((x, i, l) => !i || x - l[0] >= ts)) {
       A.part('Head packing', `${ts}x45`, [[o.u0, v, zo1], [o.u1, v, zo1], [o.u1, v, zh0], [o.u0, v, zh0]], [0, 1, 0], [1, 0, 0], { groups: ['structural'], role: ROLE.head, origin: 'rule:wall.head', element: `wall/${c.wall}/${c.layer}/packing/${o.id}/${Math.round(v)}`, note: `45 × 45 ripped to ${Math.round(gap)} mm, under the header` });
+      c.members.push({ role: 'head', name: 'Head packing', u0: o.u0, u1: o.u1, z0: zo1, z1: zh0, v0: v, v1: v + ts });
       for (let u = o.u0 + 100; u < o.u1 - 50; u += 400) A.screw([u, v + ts / 2, zo1], [0, 0, 1], { through: gap, receive: zh1 - zh0, penetration: 40, type: 'structural_screw_5', label: 'head packing – header (from below)' });
     }
   }
