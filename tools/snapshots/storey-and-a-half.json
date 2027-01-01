@@ -470,7 +470,7 @@
   "bearing_plate_seat_10 ×2",
   "nail_plate ×80",
   "truss_anchor ×40",
-  "roof_underlay ×15",
+  "roof_underlay ×16",
   "floor_screw ×2265",
   "sewer_vent_hood ×1",
   "duct_collar ×3",
@@ -549,12 +549,12 @@
   "door_interior:880x1980 ×2",
   "door_interior:780x1680 ×1",
   "window_house:880x1080 ×4",
-  "staple ×2746",
+  "staple ×3204",
   "wire_nail_75 ×9554",
   "batten_screw ×392",
   "tile_screw ×520",
+  "sheet_screw ×342",
   "panel_nail ×3541",
-  "sheet_screw ×238",
   "trim_nail ×333",
   "panel_nail_70 ×6228",
   "roofing_nails ×6",
@@ -578,10 +578,10 @@
  "costs": {
   "timber": 142169,
   "fixings": 8058,
-  "items": 105688,
+  "items": 106246,
   "units": 409485,
-  "materials": 420125,
-  "total": 1085525
+  "materials": 423412,
+  "total": 1089370
  },
  "weight": 35017,
  "geometry": {

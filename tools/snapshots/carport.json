@@ -70,9 +70,9 @@
   "gutter_hook_100 ×9",
   "wire_nail_75 ×2693",
   "batten_screw ×381",
-  "sheet_screw ×44",
-  "roofing_nails ×2",
-  "panel_nail ×30"
+  "sheet_screw ×97",
+  "panel_nail ×47",
+  "roofing_nails ×2"
  ],
  "cutting": [
   "glulam 140x180: 2×9600, 2×8400, 1×7200",
@@ -82,10 +82,10 @@
  "costs": {
   "timber": 33508,
   "fixings": 3470,
-  "items": 23802,
+  "items": 23876,
   "units": 0,
-  "materials": 19133,
-  "total": 79913
+  "materials": 21530,
+  "total": 82384
  },
  "weight": 2104,
  "geometry": {

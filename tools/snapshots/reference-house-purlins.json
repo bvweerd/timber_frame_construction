@@ -308,7 +308,7 @@
   "nail_plate_300 ×72",
   "anchor_nail_40 ×867",
   "truss_anchor ×36",
-  "roof_underlay ×18",
+  "roof_underlay ×19",
   "sewer_vent_hood ×1",
   "duct_collar ×3",
   "sewer_50_3000 ×3",
@@ -376,12 +376,12 @@
   "patio_door:2380x2080 ×1",
   "door_interior:980x2080 ×4",
   "gypsum_screw ×8418",
-  "staple ×2703",
+  "staple ×3294",
   "batten_screw ×217",
   "wire_nail_75 ×10906",
   "tile_screw ×530",
+  "sheet_screw ×441",
   "panel_nail ×3109",
-  "sheet_screw ×298",
   "trim_nail ×363",
   "panel_nail_70 ×5330",
   "roofing_nails ×7",
@@ -404,10 +404,10 @@
  "costs": {
   "timber": 117976,
   "fixings": 7215,
-  "items": 65047,
+  "items": 65655,
   "units": 391970,
-  "materials": 384196,
-  "total": 966404
+  "materials": 389646,
+  "total": 972462
  },
  "weight": 44658,
  "geometry": {

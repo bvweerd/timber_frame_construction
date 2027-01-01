@@ -229,7 +229,7 @@
   "roof_truss:10200x1000 ×16",
   "roof_truss:7800x1000 ×6",
   "gable_truss:7800x1000 ×1",
-  "roof_underlay ×20",
+  "roof_underlay ×22",
   "downpipe_90_2500 ×5",
   "gutter_outlet_125 ×5",
   "downpipe_bend_90 ×10",
@@ -259,8 +259,8 @@
   "window_house:1180x580 ×1",
   "window_house:1580x1280 ×1",
   "door_interior:980x2080 ×3",
-  "staple ×2532",
-  "sheet_screw ×294",
+  "staple ×3106",
+  "sheet_screw ×441",
   "batten_screw ×168",
   "wire_nail_75 ×11711",
   "tile_screw ×639",
@@ -281,10 +281,10 @@
  "costs": {
   "timber": 46433,
   "fixings": 3655,
-  "items": 60155,
+  "items": 61187,
   "units": 338614,
-  "materials": 380886,
-  "total": 829743
+  "materials": 386556,
+  "total": 836445
  },
  "weight": 43792,
  "geometry": {

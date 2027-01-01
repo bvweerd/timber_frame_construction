@@ -128,7 +128,8 @@
   "window_outbuilding ×4",
   "frame_screw ×24",
   "door_outbuilding ×1",
-  "panel_nail ×20"
+  "panel_nail ×102",
+  "sheet_screw ×32"
  ],
  "cutting": [
   "boards 22x145: 1×5100, 2×3900",
@@ -144,10 +145,10 @@
  "costs": {
   "timber": 15810,
   "fixings": 2358,
-  "items": 9377,
+  "items": 9465,
   "units": 12550,
-  "materials": 1023,
-  "total": 41118
+  "materials": 5321,
+  "total": 45504
  },
  "weight": 1265,
  "geometry": {
