@@ -58,8 +58,8 @@
   "[info] strength.stud: Studs, wall west2: 45 × 195 C24 c/c 600, 1110 mm between the plates, utilisation 4 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs, wall j1: 45 × 95 C24 c/c 600, 3822 mm between the plates, utilisation 0 % (stud: compression with buckling + wind bending (snow leading, wind)).",
   "[info] strength.stud: Studs, wall j3: 45 × 95 C24 c/c 600, 3822 mm between the plates, utilisation 0 % (stud: compression with buckling + wind bending (snow leading, wind)).",
-  "[info] strength.stud: Studs under ridge post 4 on wall east2 (wall east2): 5 × 45 × 195 C24, N = 18.6 kN, utilisation 17 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.stud: Studs under ridge post 1 on wall west2 (wall west2): 5 × 45 × 195 C24, N = 21.8 kN, utilisation 20 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs under ridge post 4 on wall east2 (wall east2): 5 × 45 × 195 C24, N = 18.6 kN, with the wind across the wall, utilisation 17 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs under ridge post 1 on wall west2 (wall west2): 5 × 45 × 195 C24, N = 21.8 kN, with the wind across the wall, utilisation 20 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 2 on wall j1 (wall j1): 6 × 45 × 95 C24, N = 58.0 kN, utilisation 96 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 3 on wall j3 (wall j3): 6 × 45 × 95 C24, N = 54.7 kN, utilisation 91 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.racking: Racking, wind along x, upper storey: wind 15.1 kN (design) on 20.5 m²; sheathed walls along x: south2, north2, j5, j6, j7, utilisation 17 % (sliding of wall south2 on its 38 fasteners).",
@@ -75,8 +75,8 @@
   "[info] strength.stud: King and jack studs, wall north: 2 × 45 × 195 C24 beside opening d2, wind on 1500 mm, utilisation 39 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 195 C24 beside opening w5, wind on 800 mm, utilisation 7 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: King and jack studs, wall i1: 2 × 45 × 95 C24 beside opening d3, wind on 750 mm, utilisation 68 % (stud: bearing on the bottom plate (snow and floor)).",
-  "[info] strength.stud: Studs under ridge post 4 on wall east2 (from the upper storey) (wall east): 5 × 45 × 195 C24, N = 18.7 kN, utilisation 18 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.stud: Studs under ridge post 1 on wall west2 (from the upper storey) (wall west): 5 × 45 × 195 C24, N = 22.0 kN, utilisation 21 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs under ridge post 4 on wall east2 (from the upper storey) (wall east): 5 × 45 × 195 C24, N = 18.7 kN, with the wind across the wall, utilisation 18 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs under ridge post 1 on wall west2 (from the upper storey) (wall west): 5 × 45 × 195 C24, N = 22.0 kN, with the wind across the wall, utilisation 21 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 2 on wall j1 (from the upper storey) (wall i1): 6 × 45 × 95 C24, N = 58.1 kN, utilisation 96 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: Studs under ridge post 3 on wall j3 (from the upper storey) (wall i1): 6 × 45 × 95 C24, N = 54.9 kN, utilisation 91 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.racking: Racking, ground storey: the OSB on the studs is nailed c/c 100 along all its edges instead of 150 (EN 1995-1-1 9.2.4.2); the extra nails are on the shopping list.",
@@ -611,8 +611,8 @@
   "fixings": 9230,
   "items": 107289,
   "units": 409485,
-  "materials": 423601,
-  "total": 1092387
+  "materials": 423364,
+  "total": 1092150
  },
  "weight": 35066,
  "geometry": {

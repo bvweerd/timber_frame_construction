@@ -66,8 +66,8 @@
   "[info] strength.stud: Studs, wall north: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, under a floor joist (2.9 + 4.2 kN, G + Q), utilisation 45 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: Studs, wall west: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, under a jack stud of the upper storey (0.4 + 0.5 kN, G + Q), utilisation 11 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: Studs, wall i1: 45 × 95 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 46 % (stud: bearing on the bottom plate (snow and floor)).",
-  "[info] strength.stud: King and jack studs, wall south: 3 × 45 × 195 C24 beside opening d1, wind on 800 mm, utilisation 25 % (stud: bearing on the bottom plate (snow and floor)).",
-  "[info] strength.stud: King and jack studs, wall north: 3 × 45 × 195 C24 beside opening d2, wind on 1500 mm, utilisation 79 % (stud: bearing on the bottom plate (snow and floor)).",
+  "[info] strength.stud: King and jack studs, wall south: 3 × 45 × 195 C24 beside opening w2, wind on 600 mm, utilisation 33 % (stud: bearing on the bottom plate (snow and floor)).",
+  "[info] strength.stud: King and jack studs, wall north: 3 × 45 × 195 C24 beside opening d2, wind on 1500 mm, utilisation 89 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 195 C24 beside opening w5, wind on 800 mm, utilisation 8 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: King and jack studs, wall i1: 3 × 45 × 95 C24 beside opening d3, wind on 750 mm, utilisation 51 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.racking: Racking, wind along x, ground storey: wind 25.1 kN (design) on 36.4 m²; sheathed walls along x: south, north, i1, i4, utilisation 35 % (sliding of wall i1 on its 10 fasteners).",
@@ -638,8 +638,8 @@
   "fixings": 9674,
   "items": 89951,
   "units": 414322,
-  "materials": 392442,
-  "total": 1050976
+  "materials": 392126,
+  "total": 1050660
  },
  "weight": 34984,
  "geometry": {

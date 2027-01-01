@@ -69,7 +69,7 @@
   "[info] strength.stud: Studs, wall north: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, under a stud of the upper storey (5.9 + 7.7 kN, G + Q), utilisation 45 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: Studs, wall west: 45 × 195 C24 c/c 600, 2410 mm between the plates, with the storey above, under a jack stud of the upper storey (0.7 + 1.0 kN, G + Q), utilisation 14 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: Studs, wall i1: 45 × 95 C24 c/c 600, 2410 mm between the plates, with the storey above, utilisation 46 % (stud: bearing on the bottom plate (snow and floor)).",
-  "[info] strength.stud: King and jack studs, wall south: 3 × 45 × 195 C24 beside opening w1, wind on 900 mm, utilisation 20 % (stud: bearing on the bottom plate (snow and floor)).",
+  "[info] strength.stud: King and jack studs, wall south: 3 × 45 × 195 C24 beside opening w1, wind on 900 mm, utilisation 43 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: King and jack studs, wall north: 3 × 45 × 195 C24 beside opening d2, wind on 1500 mm, utilisation 44 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 195 C24 beside opening w5, wind on 800 mm, utilisation 9 % (stud: bearing on the bottom plate (snow and floor)).",
   "[info] strength.stud: King and jack studs, wall i1: 3 × 45 × 95 C24 beside opening d3, wind on 750 mm, utilisation 49 % (stud: bearing on the bottom plate (snow and floor)).",
@@ -539,8 +539,8 @@
   "fixings": 8728,
   "items": 107828,
   "units": 500610,
-  "materials": 473314,
-  "total": 1218661
+  "materials": 472840,
+  "total": 1218187
  },
  "weight": 34283,
  "geometry": {

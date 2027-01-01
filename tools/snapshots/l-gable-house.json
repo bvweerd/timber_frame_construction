@@ -45,10 +45,10 @@
   "[info] strength.stud: King and jack studs, wall east: 3 × 45 × 195 C24 beside opening w9, wind on 1100 mm, utilisation 21 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: King and jack studs, wall north2: 2 × 45 × 195 C24 beside opening w10, wind on 1100 mm, utilisation 7 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: King and jack studs, wall wing: 2 × 45 × 195 C24 beside opening w12, wind on 800 mm, utilisation 14 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.stud: King and jack studs, wall north: 2 × 45 × 195 C24 beside opening d2, wind on 1500 mm, utilisation 54 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: King and jack studs, wall north: 2 × 45 × 195 C24 beside opening d2, wind on 1500 mm, utilisation 75 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 195 C24 beside opening w7, wind on 1100 mm, utilisation 7 % (stud: compression with buckling + wind bending (wind leading, snow)).",
-  "[info] strength.stud: Studs under girder truss 1 on wall east (wall east): 4 × 45 × 195 C24, N = 73.5 kN, utilisation 82 % (stud: bearing on the bottom plate (snow)).",
-  "[info] strength.stud: Studs under girder truss 1 on wall wing (wall wing): 4 × 45 × 195 C24, N = 81.6 kN, utilisation 91 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs under girder truss 1 on wall east (wall east): 4 × 45 × 195 C24, N = 73.5 kN, with the wind across the wall, utilisation 82 % (stud: bearing on the bottom plate (snow)).",
+  "[info] strength.stud: Studs under girder truss 1 on wall wing (wall wing): 4 × 45 × 195 C24, N = 81.6 kN, with the wind across the wall, utilisation 91 % (stud: bearing on the bottom plate (snow)).",
   "[info] strength.racking: Racking, wind along x: wind 34.6 kN (design) on 58.8 m²; sheathed walls along x: south, north2, north, i1, i5, i7, utilisation 85 % (racking of wall north2 with the twist (the bracing walls 1.43 m out of the middle)).",
   "[info] strength.racking: Racking, wind along y: wind 27.7 kN (design) on 47.0 m²; sheathed walls along y: east, wing, west, i2, i3, i4, i6, utilisation 65 % (racking of wall west with the twist (the bracing walls 0.6 m out of the middle)).",
   "[info] strength.racking: Racking: the interior walls i1 (18.1 kN), i2 (5.5 kN), i3 (0.8 kN), i4 (4.5 kN), i5 (2.6 kN), i6 (4.3 kN), i7 (9.1 kN) brace the building against the wind with their plasterboard. Do not take one away, open it up or build it without its boards and fasteners unless the calculation is done again (Bracing: leave the partitions out).",
@@ -392,8 +392,8 @@
   "fixings": 5448,
   "items": 69864,
   "units": 549378,
-  "materials": 498366,
-  "total": 1181346
+  "materials": 497813,
+  "total": 1180793
  },
  "weight": 54125,
  "geometry": {
