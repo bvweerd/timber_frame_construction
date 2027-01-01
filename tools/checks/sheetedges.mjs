@@ -107,6 +107,15 @@ export const checks = [
   ['sheet edges on timber: walls of other heights', (fail) => {
     for (const H of [2300, 2600, 2700, 2900, 3100]) { const p = project.referenceHouse(); p.building.wallHeight = H; p.building.sheathing = 'osb'; report(fail, `wall height ${H}`, run(p, cat, rules).model); }
   }],
+  ['a stud of a sheet joint that the user moves stands in its new place, or stays with an error', (fail) => {
+    const base = run(project.referenceHouse(), cat, rules).model;
+    for (const [wall, list] of base.members) for (const s of list.filter((m) => m.name === 'Stud at a sheet joint')) for (const d of [-180, 180]) {
+      const p = project.referenceHouse(), to = Math.round(s.u0 + d);
+      p.pins = [{ id: 'x1', kind: 'stud.move', wall, layer: base.layout.refLayer[wall], u: s.u0, to }];
+      const m = run(p, cat, rules).model, at = (/** @type {number} */ u) => m.members.get(wall).some((x) => x.role === 'stud' && Math.abs(x.u0 - u) < 1), is = m.pinReport.x1;
+      if (is === 'applied' ? !at(to) : !(is === 'rejected' && at(s.u0) && m.messages.some((x) => x.code === 'pin.rejected' && x.type === 'error'))) fail(`${wall} ${s.u0} to ${to}: ${is}, ${at(to) ? 'there' : 'not there'}`);
+    }
+  }],
   ['sheet edges on timber: a pinned edit that takes the stud away is reported, and kept', (fail) => {
     const base = run(project.referenceHouse(), cat, rules).model, s = jointStud(base);
     if (!s) { fail('no sheet joint on a stud in the north wall'); return; }

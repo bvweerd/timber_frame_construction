@@ -201,8 +201,7 @@ export function backSheets(h, w, f, c) {
         for (const g of gaps(face(), u, sides, zLow, zTop, opens)) {
           const key = g.map((x) => (typeof x === 'number' ? Math.round(x) : x)).join(); if (tried.has(key)) continue; tried.add(key);
           const x = place(members, face(), f, w, { u, sides, g, ts, opens });
-          const pin = x && pins.find((q) => (q.kind === 'stud.remove' || q.kind === 'stud.move') && Math.abs(q.u - x.su) < ts && x.full);
-          if (pin) c.applied?.(pin);
+          const at = x && pins.find((q) => (q.kind === 'stud.remove' || q.kind === 'stud.move') && Math.abs(q.u - x.su) < ts && x.full), pin = at && c.applied?.(at) !== false ? at : null;
           if (!x || pin) { if (pin || !over || g[1] - g[0] > FREE_OPENING) open.push({ u, pin, len: g[1] - g[0] }); continue; }
           add(x); again = true; break;
         }

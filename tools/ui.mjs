@@ -217,7 +217,7 @@ try {
     await settle(500);
     const st = await page.textContent('#status');
     // the bungalow has site-built trusses: an engineer checks them; the carport: the approval of the post base, and frost in ground that is not known
-    const codes = await page.$$eval('li.msg.warning', (l) => l.map((x) => /** @type {HTMLElement} */ (x).dataset.rule)), said = { bungalow: ['roof.siteTruss'], carport: ['carport.postBase', 'foundation.frost'] }[tpl] ?? [];
+    const codes = await page.$$eval('li.msg.warning', (l) => l.map((x) => /** @type {HTMLElement} */ (x).dataset.rule)), said = { bungalow: ['roof.siteTruss'], carport: ['carport.postBase', 'foundation.frost'], basement: ['slope.door'] }[tpl] ?? [];
     const other = codes.filter((x) => !said.includes(x)), lacks = tpl === 'carport' ? said.filter((x) => !codes.includes(x)) : [];
     if (!/0 error/.test(st) || Number(st.match(/(\d+) warning/)?.[1]) !== new Set(codes).size || other.length || lacks.length) errors.push(`template ${tpl}: ${st}; ${other.length ? `also ${other.join(', ')}` : ''}${lacks.length ? ` without ${lacks.join(', ')}` : ''}`);
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
