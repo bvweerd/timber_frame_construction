@@ -5,6 +5,8 @@
 // walls inside, a flat ceiling under the collar. The stairs opening lies between two trusses, parallel to them, both
 // doubled; the header and the tail joists between them are timber (floorparts.js). Practice: Uppsala Trä and Folkhus,
 // ramverkstakstol (search summary 2026-12-23).
+import { inside } from '../../core/geometry.js';
+import { rafterScrew } from './toescrews.js';
 import { ORDER_END } from './trusstexts.js';
 import { trussShapes } from './trussshape.js';
 import { atticMembers } from './floorgeom.js';
@@ -62,7 +64,11 @@ export function atticTrusses(h, R, geo) {
   for (const a of [s.ends[0] ? null : s.a0, s.ends[1] ? null : s.a1 - 45].filter((x) => x != null)) {
     for (const sd of [-1, 1]) {
       top(a, sd, ['Gable rafter', ROLE.trussTopChord]);
-      for (let c = s.c0 + 300; c < cm - 100; c += 600) { const cc = sd < 0 ? c : s.c0 + s.c1 - c; A.screw([a + 22.5, cc, zU(cc) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' }); }
+      for (let c = s.c0 + 300; c < cm - 100; c += 600) {
+        const cc = sd < 0 ? c : s.c0 + s.c1 - c, n = A.d(0, sd * R.tan * R.ca, R.ca), foot = A.p(a + 22.5, cc, zU(cc)), under = foot.map((x, i) => x - 20 * n[i]);
+        if (!b.parts.some((d) => d.role === ROLE.topPlate && inside(d, under, 0.5))) continue;   // at the eaves the plate lies level, under the bottom chord
+        rafterScrew(b, { foot, top: A.p(a + 22.5, cc, zU(cc) + hr / R.ca), receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' }, { side: A.d(1, 0, 0), n, along: A.d(0, R.ca, -sd * R.tan * R.ca), sides: [a < (s.a0 + s.a1) / 2 ? 1 : -1] });
+      }
     }
     b.unit('attic_gable_rafters', span, 1000, `roof strip ${s.id + 1}: a pair of loose top chords 45 × ${hr} on the gable wall, delivered with the trusses`, `span ${span} mm, ${R.pitch}°`);
   }
