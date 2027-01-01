@@ -115,7 +115,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
       // over the floor behind the other wall – a screw that would come there goes in just before the corner
       const overRim = (u) => Math.max(RIM_END, Math.min(w.len - RIM_END, u));
       if (Math.abs(p) < 1 && w.exterior && floor && !w.setback) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([overRim(u), p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
-      if (ref && w.exterior && !floor) b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls');   // its anchor bolts: wallfeet.js
+      if (ref && !floor) b.quantity('sill_seal', (c - a) / 1000, `under the bottom plates of the ${w.exterior ? 'exterior' : 'interior'} walls${w.exterior ? '' : ' on the slab'}`);   // its anchor bolts: wallfeet.js
     }
     if (raked) rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL, centres, joints });
     else for (const [a, c] of splitAt(u0, u1, maxL, centres)) { box('Top plate', 'topPlate', V, a, c, H - ts, H); joints.top.push(a, c); }
@@ -307,11 +307,24 @@ function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 }) {
   }
 }
 
+/** A pin on the stud of a sheet joint: taken away, or put where the user wants it; false when that place is taken (the stud stays). */
+function applyPin(h, pin, { members, opens, ts, zs0, zs1, stud }) {
+  if (pin.kind === 'stud.remove' || h.pinReport.get(pin.id) === 'applied') { h.pinReport.set(pin.id, 'applied'); return true; }
+  if (h.pinReport.has(pin.id)) return false;
+  const a = pin.to - 5, b = pin.to + ts + 5, free = pin.to >= Math.min(...members.map((m) => m.u0)) && pin.to + ts <= Math.max(...members.map((m) => m.u1)) && members.every((m) => m.u1 <= a || m.u0 >= b || m.z1 <= zs0 + 1 || m.z0 >= zs1 - 1) && opens.every((o) => o.u1 <= a || o.u0 >= b);
+  if (!free || stud('Stud (pinned)', 'stud', pin.to, zs0, zs1, { pinned: true }) === false) {
+    pinResult(h, pin, false, `the stud at ${Math.round(pin.u)} cannot move to ${Math.round(pin.to)}: that place is taken (opening, end, other stud) or outside the wall.`);
+    return false;
+  }
+  h.pinReport.set(pin.id, 'applied');
+  return true;
+}
+
 /** The timber behind the edges of the sheets on a vertical layer (sheetframe.js): studs between the plates, short studs at an opening, rows of noggins. */
 function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates }) {
   const screw = (u, m, dir) => { const t = m.z1 - m.z0; A.screw([u, ((m.v0 ?? V[0]) + (m.v1 ?? V[1])) / 2, dir > 0 ? m.z0 : m.z1], [0, 0, dir], { through: t, receive: 100, penetration: 60, type: t > 100 ? 'structural_screw_8' : ['structural_screw_5', 'structural_screw_6'], label: 'short stud behind a sheet joint', pair: t <= 100 }); };
   backSheets(h, w, l, {
-    members, opens, pins, ts, topAt, plateDepth, applied: (pin) => h.pinReport.set(pin.id, 'applied'),
+    members, opens, pins, ts, topAt, plateDepth, applied: (pin) => applyPin(h, pin, { members, opens, ts, zs0, zs1, stud }),
     add: ({ u, su, below, above, full, under }) => {
       const za = !below || below.role === 'bottomPlate' ? zs0 : below.z1, zc = !above || above.role === 'topPlate' ? zs1 : above.z0;
       const [name, role] = full ? ['Stud at a sheet joint', 'stud'] : under ? ['Sill cripple', 'sillCripple'] : ['Cripple stud', 'crippleStud'];

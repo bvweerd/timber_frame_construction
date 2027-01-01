@@ -104,6 +104,8 @@ export class Builder {
     this.shapes = [];
     /** @type {any[]} screws and bolts */
     this.fixings = [];
+    /** @type {Map<string, string[]>} what the nails and staples on the list fix (generate/fixings.js) */
+    this.fastens = new Map();
     /** @type {any[]} loose items and bought units: { id, name, nameSv, count, priceEach, note } */
     this.items = [];
     /** @type {{ type: 'error'|'warning'|'info', text: string, code: string }[]} */

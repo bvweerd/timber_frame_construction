@@ -43,13 +43,16 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 5.0 kN over 10.0 m, wind along y, utilisation 42 % (shear along a joint of the plasterboard, one screw in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 97 % (screws ø6 between the planks, two every 300 (opening w4, wall north)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 83 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 99 % (foot of a king stud beside opening d2, wind on 1356 mm: four screws ø6).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 16 hold-downs, the pull 6.4 kN at the ends of a panel of 2277 mm in wall i6, utilisation 64 % (pull at the end of a sheathed panel).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 87 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 99 % (top of a king stud beside opening d2, wind on 1356 mm: four screws ø6).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 77 % (buckling of the studs at the end of a panel of wall i4 (1 × 45 mm), 5.0 kN).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 20 hold-downs, the pull 6.4 kN at the ends of a panel of 2277 mm in wall i6, utilisation 64 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 28 % (wind into the top of wall east: 18 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 58 % (wind into the top of wall i6: 9 screws).",
+  "[info] strength.stud: Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls i2, i6 (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
   "[info] slab.holdDownPads: Slab: 13 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i2, i4, i5, i3, i6: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 11 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 38 l/s of air this house exhausts it gives at most about 3.1 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 4.1 kW. Its electric heater gives the rest, and part of the hot water: about 1 % of the heat of a year, counted in the energy number (seasonal factor 2.30). The installer checks it against the curves of the maker.",
@@ -66,6 +69,7 @@
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
   "[info] wet.fall: Room Bathroom and laundry: at the design falls the membrane at the door lies only 19 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 8 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.summary: Wet rooms: Bathroom and laundry with a membrane after GVK Säkra Våtrum 2026 – 30.0 m² (foil on the boards, rolled on on the slab), 9.2 m² of floor tiles and 23.7 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] strength.joint: King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings d2; the steps of the walls say where, they are on the shopping list.",
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
@@ -184,42 +188,43 @@
   "110 End stud 45x70 2410 ×12",
   "111 Stud 45x70 2410 ×37",
   "112 Stud at a sheet joint 45x70 2410 ×8",
-  "113 Bottom plate 45x70 2276.8 ×1",
-  "114 Lining 45x70 2100 ×4",
-  "115 Batten 45x70 2010 ×1",
-  "116 Bottom plate 45x70 2000 ×1",
-  "117 Top plate 45x70 2000 ×1",
-  "118 Batten 45x70 1810 ×2",
-  "119 Head 45x70 1800 ×1",
-  "120 Lining 45x70 1690 ×6",
-  "121 Batten 45x70 1689.8 ×4",
-  "122 Batten 45x70 1604.8 ×2",
-  "123 Top plate 45x70 1521.8 ×1",
-  "124 Batten 45x70 1459.8 ×2",
-  "125 Batten 45x70 1389.8 ×4",
-  "126 Batten 45x70 1355 ×2",
-  "127 Lining 45x70 1300 ×12",
-  "128 Lining 45x70 1290 ×4",
-  "129 Bottom plate 45x70 1232 ×1",
-  "130 Batten 45x70 1159.8 ×4",
-  "131 Batten 45x70 1110 ×1",
-  "132 Lining 45x70 1100 ×2",
-  "133 Lining 45x70 1090 ×5",
-  "134 Batten 45x70 1004.8 ×4",
-  "135 Bottom plate 45x70 1001.8 ×1",
-  "136 Head 45x70 1000 ×4",
-  "137 Bottom plate 45x70 921.8 ×1",
-  "138 Lining 45x70 690 ×2",
-  "139 Lining 45x70 600 ×2",
-  "140 Noggin behind a sheet edge 45x70 555 ×102",
-  "141 Noggin behind a sheet edge 45x70 532.5 ×41",
-  "142 Bottom plate 45x70 507 ×1",
-  "143 Bottom plate 45x70 407 ×1",
-  "144 Noggin behind a sheet edge 45x70 332.5 ×1",
-  "145 Cripple stud 45x70 310 ×10",
-  "146 Noggin behind a sheet edge 45x70 232.5 ×10",
-  "147 Noggin behind a sheet edge 45x70 132.5 ×6",
-  "148 Bottom plate 45x70 97 ×1"
+  "113 Stud at the end of a braced panel 45x70 2410 ×4",
+  "114 Bottom plate 45x70 2276.8 ×1",
+  "115 Lining 45x70 2100 ×4",
+  "116 Batten 45x70 2010 ×1",
+  "117 Bottom plate 45x70 2000 ×1",
+  "118 Top plate 45x70 2000 ×1",
+  "119 Batten 45x70 1810 ×2",
+  "120 Head 45x70 1800 ×1",
+  "121 Lining 45x70 1690 ×6",
+  "122 Batten 45x70 1689.8 ×4",
+  "123 Batten 45x70 1604.8 ×2",
+  "124 Top plate 45x70 1521.8 ×1",
+  "125 Batten 45x70 1459.8 ×2",
+  "126 Batten 45x70 1389.8 ×4",
+  "127 Batten 45x70 1355 ×2",
+  "128 Lining 45x70 1300 ×12",
+  "129 Lining 45x70 1290 ×4",
+  "130 Bottom plate 45x70 1232 ×1",
+  "131 Batten 45x70 1159.8 ×4",
+  "132 Batten 45x70 1110 ×1",
+  "133 Lining 45x70 1100 ×2",
+  "134 Lining 45x70 1090 ×5",
+  "135 Batten 45x70 1004.8 ×4",
+  "136 Bottom plate 45x70 1001.8 ×1",
+  "137 Head 45x70 1000 ×4",
+  "138 Bottom plate 45x70 921.8 ×1",
+  "139 Lining 45x70 690 ×2",
+  "140 Lining 45x70 600 ×2",
+  "141 Noggin behind a sheet edge 45x70 555 ×102",
+  "142 Noggin behind a sheet edge 45x70 532.5 ×41",
+  "143 Bottom plate 45x70 507 ×1",
+  "144 Bottom plate 45x70 407 ×1",
+  "145 Noggin behind a sheet edge 45x70 332.5 ×1",
+  "146 Cripple stud 45x70 310 ×10",
+  "147 Noggin behind a sheet edge 45x70 232.5 ×10",
+  "148 Noggin behind a sheet edge 45x70 132.5 ×6",
+  "149 Bottom plate 45x70 97 ×1"
  ],
  "fixings": [
   [
@@ -232,11 +237,11 @@
   ],
   [
    "structural_screw_5×120",
-   1402
+   1172
   ],
   [
    "structural_screw_5×80",
-   1336
+   1368
   ],
   [
    "structural_screw_6×100",
@@ -244,7 +249,7 @@
   ],
   [
    "structural_screw_6×120",
-   252
+   524
   ],
   [
    "structural_screw_6×140",
@@ -308,8 +313,8 @@
   "ladder_guard ×1",
   "walkway_tiles_2400 ×2",
   "snow_guard_tiles ×1",
-  "angle_bracket_70 ×32",
-  "hold_down ×16",
+  "angle_bracket_70 ×34",
+  "hold_down ×20",
   "expansion_bolt_120 ×77",
   "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×1",
@@ -345,7 +350,7 @@
   "trim_nail ×363",
   "panel_nail_70 ×4783",
   "roofing_nails ×8",
-  "anchor_nail_40 ×282",
+  "anchor_nail_40 ×300",
   "frame_screw ×118"
  ],
  "cutting": [
@@ -356,17 +361,17 @@
   "structural 45x145: 1×2700",
   "structural 45x120: 2×4200",
   "structural 45x95: 28×5400, 1×5100, 10×4500, 4×4200",
-  "structural 45x70: 109×5400, 3×5100, 1×2500"
+  "structural 45x70: 111×5400, 3×5100"
  ],
  "costs": {
-  "timber": 82431,
-  "fixings": 7970,
-  "items": 66730,
+  "timber": 82638,
+  "fixings": 8290,
+  "items": 68193,
   "units": 380167,
-  "materials": 398411,
-  "total": 935709
+  "materials": 398600,
+  "total": 937888
  },
- "weight": 44227,
+ "weight": 44241,
  "geometry": {
   "rule:roof.siteTruss": "251 163e0e9729f0",
   "rule:wall.backingStud": "8 748a06050478",
@@ -383,7 +388,7 @@
   "rule:wall.noggin": "160 47b81eeb45b1",
   "rule:wall.sill": "8 6f54f688f136",
   "rule:wall.sillCripple": "17 08f078043b97",
-  "rule:wall.stud": "92 a57845abe717",
+  "rule:wall.stud": "96 a249847dde6a",
   "rule:wall.topNoggin": "16 48d7d27812a5",
   "rule:wall.topPlate": "18 2c5056a5568e",
   "rule:wall.trimmer": "10 852c66259c22",
@@ -419,7 +424,7 @@
   "shape: Roof walkway (takbrygga): bracket": "4 97fb85fa8d12",
   "shape: Sewage vent through the roof (avloppsluftare)": "2 ad731b67bc6a",
   "shape: Snow guard (snörasskydd)": "2 cdd9fbdfd34e",
-  "shape: Thickening of the slab under a hold-down": "13 46c525a14fff",
+  "shape: Thickening of the slab under a hold-down": "13 62aa3593dc8e",
   "shape: Truss gusset (plywood)": "280 7b1056dad2b8",
   "shape: Vapour barrier": "32 6d2a8e1c0a3c",
   "shape: Verge batten (vindskiveläkt)": "4 b96065430708",
@@ -428,8 +433,8 @@
   "shape: Wind deflector (vindavledare)": "2 f006214e87a1",
   "shape: Wind deflector (vindavledare), folded down": "2 b809b6ba1761",
   "shape: anchor bolt": "77 86e82010e5e5",
-  "shape: angle bracket 70": "64 3f1978cea85d",
-  "shape: hold-down": "16 25bd0ca85b43",
+  "shape: angle bracket 70": "68 cdd2f32e9f61",
+  "shape: hold-down": "20 46b8ebeef1a8",
   "shape: truss anchor": "42 6803c49b7aed"
  },
  "wallMembers": {
@@ -699,7 +704,9 @@
    "trimmer 4500..4545 0..2455",
    "head 3500..4500 2100..2145",
    "crippleStud 3577.5..3622.5 2145..2455",
-   "crippleStud 4177.5..4222.5 2145..2455"
+   "crippleStud 4177.5..4222.5 2145..2455",
+   "stud 323.2..368.2 45..2455",
+   "stud 3410..3455 45..2455"
   ],
   "i3": [
    "bottomPlate 278.2..1280 0..45",
@@ -766,7 +773,9 @@
    "head 600..2400 2100..2145",
    "crippleStud 1177.5..1222.5 2145..2455",
    "crippleStud 1777.5..1822.5 2145..2455",
-   "crippleStud 2355..2400 2145..2455"
+   "crippleStud 2355..2400 2145..2455",
+   "stud 2445..2490 45..2455",
+   "stud 4631.8..4676.8 45..2455"
   ]
  }
 }

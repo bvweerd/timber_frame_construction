@@ -44,6 +44,7 @@ import { ceilingBattens } from './ceilingbattens.js';
 import { paint } from './paint.js';
 import { holdDownPads, placeHoldDowns } from './holddowns.js';
 import { placeStudEnds } from './studends.js';
+import { placeEndStuds } from './endstuds.js';
 import { checkType, checkNeighbour, windowHeight, siteClimate } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
@@ -184,6 +185,7 @@ export function generateHouse(project, rules0, b) {
   if (drawn) {
     stability(h, roof, members);
     wallTops(h, axesOf);
+    placeEndStuds(h, axesOf, members);
     placeHoldDowns(h, axesOf, members);
     tensionStraps(h, axesOf, members);
     placeStudEnds(h, axesOf, members);

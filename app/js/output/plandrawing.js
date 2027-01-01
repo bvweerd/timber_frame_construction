@@ -75,7 +75,7 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0, s: f
   const X = (x) => left + (x - e[0]) * s, Y = (y) => top + (e[3] - y) * s;
   const P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const notes = [t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'), ...(rooms?.length ? [t('Room areas on this drawing are measured to the lines of the walls; the net areas stand on the floor plan of the permit (A-01).')] : []),
-    ...(inner ? [t('Green: setting out, running dimensions from the front left corner of the framing to the near face of the bottom plate of each interior wall; | is a free end of a wall.')] : [])].flatMap((x) => wrapText(x, Math.floor((W - 24) / 5.2)));
+    ...(inner ? [t('Green: setting out, running dimensions from the front left corner of this storey to the near face of the bottom plate of each interior wall; | is a free end of a wall.')] : [])].flatMap((x) => wrapText(x, Math.floor((W - 24) / 5.2)));
   const H = Y(e[1]) + 24 + notes.length * 13;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" style="max-width:${W.toFixed(0)}px" class="plan-drawing" data-s="${s}" font-family="sans-serif" font-size="11">`];
   const title = multi ? `${t(storey ? 'Upper floor plan' : 'Ground floor plan')}` : t('Floor plan');

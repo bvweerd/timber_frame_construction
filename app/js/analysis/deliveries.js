@@ -1,6 +1,7 @@
 // The shopping list per stage of the building (rules/deliveries.yaml): what has to be on the site when, and the weight
 // of every wall frame, for the hands or the crane that raise it. A board of the cutting plan, or a box of screws, that
-// is used in more than one stage comes with the first of them.
+// is used in more than one stage comes with the first of them; so do hangers and brackets (by the assembly they stand in), nails (by what
+// they fix) and the goods of `early`.
 
 /** The role of a part whose frame is raised without it: it goes on the standing wall. */
 const LATER = new Set(['batten', 'lining', 'cavityBatten']);
@@ -34,8 +35,16 @@ export function deliveries(res, R, cat) {
   // fixings: a box comes with the first use of its screws
   const use = new Map();
   for (const f of m.fixings) { const k = fixingKey(f), s = byAssembly(f), was = use.get(k); if (!was || rank(s) < rank(was)) use.set(k, s); }
+  const early = (R.early ?? []).map((e) => ({ ...e, goods: new RegExp(e.goods), note: e.note && new RegExp(e.note) })), placed = new Map();
+  for (const s of m.shapes) if (s.hardware && outer(s)) placed.set(s.hardware.id, first([byAssembly(s), ...(placed.has(s.hardware.id) ? [placed.get(s.hardware.id)] : [])]));
+  /** The stage of a material, an item or a unit: by its kind, or sooner where a part of it is used sooner. @param {string} id @returns {string | undefined} */
+  const ofGoods = (id) => {
+    const own = defs.find((s) => s.goods?.test(id))?.id; if (!own) return undefined;
+    const notes = [...(m.quantities?.get(id)?.notes ?? [])], soon = early.filter((e) => e.goods.test(id) && (!e.note || notes.some((n) => e.note.test(n))) && (!e.step || m.stepIds?.includes(e.step))).map((e) => e.stage);
+    return first([own, ...soon, ...(placed.has(id) ? [placed.get(id)] : []), ...(m.fastens?.get(id) ?? []).map((x) => ofGoods(x)).filter(Boolean)]);
+  };
   for (const l of res.shopping) {
-    const id = l.kind === 'fixing' ? use.get(l.id) : defs.find((s) => s.goods?.test(l.id))?.id;
+    const id = l.kind === 'fixing' ? use.get(l.id) : ofGoods(l.id);
     const s = at(id ?? 'frame');
     s.goods.push({ ...l, unplaced: id == null }); s.price += l.price;
   }

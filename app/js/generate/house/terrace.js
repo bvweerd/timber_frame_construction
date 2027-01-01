@@ -9,7 +9,7 @@ import { sizeMember } from '../../structure/members.js';
 import { drift } from '../../structure/loads.js';
 import { splitAt } from './frame.js';
 import { sourceOf } from './fire.js';
-import { pierPad, GROUND } from './piers.js';
+import { pierPad, GROUND, tubes } from './piers.js';
 import { groundNear, pierOnSlope } from './slope.js';
 
 const TREATED = ['treated'], groundOf = (h) => h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm;
@@ -109,13 +109,14 @@ function terrace(h, w, others) {
   const gd = rules.structure.safety.gamma_d[h.loads.safetyClass] ?? 1, width = Math.max(n > 1 ? L : 0, L / 2 + first), N = (gd * (1.2 * (T.dead_kn_m2 + 0.15) + 1.5 * F.q) * width * sp) / 1e6, below = rules.framing.house.crawl.footing_below_ground_mm, pad = pierPad({ ...h, cellar: null }, N, zB - (under.min - below));   // outside: no floor of a basement over it
   const zG0 = h.terrain ? -below : zG - below, sq = (u, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => A.p(u + x * k, c + y * k, z)), count = beams.length * piersAt.length;
   if (h.terrain) pierOnSlope(h, N, zB - (under.min - h.rules.framing.house.crawl.footing_below_ground_mm), `under the terrace at wall ${w.id}`);
+  let forms = 0;
   for (const c of beams) for (const u of piersAt) {
-    const zP = zG0 + (h.terrain ? Math.round(groundNear(h, at(u, c))) : 0);
+    const zP = zG0 + (h.terrain ? Math.round(groundNear(h, at(u, c))) : 0); forms += tubes(zB - zP);
     b.shape({ name: 'Pad under a pier', role: ROLE.footing, poly: sq(u, c, pad.B / 2, zP - pad.t), n: [0, 0, 1], axis: A.d(1, 0, 0), t: pad.t, colour: '#bdbdbd', layer: 'floor' });
     b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: sq(u, c, 100, zP), n: [0, 0, 1], axis: A.d(1, 0, 0), t: zB - zP, colour: '#a8a8a8', layer: 'floor' });
     b.hardware({ id: 'pier_bracket', pos: A.p(u, c, zB - 3), n: [0, 0, 1], axis: A.d(0, 1, 0), size: [100, 150, 3], label: 'pier bracket', note: 'beams of the terrace' });
   }
-  b.item('concrete_pier', count, 'under the terrace');
+  b.item('concrete_pier', forms, 'under the terrace: form tubes ø200 × 600, one on the other');
   b.quantity('concrete_c25', count * (pad.B / 1000) ** 2 * (pad.t / 1000), `pads ${pad.B} × ${pad.B} × ${pad.t} under the terrace`);
   b.end(); b.fastenerMaterial = was;
   b.strengthResult('beam', `${name}: joists`, F.joist, `45 × ${d} ${F.joist.cls} treated c/c ${Math.round((len - 45) / nj)}, span ${Math.round(L)} mm`, { code: 'strength.terrace' });

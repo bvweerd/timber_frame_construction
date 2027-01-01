@@ -24,24 +24,25 @@ export function frameScrews(U, w, h) {
  */
 export function addFixings(b, rules, o = {}) {
   const F = rules.fixings, need = new Map();
-  const add = (item, n, what) => { const x = need.get(item) ?? { n: 0, what: new Set() }; x.n += n; x.what.add(what); need.set(item, x); };
+  const add = (item, n, what, id) => { const x = need.get(item) ?? { n: 0, what: new Set(), ids: new Set() }; x.n += n; x.what.add(what); x.ids.add(id); need.set(item, x); };
   for (const q of b.quantities.values()) {
     const e = entryOf(F.materials, q.id), name = b.cat.material(q.id).name.split(/[,(]/)[0].trim();
     if (!e) { b.message('error', `Check: no fasteners known for ${q.id} (rules/framing.yaml, fixings).`, 'check.fixings'); continue; }
-    if (e.item) add(o.closed && ['counter_batten_25', 'tile_batten_38'].includes(q.id) ? F.closed_covering.batten : e.item, q.amount * (e.per ?? (1000 * 1000 * e.per_support) / (e.cover_mm * (o.support ?? 600))), name);
+    if (e.item) add(o.closed && ['counter_batten_25', 'tile_batten_38'].includes(q.id) ? F.closed_covering.batten : e.item, q.amount * (e.per ?? (1000 * 1000 * e.per_support) / (e.cover_mm * (o.support ?? 600))), name, q.id);
   }
   for (const x of b.items) {
     if (x.unit) {
       const [id, size] = x.id.split(':'), [w, h] = size.split('x').map(Number);
-      if (!F.units.none[id]) add(F.units.item, x.count * frameScrews(F.units, w, h), 'windows and doors');
+      if (!F.units.none[id]) add(F.units.item, x.count * frameScrews(F.units, w, h), 'windows and doors', id);
       continue;
     }
     const e = F.items.fasteners.includes(x.id) ? null : entryOf(F.items, x.id);
-    if (e?.item) add(e.item, x.count * e.per, x.name.split(/[,(]/)[0].trim());
+    if (e?.item) add(e.item, x.count * e.per, x.name.split(/[,(]/)[0].trim(), x.id);
   }
   if (b.quantities.has('concrete_tile')) {
     const T = F.tiles, eaves = (o.eaves ?? 0) * 1000, barge = (o.barge ?? 0) * 1000;
-    add(T.item, T.rows * ((2 * eaves) / T.cover_mm + barge / T.row_mm), 'the tiles of the outer rows at eaves, ridge and verges');
+    add(T.item, T.rows * ((2 * eaves) / T.cover_mm + barge / T.row_mm), 'the tiles of the outer rows at eaves, ridge and verges', 'concrete_tile');
   }
+  for (const [item, x] of need) b.fastens.set(item, [...x.ids]);   // for the delivery stage: with the first goods they fix
   for (const [item, x] of need) b.item(item, Math.ceil(x.n * (1 + F.waste) - 1e-6), `for ${[...x.what].join('; ')}`);
 }

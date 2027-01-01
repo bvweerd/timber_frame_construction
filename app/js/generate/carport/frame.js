@@ -1,5 +1,6 @@
 // The timber and the foundation of a carport as parts: piers on pads, post bases, posts, beams, rafters on bevelled seat
 // blocks, knee braces both ways with their bolts, plates, anchors and screws (geometry.js, sizing.js).
+import { tubes } from '../house/piers.js';
 import { clip } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { BRACE_GROUPS, crossBrace, longBrace, longPosts, pastTop } from './geometry.js';
@@ -19,7 +20,7 @@ export function foundation(b, c, r) {
     b.shape({ name: 'post base', role: ROLE.hardware, poly: [[x - 10, y - 10, above - 0], [x + 10, y - 10, above], [x + 10, y + 10, above], [x - 10, y + 10, above]], n: [0, 0, 1], axis: [1, 0, 0], t: K.post_above_pier_mm - 6, colour: '#3b3b3b', hardware: { id: base, label: 'post base' } });
   }
   b.quantity('concrete_c25', n * (pier.B / 1000) ** 2 * (pier.t / 1000), `pads ${pier.B} × ${pier.B} × ${pier.t} under the piers`);
-  b.item('concrete_pier', n * Math.ceil(H / 600), 'form tubes ø200, one on the other, under the posts of the carport');
+  b.item('concrete_pier', n * tubes(H), 'form tubes ø200, one on the other, under the posts of the carport');
   b.quantity('rebar_12', n * (4 * (H + 300) + 6 * (pier.B - 80)) / 1000, 'four bars in every pier, bent 300 mm out into the pad, and three bars each way in the pad');
   b.end();
 }

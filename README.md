@@ -30,6 +30,8 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
   budget of the whole project with your own amounts beside the calculated shell.
 - **Building site**: on the phone, tick off what is ordered, delivered, sawn and built; when the design changes after that, the
   app says what is different from what you ticked.
+- **Also**: a garage, a carport, a shed, a guest house or an extension; a basement and a sloping plot; a sauna as a room in the house.
+- **Without internet**: after the first visit the app opens offline, and a phone or computer can install it as an app.
 - **Edit** everything: pinned studs, noggins and sections survive every run. UI in English, Swedish and Dutch;
   templates on the [landing page](index.html) ([docs/variants.md](docs/variants.md)).
 
@@ -41,6 +43,7 @@ python3 -m http.server 8000
 
 Run it in the repo root, then open <http://localhost:8000/> (the landing page) or <http://localhost:8000/app/>.
 Add `?lang=sv` or `?lang=nl` for Swedish or Dutch, `?template=garage` (or another template) to start from one.
+The service worker (use without internet) stays off on localhost, unless you add `?offline=1`.
 
 ## Checks
 
@@ -51,6 +54,8 @@ npm run snapshot     # outputs unchanged
 npm run reference    # equal to Buildplans' garden house (needs ../Buildplans)
 npm run ui:panel     # select and edit objects as a user: languages, phone, accessibility (in CI)
 npm run ui           # browser smoke test (also in sv and nl, the OCR import and the landing page)
+npm run ui:offline   # the app without internet, and how a new version arrives (in CI)
+npm run offline      # writes the list of files for use without internet: after any change in app/, rules/ or catalog/
 npm run i18n         # translations complete
 npm run gallery      # the pictures of the landing page
 npm run pages        # the landing pages in three languages, for search engines (index.html, en/, nl/, sv/, sitemap.xml)
