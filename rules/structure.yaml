@@ -61,12 +61,18 @@ dead_loads:
     collar: 0.15         # under collar ties: battens 28 × 70, vapour barrier, plasterboard 13 (no insulation on it)
   # kN/m² of wall: a framed outer wall with insulation, sheets and cladding (product data; for uplift and racking)
   wall: 0.50
+  # kN/m² of an interior wall: studs 45 × 70 c/c 600 and plasterboard 13 on both sides, without insulation; only where its
+  # weight helps (against a hold-down), as a load the partitions are in the imposed load
+  interior_wall: 0.22
   # kN/m² of plan: a timber floor (bjälklag) – boards 22, insulation, wind barrier board under the joists; the joists
   # themselves are added by their own weight
   floor: 0.35
   # kN/m² of plan: an intermediate floor – chipboard 22, 95 mm sound insulation, ceiling battens and plasterboard 13
   # under the joists (the joists by their own weight)
   floor_intermediate: 0.50
+  # kN/m² of plan more under tiles on a timber floor: klinker 8–10 mm in adhesive 0.20 (20–23 kN/m³) and 12–32 mm of levelling
+  # compound with the fall, 1.9 kg/m² per mm (services.yaml wet_rooms) – on average 20 mm, 0.37 kN/m²; less without a fall
+  tiles_on_timber: 0.55      # practice, product data (2026-12-31)
   verify: true
 
 imposed:
@@ -103,6 +109,9 @@ timber:
   C24:   {f_m_k: 24, f_t_0_k: 14.5, f_v_k: 4.0, f_c_90_k: 2.5, f_c_0_k: 21,   E_0_mean: 11000, E_0_05: 7400,  rho_k: 350, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
   C14:   {f_m_k: 14, f_t_0_k: 7.2, f_v_k: 3.0, f_c_90_k: 2.0, f_c_0_k: 16,   E_0_mean: 7000,  E_0_05: 4700,  rho_k: 290, gamma_M: 1.3,  kh_ref: 150, kh_exp: 0.2, kh_max: 1.3, beta_c: 0.2}
   GL30c: {f_m_k: 30, f_t_0_k: 19.5, f_v_k: 3.5, f_c_90_k: 2.5, f_c_0_k: 24.5, E_0_mean: 13000, E_0_05: 10800, rho_k: 390, gamma_M: 1.25, kh_ref: 600, kh_exp: 0.1, kh_max: 1.1, beta_c: 0.1}
+  # glulam bent about its weak axis (a dormer header under a sideways thrust): not the 30 of GL30c on edge but the bending
+  # strength of the C24 lamellas inside it, without a size factor. Cautious; EN 14080 not read, 2026-12-31
+  glulam_sideways: {f_m_k: 24, verify: true}
   k_m: 0.7                # bending about both axes of a rectangular section (EN 1995-1-1 6.1.6 (2))
   k_cr: 0.67               # EN 1995-1-1 6.1.7 (cracks) for shear
   # bearing (compression perpendicular to the grain, EN 1995-1-1 6.1.5): effective length = contact length + 30 mm on
@@ -190,16 +199,22 @@ wind:
   cpe_overhang: 0.8      # under the eaves overhang: the pressure of the wall below it (7.2.1 (3)), windward D
   cpe_roof_uplift: -0.7
   # horizontal force on the roof (wind across the ridge), net coefficient on its vertical projection: windward
-  # slope + leeward slope (EN 1991-1-4 table 7.4a, zones F/G/H and J/I averaged over the slope), [pitch, value],
+  # slope + leeward slope (EN 1991-1-4 table 7.4a, zones F/G/H and J/I averaged over the slope), gable and hip roofs, [pitch, value],
   # linear between them. 15°: 0.2 + 0.4; 30°: 0.7/0.4 windward + 0.5/0.4 leeward (structuralbasics.com, worked example at
   # 30°, read 2026-12-22); 45° about the same (0.7/0.6 + 0.3/0.2). Planning values
   cpe_roof_horizontal: [[15, 0.6], [30, 0.9]]
+  # a mono-pitch roof with the wind from its high side (EN 1991-1-4 table 7.3a, 180°, cpe,10): [pitch, F, G, H]. The high side
+  # is a wall as high as the ridge, and the whole slope behind it is sucked up and away. The gable value -0.7 is too low.
+  # From memory, the same values as remembered by two auditors; not found by search on 2026-12-31 (the British annex, found
+  # in a search summary, has F -2.4, G -1.1, H -0.8 at 5°, so of this size)
+  cpe_roof_mono: [[5, -2.3, -1.3, -0.8], [15, -2.5, -1.3, -0.9], [30, -1.1, -0.8, -0.8], [45, -0.6, -0.5, -0.7]]
   # pressure on the windward slope, zone H (EN 1991-1-4 table 7.4a): 15° 0.2, 30° 0.4, 45° 0.6
   cpe_roof_pressure: [[15, 0.2], [30, 0.4], [45, 0.6]]
   # suction on small parts and their fasteners, cpe,1: walls zone A (table 7.1), roofs zones F and G (tables 7.4a and
   # 7.4b, 15–45°). A skin that lets air through (cladding boards, tiles) takes a third of it (7.2.10 (3) note 2, a first
   # approximation); the skin behind it the whole difference with the inside
-  cpe_1: {wall: -1.4, roof: -2.0}
+  # (a mono-pitch roof: table 7.3a at 180° and 7.3b at 90°, zone F at 15°: -2.8 and -2.9, from memory, 2026-12-31)
+  cpe_1: {wall: -1.4, roof: -2.0, roof_mono: -2.9}
   open_skin: 0.333
   psi0: 0.3              # BFS 2024:6 tabell 3:6 (wind)
   duration: short        # load-duration class of wind (practice since EKS)
@@ -207,7 +222,9 @@ wind:
 
 # a steel plate between a ridge beam or purlin and its post, where the bearing perpendicular to the grain decides: length
 # along the beam; thickness by hand: 30–40 mm past the post, 2.5 N/mm² → 8 mm of S235 (docs/structural-review.md)
-bearing_plate: {length_mm: 150, thickness_mm: 10}
+# cross_mm: the plate under a post that stands across the wall below it (crossplate.js), its thickness after EN 1993-1-8 (6.5)
+bearing_plate: {length_mm: 150, thickness_mm: 10, cross_mm: [15, 20, 25], f_y: 235,
+  source: "S235 fy 235 N/mm² up to 40 mm, EN 1993-1-1 table 3.1; c = t·√(fy/(3·fjd·γM0)) EN 1993-1-8 (6.5), from memory 2026-12-31", verify: true}
 
 # a stud longer than the stock (the knee wall and the gable studs of a steep mono-pitch roof on rafters, studsplice.js):
 # two pieces butt-jointed, the ends cut square and tight (the compression passes in contact), a lap piece (*skarvlask*)
@@ -242,15 +259,62 @@ racking:
   #   sheets of a different kind on the two faces: the stronger + 75 % of the weaker (9.2.4.2 (5)).
   # F_f,Rk: lateral capacity of one fastener at the sheet edge (kN), s: spacing at the edges (mm). Indicative
   # values from product data (Gyproc screws in GN13 / GU9, ring-shank nails in OSB) – the engineer checks.
+  # kmod: of the sheet for wind (short) by service class [1, 2]; the joint of two materials takes √(kmod1 · kmod2)
+  # (EN 1995-1-1 2.3.2.1 (2)). OSB/3: EN 1995-1-1 table 3.1; gypsum has no row there: table NA.4 of DIN EN 1995-1-1/NA
+  # (0.80 and 0.60 for short), from memory. class: the service class of the sheet itself where it is not that of the house
   sheets:
-    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3}    # with the field at 300: about 15 fasteners per m²
-    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3}
-    osb:                 {F_f_Rk: 0.90, s: 150, s_close: 100, gamma_M: 1.3}   # s_close: where the wind asks for it
-  # sheets on the shopping list: screws or nails per m² (edges at s, the field at 300; sheets 1200 × 2400)
-  fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: 27}
-  other_face: 0.75
+    gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], nail: {d: 3.9, t: 12.5, fh: 10.1, fu: 600, rho_k: 350}}    # with the field at 300: about 15 fasteners per m²
+    wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], class: 2, nail: {d: 3.9, t: 9, fh: 8.0, fu: 600, rho_k: 350}}   # outside, behind the ventilated cladding
+    # osb: 0.90 for the 12 mm sold before × 0.956, the ratio of the Johansen capacity (EN 1995-1-1 (8.6)) of a nail of 2.8 in C24, 2026-12-31
+    osb:                 {F_f_Rk: 0.86, s: 150, s_close: [100, 75, 50], gamma_M: 1.3, kmod: [0.90, 0.70], nail: {d: 2.8, t: 11, fh: 40, fu: 600, rho_k: 350}}   # s_close: where the wind asks for it; 50 is far over 10 d = 28 (table 8.2)
+  # nail: the fastener and the sheet the value stands for, in C24 (rho_k 350): in a lighter class the ratio of EN 1995-1-1
+  # (8.6 d, f) for the two (structure/screws.js sheetNail). fh: gypsum 3.9 d^-0.6 t^0.7 (DIN EN 1995-1-1/NA, from memory),
+  # OSB 65 d^-0.7 t^0.1 (8.22)
+  # sheets on the shopping list: screws or nails per m² (edges at s, the field at 300; sheets 1200 × 2500)
+  fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: [27, 36, 52]}
+  # the weaker of two different faces counts for 75 % only with fasteners of about the same stiffness, else 50 % (EN 1995-1-1
+  # 9.2.4.2 (5)): nails in OSB beside screws in gypsum are not. Two faces alike may count in full: kept at 75 % (safe side)
+  other_face: {alike: 0.75, different: 0.5}
+  close_from: 0.85       # the part of the racking capacity from which OSB is nailed closer: the rest holds stud ends and uplift
   min_panel_mm: 600      # narrower pieces between openings do not count
-  source: "SS-EN 1995-1-1 9.2.4.2; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19"
+  source: "SS-EN 1995-1-1 9.2.4.2 and 2.3.2.1; fastener values indicative (Gyproc Handbok, Gyproc skruv; nail manufacturers), 2026-12-19; kmod of the sheets and the 75 / 50 % from memory, not found by search on 2026-12-31"
+  verify: true
+
+# the plates that bring the wind to the walls (generate/house/diaphragm.js)
+plates:
+  floor_edge_mm: [150, 100]     # floor chipboard 22, glued, screwed along its edges (practice: 150 at the edges, 300 in the field); 100 where the wind asks for it
+  floor_edge_m_per_m2: 4.2      # sheets of 600 × 2400, both sides of a joint
+  ceiling_end_mm: 150    # screws along the ends of the ceiling boards where the wind asks for two at each batten
+  source: "practice (Svenskt Trä, floor chipboard), from memory 2026-12-31"
+  verify: true
+
+# crosses of perforated strap under the trusses where there is no ceiling (generate/house/windbracing.js)
+roof_bracing:
+  item: wind_strap_40
+  strap_mm: [40, 1.5]
+  strap_Rk: 15.7         # kN, characteristic, perforated wind bracing band 40 × 1.5 (Würth, EN 14545, search summary 2026-12-31; Rothoblaas LBB 40 × 1.5: 17.0)
+  gamma_M2: 1.25         # steel in its net section, EN 1993-1-1 6.1
+  runner: 45x95
+  joint_nails: 6         # on each side of a joint or end of a runner, in a piece of the strap over it
+  joint_mm: 600
+  max_across: 6
+  source: "statics of a lying lattice; Würth and Rothoblaas product data by search summary, 2026-12-31"
+  verify: true
+
+# the wind on a garden shed (generate/shedwind.js): crosses of the same strap in the walls and on the top plates
+shed_bracing:
+  nails: [4, 6]          # at each end of a strap: in the edge of the top plate and the corner stud, below in the rim joist; 6 with the strap folded over the top plate
+  min_width: 0.4         # a cross is at least this part of the height wide (statics: steeper it pulls mostly upwards)
+  max_beside: 3
+  max_bay: 3.6           # m, one cross on the top plates
+  pier_kn: 0.45          # the form tube ø200 × 600 filled, 0.019 m³ · 23 kN/m³
+  tube_mm: 600
+  pad_mm: 150
+  pads_mm: [400, 500, 600, 700]
+  soil_kn_m3: 16         # the soil straight above the pad only
+  bag_m3: 0.012          # concrete from a bag of 25 kg
+  tie_screw_kn: 1.4      # ø8, 40 in the top plate: half of screw_8_withdrawal (80)
+  source: "statics; weights EN 1991-1-1; strap and nails as roof_bracing, 2026-12-31"
   verify: true
 
 anchors:
@@ -305,11 +369,12 @@ foundation:
   # lightweight aggregate blocks type 3: f_b 3 MPa, f_k 2.0 MPa (Benders, Projekteringsanvisning Leca block 2026, EN 1996);
   # gamma_M assumed on the safe side (2026-12-23, read in a search summary: verify in the declaration of the block)
   block_masonry: {f_k: 2.0, gamma_M: 2.7, verify: true}
-  reinforced: {f_ck: 25, f_yd: 435}   # a pad with bars K500C: bending and shear, EN 1992-1-1 6.1, 6.2.2 (vmin = 0.035 k^1.5 √fck), f_yd = 500 / 1.15
+  reinforced: {f_ck: 25, f_yd: 435, f_yk: 500, f_ctm: 2.6}   # a pad with bars K500C: bending and shear, EN 1992-1-1 6.1, 6.2.2 (vmin = 0.035 k^1.5 √fck), f_yd = 500 / 1.15
   concrete:
     C25:  {f_ctk_005: 1.8}   # N/mm², EN 1992-1-1 table 3.1
     alpha_ct_pl: 0.8         # EN 1992-1-1 12.3.1 (EKS kept 0.8)
     gamma_c: 1.5             # BFS 2024:6 tabell 3:7
+    alpha_cc_pl: 0.8         # EN 1992-1-1 12.3.1 (recommended value; verify)
   # design bearing pressure of the ground under footings (kPa): a low value for firm friction soil or moraine at a shallow
   # depth (practice, geotechnical category 1); clay, silt or fill need a geotechnical engineer. Not from a standard
   ground:
@@ -328,11 +393,34 @@ foundation:
       soft:      {name: "soft clay, mud, peat or fill (lös lera, gyttja, torv, fyllning)", kpa: null, heaves: true}
     source: "Design values for footings in geotechnical category 1 of the former EKS (BFS 2015:6, § 20, tabell I-2; until EKS 12), as printed by TräGuiden (Bärförmåga och förankring, updated 2020-03-31) and BEWI Siroc GreenLine tabell 4, read 2026-12-23: for footings at least 0.4 m wide and founded at least 0.4 m deep. The halving for groundwater: IEG Rapport 7:2008, Plattgrundläggning: for sand and silt fd is limited to half the table value where the groundwater stands higher than one footing width under the foundation (search summary 2026-12-23). The heaving by kind: Trafikverket, TRVK Väg (TDOK 2011:264), tabell 4.3-1 and 4.3-2, read 2026-12-23: gravel, sand and their tills class 1 (icke tjällyftande), silty sand and gravel and their tills class 2, clay and clay till class 3, silt and silty till class 4; peat is class 1, but soft counts as heaving for the clay and mud in it. To verify: the halving for groundwater in the text itself"
     verify: true
+  # earth against the wall of a basement (generate/house/basement.js): at rest, K0 = 1 − sin φ (Jaky; SS-EN 1997-1 9.5.2), because the
+  # wall may not give way. The drain keeps the water out of it. Values for friction soil and washed stone on the safe side
+  # (φ is higher in crushed stone; clay against the wall presses more: the drained fill keeps it off)
+  earth:
+    gamma_kn_m3: 18
+    phi_deg: 30
+    surcharge_kpa: 5         # on the ground beside the house (practice: a car or a pile of soil; not a truck or a crane)
+    friction: 0.36           # concrete on crushed stone, design: tan(2/3 · 30°) (assumed)
+    water_kn_m3: 10
+    # the push of the plate that compacts the fill, after Ingold (1979): the wall that cannot give way keeps
+    # σ = L/(a + L) · √(2 p γ / π) of it, p = (weight + centrifugal force) / width of the plate, L its width, a its distance
+    # from the wall (here the boards of 100 and 300 beside them), from the depth K0 σ / γ down to where the earth at rest is more
+    compaction: {weight_kg: 100, force_kn: 15, width_mm: 450, from_boards_mm: 300, off_wall_mm: 400, source: "Ingold, Retaining wall performance during backfilling, ASCE J. Geotech. Eng. Div. 105 (5) 1979: the formulas from memory, only the abstract could be found (searched 2026-12-31); weight and force: small vibrating plates in shops weigh 50-100 kg with 11-15 kN (product pages in search results, 11 kN on 530 × 370 mm)", verify: true}
+    e_max: 0.3333            # the load on a footing stays within a third of its width from the middle (SS-EN 1997-1 6.5.4)
+    source: "K0 and the third of the width: SS-EN 1997-1 9.5.2 and 6.5.4, from memory; γ, φ, surcharge and friction: usual values, not read at a source (searched 2026-12-31). The Benders Leca guide 2026 counts with an earth pressure coefficient of 0.4 (search summary)"
+    verify: true
   block_wall_kn_m2: 2.6      # lightweight concrete block 290 with mortar (about 900 kg/m³, product data)
   concrete_kn_m3: 24         # own weight of the strip, pad or edge and of the slab over it (EN 1991-1-1 table A.1)
   # the wall stands near the outside of the thickened edge, the EPS pushes back over its whole width: the slab holds
   # the edge level. Its mesh ø6 c/c 150 in the middle of 100 mm: As 188 mm²/m, fyd 435 N/mm², lever arm 45 mm
   mesh: {as_mm2_m: 188, f_yd: 435, lever_mm: 45}
+  # the edge and the strips as beams on the EPS (structure/elastic.js; Hetényi, Beams on Elastic Foundation, 1946): posts,
+  # jack studs and trusses bring their load on one spot and the concrete spreads it. bed: how stiff the EPS with the ground
+  # under it is, N/mm² per mm. Stiff: EPS with E 6 N/mm² (S100; stiffer grades with the ground in series the same) over the
+  # 100 mm left under the edge – it gives the largest pressure, with the concrete cracked (E · I times `cracked`). Soft:
+  # the EPS after creep on soft ground – it gives the largest moments, uncracked. The pressure goes with the fourth root of
+  # it. E_c: EN 1992-1-1 table 3.1 for C25
+  elastic: {bed_stiff: 0.06, bed_soft: 0.01, E_c: 31000, cracked: 0.5, source: "EN 13163 product data of EPS (E 5–6 N/mm² for S100), engineering estimate for the ground", date: 2026-12-31, verify: true}
   # frost insulation in the ground (markisolering) outside a well-insulated foundation at a shallow depth, on ground that
   # heaves (silt, clay, silty till). Depth of frost H0 (m) in snow-free ground by the geographic factor of the
   # municipality – Malmö 1.2, Stockholm 1.6, Umeå 2.0, Kiruna 2.4, straight lines between them (the safe side of the
@@ -385,6 +473,9 @@ connections:
   # EN 1995-1-1 (8.10), 1.66 kN per nail in C24. Product tables give more (Rothoblaas LBA 4 × 40, plate 2 mm: 2.03 kN
   # at ρk 385, about 1.9 kN in C24)
   anchor_nail: {d: 4, length: 40, thread: 26.8, M_y_Rk: 7168, f_ax_k: 7.8}
+  # 4.0 × 60 of the same wire, for the corners of a stairs opening in a tie floor (tieroof.js): 2.06 kN by the same formula.
+  # The thread taken as 20 mm longer; no declaration read, 2026-12-31
+  anchor_nail_60: {d: 4, length: 60, thread: 46.8, M_y_Rk: 7168, f_ax_k: 7.8, verify: true}
   nail_gamma_M: 1.3
   min_nails: 3              # in each member of the joint, for a plate to count
   k_ef: 0.85                # EN 1995-1-1 table 8.1, nails every 40 mm = 10 d along the grain
@@ -414,6 +505,7 @@ site_truss:
   # (fu 600, My,Rk = 0.3 fu d^2.6 = 2.6 Nm, fh plywood 0.11 ρk d^-0.3 with ρk 410, fh timber 0.082 ρk d^-0.3 with
   # ρk 350): mode (d) governs, 0.59 kN, without rope effect
   nail_F_v_Rk: 0.59
+  nail_in: {d: 2.8, t: 15, fh: 33.1, fu: 600, rho_k: 350}   # the same nail, for its capacity in a lighter class (structure/screws.js sheetNail)
   nail_gamma_M: 1.3
   rho_mean: 435                  # kg/m³ for Kser = ρm^1.5 d^0.8 / 30 (EN 1995-1-1 table 7.1, √(420 · 450))
   min_nails: 6                   # per member end and side
@@ -466,4 +558,64 @@ purlin:
   # other planks on. Practice (Svenskt Trä, Träguiden: sammansatta balkar av konstruktionsvirke), 2026-12-25.
   solid: {plies: [2, 3], depths: [145, 170, 195, 220], screw_step_mm: 300, screw_rows: 2, verify: true}
   source: "three-moment equation (Clapeyron) for continuous beams, as in Limträhandbok del 2 (balktabeller); Svenskt Trä Träguiden (åsar); practice; read 2026-12-21"
+  verify: true
+
+# An open canopy (carport: a roof on posts, no walls, generate/carport/, docs/carport.md). Net pressure coefficients of
+# EN 1991-1-4 7.3 (above and under the roof together) for a mono-pitch canopy, by pitch: cf for the whole roof, cp,net for its zones –
+# A the middle, B the strips b/10 along the edges that follow the slope, C the strips d/10 along the low and the high edge.
+# down: the largest value (any blockage); up0: the lowest with nothing under the roof (φ = 0), up1: fully blocked (φ = 1: a van,
+# stored goods, snow heaped up). Both are always checked: what stands under a carport changes.
+canopy:
+  mono:   # [pitch, cf, A, B, C]
+    down: [[0, 0.2, 0.5, 1.8, 1.1], [5, 0.4, 0.8, 2.1, 1.3], [10, 0.5, 1.2, 2.4, 1.6], [15, 0.7, 1.4, 2.7, 1.8], [20, 0.8, 1.7, 2.9, 2.1], [25, 1.0, 2.0, 3.1, 2.3], [30, 1.2, 2.2, 3.2, 2.4]]
+    up0: [[0, -0.5, -0.6, -1.3, -1.4], [5, -0.7, -1.1, -1.7, -1.8], [10, -0.9, -1.5, -2.0, -2.1], [15, -1.1, -1.8, -2.4, -2.5], [20, -1.3, -2.2, -2.8, -2.9], [25, -1.6, -2.6, -3.2, -3.2], [30, -1.8, -3.0, -3.8, -3.6]]
+    up1: [[0, -1.3, -1.5, -1.8, -2.2], [5, -1.4, -1.6, -2.2, -2.5], [10, -1.4, -2.1, -2.6, -2.7], [15, -1.4, -1.6, -2.9, -3.0], [20, -1.4, -1.6, -2.9, -3.0], [25, -1.4, -1.5, -2.5, -2.8], [30, -1.4, -1.5, -2.2, -2.7]]
+  edge_share: 0.1          # the width of the strips B and C: b/10, d/10
+  pressure_centre: 0.25    # the resultant of cf at d/4 from the windward edge (7.3 (6), figure 7.16)
+  cf_edge: 1.3             # fascia and barge boards: the roof edge as a board across the wind (7.4, a free-standing board: 1.2–1.8; planning value)
+  cf_member: 1.5           # posts and beams, sharp-edged sections: cf,0 = 2.0, about 0.75 for the slenderness (7.7, 7.13; planning value)
+  friction: {across: 0.02, along: 0.04}   # over and under the roof: rough; very rough across ribs or battens (7.5, table 7.10)
+  min_horizontal: 0.005    # the lean of the posts (EN 1995-1-1 5.4.4: φ = 1/200) as a share of the vertical load, always added
+  wind_source: "SS-EN 1991-1-4 7.3 tables 7.6, 7.4, 7.5, 7.7 – written down from memory, 2026-12-31: the standard and the free calculators that print it could not be opened. One search summary confirmed cf −0.7 / −1.4 at 5° and the resultant at d/4"
+  # a knee brace (*snedsträva*) at 45°, lapped beside post, rafter or beam and bolted with two carriage bolts at each end:
+  # brace section and bolt together. Distances of the bolts: EN 1995-1-1 table 8.4
+  braces:
+    - {section: 45x145, d: 10, pitch_mm: 70, end_mm: 80, edge_mm: 40}
+    - {section: 45x170, d: 12, pitch_mm: 80, end_mm: 84, edge_mm: 48}
+  # slip of a bolt per shear plane, Kser = ρm^1.5 · d / 23, two thirds of it in the ultimate limit state (EN 1995-1-1 table 7.1, 2.2.2)
+  rho_mean: 420
+  # buckling length of a post that is hinged at its foot and held by a knee brace: 2 · s1 (foot to brace) + 0.7 · s2 (brace to
+  # beam) (DIN 1052, a column with knee braces; from memory)
+  buckling: [2.0, 0.7]
+  # design capacities (kN) of a post base (*stolpsko*) cast into the pier, the post bolted in it, by the width of the post:
+  # indicative, from memory of product data of hot-dip galvanised shoes with a rod or a leg in the concrete (Simpson, Essve). No
+  # approval of a shoe for a post of 90 or 140 could be read on 2026-12-31 (searched: the shops list shoes up to about 120 wide, without
+  # capacities), so 140 gets no more than 90 and a warning says that the approval (ETA) of the shoe bought decides. The force along the
+  # post and the one sideways act together: their shares are added in every situation, unless that approval gives another rule
+  post_base:
+    90: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+    140: {down_kN: 45, uplift_kN: 10, lateral_kN: 4}
+  # the joint post – beam across the row, by the width of the post: an angle bracket on the front and the back of every post, under the
+  # beam, loaded along its corner. The nailing plates lie in the plane of the row: they take the uplift, the moment and the force along the
+  # row, and give way sideways. The shares are added, though each has its own nails (safe side). The long leg stands on the post: its
+  # nails begin far enough from the end of the post. post, beam: anchor nails in that leg as [from the corner, from the middle] in mm; the
+  # force acts on the corner line, so every leg also turns (elastic nail group, structure/nailplate.js cornerLeg, which leaves out every
+  # nail too close to an end, an edge or another nail). Assumed places in brackets of these sizes: check the holes of the bracket
+  # bought, and its approval
+  post_bracket:
+    90: {id: angle_bracket_135, leg_mm: 135, beam_leg_mm: 85, width_mm: 65, post: [[60, -17], [60, 17], [90, -17], [90, 17], [120, -17], [120, 17]], beam: [[35, -17], [35, 17], [65, -17], [65, 17]]}
+    140: {id: angle_bracket_170, leg_mm: 170, beam_leg_mm: 113, width_mm: 95, post: [[60, -36], [60, -12], [60, 12], [60, 36], [90, -36], [90, -12], [90, 12], [90, 36], [120, -36], [120, -12], [120, 12], [120, 36]], beam: [[35, -36], [35, -12], [35, 12], [35, 36], [65, -36], [65, -12], [65, 12], [65, 36]]}
+  # the sizes are chosen to stay below this share of every capacity; between it and 100 % only when nothing else passes
+  target: 0.95
+  # and the post base below this one: its capacity is from memory, the approval of the shoe bought may give less
+  target_base: 0.8
+  screw_8_shear: 2.0       # a structural screw 8 from the rafter into the beam, across it (as house_roof.lean_to.fv_rd_kN)
+  # the pier in the ground: weight of the fill on the pad (only straight above it, no cone), and the short pier pushed
+  # sideways in friction soil (Broms: Hu = 0.5 γ D L³ Kp / (e + L)) with φ'k 30° and γφ 1.3 on tan φ. friction: the kinds of ground
+  # (foundation.ground.kinds) it is used for, and for ground that is not known, with a message; in clay, silt and peat and on rock the
+  # engineer decides. wet: with high groundwater everything under the ground weighs less by the water it displaces
+  soil: {gamma_kn_m3: 16, phi_k: 30, gamma_phi: 1.3, friction: [moraine, gravel, sand], wet: {gamma_kn_m3: 9, concrete_less_kn_m3: 10}}
+  # bars in the pier: 4 ø12 in ø200, two of them in tension 110 mm from the compressed edge's centre
+  pier_bars: {as_mm2: 226, lever_mm: 110}
+  source: "SS-EN 1995-1-1, SS-EN 1997-1, SS-EN 1992-1-1 6.1 and product data, from memory, 2026-12-31; not read at the source"
   verify: true

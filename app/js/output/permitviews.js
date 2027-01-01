@@ -9,6 +9,7 @@ import { depthOf, openingQuads, sectionPlace } from './elevation.js';
 import { footprintOf, northArrow } from './permitplan.js';
 import { insidePoly, wallsOf } from '../core/furnishplan.js';
 import { plotOf, roadSide, toSide } from '../core/plot.js';
+import { existingAt, groundAt, levelsOf, meanBy } from '../core/ground.js';
 
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
@@ -25,9 +26,26 @@ const levelText = (z, L, site) => `${Math.round(z - L.zF) === 0 ? '±0,00' : `${
  * @returns {((p: number[]) => number) | null}
  */
 export function existingGround(model, prj) {
-  const L = model.layout, F = prj.site?.floorLevel, Q = L?.outline && F != null ? plotOf(L.outline, prj) : null, g = Q?.levels;
-  if (!g || Q.assumed) return null;
-  return ([x, y]) => { const a = Math.max(0, Math.min(1, (x - Q.x0) / (Q.x1 - Q.x0))), b = Math.max(0, Math.min(1, (y - Q.y0) / (Q.y1 - Q.y0))); return L.zF + ((g.sw * (1 - a) + g.se * a) * (1 - b) + (g.nw * (1 - a) + g.ne * a) * b - F) * 1000; };
+  const L = model.layout, D = levelsOf(L?.outline, prj);
+  return D ? (p) => L.zF + existingAt(D, p) : null;
+}
+
+/**
+ * The finished ground of a house on a slope along a line in the view (at the depth `near`) between x0 and x1: [x, z]
+ * points; null on a level plot (a level line at groundZ). @param {any} L layout
+ */
+export const slopeLine = (L, F, near, x0, x1, n = 48) => (L.ground ? Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n; return [x, groundAt(L, [x * F.r[0] + near * F.n[0], x * F.r[1] + near * F.n[1]])]; }) : null);
+
+/**
+ * The finished ground in front of the walls that face the view: before every wall its own ground, also before one that stands
+ * back (an L-shape); beside the house the ground beside its nearest wall. null on a level plot. @param {any} L layout
+ */
+export function facingLine(L, F, x0, x1, n = 96) {
+  if (!L.ground || !L.outline?.length) return null;
+  const on = (p, a) => p[0] * a[0] + p[1] * a[1], E = L.outline.map((a, i) => { const b = L.outline[(i + 1) % L.outline.length]; return [on(a, F.r), on(a, F.n), on(b, F.r), on(b, F.n)]; }).filter((e) => Math.abs(e[0] - e[2]) > 1);
+  const lo = Math.min(...E.map((e) => Math.min(e[0], e[2]))), hi = Math.max(...E.map((e) => Math.max(e[0], e[2])));
+  const near = (/** @type {number} */ x) => { const u = Math.max(lo + 1, Math.min(hi - 1, x)); return Math.max(...E.filter((e) => (e[0] - u) * (e[2] - u) <= 0).map((e) => e[1] + ((e[3] - e[1]) * (u - e[0])) / (e[2] - e[0]))) + 1; };
+  return Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n, d = near(x); return [x, groundAt(L, [x * F.r[0] + d * F.n[0], x * F.r[1] + d * F.n[1]])]; });
 }
 
 const BARRIERS = new Set([ROLE.vapourBarrier, ROLE.windBarrier, ROLE.windBarrierBoard]);
@@ -38,7 +56,7 @@ const CONCRETE = new Set([ROLE.slab, ROLE.foundationWall, ROLE.footing, ROLE.pie
 const outer = (model) => (model.layout.outline ? (model.shapes ?? []).filter((d) => ['floor', 'cladding', 'roof', 'existing'].includes(d.layer) && ![ROLE.groundInsulation, ROLE.roofBoarding, ROLE.postPad, ROLE.coverBatten, ROLE.cavityBatten].includes(d.role)) : [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.role !== ROLE.hardware)]);
 /** What hangs on the house: not part of its width or height. */
 const ROOF_GEAR = new Set([ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard, ROLE.hipCap, ROLE.ridgeCap, ROLE.ridgeBatten, ROLE.chimney, ROLE.roofHood]);
-const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : null);
+const family = (d) => (d.role === ROLE.cladding ? 'clad' : [ROLE.roofCovering, ROLE.dormerCovering].includes(d.role) ? 'roof' : d.role === ROLE.foundationWall ? 'base' : null);
 
 /**
  * The outlines of the panels of one family without the joints between them: an edge that lies on the edge or inside
@@ -78,7 +96,7 @@ function lineWork(model, F, P, id, { opens = [], from = -Infinity } = {}) {
   const mid = (p) => p.reduce((t, q) => [t[0] + q[0] / p.length, t[1] + q[1] / p.length], [0, 0]), beside = (p, q) => !insidePoly(mid(p), q) && !insidePoly(mid(q), p);
   const same = (x) => items.filter((y) => y !== x && y.fam === x.fam && beside(x.poly, y.poly) && (x.fam === 'roof' ? coplanar(x.d, y.d) : Math.abs(y.near - x.near) < 60)).map((y) => y.poly);
   const draw = items.map((x) => ({ mid: depthOf(x, F), svg: x.fam
-    ? `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.fam === 'clad' ? `url(#${id}-clad)` : `url(#${id}-roof)`}"/>${openEdges(x.poly, same(x)).map(([a, b]) => { const [p, q] = [P(a).split(','), P(b).split(',')]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#000" stroke-width="0.8"/>`; }).join('')}`
+    ? `<polygon points="${x.poly.map(P).join(' ')}" fill="${x.fam === 'base' ? '#fff' : x.fam === 'clad' ? `url(#${id}-clad)` : `url(#${id}-roof)`}"/>${openEdges(x.poly, same(x)).map(([a, b]) => { const [p, q] = [P(a).split(','), P(b).split(',')]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#000" stroke-width="0.8"/>`; }).join('')}`
     : `<polygon points="${x.poly.map(P).join(' ')}" fill="#fff" stroke="#000" stroke-width="0.6"/>` }));
   return { items, svg: [...draw, ...opens].sort((a, b) => a.mid - b.mid).map((x) => x.svg).join('') };
 }
@@ -124,16 +142,19 @@ export function permitElevation(model, prj, dir, t = (x) => x, { s = 0.05, finis
   const quads = openingQuads(model, F), near = Math.max(...quads.map((q) => q.corners[0][0] * F.n[0] + q.corners[0][1] * F.n[1]), ...own.map((x) => x.mid));
   // the existing ground in front of the facade
   const old = existingGround(model, prj), xs = Array.from({ length: 9 }, (_, i) => x0 - 1200 + (i * (x1 - x0 + 1400)) / 8), line = old ? xs.map((x) => [x, old([x * F.r[0] + near * F.n[0], x * F.r[1] + near * F.n[1]])]) : [];
-  const zb = Math.min(zg, ...line.map((p) => p[1])), notes = [`${t('Facade')}: ${finishes.facade ?? ''}`, `${t('Roof')}: ${finishes.roof ?? ''}`, `${t('Windows, doors and trim')}: ${finishes.trim ?? ''}`];
+  const fin = facingLine(L, F, x0 - 1200, x1 + 240), low = fin ? Math.min(...fin.map((p) => p[1])) : zg;
+  const zb = Math.min(zg, low, ...line.map((p) => p[1])), notes = [`${t('Facade')}: ${finishes.facade ?? ''}`, `${t('Roof')}: ${finishes.roof ?? ''}`, `${t('Windows, doors and trim')}: ${finishes.trim ?? ''}`];
   const pad = 75, W = Math.max((x1 - x0) * s + 2 * pad + 105, 430), top = 40, Hh = (z1 - zb) * s + top + 34 + notes.length * 13 + 8;
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="permit-elevation" data-s="${s}" font-family="sans-serif" font-size="11">`, patterns(id, s, finishes.vertical, false)];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(fill(t('Elevation {side}'), { side: t(NAMES[dir]) }))}</text>`);
-  out.push(lineWork(model, F, P, id, { from: zg, opens: quads.map((q) => ({ mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40, svg: openingLines(q, F, P) })) }).svg);
-  out.push(`<rect x="0" y="${Z(zg).toFixed(1)}" width="${W.toFixed(0)}" height="${(Hh - Z(zg)).toFixed(1)}" fill="#fff"/><line x1="${(X(x0) - 55).toFixed(1)}" y1="${Z(zg).toFixed(1)}" x2="${(X(x1) + 12).toFixed(1)}" y2="${Z(zg).toFixed(1)}" stroke="#000" stroke-width="1.8"/>`);
+  out.push(lineWork(model, F, P, id, { from: low, opens: quads.map((q) => ({ mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40, svg: openingLines(q, F, P) })) }).svg);
+  if (fin) out.push(`<polygon points="0,${Z(fin[0][1]).toFixed(1)} ${fin.map(P).join(' ')} ${W.toFixed(0)},${Z(fin.at(-1)[1]).toFixed(1)} ${W.toFixed(0)},${Hh.toFixed(0)} 0,${Hh.toFixed(0)}" fill="#fff"/><polyline points="${fin.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="1.8"/>`);
+  else out.push(`<rect x="0" y="${Z(zg).toFixed(1)}" width="${W.toFixed(0)}" height="${(Hh - Z(zg)).toFixed(1)}" fill="#fff"/><line x1="${(X(x0) - 55).toFixed(1)}" y1="${Z(zg).toFixed(1)}" x2="${(X(x1) + 12).toFixed(1)}" y2="${Z(zg).toFixed(1)}" stroke="#000" stroke-width="1.8"/>`);
   if (line.length) out.push(`<polyline points="${line.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.9" stroke-dasharray="7 4"/>`);
   const zr = Math.max(L.zRidge ?? 0, ...own.flatMap((x) => x.poly.map((p) => p[1])));
-  out.push(...levelMarks([[zg, `${t('new ground')} ${levelText(zg, L, prj.site)}`], [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 14).map((x) => x.replace(/font-size="10"/, 'font-size="9"')));
+  const own2 = fin ? fin.filter(([x]) => x > x0 && x < x1).map((p) => p[1]) : [zg], gs = [...new Set([Math.max(...own2), Math.min(...own2)].map(Math.round))].filter((z, i, a) => !i || a[0] - z > 60);
+  out.push(...levelMarks([.../** @type {[number, string][]} */ ((fin ? gs : [zg]).map((z) => [z, `${t('new ground')} ${levelText(z, L, prj.site)}`])), [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 14).map((x) => x.replace(/font-size="10"/, 'font-size="9"')));
   const yd = Z(zb) + 20, [w0, , w1] = L.outline ? across(L, F) : bbox(own.map((x) => x.poly));
   out.push(dimH(X(w0), X(w1), yd, Math.round(w1 - w0)));
   notes.forEach((n, i) => out.push(`<text x="12" y="${(yd + 18 + i * 13).toFixed(1)}" font-size="10">${esc(n)}</text>`));
@@ -172,7 +193,7 @@ export const HEIGHT_RULE = { public_place_mm: 6000 };
  * @returns {{ z: number, from: 'house' | 'road', unknown?: boolean, road?: string | null, d?: number }}
  */
 export function meanGround(model, prj, R = HEIGHT_RULE) {
-  const L = model.layout, zg = groundZ(L), site = prj.site ?? {}, road = L.outline ? roadOf(L, site) : null;
+  const L = model.layout, zg = L.ground ? meanBy(L.ground) : groundZ(L), site = prj.site ?? {}, road = L.outline ? roadOf(L, site) : null;
   if (!road) return { z: zg, from: 'house', road };
   const Q = plotOf(L.outline, prj), F = footprintOf(L), xs = F.map((p) => p[0]), ys = F.map((p) => p[1]);
   const edge = roadSide(Q, road), d = Q.poly ? toSide(F, edge).d : { left: Math.min(...xs) - Q.x0, right: Q.x1 - Math.max(...xs), bottom: Math.min(...ys) - Q.y0, top: Q.y1 - Math.max(...ys) }[road];
@@ -270,11 +291,12 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
   for (const q of openingQuads(model, back)) if (q.corners[0][0] * F.n[0] + q.corners[0][1] * F.n[1] < c) { const v = q.corners.map((p) => [p[0] * F.r[0] + p[1] * F.r[1], p[2]]); out.push(`<polygon points="${v.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="0.4"/>`); }
   for (const [x, a, b] of roomHeights(model, F, c, H.a, H.b)) out.push(dimV(X(x), Z(a), Z(b), `${t('room height')} ${Math.round((b - a) / 10) * 10}`, true));
   // the ground on both sides of the house, not through it
-  for (const [a, b] of [[X(x0) - 60, X(H.a)], [X(H.b), X(x1) + 14]]) out.push(`<line x1="${a.toFixed(1)}" y1="${Z(zg).toFixed(1)}" x2="${b.toFixed(1)}" y2="${Z(zg).toFixed(1)}" stroke="#000" stroke-width="1.8"/>`);
+  for (const [a, b] of L.ground ? [[x0 - 750, H.a], [H.b, x1 + 175]] : []) out.push(`<polyline points="${slopeLine(L, F, c, a, b, 16).map(P).join(' ')}" fill="none" stroke="#000" stroke-width="1.8"/>`);
+  for (const [a, b] of L.ground ? [] : [[X(x0) - 60, X(H.a)], [X(H.b), X(x1) + 14]]) out.push(`<line x1="${a.toFixed(1)}" y1="${Z(zg).toFixed(1)}" x2="${b.toFixed(1)}" y2="${Z(zg).toFixed(1)}" stroke="#000" stroke-width="1.8"/>`);
   const zm = H.ground.z, zr = zm + H.ridge, xl = X(x0) - 22;
   out.push(dimV(xl, Z(zm), Z(H.at), `${t('building height')} ${metres(H.building)} m`), dimV(xl - 34, Z(zm), Z(zr), `${t('ridge height')} ${metres(H.ridge)} m`));
   // the mean level of the public place, when the house is nearer than 6 m to the road and it is not the new ground
-  if (Math.abs(zm - zg) > 5) out.push(`<line x1="${(xl - 40).toFixed(1)}" y1="${Z(zm).toFixed(1)}" x2="${X(H.a).toFixed(1)}" y2="${Z(zm).toFixed(1)}" stroke="#000" stroke-width="0.6" stroke-dasharray="9 3 2 3"/>`);
+  if (L.ground || Math.abs(zm - zg) > 5) out.push(`<line x1="${(xl - 40).toFixed(1)}" y1="${Z(zm).toFixed(1)}" x2="${X(H.a).toFixed(1)}" y2="${Z(zm).toFixed(1)}" stroke="#000" stroke-width="0.6" stroke-dasharray="9 3 2 3"/>`);
   const xf = H.left ? H.a : H.b, dir = H.left ? 1 : -1;
   out.push(`<line x1="${X(xf - dir * 900).toFixed(1)}" y1="${Z(H.at - 900).toFixed(1)}" x2="${X(xf + dir * 900).toFixed(1)}" y2="${Z(H.at + 900).toFixed(1)}" stroke="#000" stroke-width="0.5" stroke-dasharray="5 3"/><line x1="${xl.toFixed(1)}" y1="${Z(H.at).toFixed(1)}" x2="${X(xf).toFixed(1)}" y2="${Z(H.at).toFixed(1)}" stroke="#000" stroke-width="0.4" stroke-dasharray="2 2"/>`);
   const pitch = prj.building.roof.pitch, mx = H.b - (H.b - H.a) / 5;
@@ -285,13 +307,13 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
   const sbMark = sbLines.filter(([v], i) => sbLines.findIndex(([w]) => Math.abs(w - v) < 10) === i).map(([v, , text]) => [zg + v, `${text} ${levelText(zg + v, L, prj.site)}`]);
   for (const [v, x, , sg] of sbLines) out.push(`<line x1="${X(x - sg * 900).toFixed(1)}" y1="${Z(zg + v - 900).toFixed(1)}" x2="${X(x + sg * 900).toFixed(1)}" y2="${Z(zg + v + 900).toFixed(1)}" stroke="#000" stroke-width="0.5" stroke-dasharray="5 3"/>`);
   const st = (L.storeys ?? []).slice(1).map((q) => [L.zF + q.z, `${t('upper floor')} ${levelText(L.zF + q.z, L, prj.site)}`]);
-  out.push(...levelMarks([[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`], ...(Math.abs(zm - zg) > 5 ? [[zm, `${t('mean level of the road')} ${levelText(zm, L, prj.site)}`]] : []), [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], ...sbMark, [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
+  out.push(...levelMarks([...(L.ground && H.ground.from !== 'road' ? [[zm, `${t('mean ground')} ${levelText(zm, L, prj.site)}`]] : L.ground ? [] : [[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`]]), ...(H.ground.from === 'road' && Math.abs(zm - zg) > 5 ? [[zm, `${t('mean level of the road')} ${levelText(zm, L, prj.site)}`]] : []), [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], ...sbMark, [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
   out.push(dimH(X(H.a), X(H.b), Z(Math.min(z0, zg)) + 22, Math.round(H.b - H.a)));
   for (const [i, SB] of H.setbacks.entries()) out.push(`<text x="12" y="${(Hh - 21 - 13 * (H.setbacks.length - 1 - i)).toFixed(0)}" font-size="10">${esc(fill(t('Set-back upper storey: on that side the building height is {g} m from the facade of the ground storey and {u} m from the facade of the upper storey; which facade plane counts is for the municipality to decide.'), { g: metres(SB.ground), u: metres(SB.upper) }))}${H.setbacks.length > 1 ? ` (${esc(SB.wall)})` : ''}</text>`);
   out.push(`<text x="12" y="${(Hh - 8).toFixed(0)}" font-size="10">${esc(t('Levels in m above the finished floor (in brackets above the sea). Building height: where the facade meets a 45° plane on the roof (dashed).'))}</text>`);
   const G = H.ground, why = G.from === 'road' ? fill(t('Heights from the mean level of the road: the house is {d} m from it, under 6 m (PBF 1 kap. 3 §).'), { d: metres(G.d, 1) })
     : G.unknown ? fill(t('{d} m to the road, under 6 m: heights count from its mean level (PBF 1 kap. 3 §); enter the plot levels – drawn from the new ground.'), { d: metres(G.d, 1) })
-      : t('Heights from the mean level of the new ground, level against the house (PBF 1 kap. 3 §).');
+      : L.ground ? t('Heights from the mean level of the finished ground beside the house, along its walls (PBF 1 kap. 3 §).') : t('Heights from the mean level of the new ground, level against the house (PBF 1 kap. 3 §).');
   out.push(`<text x="12" y="${(Hh + 6).toFixed(0)}" font-size="10">${esc(why)}</text></svg>`);
   out[0] = out[0].replace(/viewBox="0 0 (\S+) (\S+)"/, (m, w, h) => `viewBox="0 0 ${w} ${(Number(h) + 14).toFixed(0)}"`);
   return out.join('');

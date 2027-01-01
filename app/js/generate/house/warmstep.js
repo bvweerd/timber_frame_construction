@@ -9,6 +9,7 @@ import { result } from './bracing.js';
 import { collarFrame } from './collar.js';
 import { warmBuildUp } from './warmbuildup.js';
 import { ROLE } from '../../core/roles.js';
+import { clsOf } from '../common.js';
 
 /** From the end of the strip to the inside of the studs of its gable (or of the partition at a step); 0 where the attic runs on into that beside it. */
 export const studInside = (s, e) => (s.ends[e]?.bare ? 0 : (s.ends[e] ? endClear(s, e) + 45 : 0) + 95);
@@ -107,7 +108,7 @@ function partition(h, R, s, e, zc, door) {
 function endFrame(h, R, s, e, { rafter, joist, collar: C }, tall) {
   const S = h.rules.structure, HC = R.HR.collar, w = R.HR.ceiling_tie.joist_spacing_mm / 2 + endClear(s, e), D = s.c1 - s.c0, bolt = C.boltD ?? HC.bolt_d;
   const above = Math.max(0, (D - (s.ends[e].c1 - s.ends[e].c0)) / 2) * R.tan, P = R.HR.warm_attic.partition_kn_m2, half = (P * tall) / 2 + (S.dead_loads.wall * above) / 2;   // N/m on the rafters: the studs from the eaves to the collar on average half as tall
-  return collarFrame({ S, loads: { ...h.loads, gRoof: h.loads.gRoof + half / w }, windK: R.windK, D, tan: R.tan, ca: R.ca, sp: w, ov: R.ov, zu: C.zu, qCollar: S.dead_loads.ceiling.insulated + (P * tall) / w, rafterDepths: [rafter], collarDepths: [C.depth], joistDepth: joist, boltD: bolt, boltDs: [bolt], pair: !!C.pair, bolts: [C.bolts], minHalf: HC.min_length_mm / 2 });
+  return collarFrame({ S, cat: h.b.cat, loads: { ...h.loads, gRoof: h.loads.gRoof + half / w }, windK: R.windK, D, tan: R.tan, ca: R.ca, sp: w, ov: R.ov, zu: C.zu, qCollar: S.dead_loads.ceiling.insulated + (P * tall) / w, rafterDepths: [rafter], collarDepths: [C.depth], joistDepth: joist, boltD: bolt, boltDs: [bolt], pair: !!C.pair, bolts: [C.bolts], minHalf: HC.min_length_mm / 2 });
 }
 
 /** The collar frame of a strip (tieroof.js), with a deeper collar where the partition at a step, which hangs from the end pair, needs one. @returns {any} */
@@ -119,6 +120,6 @@ export function collarWithPartition(h, R, s, cf, frame, { depths, joist, zu }) {
 
 function carried(h, R, s, e, tall, n) {
   const cf = endFrame(h, R, s, e, { rafter: R.tieInfo.rafter.depth, joist: R.tieInfo.fl.depth, collar: R.collar }, tall);
-  if (cf) result(h.b, 'stud', `Partition of the storage attic, roof strip ${s.id + 1}`, `${n} studs 45 × 95 C24 c/c 600 hanging from the end rafters and their collar tie, the tallest ${Math.round(tall)} mm`,
+  if (cf) result(h.b, 'stud', `Partition of the storage attic, roof strip ${s.id + 1}`, `${n} studs 45 × 95 ${clsOf(h, 95)} c/c 600 hanging from the end rafters and their collar tie, the tallest ${Math.round(tall)} mm`,
     [...cf.rafter.checks, ...cf.collar.checks].map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })), 'a deeper collar tie or rafter (Roof), or the storage attic in the other strip.', 'strength.stud');
 }

@@ -271,12 +271,15 @@ export function ceiling(h, R, out) {
   out.ceiling = m2;
 }
 
+/** Where the counter battens c/c 600 lie under trusses further apart: the tile battens 25 × 38 span 600, not 1200. */
+export const counterBattens = (h) => ((h.project.building.roof.structure ?? 'trusses') === 'trusses' && h.rules.framing.roof.truss_spacing_mm > 600 ? ': over each truss and one between every two, nailed in the råspont' : ': over each rafter or truss');
+
 /** Covering, underlay, battens, ridge, fascia and ventilation by quantity. */
 export function roofQuantities(h, R, out) {
   const { b } = h, m2 = out.area, cov = R.cov, c = R.roof.covering, t = m2.toFixed(1), ridges = out.hips ? 'ridge and hips' : 'ridges';
   if (cov.boarding) b.quantity('roof_boarding_23', m2, `roof ${t} m²`);
   b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `${t} m² roof + overlap; strips parallel to the eaves, 10 cm overlap`);
-  if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, 'along the slope over each rafter line, c/c 600');
+  if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, `along the slope, c/c 600${counterBattens(h)}`);
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `c/c ${cov.batten_spacing_mm}`);
   if (c === 'concrete_tiles') { b.quantity('concrete_tile', m2, `roof ${t} m²`); if (out.ridge) b.quantity('ridge_tile', out.ridge, ridges); }
   if (c === 'sheet_metal') { b.quantity('roof_sheet', m2, `roof ${t} m²`); if (out.ridge) b.quantity('ridge_cap', out.ridge, ridges); }

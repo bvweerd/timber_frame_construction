@@ -156,7 +156,7 @@ export function prepareLean(h, hU, fl, R, S) {
   L0.outerFrom = zRoof + 30 - hU.z;                    // those of the upper wall start over the abutment flashing
   if (zL - dl < hU.z + 45 + 50) b.message('error', `Lean-to roof: its ledger would lie ${Math.round(hU.z + 95 - (zL - dl))} mm too low on the upper wall ${S.upper} (under its bottom plate); make the lean-to steeper or the strip deeper.`, 'roof.lean');
   if (dr && dr.s > base.s) b.message('info', `Snow drifts against the upper wall ${S.upper}: μ2 = ${dr.mu.toFixed(2)}, ${dr.s.toFixed(2)} kN/m² at the wall instead of ${base.s.toFixed(2)} on the lean-to roof, falling to it over ${dr.ls.toFixed(1)} m (EN 1991-1-3 5.3.6${slides ? ', the snow of the main roof sliding onto it' : ''}${S.across && !slides ? ', the worse of the eaves and the top of the gable as the step' : ''}); the strip is ${(S.d / 1000).toFixed(1)} m, so ${s0.toFixed(2)} kN/m² are left over the wall plate (5.3.6 (3)). The rafters, the ledger and the walls are counted with this triangle.`, 'roof.drift');
-  b.strengthResult('beam', `Rafters of the lean-to roof${hU.setback.length > 1 ? ` on wall ${S.wall}` : ''}`, r, `45 × ${hr} C24 c/c ${C.rafter_spacing_mm}, span ${Math.round(L)} mm along the slope at ${pitch}°, snow ${s0.toFixed(2)}–${s.toFixed(2)} kN/m² from the eaves to the wall (the drift as a triangle)`, { code: 'strength.roof' });
+  b.strengthResult('beam', `Rafters of the lean-to roof${hU.setback.length > 1 ? ` on wall ${S.wall}` : ''}`, r, `45 × ${hr} ${r.cls} c/c ${C.rafter_spacing_mm}, span ${Math.round(L)} mm along the slope at ${pitch}°, snow ${s0.toFixed(2)}–${s.toFixed(2)} kN/m² from the eaves to the wall (the drift as a triangle)`, { code: 'strength.roof' });
   return L0;
 }
 

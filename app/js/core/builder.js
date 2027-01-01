@@ -201,6 +201,7 @@ export class Builder {
     if (o.layer) d.layer = o.layer;
     if (o.opacity != null) d.opacity = o.opacity;
     if (o.hardware) d.hardware = o.hardware;
+    if (o.cast) d.cast = true;   // concrete cast on the site (ifcclasses.js)
     const path = this._path();
     if (path) d.assembly = path;
     this.shapes.push(d);
@@ -311,11 +312,11 @@ export class Builder {
     return this.shape({ name, role: ROLE.hardware, poly: [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], n: N, axis: A, t, colour: '#3b3b3b', kg: 0, hardware: { id, label: name } });
   }
 
-  /** Angle bracket: two legs, normals nA and nB, corner c. */
-  angleBracket({ c, nA, nB, note = '', leg = 70, width = 40 }) {
+  /** Angle bracket: two legs, normals nA and nB, corner c; legB: the leg on face B where it is another length. */
+  angleBracket({ c, nA, nB, note = '', leg = 70, legB = leg, width = 40, id = 'angle_bracket_70', label = 'angle bracket 70' }) {
     const A = norm(nA), B = norm(nB);
-    this.hardware({ id: 'angle_bracket_70', pos: add(c, mul(B, leg / 2)), n: A, axis: B, size: [leg, width, 3], label: 'angle bracket 70', note });
-    this.hardware({ id: 'angle_bracket_70', count: 0, pos: add(c, mul(A, leg / 2)), n: B, axis: A, size: [leg, width, 3], label: 'angle bracket 70', note });
+    this.hardware({ id, pos: add(c, mul(B, leg / 2)), n: A, axis: B, size: [leg, width, 3], label, note });
+    this.hardware({ id, count: 0, pos: add(c, mul(A, legB / 2)), n: B, axis: A, size: [legB, width, 3], label, note });
   }
 
   // ---------- messages and annotations ----------

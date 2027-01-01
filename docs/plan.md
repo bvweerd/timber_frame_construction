@@ -18,8 +18,8 @@ checks of strength, stability, energy and moisture.
 
 **For** self-builders (*självbyggare*), small builders and anyone who wants a prepared design before hiring a
 *konstruktör*, a *kontrollansvarig* and a builder. **Buildings**: one storey (the reference house), 1½ and two
-storeys, crawl space, annex, garage, extension; the garden shed only proves the port of Buildplans. **Not**:
-more than two storeys, CLT, steel or concrete frames, basements, a supplier's prefab system. **The engineer, the
+storeys, crawl space, unheated basement (*källare*), annex, garage, extension; the garden shed only proves the port of Buildplans. **Not**:
+more than two storeys, CLT, steel or concrete frames, heated basements, a supplier's prefab system. **The engineer, the
 *kontrollansvarig* and the municipality decide**: every output is a planning basis, "checked against rule X", never
 "complies".
 

@@ -6,7 +6,7 @@
 import { peopleOf } from '../../core/plot.js';
 import { digitsOver } from '../../core/rounding.js';
 import { showerHeat } from './showerheat.js';
-import { uValue, uSlab, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
+import { uValue, uSlab, uBasement, uCrawl, glaser, warmSide } from '../../physics/thermal.js';
 import { topAt } from './frame.js';
 import { heatingNeed, primaryEnergy, epLimit } from '../../physics/energy.js';
 import { windowHeight, municipalityOf, designTemperature } from '../common.js';
@@ -14,6 +14,7 @@ import { extraLoss, outputPerK } from '../../physics/heating.js';
 import { heatedFloors } from './heatedfloors.js';
 import { overhangArea } from './overhang.js';
 import { lookoutArea } from './lookout.js';
+import { exhaustPump, pumpMessages } from './exhaustpump.js';
 
 const RHO_C = 1.2;   // W·s/(l·K): heat capacity of air per litre
 
@@ -80,8 +81,8 @@ function under(w, u0, u1) {
  */
 function sourcePower(b, id, sys, design, Te) {
   const dK = Math.max(sys.max_kw ? digitsOver(design, sys.max_kw, 1) : 1, sys.min_kw ? digitsOver(sys.min_kw, design, 1) : 1), kw = design.toFixed(dK), at = `at ${Te} °C the house needs ${kw} kW`;
-  if (sys.max_kw && design > sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at}, the last ${(design - sys.max_kw).toFixed(dK)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole${id === 'exhaust_air_heat_pump' ? '. A ground source heat pump if the cold days are many' : ''}.`, 'energy.power');
-  else if (sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at} – within what the compressor gives${id === 'exhaust_air_heat_pump' ? ', if the exhaust air flow is large enough' : ''}; the installer checks it against the maker's curve.`, 'energy.power');
+  if (sys.max_kw && design > sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at}, the last ${(design - sys.max_kw).toFixed(dK)} kW and the hot water on such days from its electric heater. Usual for the few coldest days; the energy number counts the seasonal factor as a whole.`, 'energy.power');
+  else if (sys.max_kw) b.message('info', `Energy: ${sys.name} gives at most ${sys.max_kw} kW (${sys.max_source}); ${at} – within what the compressor gives; the installer checks it against the maker's curve.`, 'energy.power');
   else if (sys.min_kw && design < sys.min_kw) b.message('info', `Energy: ${sys.name} gives at least about ${sys.min_kw} kW (${sys.max_source}); ${at}: it would start and stop often – an accumulator tank (ackumulatortank) that it loads, or a smaller heat source.`, 'energy.power');
   else if (sys.min_kw) b.message('info', `Energy: ${sys.name} gives from about ${sys.min_kw} kW (${sys.max_source}); ${at} – it fits.`, 'energy.power');
   else b.message('info', `Energy: ${sys.name} has no fixed size: ${id === 'district_heating' ? `the utility sizes the substation for ${kw} kW at ${Te} °C and the hot water` : `the heaters are sized room by room, ${kw} kW in all at ${Te} °C`}.`, 'energy.power');
@@ -161,7 +162,7 @@ export function physics(h, roof, members) {
   ceilingAndSlab(h, roof, PH, { Atemp: Afloor, perim, hi, lo, elements, buildUps });
   const T = PH.thermal_bridges, Hall = levels.reduce((s, lv, i) => s + (i < levels.length - 1 ? levels[i + 1].z - (lv.z ?? 0) : lv.H - 28 - 13), 0);
   bridges.unshift(
-    h.foundation?.kind === 'crawl' ? { name: 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: h.rules.framing.house.slab.eps_mm >= T.passive.eps_mm ? T.passive.slab_edge : T.slab_edge },
+    h.foundation?.kind === 'crawl' ? { name: h.foundation.basement ? 'Floor edge on the basement wall' : 'Floor edge on the crawl space wall', l: perimIn / 1000, psi: T.crawl_edge } : { name: 'Slab edge', l: perimIn / 1000, psi: h.rules.framing.house.slab.eps_mm >= T.passive.eps_mm ? T.passive.slab_edge : T.slab_edge },
     { name: 'Outer corners', l: (G.convex * Hall) / 1000, psi: T.outer_corner },
     ...levels.slice(1).map((lv, i) => ({ name: `Intermediate floor${levels.length > 2 ? ` ${i + 1}` : ''} (rim joist)`, l: perimIn / 1000, psi: T.intermediate_floor })),
     { name: 'Wall – ceiling', l: perimIn / 1000, psi: T.wall_ceiling },
@@ -223,10 +224,22 @@ function groundFloor(h, PH, { Atemp, perim, hi, lo, buildUps }) {
     { name: 'floor chipboard 22, glued joints (vapour retarder)', d: C.floor_board, lambda: M.chipboard.lambda, mu: M.chipboard.mu, membrane: true },
   ];
   const uf = uValue(layers, { Rsi: S.Rsi.down, Rse: S.Rsi.down });
+  if (f.basement) {
+    const c = basementLoss(h, PH, { A: Atemp, P: perim / 1000, Uf: uf.U });
+    buildUps.set('floor', { name: 'Floor over the basement', element: 'floor', layers, u: uf, ventilated: true, cladding: false, down: true });
+    return { name: 'Floor over the basement', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, basement floor Ubf ${c.Ubf.toFixed(3)}, walls Ubw ${c.Ubw.toFixed(3)}, unheated (EN ISO 13370 9.4)` };
+  }
   const Uw = 1 / (S.Rsi.wall + C.block.width / 1000 / M.lightweight_block.lambda + S.Rse);
   const c = uCrawl({ A: Atemp, P: perim / 1000, w: C.block.width / 1000, Uf: uf.U, Rg: C.ground_eps_mm / 1000 / M.eps_s100.lambda, lambda: PH.ground.lambda, Rsi: S.Rsi.down, Rse: S.Rse, h: C.floor_above_ground_mm / 1000, Uw, eps: G.vent_area_m2 / (C.vent_spacing_mm / 1000), v: G.v, fw: G.fw });
   buildUps.set('floor', { name: 'Floor over the crawl space', element: 'floor', layers, u: uf, ventilated: true, cladding: false, down: true });
   return { name: 'Floor over the crawl space', kind: 'floor', A: Atemp, U: c.U, detail: `Uf ${uf.U.toFixed(3)}, ground Ug ${c.Ug.toFixed(3)} + Ux ${c.Ux.toFixed(3)} (EN ISO 13370 9.3)` };
+}
+
+/** What an unheated basement (basement.js) adds between the timber floor and the outside: its floor and walls against the ground. */
+function basementLoss(h, PH, { A, P, Uf }) {
+  const S = PH.surface, M = PH.materials, K = h.foundation.basement, G = PH.ground, m = (x) => x / 1000, ground = h.terrain ? h.terrain.mean : h.foundation.zGround, H = m(h.foundation.zSill - K.zFloor), z = Math.min(H, Math.max(0, m(ground - K.zFloor)));
+  const Rboards = m(K.boards) / M.eps_s100.lambda, Rwall = m(K.t) / M.concrete.lambda;
+  return uBasement({ A, P, w: m(K.t + K.boards), Uf, Rf: m(K.eps) / M.eps_s100.lambda + m(K.slab) / M.concrete.lambda, Rw: Rwall + Rboards, lambda: G.lambda, Rsi: S.Rsi.down, RsiW: S.Rsi.wall, Rse: S.Rse, z, h: H - z, Uw: 1 / (S.Rsi.wall + Rwall + S.Rse), n: G.basement.air_changes, V: K.volume, bare: { share: 1 - K.epsArea / K.area, Rf: m(K.slab + K.footing) / M.concrete.lambda } });
 }
 
 /**
@@ -365,11 +378,13 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   const under = elements.find((e) => e.kind === 'floor'), kind = heatedFloors(h)[0], FH = PH.floor_heating;
   const HF = under && kind && FH ? extraLoss(under.U, ((HT - under.A * under.U + HV) * under.A) / Atemp, outputPerK(FH, kind, 200, h.project.building.floorHeating.covering ?? 'wood')) : 0;
   if (HF) b.infoLine('Floor heating, energy', `the warm floor loses ${HF.toFixed(1)} W/K more downwards, ${((100 * HF) / (HT + HV)).toFixed(1)} % of the heat loss; counted in the energy number`);
-  const need = heatingNeed({ H: HT + HV + HF, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp });
+  const balance = { H: HT + HV + HF, Ti: U.indoor_temperature, Te: Cl.temperature, days: Cl.days, internal, solar, C: U.heat_capacity * 1000 * Atemp }, need = heatingNeed(balance);
   const muni = municipalityOf(h.rules, site), fgeo = muni?.fgeo ?? 1;
   const dhw = showerHeat(h, U.hot_water * Atemp, hs.scop), fan = (vs.sfp * (q / 1000) * 8760);
+  // the exhaust air limits its heat pump: the electric heater does the rest, at the temperatures of the site (exhaustpump.js)
+  const pump = exhaustPump(h, hs, { q, exhaust: ventId === hs.ventilation, fgeo, dhw, balance }), scop = pump?.scop ?? hs.scop;
   // BFS 2026:9 looks at the energy at the site, BBR at the reference climate (rules/physics.yaml energy_rules)
-  const local = ruleId !== 'bbr', pe = primaryEnergy({ heat: need.total * (local ? fgeo : 1), dhw, fan, scop: hs.scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
+  const local = ruleId !== 'bbr', pe = primaryEnergy({ heat: need.total * (local ? fgeo : 1), dhw, fan, scop, carrier: hs.carrier, weights: Bb.weights, Atemp });
   const Te = designTemperature(h.rules, site), design = ((HT + HV + HF) * (U.indoor_temperature - Te)) / 1000;
   const hsId = PH.heating.systems[heatId] ? heatId : PH.heating.default;
   if (!h.existing?.length && typeof b.item === 'function') {   // not in a trial run of the physics alone
@@ -378,10 +393,11 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
     const Z = PH.heating.sizing;
     // the heat pumps sold in sizes get the size (energy.size), the others are held against what they give (energy.power)
     if (Z?.systems.includes(hsId)) { const kw = Z.sizes_kw.find((x) => x >= Z.share * design) ?? Z.sizes_kw.at(-1); b.message('info', `Energy: ${hs.name} of about ${kw} kW: ${Math.round(Z.share * 100)} % of the ${design.toFixed(1)} kW at ${Te} °C is ${(Z.share * design).toFixed(1)} kW, the next size the makers sell; it gives about ${Z.energy} of the heat of a year, the coldest days the rest from its electric heater (a rule of thumb of the municipal energy advisers). The installer sizes it with the hot water and the borehole or the outdoor unit.`, 'energy.size'); }
+    else if (pump) pumpMessages(h, hs, pump, design, Te);
     else sourcePower(b, hsId, PH.heating.systems[hsId], design, Te);
     b.message('info', `Energy: the heat loss at the design winter temperature ${Te} °C (DVUT${Number.isFinite(site.dvut) ? ' of the plot, as entered' : muni ? ` of ${muni.name}; a plot higher up or in a hollow is colder: enter its own under Energy` : ', Stockholm: no municipality chosen'}) is about ${design.toFixed(1)} kW (${Math.round((1000 * design) / Atemp)} W/m² Atemp), without the wood stove and without hot water; ${hs.name} is priced in the budget. Its size is the installer's choice.`, 'energy.design');
   }
-  const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop: hs.scop, carrier: hs.carrier };
+  const out = { Atemp, Aom, HT, HV, Um, q, q50, internal, solar, need, heatLocal: need.total * fgeo, fgeo, dhw, fan, ...pe, rules: ruleId, design, heating: hs.name, ventilation: vs.name, scop, carrier: hs.carrier, ...(pump ? { pump } : {}) };
   if (h.existing?.length && Bb.extension) return { ...out, ...extensionCheck(h, Bb.extension, elements), limit: null };
   const exempt = Bb.exempt_below != null && Atemp < Bb.exempt_below, small = Bb.small && Atemp <= Bb.small.max_atemp;
   if (exempt) {
@@ -398,7 +414,7 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
   else b.message('info', `Energy: Um ${Um.toFixed(3)} W/m²K, checked against ≤ ${umMax} (${ref}).`, 'energy.um');
   const where = local ? `at the site (Fgeo ${fgeo}${muni ? '' : ', no municipality chosen'})` : `in the reference climate (${Cl.name})`;
   if (limit == null) b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year; a dwelling of at most ${Bb.small.max_atemp} m² Atemp has no EP requirement, only Um (${ref}).`, 'energy.ep');
-  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${EP} kWh/m² Atemp per year is above ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(dE)} too much; a heat pump, FTX or a better envelope.`, 'energy.ep');
+  else if (pe.EP > limit) b.message('warning', `Energy: primary energy number ${EP} kWh/m² Atemp per year is above ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²) – ${(pe.EP - limit).toFixed(dE)} too much; ${pump ? 'a ground source heat pump' : 'a heat pump'}, FTX or a better envelope.`, 'energy.ep');
   else b.message('info', `Energy: primary energy number ${pe.EP.toFixed(0)} kWh/m² Atemp per year, checked against ≤ ${lim} (${ref}, Atemp ${Atemp.toFixed(0)} m²), monthly method ${where}.`, 'energy.ep');
   const W = Bb.power, power = W ? W.base + W.geo * fgeo * Math.max(1, W.atemp / Atemp) : null;
   if (power != null) b.message('info', `Energy: not checked here – the electric power for heating and hot water at the design winter temperature, at most ${power.toFixed(1)} W/m² Atemp (${(power * Atemp / 1000).toFixed(1)} kW; ${ref} tabell 5). The energy calculation for the permit shows it with the data of the heat pump.`, 'energy.power');
@@ -409,6 +425,9 @@ function energy(h, PH, { Atemp, elements, bridges, windows, site }) {
 function moisture(h, PH, buildUps) {
   const { b } = h, Mo = PH.moisture, Cl = PH.climate, U = PH.usage, S = PH.surface;
   const Te = Cl.temperature[Cl.design_month];
+  b.message('info', `Moisture: the app looks for condensation in the walls, floors and ceilings in January, and at where the vapour barrier lies. It does not check mould over the year: a material without a documented limit may not get damper than ${Mo.rh_limit} % relative humidity (BFS 2024:8 7 kap. 1 §). A moisture safety design (fuktsäkerhetsprojektering) belongs to the project; ask who makes it.`, 'moisture.scope');
+  if (buildUps.has('ceilingCold') || (buildUps.has('ceiling') && buildUps.get('ceiling').name === 'Ceiling under the cold attic')) b.message('info', 'Moisture: a cold attic over thick insulation is cold and damp in winter, and mould can grow under the roof boarding when warm air leaks in from below. Test the airtightness before the loose-fill goes in, take an airtight loft hatch, keep the eaves vents open and the house at a slight underpressure, and look in the attic after the first winter (practice).', 'moisture.attic');
+  if (h.foundation?.kind === 'crawl' && !h.foundation.basement) b.message('info', 'Moisture: a ventilated crawl space is dampest in summer, when warm outdoor air cools down in it; the check in January does not show that. Plan a dehumidifier with a drain and an alarm, keep wood and rubbish out, and look in it every year (practice).', 'moisture.crawl');
   for (const bu of buildUps.values()) {
     const L = bu.layers, k = L.findIndex((l) => l.membrane);
     const Rsi = bu.up ? S.Rsi.up : bu.down ? S.Rsi.down : S.Rsi.wall;
@@ -416,7 +435,7 @@ function moisture(h, PH, buildUps) {
     if (k < 0) { b.message('warning', `Moisture: ${bu.name} has no vapour barrier on the warm side (BFS 2024:8 7 kap.).`, 'moisture.barrier'); continue; }
     const warm = warmSide(L, k);
     bu.warm = warm;
-    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${Math.round(warm * 100)} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
+    if (warm > Mo.warm_third) b.message('warning', `Moisture: in ${bu.name} ${(warm * 100).toFixed(digitsOver(warm * 100, Mo.warm_third * 100, 0))} % of the thermal resistance lies on the warm side of the vapour barrier; at most a third (Svenskt Trä, ByggaF).`, 'moisture.barrier');
     // the outside of the insulation must be far more vapour open than the inside
     const ins = L.findIndex((l) => l.frac > 0 || l.insulation);
     const sdOf = (xs) => xs.reduce((s, l) => s + (l.sd ?? ((l.mu ?? 1) * l.d) / 1000), 0);

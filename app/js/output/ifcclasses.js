@@ -31,7 +31,7 @@ set('IfcBeam.JOIST', FLOOR, [R.joist, R.edgeJoist, R.rimJoist, R.tailJoist, R.tr
 set('IfcBeam.BEAM', FLOOR, [R.floorBeam, R.beam]);
 set('IfcMember.PLATE', FLOOR, [R.sillPlate]);
 set('IfcMember.STRUT', FLOOR, [R.squashBlock]);
-set('IfcMember.MEMBER', { at: 'floor' }, [R.eavesBlocking, R.hatchNoggin]);
+set('IfcMember.MEMBER', { at: 'floor' }, [R.eavesBlocking, R.hatchNoggin, R.floorBlocking]);
 set('IfcBeam.JOIST', FLOOR, [R.loftJoist, R.hatchTrimmer]);
 set('IfcMember.MEMBER', { at: 'floor' }, [R.loftRiser]);
 set('IfcCovering.FLOORING', { at: 'floor' }, [R.floorBoard]);
@@ -43,9 +43,11 @@ set('IfcBeam.BEAM', ROOF, [R.upperHeader, R.ridgeBeam]);
 set('IfcMember.PURLIN', ROOF, [R.purlin]);
 set('IfcMember.COLLAR', ROOF, [R.collar, R.tie]);
 set('IfcMember.BRACE', { at: 'roof' }, [R.collarBrace, R.trussWebBrace]);
-set('IfcMember.STRUT', ROOF, [R.heelBlock]);
+set('IfcMember.STRUT', ROOF, [R.heelBlock, R.bracingRunner]);
+set('IfcMember.BRACE', { at: 'roof', bearing: true, material: 'Steel' }, [R.windStrap]);
 set('IfcMember.MEMBER', { at: 'roof' }, [R.chimneyNoggin]);
-set('IfcColumn.COLUMN', { bearing: true }, [R.ridgePost, R.leanPost, R.purlinPost]);
+set('IfcColumn.COLUMN', { bearing: true }, [R.ridgePost, R.leanPost, R.purlinPost, R.post]);
+set('IfcMember.BRACE', { bearing: true }, [R.kneeBrace]);
 const TRUSS = { ...ROOF, material: 'Timber, strength class by the maker of the trusses' };
 set('IfcMember.CHORD', TRUSS, [R.trussTopChord, R.trussBottomChord, R.hipJack]);
 set('IfcMember.STRUT', TRUSS, [R.trussWeb, R.trussHeelDiagonal]);
@@ -117,8 +119,14 @@ export const IFC_KIND = Object.freeze(KIND);
 const roleKind = (role) => (Object.hasOwn(IFC_KIND, role) ? IFC_KIND[role] : { cls: 'IfcBuildingElementProxy', type: 'NOTDEFINED' });
 
 const WIND_BOARD = Object.freeze({ cls: 'IfcPlate', type: 'SHEET', bearing: false, material: 'Wind barrier board' });
-/** What a part is: its role, but a wind barrier is a foil or a board (the role is the same): a board has a thickness. @param {any} d @returns {IfcKind} */
+const CAST_WALL = Object.freeze({ ...KIND[ROLE.foundationWall], material: 'Concrete' }), CAST_COLUMN = Object.freeze({ ...BASE, cls: 'IfcColumn', type: 'COLUMN' });
+const PAD = Object.freeze({ ...KIND[ROLE.footing], type: 'PAD_FOOTING' });
+/** What a part is: its role, but a wind barrier is a foil or a board (the role is the same): a board has a thickness; and a square footing is the pad under a pier;
+ * what is cast on the site (cast: true) where the role is of blocks or of a pier bought: a concrete wall, a column. @param {any} d @returns {IfcKind} */
 export function kindOf(d) {
+  if (d.role === ROLE.footing && Math.abs(d.length - d.w) < 1) return PAD;
+  if (d.cast && d.role === ROLE.foundationWall) return CAST_WALL;
+  if (d.cast && d.role === ROLE.pier) return CAST_COLUMN;
   const kind = d.role === ROLE.windBarrier && (d.board || d.braces || d.t > 2) ? WIND_BOARD : roleKind(d.role);
   return d.board ? { ...kind, material: d.board } : kind;
 }

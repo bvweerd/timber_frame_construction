@@ -7,7 +7,7 @@ import { lateral } from './notch.js';
  * @param {any} S rules.structure
  * @param {{ cls: string, b: number, h: number, L: number, uls: number, ulsPermanent: number, G: number, Q: number,
  *   psi2: number, serviceClass: number, duration: string, limit: number, bearing: number, glulam?: boolean,
- *   below?: { b: number, cls: string }, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[],
+ *   below?: { b: number, cls: string }, onto?: { cls: string } | null, points?: { a: number, uls: number, ulsPermanent: number, G: number, Q: number }[],
  *   support?: string, moment?: number, shear?: number, reaction?: number, held?: number, ply?: number, bb?: number }} o
  *   held: what lands on the beam holds its top edge sideways every held mm (lateral buckling, 6.3.3); ply: the width of
  *   one plank of a beam of planks, which buckles on its own (on the safe side)
@@ -15,6 +15,7 @@ import { lateral } from './notch.js';
  *   L: span (mm, between the centres of the supports) · uls/G/Q: line loads (kN/m) · limit: L/limit
  *   bearing: contact length at each support (mm); the beam ends flush outside and runs on inside (+30 mm one side)
  *   below: the member under the supports (a bottom plate on the floor, continuous support), checked for bearing too
+ *   onto: the top plate of a wall the ends lie on, checked for bearing across its grain in its own strength class
  *   bb: the width in contact at a support when it is less than b (a beam wider than the studs under it)
  *   support: what the beam bears on, for the name of the check (default: the jack studs)
  *   points: point loads (kN) at a (mm from the left support), e.g. a post standing on a header
@@ -52,6 +53,12 @@ export function beam(S, o) {
     if (o.held) {
       const k = lateral(m, { b: o.ply ?? o.b, h: o.h, held: Math.min(o.held, o.L) });
       if (k < 1) checks.push({ check: `bending with lateral buckling, held every ${Math.round(Math.min(o.held, o.L))} mm (${name})`, ref: 'EN 1995-1-1 6.3.3', value: sm, limit: k * fmd, u: sm / (k * fmd) });
+    }
+    if (o.onto) {
+      // the plate under the end of a joist, across its grain in its own class: the pressure spreads 30 mm along the
+      // plate to both sides of the joist (the plate lies on studs: k_c,90 as for a continuous support, on the safe side)
+      const mp = T[o.onto.cls], fp = (k * mp.f_c_90_k) / mp.gamma_M, kp = T.k_c_90.continuous.solid, sp = Rb / ((o.b + 2 * T.bearing_extra_mm) * o.bearing);
+      checks.push({ check: `bearing across the grain of the top plate, ${o.onto.cls} (${name})`, ref: 'EN 1995-1-1 6.1.5', value: sp, limit: kp * fp, u: sp / (kp * fp) });
     }
     if (o.below) {
       const mb = T[o.below.cls], fb = (k * mb.f_c_90_k) / mb.gamma_M, kb = T.k_c_90.continuous.solid;

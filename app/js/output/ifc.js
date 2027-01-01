@@ -108,18 +108,22 @@ const leftOut = (model) => { const n = (/** @type {{ pieces: any[] }[]} */ es) =
 
 /**
  * The names the user gave the rooms, for in the messages of the file: who reads "Anna's room" there reads who sleeps where.
- * They become the use and the id of the room: Bedroom r1. `hide` works before the translation, `show` after it.
+ * They become the use and the id of the room: Bedroom r1; when several rooms share the name only the use, or "Room". A name that is
+ * also a word of the message ("wall") changes that word too: better than a name in the file. `hide` works before the translation, `show` after it.
  * @param {any} project @param {(s: string) => string} t
  */
 function rooms(project, t) {
-  const all = [project.building, ...(project.building?.storeys ?? [])].flatMap((s) => s?.rooms ?? []).filter((r) => /\p{L}/u.test(r.name ?? ''));
-  const names = [...new Map(all.map((r) => [String(r.name).trim(), r])).entries()].sort(([a], [b]) => b.length - a.length);
+  const all = [project.building, ...(project.building?.storeys ?? [])].flatMap((s) => s?.rooms ?? []).filter((r) => /\p{L}|\d{4}/u.test(r.name ?? ''));
+  /** @type {Map<string, any[]>} */ const by = new Map();
+  for (const r of all) by.set(String(r.name).trim(), [...(by.get(String(r.name).trim()) ?? []), r]);
+  const names = [...by].sort(([a], [b]) => b.length - a.length);
   const own = { living: 'Living room', wc: 'Toilet', technical: 'Technical room', meter: 'Meter cupboard (meterkast)' };
   const use = (type) => own[type] ?? (type ? `${type[0].toUpperCase()}${type.slice(1).replace(/_/g, ' and ')}` : 'Room');
+  const said = (rs) => { const u = new Set(rs.map((r) => use(r.type))); return `${t(u.size === 1 ? [...u][0] : 'Room')}${rs.length === 1 ? ` ${rs[0].id}` : ''}`; };
   const re = names.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(([n]) => n.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
   return {
     hide: (s) => (re ? s.replace(re, (x) => `§${names.findIndex(([n]) => n === x)}§`) : s),
-    show: (s) => s.replace(/§(\d+)§/g, (x, i) => { const r = names[Number(i)]?.[1]; return r ? `${t(use(r.type))} ${r.id}` : x; }),
+    show: (s) => s.replace(/§(\d+)§/g, (x, i) => { const rs = names[Number(i)]?.[1]; return rs ? said(rs) : x; }),
   };
 }
 
@@ -229,7 +233,7 @@ class Writer {
 
   /** One element. @param {{ d: any, pieces: any[] }} e @param {{ z: number, place: string, refs: string[] }[]} storeys */
   element({ d, pieces }, storeys) {
-    const kind = kindOf(d), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls);
+    const kind = kindOf(d), wall = this.wallOf(d), L = this.L, linear = LINEAR.has(kind.cls) && !d.cast;   // a cast column is drawn as its foot, over its height
     const level = storeys[levelOf(d, kind, this.levels, L.storeyOf?.[wall ?? ''])], [place, shape] = this.body(pieces, linear, level);
     const mid = [0, 1, 2].map((i) => Math.round(d.bottom.reduce((s, p) => s + p[i], 0) / d.bottom.length + (d.n[i] * d.t) / 2));
     const tag = d.pos ?? d.id, cls = d.section ? this.model.groups[d.group]?.classes?.[d.section] : undefined, { loadBearing, bracing } = duty(d, kind, L);

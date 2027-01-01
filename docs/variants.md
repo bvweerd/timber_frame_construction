@@ -9,8 +9,9 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 | [storeys.md](storeys.md) | intermediate floor, stairs, overhang, smaller upper storey with a lean-to |
 | [roofs.md](roofs.md) | tie roof, storage loft and insulated attic, site-built trusses, ridge beam and purlins, mono-pitch, hip, valley, attic trusses |
 | [rooms.md](rooms.md) | checks of the plan as a home, accessibility, wet rooms |
-| [foundation.md](foundation.md) | load-bearing walls, headers and beams, slab, crawl space, groundwork |
+| [foundation.md](foundation.md) | load-bearing walls, headers and beams, slab, crawl space, sloping plot, basement, groundwork |
 | [services.md](services.md) | sewage, water, ventilation, heating, floor heating, own sewage and well, wood stove |
+| [carport.md](carport.md) | the carport: settings, wind on an open roof, knee braces, piers |
 | [exterior.md](exterior.md) | cladding, gutters, roof safety, fire separation, building permit set |
 | [known-limits.md](known-limits.md) | what the app deliberately does not do, and what is assumed |
 
@@ -18,6 +19,7 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 |---|---|---|
 | House (floor plan) | 12.0 × 10.0 m, 1 storey | the reference house ([reference-house.md](reference-house.md)) |
 | House on a crawl space | as the reference house | *krypgrund*: block foundation wall, sill, glulam beams on piers |
+| House on a basement in a slope | as the house on a crawl space, plot falling 6 m over 30 m | *källare, suterräng*: walls of reinforced concrete against the earth, a door and windows on the low side ([foundation.md](foundation.md#basement)) |
 | L-shaped house with a hip roof | with a 7 × 5 m wing, 22° | *vinkelhus*: hips, one valley on lay-on trusses |
 | L-shaped house with a gable roof and a valley | the same L, 27° | gables at every end, the roofs crossing in a valley |
 | House with a mono-pitch roof | 14°, sheet metal | *pulpettak* on factory mono trusses |
@@ -30,6 +32,7 @@ sources are in `rules/` (`verify: true` where a value is practice or still to ch
 | Bungalow with a storage loft, Torsby | 13.2 × 8.8 m, 100 m² | towards passive-house level, no factory trusses ([below](#bungalow-with-a-storage-loft-torsby)) |
 | Annex to live in | 5.9 × 4.8 m, 29.6 m² | *komplementbostadshus* without a permit: ≤ 30 m², ridge ≤ 4.0 m (PBL 9:4) |
 | Garage | 5.8 × 4.9 m | unheated, sectional door under a header by calculation |
+| Carport | 5.5 × 4.6 m over the posts, 30 m² roof | open, mono-pitch: posts, beams, knee braces and piers by calculation for wind and snow ([carport.md](carport.md)) |
 | Extension, also with a lean-to roof | 4.2 × 3.2 m | *tillbyggnad* against an existing wall (`existing: true`), which stays unbuilt |
 | Garden shed | 3.6 × 2.5 m | equal to Buildplans' `tuinhuis` |
 

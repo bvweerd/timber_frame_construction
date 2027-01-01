@@ -25,8 +25,13 @@ balance and test. Electrical points: [electrical.md](electrical.md).
 - **Radiators** (`heatingpipes.js`) for the heat need of a room on the coldest day at 45/35 °C, under a window where one fits; two pipes each
   from a manifold; presets and pump head from the pressure loss. A **towel radiator** (`services.towel`) in every bathroom.
 - **Heat source** against the heat loss at DVUT (`energy.size`, `energy.power`): a heat pump at 70 %, the next size of 6–16 kW; the exhaust
-  air heat pump at most 6 kW, a pellet boiler at least about 10. The **outdoor unit** (`outdoorunit.js`) near the technical room, 3 m from
+  air heat pump as much as the exhaust air gives, a pellet boiler at least about 10. The **outdoor unit** (`outdoorunit.js`) near the technical room, 3 m from
   bedroom windows.
+
+**Exhaust air heat pump** (`exhaustpump.js`, `physics/energy.js` `topUp`): its power by the exhaust flow (`flow_kw`, 3.4 kW at 42 l/s); what the
+house and its hot water need above that, day by day round the mean of the month, is the electric heater's, with factor 1. The seasonal factor
+follows from both: 2.3 for the reference house in Stockholm, 2.05 in Kiruna, where most templates then exceed their limit and the message points
+to a ground source heat pump. The temperatures of a site are estimated from Fgeo and the winter design temperature (`heating.top_up`, `verify`).
 
 **Floor heating** (*golvvärme*, `building.floorHeating: { ground, upper, covering, manifold, manifoldUpper }`, off by default;
 `floorheating.js`, `heatinglayout.js`, `heatingfill.js`): 17 mm pipes in the slab, or in grooved chipboard with aluminium plates on joists.
@@ -58,4 +63,5 @@ wet room or kitchen, and about the footsteps through the floor.
 - The chimney (*modulskorsten* Ø150/280) goes straight up, 50 mm clear of timber, its mouth 1.0 m over the covering (BFS 2024:7 4 kap. 16 §).
   A member above it is an error with the distance to move; between narrow joists a trimmed bay (`chimneybay.js`).
 - Hearth plate 300 in front, 100 beside; outside air through a duct. On a timber floor its weight is checked, and the maker's 400 kg.
+- In a garage or a workshop it is an error, in a storage room a warning (4 kap. 15 §).
 - Its heat is left out of the energy number on purpose: how often it burns is the owner's.

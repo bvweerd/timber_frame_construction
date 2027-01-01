@@ -95,13 +95,13 @@ export function structureTable(res, t, tm = (s) => s, fold = false) {
     ${L.wind ? `<dt>${t('Wind')} v<sub>b</sub>, ${t('terrain')}</dt><dd>${L.wind.vb} m/s, ${esc(L.wind.terrain)}</dd><dt>${t('Peak velocity pressure')} q<sub>p</sub>(${f(L.wind.z, 1)} m)</dt><dd>${f(L.wind.qp)} kN/m²</dd>` : ''}
     <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
     <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
-  const title = (s) => (s.kind === 'beam'
+  const title = (s) => (s.kind === 'beam' && s.span
     ? `${esc(tm(s.member))}: ${esc(tm(s.section))} – ${t('span')} ${Math.round(s.span)} mm, ${t('line load')} ${f(s.load?.uls)} kN/m (ULS), ${f(s.load?.G)} + ${f(s.load?.Q)} kN/m (G + S) · ${percentOf(s.utilisation ?? 0)} %`
     : `${esc(tm(s.member))}: ${esc(tm(s.section))} · ${percentOf(s.utilisation ?? 0)} %`);
   const calc = (s) => `<table class="calc"><thead><tr><th>${t('Check')}</th><th>${t('Value')}</th><th>${t('Limit')}</th><th>${t('Utilisation')}</th><th>${t('Reference')}</th></tr></thead><tbody>${s.checks.map((c) => `<tr class="${c.u > 1 ? 'fail' : ''}"><td>${esc(tm(c.check))}</td><td class="n">${f(c.value)} ${c.unit ?? 'N/mm²'}</td><td class="n">${f(c.limit)} ${c.unit ?? 'N/mm²'}</td><td class="n">${percentOf(c.u)} %</td><td>${esc(c.ref)}</td></tr>`).join('')}</tbody></table>`;
   // on the page one line per part, that opens to its checks; in the printed report everything
   const members = (res.model.strength ?? []).filter((s) => s.kind && s.checks).map((s) => (fold
-    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(percentOf(s.utilisation ?? 0))}</span></summary>${s.kind === 'beam' ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
+    ? `<details class="fold calcfold"${s.ok ? '' : ' open'}><summary><b class="${s.ok ? '' : 'fail'}">${esc(tm(s.member))}</b> <span class="sum">${esc(tm(s.section))} · ${bar(percentOf(s.utilisation ?? 0))}</span></summary>${s.kind === 'beam' && s.span ? `<p class="small">${title(s)}</p>` : ''}${calc(s)}</details>`
     : `<h4 class="${s.ok ? '' : 'fail'}">${title(s)}</h4>${calc(s)}`));
   return head + members.join('') + `<p class="small">${t('Loads per BFS 2024:6 with SS-EN 1991-1-3 (snow), SS-EN 1991-1-4 (wind) and SS-EN 1990, timber per SS-EN 1995-1-1 (rules/structure.yaml). A planning basis: the structural engineer decides.')}</p>`;
 }
@@ -117,7 +117,7 @@ export function physicsTable(res, t) {
     <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, dE)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `${esc(P.ref)}: ≤ ${f(P.limit, dE)}`})</dd>
     ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax ?? Infinity)}${f(P.Um, P.umMax == null ? 3 : digitsOver(P.Um, P.umMax, 3))}</span> W/m²K (${P.umMax == null ? '' : `≤ ${P.umMax}, `}${esc(P.ref)})</dd>`}
     <dt>A<sub>temp</sub> · A<sub>om</sub></dt><dd>${f(P.Atemp, 1)} m² · ${f(P.Aom, 1)} m²</dd>
-    <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${P.scop}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${P.q50}</dd>
+    <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${Number(P.scop.toFixed(2))}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${P.q50}</dd>
     <dt>${t('Heat transfer')} H<sub>T</sub> · H<sub>V</sub></dt><dd>${f(P.HT, 1)} · ${f(P.HV, 1)} W/K</dd>
     <dt>${t('Heating need (reference climate)')}</dt><dd>${kwh(P.need.total)} kWh ${t('per year')}; ${t('at the site')} ≈ ${kwh(P.heatLocal)} kWh (F<sub>geo</sub> ${P.fgeo})</dd>
     <dt>${t('Hot water')} · ${t('fans')}</dt><dd>${kwh(P.dhw)} · ${kwh(P.fan)} kWh ${t('per year')}</dd>
@@ -134,7 +134,7 @@ export function physicsTable(res, t) {
     ${b.u.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${f(r.d, r.d < 1 ? 1 : 0)} mm</td><td class="n">${r.lambda != null ? f(r.lambda, 3) : ''}</td><td class="n">${r.frac ? `${Math.round(r.frac * 100)} %` : ''}</td><td class="n">${f(r.R)}</td></tr>`).join('')}
     <tr><td>R<sub>si</sub></td><td></td><td></td><td></td><td class="n">${f(b.u.Rsi)}</td></tr>
     <tr><td>${t('Upper / lower limit (EN ISO 6946 6.7.2)')}</td><td></td><td></td><td></td><td class="n">${f(b.u.Rupper)} / ${f(b.u.Rlower)}</td></tr></tbody></table>
-    <p class="small">${b.warm != null ? `${t('Vapour barrier')}: ${Math.round(b.warm * 100)} % ${t('of the thermal resistance on the warm side')} (≤ 33 %)` : ''}${b.sd && b.sd.out > 0 ? ` · sd ${t('outside')} ${f(b.sd.out)} m, ${t('inside')} ${f(b.sd.in, 1)} m` : ''}${b.glaser ? ` · ${t('January (Glaser)')}: ${t('highest relative humidity')} ${Math.round(b.glaser.worst.rh * 100)} % (${esc(b.glaser.worst.at)})` : ''}</p>`);
+    <p class="small">${b.warm != null ? `${t('Vapour barrier')}: ${(b.warm * 100).toFixed(digitsOver(b.warm * 100, 33.3, 0))} % ${t('of the thermal resistance on the warm side')} (≤ 33 %)` : ''}${b.sd && b.sd.out > 0 ? ` · sd ${t('outside')} ${f(b.sd.out)} m, ${t('inside')} ${f(b.sd.in, 1)} m` : ''}${b.glaser ? ` · ${t('January (Glaser)')}: ${t('highest relative humidity')} ${Math.round(b.glaser.worst.rh * 100)} % (${esc(b.glaser.worst.at)})` : ''}</p>`);
   return head + `<h4>${t('Heating need per month (kWh)')}</h4>` + months + `<h4>${t('Envelope')}</h4>` + el + bus.join('')
     + `<p class="small">${t('U-values by SS-EN ISO 6946 (combined method, timber fraction from the generated framing) and SS-EN ISO 13370; energy by the monthly method of SS-EN ISO 13790 with Sveby usage data in the reference climate, primary energy and Um against the chosen energy rules; moisture by BFS 2024:8, ByggaF practice and SS-EN ISO 13788 (rules/physics.yaml). A planning basis: the energy calculation for the permit is made by the energy expert.')}</p>`;
 }

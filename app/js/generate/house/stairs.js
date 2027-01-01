@@ -17,6 +17,7 @@
 // EN 1991-1-1 cat. A). The flight runs from the edge of the opening where it arrives, along the long side of the
 // opening, and down beyond it: it is checked against the walls of the ground storey and for headroom under the floor
 // edge (BFS 2024:9 2 kap. 25 §). With building.stairs 'bought' a ready-made stair is an item instead. docs/storeys.md (Stairs).
+import { onTimberFloor } from '../../core/ground.js';
 import { storeyCeiling } from './floorceiling.js';
 import { sizeMember } from '../../structure/members.js';
 import { beam } from '../../structure/timber.js';
@@ -70,7 +71,7 @@ function candidates(h, hU, st, F, T) {
 }
 
 /** A half landing in an opening wide enough for both flights: each flight takes half of it, less the gap between them. */
-const onSlab = (project) => (project.building.foundation?.kind ?? 'slab') !== 'crawl';
+const onSlab = (project) => !onTimberFloor(project);
 const splitHalf = (K, src, solid, T) => ['half', 'halfwinder'].includes(src.shape) && K.W >= 2 * T.min_width_mm + T.half_gap_mm;
 
 /** Build the stair in the stairs opening of the floor; returns its layout for the drawings, or null. */
@@ -107,25 +108,26 @@ export function buildStairs(h, fl, hU) {
   // --- strength: the stringers (inclined beams: the load per horizontal m, cos² α across the member) and a tread
   const S = rules.structure, I = S.imposed.stairs, L = h.loads;
   const common = { S, cat: b.cat, snow: L.snow, serviceClass: L.serviceClass, safetyClass: L.safetyClass, duration: I.duration, psi2: I.psi2 };
-  const gl = b.cat.group('glulam')?.strength_class ?? 'GL30c', group = solid ? 'structural' : 'glulam', cls = solid ? 'C24' : gl;
+  const gl = b.cat.glulamClass(), group = solid ? 'structural' : 'glulam', clsAt = (/** @type {string} */ s) => (solid ? b.cat.calcClass(s) : gl);
   // housed: deep enough for the housing with wood above the nosing line and below the back corner of the tread
   const Dmin = solid ? 0 : cosA * (rise + T.stringer_above_nosing_mm + nos * k + tt) + T.housing_below_mm, gd = T.housing_mm;
   const list = solid ? T.solid_stringers : T.stringers, fits = list.filter((s) => Number(s.split('x')[1]) >= Dmin);
   if (!fits.length) b.message('error', `Stairs: no stringer of ${list.join(', ')} is deep enough (${Math.round(Dmin)} mm) to house the treads (${T.stringer_above_nosing_mm} mm above the nosing, ${T.housing_below_mm} mm below the tread).`, 'storey.stairs');
-  const cand = (fits.length ? fits : list.slice(-1)).filter((s) => b.cat.findSection(s, [group])).map((s) => { const [w, d] = s.split('x').map(Number); return { kind: solid ? 'solid' : 'glulam', width: w, depth: d, section: s, groups: [group], cls }; });
+  const cand = (fits.length ? fits : list.slice(-1)).filter((s) => b.cat.findSection(s, [group])).map((s) => { const [w, d] = s.split('x').map(Number); return { kind: solid ? 'solid' : 'glulam', width: w, depth: d, section: s, groups: [group], cls: clsAt(s) }; });
   const Lh = run + nos, Ls = Lh / cosA, mat = solid ? 'konstruktionsvirke' : 'limträ';
   const str = solid ? { ...cand[0], result: null } : sizeMember({ ...common, candidates: cand, L: Ls, load: { g: T.dead_load_kn_m2, q: I.q, width: (W / 2) * cosA * cosA }, limit: S.deflection.joist, bearing: 100, support: 'the floor and the header' });
+  const cls = str.cls;
   if (!solid) report(b, 'Stair stringers (vangstycken)', str, `2 × ${mat} ${str.section.replace('x', ' × ')} ${cls}, ${Math.round(Lh)} mm horizontal at ${angle.toFixed(1)}°`);
   const Lt = solid ? W - ts : inner + gd;
   const gSelf = (depth * tt * 1e-6 * b.cat.density('panels') * 9.81) / 1000;
   const lu = lineLoad(S, { g: 0, q: I.q, width: depth, gSelf, safetyClass: L.safetyClass });
-  const base = { cls: 'C14', b: depth, h: tt, L: Lt, psi2: I.psi2, serviceClass: L.serviceClass, duration: I.duration, limit: S.deflection.joist, bearing: solid ? ts : gd, support: solid ? 'the stringers' : 'the housings' };
+  const base = { cls: b.cat.calcClass(`${tt}x${depth}`, ['panels']), b: depth, h: tt, L: Lt, psi2: I.psi2, serviceClass: L.serviceClass, duration: I.duration, limit: S.deflection.joist, bearing: solid ? ts : gd, support: solid ? 'the stringers' : 'the housings' };
   const tU = beam(S, { ...base, uls: lu.uls, ulsPermanent: lu.ulsPermanent, G: lu.G, Q: lu.Q });
   // the concentrated load Qk for local effects, not together with qk (EN 1991-1-1 6.2.1 (4)); ULS only
   const ls = lineLoad(S, { g: 0, q: 0, width: 0, gSelf, safetyClass: L.safetyClass }), lp = lineLoad(S, { g: 0, q: 0, width: 0, qLine: I.Q, safetyClass: L.safetyClass });
   const tP = beam(S, { ...base, uls: ls.uls, ulsPermanent: ls.ulsPermanent, G: ls.G, Q: 0, points: [{ a: Lt / 2, uls: lp.uls, ulsPermanent: 0, G: 0, Q: 0 }] });
   const tr = tU.utilisation >= tP.utilisation ? tU : tP;
-  report(b, 'Stair treads (plansteg)', { ok: tr.ok, result: tr, L: Lt, load: lu }, `limfog furu ${tt} × ${Math.round(depth)} (taken as C14), span ${Math.round(Lt)} mm, ${tr === tP ? `${I.Q} kN at midspan` : `${I.q} kN/m²`}`);
+  report(b, 'Stair treads (plansteg)', { ok: tr.ok, result: tr, L: Lt, load: lu }, `limfog furu ${tt} × ${Math.round(depth)} (taken as ${base.cls}), span ${Math.round(Lt)} mm, ${tr === tP ? `${I.Q} kN at midspan` : `${I.q} kN/m²`}`);
   const D = str.depth || Number(list.slice(-1)[0].split('x')[1]), vD = D / cosA;
   // --- the parts, in the axes of the flight: a up the stair from the bottom riser, c across, z up from the floor
   const A = axes(b, { o: [o[0], o[1], 0], u: [e[0], e[1], 0], v: [v[0], v[1], 0] });
@@ -139,11 +141,11 @@ export function buildStairs(h, fl, hU) {
   const cut = solid ? cutStringers(b, A, { T, n, rise, going, run, k, cosA, vD, tt, W, ts, section: str.section, angle, slab: onSlab(project) }) : null;
   if (cut) {
     ({ outline: poly, stringers } = cut);
-    b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} C24, cut (sågade), throat ${Math.round(cut.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');
+    b.message('info', `Stair stringers (vangstycken): 2 × konstruktionsvirke ${str.section.replace('x', ' × ')} ${cls}, cut (sågade), throat ${Math.round(cut.throat)} mm, carried along their length by a stud wall (trappvägg) ${T.wall.replace('x', ' × ')} c/c ${T.wall_spacing_mm}: a free-spanning cut stringer needs a throat ≥ ${T.throat_free_mm} mm and spans ≤ ${T.span_free_mm} mm (AWC DCA 6, practice).`, 'strength.stairs');
     cutTreads(A, { ...ctx, n });
   } else ({ poly, stringers } = housedFlight(A, { ...ctx, n, zTop: Htot, note: `${mat} ${cls}: plumb cut at the top, level cut on the floor (${angle.toFixed(1)}°)` }));
   // the stringers: angle brackets to the header at the top and to the floor at the bottom
-  const slab = (project.building.foundation?.kind ?? 'slab') !== 'crawl';
+  const slab = onSlab(project);
   if (solid) for (const [c, s] of [[ts, 1], [W - ts, -1]]) b.angleBracket({ c: A.p(run, c, (n - 1) * rise - tt - 15), nA: A.d(-1, 0, 0), nB: A.d(0, s, 0), note: 'cut stair stringer to the header of the opening' });
   else for (const [c, s] of [[ts, 1], [W - ts, -1]]) {
     for (const z of [Htot - 80, Htot - 200]) b.angleBracket({ c: A.p(run, c, z), nA: A.d(-1, 0, 0), nB: A.d(0, s, 0), note: 'stair stringer to the header of the opening' });
@@ -157,9 +159,9 @@ export function buildStairs(h, fl, hU) {
   const sides = [[-120, 0], [W, W + 120]].map(([c0, c1]) => h.walls.some((w) => overlap([K.at(-nos, c0), K.at(run, c0), K.at(run, c1), K.at(-nos, c1)], wallPoly(w))));
   const open = sides.filter((x) => !x).length;
   const line = (a) => rise + (a + nos) * k, dep = cut ? cut.throat + h.rules.framing.railing.down_wall_mm : D;
-  const drawn = drawRails(h, [[0, -1], [W, 1]].filter((x, i) => !sides[i]).map(([c, s]) => ({ p: K.at(-nos, c), q: K.at(run, c), n: [v[0] * s, v[1] * s], zp: line(-nos), zq: line(run), over: cut ? 0 : T.stringer_above_nosing_mm, depth: dep })), { rect: st.rect, zUnder });
+  const drawn = drawRails(h, [[0, -1], [W, 1]].filter((x, i) => !sides[i]).map(([c, s]) => ({ p: K.at(-nos, c), q: K.at(run, c), n: [v[0] * s, v[1] * s], zp: line(-nos), zq: line(run), over: cut ? 0 : T.stringer_above_nosing_mm, cls, depth: dep })), { rect: st.rect, zUnder });
   if (open) railFill(h, slope * drawn.reduce((m, x) => m + x.part, 0), `m along the open side${open > 1 ? 's' : ''} of the flight, with the handrail (BFS 2024:9 2 kap. 10–13 §§)`);
-  flightPosts(h, drawn.reduce((m, x) => m + x.posts, 0), { depth: dep, width: ts, wall: !!cut });
+  flightPosts(h, drawn.reduce((m, x) => m + x.posts, 0), { depth: dep, width: ts, wall: !!cut, cls });
   if (open < 2) b.item('stair_handrail', Math.ceil((2 - open) * slope), 'm on the wall beside the flight, with brackets');
   b.end();
   b.message('info', `Stairs: built on site (stringers ${mat} ${str.section}), ${n} risers of ${rise.toFixed(1)} mm and ${n - 1} treads, going ${going} mm (2 · rise + going = ${Math.round(F.step)} mm), ${angle.toFixed(1)}°, run ${Math.round(run)} mm, free width ${Math.round(inner)} mm, arriving at the ${K.id} end of the opening; headroom ${Number.isFinite(headroom) ? `${Math.round(headroom)} mm` : 'open above'}. Checked against BFS 2024:9 and practice (going ≥ ${T.going_min_mm}, headroom ${T.headroom_mm}) and the step rule (practice).`, 'storey.stairs');
@@ -167,9 +169,9 @@ export function buildStairs(h, fl, hU) {
   // the section across at the middle of a tread: heights relative to the tread top
   return {
     n, rise, going, run, nosing: nos, width: W, inner, angle, Htot, step: F.step, top: K.id, headroom, aEdge, zUnder,
-    e, v, o, stringer: { kind: solid ? 'solid' : 'glulam', section: str.section, cls, depth: D, width: ts, length: Math.round(stringers[0].length), poly, throat: cut?.throat }, wall: cut ? { ...cut.wall, topLength: Math.round(b.parts.find((d) => d.role === ROLE.stairWallTopPlate)?.length ?? 0) } : null, wallSection: solid ? T.wall : null,
+    e, v, o, stringer: { kind: solid ? 'solid' : 'glulam', section: str.section, cls, depth: D, width: ts, length: Math.round(stringers[0].length), poly, throat: cut?.throat }, wall: cut ? { ...cut.wall, topLength: Math.round(b.parts.find((d) => d.role === ROLE.stairWallTopPlate)?.length ?? 0) } : null, wallSection: solid ? T.wall : null, wallCls: solid ? b.cat.calcClass(T.wall) : null,
     cut: solid ? { stringer: [rise / 2 - tt - vD, -tt], tread: [0, W], wall: [rise / 2 - tt - vD - cut.tp, rise / 2 - tt - vD], ww: cut.ww } : { stringer: [T.stringer_above_nosing_mm + (depth / 2) * k - vD, T.stringer_above_nosing_mm + (depth / 2) * k], tread: [ts - gd, W - ts + gd] }, tread: { t: tt, depth, length: solid ? W : inner + 2 * gd, board: T.tread },
-    housing: solid ? 0 : gd, strip: sh ? { section: T.strip, h: sh } : null, riser: riser ? { t: riser, section: T.riser, h: solid ? rise - tt : rise, at: solid ? -riser : 0 } : null, open,
+    housing: solid ? 0 : gd, strip: sh ? { section: T.strip, cls: b.cat.calcClass(T.strip), h: sh } : null, riser: riser ? { t: riser, section: T.riser, h: solid ? rise - tt : rise, at: solid ? -riser : 0 } : null, open,
     treads: Array.from({ length: n - 1 }, (_, j) => [world((j) * going - nos, 0), world((j + 1) * going, 0), world((j + 1) * going, W), world(j * going - nos, W)]),
     footprint: K.foot, strength: { stringer: str.result?.utilisation, tread: tr.utilisation },
   };

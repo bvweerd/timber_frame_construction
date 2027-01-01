@@ -44,7 +44,7 @@ export function layout(project, rules, b) {
   const headers = new Map();
   /** Header over an opening, sized by calculation (structure/members.js); cached per opening. */
   const headerFor = (o) => {
-    if (!headers.has(o.id)) headers.set(o.id, sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: ws, ts, plate: o.kind === 'door' ? undefined : { b: ws, cls: 'C24' }, load: { g: gRoof, q: sn.s, width: tributary(o.wall) }, snow: sn, serviceClass, safetyClass }));
+    if (!headers.has(o.id)) headers.set(o.id, sizeHeader({ S, cat: b.cat, choice: o.header ?? 'auto', opening: o.width, wallDepth: ws, ts, plate: o.kind === 'door' ? undefined : { b: ws, cls: b.cat.calcClass(`${ts}x${ws}`) }, load: { g: gRoof, q: sn.s, width: tributary(o.wall) }, snow: sn, serviceClass, safetyClass }));
     return headers.get(o.id);
   };
   const headerDepth = (o) => headerFor(o).depth;

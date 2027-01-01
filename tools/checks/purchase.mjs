@@ -5,7 +5,7 @@ import { deliveries } from '../../app/js/analysis/deliveries.js';
 import { csv, shoppingRows, partsRows, cuttingRows } from '../../app/js/output/csv.js';
 
 const id = (s) => s, near = (a, b, d = 2) => Math.abs(a - b) <= d;
-const house = (purchase) => { const p = project.referenceHouse(); if (purchase) p.purchase = purchase; return run(project.normalise(p), cat, rules); };
+const house = (purchase, make = project.referenceHouse) => { const p = make(); if (purchase) p.purchase = purchase; return run(project.normalise(p), cat, rules); };
 /** Read a CSV back, quotes and all. */
 function read(text, sep) {
   const rows = [[]]; let cell = '', quoted = false;
@@ -50,7 +50,7 @@ export const checks = [
     if (s.buy.length || s.price !== 0) fail('enough boards at home, but still something to buy');
   }],
   ['the price of the catalogue as your own changes nothing, also with short studs; an estimate says so', (fail) => {
-    const was = house(), all = Object.fromEntries(was.cutting.sections.map((s) => [s.key, { price: s.pricePerM }])), now = house({ prices: all });
+    const was = house(undefined, project.monoHouse), all = Object.fromEntries(was.cutting.sections.map((s) => [s.key, { price: s.pricePerM }])), now = house({ prices: all }, project.monoHouse);
     if (!was.cutting.sections.some((s) => s.buy.some((b) => b.short))) fail('no short studs in this house: the check says nothing');
     const plan = (r) => JSON.stringify(r.cutting.sections.map((s) => [s.price, s.buy.map((b) => [b.count, b.length, b.short, b.pricePerM.toFixed(6)])]));
     if (plan(now) !== plan(was)) fail(`${was.costs.timber} became ${now.costs.timber}`);
