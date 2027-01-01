@@ -3,6 +3,7 @@
 //
 // A part is a convex polygon extruded over a thickness. `parts` holds timber only (it is cut, fixed, counted and
 // checked); everything else (piers, roofing, flashing, hardware) is a `shape`: drawn and weighed, not cut.
+import { minTip } from './catalog.js';
 import { stepRank } from './steporder.js';
 import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds, cellKey } from './geometry.js';
 import { parseSize } from './catalog.js';
@@ -248,7 +249,7 @@ export class Builder {
     // more types to choose from: the first with a length that holds in the second part
     if (Array.isArray(type)) { const f = this.cat.fitScrew(through, receive, type, penetration); this.screw({ ...o, type: f?.type ?? type[0], penetration: f?.penetration ?? penetration }); return; }
     const s0 = this.cat.fasteners.screws[type];
-    const wanted = through + (penetration ?? Math.max(8 * s0.diameter, through));
+    const wanted = through + Math.max(minTip(s0.diameter), penetration ?? Math.max(8 * s0.diameter, through));
     const maxL = through + receive - 5;
     let s = this.cat.chooseScrew(type, Math.min(wanted, maxL));
     if (s.L > maxL) {

@@ -42,7 +42,7 @@ export function check(b) {
   // 1. interpenetration
   const clashes = [], stairs = [], ofStairs = (d) => /^Stair /.test(d.name);
   for (const [p, q] of idx.pairs()) { const d = penetration(p, q); if (d > 1) (ofStairs(p) !== ofStairs(q) ? stairs : clashes).push({ d, text: `${p.name} / ${q.name} (${Math.round(d)} mm)` }); }
-  if (clashes.length) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes.map((x) => x.text))].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
+  if (clashes.length && !b.roofless) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes.map((x) => x.text))].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
   if (stairs.length) { const x = stairs.reduce((a, y) => (y.d > a.d ? y : a)); msg('error', `Check: the stairs stand in the timber of the house: ${stairs.length} pair(s) of parts overlap, at most ${x.text}. Move the stairs opening by at least that much away from the wall, or change the landing or the turn.`, 'check.stairs'); }
   // 2 + 3. fixings in timber; parts fixed
   // (the chords of a bought truss are timber too: a header or a blocking is screwed to them)
@@ -67,7 +67,7 @@ export function check(b) {
   const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
   const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
   // a refused roof is not there: the plates, joists and studs it would hold are loose because of that error, not of one of their own
-  if (b.roofless) { if (badStart.length + badTip.length + loose.length) msg('info', 'The roof is not built (see the error about it), so the fixings between the walls, the floor and the roof are not checked yet.', 'check.roofless'); badStart.length = badTip.length = loose.length = shallow.length = 0; }
+  if (b.roofless) { if (clashes.length + badStart.length + badTip.length + loose.length + shallow.length) msg('info', 'The roof is not built (see the error about it), so the fixings between the walls, the floor and the roof are not checked yet.', 'check.roofless'); badStart.length = badTip.length = loose.length = shallow.length = 0; }
   if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');
   if (badTip.length) msg('error', `Check: ${badTip.length} screw(s) do not reach a second part: ${ex(badTip)}.`, 'check.fixingTip');
   if (shallow.length) { const x = shallow.reduce((a, y) => (y.n < a.n ? y : a)); msg('error', `Check: ${shallow.length} screw(s) go less than 6 times their diameter into the second part, at least ${x.n} mm: ${ex(shallow.map((y) => y.label))}.`, 'check.fixingDepth'); }

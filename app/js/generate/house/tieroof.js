@@ -433,7 +433,7 @@ export function collars(h, R, geo, xs, hr = R.tieInfo.rafter.depth, posts = []) 
       }
     }
   }
-  if (C.cold) collarBrace(h, R, geo, placed, zt);
+  if (C.cold) collarBrace(h, R, geo, placed, zb, zt);
   if (C.cold && !C.warm) return;
   // the flat ceiling under the collars (battens, vapour barrier, plasterboard): its width between the sloping parts
   const zc = zb - 28 - 13, c0 = cUnder(zb) + 1, c1 = s.c0 + s.c1 - c0, [a0, a1] = C.warm ? [s.ends[0] ? s.a0 + studInside(s, 0) : g0, s.ends[1] ? s.a1 - studInside(s, 1) : g1] : [g0, g1];
@@ -474,15 +474,15 @@ function gableStuds(h, R, geo, a, sd, hr) {
 /**
  * The collar brace (*hanbjälkssträva*) of a cold attic: a 45 × 95 along the ridge on top of the collars in their
  * middle, screwed to each – it holds the collars sideways (their buckling out of the frame plane) where no ceiling
- * battens do; in pieces jointed on a collar.
+ * battens do; in pieces jointed on a collar. Under a low roof, where the rafters leave no room over the collars: under them.
  */
-function collarBrace(h, R, geo, placed, zt) {
+function collarBrace(h, R, geo, placed, zb, zt) {
   const { b } = h, { s } = geo, A = R.A, cm = (s.c0 + s.c1) / 2, maxL = b.cat.maxLengthOf('structural', '45x95') - 2 * b.cat.endTrim - b.cat.kerf;
-  const at = [...placed].sort((p, q) => p - q);
+  const at = [...placed].sort((p, q) => p - q), under = geo.zU(s.c0 < cm ? cm - 47.5 : cm + 47.5) < zt + 45, z = under ? zb - 45 : zt;
   if (at.length < 2) return;
   const cuts = [at[0]];
   for (const x of at) if (x + 45 - cuts.at(-1) > maxL) cuts.push(at[at.indexOf(x) - 1] + 22.5);
   cuts.push(at.at(-1) + 45);
-  for (let k = 0; k + 1 < cuts.length; k++) A.box('Collar brace (hanbjälkssträva)', '45x95', [cuts[k], cm - 47.5, zt], [cuts[k + 1], cm + 47.5, zt + 45], { groups: ['structural'], role: ROLE.collarBrace, origin: 'rule:roof.collarBrace', element: `roof/${s.id}/collarBrace/${k}` });
-  for (const x of at) A.screw([x + 22.5, cm, zt + 45], [0, 0, -1], { through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'collar brace – collar tie', pair: true });
+  for (let k = 0; k + 1 < cuts.length; k++) A.box('Collar brace (hanbjälkssträva)', '45x95', [cuts[k], cm - 47.5, z], [cuts[k + 1], cm + 47.5, z + 45], { groups: ['structural'], role: ROLE.collarBrace, origin: 'rule:roof.collarBrace', element: `roof/${s.id}/collarBrace/${k}` });
+  for (const x of at) A.screw([x + 22.5, cm, under ? z : zt + 45], [0, 0, under ? 1 : -1], { through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'collar brace – collar tie', pair: true });
 }

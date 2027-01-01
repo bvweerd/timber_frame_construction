@@ -329,7 +329,7 @@ function rafterRoof(h, R, g, info, members) {
       rafterBoard(A, { a, c0, c1, sd, lo, up, seats, section: `45x${hr}`, opt: { axis: [0, -sd * R.ca, R.tan * R.ca], part: { ...STRUCT, origin: 'rule:roof.rafter', element: `roof/${s.id}/rafter/${Math.round(a)}/${sd}${cuts.length > 2 ? `/${k}` : ''}`, length: Math.abs(c1 - c0) / R.ca + hr * R.tan, angleA: R.pitch, angleB: 90 - R.pitch, note: `plumb cuts; ${first ? 'seat on the top plate' : 'butt joint over the purlin'}, ${last ? 'on the ridge beam at the ridge' : 'butt joint over the purlin'}${hak}` } } });
     });
     for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) placePlate(b, { pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), nails: HOLD, note: 'butt joint of the rafter over the purlin' });
-    const on = R.notch ? screwAt(b, N.len, (x) => up(sd < 0 ? s.c0 + x : s.c1 - x) - H) : 60, cw = sd < 0 ? s.c0 + on : s.c1 - on, hs = Math.max(0, zU(cw) - H), cr = cm + sd * 20;
+    const on = R.notch ? screwAt(b, N.len, (x) => up(sd < 0 ? s.c0 + x : s.c1 - x) - H) : seatAt(b, hr / R.ca, (x) => zU(sd < 0 ? s.c0 + x : s.c1 - x) - H), cw = sd < 0 ? s.c0 + on : s.c1 - on, hs = Math.max(0, zU(cw) - H), cr = cm + sd * 20;
     A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: up(cw) - H - hs, receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: R.notch ? 'rafter – top plate (from above, + rafter anchor)' : 'rafter – seat (from above, + rafter anchor)' });
     A.screw([a + 22.5, cr, up(cr)], [0, 0, -1], { through: hr / R.ca + (zU(cr) - zb), receive: bd, penetration: 80, type: 'structural_screw_8', label: 'rafter – ridge beam' });
     for (const l of purlins.filter((x) => Math.sign(x.c - cm) === sd)) {
@@ -342,4 +342,10 @@ function rafterRoof(h, R, g, info, members) {
   gableStuds(h, R, g, info, hr, xs, winsAt);
   if (info.collar) { R.collar = info.collar; collars(h, R, g, xs, hr, info.lines[0].posts.map((p) => [p.a0, p.a0 + p.pw])); }
   stepGable(h, R, g);
+}
+
+/** Where the screw from above through the rafter goes into its seat: 60 from the face of the wall, or further in to where a length on sale holds in seat and plate. @param {any} b @param {number} through @param {(x: number) => number} seatDepth */
+function seatAt(b, through, seatDepth) {
+  for (let x = 60; x <= 120; x += 5) if (b.cat.fitScrew(through, Math.max(0, seatDepth(x)) + 45, ['structural_screw_8'])) return x;
+  return 60;
 }

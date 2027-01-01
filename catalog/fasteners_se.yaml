@@ -39,7 +39,7 @@ screws:
     name: Structural screw 8 mm (washer head)
     name_sv: Konstruktionsskruv 8 mm, tellerhuvud
     diameter: 8.0
-    lengths: [160, 200, 240, 280, 300, 350, 400]
+    lengths: [160, 200, 240, 280, 300, 350, 400, 450]   # 450: SPAX T-STAR with a flange head 8 × 450 (screwfix.com 548va, galaxus.ch, 2027-01-01); ordered
     head: washer head, torx
     predrill_mm: 5.0
     price_per_100mm: {stainless_a2: 7.5, hot_dip_galvanised: 3.2, zinc_plated: 2.4}
