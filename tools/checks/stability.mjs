@@ -211,8 +211,9 @@ export const checks = [
   }],
   ['stability: the suction reaches the walls under a tie roof', (fail) => {
     const p = project.garage(); Object.assign(p.site, { windSpeed: 26, terrain: 'II' }); p.building.roof.structure = 'rafter_tie';
-    // by hand, wall north, 5.8 m: suction 1.365 · 0.681 · 0.9 · 2.85 m of roof = 2.39 kN/m against 0.9 of 0.75 (roof) + the joists and the wall:
-    // the net is upward, with the racking 6.5 kN; without the suction nothing
+    // by hand, wall north, 5.8 m long and 2.4 high with 12.58 kN of wind in it: 12.58 · 2.4 / 5.8 = 5.21 kN; the roof and the joists
+    // on it 0.94 kN/m, the wall 2.4 · 0.5 = 1.20: 0.9 · 2.14 = 1.93; suction 1.365 · 0.681 · (0.7 + 0.2) = 0.837 kN/m² on 2.85 m of
+    // roof: 2.39 kN/m. Up 0.46 kN/m on half the wall, 2.9 m: 1.33. Together 6.54 kN (without the suction 5.21 − 5.59: nothing)
     about(fail, 'garage with rafters and ties, wall north (kN)', model(p).layout.holdDowns?.find((/** @type {any} */ x) => x.wall === 'north')?.T, 6.54);
     const q = project.bungalowTorsby(); Object.assign(q.site, { windSpeed: 24, terrain: 'II' }); q.building.roof.covering = 'sheet_metal';
     const all = model(q).layout.holdDowns, top = (/** @type {string} */ w) => Math.max(0, ...all.filter((/** @type {any} */ x) => x.wall === w).map((/** @type {any} */ x) => x.T));
