@@ -309,7 +309,7 @@ function removalWarnings(h, w, l, { pins, members, ts, u0, u1, zs0 }) {
 
 /** The timber behind the edges of the sheets on a vertical layer (sheetframe.js): studs between the plates, short studs at an opening, rows of noggins. */
 function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, box, stud, plates }) {
-  const screw = (u, m, dir) => { const t = m.z1 - m.z0; A.screw([u, ((m.v0 ?? V[0]) + (m.v1 ?? V[1])) / 2, dir > 0 ? m.z0 : m.z1], [0, 0, dir], { through: t, receive: 100, penetration: 60, type: t > 100 ? 'structural_screw_8' : 'structural_screw_5', label: 'short stud behind a sheet joint', pair: t <= 100 }); };
+  const screw = (u, m, dir) => { const t = m.z1 - m.z0; A.screw([u, ((m.v0 ?? V[0]) + (m.v1 ?? V[1])) / 2, dir > 0 ? m.z0 : m.z1], [0, 0, dir], { through: t, receive: 100, penetration: 60, type: t > 100 ? 'structural_screw_8' : ['structural_screw_5', 'structural_screw_6'], label: 'short stud behind a sheet joint', pair: t <= 100 }); };
   backSheets(h, w, l, {
     members, opens, pins, ts, topAt, plateDepth, applied: (pin) => h.pinReport.set(pin.id, 'applied'),
     add: ({ u, su, below, above, full, under }) => {
@@ -326,7 +326,7 @@ function sheetBacking(h, w, A, l, { members, opens, pins, ts, vm, V, zs0, zs1, b
     },
     noggin: (a, c, z) => {
       box('Noggin behind a sheet edge', 'noggin', V, a.u1, c.u0, z - ts / 2, z + ts / 2);
-      for (const [m, u, d] of [[a, a.u0, 1], [c, c.u1, -1]]) if (m.slope && !plates) continue; else if (m.slope) { const x = u + d * 20, zt = topAt(w, x); A.screw([x, vm, zt], [0, 0, -1], { through: zt - z - ts / 2, receive: ts, penetration: 40, type: 'structural_screw_5', label: 'top plate – noggin behind a sheet edge' }); } else A.screw([u, vm, z], [d, 0, 0], { through: ts, receive: c.u0 - a.u1, penetration: 50, type: 'structural_screw_5', label: 'stud – noggin (through the stud)', pair: true });
+      for (const [m, u, d] of [[a, a.u0, 1], [c, c.u1, -1]]) if (m.slope && !plates) continue; else if (m.slope) { const x = u + d * 20, zt = topAt(w, x); const { tilt, cos, ...fit } = A.b.cat.tiltScrew(zt - z - ts / 2, ts, ['structural_screw_5', 'structural_screw_6'], 40) ?? { tilt: 0, cos: 1, through: zt - z - ts / 2, receive: ts, penetration: 40, type: 'structural_screw_5' }; A.screw([x, vm, zt], [d * tilt, 0, -cos], { ...fit, label: 'top plate – noggin behind a sheet edge' }); } else A.screw([u, vm, z], [d, 0, 0], { through: ts, receive: c.u0 - a.u1, penetration: 50, type: 'structural_screw_5', label: 'stud – noggin (through the stud)', pair: true });
     },
     // loose studs under a sloping ceiling: noggins along it, screwed to the batten along the ceiling behind them
     rake: (a, c) => {
@@ -522,10 +522,12 @@ export function screwCrossings(A, inner, innerLayer, outer, label) {
   // through a deep crossed layer (45 × 145) the 5 mm screws are too short: 6 mm come up to 200 mm; where that leaves less
   // than the penetration wanted in the stud behind (45 × 195 crossed) 8 mm, longer
   const type = t + pen > 200 ? 'structural_screw_8' : t > 100 ? 'structural_screw_6' : 'structural_screw_5';
-  const deep = (n) => (type === 'structural_screw_8' && n.v0 != null ? Math.max(45, n.v1 - n.v0) : 45);   // the timber behind, for the long screws
+  const deep = (n) => (n.v0 != null ? Math.max(45, n.v1 - n.v0) : 45);   // the timber behind, for the long screws
+  // the first choice, and where it has no length that holds in the timber behind another
+  const types = [type, ...['structural_screw_6', 'structural_screw_5', 'structural_screw_8'].filter((x) => x !== type)];
   for (const m of inner) for (const n of outer) {
     if (n.v0 != null && (tipV < n.v0 + 1 || tipV > n.v1 - 1)) continue;   // the member behind does not reach the tip
-    if (type === 'structural_screw_8' && deep(n) < pen + 5) continue;           // a flat member behind a deep layer: no length that holds in it, the studs beside it take the screws
+    if (!A.b.cat.fitScrew(t, deep(n), types)) continue;                       // a flat member behind a deep layer: no length that holds in it, the studs beside it take the screws
     const a = Math.max(m.u0, n.u0), c = Math.min(m.u1, n.u1), z0 = Math.max(m.z0, n.z0), z1 = Math.min(m.z1, n.z1);
     if (c - a < 20 || z1 - z0 < 20) continue;                                // half a stud under a joint still takes a screw
     if (m.sloping) {
@@ -533,7 +535,7 @@ export function screwCrossings(A, inner, innerLayer, outer, label) {
       const k = Math.max(1, Math.round((c - a) / 600));
       for (let i = 0; i < k; i++) {
         const u = a + ((i + 0.5) * (c - a)) / k, p = across(m, 0, u), q = across(n, 0, u), lo = p && q ? Math.max(p[0], q[0]) : 0, hi = p && q ? Math.min(p[1], q[1]) : 0;
-        if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type, label });
+        if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type: types, label });
       }
       continue;
     }
@@ -541,14 +543,14 @@ export function screwCrossings(A, inner, innerLayer, outer, label) {
       // a sloping top plate: where the member crosses its band, one screw in the middle of the crossing
       const [[pa, pl], [pc, ql], [, qh], [, ph]] = n.poly, u = (a + c) / 2, f = (u - pa) / (pc - pa);
       const lo = Math.max(m.z0, pl + (ql - pl) * f), hi = Math.min(m.z1, ph + (qh - ph) * f);
-      if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type, label });
+      if (hi - lo >= 20) A.screw([u, innerLayer.q, (lo + hi) / 2], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type: types, label });
       continue;
     }
     // long overlaps (a lining over a jack stud): a screw every 600
     const nU = Math.max(1, Math.round((c - a) / 600)), nZ = Math.max(1, Math.round((z1 - z0) / 600));
     for (let i = 0; i < nU; i++) for (let k = 0; k < nZ; k++) {
       const u = a + ((i + 0.5) * (c - a)) / nU, z = z0 + ((k + 0.5) * (z1 - z0)) / nZ;
-      A.screw([u, innerLayer.q, z], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type, label });
+      A.screw([u, innerLayer.q, z], [0, -1, 0], { through: t, receive: deep(n), penetration: pen, type: types, label });
     }
   }
 }

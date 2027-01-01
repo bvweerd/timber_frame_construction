@@ -245,6 +245,8 @@ export class Builder {
       return;
     }
     const { pos, dir, through, receive = Infinity, type, label, penetration, existing } = o;
+    // more types to choose from: the first with a length that holds in the second part
+    if (Array.isArray(type)) { const f = this.cat.fitScrew(through, receive, type, penetration); this.screw({ ...o, type: f?.type ?? type[0], penetration: f?.penetration ?? penetration }); return; }
     const s0 = this.cat.fasteners.screws[type];
     const wanted = through + (penetration ?? Math.max(8 * s0.diameter, through));
     const maxL = through + receive - 5;

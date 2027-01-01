@@ -9,7 +9,7 @@ import { timberFloor } from './frame.js';
 import { noggins, nogginRows } from './walltops.js';
 import { screw, worst } from './planks.js';
 import { blocking, infill } from './wallblocks.js';
-import { EDGE, farthest, inWall, plateClass, present, solids, surroundings, wallForce } from './wallfix.js';
+import { EDGE, farthest, inWall, plateClass, present, solids, surroundings, plateForce } from './wallfix.js';
 import { norm } from '../../core/geometry.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, T = 45, BESIDE = 600;
@@ -33,7 +33,7 @@ export function spread(pieces, { max, end, n, min, busy = [] }) {
 
 /** On a slab: the anchor bolts of a wall that braces the house or stands outside, the plugs of the others. */
 function onSlab(h, w, A, s, members) {
-  const { b, rules } = h, p = plateAnchors(h, w), bolt = p.item === 'expansion_bolt_120', need = Math.max(p.n, ...(h.feet ?? []).filter((x) => x.wall === w).map((x) => x.n));
+  const { b, rules } = h, p = plateAnchors(h, w), bolt = p.item === 'expansion_bolt_120', F = plateForce(h, w, 'foot'), need = Math.max(p.n, bolt ? Math.ceil(F / p.each - 1e-9) : 0, ...(h.feet ?? []).filter((x) => x.wall === w).map((x) => x.n));
   const holds = (h.holdDowns ?? []).filter((x) => x.wall === w.id).flatMap((x) => (x.at ?? []).map((f, i) => [f - (i ? 80 : 0), f + (i ? 0 : 80)]));
   // the angle bracket at the foot of every stud, where the wind asks for one (studends.js)
   const beside = (h.studEnds ?? []).some((x) => x.wall === w.id && !x.n) ? 45 : 0;
@@ -50,12 +50,12 @@ function onSlab(h, w, A, s, members) {
   }
   us.sort((x, y) => x - y);
   for (const u of us) b.hardware({ id: p.item, pos: A.p(u, v, T), n: [0, 0, 1], axis: A.d(1, 0, 0), size: bolt ? [40, 40, 4] : [20, 20, 2], label: bolt ? 'anchor bolt' : 'hammer-in plug', note: bolt ? 'bottom plates of the exterior and the bracing interior walls to the slab, at the places on the foundation plan and the wall drawings' : 'bottom plates of the other interior walls to the slab; mind the pipes of a floor heating' });
-  return { kind: bolt ? 'bolt' : 'plug', u: us, need, each: p.each, F: wallForce(h, w, 'foot'), points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
+  return { kind: bolt ? 'bolt' : 'plug', u: us, need, each: p.each, F, points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
 }
 
 /** On a timber floor: screws ø6 through the plate and the floor boards into the rim joist, the joists or noggins. */
 function onFloor(h, w, A, all, s) {
-  const { rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = wallForce(h, w, 'foot'), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
+  const { rules } = h, S = rules.structure, An = S.anchors, I = rules.framing.fixings.interior_plate, F = plateForce(h, w, 'foot'), board = timberFloor(h).board, z = -board, dur = S.wind.duration, len = s.bottom.reduce((a, x) => a + x.u1 - x.u0, 0);
   const there = present(h, w, all, ROLE.bottomPlate).filter((x) => x.z < 60), on = s.near.filter((x) => x.kind === 'timber' && Math.abs(x.z1 - z) < 4 && x.z1 - x.z0 > 60), free = [];
   const onPlate = (u, e) => s.bottom.some((p) => u > p.u0 + e && u < p.u1 - e), clear = (u) => onPlate(u, 40) && s.studs.every((y) => y.u1 < u - 14 || y.u0 > u + 14 || y.z0 > 60);
   for (const x of on) {
@@ -76,12 +76,12 @@ function onFloor(h, w, A, all, s) {
   let cap = (there.length + mine.length) * each, n = there.length + mine.length, nogg = [];
   if (!w.exterior && (cap < F - 1e-6 || !n)) {
     // between two joists: noggins flush with the top of the joists, two screws in each
-    nogg = noggins(h, w, A, s, { up: false, z, on, need: Math.max(0, F - cap), count: Math.max(2, Math.ceil((len - 600) / I.spacing_mm) + 1), R: Math.min(each, screw(S, 'structural_screw_6', plateClass(h, w), T, 33, h, dur)), plates: s.bottom });
-    for (const g of nogg) { for (const v of g.at) A.screw([g.u, v, T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_6', label: 'bottom plate – noggin (through the floor)' }); cap += g.R; n += g.at.length; mine.push(...g.at.map(() => ({ u: g.u }))); }
+    nogg = noggins(h, w, A, s, { up: false, z, on, need: Math.max(0, F - cap), count: Math.max(2, Math.ceil((len - 600) / I.spacing_mm) + 1), R: Math.min(each, screw(S, 'structural_screw_5', plateClass(h, w), T, 33, h, dur)), plates: s.bottom });
+    for (const g of nogg) { for (const v of g.at) A.screw([g.u, v, T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_5', label: 'bottom plate – noggin (through the floor)' }); cap += g.R; n += g.at.length; mine.push(...g.at.map(() => ({ u: g.u }))); }
   }
   // over the joint of two joists: blocks between the joists, along the wall
-  const blocks = !w.exterior && (cap < F - 1e-6 || !n) ? blocking(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: Math.min(each, screw(S, 'structural_screw_6', plateClass(h, w), T, 33, h, dur)) }) : [];
-  for (const g of blocks) { for (const [i, u] of g.at.entries()) { A.screw([u, g.m + (i % 2 ? 17 : -17), T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_6', label: 'bottom plate – block (through the floor)' }); mine.push({ u }); } cap += g.R; n += g.at.length; }
+  const blocks = !w.exterior && (cap < F - 1e-6 || !n) ? blocking(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: Math.min(each, screw(S, 'structural_screw_5', plateClass(h, w), T, 33, h, dur)) }) : [];
+  for (const g of blocks) { for (const [i, u] of g.at.entries()) { A.screw([u, g.m + (i % 2 ? 17 : -17), T], [0, 0, -1], { through: T + board, receive: T, penetration: 33, type: 'structural_screw_5', label: 'bottom plate – block (through the floor)' }); mine.push({ u }); } cap += g.R; n += g.at.length; }
   const between = !w.exterior && (cap < F - 1e-6 || !n) ? infill(h, w, A, s, { z, on, clear, need: Math.max(0, F - cap), count: n0 - n, R: each }) : [];
   for (const g of between) { for (const u of g.at) { A.screw([u, g.m, T], [0, 0, -1], { through: T + board, receive: 95, penetration: 70, type: 'structural_screw_6', label: 'bottom plate – infill (through the floor)' }); mine.push({ u }); } cap += g.R; n += g.at.length; }
   blocks.push(...between);
@@ -90,7 +90,7 @@ function onFloor(h, w, A, all, s) {
 
 /** Over a crawl space: the rim joist on its sill (toe screws ø5), closer where the wall above slides on it, and the anchors of the sill. */
 function onSill(h, w, A, all, need) {
-  const { b, rules } = h, S = rules.structure, F = wallForce(h, w, 'foot'), C = rules.framing.house.crawl, sp = rules.framing.house.anchor_spacing_mm, zU = h.foundation.zSill + Number(C.sill.split('x')[0]);
+  const { b, rules } = h, S = rules.structure, F = plateForce(h, w, 'foot'), C = rules.framing.house.crawl, sp = rules.framing.house.anchor_spacing_mm, zU = h.foundation.zSill + Number(C.sill.split('x')[0]);
   const local = (role, re) => all.filter((x) => x.d.role === role && re.test(x.d.element ?? '')).map((x) => inWall(w, h.z ?? 0, x)).filter((x) => x.v0 > -30 && x.v0 < 30 && x.u1 - x.u0 > 200), rims = local(ROLE.rimJoist, /^crawl\/rim/), sills = local(ROLE.sillPlate, /^crawl\/sill/);
   const have = b.fixings.filter((f) => f.label === 'rim joist – sill (toe screws)').map((f) => { const p = [f.pos[0] - w.a[0], f.pos[1] - w.a[1]]; return { u: p[0] * w.u[0] + p[1] * w.u[1], v: p[0] * w.v[0] + p[1] * w.v[1], along: f.dir[0] * w.u[0] + f.dir[1] * w.u[1] }; }).filter((x) => Math.abs(x.along) < 0.1 && x.v > 0 && x.v < 90 && x.u > 0 && x.u < w.len);
   const R = screw(S, 'structural_screw_5', plateClass(h, w), 41, 38, h, S.wind.duration), free = [], placed = [...have];
@@ -126,6 +126,8 @@ export function wallFeet(h, axesOf, members) {
     }
     // a wall whose studs leave no room for all its bolts
     const short = worst(lv.footing.filter((x) => x.kind === 'bolt' && x.u.length < x.need && x.F > 0).map((x) => ({ check: `wall ${x.w.id}: ${x.u.length} anchor bolts have a place between the studs`, ref: 'EN 1995-1-1 8, product data', value: r2(x.F), limit: r2(x.u.length * x.each), u: x.u.length ? x.F / (x.u.length * x.each) : 9, unit: 'kN' })));
+    const bolted = worst(lv.footing.filter((x) => x.kind === 'bolt' && x.w.exterior && x.F > 0).map((x) => ({ check: `bottom plate of wall ${x.w.id}: ${x.u.length} anchor bolts, the force along the wall and the wind square to it together`, ref: 'EN 1995-1-1 8, product data', value: r2(x.F), limit: r2(x.u.length * x.each), u: x.u.length ? x.F / (x.u.length * x.each) : 9, unit: 'kN' })));
+    if (bolted && bolted.u <= 1) result(b, 'anchor', `Feet of the outer walls on the concrete${at(lv)}`, 'anchor bolts through the bottom plates', [bolted], 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.anchors');
     if (short && short.u > 1) result(b, 'anchor', `Anchor bolts between the studs${at(lv)}`, 'bolts in the bottom plates', [short], 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.anchors');
     const loaded = lv.footing.filter((x) => x.kind === 'screw' && x.F > 0), rows = [worst(rims.filter((x) => x.value > 0)), worst(loaded.map((x) => ({ check: `bottom plate of wall ${x.w.id} on the floor: ${x.n} screws ø6`, ref: 'EN 1995-1-1 8.2.2, 8.7.1', value: r2(x.F), limit: r2(x.cap), u: x.cap > 0 ? x.F / x.cap : 9, unit: 'kN' }))), worst(loaded.flatMap((x) => x.rows.filter((y) => y.unit === 'kN'))), worst(loaded.flatMap((x) => x.rows.filter((y) => y.unit !== 'kN')))].filter(Boolean);
     if (rows.length) result(b, 'joint', `Feet of the walls on the timber floor${at(lv)}`, 'screws through the floor into the rim joists, the joists or noggins', rows, 'more closed wall along that direction, so each wall takes less – ask the engineer.', 'strength.racking');

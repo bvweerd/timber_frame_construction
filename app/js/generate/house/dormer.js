@@ -9,6 +9,7 @@
 // about both axes 6.1.6, the trimmer pair as a plane frame 6.3.2, the joist pair as tie 6.2.3). Snow on the dormer
 // roof for its own pitch (EN 1991-1-3 5.3.2); drift against the roof behind it is not counted (the engineer checks
 // it). Practice: Svenskt Trä Träguiden (takkupa), AMA Hus.
+import { rafterScrew } from './toescrews.js';
 import { underlay } from '../common.js';
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
@@ -491,7 +492,7 @@ export function buildDormer(h, R, geo, d) {
     const f = sb - ov, poly = edge ? [[a, x(f), zd(f)], [a, x(G.xm), zd(G.xm)], [a, x(G.xh0), zt], [a, x(f), zd(f) + G.hd]] : [[a, x(f), zd(f)], [a, x(G.xh0), zd(G.xh0)], [a, x(G.xh0), zt], [a, x(f), zd(f) + G.hd]];
     A.part('Dormer rafter', `45x${hD}`, poly, [1, 0, 0], axis, { ...STRUCT, role: ROLE.dormerRafter, element: `roof/dormer/${d.id}/rafter/${k}`, length: (G.xh0 - f) / G.cD, angleA: 90 - d.pitch, angleB: edge ? 90 - (R.pitch - d.pitch) : 90 - d.pitch, note: edge ? `on the cheek studs, its end cut along the top of the trimmer` : `notched over the top plate of the front wall, in a joist hanger on the upper header` });
     if (!edge) {
-      A.screw([a + 22.5, x(sb + 30), zd(sb + 30) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 50, type: 'structural_screw_8', label: 'dormer rafter – top plate of the front wall' });
+      rafterScrew(b, { foot: A.p(a + 22.5, x(sb + 30), zd(sb + 30)), top: A.p(a + 22.5, x(sb + 30), zd(sb + 30) + G.hd), receive: 45, penetration: 50, type: 'structural_screw_8', label: 'dormer rafter – top plate of the front wall' }, { side: A.d(1, 0, 0), along: A.d(0, 1, 0), step: 12 });
       hanger(h, { plies: 1, depth: hD, F: C.drR, duration: rules.structure.snow.duration, what: 'dormer rafter on the upper header', pos: A.p(a + 22.5, x(G.xh0), zt - G.hd / 2), n: A.d(0, -sd, 0), axis: A.d(1, 0, 0), size: [65, hD - 20, 2], note: `dormer rafter on the upper header of dormer ${d.id}` });
       A.screw([a + 22.5, x(G.xh0 + wh), zt - G.hd / 2], [0, sd, 0], { through: wh, receive: 200, penetration: 80, type: 'structural_screw_8', label: 'upper header – dormer rafter (through the header)' });
     }
@@ -501,7 +502,7 @@ export function buildDormer(h, R, geo, d) {
   for (const [k, ac] of [[0, d.aL], [1, d.aR]]) for (const s0 of studs) {
     const zb = (t) => h.H + t * R.tan + G.hm;
     A.part('Cheek stud (dormer)', '45x95', [[ac - 47.5, x(s0), zb(s0)], [ac - 47.5, x(s0 + 45), zb(s0 + 45)], [ac - 47.5, x(s0 + 45), zd(s0 + 45)], [ac - 47.5, x(s0), zd(s0)]], [1, 0, 0], [0, 0, 1], { ...STRUCT, role: ROLE.cheekStud, across: true, element: `roof/dormer/${d.id}/cheek/${k}/${Math.round(s0)}`, length: zd(s0) - zb(s0), note: 'on the trimmer pair, up to the edge rafter of the dormer; both ends cut to the slopes' });
-    A.screw([at(k * C.n) + 22.5, x(s0 + 22.5), zd(s0 + 22.5) + G.hd], [0, 0, -1], { through: G.hd, receive: 60, penetration: 60, type: 'structural_screw_8', label: 'edge rafter of the dormer – cheek stud' });
+    A.screw([at(k * C.n) + 22.5, x(s0 + 22.5), zd(s0 + 22.5) + G.hd], [0, 0, -1], { through: G.hd, receive: zd(s0 + 22.5) - zb(s0 + 22.5), penetration: 60, type: 'structural_screw_8', label: 'edge rafter of the dormer – cheek stud' });
     A.screw([ac - 20, x(s0 + 22.5), zb(s0 + 22.5) + 40], [0.35, 0, -0.94], { through: 40, receive: 90, penetration: 40, type: 'structural_screw_5', label: 'cheek stud – trimmer (toe screws)' });
   }
   b.end();

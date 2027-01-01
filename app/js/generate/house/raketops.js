@@ -5,7 +5,8 @@ import { ROLE } from '../../core/roles.js';
 import { plateAnchors } from './connections.js';
 import { screw } from './planks.js';
 import { farthest, inWall, plateClass, wallForce } from './wallfix.js';
-import { inside } from '../../core/geometry.js';
+import { inside, norm } from '../../core/geometry.js';
+import { minTip } from '../../core/catalog.js';
 
 const T = 45, HALF = 47.5, REACH = 140, E = 17.5;
 
@@ -48,6 +49,15 @@ function direct(s, P, R) {
   });
 }
 
+/** The screw of a place: where it starts, its direction, where it goes into the member and its length, in the member to its tip; null where none holds. */
+function reach(b, R, c) {
+  const q = c.P.up(c.u, c.v, -T), way = norm(c.dir ? [c.dir[0], 0, c.dir[1]] : [c.P.n[0], 0, c.P.n[1]]), on = (k) => R.at(q.map((x, i) => x + way[i] * k)) === c.x, d = b.cat.fasteners.screws.structural_screw_6;
+  let e = T; while (e < 260 && !on(e)) e++;
+  let to = e; while (to < 320 && on(to + 1)) to++;
+  const Ls = d.lengths.filter((l) => l >= e + minTip(d.diameter) && l <= to - 3), L = Ls.find((l) => l >= e + 45) ?? Ls.at(-1);
+  return L ? { ...c, pos: q, way, e, L } : null;
+}
+
 /** Where a noggin fits between the two members beside the wall, flush with their underside. */
 function between(s, P, R, u) {
   const m = (s.p + s.q) / 2, side = (d) => { for (let x = 0; x < 750; x += 10) { const y = R.hit(P, u, m + d * x); if (y) { let v = m + d * x; while (Math.abs(v - m) < 760 && R.at(P.up(u, v - d * 0.5, y.d + 20)) === y.x) v -= d * 0.5; return { ...y, v }; } } return null; };
@@ -65,25 +75,26 @@ function between(s, P, R, u) {
 /** The top of one wall under the slope: what it is fixed with and what that carries. */
 export function rakedTop(h, w, A, all, s) {
   const { b, rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, F = plateAnchors(h, w).each > 0 ? wallForce(h, w, 'top') : 0, R = rays(h, w, A, all, s), Ps = tops(h, w, s), len = Ps.at(-1).u1 - Ps[0].u0, step = F || w.loadBearing ? I.bracing_mm : I.spacing_mm, ends = [Ps[0].u0, Ps.at(-1).u1];
-  const Rs = screw(S, 'structural_screw_6', plateClass(h, w), T, 40, h, dur), free = Ps.flatMap((P) => direct(s, P, R).map((c) => ({ ...c, P }))), mine = [], n0 = Math.max(2, Math.ceil(len / step) + 1);
+  const Rs = screw(S, 'structural_screw_6', plateClass(h, w), T, 35, h, dur), Rn = screw(S, 'structural_screw_5', plateClass(h, w), T, 29, h, dur), free = Ps.flatMap((P) => direct(s, P, R).map((c) => reach(b, R, { ...c, P })).filter(Boolean)), mine = [], n0 = Math.max(2, Math.ceil(len / step) + 1);
   const fits = (c) => mine.every((x) => (x.x === c.x && x.row !== c.row && Math.abs(x.u - c.u) < 1) || Math.abs(x.u - c.u) >= 75);
   let cap = 0;
   while (mine.length < n0 || cap < F - 1e-6) { const open = free.filter(fits), row = Math.min(...open.map((c) => c.row)), f = farthest(open.filter((c) => c.row === row), mine, ends); if (!f) break; mine.push(f.x); cap += Rs; }
   for (const c of mine) {
-    const q = c.P.up(c.u, c.v, 0), pos = [q[0] - c.P.n[0] * T, q[1], q[2] - c.P.n[1] * T], dir = c.dir ? [c.dir[0], 0, c.dir[1]] : [c.P.n[0], 0, c.P.n[1]], k = c.dir ? Math.hypot(...c.dir) : 1;
-    A.screw(pos, dir, { through: (T + c.d) * k, receive: 75, penetration: 45, type: 'structural_screw_6', label: 'top plate – member of the roof over it (through the ceiling)' });
+    A.screw(c.pos, c.way, { through: c.e, receive: c.L - c.e + 5, penetration: c.L - c.e, type: 'structural_screw_6', label: 'top plate – member of the roof over it (through the ceiling)' });
   }
   // the stretches without a member over the plate: noggins, at the spacing or closer
   const nogg = [], cand = [], An = S.anchors;
   const bare = Ps.filter((P) => !mine.some((c) => c.P === P));
   if (bare.length) for (const P of bare) for (let u = P.u0 + 90; u <= P.u1 - 90; u += 30) { const g = between(s, P, R, u); if (g) cand.push(g); }
-  const each = (g) => { const L = g.v1 - g.v0; return Math.min(g.at.length * Rs, An.angle_bracket_shear / (Math.max(g.m - g.v0, g.v1 - g.m) / L)); }, want = Math.max(1, Math.ceil(bare.reduce((a, P) => a + P.u1 - P.u0, 0) / step));
+  const each = (g) => { const L = g.v1 - g.v0; return Math.min(g.at.length * Rn, An.angle_bracket_shear / (Math.max(g.m - g.v0, g.v1 - g.m) / L)); }, want = Math.max(1, Math.ceil(bare.reduce((a, P) => a + P.u1 - P.u0, 0) / step));
   while (nogg.length < want || cap < F - 1e-6) { const f = farthest(cand.filter((g) => nogg.every((x) => Math.abs(x.u - g.u) >= 170)), [...mine, ...nogg], ends); if (!f || (f.g < 250 && cap >= F)) break; nogg.push(f.x); cap += each(f.x); }
   for (const [i, g] of nogg.entries()) {
     const c = (e, v, d) => { const q = g.P.up(g.u, v, d); return [q[0] + g.P.t[0] * e, q[1], q[2] + g.P.t[1] * e]; };
     A.part('Noggin over an interior wall', '45x95', [c(-HALF, g.v0, g.d), c(HALF, g.v0, g.d), c(HALF, g.v1, g.d), c(-HALF, g.v1, g.d)], [g.P.n[0], 0, g.P.n[1]], [0, 1, 0], { role: ROLE.plateNoggin, length: g.v1 - g.v0, groups: ['structural'], origin: 'rule:wall.topNoggin', element: `topnoggin/${w.id}/${i}`, note: `on the flat between the rafters or collar ties over wall ${w.id}, flush with their underside, before the ceiling; an angle bracket at each end` });
     for (const [v, d] of [[g.v0, 1], [g.v1, -1]]) b.angleBracket({ c: A.p(...g.P.up(g.u, v, g.d + T)), nA: A.d(0, d, 0), nB: A.d(g.P.n[0], 0, g.P.n[1]), note: 'both ends of the noggins over and under interior walls' });
-    for (const v of g.at) { const q = g.P.up(g.u, v, -T); A.screw(q, [g.P.n[0], 0, g.P.n[1]], { through: T + g.d, receive: T, penetration: 35, type: 'structural_screw_6', label: 'top plate – noggin over it (through the ceiling)' }); }
+    // straight up, or slanting along the wall where no length on sale fits the boards between
+    const f = b.cat.tiltScrew(T + g.d, T, ['structural_screw_5'], 35), { tilt, cos, ...fit } = f ?? { tilt: 0, cos: 1, through: T + g.d, receive: T, penetration: 30, type: 'structural_screw_5' }, run = (tilt * (fit.through + fit.penetration)) / 2;
+    for (const v of g.at) { const q = g.P.up(g.u, v, -T); A.screw([q[0] - g.P.t[0] * run, q[1], q[2] - g.P.t[1] * run], [g.P.n[0] * cos + g.P.t[0] * tilt, 0, g.P.n[1] * cos + g.P.t[1] * tilt], { ...fit, label: 'top plate – noggin over it (through the ceiling)' }); }
   }
   const list = nogg.map((g) => ({ ...g, R: each(g), hold: An.angle_bracket_shear, short: false, L: g.v1 - g.v0, a: g.m - g.v0 }));
   return { cap, n: mine.length + nogg.reduce((a, g) => a + g.at.length, 0), F, nogg: list, u: mine.map((c) => c.u) };

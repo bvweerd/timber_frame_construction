@@ -36,7 +36,7 @@ export function rafters(c) {
     b.box({ name: 'Tie', role: ROLE.tie, section: R.tie_section, ...STRUCT, origin: 'rule:roof.tie', element: `roof/tie/${i}`, min: [xt, -yw, zTop], max: [xt + ts, yw, zTop + tieH] });
     for (const s of [-1, 1]) {
       for (const dy of [60, 160]) { const y = s * (yw - dy), zc = Math.min(zTop + 110, (zU(y) + zTop + tieH) / 2 + 15); b.bolt({ pos: [last ? xs - ts : xs, y, Math.max(zc, zU(y) + 30)], dir: [1, 0, 0], grip: 90, d: 10, label: 'rafter – tie (carriage bolt)' }); }
-      for (const dx of [12, 33]) b.screw({ pos: [xt + dx, s * (yw - 47.5), zTop + tieH], dir: [0, 0, -1], through: tieH, receive: 45, penetration: 40, type: 'structural_screw_8', label: 'tie – top plate' });
+      for (const dx of [12, 33]) b.screw({ pos: [xt + dx, s * (yw - 47.5), zTop + tieH], dir: [0, 0, -1], through: tieH, receive: 45, penetration: 35, type: ['structural_screw_8', 'structural_screw_6'], label: 'tie – top plate' });
     }
     for (const sx of [-1, 1]) b.hardware({ id: 'nail_plate', pos: [sx < 0 ? xs : xs + ts, 0, (zU(0) + zR(0)) / 2], n: [sx, 0, 0], axis: [0, 1, 0], size: [160, 100, 1.5], label: 'nail plate (ridge)', note: 'rafters at the ridge, both sides' });
     b.end();

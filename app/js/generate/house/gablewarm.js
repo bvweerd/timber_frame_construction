@@ -69,7 +69,7 @@ export function warmGable(h, R, g, e, polys, m2, wins, out) {
   }
   // the framing of a window is 95 deep in deeper studs too: its battens reach from there to the same plane
   const Dw = deep > 95 ? deep + D2 - 95 : D2, deeper = Dw !== D2;
-  for (const w of wins) windowBattens(A, w, deeper ? E + dir * 95 : x0, dir, Dw, { o, sec: `45x${Dw}`, screw: deeper ? { ...screw, through: Dw, receive: 95, penetration: 60, type: 'structural_screw_8' } : screw, e, el, foot: h.H });
+  for (const w of wins) windowBattens(A, w, deeper ? E + dir * 95 : x0, dir, Dw, { o, sec: `45x${Dw}`, screw: deeper ? { ...screw, through: Dw, receive: 95, penetration: 60, type: 'structural_screw_8' } : screw, e, el, foot: h.H, head: { through: Dw + Math.max(0, (deeper ? 95 : deep) - 45), receive: 45, type: [deeper ? 'structural_screw_8' : screw.type, 'structural_screw_6'] } });   // (the header stands on the outside of the framing)
   b.end();
   for (const q of polys) b.shape({ name: 'Insulation in the gable', role: ROLE.insulation, poly: q.map(([c, z]) => A.p(Math.min(E, x0 + dir * D2), c, z)), n: R.F.along, axis: [0, 0, 1], t: deep + D2, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
   b.quantity(`mineral_wool_${wool}`, m2 * 0.92, 'between the studs of the gables above the wall plate');

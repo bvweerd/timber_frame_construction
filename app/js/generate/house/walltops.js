@@ -8,7 +8,7 @@ import { result } from './bracing.js';
 import { blocking } from './wallblocks.js';
 import { screw, worst } from './planks.js';
 import { rakedTop } from './raketops.js';
-import { EDGE, farthest, nogginRule, plateClass, present, solids, surroundings, wallForce } from './wallfix.js';
+import { EDGE, farthest, nogginRule, plateClass, present, solids, surroundings, plateForce } from './wallfix.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, HALF = 47.5, T = 45, TOL = 3;
 /** Their box says nothing about where they are: tested by their shape. */
@@ -70,6 +70,8 @@ function toes(s, x, z, plates, rim) {
   if (x.u1 - x.u0 <= 200) {
     // it crosses the wall: from both its sides, first in the middle of the plate, then beside it
     const m = (s.p + s.q) / 2, w = s.q - s.p, rows = w >= 110 ? [m + 15, m + 45, m - 25, m - 55].filter((v) => v > s.p + 18 && v < s.q - 18) : [m - 14, m + 14];
+    // beside the anchors of the truss, where it has one on each side (uplift)
+    rows.push(s.p + 18, s.q - 18);
     for (const [i, dv] of rows.entries()) for (const d of [1, -1]) {
       const u = d > 0 ? x.u0 : x.u1;
       if (dv > x.v0 + 15 && dv < x.v1 - 15 && onPlate(u) && !blocked(u - d * 5, dv)) out.push({ u, v: dv, dir: [d * sl, 0, -dn], x, row: i, d, five: false });
@@ -115,7 +117,7 @@ export function freeTops(h) {
 
 /** The top of one wall. Returns what is on it and what it carries. */
 function wallTop(h, w, A, all) {
-  const { rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = wallForce(h, w, 'top');
+  const { rules } = h, S = rules.structure, I = rules.framing.fixings.interior_top, dur = S.wind.duration, s = surroundings(h, w, all), F = w.freeTop ? 0 : plateForce(h, w, 'top');
   if (!s?.top.length) return null;
   const under = !w.exterior && (w.top || !s.near.some((x) => x.kind === 'timber' && Math.abs(x.z0 - h.H) < TOL && x.z1 - x.z0 > 60));
   if (under) { const x = rakedTop(h, w, A, all, s); return { w, ...x, braces: x.F > 0, over: [], floor: false, rows: nogginRows(h, w, x.nogg, Math.max(0, x.F - (x.cap - x.nogg.reduce((a, y) => a + y.R, 0))), 'over') }; }

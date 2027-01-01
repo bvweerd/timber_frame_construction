@@ -4,6 +4,7 @@
 // its cladding; studs and cladding in the triangles over the gable walls; the cold attic over the ceiling of the strip
 // (loose-fill on the joists, ventilated in at the eaves and out through grilles in the triangles). Svenskt Trä, "Tak över
 // uterum": the roof beams bear on a bärlina at the house wall, a flashing behind the wall's cladding.
+import { rafterScrew } from './toescrews.js';
 import { spacedPositions, clsOf, underlay } from '../common.js';
 import { materialId } from './plan.js';
 import { ROLE } from '../../core/roles.js';
@@ -57,7 +58,7 @@ export function buildLean(h, hU, fl, members, L) {
     const draw = (poly, x) => b.part({ name: 'Rafter of the lean-to roof', role: ROLE.rafter, section: `45x${L.hr}`, poly: poly.map(([c, z]) => P(a, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, sg * L.ca, Math.sin(Math.atan(L.tan))), ...STRUCT, ...x });
     const whole = draw(bodyP, { length: (L.xh + L.ov) / L.ca, element: `lean/rafter/${i}`, note: `bird's mouth on the wall plate (${Math.round(L.pw * L.tan)} mm deep), notched onto the ledger, plumb cut 10 mm from the wind barrier of wall ${L.upper}` });
     for (const [k, poly] of [[[-L.ov, U(-L.ov)], [0, U(0)], [0, top(0)], [-L.ov, top(-L.ov)]], [[0, L.zP], [L.pw, L.zP], [L.pw, top(L.pw)], [0, top(0)]], [[xl, L.zL], [L.xh, L.zL], [L.xh, top(L.xh)], [xl, top(xl)]]].entries()) draw(poly, { of: whole, element: `lean/rafter/${i}/piece/${k}` });
-    b.screw({ pos: P(a + 22.5, L.pw / 2, top(L.pw / 2) - 1), dir: [0, 0, -1], through: top(L.pw / 2) - L.zP, receive: L.tp, penetration: 35, type: 'structural_screw_8', label: 'lean-to rafter – wall plate (from above, + rafter anchor)' });
+    rafterScrew(b, { foot: P(a + 22.5, L.pw / 2, L.zP), top: P(a + 22.5, L.pw / 2, top(L.pw / 2) - 1), receive: L.tp, penetration: 35, type: 'structural_screw_8', label: 'lean-to rafter – wall plate (from above, + rafter anchor)' }, { side: F.xy(1, 0, 0), along: F.xy(0, 1, 0) });
     b.screw({ pos: P(a + 22.5, xl + 22.5, top(xl + 22.5) - 1), dir: [0, 0, -1], through: top(xl + 22.5) - L.zL, receive: L.dl, penetration: 60, type: 'structural_screw_8', label: 'lean-to rafter – ledger (from above, + rafter anchor)' });
     const side = i === xs.length - 1 ? -1 : 1, aa = side > 0 ? a + 46 : a - 1;
     b.hardware({ id: 'truss_anchor', pos: F.xy(aa, X(L.pw / 2), L.zP + 40), n: F.xy(1, 0, 0), axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each lean-to rafter to the wall plate' });

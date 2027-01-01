@@ -14,6 +14,17 @@ export const nogginRule = (h, up) => (up ? (h.levels?.[1] && !h.onFloor ? 'rule:
 /** The horizontal force along a wall (kN design) at its top or its bottom plate: the wind forces per wall of stability.js. */
 export const wallForce = (h, wall, at) => windForce(h, wall.id, at);
 
+/**
+ * The wind square to an outer wall at its top or its foot (kN design): half the height of the storey, pressure outside and suction
+ * inside (EN 1991-1-4 7.2.2, 7.2.9); the same for the suction along the sides of the house, zones A to C together.
+ */
+export function squareForce(h, w) {
+  const S = h.rules.structure, W = S.wind;
+  return w.exterior && h.loads.wind ? S.safety.gamma_d[h.loads.safetyClass] * S.combination.q * h.loads.wind.qp * (W.cpe.D + Math.abs(W.cpi.suction)) * (h.H / 2000) * (w.len / 1000) : 0;
+}
+/** What the fasteners of a plate take: the force along the wall and the wind square to it together. */
+export const plateForce = (h, w, at) => Math.hypot(wallForce(h, w, at), squareForce(h, w));
+
 /** The strength class of the plates and studs of a wall: never denser than what they are joined to, so it decides what a screw carries. */
 export const plateClass = (h, w) => h.b.cat.calcClass(refOf(w).stud);
 

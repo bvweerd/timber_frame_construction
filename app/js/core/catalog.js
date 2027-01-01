@@ -12,6 +12,9 @@ const r1 = (x) => Math.round(x * 10) / 10;
 /** The lowest strength class of the rules (structure.yaml timber): on the safe side where the class is not known. */
 export const LOWEST_CLASS = 'C14';
 
+/** How deep a screw has to go into the second part: 6 d, less the 1 mm a screw of 80 through 45 mm leaves. @param {number} d */
+export const minTip = (d) => 6 * d - 1;
+
 export class Catalog {
   /** @param {any} timber @param {any} fasteners @param {any} [materials] catalog/materials_se.yaml */
   constructor(timber, fasteners, materials = { materials: {}, units: {} }) {
@@ -107,6 +110,27 @@ export class Catalog {
     if (!s) throw new Error(`Unknown screw type ${type}`);
     const L = s.lengths.find((l) => l >= minLength - 0.5) ?? s.lengths[s.lengths.length - 1];
     return { type, d: s.diameter, L, tooShort: L < minLength - 0.5 };
+  }
+
+  /**
+   * The first of these types with a length that goes at least MIN_TIP diameters into the second part (EN 1995-1-1 8.3.1.2,
+   * 8.7.2 (3)) and stays 5 mm inside it, or null; as deep as wanted where it can. @param {number} through mm @param {number} receive mm @param {string[]} types @param {number} [want] mm
+   */
+  fitScrew(through, receive, types, want = 0) {
+    for (const type of types) {
+      const s = this.fasteners.screws[type], ok = s.lengths.filter((l) => l >= through + minTip(s.diameter) && l <= through + receive - 5);
+      if (ok.length) return { type, penetration: (ok.find((l) => l >= through + want - 0.5) ?? ok.at(-1)) - through };
+    }
+    return null;
+  }
+
+  /**
+   * As fitScrew, slanting where no length fits square to the joint: tilt is the sine of the angle with it, through along the screw.
+   * @param {number} through mm @param {number} receive mm @param {string[]} types @param {number} [want] mm
+   */
+  tiltScrew(through, receive, types, want = 0) {
+    for (const tilt of [0, 0.25, 0.4, 0.5]) { const c = Math.sqrt(1 - tilt * tilt), f = this.fitScrew(through / c, receive / c, types, want); if (f) return { ...f, tilt, cos: c, through: through / c, receive: receive / c }; }
+    return null;
   }
 
   /** @param {number} d @param {number} grip */

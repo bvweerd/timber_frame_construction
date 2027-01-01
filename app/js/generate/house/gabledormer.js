@@ -7,6 +7,7 @@
 // jack rafters of the roof from the valley rafter up to the upper header. Valley flashing (*ränndalsplåt*) on a valley
 // board in the boarding. Snow drifted into the valleys (EN 1991-1-3 5.3.4) counts on the whole dormer roof and on the
 // jack rafters of the roof beside it: on the safe side, as it falls towards the ridges.
+import { rafterScrew } from './toescrews.js';
 import { underlay } from '../common.js';
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
@@ -124,7 +125,7 @@ export function buildGable(h, R, geo, d) {
     rafter(t, k, k ? 2 * am - e0 : e0, 'Dormer rafter', 'notched over the top plate of the cheek, in a joist hanger on the ridge beam (its end notched to the depth of the beam)');
     // on the outer half of the plate (the rafter notched over it there), and an anchor on its side against uplift
     const ac = k ? d.aR + 30 : d.aL - 30;
-    A.screw([ac, x(t + 22.5), zu(ac) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 25, type: 'structural_screw_8', label: 'dormer rafter – top plate of the cheek' });
+    rafterScrew(b, { foot: A.p(ac, x(t + 22.5), zu(ac)), top: A.p(ac, x(t + 22.5), zu(ac) + G.hd), receive: 45, penetration: 25, type: 'structural_screw_8', label: 'dormer rafter – top plate of the cheek' }, { side: A.d(0, 1, 0), along: A.d(1, 0, 0), step: 12 });
     b.hardware({ id: 'truss_anchor', pos: A.p(k ? d.aR : d.aL, x(t + 46), G.zf + 20), n: A.d(0, -sd, 0), axis: A.d(0, 0, 1), size: [170, 40, 2], label: 'rafter anchor', note: `dormer rafter to the top plate of the cheek of dormer ${d.id} (uplift)` });
   }
   // (the first where the valley rafter has started, clear of the trimmer)

@@ -8,6 +8,7 @@
 // move in as knee walls (partitions, not load-bearing) where the sloping ceiling is at the knee height; the gables
 // of the upper storey are walls up to the rafters. Generated for a rectangular plan (one roof strip). Practice:
 // Svenskt Trä (Träguiden, sparrtak), AMA Hus; the structural engineer checks the rafter foot and the floor as tie.
+import { rafterScrew } from './toescrews.js';
 import { gableWindow, gableWindows } from './roofgable.js';
 import { inWindow, ridgeStud, studFrom } from './gableframe.js';
 import { warmBuildUp } from './warmbuildup.js';
@@ -358,7 +359,8 @@ export function tieRafters(h, R, geo) {
     if (onGable) {
       for (let c = Math.min(c0, c1) + 300; c < cm - 100; c += 600) {
         const cc = sd < 0 ? c : c0 + c1 - c;
-        if (!R.coldTie) A.screw([a + 22.5, cc, up(cc)], [0, 0, -1], { through: hr / R.ca, receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' });
+        // (the plate slopes with the rafter: from above through the rafter, or square to the plate from its inner face)
+        if (!R.coldTie) rafterScrew(b, { foot: A.p(a + 22.5, cc, lo(cc)), top: A.p(a + 22.5, cc, up(cc)), receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' }, { side: A.d(1, 0, 0), n: A.d(0, sd * R.tan * R.ca, R.ca), along: A.d(0, R.ca, -sd * R.tan * R.ca), sides: [a < (s.a0 + s.a1) / 2 ? 1 : -1] });
       }
       continue;
     }

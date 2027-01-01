@@ -31,19 +31,19 @@ export function pieces(p, q, at, max) {
 }
 
 /** Battens as deep as the cross-battened layer round a gable window: on the trimmers, the sill and the header; el: their place in the model; foot: the top of the wall plate, where a window stands on it. */
-export function windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el = `attic/gable/${e}`, foot = -Infinity }) {
+export function windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el = `attic/gable/${e}`, foot = -Infinity, head = screw }) {
   const [name, label, note] = w.door ? ['Batten round the doorway of the attic partition', 'batten round the doorway – framing', 'on edge inside the trimmers and the header: carries the lining of the doorway and the edge of the plasterboard']
     : ['Batten round a gable window', 'batten round a gable window – framing', 'on edge inside the framing of the window: carries the lining and the edge of the plasterboard'];
   const lo = Math.min(g, g + dir * D2), hi = Math.max(g, g + dir * D2), x = { ...o, origin: 'rule:roof.crossBatten' };
-  const put = (c0, c1, z0, z1, key, at) => {
+  const put = (c0, c1, z0, z1, key, at, scr = screw) => {
     A.box(name, sec, [lo, c0, z0], [hi, c1, z1], { ...x, element: `${el}/${w.o.id}/${key}`, note });
-    for (const [c, z] of at) A.screw([g + dir * D2, c, z], [-dir, 0, 0], { ...screw, label });
+    for (const [c, z] of at) A.screw([g + dir * D2, c, z], [-dir, 0, 0], { ...scr, label });
   };
   const zb = Math.max(foot, w.z0 - 45), zs = [w.z0 + 40, (w.z0 + w.z1) / 2, w.z1 - 40], cs = [w.c0 + 100, w.c1 - 100];
   put(w.c0 - 45, w.c0, zb, w.z1 + 45, 'left', zs.map((z) => [w.c0 - 22.5, z]));
   put(w.c1, w.c1 + 45, zb, w.z1 + 45, 'right', zs.map((z) => [w.c1 + 22.5, z]));
   if (w.z0 - 45 >= foot - 1) put(w.c0, w.c1, w.z0 - 45, w.z0, 'sill', cs.map((c) => [c, w.z0 - 22.5]));
-  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]));
+  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]), head);
 }
 
 /** Where the gable studs stand: c/c 600 from both eaves, one under the ridge where that leaves more. @param {any} s strip */
