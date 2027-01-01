@@ -103,7 +103,7 @@ function one(h, L, R, { room, net, k }, furniture, axesOf, doors) {
   const vents = air.vents, gapHoles = s.gap ? gapOpenings(h, L, R, { ...place, taken: vents.holes }) : [];
   if (gapHoles.length) b.item('sauna_gap_grille', gapHoles.length, `the air gap behind the lining of ${name}`);
   if (vents.holes.length) b.item('sauna_vent', vents.holes.length, `the intake and the exhaust of ${name}`);
-  holeNotes(b, name, [...vents.holes, ...gapHoles]);
+  holeNotes(b, name, [...vents.holes, ...gapHoles], L.racking);
   tell(b, R, h, { name, s, H, m3, sized, glass, heater, vents, gapHoles, shower, benches, sides, room, amounts, tight: tightOf(h, k, sides) });
   draw(b, h.levels[k].z ?? 0, plan, H, R, open, benches, heater);
   return { id: room.id, storey: k, name, inner: plan.inner.map((p) => p.map(Math.round)), height: H, m3, sized, amounts, benches, pieces: plan.pieces, vents, gapHoles, lining: liningOf(R, s.gap), gap: s.gap, foil: s.foil,

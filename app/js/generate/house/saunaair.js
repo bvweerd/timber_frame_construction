@@ -81,8 +81,8 @@ export function airChecks(h, R, name, { reversed, close, to, vents }) {
   if (ex && vents.fan && Math.round(ex.q) < Math.round(vents.q)) b.message('warning', `Room ${name}: it needs about ${Math.round(vents.q)} l/s of air while it is hot, and the exhaust valve of ${ex.to} takes ${Math.round(ex.q)} l/s – part of the moist air stays in the house. Let the ventilation contractor size that valve for the sauna, or make the sauna smaller.`, 'sauna.vent');
 }
 
-/** The holes behind furniture and through a membrane: no fault of the plan, but work for the builder. @param {any} b @param {string} name @param {any[]} holes vents and gap openings */
-export function holeNotes(b, name, holes) {
+/** The holes behind furniture and through a membrane: no fault of the plan, but work for the builder. @param {any} b @param {string} name @param {any[]} holes vents and gap openings @param {Record<string, boolean>} [racking] the walls that brace the house */
+export function holeNotes(b, name, holes, racking = {}) {
   const seen = new Set();
   for (const x of holes.filter((y) => y.behind)) {
     const what = x.kind === 'exhaust' ? 'the exhaust of the sauna' : x.kind === 'intake' ? 'the intake of the sauna' : 'an opening of its air gap', key = [what, x.behind, x.to].join('|'); if (seen.has(key)) continue; seen.add(key);
@@ -90,6 +90,8 @@ export function holeNotes(b, name, holes) {
   }
   const wet = [...new Set(holes.filter((x) => x.wet).map((x) => x.to))];
   if (wet.length) b.message('info', `Room ${name}: a vent goes through a wall with a membrane, to ${wet.join(', ')}. Make the hole before the membrane is laid; the certified wet room company seals the membrane round the pipe. It is planned outside the place of the shower and the bathtub.`, 'sauna.membrane');
+  const brace = holes.filter((x) => racking[x.wall]);
+  if (brace.length) b.message('info', `Room ${name}: ${brace.length} holes for its air, up to Ø ${Math.max(...brace.map((x) => x.d))} mm, go through the sheets of ${[...new Set(brace.map((x) => x.wall))].join(', ')}, which brace the house; the wind calculation does not take them off. Cut them round and clear of the studs and noggins, and let the structural engineer decide whether the sheet needs a frame round the largest.`, 'sauna.racking');
 }
 
 /**
