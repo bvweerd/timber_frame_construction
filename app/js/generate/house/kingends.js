@@ -5,7 +5,8 @@
 import { topAt } from './plan.js';
 
 /** What a bracket 70 needs beside a stud, its width, and how far from the middle of the wall it stands (beside a hold-down where the wall is deep enough). */
-const ROOM = 72, WIDTH = 55, offset = (/** @type {number} */ depth) => Math.max(0, Math.min(60, depth / 2 - 32));
+export const ROOM = 72;
+const WIDTH = 55, offset = (/** @type {number} */ depth) => Math.max(0, Math.min(60, depth / 2 - 32));
 
 /** The king studs of an opening: u0 … u1, the side away from the opening (dir) and that face. @param {any} o @param {number} ts */
 const kings = (o, ts) => [{ u0: o.u0 - o.k, u1: o.u0 - o.k + ts, dir: -1, face: o.u0 - o.k }, { u0: o.u1 + o.k - ts, u1: o.u1 + o.k, dir: 1, face: o.u1 + o.k }];

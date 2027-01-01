@@ -12,6 +12,7 @@ import { parseSize } from '../../core/catalog.js';
 import { topMin } from './frame.js';
 import { tributary as roofTributary, underside } from './roofplan.js';
 import { sideStuds } from './stability.js';
+import { kingsCramped } from './studends.js';
 import { solarLoad } from './solar.js';
 import { restOver } from './loadpath.js';
 
@@ -150,8 +151,10 @@ export function resolveOpenings(h) {
     const sized = (n) => { let x = size(n); for (let j = x.jacks + 1, to = w.exterior ? maxJacks : Math.max(maxJacks, S.header.passage.max_jacks); x.ok && j <= to && !enough(x); j++) x = size(j); return x; };
     // where its jack studs do not fit beside a wall, a post or another opening: a heavier header on fewer of them
     const fitting = (x) => { for (let j = x.jacks - 1; lb && j >= minJacks && !clearOf(w, o, x.jacks, out.get(w.id)).ok; j--) { const y = size(j, j); if (y.ok && enough(y)) x = y; } return x; };
+    // a stud of the grid close beside a king stud that needs a bracket against the wind: a jack stud more takes its place
+    const spaced = (x) => { if (!w.exterior || !x.ok || !kingsCramped(h, w, o, x.jacks, H)) return x; for (let j = x.jacks + 1; j <= maxJacks; j++) { const y = size(j); if (y.ok && enough(y) && !kingsCramped(h, w, o, y.jacks, H) && clearOf(w, o, y.jacks, out.get(w.id)).ok) return y; } return x; };
     const header = lb
-      ? fitting(sized(minJacks))
+      ? spaced(fitting(sized(minJacks)))
       : { kind: 'flat', depth: ts, width: depth, section: `${ts}x${depth}`, groups: ['structural'], jacks: 0, ok: true };
     if (!header.depth && !HEADER_KINDS.includes(o.header ?? 'auto')) { b.message('error', `Opening ${o.id}: the chosen header ${o.header} is not a solid or glulam section that fits in a ${depth} mm wall (catalogue).`, 'opening.header'); continue; }
     if (!header.depth) { b.message('error', `Opening ${o.id}: no glulam (limträ) beam in the catalogue fits in a ${depth} mm wall.`, 'material.glulam'); continue; }

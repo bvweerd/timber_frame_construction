@@ -3,17 +3,34 @@
 import { refOf } from './plan.js';
 import { edgeFastener, rackingSheets, result } from './bracing.js';
 import { screw, worst } from './planks.js';
-import { bracket, kingEnds, kingEndSteps, placeKingEnds, room } from './kingends.js';
+import { bracket, kingEnds, kingEndSteps, placeKingEnds, room, ROOM } from './kingends.js';
 
 const r2 = (/** @type {number} */ x) => Math.round(x * 100) / 100;
 const at = (/** @type {any} */ h) => ((h.levels?.length ?? 1) > 1 ? (h.onFloor ? ', upper storey' : ', ground storey') : '');
 /** Four screws in a row in the depth of a stud: 25 (5d) between them and 50 (10d) to the edges of the plate (EN 1995-1-1 table 8.2). */
 const DEPTH_FOR_FOUR = 190, OFF = 45;
 
+/** The suction on the studs of an outer wall near a corner (kN/m², design). @param {any} h */
+const suctionOf = (h) => { const S = h.rules.structure, W = S.wind; return S.safety.gamma_d[h.loads.safetyClass] * S.combination.q * h.loads.wind.qp * (Math.abs(W.cpe.A) + W.cpi.pressure); };
+
+/**
+ * Before the walls are framed (openings.js): does a stud of the grid stand so close beside a king stud of this opening that no
+ * bracket fits between them, where the screws alone do not hold the wind on half the opening?
+ * @param {any} h @param {any} w wall @param {any} o opening as in the project @param {number} jacks @param {number} H height of the wall (mm)
+ */
+export function kingsCramped(h, w, o, jacks, H) {
+  if (!h.loads?.wind) return false;
+  const S = h.rules.structure, l = refOf(w), [ts, depth] = l.stud.split('x').map(Number), cls = h.b.cat.calcClass(l.stud), k = (1 + jacks) * ts, s = l.spacing, off = l.stagger ?? 0;
+  const R = (depth >= DEPTH_FOR_FOUR ? 4 : 2) * screw(S, o.kind === 'door' ? 'structural_screw_6' : 'structural_screw_5', cls, ts, 55, h, S.wind.duration, true);
+  const mid = w.len / 2 + o.centre, left = mid - o.width / 2 - k - off - ts / 2, right = mid + o.width / 2 + k - off + ts / 2;
+  // the gap to the last stud of the grid before it (one nearer than 5 mm is left out, frame.js)
+  return [left - Math.floor((left - 5) / s) * s, Math.ceil((right + 5) / s) * s - right].some((gap) => gap < ROOM && (suctionOf(h) * ((o.width / 2 + k + gap / 2) / 1000) * (H / 1000)) / 2 > R);
+}
+
 /** Choose the joint of the studs of every outer wall of a storey and check it; what is more than two screws goes in h.studEnds, the king studs (kingends.js) in h.kingEnds. @param {any} h @param {Map<string, any>} members per wall */
 export function studEnds(h, members) {
   const { b, rules } = h, S = rules.structure, W = S.wind, dur = W.duration, rows = [], kings = [], X = S.racking.sheets;
-  const suction = S.safety.gamma_d[h.loads.safetyClass] * S.combination.q * h.loads.wind.qp * (Math.abs(W.cpe.A) + W.cpi.pressure);
+  const suction = suctionOf(h);
   h.studEnds = []; h.kingEnds = [];
   for (const w of h.walls.filter((/** @type {any} */ x) => x.exterior)) {
     const l = refOf(w), [ts, depth] = l.stud.split('x').map(Number), cls = b.cat.calcClass(l.stud), L = w.top ? Math.max(...w.top.map((/** @type {number[]} */ [, z]) => z)) : h.H;

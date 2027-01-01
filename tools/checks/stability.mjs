@@ -146,6 +146,9 @@ export const checks = [
     // on the open coast brackets: on the list, in the steps, and free of everything else
     Object.assign(q.site, { windSpeed: 26, terrain: '0' }); const c = model(q);
     if (!c.items.some((/** @type {any} */ x) => x.id === 'angle_bracket_70' && x.count >= 4) || !c.steps.some((/** @type {any} */ x) => /angle bracket 70 under the top plate/.test(x.text ?? x))) fail('open coast: no brackets at the king studs, or no step');
+    // heavy snow puts the king stud of d2 43 mm from a stud of the grid: a jack stud more, and there is room for the brackets
+    Object.assign(q.site, { snowLoad: 4.5, windSpeed: 23 }); const e = row(model(q), /^King stud ends/, /opening d2/);
+    if (!(e?.u <= 1)) fail(`d2 under heavy snow on the open coast: ${e?.check} ${e?.value} on ${e?.limit} kN`);
     for (const m of [a, c]) for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code) || x.type === 'error') fail(x.text);
   }],
 ];
