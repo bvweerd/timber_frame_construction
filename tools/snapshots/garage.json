@@ -21,7 +21,7 @@
   "[info] strength.racking: Racking, wind along y: wind 11.0 kN (design) on 20.1 m²; sheathed walls along y: east, west, utilisation 50 % (racking of wall west with the twist (the bracing walls 0.08 m out of the middle)).",
   "[info] strength.diaphragm: Roof bracing against the wind: 4 crosses of steel strap 40 × 1.5, 1 runner 45 × 95 from gable to gable, bays of at most 3428 × 2403 mm, utilisation 84 % (pull in a strap, 3 anchor nails at each end).",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 65 % (header and top plate with the wind on the window (opening g1, wall south)).",
-  "[info] strength.stud: Stud ends: the screws through the top and bottom plates, utilisation 22 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 24 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 12 hold-downs, the pull 2.8 kN at the ends of a panel of 815 mm in wall east, utilisation 28 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net 0.27 kN/m² (design, 0.9 × dead load), 0.61 kN/m² on the overhang, utilisation 55 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.91 kN/m at the top plate of the eaves walls, net 0.27 kN/m² on the roof (design, 0.9 × dead load), utilisation 52 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
