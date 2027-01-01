@@ -159,6 +159,15 @@ details of the garden shed. They are crops of the model; drawing them showed fou
 The detail of the exterior wall at the intermediate floor of a house with a smaller upper storey showed the wall under the lean-to roof; it now
 shows one with a wall on it. `tools/checks/detailset.mjs` checks which details each building must have, and these points.
 
+**Joints of the walls** (2026-12-31, second audit). The bracing was calculated in the walls, not in the joints that bring the wind in and out:
+
+- Gable trusses, eaves walls and rim joists on the top plates: no joint, or toe screws ø5 c/c 600 that held about half. Now sized for the force of
+  each wall (`walltops.js`), on the drawing of the wall.
+- Interior walls between two trusses or joists were screwed to noggins that did not exist; they are now parts with angle brackets.
+- Bolts, plugs, screws and straps were numbers on the list; they now have a place, clear of the studs, on the drawings (`wallfeet.js`).
+- Hold-downs of an upper storey ended in the floor; steel straps now go on to the studs below (`floorstraps.js`).
+- The detail of the hold-down was cut at the wrong stud where the panel ends beside a door.
+
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants-waits-for-the-engineer): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.

@@ -45,7 +45,7 @@ export function check(b) {
   if (stairs.length) { const x = stairs.reduce((a, y) => (y.d > a.d ? y : a)); msg('error', `Check: the stairs stand in the timber of the house: ${stairs.length} pair(s) of parts overlap, at most ${x.text}. Move the stairs opening by at least that much away from the wall, or change the landing or the turn.`, 'check.stairs'); }
   // 2 + 3. fixings in timber; parts fixed
   // (the chords of a bought truss are timber too: a header or a blocking is screwed to them)
-  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord));
+  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord || d.role === ROLE.hipJack));
   const fixed = new Set(), badStart = [], badTip = [];
   for (const f of b.fixings) {
     const headP = add(f.pos, mul(f.dir, 1)), head = idx.at(headP, 0.6)[0] ?? truss.at(headP, 0.6)[0];

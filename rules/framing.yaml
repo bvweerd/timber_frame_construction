@@ -1002,6 +1002,7 @@ fixings:
     truss_anchor:          {none: "sold with anchor nails"}
     joist_hanger*:         {none: "sold with anchor nails"}
     tension_strap:         {none: "sold with anchor nails"}
+    floor_strap:           {none: "its anchor nails are counted with it (floorstraps.js)"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
     bearing_plate_cross_15: {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
@@ -1061,7 +1062,7 @@ fixings:
     stove_air_duct:        {none: "laid in the ground or hung with its own clips"}
     wood_glue_pu:          {none: "glue"}
     unit_packer:           {none: "clamped between the frame and the studs"}
-    fasteners: [roofing_nails, anchor_nail_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+    fasteners: [roofing_nails, anchor_nail_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
@@ -1070,9 +1071,9 @@ fixings:
   units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors", hip_girder_truss: "truss anchors", girder_truss: "truss anchors", hip_truss: "truss anchors", jack_truss: "truss anchors and joist hangers", hip_rafter: "angle brackets", valley_truss: "truss anchors on the top chords"}}
   # interior walls: a wall that braces the house is bolted like the outer walls; another one gets hammer plugs in the
   # slab or screws in the timber floor
-  interior_plate: {spacing_mm: 600, slab: hammer_plug, floor: plate_screw}
+  interior_plate: {spacing_mm: 600, slab: hammer_plug}
   # the top plate of an interior wall into what is above it, practice; a bracing or load-bearing wall closer
-  interior_top: {item: top_screw, spacing_mm: 1200, bracing_mm: 600}
+  interior_top: {spacing_mm: 1200, bracing_mm: 600}
   # under a closed covering (sheet metal) the counter battens and the battens are screwed
   closed_covering: {batten: batten_screw}
   source: "Svenskt Trä, Lathunden 2021 (Spikåtgång, p. 88–92); Benders branschstandard tak (tiles); Essve and Ahlsell (frame screws: at least 2 per side, more in larger units); spacing of the frame screws, plugs and brackets is practice; read 2026-12-22"

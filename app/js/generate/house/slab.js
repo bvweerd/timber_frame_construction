@@ -64,15 +64,7 @@ export function slab(h) {
   const ground = slabGround(h, { area: A, perimeter: P, edge: T.edge, high: T.edgeHigh, heavy: T.across, strips: T.strips, runs: T.runs, pads: T.pads });
   b.end();
   b.infoLine('Slab', `${A.toFixed(1)} m², perimeter ${P.toFixed(1)} m, ${S.concrete_mm} mm concrete on ${S.eps_mm} mm EPS`);
-  // anchor bolts in the bottom plates of the exterior walls (counted with the walls, frame.js): ≤ the spacing c/c,
-  // 300 from the ends, on the middle of the load-bearing frame – placed for the foundation plan
-  const sp = h.rules.framing.house.anchor_spacing_mm, anchors = [];
-  for (const w of h.walls.filter((x) => x.exterior)) {
-    const f = w.layers.find((l) => l.kind === 'frame' && l.role === 'loadbearing') ?? w.layers.find((l) => l.kind === 'frame'), o = f ? (f.p + f.q) / 2 : 70;
-    const n = Math.max(2, Math.ceil(w.len / sp) + 1), L0 = Math.min(300, w.len / 4);
-    for (let i = 0; i < n; i++) { const u = L0 + ((w.len - 2 * L0) * i) / (n - 1); anchors.push([w.a[0] + w.u[0] * u + w.v[0] * o, w.a[1] + w.u[1] * u + w.v[1] * o]); }
-  }
-  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, edgeHigh: T.edgeHigh, across: T.across, strips: T.strips, runs: T.runs, pads: T.pads, thickening: T.depth, anchors, ground };
+  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, edgeHigh: T.edgeHigh, across: T.across, strips: T.strips, runs: T.runs, pads: T.pads, thickening: T.depth, anchors: [], ground };
 }
 
 /**
