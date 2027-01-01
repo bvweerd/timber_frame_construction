@@ -99,7 +99,8 @@
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
-  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
+  "[info] windows.child: Child safety catches on the windows and doors w2: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm."
  ],
  "parts": [
   "1 Cavity batten 28x70 5302.5 ×1",
@@ -292,7 +293,6 @@
   "pier_bracket ×12",
   "starter_corner_12 ×80",
   "mesh_spacer ×872",
-  "chemical_anchor ×91",
   "foundation_vent ×8",
   "inspection_well ×2",
   "truss_anchor ×22",
@@ -343,6 +343,7 @@
   "snow_guard_tiles ×1",
   "angle_bracket_70 ×78",
   "hold_down ×24",
+  "chemical_anchor ×50",
   "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×1",
   "radiator_valves ×7",
@@ -395,10 +396,10 @@
  "costs": {
   "timber": 82208,
   "fixings": 5068,
-  "items": 76028,
+  "items": 74429,
   "units": 424815,
   "materials": 599436,
-  "total": 1187555
+  "total": 1185956
  },
  "weight": 15034,
  "geometry": {
