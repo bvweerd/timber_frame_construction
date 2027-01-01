@@ -139,7 +139,9 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (!plates) return;
     // from the top plate where it lies lowest over the stud (a stud under a step of the top: on the low side)
     const xs = [su + ts / 2, su + 8, su + ts - 8].sort((x, y) => topAt(w, x) - topAt(w, y) || Math.abs(x - su - ts / 2) - Math.abs(y - su - ts / 2)), x = xs[0];
-    if (o.above !== false) for (const y of at(joints.top, su).length > 1 ? at(joints.top, su) : [x]) A.screw([y, vm, topAt(w, y)], [0, 0, -1], { through: topAt(w, x) - Math.min(za0, zc0), receive: Math.min(za0, zc0) - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}` });
+    // two screws: one in each piece over a joint, else beside each other across the plate
+    const over = at(joints.top, su);
+    if (o.above !== false) for (const [y, v] of over.length > 1 ? over.map((u) => [u, vm]) : [[x, vm - 15], [x, vm + 15]]) A.screw([y, v, topAt(w, y)], [0, 0, -1], { through: topAt(w, x) - Math.min(za0, zc0), receive: Math.min(za0, zc0) - za, penetration: 60, type: 'structural_screw_5', label: `top plate – ${name.toLowerCase()}` });
   };
   // what is taken: openings with their studs, backing studs
   // a post on a header (openings.js postOverOpening) stands over its opening, its load beside it on the jack studs

@@ -92,7 +92,7 @@ export const checks = [
   ['stability: the ends of the studs get the screws or the bracket the wind asks for', (fail) => {
     const make = (/** @type {number} */ v, /** @type {string} */ terrain, /** @type {string} */ bu) => { const p = project.referenceHouse(); Object.assign(p.building, { sheathing: 'none', buildUps: { ...p.building.buildUps, exterior: bu } }); Object.assign(p.site, { windSpeed: v, terrain, snowLoad: 1.5 }); return model(p); };
     // by hand: qp 0.540 · 1.365 · (1.2 + 0.2) · 0.6 · 2.5 / 2 = 0.774 kN; two screws of 0.27 hold 0.55, four 1.09
-    const a = make(27, 'III', 'wall_standard_195'), r = row(a, /^Stud ends/, /four screws/), screws = (/** @type {any} */ m) => m.fixings.filter((/** @type {any} */ f) => /third and fourth/.test(f.label ?? '')).length;
+    const a = make(27, 'III', 'wall_standard_195'), r = row(a, /^Stud ends/, /four screws/), screws = (/** @type {any} */ m) => m.fixings.filter((/** @type {any} */ f) => /^stud end: third and fourth/.test(f.label ?? '')).length;
     about(fail, 'stud end (kN)', r?.value, 0.774); about(fail, 'four screws (kN)', r?.limit, 1.09);
     if (!screws(a) || screws(a) % 2 || !a.steps.some((x) => /four screws ø5/.test(x.text ?? x))) fail(`${screws(a)} extra screws drawn, or no step`);
     if (screws(model(project.referenceHouse()))) fail('extra screws at 24 m/s, where two hold');
@@ -131,5 +131,21 @@ export const checks = [
     // more wind than the walls of the real height pass on: the plate over the upper storey is over its capacity at 26 m/s
     const q = project.storeyAndHalfPurlins(); Object.assign(q.site, { windSpeed: 26, terrain: 'II' });
     if (!model(q).messages.some((/** @type {any} */ x) => x.type === 'error' && x.code === 'strength.diaphragm')) fail('storeyAndHalfPurlins at 26 m/s: nothing about the ceiling');
+  }],
+  ['stability: the king studs beside an opening hold the wind on half of it', (fail) => {
+    const p = project.twoStorey(); Object.assign(p.site, { windSpeed: 25, terrain: 'II' });
+    Object.assign(/** @type {any} */ (p.building.openings.find((/** @type {any} */ o) => o.id === 'd2')), { width: 3000, centre: 2400 });
+    // by hand: qp 0.771 · 1.365 · (1.2 + 0.2) = 1.474 kN/m²; on 1500 of the opening, 3 studs of 45 and half the 130 to the next one:
+    // 1.474 · 1.70 · 2.5 / 2 = 3.13 kN; four screws ø5 into end grain 4 · 0.273 = 1.09 and the edge nails of a bay
+    const r = row(model(p), /^King stud ends, ground/, /opening d2, wind on 1700 mm/);
+    about(fail, 'king stud beside d2 (kN)', r?.value, 3.13); if (!(r?.limit >= r?.value)) fail(`d2: ${r?.value} kN on ${r?.limit}`);
+    // every king stud beside an outer door is fixed to the bottom plate that ends there
+    const doors = (/** @type {any} */ m, /** @type {any} */ q) => q.building.openings.filter((/** @type {any} */ o) => o.kind === 'door' && q.building.walls.find((/** @type {any} */ w) => w.id === o.wall)?.exterior).length;
+    const q = project.referenceHouse(), a = model(q), n = a.fixings.filter((/** @type {any} */ f) => /beside a door – end of the bottom plate/.test(f.label ?? '')).length;
+    if (n < 4 * doors(a, q)) fail(`reference house: ${n} screws at the feet beside ${doors(a, q)} outer doors`);
+    // on the open coast brackets: on the list, in the steps, and free of everything else
+    Object.assign(q.site, { windSpeed: 26, terrain: '0' }); const c = model(q);
+    if (!c.items.some((/** @type {any} */ x) => x.id === 'angle_bracket_70' && x.count >= 4) || !c.steps.some((/** @type {any} */ x) => /angle bracket 70 under the top plate/.test(x.text ?? x))) fail('open coast: no brackets at the king studs, or no step');
+    for (const m of [a, c]) for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code) || x.type === 'error') fail(x.text);
   }],
 ];

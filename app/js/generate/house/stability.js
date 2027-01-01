@@ -78,7 +78,7 @@ export function stability(h, roof, members) {
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
   plates(h);
-  for (const lv of levels) { headerJoints(lv); studEnds(lv); interiorTops(lv); }
+  for (const lv of levels) { headerJoints(lv); studEnds(lv, members); interiorTops(lv); }
   holdDowns(h);
   hangerChecks(h);
   uplift(top, q, gd, zr);
