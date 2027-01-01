@@ -39,6 +39,9 @@ export function eavesFinish(h, top, R, roof) {
     }
   }
   if (flashed) b.quantity('eaves_flashing', roof.eaves + (R.dormerOut ?? []).reduce((x, d) => x + (d.eaves.length ?? d.eaves.v - d.eaves.u) / 1000, 0), 'on the råspont along the eaves under the edge of the underlay, down into the gutter');
+  // an open eaves of an unheated building: the mesh strip between the trusses or rafters, as the detail draws it (a heated one
+  // has it from the ventilation of its attic, rooflayers.js)
+  if (!boxed && !h.project.heated && h.walls.length) b.quantity('eaves_vent', roof.eaves, 'closes the open eaves above the wall, birds and insects out');
   if (boxed) {
     b.quantity('cladding_panel_22x120', m2, 'boarding under the rafter ends of the eaves (takfotspanel), along the eaves');
     if (battens) b.quantity('verge_batten_45x70', battens, 'frame of the level boards under the eaves, from the rafter ends and the wall');

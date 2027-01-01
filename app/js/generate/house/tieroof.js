@@ -358,7 +358,7 @@ export function tieRafters(h, R, geo) {
     if (onGable) {
       for (let c = Math.min(c0, c1) + 300; c < cm - 100; c += 600) {
         const cc = sd < 0 ? c : c0 + c1 - c;
-        if (!R.coldTie) A.screw([a + 22.5, cc, up(cc)], [0, 0, -1], { through: hr / R.ca, receive: 45, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' });
+        if (!R.coldTie) A.screw([a + 22.5, cc, up(cc)], [0, 0, -1], { through: hr / R.ca, receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' });
       }
       continue;
     }

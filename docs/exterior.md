@@ -10,7 +10,8 @@ Part of [variants.md](variants.md).
 - **Outside of the eaves** (`roof.eaves`): `open`, or `boxed` (*inklädd takfot*) with a ventilation gap of 20 mm; where joist ends stick out
   past the wall the boards lie level under them.
 - **Wind barrier** (`building.windBarrier`): exterior gypsum 9 mm, or a foil (*vindduk*), which does not brace and does not count for EI 30.
-- **Trim** (`openingtrim.js`): casings, flashings, strip insulation, sealant, linings and packers as amounts. **Ridge** (`ridgecaps.js`):
+- **Trim** (`openingtrim.js`): casings, flashings, strip insulation, sealant, linings and packers as amounts;
+  window boards and threshold flashings as whole lengths, the insect mesh of the cavity, and the trim of the garden shed. **Ridge** (`ridgecaps.js`):
   tiles on a ridge batten, or a folded cap.
 
 ## Windows and doors

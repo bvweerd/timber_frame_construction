@@ -85,6 +85,6 @@ export function rakedTop(h, w, A, all, s) {
     for (const [v, d] of [[g.v0, 1], [g.v1, -1]]) b.angleBracket({ c: A.p(...g.P.up(g.u, v, g.d + T)), nA: A.d(0, d, 0), nB: A.d(g.P.n[0], 0, g.P.n[1]), note: 'both ends of the noggins over and under interior walls' });
     for (const v of g.at) { const q = g.P.up(g.u, v, -T); A.screw(q, [g.P.n[0], 0, g.P.n[1]], { through: T + g.d, receive: T, penetration: 35, type: 'structural_screw_6', label: 'top plate – noggin over it (through the ceiling)' }); }
   }
-  const list = nogg.map((g) => ({ ...g, R: each(g), L: g.v1 - g.v0, a: g.m - g.v0 }));
+  const list = nogg.map((g) => ({ ...g, R: each(g), hold: An.angle_bracket_shear, short: false, L: g.v1 - g.v0, a: g.m - g.v0 }));
   return { cap, n: mine.length + nogg.reduce((a, g) => a + g.at.length, 0), F, nogg: list, u: mine.map((c) => c.u) };
 }

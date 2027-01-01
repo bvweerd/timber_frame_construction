@@ -4,7 +4,7 @@
 // The parking, path and bins are a proposal. SVG strings with data-s for the sheets. Pure.
 import { bbox } from './project2d.js';
 import { inPlot, plotCorners, plotOf as plotOfOutline, roadSide, soakawayOf, toBoundary, toSide } from '../core/plot.js';
-import { esc } from './svgkit.js';
+import { esc, wrapText } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf, northArrow } from './permitplan.js';
 import { finishedAt, groundAt } from '../core/ground.js';
@@ -69,7 +69,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
     t('Distances square to the boundary from the outside of the cladding. Parking, path, bins and stormwater are a proposal.'),
     ...(D.some((x) => x.d < permit.boundary_mm) ? [t('Nearer than 4.5 m to the boundary: check the detailed plan and ask the neighbours\' consent in writing.')] : []),
   ];
-  const height = () => (Q.y1 - Q.y0) * s + 2 * pad + 10 + notes.length * 13;
+  const lines = () => notes.flatMap((n) => wrapText(n, Math.floor((W - 24) / 5.1))), height = () => (Q.y1 - Q.y0) * s + 2 * pad + 10 + lines().length * 13;
   let H = height();
   const X = (x) => pad + (x - Q.x0) * s, Y = (y) => pad + 10 + (Q.y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="permit-site" data-s="${s}" font-family="sans-serif" font-size="11">`, `<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Site plan'))}</text>`];
@@ -130,7 +130,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
   } else out.push(dim([Q.x0, by], [Q.x1, by], metres(Q.x1 - Q.x0)), dim([rx, Q.y0], [rx, Q.y1], metres(Q.y1 - Q.y0)));
   out.push(northArrow(W - 40, 60, site.north, t));
   H = height(); out[0] = out[0].replace(/viewBox="0 0 (\S+) \S+"/, (m, w) => `viewBox="0 0 ${w} ${H.toFixed(0)}"`);   // notes added on the way
-  notes.forEach((n, i) => out.push(`<text x="12" y="${(H - 8 - (notes.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
+  lines().forEach((n, i, all) => out.push(`<text x="12" y="${(H - 8 - (all.length - 1 - i) * 13).toFixed(0)}" font-size="10">${esc(n)}</text>`));
   out.push('</svg>');
   return out.join('');
 }

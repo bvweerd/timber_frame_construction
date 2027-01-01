@@ -69,7 +69,6 @@
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 89 % (header and top plate with the wind on the window (opening w9, wall east)).",
   "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 54 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall south)).",
-  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 100 % (top of a king stud beside opening w1, wind on 1101 mm: two screws ø5).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 18 hold-downs, the pull 3.9 kN at the ends of a panel of 1277 mm in wall i7, utilisation 39 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
@@ -264,11 +263,11 @@
   ],
   [
    "structural_screw_5×120",
-   1773
+   1771
   ],
   [
    "structural_screw_5×80",
-   1953
+   1905
   ],
   [
    "structural_screw_6×100",
@@ -276,7 +275,7 @@
   ],
   [
    "structural_screw_6×120",
-   276
+   264
   ],
   [
    "structural_screw_6×140",
@@ -312,7 +311,7 @@
   "valley_truss:4555x1000 ×1",
   "valley_truss:3355x1000 ×1",
   "valley_truss:2155x1000 ×1",
-  "roof_underlay ×23",
+  "roof_underlay ×26",
   "sewer_vent_hood ×1",
   "duct_collar ×6",
   "sewer_50_3000 ×3",
@@ -382,16 +381,16 @@
   "patio_door:2380x2080 ×1",
   "door_interior:980x2080 ×4",
   "gypsum_screw ×8459",
-  "staple ×3592",
+  "staple ×4340",
   "batten_screw ×95",
   "wire_nail_75 ×13384",
   "tile_screw ×1000",
-  "sheet_screw ×416",
+  "sheet_screw ×431",
   "panel_nail ×3055",
   "trim_nail ×473",
   "panel_nail_70 ×4410",
   "anchor_nail_40 ×388",
-  "roofing_nails ×9",
+  "roofing_nails ×10",
   "frame_screw ×145"
  ],
  "cutting": [
@@ -406,11 +405,11 @@
  ],
  "costs": {
   "timber": 60353,
-  "fixings": 5125,
-  "items": 85968,
+  "fixings": 4985,
+  "items": 87364,
   "units": 575557,
-  "materials": 486650,
-  "total": 1213653
+  "materials": 486409,
+  "total": 1214668
  },
  "weight": 53904,
  "geometry": {

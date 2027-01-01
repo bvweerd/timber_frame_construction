@@ -449,13 +449,41 @@ materials:
     price_each: 84.02
     source: "beijerbygg.se, fönstersmyg MDF vit, 84.02 kr/m, search result, 2026-12-23; its width follows the depth of the wall"
   window_board:
-    name: "Window board (fönsterbänk) pine 21 × 160, white"
-    name_sv: "Fönsterbänk furu 21×160 vit"
+    name: "Window board (fönsterbänk) MDF 20 × 160, white, 2 m"
+    name_sv: "Fönsterbänk vit MDF 20×160×2000"
     unit: m
-    pack: 1.25
+    pack: 2
+    waste: 0
+    price_each: 479
+    source: "bauhaus.se, fönsterbänk Lundbergs Helen vit 20x160x2000 mm, 479 kr (search summary 2026-12-31); one length for all windows, so no board has a joint under a window up to 1.9 m"
+    verify: true
+  door_sill_flashing:
+    name: "Threshold flashing (tröskelplåt), painted steel, 1.5 m"
+    name_sv: "Tröskelplåt 1500 mm"
+    unit: m
+    pack: 1.5
+    waste: 0
+    price_each: 59.9
+    source: "hornbach.se, Lindab TRBL tröskelplåt 1500 mm, 59.90 kr (search summary 2026-12-31)"
+    verify: true
+  door_sill_strip:
+    name: "Waterproof strip under door sills, EPDM 0.5 × 250 mm, roll 20 m"
+    name_sv: "Syll- och tätningsband EPDM 250 mm × 20 m"
+    unit: m
+    pack: 20
+    waste: 0
+    price_each: 499
+    source: "hornbach.se, syll- och tätningsband Premiumfol EPDM 20 m x 25 cm x 0,5 mm, 499 kr (search summary 2026-12-31)"
+    verify: true
+  cladding_mesh:
+    name: "Insect mesh for the cavity behind the cladding, 200 mm, roll 25 m"
+    name_sv: "Insektsnät 20 cm × 25 m"
+    unit: m
+    pack: 25
     waste: 0.05
-    price_each: 469
-    source: "bauhaus.se, fönsterbänk Wilma vit 21x160x1250, 469 kr, 2026-12-23"
+    price_each: 129
+    source: "hornbach.se, insektsnät Tecca 20 cm x 25 m, 129 kr (search summary 2026-12-31)"
+    verify: true
   joint_wool:
     name: "Strip insulation (drevremsa) glass wool 30 × 60, 10 m"
     name_sv: "Drevremsa glasull 30×60 mm, 10 m"
@@ -768,6 +796,15 @@ materials:
     waste: 0.10
     price_each: 399
     source: "hornbach.se, Lindab ränndalsplåt RD 2000 mm 399 kr (search result 2026-12-24); bygghemma.se Wijo 2000 mm 555 kr"
+    verify: true
+  verge_flashing:
+    name: "Verge flashing (vindskiveplåt), painted steel, 2 m"
+    name_sv: "Vindskiveplåt 40×100×2000 mm svart"
+    unit: m
+    pack: 2
+    waste: 0.1
+    price_each: 309
+    source: "hornbach.se, vindskiveplåt Precit H12 svart 0,4x40x100x2000 mm, 309 kr; Lindab Visk 139 kr/m (search summary 2026-12-31)"
     verify: true
   abutment_flashing:
     name: "Wall abutment flashing, painted steel (vägganslutningsplåt), 2 m"

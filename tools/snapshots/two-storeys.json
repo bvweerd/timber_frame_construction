@@ -81,10 +81,8 @@
   "[info] strength.diaphragm: The ceiling, upper storey carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers, ground storey: screws and wind: the hardest header of the storey, utilisation 85 % (header and top plate with the wind on the window (opening w4, wall north)).",
   "[info] strength.stud: Stud ends, ground storey: the joints of the studs with the top and bottom plates, utilisation 31 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.stud: King stud ends, ground storey: the joints of the king studs with the top and bottom plates, utilisation 98 % (foot of a king stud beside opening d2, wind on 1534 mm: two screws ø6 and the edge fasteners of the sheathing).",
   "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 80 % (header and top plate with the wind on the window (opening w11, wall south2)).",
   "[info] strength.stud: Stud ends, upper storey: the joints of the studs with the top and bottom plates, utilisation 26 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east2)).",
-  "[info] strength.stud: King stud ends, upper storey: the joints of the king studs with the top and bottom plates, utilisation 93 % (top of a king stud beside opening w19, wind on 906 mm: two screws ø5).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 26 hold-downs, the pull 11.9 kN at the ends of a panel of 1015 mm in wall west, utilisation 60 % (pull at the end of a sheathed panel, 2 hold-downs).",
   "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 81 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.51 kN/m² (design, 0.9 × dead load), 0.34 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
@@ -346,7 +344,7 @@
   ],
   [
    "structural_screw_5×80",
-   2834
+   2730
   ],
   [
    "structural_screw_6×100",
@@ -354,7 +352,7 @@
   ],
   [
    "structural_screw_6×120",
-   368
+   360
   ],
   [
    "structural_screw_6×140",
@@ -395,7 +393,7 @@
   "truss_anchor ×22",
   "gable_truss:7200x1000 ×2",
   "roof_truss:7200x1000 ×9",
-  "roof_underlay ×13",
+  "roof_underlay ×14",
   "floor_screw ×2265",
   "sewer_vent_hood ×1",
   "duct_collar ×5",
@@ -473,15 +471,15 @@
   "door_interior:880x2080 ×9",
   "door_interior:780x2080 ×1",
   "gypsum_screw ×11425",
-  "staple ×3036",
+  "staple ×3600",
   "wire_nail_75 ×6336",
   "batten_screw ×360",
   "tile_screw ×508",
+  "sheet_screw ×402",
   "panel_nail ×4207",
-  "sheet_screw ×306",
   "trim_nail ×504",
   "panel_nail_70 ×7335",
-  "roofing_nails ×5",
+  "roofing_nails ×6",
   "frame_screw ×195"
  ],
  "cutting": [
@@ -497,11 +495,11 @@
  ],
  "costs": {
   "timber": 121064,
-  "fixings": 7878,
-  "items": 108694,
+  "fixings": 7738,
+  "items": 109344,
   "units": 503628,
-  "materials": 457335,
-  "total": 1198599
+  "materials": 460972,
+  "total": 1202746
  },
  "weight": 33596,
  "geometry": {

@@ -1,6 +1,7 @@
 // Drawings of the basement (generate/house/basement.js): its plan with walls, footings, columns and openings, the plan of the
 // bars, a section of the wall with footing, drain and floor, and a column under a floor beam. From layout.slab.basement and
 // the parts of the model; for the structural engineer, who decides the sizes and the bars.
+import { rowDepth, settingRow } from './settingout.js';
 import { BLUE, GREEN, RED, area, clearCut, dim, dot as dot3, frameAcross, mapped, pl, rect } from './detailkit.js';
 import { bbox, cut } from './project2d.js';
 import { dot, line, patch, planDim, planFrame } from './planframe.js';
@@ -27,12 +28,17 @@ export function basementPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     ...K.openings.map((o) => [line(o.kind === 'door' ? '#7a4b1c' : BLUE, 4), tv(o.kind === 'door' ? '{id}: door {w} × {h} (opening), its foot at {z} m' : '{id}: window {w} × {h} (opening), its underside at {z} m', { id: o.id, w: Math.round(o.u1 - o.u0), h: Math.round(o.z1 - o.z0), z: m(o.z0) })]),
     ...(T ? [[dot('#2f6b3a'), t('level of the finished ground at the corners (green)')]] : []),
   ];
-  return planFrame({ title: t('Basement plan (källarplan)'), cls: 'basement-plan', around: O, margin: 1600, s, legend,
-    foot: t(doors.length ? 'Levels in metres, 0.00 = top of the ground floor. Unheated basement. A proposal: the structural engineer and the geotechnical engineer decide the walls, the footings and the bars.' : 'Levels in metres, 0.00 = top of the ground floor. Unheated basement; no way in is drawn: plan a stair in the house or an outside stairwell with the engineer. The structural engineer and the geotechnical engineer decide the walls, the footings and the bars.'),
+  // setting out from the corner the other plans count from: the middle of a column, the near side of an opening
+  const near = (o) => { const [p, q] = [at(o, o.u0, 0), at(o, o.u1, 0)], k = Math.abs(p[0] - q[0]) > 1 ? 0 : 1; return { k, v: Math.min(p[k], q[k]) }; };
+  const rows = [x0, y0].map((z, k) => { const l = [...K.columns.map((c) => ({ v: c.at[k], label: '' })), ...K.openings.map((o) => ({ ...near(o), label: o.id })).filter((q) => q.k === k), ...O.map((p) => ({ v: p[k], label: '' }))].map((q) => ({ v: Math.round(q.v - z), label: q.label })); return [...new Set(l.map((q) => q.v))].map((v) => ({ v, label: [...new Set(l.filter((q) => q.v === v && q.label).map((q) => q.label))].join(', ') })); });
+  const row = K.heel + 500, margin = Math.max(1600, row + (Math.max(...rows.map(rowDepth)) + 10) / s);
+  return planFrame({ title: t('Basement plan (källarplan)'), cls: 'basement-plan', around: O, margin, s, legend,
+    foot: t('Green: setting out, running dimensions from the front left corner of the framing: the middle of a column, the near side of an opening.') + ' ' + t(doors.length ? 'Levels in metres, 0.00 = top of the ground floor. Unheated basement. A proposal: the structural engineer and the geotechnical engineer decide the walls, the footings and the bars.' : 'Levels in metres, 0.00 = top of the ground floor. Unheated basement; no way in is drawn: plan a stair in the house or an outside stairwell with the engineer. The structural engineer and the geotechnical engineer decide the walls, the footings and the bars.'),
     draw: (g) => {
       const out = [poly(g, grow(O, K.boards), 'fill="#dfe6d4" stroke="#8a9a76" stroke-width="0.6"'), poly(g, O, 'fill="#a9a7a2" stroke="#222" stroke-width="1.4"'), poly(g, grow(O, -K.t), 'fill="#eeeeea" stroke="#222" stroke-width="1.2"'), poly(g, grow(O, K.heel), 'fill="none" stroke="#555" stroke-width="1" stroke-dasharray="6 4"'), poly(g, grow(O, K.heel - K.B), 'fill="none" stroke="#555" stroke-width="1" stroke-dasharray="6 4"')];
       for (const c of K.columns) for (const [k, attrs] of /** @type {[number, string][]} */ ([[c.pad / 2, 'fill="none" stroke="#555" stroke-width="1" stroke-dasharray="6 4"'], [K.column / 2, 'fill="#8d8b86" stroke="#222" stroke-width="1"']])) out.push(poly(g, [[-k, -k], [k, -k], [k, k], [-k, k]].map(([a, b]) => [c.at[0] + a, c.at[1] + b]), attrs));
       for (const o of K.openings) out.push(poly(g, [at(o, o.u0, 0), at(o, o.u1, 0), at(o, o.u1, K.t), at(o, o.u0, K.t)], `fill="#fff" stroke="${o.kind === 'door' ? '#7a4b1c' : BLUE}" stroke-width="1.6"`), label(g, at(o, (o.u0 + o.u1) / 2, -420), o.id));
+      out.push(...settingRow(rows[0], { to: (v) => g.P([x0 + v, y0])[0], at: g.P([x0, y1 + row])[1], upright: false }), ...settingRow(rows[1], { to: (v) => g.P([x0, y0 + v])[1], at: g.P([x0 - row, y0])[0], upright: true }));
       if (T) O.forEach((p) => out.push(label(g, [p[0] + Math.sign(p[0] - mid[0]) * 900, p[1] + Math.sign(p[1] - mid[1]) * 500], m(groundBy(T, p)), '#2f6b3a')));
       out.push(planDim(g.P, [x0, y0 - 1300], [x1, y0 - 1300]), planDim(g.P, [x1 + 1300, y0], [x1 + 1300, y1]), planDim(g.P, [x0 + K.t, mid[1] + 300], [x1 - K.t, mid[1] + 300]));
       return out;

@@ -17,11 +17,11 @@ function sheet(s, x0, y0) {
 const title = (p, str) => p.text(12, 18, str, ' font-size="14" font-weight="bold"');
 const DASH = ' stroke-dasharray="4 3"';
 
-/** From above: the posts under the edge of the roof (the plan for the municipality), with `framing` also the pads, beams, braces and rafters. @param {any} M the model @param {(s: string) => string} [t] @param {{ framing?: boolean }} [o] */
-export function carportPlan(M, t = (x) => x, { framing = true } = {}) {
+/** From above: the posts under the edge of the roof (the plan for the municipality), with `framing` also the pads, beams, braces and rafters. @param {any} M the model @param {(s: string) => string} [t] @param {{ framing?: boolean, s?: number }} [o] */
+export function carportPlan(M, t = (x) => x, { framing = true, s = 0.08 } = {}) {
   const L = M.layout, C = L.carport;
   if (!C) return '';
-  const [ox0, oy0, ox1, oy1] = L.roofOutline, s = 0.08, p = sheet(s, 90 - ox0 * s, 70 + oy1 * s), y = (v) => -v, R = (x0, y0, x1, y1, fill, extra) => p.rect(x0, y(y0), x1, y(y1), fill, extra);
+  const [ox0, oy0, ox1, oy1] = L.roofOutline, p = sheet(s, 90 - ox0 * s, 70 + oy1 * s), y = (v) => -v, R = (x0, y0, x1, y1, fill, extra) => p.rect(x0, y(y0), x1, y(y1), fill, extra);
   title(p, framing ? t('Framing plan of the carport') : t('Plan of the carport'));
   R(ox0, oy0, ox1, oy1, 'none', DASH);
   if (framing) for (const q of C.rafter.ys) R(-C.X - C.ov, q, C.X + C.ov, q + C.rafter.t, RAFTER);
@@ -97,7 +97,7 @@ export function carportRow(M, t = (x) => x) {
   return p.done(Math.max(p.X(C.yE[1]) + 40, 500), yb + 52, 'carport-row');
 }
 
-/** The node at the top of a post, and its foot. @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]} */
+/** The node at the top of a post, and its foot. @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[], draw: (d?: number) => string }[]} */
 export function carportDetails(M, t = (x) => x) {
   const L = M.layout, C = L.carport;
   if (!C) return [];
@@ -116,5 +116,5 @@ export function carportDetails(M, t = (x) => x) {
     { at: [r.xc + 60, -C.pad.depth / 2], to: [r.xc + 330, -C.pad.depth / 2 + 80], text: t('pier ø200 with four bars ø12, bent out into the pad') },
     { at: [r.xc - C.pad.B / 2 + 40, -C.pad.depth + 120], to: [r.xc - 380, -C.pad.depth / 2], text: t('the fill on the pad holds the carport down: put it back in layers and compact it') },
     { at: [r.xc + C.pad.B / 2 - 60, -C.pad.depth - C.pad.t / 2], to: [r.xc + 400, -C.pad.depth + 160], text: template(t, 'pad {b} × {b} × {h} of concrete C25/30 on drained ground', { b: C.pad.B, h: C.pad.t }) }] };
-  return Object.entries({ carportNode: node, carportFoot: foot }).map(([id, d]) => ({ id, title: d.title, structure: true, scales: [10, 20], svg: crop(M, { minW: 560, ...d }, 0.3) }));
+  return Object.entries({ carportNode: node, carportFoot: foot }).map(([id, d]) => { const draw = (k = 10) => crop(M, { minW: 560, ...d }, 3 / k); return { id, title: d.title, structure: true, scales: [10, 20], svg: draw(), draw }; });
 }

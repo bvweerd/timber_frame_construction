@@ -110,7 +110,11 @@ products:
   casing_outside: {group: timber, factor: timber_planed, section: [22, 95]}
   corner_board: {group: timber, factor: timber_planed, section: [22, 95]}
   casing_inside: {group: timber, factor: timber_planed, section: [12, 56], length_m: 2.2}
-  window_board: {group: timber, factor: timber_planed, section: [21, 160], length_m: 1.25}
+  window_board: {group: sheets, factor: chipboard, kg: 2.4, basis: "calculated: 20 × 160 mm at 750 kg/m³", stand_in: "chipboard; the board is MDF"}
+  door_sill_flashing: {group: roof, factor: steel_sheet, kg: 0.6, basis: "calculated: about 0.15 m wide, 0.5 mm steel at 7850 kg/m³"}
+  verge_flashing: {group: roof, factor: steel_sheet, kg: 0.6, basis: "calculated: about 0.18 m wide, 0.4 mm steel at 7850 kg/m³"}
+  door_sill_strip: {group: roof, kg: 0.16, basis: "calculated: 0.25 m × 0.5 mm EPDM at 1250 kg/m³"}
+  cladding_mesh: {group: timber, kg: 0.02, basis: "estimate: 100 g/m² of glass-fibre mesh, 0.2 m wide"}
   fascia_board: {group: timber, factor: timber_planed, section: [22, 145]}
   roof_boarding_23: {group: timber, factor: timber_planed, section: [23, 95]}
   counter_batten_25: {group: timber, factor: timber_sawn, section: [25, 25]}
