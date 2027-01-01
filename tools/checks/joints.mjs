@@ -111,6 +111,7 @@ export const checks = [
       for (const x of up) for (const [i, f] of x.at.entries()) {
         const s = x.straps?.[i];
         if (!s) { if (!open.includes(`wall ${x.wall} at ${Math.round(f)} mm`)) fail(`${k}: the hold-down of wall ${x.wall} at ${Math.round(f)} ends in the floor and nobody says so`); continue; }
+        if (!s.wall) continue;                                             // into the floor: floorties.mjs
         for (const [w, u] of [[x.wall, s.u], ...(L.wallJoints[s.wall].floorStraps.filter((/** @type {Any} */ y) => !y.up).slice(0, 99).map((/** @type {Any} */ y) => [s.wall, y.u]))]) if (!(m.members.get(w) ?? []).some((/** @type {Any} */ y) => u > y.u0 - 1 && u < y.u1 + 1 && y.z1 - y.z0 > 900)) fail(`${k}: a strap at ${Math.round(u)} of wall ${w} without a stud`);
       }
     }
