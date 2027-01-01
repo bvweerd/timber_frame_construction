@@ -51,6 +51,7 @@
  "Build sequence": "Bouwvolgorde",
  "Build-ups": "Opbouwen",
  "Building type": "Gebouwtype",
+ "Building type: this project names one the app does not know, so the limits for area, height and boundary are not checked. Choose the building type.": "Gebouwtype: dit project noemt een type dat de app niet kent, dus de grenzen voor oppervlakte, hoogte en afstand tot de erfgrens zijn niet gecontroleerd. Kies het gebouwtype.",
  "Buy": "Kopen",
  "Calculation report": "Berekeningsrapport",
  "Cavity batten": "Spouwlat",

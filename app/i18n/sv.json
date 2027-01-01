@@ -51,6 +51,7 @@
  "Build sequence": "Byggordning",
  "Build-ups": "Uppbyggnader",
  "Building type": "Byggnadstyp",
+ "Building type: this project names one the app does not know, so the limits for area, height and boundary are not checked. Choose the building type.": "Byggnadstyp: projektet anger en typ som appen inte känner till, så gränserna för area, höjd och avstånd till tomtgränsen är inte kontrollerade. Välj byggnadstyp.",
  "Buy": "Köp",
  "Calculation report": "Beräkningsrapport",
  "Cavity batten": "Spikläkt",
