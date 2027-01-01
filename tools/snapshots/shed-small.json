@@ -102,7 +102,7 @@
   "shingles ×12",
   "roofing_nails ×4",
   "drip_edge ×10",
-  "tension_strap ×10",
+  "tension_strap ×12",
   "concrete_bag_25 ×30",
   "anchor_nail_40 ×208",
   "door_outbuilding ×1",
@@ -125,10 +125,10 @@
  "costs": {
   "timber": 25131,
   "fixings": 2756,
-  "items": 11721,
+  "items": 11851,
   "units": 4990,
   "materials": 7034,
-  "total": 51632
+  "total": 51762
  },
  "weight": 1974,
  "geometry": {
@@ -159,7 +159,8 @@
   "shape: Shingles on underlay": "2 c660da838e32",
   "shape: Wind bracing strap": "16 76259380cd1e",
   "shape: angle bracket 70": "20 269298c0d8eb",
-  "shape: nail plate (ridge)": "18 4f3f2649f84f"
+  "shape: nail plate (ridge)": "18 4f3f2649f84f",
+  "shape: steel strap": "12 c5dbc457164e"
  },
  "wallMembers": {
   "front": [

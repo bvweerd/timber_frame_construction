@@ -39,13 +39,15 @@
   "[info] strength.diaphragm: Ceiling as a stiff plate: plasterboard on battens c/c 300, shear 3.3 kN over 4.8 m, wind along y, utilisation 56 % (shear along a joint of the plasterboard, one screw in every batten on both sides of it).",
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 75 % (header and top plate with the wind on the window (opening w4, wall north)).",
-  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 23 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 85 % (end of a stud under the wind on two screws ø6 (wall south)).",
   "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 99 % (top of a king stud beside opening w1, wind on 550 mm: two screws ø5).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 12 hold-downs, the pull 2.9 kN at the ends of a panel of 840 mm in wall west, utilisation 29 % (pull at the end of a sheathed panel).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 39 % (buckling of the studs at the end of a panel of wall i2 (1 × 45 mm), 2.5 kN).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 16 hold-downs, the pull 3.1 kN at the ends of a panel of 840 mm in wall west, utilisation 31 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.56 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.56 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 36 % (wind into the top of wall east: 9 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 49 % (wind into the top of wall i2: 4 screws).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
   "[info] slab.holdDownPads: Slab: 4 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i1: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Direct electric heating has no fixed size: the heaters are sized room by room, 1.4 kW in all at -13.3 °C.",
@@ -57,6 +59,7 @@
   "[info] services.heating: Heating: 2 electric radiators for 1 kW at -13.3 °C outside, no heating pipes. Water in pipes needs another heat source: choose it under Heating.",
   "[info] services.heating: Radiators: under the windows where they fit, 100 mm above the floor; put noggins in the wall for their brackets, and keep curtains and sofas off them.",
   "[info] wet.summary: Wet rooms: Shower room with a membrane after GVK Säkra Våtrum 2026 – 26.6 m² (foil on the boards, rolled on on the slab), 5.2 m² of floor tiles and 21.4 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] strength.joint: King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings w1, w6, w5, w4, w3; the steps of the walls say where, they are on the shopping list.",
   "[info] rooms.helpBedFoot: Rooms: no bedroom takes a bed of 900 × 2000 mm with 600 mm along its far long side, 1.2 × 1.2 m free in front of the near one and 600 mm at its foot (2700 × 2600 mm inside the walls) – BFS 2024:12 2 kap. 10 § asks free space for help at the foot as well; the 600 mm is practice, verify (not for a holiday home, fritidshus, PBL 8 kap. 6 §: set it under House).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] fire.distance: Fire: no distance to another building entered. Nearer than 8 m the walls that face each other need protection against fire; a closed garage and an annex to live in need it towards your own house too (BFS 2024:7 6 kap. 5 and 8 §§). Enter the distance and the app checks it.",
@@ -169,7 +172,7 @@
  "fixings": [
   [
    "structural_screw_5×120",
-   712
+   578
   ],
   [
    "structural_screw_5×80",
@@ -181,7 +184,7 @@
   ],
   [
    "structural_screw_6×120",
-   132
+   266
   ],
   [
    "structural_screw_6×140",
@@ -244,8 +247,8 @@
   "walkway_tiles_2400 ×1",
   "walkway_tiles_1200 ×1",
   "snow_guard_tiles ×1",
-  "angle_bracket_70 ×16",
-  "hold_down ×12",
+  "angle_bracket_70 ×30",
+  "hold_down ×16",
   "expansion_bolt_120 ×32",
   "heat_source_direct_electric ×1",
   "towel_radiator_electric ×1",
@@ -274,7 +277,7 @@
   "trim_nail ×225",
   "panel_nail_70 ×2058",
   "roofing_nails ×3",
-  "anchor_nail_40 ×141",
+  "anchor_nail_40 ×264",
   "frame_screw ×68"
  ],
  "cutting": [
@@ -288,11 +291,11 @@
  ],
  "costs": {
   "timber": 19572,
-  "fixings": 2165,
-  "items": 37758,
+  "fixings": 2305,
+  "items": 39355,
   "units": 160744,
   "materials": 157793,
-  "total": 378032
+  "total": 379769
  },
  "weight": 10606,
  "geometry": {
@@ -360,8 +363,8 @@
   "shape: Wind deflector (vindavledare)": "2 c3bf8754504c",
   "shape: Wind deflector (vindavledare), folded down": "2 5c7e88e4210f",
   "shape: anchor bolt": "32 0a8979d12df6",
-  "shape: angle bracket 70": "32 283de085d5de",
-  "shape: hold-down": "12 bca226dea662",
+  "shape: angle bracket 70": "60 8a7016ff481d",
+  "shape: hold-down": "16 a880fb3d2e69",
   "shape: truss anchor": "12 43bf3c166e45"
  },
  "wallMembers": {

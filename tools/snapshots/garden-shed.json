@@ -109,7 +109,7 @@
   "shingles ×7",
   "roofing_nails ×2",
   "drip_edge ×8",
-  "tension_strap ×8",
+  "tension_strap ×9",
   "concrete_bag_25 ×24",
   "anchor_nail_40 ×147",
   "window_outbuilding ×2",
@@ -132,10 +132,10 @@
  "costs": {
   "timber": 15722,
   "fixings": 2358,
-  "items": 8234,
+  "items": 8299,
   "units": 8770,
   "materials": 5006,
-  "total": 40090
+  "total": 40155
  },
  "weight": 1222,
  "geometry": {
@@ -171,7 +171,8 @@
   "shape: Window w1": "1 81b5e398d3ef",
   "shape: Window w2": "1 28e596cc81f0",
   "shape: angle bracket 70": "16 db3004061a03",
-  "shape: nail plate (ridge)": "14 e216c49e76a7"
+  "shape: nail plate (ridge)": "14 e216c49e76a7",
+  "shape: steel strap": "9 e9186afa8b5b"
  },
  "wallMembers": {
   "front": [

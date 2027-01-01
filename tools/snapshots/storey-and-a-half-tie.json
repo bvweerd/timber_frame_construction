@@ -77,12 +77,13 @@
   "[info] strength.racking: Racking, ground storey: the interior walls i1 (8.7 kN), i2 (4.5 kN), i3 (0.6 kN), i4 (1.5 kN), i5 (3.8 kN) brace the building against the wind with their plasterboard. Do not take one away, open it up or build it without its boards and fasteners unless the calculation is done again (Bracing: leave the partitions out).",
   "[info] strength.diaphragm: Floor as a stiff plate, ground storey: floor chipboard glued and screwed c/c 150 along its edges, shear 15.0 kN over 7.2 m, wind along y, utilisation 65 % (shear along the edge of a floor sheet).",
   "[info] strength.header: Headers, ground storey: screws and wind: the hardest header of the storey, utilisation 86 % (header and top plate with the wind on the window (opening w2, wall south)).",
-  "[info] strength.stud: Stud ends, ground storey: the joints of the studs with the top and bottom plates, utilisation 30 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.stud: King stud ends, ground storey: the joints of the king studs with the top and bottom plates, utilisation 92 % (foot of a king stud beside opening d2, wind on 1556 mm: two screws ø6 and the edge fasteners of the sheathing).",
+  "[info] strength.stud: Stud ends, ground storey: the joints of the studs with the top and bottom plates, utilisation 93 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends, ground storey: the joints of the king studs with the top and bottom plates, utilisation 98 % (top of a king stud beside opening w4, wind on 981 mm: four screws ø5).",
+  "[info] strength.stud: End studs of the braced panels, ground storey: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 79 % (buckling of the studs at the end of a panel of wall i2 (1 × 45 mm), 5.2 kN).",
   "[info] strength.header: Headers, upper storey: screws and wind: the hardest header of the storey, utilisation 41 % (header and top plate with the wind on the window (opening k2-w, wall k2-front)).",
   "[info] strength.stud: Stud ends, upper storey: the joints of the studs with the top and bottom plates, utilisation 89 % (end of a stud under the wind on two screws ø5 (wall k1-front)).",
   "[info] strength.stud: King stud ends, upper storey: the joints of the king studs with the top and bottom plates, utilisation 99 % (top of a king stud beside opening k1-w, wind on 668 mm: two screws ø5).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 10 hold-downs, the pull 5.4 kN at the ends of a panel of 1015 mm in wall west, utilisation 54 % (pull at the end of a sheathed panel).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels, ground storey: 10 hold-downs, the pull 5.5 kN at the ends of a panel of 1015 mm in wall west, utilisation 55 % (pull at the end of a sheathed panel).",
   "[info] strength.hanger: Joist hangers: 47 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 93 % (upper header of a dormer on the trimmers, with 6.0 kN sideways).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.65 kN/m² (design, 0.9 × dead load), 0.17 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.65 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
@@ -93,6 +94,8 @@
   "[info] wall.top: Interior wall north2: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] wall.top: Interior wall north2-2: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] wall.top: Interior wall j6: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
+  "[info] strength.joint: Stud ends: the wind asks for four screws ø5 instead of two through the top and the bottom plate into every stud of the walls east2, west2, in one row across the plate, 50 mm from its edges and about 30 apart; they are on the shopping list.",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west, k2-front; they are on the shopping list.",
   "[info] slab.holdDownPads: Slab: 6 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i3, i5: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.87 kN/m², edge of the roof 1.24 kN/m² (design), utilisation 16 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 50 l/s of air this house exhausts it gives at most about 4.0 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 5.0 kW. Its electric heater gives the rest, and part of the hot water: about 0 % of the heat of a year, counted in the energy number (seasonal factor 2.31). The installer checks it against the curves of the maker.",
@@ -110,6 +113,7 @@
   "[info] wet.fall: Room Bathroom: at the design falls the membrane at the door lies only 19 mm above the drain; GVK 6.4.3 asks at least 20 mm – the floor falls 15 mm/m in the shower and 8 mm/m on the rest (GVK: 7–30 and 2–10).",
   "[info] wet.joists: Room Bathroom: the joists under the tiles (45 × 220 C24 c/c 200, span about 3.60 m) checked against GVK Säkra Våtrum 2026 5.1.1 table 2, laid closer under the room: a joist between every two of c/c 400: up to 4.2 m – the engineer has the last word.",
   "[info] wet.summary: Wet rooms: Bathroom, Laundry and heat pump, Bathroom with a membrane after GVK Säkra Våtrum 2026 – 48.4 m² (foil on the boards, rolled on on the slab), 17.2 m² of floor tiles and 34.1 m² of wall tiles on the list. A certified wet room company gives the wet room certificate (våtrumsintyg) of the kontrollplan.",
+  "[info] strength.joint: King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings d2; the steps of the walls say where, they are on the shopping list.",
   "[info] rooms.helpBed: Rooms: every bedroom is upstairs, so the bed place of the entrance storey (BFS 2024:12 2 kap. 10 and 12 §§) is in room Office: it takes a bed of 900 × 2000 mm with 600 mm along its far long side and 1.2 × 1.2 m free in front of the near one – it has to be possible to arrange there, after moving the furniture.",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
@@ -449,7 +453,7 @@
   ],
   [
    "structural_screw_5×120",
-   2909
+   2671
   ],
   [
    "structural_screw_5×70",
@@ -469,7 +473,7 @@
   ],
   [
    "structural_screw_6×120",
-   464
+   758
   ],
   [
    "structural_screw_6×140",
@@ -514,12 +518,12 @@
   "mesh_spacer ×404",
   "cast_in_collar ×9",
   "nail_plate_300 ×418",
-  "anchor_nail_40 ×7655",
+  "anchor_nail_40 ×7690",
   "joist_hanger_140 ×2",
   "joist_hanger_45 ×37",
   "joist_hanger ×6",
   "joist_hanger_wide ×2",
-  "angle_bracket_70 ×66",
+  "angle_bracket_70 ×70",
   "expansion_bolt ×8",
   "wood_glue_pu ×1",
   "railing_indoor ×12",
@@ -629,11 +633,11 @@
  ],
  "costs": {
   "timber": 144587,
-  "fixings": 10189,
-  "items": 89897,
+  "fixings": 10209,
+  "items": 89942,
   "units": 414322,
   "materials": 392253,
-  "total": 1051248
+  "total": 1051313
  },
  "weight": 34984,
  "geometry": {
@@ -724,7 +728,7 @@
   "shape: Wind barrier (eaves)": "4 720cd361eb0c",
   "shape: Wind barrier (gable)": "4 0ccb5f7d0eb4",
   "shape: anchor bolt": "65 55b5f49dfb34",
-  "shape: angle bracket 70": "132 e9fffe900d6d",
+  "shape: angle bracket 70": "140 5ad9c1bbe973",
   "shape: hold-down": "10 3967f3f2e347",
   "shape: joist anchor": "66 c1c024b012c9",
   "shape: joist hanger": "47 6b6f3cbab01e",
