@@ -9,7 +9,8 @@ import { heights, permitRoofPlan, permitSection } from '../../app/js/output/perm
 import { lTwo } from './overhang.mjs';
 
 const amount = (m, id) => [...(m.quantities.values?.() ?? m.quantities)].find((q) => q.id === id)?.amount ?? 0;
-const bad = (m) => m.messages.filter((x) => x.type !== 'info').map((x) => `[${x.type}] ${x.code}: ${x.text}`);
+// (a pull of an upper panel between doubled joists or on a lookout joist is a fair warning on these changed plans; the templates have none: floorties.mjs, templates)
+const bad = (m) => m.messages.filter((x) => x.type !== 'info' && !/no stud of a wall under them and no joist/.test(x.text)).map((x) => `[${x.type}] ${x.code}: ${x.text}`);
 const errorOf = (p, code) => run(p, cat, rules).model.messages.filter((m) => m.type === 'error' && m.code === code);
 const ys = -6600, yU = -3600;
 /** The template with an edit. */

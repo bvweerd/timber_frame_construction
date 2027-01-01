@@ -52,11 +52,12 @@ export const checks = [
     }
   }],
   ['floor ties: the toe screws of the rim joist take the uplift and the wind into the wall together', (/** @type {Any} */ fail) => {
-    // the same wind under a heavy and a light roof: the light one pulls at the screws on the eaves walls, which then take less of the wind
-    const [heavy, light] = ['concrete_tiles', 'sheet_metal'].map((c) => { const p = project.overhangHouse(); Object.assign(p.site, { windSpeed: 25, terrain: 'II' }); p.building.roof.covering = c; return model(p); });
-    const u = light.strength.flatMap((/** @type {Any} */ x) => x.checks).find((/** @type {Any} */ x) => /^uplift on a toe screw of the rim joist/.test(x.check))?.u ?? 0, n = (/** @type {Any} */ m) => m.layout.wallJoints.south.top.u.length;
+    const p = project.twoStorey(); Object.assign(p.site, { windSpeed: 25, terrain: 'II' }); p.building.roof.covering = 'sheet_metal';
+    const rows = model(p).strength.flatMap((/** @type {Any} */ x) => x.checks), u = rows.find((/** @type {Any} */ x) => /^uplift on a toe screw of the rim joist/.test(x.check))?.u ?? 0;
     if (u < 0.3 || u > 1) fail(`uplift ${u}: the check tests nothing`);
-    if (n(light) <= n(heavy)) fail(`wall south: ${n(light)} screws with the uplift (${u.toFixed(2)}), ${n(heavy)} without`);
+    // (F / F_R)² + u² <= 1: the 21.9 kN of wind into the north wall count as 21.9 / √(1 − u²)
+    const row = rows.find((/** @type {Any} */ x) => /^wind into the top of wall (south|north).*with the uplift/.test(x.check));
+    if (!(row?.u <= 1) || Math.abs(row.value - 21.9 / Math.sqrt(1 - u * u)) > 0.4) fail(`the toe screws are not checked for both: ${row?.check} ${row?.value} of ${row?.limit}`);
   }],
   ['floor ties: without an overhang every screw starts in timber, and a refused rafter foot gets none', (/** @type {Any} */ fail) => {
     for (const [k, o] of /** @type {[string, number][]} */ ([['hipHouse', 0], ['lHouse', 0], ['storeyAndHalfTie', 0], ['storeyAndHalfTie', 100], ['bungalowTorsby', 0]])) {
