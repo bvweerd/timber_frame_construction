@@ -11,8 +11,8 @@ import { hatchSymbol, stoveSymbol } from './hatchsymbol.js';
 import { fallSymbols, sideScreens } from './fallsymbol.js';
 import { furnished, insidePoly, wallsOf } from '../core/furnishplan.js';
 
-/** The outline of the house outside the cladding. */
-export const footprintOf = (L) => grow(L.outline, Math.max(0, ...wallsOf(L, 0).filter((w) => w.exterior).map((w) => -w.lo)));
+/** The outline of a storey (the ground storey) outside the cladding. @param {any} L @param {number} [k] */
+export const footprintOf = (L, k = 0) => grow(L.storeys?.[k]?.outline ?? L.outline, Math.max(0, ...wallsOf(L, k).filter((w) => w.exterior).map((w) => -w.lo)));
 
 /** Net area as text: one decimal. */
 const m2 = (x) => `${x.toFixed(1).replace('.', ',')} m²`;

@@ -6,6 +6,7 @@ import { alongOutline, existingAt, finishedAt, groundBy } from '../../app/js/cor
 import { earthworks } from '../../app/js/generate/house/slope.js';
 import { facingLine } from '../../app/js/output/permitviews.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
+import { volume } from '../../app/js/core/geometry.js';
 
 const FLOOR = { slab: 131.2, crawl: 131.8 }, DIRS = { s: [-1, -1, 1, 1], n: [1, 1, -1, -1], w: [-1, 1, 1, -1], e: [1, -1, -1, 1], sw: [-1, 0, 1, 0], ne: [1, 0, -1, 0] };
 /** A template on a plot of 30 × 36 m that rises `d` m across it, the middle at +131; `floor` over the usual level. */
@@ -45,7 +46,9 @@ export const checks = [
         }
         if (Math.abs(u - len) > 1e-6) fail(`${at}: the steps end at ${u} of ${len}`);
       }
-      if (Math.abs(m.quantities.get('lightweight_block_290').amount - face / 1e6) > 0.01) fail(`${at}: blocks on the list are not those of the wall`);
+      // less the cast blocks in its top course (under posts, drawn 1 mm out of both faces, and under beam ends)
+      const cast = m.shapes.filter((x) => /^Cast block under a (post|beam end)$/.test(x.name)).reduce((t, x) => t + volume(x) / (/post/.test(x.name) ? 292 : 290), 0);
+      if (Math.abs(m.quantities.get('lightweight_block_290').amount - (face - cast) / 1e6) > 0.01) fail(`${at}: blocks on the list are not those of the wall`);
       // every pier stands on its pad, the pads at least as deep as asked
       for (const p of shapes(m, 'Concrete pier')) { const [z] = zOf(p); if (finishedAt(T, p.mid) - z < C.footing_below_ground_mm - 1) fail(`${at}: a pad ${Math.round(finishedAt(T, p.mid) - z)} mm under the ground`); }
       if (m.messages.some((x) => x.code === 'crawl.height')) fail(`${at}: too low to crawl in on the high side`);

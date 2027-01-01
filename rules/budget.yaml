@@ -23,7 +23,7 @@ posts:
   - {id: extras, group: build, name: "Other things the app does not price"}
   - {id: electricity, group: install, name: "Electrical installation", note: "home_electrical_plans makes a priced list of the material (Import and export)"}
   - {id: plumbing, group: install, name: "Water and sewage in the house (VVS)", note: "labour and sanitary ware; the pipes, drains and the manifold are in the material list"}
-  - {id: heating, group: install, name: "Heating and hot water", note: "the heat pump or boiler, the water heater and labour; the pipes, radiators, towel radiators and floor heating are in the material list"}
+  - {id: heating, group: install, name: "Heating and hot water", note: "labour for the pipes and the floor heating; the heat pump or boiler with its hot water is in the material list, installed, and so are the pipes, radiators, towel radiators and floor heating"}
   - {id: ventilation, group: install, name: "Ventilation", note: "labour, balancing and the inspection (OVK); the unit, ducts and valves are in the material list"}
   - {id: kitchen, group: install, name: "Kitchen with appliances", note: "without the cooker hood: that is in the material list, with its duct"}
   - {id: bathroom, group: install, name: "Bathrooms and laundry (waterproofing, tiles, sanitary ware)", note: "labour of the certified wet room company and the sanitary ware; the membrane, tiles, adhesive, drains and shower screens are in the material list"}

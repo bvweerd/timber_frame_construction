@@ -4,7 +4,7 @@ import { fromProject, toElectricalProject } from '../import/electrical.js';
 import { calcReport } from '../output/report.js';
 import { drawingSet, printableSet } from '../output/sheets.js';
 import { permitDocument } from '../output/permitdoc.js';
-import { planDxf } from '../output/dxf.js';
+import { dxfBytes, planDxf } from '../output/dxf.js';
 import { modelIfc, ifcState } from '../output/ifc.js';
 import { importImage } from './importer.js';
 import { dataUrl } from './host.js';
@@ -88,7 +88,7 @@ export function files(o) {
       if (id === 'permit-set') show(printableSet(drawingSet(res, rules, sv, { only: 'A' }), `${o.project().name} – bygglovsritningar`, 'sv'), file('-bygglov.html'));
       else show(permitDocument(res, rules, sv, {}), file('-bygglov-dokument.html'));
     }
-    if (id === 'dxf' && res) download(file('-plan.dxf'), planDxf(res.model), 'application/dxf');
+    if (id === 'dxf' && res) download(file('-plan.dxf'), dxfBytes(planDxf(res.model)), 'application/dxf');
     if (id === 'ifc') ifc();
   });
 }

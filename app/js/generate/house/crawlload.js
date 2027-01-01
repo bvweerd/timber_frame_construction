@@ -118,7 +118,7 @@ export function footing(h, { half, wallHeight, tallest = wallHeight, reactions, 
   const joined = casts.sort((p, q) => p.w.id.localeCompare(q.w.id) || p.u0 - q.u0).reduce((/** @type {any[]} */ o, x) => { const l = o.at(-1); if (l && l.w === x.w && x.u0 <= l.u1) l.u1 = Math.max(l.u1, x.u1); else o.push({ ...x }); return o; }, []), course = C.block.height + 10;
   for (const x of joined) b.shape({ name: 'Cast block under a post', cast: true, role: ROLE.foundationWall, poly: quad(x.w, x.u0, x.u1, -1, W + 1, zS - course), n: [0, 0, 1], axis: [x.w.u[0], x.w.u[1], 0], t: course, colour: '#bdbdbd', layer: 'floor' });
   const run = joined.reduce((s, x) => s + x.u1 - x.u0, 0);
-  if (run) { b.quantity('lightweight_block_290', -(run * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (run * course * W) / 1e9, `cast blocks in the top course of the foundation wall under posts and headers, ${(run / 1000).toFixed(1)} m`); }
+  if (run) { b.deduct('lightweight_block_290', (run * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (run * course * W) / 1e9, `cast blocks in the top course of the foundation wall under posts and headers, ${(run / 1000).toFixed(1)} m`); }
   return { load: Math.max(worst?.q ?? 0, ...wide.map((x) => x.q)), wide: wide.map((x) => { const u = x.u, p = quad(x.w, u - x.L / 2, u + x.L / 2, (W - x.B) / 2, (W + x.B) / 2, 0).map((y) => y.slice(0, 2)); return { wall: x.w.id, width: x.B, t: x.t, poly: p }; }) };
 }
 
@@ -139,6 +139,6 @@ export function pockets(h, F, { c, beam, ends, at, zU, wall }) {
   for (const [j, x] of at.entries()) if (x && cast(ends[j])) {
     const [a, d] = x, q = [[a, c - L / 2], [a + d * W, c - L / 2], [a + d * W, c + L / 2], [a, c + L / 2]].map(([p, r]) => F.xy(p, r, zU - beam.depth - course));
     b.shape({ name: 'Cast block under a beam end', role: ROLE.foundationWall, poly: q, n: [0, 0, 1], axis: F.xy(0, 1, 0), t: course, colour: '#bdbdbd', layer: 'floor' });
-    b.quantity('lightweight_block_290', -(L * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (L * course * W) / 1e9, 'cast blocks under the ends of the floor beams in the foundation wall');
+    b.deduct('lightweight_block_290', (L * course) / 1e6, 'less the cast blocks'); b.quantity('concrete_c25', (L * course * W) / 1e9, 'cast blocks under the ends of the floor beams in the foundation wall');
   }
 }

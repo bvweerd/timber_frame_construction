@@ -2,6 +2,12 @@
 // enough to post from a worker.
 import { signedArea } from '../core/geom2d.js';
 
+/** The share of the floor area on the ground storey: by the outline of each storey (a set-back upper storey is smaller). */
+function groundShare(res, storeys) {
+  const at = (res.model.layout?.storeys ?? []).map((/** @type {any} */ s) => (s.outline?.length ? Math.abs(signedArea(s.outline)) : 0));
+  return at.length > 1 && at.every((/** @type {number} */ a) => a > 0) ? at[0] / at.reduce((/** @type {number} */ s, /** @type {number} */ a) => s + a, 0) : 1 / storeys;
+}
+
 /** Heated floor area (Atemp) of a heated house, else the area inside the outline of the frame on every storey (m²). */
 export function floorArea(res) {
   const P = res.model.physics, p = res.project, B = p.building;
@@ -32,7 +38,7 @@ export function brief(res) {
   return {
     messages: ms.filter((m) => m.type !== 'info'),
     errors: ms.filter((m) => m.type === 'error').length, warnings: ms.filter((m) => m.type === 'warning').length,
-    material: res.costs.total, area, ground: area / storeys, weight: res.weight,
+    material: res.costs.total, area, ground: area * groundShare(res, storeys), weight: res.weight,
     form: 2 * (res.model.layout?.slab?.basement?.face ?? 0),
     trench: res.model.layout?.services?.frost?.trench?.length ?? 0,
     carbon: res.carbon ? { total: res.carbon.total, perM2: res.carbon.perM2, covered: res.carbon.covered, missing: res.carbon.missing.map((r) => ({ key: r.key, name: r.name, price: r.price })), price: res.carbon.price } : null,

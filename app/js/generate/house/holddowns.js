@@ -75,7 +75,7 @@ export function holdDownPads(h, axesOf) {
   const d = F.thickening ?? S.strip_depth_mm, k = B / 2, m3 = pads.length * (B / 1000) ** 2 * (d / 1000), colour = b.cat.material('concrete_c25').colour;
   for (const { at: [x, y] } of pads) b.shape({ name: 'Thickening of the slab under a hold-down', role: ROLE.postPad, poly: [[x - k, y - k], [x + k, y - k], [x + k, y + k], [x - k, y + k]].map(([p, q]) => [p, q, -S.concrete_mm - d]), n: [0, 0, 1], axis: [1, 0, 0], t: d, colour, layer: 'floor', kg: 0 });
   b.quantity('concrete_c25', m3, `${pads.length} thickenings ${B} × ${B} under the hold-downs of interior walls`);
-  b.quantity('eps_s100_100', -m3 / 0.1, 'cut out under them');
+  b.deduct('eps_s100_100', m3 / 0.1, 'less what is cut out under the thickenings of the hold-downs');
   F.pads = [...(F.pads ?? []), ...pads];
   b.message('info', `Slab: ${pads.length} × a thickening of ${B} × ${B} × ${d} mm under the hold-downs of the interior walls ${[...new Set(pads.map((p) => p.wall))].join(', ')}: the anchor of a hold-down does not fit in ${S.concrete_mm} mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.`, 'slab.holdDownPads');
 }

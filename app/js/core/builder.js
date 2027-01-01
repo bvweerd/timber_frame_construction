@@ -121,6 +121,7 @@ export class Builder {
     /** @type {any[]} structural checks (bending) */
     /** @type {Map<string, { id: string, amount: number, notes: Set<string> }>} materials by quantity */
     this.quantities = new Map();
+    /** @type {{ id: string, amount: number, note: string }[]} */ this._less = [];   // deduct()
     this.strength = [];
     /** the roof asked for is refused and not built (an error says why): what it holds and is held by is not fixed yet */
     this.roofless = false;
@@ -298,6 +299,19 @@ export class Builder {
     const q = this.quantities.get(id) ?? { id, amount: 0, notes: new Set() };
     q.amount += amount; if (note) q.notes.add(note);
     this.quantities.set(id, q);
+  }
+
+  /** Less of a material: what another part takes the place of. Taken off at the end (settle), whatever was added first. @param {string} id @param {number} amount @param {string} note */
+  deduct(id, amount, note) { if (amount > 0) this._less.push({ id, amount, note }); }
+
+  /** Take the deductions off the quantities; never below nothing. */
+  settle() {
+    for (const { id, amount, note } of this._less) {
+      const q = this.quantities.get(id); if (!q) continue;
+      q.amount -= amount; q.notes.add(note);
+      if (!(q.amount > 1e-9)) this.quantities.delete(id);
+    }
+    this._less = [];
   }
 
   /**

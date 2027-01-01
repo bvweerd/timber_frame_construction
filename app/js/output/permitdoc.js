@@ -3,7 +3,7 @@
 // plan (rules/permit.yaml). One HTML document to print or complete. A planning basis: the kontrollansvarig, the
 // engineer and the municipality decide. Pure.
 import { projectName } from '../core/project.js';
-import { esc, template } from './svgkit.js';
+import { CSP, esc, template } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf } from './permitplan.js';
 import { roomAreas } from '../core/furnishplan.js';
@@ -14,15 +14,18 @@ import { finishesOf, permitMissing } from './permitset.js';
 
 /** Areas in m²: the footprint (BYA), the gross floor area per storey (BTA) and the rooms. @param {any} L */
 export function permitAreas(L) {
-  const F = footprintOf(L), bya = areaOf(F) / 1e6, storeys = (L.storeys?.length ? L.storeys : [{}]).map((st, k) => {
+  const storeys = (L.storeys?.length ? L.storeys : [{}]).map((st, k) => {
+    const F = footprintOf(L, k);   // a smaller or an overhanging upper storey has an outline of its own
     // under a sloping roof the floor with 1.9 m of headroom and 0.6 m beside it (SS 21054)
     const B = st.band, i = B?.axis === 'y' ? 1 : 0, v = F.map((p) => p[1 - i]);
     // and the floor of the dormers outside it
     const bays = B ? (st.dormers ?? []).reduce((s, d) => s + (d[3 - i] - d[1 - i]) * Math.max(0, d[2 + i] - d[i] - Math.max(0, Math.min(d[2 + i], B.hi + 600) - Math.max(d[i], B.lo - 600))), 0) : 0;
-    return { k, bta: B ? ((B.hi - B.lo + 1200) * (Math.max(...v) - Math.min(...v)) + bays) / 1e6 : bya, rooms: roomAreas(L, k).map((r) => ({ name: r.room.name, type: r.room.type, m2: r.m2 })) };
+    return { k, bta: B ? ((B.hi - B.lo + 1200) * (Math.max(...v) - Math.min(...v)) + bays) / 1e6 : areaOf(F) / 1e6, outside: areaOf(F) / 1e6, rooms: roomAreas(L, k).map((r) => ({ name: r.room.name, type: r.room.type, m2: r.m2 })) };
   });
   // a basement counts in the gross floor area like any storey (SS 21054), measured to the outside of its walls
   const basement = L.slab?.basement ? L.slab.area : 0;
+  // what stands over the ground counts in the footprint: an upper storey that overhangs too
+  const bya = Math.max(...storeys.map((x) => x.outside));
   return { bya, storeys, basement, bta: storeys.reduce((s, x) => s + x.bta, 0) + basement };
 }
 
@@ -41,7 +44,7 @@ export function permitDocument(res, rules, t = (x) => x, o = {}) {
   const layers = (E?.buildUps ?? []).filter((b, i, a) => a.findIndex((x) => x.name === b.name && x.element === b.element) === i).map((b) => [t(b.name), b.layers.filter((l) => l.d >= 1).map((l) => `${Math.round(l.d)} ${tn(l.name)}`).join(' · '), (b.u?.U ?? b.U)?.toFixed?.(3) ?? '']);
   const floor = (E?.elements ?? []).filter((e) => e.kind === 'floor').map((e) => [t(e.name), e.detail, e.U.toFixed(3)]);
   const sys = (k, id) => t(rules.physics[k]?.systems?.[id]?.name ?? id ?? '');
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t('Permit document'))} – ${esc(projectName(P.name, t))}</title>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${CSP}<title>${esc(t('Permit document'))} – ${esc(projectName(P.name, t))}</title>
 <style>@page { size: A4; margin: 16mm; } body { font: 11pt/1.4 sans-serif; max-width: 178mm; margin: 0 auto; padding: 6mm; color: #000; } h1 { font-size: 17pt; margin: 0 0 2mm; } h2 { font-size: 13pt; margin: 8mm 0 2mm; break-after: avoid; } table { border-collapse: collapse; width: 100%; font-size: 9.5pt; } th, td { border: 0.3mm solid #999; padding: 1mm 1.6mm; text-align: left; vertical-align: top; } tr { break-inside: avoid; } .facts th { width: 38%; font-weight: normal; } .box { border: 0.5mm solid #000; padding: 2mm 3mm; } @media print { body { padding: 0; } }</style></head><body>
 <h1>${esc(t('Permit document'))}</h1>
 <p class="box">${esc(t('Draft and planning basis. The municipality decides what it asks; the certified inspection manager (kontrollansvarig) completes the inspection plan and the structural engineer checks the construction.'))}</p>

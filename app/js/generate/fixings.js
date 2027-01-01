@@ -23,6 +23,7 @@ export function frameScrews(U, w, h) {
  *   barge: m of eaves and verges of a tiled roof; closed: battens on screws (sheet metal, or a windy site)
  */
 export function addFixings(b, rules, o = {}) {
+  b.settle();   // every material is in: take the deductions off
   const F = rules.fixings, need = new Map();
   const add = (item, n, what, id) => { const x = need.get(item) ?? { n: 0, what: new Set(), ids: new Set() }; x.n += n; x.what.add(what); x.ids.add(id); need.set(item, x); };
   for (const q of b.quantities.values()) {

@@ -106,7 +106,7 @@ export const chordDepth = (R, s) => (R.tie ? (R.tieStrips?.get(s.id) ?? R).tieIn
  * the wind barrier and up between the top chords to the ventilation gap; the wind deflector (vindavledare) between the
  * trusses folds down to the wind barrier. Adds its volume to out.looseFill and the geometry for the detail drawings
  * (output/details.js) to out.eavesDetail. @param {number} hi inside of the exterior walls from the outside of the framing
- * @param {{ H?: number, lift?: number, one?: number, trim?: boolean[] }} [o] the underside of the loose-fill (default h.H) and the height of the rafters
+ * @param {{ H?: number, lift?: number, one?: number, trim?: boolean[], edges?: boolean }} [o] the underside of the loose-fill (default h.H) and the height of the rafters
  *   over it at the wall line (default R.lift) – over ceiling joists as ties (ceilingtie.js) the fill lies between them
  */
 function eavesInsulation(h, R, s, hi, out, o = {}) {
@@ -121,7 +121,9 @@ function eavesInsulation(h, R, s, hi, out, o = {}) {
   const trim = (o.trim ?? (s.hip ? [true, true] : [false, false])).map((x) => (x ? e0 - s.c0 : 0));
   const solid = (name, poly, colour, x = {}) => b.shape({ name, role: x.role ?? ROLE.windDeflector, poly: poly.map(([c, z]) => R.A.p(s.a0 + trim[0], c, z)), n: R.F.along, axis: R.F.across, t: s.a1 - s.a0 - trim[0] - trim[1], colour, layer: 'insulation', ...x });
   // under a hip roof (o.trim) the ends of the section stay clear of the other pair of eaves; the volume by depth
-  solid(`Loose-fill insulation ${C.insulation_mm}`, sec, '#f3d36b', { role: ROLE.looseFill, opacity: 0.25 });
+  // over a part that another section fills already (o.edges) only the strips along the eaves: the ground is not filled twice
+  const edge = [[s.c0, H], [e0, H], [e0, Math.min(top, zI(e0))], [s.c0, zE]], fill = o.edges ? (e0 - s.c0 > 1 ? [edge.map(([c, z]) => [mir(c), z]), ...(mono ? [] : [edge.map(([c, z]) => [s.c0 + s.c1 - c, z])])] : []) : [sec];
+  for (const poly of fill) solid(`Loose-fill insulation ${C.insulation_mm}`, poly, '#f3d36b', { role: ROLE.looseFill, opacity: 0.25 });
   const area = sec.reduce((x, p, i) => { const q = sec[(i + 1) % sec.length]; return x + (p[0] * q[1] - q[0] * p[1]) / 2; }, 0);
   if (!s.hip) out.looseFill = (out.looseFill ?? 0) + Math.abs(area) * (s.a1 - s.a0);
   else out.looseFill = hipFill(s, C.insulation_mm, (x) => zI(s.c0 + x) - H);
@@ -152,11 +154,11 @@ function lInsulation(h, R, s, hi, out) {
     eavesInsulation(h, R, { ...s, a0, a1 }, hi, out, { ...(open.length ? { one: open[0] > 0 ? 1 : -1 } : {}), trim: open.length ? [true, true] : [!L.gable && a0 === s.a0, !L.gable && a1 === s.a1] });   // under the wing: its eaves wedge at both sides
   });
   // the ends of the main roof and the outer ends of the wings: eaves under a hip roof, gables under a gable roof
-  if (!L.gable) eavesInsulation(h, T, { ...s, a0: s.c0, a1: s.c1, c0: s.a0, c1: s.a1 }, hi, out, { trim: [true, true] });
+  if (!L.gable) eavesInsulation(h, T, { ...s, a0: s.c0, a1: s.c1, c0: s.a0, c1: s.a1 }, hi, out, { trim: [true, true], edges: true });
   for (const { wing: w, strip: W, k } of L.wings) {
     eavesInsulation(h, T, W, hi, out, { trim: L.gable ? [false, false] : W.hip.junction === 0 ? [false, true] : [true, false] });
     const end = { ...W, a0: W.c0, a1: W.c1, c0: k > 0 ? s.c1 : w.c0, c1: k > 0 ? w.c1 : s.c0 };
-    if (!L.gable) eavesInsulation(h, R, end, hi, out, { one: k > 0 ? -1 : 1, trim: [true, true] });
+    if (!L.gable) eavesInsulation(h, R, end, hi, out, { one: k > 0 ? -1 : 1, trim: [true, true], edges: true });
   }
   const D = out.eavesDetail, zI = (x) => x * R.tan + D.lift + (D.hT - D.gap) / R.ca;
   out.looseFill = lFill(h, R, R.HR.ceiling.insulation_mm, zI);
@@ -228,7 +230,7 @@ export function ceiling(h, R, out) {
       flatCeiling(b, R, [a0, a1, c0, c1], H - 28 - 13, out.hatch);
       for (const { wing: w } of s.hipL?.wings ?? []) flatCeiling(b, R, [w.a0 + hi, w.a1 - hi, w.side > 0 ? w.c0 : w.c0 + hi, w.side > 0 ? w.c1 - hi : w.c1], H - 28 - 13, out.hatch);
       if (s.hipL) lInsulation(h, R, s, hi, out);
-      else { eavesInsulation(h, R, s, hi, out); if (s.hip) { const T = turned(h, R); eavesInsulation(h, T.R, T.s, hi, out); } }
+      else { eavesInsulation(h, R, s, hi, out); if (s.hip) { const T = turned(h, R); eavesInsulation(h, T.R, T.s, hi, out, { edges: true }); } }
     }
     const under = out.loft && !out.loft.warm ? out.loft.floor * (C.insulation_mm - out.loft.insulation) / 1000 : 0;   // under a storage floor it stops at the floor
     b.quantity('loose_fill_wool', out.looseFill / 1e9 - under, `ceiling ${inside.toFixed(1)} m² × ${C.insulation_mm} mm and over the wall plates, thinner under the roof at the eaves (cold attic)${out.loft ? `, ${Math.round(out.loft.insulation)} mm under the loft floor` : ''}`);
