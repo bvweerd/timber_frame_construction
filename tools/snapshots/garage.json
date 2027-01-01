@@ -25,7 +25,6 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 12 hold-downs, the pull 2.8 kN at the ends of a panel of 815 mm in wall east, utilisation 28 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net 0.27 kN/m² (design, 0.9 × dead load), 0.61 kN/m² on the overhang, utilisation 55 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.91 kN/m at the top plate of the eaves walls, net 0.27 kN/m² on the roof (design, 0.9 × dead load), utilisation 52 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
-  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 39 % (wind into the top of wall north: 10 screws of the trusses, rafters or joists on it).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 61 % (suction on the counter battens: screws through the boarding in the rafters or trusses).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
   "[info] fire.distance: Fire: no distance to another building entered. Nearer than 8 m the walls that face each other need protection against fire; a closed garage and an annex to live in need it towards your own house too (BFS 2024:7 6 kap. 5 and 8 §§). Enter the distance and the app checks it.",
@@ -88,13 +87,14 @@
   ],
   [
    "structural_screw_6×80",
-   74
+   36
   ]
  ],
  "items": [
   "inspection_well ×2",
   "starter_corner_12 ×16",
   "mesh_spacer ×157",
+  "expansion_bolt_120 ×24",
   "truss_anchor ×12",
   "gable_truss:4900x1000 ×2",
   "roof_truss:4900x1000 ×4",
@@ -113,7 +113,6 @@
   "angle_bracket_70 ×2",
   "anchor_nail_40 ×102",
   "hold_down ×12",
-  "expansion_bolt_120 ×25",
   "garage_door:2480x2080 ×1",
   "door_unheated:880x1980 ×1",
   "unit_packer ×2",
@@ -135,11 +134,11 @@
  ],
  "costs": {
   "timber": 7168,
-  "fixings": 1590,
-  "items": 18971,
+  "fixings": 1520,
+  "items": 18962,
   "units": 37346,
   "materials": 96839,
-  "total": 161914
+  "total": 161835
  },
  "weight": 8296,
  "geometry": {
@@ -181,8 +180,7 @@
   "shape: Verge batten (vindskiveläkt)": "4 6dfc065be814",
   "shape: Wind barrier": "29 070a0579e45c",
   "shape: Wind bracing strap": "8 755119fb9c0c",
-  "shape: anchor bolt": "25 05b4ef1f183a",
-  "shape: angle bracket 70": "4 015ed2c8e1c3",
+  "shape: angle bracket 70": "4 7ed34dfba299",
   "shape: hold-down": "12 d7bc4818225e",
   "shape: truss anchor": "12 bc6f408b97d1"
  },
