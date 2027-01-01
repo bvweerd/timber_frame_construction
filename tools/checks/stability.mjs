@@ -151,4 +151,13 @@ export const checks = [
     if (!(e?.u <= 1)) fail(`d2 under heavy snow on the open coast: ${e?.check} ${e?.value} on ${e?.limit} kN`);
     for (const m of [a, c]) for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code) || x.type === 'error') fail(x.text);
   }],
+  ['stability: the wind that pushes a wall over also lifts the roof off it', (fail) => {
+    const pulls = (/** @type {any} */ p) => model(p).layout.holdDowns ?? [], at = (/** @type {any[]} */ l, /** @type {string} */ w) => l.find((/** @type {any} */ x) => x.wall === w && x.u0 < 1)?.T;
+    const p = project.referenceHouse(); Object.assign(p.site, { windSpeed: 26, terrain: 'II' });
+    // by hand, panel of 1.22 m: the racking 5.15 kN; the roof over 5.4 m weighs 1.23, the wall 1.25 kN/m: 0.9 · (6.64 + 1.25) = 7.10 kN/m,
+    // the suction 1.365 · 0.760 · (0.7 + 0.2) · 5.4 = 5.04: 5.15 − (7.10 − 5.04) · 0.61 = 3.89 kN
+    about(fail, 'reference house at 26/II, end of wall south (kN)', at(pulls(p), 'south'), 3.89);
+    // the light roof of the garage is lifted whole: wall north pulls instead of pressing
+    if (!(at(pulls(project.garage()), 'north') > 1)) fail('garage: no hold-downs in wall north');
+  }],
 ];

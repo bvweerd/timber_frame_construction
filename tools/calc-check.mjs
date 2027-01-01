@@ -237,6 +237,10 @@ near('rafter pair: shear at the ridge, W1 10, W2 6 kN', threeHinged({ W1: 10, W2
 {
   const g = rules.structure.dead_loads.wall * 2.4, h = { H: 2400, rules, project: {}, loads: {}, lineLoads: () => ({ G: 2.4, up: 1.4 }) }, list = [{ wall: { id: 'a' }, p: 2000, r: 1 }];
   near('hold-down of the ground storey under a pulled wall (kN)', holdDown(h, list, 10, () => 3).T, 10 * 2.4 / 2 + 3 - 0.9 * (1 + g) * 1, 1e-9, 'moments about the end of the panel: F h / b + 3 − 0.9 (floor + own wall) b / 2');
+  // the same with 1.2 kN/m² of suction on 3 m of roof, 0.5 m of it not on the wall above
+  const lifted = { ...h, lineLoads: () => ({ G: 2.4, up: 1.4, roof: 3, own: 0.5 }) };
+  near('hold-down with the suction on the roof (kN)', holdDown(lifted, list, 10, () => null, 1.2).T, 10 * 2.4 / 2 - (0.9 * (2.4 + g) - 3.6) * 1, 1e-9, 'the suction comes off the weight');
+  near('hold-down with the suction on the roof, the wall above pulls 3 kN (kN)', holdDown(lifted, list, 10, () => 3, 1.2).T, 10 * 2.4 / 2 + 3 - (0.9 * (1 + g) - 0.6) * 1, 1e-9, 'only the suction that the pull above has not got');
   near('hold-down of the ground storey without a panel above (kN)', holdDown(h, list, 10, () => null).T, 10 * 2.4 / 2 - 0.9 * (2.4 + g) * 1, 1e-9, 'the whole weight on the panel holds it down');
 }
 // a partition holds its panel down with its own weight, 0.22 kN/m², not with the 0.5 of an insulated wall

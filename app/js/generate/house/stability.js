@@ -130,19 +130,24 @@ function studs(h, q, members) {
  * The pull at the ends of the sheathed panels of one direction (EN 1995-1-1 9.2.4.2 (method A): F = Fv · h / b), the wind
  * shared over the panels by their capacity, less the weight that stands on the panel (0.9 × permanent, half at each end).
  * The pull of the storey above on the same wall comes on top; the weight on that wall is already taken off it, so it does
- * not count again here, nor do solar panels (they can come off again). Returns the largest and all of them (all).
+ * not count again here, nor do solar panels (they can come off again). The same wind lifts the roof: its suction comes off the
+ * weight of the roof, first on the top storey and from there down (the pull of the storey above has it already); where it is more
+ * than the weight, half the openings beside the panel pull at its end studs too. Returns the largest and all of them (all).
  * @param {any} h storey @param {{ wall: any, a?: number, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
  * @param {(wall: any) => number | null} [above] the pull from the storey above (kN), null without a sheathed panel there
+ * @param {number} [suction] of this wind on the roof (kN/m² of plan, design)
  */
-export function holdDown(h, list, Fd, above = () => null) {
+export function holdDown(h, list, Fd, above = () => null, suction = 0) {
   const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0);
   const all = list.map(({ wall, a, p, r }) => {
     // a raked wall (up to a sloping ceiling or roof): the lever at its highest over the panel, its weight by the mean
     const from = a ?? 0, H = highest(wall, from, from + p, h.H) / 1000, Hm = meanHeight(wall, from, from + p, h.H) / 1000;
-    const roof = () => ((loads.gRoof - loads.gSolar) * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
-    const line = h.lineLoads?.(wall), pull = above(wall);
-    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads[wall.exterior === false ? 'interior_wall' : 'wall'] * Hm, b = p / 1000;
-    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + (pull ?? 0) };
+    const line = h.lineLoads?.(wall), pull = above(wall), width = h.lineLoads ? (pull == null ? line?.roof : line?.own) ?? 0 : tributary(wall, h.strips, project.building.roof, rules.framing.roof) / 1000;
+    // (of a lean-to roof against the wall neither its weight nor its suction)
+    const roof = () => (loads.gRoof - loads.gSolar) * width, lean = suction && pull == null ? line?.lean ?? 0 : 0;
+    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) - lean : roof()) + rules.structure.dead_loads[wall.exterior === false ? 'interior_wall' : 'wall'] * Hm, b = p / 1000;
+    const net = 0.9 * g - suction * width, beside = net < 0 ? Math.max(0, ...(h.openings?.get(wall.id) ?? []).filter((o) => Math.abs(o.u1 + o.k - from) < 2 || Math.abs(o.u0 - o.k - from - p) < 2).map((o) => (o.u1 - o.u0) / 2000 + o.k / 1000)) : 0;
+    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - net * (b / 2 + beside) + (pull ?? 0) };
   });
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };
 }
@@ -187,6 +192,16 @@ function monoOf(h, zr) {
 }
 
 /**
+ * The suction (kN/m² of plan, characteristic) on the roof over the walls along this wind, with the pressure inside: the mean of
+ * uplift(), of a mono-pitch roof with the wind from its high side the mean of its zones. Under the overhang beside these walls
+ * the wind sucks as well, so nothing is added for it.
+ */
+function roofSuction(h, q, dir, zr) {
+  const W = h.rules.structure.wind, across = (dir === 'x') !== ((h.project.building.roof.ridge ?? 'x') === 'x'), mono = across ? monoOf(h, zr) : null;
+  return q.qp * (Math.max(Math.abs(W.cpe_roof_uplift), Math.abs(mono?.mean ?? 0)) + W.cpi.pressure);
+}
+
+/**
  * The wind on a storey and what is above it, blowing along dir: F the whole force (kN, characteristic), top the part that
  * comes in at the top of the walls (without the lower half of the storey, which goes into the floor or the slab), the area
  * (m²) and the place of the resultant across dir (m). walls: windward + leeward with the lack of correlation; the roof
@@ -228,7 +243,7 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   // both directions at once: a wall also takes wind that blows across it, where the building turns
   const winds = /** @type {const} */ (['x', 'y']).map((dir) => {
     const wind = windOn(h, q, dir, zr, { Hf, zTop }), k = gd * S.combination.q, Fd = k * wind.F;
-    return { dir, wind, Fd, Ftop: k * wind.top, ...wallShares(held, { dir, F: Fd, centre: wind.centre }) };
+    return { dir, wind, Fd, suction: k * roofSuction(h, q, dir, zr), Ftop: k * wind.top, ...wallShares(held, { dir, F: Fd, centre: wind.centre }) };
   });
   const own = (w) => w.shares.filter((s) => !s.line.existing), tight = (s) => s.force > s.line.r * (dry || 1);
   // OSB is nailed closer along its edges where the wind asks for it, before all of it is used: the same nails hold the ends of
@@ -280,7 +295,7 @@ function windReport(h, w, { lines, feet, label, upper, pulls }) {
   // the pull of each panel in this wind, the storey above it in the same wind; the largest of the two winds is kept
   const over = h.levels?.[1] && !upper ? h.levels[1] : null, worstPull = { T: -Infinity };
   for (const s of shares) if (s.force > 0.01 && s.line.braced.length) {
-    const pull = holdDown(h, s.line.braced, s.force, (wall) => { const u = over && wallAbove(over, wall), T = u ? (over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.by[dir] ?? 0) : []; return T.length ? Math.max(0, ...T) : null; });
+    const pull = holdDown(h, s.line.braced, s.force, (wall) => { const u = over && wallAbove(over, wall), T = u ? (over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.by[dir] ?? 0) : []; return T.length ? Math.max(0, ...T) : null; }, w.suction);
     worstPull.T = Math.max(worstPull.T, pull.T);
     for (const x of pull.all) { const k = `${x.wall}/${x.a}`, had = pulls.get(k); pulls.set(k, { ...(had && had.T > x.T ? had : x), by: { ...had?.by, [dir]: x.T } }); }
   }
