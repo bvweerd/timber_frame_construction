@@ -97,14 +97,14 @@ export function placeKingEnds(h, axesOf, members) {
 
 /** The steps for them, after the walls. @param {any} h */
 export function kingEndSteps(h) {
-  const all = (h.levels ?? [h]).flatMap((/** @type {any} */ lv) => lv.kingEnds ?? []), of = (/** @type {(x: any) => boolean} */ f) => [...new Set(all.filter(f).map((/** @type {any} */ x) => x.opening))].join(', '), step = (/** @type {string} */ t) => h.b.step(t);
+  const all = (h.levels ?? [h]).flatMap((/** @type {any} */ lv) => lv.kingEnds ?? []), of = (/** @type {(x: any) => boolean} */ f) => [...new Set(all.filter(f).map((/** @type {any} */ x) => x.opening))].join(', '), step = (/** @type {string} */ t) => h.b.step('stud_ends', t);
   for (const n of [2, 4]) { const d = of((x) => x.door && x.foot.n === n); if (d) step(`King studs beside the outer doors ${d}, before the jack studs go on: ${n} screws ø6 through the foot of the king stud into the end of the bottom plate, against the wind on the door.`); }
   const pack = of((x) => x.pack); if (pack) step(`King studs with another full stud tight beside them, at the openings ${pack}: screw the two together with two screws ø5 at 80 and at 200 mm from both ends.`);
   const four = of((x) => x.top.n === 4 || (!x.door && x.foot.n === 4)); if (four) step(`King studs beside the openings ${four}: four screws ø5 instead of two through the plates into each end, against the wind on the opening; beside a door through the top plate only.`);
   for (const n of [1, 2]) {
     const t = of((x) => x.top.brackets === n), f = of((x) => x.foot.brackets === n);
-    if (t) step(`King studs beside the openings ${t}: ${n} × an angle bracket 70 under the top plate, on the side of the king stud away from the opening (or of the stud tight beside it), 4 + 4 anchor nails each, against the wind on the opening.`);
-    if (f) step(`King studs beside the openings ${f}: ${n} × an angle bracket 70 on the bottom plate, on the side of the king stud away from the opening (or of the stud tight beside it), 4 + 4 anchor nails each, against the wind on the opening.`);
+    if (t) step(`Top of the king studs beside the openings ${t}: ${n} × an angle bracket 70 under the top plate, on the side of the king stud away from the opening (or of the stud tight beside it), 4 + 4 anchor nails each, against the wind on the opening.`);
+    if (f) step(`Foot of the king studs beside the openings ${f}: ${n} × an angle bracket 70 on the bottom plate, on the side of the king stud away from the opening (or of the stud tight beside it), 4 + 4 anchor nails each, against the wind on the opening.`);
   }
   const more = of((x) => x.top.brackets || x.foot.brackets);
   if (more) h.b.message('info', `King studs: the wind on half an opening asks for angle brackets 70 at their ends beside the openings ${more}; the steps of the walls say where, they are on the shopping list.`, 'strength.joint');
