@@ -124,7 +124,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
       // over the floor behind the other wall – a screw that would come there goes in just before the corner
       const overRim = (u) => Math.max(RIM_END, Math.min(w.len - RIM_END, u));
       if (Math.abs(p) < 1 && w.exterior && floor && !w.setback) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([overRim(u), p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
-      if (ref && w.exterior && !floor) { b.item('expansion_bolt_120', Math.max(2, Math.ceil((c - a) / h.rules.framing.house.anchor_spacing_mm) + 1), 'bottom plate to slab, at most 1200 c/c and 300 from the ends'); b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls'); }
+      if (ref && w.exterior && !floor) b.quantity('sill_seal', (c - a) / 1000, 'under the bottom plates of the exterior walls');   // its anchor bolts: wallfeet.js
     }
     if (raked) rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL, centres, joints });
     else for (const [a, c] of splitAt(u0, u1, maxL, centres)) { box('Top plate', 'topPlate', V, a, c, H - ts, H); joints.top.push(a, c); }

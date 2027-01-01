@@ -50,7 +50,7 @@ export const checks = [
     for (const k of ['twoStorey', 'storeyAndHalfTie']) { const m = model(project[k]()), r = by(m, /^Joist hangers/)[0]; if (!r?.ok) fail(`${k}: the joist hangers are not checked, or fail`); }
     const c = model(project.crawlHouse()), sill = by(c, /^Racking/).flatMap((/** @type {any} */ x) => x.checks).filter((/** @type {any} */ x) => /sill anchors/.test(x.check));
     if (sill.length !== 2 || sill.some((/** @type {any} */ x) => x.u > 1)) fail('crawl space: the sill anchors are not checked in both directions, or fail');
-    if (!count(c, 'plate_screw')) fail('crawl space: no screws in the bottom plates of the interior walls');
+    if (!c.fixings.some((/** @type {any} */ x) => /^bottom plate – (joist|noggin)/.test(x.label))) fail('crawl space: no screws in the bottom plates of the interior walls');
     // a light roof on a windy site: the uplift goes all the way down, also through the posts of a ridge beam
     const p = project.storeyAndHalf(); p.building.roof.covering = 'sheet_metal'; Object.assign(p.site, { windSpeed: 26, terrain: 'I' });
     const u = by(model(p), /^Wind uplift/)[0];

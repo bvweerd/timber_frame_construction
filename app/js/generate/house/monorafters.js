@@ -19,6 +19,7 @@ import { highEdge } from './monoroof.js';
 import { carryUp } from './eavescladding.js';
 import { result } from './bracing.js';
 import { HOLD, placePlate } from './nailplates.js';
+import { stepGable } from './stepgable.js';
 import { ROLE } from '../../core/roles.js';
 import { drawSplice, spliceCheck, spliceOf } from './studsplice.js';
 import { plateWind } from './windbeam.js';
@@ -172,6 +173,7 @@ export function monoRafters(h, R, g, info, out) {
   if (!s.lean) { kneeWall(h, R, g, K, xs, out); info.knee = { section: `45x${K.t}`, height: Math.round(K.zK - H), wall: K.w.id }; }   // for the framing plan (roof.js frameSummary)
   g.keep = [[Math.min(K.cIn, K.cw) - 5, Math.max(K.cIn, K.cw) + 5]];     // the knee wall, for the battens in the gable (gablewarm.js)
   gableStuds(h, R, g, info, hr, xs, winsAt, (c0, c1) => Math.min(c1, Math.max(K.cIn, K.cw)) - Math.max(c0, Math.min(K.cIn, K.cw)) > -10);
+  stepGable(h, R, g, out);
 }
 
 /** A rafter on the knee wall: the bevelled seat block (or the notch), a screw from above into the plates, the rafter anchor. */

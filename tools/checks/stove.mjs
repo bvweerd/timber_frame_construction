@@ -73,7 +73,7 @@ export const checks = [
     applyAction(c, sel, 'delete'); if ('stove' in p.building) fail('still there after deleting');
   }],
   ['partition walls that do not brace: no hold-downs in them, the exterior walls asked for more', (fail) => {
-    const go = (osb) => { const p = project.bungalowTorsby(); p.building.innerBracing = false; if (osb) for (const w of p.building.walls) if (['east', 'west'].includes(w.id)) w.sheathing = 'osb'; return run(p, cat, rules).model; };
+    const go = (osb) => { const p = project.bungalowTorsby(); p.building.innerBracing = false; for (const w of p.building.walls) if (['east', 'west'].includes(w.id)) w.sheathing = osb ? 'osb' : 'none'; return run(p, cat, rules).model; };
     const bare = go(false), osb = go(true), inner = (m) => m.layout.holdDowns.filter((x) => !m.layout.loadBearing[x.wall]).map((x) => x.wall);
     if (!bad(bare).some((x) => /Racking, wind along y/.test(x))) fail('the wind barrier alone carries the wind on the long side');
     if (bad(osb).length || inner(osb).length || osb.messages.some((x) => /a thickening of/.test(x.text))) fail(`with OSB on the gables: ${bad(osb)[0] ?? inner(osb).join(', ')}`);

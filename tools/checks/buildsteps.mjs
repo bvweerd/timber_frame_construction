@@ -57,6 +57,7 @@ const NEEDS = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
 ]);
 /** What a step must be about when it is there: [title, is it there?]. */
 const MUST = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
+  [/^Joints at the tops/, (m) => Object.values(m.layout?.wallJoints ?? {}).some((x) => x.top?.u.length)], [/steel straps \(hålband\) from the end studs/, (m) => Object.values(m.layout?.wallJoints ?? {}).some((x) => x.floorStraps)], [/^Pour: first mark the places of the anchor bolts/, (m) => m.layout?.slab?.anchors?.some((x) => x.kind === 'bolt')],
   [/^Garage door/, (m, l) => /garage_door/.test(l)],
   [/^Thickenings under the hold-downs/, (m) => m.layout?.slab?.pads?.some((p) => p.holdDown)],
   [/^Airtightness test/, (m, l) => /vapour_barrier/.test(l) && m.physics?.elements?.length], [/^Moisture check/, (m, l) => /vapour_barrier/.test(l)],
@@ -68,7 +69,7 @@ const MUST = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
   [/^Floors, paint and trim/, (m, l) => /gypsum_13/.test(l)], [/^Final inspection/, (m) => m.layout?.kind === 'house'],
 ]);
 /** [this, comes before that]: only when both are there. */
-const BEFORE = [['Stud ends', 'Walls'], ['Sloping plot', 'Excavation'], ['Excavation', 'Basement, footing'], ['Basement, footing', 'Basement, walls'], ['Basement, walls', 'Basement, floor:'], ['Basement, floor:', 'Basement, outside'], ['Basement, floor of', 'Walls'], ['Wind bracing', 'Roof'], ['Walls', 'Wind bracing'], ['Pads', 'Piers'], ['Beams', 'Rafters'], ['Rafters', 'Knee braces'], ['Knee braces', 'Roof boarding'], ['Roof boarding', 'Gutter'],
+const BEFORE = [['Noggins under the walls', 'Floor over the crawl space'], ['Noggins under the walls', 'Basement, floor of'], ['Intermediate floor', 'Joints at the intermediate floor'], ['Joints at the intermediate floor', 'Cladding'], ['Roof', 'Joints at the tops'], ['Joints at the tops', 'Ceiling: '], ['Joints at the tops', 'Insulation'], ['Joints at the tops', 'Weather-tight'], ['Stud ends', 'Walls'], ['Sloping plot', 'Excavation'], ['Excavation', 'Basement, footing'], ['Basement, footing', 'Basement, walls'], ['Basement, walls', 'Basement, floor:'], ['Basement, floor:', 'Basement, outside'], ['Basement, floor of', 'Walls'], ['Wind bracing', 'Roof'], ['Walls', 'Wind bracing'], ['Pads', 'Piers'], ['Beams', 'Rafters'], ['Rafters', 'Knee braces'], ['Knee braces', 'Roof boarding'], ['Roof boarding', 'Gutter'],
   ['Pipes under', 'Pour'], ['Pipes under', 'Floor over the crawl space'], ['Air duct of the wood stove', 'Pour'], ['Thickenings under', 'Reinforcement'], ['Edge and insulation', 'Reinforcement'],
   ['Pour', 'Walls'], ['Floor over', 'Walls'], ['Walls', 'Roof'], ['Roof', 'Weather-tight'], ['Ledger', 'Roof'], ['Way of the chimney', 'Weather-tight'], ['Weather-tight', 'Insulation'], ['Moisture check', 'Insulation'], ['Insulation', 'Airtightness test'],
   ['Ceiling: ', 'Airtightness test'], ['Sloping ceiling', 'Airtightness test'], ['Airtightness test', 'Interior walls'], ['Airtightness test', 'Service cavity'], ['Service cavity', 'Electrical rough-in'], ['Airtightness test', 'Ceiling battens'], ['Interior walls', 'Ceiling battens'],

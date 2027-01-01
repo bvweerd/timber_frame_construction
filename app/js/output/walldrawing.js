@@ -3,6 +3,7 @@
 import { saunaLegend, saunaOnWall } from './saunadrawing.js';
 import { esc, sec, wrapText } from './svgkit.js';
 import { spread } from './settingout.js';
+import { wallJointLines, wallJointMarks } from './wallmarks.js';
 
 const FILL = { plate: '#d9b77a', stud: '#e6c88f', kingStud: '#cfa865', jackStud: '#dcb978', header: '#b98d4c', headCloser: '#d9b77a', crippleStud: '#e6c88f', sill: '#d9b77a', sillCripple: '#e6c88f', gableStud: '#efd6a6' };
 
@@ -22,7 +23,7 @@ export function wallDrawing(wall, model, t = (s) => s, { s: fixed = 0 } = {}) {
   const longest = Math.max(...Object.values(frames).map(([a, c]) => c - a));
   const W = f1 - f0, H = zTop - zF, pad = 45, s = fixed || 900 / longest, VW = Math.max(W * s, 560) + 2 * pad;
   const X = (u) => pad + (u - f0) * s, Z = (z) => pad + (zTop - z) * s;
-  const out = [], notes = wallNotes(wall, model, t).flatMap(([colour, text]) => wrapText(text, Math.floor((VW - 2 * pad) / 5.2)).map((l) => [colour, l]));
+  const out = [], notes = [...wallNotes(wall, model, t), ...wallJointLines(model.layout, wall, f0, t)].flatMap(([colour, text]) => wrapText(text, Math.floor((VW - 2 * pad) / 5.2)).map((l) => [colour, l]));
   const yDim = Z(zF) + 22, yNotes = yDim + 74, yEnd = yNotes + notes.length * 13;
   // data-*: the scale, so the framing mode of the UI can turn a click into a place on the wall
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${yEnd + 4 + saunaLegend(model.layout, wall)}" style="max-width:${VW}px" class="wall-drawing" font-family="sans-serif" font-size="11" data-wall="${esc(wall)}" data-f0="${f0}" data-ztop="${zTop}" data-s="${s}" data-pad="${pad}">`);
@@ -57,11 +58,12 @@ export function wallDrawing(wall, model, t = (s) => s, { s: fixed = 0 } = {}) {
       : `<rect x="${X(x.u) - rr}" y="${Z(zF + cz) - rr}" width="${2 * rr}" height="${2 * rr}" fill="#c0392b"><title>${esc(t('notch'))} ${x.d} ${esc(t('in the'))} ${esc(t(x.member.toLowerCase()))}</title></rect>`);
   }
   // the hold-downs at the ends of the braced panels (generate/house/holddowns.js)
-  const holds = (model.layout.holdDowns ?? []).filter((x) => x.wall === wall).flatMap((x) => (x.at ?? []).map((u, i) => ({ u, dir: i ? -1 : 1, n: x.n })));
+  const holds = (model.layout.holdDowns ?? []).filter((x) => x.wall === wall).flatMap((x) => (x.at ?? []).map((u, i) => ({ u, dir: i ? -1 : 1, n: x.n, strap: x.straps?.[i] }))).filter((x) => !x.strap);
   for (const x of holds) {
     out.push(`<path class="hold-down" d="M ${X(x.u).toFixed(1)} ${Z(zF + 390).toFixed(1)} V ${Z(zF + 48).toFixed(1)} h ${(x.dir * 9).toFixed(1)}" fill="none" stroke="#c0392b" stroke-width="2.4"><title>${esc(t('hold-down'))}${x.n > 1 ? ` × ${x.n}` : ''}</title></path>`);
     if (x.n > 1) out.push(`<text x="${(X(x.u) + x.dir * 7).toFixed(1)}" y="${Z(zF + 260).toFixed(1)}" font-size="9" fill="#c0392b" text-anchor="${x.dir > 0 ? 'start' : 'end'}">${x.n}×</text>`);
   }
+  out.push(...wallJointMarks(model.layout, wall, members, { X, Z, s }));
   for (const o of shown) out.push(openingLabel(o, { x: X((o.u0 + o.u1) / 2), y: Z(zF + (o.z0 + o.z1) / 2), w: (o.u1 - o.u0) * s, h: (o.z1 - o.z0) * s }, t));
   // stud positions from the start of the wall (left edge of each vertical member), turned upright; labels that would
   // touch move apart, each with a line to its stud
@@ -92,7 +94,7 @@ function wallNotes(wall, model, t) {
   const L = model.layout, mine = (list) => (list ?? []).filter((x) => x.wall === wall), wet = (L.wetRooms ?? []).filter((r) => mine(r.boardOn).length).map((r) => t(r.name)), hung = mine(L.fittings);
   return [
     ['', t('Dimensions in mm from the left end of the wall frame (seen from outside for the front wall); left edge of each stud.')],
-    ...(mine(L.holdDowns).length ? [['#c0392b', t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, with its own anchor; see the construction details.')]] : []),
+    ...(mine(L.holdDowns).some((x) => (x.at ?? []).some((_, i) => !x.straps?.[i])) ? [['#c0392b', L.wallAxes[wall]?.o[2] > 100 ? t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, on a rod through the floor; the structural engineer designs what holds it there.') : t('Red angle: hold-down (förankringsbeslag) on the end stud of a braced panel, with its own anchor; see the construction details.')]] : []),
     ...(mine(model.electrical?.boxes).length ? [['#c0392b', t('Red: electrical boxes from the electrical plan (filled: hits the framing; in an exterior wall in the service cavity, in front of this frame), holes ○ and notches ■ for the conduits from above.')]] : []),
     ...(wet.length ? [['#3d6b33', `${t('Green: wet room board (våtrumsskiva) in place of the plasterboard on the side of the bathroom')} – ${[...new Set(wet)].join(', ')}`]] : []),
     ...(hung.length ? [['#6b4a8c', t('Purple: noggins 45 × 95 on the flat between the studs, flush with the side of the room, behind what hangs there')], ['#6b4a8c', [...new Set(hung.map((x) => `${t(x.name)}: ${x.rows.join(' / ')} mm`))].join('; ')]] : []),

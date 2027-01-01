@@ -7,10 +7,10 @@
 export const STEP_ORDER = Object.freeze([
   // the ground
   'setting_out', 'existing', 'slope', 'excavation', 'basement_trench', 'basement_footing', 'pipes_slab', 'stove_air', 'edge', 'hold_down_pads', 'reinforcement', 'slab_heating', 'around_edge', 'pour',
-  'basement_walls', 'basement_floor', 'basement_outside', 'basement_house_floor',
-  'footing', 'crawl', 'pipes_crawl', 'crawl_floor', 'shed_pads', 'piers', 'floor',
+  'basement_walls', 'basement_floor', 'basement_outside', 'cellar_noggins', 'basement_house_floor',
+  'footing', 'crawl', 'pipes_crawl', 'crawl_noggins', 'crawl_floor', 'shed_pads', 'piers', 'floor',
   // the frame and the roof, until the house is closed
-  'posts', 'beams', 'stud_ends', 'walls', 'floor_beam', 'upper_floor', 'ledger', 'wind_bracing', 'roof', 'knee_braces', 'dormers', 'lean_roof', 'close_eaves', 'chimney', 'weathertight', 'gutter', 'cladding', 'level_joint', 'garage_door', 'openings',
+  'posts', 'beams', 'stud_ends', 'walls', 'floor_beam', 'upper_floor', 'joint_floor', 'ledger', 'wind_bracing', 'roof', 'knee_braces', 'dormers', 'joint_tops', 'lean_roof', 'close_eaves', 'chimney', 'weathertight', 'gutter', 'cladding', 'level_joint', 'garage_door', 'openings',
   // the envelope from the inside: closed and tested before anything stands in its way
   'loft', 'moisture', 'fire', 'insulation', 'ceiling', 'inside', 'airtight', 'service',
   // the rooms

@@ -87,7 +87,8 @@ function places(R, g, e, tie, knees, room = null) {
     const k = knees.find((x) => c + 23 > x[0] && c - 23 < x[1]);
     out.push(...(l ? [l.c - l.w, l.c + l.w] : k ? [c < g.cm ? k[1] + 25 : k[0] - 25] : [c]));
   }
-  return out.filter((c, i) => i === 0 || c - out[i - 1] > 100);
+  // clear of the knee wall of a mono-pitch roof
+  return out.filter((c) => !(g.keep ?? []).some(([p, q]) => c + 23 > p && c - 23 < q)).filter((c, i, list) => i === 0 || c - list[i - 1] > 100);
 }
 
 /** The screws of one stud: into both end rafters, or into the wall and the rafter. */

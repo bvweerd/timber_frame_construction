@@ -8,7 +8,7 @@ import { esc, sec, template } from './svgkit.js';
 const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, ROLE.purlin, ROLE.ridgePost, ROLE.purlinPost,
   ROLE.postStud, ROLE.postPad, ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussWebBrace, ROLE.trussHeelPost,
   ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
-  ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.chimneyNoggin]);
+  ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.plateNoggin, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.chimneyNoggin]);
 
 
 /** An end rafter of a roof strip: on a gable wall beside the first one on the joists, or against that of the next strip – not a trimmer. */
@@ -54,7 +54,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const L = model.layout, F = viewFrame('top');
   const attic = (L.roofFrame ?? []).some((f) => f.attic);         // attic trusses: their bottom chords are the joists
   // floor: true the crawl space, 'storey' the intermediate floor under an upper storey
-  const roofish = floor === 'storey' ? (d) => !d.hardware && !String(d.element ?? '').startsWith('lean/') && (String(d.origin ?? '').startsWith('rule:storey') || (attic && d.role === ROLE.trussBottomChord)) : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => ((ROOF_PLAN.has(d.role) && (d.role !== ROLE.postPad || d.name === 'Pad under a post')) || /^lean\/(ledger|plate)\//.test(d.element ?? '')) && !d.hardware;
+  const roofish = floor === 'storey' ? (d) => !d.hardware && !String(d.element ?? '').startsWith('lean/') && (String(d.origin ?? '').startsWith('rule:storey') || (attic && d.role === ROLE.trussBottomChord)) : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => ((ROOF_PLAN.has(d.role) && !(d.role === ROLE.plateNoggin && d.origin !== 'rule:wall.topNoggin') && (d.role !== ROLE.postPad || d.name === 'Pad under a post')) || /^lean\/(ledger|plate)\//.test(d.element ?? '')) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
@@ -63,7 +63,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const tv = (k, v) => template(t, k, v);
   const loft = !floor && L.loftHatch ? [...(L.loftFloor?.length ? [t('Blue dashed: the floor of the storage loft')] : []), t('Red with a cross: the loft hatch with its ladder'), ...(L.loftHatch.rails?.length ? [t('Green: the railing beside the hatch, open where one steps off the ladder')] : [])] : [];
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => p.free ? tv('{no} · free-standing on the slab · limträ {post} on a post base', { no: p.no, post: sec(p.post) }) : tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
-  // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
+  // position numbers: per kind of member, a rafter doubled beside an opening is a trimmer
   const near = (x) => !atEnd(L, x.d) && items.some((y) => y !== x && y.d.role === x.d.role && !atEnd(L, y.d) && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
   const kindOf = (x) => (x.d.role === ROLE.rafter && near(x) ? t('Trimmer (doubled rafter)') : t(x.d.name));
   const positions = [];
