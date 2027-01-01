@@ -1012,6 +1012,7 @@ fixings:
     truss_anchor:          {none: "sold with anchor nails"}
     joist_hanger*:         {none: "sold with anchor nails"}
     tension_strap:         {none: "sold with anchor nails"}
+    floor_rod:             {none: "bought with its two nuts and washers (floorties.js)"}
     floor_strap:           {none: "its anchor nails are counted with it (floorstraps.js)"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}

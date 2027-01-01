@@ -392,13 +392,15 @@ function joints(h, axesOf, members) {
       }
       // two interior walls: into the end stud of the through wall, which lies past this wall's centre line on the side
       // away from the body of the through wall (its frame runs on to the far face of this wall)
-      let vt = 0;
+      let vt = 0, gap = 0;
       if (J.type === 'corner' && !J.through && !w.exterior && tgt[e]) {
         const x = tgt[e], P = e === 0 ? w.a : w.b, near = Math.hypot(x.a[0] - P[0], x.a[1] - P[1]) < 1, away = near ? x.u : [-x.u[0], -x.u[1]];
         const sb = Math.sign(away[0] * w.v[0] + away[1] * w.v[1]) || 1, hiW = Math.max(...w.layers.map((l) => l.q));
+        // the sheets of the other wall between the two studs
+        const r = members.get(x.id)?.refLayer, E = A.p(e === 0 ? u0 : u1, 0, 0), ve = (E[0] - x.a[0]) * x.v[0] + (E[1] - x.a[1]) * x.v[1]; if (r) gap = Math.max(0, r.p - ve, ve - r.q);
         vt = -sb * ((hiW - ts) + (ref.q - ref.p) / 2) / 2;
       }
-      if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, vt, z], dir, { through: ts, receive: ref.t, penetration: 60, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
+      if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, vt, z], dir, { through: ts + gap, receive: ref.t, penetration: gap > 15 ? 40 : 60 - gap, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
       if (J.type === 'T') {
         // through the plasterboard of the other wall into its backing studs or service battens
         const target = walls.find((x) => x.id === J.other), tm = target && members.get(target.id);
