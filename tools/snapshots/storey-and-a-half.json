@@ -99,12 +99,13 @@
   "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 81 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.59 kN/m² (design, 0.9 × dead load), 0.26 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.59 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south2)).",
+  "[info] strength.stud: Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls i2 (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.",
+  "[info] strength.holdDown: Pull of the joists of the floor at the walls under them: 16 supports of joists that lift under the ends of sheathed panels, with steel straps over the studs, utilisation 61 % (wall i1 at 8478 mm: the weight of 1200 mm of wall on either side).",
+  "[info] strength.holdDown: Pull of the sheathed panels of the upper storey into the floor: 8 ends of panels with no stud under them, on blocks between the joists, utilisation 34 % (2 angle brackets at the end of the block between joists, wall j1 at 312 mm).",
   "[info] strength.racking: Tops of the exterior walls, ground storey: screws of what lies on the top plate, utilisation 100 % (wind into the top of wall west: 21 toe screws ø5 of the rim joist and the floor joists).",
   "[info] strength.racking: Tops of the bracing interior walls, ground storey: screws from the trusses, joists or noggins above, utilisation 37 % (wind into the top of wall i2: 6 noggins over it, 12 screws).",
   "[info] strength.racking: Tops of the exterior walls, upper storey: screws of what lies on the top plate, utilisation 72 % (wind into the top of wall east2: 14 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls, upper storey: screws from the trusses, joists or noggins above, utilisation 20 % (wind into the top of wall j1: 12 noggins over it, 24 screws).",
-  "[info] strength.stud: Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls i2 (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.",
-  "[info] strength.holdDown: Pull of the sheathed panels of the upper storey into the floor: 8 ends of panels with no stud under them, on blocks between the joists, utilisation 50 % (pull at the support of a joist on 1 angle brackets, less 0.9 times the weight of the floor).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
   "[info] strength.anchors: Feet of the outer walls on the concrete, ground storey: anchor bolts through the bottom plates, utilisation 94 % (bottom plate of wall east: 12 anchor bolts, the force along the wall and the wind square to it together).",
   "[info] strength.racking: Feet of the walls on the timber floor, upper storey: screws through the floor into the rim joists, the joists or noggins, utilisation 63 % (bottom plate of wall east2 on the floor: 21 screws ø6).",
@@ -484,10 +485,10 @@
   "cast_in_collar ×9",
   "bearing_plate_cross_15 ×2",
   "nail_plate_300 ×64",
-  "anchor_nail_40 ×1938",
+  "anchor_nail_40 ×1516",
   "joist_hanger ×2",
   "joist_hanger_45 ×9",
-  "angle_bracket_70 ×162",
+  "angle_bracket_70 ×114",
   "expansion_bolt ×8",
   "wood_glue_pu ×1",
   "railing_indoor ×12",
@@ -544,7 +545,9 @@
   "osb_nail ×3282",
   "gypsum_screw ×11885",
   "hold_down ×24",
+  "angle_bracket_70_screwed ×48",
   "floor_rod ×8",
+  "tension_strap ×12",
   "expansion_bolt_120 ×72",
   "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×2",
@@ -584,6 +587,7 @@
   "trim_nail ×333",
   "panel_nail_70 ×6228",
   "roofing_nails ×6",
+  "connector_screw_40 ×423",
   "frame_screw ×153"
  ],
  "cutting": [
@@ -604,10 +608,10 @@
  "costs": {
   "timber": 142782,
   "fixings": 9230,
-  "items": 106238,
+  "items": 107289,
   "units": 409485,
   "materials": 423601,
-  "total": 1091336
+  "total": 1092387
  },
  "weight": 35066,
  "geometry": {
@@ -623,7 +627,7 @@
   "rule:roof.seat": "40 efaba3763910",
   "rule:storey.header": "3 96269cd5daf3",
   "rule:storey.joist": "71 b3a8eecda084",
-  "rule:storey.plateNoggin": "26 ddc916c32a24",
+  "rule:storey.plateNoggin": "26 5f776d466b80",
   "rule:storey.rim": "10 2583a8553840",
   "rule:storey.squashBlock": "22 165dd7a4d0d8",
   "rule:storey.stairs": "41 75fdd94913b9",
@@ -695,14 +699,16 @@
   "shape: Wind barrier": "82 acf0e2c8ef42",
   "shape: Wind barrier (gable)": "4 c02d15e67772",
   "shape: anchor bolt": "72 6f889cff5a28",
-  "shape: angle bracket 70": "324 dfbb1decdba0",
+  "shape: angle bracket 70": "228 7952d1075a78",
+  "shape: angle bracket 70, connector screws": "96 5d93250ccf79",
   "shape: hold-down": "24 909733602090",
   "shape: joist hanger": "11 f8cb3af78f7b",
-  "shape: nailing plate": "144 d85eefd392e5",
+  "shape: nailing plate": "144 caaa803bbed4",
   "shape: rafter anchor": "40 7809941bb258",
   "shape: rod through the floor": "8 07a223fb571b",
   "shape: steel plate 270 × 270 × 15 mm": "2 7ea0db8cd1df",
-  "shape: steel plate 270 × 95 × 10 mm": "2 63a5c4551119"
+  "shape: steel plate 270 × 95 × 10 mm": "2 63a5c4551119",
+  "shape: steel strap": "12 fd7e0798f577"
  },
  "wallMembers": {
   "south": [

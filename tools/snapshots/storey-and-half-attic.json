@@ -521,7 +521,7 @@
   "rule:storey.eavesBlocking": "40 48c678fac73b",
   "rule:storey.header": "4 b7017c488514",
   "rule:storey.joist": "4 39b065981827",
-  "rule:storey.plateNoggin": "24 2e8ccb6d2532",
+  "rule:storey.plateNoggin": "24 a51ba31df733",
   "rule:storey.rim": "4 1b68aef5bc73",
   "rule:storey.stairs": "30 c32cb8a6dcdc",
   "rule:wall.backingStud": "20 727293738564",
@@ -597,7 +597,7 @@
   "shape: Wind barrier (eaves)": "2 95588268c67b",
   "shape: Wind barrier (gable)": "4 ad49d9720665",
   "shape: anchor bolt": "75 29de205c2c31",
-  "shape: angle bracket 70": "144 2cd984807fed",
+  "shape: angle bracket 70": "144 b67f94b01445",
   "shape: hold-down": "20 baaf7d77085e",
   "shape: joist hanger": "8 9d94f9ca7d72",
   "shape: truss anchor": "46 d52931e5727d"

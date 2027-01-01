@@ -99,16 +99,17 @@
   "[info] strength.hanger: Joist hangers: 11 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 78 % (half of the load to the second plank on 6 screws ø6 beside the hanger (header of the stairs opening on the trimmers)).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.44 kN/m², net -0.51 kN/m² (design, 0.9 × dead load), 0.34 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.51 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north2)).",
+  "[info] strength.stud: Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls i2, i6, i7 (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 14 steel straps 40 × 2 past the floor, up to 6 anchor nails 4.0 × 40 in each end, utilisation 74 % (pull of a panel of wall west2 on 6 anchor nails at each end of the strap).",
+  "[info] strength.holdDown: Pull of the joists of the floor at the walls under them: 10 supports of joists that lift under the ends of sheathed panels, with steel straps over the studs, utilisation 79 % (top plate pulled up between the straps, wall north at 8225 mm).",
+  "[info] strength.holdDown: Pull of the sheathed panels of the upper storey into the floor: 10 ends of panels with no stud under them, on blocks between the joists, utilisation 88 % (pull at the support of a joist on 1 angle brackets, less 0.9 times the weight of the floor).",
   "[info] strength.racking: Tops of the exterior walls, ground storey: screws of what lies on the top plate, utilisation 97 % (wind into the top of wall east: 28 toe screws ø5 of the rim joist and the floor joists).",
   "[info] strength.racking: Tops of the bracing interior walls, ground storey: screws from the trusses, joists or noggins above, utilisation 49 % (wind into the top of wall i7: 6 screws).",
   "[info] strength.racking: Tops of the exterior walls, upper storey: screws of what lies on the top plate, utilisation 75 % (wind into the top of wall east2: 13 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls, upper storey: screws from the trusses, joists or noggins above, utilisation 33 % (wind into the top of wall j6: 5 noggins over it, 10 screws).",
-  "[info] strength.stud: Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls i2, i6, i7 (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 13 steel straps 40 × 2 past the floor, up to 6 anchor nails 4.0 × 40 in each end, utilisation 74 % (pull of a panel of wall west2 on 6 anchor nails at each end of the strap).",
-  "[info] strength.holdDown: Pull of the sheathed panels of the upper storey into the floor: 11 ends of panels with no stud under them, on blocks between the joists, utilisation 99 % (pull at the support of a joist on 1 angle brackets, less 0.9 times the weight of the floor).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west, south2, east2, north2, west2; they are on the shopping list.",
   "[info] strength.anchors: Feet of the outer walls on the concrete, ground storey: anchor bolts through the bottom plates, utilisation 92 % (bottom plate of wall east: 13 anchor bolts, the force along the wall and the wind square to it together).",
-  "[info] strength.racking: Feet of the walls on the timber floor, upper storey: screws through the floor into the rim joists, the joists or noggins, utilisation 95 % (bottom plate of wall j1 on the floor: 6 screws ø6).",
+  "[info] strength.racking: Feet of the walls on the timber floor, upper storey: screws through the floor into the rim joists, the joists or noggins, utilisation 63 % (bottom plate of wall east2 on the floor: 22 screws ø6).",
   "[info] slab.holdDownPads: Slab: 12 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i4, i6, i7, i3, i5: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.93 kN/m², edge of the roof 1.34 kN/m² (design), utilisation 48 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.hotWater: Hot water: 6 people draw about 240 l at 60 °C at a peak, more than the 180 l the tank of the heat source usually holds – a model with a larger tank or an extra water heater (ask the installer).",
@@ -252,7 +253,7 @@
   "112 Header 45x170 1180 ×2",
   "113 Wall plate of the lean-to roof (hammarband) 45x145 3800 ×3",
   "114 Header 45x145 1290 ×4",
-  "115 Block between joists under the end of a panel 45x145 343.4 ×5",
+  "115 Block between joists under the end of a panel 45x145 343.4 ×4",
   "116 Stair landing post 45x145 325.6 ×4",
   "117 Top plate 45x120 5110.8 ×1",
   "118 Bottom plate 45x120 5075.8 ×1",
@@ -292,7 +293,7 @@
   "152 Head 45x95 900 ×1",
   "153 Header 45x95 690 ×4",
   "154 Noggin over an interior wall 45x95 343.4 ×17",
-  "155 Noggin under an interior wall 45x95 343.4 ×5",
+  "155 Noggin under an interior wall 45x95 343.4 ×13",
   "156 Squash block 45x95 220 ×8",
   "157 Cripple stud 45x95 190 ×1",
   "158 Batten 45x70 5322.5 ×2",
@@ -337,7 +338,7 @@
   "197 Stud 45x70 2410 ×14",
   "198 Stud at a sheet joint 45x70 2410 ×3",
   "199 Stud at the end of a braced panel 45x70 2410 ×4",
-  "200 Stud under a strap 45x70 2410 ×2",
+  "200 Stud under a strap 45x70 2410 ×3",
   "201 Trimmer 45x70 2355 ×12",
   "202 Backing stud 45x70 2310 ×10",
   "203 End stud 45x70 2310 ×12",
@@ -402,7 +403,7 @@
  "fixings": [
   [
    "structural_screw_5×100",
-   34
+   54
   ],
   [
    "structural_screw_5×120",
@@ -422,7 +423,7 @@
   ],
   [
    "structural_screw_6×100",
-   18
+   16
   ],
   [
    "structural_screw_6×120",
@@ -430,7 +431,7 @@
   ],
   [
    "structural_screw_6×140",
-   342
+   340
   ],
   [
    "structural_screw_6×160",
@@ -459,10 +460,10 @@
   "mesh_spacer ×553",
   "cast_in_collar ×9",
   "nail_plate_300 ×102",
-  "anchor_nail_40 ×2602",
+  "anchor_nail_40 ×2271",
   "joist_hanger ×2",
   "joist_hanger_45 ×9",
-  "angle_bracket_70 ×177",
+  "angle_bracket_70 ×138",
   "expansion_bolt ×8",
   "wood_glue_pu ×1",
   "railing_indoor ×12",
@@ -517,10 +518,12 @@
   "ladder_cage_hoop ×6",
   "ladder_cage_rails ×5",
   "ladder_cage_stay ×1",
-  "hold_down ×43",
-  "floor_strap ×19",
-  "floor_rod ×5",
-  "expansion_bolt_120 ×89",
+  "hold_down ×42",
+  "floor_strap ×20",
+  "angle_bracket_70_screwed ×42",
+  "floor_rod ×4",
+  "tension_strap ×15",
+  "expansion_bolt_120 ×92",
   "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×2",
   "radiator_valves ×14",
@@ -560,6 +563,7 @@
   "trim_nail ×556",
   "panel_nail_70 ×7466",
   "roofing_nails ×8",
+  "connector_screw_40 ×370",
   "frame_screw ×233"
  ],
  "cutting": [
@@ -569,25 +573,25 @@
   "structural 45x220: 19×5400, 7×5100, 55×3600, 24×3300",
   "structural 45x195: 53×5400, 60×5100, 32×4800, 2×4500, 1×4200",
   "structural 45x170: 2×4800, 18×3600",
-  "structural 45x145: 3×4200, 1×3900, 1×3600",
+  "structural 45x145: 3×4200, 1×3900, 1×3000",
   "structural 45x120: 3×5400, 24×5100, 3×4800, 1×2500",
-  "structural 45x95: 29×5400, 1×5100, 1×4800, 3×4500",
+  "structural 45x95: 29×5400, 5×5100, 1×2500",
   "structural 45x70: 190×5400, 1×2500"
  ],
  "costs": {
-  "timber": 147689,
-  "fixings": 9765,
-  "items": 121888,
+  "timber": 147805,
+  "fixings": 9800,
+  "items": 122803,
   "units": 541859,
   "materials": 542895,
-  "total": 1364096
+  "total": 1365162
  },
- "weight": 43420,
+ "weight": 43428,
  "geometry": {
   "rule:railing": "3 974b19aab2b7",
   "rule:storey.header": "3 96269cd5daf3",
   "rule:storey.joist": "97 509d64e29dc1",
-  "rule:storey.plateNoggin": "33 7ace6e069012",
+  "rule:storey.plateNoggin": "40 e6bb0f0543fd",
   "rule:storey.rim": "10 3ac55d06fc93",
   "rule:storey.setback": "123 fa52dcf11f8c",
   "rule:storey.squashBlock": "8 38f6dc95499b",
@@ -606,7 +610,7 @@
   "rule:wall.noggin": "315 87600ccc8008",
   "rule:wall.sill": "15 99037d4dc5d8",
   "rule:wall.sillCripple": "24 4c65219fb578",
-  "rule:wall.stud": "241 d32a6b1a2483",
+  "rule:wall.stud": "242 4c93402b35a9",
   "rule:wall.topNoggin": "29 7ac29fae8c07",
   "rule:wall.topPlate": "40 4d924bae14df",
   "rule:wall.trimmer": "24 1717e41f85fc",
@@ -669,15 +673,17 @@
   "shape: Wind barrier": "130 19d0a19fe066",
   "shape: Wind deflector (vindavledare)": "2 18993b18b3ab",
   "shape: Wind deflector (vindavledare), folded down": "2 9946a443a75f",
-  "shape: anchor bolt": "89 78ad0e15de8d",
-  "shape: angle bracket 70": "354 97c544ddd0f6",
-  "shape: hold-down": "43 38d04121f533",
+  "shape: anchor bolt": "92 8bfcade90838",
+  "shape: angle bracket 70": "276 8d2a325547ae",
+  "shape: angle bracket 70, connector screws": "84 1ed1a1bcbdf3",
+  "shape: hold-down": "42 a86fa259b5c7",
   "shape: joist hanger": "11 f8cb3af78f7b",
-  "shape: nailing plate": "102 95dd5a6d82b3",
+  "shape: nailing plate": "102 257a1334fc8c",
   "shape: rafter anchor": "40 05fb8a0b72f6",
-  "shape: rod through the floor": "5 0aa9cd603605",
-  "shape: steel strap into the floor": "6 7e2ebead2d55",
-  "shape: steel strap past the floor": "13 c101bbd1bb93",
+  "shape: rod through the floor": "4 0ed93cb95e8f",
+  "shape: steel strap": "15 5d2b084be3cd",
+  "shape: steel strap into the floor": "6 26947aced977",
+  "shape: steel strap past the floor": "14 8d40bab46d84",
   "shape: truss anchor": "22 1259910c9793"
  },
  "wallMembers": {
@@ -1013,6 +1019,7 @@
    "crippleStud 1155..1200 2145..2455",
    "stud 1245..1290 45..2455",
    "stud 3349.5..3394.5 45..2455",
+   "stud 1695..1740 45..2455",
    "stud 3155..3200 45..2455"
   ],
   "i3": [
