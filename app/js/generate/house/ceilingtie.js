@@ -65,7 +65,7 @@ export function sizeCeiling(h) {
     if (hs.hatchPlace) h.hatchPlace = hs.hatchPlace;
     return { ...fl, strip: s.id };
   });
-  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), solar: Math.max(p.solar ?? 0, q.solar ?? 0), floor: p.floor || q.floor }));
+  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), solar: Math.max(p.solar ?? 0, q.solar ?? 0), roof: Math.max(p.roof, q.roof), own: Math.max(p.own, q.own), floor: p.floor || q.floor }));
   const span = (s) => s.c1 - s.c0, wide = h.strips.reduce((p, q) => (span(q) > span(p) ? q : p));
   return { ...parts.find((x) => x.strip === wide.id), parts };
 }
@@ -210,9 +210,9 @@ function sizeStrip(h) {
   }
   const gJ = joistWeight(cat, d, sp);     // the joists themselves
   h.lineLoads = (w) => {
-    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000, [we, wl] = endSpans(F, s, joists, w); return { G: loads.gRoof * t + gJ * we + I.g * wl, Q: loads.snow.s * t + I.q * wl, solar: loads.gSolar * t, floor: wl > 0, loft: wl }; }
+    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000, [we, wl] = endSpans(F, s, joists, w); return { G: loads.gRoof * t + gJ * we + I.g * wl, Q: loads.snow.s * t + I.q * wl, solar: loads.gSolar * t, roof: t, own: t, floor: wl > 0, loft: wl }; }
     const wf = (width.get(w) ?? 0) / 1000, wq = (widthQ.get(w) ?? 0) / 1000;
-    return { G: (gC + gJ) * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
+    return { G: (gC + gJ) * wf + I.g * wq, Q: I.q * wq, roof: 0, own: 0, floor: wq > 0 };
   };
   // what tieroof.js checks the joist as tie with: the case with the largest moment of the ceiling
   const g = { a0: s.a0, a1: s.a1, c0: s.c0, c1: s.c1, sup: worst.sup.length > 2 || !joists.some((j) => j.joints.length) ? worst.sup : [s.c0, joists.find((j) => j.joints.length).joints[0], s.c1], joist: pick.tie.r, L: pick.tie.x.L, fits: !bad.length };

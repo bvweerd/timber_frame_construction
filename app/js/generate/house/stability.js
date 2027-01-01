@@ -132,6 +132,7 @@ export function holdDown(h, list, Fd, above = () => null, suction = 0, press = (
     // a raked wall (up to a sloping ceiling or roof): the lever at its highest over the panel, its weight by the mean
     const from = a ?? 0, H = highest(wall, from, from + p, h.H) / 1000, Hm = meanHeight(wall, from, from + p, h.H) / 1000;
     const line = h.lineLoads?.(wall), pull = above(wall), width = h.lineLoads ? (pull == null ? line?.roof : line?.own) ?? 0 : tributary(wall, h.strips, project.building.roof, rules.framing.roof) / 1000;
+    if (suction && line && (line.roof == null || line.own == null)) h.b.message('error', `Check: the load on wall ${wall.id} does not say how much roof it carries, so the suction of the wind on it is not calculated.`, 'check.roofWidth');
     // (of a lean-to roof against the wall neither its weight nor its suction)
     const roof = () => (loads.gRoof - loads.gSolar) * width, lean = suction && pull == null ? line?.lean ?? 0 : 0;
     const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) - lean : roof()) + rules.structure.dead_loads[wall.exterior === false ? 'interior_wall' : 'wall'] * Hm, b = p / 1000;
