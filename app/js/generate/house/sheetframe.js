@@ -208,7 +208,9 @@ export function backSheets(h, w, f, c) {
       }
       return open;
     };
-    const keep = (open) => { for (const x of open) left.set(Math.round(x.u), x); };
+    // an edge without timber over more than a hand or two: the sheets on both sides do not brace (bracing.js)
+    p.bare = [];
+    const keep = (open) => { for (const x of open) { left.set(Math.round(x.u), x); if (x.len > 300) p.bare.push(x.u); } };
     keep(back({ u: p.u0, sides: [1] }));
     for (let i = 0; i < p.joints.length; i++) {
       const u = p.joints[i], open = back({ u, sides: [-1, 1] });

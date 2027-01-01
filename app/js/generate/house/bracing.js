@@ -18,10 +18,11 @@ export function rackingSheets(layers) {
 /**
  * The effective length of the sheets over [x0, x1] of a panel with these joints: b · min(1, b / (h/2)), nothing under h / 4
  * (EN 1995-1-1 9.2.4.2 (2), (4)). h is the height of the wall where the sheet stands: of a raked wall its highest place there.
+ * A sheet with an edge at one of bare (no timber behind it, sheetframe.js) is not nailed all round: nothing.
  */
-export function sheetWidths(h, wall, x0, x1, joints) {
-  const cuts = [x0, ...joints.filter((x) => x > x0 + 1 && x < x1 - 1), x1];
-  return cuts.slice(1).reduce((t, x, i) => { const w = x - cuts[i], H = w > 1 ? highest(wall, cuts[i], x, h.H) : Infinity; return t + (w < H / 4 ? 0 : w * Math.min(1, w / (H / 2))); }, 0);
+export function sheetWidths(h, wall, x0, x1, joints, bare = []) {
+  const cuts = [x0, ...joints.filter((x) => x > x0 + 1 && x < x1 - 1), x1], loose = (x) => bare.some((y) => Math.abs(y - x) < 2);
+  return cuts.slice(1).reduce((t, x, i) => { const w = x - cuts[i], H = w > 1 ? highest(wall, cuts[i], x, h.H) : Infinity; return t + (w < H / 4 || loose(x) || loose(cuts[i]) ? 0 : w * Math.min(1, w / (H / 2))); }, 0);
 }
 
 /**
@@ -38,7 +39,7 @@ export function panels(h, wall, min) {
   // the faces with their share of the capacity (rackingFaces)
   const laid = (wall.layers ?? []).some((l) => l.sheets), S = laid ? rackingFaces(h, wall.layers, h.b.cat.calcClass(ref.stud), h.nailClose).filter((x) => x.layer.sheets && x.v > 0).map((x) => ({ s: x.layer.sheets, k: x.v })) : [], all = S.reduce((t, x) => t + x.k, 0);
   // the sheets as they are laid (sheetframe.js): at an inner corner the inside sheet starts at the face of the other wall
-  const eff = (a, c, s) => sheetWidths(h, wall, Math.max(a, s?.u0 ?? a), Math.min(c, s?.u1 ?? c), s?.joints ?? Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W));
+  const eff = (a, c, s) => sheetWidths(h, wall, Math.max(a, s?.u0 ?? a), Math.min(c, s?.u1 ?? c), s?.joints ?? Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W), s?.bare);
   return pieces.map(([a, c]) => (S.length ? [Math.max(a, Math.min(...S.map((x) => x.s.u0))), Math.min(c, Math.max(...S.map((x) => x.s.u1)))] : [a, c])).filter(([a, c]) => c - a >= min)
     .map(([a, c]) => ({ a, p: c - a, eff: S.length ? S.reduce((t, x) => t + (x.k / all) * eff(a, c, x.s), 0) : eff(a, c, null) }));
 }

@@ -22,9 +22,9 @@ function freeFace(studs, u, dir) {
  */
 function placesOf(h, lv, x, l, ref, f, dir) {
   const depth = l.q - l.p, v = (l.p + l.q) / 2, apart = h.rules.structure.anchors.hold_down_anchor.apart_mm;
-  // (the bracket on the outside, the hold-down past it)
-  const bracket = (lv.kingEnds ?? []).some((k) => k.wall === x.wall && k.foot.brackets && lv.openings.get(x.wall)?.some((o) => o.id === k.opening && Math.abs((k.side < 0 ? o.u0 - o.k : o.u1 + o.k) - (dir > 0 ? x.u0 : x.u1)) < 60));
-  if (x.n < 2) return [{ f, dir, v: bracket ? Math.max(v, l.p + 90) : v }];
+  // (the brackets on the outside, the hold-down past it)
+  const beside = (lv.kingEnds ?? []).find((k) => k.wall === x.wall && k.foot.brackets && lv.openings.get(x.wall)?.some((o) => o.id === k.opening && Math.abs((k.side < 0 ? o.u0 - o.k : o.u1 + o.k) - (dir > 0 ? x.u0 : x.u1)) < 60));
+  if (x.n < 2) return [{ f, dir, v: beside ? Math.max(v, l.p + 30 + 60 * beside.foot.brackets) : v }];
   const inner = lv.walls.find((w) => w.id === x.wall).exterior ? l.q - WIDTH / 2 : v + ((x.n - 1) * apart) / 2;
   if (depth >= x.n * apart) return Array.from({ length: x.n }, (_, i) => ({ f, dir, v: inner - i * apart }));
   const back = freeFace(ref.filter((q) => q.u1 - q.u0 < 100 && q.z0 < 60 && q.z1 - q.z0 > HEIGHT + 60), f, -dir), on = ref.some((m) => m.role === 'bottomPlate' && m.u0 <= back - 80 && m.u1 >= back + 80), clear = !ref.some((m) => !/Plate$/.test(m.role) && (dir > 0 ? m.u1 > back - 75 && m.u0 < back - 1 : m.u0 < back + 75 && m.u1 > back + 1) && m.z0 < HEIGHT + 60);

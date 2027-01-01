@@ -98,7 +98,8 @@ export function placeEndStuds(h, axesOf, members) {
   if (h.endStudWalls.length) b.message('info', `Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls ${h.endStudWalls.join(', ')} (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.`, 'strength.stud');
 }
 
-/** The step for them. @param {any} h */
-export function endStudStep(h) {
-  if (h.endStudWalls?.length) h.b.step('stud_ends', `Ends of the braced panels, in the walls ${h.endStudWalls.join(', ')}: the extra studs of the wall drawing tight beside the end studs, screwed to the noggins first and then to them, with pairs of screws ø5 from plate to plate; they take the pressure of the wind.`);
+/** The step for them: the walls that are only built after the airtightness test have it at their own place. @param {any} h @param {string[]} later their ids */
+export function endStudStep(h, later) {
+  const all = h.endStudWalls ?? [], step = (/** @type {'stud_ends' | 'interior_walls'} */ id, /** @type {string[]} */ on) => { if (on.length) h.b.step(id, `Ends of the braced panels, in the walls ${on.join(', ')}: the extra studs of the wall drawing tight beside the end studs, screwed to the noggins first and then to them, with pairs of screws ø5 from plate to plate; they take the pressure of the wind.`); };
+  return { now: () => step('stud_ends', all.filter((/** @type {string} */ x) => !later.includes(x))), later: () => step('interior_walls', all.filter((/** @type {string} */ x) => later.includes(x))) };
 }

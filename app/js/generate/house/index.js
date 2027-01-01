@@ -215,7 +215,12 @@ export function generateHouse(project, rules0, b) {
   buildSteps(h);
   addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge, closed: !!R.battenScrews });
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
-  for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
+  for (const p of pins) if (!h.pinReport.has(p.id)) {
+    h.pinReport.set(p.id, 'unused');
+    // a stud the calculation of the wind set there after the walls were framed (endstuds.js)
+    const own = /^stud\.(remove|move)$/.test(p.kind) && b.parts.find((d) => d.element?.startsWith(`wall/${p.wall}/`) && d.element.endsWith(`/stud/end${Math.round(p.u)}`));
+    if (own) b.message('warning', `Pin ${p.id} (wall ${p.wall}): the stud at ${Math.round(p.u)} stands there because the wind asks for it (the ends of the panels and the king studs); it cannot be taken away or moved with a pin. Remove the pin.`, 'pin.unused');
+    else b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
   roomChecks(h);
   const m2 = footprint(h, roof);
